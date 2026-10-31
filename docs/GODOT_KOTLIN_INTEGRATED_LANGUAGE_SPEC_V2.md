@@ -17,6 +17,13 @@
 | D4 | 走引擎内 `modules/kotlin` fork 以达到"和 C# 一模一样" | 用户判断 | **修正**：C# 级语言能力的 97 个虚接口已通过 GDExtension 官方暴露，不需要 fork 即可获得。见 §0.2 |
 | D5 | fork 保留为 M4 可选项 | 仅当 M2/M3 撞到"已证实的"GDExtension 硬边界 | 采用，并给出触发条件 §6.2 |
 | D6 | M1B 通过后**继续** Kotlin 路线，不启动 M4 | B2 证明 refcount 全权引擎、K/N 侧不需参与；B6 证明 18,000 实例 create==free 且 GC 后 `stableReferences` 零增长 | 采用。§6.2 的四个 fork 触发条件全部未成立 |
+| D7 | **"对标 C#"的判据从"载体选型"改为"完整开发流程 7 项"**（§4 M2）；载体（GDExtension / 窄范围引擎补丁 / M4 内置模块）由每一项的**归因分类**决定，不预设"绝不改引擎" | 外部审查指出把"不 fork"抬到高于产品目标，以及把内置模块的差异说成"只差 UX 和性能"，两点都成立 | 采用。归因规则见 §6.4，M2 验收表见 §4；D4/D5/D6 的**结论**不变，但它们的**证明力被下调**：见 §0.3 |
+
+### 0.3 两条被撤回的过度推导（2026-10-31，外部复核）
+
+1. **撤回**"内置模块与 GDExtension 的差异只在编辑器和性能"。准确表述：内置模块提供的是**更广的引擎内部访问范围与改动能力**；这些能力能否转成更好的调试、生命周期、编辑器体验，取决于实现，不是架构自带保证。反过来，"公开接口数量够多"也不能保证工具体验完整（官方 `godot-dotnet` 仍标 work-in-progress，只作路线参考，不作能力基线）。
+2. **撤回**"`_reload_scripts` 已转发给扩展，所以重载不需要 fork"。`script_language_extension.h:686-688` 的转发只证明**引擎会通知扩展去重载**，不证明 **Kotlin/Native 的新机器码能安全替换旧机器码**。后者才是重载的主体工作：旧回调函数指针、存活实例、`StableRef`、后台线程、实例状态迁移。B7 的实测（重注册后 `can_instantiate=false`）证明的是"类级重注册不可用"，**不能**用来证明"重载必须 fork"，也**不能**用来证明"重载已经可行"。
+3. B2 的结论范围同步收窄：它证明的是**单向持有**（引擎持有对象、Kotlin 侧只存句柄）下 refcount 可以完全由引擎主导，**没有**覆盖 Kotlin 对象与 Godot 对象互相引用的**环**、以及信号闭包捕获对象。这两项列入 M2 验收（§4 表 M2-C/M2-F）。
 
 ### 0.1 D3 撤销原因
 
@@ -47,7 +54,7 @@
 **非目标（本阶段明确不做）**
 - 不做 1069 个 Godot 类的完整自动生成（M2 只做语言骨架 + 手写样板，M3 之后按实际需要扩）。
 - 不做 Kotlin 编译器插件/自定义语法（先用标准 Kotlin + 约定注解）。
-- 不做热重载 IDE 体验优化（M3 只要求"重新编译 + reload 能工作"）。
+- 不做"运行实例内换码"级别的热重载。重载分四级（R0 重启游戏 / R1 保留编辑器 / R2 保留场景状态 / R3 保留运行实例），本方案的目标线是 **C# 在 4.8 实测达到的那一级**，见 §4 M2.0；R3 在未测出 C# 达到 R3 之前不是承诺。
 - 不碰 PrivChat 项目（`privchat-godot/` 是 Godot 4.5 + C++ 的独立技术栈）。
 
 ---
@@ -187,13 +194,34 @@ Godot 4.8-beta2（官方发行版，未修改）
   - 推论：**类注册只应在 `initialize` 回调内完成**。延后注册的分类由"当时恰好处在哪个层级"决定，与扩展自己的意图无关。
 - `[已验证]` 这条直接否证了"编辑器内重载 = 重新注册类"的设想。M2 的 reload 只能是**脚本实例级**（`ScriptLanguageExtension::_reload_scripts` 是 GDVIRTUAL2_REQUIRED，`script_language_extension.h:686-688` 确实转发给扩展；`ScriptExtension::_editor_can_reload_from_file` 也在导出面里）或**整库卸载 + 重启**（`gdextension.h:46 bool reloadable = false`、`:132 editor_can_reload_from_file() { return false; } // Reloading is handled in a special way.`、`gdextension_manager.cpp:176` 对 `!is_reloadable()` 直接报错）。§8 的"一条 Gradle 命令 + reload"降级为待验证目标。
 
-### M2 — Kotlin 成为可挂载的脚本语言（不 fork）
+### M2.0 — 先把"对标 C#"变成一个可测量的目标线 `[未开始，阻塞项已列]`
 
-交付：`KotlinScriptLanguage`（60 方法，先实现 ~15 个关键：`get_name`/`get_type`/`get_extension`/`init`/`finish`/`validate`/`create_script`/`get_recognized_extensions`/`frame`/`thread_enter`/`thread_exit`/`get_global_class_name`/`handles_global_class_type`/`debug_get_stack_level_count`/`debug_get_error`）+ `KotlinScript`（37 方法，关键：`can_instantiate`/`instance_create`/`get_instance_base_type`/`has_method`/`get_method_info`/`get_script_method_list`/`get_script_property_list`/`is_tool`/`reload`）+ `ScriptInstanceInfo3` 26 回调。
+"对标 C#"目前是口号，不是数字。要做的是在**同一台机器、同一个 4.8-beta2 版本**上，用官方 C# 发行包把下面 7 项逐条跑一遍，记录 C# 实际做到哪一级，作为 M2 的对照表。没有这一步，任何"GDExtension 做不到 / 必须 fork"的结论都是没有基准的。
 
-验收：在**未修改的官方 Godot 4.8-beta2 编辑器**里，新建 `player.kt`，挂到 `Node2D`，重写 `_ready()` 打印，按 F5 运行看到输出；`@Export var speed: Float` 出现在检查器并可改；信号能在 Connections 面板里选到 Kotlin 方法。
+- 需要的工具链（本机当前**都没有**，`which dotnet` / mono 版 Godot 均无）：`Godot_v4.8-beta2_mono_macos*.zip`（**资产文件名待确认**，从 4.8-beta2 release 页面取带 `mono` 的那个）+ .NET SDK（`brew install dotnet` 或官方 installer，遵守"不用 sudo 改系统"约束）。
+- 标准（非 mono）构建**不含** C#，所以现在这个 `tools/Godot.app` 不能当基线。
+- 基线测量由用户装好工具链后我逐条执行；结论一律标注 `[实测]` 或 `[官方文档]`。
 
-明确不做：完整 API 生成、Android/iOS。
+### M2 — Kotlin 的 C# 级完整开发流程（载体不设限，按归因决策）
+
+交付形态仍优先 GDExtension：`KotlinScriptLanguage`（`ScriptLanguageExtension`，60 方法，先实现 ~15 个关键：`get_name`/`get_type`/`get_extension`/`init`/`finish`/`validate`/`create_script`/`get_recognized_extensions`/`frame`/`thread_enter`/`thread_exit`/`get_global_class_name`/`handles_global_class_type`/`debug_get_stack_level_count`/`debug_get_error`）+ `KotlinScript`（`ScriptExtension`，37 方法，关键：`can_instantiate`/`instance_create`/`get_instance_base_type`/`has_method`/`get_method_info`/`get_script_method_list`/`get_script_property_list`/`is_tool`/`reload`）+ `ScriptInstanceInfo3` 26 回调。**但交付标准是下表的 7 项流程，不是"能挂载"。**每一项卡住时按 §6.4 三分类归因，只有第三类（引擎接口缺口）才允许申请**窄范围引擎补丁**，不默认升级到 M4 完整模块。
+
+| # | 流程项 | 验收要求 | 依赖的机制 | 当前状态 |
+|---|---|---|---|---|
+| M2-A | 语言与 API | `Player.kt : Node2D()`，标准 Kotlin、类型安全成员访问、`override fun _ready()`；不需要手写 C 胶水 | `ScriptInstanceInfo3.has_method`/`call` + 手写少量 API | 未开始 |
+| M2-B | 场景集成 | 脚本挂到 `Node2D`；Inspector 显示 `@Export var speed: Float`；改值→保存→重开场景，值正确恢复；信号能在 Connections 面板选到 Kotlin 方法 | `ScriptInstanceInfo3` 的 `get_property_list` + `set`/`get` + `get_property_type` + `validate_property` + `property_can_revert`/`property_get_revert` + `get_property_state`（**注意：26 个回调里没有 `set_property_pinned`**，`[已验证]` 头文件 :663-691）；方法/信号列表走 `get_method_list_func` | 未开始（B3 已证明 native class 属性可行，脚本级属性是新路径） |
+| M2-C | 对象生命周期与所有权 | 脚本实例 + 节点双向引用成环时不泄漏、不早释放；信号闭包捕获对象后仍安全 | `ScriptInstanceInfo3.notification` + refcount 回调 + `StableRef` 归属 | 未开始。**M1B 的 B2 不覆盖环与闭包**（§0.3 第 3 条） |
+| M2-D | 构建流程 | 编辑器内一键构建；编译错误定位到 `.kt` 文件与行号（不是只报"脚本无效"） | `validate`/`compile` + K/N 编译输出解析；可能需要编辑器侧补丁（第三类候选） | 未开始 |
+| M2-E | 日常迭代 | 改 Kotlin 代码 → 重新构建 → 再次运行，执行的是新代码，**无须手动复制 dylib** | 构建产物路径固定 + R1 级重载 | 未开始。手动复制 dylib 是当前已知痛点（§5 坑 5） |
+| M2-F | 调试 | Kotlin 源码断点、调用栈、变量查看，并写清支持范围（能到哪些帧、哪些类型不能看） | `EditorAdapter` 的 `debug_*` 转发 + K/N 调试信息（DWARF/LLDB） | 未开始。**这一项最可能是第二类（K/N 工具链限制），不是第三类** |
+| M2-G | 发布 | 同一份业务代码在 Android 真机 + iPhone 真机跑通最小场景；Release 构建 + 崩溃符号化 | `@CName` 符号一致 + apple_embedded 静态路径 | M3；外部建议**提前**到 M2 之后立即插一次 Android 最小验证，本规格采纳（§8 第 5 条） |
+
+**明确不做**：完整 API 自动生成（1069 类）、Kotlin 编译器插件、R3 级运行实例内换码。
+
+`[已验证 2026-10-31]` M2 的 ABI 地基已查清并单独成文：**`docs/M2_SCRIPT_LANGUAGE_ABI.md`**。三条影响架构的结论：
+1. C ABI **没有** `ScriptServer::register_language` proc；官方给扩展的通路是 scripting API 的 **`Engine.register_script_language(language: ScriptLanguage /*required*/)`**（compat hash `1850254898`，快照可查），转发到 [core_bind.cpp:2043](file:///Users/brian/projects/MMORPG/godot/core/core_bind.cpp#L2043)。所以语言注册是合法的 GDExtension 动作，**不构成第三类接口缺口**。
+2. 全部扩展虚方法共用一个签名 `(*)(instance, const GDExtensionConstTypePtr* p_args, GDExtensionTypePtr r_ret)`（`gdextension_interface.h:244` + `make_virtuals.py:22-42`），且**无返回值时 `r_ret` 是 `nullptr`**。参数/返回值不是 Variant，而是 `PtrToArg<T>::EncodeT` 槽：`bool`→**1 字节**、32 位整数→**int64**、`float`→**double**、`Ref<T>`→**活的 C++ Ref 对象**（必须用 `ref_set_object` 写，直接写指针会导致引擎析构时提前释放）。
+3. `ScriptExtension` 继承 `Script`，是 **RefCounted** ⇒ 脚本对象生命周期与 M1B 的 B2 同模型，M2-C 的环测试因此有明确的判据。
 
 ### M3 — 编辑器体验 + 三端导出
 
@@ -245,6 +273,7 @@ ABI 复核工具（不是猜测类型/成员名的替代手段）：
 2. cinterop 找不到头文件：`gdextension_interface.h` 必须与 `.def` 同目录，并在 `build.gradle.kts` 里 `includeDirs(cinteropDir)`。
 3. 所有引擎回调必须顶层函数（§3.1 第 5 条）。
 4. `tools/`（680 MB 引擎发行包）与 `test-project/.godot/` 已进 `.gitignore`；`godot-api/` 的 API 快照**保留入库**，它是 ABI 回归的唯一对照物。
+5. **改了 Kotlin 代码但忘了 `cp` dylib**，引擎报的是运行期旧符号（如 `Nonexistent function 'phase1b_unregister' in base 'NativeHello'`），完全看不出是没复制。B7 第一次"失败"就是这么来的。在 M2-E 做成一键构建之前，任何"接口不存在"的报错都要先核对 `bin/debug/` 里 dylib 的 mtime 和大小。
 
 ---
 
@@ -260,8 +289,10 @@ ABI 复核工具（不是猜测类型/成员名的替代手段）：
 | 无上游先例（K/N→GDExtension 语言集成） | 踩坑无人参考 | M1 已自建先例；`godot-dotnet` 证明 GDExtension 语言层路线本身成立 | 部分缓解 |
 | 4.8 beta ABI 再变 | 重编 | API 快照入库 + proc 名运行时探测 | 已缓解 |
 | K/N 无 iOS 静态库 + Godot apple_embedded 组合的符号可见性 | iOS 导出失败 | M3 首项即测 | 未测 |
-| 类级重注册不可用（B7 实测：重注册后 `can_instantiate=false`） | 编辑器内热重载做不到，只能整库卸载/重启 | M2 的 reload 走 `ScriptExtension.reload`（脚本实例级），不碰 ClassDB 类注册 | **已证实，需绕开** |
+| 类级重注册不可用（B7 实测：重注册后 `can_instantiate=false`） | 编辑器内热重载做不到，只能整库卸载/重启 | M2 的 reload 走 `ScriptExtension.reload`（脚本实例级），不碰 ClassDB 类注册 | **已证实，需绕开**（分类：§6.4 第一类，注册时机用法问题，不是接口缺口） |
+| K/N 编译产物不能原位换码（旧函数指针仍指向旧 dylib 的代码页） | R3 级热重载不可能，M2-E 只能做到 R1 | 先按 R1 定义验收；R3 不做承诺（§0.3 第 2 条） | **未测**，预期为**第二类（工具链限制）** |
 | StringName/String 生命周期误用（曾两处 UB） | 随机崩溃、检查器脏数据 | §3.1 第 7/8 条已固化；注册结构体统一由 `NativeMethodRegistration` 释放 | 已修 + B7 覆盖 |
+| Kotlin↔Godot 双向引用成环 / 信号闭包捕获对象 | 提前释放或永久泄漏，M2-C 直接失败 | 复用 B6 的批次测量法；`GC.lastGCInfo.rootSet.stableReferences` 前后差为主指标 | **未测**（B2 不覆盖，见 §0.3 第 3 条） |
 
 ### 6.2 启动 M4（fork）的**触发条件**——必须是实测失败，不接受"感觉不行"
 
@@ -272,11 +303,34 @@ ABI 复核工具（不是猜测类型/成员名的替代手段）：
 
 `[已验证]` 2026-10-31 M1B 结束时：条件 1、2 未触发（B1/B5/B2 全绿），条件 3 未复现（补上反注册后 editor-quit 8/8 rc=0）。M4 仍然只是备选项。
 
+**注意本表与 §6.4 的关系**：§6.4 的"第三类：引擎接口缺口"先落到**窄范围补丁**，不直接触发 M4。M4 的判据是"补丁已经多到影响跟主干"或本表四条之一成立。
+
 ### 6.3 项目级止损
 
 - 若 M1B 的 B2 + B4 两项在 **两周内** 无法同时通过，暂停 Kotlin 路线，把游戏逻辑退回 GDScript/C#，Kotlin 侧只保留已验证的类绑定层作为工具库。
   `[已解除 2026-10-31]` B2 与 B4 同时通过（`failures=0`，exit=0），该止损线未触发。
-- 任何时候出现"需要改引擎源码才能继续"的结论，先复核 §0.2 的 123 个接口清单是否真的用尽，再决定是否进 M4。
+- 任何时候出现"需要改引擎源码才能继续"的结论，先按 §6.4 归因，再复核 §0.2 的 123 个接口清单是否真的用尽，最后才决定是否进 M4。
+
+### 6.4 阻碍归因三分类 `[本规格新增决策规则]`
+
+M2 的每一项卡住时，必须先归类再决定手段——**这一条是为了防止"用 fork 消除自己的实现欠债"**：
+
+| 类别 | 定义 | 判据 | 允许的手段 |
+|---|---|---|---|
+| 一、实现未完成 | 官方接口够用，是我们的绑定层/语言层还没写或写错 | 能指出缺哪个已导出的虚方法/回调，且别人（如 godot-dotnet）用同一接口做成功了 | **禁止**申请任何引擎改动 |
+| 二、Kotlin/Native 工具链限制 | 接口够、引擎侧没问题，是 K/N 本身（无热换码、调试信息、静态库符号、GC 停止点） | 换一个语言运行时就会消失；与 Godot 版本无关 | 语言层绕过（如 R1 重启代替 R3 换码）。**fork 通常也解决不了**，先证明这点 |
+| 三、Godot 扩展接口缺口 | 需要的能力在 C ABI / `extension_api.json` 里根本没有暴露路径，且内置模块能直接访问 | 给出具体符号/文件行号，证明该信息对扩展不可达；**并且**证明窄范围补丁无法避免 | 允许**窄范围引擎补丁**（只加导出面/转发，不动架构）；补丁累积到影响主干维护时才升级 M4 |
+
+规则细则：
+1. 每个"第三类"结论必须附**最小复现 + 具体不可达符号 + 已尝试的绕过**三件，缺一不进决策。
+2. 第三类成立时**先写窄补丁，不写完整模块**。窄补丁的成本是"每次引擎升级要 rebase 几行"，M4 的成本是 §2 的 17.7k 行起步 + 长期跟主干，两者不能混谈。
+3. "不 fork"不是产品目标之上的约束；但 fork/补丁也不是第一顺位手段——**判据始终是 §4 M2 的 7 项流程实测结果**。
+4. 分类结论写进本表下方的记录区，随 commit 一起提交。
+
+记录区（暂空，M2 执行时填写）：
+
+| 阻碍 | 类别 | 证据 | 处置 |
+|---|---|---|---|
 
 ---
 
@@ -298,8 +352,11 @@ ABI 复核工具（不是猜测类型/成员名的替代手段）：
 2. ~~归因 editor-quit SIGSEGV~~ — `[已消除]` 反注册补齐后 8/8 rc=0；根因结论仍标"未证实"，见 §4 M1 末尾复核
 3. ~~两处 StringName/String 生命周期 UB~~ — `[已修 2026-10-31]`（§3.1 第 7/8 条），M1B 重跑仍全绿；B7 覆盖新增的释放路径
 4. **M2 硬约束**：类必须在 `initialize` 回调内注册完；语言层的 reload 走 `_reload_scripts`/`_reload_tool_script`，不得重注册类（§3.1 第 9 条、§4 B7）
-5. M2 语言层骨架（`ScriptLanguageExtension` + `ScriptExtension` + `ScriptInstanceInfo3` 26 回调）
-6. M1B 遗留的测量缺陷：`gc_heap_bytes` 批间复读。若 M2 需要逐批堆趋势，改为读 `GC.lastGCInfo.epoch` 前后差，或在每批后强制 `collect_garbage()`
-7. K/N 二进制体积：release link + strip 后重新量一次（当前 debug 1.81 MB 不是发布数据）
-8. 本地引擎源码在 `../godot`（`4.7-stable-3417-g95c0fa5fe8`）。查机制可以用，但**每次引用都要重新区分"这份 checkout 的写法"和"4.8-beta2 的实测行为"**，不要混为一谈
-9. 远端仓库：用户未提供，**不猜测地址、不声称已推送**
+5. **M2.0 C# 基线测量**（§4）：需要用户装 mono 版 Godot 4.8-beta2 + .NET SDK；装好后逐条跑 §4 的 7 项，产出"对标"的真实数字。**M2 之后立即插一次 Android 最小真机验证**（不等 M3），采纳外部审查建议
+6. M2 语言层骨架（`ScriptLanguageExtension` + `ScriptExtension` + `ScriptInstanceInfo3` 26 回调），按 §4 的 M2-A…M2-G 表逐项验收，卡住就填 §6.4 记录区
+   6.1 **M2 spike 1（下一个动作）**：注册 `KotlinScriptLanguage` 并调用 `Engine.register_script_language`，验证 `RequiredParam<ScriptLanguage>` 的 ptrcall 编码 + 语言列表出现 "Kotlin"（`docs/M2_SCRIPT_LANGUAGE_ABI.md` §4）
+   6.2 `ref_set_object` 写 `Ref<Script>` 返回槽的最小验证（M2 spike 2 前置；§3.2 标的是"机制已验证、落地未验证"）
+7. M1B 遗留的测量缺陷：`gc_heap_bytes` 批间复读。若 M2 需要逐批堆趋势，改为读 `GC.lastGCInfo.epoch` 前后差，或在每批后强制 `collect_garbage()`
+8. K/N 二进制体积：release link + strip 后重新量一次（当前 debug 1.81 MB 不是发布数据）
+9. 本地引擎源码在 `../godot`（`4.7-stable-3417-g95c0fa5fe8`）。查机制可以用，但**每次引用都要重新区分"这份 checkout 的写法"和"4.8-beta2 的实测行为"**，不要混为一谈
+10. 远端仓库：用户未提供，**不猜测地址、不声称已推送**
