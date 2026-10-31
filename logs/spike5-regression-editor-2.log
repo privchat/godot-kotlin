@@ -1,0 +1,34 @@
+### RUN: ./tools/Godot.app/Contents/MacOS/Godot --headless --path test-project --editor --quit
+### DATE: 2026-11-01 05:49:11 +0800
+### DYLIB_MD5: 1832ce25cee2665e8bd598c0db9e07ad
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe alive
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+[godot-kotlin] script counters: created=2 freed=2 instance_create=0 instance_create_fail=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=0 ping=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=0 table_miss=0 hits= miss_names= arg_reads=0 dispatch_error=0 instances_alive=0 err_invalid_method=0 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=0 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 null_instance=0 last_create_error=-1
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=2 thread_enter=5 thread_exit=5 name_calls=7 type_calls=5 ext_calls=25 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] unregister_script_language returned 0
+### EXIT_CODE=0

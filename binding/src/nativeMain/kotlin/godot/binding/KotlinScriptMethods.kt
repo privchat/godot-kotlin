@@ -116,10 +116,15 @@ internal class ScriptCallFrame(
     }
 
     /**
-     * 4.8 exports no `variant_assign`, and the slot is a live Variant the engine owns (`ScriptInstanceExtension::call`
-     * forwards `Variant &r_ret` straight through, script_language_extension.h:915-923), so the only write
-     * available is the from-type constructor over the top of it. Safe for the NIL the engine hands us, and
-     * recorded as a constraint for M2-D when a script starts returning refcounted Variants.
+     * 4.8 exports no `variant_assign`, and the slot the engine hands us is a live Variant it owns
+     * (`ScriptInstanceExtension::call` forwards `Variant &r_ret` straight through,
+     * script_language_extension.h:915-923), so the write here is the from-type constructor over the top of
+     * it. That is only safe because the slot arrives NIL: `Object::callp` declares the return Variant
+     * unassigned and GDScript's `Callable::callp` passes a fresh one, and a NIL Variant holds no resources
+     * (`core/variant/variant.h` unions over `Ref<RefCounted>`-style members that are null at NIL). For a
+     * slot that can already carry a value the helper to write is "destroy then construct" —
+     * `variant_destroy` (or `variant_get_ptr_destructor(type)`) followed by the same constructor — and M2-D
+     * needs it as soon as a property getter or a non-NIL default return reaches this path.
      */
     fun returnString(value: String) {
         variantWriteString(rReturn, value)
@@ -130,17 +135,30 @@ internal class ScriptCallFrame(
         ok(rError)
     }
 
-    fun invalidArgument(index: Int) {
+    /**
+     * `expected` is the **Variant type** the argument missed (core/variant/callable.h:60), and GDScript
+     * renders it with `Variant::get_type_name(Variant::Type(p_err.expected))`
+     * (modules/gdscript/gdscript_vm.cpp:144). `get_type_name` has no case for a negative value and falls
+     * through to `return ""` (core/variant/variant.cpp:195-199), so writing -1 made the engine report
+     * "Cannot convert argument 1 from String to ." Callers hand in the type they wanted, and the slot is
+     * `int32_t` (godot-api/4.8-beta2/gdextension_interface.h:175-176).
+     */
+    fun invalidArgument(index: Int, expectedType: GDExtensionVariantType?) {
+        KotlinScriptType.count("err_invalid_argument")
+        KotlinScriptType.count("dispatch_error")
         rError?.pointed?.apply {
             error = GDEXTENSION_CALL_ERROR_INVALID_ARGUMENT
             argument = index
-            expected = -1
+            expected = expectedType?.toLong()?.toInt() ?: 0
         }
     }
 
+    /** Here `expected` is the argument count, not a type — the other half of callable.h:61-62. */
     fun wrongArgumentCount(expected: Int, tooMany: Boolean) {
+        KotlinScriptType.count(if (tooMany) "err_too_many" else "err_too_few")
+        KotlinScriptType.count("dispatch_error")
         rError?.pointed?.apply {
-            error = if (tooMany) GDEXTENSION_CALL_ERROR_TOO_MANY_ARGUMENTS else GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS
+            this.error = if (tooMany) GDEXTENSION_CALL_ERROR_TOO_MANY_ARGUMENTS else GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS
             argument = -1
             this.expected = expected
         }
@@ -168,7 +186,7 @@ internal val playerScriptClass = ScriptClass(
         ScriptMethod("kotlin_bump", 1) { self, frame ->
             val amount = frame.longArg(0)
             if (amount == null) {
-                frame.invalidArgument(0)
+                frame.invalidArgument(0, GDEXTENSION_VARIANT_TYPE_INT)
             } else {
                 self.bumps += amount
                 frame.returnString("bumps=${self.bumps}")

@@ -1,0 +1,6 @@
+### RUN: (cd binding && ./gradlew -q linkDebugSharedMacosArm64)
+### EXIT_CODE=0
+### warnings_filtered=0
+### build_md5=cc41c3696b9e553fdf4c62be1b1fb489
+### deploy_md5=cc41c3696b9e553fdf4c62be1b1fb489
+### size_bytes=2160000

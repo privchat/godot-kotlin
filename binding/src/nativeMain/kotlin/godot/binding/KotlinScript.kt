@@ -87,6 +87,28 @@ internal object KotlinScriptType {
         private set
     var dispatchErrors = 0L
         private set
+
+    /** Split by `Callable::CallError` kind, so `dispatch_error=0` is no longer the only evidence. */
+    var errorInvalidMethod = 0L
+        private set
+    var errorInvalidArgument = 0L
+        private set
+    var errorTooFewArguments = 0L
+        private set
+    var errorTooManyArguments = 0L
+        private set
+
+    /** How many attached instances currently hold a reference on their `Script`. */
+    var scriptRefsHeld = 0L
+        private set
+    var scriptRefsDestroyed = 0L
+        private set
+    var scriptRefTakeFails = 0L
+        private set
+
+    /** Set when the base-script probe was destroyed by its own refcount reaching zero elsewhere. */
+    var baseScriptExternallyFreed = 0L
+        private set
     var refReadsEmpty = 0L
         private set
     var refReadsHit = 0L
@@ -110,6 +132,18 @@ internal object KotlinScriptType {
      */
     var baseScript: GDExtensionObjectPtr? = null
         private set
+
+    /**
+     * Forgets the probe object after the engine destroyed it. An attached instance holds a reference on
+     * its script (see [gdVirtualInstanceCreate]), so if a driver attaches `baseScript` itself, that
+     * instance can be the last holder and the probe is already gone when `unregister` runs.
+     */
+    fun noteBaseScriptDestroyed(pointer: GDExtensionObjectPtr) {
+        if (baseScript == pointer) {
+            baseScript = null
+            count("base_script_gone")
+        }
+    }
 
     fun register(): Boolean {
         val classHandle = registerNativeClass(
@@ -147,8 +181,11 @@ internal object KotlinScriptType {
 
     fun unregister() {
         // Destroy before unregistering the class: ClassDB refuses to drop a class that still has instances.
-        baseScript?.let { Gd.objectDestroy?.invoke(it) }
+        // Cleared first, because destroying it here runs `gdScriptFreeInstance` and that callback reports
+        // "someone else already freed the probe" by the `base_script_gone` counter.
+        val base = baseScript
         baseScript = null
+        base?.let { Gd.objectDestroy?.invoke(it) }
         // The nodes are gone with the scene, but the registry is ours; leaving entries behind would make
         // `instances_alive` non-zero in the exit counters and look like a Kotlin-side leak.
         instanceStates.clear()
@@ -182,6 +219,15 @@ internal object KotlinScriptType {
             "table_miss" -> tableMisses++
             "arg_reads" -> argumentReads++
             "dispatch_error" -> dispatchErrors++
+            "err_invalid_method" -> errorInvalidMethod++
+            "err_invalid_argument" -> errorInvalidArgument++
+            "err_too_few" -> errorTooFewArguments++
+            "err_too_many" -> errorTooManyArguments++
+            "script_ref_held" -> scriptRefsHeld++
+            "script_ref_released" -> scriptRefsHeld--
+            "script_ref_destroy" -> scriptRefsDestroyed++
+            "script_ref_fail" -> scriptRefTakeFails++
+            "base_script_gone" -> baseScriptExternallyFreed++
             "ref_empty" -> refReadsEmpty++
             "ref_hit" -> refReadsHit++
             "created" -> classCreated++
@@ -221,6 +267,26 @@ internal object KotlinScriptType {
     val hitNamesReport: String
         get() = hitNames.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
 
+    /**
+     * Names the engine asked our instances for that the table does not have, counted per name.
+     *
+     * `err_invalid_method` on its own is not readable: `Object::callp` forwards *any* name the caller did
+     * not resolve through ClassDB straight to the script instance
+     * ([core/object/object.cpp:883](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L883)),
+     * so the aggregate mixes the driver's negative tests with engine-initiated calls. The histogram makes
+     * each window attributable, which is what turns "dispatch_error is the sum of the kinds" into a check
+     * rather than a tautology. Names come from `variant_stringify` — 4.8's only text exit for a StringName.
+     */
+    private val missNames = HashMap<String, Long>()
+
+    fun noteMissName(name: GDExtensionConstStringNamePtr?) {
+        val text = stringNameText(name) ?: return
+        missNames[text] = (missNames[text] ?: 0L) + 1L
+    }
+
+    val missNamesReport: String
+        get() = missNames.entries.sortedByDescending { it.value }.joinToString(",") { "${it.key}:${it.value}" }
+
     fun noteNotification(what: Int) {
         lastNotification = what
     }
@@ -240,7 +306,13 @@ internal object KotlinScriptType {
             "base_calls=$baseScriptCalls base_sets=$baseScriptSets lang_virtual=$languageVirtualCalls " +
             "base_live=${if (baseScript == null) 0 else 1} " +
             "table_hits=$tableHits table_miss=$tableMisses hits=$hitNamesReport " +
+            "miss_names=$missNamesReport " +
             "arg_reads=$argumentReads dispatch_error=$dispatchErrors instances_alive=$instancesAlive " +
+            "err_invalid_method=$errorInvalidMethod err_invalid_argument=$errorInvalidArgument " +
+            "err_too_few=$errorTooFewArguments err_too_many=$errorTooManyArguments " +
+            "script_refs_held=$scriptRefsHeld script_refs_destroyed=$scriptRefsDestroyed " +
+            "script_ref_fails=$scriptRefTakeFails base_script_gone=$baseScriptExternallyFreed " +
+            "refcount[${RefCountBridge.state()}] " +
             "ref_empty=$refReadsEmpty ref_hit=$refReadsHit " +
             "null_instance=$nullInstanceCalls last_create_error=$lastInstanceCreateError"
 }
@@ -248,6 +320,14 @@ internal object KotlinScriptType {
 /**
  * One attached script instance. `state` is the Kotlin object the engine's calls dispatch into, so it
  * exists exactly once per owner; `scriptClass` is the table that object was built from.
+ *
+ * Invariant: while this object is alive it holds exactly one `RefCounted` reference on `script`. 4.8's
+ * `Object` keeps only `ScriptInstance *script_instance` (core/object/object.h:451) — `set_script`'s
+ * `Ref<Script>` is a local that dies with the call (core/object/object.cpp:1050-1085) and `get_script()`
+ * rebuilds a temporary from the raw pointer (object.cpp:1089-1090) — so without that reference the script
+ * resource is destroyed as soon as the last outside holder goes, leaving this instance with a dangling
+ * pointer. GDScript's own instance holds `Ref<GDScript> script` for the same reason
+ * (modules/gdscript/gdscript.h:350).
  */
 internal class ScriptInstanceData(
     val owner: GDExtensionObjectPtr?,
@@ -348,7 +428,9 @@ private fun gdScriptCreateInstance(
 
 private fun gdScriptFreeInstance(userdata: COpaquePointer?, instance: GDExtensionClassInstancePtr?) {
     if (instance == null) return
-    instance.asStableRef<ScriptState>().dispose()
+    val state = instance.asStableRef<ScriptState>()
+    state.get().objectPtr?.let { KotlinScriptType.noteBaseScriptDestroyed(it) }
+    state.dispose()
     KotlinScriptType.count("freed")
 }
 
@@ -489,10 +571,22 @@ private fun gdVirtualInstanceCreate(
         return
     }
     val state = scriptClass.newState(scriptClass.name, objectId(owner))
+    // The reference is taken *before* the engine-side wrapper exists, so every failure path below has
+    // something to hand back and every live `ScriptInstanceData` holds exactly one reference on its script.
+    if (!RefCountBridge.reference(script)) {
+        KotlinScriptType.count("script_ref_fail")
+        KotlinScriptType.count("instance_create_fail")
+        KotlinScriptType.noteCreateError(-2)
+        rRet?.reinterpret<COpaquePointerVar>()?.pointed?.value = null
+        return
+    }
+    KotlinScriptType.count("script_ref_held")
     val dataRef = StableRef.create(ScriptInstanceData(owner, script, scriptClass, state))
     val built = create.invoke(info, dataRef.asCPointer())
     if (built == null) {
         dataRef.dispose()
+        KotlinScriptType.count("script_ref_released")
+        RefCountBridge.release(script)
         KotlinScriptType.count("instance_create_fail")
         KotlinScriptType.noteCreateError(-1)
         rRet?.reinterpret<COpaquePointerVar>()?.pointed?.value = null
@@ -577,19 +671,14 @@ private fun siCall(
     val entry = instance.scriptClass.lookup(method)
     if (entry == null) {
         KotlinScriptType.count("table_miss")
+        KotlinScriptType.noteMissName(method)
         invalidMethod(rError)
         return
     }
     val frame = ScriptCallFrame(arguments, argumentCount, rReturn, rError)
     when {
-        frame.argumentCount < entry.argumentCount -> {
-            KotlinScriptType.count("dispatch_error")
-            frame.wrongArgumentCount(entry.argumentCount, tooMany = false)
-        }
-        frame.argumentCount > entry.argumentCount -> {
-            KotlinScriptType.count("dispatch_error")
-            frame.wrongArgumentCount(entry.argumentCount, tooMany = true)
-        }
+        frame.argumentCount < entry.argumentCount -> frame.wrongArgumentCount(entry.argumentCount, tooMany = false)
+        frame.argumentCount > entry.argumentCount -> frame.wrongArgumentCount(entry.argumentCount, tooMany = true)
         else -> {
             KotlinScriptType.count("table_hits")
             KotlinScriptType.noteHit(entry.name)
@@ -598,7 +687,16 @@ private fun siCall(
     }
 }
 
+/**
+ * `Callable::CallError::argument` and `expected` are documented per error kind
+ * (core/variant/callable.h:56-69): for `INVALID_METHOD` both are unused, for `INVALID_ARGUMENT` `expected`
+ * is a **Variant type**, and for the two arity errors it is an argument count. GDScript reads them through
+ * `_get_call_error` (modules/gdscript/gdscript_vm.cpp:121-152), so a wrong `expected` silently changes the
+ * diagnostic the engine prints.
+ */
 private fun invalidMethod(rError: CPointer<GDExtensionCallError>?) {
+    KotlinScriptType.count("err_invalid_method")
+    KotlinScriptType.count("dispatch_error")
     rError?.pointed?.apply {
         this.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
         argument = -1
@@ -669,11 +767,16 @@ private fun siFree(data: GDExtensionScriptInstanceDataPtr?) {
         return
     }
     val ref = data.asStableRef<ScriptInstanceData>()
+    val instance = ref.get()
     // Dropping the registry entry is what releases the Kotlin state object; `instances_alive` reads the
     // registry, so a detached instance disappears from the exit counters instead of lingering.
-    KotlinScriptType.noteInstanceFreed(ref.get().state.instanceId)
+    KotlinScriptType.noteInstanceFreed(instance.state.instanceId)
     ref.dispose()
     KotlinScriptType.count("instance_free")
+    // The instance's reference on its script comes back here, and it comes back last: nothing below may
+    // touch `instance.script` once the refcount contract let the engine delete the object.
+    KotlinScriptType.count("script_ref_released")
+    if (RefCountBridge.release(instance.script)) KotlinScriptType.count("script_ref_destroy")
 }
 
 // --- probe method -----------------------------------------------------------------------
@@ -711,7 +814,7 @@ private fun gdScriptInstanceStateCall(
     val frame = ScriptCallFrame(args, argumentCount, rReturn, rError)
     val ownerId = frame.longArg(0)
     if (ownerId == null) {
-        frame.invalidArgument(0)
+        frame.invalidArgument(0, GDEXTENSION_VARIANT_TYPE_INT)
         return
     }
     frame.returnString(KotlinScriptType.instanceState(ownerId)?.snapshot() ?: "missing")

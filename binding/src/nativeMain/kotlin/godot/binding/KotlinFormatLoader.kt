@@ -1,0 +1,300 @@
+@file:OptIn(ExperimentalForeignApi::class)
+
+package godot.binding
+
+import godot.gdext.*
+import kotlinx.cinterop.*
+
+/**
+ * M2 spike 4 — disk → `Script` resource in Kotlin, through the scriptable `ResourceFormatLoader`.
+ *
+ * spike 2/3 attach scripts built in memory. The gate for M2-B was whether a `.kt` file on disk can
+ * become a real `Script` resource at all, since 4.8-beta2 no longer exposes
+ * `ResourceFormatLoaderExtension` (measured: the class is absent from `extension_api.json`). It does
+ * expose `ResourceFormatLoader` itself as an instantiable RefCounted ClassDB class whose C++ virtuals
+ * forward to script-callable ones (`core/io/resource_loader.cpp:62-182`), and the object.cpp half of
+ * that contract resolves through **this class's own** `get_virtual_func` table:
+ * `Object::_gdvirtual_init_method_ptr` calls `_extension->get_virtual2(class_userdata, …)`
+ * (`core/object/object.cpp:960-973`) with no fallback to the native parent — so every virtual the
+ * engine is expected to ask has to be answered here.
+ *
+ * GDScript measured the same route first (test-project/scripts/kt_format_loader.gd) and the engine's
+ * call order there is what this table implements: `_handles_type`, `_get_recognized_extensions`,
+ * `_recognize_path`, `_exists`, `_get_resource_type`, `_recognize_path`, `_load`.
+ *
+ * Two deliberate absences, each a measurement rather than an oversight:
+ *  * `_get_recognized_extensions` is not answered. 4.8 exports no `packed_string_array` new/append/resize
+ *    proc, so an extension cannot return a non-empty `PackedStringArray` (§6.4's third-class candidate).
+ *    `ResourceFormatLoader::recognize_path` returns as soon as `_recognize_path` answers
+ *    (resource_loader.cpp:64-67), so the extension never reaches that gap.
+ *  * `_exists` is not answered, which takes the documented default `FileAccess::exists(p_path)`
+ *    (:147-153). If the load still succeeds, the fallback is confirmed from the Kotlin side.
+ */
+internal class LoaderState
+
+internal object KotlinFormatLoaderType {
+    const val CLASS_NAME = "KotlinFormatLoader"
+    const val PARENT_NAME = "ResourceFormatLoader"
+    const val SCRIPT_EXTENSION = "kt"
+    const val RESOURCE_TYPE = "Script"
+
+    var handle: NativeClassHandle? = null
+        private set
+
+    var objectsCreated = 0L
+        private set
+    var objectsFreed = 0L
+        private set
+    var recognizePathCalls = 0L
+        private set
+    var handlesTypeCalls = 0L
+        private set
+    var getResourceTypeCalls = 0L
+        private set
+    var loadCalls = 0L
+        private set
+    var loadScripts = 0L
+        private set
+    var loadFailures = 0L
+        private set
+
+    /** Loads whose construction reference went onto the deferred-release stack. */
+    var deferredLoads = 0L
+        private set
+    var stringReads = 0L
+        private set
+    /** `_recognize_path`'s second parameter: how often the engine passes an empty type vs a named one. */
+    var typeArgsEmpty = 0L
+        private set
+    var typeArgsNamed = 0L
+        private set
+    var lastPath = ""
+        private set
+    var lastOriginalPath = ""
+        private set
+    var lastUseSubThreads = -1
+        private set
+    var lastCacheMode = -1L
+        private set
+
+    fun count(field: String) {
+        when (field) {
+            "created" -> objectsCreated++
+            "freed" -> objectsFreed++
+            "recognize_path" -> recognizePathCalls++
+            "handles_type" -> handlesTypeCalls++
+            "get_resource_type" -> getResourceTypeCalls++
+            "load" -> loadCalls++
+            "load_script" -> loadScripts++
+            "load_fail" -> loadFailures++
+            "load_defer" -> deferredLoads++
+            "string_read" -> stringReads++
+            "type_empty" -> typeArgsEmpty++
+            "type_named" -> typeArgsNamed++
+        }
+    }
+
+    fun noteLoadArguments(path: String, originalPath: String, useSubThreads: Int, cacheMode: Long) {
+        stringReads += 2
+        lastPath = path
+        lastOriginalPath = originalPath
+        lastUseSubThreads = useSubThreads
+        lastCacheMode = cacheMode
+    }
+
+    fun probeState(): String =
+        "created=$objectsCreated freed=$objectsFreed recognize_path=$recognizePathCalls " +
+            "handles_type=$handlesTypeCalls get_resource_type=$getResourceTypeCalls load=$loadCalls " +
+            "load_scripts=$loadScripts load_fails=$loadFailures load_defer=$deferredLoads " +
+            "string_reads=$stringReads " +
+            "type_empty=$typeArgsEmpty type_named=$typeArgsNamed " +
+            "sub_threads=$lastUseSubThreads cache_mode=$lastCacheMode path=$lastPath " +
+            "refcount[${RefCountBridge.state()}]"
+
+    fun register(): Boolean {
+        val classHandle = registerNativeClass(
+            className = CLASS_NAME,
+            parentClass = PARENT_NAME,
+            create = staticCFunction(::loaderCreate),
+            free = staticCFunction(::loaderFree),
+            virtuals = loaderVirtuals(),
+        ) ?: run {
+            report("KotlinFormatLoader class registration failed")
+            return false
+        }
+        handle = classHandle
+        registerNativeMethod(
+            classHandle,
+            "probe_state",
+            returnType = GDEXTENSION_VARIANT_TYPE_STRING,
+            call = staticCFunction(::loaderProbeCall),
+        )
+        report("KotlinFormatLoader registered (parent $PARENT_NAME)")
+        return true
+    }
+
+    /**
+     * No instance is destroyed here: the loader object is owned by `ResourceLoader`'s loader array once
+     * registered, so the driver has to call `remove_resource_format_loader` before the class can go.
+     * Unregistering a class with live instances is what ClassDB refuses (see KotlinScript.unregister).
+     */
+    fun unregister() {
+        handle?.let { unregisterNativeClass(it.className) }
+        handle = null
+    }
+}
+
+private fun loaderVirtuals(): List<NativeVirtual> = listOf(
+    NativeVirtual("_recognize_path", staticCFunction(::gdVirtualLoaderRecognizePath)),
+    NativeVirtual("_handles_type", staticCFunction(::gdVirtualLoaderHandlesType)),
+    NativeVirtual("_get_resource_type", staticCFunction(::gdVirtualLoaderGetResourceType)),
+    NativeVirtual("_load", staticCFunction(::gdVirtualLoaderLoad)),
+)
+
+private fun loaderCreate(
+    userdata: COpaquePointer?,
+    notifyPostinitialize: GDExtensionBool,
+): GDExtensionObjectPtr? {
+    KotlinFormatLoaderType.count("created")
+    return createWithParent(
+        parent = KotlinFormatLoaderType.PARENT_NAME,
+        className = KotlinFormatLoaderType.CLASS_NAME,
+        state = LoaderState(),
+        notifyPostinitialize = notifyPostinitialize,
+    )
+}
+
+private fun loaderFree(userdata: COpaquePointer?, instance: GDExtensionClassInstancePtr?) {
+    if (instance == null) return
+    instance.asStableRef<LoaderState>().dispose()
+    KotlinFormatLoaderType.count("freed")
+}
+
+/**
+ * `bool _recognize_path(String path, StringName type) const`.
+ *
+ * Both argument shapes appear here for the first time: `String` is Direct, so `p_args[0]` points at a
+ * live engine string and `string_to_utf8_chars` is the only reader; `StringName` is Direct too, so the
+ * comparison goes through `stringNameEquals` on the slot itself. The return is `bool` = one byte.
+ */
+private fun gdVirtualLoaderRecognizePath(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    KotlinFormatLoaderType.count("recognize_path")
+    val path = stringFromSlot(args?.get(0))
+    if (path == null) {
+        KotlinFormatLoaderType.count("string_read")
+        writeBoolSlot(rRet, false)
+        return
+    }
+    KotlinFormatLoaderType.count("string_read")
+    val typeIsEmpty = stringNameEquals(args?.get(1), cachedStringName("").address)
+    KotlinFormatLoaderType.count(if (typeIsEmpty) "type_empty" else "type_named")
+    writeBoolSlot(rRet, path.endsWith(".${KotlinFormatLoaderType.SCRIPT_EXTENSION}"))
+}
+
+/** `bool _handles_type(StringName type) const` — the type the driver hints with, not a path. */
+private fun gdVirtualLoaderHandlesType(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    KotlinFormatLoaderType.count("handles_type")
+    val name = args?.get(0)
+    val handled = stringNameEquals(name, cachedStringName(KotlinFormatLoaderType.RESOURCE_TYPE).address) ||
+        stringNameEquals(name, cachedStringName("Resource").address)
+    writeBoolSlot(rRet, handled)
+}
+
+/** `String _get_resource_type(String path) const` — `""` means "not mine". */
+private fun gdVirtualLoaderGetResourceType(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    KotlinFormatLoaderType.count("get_resource_type")
+    val path = stringFromSlot(args?.get(0)) ?: ""
+    if (path.isNotEmpty()) KotlinFormatLoaderType.count("string_read")
+    writeStringSlot(rRet, if (path.endsWith(".${KotlinFormatLoaderType.SCRIPT_EXTENSION}")) KotlinFormatLoaderType.RESOURCE_TYPE else "")
+}
+
+/**
+ * `Variant _load(String path, String original_path, bool use_sub_threads, int cache_mode)` — the one
+ * required virtual, and the only place in the binding so far that has to hand an **object** back.
+ *
+ * `PtrToArg<Variant>::EncodeT` is `Variant` itself, so the slot is a live default-constructed (NIL)
+ * Variant the engine owns; with no `variant_assign` proc in 4.8 the write is the from-type constructor
+ * over the top of it, which is the same rule spike 1 established for `String` slots and NIL has no
+ * resources to release. `ResourceFormatLoader::load` then reads the result: an INT means an error code
+ * and anything else is adopted as a `Ref<Resource>` (resource_loader.cpp:165-182).
+ *
+ * Ownership, measured in phase 1G: `classdb_construct_object3` hands back refcount 1
+ * (`_instantiate_from_gdextension`, core/object/class_db.cpp:530-535 — "Caller expects refcount=1, creation
+ * func returns with refcount=1. It's a match."), and the engine's adoption calls `reference()` on top of
+ * that, so a load left one reference too many behind: the exit counters read `created=5 freed=3` plus
+ * `ERROR: 1 resources still in use at exit`, where the same driver run through a GDScript loader balanced
+ * at `created=3 freed=3`. A C++ loader gets away with it because its own `Ref` dies at the end of `_load`,
+ * i.e. *after* the caller adopted the Variant; an extension virtual cannot act after it returns, so the
+ * construction reference is queued on [RefCountBridge] and given back at the next language `_frame`.
+ */
+private fun gdVirtualLoaderLoad(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    KotlinFormatLoaderType.count("load")
+    val path = stringFromSlot(args?.get(0)) ?: ""
+    val originalPath = stringFromSlot(args?.get(1)) ?: ""
+    val useSubThreads = args?.get(2)?.reinterpret<UByteVar>()?.pointed?.value?.toInt() ?: -1
+    val cacheMode = args?.get(3)?.reinterpret<LongVar>()?.pointed?.value ?: -1L
+    KotlinFormatLoaderType.noteLoadArguments(path, originalPath, useSubThreads, cacheMode)
+
+    val scriptClassName = KotlinScriptType.handle?.nameRef?.address
+    val script = scriptClassName?.let { Gd.constructObject3?.invoke(it) }
+    if (script == null || rRet == null) {
+        KotlinFormatLoaderType.count("load_fail")
+        writeVariantError(rRet, FAILED_CODE)
+        return
+    }
+    val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_OBJECT)
+    if (toVariant == null) {
+        KotlinFormatLoaderType.count("load_fail")
+        writeVariantError(rRet, FAILED_CODE)
+        return
+    }
+    memScoped {
+        val holder = alloc<COpaquePointerVar>()
+        holder.value = script
+        toVariant.invoke(rRet, holder.ptr)
+    }
+    RefCountBridge.deferRelease(script)
+    KotlinFormatLoaderType.count("load_defer")
+    KotlinFormatLoaderType.count("load_script")
+}
+
+/** `Error` is an enum, so `FAILED` crosses as an int64 inside an INT Variant (resource_loader.cpp:168). */
+private const val FAILED_CODE = -1L
+
+private fun writeVariantError(slot: GDExtensionVariantPtr?, code: Long) {
+    if (slot == null) return
+    val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_INT) ?: return
+    memScoped {
+        val value = alloc<LongVar>()
+        value.value = code
+        toVariant.invoke(slot, value.ptr)
+    }
+}
+
+private fun loaderProbeCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    argumentCount: GDExtensionInt,
+    rReturn: GDExtensionVariantPtr?,
+    rError: CPointer<GDExtensionCallError>?,
+) {
+    ok(rError)
+    variantWriteString(rReturn, KotlinFormatLoaderType.probeState())
+}

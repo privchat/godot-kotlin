@@ -1,0 +1,160 @@
+@file:OptIn(ExperimentalForeignApi::class)
+
+package godot.binding
+
+import godot.gdext.*
+import kotlinx.cinterop.*
+import kotlin.concurrent.AtomicReference
+
+/**
+ * Reference counting of engine objects, from inside the extension.
+ *
+ * `Ref<T>` is a C++ template whose only member is the pointer (core/object/ref_counted.h:59-60), and 4.8
+ * exports no proc that creates or owns one — `ref_set_object` only fills a `Ref` slot the *engine*
+ * allocated. The official way for an extension to hold a refcounted object is therefore the ClassDB-bound
+ * methods on the class itself, `RefCounted.reference` / `RefCounted.unreference`
+ * (core/object/ref_counted.cpp:63-67), and those two are exactly what `Ref<T>` calls internally
+ * (`ref_pointer` → `reference()`, ref_counted.h:67-88; `unref` → `unreference()` + `memdelete`,
+ * ref_counted.h:200-213). Using them keeps the destruction contract intact: `unreference()` returning true
+ * means *this caller* owns the deletion, so `object_destroy` has to follow it.
+ *
+ * Both methods share one compat hash because they share a signature (`bool()`), and the hash is read out
+ * of `extension_api.json` rather than guessed. A NULL `p_args` is valid: `method_bind_ptrcall` passes the
+ * array straight to the method, which reads no arguments.
+ */
+internal object RefCountBridge {
+    private const val REFCOUNT_METHOD_HASH: GDExtensionInt = 2240911060L
+
+    /** Method binds are resolved once and cached; `RefCounted` is a built-in class, so they never change. */
+    private var referenceBind: COpaquePointer? = null
+    private var unreferenceBind: COpaquePointer? = null
+
+    var refsTaken = 0L
+        private set
+    var refsTakeFailed = 0L
+        private set
+    var refsReleased = 0L
+        private set
+    var refsDestroyed = 0L
+        private set
+    var bindLookupFails = 0L
+        private set
+    var deferredPushed = 0L
+        private set
+    var deferredDropped = 0L
+        private set
+
+    /** Deferred entries still waiting for a main-thread drain; bumped on push, dropped on release. */
+    var deferredPending = 0L
+        private set
+
+    private fun methodBind(method: String): COpaquePointer? {
+        val cached = if (method == "reference") referenceBind else unreferenceBind
+        cached?.let { return it }
+        val found = Gd.getMethodBind?.invoke(
+            cachedStringName("RefCounted").address,
+            cachedStringName(method).address,
+            REFCOUNT_METHOD_HASH,
+        )
+        if (method == "reference") referenceBind = found else unreferenceBind = found
+        if (found == null) bindLookupFails++
+        return found
+    }
+
+    /** `PtrToArg<bool>::EncodeT` is uint8_t, so the return slot is one byte. */
+    private fun callBool(bind: COpaquePointer?, objectPtr: GDExtensionObjectPtr?): Boolean? {
+        val ptrcall = Gd.methodBindPtrcall ?: return null
+        memScoped {
+            val result = alloc<UByteVar>()
+            ptrcall.invoke(bind, objectPtr, null, result.ptr)
+            return result.value != 0.toUByte()
+        }
+    }
+
+    /**
+     * Takes one reference. False when the object is already dead — `reference()` reports that by returning
+     * false without touching the count (core/object/ref_counted.cpp:74-88), which is why the caller has to
+     * roll back instead of carrying a dangling pointer.
+     */
+    fun reference(objectPtr: GDExtensionObjectPtr?): Boolean {
+        if (objectPtr == null) return false
+        val bind = methodBind("reference") ?: return false
+        val taken = callBool(bind, objectPtr) ?: return false
+        if (taken) refsTaken++ else refsTakeFailed++
+        return taken
+    }
+
+    /**
+     * Drops one reference, and destroys the object when the engine says it may die. Returns whether this
+     * call destroyed it.
+     */
+    fun release(objectPtr: GDExtensionObjectPtr?): Boolean {
+        if (objectPtr == null) return false
+        val bind = methodBind("unreference") ?: return false
+        val died = callBool(bind, objectPtr) ?: return false
+        refsReleased++
+        if (died) {
+            Gd.objectDestroy?.invoke(objectPtr)
+            refsDestroyed++
+        }
+        return died
+    }
+
+    // --- deferred release ---------------------------------------------------------------
+
+    /**
+     * One entry of a lock-free stack. The loader loop that calls `_load` is
+     * `ResourceFormatLoader::recognize_path`/`load` (core/io/resource_loader.cpp:284-293) and its task body
+     * runs on a `WorkerThreadPool` thread (`_run_load_task`, :339 reads the pool's thread index), while the
+     * drain belongs to the language `_frame`, i.e. the main thread. A CAS stack is the smallest structure
+     * that makes push and drain safe against each other without dragging in a mutex; the sentinel node keeps
+     * the element type non-null so the atomics API has nothing to argue about, and it is never released.
+     */
+    private class Deferred(val objectPtr: GDExtensionObjectPtr?, val next: Deferred?)
+
+    private val deferredSentinel = Deferred(null, null)
+    private val deferredHead = AtomicReference(deferredSentinel)
+
+    /**
+     * Keeps one construction reference until the next drain. A C++ loader holds it only until the engine
+     * adopts the returned Variant (`Ref<Resource> r = res;` at :165-182, then the loader's own `Ref` dies
+     * at the end of the same call); an extension cannot act after its virtual returns, so the hand-over
+     * window ends at the next `_frame` instead.
+     */
+    fun deferRelease(objectPtr: GDExtensionObjectPtr?) {
+        if (objectPtr == null) return
+        while (true) {
+            val current = deferredHead.value
+            if (deferredHead.compareAndSet(current, Deferred(objectPtr, current))) {
+                deferredPushed++
+                deferredPending++
+                return
+            }
+        }
+    }
+
+    /**
+     * Pops and drops the whole stack pushed so far. Called from `_frame` (main thread) and at deinitialize.
+     * One snapshot per call: a failed CAS means a pusher won the race, and whatever it added is drained by
+     * the next frame, so neither drainer nor pusher can be starved and no entry is released twice.
+     */
+    fun drainDeferred(): Long {
+        val stack = deferredHead.value
+        if (stack === deferredSentinel) return 0L
+        if (!deferredHead.compareAndSet(stack, deferredSentinel)) return 0L
+        var dropped = 0L
+        var node: Deferred? = stack
+        while (node !== deferredSentinel && node != null) {
+            release(node.objectPtr)
+            dropped++
+            deferredDropped++
+            deferredPending--
+            node = node.next
+        }
+        return dropped
+    }
+
+    fun state(): String =
+        "ref_take=$refsTaken ref_take_fail=$refsTakeFailed ref_release=$refsReleased " +
+            "ref_destroy=$refsDestroyed pending_release=$deferredPending ref_bind_fail=$bindLookupFails"
+}

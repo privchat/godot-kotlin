@@ -38,6 +38,9 @@ private fun onInitialize(userdata: COpaquePointer?, level: GDExtensionInitializa
             // The script class is registered after the language because `_get_language` and
             // `get_language_func` hand out the language's `Object*`; it must already exist.
             kotlinScriptRegistered = registerKotlinScript()
+            // Registered last: its `_load` virtual constructs a `KotlinScript`, so that class has to
+            // exist before the loader can hand one back to `ResourceLoader`.
+            kotlinFormatLoaderRegistered = KotlinFormatLoaderType.register()
         }
         else -> Unit
     }
@@ -56,8 +59,19 @@ private var kotlinLanguageRegistered = false
 private var kotlinScriptRegistered = false
 
 @OptIn(ExperimentalForeignApi::class)
+private var kotlinFormatLoaderRegistered = false
+
+@OptIn(ExperimentalForeignApi::class)
 private fun onDeinitialize(userdata: COpaquePointer?, level: GDExtensionInitializationLevel) {
     if (level != GDEXTENSION_INITIALIZATION_SCENE) return
+    // Deferred references first, while every class is still registered: an object whose last reference is
+    // one of these is destroyed here, and destroying an instance of a class ClassDB no longer knows about
+    // is the failure mode `unregister` exists to avoid.
+    RefCountBridge.drainDeferred()
+    // The loader class first: `ResourceLoader` holds the registered instance in its loader array, and the
+    // driver's teardown removes it there, so by this point no instance of the class can be alive.
+    if (kotlinFormatLoaderRegistered) KotlinFormatLoaderType.unregister()
+    kotlinFormatLoaderRegistered = false
     if (kotlinScriptRegistered) unregisterKotlinScript()
     kotlinScriptRegistered = false
     if (kotlinLanguageRegistered) unregisterKotlinLanguage()

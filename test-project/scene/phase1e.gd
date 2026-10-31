@@ -80,7 +80,18 @@ func _ready() -> void:
 	var state2: String = script.probe_state()
 	print("PHASE1E_STATE_BUMP=", state2)
 	_check(_counter(state2, "arg_reads=") >= 2.0, "S3-d", "no Variant argument was ever extracted (get_variant_to_type_constructor)")
-	_check(_counter(state2, "dispatch_error=") == 0.0, "S3-d", "a table dispatch reported a call error")
+	# `dispatch_error` is not zero on this path any more, and that is the spike-5 fix rather than a
+	# regression: `Object::callp` asks the script instance for `call`/`get_instance_id`/`_enter_tree`
+	# before it consults ClassDB (core/object/object.cpp:883), and every one of those negative answers is
+	# now counted honestly instead of being reported as a successful call. What has to hold is that the
+	# misses belong to names the script does *not* declare and that no argument- or arity-kind error
+	# appeared — this driver only ever makes well-formed calls.
+	_check(_miss(state2, "kotlin_bump") == 0.0 and _miss(state2, "kotlin_state") == 0.0, "S3-d",
+		"a declared method failed to dispatch: %s" % _text(state2, "miss_names="))
+	_check(_counter(state2, "err_invalid_argument=") == 0.0 and _counter(state2, "err_too_few=") == 0.0
+		and _counter(state2, "err_too_many=") == 0.0, "S3-d", "the table reported an argument error unprompted")
+	_check(_counter(state2, "dispatch_error=") == _counter(state2, "err_invalid_method="), "S3-d",
+		"dispatch_error is not the sum of the per-kind counters")
 	_check(_counter(state2, "table_hits=") >= 6.0, "S3-d", "too few calls reached the table")
 
 	# S3-e: `has_method` and `to_string` are instance-level and table-driven
@@ -126,7 +137,18 @@ func _ready() -> void:
 	_check(_counter(final_state, "table_miss=") >= 4.0, "S3-i", "the negative lookups never reached the table")
 	_check(_counter(final_state, "null_instance=") == 0.0, "S3-i", "a callback arrived with freed instance data")
 	_check(_counter(final_state, "instance_create_fail=") == 0.0, "S3-i", "instance creation failed")
-	_check(_counter(final_state, "dispatch_error=") == 0.0, "S3-i", "a table dispatch reported a call error")
+	# Same reasoning as S3-d, plus the negative-lookup histogram has to stay engine-only: every miss name
+	# here (`call`, `has_method`, `_enter_tree`, `get_instance_id`, `set_script`) is a method the *base*
+	# object owns, so answering "no" is correct. A declared name appearing in it would mean the table lost
+	# a method, and a non-method error kind would mean a call the driver never made.
+	_check(_miss(final_state, "kotlin_bump") == 0.0 and _miss(final_state, "kotlin_state") == 0.0
+		and _miss(final_state, "_ready") == 0.0, "S3-i",
+		"a declared method failed to dispatch: %s" % _text(final_state, "miss_names="))
+	_check(_counter(final_state, "err_invalid_argument=") == 0.0
+		and _counter(final_state, "err_too_few=") == 0.0 and _counter(final_state, "err_too_many=") == 0.0,
+		"S3-i", "the table reported an argument error unprompted")
+	_check(_counter(final_state, "dispatch_error=") == _counter(final_state, "err_invalid_method="),
+		"S3-i", "dispatch_error is not the sum of the per-kind counters")
 	a.set_script(null)
 	a.free()
 	var teardown: String = script.probe_state()
@@ -170,3 +192,19 @@ func _hits(state: String) -> Dictionary:
 		if parts.size() == 2:
 			out[parts[0]] = float(parts[1])
 	return out
+
+# The raw token after `key`, for the non-numeric fields (`miss_names=`).
+func _text(state: String, key: String) -> String:
+	var index := state.find(key)
+	if index < 0:
+		return ""
+	return state.substr(index + key.length()).split(" ")[0]
+
+# Reads one entry out of the `miss_names=a:3,b:1` histogram the binding publishes. Unlike `table_miss`,
+# a per-name count is attributable: it says whether *this* driver's call or the engine's own lookup failed.
+func _miss(state: String, name: String) -> float:
+	for entry in _text(state, "miss_names=").split(","):
+		var parts: PackedStringArray = entry.split(":")
+		if parts.size() == 2 and parts[0] == name:
+			return float(parts[1])
+	return 0.0

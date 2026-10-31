@@ -88,6 +88,13 @@ internal object KotlinLanguage {
                 NativeVirtual("_supports_builtin_mode", staticCFunction(::gdVirtualReturnFalse)),
                 NativeVirtual("_can_inherit_from_file", staticCFunction(::gdVirtualReturnFalse)),
                 NativeVirtual("_debug_get_current_stack_info", staticCFunction(::gdVirtualNoOp)),
+                // Both halves of the global-class pair are required virtuals, and the editor's filesystem
+                // scan asks `_handles_global_class_type` for every registered language as soon as a new
+                // script file appears in res:// — measured (logs/spike4-editor-import.log, the first run
+                // with scripts/player.kt present). A registered no-op answers "no global class here"
+                // without the `Required virtual method … must be overridden` error line.
+                NativeVirtual("_handles_global_class_type", staticCFunction(::gdVirtualReturnFalse)),
+                NativeVirtual("_get_global_class_name", staticCFunction(::gdVirtualNoOp)),
             ),
         ) ?: run {
             report("language class registration failed")
@@ -261,15 +268,15 @@ private fun gdLanguageRecreateInstance(
  * live, default-constructed empty `String` (`_cowdata == nullptr`). Constructing in place therefore
  * needs no destructor first, and the engine copies it out with `r_ret = (m_ret)ret;`.
  */
-private fun writeStringSlot(slot: GDExtensionTypePtr?, value: String): Boolean =
+internal fun writeStringSlot(slot: GDExtensionTypePtr?, value: String): Boolean =
     stringConstructInPlace(slot, value)
 
-private fun writeBoolSlot(slot: GDExtensionTypePtr?, value: Boolean) {
+internal fun writeBoolSlot(slot: GDExtensionTypePtr?, value: Boolean) {
     // `PtrToArg<bool>::EncodeT` is uint8_t — one byte, not an int.
     slot?.reinterpret<UByteVar>()?.pointed?.value = if (value) 1.toUByte() else 0.toUByte()
 }
 
-private fun writeIntSlot(slot: GDExtensionTypePtr?, value: Long) {
+internal fun writeIntSlot(slot: GDExtensionTypePtr?, value: Long) {
     // `int` slots are widened to int64 in the ptrcall ABI.
     slot?.reinterpret<LongVar>()?.pointed?.value = value
 }
@@ -318,12 +325,17 @@ private fun gdVirtualFinish(
     KotlinLanguage.countFinish()
 }
 
+/**
+ * `_frame` is the language's main-thread tick, and it is the drain point for references the engine adopted
+ * but we could not give back inside the call that handed them over — see `RefCountBridge.deferRelease`.
+ */
 private fun gdVirtualFrame(
     instance: GDExtensionClassInstancePtr?,
     args: CPointer<GDExtensionConstTypePtrVar>?,
     rRet: GDExtensionTypePtr?,
 ) {
     KotlinLanguage.countFrame()
+    RefCountBridge.drainDeferred()
 }
 
 private fun gdVirtualThreadEnter(

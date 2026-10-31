@@ -1,0 +1,63 @@
+### RUN: ./tools/Godot.app/Contents/MacOS/Godot --headless --path test-project --quit-after 600 res://scene/phase1h.tscn
+### DATE: 2026-11-01 05:44:36 +0800
+### DYLIB_MD5: 1832ce25cee2665e8bd598c0db9e07ad
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe alive
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+PHASE1H_BEGIN godot=4.8-beta2 (official)
+PHASE1H_REF base=1 attached=3
+PHASE1H_PROBE_ATTACH_A=created=3 freed=0 instance_create=0 instance_create_fail=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=0 ping=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=1 table_hits=0 table_miss=0 hits= miss_names= arg_reads=0 dispatch_error=0 instances_alive=0 err_invalid_method=0 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=0 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 null_instance=0 last_create_error=-1
+PHASE1H_PROBE_ATTACH_B=created=4 freed=1 instance_create=2 instance_create_fail=0 instance_free=0 notification=14 ready=2 last_notification=13 has_method=12 call=4 ping=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=1 table_hits=2 table_miss=14 hits=_ready:2 miss_names=_enter_tree:2 arg_reads=0 dispatch_error=2 instances_alive=2 err_invalid_method=2 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=2 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 null_instance=0 last_create_error=0
+PHASE1H_STATE_BEFORE=id=27598521853 script=Player ready=1 bumps=0 tag=player-ready
+SCRIPT ERROR: Invalid type in function 'kotlin_bump (via call)' in base 'Node2D (<unknown script>)'. Cannot convert argument 2 from String to int.
+          at: _call1 (res://scene/phase1h.gd:221)
+          GDScript backtrace (most recent call first):
+              [0] _call1 (res://scene/phase1h.gd:221)
+              [1] _ready (res://scene/phase1h.gd:73)
+PHASE1H_BAD_TYPE=<null> ERR_ARGS=1.0
+SCRIPT ERROR: Invalid call to function 'kotlin_bump (via call)' in base 'Node2D (<unknown script>)'. Expected 1 argument(s).
+          at: _call0 (res://scene/phase1h.gd:218)
+          GDScript backtrace (most recent call first):
+              [0] _call0 (res://scene/phase1h.gd:218)
+              [1] _ready (res://scene/phase1h.gd:82)
+PHASE1H_TOO_FEW=<null>
+SCRIPT ERROR: Invalid call to function 'kotlin_ping (via call)' in base 'Node2D (<unknown script>)'. Expected 0 argument(s).
+          at: _call1 (res://scene/phase1h.gd:221)
+          GDScript backtrace (most recent call first):
+              [0] _call1 (res://scene/phase1h.gd:221)
+              [1] _ready (res://scene/phase1h.gd:90)
+PHASE1H_TOO_MANY=<null>
+SCRIPT ERROR: Invalid call. Nonexistent function 'kotlin_no_such_method (via call)' in base 'Node2D (<unknown script>)'.
+          at: _call0 (res://scene/phase1h.gd:218)
+          GDScript backtrace (most recent call first):
+              [0] _call0 (res://scene/phase1h.gd:218)
+              [1] _ready (res://scene/phase1h.gd:101)
+PHASE1H_UNKNOWN=<null>
+PHASE1H_MISSES=call:9,_enter_tree:2,get_instance_id:1,kotlin_no_such_method:1
+PHASE1H_STATE_AFTER=id=27598521853 script=Player ready=1 bumps=0 tag=player-ready
+PHASE1H_STATE_BUMPED=id=27598521853 script=Player ready=1 bumps=5 tag=player-ready
+PHASE1H_AFTER_NULL ids=27598521853,27615299065
+PHASE1H_PROBE_OUTSIDE_REF_DROPPED=created=10 freed=7 instance_create=2 instance_create_fail=0 instance_free=0 notification=14 ready=2 last_notification=13 has_method=12 call=43 ping=4 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=8 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=1 table_hits=15 table_miss=38 hits=_ready:2,kotlin_bump:2,kotlin_ping:4,kotlin_state:7 miss_names=call:16,get_script:4,get_instance_id:3,_enter_tree:2,kotlin_no_such_method:1 arg_reads=2 dispatch_error=29 instances_alive=2 err_invalid_method=26 err_invalid_argument=1 err_too_few=1 err_too_many=1 script_refs_held=2 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 null_instance=0 last_create_error=0
+PHASE1H_LOADER_DURING=created=1 freed=0 recognize_path=1 handles_type=0 get_resource_type=0 load=1 load_scripts=1 load_fails=0 load_defer=1 string_reads=3 type_empty=1 type_named=0 sub_threads=0 cache_mode=1 path=res://scripts/player.kt refcount[ref_take=2 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0]
+PHASE1H_LOADER_AFTER_FRAME=created=1 freed=0 recognize_path=1 handles_type=0 get_resource_type=0 load=1 load_scripts=1 load_fails=0 load_defer=1 string_reads=3 type_empty=1 type_named=0 sub_threads=0 cache_mode=1 path=res://scripts/player.kt refcount[ref_take=3 ref_take_fail=0 ref_release=1 ref_destroy=0 pending_release=0 ref_bind_fail=0]
+PHASE1H_REF_AFTER_DRAIN=2
+PHASE1H_PROBE_AFTER_DRAIN=created=12 freed=8 instance_create=3 instance_create_fail=0 instance_free=0 notification=27 ready=3 last_notification=30 has_method=18 call=55 ping=6 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=8 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=1 table_hits=18 table_miss=53 hits=_ready:3,kotlin_bump:2,kotlin_ping:6,kotlin_state:7 miss_names=call:18,get_script:4,_enter_tree:3,get_instance_id:3,_draw:3,_top_level_raise_self:3,kotlin_no_such_method:1 arg_reads=2 dispatch_error=38 instances_alive=3 err_invalid_method=35 err_invalid_argument=1 err_too_few=1 err_too_many=1 script_refs_held=3 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=1 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 null_instance=0 last_create_error=0
+PHASE1H_DETACHED=created=14 freed=11 instance_create=3 instance_create_fail=0 instance_free=2 notification=32 ready=3 last_notification=3 has_method=18 call=57 ping=6 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=9 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=1 table_hits=18 table_miss=55 hits=_ready:3,kotlin_bump:2,kotlin_ping:6,kotlin_state:7 miss_names=call:18,get_script:4,_enter_tree:3,get_instance_id:3,_draw:3,_top_level_raise_self:3,kotlin_no_such_method:1,_exit_tree:1,set_script:1 arg_reads=2 dispatch_error=40 instances_alive=1 err_invalid_method=37 err_invalid_argument=1 err_too_few=1 err_too_many=1 script_refs_held=1 script_refs_destroyed=1 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=3 ref_destroy=1 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 null_instance=0 last_create_error=0
+PHASE1H_AFTER_FREE=created=15 freed=13 instance_create=3 instance_create_fail=0 instance_free=3 notification=37 ready=3 last_notification=3 has_method=18 call=60 ping=7 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=9 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=1 table_hits=19 table_miss=57 hits=_ready:3,kotlin_bump:2,kotlin_ping:7,kotlin_state:7 miss_names=call:19,get_script:4,_enter_tree:3,get_instance_id:3,_draw:3,_top_level_raise_self:3,_exit_tree:2,kotlin_no_such_method:1,set_script:1 arg_reads=2 dispatch_error=42 instances_alive=0 err_invalid_method=39 err_invalid_argument=1 err_too_few=1 err_too_many=1 script_refs_held=0 script_refs_destroyed=2 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=4 ref_destroy=2 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 null_instance=0 last_create_error=0
+PHASE1H_LOADER_FINAL=<KotlinFormatLoader#-9223372008971041286>
+PHASE1H_RESULT failures=0
+PHASE1H_OK
+[godot-kotlin] script counters: created=15 freed=15 instance_create=3 instance_create_fail=0 instance_free=3 notification=37 ready=3 last_notification=3 has_method=18 call=60 ping=7 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=9 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=19 table_miss=57 hits=_ready:3,kotlin_bump:2,kotlin_ping:7,kotlin_state:7 miss_names=call:19,get_script:4,_enter_tree:3,get_instance_id:3,_draw:3,_top_level_raise_self:3,_exit_tree:2,kotlin_no_such_method:1,set_script:1 arg_reads=2 dispatch_error=42 instances_alive=0 err_invalid_method=39 err_invalid_argument=1 err_too_few=1 err_too_many=1 script_refs_held=0 script_refs_destroyed=2 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=4 ref_destroy=2 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 null_instance=0 last_create_error=0
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=600 thread_enter=0 thread_exit=0 name_calls=5 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] unregister_script_language returned 0
+### EXIT_CODE=0

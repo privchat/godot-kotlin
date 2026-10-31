@@ -87,8 +87,22 @@ internal object Gd {
         get() = proc("variant_evaluate")
     val variantBooleanize: GDExtensionInterfaceVariantBooleanize?
         get() = proc("variant_booleanize")
+    /**
+     * Renders any Variant into a `String` slot (:1309). This is 4.8's text exit for values the extension
+     * cannot otherwise read — there is no `string_name_to_string` proc — which is how
+     * `stringNameText` names the methods the engine asked our instances for.
+     */
+    val variantStringify: GDExtensionInterfaceVariantStringify?
+        get() = proc("variant_stringify")
     val stringNewUtf8AndLen2: GDExtensionInterfaceStringNewWithUtf8CharsAndLen2?
         get() = proc("string_new_with_utf8_chars_and_len2")
+    /**
+     * The only String *reader* in 4.8 (:1809). Passing a NULL buffer asks for the length, which is how
+     * `stringFromSlot` sizes its scratch buffer; the return value is bytes, not characters, and never
+     * includes a terminator.
+     */
+    val stringToUtf8Chars: GDExtensionInterfaceStringToUtf8Chars?
+        get() = proc("string_to_utf8_chars")
     val stringNameNewLatin1: GDExtensionInterfaceStringNameNewWithLatin1Chars?
         get() = proc("string_name_new_with_latin1_chars")
     val getGodotVersion2: GDExtensionInterfaceGetGodotVersion2?

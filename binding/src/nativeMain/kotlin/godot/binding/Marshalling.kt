@@ -86,6 +86,31 @@ internal fun variantWriteString(dest: GDExtensionUninitializedVariantPtr?, value
 internal fun stringConstructInPlace(dest: GDExtensionUninitializedStringPtr?, value: String): Boolean =
     stringConstructUtf8(dest, value.encodeToByteArray())
 
+/**
+ * Reads an engine `String` out of an argument slot — the first direction spike 4 needs, because
+ * `ResourceFormatLoader._recognize_path/_get_resource_type/_load` all take a path.
+ *
+ * `PtrToArg<String>::EncodeT` is the `String` itself, so `p_args[i]` points at a live engine string and
+ * `string_to_utf8_chars` is the only reader 4.8 exports. A NULL buffer is the documented way to ask for
+ * the length first (:1809-1825); the value is a byte count without terminator, so the buffer is sized
+ * from it and decoded as UTF-8.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal fun stringFromSlot(slot: GDExtensionConstTypePtr?): String? {
+    val convert = Gd.stringToUtf8Chars ?: return null
+    if (slot == null) return null
+    val needed = convert.invoke(slot, null, 0)
+    if (needed < 0L) return null
+    if (needed == 0L) return ""
+    memScoped {
+        val buffer = allocArray<ByteVar>(needed.toInt())
+        val written = convert.invoke(slot, buffer, needed)
+        if (written < 0L || written > needed) return null
+        val bytes = ByteArray(written.toInt()) { index -> buffer[index] }
+        return bytes.decodeToString()
+    }
+}
+
 @OptIn(ExperimentalForeignApi::class)
 internal fun stringConstructUtf8(dest: GDExtensionUninitializedStringPtr?, bytes: ByteArray): Boolean {
     val construct = Gd.stringNewUtf8AndLen2 ?: return false
@@ -105,7 +130,6 @@ internal fun report(message: String) {
 }
 
 // --- Variant storage ------------------------------------------------------------------
-
 /**
  * Godot 4.8 `Variant` is 24 bytes on every 64-bit build config
  * (extension_api.json `builtin_class_sizes`, float_32/float_64/double_32/double_64).
@@ -143,9 +167,9 @@ internal fun variantTypeOf(value: GDExtensionConstVariantPtr?): GDExtensionVaria
 /**
  * Compares two engine StringNames.
  *
- * There is no `string_name_operator_equal` and no `string_name_to_string` proc in 4.8, so the
- * comparison goes through `Variant(StringName)` construction plus `variant_evaluate(OP_EQUAL)`.
- * `variant_get_ptr_destructor` is *not* usable here: in engine source it is
+ * There is no `string_name_operator_equal` proc in 4.8 (`variant_stringify` only gives text, not
+ * comparison), so the comparison goes through `Variant(StringName)` construction plus
+ * `variant_evaluate(OP_EQUAL)`. `variant_get_ptr_destructor` is *not* usable here: in engine source it is
  * `MAKE_PTRDESTRUCT` (`core/variant/variant_destruct.h:39-48`), i.e. it destroys the raw payload,
  * while these slots hold real Variants and must be released with `variant_destroy`.
  */
@@ -175,5 +199,33 @@ internal fun stringNameEquals(a: GDExtensionConstStringNamePtr?, b: GDExtensionC
         right.destroy()
         left.destroy()
         return equal
+    }
+}
+
+/**
+ * The text of an engine `StringName`.
+ *
+ * 4.8 exports no `string_name_to_string`; the only text exit is `variant_stringify`
+ * (`gdextension_interface.h:1309`, "converts a Variant to a string"), which **places** a `String` into
+ * the slot it is handed. So the destination is our own zeroed 8-byte storage (`String` is one pointer,
+ * and `MemScope.alloc` zeroes), read back with `string_to_utf8_chars`, and released with
+ * `variant_get_ptr_destructor(STRING)` — the same temporary-String discipline `variantWriteString` uses.
+ * `r_ret` must be uninitialized: constructing over a *live* String would leak its buffer.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal fun stringNameText(name: GDExtensionConstStringNamePtr?): String? {
+    if (name == null) return null
+    val stringify = Gd.variantStringify ?: return null
+    val fromStringName = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_STRING_NAME) ?: return null
+    val destructor = Gd.variantGetPtrDestructor?.invoke(GDEXTENSION_VARIANT_TYPE_STRING)
+    memScoped {
+        val variant = VariantSlot.uninitialized(this)
+        fromStringName.invoke(variant.pointer, name)
+        val holder = alloc<COpaquePointerVar>()
+        stringify.invoke(variant.pointer, holder.ptr)
+        val text = stringFromSlot(holder.ptr)
+        destructor?.invoke(holder.ptr)
+        variant.destroy()
+        return text
     }
 }
