@@ -18,6 +18,34 @@ internal class NativeClassHandle(
 ) {
     /** Everything `registerNativeMethod` put on the native heap for this class, in registration order. */
     val methods = ArrayList<NativeMethodRegistration>()
+
+    /** `class_userdata` handed to the engine when this class answers virtuals; a StableRef to the table. */
+    var virtualTableUserdata: COpaquePointer? = null
+}
+
+/**
+ * One engine virtual method (the underscore-prefixed name the engine looks up, e.g. `_get_name`)
+ * and the C callback that implements it. All of them share the
+ * `GDExtensionClassCallVirtual` signature (gdextension_interface.h:244), which is what makes a
+ * single name-keyed table possible.
+ */
+internal class NativeVirtual(val name: String, val implementation: GDExtensionClassCallVirtual?)
+
+/**
+ * `GDExtensionClassGetVirtual2` (header :260). The engine caches the returned pointer per object, so
+ * this runs once per (instance, virtual) — comparing names is cheap enough not to need the hash.
+ */
+@OptIn(ExperimentalForeignApi::class)
+private fun nativeGetVirtual(
+    classUserdata: COpaquePointer?,
+    name: GDExtensionConstStringNamePtr?,
+    methodHash: UInt,
+): GDExtensionClassCallVirtual? {
+    val table = classUserdata?.asStableRef<List<NativeVirtual>>()?.get() ?: return null
+    for (entry in table) {
+        if (stringNameEquals(name, cachedStringName(entry.name).address)) return entry.implementation
+    }
+    return null
 }
 
 /**
@@ -67,6 +95,8 @@ internal fun unregisterNativeClass(className: String) {
     Gd.unregisterExtensionClass?.invoke(Gd.library, handle.nameRef.address)
     handle.methods.forEach { it.release() }
     handle.methods.clear()
+    handle.virtualTableUserdata?.let { it.asStableRef<List<NativeVirtual>>().dispose() }
+    handle.virtualTableUserdata = null
     handle.nameRef.release()
     handle.parentRef.release()
 }
@@ -96,6 +126,7 @@ internal fun registerNativeClass(
     freePropertyList: GDExtensionClassFreePropertyList2? = null,
     reference: GDExtensionClassReference? = null,
     unreference: GDExtensionClassUnreference? = null,
+    virtuals: List<NativeVirtual> = emptyList(),
 ): NativeClassHandle? {
     val register = Gd.registerExtensionClass6 ?: run {
         report("classdb_register_extension_class6 unavailable")
@@ -126,6 +157,14 @@ internal fun registerNativeClass(
     creation.get_virtual_call_data_func = null
     creation.call_virtual_with_data_func = null
     creation.class_userdata = null
+    // `class_userdata` is unused by every current create/free callback, so when a class does expose
+    // virtuals it carries the StableRef to that class's virtual table instead.
+    if (virtuals.isNotEmpty()) {
+        val tableRef = StableRef.create(virtuals)
+        creation.class_userdata = tableRef.asCPointer()
+        creation.get_virtual_func = staticCFunction(::nativeGetVirtual)
+        handle.virtualTableUserdata = tableRef.asCPointer()
+    }
     register.invoke(Gd.library, handle.nameRef.address, handle.parentRef.address, creation.ptr)
     registeredClasses[className] = handle
     report("registered $className : $parentClass")

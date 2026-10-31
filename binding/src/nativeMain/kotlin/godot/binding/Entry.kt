@@ -34,14 +34,26 @@ private fun onInitialize(userdata: COpaquePointer?, level: GDExtensionInitializa
         GDEXTENSION_INITIALIZATION_SCENE -> {
             NativeHello.register()
             Phase1B.register()
+            kotlinLanguageRegistered = registerKotlinLanguage()
         }
         else -> Unit
     }
 }
 
+/**
+ * `ScriptServer` holds the language as a raw pointer, so it has to leave that list before its
+ * `Object` is destroyed. Engine-side `ScriptServer::finish_languages()` (main/main.cpp:5317) runs
+ * before extension deinitialize (main/main.cpp:5343), so a registered language always sees
+ * `_finish` first.
+ */
+@OptIn(ExperimentalForeignApi::class)
+private var kotlinLanguageRegistered = false
+
 @OptIn(ExperimentalForeignApi::class)
 private fun onDeinitialize(userdata: COpaquePointer?, level: GDExtensionInitializationLevel) {
     if (level != GDEXTENSION_INITIALIZATION_SCENE) return
+    if (kotlinLanguageRegistered) unregisterKotlinLanguage()
+    kotlinLanguageRegistered = false
     Phase1B.unregister()
     NativeHello.unregister()
 }

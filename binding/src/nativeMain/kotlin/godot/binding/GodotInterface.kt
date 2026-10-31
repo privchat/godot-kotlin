@@ -49,6 +49,8 @@ internal object Gd {
         get() = proc("classdb_get_method_bind")
     val methodBindPtrcall: GDExtensionInterfaceObjectMethodBindPtrcall?
         get() = proc("object_method_bind_ptrcall")
+    val globalGetSingleton: GDExtensionInterfaceGlobalGetSingleton?
+        get() = proc("global_get_singleton")
 
     // --- Variant / String marshalling (4.8 has no `variant_new_string` and no `string_del`) ---
     val variantFromTypeConstructor: GDExtensionInterfaceGetVariantFromTypeConstructor?

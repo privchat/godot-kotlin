@@ -1,0 +1,18 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+ERROR: A script language with extension 'gd' is already registered.
+   at: register_language (core/object/script_language.cpp:245)
+[godot-kotlin] register_script_language failed with 32; rolling back
+ERROR: Parameter "editor_help_remove_class" is null.
+   at: remove_class (core/extension/gdextension.cpp:1119)
+PHASE1C_BEGIN godot=4.8-beta2 (official)
+PHASE1C_LANGUAGE_COUNT_BASE=1
+PHASE1C_FAIL S1-a: class not registered
+PHASE1C_FAIL S1-a: KotlinScriptLanguage is not enumerated by Engine.get_script_language()
+PHASE1C_RESULT failures=2
