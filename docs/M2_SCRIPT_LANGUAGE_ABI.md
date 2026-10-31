@@ -88,6 +88,13 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 
 ## 4. M2 的第一个可执行 spike（顺序即依赖）
 
+0. **实验 0（先做，它卡住 spike 1 的写法）**：判定**非 scalar 返回槽到底是"未初始化存储"还是"已默认构造的对象"**，以及返回值的 ref 迁移。三条互斥候选，各跑 10k 次读回值 + 泄漏计数 + 内存趋势：
+   - (a) 就地构造：`string_new_with_utf8_chars_and_len2(slot, …)` —— 现有 `gdNativeHelloPtrCall` 走这条，已跑通 50k 次无崩溃、`ObjectDB instances leaked` 为 0 `[已验证]`，但不能排除只是 NIL/空 String 无资源可漏而**没暴露问题** `[推断]`。
+   - (b) 赋值进活对象：4.8 **没有** `string_operator_assign` proc `[已验证]`；若槽是活对象则只剩"先析构再构造"一条路，而析构 proc 是 `variant_get_ptr_destructor(VARIANT_TYPE_STRING)`，它对 raw String payload 有效（`variant_destruct.h:39-48`，M1B 已用于 StringName）。
+   - (c) 直接返回**非 String 的等价信息**：`_get_name`/`_get_type`/`_get_extension` 都是返回 String，绕不开，所以只能由 (a)/(b) 判定。
+   **判据**：把一个**长**字符串（>16 字节，强制走堆分配而非 SSO/内联缓冲）返回 10k 次，比较 `OS.get_static_memory_usage()` 增量、进程 RSS 增量与 `GC.lastGCInfo.rootSet.stableReferences`（`[已验证]` 4.8 头文件**没有**任何 String `allocated_bytes` 类 proc，grep 无命中，所以只能靠这些外部指标 + 取值正确性）。`[注意]` M1 曾证明 56 B 静态内存指标不足以证明不泄漏（外部复核第 3 点，已采纳），所以必须用**重复批次相等**的判据，不能只看一次增量。
+   **同类问题也适用于 `PackedStringArray` 返回值**：头文件里 PackedStringArray 只有 `packed_string_array_operator_index{,_const}`（`:2253`/`:2266`），没有 append/resize ⇒ 若不能就地构造，`_get_recognized_extensions` 只能返回空数组，`.kt` 文件识别需改走别的路径。
+
 1. `KotlinScriptLanguage` 注册 + `Engine.register_script_language` 成功 ⇒ `$G --headless --quit` 打印里语言列表出现 "Kotlin"，且 `get_extension()` = `"kt"` 被 `ScriptServer::get_language_for_extension` 认到。**这一步同时验证 §1 的 RequiredParam 编码。**
    **spike 1 的验收不止"注册成功"，四条缺一不可**（外部复核第 3 条）：
    - **S1-a 注册与枚举**：`Engine.get_script_language_count()` 增加，`Engine.get_script_language(i)` 能取回该实例，`ScriptServer::get_language_for_extension("kt")` 命中（用 `Engine` 侧等价查询验证）。
