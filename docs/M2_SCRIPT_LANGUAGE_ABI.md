@@ -42,7 +42,7 @@ M2 的调用序列（`[假设]`，需在 4.8-beta2 上实测）：
 2. **`RequiredParam<ScriptLanguage>` 的 ptrcall 实参编码**：`PtrToArg<RequiredParam<T>>::EncodeT = RequiredParam<T>::persistent_type`（[method_ptrcall.h:296-310](file:///Users/brian/projects/MMORPG/godot/core/variant/method_ptrcall.h#L296)）推定为裸 `T*`，未实测。`Engine.register_script_language` 一次调用即可判定。
 3. **`classdb_get_method_bind(class, method, hash)` 的 hash 语义**：`Object.notification` 用的是快照里的 `4023243586`（M1 已跑通，成立）。但 `register_script_language` 与 `unregister_script_language` 在 JSON 里是**同一个 hash `1850254898`**（`get_script_language_count` = `2455072627`，`get_script_language` = `2151255799`）。**同 hash 的两个方法能否被正确区分，必须实测**——不能猜；若区分不了就改用 `object_call`（Variant 路径）注册。
 
-`[已修 2026-10-31]` 顺带发现并改掉一处同类错误：`postInitialize` 曾把 `Object.notification` 的 `what` 写成 4 字节 `IntVar`，而 `PtrToArg<int32_t>::EncodeT` 是 **int64_t**（[method_ptrcall.h:156](file:///Users/brian/projects/MMORPG/godot/core/variant/method_ptrcall.h#L156)，`convert` 按 `const int64_t*` 解引用）⇒ 引擎从 4 字节槽读 8 字节。见 [NativeHello.kt:188-193](file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/NativeHello.kt#L188)。`reversed` 是真 `bool`（EncodeT=uint8_t），保持 `UByteVar` 正确。
+`[已修 2026-10-31]` 顺带发现并改掉一处同类错误：`postInitialize` 曾把 `Object.notification` 的 `what` 写成 4 字节 `IntVar`，而 `PtrToArg<int32_t>::EncodeT` 是 **int64_t**（[method_ptrcall.h:156](file:///Users/brian/projects/MMORPG/godot/core/variant/method_ptrcall.h#L156)，`convert` 按 `const int64_t*` 解引用）⇒ 引擎从 4 字节槽读 8 字节。见 [NativeHello.kt:189-194](file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/NativeHello.kt#L189)。`reversed` 是真 `bool`（EncodeT=uint8_t），保持 `UByteVar` 正确。
 
 ## 3. 扩展虚方法的调用约定 `[已验证]`——这是 M2 最容易写错的一层
 
