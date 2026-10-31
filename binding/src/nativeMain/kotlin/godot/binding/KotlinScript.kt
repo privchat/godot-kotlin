@@ -98,6 +98,38 @@ internal object KotlinScriptType {
     var errorTooManyArguments = 0L
         private set
 
+    /**
+     * M2-B property channel. The first eight count *reaches* (which callback the engine used), the last five
+     * count *answers* — `prop_miss` is the deliberate "not mine, fall through to ClassDB" answer, so it is
+     * not an error and must not be folded into `prop_set_fail`.
+     */
+    var setCalls = 0L
+        private set
+    var getCalls = 0L
+        private set
+    var propertyListCalls = 0L
+        private set
+    var propertyFreeCalls = 0L
+        private set
+    var propertyTypeCalls = 0L
+        private set
+    var validateCalls = 0L
+        private set
+    var canRevertCalls = 0L
+        private set
+    var getRevertCalls = 0L
+        private set
+    var propertyMisses = 0L
+        private set
+    var propSetOk = 0L
+        private set
+    var propSetFail = 0L
+        private set
+    var propGetOk = 0L
+        private set
+    var propGetFail = 0L
+        private set
+
     /** How many attached instances currently hold a reference on their `Script`. */
     var scriptRefsHeld = 0L
         private set
@@ -223,6 +255,19 @@ internal object KotlinScriptType {
             "err_invalid_argument" -> errorInvalidArgument++
             "err_too_few" -> errorTooFewArguments++
             "err_too_many" -> errorTooManyArguments++
+            "prop_set" -> setCalls++
+            "prop_get" -> getCalls++
+            "prop_list" -> propertyListCalls++
+            "prop_free" -> propertyFreeCalls++
+            "prop_type" -> propertyTypeCalls++
+            "prop_validate" -> validateCalls++
+            "prop_can_revert" -> canRevertCalls++
+            "prop_get_revert" -> getRevertCalls++
+            "prop_miss" -> propertyMisses++
+            "prop_set_ok" -> propSetOk++
+            "prop_set_fail" -> propSetFail++
+            "prop_get_ok" -> propGetOk++
+            "prop_get_fail" -> propGetFail++
             "script_ref_held" -> scriptRefsHeld++
             "script_ref_released" -> scriptRefsHeld--
             "script_ref_destroy" -> scriptRefsDestroyed++
@@ -287,6 +332,20 @@ internal object KotlinScriptType {
     val missNamesReport: String
         get() = missNames.entries.sortedByDescending { it.value }.joinToString(",") { "${it.key}:${it.value}" }
 
+    /**
+     * Declared property names the engine actually consumed, per name. Taken from the table entry's own
+     * Kotlin string, so proving "the Inspector asked for `speed`" costs no StringName→text round trip on a
+     * path the editor can hit every refresh.
+     */
+    private val propNames = HashMap<String, Long>()
+
+    fun notePropName(name: String) {
+        propNames[name] = (propNames[name] ?: 0L) + 1L
+    }
+
+    val propNamesReport: String
+        get() = propNames.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
+
     fun noteNotification(what: Int) {
         lastNotification = what
     }
@@ -314,6 +373,11 @@ internal object KotlinScriptType {
             "script_ref_fails=$scriptRefTakeFails base_script_gone=$baseScriptExternallyFreed " +
             "refcount[${RefCountBridge.state()}] " +
             "ref_empty=$refReadsEmpty ref_hit=$refReadsHit " +
+            "prop_set=$setCalls prop_get=$getCalls prop_list=$propertyListCalls prop_free=$propertyFreeCalls " +
+            "prop_type=$propertyTypeCalls prop_validate=$validateCalls " +
+            "can_revert=$canRevertCalls get_revert=$getRevertCalls prop_miss=$propertyMisses " +
+            "prop_set_ok=$propSetOk prop_set_fail=$propSetFail prop_get_ok=$propGetOk prop_get_fail=$propGetFail " +
+            "props=$propNamesReport " +
             "null_instance=$nullInstanceCalls last_create_error=$lastInstanceCreateError"
 }
 
@@ -605,20 +669,22 @@ private var scriptInstanceInfo: CPointer<GDExtensionScriptInstanceInfo3>? = null
 
 private fun buildScriptInstanceInfo() {
     val info = nativeHeap.alloc<GDExtensionScriptInstanceInfo3>()
-    // M2-B will fill in set/get/property lists; every one of them is null-guarded engine-side.
-    info.set_func = null
-    info.get_func = null
-    info.get_property_list_func = null
-    info.free_property_list_func = null
+    // M2-B: the property channel. `get_property_state_func` stays null on purpose — the C++ base walks our
+    // list, keeps the entries with PROPERTY_USAGE_STORAGE and calls our get_func for each
+    // (core/object/script_instance.cpp:61-72), which is the same work done once, in engine code.
+    info.set_func = staticCFunction(::siSet)
+    info.get_func = staticCFunction(::siGet)
+    info.get_property_list_func = staticCFunction(::siGetPropertyList)
+    info.free_property_list_func = staticCFunction(::siFreePropertyList)
     info.get_class_category_func = null
-    info.property_can_revert_func = null
-    info.property_get_revert_func = null
+    info.property_can_revert_func = staticCFunction(::siPropertyCanRevert)
+    info.property_get_revert_func = staticCFunction(::siPropertyGetRevert)
     info.get_owner_func = staticCFunction(::siGetOwner)
     info.get_property_state_func = null
     info.get_method_list_func = null
     info.free_method_list_func = null
-    info.get_property_type_func = null
-    info.validate_property_func = null
+    info.get_property_type_func = staticCFunction(::siGetPropertyType)
+    info.validate_property_func = staticCFunction(::siValidateProperty)
     info.has_method_func = staticCFunction(::siHasMethod)
     info.get_method_argument_count_func = null
     info.call_func = staticCFunction(::siCall)
@@ -665,14 +731,14 @@ private fun siCall(
     val instance = instanceData(data)
     if (instance == null) {
         KotlinScriptType.count("null_instance")
-        invalidMethod(rError)
+        invalidMethod(rReturn, rError)
         return
     }
     val entry = instance.scriptClass.lookup(method)
     if (entry == null) {
         KotlinScriptType.count("table_miss")
         KotlinScriptType.noteMissName(method)
-        invalidMethod(rError)
+        invalidMethod(rReturn, rError)
         return
     }
     val frame = ScriptCallFrame(arguments, argumentCount, rReturn, rError)
@@ -694,7 +760,8 @@ private fun siCall(
  * `_get_call_error` (modules/gdscript/gdscript_vm.cpp:121-152), so a wrong `expected` silently changes the
  * diagnostic the engine prints.
  */
-private fun invalidMethod(rError: CPointer<GDExtensionCallError>?) {
+private fun invalidMethod(rReturn: GDExtensionVariantPtr?, rError: CPointer<GDExtensionCallError>?) {
+    variantWriteNil(rReturn)
     KotlinScriptType.count("err_invalid_method")
     KotlinScriptType.count("dispatch_error")
     rError?.pointed?.apply {
@@ -702,6 +769,183 @@ private fun invalidMethod(rError: CPointer<GDExtensionCallError>?) {
         argument = -1
         expected = -1
     }
+}
+
+// --- property callbacks (M2-B) -----------------------------------------------------------
+
+/**
+ * `bool set(StringName name, const Variant &value)`.
+ *
+ * Returning false is not a failure — it is the answer that lets `Object::set` fall through to the extension
+ * table and then to ClassDB (core/object/object.cpp:203-224), which is the only reason
+ * `node.set("position", …)` still moves a `Node2D`. A name we do not declare therefore counts as
+ * `prop_miss`, never as `prop_set_fail`; the latter means the caller handed a Variant of the wrong type, and
+ * there is no coercion here because the engine already converted what it could.
+ */
+private fun siSet(
+    data: GDExtensionScriptInstanceDataPtr?,
+    name: GDExtensionConstStringNamePtr?,
+    value: GDExtensionConstVariantPtr?,
+): GDExtensionBool {
+    KotlinScriptType.count("prop_set")
+    val instance = instanceData(data)
+    if (instance == null) {
+        KotlinScriptType.count("null_instance")
+        return 0.toUByte()
+    }
+    val property = instance.scriptClass.lookupProperty(name)
+    if (property == null) {
+        KotlinScriptType.count("prop_miss")
+        return 0.toUByte()
+    }
+    val incoming = readPropValue(value, property.type)
+    if (incoming == null || !property.write(instance.state, incoming)) {
+        KotlinScriptType.count("prop_set_fail")
+        return 0.toUByte()
+    }
+    KotlinScriptType.count("prop_set_ok")
+    KotlinScriptType.notePropName(property.name)
+    return 1.toUByte()
+}
+
+/**
+ * `bool get(StringName name, Variant &r_ret) const`.
+ *
+ * `r_ret` is the uninitialised `Variant ret` of `Object::get` (core/object/object.cpp:272), so the success
+ * path constructs and the failure path writes nothing at all — the engine hands the same slot to the next
+ * getter. See the header of `KotlinScriptProperties.kt`.
+ */
+private fun siGet(
+    data: GDExtensionScriptInstanceDataPtr?,
+    name: GDExtensionConstStringNamePtr?,
+    rRet: GDExtensionVariantPtr?,
+): GDExtensionBool {
+    KotlinScriptType.count("prop_get")
+    val instance = instanceData(data)
+    if (instance == null) {
+        KotlinScriptType.count("null_instance")
+        return 0.toUByte()
+    }
+    val property = instance.scriptClass.lookupProperty(name)
+    if (property == null) {
+        KotlinScriptType.count("prop_miss")
+        return 0.toUByte()
+    }
+    val current = property.read(instance.state)
+    if (current == null || !current.writeInto(rRet)) {
+        KotlinScriptType.count("prop_get_fail")
+        return 0.toUByte()
+    }
+    KotlinScriptType.count("prop_get_ok")
+    KotlinScriptType.notePropName(property.name)
+    return 1.toUByte()
+}
+
+/**
+ * `const GDExtensionPropertyInfo *get_property_list(uint32_t *r_count)`.
+ *
+ * The pointer we return is only required to stay valid until the engine's copy loop and the free callback
+ * (core/object/script_language_extension.h:815-836), which is why a permanent per-class table is legal and
+ * why [siFreePropertyList] has nothing to release.
+ */
+private fun siGetPropertyList(
+    data: GDExtensionScriptInstanceDataPtr?,
+    rCount: CPointer<UIntVar>?,
+): CPointer<GDExtensionPropertyInfo>? {
+    KotlinScriptType.count("prop_list")
+    val instance = instanceData(data)
+    if (instance == null) {
+        KotlinScriptType.count("null_instance")
+        rCount?.pointed?.value = 0u
+        return null
+    }
+    val table = instance.scriptClass.propertyList()
+    rCount?.pointed?.value = table.count
+    return table.array
+}
+
+/** The engine already copied every element out of our array, so this only proves the callback is reached. */
+private fun siFreePropertyList(
+    data: GDExtensionScriptInstanceDataPtr?,
+    list: CPointer<GDExtensionPropertyInfo>?,
+    count: UInt,
+) {
+    KotlinScriptType.count("prop_free")
+    if (instanceData(data) == null) KotlinScriptType.count("null_instance")
+}
+
+/**
+ * `Variant::Type get_property_type(StringName name, bool *r_is_valid) const` — what the Inspector uses to
+ * pick the editor control before it has a value. An undeclared name answers invalid rather than NIL-and-valid,
+ * because the caller would otherwise see a type of `NIL` for `position`.
+ *
+ * Wired, zero reaches so far: the only path into it is `Object::get_static_property_type`
+ * (core/object/object.cpp:2089-2101) and that method is not script-bound (no `Object.get_static_property_type`
+ * in 4.8-beta2's `extension_api.json`), so no headless scene run can trigger it. The editor's property-list
+ * builder is the caller to measure against, which is the Inspector half of M2-B.
+ */
+private fun siGetPropertyType(
+    data: GDExtensionScriptInstanceDataPtr?,
+    name: GDExtensionConstStringNamePtr?,
+    rIsValid: CPointer<UByteVar>?,
+): GDExtensionVariantType {
+    KotlinScriptType.count("prop_type")
+    rIsValid?.pointed?.value = 0.toUByte()
+    val property = instanceData(data)?.scriptClass?.lookupProperty(name) ?: return GDEXTENSION_VARIANT_TYPE_NIL
+    rIsValid?.pointed?.value = 1.toUByte()
+    return property.type
+}
+
+/**
+ * `bool validate_property(PropertyInfo *p_property) const`.
+ *
+ * Measured, and it is *not* an editor-only callback the way this batch first assumed: every
+ * `Object::get_property_list()` walks the owner's class chain through
+ * `Object::_get_property_list_inner` → `_get_property_list_from_classdb(class, list, true, this)`
+ * (core/object/object.cpp:2069-2072), which validates each **native** entry with the object as validator
+ * (core/object/class_db.cpp:1385), and `Object::validate_property` forwards to the script instance *last*
+ * (object.cpp:646-649). One headless scene run reached it 260 times (`logs/m2b-phase1i.log`). Our own
+ * entries never appear here — the script's list is appended by `ScriptInstance::get_property_list`, not
+ * validated.
+ *
+ * It still only counts, because writing is the unsafe part: the engine builds the struct on its own stack
+ * with `name` pointing at a local `StringName` and `hint_string` at a live `String`
+ * (core/object/script_language_extension.h:859-866), and reads those pointers back only when we return true.
+ * Scalars would be safe to change, swapping a pointer would not, and there is nothing to change yet.
+ * Returning false leaves the whole struct exactly as the engine made it, which the driver checks by reading
+ * `position` back afterwards.
+ */
+private fun siValidateProperty(data: GDExtensionScriptInstanceDataPtr?, property: CPointer<GDExtensionPropertyInfo>?): GDExtensionBool {
+    KotlinScriptType.count("prop_validate")
+    if (instanceData(data) == null) KotlinScriptType.count("null_instance")
+    return 0.toUByte()
+}
+
+/**
+ * `bool property_can_revert(StringName name) const` — the Inspector's revert button. Reachable from a plain
+ * scene run because `Object::property_can_revert` is ClassDB-bound (core/object/object.cpp:1915).
+ */
+private fun siPropertyCanRevert(data: GDExtensionScriptInstanceDataPtr?, name: GDExtensionConstStringNamePtr?): GDExtensionBool {
+    KotlinScriptType.count("prop_can_revert")
+    val known = instanceData(data)?.scriptClass?.lookupProperty(name) != null
+    return if (known) 1.toUByte() else 0.toUByte()
+}
+
+/**
+ * `bool property_get_revert(StringName name, Variant &r_ret) const` — the value the revert button restores.
+ * Same slot discipline as [siGet]: construct only on the success path (core/object/object.cpp:668-686).
+ */
+private fun siPropertyGetRevert(
+    data: GDExtensionScriptInstanceDataPtr?,
+    name: GDExtensionConstStringNamePtr?,
+    rRet: GDExtensionVariantPtr?,
+): GDExtensionBool {
+    KotlinScriptType.count("prop_get_revert")
+    val property = instanceData(data)?.scriptClass?.lookupProperty(name)
+    if (property == null || !property.default.writeInto(rRet)) {
+        return 0.toUByte()
+    }
+    return 1.toUByte()
 }
 
 /**

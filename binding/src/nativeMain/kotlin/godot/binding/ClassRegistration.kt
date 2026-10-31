@@ -268,3 +268,10 @@ internal fun registerNativeMethod(
 
 internal const val PROPERTY_USAGE_DEFAULT: UInt = 6u
 internal const val PROPERTY_HINT_NONE: UInt = 0u
+
+/** `PROPERTY_USAGE_STORAGE = 1 << 1` / `EDITOR = 1 << 2` — core/object/property_info.h:92-124. */
+internal const val PROPERTY_USAGE_STORAGE: UInt = 2u
+internal const val PROPERTY_USAGE_EDITOR: UInt = 4u
+
+/** `PropertyHint::PROPERTY_HINT_RANGE` — property_info.h:39-41, the second member of the enum. */
+internal const val PROPERTY_HINT_RANGE: UInt = 1u

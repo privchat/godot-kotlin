@@ -1,0 +1,17 @@
+; M2-B I-g — the load direction without a save in the middle.
+;
+; This text is written by hand, exactly as the editor would write it after a user moved the `speed` slider
+; and pressed Ctrl+S: the script is an `ext_resource` pointing at the `.kt` on disk, and the exported values
+; follow the `script` line, which is the order `Object::get_property_list` produces
+; (core/object/object.cpp:601-605) and therefore the order `SceneState::instantiate` replays.
+;
+; `speed` is FLOAT and `lives` INT, and neither 4.25 nor 11 is a declared default, so a value that comes back
+; here can only have travelled through `set_func` into the per-instance Kotlin object.
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/player.kt" id="1_kt"]
+
+[node name="Player" type="Node2D"]
+script = ExtResource("1_kt")
+speed = 4.25
+lives = 11

@@ -38,10 +38,15 @@ internal class ScriptMethod(
 internal class ScriptClass(
     val name: String,
     private val methods: List<ScriptMethod>,
+    val properties: List<ScriptProperty> = emptyList(),
     val newState: (className: String, instanceId: Long) -> ScriptObject,
 ) {
     /** StringNames built once per method: `stringNameEquals` allocates two Variants per comparison. */
     private val nameRefs = methods.map { cachedStringName(it.name) }
+    private val propertyRefs = properties.map { cachedStringName(it.name) }
+
+    /** The engine-facing mirror of [properties]; built on first use because it allocates outside the heap. */
+    private val propertyInfo: PropertyInfoTable by lazy { PropertyInfoTable(properties) }
 
     fun lookup(name: GDExtensionConstStringNamePtr?): ScriptMethod? {
         if (name == null) return null
@@ -52,6 +57,16 @@ internal class ScriptClass(
     }
 
     fun contains(name: GDExtensionConstStringNamePtr?): Boolean = lookup(name) != null
+
+    fun lookupProperty(name: GDExtensionConstStringNamePtr?): ScriptProperty? {
+        if (name == null) return null
+        for (index in properties.indices) {
+            if (stringNameEquals(name, propertyRefs[index].address)) return properties[index]
+        }
+        return null
+    }
+
+    fun propertyList(): PropertyInfoTable = propertyInfo
 }
 
 /**
@@ -63,6 +78,10 @@ internal open class ScriptObject(val scriptName: String, val instanceId: Long) {
     var bumps = 0L
     var readyTag = "none"
 
+    /** The two exported properties below start here, which is what makes them per-instance defaults. */
+    var speed = 1.0
+    var lives = 3L
+
     open fun _ready() {
         readyCount++
         readyTag = "base-ready"
@@ -73,7 +92,8 @@ internal open class ScriptObject(val scriptName: String, val instanceId: Long) {
     /** Read back by the acceptance driver; only this instance's own fields, so it doubles as the proof
      *  that dispatch found *this* object rather than a class-level singleton. */
     open fun snapshot(): String =
-        "id=$instanceId script=$scriptName ready=$readyCount bumps=$bumps tag=$readyTag"
+        "id=$instanceId script=$scriptName ready=$readyCount bumps=$bumps tag=$readyTag " +
+            "speed=$speed lives=$lives"
 }
 
 /** The script the acceptance driver runs against: same table as the base, different `_ready` override. */
@@ -121,17 +141,31 @@ internal class ScriptCallFrame(
      * script_language_extension.h:915-923), so the write here is the from-type constructor over the top of
      * it. That is only safe because the slot arrives NIL: `Object::callp` declares the return Variant
      * unassigned and GDScript's `Callable::callp` passes a fresh one, and a NIL Variant holds no resources
-     * (`core/variant/variant.h` unions over `Ref<RefCounted>`-style members that are null at NIL). For a
-     * slot that can already carry a value the helper to write is "destroy then construct" —
-     * `variant_destroy` (or `variant_get_ptr_destructor(type)`) followed by the same constructor — and M2-D
-     * needs it as soon as a property getter or a non-NIL default return reaches this path.
+     * (`core/variant/variant.h` unions over `Ref<RefCounted>`-style members that are null at NIL).
+     *
+     * **The same rule covers the property getters, and there it does not need a "destroy first" step** — that
+     * is the correction M2-B measures. `Object::get` declares `Variant ret;`
+     * ([core/object/object.cpp:272](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L272))
+     * and `Variant()` is `{}`
+     * ([core/variant/variant.h:879](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.h#L879)),
+     * i.e. the slot is *uninitialised*, not NIL: `~Variant()` would read `needs_deinit[type]` off garbage
+     * bytes, so no helper may inspect or destroy a property return slot before writing it. "Destroy then
+     * construct" is only for a slot *proved* live (a NIL Variant the engine constructed), and nothing on the
+     * property path gives us that guarantee. See `KotlinScriptProperties.kt`.
      */
     fun returnString(value: String) {
         variantWriteString(rReturn, value)
         ok(rError)
     }
 
+    /**
+     * A void script method still has to answer with a Variant, because the engine's slot is the
+     * uninitialised `Variant ret` described on [invalidArgument]. Writing NIL is what makes `_ready` — which
+     * every node runs — return a value the engine can move and destruct; "wrote nothing" only looked correct
+     * while the stack bytes happened to be zero (`Variant::NIL` is 0).
+     */
     fun returnVoid() {
+        variantWriteNil(rReturn)
         ok(rError)
     }
 
@@ -142,8 +176,14 @@ internal class ScriptCallFrame(
      * through to `return ""` (core/variant/variant.cpp:195-199), so writing -1 made the engine report
      * "Cannot convert argument 1 from String to ." Callers hand in the type they wanted, and the slot is
      * `int32_t` (godot-api/4.8-beta2/gdextension_interface.h:175-176).
+     *
+     * Every error branch here also writes NIL into `rReturn`. That is not decoration:
+     * `ScriptInstanceExtension::callp` declares `Variant ret;` (core/object/script_language_extension.h:950)
+     * and returns it by value, and `Variant()` leaves `type` uninitialised, so a branch that filled only
+     * `r_error` made the engine move-construct from memory nothing had written.
      */
     fun invalidArgument(index: Int, expectedType: GDExtensionVariantType?) {
+        variantWriteNil(rReturn)
         KotlinScriptType.count("err_invalid_argument")
         KotlinScriptType.count("dispatch_error")
         rError?.pointed?.apply {
@@ -155,6 +195,7 @@ internal class ScriptCallFrame(
 
     /** Here `expected` is the argument count, not a type — the other half of callable.h:61-62. */
     fun wrongArgumentCount(expected: Int, tooMany: Boolean) {
+        variantWriteNil(rReturn)
         KotlinScriptType.count(if (tooMany) "err_too_many" else "err_too_few")
         KotlinScriptType.count("dispatch_error")
         rError?.pointed?.apply {
@@ -166,8 +207,18 @@ internal class ScriptCallFrame(
 }
 
 /**
- * What a compiled `Player.kt` contributes: the class name, the state factory and the method table.
- * Nothing outside this file names any of these methods.
+ * What a compiled `Player.kt` contributes: the class name, the state factory, the method table and the
+ * exported-property table. Nothing outside this file names any of these members.
+ *
+ * `speed` carries `PROPERTY_HINT_RANGE` with the range as text because that is the one hint the Inspector
+ * renders differently (a slider) and `hint_string` is the second field of `GDExtensionPropertyInfo` whose
+ * width already bit us once (task #6): it is a `String` pointer, not a `StringName`.
+ *
+ * `lives` is INT for the same reason a second test language would be: it proves the value channel dispatches
+ * on the declared Variant type instead of hardcoding one accessor.
+ *
+ * The `default` of each entry is the state initialiser in [ScriptObject] — the driver asserts that a fresh
+ * instance reads back equal to `property_get_revert`, so if the two ever drift apart the run goes red.
  */
 internal val playerScriptClass = ScriptClass(
     name = "Player",
@@ -195,5 +246,37 @@ internal val playerScriptClass = ScriptClass(
         ScriptMethod("kotlin_state", 0) { self, frame ->
             frame.returnString(self.snapshot())
         },
+    ),
+    properties = listOf(
+        ScriptProperty(
+            name = "speed",
+            type = GDEXTENSION_VARIANT_TYPE_FLOAT,
+            hint = PROPERTY_HINT_RANGE,
+            hintString = "0.0,20.0,0.1",
+            read = { FloatValue(it.speed) },
+            write = { self, value ->
+                if (value is FloatValue) {
+                    self.speed = value.value
+                    true
+                } else {
+                    false
+                }
+            },
+            default = FloatValue(1.0),
+        ),
+        ScriptProperty(
+            name = "lives",
+            type = GDEXTENSION_VARIANT_TYPE_INT,
+            read = { IntValue(it.lives) },
+            write = { self, value ->
+                if (value is IntValue) {
+                    self.lives = value.value
+                    true
+                } else {
+                    false
+                }
+            },
+            default = IntValue(3),
+        ),
     ),
 )

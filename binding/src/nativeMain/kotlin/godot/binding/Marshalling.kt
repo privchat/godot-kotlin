@@ -87,6 +87,22 @@ internal fun stringConstructInPlace(dest: GDExtensionUninitializedStringPtr?, va
     stringConstructUtf8(dest, value.encodeToByteArray())
 
 /**
+ * Marks an uninitialised Variant return slot as NIL.
+ *
+ * Only for slots the engine hands us *before* we know whether the call succeeds — i.e. `call_func`'s
+ * `r_return` on an error branch. `GDExtensionUninitializedVariantPtr` and `GDExtensionVariantPtr` are both
+ * `void *` typedefs, so the same pointer crosses; what matters is that `variant_new_nil` placement-constructs
+ * and therefore must never run over a Variant that is already alive.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal fun variantWriteNil(slot: GDExtensionVariantPtr?): Boolean {
+    if (slot == null) return false
+    val construct = Gd.variantNewNil ?: return false
+    construct.invoke(slot)
+    return true
+}
+
+/**
  * Reads an engine `String` out of an argument slot — the first direction spike 4 needs, because
  * `ResourceFormatLoader._recognize_path/_get_resource_type/_load` all take a path.
  *

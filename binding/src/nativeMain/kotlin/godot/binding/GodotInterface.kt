@@ -79,6 +79,17 @@ internal object Gd {
         get() = proc("variant_get_ptr_destructor")
     val variantNewCopy: GDExtensionInterfaceVariantNewCopy?
         get() = proc("variant_new_copy")
+    /**
+     * Placement-constructs a NIL Variant in an *uninitialised* slot (:1003-1010; the engine side is
+     * `memnew_placement(..., Variant)` at core/extension/gdextension_interface.cpp:320-322).
+     *
+     * This exists because `ScriptInstanceExtension::callp` declares `Variant ret;`
+     * (core/object/script_language_extension.h:950) and returns it by value, while `Variant()` is `{}` —
+     * it leaves `type` uninitialised. An error branch that writes only `r_error` therefore makes the engine
+     * move-construct from garbage bytes. Every error path in this binding writes NIL here first.
+     */
+    val variantNewNil: GDExtensionInterfaceVariantNewNil?
+        get() = proc("variant_new_nil")
     val variantDestroy: GDExtensionInterfaceVariantDestroy?
         get() = proc("variant_destroy")
     val variantGetType: GDExtensionInterfaceVariantGetType?

@@ -1,0 +1,7 @@
+### RUN m2b-link-green
+### DATE 2026-10-31T22:54:20Z
+### CMD gradlew linkDebugSharedMacosArm64
+BUILD_EXIT=0
+SRC_MD5 230c38b5863fa14a0a5aac7a5adaabd3
+DST_MD5 230c38b5863fa14a0a5aac7a5adaabd3
+SIZE 2286896
