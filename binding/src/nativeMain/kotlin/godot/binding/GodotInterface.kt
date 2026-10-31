@@ -45,6 +45,8 @@ internal object Gd {
         get() = proc("object_set_instance")
     val objectDestroy: GDExtensionInterfaceObjectDestroy?
         get() = proc("object_destroy")
+    val objectGetId: GDExtensionInterfaceObjectGetInstanceId?
+        get() = proc("object_get_instance_id")
     val getMethodBind: GDExtensionInterfaceClassdbGetMethodBind?
         get() = proc("classdb_get_method_bind")
     val methodBindPtrcall: GDExtensionInterfaceObjectMethodBindPtrcall?
@@ -57,9 +59,16 @@ internal object Gd {
     val scriptInstanceCreate3: GDExtensionInterfaceScriptInstanceCreate3?
         get() = proc("script_instance_create3")
 
-    /** Fills a `Ref<T>` return slot; the read side (`ref_get_object`, :2670) has no caller yet. */
+    /** Fills a `Ref<T>` return slot. */
     val refSetObject: GDExtensionInterfaceRefSetObject?
         get() = proc("ref_set_object")
+
+    /**
+     * Reads the object out of a `Ref<T>` slot (:2670). Spike 3 uses it on the engine-owned `Ref<Script>`
+     * return slot of `_get_base_script`, both before and after the write.
+     */
+    val refGetObject: GDExtensionInterfaceRefGetObject?
+        get() = proc("ref_get_object")
 
     // --- Variant / String marshalling (4.8 has no `variant_new_string` and no `string_del`) ---
     val variantFromTypeConstructor: GDExtensionInterfaceGetVariantFromTypeConstructor?

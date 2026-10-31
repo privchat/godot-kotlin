@@ -27,6 +27,9 @@ import kotlinx.cinterop.*
  * This is also the §6.4 bypass experiment: the script object is built by `KotlinScript.new()` in
  * Kotlin/KF, assigned with `Node.set_script()`, and never goes through `ResourceLoader` — which is what
  * decides whether the missing `ResourceFormatLoaderExtension` blocks M2-A/M2-B or only "load from .kt".
+ *
+ * Spike 3 widened it: the instance now carries a [ScriptObject] and every lookup goes through the
+ * [ScriptClass] table, so no script method name is written in this file any more.
  */
 internal object KotlinScriptType {
     const val CLASS_NAME = "KotlinScript"
@@ -76,8 +79,23 @@ internal object KotlinScriptType {
         private set
     var languageVirtualCalls = 0L
         private set
+    var tableHits = 0L
+        private set
+    var tableMisses = 0L
+        private set
+    var argumentReads = 0L
+        private set
+    var dispatchErrors = 0L
+        private set
+    var refReadsEmpty = 0L
+        private set
+    var refReadsHit = 0L
+        private set
     var lastInstanceCreateError = -1L
         private set
+
+    /** Derived from the state registry, so it cannot drift from the entries it counts. */
+    val instancesAlive: Long get() = instanceStates.size.toLong()
 
     /** Last `Node` notification seen, so the driver can assert it was NOTIFICATION_READY (13). */
     var lastNotification = -1
@@ -113,6 +131,15 @@ internal object KotlinScriptType {
             call = staticCFunction(::gdScriptProbeCall),
             ptrcall = staticCFunction(::gdScriptProbePtrCall),
         )
+        // Reads one instance out of the state registry by its owner's engine id — a channel that does
+        // not go through the script instance, so `kotlin_state` and this agreeing is real evidence.
+        registerNativeMethod(
+            classHandle,
+            "instance_state",
+            arguments = listOf("owner_id" to GDEXTENSION_VARIANT_TYPE_INT),
+            returnType = GDEXTENSION_VARIANT_TYPE_STRING,
+            call = staticCFunction(::gdScriptInstanceStateCall),
+        )
         baseScript = Gd.constructObject3?.invoke(classHandle.nameRef.address)
         report("KotlinScript registered (parent $PARENT_NAME), base script probe ${if (baseScript == null) "unavailable" else "alive"}")
         return true
@@ -122,6 +149,9 @@ internal object KotlinScriptType {
         // Destroy before unregistering the class: ClassDB refuses to drop a class that still has instances.
         baseScript?.let { Gd.objectDestroy?.invoke(it) }
         baseScript = null
+        // The nodes are gone with the scene, but the registry is ours; leaving entries behind would make
+        // `instances_alive` non-zero in the exit counters and look like a Kotlin-side leak.
+        instanceStates.clear()
         handle?.let { unregisterNativeClass(it.className) }
         handle = null
         // The engine keeps no copy of the Info3 struct (gdextension_interface.cpp:1543-1548 assigns the
@@ -148,10 +178,48 @@ internal object KotlinScriptType {
             "base_calls" -> baseScriptCalls++
             "base_sets" -> baseScriptSets++
             "lang_virtual" -> languageVirtualCalls++
+            "table_hits" -> tableHits++
+            "table_miss" -> tableMisses++
+            "arg_reads" -> argumentReads++
+            "dispatch_error" -> dispatchErrors++
+            "ref_empty" -> refReadsEmpty++
+            "ref_hit" -> refReadsHit++
             "created" -> classCreated++
             "freed" -> classFreed++
         }
     }
+
+    /** Live per-instance tables, keyed by owner id. `instancesAlive` is derived from it. */
+    private val instanceStates = HashMap<Long, ScriptObject>()
+
+    /**
+     * Registers the state object the engine-side instance will carry. The owner id is the key the
+     * debugger and `Object.get_instance_id()` use, so two nodes can never collide.
+     */
+    fun noteInstanceCreated(ownerId: Long, state: ScriptObject) {
+        instanceStates[ownerId] = state
+    }
+
+    fun noteInstanceFreed(ownerId: Long) {
+        instanceStates.remove(ownerId)
+    }
+
+    /** The Kotlin state of one owner node, if its script instance is still attached. */
+    fun instanceState(ownerId: Long): ScriptObject? = instanceStates[ownerId]
+
+    /**
+     * Dispatch counts per method name, so the driver can tell *which* table entries the engine itself
+     * called — that is the difference between "a name matched" and "`Player`'s `_ready` ran because the
+     * node became ready".
+     */
+    private val hitNames = HashMap<String, Long>()
+
+    fun noteHit(name: String) {
+        hitNames[name] = (hitNames[name] ?: 0L) + 1L
+    }
+
+    val hitNamesReport: String
+        get() = hitNames.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
 
     fun noteNotification(what: Int) {
         lastNotification = what
@@ -171,18 +239,29 @@ internal object KotlinScriptType {
             "owner=$ownerCalls script=$scriptCalls language=$languageCalls " +
             "base_calls=$baseScriptCalls base_sets=$baseScriptSets lang_virtual=$languageVirtualCalls " +
             "base_live=${if (baseScript == null) 0 else 1} " +
+            "table_hits=$tableHits table_miss=$tableMisses hits=$hitNamesReport " +
+            "arg_reads=$argumentReads dispatch_error=$dispatchErrors instances_alive=$instancesAlive " +
+            "ref_empty=$refReadsEmpty ref_hit=$refReadsHit " +
             "null_instance=$nullInstanceCalls last_create_error=$lastInstanceCreateError"
 }
 
-/** One attached script instance: the owner node and the script object it came from. */
+/**
+ * One attached script instance. `state` is the Kotlin object the engine's calls dispatch into, so it
+ * exists exactly once per owner; `scriptClass` is the table that object was built from.
+ */
 internal class ScriptInstanceData(
     val owner: GDExtensionObjectPtr?,
     val script: GDExtensionObjectPtr?,
+    val scriptClass: ScriptClass,
+    val state: ScriptObject,
 )
 
 /** Kotlin state of a `KotlinScript` object. `objectPtr` is what `get_script_func` must hand back. */
 internal class ScriptState {
     var objectPtr: GDExtensionObjectPtr? = null
+
+    /** Which compiled script this object carries. Spike 3 has one class; M2-B gives each `.kt` its own. */
+    var scriptClass: ScriptClass = playerScriptClass
 }
 
 private fun scriptState(instance: GDExtensionClassInstancePtr?): ScriptState? =
@@ -190,6 +269,10 @@ private fun scriptState(instance: GDExtensionClassInstancePtr?): ScriptState? =
 
 private fun instanceData(data: GDExtensionScriptInstanceDataPtr?): ScriptInstanceData? =
     data?.asStableRef<ScriptInstanceData>()?.get()
+
+/** The owner's engine id, used as the key of the per-instance state registry (`GDObjectInstanceID` is uint64). */
+private fun objectId(objectPtr: GDExtensionObjectPtr?): Long =
+    objectPtr?.let { Gd.objectGetId?.invoke(it)?.toLong() } ?: 0L
 
 // --- class registration ---------------------------------------------------------------
 
@@ -342,6 +425,16 @@ private fun gdVirtualGetLanguage(
  * is the `Ref` object itself, so the only correct write is `ref_set_object`; the slot arrives as a live,
  * default-constructed empty `Ref`, which is also the answer we give to break the inheritance chain on the
  * probe object and whenever the slot or the probe object is missing.
+ *
+ * Spike 3 adds the read half: `ref_get_object` runs on that **engine-allocated** slot before the write
+ * (must be NULL) and after it (must be the object we put in), so the proc pair is measured rather than
+ * assumed. What it still does not measure is an *incoming* `Ref<T>` argument — in 4.8-beta2 the only
+ * virtuals that carry one are `ScriptLanguageExtension._reload_tool_script`,
+ * `_open_in_external_editor` and `ScriptExtension._inherits_script`, and none of the three is
+ * ClassDB-bound or reachable from a method bind (`Script::_bind_methods` in
+ * core/object/script_language.cpp:163-198 binds `get_base_script` but not `inherits_script`, and
+ * `reload_from_file` has no bind at all), so that direction stays unverified and needs the editor's
+ * script plugin.
  */
 private fun gdVirtualGetBaseScript(
     instance: GDExtensionClassInstancePtr?,
@@ -349,12 +442,15 @@ private fun gdVirtualGetBaseScript(
     rRet: GDExtensionTypePtr?,
 ) {
     KotlinScriptType.count("base_calls")
+    val getRef = Gd.refGetObject
+    if (rRet != null && getRef != null && getRef.invoke(rRet) == null) KotlinScriptType.count("ref_empty")
     val self = scriptState(instance)?.objectPtr
     val base = KotlinScriptType.baseScript
     val setRef = Gd.refSetObject
     if (self == null || base == null || setRef == null || self == base || rRet == null) return
     setRef.invoke(rRet, base)
     KotlinScriptType.count("base_sets")
+    if (getRef != null && getRef.invoke(rRet) == base) KotlinScriptType.count("ref_hit")
 }
 
 private fun gdVirtualScriptHasMethod(
@@ -363,16 +459,17 @@ private fun gdVirtualScriptHasMethod(
     rRet: GDExtensionTypePtr?,
 ) {
     KotlinScriptType.count("has_method")
-    val name = args?.get(0)
-    val known = name != null &&
-        (stringNameEquals(name, cachedStringName("_ready").address) ||
-            stringNameEquals(name, cachedStringName("kotlin_ping").address))
+    val known = scriptState(instance)?.scriptClass?.contains(args?.get(0)) == true
+    if (!known) KotlinScriptType.count("table_miss")
     rRet?.reinterpret<UByteVar>()?.pointed?.value = if (known) 1.toUByte() else 0.toUByte()
 }
 
 /**
  * The engine's `ScriptExtension::instance_create` declares `GDExtensionPtr<void> ret = nullptr;` and
  * reinterprets whatever we write as a `ScriptInstance *` (script_language_extension.h:63-68).
+ *
+ * The Kotlin half of the instance is created here, one [ScriptObject] per owner, keyed by the owner's
+ * engine id. That key is what makes "two nodes, one script" two independent objects.
  */
 private fun gdVirtualInstanceCreate(
     instance: GDExtensionClassInstancePtr?,
@@ -380,7 +477,9 @@ private fun gdVirtualInstanceCreate(
     rRet: GDExtensionTypePtr?,
 ) {
     val owner = args?.get(0)?.reinterpret<COpaquePointerVar>()?.pointed?.value
-    val script = scriptState(instance)?.objectPtr
+    val scriptState = scriptState(instance)
+    val script = scriptState?.objectPtr
+    val scriptClass = scriptState?.scriptClass ?: playerScriptClass
     val create = Gd.scriptInstanceCreate3
     val info = scriptInstanceInfo
     if (owner == null || script == null || create == null || info == null) {
@@ -389,7 +488,8 @@ private fun gdVirtualInstanceCreate(
         rRet?.reinterpret<COpaquePointerVar>()?.pointed?.value = null
         return
     }
-    val dataRef = StableRef.create(ScriptInstanceData(owner, script))
+    val state = scriptClass.newState(scriptClass.name, objectId(owner))
+    val dataRef = StableRef.create(ScriptInstanceData(owner, script, scriptClass, state))
     val built = create.invoke(info, dataRef.asCPointer())
     if (built == null) {
         dataRef.dispose()
@@ -398,6 +498,7 @@ private fun gdVirtualInstanceCreate(
         rRet?.reinterpret<COpaquePointerVar>()?.pointed?.value = null
         return
     }
+    KotlinScriptType.noteInstanceCreated(state.instanceId, state)
     KotlinScriptType.count("instance_create")
     KotlinScriptType.noteCreateError(0)
     rRet?.reinterpret<COpaquePointerVar>()?.pointed?.value = built
@@ -448,10 +549,13 @@ private fun siGetOwner(data: GDExtensionScriptInstanceDataPtr?): GDExtensionObje
 
 private fun siHasMethod(data: GDExtensionScriptInstanceDataPtr?, name: GDExtensionConstStringNamePtr?): GDExtensionBool {
     KotlinScriptType.count("has_method")
-    if (instanceData(data) == null) KotlinScriptType.count("null_instance")
-    val known = name != null &&
-        (stringNameEquals(name, cachedStringName("_ready").address) ||
-            stringNameEquals(name, cachedStringName("kotlin_ping").address))
+    val instance = instanceData(data)
+    if (instance == null) {
+        KotlinScriptType.count("null_instance")
+        return 0.toUByte()
+    }
+    val known = instance.scriptClass.contains(name)
+    if (!known) KotlinScriptType.count("table_miss")
     return if (known) 1.toUByte() else 0.toUByte()
 }
 
@@ -465,17 +569,36 @@ private fun siCall(
 ) {
     KotlinScriptType.count("call")
     val instance = instanceData(data)
-    if (instance == null) KotlinScriptType.count("null_instance")
-    if (method != null && stringNameEquals(method, cachedStringName("kotlin_ping").address)) {
-        KotlinScriptType.count("ping")
-        ok(rError)
-        variantWriteString(rReturn, "pong")
+    if (instance == null) {
+        KotlinScriptType.count("null_instance")
+        invalidMethod(rError)
         return
     }
-    if (method != null && stringNameEquals(method, cachedStringName("_ready").address)) {
-        ok(rError)
+    val entry = instance.scriptClass.lookup(method)
+    if (entry == null) {
+        KotlinScriptType.count("table_miss")
+        invalidMethod(rError)
         return
     }
+    val frame = ScriptCallFrame(arguments, argumentCount, rReturn, rError)
+    when {
+        frame.argumentCount < entry.argumentCount -> {
+            KotlinScriptType.count("dispatch_error")
+            frame.wrongArgumentCount(entry.argumentCount, tooMany = false)
+        }
+        frame.argumentCount > entry.argumentCount -> {
+            KotlinScriptType.count("dispatch_error")
+            frame.wrongArgumentCount(entry.argumentCount, tooMany = true)
+        }
+        else -> {
+            KotlinScriptType.count("table_hits")
+            KotlinScriptType.noteHit(entry.name)
+            entry.invoke(instance.state, frame)
+        }
+    }
+}
+
+private fun invalidMethod(rError: CPointer<GDExtensionCallError>?) {
     rError?.pointed?.apply {
         this.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
         argument = -1
@@ -483,6 +606,22 @@ private fun siCall(
     }
 }
 
+/**
+ * Notifications do **not** dispatch script virtuals from here. Measured on 4.8-beta2: the engine already
+ * does it through ClassDB's GDVIRTUAL machinery — `Node::_notification(NOTIFICATION_READY)` runs
+ * `GDVIRTUAL_CALL(_ready)` (scene/main/node.cpp:279), and for an object whose script comes from an
+ * extension that resolves to *this* instance's `has_method` + `call_func`. Dispatching `_ready` here as
+ * well made it run twice per node (each instance snapshot read `ready=2` while `notification` counted a
+ * single `13`), so the dispatch belongs to the engine and this callback stays a hook.
+ *
+ * The same block reads `GDVIRTUAL_IS_OVERRIDDEN(_process)` / `_physics_process` / `_unhandled_key_input`
+ * (node.cpp:268-276) to decide whether the node should be processed at all — which is why the engine
+ * probes many more names through `has_method` than a script declares: the table's negative answers are
+ * what keep an idle node idle.
+ *
+ * The callback still has to stay wired, because M2-C needs the notification stream itself (enter/exit
+ * tree, predelete) and M1B proved `NOTIFICATION_READY(13)` reaches Kotlin through it.
+ */
 private fun siNotification(data: GDExtensionScriptInstanceDataPtr?, what: Int, reversed: GDExtensionBool) {
     if (instanceData(data) == null) {
         KotlinScriptType.count("null_instance")
@@ -497,7 +636,10 @@ private fun siToString(data: GDExtensionScriptInstanceDataPtr?, rIsValid: CPoint
     KotlinScriptType.count("to_string")
     rIsValid?.pointed?.value = 1.toUByte()
     val instance = instanceData(data)
-    stringConstructInPlace(rOut, if (instance == null) "KotlinScriptInstance(freed)" else "KotlinScriptInstance")
+    stringConstructInPlace(
+        rOut,
+        if (instance == null) "KotlinScriptInstance(freed)" else "KotlinScriptInstance#${instance.state.instanceId}",
+    )
 }
 
 private fun siRefcountIncremented(data: GDExtensionScriptInstanceDataPtr?) {
@@ -526,7 +668,11 @@ private fun siFree(data: GDExtensionScriptInstanceDataPtr?) {
         KotlinScriptType.count("null_instance")
         return
     }
-    data.asStableRef<ScriptInstanceData>().dispose()
+    val ref = data.asStableRef<ScriptInstanceData>()
+    // Dropping the registry entry is what releases the Kotlin state object; `instances_alive` reads the
+    // registry, so a detached instance disappears from the exit counters instead of lingering.
+    KotlinScriptType.noteInstanceFreed(ref.get().state.instanceId)
+    ref.dispose()
     KotlinScriptType.count("instance_free")
 }
 
@@ -551,6 +697,24 @@ private fun gdScriptProbePtrCall(
     rReturn: GDExtensionTypePtr?,
 ) {
     stringConstructInPlace(rReturn, KotlinScriptType.probeState())
+}
+
+/** `KotlinScript.instance_state(owner_id)` — the state registry read from the class side. */
+private fun gdScriptInstanceStateCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    argumentCount: GDExtensionInt,
+    rReturn: GDExtensionVariantPtr?,
+    rError: CPointer<GDExtensionCallError>?,
+) {
+    val frame = ScriptCallFrame(args, argumentCount, rReturn, rError)
+    val ownerId = frame.longArg(0)
+    if (ownerId == null) {
+        frame.invalidArgument(0)
+        return
+    }
+    frame.returnString(KotlinScriptType.instanceState(ownerId)?.snapshot() ?: "missing")
 }
 
 private const val NOTIFICATION_READY = 13

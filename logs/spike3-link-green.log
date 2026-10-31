@@ -1,0 +1,8 @@
+### RUN: (cd binding && ./gradlew -q linkDebugSharedMacosArm64)
+### EXIT_CODE=0
+### archive-index warnings: 0
+### other build output:
+### deployed dylib md5/size (build == test-project/addons/godot-kotlin/bin/debug/)
+446866425cfc651e816a005315bfdf05
+446866425cfc651e816a005315bfdf05
+### size_bytes=2102144

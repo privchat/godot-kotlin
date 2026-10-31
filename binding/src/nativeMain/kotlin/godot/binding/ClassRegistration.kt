@@ -61,6 +61,7 @@ internal class NativeMethodRegistration(
     val argumentNames: List<StringNameRef>,
     val returnInfo: CPointer<GDExtensionPropertyInfo>,
     val argumentsInfo: CArrayPointer<GDExtensionPropertyInfo>?,
+    val argumentsMetadata: CArrayPointer<GDExtensionClassMethodArgumentMetadataVar>?,
     val methodInfo: CPointer<GDExtensionClassMethodInfo>,
     val methodUserdata: COpaquePointer?,
 )
@@ -75,6 +76,7 @@ internal fun NativeMethodRegistration.release() {
     argumentNames.forEach { it.release() }
     nativeHeap.free(returnInfo)
     argumentsInfo?.let { nativeHeap.free(it) }
+    argumentsMetadata?.let { nativeHeap.free(it) }
     nativeHeap.free(methodInfo)
     methodUserdata?.let { nativeHeap.free(it) }
 }
@@ -220,6 +222,17 @@ internal fun registerNativeMethod(
         }
     }
 
+    val metadata = if (arguments.isEmpty()) {
+        null
+    } else {
+        // The engine reads `arguments_metadata[i]` for every argument while copying the registration
+        // (core/extension/gdextension.cpp:211-215) with no null check, so a method that takes
+        // arguments cannot leave this unset — a null array segfaults `classdb_register_extension_class_method`.
+        nativeHeap.allocArray<GDExtensionClassMethodArgumentMetadataVar>(arguments.size).also { array ->
+            for (index in arguments.indices) array[index] = GDEXTENSION_METHOD_ARGUMENT_METADATA_NONE
+        }
+    }
+
     val method = nativeHeap.alloc<GDExtensionClassMethodInfo>()
     method.name = nameRef.address
     method.method_userdata = methodUserdata
@@ -231,7 +244,7 @@ internal fun registerNativeMethod(
     method.return_value_metadata = GDEXTENSION_METHOD_ARGUMENT_METADATA_NONE
     method.argument_count = arguments.size.toUInt()
     method.arguments_info = argumentArray
-    method.arguments_metadata = null
+    method.arguments_metadata = metadata
     method.default_argument_count = 0u
     method.default_arguments = null
 
@@ -245,6 +258,7 @@ internal fun registerNativeMethod(
             argumentNames = argumentNames,
             returnInfo = info.ptr,
             argumentsInfo = argumentArray,
+            argumentsMetadata = metadata,
             methodInfo = method.ptr,
             methodUserdata = methodUserdata,
         )
