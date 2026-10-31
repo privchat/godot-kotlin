@@ -93,11 +93,22 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 | `T*`（如 `ScriptLanguage*`、`Object*`） | `Object*` / `const Object*` | 8 字节 | 存/取裸引擎指针 |
 | **`Ref<T>`** | **`Ref<T>`（活的 C++ 对象）** | 8 字节指针 | **不能直接写指针**，见下 |
 
-### 3.2 `Ref<T>` 返回值是唯一的真陷阱 `[已验证机制，未验证落地]`
+### 3.2 `Ref<T>` 返回值是唯一的真陷阱 `[机制已验证，落地已验证@spike 2]`
 
-`PtrToArg<Ref<T>>::EncodeT = Ref<T>`，且 `encode` 做的是 `*(Ref<T>*)p_ptr = p_val`——**赋值会 ref/unref**（[method_ptrcall.h:274-290](file:///Users/brian/projects/MMORPG/godot/core/variant/method_ptrcall.h#L274)）。`ScriptExtension` 里 `get_base_script`、`make_template`、`instance_create` 等返回 `Ref<Script>`，都落在这里。
+`PtrToArg<Ref<T>>::EncodeT = Ref<T>`，且 `encode` 做的是 `*(Ref<T>*)p_ptr = p_val`——**赋值会 ref/unref**（[method_ptrcall.h:274-290](file:///Users/brian/projects/MMORPG/godot/core/variant/method_ptrcall.h#L274)）。
 
-把裸对象指针直接写进槽会让引擎的临时 `Ref` 析构时把引用计数减回去，等于提前释放。**正确做法**是调用 `ref_set_object(GDExtensionRefPtr p_ref, GDExtensionObjectPtr p_object)`（头文件 `:2681`，since 4.1）——它由引擎内部完成计数迁移；读取侧对称用 `ref_get_object`（`:2670`）。`[假设]` 该函数对 `Ref<Script>` 槽可直接使用，M2 第一个 spike 就测这个。
+**本段原先举的三个例子，spike 2 核对后只有一个成立** `[已验证@4.8-beta2 + 本地源码]`：
+
+| 返回槽 | `EncodeT` 实际类型 | 正确写法 | 证据 |
+|---|---|---|---|
+| `_instance_create` | `GDExtensionPtr<void>`（**裸指针**，不是 `Ref`）——`GDVIRTUAL1RC_REQUIRED(GDExtensionPtr<void>, _instance_create, Object *)`（[script_language_extension.h:63-68](file:///Users/brian/projects/MMORPG/godot/core/object/script_language_extension.h#L63)） | 直接写指针，**不要** `ref_set_object` | `spike2-run` 里 `instance_create=3 instance_free=3`、退出 `freed` 平衡 ⇒ 没有计数错迁移 |
+| `ScriptInstanceInfo3.get_script_func` | `GDExtensionObjectPtr`（裸返回，`typedef GDExtensionObjectPtr (*)(GDExtensionScriptInstanceDataPtr)`） | 同上 | 同上（`script=3`） |
+| `Script` 的 `get_base_script` | `Ref<Script>`（真 `Ref` 槽） | **`ref_set_object(r_ret, object)`** | 见下 |
+| `_inherits_script` / `_make_template` | `Ref<Script>` 入参 / 返回 | `ref_get_object` / `ref_set_object` | **对扩展可达但 spike 2 触发不了**：两者都有 `GDVIRTUAL_BIND`（[script_language_extension.cpp:54](file:///Users/brian/projects/MMORPG/godot/core/object/script_language_extension.cpp#L54)、[:117](file:///Users/brian/projects/MMORPG/godot/core/object/script_language_extension.cpp#L117)），但 `Script.inherits_script`/`make_template` 不在 `Script::_bind_methods` 的 21 条绑定里（[script_language.cpp:163-198](file:///Users/brian/projects/MMORPG/godot/core/object/script_language.cpp#L163)）⇒ GDScript 侧无入口，只能等引擎内部调用方（M2-B/M2-C 实测） |
+
+**`ref_set_object` 的落地实测（spike 2，S2-i）**：`_get_base_script` 用 `ref_set_object`（头文件 `:2673-2681`，since 4.1）把一个 Kotlin 自有的 `KotlinScript` 写进返回槽，GDScript 侧 `script.get_base_script()` 读回的对象 `get_class()=="KotlinScript"`、`is_instance_valid()==true`、还能直接调它的方法（`probe_state()` 返回 295 字节状态串）；计数器 `base_calls=2 base_sets=1`（第二次是对 base 自身调用，我们故意不写槽 ⇒ 空 `Ref` ⇒ 继承链在 GDScript 里读到 `null`，不会自循环）。base 对象由 `classdb_construct_object3` 创建（RefCounted 父类已在 `class_db.cpp:636-640` `init_ref()` 拿到计数 1），扩展 deinitialize 时 `object_destroy` 释放，`created=2 freed=2` 闭合。⇒ **写方向已验证**。
+
+`[假设，仍未验证]` **读方向**（`ref_get_object` 取 `Ref<Script>` 入参）：spike 2 找不到 GDScript 可达的入口，见上表最后一行；`_reload_tool_script`（`GDVIRTUAL2_REQUIRED(_reload_tool_script, const Ref<Script> &, bool)`，[:690](file:///Users/brian/projects/MMORPG/godot/core/object/script_language_extension.h#L690)）是 M2-F 热重载时必然要读的一个，届时再验。
 
 ## 4. M2 的第一个可执行 spike（顺序即依赖）
 
@@ -111,7 +122,16 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
    - **S1-c 干净退出** `[已验证]`：`unregister_script_language returned 0` × 6 次 `--headless --editor --quit`，6/6 exit=0（每个日志末尾都写入了 `### EXIT_CODE=0`，命令写在首行 `### RUN:`；phase1/phase1b/phase1c 三个驱动日志同样自描述），日志里没有 `ObjectDB instances leaked`、没有 `still registered`、没有崩溃或 double free；游戏运行（phase1/phase1b/phase1c）同样干净。`finish` 在 deinitialize 之前由引擎调用（main.cpp:5317 早于 5343），计数器印证了这个顺序。
    - **S1-d 错误路径不留半注册状态** `[已验证]`：临时把 `_get_extension` 改成 `"gd"` 与 GDScript 撞名重跑 —— 引擎回 `32`，扩展打出 `rolling back`，随后 `ClassDB.class_exists("KotlinScriptLanguage")==false`、语言计数回到 `1`、进程正常退出（exit=1 是断言脚本按预期失败）。**副产品**：该路径额外暴露一条引擎告警 `ERROR: Parameter "editor_help_remove_class" is null`（[gdextension.cpp:1119](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension.cpp#L1119)，TOOLS 构建里非编辑器运行才会）——只在**启动阶段**注销类时出现，退出阶段注销同一批类没有这条；`[未解释]`，不影响验收，M2-B 前顺手确认它是否意味着"注册早期注销扩展类"有别的清理没做完。
    - **附带发现**：类虚方法收到的 `p_instance` 就是我们交给 `object_set_instance` 的 `StableRef` 地址，全程非空（`null_instance=0`）⇒ 虚方法可以按实例存状态，这是"名字按实例"能成立的前提。
-2. `instance_create` + `notification_func`：脚本挂 `Node2D`，`NOTIFICATION_READY`(13) 打进 Kotlin ⇒ M2-A。**这一步开始使用 §5 的 26 回调表，不再套用 §3 的通用槽约定。**
+2. **spike 2 `[已完成，2026-11-01 实测于 4.8-beta2]`** — `KotlinScript : ScriptExtension` + `ScriptInstanceInfo3` 的 `instance_create`/`notification`，外加 §6.4 要求的绕过实验。驱动 [test-project/scene/phase1d.gd](file:///Users/brian/projects/MMORPG/godot-kotlin/test-project/scene/phase1d.gd)（S2-a…S2-i），实现 [binding/src/nativeMain/kotlin/godot/binding/KotlinScript.kt](file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinScript.kt)。日志：`logs/spike2-run-final.log`（`PHASE1D_RESULT failures=0`，`### EXIT_CODE=0`）、`logs/spike2-phase1.log`+`logs/spike2-phase1b.log`+`logs/spike2-phase1c.log`（回归，三条 `failures=0`）、`logs/spike2-editor-{1..6}.log`（六次编辑器起停，6/6 exit=0）。**本节用 §5 的 26 回调约定，不套用 §3 的通用槽规则。**
+   - **S2-a/S2-b 脚本对象侧** `[已验证]`：`ClassDB.get_parent_class("KotlinScript")=="ScriptExtension"` 且 `is_parent_class("KotlinScript","Script")`；`script.can_instantiate()==true`、`get_instance_base_type()==&"Node2D"`、`has_source_code()==false`、`get_source_code()` 长度 0 ⇒ 引擎按我们返回的**值**做判断，不只是调用。
+   - **S2-c M2-A 判据（决定性）** `[已验证]`：`Node2D.set_script(script)` 后 `instance_create=1 instance_create_fail=0`，进树后 **`ready=1`、`last_notification=13`**（`NOTIFICATION_READY`），一次进树共 `notification=7`；`null_instance=0` 说明回调里的 `p_instance`/`p_self` 全程有效。⇒ **Kotlin 已经能收到引擎的生命周期通知**，这是"Kotlin 脚本能作为脚本用"的最小充分证据。
+   - **S2-d 方法派发** `[已验证]`：`node.has_method("kotlin_ping")==true`（走 `has_method_func`）、`node.call("kotlin_ping")=="pong"`（值从 Kotlin 跨回 GDScript）；`set_script(null)` 后 `instance_free=1`，第二次挂载 `instance_create=2 ready=2` ⇒ 回调表可复用，摘挂循环不留脏状态。
+   - **S2-e `to_string`** `[已验证]`：`str(node)=="KotlinScriptInstance"`，`to_string=1` ⇒ 1 字节 `r_is_valid` + `GDExtensionStringPtr` 的写法成立。
+   - **S2-g RefCounted 宿主** `[已验证]`：把同一个脚本挂到 `RefCounted` 上再丢弃 ⇒ `ref_dec=1 instance_free=3`。`refcount_incremented/decremented` **只对 RefCounted 宿主存在**（[ref_counted.cpp:80](file:///Users/brian/projects/MMORPG/godot/core/object/ref_counted.cpp#L80)/[:97-101](file:///Users/brian/projects/MMORPG/godot/core/object/ref_counted.cpp#L97)），`Node2D` 宿主永不触发——第一版驱动把断言放在 Node2D 上判红，是**判据写错**不是绑定缺陷。`ref_inc=0`：`RefCounted.new()` 计数 1，本流程没有 1→2 的再引用，属预期。
+   - **S2-i `Ref<Script>` 返回槽** `[已验证]`：见 §3.2，`base_calls=2 base_sets=1`、读回对象 `get_class()=="KotlinScript"` 且能调方法、继承链在 base 自身处终止为 `null`。
+   - **S2-h 退出侧** `[已验证]`：驱动末尾 `created=2 freed=2 base_live=0 instance_free=3 instance_create_fail=0 null_instance=0`（`base` 探针在扩展自己手里构造、在扩展自己手里 `object_destroy`，闭合）；编辑器六次起停同为 `created=2 freed=2` 且 `instance_create=0`。`unregister_script_language returned 0` 每条日志都有。
+   - **绕过实验结论（§6.4 第一行要的第三件证据）** `[已验证]`：脚本对象全程由 `KotlinScript.new()` + `Node.set_script()` 产生，**没有经过 `ResourceLoader`**，M2-A 的判据照样成立 ⇒ 缺 `ResourceFormatLoaderExtension` 只挡"从磁盘加载 `.kt`"（M2-B 的导入通路），不挡语言/实例机制本身。见 §6 第 1 条的处置。
+   - **`[未解释]`（编辑器额外构造）**：`--editor --quit` 一轮里 `KotlinScript` 被构造 **2** 次——除我们的 base 探针（`postinitialize=0`）外，注册刚返回时引擎还实例化一个（`postinitialize=1`，走 `ClassDB::instantiate`），调用方未查明；两者都在 deinitialize 前释放（`freed=2`），不影响验收，但"类一注册就有人造默认实例"在几百个 Godot 类自动生成之后会变成启动成本，M2-B 前确认一次。证据：`logs/spike2-editor-probe.log`（临时构造日志，第 12 与 14 行）。
 3. `get_property_list` + `set`/`get` + `get_property_state`：Inspector 显示并可存盘 ⇒ M2-B。
 4. 每步都要过 `--editor --quit` 不崩（M1 的 editor-quit 教训）与 B7 的注册时机约束（类只在 `initialize` 里注册，不重注册）。
 5. **M2-F 源码断点提前单独验证**（不等 M2.0 的 C# 基线）：拿一个已有的 K/N 可执行文件在本机试 LLDB 断点与调用栈，先确定"能做到哪一级"这个事实，再决定它是否构成第二类限制。
@@ -129,7 +149,7 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 | 5 | `get_class_category_func` | `GDExtensionBool (*)(inst, GDExtensionPropertyInfo *r_class_category)` | **可置 NULL 走默认行为**（结构体注释明示），M2 先留 NULL |
 | 6 | `property_can_revert_func` | `GDExtensionBool (*)(inst, ConstStringNamePtr)` | Inspector 的 revert 按钮 |
 | 7 | `property_get_revert_func` | `GDExtensionBool (*)(inst, ConstStringNamePtr, VariantPtr r_ret)` | 同 #2 的 Variant 槽规则 |
-| 8 | `get_owner_func` | `GDExtensionObjectPtr (*)(inst)` | 返回引擎 `Object*`；**所有权**是 `[未验证]`：脚本实例是否持有 owner 的引用需实测 |
+| 8 | `get_owner_func` | `GDExtensionObjectPtr (*)(inst)` | 返回引擎 `Object*`；**所有权**是 `[未验证]`：spike 2 里引擎**一次都没调**它（`owner=0`，见 §4 第 2 条），所以"谁持有 owner 引用"这条仍要靠 M2-B 的 Inspector/属性路径来验 |
 | 9 | `get_property_state_func` | `void (*)(inst, PropertyStateAdd add_func, void *userdata)` | **回调进引擎**：对每个要存盘的属性调 `add_func(name, value, userdata)`。存盘内容由此决定，M2-B 的关键 |
 | 10 | `get_method_list_func` | `const GDExtensionMethodInfo *(*)(inst, uint32_t *r_count)` | Inspector/连接面板要看到 Kotlin 方法，靠它 |
 | 11 | `free_method_list_func` | `void (*)(inst, const GDExtensionMethodInfo *, uint32_t)` | FreeMethodList**2** |
@@ -142,7 +162,7 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 | 18 | `to_string_func` | `void (*)(inst, GDExtensionBool *r_is_valid, GDExtensionStringPtr r_out)` | `r_out` 是**指向 String 的指针**，写入要 `string_new_with_utf8_chars` 之类；析构规则同 §3.1 |
 | 19 | `refcount_incremented_func` | `void (*)(inst)` | M2-C 的观测点 |
 | 20 | `refcount_decremented_func` | `GDExtensionBool (*)(inst)` | **`[已验证]` 返回 true 才表示 Ref 可以死**：引擎基类注释 `core/object/script_instance.h:84` `//return true if it can die`，消费点 `core/object/ref_counted.cpp:99`。扩展侧转发在 `script_language_extension.h:990-991`。M2-C 的判据就从这两行推出来 |
-| 21 | `get_script_func` | `GDExtensionObjectPtr (*)(inst)` | 返回脚本对象；`Ref<Script>` 所有权规则适用 §3.2 |
+| 21 | `get_script_func` | `GDExtensionObjectPtr (*)(inst)` | 返回脚本对象；**实测是裸对象指针返回**（头文件 `:601`），不适用 §3.2 的 `Ref` 迁移——`spike2-run` 的 `script=3` 且退出 `freed` 平衡，没有多余 unref |
 | 22 | `is_placeholder_func` | `GDExtensionBool (*)(inst)` | 与引擎 placeholder 机制相关，M2 先恒 false |
 | 23 | `set_fallback_func` | `void (*)(inst, ConstStringNamePtr, ConstVariantPtr)` | `set` 失败后的兜底；**不实现即静默吞属性** |
 | 24 | `get_fallback_func` | `void (*)(inst, ConstStringNamePtr, VariantPtr)` | 同上，`get` 兜底 |
@@ -150,6 +170,11 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 | 26 | `free_func` | `void (*)(inst)` | 释放 `GDExtensionScriptInstanceDataPtr` 本体 ⇒ K/N 侧 `StableRef` 在此 dispose，**早一次是 UAF，晚一次是泄漏** |
 
 `[已验证]` 结构体字段顺序与"可置 NULL"标注：头文件 :663-691 + 上述 typedef 行。**所有权语义**（#8/#19/#20/#21/#26）是 `M2-C` 要实测的部分，表里标 `[未验证]` 的不得当已知用。
+
+**spike 2 实测到的"可达性"**（`logs/spike2-run-final.log` 的一次运行计数）：真正被引擎调起来的是 #14 `has_method`(13)、#16 `call`(10)、#17 `notification`(16)、#18 `to_string`(1)、#20 `refcount_decremented`(1)、#21 `get_script`(3)、#26 `free`(3)；**没被调过**的是 #8 `get_owner`(0)、#25 `get_language`(0)、#19 `refcount_incremented`(0)。两个要点：
+- #19/#20 只服务于 **RefCounted 宿主**——调用方是 `RefCounted::reference()`/`unreference()`（[ref_counted.cpp:80-101](file:///Users/brian/projects/MMORPG/godot/core/object/ref_counted.cpp#L80)），所以 `Node2D` 宿主永远不触发它们（第一版驱动就是在这里判错，不是绑定缺陷）；把同一个 `KotlinScript` 挂到 `RefCounted` 上再丢弃，`ref_dec=1 instance_free=3` ⇒ **宿主类型决定钩子可达性**，M2-C 的循环引用测试必须以 RefCounted 宿主为对象。
+- #8/#25 在"挂脚本 → 收通知 → 调方法 → 摘脚本"这条主流程里**没有消费者**，所以计数为 0；这不代表它们可省。`ScriptInstanceExtension::get_owner()` 的实现是 `if (native_info->get_owner_func) return get_owner_func(instance);`（[:895-897](file:///Users/brian/projects/MMORPG/godot/core/object/script_language_extension.h#L895)），而 `script_instance_create3` 根本不接收 owner 参数 ⇒ 基类的 `owner` 成员永远是空。**结论：只要有任何一方问"这个脚本实例属于谁"，`get_owner_func` 就是必需的**，M2-B 的属性/Inspector 路径一定会问，这两个钩子已经先挂上了（`siGetOwner`/`siGetLanguage`）。
+- 另一个 0：`Script._get_language`（`lang_virtual=0`）——`Script::get_language()` 有 `GDVIRTUAL_BIND`（[script_language_extension.cpp:80](file:///Users/brian/projects/MMORPG/godot/core/object/script_language_extension.cpp#L80)）却没有 ClassDB 绑定，GDScript 调不到，引擎在这条流程里也不需要问脚本要语言。挂 `Node2D` 能成立不依赖它。
 
 ## 6. 尚未解决、且可能构成 §6.4 第三类的点
 
@@ -161,7 +186,7 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
   叠上 §3bis 第 1 条的"`PackedStringArray` 返回槽无法填充"（`_get_recognized_extensions` 只能空），语言扩展连"我认 `.kt`"都没办法声明。**这两条合起来是第一个真实的第三类候选**。M2-B 开工前要先定路线，两个选项各有代价：
   - (a) 小范围引擎补丁：补 `ResourceFormatLoaderExtension`（照 `ImageFormatLoaderExtension` 现成模式）或给 `ScriptLanguageExtension` 加 `_load`。补丁面小、有先例，但会让我们偏离官方构建，需要维护。
   - (b) 改载体：内置模块 `modules/kotlin`（GDScript/C# 自己就是这么做的），通路天然存在，代价在构建分发。
-  `[假设]` 判定门槛：先在 4.8-beta2 上实测"引擎在 `_get_recognized_extensions` 返回空数组时是否仍能通过别的通路（`_create_script` + 手工 `ResourceLoader` 注册）加载 `.kt`"，只有确认无解才走 (a)。不要提前开工 (a)。
+  `[已验证@spike 2]` **绕过实验已做，且把这条缺口的影响面缩小了**：`KotlinScript.new()` + `Node.set_script()` 全程不经 `ResourceLoader`，M2-A 的判据（`NOTIFICATION_READY` 进 Kotlin、方法可调用、可摘可挂）完整成立 ⇒ **缺口只挡"从磁盘把 `.kt` 变成 Script 资源"，即 M2-B 的导入通路，不挡语言与实例机制**。所以 `[假设]` 判定门槛收窄成一句：**M2-B 开工前**先实测"引擎在 `_get_recognized_extensions` 返回空数组时是否仍能通过别的通路（`_create_script` + 手工 `ResourceLoader` 注册）加载 `.kt`"，只有确认无解才谈 (a)。**不许提前开工 (a)**——spike 2 之后仍然没有任何一条 §6.4 触发条件成立。
 - `EditorAdapter`（`script_language_extension.h:294`）依赖 `TOOLS_ENABLED`；`extension_api.json` 里这 60 个方法有多少在 extension 的 `get_virtual_func` 名称表里可达，**还没逐个核对**（编辑器补全/模板/调试相关的那批尤其要确认）。
   `[已验证@spike 1]` 补充两点，可减少这轮核对的量：60 个里 **55 个带 `is_required`**，非 required 的只有 `_get_doc_comment_delimiters`、`_create_script`、`_has_named_classes`、`_get_recognized_extensions`、`_preferred_file_name_casing` —— 不实现非 required 的虚方法引擎不报错（走默认值），不实现 required 的会打 `Required virtual method … must be overridden`；而 §3bis 第 1 条"不写槽=默认值"意味着 **required 的也可以用 no-op 注册消掉告警**（`_debug_get_current_stack_info` 已实测）。
 - **`[未解释]`（spike 1 副产品）**：在**启动阶段**注销扩展类会触发 `ERROR: Parameter "editor_help_remove_class" is null.`（[gdextension.cpp:1119](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension.cpp#L1119)，`GDExtension::_unregister_extension_class` 在 TOOLS 构建里调 `GDExtensionEditorHelp::remove_class`）；退出阶段注销同一批类没有这条。不崩、不影响验收，但"注册早期注销扩展类是否有别的清理没做完"要在 M2-B 前确认一次——M2 的 `KotlinScript` 类同样要注册/注销。
