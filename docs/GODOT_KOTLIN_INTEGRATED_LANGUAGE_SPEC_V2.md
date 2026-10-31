@@ -214,8 +214,8 @@ Godot 4.8-beta2（官方发行版，未修改）
 
 | # | 流程项 | 验收要求 | 依赖的机制 | 当前状态 |
 |---|---|---|---|---|
-| M2-A | 语言与 API | `Player.kt : Node2D()`，标准 Kotlin、类型安全成员访问、`override fun _ready()`；不需要手写 C 胶水 | `ScriptInstanceInfo3.has_method`/`call` + 手写少量 API | 未开始 |
-| M2-B | 场景集成 | 脚本挂到 `Node2D`；Inspector 显示 `@Export var speed: Float`；改值→保存→重开场景，值正确恢复；信号能在 Connections 面板选到 Kotlin 方法 | `ScriptInstanceInfo3` 的 `get_property_list` + `set`/`get` + `get_property_type` + `validate_property` + `property_can_revert`/`property_get_revert` + `get_property_state`（**注意：26 个回调里没有 `set_property_pinned`**，`[已验证]` 头文件 :663-691）；方法/信号列表走 `get_method_list_func` | 未开始（B3 已证明 native class 属性可行，脚本级属性是新路径） |
+| M2-A | 语言与 API | `Player.kt : Node2D()`，标准 Kotlin、类型安全成员访问、`override fun _ready()`；不需要手写 C 胶水 | `ScriptInstanceInfo3.has_method`/`call` + 手写少量 API | **语言注册闭环已完成** `[spike 1, 2026-10-31]`（见下方实测结论）。`instance_create`/`call`/`has_method` 未开始 |
+| M2-B | 场景集成 | 脚本挂到 `Node2D`；Inspector 显示 `@Export var speed: Float`；改值→保存→重开场景，值正确恢复；信号能在 Connections 面板选到 Kotlin 方法 | `ScriptInstanceInfo3` 的 `get_property_list` + `set`/`get` + `get_property_type` + `validate_property` + `property_can_revert`/`property_get_revert` + `get_property_state`（**注意：26 个回调里没有 `set_property_pinned`**，`[已验证]` 头文件 :663-691）；方法/信号列表走 `get_method_list_func` | 未开始（B3 已证明 native class 属性可行，脚本级属性是新路径）。**开工前有硬前置**：`.kt` 路径→`Script` 资源的通路在 GDExtension 侧不存在（§6.4 记录区第一行，第三类候选），先按 §6.4 规则出三件套再决定补丁/改载体 |
 | M2-C | 对象生命周期与所有权 | 脚本实例 + 节点双向引用成环时不泄漏、不早释放；信号闭包捕获对象后仍安全 | `ScriptInstanceInfo3.notification` + refcount 回调 + `StableRef` 归属 | 未开始。**M1B 的 B2 不覆盖环与闭包**（§0.3 第 3 条） |
 | M2-D | 构建流程 | 编辑器内一键构建；编译错误定位到 `.kt` 文件与行号（不是只报"脚本无效"） | `validate`/`compile` + K/N 编译输出解析；可能需要编辑器侧补丁（第三类候选） | 未开始 |
 | M2-E | 日常迭代 | 改 Kotlin 代码 → 重新构建 → 再次运行，执行的是新代码，**无须手动复制 dylib** | 构建产物路径固定 + R1 级重载 | 未开始。手动复制 dylib 是当前已知痛点（§5 坑 5） |
@@ -228,6 +228,15 @@ Godot 4.8-beta2（官方发行版，未修改）
 1. C ABI **没有** `ScriptServer::register_language` proc；官方给扩展的通路是 scripting API 的 **`Engine.register_script_language(language: ScriptLanguage /*required*/)`**（compat hash `1850254898`，快照可查），转发到 [core_bind.cpp:2043](file:///Users/brian/projects/MMORPG/godot/core/core_bind.cpp#L2043)。所以语言注册是合法的 GDExtension 动作，**不构成第三类接口缺口**。
 2. 全部扩展虚方法共用一个签名 `(*)(instance, const GDExtensionConstTypePtr* p_args, GDExtensionTypePtr r_ret)`（`gdextension_interface.h:244` + `make_virtuals.py:22-42`），且**无返回值时 `r_ret` 是 `nullptr`**。参数/返回值不是 Variant，而是 `PtrToArg<T>::EncodeT` 槽：`bool`→**1 字节**、32 位整数→**int64**、`float`→**double**、`Ref<T>`→**活的 C++ Ref 对象**（必须用 `ref_set_object` 写，直接写指针会导致引擎析构时提前释放）。
 3. `ScriptExtension` 继承 `Script`，是 **RefCounted** ⇒ 脚本对象生命周期与 M1B 的 B2 同模型，M2-C 的环测试因此有明确的判据。
+
+`[已验证 2026-10-31]` **spike 1 实测结论（语言注册闭环，四类证据齐）**。实现 [binding/src/nativeMain/kotlin/godot/binding/ScriptLanguage.kt](file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/ScriptLanguage.kt)，驱动 [test-project/scene/phase1c.gd](file:///Users/brian/projects/MMORPG/godot-kotlin/test-project/scene/phase1c.gd)，逐条验收与日志见 `docs/M2_SCRIPT_LANGUAGE_ABI.md` §4 第 1 项（`logs/spike1-run-3.log` = `PHASE1C_RESULT failures=0`；`logs/spike1-editor-{1..6}.log` = 6/6 exit=0；`logs/spike1-run-negative.log` = 错误路径回滚）。要点：
+
+1. **不是"注册成功"，是"引擎消费了 Kotlin 产出的值"**：引擎按我们返回的字符串查重并改变了结论——同名字段翻转成 `KotlinAlt/ktx` 后，原本返回 `ERR_ALREADY_EXISTS(32)` 的第二次注册变成 `0`。引擎日志里那条 `A script language with extension 'kt' is already registered.` 中的 `'kt'` 就是从 Kotlin 取回的 String。
+2. **非 scalar 返回槽是"已默认构造的活对象"**（`ZeroInitializer` 只清 scalar，`PtrToArg<String>::EncodeT = String`）⇒ 就地构造即合法，不需要不存在的 `string_operator_assign`；**推论**："不写槽"= 默认值（NIL/0/false/空），所以 required 虚方法可以用 no-op 注册消掉 `Required virtual method … must be overridden` 告警。这条定了 M2 所有返回对象的虚方法写法。
+3. `EncodeT` 宽度**不能靠算**：`bool` 1 字节、32 位整数提升成 int64、内联结构体一律查快照 `builtin_class_sizes`（曾按"StringName 8/152 字节"猜错过一次，已把规则写进 §3.1）。
+4. **生命周期顺序落实**：`ScriptLanguage` 不是 RefCounted，`ScriptServer::_languages[]` 存裸指针 ⇒ deinitialize 里先 `unregister_script_language` 再 `object_destroy`；引擎的 `finish_languages()`（main.cpp:5317）早于扩展的 SCENE deinitialize（main.cpp:5343），`_finish` 计数器印证了这个顺序。6 次编辑器起停无崩溃、无 `ObjectDB instances leaked`、无重复释放。
+5. 类虚方法收到的 `p_instance` 就是我们 `object_set_instance` 传进去的 `StableRef` 地址（全程非空）⇒ **可以按实例存状态**，M2 的 `KotlinScript`/脚本实例都按这个模型写。
+6. **新发现的硬缺口**（不影响 spike 1，阻塞 M2-B）：`ResourceFormatLoaderExtension` 不在 4.8-beta2 API 里、`ScriptLanguageExtension` 无 `_load`，加上 `PackedStringArray` 返回槽无法填充 ⇒ GDExtension 语言无法声明/加载 `.kt` 资源。已进 §6.4 记录区，**未定案、未开工补丁**。
 
 ### M3 — 编辑器体验 + 三端导出
 
@@ -290,8 +299,9 @@ ABI 复核工具（不是猜测类型/成员名的替代手段）：
 | 风险 | 影响 | 缓解 | 状态 |
 |---|---|---|---|
 | K/N GC 与引擎所有权互不知晓 | 随机崩溃、UAF | B2/B6 早测；必要时对象只由引擎持有、Kotlin 侧仅存 `StableRef` 句柄 | **已缓解**（B2：refcount 全权引擎；B6：18,000 实例 create==free、GC 后 `stableReferences` delta=0） |
-| K/N 运行时线程模型 vs Godot 多线程 | 跨线程调用崩 | 实现 `thread_enter`/`thread_exit`；M2 强制 | 未测 |
-| K/N 二进制体积（M1B dylib debug 未 strip 1811856 字节） | 移动端包体 | release + `-Xbinary=...` 调优；量级可接受 | 待测（M3） |
+| K/N 运行时线程模型 vs Godot 多线程 | 跨线程调用崩 | 实现 `thread_enter`/`thread_exit`；M2 强制 | **回调通路已通**（spike 1：编辑器一轮 `thread_enter=5 thread_exit=5`、`frame=2`，是引擎自己调的）；**线程内跨语言调用仍未测** |
+| **`.kt` → `Script` 资源无通路**（`ResourceFormatLoaderExtension` 不存在 + `ScriptLanguageExtension` 无 `_load` + `PackedStringArray` 返回槽填不了） | M2-B 场景集成整项卡死，Inspector 挂不上脚本 | 先按 §6.4 出"三件套"，再在窄补丁（补 loader 扩展基类）与改载体（`modules/kotlin`）之间决策；不提前写补丁 | **新发现（spike 1 副产品），未解决**，见 §6.4 记录区 |
+| K/N 二进制体积（M1B dylib debug 未 strip 1811856 字节；spike 1 后 1912096 字节，+99 KB 是语言类与探针，不是回归） | 移动端包体 | release + `-Xbinary=...` 调优；量级可接受 | 待测（M3） |
 | 无上游先例（K/N→GDExtension 语言集成） | 踩坑无人参考 | M1 已自建先例；`godot-dotnet` 证明 GDExtension 语言层路线本身成立 | 部分缓解 |
 | 4.8 beta ABI 再变 | 重编 | API 快照入库 + proc 名运行时探测 | 已缓解 |
 | K/N 无 iOS 静态库 + Godot apple_embedded 组合的符号可见性 | iOS 导出失败 | M3 首项即测 | 未测 |
@@ -308,6 +318,7 @@ ABI 复核工具（不是猜测类型/成员名的替代手段）：
 4. iOS 静态 GDExtension 无法承载脚本语言（M3 实测）。
 
 `[已验证]` 2026-10-31 M1B 结束时：条件 1、2 未触发（B1/B5/B2 全绿），条件 3 未复现（补上反注册后 editor-quit 8/8 rc=0）。M4 仍然只是备选项。
+`[已验证]` 同日 spike 1（真正的脚本语言注册）结束时：**条件 3 仍未复现**——注册了 `KotlinScriptLanguage` 之后 `--headless --editor --quit` 连续 6 次 exit=0，无 `ObjectDB instances leaked`、无 `still registered`、无崩溃/重复释放（`logs/spike1-editor-{1..6}.log`）。条件 1、2 涉及 `instance_create`/脚本实例，spike 1 未触及，仍待 M2-A 第二 spike。**目前没有任何一条触发条件成立，M4 与引擎补丁都还没被授权。**
 
 **注意本表与 §6.4 的关系**：§6.4 的"第三类：引擎接口缺口"先落到**窄范围补丁**，不直接触发 M4。M4 的判据是"补丁已经多到影响跟主干"或本表四条之一成立。
 
@@ -333,10 +344,13 @@ M2 的每一项卡住时，必须先归类再决定手段——**这一条是为
 3. "不 fork"不是产品目标之上的约束；但 fork/补丁也不是第一顺位手段——**判据始终是 §4 M2 的 7 项流程实测结果**。
 4. 分类结论写进本表下方的记录区，随 commit 一起提交。
 
-记录区（暂空，M2 执行时填写）：
+记录区：
 
 | 阻碍 | 类别 | 证据 | 处置 |
 |---|---|---|---|
+| **`.kt` 文件路径无法变成 `Script` 资源**（M2-B 硬前置） | **三候选（未定案）** | 三件套里有两件已齐：①具体不可达符号——`extension_api.json`(4.8-beta2) 中 `FormatLoader` 只有 `ImageFormatLoader`/`ImageFormatLoaderExtension`/`ResourceFormatLoader`，**没有** `ResourceFormatLoaderExtension`；`ScriptLanguageExtension` 的 60 个方法无 `_load`/`_unload`/`_can_instantiate`（只有 `_reload_*`）；GDScript 是在引擎内 [modules/gdscript/register_types.cpp:147](file:///Users/brian/projects/MMORPG/godot/modules/gdscript/register_types.cpp#L147) 注册 C++ `ResourceFormatLoader` 子类做到的。②同类缺口——`PackedStringArray` 返回槽无 append/resize/new proc（`gdextension_interface.h` 只有 `packed_string_array_operator_index{,_const}` :2253/:2266）⇒ 语言连"我认 `.kt`"都无法声明。③**已尝试的绕过尚未做完**（缺这一件，所以只是候选）。详见 `docs/M2_SCRIPT_LANGUAGE_ABI.md` §6 | **不许提前开工补丁**。下一步（M2 第二 spike 的前半）先补第三件：在 4.8-beta2 实测 `_create_script` + 手工构造 `KotlinScript` 资源（绕开 `ResourceLoader`，直接 `node.script = <Ref<Script>>`）是否足以支撑 M2-A/M2-B 的验收；若成立，缺的只是"从 `.kt` 文件加载"这一步，可先以生成 `.tres` 或编辑器侧导入绕过，归为第一/二类；若不成立，才按 §6.4 规则 2 写**窄补丁**（加 `ResourceFormatLoaderExtension`，照 `ImageFormatLoaderExtension` 现成模式），不动架构 |
+| 启动阶段（SCENE initialize 内）注销扩展类触发 `ERROR: Parameter "editor_help_remove_class" is null.` | 待定（暂计第一类候选） | [gdextension.cpp:1119](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension.cpp#L1119)，TOOLS 构建里非编辑器运行时 `GDExtension::_unregister_extension_class` 的 `editor_help_remove_class` 尚未就绪；只在 spike 1 的错误路径回滚（`logs/spike1-run-negative.log`）出现，退出阶段注销同一批类无此告警；不崩、不影响验收 | 观察项，不阻塞。M2 的 `KotlinScript` 也要注册/注销类，届时确认"启动期注销类"是否有遗漏清理；若确认是引擎侧顺序问题再重归类 |
+| spike 1 期间列出的三个 ABI 未知项（非 scalar 返回槽语义、`RequiredParam<T>` ptrcall 编码、register/unregister 共用 hash） | **一类，已消除** | 全部实测落定：`[已验证]` 就地构造合法（`Engine.register_script_language` 返回 0、`probe_state` 读回正确、6 次编辑器起停无泄漏告警）；参数槽是裸 `T*`；共用 hash 无歧义（同进程两个方法各自取 bind，分别得到 `0` 与 `32`）。见 `docs/M2_SCRIPT_LANGUAGE_ABI.md` §3bis | 结论固化进 §3.1 宽度表与 M2 写法规范，无需补丁 |
 
 ---
 
@@ -360,8 +374,8 @@ M2 的每一项卡住时，必须先归类再决定手段——**这一条是为
 4. **M2 硬约束**：类必须在 `initialize` 回调内注册完；语言层的 reload 走 `_reload_scripts`/`_reload_tool_script`，不得重注册类（§3.1 第 9 条、§4 B7）
 5. **M2.0 C# 基线测量**（§4）：需要用户装 mono 版 Godot 4.8-beta2 + .NET SDK；装好后逐条跑 §4 的 7 项，产出"对标"的真实数字。**M2 之后立即插一次 Android 最小真机验证**（不等 M3），采纳外部审查建议
 6. M2 语言层骨架（`ScriptLanguageExtension` + `ScriptExtension` + `ScriptInstanceInfo3` 26 回调），按 §4 的 M2-A…M2-G 表逐项验收，卡住就填 §6.4 记录区
-   6.1 **M2 spike 1（下一个动作）**：注册 `KotlinScriptLanguage` 并调用 `Engine.register_script_language`，验证 `RequiredParam<ScriptLanguage>` 的 ptrcall 编码 + 语言列表出现 "Kotlin"（`docs/M2_SCRIPT_LANGUAGE_ABI.md` §4）
-   6.2 `ref_set_object` 写 `Ref<Script>` 返回槽的最小验证（M2 spike 2 前置；§3.2 标的是"机制已验证、落地未验证"）
+   6.1 ~~M2 spike 1~~ `[已完成 2026-10-31]`：`KotlinScriptLanguage` 注册 + 引擎主动回调 + 干净注销 + 错误路径回滚四条全绿（`logs/spike1-run-3.log`、`logs/spike1-editor-{1..6}.log` 每条都带 `### EXIT_CODE=0`；证据细节见 §4 的"spike 1 实测结论"）
+   6.2 **M2 spike 2（下一个动作）**：`KotlinScript : ScriptExtension` + `ScriptInstanceInfo3` 的 `instance_create`/`notification`，让 `NOTIFICATION_READY(13)` 打进 Kotlin（M2-A 的判据）。**前置**：先做 §6.4 记录区第一行要求的"绕过实验"——不经 `ResourceLoader`、直接把构造出的 `Ref<Script>` 赋给 `node.script`，验证这条路是否足以支撑 M2-A/M2-B；不够才谈窄补丁。同批要测 `ref_set_object` 写 `Ref<Script>` 返回槽（§3.2 标的是"机制已验证、落地未验证"）
 7. M1B 遗留的测量缺陷：`gc_heap_bytes` 批间复读。若 M2 需要逐批堆趋势，改为读 `GC.lastGCInfo.epoch` 前后差，或在每批后强制 `collect_garbage()`
 8. K/N 二进制体积：release link + strip 后重新量一次（当前 debug 1.81 MB 不是发布数据）
 9. 本地引擎源码在 `../godot`（`4.7-stable-3417-g95c0fa5fe8`）。查机制可以用，但**每次引用都要重新区分"这份 checkout 的写法"和"4.8-beta2 的实测行为"**，不要混为一谈

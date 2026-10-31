@@ -14,12 +14,13 @@ C ABI **没有** `script_server_register_language` 这类 proc（在 4.8-beta2 �
 - 引擎侧转发：[core_bind.cpp:2043-2046](file:///Users/brian/projects/MMORPG/godot/core/core_bind.cpp#L2043) `Engine::register_script_language` → `ScriptServer::register_language`。
 - `ScriptServer::register_language` 的约束（[script_language.cpp:239-258](file:///Users/brian/projects/MMORPG/godot/core/object/script_language.cpp#L239)）：`MAX_LANGUAGES` 上限、**按 `get_extension()` / `get_name()` / `get_type()` 三者查重**，任一重复返回 `ERR_ALREADY_EXISTS`；若 `languages_ready` 已为真，注册时**立即调用 `p_language->init()`**（注释明确说这是"编辑器里首次导入 GDExtension"的路径）。
 
-M2 的调用序列（`[假设]`，需在 4.8-beta2 上实测）：
-1. 在扩展 `initialize` 回调里注册 `KotlinScriptLanguage` / `KotlinScript` 两个类（父类名分别是 `ScriptLanguageExtension`、`ScriptExtension`）；
-2. 用 `classdb_construct_object("KotlinScriptLanguage")` 拿到引擎 `Object*`（与 M1 的 `create_instance3` 返回引擎指针这一事实一致）；
-3. 经 `object_get_method` + `variant_get_ptr_constructor` 造一个持有该指针的 `ScriptLanguage` Variant，调用 `Engine.register_script_language`。
+M2 的调用序列 `[已验证@4.8-beta2 2026-10-31，spike 1]`（实现见 [ScriptLanguage.kt](file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/ScriptLanguage.kt)）：
+1. 在扩展 `initialize`（SCENE 级）回调里注册 `KotlinScriptLanguage : ScriptLanguageExtension`，虚方法通过 `GDExtensionClassCreationInfo6.class_userdata` + `get_virtual_func` 分派（`class_userdata` 存一张 `List<NativeVirtual>` 的 `StableRef`，见 [ClassRegistration.kt:162-167](file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/ClassRegistration.kt#L162)）；
+2. `classdb_construct_object3("KotlinScriptLanguage")` 拿到引擎 `Object*`（create 回调照常走 `object_set_instance`，与 M1 同一模型）；
+3. `global_get_singleton("Engine")` + `classdb_get_method_bind("Engine","register_script_language",1850254898)` + `object_method_bind_ptrcall(bind, singleton, [Object*], &int64Result)` ⇒ 返回 `0`。**不需要**构造 Variant，也不需要 `object_call_godot`。
+4. 注销同 hash、方法名换成 `unregister_script_language`；必须在 `object_destroy` **之前**，因为 `ScriptServer::_languages[]` 存的是裸指针。
 
-`RequiredParam<ScriptLanguage>` 的 ptrcall 编码是 `[未验证]` 项：`ptr_to_arg.h` 里 `PtrToArg<RequiredParam<T>>::EncodeT = RequiredParam<T>::persistent_type`（[method_ptrcall.h:296-310](file:///Users/brian/projects/MMORPG/godot/core/variant/method_ptrcall.h#L296)），实际就是裸 `T*`。第 3 步必须用 `classdb_get_method_bind("Engine","register_script_language",1850254898)` 拿到 bind 后按 ptrcall 试，失败再看 `object_call_godot`。
+`Engine.get_script_language_count()` / `get_script_language(i)` 在脚本侧可直接用于枚举验证；注意 **`ScriptLanguage` 类对脚本暴露 0 个方法**（快照：`methods: []`），`ScriptLanguageExtension` 的 60 个全是 `_` 前缀虚方法 ⇒ 想从 GDScript 读回 Kotlin 状态必须自己在类上挂探针方法（spike 1 用了 `probe_state`/`probe_switch_names`/`probe_duplicate_register`）。
 
 ## 2. 基类与回调数量 `[已验证]`
 
@@ -35,14 +36,25 @@ M2 的调用序列（`[假设]`，需在 4.8-beta2 上实测）：
 `[已验证]` **虚方法名全部带下划线前缀**，权威名单是快照里那 60 个：`_get_name` / `_init` / `_get_type` / `_get_extension` / `_finish` / `_get_reserved_words` / `_get_comment_delimiters` / `_validate` / `_create_script` / `_get_recognized_extensions` / `_supports_builtin_mode` / `_has_named_classes` / `_can_inherit_from_file` / `_thread_enter` / `_thread_exit` / `_frame` / `_handles_global_class_type` / `_get_global_class_name` / `_reload_scripts` / `_debug_*` …。`get_virtual_call_data(name)` 收到的就是这些字面量。
 `[已验证]` **扩展侧一律是"返回值风格"，不是引擎 C++ 里的出参风格**：头文件 :697 是 `GDVIRTUAL0RC(PackedStringArray, _get_recognized_extensions)`，JSON 也记为 `-> PackedStringArray`；`ScriptLanguage::get_recognized_extensions(List<String>*)` 那种 C++ 虚函数是 `EditorAdapter`/引擎内部的事。另外 **`_is_running` 不在这 60 个里**，不要照着 `ScriptLanguage` 的 C++ 接口去实现。
 
-## 3bis. spike 1 之前必须实测的三个 ABI 点（都是第一/二类，不是接口缺口）
+## 3bis. spike 1 之前必须实测的三个 ABI 点 —— 2026-10-31 全部落定 `[已验证@4.8-beta2]`
 
-1. **返回槽是"未初始化存储"还是"已默认构造的对象"。**`make_wrappers.py:77` 展开出 `m_ret ret; ZeroInitializer<m_ret>::initialize(ret);`，而 `ZeroInitializer` **只对 scalar 生效**（[type_info.h:284-290](file:///Users/brian/projects/MMORPG/godot/core/variant/type_info.h#L284)）⇒ 返回 `String` 时槽里是一个**活着的默认构造 String**。可 4.8 头文件里**没有** `string_operator_assign`，`PackedStringArray` 只暴露 `packed_string_array_operator_index{,_const}`（`:2253`/`:2266`，无 append/resize）⇒ 既不能赋值，也不能扩容。现有 `gdNativeHelloPtrCall` 直接 `stringConstructInPlace(rReturn, …)`（就地构造）能跑通 50k 次调用，说明"槽可按未初始化对待"在实践中成立，但这是 `[推断]`。
-   **实验**：返回 String 的方法连续调 1 万次，同时读回值 + 观测内存与 `ObjectDB` 泄漏计数；`PackedStringArray` 返回值另测（若确实无合法构造路径，则 `_get_recognized_extensions` 只能返回空数组并把扩展名注册改走 `_get_extension()` 单值路径）。**这条决定 M2 所有返回非 scalar 的虚方法写法，必须最先定。**
-2. **`RequiredParam<ScriptLanguage>` 的 ptrcall 实参编码**：`PtrToArg<RequiredParam<T>>::EncodeT = RequiredParam<T>::persistent_type`（[method_ptrcall.h:296-310](file:///Users/brian/projects/MMORPG/godot/core/variant/method_ptrcall.h#L296)）推定为裸 `T*`，未实测。`Engine.register_script_language` 一次调用即可判定。
-3. **`classdb_get_method_bind(class, method, hash)` 的 hash 语义**：`Object.notification` 用的是快照里的 `4023243586`（M1 已跑通，成立）。但 `register_script_language` 与 `unregister_script_language` 在 JSON 里是**同一个 hash `1850254898`**（`get_script_language_count` = `2455072627`，`get_script_language` = `2151255799`）。**同 hash 的两个方法能否被正确区分，必须实测**——不能猜；若区分不了就改用 `object_call`（Variant 路径）注册。
+1. **返回槽是"已默认构造的对象本体"，就地构造即可，不需要赋值 proc。**
+   `make_wrappers.py:69-71` 展开出 `m_ret ret; ZeroInitializer<m_ret>::initialize(ret);`，`ZeroInitializer` 只对 scalar 生效（[type_info.h:284-290](file:///Users/brian/projects/MMORPG/godot/core/variant/type_info.h#L284)），而 `PtrToArg<String>::EncodeT = String`（Direct）⇒ 槽里是一个**活的、默认构造的空 String**（`_cowdata == nullptr`）。因此：
+   - 写它 = **就地构造**（`string_new_with_utf8_chars_and_len2(slot, …)`），**不需要**先析构（空串没有资源）；
+   - "没有 `string_operator_assign`" 不构成阻塞：引擎在调用点自己做 `r_ret = (m_ret)ret;`（[make_virtuals.py:176](file:///Users/brian/projects/MMORPG/godot/core/object/make_virtuals.py#L176)），扩展只需填 `ret`；
+   - 同一规则覆盖方法 ptrcall 的返回槽（M1 的 `hello()` 5 万次 + 本次 `probe_state()` 都走这条路，无泄漏告警）⇒ 原 `[推断]` 升级为 `[已验证]`。
+   **推论（本次实测到的写法）**：返回 `String` 的虚方法在 Kotlin 侧就一行 `stringConstructInPlace(rRet, value)`，见 [ScriptLanguage.kt `writeStringSlot`](file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/ScriptLanguage.kt)。
+   **仍然成立的那半**：`PackedStringArray` 槽是活的空数组，而 4.8 头文件只有 `packed_string_array_operator_index{,_const}`（`:2253`/`:2266`），**没有 append/resize/new** ⇒ 扩展无法把一个非空 `PackedStringArray` 交回去。`_get_recognized_extensions` 只能返回空数组。这属于 §6.4 **第三类候选**，本次未触发（这三轮运行里引擎没有调用它），留到 M2-B 与 `ResourceFormatLoaderExtension` 一起定夺。
+   **未写返回值是安全的**：所有 EncodeT 要么被 `ZeroInitializer` 清零，要么默认构造，所以"什么都不写"= NIL/0/false/空对象。据此实现了 `_debug_get_current_stack_info` 的 no-op（`GDVIRTUAL0R_REQUIRED(TypedArray<Dictionary>, …)`，[script_language_extension.h:666](file:///Users/brian/projects/MMORPG/godot/core/object/script_language_extension.h#L666)）：不注册回调时引擎会打 `Required virtual method … must be overridden`（[gdvirtual.gen.h:23 生成点](file:///Users/brian/projects/MMORPG/godot/core/object/make_virtuals.py#L100)），注册 no-op 后日志干净且语义正确（空栈信息）。
+
+2. **`RequiredParam<ScriptLanguage>` 的 ptrcall 实参 = 裸 `ScriptLanguage*`（8 字节）`[已验证]`。**
+   `RequiredParam<T>::persistent_type` 在 T 非 RefCounted 时就是 `T*`（[object.h:1071-1075](file:///Users/brian/projects/MMORPG/godot/core/object/object.h#L1071)），`PtrToArg<RequiredParam<T>>::EncodeT = persistent_type`（[method_ptrcall.h:298-310](file:///Users/brian/projects/MMORPG/godot/core/variant/method_ptrcall.h#L298)）。本次用 `classdb_get_method_bind` + `object_method_bind_ptrcall`，参数槽 `alloc<COpaquePointerVar>()`、返回槽 `alloc<LongVar>()`（`Error` 是 enum→int64），注册与注销各返回 `0` ⇒ 成立，不需要退回 Variant 调用路径。
+
+3. **`register_script_language` / `unregister_script_language` 共用 hash `1850254898` 不产生歧义 `[已验证]`。**
+   `classdb_get_method_bind` 的实现是 `ClassDB::get_method_with_compatibility(classname, methodname, hash, &exists)`（[gdextension_interface.cpp:1633](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L1633)）——**方法名在 key 里**，hash 只做兼容性校验。同一进程内两个方法各自取 bind、各自 ptrcall，结果分别是 `OK` 与 `ERR_ALREADY_EXISTS(32)`，互不串味。
 
 `[已修 2026-10-31]` 顺带发现并改掉一处同类错误：`postInitialize` 曾把 `Object.notification` 的 `what` 写成 4 字节 `IntVar`，而 `PtrToArg<int32_t>::EncodeT` 是 **int64_t**（[method_ptrcall.h:156](file:///Users/brian/projects/MMORPG/godot/core/variant/method_ptrcall.h#L156)，`convert` 按 `const int64_t*` 解引用）⇒ 引擎从 4 字节槽读 8 字节。见 [NativeHello.kt:189-194](file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/NativeHello.kt#L189)。`reversed` 是真 `bool`（EncodeT=uint8_t），保持 `UByteVar` 正确。
+**反例（本次差点踩的坑）**：类虚方法里的 `int`/`bool` 宽度不同 ⇒ `_has_named_classes` 等返回 `bool` 必须写 **1 字节**（`gdVirtualReturnFalse` 用 `UByteVar`），而 `probe_duplicate_register` 返回 `int` 要写 **8 字节 int64**（`writeIntSlot`）。
 
 ## 3. 扩展虚方法的调用约定 `[已验证]`——这是 M2 最容易写错的一层
 
@@ -57,7 +69,8 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 
 由此得到四条硬规则：
 
-1. **GDExtension 类虚方法（`get_virtual_func` / `call_virtual_with_data` 这条路径）共用一个函数指针签名** `void(*)(GDExtensionClassInstancePtr, const GDExtensionConstTypePtr* p_args, GDExtensionTypePtr r_ret)`（头文件 `:244`）。⇒ Kotlin 侧不需要为 60+37 个方法各写一种 C 签名，只需按方法名分派，用 `get_virtual_call_data_func2` + `call_virtual_with_data_func`（`:262`/`:263`）最合适，因为一个不捕获的 `staticCFunction` 就能承载全部分派。
+1. **GDExtension 类虚方法（`get_virtual_func` / `call_virtual_with_data` 这条路径）共用一个函数指针签名** `void(*)(GDExtensionClassInstancePtr, const GDExtensionConstTypePtr* p_args, GDExtensionTypePtr r_ret)`（头文件 `:244`）。⇒ Kotlin 侧不需要为 60+37 个方法各写一种 C 签名，只需按方法名分派。
+   **spike 1 落地选了简单的那半**：`GDExtensionClassCreationInfo6.class_userdata` 存一张 `List<NativeVirtual>`（`StableRef`），`get_virtual_func`（`:260`）按 StringName 线性查表返回 `GDExtensionClassCallVirtual`；引擎会按 (instance, virtual) 缓存返回的指针，所以查表只发生在首次。`get_virtual_call_data_func2`/`call_virtual_with_data_func`（`:262`/`:263`）留作后续优化（省一次间接调用），**不是必需**——`[已验证]` 只靠 `get_virtual_func` 就能让 11 个语言虚方法全部被引擎调到。
    **限定范围：这条不适用于 `GDExtensionScriptInstanceInfo3` 的 26 个回调。**它们各有独立 typedef（如 `GDExtensionScriptInstanceSet = void(*)(instance, GDExtensionConstStringNamePtr name, GDExtensionConstVariantPtr value)`，`:243`/`:599-600`/`:663-691`），**参数不是 `p_args[]` 数组而是逐个类型化形参，所有权也各自规定**。26 个必须逐个核对签名和引用归属，不能套用本节。
 2. **`p_args[i]` 不是"参数本身"，是指向 `EncodeT` 槽的指针**；`r_ret` 同理是**指向 `EncodeT` 槽的指针**，不是 Variant。
 3. **无返回值的虚方法 `r_ret == nullptr`** ⇒ 任何实现第一件事就是不要无条件写 `r_ret`。
@@ -75,8 +88,8 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 | `float` | `double` | 8 字节 | **禁止**按 4 字节写 |
 | `double` | 自身 | 8 字节 | — |
 | `enum`（含 `Error`）、`BitField<E>` | `int64_t` | 8 字节 | `validate`/`reload` 返回 `Error` 走这条 |
-| `String` / `StringName` / `NodePath` / `Array` / `Dictionary` / `Callable` / `Signal` / `RID` | 自身（Direct） | 8 字节**指针** | 槽里是**引擎对象指针**，直接按不透明指针读；取出字符串要走 `string_*` interface |
-| `Variant` / `Color` / `Vector3` / `Basis` / `Transform3D` / `AABB` / `Plane` | 自身（ByReference） | 8 字节指针 | 同上 |
+| `String` / `StringName` / `NodePath` / `Array` / `Dictionary` / `Callable` / `Signal` / `RID` | **自身（Direct）** | 按快照：`String`/`StringName`/`NodePath`/`Array`/`Dictionary`/`RID` = 8 B、`Callable`/`Signal` = 16 B、`PackedStringArray` = 16 B（`double_*` 下 Variant=40） | `PtrToArgDirect<T>::EncodeT = T`（[method_ptrcall.h:41-49](file:///Users/brian/projects/MMORPG/godot/core/variant/method_ptrcall.h#L41)、`:172`/`:206`/`:208`/`:210`/`:213`）⇒ 槽里是**对象本体**，不是"指向引擎对象的指针"；`p_args[i]` 才是指向该本体的指针。**只能调引擎 proc 写入**（`string_new_with_utf8_chars_and_len2` 等），不要按自己算的宽度 memcpy |
+| `Variant` / `Color` / `Vector3` / `Basis` / `Transform3D` / `AABB` / `Plane` | **自身（ByReference）** | 按快照：`Variant` 24/40、`Color` 16、`Vector3` 12（float）/24（double）、`Basis` 36/72、`Transform3D` 48/96、`AABB` 24/48、`Plane` 16/32 | 同上：`PtrToArgByReference<T>::EncodeT = T`（[method_ptrcall.h:63-72](file:///Users/brian/projects/MMORPG/godot/core/variant/method_ptrcall.h#L63)）。宽度随 `real_t` 配置变，**任何内联结构体都要用 `extension_api.json` 的 `builtin_class_sizes` 查，不许写常量** |
 | `T*`（如 `ScriptLanguage*`、`Object*`） | `Object*` / `const Object*` | 8 字节 | 存/取裸引擎指针 |
 | **`Ref<T>`** | **`Ref<T>`（活的 C++ 对象）** | 8 字节指针 | **不能直接写指针**，见下 |
 
@@ -88,19 +101,16 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 
 ## 4. M2 的第一个可执行 spike（顺序即依赖）
 
-0. **实验 0（先做，它卡住 spike 1 的写法）**：判定**非 scalar 返回槽到底是"未初始化存储"还是"已默认构造的对象"**，以及返回值的 ref 迁移。三条互斥候选，各跑 10k 次读回值 + 泄漏计数 + 内存趋势：
-   - (a) 就地构造：`string_new_with_utf8_chars_and_len2(slot, …)` —— 现有 `gdNativeHelloPtrCall` 走这条，已跑通 50k 次无崩溃、`ObjectDB instances leaked` 为 0 `[已验证]`，但不能排除只是 NIL/空 String 无资源可漏而**没暴露问题** `[推断]`。
-   - (b) 赋值进活对象：4.8 **没有** `string_operator_assign` proc `[已验证]`；若槽是活对象则只剩"先析构再构造"一条路，而析构 proc 是 `variant_get_ptr_destructor(VARIANT_TYPE_STRING)`，它对 raw String payload 有效（`variant_destruct.h:39-48`，M1B 已用于 StringName）。
-   - (c) 直接返回**非 String 的等价信息**：`_get_name`/`_get_type`/`_get_extension` 都是返回 String，绕不开，所以只能由 (a)/(b) 判定。
-   **判据**：把一个**长**字符串（>16 字节，强制走堆分配而非 SSO/内联缓冲）返回 10k 次，比较 `OS.get_static_memory_usage()` 增量、进程 RSS 增量与 `GC.lastGCInfo.rootSet.stableReferences`（`[已验证]` 4.8 头文件**没有**任何 String `allocated_bytes` 类 proc，grep 无命中，所以只能靠这些外部指标 + 取值正确性）。`[注意]` M1 曾证明 56 B 静态内存指标不足以证明不泄漏（外部复核第 3 点，已采纳），所以必须用**重复批次相等**的判据，不能只看一次增量。
-   **同类问题也适用于 `PackedStringArray` 返回值**：头文件里 PackedStringArray 只有 `packed_string_array_operator_index{,_const}`（`:2253`/`:2266`），没有 append/resize ⇒ 若不能就地构造，`_get_recognized_extensions` 只能返回空数组，`.kt` 文件识别需改走别的路径。
+0. ~~实验 0~~ **已定，见 §3bis 第 1 条**：就地构造 + "不写=默认值" 两条规则覆盖 M2 全部返回槽写法；唯一残留是 `PackedStringArray` 不能扩容（第三类候选，M2-B 处理）。
 
-1. `KotlinScriptLanguage` 注册 + `Engine.register_script_language` 成功 ⇒ `$G --headless --quit` 打印里语言列表出现 "Kotlin"，且 `get_extension()` = `"kt"` 被 `ScriptServer::get_language_for_extension` 认到。**这一步同时验证 §1 的 RequiredParam 编码。**
-   **spike 1 的验收不止"注册成功"，四条缺一不可**（外部复核第 3 条）：
-   - **S1-a 注册与枚举**：`Engine.get_script_language_count()` 增加，`Engine.get_script_language(i)` 能取回该实例，`ScriptServer::get_language_for_extension("kt")` 命中（用 `Engine` 侧等价查询验证）。
-   - **S1-b 引擎主动回调 Kotlin**：引擎自己调用我们实现的语言虚方法并拿到正确返回值——至少 `get_name()=="Kotlin"`、`get_extension()=="kt"`、`get_type()=="KotlinScript"`，且**这些值必须由 Kotlin 侧返回**（改一个常量、看到引擎输出跟着变，才算证明回调通路，不是靠缓存或默认值）。`is_running()`/`init()`/`finish()` 的调用次数要能被 Kotlin 侧计数读回。
-   - **S1-c 干净退出**：`--editor --quit` 正常注销，无崩溃、无残留引用、**无重复释放**（`unregister_script_language` 在 deinitialize 里调用；`ObjectDB instances leaked` 与 `still registered` 都必须为零）。
-   - **S1-d 错误路径不留半注册状态**：`register_script_language` 失败（重名/超重数，见 `script_language.cpp:242-248` 的三种 `ERR_ALREADY_EXISTS`）时，扩展必须回滚已创建的语言实例并让 `class_exists("KotlinScriptLanguage")` 与语言计数回到调用前状态；构造一个重名场景实测。
+1. **spike 1 `[已完成，2026-10-31 实测于 4.8-beta2]`** — 注册 `KotlinScriptLanguage` 并走通"引擎主动回调 → 干净注销"的闭环。
+   驱动脚本 [test-project/scene/phase1c.gd](file:///Users/brian/projects/MMORPG/godot-kotlin/test-project/scene/phase1c.gd)，日志 `logs/spike1-run-3.log`（`PHASE1C_RESULT failures=0`）、`logs/spike1-run-negative.log`（错误路径）、`logs/spike1-editor-{1..6}.log`（六次编辑器起停）、`logs/spike1-phase1.log`+`logs/spike1-phase1b.log`（回归）。四条验收逐条对号：
+   - **S1-a 注册与枚举** `[已验证]`：`PHASE1C_LANGUAGE_COUNT_BASE=2`（GDScript + Kotlin），`Engine.get_script_language(1).get_class()=="KotlinScriptLanguage"`，`ClassDB.get_parent_class()=="ScriptLanguageExtension"`，`register_error=0`。
+   - **S1-b 引擎主动回调且返回值被消费** `[已验证]`：注册成功后立刻 `name_calls=1 type_calls=1 ext_calls=1`（只有引擎的 `ScriptLanguageExtension::get_*()` 会调这些虚方法，Kotlin 侧没有任何自调用）；**决定性证据是引擎自己的日志**——`ERROR: A script language with extension 'kt' is already registered.`（[script_language.cpp:245](file:///Users/brian/projects/MMORPG/godot/core/object/script_language.cpp#L245)）里那个 `'kt'` 是 Kotlin 返回的 String，且 `init=1`（`ScriptServer::init_languages` 回调 `_init`）、编辑器一轮 `frame=2 thread_enter=5 thread_exit=5 finish=1`。
+     值正确性还做了**双向**判定：名字按**实例**存（`LanguageInstance.alternate`），`probe_duplicate_register` 先注册第二个同名对象 ⇒ 引擎回 `32(ERR_ALREADY_EXISTS)`；`probe_switch_names` 把第一个实例改成 `KotlinAlt/ktx` 后，同一个基名候选对象再注册 ⇒ 引擎回 `0`。引擎按我们返回的字符串做了比较并改变了结论，缓存/默认值解释不了这个翻转。
+   - **S1-c 干净退出** `[已验证]`：`unregister_script_language returned 0` × 6 次 `--headless --editor --quit`，6/6 exit=0（每个日志末尾都写入了 `### EXIT_CODE=0`，命令写在首行 `### RUN:`；phase1/phase1b/phase1c 三个驱动日志同样自描述），日志里没有 `ObjectDB instances leaked`、没有 `still registered`、没有崩溃或 double free；游戏运行（phase1/phase1b/phase1c）同样干净。`finish` 在 deinitialize 之前由引擎调用（main.cpp:5317 早于 5343），计数器印证了这个顺序。
+   - **S1-d 错误路径不留半注册状态** `[已验证]`：临时把 `_get_extension` 改成 `"gd"` 与 GDScript 撞名重跑 —— 引擎回 `32`，扩展打出 `rolling back`，随后 `ClassDB.class_exists("KotlinScriptLanguage")==false`、语言计数回到 `1`、进程正常退出（exit=1 是断言脚本按预期失败）。**副产品**：该路径额外暴露一条引擎告警 `ERROR: Parameter "editor_help_remove_class" is null`（[gdextension.cpp:1119](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension.cpp#L1119)，TOOLS 构建里非编辑器运行才会）——只在**启动阶段**注销类时出现，退出阶段注销同一批类没有这条；`[未解释]`，不影响验收，M2-B 前顺手确认它是否意味着"注册早期注销扩展类"有别的清理没做完。
+   - **附带发现**：类虚方法收到的 `p_instance` 就是我们交给 `object_set_instance` 的 `StableRef` 地址，全程非空（`null_instance=0`）⇒ 虚方法可以按实例存状态，这是"名字按实例"能成立的前提。
 2. `instance_create` + `notification_func`：脚本挂 `Node2D`，`NOTIFICATION_READY`(13) 打进 Kotlin ⇒ M2-A。**这一步开始使用 §5 的 26 回调表，不再套用 §3 的通用槽约定。**
 3. `get_property_list` + `set`/`get` + `get_property_state`：Inspector 显示并可存盘 ⇒ M2-B。
 4. 每步都要过 `--editor --quit` 不崩（M1 的 editor-quit 教训）与 B7 的注册时机约束（类只在 `initialize` 里注册，不重注册）。
@@ -143,6 +153,17 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 
 ## 6. 尚未解决、且可能构成 §6.4 第三类的点
 
+- **（M2-B 的第一道坎，spike 1 之后新确认）一个 `.kt` 路径怎么变成 `Script` 资源：GDExtension 侧目前没有通路。**
+  `[已验证@4.8-beta2 快照 + 本地源码]` 三条依据：
+  1. `ScriptLanguageExtension` 的 60 个方法里**没有 `_load`/`_unload`/`_can_instantiate`**，只有 `_reload_all_scripts`/`_reload_scripts`/`_reload_tool_script`；`ScriptLanguage::has_source_code()` 是纯虚（[script_language.h:159](file:///Users/brian/projects/MMORPG/godot/core/object/script_language.h#L159)），但 `ScriptLanguageExtension` 里没有对应的 `load` 实现可转发。
+  2. 真正决定"`res://x.kt` 能不能加载"的是 `ResourceFormatLoader`：GDScript 在 [modules/gdscript/register_types.cpp:147](file:///Users/brian/projects/MMORPG/godot/modules/gdscript/register_types.cpp#L147) 用 `ResourceLoader::add_resource_format_loader`（[resource_loader.h:263](file:///Users/brian/projects/MMORPG/godot/core/io/resource_loader.h#L263)）注册自己那个 **C++ 子类**。
+  3. 快照里**只有 `ImageFormatLoaderExtension`，没有 `ResourceFormatLoaderExtension`**（`FormatLoader` 命中的类：`ImageFormatLoader` / `ImageFormatLoaderExtension` / `ResourceFormatLoader`）。`ResourceLoader.add_resource_format_loader` 虽然暴露在 scripting API，但参数是 `ResourceFormatLoader`，扩展没有可继承的基类 ⇒ 拿不到一个能被引擎识别的 loader。
+  叠上 §3bis 第 1 条的"`PackedStringArray` 返回槽无法填充"（`_get_recognized_extensions` 只能空），语言扩展连"我认 `.kt`"都没办法声明。**这两条合起来是第一个真实的第三类候选**。M2-B 开工前要先定路线，两个选项各有代价：
+  - (a) 小范围引擎补丁：补 `ResourceFormatLoaderExtension`（照 `ImageFormatLoaderExtension` 现成模式）或给 `ScriptLanguageExtension` 加 `_load`。补丁面小、有先例，但会让我们偏离官方构建，需要维护。
+  - (b) 改载体：内置模块 `modules/kotlin`（GDScript/C# 自己就是这么做的），通路天然存在，代价在构建分发。
+  `[假设]` 判定门槛：先在 4.8-beta2 上实测"引擎在 `_get_recognized_extensions` 返回空数组时是否仍能通过别的通路（`_create_script` + 手工 `ResourceLoader` 注册）加载 `.kt`"，只有确认无解才走 (a)。不要提前开工 (a)。
 - `EditorAdapter`（`script_language_extension.h:294`）依赖 `TOOLS_ENABLED`；`extension_api.json` 里这 60 个方法有多少在 extension 的 `get_virtual_func` 名称表里可达，**还没逐个核对**（编辑器补全/模板/调试相关的那批尤其要确认）。
+  `[已验证@spike 1]` 补充两点，可减少这轮核对的量：60 个里 **55 个带 `is_required`**，非 required 的只有 `_get_doc_comment_delimiters`、`_create_script`、`_has_named_classes`、`_get_recognized_extensions`、`_preferred_file_name_casing` —— 不实现非 required 的虚方法引擎不报错（走默认值），不实现 required 的会打 `Required virtual method … must be overridden`；而 §3bis 第 1 条"不写槽=默认值"意味着 **required 的也可以用 no-op 注册消掉告警**（`_debug_get_current_stack_info` 已实测）。
+- **`[未解释]`（spike 1 副产品）**：在**启动阶段**注销扩展类会触发 `ERROR: Parameter "editor_help_remove_class" is null.`（[gdextension.cpp:1119](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension.cpp#L1119)，`GDExtension::_unregister_extension_class` 在 TOOLS 构建里调 `GDExtensionEditorHelp::remove_class`）；退出阶段注销同一批类没有这条。不崩、不影响验收，但"注册早期注销扩展类是否有别的清理没做完"要在 M2-B 前确认一次——M2 的 `KotlinScript` 类同样要注册/注销。
 - K/N 编译产物无法原位换码 ⇒ R2/R3 级热重载的预期是**第二类**工具链限制，不是接口缺口（spec §0.3 第 2 条、§6.1 新增风险行）。
 - 脚本级 `instance_create` 与 `ScriptInstanceExtension` 的关系：`ScriptInstanceExtension` 不在 `extension_api.json` 里（§0.2 已验证），扩展只能走 `ScriptInstanceInfo3` 的裸回调 ⇒ 没有 C++ 基类可继承，26 个回调全部自己按 §3 的约定实现。**这不是缺口**（信息足够），但要写对只能靠这张宽度表。
