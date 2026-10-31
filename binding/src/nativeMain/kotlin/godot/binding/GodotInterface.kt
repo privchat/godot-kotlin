@@ -94,6 +94,41 @@ internal object Gd {
         get() = proc("variant_destroy")
     val variantGetType: GDExtensionInterfaceVariantGetType?
         get() = proc("variant_get_type")
+    /**
+     * Calls a method on whatever a Variant holds, with a **live** `p_self` and an *uninitialised* return slot
+     * that receives a constructed Variant (:1037; engine side is
+     * `memnew_placement(r_return, Variant)` + `self->callp(...)`,
+     * [core/extension/gdextension_interface.cpp:329-343](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L329)).
+     *
+     * This is the only way to *grow* a container in 4.8: `array_operator_index` answers null for
+     * `p_index >= size()`
+     * ([gdextension_interface.cpp:1281-1287](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L1281)),
+     * there is no `array_append`/`array_size`/`array_new` proc, and `array_set_typed` sets the element *type*,
+     * not elements. So appending is `variant_call(array, "append", …)`.
+     */
+    val variantCall: GDExtensionInterfaceVariantCall?
+        get() = proc("variant_call")
+    /**
+     * Constructs a Variant of `p_type` in an uninitialised slot from **Variant** arguments
+     * (:1533, engine side `memnew_placement(r_base, Variant); Variant::construct(...)` at
+     * [core/extension/gdextension_interface.cpp:837-849](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L837)).
+     * With `p_argument_count = 0` the engine picks the first zero-argument constructor and never touches
+     * `p_args` ([core/variant/variant_construct.cpp:264-289](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_construct.cpp#L264)),
+     * which is how an empty `Array`/`Dictionary` Variant is made.
+     *
+     * Not to be confused with `variant_get_ptr_constructor`, whose `p_base` is the *raw payload* —
+     * `PtrConstruct<Dictionary>::construct` is `memnew_placement(p_ptr, Dictionary(p_value))`
+     * ([core/variant/variant_construct.h:41-47](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_construct.h#L41)),
+     * i.e. it does not write the Variant's type field at all.
+     */
+    val variantConstruct: GDExtensionInterfaceVariantConstruct?
+        get() = proc("variant_construct")
+    /**
+     * `self[key] = value` for a container Variant (:1115). For a Dictionary this **inserts** a missing key
+     * (`Dictionary::set_keyed` → `operator[]`), which is what makes a Dictionary growable from an extension.
+     */
+    val variantSetKeyed: GDExtensionInterfaceVariantSetKeyed?
+        get() = proc("variant_set_keyed")
     val variantEvaluate: GDExtensionInterfaceVariantEvaluate?
         get() = proc("variant_evaluate")
     val variantBooleanize: GDExtensionInterfaceVariantBooleanize?

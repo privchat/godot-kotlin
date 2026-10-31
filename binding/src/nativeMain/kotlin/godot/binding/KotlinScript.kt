@@ -130,6 +130,31 @@ internal object KotlinScriptType {
     var propGetFail = 0L
         private set
 
+    /**
+     * M2-B 收尾 — the method and signal channels. `method_list`/`method_free` are the two instance callbacks,
+     * `signal_list`/`has_signal` the two `ScriptExtension` virtuals; `signal_appended` counts the dictionaries
+     * that actually landed in the engine's `Array` slot, which is the only answer that proves the container
+     * chain in [GodotContainers] works, and `container_fail` counts each construction that did not.
+     */
+    var methodListCalls = 0L
+        private set
+    var methodFreeCalls = 0L
+        private set
+    var signalListCalls = 0L
+        private set
+    var signalAppended = 0L
+        private set
+    var hasSignalCalls = 0L
+        private set
+    var hasSignalTrue = 0L
+        private set
+    var containerFails = 0L
+        private set
+    var scriptMethodListCalls = 0L
+        private set
+    var scriptMethodsAppended = 0L
+        private set
+
     /** How many attached instances currently hold a reference on their `Script`. */
     var scriptRefsHeld = 0L
         private set
@@ -268,6 +293,15 @@ internal object KotlinScriptType {
             "prop_set_fail" -> propSetFail++
             "prop_get_ok" -> propGetOk++
             "prop_get_fail" -> propGetFail++
+            "method_list" -> methodListCalls++
+            "method_free" -> methodFreeCalls++
+            "signal_list" -> signalListCalls++
+            "signal_appended" -> signalAppended++
+            "has_signal" -> hasSignalCalls++
+            "has_signal_true" -> hasSignalTrue++
+            "container_fail" -> containerFails++
+            "script_methods" -> scriptMethodListCalls++
+            "script_methods_appended" -> scriptMethodsAppended++
             "script_ref_held" -> scriptRefsHeld++
             "script_ref_released" -> scriptRefsHeld--
             "script_ref_destroy" -> scriptRefsDestroyed++
@@ -378,6 +412,10 @@ internal object KotlinScriptType {
             "can_revert=$canRevertCalls get_revert=$getRevertCalls prop_miss=$propertyMisses " +
             "prop_set_ok=$propSetOk prop_set_fail=$propSetFail prop_get_ok=$propGetOk prop_get_fail=$propGetFail " +
             "props=$propNamesReport " +
+            "method_list=$methodListCalls method_free=$methodFreeCalls " +
+            "signal_list=$signalListCalls signal_appended=$signalAppended " +
+            "has_signal=$hasSignalCalls has_signal_true=$hasSignalTrue container_fail=$containerFails " +
+            "script_methods=$scriptMethodListCalls script_methods_appended=$scriptMethodsAppended " +
             "null_instance=$nullInstanceCalls last_create_error=$lastInstanceCreateError"
 }
 
@@ -443,10 +481,10 @@ private fun scriptVirtuals(): List<NativeVirtual> {
         NativeVirtual("_get_source_code", staticCFunction(::gdVirtualEmptyString)),
         NativeVirtual("_set_source_code", noOp),
         NativeVirtual("_is_tool", falseReturn),
-        NativeVirtual("_get_script_method_list", noOp),
+        NativeVirtual("_get_script_method_list", staticCFunction(::gdVirtualGetScriptMethodList)),
         NativeVirtual("_get_script_property_list", noOp),
-        NativeVirtual("_get_script_signal_list", noOp),
-        NativeVirtual("_has_script_signal", falseReturn),
+        NativeVirtual("_get_script_signal_list", staticCFunction(::gdVirtualGetScriptSignalList)),
+        NativeVirtual("_has_script_signal", staticCFunction(::gdVirtualHasScriptSignal)),
         NativeVirtual("_get_property_default_value", noOp),
         NativeVirtual("_has_property_default_value", falseReturn),
         NativeVirtual("_update_exports", noOp),
@@ -611,6 +649,72 @@ private fun gdVirtualScriptHasMethod(
 }
 
 /**
+ * `GDVIRTUAL0RC_REQUIRED(TypedArray<Dictionary>, _get_script_signal_list)`
+ * ([core/object/script_language_extension.h:152-161](file:///Users/brian/projects/MMORPG/godot/core/object/script_language_extension.h#L152)) —
+ * the one channel a GDExtension language has for signals, since
+ * `GDExtensionScriptInstanceInfo3` has no signal callback at all.
+ *
+ * `PtrToArg<TypedArray<T>>::EncodeT` is **`Array`** (core/variant/method_ptrcall.h:401-410) and the codegen
+ * passes `&ret` of that local (core/object/make_virtuals.py:19-40), so [rRet] addresses a live,
+ * default-constructed, **untyped** `Array` — not a Variant. Filling it is the whole job; the engine then
+ * `TypedArray<Dictionary>`-constructs from it, which `assign()`s each element and requires them to really be
+ * Dictionaries. The consumer is `Script::get_script_signal_list`, which the Connections panel calls on the
+ * script ([editor/scene/connections_dialog.cpp:1603](file:///Users/brian/projects/MMORPG/godot/editor/scene/connections_dialog.cpp#L1603)).
+ */
+private fun gdVirtualGetScriptSignalList(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    KotlinScriptType.count("signal_list")
+    val values = scriptState(instance)?.scriptClass?.signalValues() ?: return
+    val appended = fillDictionaryArray(rRet, values)
+    if (appended < 0) KotlinScriptType.count("container_fail")
+    for (index in 0 until appended) KotlinScriptType.count("signal_appended")
+}
+
+/**
+ * `GDVIRTUAL0RC_REQUIRED(TypedArray<Dictionary>, _get_script_method_list)`
+ * ([core/object/script_language_extension.h:178-185](file:///Users/brian/projects/MMORPG/godot/core/object/script_language_extension.h#L178)) —
+ * the Script-level mirror of [siGetMethodList], reached from the bound `Script.get_script_method_list`
+ * ([core/object/script_language.cpp:179](file:///Users/brian/projects/MMORPG/godot/core/object/script_language.cpp#L179)).
+ * Same slot shape as [gdVirtualGetScriptSignalList]: an `Array`, not a Variant.
+ */
+private fun gdVirtualGetScriptMethodList(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    KotlinScriptType.count("script_methods")
+    val values = scriptState(instance)?.scriptClass?.methodValues() ?: return
+    val appended = fillDictionaryArray(rRet, values)
+    if (appended < 0) KotlinScriptType.count("container_fail")
+    for (index in 0 until appended) KotlinScriptType.count("script_methods_appended")
+}
+
+/**
+ * `ScriptExtension::has_script_signal` — generated from `EXBIND1RC(bool, has_script_signal, const StringName &)`
+ * into `GDVIRTUAL1RC_REQUIRED` plus a `ZeroInitializer<bool>` return slot
+ * ([core/extension/make_wrappers.py:56-70](file:///Users/brian/projects/MMORPG/godot/core/extension/make_wrappers.py#L56),
+ * [core/object/script_language_extension.cpp:82](file:///Users/brian/projects/MMORPG/godot/core/object/script_language_extension.cpp#L82)),
+ * so a callback that wrote nothing would answer false rather than crash.
+ *
+ * This is the gatekeeper: `Object::has_signal` (core/object/object.cpp:1488), `Object::connect`
+ * (object.cpp:1604-1606) and `Object::emit_signal` all ask it, which is why a declared signal becomes
+ * connectable even though no `SignalData` exists in the engine until the first `connect` creates one.
+ */
+private fun gdVirtualHasScriptSignal(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    KotlinScriptType.count("has_signal")
+    val known = scriptState(instance)?.scriptClass?.hasSignal(args?.get(0)) == true
+    if (known) KotlinScriptType.count("has_signal_true")
+    rRet?.reinterpret<UByteVar>()?.pointed?.value = if (known) 1.toUByte() else 0.toUByte()
+}
+
+/**
  * The engine's `ScriptExtension::instance_create` declares `GDExtensionPtr<void> ret = nullptr;` and
  * reinterprets whatever we write as a `ScriptInstance *` (script_language_extension.h:63-68).
  *
@@ -672,6 +776,9 @@ private fun buildScriptInstanceInfo() {
     // M2-B: the property channel. `get_property_state_func` stays null on purpose — the C++ base walks our
     // list, keeps the entries with PROPERTY_USAGE_STORAGE and calls our get_func for each
     // (core/object/script_instance.cpp:61-72), which is the same work done once, in engine code.
+    // M2-B 收尾 adds the method channel below: `get_method_list_func` is what
+    // `ScriptInstanceExtension::get_method_list` reads, and that is the list the Connections panel fills its
+    // "Method" tree from (editor/scene/connections_dialog.cpp:401-413).
     info.set_func = staticCFunction(::siSet)
     info.get_func = staticCFunction(::siGet)
     info.get_property_list_func = staticCFunction(::siGetPropertyList)
@@ -681,8 +788,8 @@ private fun buildScriptInstanceInfo() {
     info.property_get_revert_func = staticCFunction(::siPropertyGetRevert)
     info.get_owner_func = staticCFunction(::siGetOwner)
     info.get_property_state_func = null
-    info.get_method_list_func = null
-    info.free_method_list_func = null
+    info.get_method_list_func = staticCFunction(::siGetMethodList)
+    info.free_method_list_func = staticCFunction(::siFreeMethodList)
     info.get_property_type_func = staticCFunction(::siGetPropertyType)
     info.validate_property_func = staticCFunction(::siValidateProperty)
     info.has_method_func = staticCFunction(::siHasMethod)
@@ -871,6 +978,43 @@ private fun siFreePropertyList(
     count: UInt,
 ) {
     KotlinScriptType.count("prop_free")
+    if (instanceData(data) == null) KotlinScriptType.count("null_instance")
+}
+
+/**
+ * `const GDExtensionMethodInfo *get_method_list(uint32_t *r_count)` — the C-struct twin of
+ * [siGetPropertyList], and the reason the Connections panel can list Kotlin methods at all
+ * ([editor/scene/connections_dialog.cpp:401-413](file:///Users/brian/projects/MMORPG/godot/editor/scene/connections_dialog.cpp#L401)).
+ *
+ * Unlike `_get_script_method_list`, this channel needs no container work: the engine builds a `MethodInfo`
+ * per element from the struct array (`MethodInfo(minfo[i])`, script_language_extension.h:917-919), reading
+ * `name` and each `arguments[i]` as live StringName/String pointers, so the table's own storage is the whole
+ * contract. `default_arguments` is the exception — `MethodInfo::from` derefs those as Variants
+ * (core/object/method_info.h:77-89), which is why [MethodInfoTable] leaves the count at 0 with a null array.
+ */
+private fun siGetMethodList(
+    data: GDExtensionScriptInstanceDataPtr?,
+    rCount: CPointer<UIntVar>?,
+): CPointer<GDExtensionMethodInfo>? {
+    KotlinScriptType.count("method_list")
+    val instance = instanceData(data)
+    if (instance == null) {
+        KotlinScriptType.count("null_instance")
+        rCount?.pointed?.value = 0u
+        return null
+    }
+    val table = instance.scriptClass.methodList()
+    rCount?.pointed?.value = table.count
+    return table.array
+}
+
+/** Info3's free callback is the 3-argument `GDExtensionScriptInstanceFreeMethodList2` (gdextension_interface.h:592,675). */
+private fun siFreeMethodList(
+    data: GDExtensionScriptInstanceDataPtr?,
+    list: CPointer<GDExtensionMethodInfo>?,
+    count: UInt,
+) {
+    KotlinScriptType.count("method_free")
     if (instanceData(data) == null) KotlinScriptType.count("null_instance")
 }
 

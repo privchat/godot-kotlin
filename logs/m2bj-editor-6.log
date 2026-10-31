@@ -1,0 +1,51 @@
+### RUN m2bj-editor-6
+### DATE 2026-10-31T23:55:06Z
+### DYLIB_MD5 2a2106f9da7f1f6cdb3e43cab3345422
+### CMD --headless --path test-project --editor --quit
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe alive
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+EDITPROP_BEGIN godot=4.8-beta2 (official) editor_hint=true
+EDITPROP_LOADED=(res://scripts/player.kt):<KotlinScript#-9223370604818655894> class=KotlinScript
+EDITPROP_SPEED={ "name": "speed", "class_name": &"", "type": 3, "hint": 1, "hint_string": "0.0,20.0,0.1", "usage": 6 }
+EDITPROP_LIVES={ "name": "lives", "class_name": &"", "type": 2, "hint": 0, "hint_string": "", "usage": 6 }
+EDITPROP_ORDER script=55 speed=57
+EDITPROP_READ=1.0 3
+EDITPROP_WRITE=3.5 8 state=id=1432120005995 script=Player ready=0 bumps=0 tag=none enter=0 exit=0 warns=0 last_warn=none speed=3.5 lives=8
+EDITPROP_REVERT can=true value=1.0
+EDITPROP_VISIBLE_IN_TREE=true
+EDITPROP_ROWS=["speed", "lives", "position", "rotation", "scale", "skew", "visible", "modulate", "self_modulate", "show_behind_parent", "top_level", "clip_children", "oversampling_with_scale", "light_mask", "visibility_layer", "z_index", "z_as_relative", "y_sort_enabled", "texture_filter", "texture_repeat", "material", "use_parent_material", "process_mode", "process_priority", "process_physics_priority", "process_thread_group", "physics_interpolation_mode", "auto_translate_mode", "editor_description"]
+EDITPROP_PROBE_BEFORE=created=4 freed=1 instance_create=1 instance_create_fail=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=70 ping=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=60 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=1 table_hits=1 table_miss=69 hits=kotlin_state:1 miss_names=get_property_list:60,get:4,set:2,call:1,property_can_revert:1,property_get_revert:1 arg_reads=0 dispatch_error=69 instances_alive=1 err_invalid_method=69 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=2 prop_get=4 prop_list=60 prop_free=60 prop_type=0 prop_validate=3120 can_revert=1 get_revert=1 prop_miss=0 prop_set_ok=2 prop_set_fail=0 prop_get_ok=4 prop_get_fail=0 props=lives:3,speed:3 method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0
+EDITPROP_PROBE_AFTER=created=5 freed=2 instance_create=1 instance_create_fail=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=100 ping=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=89 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=1 table_hits=2 table_miss=69 hits=_is_read_only:1,kotlin_state:1 miss_names=get_property_list:60,get:4,set:2,call:1,property_can_revert:1,property_get_revert:1 arg_reads=0 dispatch_error=98 instances_alive=1 err_invalid_method=69 err_invalid_argument=0 err_too_few=29 err_too_many=0 script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=2 prop_get=92 prop_list=61 prop_free=61 prop_type=0 prop_validate=3172 can_revert=30 get_revert=3 prop_miss=82 prop_set_ok=2 prop_set_fail=0 prop_get_ok=10 prop_get_fail=0 props=lives:6,speed:6 method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0
+EDITPROP_DELTA_LIST=1.0 GET=6.0 MISS=82.0 VALIDATE=52.0
+EDITPROP_FINAL=created=6 freed=3 instance_create=1 instance_create_fail=0 instance_free=1 notification=2 ready=0 last_notification=3 has_method=0 call=100 ping=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=89 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=1 table_hits=2 table_miss=69 hits=_is_read_only:1,kotlin_state:1 miss_names=get_property_list:60,get:4,set:2,call:1,property_can_revert:1,property_get_revert:1 arg_reads=0 dispatch_error=98 instances_alive=0 err_invalid_method=69 err_invalid_argument=0 err_too_few=29 err_too_many=0 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=1 ref_destroy=0 pending_release=1 ref_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=2 prop_get=92 prop_list=61 prop_free=61 prop_type=0 prop_validate=3172 can_revert=30 get_revert=3 prop_miss=82 prop_set_ok=2 prop_set_fail=0 prop_get_ok=10 prop_get_fail=0 props=lives:6,speed:6 method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0
+EDITPROP_ALIVE=0.0 HELD=0.0 NULL=0.0
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+EDITPROP_LOADER_REMOVED
+[godot-kotlin] script counters: created=9 freed=9 instance_create=1 instance_create_fail=0 instance_free=1 notification=2 ready=0 last_notification=3 has_method=0 call=100 ping=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=89 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=2 table_miss=69 hits=_is_read_only:1,kotlin_state:1 miss_names=get_property_list:60,get:4,set:2,call:1,property_can_revert:1,property_get_revert:1 arg_reads=0 dispatch_error=98 instances_alive=0 err_invalid_method=69 err_invalid_argument=0 err_too_few=29 err_too_many=0 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=2 ref_destroy=1 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=2 prop_get=92 prop_list=61 prop_free=61 prop_type=0 prop_validate=3172 can_revert=30 get_revert=3 prop_miss=82 prop_set_ok=2 prop_set_fail=0 prop_get_ok=10 prop_get_fail=0 props=lives:6,speed:6 method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=2 thread_enter=5 thread_exit=5 name_calls=7 type_calls=5 ext_calls=32 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] unregister_script_language returned 0
+### EXIT_CODE 0

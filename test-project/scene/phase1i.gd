@@ -268,10 +268,15 @@ func _ready() -> void:
 	# (core/object/class_db.cpp:1385), which then reaches the script instance last (object.cpp:646-649).
 	_check(_value(final, "prop_validate=") > 0.0, "I-h",
 		"validate_property never fired even for the native properties: %s" % final)
-	# The carry-forward the spec records for M2-C: the engine asks our instances for `_enter_tree` and
-	# `_exit_tree` by name and the table answers "no", so a Kotlin `_enter_tree()` would be dropped today.
+	# This line used to carry the forward the next batch closed: the engine asked our instances for
+	# `_enter_tree`/`_exit_tree` by name, the table answered "no", and a Kotlin `_enter_tree()` would have
+	# been dropped. They are real method-table entries now, measured by phase1j.gd (J-d), so the histogram
+	# printed here must no longer list them as misses.
 	print("PHASE1I_VALIDATE_REACHES=", _value(final, "prop_validate="),
 		" MISSES=", _text(final, "miss_names="))
+	for closed in ["_enter_tree", "_exit_tree"]:
+		_check(not _text(final, " miss_names=").contains(closed), "I-h",
+			"%s is still reported as a table miss: %s" % [closed, _text(final, "miss_names=")])
 	_check(_text(final, "props=").contains("lives"), "I-h", "the per-name property histogram is empty: %s" % final)
 	_check(_value(final, "err_invalid_argument=") == 0.0, "I-h",
 		"a property path reported a method argument error: %s" % final)

@@ -231,17 +231,31 @@ internal fun stringNameEquals(a: GDExtensionConstStringNamePtr?, b: GDExtensionC
 @OptIn(ExperimentalForeignApi::class)
 internal fun stringNameText(name: GDExtensionConstStringNamePtr?): String? {
     if (name == null) return null
-    val stringify = Gd.variantStringify ?: return null
     val fromStringName = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_STRING_NAME) ?: return null
-    val destructor = Gd.variantGetPtrDestructor?.invoke(GDEXTENSION_VARIANT_TYPE_STRING)
     memScoped {
         val variant = VariantSlot.uninitialized(this)
         fromStringName.invoke(variant.pointer, name)
+        val text = variantText(variant.pointer)
+        variant.destroy()
+        return text
+    }
+}
+
+/**
+ * Renders any Variant into text. Same slot discipline as [stringNameText]'s second half: `variant_stringify`
+ * **places** a `String` into the slot it is handed, so the destination is our own zeroed storage and the only
+ * release path is `variant_get_ptr_destructor(STRING)`.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal fun variantText(value: GDExtensionConstVariantPtr?): String? {
+    if (value == null) return null
+    val stringify = Gd.variantStringify ?: return null
+    val destructor = Gd.variantGetPtrDestructor?.invoke(GDEXTENSION_VARIANT_TYPE_STRING)
+    memScoped {
         val holder = alloc<COpaquePointerVar>()
-        stringify.invoke(variant.pointer, holder.ptr)
+        stringify.invoke(value, holder.ptr)
         val text = stringFromSlot(holder.ptr)
         destructor?.invoke(holder.ptr)
-        variant.destroy()
         return text
     }
 }

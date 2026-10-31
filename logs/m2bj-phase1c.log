@@ -1,0 +1,39 @@
+### RUN m2bj-phase1c
+### DATE 2026-10-31T23:54:35Z
+### DYLIB_MD5 2a2106f9da7f1f6cdb3e43cab3345422
+### CMD --headless --path test-project --quit-after 600 res://scene/phase1c.tscn
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe alive
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+PHASE1C_BEGIN godot=4.8-beta2 (official)
+PHASE1C_LANGUAGE_COUNT_BASE=2
+PHASE1C_PARENT=ScriptLanguageExtension
+PHASE1C_ENUMERATED index=1 class=KotlinScriptLanguage
+PHASE1C_STATE=name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=0 frame=0 thread_enter=0 thread_exit=0 name_calls=1 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+ERROR: A script language with extension 'kt' is already registered.
+   at: register_language (core/object/script_language.cpp:245)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scene/phase1c.gd:40)
+[godot-kotlin] second language rejected with 32
+PHASE1C_DUP_BASE_NAMES=32 expected=32
+PHASE1C_SWITCHED=true
+PHASE1C_STATE_ALT=name=KotlinAlt type=KotlinScriptAlt ext=ktx alt=true init=1 finish=0 frame=0 thread_enter=0 thread_exit=0 name_calls=3 type_calls=2 ext_calls=5 null_instance=0 register_error=32 unregister_error=-1 second_unregister=-1
+[godot-kotlin] second language registered and removed again
+PHASE1C_DUP_AFTER_SWITCH=0 expected=0
+PHASE1C_LANGUAGE_COUNT_AFTER=2
+PHASE1C_STATE_FINAL=name=Kotlin type=KotlinScript ext=kt alt=false init=2 finish=0 frame=0 thread_enter=0 thread_exit=0 name_calls=6 type_calls=5 ext_calls=8 null_instance=0 register_error=0 unregister_error=-1 second_unregister=0
+PHASE1C_RESULT failures=0
+[godot-kotlin] script counters: created=1 freed=1 instance_create=0 instance_create_fail=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=0 ping=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=0 table_miss=0 hits= miss_names= arg_reads=0 dispatch_error=0 instances_alive=0 err_invalid_method=0 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=0 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=-1
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=2 finish=1 frame=1 thread_enter=0 thread_exit=0 name_calls=6 type_calls=5 ext_calls=8 null_instance=0 register_error=0 unregister_error=-1 second_unregister=0
+[godot-kotlin] unregister_script_language returned 0
+### EXIT_CODE 0

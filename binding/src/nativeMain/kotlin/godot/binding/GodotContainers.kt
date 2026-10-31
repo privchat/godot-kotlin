@@ -1,0 +1,242 @@
+@file:OptIn(ExperimentalForeignApi::class)
+
+package godot.binding
+
+import godot.gdext.*
+import kotlinx.cinterop.*
+
+/**
+ * M2-B 收尾 — building `Array` and `Dictionary` Variants from a GDExtension, which is what
+ * `ScriptExtension._get_script_signal_list` needs.
+ *
+ * Why this file exists at all, and why it is smaller than it looks: 4.8-beta2 exports **no** container
+ * building procs. The complete registered set is `array_operator_index{,_const}`, the deprecated
+ * `array_ref`, `array_set_typed`, `dictionary_operator_index{,_const}`, `dictionary_set_typed`
+ * ([core/extension/gdextension_interface.cpp:1833-1841](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L1833))
+ * — no append, no size, no `array_new`. And `array_set_typed`/`dictionary_set_typed` set the element
+ * *type*, not elements
+ * (:1305/:1324). `gdextension_array_operator_index` even refuses to grow:
+ * `if (unlikely(p_index < 0 || p_index >= self->size())) return nullptr;`
+ * ([same file:1281-1287](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L1281)).
+ *
+ * So the three procs that do the work are ordinary Variant ones, and the chain is fully official:
+ *
+ *  * **create** — `variant_construct(ARRAY|DICTIONARY, slot, nullptr, 0, &error)` picks the zero-argument
+ *    constructor, writes the Variant type, and never dereferences `p_args`
+ *    ([core/variant/variant_construct.cpp:264-289](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_construct.cpp#L264)).
+ *    `variant_get_ptr_constructor` is the *wrong* tool here: `PtrConstruct<Dictionary>::construct` is
+ *    `memnew_placement(p_ptr, Dictionary(p_value))`
+ *    ([core/variant/variant_construct.h:41-47](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_construct.h#L41)),
+ *    i.e. it constructs the raw payload and does not set a Variant's type field.
+ *  * **grow** — `variant_call(array, "append", …)` (Array has no other writer) and
+ *    `variant_set_keyed(dict, key, value)` → `Variant::set_keyed` → the keyed setter registered for
+ *    Dictionary, whose `operator[]` inserts a missing key
+ *    ([core/variant/variant_setget.cpp:1159-1165](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_setget.cpp#L1159)).
+ *  * **reach the engine's slot** — a `TypedArray<Dictionary>` virtual return is *not* a Variant:
+ *    `PtrToArg<TypedArray<T>>::EncodeT` is **`Array`**
+ *    ([core/variant/method_ptrcall.h:401-410](file:///Users/brian/projects/MMORPG/godot/core/variant/method_ptrcall.h#L401)),
+ *    and the codegen emits `PtrToArg<m_ret>::EncodeT ret;` + `call_virtual_with_data(..., &ret)` +
+ *    `r_ret = (m_ret)ret;`
+ *    ([core/object/make_virtuals.py:19-40](file:///Users/brian/projects/MMORPG/godot/core/object/make_virtuals.py#L19)),
+ *    so `r_ret` points at a live, default-constructed, **untyped** `Array`. `get_variant_from_type_constructor(ARRAY)`
+ *    over it gives a Variant that shares that array, because `Array` is "ref semantics on top of
+ *    copy-on-write" with one `ArrayPrivate *_p`
+ *    ([core/variant/array.h:47-56](file:///Users/brian/projects/MMORPG/godot/core/variant/array.h#L47))
+ *    and `push_back` writes through the shared `_p->array` with no detach
+ *    ([core/variant/array.cpp:280-286](file:///Users/brian/projects/MMORPG/godot/core/variant/array.cpp#L280)).
+ *    Appending through the copy is therefore visible in the engine's slot, and the engine's own
+ *    `TypedArray(const Array &)` then `assign()`s the elements into a typed array
+ *    ([core/variant/typed_array.h:43-50](file:///Users/brian/projects/MMORPG/godot/core/variant/typed_array.h#L43))
+ *    — which is why every element we write must really be a Dictionary.
+ *
+ * The shapes are the engine's own: `MethodInfo::from_dict` reads `name`, `args`, `default_args`, `return`,
+ * `flags` ([core/object/method_info.cpp:55-84](file:///Users/brian/projects/MMORPG/godot/core/object/method_info.cpp#L55))
+ * and `PropertyInfo::from_dict` reads `type`, `name`, `class_name`, `hint`, `hint_string`, `usage`
+ * ([core/object/property_info.cpp:47-73](file:///Users/brian/projects/MMORPG/godot/core/object/property_info.cpp#L47)),
+ * with **String** keys because `MethodInfo::operator Dictionary` writes `d["name"] = name` from a
+ * `const char *` literal (method_info.cpp:38-50).
+ */
+
+/** A value this binding can put inside a container. The set is exactly what the two dicts above need. */
+internal sealed class CValue {
+    class Text(val value: String) : CValue()
+
+    /** `name` and `class_name` are StringNames in the engine's own dicts, not Strings. */
+    class Name(val value: String) : CValue()
+
+    class Number(val value: Long) : CValue()
+    class Flag(val value: Boolean) : CValue()
+    class Items(val items: List<CValue>) : CValue()
+
+    /** Dictionary entries: the key is a String because that is what the engine's own literals are. */
+    class Entries(val entries: List<Pair<String, CValue>>) : CValue()
+}
+
+/**
+ * Builds [this] into a fresh, *initialised* slot of [mem] and returns it, or returns null when nothing was
+ * constructed. Every container rolls back its own construction if an element fails, so "null" always means
+ * "there is nothing to destroy" — the distinction that matters when a slot is uninitialised rather than empty.
+ */
+private fun CValue.build(mem: MemScope): VariantSlot? = when (this) {
+    is CValue.Text -> {
+        val slot = VariantSlot.uninitialized(mem)
+        if (variantWriteString(slot.pointer, value)) slot else null
+    }
+    is CValue.Name -> {
+        val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_STRING_NAME)
+        if (toVariant == null) null else {
+            val slot = VariantSlot.uninitialized(mem)
+            toVariant.invoke(slot.pointer, cachedStringName(value).address)
+            slot
+        }
+    }
+    is CValue.Number -> {
+        val slot = VariantSlot.uninitialized(mem)
+        if (variantWriteInt(slot.pointer, value)) slot else null
+    }
+    is CValue.Flag -> {
+        val slot = VariantSlot.uninitialized(mem)
+        if (variantWriteBool(slot.pointer, value)) slot else null
+    }
+    is CValue.Items -> {
+        val slot = constructBasic(mem, GDEXTENSION_VARIANT_TYPE_ARRAY) ?: return null
+        for (item in items) {
+            val child = item.build(mem)
+            if (child == null || !arrayAppend(slot, child)) {
+                child?.destroy()
+                slot.destroy()
+                KotlinScriptType.count("container_fail")
+                return null
+            }
+            child.destroy()
+        }
+        slot
+    }
+    is CValue.Entries -> {
+        val slot = constructBasic(mem, GDEXTENSION_VARIANT_TYPE_DICTIONARY) ?: return null
+        for ((key, entry) in entries) {
+            val child = entry.build(mem)
+            if (child == null || !dictAssign(slot, key, child)) {
+                child?.destroy()
+                slot.destroy()
+                KotlinScriptType.count("container_fail")
+                return null
+            }
+            child.destroy()
+        }
+        slot
+    }
+}
+
+/** `variant_construct` with zero arguments — the only documented way to make an empty container Variant. */
+private fun constructBasic(mem: MemScope, type: GDExtensionVariantType): VariantSlot? {
+    val construct = Gd.variantConstruct ?: return null
+    val slot = VariantSlot.uninitialized(mem)
+    val error = mem.alloc<GDExtensionCallError>()
+    error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+    construct.invoke(type, slot.pointer, null, 0, error.ptr)
+    if (error.error != GDEXTENSION_CALL_OK) {
+        // A failed match still leaves the `Variant` the proc placement-constructed, so NIL is alive here and
+        // must be released like any other slot.
+        KotlinScriptType.count("container_fail")
+        slot.destroy()
+        return null
+    }
+    return slot
+}
+
+/** `array.append(value)` through `variant_call`; the return slot is a fresh Variant the engine constructs. */
+private fun arrayAppend(array: VariantSlot, value: VariantSlot): Boolean {
+    val call = Gd.variantCall ?: return false
+    val method = cachedStringName("append")
+    memScoped {
+        val arguments = allocArray<GDExtensionConstVariantPtrVar>(1)
+        arguments[0] = value.pointer
+        val result = VariantSlot.uninitialized(this)
+        val error = alloc<GDExtensionCallError>()
+        error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+        call.invoke(array.pointer, method.address, arguments, 1, result.pointer, error.ptr)
+        result.destroy()
+        if (error.error != GDEXTENSION_CALL_OK) {
+            KotlinScriptType.count("container_fail")
+            return false
+        }
+        return true
+    }
+}
+
+/** `dict[key] = value` through `variant_set_keyed`; for a Dictionary this inserts a missing key. */
+private fun dictAssign(dict: VariantSlot, key: String, value: VariantSlot): Boolean {
+    val assign = Gd.variantSetKeyed ?: return false
+    memScoped {
+        val keySlot = VariantSlot.uninitialized(this)
+        if (!variantWriteString(keySlot.pointer, key)) return false
+        val valid = alloc<UByteVar>()
+        assign.invoke(dict.pointer, keySlot.pointer, value.pointer, valid.ptr)
+        keySlot.destroy()
+        if (valid.value == 0.toUByte()) {
+            KotlinScriptType.count("container_fail")
+            return false
+        }
+        return true
+    }
+}
+
+/**
+ * Fills the `Array` behind a `TypedArray<Dictionary>` virtual return slot with [values] and reports how many
+ * landed. Returns `-1` when the slot could not even be wrapped.
+ *
+ * Nothing here owns [arraySlot]: it is the engine's own `Array`, we take a Variant copy of it (which only
+ * bumps `ArrayPrivate`'s refcount), mutate through that copy, and destroy the copy.
+ */
+internal fun fillDictionaryArray(arraySlot: GDExtensionTypePtr?, values: List<CValue>): Int {
+    if (arraySlot == null) return -1
+    val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_ARRAY) ?: return -1
+    memScoped {
+        val array = VariantSlot.uninitialized(this)
+        toVariant.invoke(array.pointer, arraySlot)
+        var appended = 0
+        for (value in values) {
+            val child = value.build(this)
+            if (child == null) break
+            if (arrayAppend(array, child)) appended++
+            child.destroy()
+        }
+        array.destroy()
+        return appended
+    }
+}
+
+/** One `GDExtensionPropertyInfo`-shaped dictionary, matching `PropertyInfo::operator Dictionary`. */
+internal fun propertyDict(
+    name: String,
+    type: GDExtensionVariantType,
+    hint: Long = 0,
+    hintString: String = "",
+    usage: Long = PROPERTY_USAGE_DEFAULT.toLong(),
+): CValue.Entries = CValue.Entries(
+    listOf(
+        "name" to CValue.Name(name),
+        "class_name" to CValue.Name(""),
+        "type" to CValue.Number(type.toLong()),
+        "hint" to CValue.Number(hint),
+        "hint_string" to CValue.Text(hintString),
+        "usage" to CValue.Number(usage),
+    )
+)
+
+/** One `MethodInfo`-shaped dictionary, matching `MethodInfo::operator Dictionary` minus `hash`/`id`. */
+internal fun methodDict(
+    name: String,
+    arguments: List<CValue>,
+    returnType: GDExtensionVariantType,
+    flags: Long = METHOD_FLAGS_DEFAULT,
+): CValue.Entries = CValue.Entries(
+    listOf(
+        "name" to CValue.Name(name),
+        "args" to CValue.Items(arguments),
+        "default_args" to CValue.Items(emptyList()),
+        "flags" to CValue.Number(flags),
+        "return" to propertyDict("result", returnType),
+    )
+)

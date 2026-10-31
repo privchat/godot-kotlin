@@ -1,0 +1,9 @@
+### RUN m2bj-link-green
+### DATE 2026-10-31T23:53:29Z
+### DYLIB_MD5 2a2106f9da7f1f6cdb3e43cab3345422
+### CMD ./gradlew -q linkDebugSharedMacosArm64 (DEVELOPER_DIR=Xcode, JAVA_HOME=openjdk@17)
+### EXIT_CODE 0
+BUILD_EXIT=0
+SRC_MD5 2a2106f9da7f1f6cdb3e43cab3345422
+DST_MD5 2a2106f9da7f1f6cdb3e43cab3345422
+SIZE 2377968

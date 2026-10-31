@@ -269,6 +269,13 @@ internal fun registerNativeMethod(
 internal const val PROPERTY_USAGE_DEFAULT: UInt = 6u
 internal const val PROPERTY_HINT_NONE: UInt = 0u
 
+/**
+ * `MethodInfo::METHOD_FLAGS_DEFAULT = METHOD_FLAG_NORMAL` — core/object/method_info.h:45, and
+ * `GDEXTENSION_METHOD_FLAG_NORMAL = 1` (gdextension_interface.h:444). The header has no `*_FLAGS_DEFAULT`
+ * name, so the C++ value is restated here for the script method/signal lists.
+ */
+internal const val METHOD_FLAGS_DEFAULT: Long = 1L
+
 /** `PROPERTY_USAGE_STORAGE = 1 << 1` / `EDITOR = 1 << 2` — core/object/property_info.h:92-124. */
 internal const val PROPERTY_USAGE_STORAGE: UInt = 2u
 internal const val PROPERTY_USAGE_EDITOR: UInt = 4u
