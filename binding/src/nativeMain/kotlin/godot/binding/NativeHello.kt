@@ -186,7 +186,11 @@ internal fun postInitialize(objectPtr: GDExtensionObjectPtr?) {
         ?: makeStringName("notification").also { NativeHello.notificationMethod = it }
     val methodBind = Gd.getMethodBind?.invoke(classRef.address, methodRef.address, NOTIFICATION_HASH) ?: return
     memScoped {
-        val what = alloc<IntVar>().apply { value = NOTIFICATION_POSTINITIALIZE }
+        // `Object.notification(what: int /*int32*/, reversed: bool)`: `PtrToArg<int32_t>::EncodeT` is
+        // **int64_t** (core/variant/method_ptrcall.h:156) and the engine reinterprets the slot as
+        // `const int64_t*`, so a 4-byte IntVar makes it read past the allocation. `reversed` is a
+        // real `bool`, whose EncodeT is uint8_t — that one stays a UByteVar.
+        val what = alloc<LongVar>().apply { value = NOTIFICATION_POSTINITIALIZE.toLong() }
         val reversed = alloc<UByteVar>().apply { value = 0u }
         val args = allocArray<GDExtensionConstTypePtrVar>(2)
         args[0] = what.ptr
