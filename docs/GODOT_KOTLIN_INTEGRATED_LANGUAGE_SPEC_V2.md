@@ -1,0 +1,235 @@
+# Godot × Kotlin 语言集成规格 V2
+
+状态：**现行方案**（取代 `GODOT_KOTLIN_NATIVE_FORK_BUILD_SPEC_V1.md`）
+作者日期：2026-10-31
+目标引擎：Godot 4.8-beta2（`cafc17a19`，MIT），向下兼容 4.7.2 列入 M3
+度量口径：本文所有数字均为本机实测或官方源码行号，标注 `[已验证]`；推断标注 `[假设]`；未查证标注 `[未验证]`。
+
+---
+
+## 0. 决策日志（为什么和上一版不同）
+
+| # | 决策 | 依据 | 结论 |
+|---|---|---|---|
+| D1 | 不 fork `kingg22/kogot` | 上游无 LICENSE 文件 | 维持。仅参考其 issue 列表作为风险清单 |
+| D2 | 自研 Kotlin/Native → GDExtension ABI | 官方 `gdextension_interface.h` + MIT 引擎源码 | 维持，M1 已跑通 |
+| D3 | 改用 Rust 1.99 + gdext | 性能/稳定性诉求 | **撤销**。理由见 §0.1 |
+| D4 | 走引擎内 `modules/kotlin` fork 以达到"和 C# 一模一样" | 用户判断 | **修正**：C# 级语言能力的 97 个虚接口已通过 GDExtension 官方暴露，不需要 fork 即可获得。见 §0.2 |
+| D5 | fork 保留为 M4 可选项 | 仅当 M2/M3 撞到"已证实的"GDExtension 硬边界 | 采用，并给出触发条件 §6.2 |
+
+### 0.1 D3 撤销原因
+
+"性能"论据不成立：Kotlin/Native 与 Rust 都产出 ARM64 机器码，二者的运行时开销差异远小于回合制 MMORPG 的网络/数据层开销；本项目瓶颈不在语言运行时。真正差异是**生态成熟度**，而 gdext 是 MPL-2.0（可依赖），kogot 是无授权（不可依赖）——这一点在 D2 已经通过"只依赖官方 MIT 头文件"规避。切 Rust 等于放弃已跑通的 M1 证据链，换不到本项目的关键收益。
+
+### 0.2 D4 修正原因（本规格最重要的一条）
+
+上一轮讨论把"和 C# 一模一样"等价于"必须在引擎里有一个 `modules/kotlin`"。核对 4.8-beta2 源码后，这个等价关系不成立：
+
+- `[已验证]` `core/object/script_language_extension.h`（1052 行）在引擎内部定义了三个桥接类：
+  `ScriptExtension : Script`（:43）、`ScriptLanguageExtension : ScriptLanguage`（:237）、`ScriptInstanceExtension : ScriptInstance`（:785）。
+- `[已验证]` `extension_api.json` 把 `ScriptLanguageExtension`（继承 `ScriptLanguage`，**60 个方法**）和 `ScriptExtension`（继承 `Script`，**37 个方法**）作为可被 GDExtension 继承的 ClassDB 类导出。`ScriptInstanceExtension` 不在 JSON 里，改由 C ABI 的 `GDExtensionScriptInstanceInfo3`（**26 个回调**，头文件 :663-691）承载。
+- `[已验证]` `ScriptLanguageExtension` 内部自带 `EditorAdapter final : public EditorLanguage`（:294），即扩展语言的代码补全、`lookup_code`、`auto_indent_code`、调试栈帧、profiling 全部有官方转发路径——这些正是"只有 fork 才能做"的典型候选，实际不需要。
+- `[已验证]` 官方组织自己就在走这条路：`godotengine/godot-dotnet`（MIT，2024-03-21 建仓，最近推送 2026-06-20，232 star）README 首句为 "the .NET bindings for Godot using the GDExtension APIs"，并标注 work-in-progress。C# 生态正在向 GDExtension 迁移，而不是只有引擎内 mono 模块。
+
+因此 M2 的交付形态是**一个实现了 `ScriptLanguageExtension` 的 Kotlin/Native GDExtension**，而不是引擎 fork。fork 的成本仍然按 §2 的实测数字保留在 M4，作为已定价的后备方案，不是默认路径。
+
+---
+
+## 1. 目标与非目标
+
+**目标**
+1. Kotlin 是 Godot 的一等脚本语言：能把 `.kt` 脚本挂到节点、重写 `_ready`/`_process`、暴露 `@Export` 属性到检查器、连接信号、在编辑器里补全和调试。
+2. 游戏逻辑用 Kotlin 写，编译产物是 ARM64 原生码（不是 JVM、不是 IL+解释器）。
+3. macOS → Android 真机 → iOS 真机三端可导出。
+4. 全程只依赖官方 MIT 头文件与 JSON，不引入无授权代码。
+
+**非目标（本阶段明确不做）**
+- 不做 1069 个 Godot 类的完整自动生成（M2 只做语言骨架 + 手写样板，M3 之后按实际需要扩）。
+- 不做 Kotlin 编译器插件/自定义语法（先用标准 Kotlin + 约定注解）。
+- 不做热重载 IDE 体验优化（M3 只要求"重新编译 + reload 能工作"）。
+- 不碰 PrivChat 项目（`privchat-godot/` 是 Godot 4.5 + C++ 的独立技术栈）。
+
+---
+
+## 2. 成本基线：C# 集成到底有多大 `[已验证]`
+
+在本地 `godot/`（4.8.0-beta，commit `95c0fa5fe8`）实测：
+
+| 项 | 量 | 说明 |
+|---|---|---|
+| `modules/mono` 总文件 | 416 | |
+| 其中 C++/头文件 | 17,687 行 | 引擎侧胶水 |
+| 其中 C# 源文件 | 314 个 / 58,021 行 | 托管侧 |
+| `modules/mono/editor` | 213 个 `.cs` + 5 cpp/5 h，共 29,670 行 | 编辑器集成 |
+| `modules/mono/glue` | 114 文件 / 1.7 MB，含 101 个生成的 `.cs` | `glider.py` 产物 |
+| `csharp_script.cpp` 单文件 | 3,043 行 | ScriptInstance 生命周期核心 |
+| `glue/runtime_interop.cpp` | 1,818 行 | unmanaged export |
+
+语言接口本身的最小契约（不含任何 Kotlin 语义）：
+
+| 接口 | 位置 | 虚函数 |
+|---|---|---|
+| `ScriptInstance` | `core/object/script_instance.h`（97 行） | 25 个，其中 **14 个纯虚** |
+| `ScriptLanguage` | `core/object/script_language.h`（393 行，共 109 `virtual`） | 54 个 |
+| `ScriptLanguageExtension` 暴露给扩展 | `extension_api.json` | 60 个（头文件里 51 个 `EXBIND` 宏） |
+| `ScriptExtension` 暴露给扩展 | `extension_api.json` | 37 个 |
+| `GDExtensionScriptInstanceInfo3` | 头文件 :663-691 | 26 个回调 |
+
+**读法**：走 GDExtension 路线，需要实现的接口面是 60 + 37 + 26 = **123 个回调**，其中相当一部分（补全、profiling、global constants）可以先返回空实现。走 fork 路线，除同样 123 个之外还要维护 17,687 行 C++ 与引擎主干的持续合并。
+
+---
+
+## 3. 架构
+
+```
+游戏代码（Kotlin）
+   │  标准 Kotlin 源码，@KtTool 注解标记可挂载类
+   ▼
+Kotlin 编译产物：libgodot_kotlin_binding.(dylib|so|a)
+   ├── [L0] ABI 层    cinterop(gdextension_interface.h) → 运行时解析 proc
+   ├── [L1] 绑定层    NativeHello / 类注册 / Variant 编组 / StableRef 生命周期
+   ├── [L2] 语言层    KotlinScriptLanguage : ScriptLanguageExtension
+   │                  KotlinScript : ScriptExtension
+   │                  KotlinScriptInstance : ScriptInstanceInfo3(26 回调)
+   └── [L3] 工具层    构建脚本、.kt 模板生成、global class 扫描
+   ▼
+Godot 4.8-beta2（官方发行版，未修改）
+```
+
+关键点：**游戏代码和绑定层在同一个 Kotlin/Native 二进制里**。这是和 C# 最大的结构差异——C# 是"引擎内宿主 + 程序集热加载"，Kotlin/Native 是 AOT，改代码必然重链接。M2 的 UX 目标不是消除这个差异（做不到），而是把它压到"一条 gradle 命令 + 编辑器 reload"。
+
+### 3.1 L0/L1 已验证的 ABI 事实（M1 结论，不可回退）
+
+详细行号见 `GDEXTENSION_ABI_4.8-BETA2.md`。此处只列影响架构的硬事实：
+
+1. `[已验证]` `GDExtensionClassCreateInstance3` 必须返回**引擎 `Object*`**，不是扩展句柄（`core/object/class_db.cpp:531-560` 直接 `(Object*)create_instance3(...)`）。
+2. `[已验证]` 引擎没有 proc 能发 `NOTIFICATION_POSTINITIALIZE`，绑定必须反射调用导出的 `Object.notification`（hash `4023243586`）自己补一发（`class_db.cpp:802-829` 的 `set_object_extension_instance` 不做 postinitialize）。
+3. `[已验证]` `PROPERTY_USAGE_DEFAULT = 6`（4.x 里 STORAGE=1<<1、EDITOR=1<<2），不是 3.x 的 9。
+4. `[已验证]` 4.8 没有 `string_del` / `variant_new_string`；析构 String 要走 `variant_get_ptr_destructor`。
+5. `[已验证]` `staticCFunction` 只接受未绑定、无捕获的函数 → 所有引擎回调必须是顶层函数。
+6. `[已验证]` 4.7.2 → 4.8 的 12 行头文件差异里，`GDExtensionInterfaceObjectSetScriptInstance` 从 `...DataPtr` 改成 `...ScriptInstancePtr`。在 M1（纯类注册）无关，**在 M2（ScriptInstance）直接相关**，proc 名相同但 typedef 变了，cinterop 需按版本分别生成。
+
+---
+
+## 4. 里程碑
+
+### M1 — ABI 打通 `[已完成 2026-10-31]`
+
+验收标准：真机 Godot 4.8-beta2 里 `NativeHello.new().hello()` 返回 `Hello from Kotlin/Native`。
+
+实测证据（`logs/`）：
+- `[已验证]` `nm -gU` 导出 `_game_library_init`，产物 `libgodot_kotlin_binding.dylib` 1,462,752 字节，`Mach-O 64-bit dynamically linked shared library arm64`。
+- `[已验证]` headless 运行：`PHASE1_CLASS_REGISTERED=true` / `PHASE1_INSTANCE_CLASS=NativeHello` / `PHASE1_HELLO=Hello from Kotlin/Native` / `PHASE1_HELLO_TYPE=4 (STRING=4)` / `PHASE1_HAS_METHOD=true` / `PHASE1_CALL_VARIANT` 一致。
+- `[已验证]` 窗口模式（OpenGL 4.1 Metal - 91.7 / Apple M3 Max）同样全绿；渲染帧存为 `logs/phase1-render.png`，画面实际显示 "Hello from Kotlin/Native"。
+- `[已验证]` 压力：20,000 个实例批量 create→call→free（`TOTAL_LEN=480000`，长度精确等于 20000×24，说明每个实例都真实返回了正确字符串）；50,000 次 create/free 抖动后 `OS.get_static_memory_usage()` delta = **56 字节**（headless）/ **320 字节**（窗口）。
+- `[已验证]` 泄漏检测有效：驱动脚本漏写一次 `obj.free()` 时引擎报 `1 ObjectDB instance was leaked at exit`，补上 `free()` 后归零——说明回调链在销毁路径上确实被引擎走到。
+- `[已验证]` 一次性构建产物可复现：cinterop / compile / link 三段日志带 `exit=N elapsed=Ns`。
+
+一个**未归因**的观测，记录以免被后续当成"已解决"：初次导入 + `--editor --quit` 期间出现过 2 次 SIGSEGV（当时 `main.gd` 带语法错误）。修掉脚本错误后，带扩展的 editor-quit 连跑 8 次 0 崩溃；无扩展对照 8 次 0 崩溃。相关性指向"脚本解析失败 + 编辑器退出"，**未证实**，M1B 的生命周期用例专门覆盖它。
+
+### M1B — 证明架构成立，而不只是"加载成功" `[进行中]`
+
+用户明确要求不把首次加载当架构验证。六项，每项都要真机日志：
+
+| # | 用例 | 通过判据 | 风险 |
+|---|---|---|---|
+| B1 | `Node2D` 子类：创建、`add_child`、`free` | `_ready` 触发顺序正确；无 ObjectDB 泄漏 | 中 |
+| B2 | `RefCounted` 子类 | 引擎 refcount 与 K/N `StableRef` 不双持；循环不崩 | **高**（kogot #114/#113 同类） |
+| B3 | `Sprite2D` 属性读写 + 方法调用 | `texture`/`position` 往返一致，检查器可见 | 低 |
+| B4 | Signal：Godot → Kotlin 回调 | 连接、发射、断开后不野指针 | 中高 |
+| B5 | 生命周期：`_ready`/`_process`/销毁 | 帧回调计数单调；节点 free 后不再收到 `_process` | 中 |
+| B6 | 压力：10 万次 create/free 混合三类 | 无崩溃、RSS 稳定、ObjectDB 泄漏 0 | 中 |
+
+B2/B4 是**真正的架构判据**。若 B2 无法在不引入 K/N 侧 GC 暂停协调的前提下通过，则 §6.2 的 fork 触发条件成立。
+
+### M2 — Kotlin 成为可挂载的脚本语言（不 fork）
+
+交付：`KotlinScriptLanguage`（60 方法，先实现 ~15 个关键：`get_name`/`get_type`/`get_extension`/`init`/`finish`/`validate`/`create_script`/`get_recognized_extensions`/`frame`/`thread_enter`/`thread_exit`/`get_global_class_name`/`handles_global_class_type`/`debug_get_stack_level_count`/`debug_get_error`）+ `KotlinScript`（37 方法，关键：`can_instantiate`/`instance_create`/`get_instance_base_type`/`has_method`/`get_method_info`/`get_script_method_list`/`get_script_property_list`/`is_tool`/`reload`）+ `ScriptInstanceInfo3` 26 回调。
+
+验收：在**未修改的官方 Godot 4.8-beta2 编辑器**里，新建 `player.kt`，挂到 `Node2D`，重写 `_ready()` 打印，按 F5 运行看到输出；`@Export var speed: Float` 出现在检查器并可改；信号能在 Connections 面板里选到 Kotlin 方法。
+
+明确不做：完整 API 生成、Android/iOS。
+
+### M3 — 编辑器体验 + 三端导出
+
+- 编辑器：模板生成（`make_template`）、补全（`complete_code`/`lookup_code`）、global class 列表（`get_global_class_name` → "New Class" 对话框能看到 Kotlin 类）。
+- 导出：macOS / Android `.so` / iOS `.a`。iOS 走 apple_embedded 路径，`[已验证]` 引擎导出器自己生成 `register_dynamic_symbol` 垫片并加 `-Wl,-U,_game_library_init`（`editor/export/gdextension_export_plugin.h:145-163`），所以 Kotlin 侧只需保证 `@CName` 符号名一致。
+- 4.7.2 兼容：注册时按运行时探测选择 `classdb_register_extension_class6`（4.8）/ `4`（4.7.2），`GDExtensionInterfaceObjectSetScriptInstance` 的 typedef 差异按版本分别 cinterop。
+- 真机：Android 设备 + iPhone 各跑通一个含 Kotlin 脚本的最小场景。
+
+### M4 —（可选，需触发条件）引擎内 `modules/kotlin`
+
+只有 §6.2 的硬边界被**实测**撞到才启动。届时基线按 §2 计：胶水 ~17.7k C++ 行起步，且要长期跟随主干。
+
+---
+
+## 5. 构建与复现
+
+```sh
+# 不需要 sudo，不需要改 Xcode 全局激活
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer   # Xcode 27.1 (27A9275)
+export JAVA_HOME=<Temurin 24>                                     # Gradle 需要 JDK
+
+cd godot-kotlin/binding
+./gradlew linkDebugSharedMacosArm64                    # 产物 build/bin/macosArm64/debugShared/
+cp build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib \
+   ../test-project/addons/godot-kotlin/bin/debug/
+
+../tools/Godot.app/Contents/MacOS/Godot --headless --path ../test-project --editor --quit  # 生成 .godot/extension_list.cfg
+../tools/Godot.app/Contents/MacOS/Godot --headless --path ../test-project --quit-after 2000
+```
+
+坑（均已实测）：
+1. `.godot/extension_list.cfg` 不存在时，`--path` 直接跑游戏**不会加载任何 GDExtension**，且**不报错**——只表现为 `ClassDB.class_exists()` 为 false。必须先跑一次 `--editor`。
+2. cinterop 找不到头文件：`gdextension_interface.h` 必须与 `.def` 同目录，并在 `build.gradle.kts` 里 `includeDirs(cinteropDir)`。
+3. 所有引擎回调必须顶层函数（§3.1 第 5 条）。
+4. `tools/`（680 MB 引擎发行包）与 `test-project/.godot/` 已进 `.gitignore`；`godot-api/` 的 API 快照**保留入库**，它是 ABI 回归的唯一对照物。
+
+---
+
+## 6. 风险与止损
+
+### 6.1 风险登记
+
+| 风险 | 影响 | 缓解 | 状态 |
+|---|---|---|---|
+| K/N GC 与引擎所有权互不知晓 | 随机崩溃、UAF | B2/B6 早测；必要时对象只由引擎持有、Kotlin 侧仅存 `StableRef` 句柄 | 未测 |
+| K/N 运行时线程模型 vs Godot 多线程 | 跨线程调用崩 | 实现 `thread_enter`/`thread_exit`；M2 强制 | 未测 |
+| K/N 二进制体积（M1 dylib 1.46 MB，未 strip） | 移动端包体 | release + `-Xbinary=...` 调优；量级可接受 | 待测 |
+| 无上游先例（K/N→GDExtension 语言集成） | 踩坑无人参考 | M1 已自建先例；`godot-dotnet` 证明 GDExtension 语言层路线本身成立 | 部分缓解 |
+| 4.8 beta ABI 再变 | 重编 | API 快照入库 + proc 名运行时探测 | 已缓解 |
+| K/N 无 iOS 静态库 + Godot apple_embedded 组合的符号可见性 | iOS 导出失败 | M3 首项即测 | 未测 |
+
+### 6.2 启动 M4（fork）的**触发条件**——必须是实测失败，不接受"感觉不行"
+
+1. `ScriptLanguageExtension` 无法让 `instance_create` 返回的 ScriptInstance 在 `add_child` 路径上正确收到 `_ready`（B1/B5 失败且确认是桥接层缺失，不是我们的实现 bug）；或
+2. `GDExtensionScriptInstanceInfo3` 的 refcount 回调不足以让 RefCounted 与 K/N GC 共存（B2 失败且给出最小复现）；或
+3. 编辑器 `--editor --quit` 崩溃被证明只在使用 GDExtension 语言时出现且无法绕过；或
+4. iOS 静态 GDExtension 无法承载脚本语言（M3 实测）。
+
+### 6.3 项目级止损
+
+- 若 M1B 的 B2 + B4 两项在 **两周内** 无法同时通过，暂停 Kotlin 路线，把游戏逻辑退回 GDScript/C#，Kotlin 侧只保留已验证的类绑定层作为工具库。
+- 任何时候出现"需要改引擎源码才能继续"的结论，先复核 §0.2 的 123 个接口清单是否真的用尽，再决定是否进 M4。
+
+---
+
+## 7. 许可合规
+
+| 来源 | 许可 | 用法 |
+|---|---|---|
+| Godot 引擎 / `gdextension_interface.h` / `extension_api.json` | MIT | 直接依赖，头文件原样入库 |
+| `kingg22/kogot` | **无授权** | 禁止复制任何文件；仅其 issue 列表作为公开风险清单 |
+| `godot-rust/gdext` | MPL-2.0 | 本方案不使用；若未来使用需按文件级 MPL 义务处理 |
+| Gradle wrapper 脚本 | Apache-2.0 | 从 kogot 仓库复制的仅是 Gradle 官方 wrapper 工具文件，非其实现代码 |
+| 本项目产物 | 待定 | 建议 MIT，与引擎一致 |
+
+---
+
+## 8. 待办（按优先级）
+
+1. M1B 六项（B2/B4 为判据）— 进行中
+2. 归因 editor-quit SIGSEGV（§4 M1 末尾）
+3. M2 语言层骨架
+4. 更新过期记忆条目 `project-kogot-fork-plan.md`（仍写着"不 fork 引擎、自研 GDExtension 绑定"的第一阶段框架）
+5. 远端仓库：用户未提供，**不猜测地址、不声称已推送**

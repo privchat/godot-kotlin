@@ -1,5 +1,11 @@
 # Godot + Kotlin/Native 引擎集成、Fork 与跨平台构建实施规范
 
+> **⚠️ 已废弃（SUPERSEDED，2026-10-31）**：本文以"自维护 kogot Fork"为前提，该前提已被两次决策推翻——
+> (1) kogot 无 LICENSE 文件，不可作为代码基础；(2) 核对 4.8-beta2 源码后确认 C# 级语言能力所需的
+> `ScriptLanguageExtension` / `ScriptExtension` / `GDExtensionScriptInstanceInfo3` 已由官方 GDExtension
+> 暴露，无需 fork 引擎。现行方案见 **`GODOT_KOTLIN_INTEGRATED_LANGUAGE_SPEC_V2.md`**。
+> 本文仅保留作历史对照，其中的接口数量与平台结论不得再作为依据。
+
 **版本**：1.0（技术实施草案）  
 **日期**：2026-10-31  
 **项目场景**：2D/2.5D 回合制 MMORPG 客户端（类《梦幻西游手游》体验规格）  
