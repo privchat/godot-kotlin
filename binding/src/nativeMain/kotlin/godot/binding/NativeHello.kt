@@ -67,6 +67,22 @@ internal object NativeHello {
         register.invoke(Gd.library, classRef.address, parentRef.address, creation.ptr)
 
         registerHelloMethod(classRef)
+        // NativeHello is never unregistered, so it is a safe carrier for the reload probe.
+        val helloHandle = NativeClassHandle(CLASS_NAME, classRef, parentRef)
+        registerNativeMethod(
+            helloHandle,
+            "phase1b_unregister",
+            returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
+            call = staticCFunction(::gdPhase1bUnregisterCall),
+            ptrcall = staticCFunction(::gdPhase1bUnregisterPtrCall),
+        )
+        registerNativeMethod(
+            helloHandle,
+            "phase1b_register",
+            returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
+            call = staticCFunction(::gdPhase1bRegisterCall),
+            ptrcall = staticCFunction(::gdPhase1bRegisterPtrCall),
+        )
         registered = true
         report("registered $CLASS_NAME")
     }
@@ -81,7 +97,7 @@ internal object NativeHello {
         returnType.name = resultRef.address
         returnType.class_name = emptyRef.address
         returnType.hint = PROPERTY_HINT_NONE
-        returnType.hint_string = emptyRef.address
+        returnType.hint_string = emptyString()
         returnType.usage = PROPERTY_USAGE_DEFAULT
 
         val method = nativeHeap.alloc<GDExtensionClassMethodInfo>()
@@ -224,3 +240,56 @@ private fun gdNativeHelloPtrCall(
 
 private const val NOTIFICATION_POSTINITIALIZE: Int = 0
 private const val NOTIFICATION_HASH: GDExtensionInt = 4023243586L
+
+@OptIn(ExperimentalForeignApi::class)
+private fun writeBool(dest: GDExtensionTypePtr?, value: Boolean) {
+    dest?.reinterpret<UByteVar>()?.pointed?.value = if (value) 1.toUByte() else 0.toUByte()
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun gdPhase1bUnregisterCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    argumentCount: GDExtensionInt,
+    rReturn: GDExtensionVariantPtr?,
+    rError: CPointer<GDExtensionCallError>?,
+) {
+    ok(rError)
+    Phase1B.unregisterForSelfTest()
+    variantWriteBool(rReturn, true)
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun gdPhase1bUnregisterPtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rReturn: GDExtensionTypePtr?,
+) {
+    Phase1B.unregisterForSelfTest()
+    writeBool(rReturn, true)
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun gdPhase1bRegisterCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    argumentCount: GDExtensionInt,
+    rReturn: GDExtensionVariantPtr?,
+    rError: CPointer<GDExtensionCallError>?,
+) {
+    ok(rError)
+    variantWriteBool(rReturn, Phase1B.registerForSelfTest())
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun gdPhase1bRegisterPtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rReturn: GDExtensionTypePtr?,
+) {
+    writeBool(rReturn, Phase1B.registerForSelfTest())
+}

@@ -15,7 +15,41 @@ internal class NativeClassHandle(
     val className: String,
     val nameRef: StringNameRef,
     val parentRef: StringNameRef,
+) {
+    /** Everything `registerNativeMethod` put on the native heap for this class, in registration order. */
+    val methods = ArrayList<NativeMethodRegistration>()
+}
+
+/**
+ * The engine copies registration info during `classdb_register_extension_class*`, so all of this
+ * storage is ours to free once the class is unregistered. Nothing released here is reachable from
+ * the engine afterwards.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal class NativeMethodRegistration(
+    val nameRef: StringNameRef,
+    val scratchRef: StringNameRef,
+    val resultRef: StringNameRef?,
+    val argumentNames: List<StringNameRef>,
+    val returnInfo: CPointer<GDExtensionPropertyInfo>,
+    val argumentsInfo: CArrayPointer<GDExtensionPropertyInfo>?,
+    val methodInfo: CPointer<GDExtensionClassMethodInfo>,
+    val methodUserdata: COpaquePointer?,
 )
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun NativeMethodRegistration.release() {
+    // Unregistering the owning class is what makes these unreachable from ClassDB; call_func
+    // userdata points into `methodUserdata`, which the engine no longer holds after that.
+    nameRef.release()
+    scratchRef.release()
+    resultRef?.release()
+    argumentNames.forEach { it.release() }
+    nativeHeap.free(returnInfo)
+    argumentsInfo?.let { nativeHeap.free(it) }
+    nativeHeap.free(methodInfo)
+    methodUserdata?.let { nativeHeap.free(it) }
+}
 
 @OptIn(ExperimentalForeignApi::class)
 private val registeredClasses = HashMap<String, NativeClassHandle>()
@@ -31,6 +65,8 @@ internal fun nativeClassHandle(className: String): NativeClassHandle? = register
 internal fun unregisterNativeClass(className: String) {
     val handle = registeredClasses.remove(className) ?: return
     Gd.unregisterExtensionClass?.invoke(Gd.library, handle.nameRef.address)
+    handle.methods.forEach { it.release() }
+    handle.methods.clear()
     handle.nameRef.release()
     handle.parentRef.release()
 }
@@ -122,9 +158,10 @@ internal fun registerNativeMethod(
     info.name = if (returnType == null) empty.address else resultRef.address
     info.class_name = empty.address
     info.hint = PROPERTY_HINT_NONE
-    info.hint_string = empty.address
+    info.hint_string = emptyString()
     info.usage = PROPERTY_USAGE_DEFAULT
 
+    val argumentNames = ArrayList<StringNameRef>(arguments.size)
     val argumentArray = if (arguments.isEmpty()) {
         null
     } else {
@@ -132,11 +169,13 @@ internal fun registerNativeMethod(
             for (index in arguments.indices) {
                 val (argumentName, argumentType) = arguments[index]
                 val slot = array[index]
+                val argumentRef = makeStringName(argumentName)
+                argumentNames.add(argumentRef)
                 slot.type = argumentType
-                slot.name = makeStringName(argumentName).address
+                slot.name = argumentRef.address
                 slot.class_name = empty.address
                 slot.hint = PROPERTY_HINT_NONE
-                slot.hint_string = empty.address
+                slot.hint_string = emptyString()
                 slot.usage = PROPERTY_USAGE_DEFAULT
             }
         }
@@ -158,6 +197,19 @@ internal fun registerNativeMethod(
     method.default_arguments = null
 
     register.invoke(Gd.library, handle.nameRef.address, method.ptr)
+    // `methodUserdata` ownership transfers here: it is freed with the rest of this registration.
+    handle.methods.add(
+        NativeMethodRegistration(
+            nameRef = nameRef,
+            scratchRef = empty,
+            resultRef = resultRef,
+            argumentNames = argumentNames,
+            returnInfo = info.ptr,
+            argumentsInfo = argumentArray,
+            methodInfo = method.ptr,
+            methodUserdata = methodUserdata,
+        )
+    )
     return true
 }
 

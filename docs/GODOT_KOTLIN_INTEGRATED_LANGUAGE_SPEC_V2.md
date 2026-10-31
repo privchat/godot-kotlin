@@ -109,6 +109,24 @@ Godot 4.8-beta2（官方发行版，未修改）
 4. `[已验证]` 4.8 没有 `string_del` / `variant_new_string`；析构 String 要走 `variant_get_ptr_destructor`。
 5. `[已验证]` `staticCFunction` 只接受未绑定、无捕获的函数 → 所有引擎回调必须是顶层函数。
 6. `[已验证]` 4.7.2 → 4.8 的 12 行头文件差异里，`GDExtensionInterfaceObjectSetScriptInstance` 从 `...DataPtr` 改成 `...ScriptInstancePtr`。在 M1（纯类注册）无关，**在 M2（ScriptInstance）直接相关**，proc 名相同但 typedef 变了，cinterop 需按版本分别生成。
+7. `[已验证]` `string_name_new_with_latin1_chars` 的 `p_is_static=true` 让 StringName **直接复用**传入缓冲区而不拷贝，并要求该缓冲区存活到整个应用结束、且禁止调用析构（头文件 :1978-1983，原文 "can easily introduce undefined behavior... In case of doubt, set it to false"）。绑定早期传的是 `memScoped` 临时缓冲 + `1u`，属于文档级 UB；现已改为 `0u`（引擎拷贝），释放走 `variant_get_ptr_destructor(VARIANT_TYPE_STRING_NAME)`——4.8 **没有** `string_name_destroy` proc（grep 全头文件只有 3 个 `string_name_new_*`）。
+8. `[已验证]` `GDExtensionPropertyInfo.hint_string` 是 **`GDExtensionStringPtr`（Godot String）**，而 `class_name` 才是 `GDExtensionStringNamePtr`（头文件 :208-217）。两个类型都是不透明指针，cinterop 拦不住混用；早期代码把 StringName 地址填进 `hint_string`，已在四处调用点（`ClassRegistration` ×2、`NativeHello`、`Phase1B` 属性表）统一改为进程级常驻的空 `String`。
+9. `[已验证]` **类的"editor/runtime 分类"取决于注册时机，不取决于我们传的 flag**：在 `initialize` 回调之外注册，tools 构建会把类打成 `API_EDITOR_EXTENSION`，游戏里 `new()` 直接失败（详见 §4 M1B 的 B7）。
+10. `[已验证]` 4.8 没有 `classdb_*` 之外的类生命周期保障：`ClassDB::unregister_extension_class` 会 `classes.erase()` 并把 `gdtype` 故意泄漏到退出（`class_db.cpp:2005-2016`，注释 "Leak the GDType until exit so potential consumers don't have dangling pointers"）。反注册本身实测安全（B7），但**不可逆地丢掉可实例化性**。
+
+### 3.2 一次外部代码审查的复核结果（2026-10-31）
+
+外部审查（GPT）对当时代码提出四条，逐条核对：
+
+| 主张 | 核对结论 | 处置 |
+|---|---|---|
+| `makeStringName` 用 `memScoped` 临时缓冲配 `p_is_static=true` | **成立**，且是头文件明文禁止的 UB（§3.1 第 7 条） | 已修，M1B 重跑全绿 |
+| `NativeHello.kt:84` 给 `hint_string` 传 StringName 地址 | **成立**，且同样存在于 `ClassRegistration`/`Phase1B`，共 4 处（§3.1 第 8 条） | 已修 |
+| "`nativeHeap` 分配未见完整释放路径；`StringNameRef.release()` 不调析构" | **成立**（`release()` 只 free 外层句柄） | 已修：析构补上；每个方法注册的 name/scratch/result/arg-name/PropertyInfo/MethodInfo/userdata 都登记到 `NativeMethodRegistration`，`unregisterNativeClass` 统一释放。新增 B7 专门跑这条释放路径 |
+| "56 字节不能证明 K/N 无泄漏，`OS.get_static_memory_usage()` 覆盖不到 K/N GC 堆" | **成立，方法学批评正确**。M1B 因此改为同时读进程内存 + `GC.lastGCInfo.rootSet.stableReferences` + 三类 create/free 计数（见 §4 B6） | 已按此口径重测 |
+| "已记录的 editor 退出崩溃要追" | 补反注册后 8/8 rc=0；根因仍标 `[未证实]` | 已复核 |
+| "内置模块不必以 Mono 1.77 万行为下限" | **同意**。§2 的数字是"复杂度参照"，不是工时下限；已在 §2 口径上补注 | 见 §2 |
+| "V2 里'一条 Gradle 命令 + 编辑器 reload'应先标待验证" | **成立，且现在被 B7 实测否证**：类级重注册不可用。M2 的 reload 必须是**脚本实例级**或**整库卸载/重启**，不能是"重注册类" | 已写进 §4 M2 与 §6.1 |
 
 ---
 
@@ -149,6 +167,25 @@ Godot 4.8-beta2（官方发行版，未修改）
 - `[已验证]` 上一轮遗留的 "+1,356,364 字节到底是 K/N GC 滞后还是真泄漏"已有答案：三批同构压力下第 2、3 批进程内存 **0 增长**，`stableReferences` 在完整 GC 后仍是 **3**，存活对象 **73** 个 → 那 1.3 MB 是**一次性分配器扩容（arena/容量），不是泄漏**。
 - `[部分验证]` 需要如实记录的测量缺陷：`gc_heap_bytes` 在批间三次读数完全相同（`6029312`），因为 `GC.lastGCInfo` 只在**周期结束后**刷新，批间没有强制周期 → 那三个数只是同一次采样的复读，不能当作"堆在批间稳定"的证据。真正的证据是 `stableReferences` delta 和第 2/3 批的进程内存 delta。
 - `[已验证]` 生命周期反注册：`classdb_unregister_extension_class` 必须在 deinitialize 里调用，否则退出时报 `Extension class 'NativeNode2D' is still registered at exit`（本轮已消除）。
+
+**B7 — 追加用例（不属于原六项判据）**：因为反注册现在真的会释放 nativeHeap/StringName 存储，而这条释放路径原本只在进程退出时跑一次、错了也看不见，所以加了一个进程内 `unregister → 读 ClassDB → register` 的探针，探针方法挂在永不反注册的 `NativeHello` 上。
+
+| 时刻 | `ClassDB.class_exists("NativeNode2D")` | `ClassDB.can_instantiate(...)` |
+|---|---|---|
+| 反注册前 | true | true |
+| `phase1b_unregister()` 后 | **false** | false |
+| `phase1b_register()` 后 | **true** | **false** |
+
+- `[已验证]` 释放路径本身安全：反注册后 `class_exists` 变 false、无崩溃、无 ObjectDB 泄漏告警、exit=0，说明引擎没有留着我们释放的指针。
+- `[已验证现象]` **重注册后类重新出现在 ClassDB，但不可实例化**（`Cannot get class` → `can only be instantiated by editor` → `not instantiable`）。
+- `[机制已定位，源码版本有偏差]` 根因不在"重注册"本身，而在**注册的时机**。本地 `../godot` checkout（`4.7-stable-3417-g95c0fa5fe8`，不是完全同一棵树，结论按 4.8-beta2 行为实测反推）里：
+  - `core/object/class_db.cpp:1967` — `c.api = p_extension->editor_class ? API_EDITOR_EXTENSION : API_EXTENSION;`
+  - `core/extension/gdextension.cpp:513` — `extension->gdextension.editor_class = self->level_initialized == INITIALIZATION_LEVEL_EDITOR;`（即 **editor 与否取自注册那一刻的初始化层级，不是我们传的 `is_exposed`/`is_runtime`**）
+  - `main/main.cpp:797-800` — tools 构建的 `Main::setup()` 无条件跑到 `initialize_extensions(INITIALIZATION_LEVEL_EDITOR)`，所以**用编辑器二进制跑游戏时 `level_initialized` 停在 EDITOR**；此时任何后注册的类都会被打成 editor-only
+  - 层级顺序取自我们自带的 4.8-beta2 头文件（`:52-56`）：CORE=0 < SERVERS=1 < SCENE=2 < **EDITOR=3**
+  - `class_db.cpp:589-591` 的 `(ti->api == API_EDITOR || API_EDITOR_EXTENSION) && !Engine::is_editor_hint()` 正是那句报错
+  - 推论：**类注册只应在 `initialize` 回调内完成**。延后注册的分类由"当时恰好处在哪个层级"决定，与扩展自己的意图无关。
+- `[已验证]` 这条直接否证了"编辑器内重载 = 重新注册类"的设想。M2 的 reload 只能是**脚本实例级**（`ScriptLanguageExtension::_reload_scripts` 是 GDVIRTUAL2_REQUIRED，`script_language_extension.h:686-688` 确实转发给扩展；`ScriptExtension::_editor_can_reload_from_file` 也在导出面里）或**整库卸载 + 重启**（`gdextension.h:46 bool reloadable = false`、`:132 editor_can_reload_from_file() { return false; } // Reloading is handled in a special way.`、`gdextension_manager.cpp:176` 对 `!is_reloadable()` 直接报错）。§8 的"一条 Gradle 命令 + reload"降级为待验证目标。
 
 ### M2 — Kotlin 成为可挂载的脚本语言（不 fork）
 
@@ -219,10 +256,12 @@ ABI 复核工具（不是猜测类型/成员名的替代手段）：
 |---|---|---|---|
 | K/N GC 与引擎所有权互不知晓 | 随机崩溃、UAF | B2/B6 早测；必要时对象只由引擎持有、Kotlin 侧仅存 `StableRef` 句柄 | **已缓解**（B2：refcount 全权引擎；B6：18,000 实例 create==free、GC 后 `stableReferences` delta=0） |
 | K/N 运行时线程模型 vs Godot 多线程 | 跨线程调用崩 | 实现 `thread_enter`/`thread_exit`；M2 强制 | 未测 |
-| K/N 二进制体积（M1B dylib debug 未 strip 1.79 MB） | 移动端包体 | release + `-Xbinary=...` 调优；量级可接受 | 待测（M3） |
+| K/N 二进制体积（M1B dylib debug 未 strip 1811856 字节） | 移动端包体 | release + `-Xbinary=...` 调优；量级可接受 | 待测（M3） |
 | 无上游先例（K/N→GDExtension 语言集成） | 踩坑无人参考 | M1 已自建先例；`godot-dotnet` 证明 GDExtension 语言层路线本身成立 | 部分缓解 |
 | 4.8 beta ABI 再变 | 重编 | API 快照入库 + proc 名运行时探测 | 已缓解 |
 | K/N 无 iOS 静态库 + Godot apple_embedded 组合的符号可见性 | iOS 导出失败 | M3 首项即测 | 未测 |
+| 类级重注册不可用（B7 实测：重注册后 `can_instantiate=false`） | 编辑器内热重载做不到，只能整库卸载/重启 | M2 的 reload 走 `ScriptExtension.reload`（脚本实例级），不碰 ClassDB 类注册 | **已证实，需绕开** |
+| StringName/String 生命周期误用（曾两处 UB） | 随机崩溃、检查器脏数据 | §3.1 第 7/8 条已固化；注册结构体统一由 `NativeMethodRegistration` 释放 | 已修 + B7 覆盖 |
 
 ### 6.2 启动 M4（fork）的**触发条件**——必须是实测失败，不接受"感觉不行"
 
@@ -257,7 +296,10 @@ ABI 复核工具（不是猜测类型/成员名的替代手段）：
 
 1. ~~M1B 六项（B2/B4 为判据）~~ — `[已完成 2026-10-31]`，六项全绿，`failures=0`
 2. ~~归因 editor-quit SIGSEGV~~ — `[已消除]` 反注册补齐后 8/8 rc=0；根因结论仍标"未证实"，见 §4 M1 末尾复核
-3. M2 语言层骨架（`ScriptLanguageExtension` + `ScriptExtension` + `ScriptInstanceInfo3` 26 回调）
-4. M1B 遗留的测量缺陷：`gc_heap_bytes` 批间复读。若 M2 需要逐批堆趋势，改为读 `GC.lastGCInfo.epoch` 前后差，或在每批后强制 `collect_garbage()`
-5. K/N 二进制体积：release link + strip 后重新量一次（当前 debug 1.79 MB 不是发布数据）
-6. 远端仓库：用户未提供，**不猜测地址、不声称已推送**
+3. ~~两处 StringName/String 生命周期 UB~~ — `[已修 2026-10-31]`（§3.1 第 7/8 条），M1B 重跑仍全绿；B7 覆盖新增的释放路径
+4. **M2 硬约束**：类必须在 `initialize` 回调内注册完；语言层的 reload 走 `_reload_scripts`/`_reload_tool_script`，不得重注册类（§3.1 第 9 条、§4 B7）
+5. M2 语言层骨架（`ScriptLanguageExtension` + `ScriptExtension` + `ScriptInstanceInfo3` 26 回调）
+6. M1B 遗留的测量缺陷：`gc_heap_bytes` 批间复读。若 M2 需要逐批堆趋势，改为读 `GC.lastGCInfo.epoch` 前后差，或在每批后强制 `collect_garbage()`
+7. K/N 二进制体积：release link + strip 后重新量一次（当前 debug 1.81 MB 不是发布数据）
+8. 本地引擎源码在 `../godot`（`4.7-stable-3417-g95c0fa5fe8`）。查机制可以用，但**每次引用都要重新区分"这份 checkout 的写法"和"4.8-beta2 的实测行为"**，不要混为一谈
+9. 远端仓库：用户未提供，**不猜测地址、不声称已推送**

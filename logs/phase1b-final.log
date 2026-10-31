@@ -1,0 +1,62 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+PHASE1B_BEGIN godot=4.8-beta2 (official)
+PHASE1B_B1_LOG=0,18,32,31,10,2010,27,13
+PHASE1B_B1_DONE
+PHASE1B_B2_CLASS=NativeCounter IS_REF_COUNTED=true
+PHASE1B_B2_REFCOUNT_HELD=1
+PHASE1B_B2_VALUE=3
+PHASE1B_B2_REFS_HELD=10 UNREFS_AFTER=11
+PHASE1B_B2_FREED_DELTA=1
+PHASE1B_B2_DONE
+PHASE1B_B3_LABEL=kotlin-owned
+PHASE1B_B3_FRAME=5 POS=(30.0, 40.0) CENTERED=false
+PHASE1B_B3_DONE
+PHASE1B_B4_HITS=6
+PHASE1B_B4_HITS_AFTER_DISCONNECT=0
+PHASE1B_B4_TIMER_HITS=1
+PHASE1B_B4_DONE
+PHASE1B_B5_TICKS=6
+PHASE1B_B5_LOG_AFTER_REMOVAL=30,2000,17,17,17,17,17,17,11,33,19
+PHASE1B_B5_TICKS_FINAL=10 RESUMED=true
+PHASE1B_B5_DONE
+PHASE1B_B6_BATCH1_DELTA=1299308 BATCH2_DELTA=0 BATCH3_DELTA=0
+PHASE1B_B6_MEM_AFTER_GC=1720 MEM_NET=1301028
+PHASE1B_B6_KN_HEAP_BEFORE=3014656 B1=6160384 B2=6029312 B3=6029312
+PHASE1B_B6_KN_HEAP_AFTER_GC=3801088 DELTA=786432
+PHASE1B_B6_STABLE_REFS_BEFORE=3 AFTER=3 DELTA=0
+PHASE1B_B6_GC_EPOCH=43 MARKED=205
+PHASE1B_B6_NODES=6000/6000 SPRITES=6000/6000 COUNTERS=6000/6000
+PHASE1B_B6_DONE
+PHASE1B_B7_BEFORE_EXISTS=true CAN=true
+ERROR: Cannot get class 'NativeNode2D'.
+   at: can_instantiate (core/object/class_db.cpp:834)
+   GDScript backtrace (most recent call first):
+       [0] _b7_reload (res://scene/phase1b.gd:269)
+       [1] _ready (res://scene/phase1b.gd:16)
+       [2] _b6_stress (res://scene/phase1b.gd:258)
+PHASE1B_B7_AFTER_UNREG_EXISTS=false CAN=false
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+PHASE1B_B7_AFTER_REG_EXISTS=true CAN=false
+ERROR: Class 'NativeNode2D' can only be instantiated by editor.
+   at: _instantiate_internal (core/object/class_db.cpp:591)
+   GDScript backtrace (most recent call first):
+       [0] _b7_reload (res://scene/phase1b.gd:275)
+       [1] _ready (res://scene/phase1b.gd:16)
+       [2] _b6_stress (res://scene/phase1b.gd:258)
+ERROR: Class type: 'NativeNode2D' is not instantiable.
+   at: _new (modules/gdscript/gdscript.cpp:101)
+   GDScript backtrace (most recent call first):
+       [0] _b7_reload (res://scene/phase1b.gd:275)
+       [1] _ready (res://scene/phase1b.gd:16)
+       [2] _b6_stress (res://scene/phase1b.gd:258)
+PHASE1B_B7_VERDICT=class is listed but not instantiable after re-registration
+PHASE1B_B7_DONE
+PHASE1B_RESULT failures=0

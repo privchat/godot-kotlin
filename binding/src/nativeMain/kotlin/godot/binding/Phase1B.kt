@@ -34,7 +34,7 @@ internal object Phase1B {
             array[0].name = labelProperty.nameRef.address
             array[0].class_name = empty.address
             array[0].hint = PROPERTY_HINT_NONE
-            array[0].hint_string = empty.address
+            array[0].hint_string = emptyString()
             array[0].usage = PROPERTY_USAGE_DEFAULT
         }
     }
@@ -126,6 +126,20 @@ internal object Phase1B {
         nodeHandle = null
         counterHandle = null
         spriteHandle = null
+    }
+
+    /**
+     * Split in two so the driver can read ClassDB's answer between the calls: one combined probe
+     * cannot tell whether the engine forgot the class or kept a defunct entry for it. The driver
+     * must free every instance first — unregistering with live instances is not something the
+     * engine supports.
+     */
+    fun unregisterForSelfTest() = unregister()
+
+    fun registerForSelfTest(): Boolean {
+        if (nodeHandle != null || counterHandle != null || spriteHandle != null) return false
+        register()
+        return nodeHandle != null && counterHandle != null && spriteHandle != null
     }
 }
 
@@ -623,7 +637,7 @@ private fun spritePtrCallHasLabel(
 private const val NOTIFICATION_PROCESS = 17
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ok(error: CPointer<GDExtensionCallError>?) {
+internal fun ok(error: CPointer<GDExtensionCallError>?) {
     error?.pointed?.apply {
         this.error = GDEXTENSION_CALL_OK
         argument = -1

@@ -3,21 +3,50 @@ package godot.binding
 import godot.gdext.*
 import kotlinx.cinterop.*
 
-/** A StringName in engine-addressable storage, kept alive for the extension's lifetime. */
+/**
+ * A StringName in engine-addressable storage. `p_is_static` is false, so the engine owns a copy and
+ * the name must be destroyed — 4.8 exports no `string_name_destroy` proc, so the destructor comes
+ * from `variant_get_ptr_destructor(VARIANT_TYPE_STRING_NAME)`.
+ */
 @OptIn(ExperimentalForeignApi::class)
 internal class StringNameRef(private val variable: COpaquePointerVar) {
     val address: GDExtensionStringNamePtr get() = variable.ptr
-    fun release() = nativeHeap.free(variable)
+    fun release() {
+        Gd.variantGetPtrDestructor?.invoke(GDEXTENSION_VARIANT_TYPE_STRING_NAME)?.invoke(variable.ptr)
+        nativeHeap.free(variable)
+    }
 }
 
+/**
+ * The Latin-1 buffer is a `memScoped` temporary, therefore `p_is_static` must stay false: the header
+ * (gdextension_interface.h:1978-1983) requires a static name's buffer to remain valid for the whole
+ * application and forbids running its destructor.
+ */
 @OptIn(ExperimentalForeignApi::class)
 internal fun makeStringName(value: String): StringNameRef {
     val variable = nativeHeap.alloc<COpaquePointerVar>()
     val construct = requireNotNull(Gd.stringNameNewLatin1) { "string_name_new_with_latin1_chars unavailable" }
     memScoped {
-        construct.invoke(variable.ptr, value.cstr.getPointer(memScope), 1u)
+        construct.invoke(variable.ptr, value.cstr.getPointer(memScope), 0u)
     }
     return StringNameRef(variable)
+}
+
+/**
+ * `GDExtensionPropertyInfo.hint_string` is a Godot `String`, not a StringName
+ * (gdextension_interface.h:214), and ClassDB copies it during registration — so this slot needs
+ * engine-owned `String` storage that outlives every registration call. Built once per process.
+ */
+@OptIn(ExperimentalForeignApi::class)
+private var emptyStringVar: COpaquePointerVar? = null
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun emptyString(): GDExtensionStringPtr {
+    val variable = emptyStringVar ?: nativeHeap.alloc<COpaquePointerVar>().also {
+        stringConstructUtf8(it.ptr, ByteArray(0))
+        emptyStringVar = it
+    }
+    return variable.ptr
 }
 
 /**
@@ -131,8 +160,8 @@ internal fun stringNameEquals(a: GDExtensionConstStringNamePtr?, b: GDExtensionC
         val left = VariantSlot.uninitialized(this)
         val right = VariantSlot.uninitialized(this)
         val result = VariantSlot.uninitialized(this)
-        fromStringName.invoke(left.pointer, a as GDExtensionTypePtr)
-        fromStringName.invoke(right.pointer, b as GDExtensionTypePtr)
+        fromStringName.invoke(left.pointer, a)
+        fromStringName.invoke(right.pointer, b)
         val valid = alloc<UByteVar>()
         evaluate.invoke(
             GDEXTENSION_VARIANT_OP_EQUAL,

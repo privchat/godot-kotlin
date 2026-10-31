@@ -13,6 +13,7 @@ func _ready() -> void:
 	await _b4_signal()
 	await _b5_lifecycle()
 	await _b6_stress()
+	_b7_reload()
 	print("PHASE1B_RESULT failures=", failures)
 	get_tree().quit(1 if failures > 0 else 0)
 
@@ -255,3 +256,39 @@ func _b6_stress() -> void:
 	spriteProbe.free()
 	probe = null
 	print("PHASE1B_B6_DONE")
+
+func _b7_reload() -> void:
+	# Not one of the six mandated cases. It exists because unregisterNativeClass now frees the
+	# nativeHeap storage behind each registration, and that release path otherwise runs exactly
+	# once, at shutdown, where a mistake would be invisible. B1-B6 have freed every instance.
+	# The two calls are separate so ClassDB can be read between them.
+	var hello = NativeHello.new()
+	print("PHASE1B_B7_BEFORE_EXISTS=", ClassDB.class_exists("NativeNode2D"),
+		" CAN=", ClassDB.can_instantiate("NativeNode2D"))
+	hello.phase1b_unregister()
+	print("PHASE1B_B7_AFTER_UNREG_EXISTS=", ClassDB.class_exists("NativeNode2D"),
+		" CAN=", ClassDB.can_instantiate("NativeNode2D"))
+	hello.phase1b_register()
+	print("PHASE1B_B7_AFTER_REG_EXISTS=", ClassDB.class_exists("NativeNode2D"),
+		" CAN=", ClassDB.can_instantiate("NativeNode2D"))
+	hello.free()
+	var node = NativeNode2D.new()
+	if node == null:
+		# Recorded, not failed: the six-case gate is B1-B6. This is an M2 constraint, because it
+		# means in-process class re-registration is not a usable reload mechanism.
+		print("PHASE1B_B7_VERDICT=class is listed but not instantiable after re-registration")
+		print("PHASE1B_B7_DONE")
+		return
+	add_child(node)
+	var sprite = NativeSprite.new()
+	sprite.label = "after-reload"
+	var counter = NativeCounter.new()
+	counter.bump()
+	print("PHASE1B_B7_CLASS=", node.get_class(), " LABEL=", sprite.label, " VALUE=", counter.value())
+	if node.get_class() != "NativeNode2D" or sprite.label != "after-reload" or counter.value() != 1:
+		_fail("B7", "classes behave differently after re-registration")
+	node.free()
+	sprite.free()
+	counter = null
+	print("PHASE1B_B7_VERDICT=ok")
+	print("PHASE1B_B7_DONE")
