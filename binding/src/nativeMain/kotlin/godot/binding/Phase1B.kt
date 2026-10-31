@@ -302,7 +302,7 @@ private fun spriteOf(instance: GDExtensionClassInstancePtr?): SpriteState? =
  * `init_ref()`), which is exactly what `GDExtensionClassCreateInstance3` promises.
  */
 @OptIn(ExperimentalForeignApi::class)
-private fun createWithParent(
+internal fun createWithParent(
     parent: String,
     className: String,
     state: Any,

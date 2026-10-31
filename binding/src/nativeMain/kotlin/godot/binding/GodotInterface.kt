@@ -52,6 +52,15 @@ internal object Gd {
     val globalGetSingleton: GDExtensionInterfaceGlobalGetSingleton?
         get() = proc("global_get_singleton")
 
+    // --- script instances (gdextension_interface.h:2722 / :2681) ---
+    /** Builds the engine-side `ScriptInstanceExtension` wrapper around our callback table. */
+    val scriptInstanceCreate3: GDExtensionInterfaceScriptInstanceCreate3?
+        get() = proc("script_instance_create3")
+
+    /** Fills a `Ref<T>` return slot; the read side (`ref_get_object`, :2670) has no caller yet. */
+    val refSetObject: GDExtensionInterfaceRefSetObject?
+        get() = proc("ref_set_object")
+
     // --- Variant / String marshalling (4.8 has no `variant_new_string` and no `string_del`) ---
     val variantFromTypeConstructor: GDExtensionInterfaceGetVariantFromTypeConstructor?
         get() = proc("get_variant_from_type_constructor")

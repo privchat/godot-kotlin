@@ -35,6 +35,9 @@ private fun onInitialize(userdata: COpaquePointer?, level: GDExtensionInitializa
             NativeHello.register()
             Phase1B.register()
             kotlinLanguageRegistered = registerKotlinLanguage()
+            // The script class is registered after the language because `_get_language` and
+            // `get_language_func` hand out the language's `Object*`; it must already exist.
+            kotlinScriptRegistered = registerKotlinScript()
         }
         else -> Unit
     }
@@ -50,8 +53,13 @@ private fun onInitialize(userdata: COpaquePointer?, level: GDExtensionInitializa
 private var kotlinLanguageRegistered = false
 
 @OptIn(ExperimentalForeignApi::class)
+private var kotlinScriptRegistered = false
+
+@OptIn(ExperimentalForeignApi::class)
 private fun onDeinitialize(userdata: COpaquePointer?, level: GDExtensionInitializationLevel) {
     if (level != GDEXTENSION_INITIALIZATION_SCENE) return
+    if (kotlinScriptRegistered) unregisterKotlinScript()
+    kotlinScriptRegistered = false
     if (kotlinLanguageRegistered) unregisterKotlinLanguage()
     kotlinLanguageRegistered = false
     Phase1B.unregister()

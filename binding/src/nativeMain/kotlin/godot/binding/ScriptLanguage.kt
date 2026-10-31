@@ -342,7 +342,7 @@ private fun gdVirtualThreadExit(
     KotlinLanguage.countThreadExit()
 }
 
-private fun gdVirtualReturnFalse(
+internal fun gdVirtualReturnFalse(
     instance: GDExtensionClassInstancePtr?,
     args: CPointer<GDExtensionConstTypePtrVar>?,
     rRet: GDExtensionTypePtr?,
@@ -358,7 +358,7 @@ private fun gdVirtualReturnFalse(
  * "no information" answer an unimplemented debug virtual should give. Without a callback at all the
  * same call instead logs "Required virtual method ... must be overridden" (core/object/gdvirtual.gen.h:23).
  */
-private fun gdVirtualNoOp(
+internal fun gdVirtualNoOp(
     instance: GDExtensionClassInstancePtr?,
     args: CPointer<GDExtensionConstTypePtrVar>?,
     rRet: GDExtensionTypePtr?,
