@@ -1,0 +1,8 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] registered NativeHello
+SCRIPT ERROR: Parse Error: Static function "clear()" not found in base "GDScriptNativeClass".
+          at: GDScript::reload (res://scene/main.gd:66)
+ERROR: Failed to load script "res://scene/main.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:50)

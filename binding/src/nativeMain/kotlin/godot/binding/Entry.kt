@@ -1,0 +1,53 @@
+package godot.binding
+
+import godot.gdext.*
+import kotlinx.cinterop.*
+
+/**
+ * GDExtension entry point.
+ *
+ * Signature is `GDExtensionInitializationFunction` (gdextension_interface.h:752) and the symbol name
+ * must match `entry_symbol` in godot_kotlin.gdextension.
+ */
+@OptIn(ExperimentalForeignApi::class)
+@CName("game_library_init")
+fun gameLibraryInit(
+    getProcAddress: GDExtensionInterfaceGetProcAddress?,
+    library: GDExtensionClassLibraryPtr,
+    initialization: CPointer<GDExtensionInitialization>?,
+): GDExtensionBool {
+    Gd.boot(getProcAddress, library)
+    val record = initialization ?: return 0.toUByte()
+
+    record.pointed.minimum_initialization_level = GDEXTENSION_INITIALIZATION_SCENE
+    record.pointed.userdata = null
+    record.pointed.initialize = staticCFunction(::onInitialize)
+    record.pointed.deinitialize = staticCFunction(::onDeinitialize)
+
+    report("entry ok, godot=${godotVersionString()}")
+    return 1.toUByte()
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun onInitialize(userdata: COpaquePointer?, level: GDExtensionInitializationLevel) {
+    when (level) {
+        GDEXTENSION_INITIALIZATION_SCENE -> NativeHello.register()
+        else -> Unit
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun onDeinitialize(userdata: COpaquePointer?, level: GDExtensionInitializationLevel) {
+    if (level == GDEXTENSION_INITIALIZATION_SCENE) NativeHello.unregister()
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun godotVersionString(): String {
+    val read = Gd.getGodotVersion2 ?: return "unknown"
+    memScoped {
+        val version = alloc<GDExtensionGodotVersion2>()
+        read.invoke(version.ptr)
+        val text = version.string ?: return "unknown"
+        return text.toKString()
+    }
+}

@@ -1,0 +1,18 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] registered NativeHello
+PHASE1_BEGIN godot=4.8-beta2 (official)
+PHASE1_CLASS_REGISTERED=true
+PHASE1_INSTANCE_CLASS=NativeHello
+PHASE1_IS_OBJECT=true
+PHASE1_HELLO=Hello from Kotlin/Native
+PHASE1_HELLO_TYPE=4 (STRING=4)
+PHASE1_HELLO_MATCH=true
+PHASE1_REPEATABLE=true
+PHASE1_HAS_METHOD=true
+PHASE1_CALL_VARIANT=Hello from Kotlin/Native
+PHASE1_STRESS_CREATED=20000 TOTAL_LEN=480000
+PHASE1_STRESS_FREED
+PHASE1_MEM_BEFORE=45434248 MEM_AFTER=45434304 DELTA=56
+PHASE1_OK

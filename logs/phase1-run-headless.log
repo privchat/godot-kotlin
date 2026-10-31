@@ -1,0 +1,17 @@
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+SCRIPT ERROR: Parse Error: Identifier "NativeHello" not declared in the current scope.
+          at: GDScript::reload (res://scene/main.gd:16)
+SCRIPT ERROR: Parse Error: Identifier "NativeHello" not declared in the current scope.
+          at: GDScript::reload (res://scene/main.gd:30)
+SCRIPT ERROR: Parse Error: Identifier "NativeHello" not declared in the current scope.
+          at: GDScript::reload (res://scene/main.gd:31)
+SCRIPT ERROR: Parse Error: Identifier "NativeHello" not declared in the current scope.
+          at: GDScript::reload (res://scene/main.gd:48)
+SCRIPT ERROR: Parse Error: Identifier "NativeHello" not declared in the current scope.
+          at: GDScript::reload (res://scene/main.gd:62)
+SCRIPT ERROR: Parse Error: Static function "clear()" not found in base "GDScriptNativeClass".
+          at: GDScript::reload (res://scene/main.gd:66)
+ERROR: Failed to load script "res://scene/main.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
+EXIT=0

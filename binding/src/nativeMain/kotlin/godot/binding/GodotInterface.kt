@@ -1,0 +1,64 @@
+package godot.binding
+
+import godot.gdext.*
+import kotlinx.cinterop.*
+
+/**
+ * Loading of Godot's GDExtension interface functions.
+ *
+ * Every proc name and signature comes from `gdextension_interface.h` (Godot 4.8-beta2, MIT);
+ * see docs/GDEXTENSION_ABI_4.8-BETA2.md for line references.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal object Gd {
+    private var resolver: GDExtensionInterfaceGetProcAddress? = null
+
+    /** The token identifying this library; also `p_token` for instance bindings. */
+    var library: GDExtensionClassLibraryPtr? = null
+        private set
+
+    fun boot(getProcAddress: GDExtensionInterfaceGetProcAddress?, library: GDExtensionClassLibraryPtr) {
+        resolver = getProcAddress
+        this.library = library
+    }
+
+    fun raw(name: String): COpaquePointer? {
+        val resolve = resolver ?: return null
+        return memScoped { resolve.invoke(name.cstr.getPointer(memScope)) }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun <F> proc(name: String): F? = raw(name) as F?
+
+    // --- class & method registration ---
+    val registerExtensionClass6: GDExtensionInterfaceClassdbRegisterExtensionClass6?
+        get() = proc("classdb_register_extension_class6")
+    val registerExtensionClassMethod: GDExtensionInterfaceClassdbRegisterExtensionClassMethod?
+        get() = proc("classdb_register_extension_class_method")
+    val unregisterExtensionClass: GDExtensionInterfaceClassdbUnregisterExtensionClass?
+        get() = proc("classdb_unregister_extension_class")
+
+    // --- objects ---
+    val constructObject3: GDExtensionInterfaceClassdbConstructObject3?
+        get() = proc("classdb_construct_object3")
+    val objectSetInstance: GDExtensionInterfaceObjectSetInstance?
+        get() = proc("object_set_instance")
+    val objectDestroy: GDExtensionInterfaceObjectDestroy?
+        get() = proc("object_destroy")
+    val getMethodBind: GDExtensionInterfaceClassdbGetMethodBind?
+        get() = proc("classdb_get_method_bind")
+    val methodBindPtrcall: GDExtensionInterfaceObjectMethodBindPtrcall?
+        get() = proc("object_method_bind_ptrcall")
+
+    // --- Variant / String marshalling (4.8 has no `variant_new_string` and no `string_del`) ---
+    val variantFromTypeConstructor: GDExtensionInterfaceGetVariantFromTypeConstructor?
+        get() = proc("get_variant_from_type_constructor")
+    val variantGetPtrDestructor: GDExtensionInterfaceVariantGetPtrDestructor?
+        get() = proc("variant_get_ptr_destructor")
+    val stringNewUtf8AndLen2: GDExtensionInterfaceStringNewWithUtf8CharsAndLen2?
+        get() = proc("string_new_with_utf8_chars_and_len2")
+    val stringNameNewLatin1: GDExtensionInterfaceStringNameNewWithLatin1Chars?
+        get() = proc("string_name_new_with_latin1_chars")
+    val getGodotVersion2: GDExtensionInterfaceGetGodotVersion2?
+        get() = proc("get_godot_version2")
+}
