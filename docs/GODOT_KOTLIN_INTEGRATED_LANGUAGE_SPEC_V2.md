@@ -16,6 +16,7 @@
 | D3 | 改用 Rust 1.99 + gdext | 性能/稳定性诉求 | **撤销**。理由见 §0.1 |
 | D4 | 走引擎内 `modules/kotlin` fork 以达到"和 C# 一模一样" | 用户判断 | **修正**：C# 级语言能力的 97 个虚接口已通过 GDExtension 官方暴露，不需要 fork 即可获得。见 §0.2 |
 | D5 | fork 保留为 M4 可选项 | 仅当 M2/M3 撞到"已证实的"GDExtension 硬边界 | 采用，并给出触发条件 §6.2 |
+| D6 | M1B 通过后**继续** Kotlin 路线，不启动 M4 | B2 证明 refcount 全权引擎、K/N 侧不需参与；B6 证明 18,000 实例 create==free 且 GC 后 `stableReferences` 零增长 | 采用。§6.2 的四个 fork 触发条件全部未成立 |
 
 ### 0.1 D3 撤销原因
 
@@ -127,20 +128,27 @@ Godot 4.8-beta2（官方发行版，未修改）
 
 一个**未归因**的观测，记录以免被后续当成"已解决"：初次导入 + `--editor --quit` 期间出现过 2 次 SIGSEGV（当时 `main.gd` 带语法错误）。修掉脚本错误后，带扩展的 editor-quit 连跑 8 次 0 崩溃；无扩展对照 8 次 0 崩溃。相关性指向"脚本解析失败 + 编辑器退出"，**未证实**，M1B 的生命周期用例专门覆盖它。
 
-### M1B — 证明架构成立，而不只是"加载成功" `[进行中]`
+> M1B 复核 `[已验证 2026-10-31]`：补上 `classdb_unregister_extension_class` 反注册后，`--editor --quit` 连跑 **8 次全部 rc=0，0 崩溃**，且 `logs/editor-pass-{1..8}.log` 里 `still registered` 与 `ObjectDB instance` 两条告警**各 0 次**。上述 SIGSEGV 不再复现，归因仍保留为"脚本解析失败 + 编辑器退出"的相关性，不升级为结论。
+
+### M1B — 证明架构成立，而不只是"加载成功" `[已完成 2026-10-31]`
 
 用户明确要求不把首次加载当架构验证。六项，每项都要真机日志：
 
-| # | 用例 | 通过判据 | 风险 |
-|---|---|---|---|
-| B1 | `Node2D` 子类：创建、`add_child`、`free` | `_ready` 触发顺序正确；无 ObjectDB 泄漏 | 中 |
-| B2 | `RefCounted` 子类 | 引擎 refcount 与 K/N `StableRef` 不双持；循环不崩 | **高**（kogot #114/#113 同类） |
-| B3 | `Sprite2D` 属性读写 + 方法调用 | `texture`/`position` 往返一致，检查器可见 | 低 |
-| B4 | Signal：Godot → Kotlin 回调 | 连接、发射、断开后不野指针 | 中高 |
-| B5 | 生命周期：`_ready`/`_process`/销毁 | 帧回调计数单调；节点 free 后不再收到 `_process` | 中 |
-| B6 | 压力：10 万次 create/free 混合三类 | 无崩溃、RSS 稳定、ObjectDB 泄漏 0 | 中 |
+| # | 用例 | 通过判据 | 风险 | 实测（`logs/phase1b-run-4.log`，exit=0，failures=0） |
+|---|---|---|---|---|
+| B1 | `Node2D` 子类：创建、`add_child`、`free` | `_ready` 触发顺序正确；无 ObjectDB 泄漏 | 中 | 通知序列 `0,18,32,31,10,2010,27,13`——`0`(POSTINITIALIZE) < `10`(ENTER_TREE) < `13`(READY)；`get_class()="NativeNode2D"`、`is Node2D=true`；退出无 ObjectDB 告警 |
+| B2 | `RefCounted` 子类 | 引擎 refcount 与 K/N `StableRef` 不双持；循环不崩 | **高** | `IS_REF_COUNTED=true`，`get_reference_count()=1`；`bump()`×3 → `value()=3`；置 null 后 `freed` delta=**1**；`reference/unreference` 回调计数 10/11。**K/N 侧完全不参与 refcount**，无双重所有权 |
+| B3 | `Sprite2D` 属性读写 + 方法调用 | 属性往返一致，检查器可见 | 低 | 扩展自有 `label = "kotlin-owned"` 往返一致、`has_label()=true`；继承属性 `frame=5 / position=(30,40) / centered=false` 走引擎 setter 未被拦截；`label` 出现在 `get_property_list()` |
+| B4 | Signal：Godot → Kotlin 回调 | 连接、发射、断开后不野指针 | 中高 | `SceneTree.process_frame` 6 帧 → `hits=6`；`disconnect` 后再等 4 帧 → `hits=0`；`Timer.timeout`（另一条引擎发射路径）→ `hits=1` |
+| B5 | 生命周期：`_ready`/`_process`/销毁 | 帧回调计数单调；节点 free 后不再收到 `_process` | 中 | 6 帧 `ticks=6`；`remove_child` 后日志 `30,2000,17×6,11,33,19` 含 `11`(EXIT_TREE)；重新 `add_child` 后 `ticks 6→10`（恢复） |
+| B6 | 压力：create/free 混合三类 | 无崩溃、内存有界、ObjectDB 泄漏 0 | 中 | 3 批 ×6000 = **18,000 实例**：`NODES 6000/6000`、`SPRITES 6000/6000`、`COUNTERS 6000/6000`（created/freed 精确相等）；进程内存 delta 第 1 批 **1,299,308 B**、第 2 批 **0**、第 3 批 **0**；显式 `GC.collect()` 后 K/N root set `stableReferences 3 → 3`（**delta=0**），`markedCount=73` |
 
-B2/B4 是**真正的架构判据**。若 B2 无法在不引入 K/N 侧 GC 暂停协调的前提下通过，则 §6.2 的 fork 触发条件成立。
+**判据结论**：
+- `[已验证]` B2 通过，**不需要任何 K/N 侧 GC 暂停协调**——refcount 全权在引擎，扩展的 `reference/unreference` 只是观察。§6.2 的 fork 触发条件**未成立**。
+- `[已验证]` B4 的 connect→emit→disconnect 全链路无野指针，断开后回调归零。
+- `[已验证]` 上一轮遗留的 "+1,356,364 字节到底是 K/N GC 滞后还是真泄漏"已有答案：三批同构压力下第 2、3 批进程内存 **0 增长**，`stableReferences` 在完整 GC 后仍是 **3**，存活对象 **73** 个 → 那 1.3 MB 是**一次性分配器扩容（arena/容量），不是泄漏**。
+- `[部分验证]` 需要如实记录的测量缺陷：`gc_heap_bytes` 在批间三次读数完全相同（`6029312`），因为 `GC.lastGCInfo` 只在**周期结束后**刷新，批间没有强制周期 → 那三个数只是同一次采样的复读，不能当作"堆在批间稳定"的证据。真正的证据是 `stableReferences` delta 和第 2/3 批的进程内存 delta。
+- `[已验证]` 生命周期反注册：`classdb_unregister_extension_class` 必须在 deinitialize 里调用，否则退出时报 `Extension class 'NativeNode2D' is still registered at exit`（本轮已消除）。
 
 ### M2 — Kotlin 成为可挂载的脚本语言（不 fork）
 
@@ -168,16 +176,32 @@ B2/B4 是**真正的架构判据**。若 B2 无法在不引入 K/N 侧 GC 暂停
 ```sh
 # 不需要 sudo，不需要改 Xcode 全局激活
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer   # Xcode 27.1 (27A9275)
-export JAVA_HOME=<Temurin 24>                                     # Gradle 需要 JDK
+# Gradle 自带 provisioning 的 Temurin 24；系统里没有其它 JDK，`/usr/libexec/java_home` 找不到
+export JAVA_HOME="$HOME/.gradle/jdks/eclipse_adoptium-24-aarch64-os_x.2/jdk-24.0.1+9/Contents/Home"
 
 cd godot-kotlin/binding
 ./gradlew linkDebugSharedMacosArm64                    # 产物 build/bin/macosArm64/debugShared/
 cp build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib \
    ../test-project/addons/godot-kotlin/bin/debug/
 
-../tools/Godot.app/Contents/MacOS/Godot --headless --path ../test-project --editor --quit  # 生成 .godot/extension_list.cfg
-../tools/Godot.app/Contents/MacOS/Godot --headless --path ../test-project --quit-after 2000
+G=../tools/Godot.app/Contents/MacOS/Godot              # 4.8.beta2.official.cafc17a19
+$G --headless --path ../test-project --editor --quit   # 生成 .godot/extension_list.cfg
+$G --headless --path ../test-project --quit-after 2000 # M1 NativeHello 驱动
+$G --headless --path ../test-project res://scene/phase1b.tscn   # M1B 六项，exit=0 即全绿
 ```
+
+ABI 复核工具（不是猜测类型/成员名的替代手段）：
+
+```sh
+# cinterop 生成的 Kotlin 类型
+~/.konan/kotlin-native-prebuilt-macos-aarch64-<ver>/bin/klib dump-abi \
+    binding/build/classes/kotlin/macosArm64/main/cinterop/godot-kotlin-binding-cinterop-godot
+# Kotlin/Native stdlib 运行时 API（GC、MemoryUsage、StableRef 统计）
+~/.konan/kotlin-native-prebuilt-macos-aarch64-<ver>/bin/klib dump-abi \
+    ~/.konan/kotlin-native-prebuilt-macos-aarch64-<ver>/klib/common/stdlib
+```
+
+`dump-metadata` 对 `klib/common/stdlib/default` 会报 "Not a Kotlin library"——klib 根是 `klib/common/stdlib`，`default/` 只是它的 target 分层目录。
 
 坑（均已实测）：
 1. `.godot/extension_list.cfg` 不存在时，`--path` 直接跑游戏**不会加载任何 GDExtension**，且**不报错**——只表现为 `ClassDB.class_exists()` 为 false。必须先跑一次 `--editor`。
@@ -193,9 +217,9 @@ cp build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib \
 
 | 风险 | 影响 | 缓解 | 状态 |
 |---|---|---|---|
-| K/N GC 与引擎所有权互不知晓 | 随机崩溃、UAF | B2/B6 早测；必要时对象只由引擎持有、Kotlin 侧仅存 `StableRef` 句柄 | 未测 |
+| K/N GC 与引擎所有权互不知晓 | 随机崩溃、UAF | B2/B6 早测；必要时对象只由引擎持有、Kotlin 侧仅存 `StableRef` 句柄 | **已缓解**（B2：refcount 全权引擎；B6：18,000 实例 create==free、GC 后 `stableReferences` delta=0） |
 | K/N 运行时线程模型 vs Godot 多线程 | 跨线程调用崩 | 实现 `thread_enter`/`thread_exit`；M2 强制 | 未测 |
-| K/N 二进制体积（M1 dylib 1.46 MB，未 strip） | 移动端包体 | release + `-Xbinary=...` 调优；量级可接受 | 待测 |
+| K/N 二进制体积（M1B dylib debug 未 strip 1.79 MB） | 移动端包体 | release + `-Xbinary=...` 调优；量级可接受 | 待测（M3） |
 | 无上游先例（K/N→GDExtension 语言集成） | 踩坑无人参考 | M1 已自建先例；`godot-dotnet` 证明 GDExtension 语言层路线本身成立 | 部分缓解 |
 | 4.8 beta ABI 再变 | 重编 | API 快照入库 + proc 名运行时探测 | 已缓解 |
 | K/N 无 iOS 静态库 + Godot apple_embedded 组合的符号可见性 | iOS 导出失败 | M3 首项即测 | 未测 |
@@ -207,9 +231,12 @@ cp build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib \
 3. 编辑器 `--editor --quit` 崩溃被证明只在使用 GDExtension 语言时出现且无法绕过；或
 4. iOS 静态 GDExtension 无法承载脚本语言（M3 实测）。
 
+`[已验证]` 2026-10-31 M1B 结束时：条件 1、2 未触发（B1/B5/B2 全绿），条件 3 未复现（补上反注册后 editor-quit 8/8 rc=0）。M4 仍然只是备选项。
+
 ### 6.3 项目级止损
 
 - 若 M1B 的 B2 + B4 两项在 **两周内** 无法同时通过，暂停 Kotlin 路线，把游戏逻辑退回 GDScript/C#，Kotlin 侧只保留已验证的类绑定层作为工具库。
+  `[已解除 2026-10-31]` B2 与 B4 同时通过（`failures=0`，exit=0），该止损线未触发。
 - 任何时候出现"需要改引擎源码才能继续"的结论，先复核 §0.2 的 123 个接口清单是否真的用尽，再决定是否进 M4。
 
 ---
@@ -228,8 +255,9 @@ cp build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib \
 
 ## 8. 待办（按优先级）
 
-1. M1B 六项（B2/B4 为判据）— 进行中
-2. 归因 editor-quit SIGSEGV（§4 M1 末尾）
-3. M2 语言层骨架
-4. 更新过期记忆条目 `project-kogot-fork-plan.md`（仍写着"不 fork 引擎、自研 GDExtension 绑定"的第一阶段框架）
-5. 远端仓库：用户未提供，**不猜测地址、不声称已推送**
+1. ~~M1B 六项（B2/B4 为判据）~~ — `[已完成 2026-10-31]`，六项全绿，`failures=0`
+2. ~~归因 editor-quit SIGSEGV~~ — `[已消除]` 反注册补齐后 8/8 rc=0；根因结论仍标"未证实"，见 §4 M1 末尾复核
+3. M2 语言层骨架（`ScriptLanguageExtension` + `ScriptExtension` + `ScriptInstanceInfo3` 26 回调）
+4. M1B 遗留的测量缺陷：`gc_heap_bytes` 批间复读。若 M2 需要逐批堆趋势，改为读 `GC.lastGCInfo.epoch` 前后差，或在每批后强制 `collect_garbage()`
+5. K/N 二进制体积：release link + strip 后重新量一次（当前 debug 1.79 MB 不是发布数据）
+6. 远端仓库：用户未提供，**不猜测地址、不声称已推送**

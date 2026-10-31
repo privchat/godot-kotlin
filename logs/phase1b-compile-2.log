@@ -1,0 +1,13 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cinteropGodotMacosArm64 UP-TO-DATE
+> Task :downloadKotlinNativeDistribution UP-TO-DATE
+
+> Task :compileKotlinMacosArm64
+w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/Marshalling.kt:134:47 Cast is redundant.
+w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/Marshalling.kt:135:48 Cast is redundant.
+
+BUILD SUCCESSFUL in 1s
+4 actionable tasks: 2 executed, 2 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
+exit=0

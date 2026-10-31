@@ -163,7 +163,7 @@ private fun gdNativeHelloRecreateInstance(
  * extension invokes the exposed `Object.notification` method itself.
  */
 @OptIn(ExperimentalForeignApi::class)
-private fun postInitialize(objectPtr: GDExtensionObjectPtr?) {
+internal fun postInitialize(objectPtr: GDExtensionObjectPtr?) {
     val classRef = NativeHello.notificationClass
         ?: makeStringName(NativeHello.PARENT_NAME).also { NativeHello.notificationClass = it }
     val methodRef = NativeHello.notificationMethod
@@ -224,5 +224,3 @@ private fun gdNativeHelloPtrCall(
 
 private const val NOTIFICATION_POSTINITIALIZE: Int = 0
 private const val NOTIFICATION_HASH: GDExtensionInt = 4023243586L
-private const val PROPERTY_USAGE_DEFAULT: UInt = 6u
-private const val PROPERTY_HINT_NONE: UInt = 0u

@@ -21,6 +21,18 @@ internal fun makeStringName(value: String): StringNameRef {
 }
 
 /**
+ * StringNames needed on hot paths (every instance creation, every property access) are built once
+ * and live for the extension lifetime. Not thread-safe by design: all callers run on the main
+ * thread during registration or engine callbacks.
+ */
+@OptIn(ExperimentalForeignApi::class)
+private val stringNameCache = HashMap<String, StringNameRef>()
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun cachedStringName(value: String): StringNameRef =
+    stringNameCache.getOrPut(value) { makeStringName(value) }
+
+/**
  * Writes a Godot `String` into an uninitialized Variant slot, then destroys the temporary String.
  * `variant_get_ptr_destructor(VARIANT_TYPE_STRING)` is the only String destructor in 4.8 —
  * there is no `string_del` proc.
@@ -61,4 +73,78 @@ internal fun stringConstructUtf8(dest: GDExtensionUninitializedStringPtr?, bytes
 @OptIn(ExperimentalForeignApi::class)
 internal fun report(message: String) {
     println("[godot-kotlin] $message")
+}
+
+// --- Variant storage ------------------------------------------------------------------
+
+/**
+ * Godot 4.8 `Variant` is 24 bytes on every 64-bit build config
+ * (extension_api.json `builtin_class_sizes`, float_32/float_64/double_32/double_64).
+ * Slots are carved from LongVar arrays so the storage is 8-byte aligned; a byte array in
+ * `memScoped` would only be 1-byte aligned.
+ */
+internal const val VARIANT_LONGS = 4
+
+@OptIn(ExperimentalForeignApi::class)
+internal class VariantSlot private constructor(private val storage: CPointer<LongVar>) {
+    val pointer: COpaquePointer get() = storage.reinterpret()
+
+    fun destroy() {
+        Gd.variantDestroy?.invoke(pointer)
+    }
+
+    companion object {
+        fun uninitialized(mem: MemScope): VariantSlot = VariantSlot(mem.allocArray(VARIANT_LONGS))
+    }
+}
+
+/** Copies an engine Variant (any type) into our own storage; caller owns the copy. */
+@OptIn(ExperimentalForeignApi::class)
+internal fun variantCopyInto(dest: VariantSlot, src: GDExtensionConstVariantPtr?): Boolean {
+    val copy = Gd.variantNewCopy ?: return false
+    if (src == null) return false
+    copy.invoke(dest.pointer, src)
+    return true
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun variantTypeOf(value: GDExtensionConstVariantPtr?): GDExtensionVariantType? =
+    Gd.variantGetType?.invoke(value)
+
+/**
+ * Compares two engine StringNames.
+ *
+ * There is no `string_name_operator_equal` and no `string_name_to_string` proc in 4.8, so the
+ * comparison goes through `Variant(StringName)` construction plus `variant_evaluate(OP_EQUAL)`.
+ * `variant_get_ptr_destructor` is *not* usable here: in engine source it is
+ * `MAKE_PTRDESTRUCT` (`core/variant/variant_destruct.h:39-48`), i.e. it destroys the raw payload,
+ * while these slots hold real Variants and must be released with `variant_destroy`.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal fun stringNameEquals(a: GDExtensionConstStringNamePtr?, b: GDExtensionConstStringNamePtr?): Boolean {
+    if (a == null || b == null) return false
+    val fromStringName = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_STRING_NAME)
+        ?: return false
+    val evaluate = Gd.variantEvaluate ?: return false
+    val booleanize = Gd.variantBooleanize ?: return false
+    memScoped {
+        val left = VariantSlot.uninitialized(this)
+        val right = VariantSlot.uninitialized(this)
+        val result = VariantSlot.uninitialized(this)
+        fromStringName.invoke(left.pointer, a as GDExtensionTypePtr)
+        fromStringName.invoke(right.pointer, b as GDExtensionTypePtr)
+        val valid = alloc<UByteVar>()
+        evaluate.invoke(
+            GDEXTENSION_VARIANT_OP_EQUAL,
+            left.pointer,
+            right.pointer,
+            result.pointer,
+            valid.ptr,
+        )
+        val equal = valid.value != 0.toUByte() && booleanize.invoke(result.pointer) != 0.toUByte()
+        result.destroy()
+        right.destroy()
+        left.destroy()
+        return equal
+    }
 }

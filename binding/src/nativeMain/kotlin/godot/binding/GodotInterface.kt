@@ -53,8 +53,20 @@ internal object Gd {
     // --- Variant / String marshalling (4.8 has no `variant_new_string` and no `string_del`) ---
     val variantFromTypeConstructor: GDExtensionInterfaceGetVariantFromTypeConstructor?
         get() = proc("get_variant_from_type_constructor")
+    val variantToTypeConstructor: GDExtensionInterfaceGetVariantToTypeConstructor?
+        get() = proc("get_variant_to_type_constructor")
     val variantGetPtrDestructor: GDExtensionInterfaceVariantGetPtrDestructor?
         get() = proc("variant_get_ptr_destructor")
+    val variantNewCopy: GDExtensionInterfaceVariantNewCopy?
+        get() = proc("variant_new_copy")
+    val variantDestroy: GDExtensionInterfaceVariantDestroy?
+        get() = proc("variant_destroy")
+    val variantGetType: GDExtensionInterfaceVariantGetType?
+        get() = proc("variant_get_type")
+    val variantEvaluate: GDExtensionInterfaceVariantEvaluate?
+        get() = proc("variant_evaluate")
+    val variantBooleanize: GDExtensionInterfaceVariantBooleanize?
+        get() = proc("variant_booleanize")
     val stringNewUtf8AndLen2: GDExtensionInterfaceStringNewWithUtf8CharsAndLen2?
         get() = proc("string_new_with_utf8_chars_and_len2")
     val stringNameNewLatin1: GDExtensionInterfaceStringNameNewWithLatin1Chars?

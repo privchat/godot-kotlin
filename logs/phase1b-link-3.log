@@ -1,0 +1,27 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cinteropGodotMacosArm64 UP-TO-DATE
+> Task :downloadKotlinNativeDistribution UP-TO-DATE
+
+> Task :compileKotlinMacosArm64 FAILED
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/Phase1B.kt:104:59 This declaration needs opt-in. Its usage must be marked with '@kotlin.native.runtime.NativeRuntimeApi' or '@OptIn(kotlin.native.runtime.NativeRuntimeApi::class)'
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/Phase1B.kt:104:62 Unresolved reference 'getInfo'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/Phase1B.kt:105:64 This declaration needs opt-in. Its usage must be marked with '@kotlin.native.runtime.NativeRuntimeApi' or '@OptIn(kotlin.native.runtime.NativeRuntimeApi::class)'
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/Phase1B.kt:105:67 Unresolved reference 'getInfo'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/Phase1B.kt:106:61 This declaration needs opt-in. Its usage must be marked with '@kotlin.native.runtime.NativeRuntimeApi' or '@OptIn(kotlin.native.runtime.NativeRuntimeApi::class)'
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/Phase1B.kt:106:64 Unresolved reference 'getInfo'.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileKotlinMacosArm64' (registered in build file 'build.gradle.kts').
+> Compilation finished with errors
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 816ms
+4 actionable tasks: 2 executed, 2 up-to-date

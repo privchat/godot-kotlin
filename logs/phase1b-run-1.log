@@ -1,0 +1,45 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+PHASE1B_BEGIN godot=4.8-beta2 (official)
+PHASE1B_B1_LOG=0,18,32,31,10,2010,27,13
+PHASE1B_FAIL B1: expected notification log to end with 0,10,13 but got '0,18,32,31,10,2010,27,13'
+PHASE1B_B1_DONE
+PHASE1B_B2_CLASS=NativeCounter IS_REF_COUNTED=true
+PHASE1B_B2_REFCOUNT_HELD=1
+PHASE1B_B2_VALUE=3
+PHASE1B_B2_REFS_HELD=10 UNREFS_AFTER=11
+PHASE1B_FAIL B2: unexpected create count 2
+PHASE1B_B2_DONE
+PHASE1B_B3_LABEL=kotlin-owned
+ERROR: Index p_frame = 7 is out of bounds (vframes * hframes = 1).
+   at: set_frame (scene/2d/sprite_2d.cpp:297)
+   GDScript backtrace (most recent call first):
+       [0] _b3_sprite2d (res://scene/phase1b.gd:81)
+       [1] _ready (res://scene/phase1b.gd:12)
+PHASE1B_B3_FRAME=0 POS=(30.0, 40.0) CENTERED=false
+PHASE1B_FAIL B3: engine property round-trip broken
+PHASE1B_B3_DONE
+PHASE1B_B4_HITS=1
+PHASE1B_FAIL B4: signal never reached Kotlin callback (hits=1)
+PHASE1B_B4_HITS_AFTER_DISCONNECT=0
+PHASE1B_B4_DONE
+PHASE1B_B5_TICKS=6
+PHASE1B_B5_LOG_AFTER_REMOVAL=30,2000,17,17,17,17,17,17,11,33,19
+PHASE1B_B5_TICKS_FINAL=10 RESUMED=true
+PHASE1B_B5_DONE
+PHASE1B_B6_BATCH_CREATED=6000
+PHASE1B_B6_NODE_FREED_DELTA=2002
+PHASE1B_B6_MEM_BEFORE=45158932 MEM_AFTER=46515296 DELTA=1356364
+PHASE1B_B6_DONE
+PHASE1B_RESULT failures=4
+WARNING: Extension class 'NativeNode2D' is still registered at exit; its GDExtension did not unregister it.
+   at: cleanup (core/object/class_db.cpp:2057)
+WARNING: Extension class 'NativeCounter' is still registered at exit; its GDExtension did not unregister it.
+   at: cleanup (core/object/class_db.cpp:2057)
+WARNING: Extension class 'NativeSprite' is still registered at exit; its GDExtension did not unregister it.
+   at: cleanup (core/object/class_db.cpp:2057)

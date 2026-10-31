@@ -31,14 +31,19 @@ fun gameLibraryInit(
 @OptIn(ExperimentalForeignApi::class)
 private fun onInitialize(userdata: COpaquePointer?, level: GDExtensionInitializationLevel) {
     when (level) {
-        GDEXTENSION_INITIALIZATION_SCENE -> NativeHello.register()
+        GDEXTENSION_INITIALIZATION_SCENE -> {
+            NativeHello.register()
+            Phase1B.register()
+        }
         else -> Unit
     }
 }
 
 @OptIn(ExperimentalForeignApi::class)
 private fun onDeinitialize(userdata: COpaquePointer?, level: GDExtensionInitializationLevel) {
-    if (level == GDEXTENSION_INITIALIZATION_SCENE) NativeHello.unregister()
+    if (level != GDEXTENSION_INITIALIZATION_SCENE) return
+    Phase1B.unregister()
+    NativeHello.unregister()
 }
 
 @OptIn(ExperimentalForeignApi::class)
