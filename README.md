@@ -19,7 +19,7 @@ python3 dev.py verify-editor
 - `build`：源码生成、编译链接、成功后部署；校验库 SHA-256、脚本字节与集合、dSYM UUID。
 - `run`：构建后在 headless Godot 运行普通双脚本 smoke 场景，无手写 loader 初始化。
 - `preview`：打开可视双脚本示例；Start/Pause/Reset 按钮通过场景连接直接调用 Kotlin。
-- `check`：33 个会话——类型化 API、节点创建/释放、`RefCounted` 所有权与引用环、信号闭包的连接/断开/宿主销毁次序、后台加载线程、异常边界四种武装模式、所有权与示例场景，六次普通启动退出、十二个历史场景、三次编辑器起停，以及占位实例/Inspector/UndoRedo/存盘的编辑器内探针。
+- `check`：34 个会话——类型化 API、节点创建/释放、`RefCounted` 所有权与引用环、信号闭包的连接/断开/宿主销毁次序、600 轮造拆后的账本与内存上界、后台加载线程、异常边界四种武装模式、所有权与示例场景，六次普通启动退出、十二个历史场景、三次编辑器起停，以及占位实例/Inspector/UndoRedo/存盘的编辑器内探针。
 - `verify-failure`：临时制造未解析符号和 Vector2→String 类型错误，检查源码行号和已部署版本不变；finally 恢复源码并重建。请勿在另一个代理同时编辑 Player 时执行。
 - `verify-rebuild`：临时把 pong 改为 pong-after-rebuild，验证新进程执行新代码，再恢复源码和部署版本。同样请避免并行编辑 Player。
 - `verify-editor`：打开示例到 headless 编辑器，检查普通脚本不运行游戏逻辑、Inspector 创建导出行、UndoRedo、默认值与场景保存重开。它不代替 GUI 外观与鼠标交互验收。
@@ -76,6 +76,8 @@ Kotlin 闭包可以直接连到引擎信号：`Godot.connect(target, "kotlin_dam
 - **参数在越界前检查**：类型化信号层发一个 Long；收到 0 个参数时在进入闭包前拒绝，计 `conn_bad_arg`，闭包一次不跑。
 
 账本 `conn[…]` 也在退出快照里可读，三条断言是 `conn_open == conn_disconnected + conn_dropped_on_free`、`conn_engine_freed == conn_created`（`free_func` 只在最后一条引用死亡时落下，被拒的连接也算，所以 `conn_refused_connect` 单独计）与退出时 `conn_live=0`；实测 `conn[conn_created=6 conn_open=5 conn_disconnected=3 conn_dropped_on_free=2 conn_refused_connect=1 conn_live=0 conn_calls=8 conn_miss=1 conn_dead_owner=0 conn_bad_arg=1 conn_engine_freed=6 conn_bind_fail=0]`。`Callable` 本身仍不是边界**类型**：GDScript 拿不到我们造出的那个 `Callable`，无法存进变量或跨帧 `callv()`，所以"延迟回调"目前是从 Kotlin 侧按 id 调（`callConnection`），不是引擎 `Callable` 的延迟。
+
+反复造拆不会攒下东西。`scene/stress_probe.gd` 把 600 轮（节点 `instantiate2D`+`free`、`LabelSettings` `instantiateRef`+`release`、闭包 `connect`+`callConnection`+`disconnect`）、100 次脚本实例换装、200 个孤儿节点和 8 条"宿主直接释放"的连接放在**同一场进程**里跑，断言的是每段循环前后的账本**增量**与尾态闭合等式，实测尾态 `conn[conn_created=608 conn_open=608 conn_disconnected=600 conn_dropped_on_free=8 conn_live=0 conn_engine_freed=608]`、`owned[owned_open=600 owned_released=600 owned_live=0]`、`pending_release=0`、`instances_alive=2`（= 基线的两个常驻实例）、`script_refs_held == instances_alive`、`boundary=0`，引擎对象数增量 2、节点数增量 0。内存的测法比数字更重要：把 `probe_state()`（每次 `new()` 一个 Script 资源）和 `/bin/ps` 采样留在窗口里时，200 轮和 1000 轮都"涨"约 2.8 MiB，与轮数无关——那是驱动自己的流量；干净窗口里 400 轮实测 `rss_kib=-272.0 static=0.0`，即循环本身没有可测的累积。待释放队列由语言 `_frame` 排空，一帧 `process_frame` 不够，驱动改用有界 8 帧轮询，排不空照样失败。（"干净释放后正常退出"仍不等于"任意残留扩展对象都能安全退出"，见 TODO #32。）
 
 ## 测试与诊断
 

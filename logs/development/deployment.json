@@ -1,11 +1,12 @@
 {
-  "dylib_sha256": "792f1f82563bd3cb932d1d0390209e68e878025c9c3dd8728690a36d6b199131",
-  "debug_uuid": "7095B838-FFB2-31A8-B231-D41B0EEB4F40",
+  "dylib_sha256": "6d73f20209fb80b92b99d8c1d64cb93425eb9b2881f58d7ccf0a78c50651379d",
+  "debug_uuid": "257E9FF2-EBBE-3415-9608-39B9566DC103",
   "scripts": {
     "ref_store.kt": "1459cc73f56a669b4bb4d99a288e13fa01c0c5122bed27042d503d78aabed436",
     "player.kt": "b6c8e2a9a76825af0642f9838da9cf72ed4265bc115bd9b585543aef435066fc",
     "enemy.kt": "10e4d00f1188d6b8e53ec29661a2b94c170291894f683b5ca37f4f60ec4886dc",
     "fault_probe.kt": "1d9e56c57ef12c517b4133a914edbe9a40180ef93c79b7aa7768d4118c779403",
+    "stress_store.kt": "4d68a1f98df3a28c2bc5d0e712db523ffefeeee0033e5b39156b1207d6cccf24",
     "closure_store.kt": "bb7e42f29bf004b46e034f79b13f1b70dbbb2755523e8fe355a01c3878c48965"
   }
 }

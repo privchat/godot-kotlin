@@ -84,7 +84,7 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None):
                       "res://scene/" + scene + ".tscn"], name, env=env, timeout=60)
     if expected and expected not in output:
         raise RuntimeError(f"{name}: missing success marker {expected!r}")
-    if re.search(r"failures=[1-9]\d*|(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|REFCOUNT|CLOSURE)_FAIL|Leaked instance|leaked at exit|ERROR: automatic", output):
+    if re.search(r"failures=[1-9]\d*|(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|REFCOUNT|CLOSURE|STRESS)_FAIL|Leaked instance|leaked at exit|ERROR: automatic", output):
         raise RuntimeError(f"{name}: failed checks or leaked objects; see {LOGS / (name + '.log')}")
     expected_errors = {
         "phase1b": [r"Cannot get class 'NativeNode2D'", r"Class 'NativeNode2D' can only be instantiated by editor", r"Class type: 'NativeNode2D' is not instantiable"],
@@ -228,6 +228,7 @@ def main():
         run_scene("creation_smoke", "creation-smoke", expected="CREATION_RESULT failures=0")
         run_scene("refcount_probe", "refcount-probe", expected="REFCOUNT_RESULT failures=0")
         run_scene("closure_probe", "closure-probe", expected="CLOSURE_RESULT failures=0")
+        run_scene("stress_probe", "stress-probe", expected="STRESS_RESULT failures=0")
         run_scene("threaded_load", "threaded-load", expected="THREADED_RESULT failures=0")
         for armed in ("", "1", "2", "3"):
             run_scene("fault_probe", "fault-probe" + ("-baseline" if armed == "" else "-" + armed),

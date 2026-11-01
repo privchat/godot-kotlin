@@ -3,7 +3,7 @@
 > Task :cinteropGodotIosArm64 UP-TO-DATE
 > Task :downloadKotlinNativeDistribution UP-TO-DATE
 > Task :generateScriptTables UP-TO-DATE
-> Task :compileKotlinIosArm64
+> Task :compileKotlinIosArm64 UP-TO-DATE
 > Task :validateLocalSwiftPMDependencies
 > Task :computeLocalPackageDependencyInputFiles UP-TO-DATE
 > Task :fingerprintSyntheticPackage UP-TO-DATE
@@ -18,51 +18,51 @@
 > Task :convertSyntheticImportProjectIntoDefFileIphoneos UP-TO-DATE
 
 > Task :linkDebugStaticIosArm64
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp5254048159602416629/api.cpp:3650:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 3650 |           .GodotScript = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7027402143718576484/api.cpp:4070:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 4070 |           .GodotScript = {
       |           ^~~~~~~~~~~~~~~~
- 3651 |             /* Type for GodotScript = */  _konan_function_144_type, 
+ 4071 |             /* Type for GodotScript = */  _konan_function_172_type, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 3652 |             /* <init> = */ _konan_function_145_impl, 
+ 4072 |             /* <init> = */ _konan_function_173_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 3653 |             /* <get-instanceId> = */ _konan_function_146_impl, 
+ 4073 |             /* <get-instanceId> = */ _konan_function_174_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 3654 |             /* <get-scriptName> = */ _konan_function_147_impl, 
+ 4074 |             /* <get-scriptName> = */ _konan_function_175_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 3655 |           },
+ 4075 |           },
       |           ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp5254048159602416629/api.cpp:3735:34: note: first non-designated initializer is here
- 3735 |           /* asNode2DOrNull = */ _konan_function_143_impl, 
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7027402143718576484/api.cpp:4155:34: note: first non-designated initializer is here
+ 4155 |           /* asNode2DOrNull = */ _konan_function_171_impl, 
       |                                  ^~~~~~~~~~~~~~~~~~~~~~~~
 1 warning generated.
 
 > Task :cinteropGodotIosSimulatorArm64 UP-TO-DATE
-> Task :compileKotlinIosSimulatorArm64
+> Task :compileKotlinIosSimulatorArm64 UP-TO-DATE
 > Task :fingerprintXcodebuildIphonesimulator UP-TO-DATE
 > Task :dumpXcodebuildArgsIphonesimulator SKIPPED
 > Task :convertSyntheticImportProjectIntoDefFileIphonesimulator UP-TO-DATE
 
 > Task :linkDebugStaticIosSimulatorArm64
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp2295922418539258260/api.cpp:3650:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 3650 |           .GodotScript = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp401972983546670857/api.cpp:4070:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 4070 |           .GodotScript = {
       |           ^~~~~~~~~~~~~~~~
- 3651 |             /* Type for GodotScript = */  _konan_function_144_type, 
+ 4071 |             /* Type for GodotScript = */  _konan_function_172_type, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 3652 |             /* <init> = */ _konan_function_145_impl, 
+ 4072 |             /* <init> = */ _konan_function_173_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 3653 |             /* <get-instanceId> = */ _konan_function_146_impl, 
+ 4073 |             /* <get-instanceId> = */ _konan_function_174_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 3654 |             /* <get-scriptName> = */ _konan_function_147_impl, 
+ 4074 |             /* <get-scriptName> = */ _konan_function_175_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 3655 |           },
+ 4075 |           },
       |           ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp2295922418539258260/api.cpp:3735:34: note: first non-designated initializer is here
- 3735 |           /* asNode2DOrNull = */ _konan_function_143_impl, 
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp401972983546670857/api.cpp:4155:34: note: first non-designated initializer is here
+ 4155 |           /* asNode2DOrNull = */ _konan_function_171_impl, 
       |                                  ^~~~~~~~~~~~~~~~~~~~~~~~
 1 warning generated.
 
-BUILD SUCCESSFUL in 6s
-17 actionable tasks: 6 executed, 11 up-to-date
+BUILD SUCCESSFUL in 5s
+17 actionable tasks: 4 executed, 13 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
 
 DEVELOPMENT_EXIT_CODE=0

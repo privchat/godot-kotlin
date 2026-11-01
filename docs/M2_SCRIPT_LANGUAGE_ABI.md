@@ -343,6 +343,31 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 **边界（尚未证明的）**：`[未验证]` `Callable` 作为**边界类型**还不存在（TODO A3）——GDScript 目前拿不到我们造出来的那个 `Callable`，无法把它存进自己的变量、跨帧传递或 `Callable.callv()`；本层的"延迟回调"是 `Godot.callConnection(id, value)`，从 Kotlin 侧按 id 调用，不是引擎 `Callable` 的延迟。`[未验证]` 零参数与多参数信号：类型化信号层现在只发 1 个 `Long`（`@Signal fun damaged(amount: Long)`），`callableCall` 里 `argumentCount >= 1` 的分支之外只有拒答路径。`[假设]` `to_string_func`/`hash_func`/`equal_func` 留空走引擎默认即可——实测依据是 `default_compare_equal` 比较 `call_func` + `userdata`，所以同一闭包点连两个不同对象得到两个不同 id、不会合并成"already connected"（C 用例 `conn_created` 与 `get_signal_connection_list` 都是 2）；调试器里那个 `Callable` 会显示成 `<CallableCustom>` 而不是可读名字（H 用例的错误消息里就是这样），这是可读性缺口不是正确性缺口。`[未验证]` 非主线程 `emit_signal` 直接落到闭包。
 
 
+## 5septies. 重复创建/销毁：账本增量归零与内存上界的测法 `[已验证@M2-C 2026-11-02]`
+
+**结论先行：判"有没有泄漏"要用同一场进程内的账本**增量**（每段循环前后各读一次 `probe_state()`），判"内存稳不稳"要在被测窗口里**排除驱动自己的流量**。尾态绝对值会被历史计数污染，包含 `probe_state()`/`ps` 的窗口会被工具流量污染——两者都会给出假信号，第 3 条就是先踩出来再改掉的。**
+
+驱动：`test-project/scene/stress_probe.gd` + `binding/src/scripts/kotlin/stress_store.kt`（部署到 `test-project/scripts/`）。一轮把边界上四类对象各造再拆一次：`Godot.instantiate2D("Node2D")` 用完 `free()`、`Godot.instantiateRef("LabelSettings", this)` 用完 `release()`、`Godot.connect()` 的闭包先 `callConnection` 再 `disconnect()`、以及脚本实例本身。规模：S-b/S-f 合计 **600 轮**，S-c 额外 **100 次 `set_script` 换装**（这就是 TODO 里"重复创建/销毁"的主体），S-d **200 次孤儿节点**造拆，S-e 打开 **8 条**连接后不逐条断、直接 `free()` 宿主。证据：`logs/development/stress-probe.log`（`STRESS_RESULT failures=0`，`dev.py check` 里作为第 8 个会话，退出码 0）。
+
+**1. 尾态账本内部自洽，不是"碰巧小"**（`STRESS_TAIL_STATE`，实测值）：
+
+| 账本 | 实测 | 断言 |
+|---|---|---|
+| 连接 | `conn_created=608 conn_open=608 conn_disconnected=600 conn_dropped_on_free=8 conn_refused_connect=0 conn_live=0 conn_calls=600 conn_miss=0 conn_bad_arg=0 conn_engine_freed=608` | `conn_open == disconnected + dropped_on_free`（600+8）、`conn_created == conn_open + refused_connect`、`conn_engine_freed == conn_created`、`conn_live=0` |
+| 引用所有权 | `owned_open=600 owned_released=600 owned_dropped_on_free=0 owned_gone=0 owned_live=0` | 与 §5quinquies 同一条闭合等式；本轮没有宿主带引用死掉，所以 `dropped_on_free=0`（S-e 掉的是连接不是引用） |
+| 引用计数 | `ref_take=703 ref_take_fail=0 ref_release=703 ref_destroy=600 pending_release=0 ref_bind_fail=0` | 只断 `pending_release=0` 与 `ref_bind_fail=0` |
+| 实例 | `instance_create=103 instance_free=101 instance_create_fail=0 base_refused=0 instances_alive=2 script_refs_held=2 script_refs_destroyed=0` | 换装窗口增量 `instance_create`/`instance_free` 各 100（S-c），尾态 `script_refs_held == instances_alive` |
+| 引擎侧 | `objects` 增量 `+2`、`nodes` 增量 `0`、`kotlin_orphans(200) == "orphans=200 stale=0"`、S-e 后发射体 `get_signal_connection_list` 回 0 条 | 节点数必须**恰好**回到基线；孤儿节点造拆不留下按 id 还能查到的残骸（`stale=0`） |
+| 异常边界 | `boundary=0 boundary_sites=` | 600 轮里一次 Kotlin 异常都没有，闭合 §5quater 的"压力不产生新边界洞" |
+
+`StableRef` 这一面在这里是**每实例一个 `ScriptInstanceData` 单元**：`_instance_create` 建、`siFree` 销（[binding/src/nativeMain/kotlin/godot/binding/KotlinScript.kt:1048](file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinScript.kt#L1048) 与 `:1491`），所以它的归零判据就是 `instance_create`/`instance_free` 成对 + `instances_alive` 回基线；类注册表那个 `StableRef`（`ClassRegistration.kt:165`/`:100`）是**每类一次、只在 shutdown 销**，不参与逐轮账本，别把它算进增量。
+
+**2. `ref_take != ref_release` 不是判据，也不该是。** 本场两条计数恰好相等（703/703），但单场景手跑曾出现 `ref_release` 比 `ref_take` 多 3——差的正是 `_load` 交出来的**构造引用**：它不经 `reference()`（所以不计入 `ref_take`），却由 `deferRelease` 挂进待释放栈、在语言 `_frame` 归还时计一次 `release`（[RefCountBridge.kt:153-187](file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/RefCountBridge.kt#L153)）。因此这一层的硬判据是 `pending_release=0`（栈真的排空）与 `ref_bind_fail=0`，而不是两条计数互等。
+
+**3. 内存测量法（本节真正的方法产出）**：初版按"第二批增长的 RSS 应小于整场上界的一半"来断言，结果**测到了假泄漏**：`ROUNDS := 1000` 与 `:= 200` 两次跑，第二批都长出约 **2.8 MiB**——与轮数无关，说明涨的不是循环。改成只读 `probe_state()`（每次 `new()` 一个 `KotlinScript` 资源）和 `/bin/ps`（每次 fork）都不进窗口的干净测量：**S-f 的 400 轮窗口实测 `rss_kib=-272.0 static=0.0`**，即循环本身在 4.8-beta2 上连 KiB 级累积都没有（负值是分配器把空闲页还给系统）。S-g 保留整场宽松上界（`RSS_GROWTH_LIMIT_KIB=8192`、`STATIC_GROWTH_LIMIT=4 MiB`，实测 `static=60948 rss_kib=3920`），并在断言里明写"这个数含驱动流量"。**规矩：任何"内存稳定"的断言，窗口内不得有采样动作本身；采样动作要单独有上界。** 另有一条已经踩过的坑：待释放栈只由语言 `_frame` 排空，`await get_tree().process_frame` **一帧不够**（首跑就死在这里，`pending_release=2`），驱动用有界 8 帧轮询，排不空照样失败。
+
+**边界（尚未证明的）**：`[未验证]` 长时间（数千轮以上、跨场景切换）的分配器碎片——本节只证明 600+100+200 规模的窗口内无累积，不证明"跑一天不涨"。`[未验证]` Release 构建与 iOS/Android 上的内存上界（本机全部数字来自 macOS debug/linkDebug 构建）。`[假设]` `-272 KiB` 是分配器归还而非测量噪声，理由是同一测量在多个轮数下都落在 ±1 MiB 内、且 `MEMORY_STATIC` 严格为 0；未做重复次数统计。#32 的那句话仍然成立且不在本节范围：**干净释放后正常退出，不等于"任意残留扩展对象都能安全退出"**——本节的 600 轮里扩展从不遗留对象。
+
 ## 6. 尚未解决、且可能构成 §6.4 第三类的点
 
 - **（M2-B 的第一道坎，spike 1 之后新确认）一个 `.kt` 路径怎么变成 `Script` 资源：GDExtension 侧目前没有通路。**
