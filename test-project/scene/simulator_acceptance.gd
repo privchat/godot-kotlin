@@ -1,0 +1,60 @@
+extends Node
+
+var failures := 0
+var damage := 0
+
+func _on_damage(amount: int) -> void:
+	damage = amount
+
+func _ready() -> void:
+	var preview = load("res://scene/preview.tscn").instantiate()
+	add_child(preview)
+	var player = preview.get_node("Player")
+	var enemy = preview.get_node("Enemy")
+	_check(player.call("kotlin_ping") == "pong", "Player dispatch")
+	_check(enemy.call("kotlin_attack") == "enemy attacks for 15", "Enemy dispatch")
+	player.connect("kotlin_damaged", Callable(self, "_on_damage"))
+	player.call("kotlin_damaged", 17)
+	_check(damage == 17, "Kotlin source signal emission")
+	var nested_enemy := Node2D.new()
+	nested_enemy.set_script(load("res://scripts/enemy.kt"))
+	player.add_child(nested_enemy)
+	_check(player.call("kotlin_attack_child") == "enemy attacks for 15", "typed Kotlin-to-Kotlin call")
+	nested_enemy.free()
+	player.set("title", "Simulator")
+	player.set("active", false)
+	player.set("speed", 100)
+	_check(player.get("title") == "Simulator" and player.get("active") == false and player.get("speed") == 100.0, "exported scalar properties")
+	var before: Vector2 = player.position
+	preview.get_node("UI/Start").pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(player.position.x > before.x, "Button signal to Kotlin _process")
+	preview.get_node("UI/Reset").pressed.emit()
+	_check(player.position == Vector2(100, 200), "reset signal")
+	var packed := PackedScene.new()
+	_check(packed.pack(player) == OK, "pack Kotlin scene")
+	_check(ResourceSaver.save(packed, "user://simulator-player.tscn") == OK, "save Kotlin scene")
+	var saved = ResourceLoader.load("user://simulator-player.tscn", "", ResourceLoader.CACHE_MODE_IGNORE)
+	if saved != null:
+		var restored = saved.instantiate()
+		_check(restored.get("title") == "Simulator" and restored.get("active") == false and restored.get("speed") == 100.0, "reload exported properties")
+		restored.free()
+	else:
+		_check(false, "reload Kotlin scene")
+	var result_file := FileAccess.open("user://simulator-result.json", FileAccess.WRITE)
+	_check(result_file != null, "write simulator result")
+	if result_file != null:
+		result_file.store_string(JSON.stringify({"failures": failures, "platform": OS.get_name(), "arm64": OS.has_feature("arm64")}))
+		result_file.close()
+	print("SIMULATOR_RESULT failures=", failures)
+	if failures > 0 or OS.get_cmdline_user_args().has("--acceptance-exit") or OS.get_environment("GODOT_KOTLIN_ACCEPTANCE_EXIT") == "1":
+		preview.free()
+		await get_tree().process_frame
+		get_tree().quit(1 if failures else 0)
+
+func _check(condition: bool, detail: String) -> void:
+	if not condition:
+		failures += 1
+		print("SIMULATOR_FAIL: ", detail)

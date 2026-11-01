@@ -2,8 +2,15 @@ config_version=5
 
 [application]
 config/name="godot-kotlin-phase1"
-run/main_scene="res://scene/Main.tscn"
+config/icon="res://icon.svg"
+run/main_scene="res://scene/preview.tscn"
+run/main_scene.ios="res://scene/simulator_acceptance.tscn"
 config/features=PackedStringArray("4.8")
+
+[display]
+window/size/viewport_width=960
+window/size/viewport_height=540
+window/stretch/mode="canvas_items"
 
 [debug]
 gdextension/reload=true
@@ -15,3 +22,4 @@ enabled=PackedStringArray("res://addons/kotlin-editor-probe/plugin.cfg")
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true

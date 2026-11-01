@@ -68,3 +68,29 @@ class Mover : Node2D() {
 源码调试的现有支持：Godot 加载库内的断点、调用栈、部分基元值。需匹配 dSYM，并满足引擎允许调试 attach 的条件；对象字段展开尚有限制。详见 SPEC_V2 的 M2-F 记录。
 
 Android/iOS 构建与真机验收分开记录。生成 ARM64 库不代表 APK/IPA 已能运行；设备、签名、导出和崩溃符号化都仍需验收。
+
+## iOS 模拟器
+
+本机已验证 iOS 27.2 / iPhone 18 Pro / ARM64，无需开发者账号或签名：
+
+```sh
+python3 ios_simulator.py run
+python3 ios_simulator.py check
+```
+
+验收覆盖两个独立脚本、类型化 Kotlin 互调、源码声明的信号发射、导出属性保存重读，以及按钮控制的逐帧移动和复位。
+
+`run` 构建、导出、安装后保持示例打开并保存模拟器截图；`check` 从应用自己的数据容器读取新生成的结果 JSON，要求 iOS/ARM64/failures=0，再通过 Simulator 结束进程。UIKit 进程可能在 SceneTree.quit 后继续存在，因此不以控制台连接结束作为通过条件。可用 `--device UDID` 指定其他已有模拟器。
+
+目前该命令依赖本机已准备好的 `tools/ios-template.zip` 与 `tools/godot-simulator-source`。官方 4.8-beta2 模板的模拟器 plist 声明 ARM64/x86_64，但实际归档为 x86_64，故从相同发布提交 `cafc17a192acf67903910a68aeb3c076c0907a4b` 构建 ARM64 切片。引擎源码未修改，仅使用以下构建配置：
+
+```sh
+PYTHONPATH="$PWD/tools/python-build" GODOT_VERSION_STATUS=beta2 \
+  /opt/homebrew/bin/python3.13 -m SCons -C tools/godot-simulator-source \
+  platform=ios target=template_debug arch=arm64 simulator=yes \
+  optimize=none debug_symbols=no accesskit=no -j8
+```
+
+构建依赖为 Python 3.13、SCons 和 zstandard；后两者安装在 `tools/python-build`。原模板从 Godot 官方发布附件下载，完整 TPZ SHA-256 与官方 digest 一致，记录在 `logs/development/ios-template-source.json`。`ios_simulator.py` 只替换 debug 模拟器切片并修正其架构声明，设备切片不变；生成模板的输入哈希另有记录。
+
+`iOS Simulator` 预设中的 `SIMULATOR` 只是导出器要求的非空 Team 字段占位，Xcode 构建显式关闭签名并清空 Team；不会访问开发者账号。此预设只用于开发验收，包含开发期 Kotlin 源文件，不是发布配置。

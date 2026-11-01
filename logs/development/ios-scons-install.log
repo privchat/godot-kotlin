@@ -1,0 +1,6 @@
+Collecting scons
+  Downloading scons-4.11.1-py3-none-any.whl (4.1 MB)
+Installing collected packages: scons
+Successfully installed scons-4.11.1
+WARNING: You are using pip version 21.2.4; however, version 26.0.1 is available.
+You should consider upgrading via the '/Applications/Xcode.app/Contents/Developer/usr/bin/python3 -m pip install --upgrade pip' command.

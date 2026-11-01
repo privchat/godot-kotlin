@@ -8,5 +8,5 @@ macos.debug.arm64 = "res://addons/godot-kotlin/bin/debug/libgodot_kotlin_binding
 macos.release.arm64 = "res://addons/godot-kotlin/bin/release/libgodot_kotlin_binding.dylib"
 android.debug.arm64 = "res://addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.so"
 android.release.arm64 = "res://addons/godot-kotlin/bin/release/libgodot_kotlin_binding.so"
-ios.debug.arm64 = "res://addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.a"
+ios.debug.arm64 = "res://addons/godot-kotlin/bin/debug/GodotKotlin.xcframework"
 ios.release.arm64 = "res://addons/godot-kotlin/bin/release/libgodot_kotlin_binding.a"

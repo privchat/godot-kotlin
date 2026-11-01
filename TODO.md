@@ -58,6 +58,10 @@
 - [ ] 重复创建/销毁后引擎对象、StableRef 和待释放队列归零；进程内存稳定。
 
 ## B. 移动端（A1/A2 后尽早插入，不等待 A 全部完成）
+
+用户已选择先用 iOS 模拟器验证（2026-11-02）。新增 iosSimulatorArm64，先验收模拟器应用启动、双脚本、属性和信号；不把它当成设备、签名与 IPA 分发验收。
+- [x] iOS Simulator ARM64 库、匹配导出模板、无签名 Xcode 构建。官方模板的模拟器条目声明 ARM64/x86_64，但归档实际只有 x86_64；从相同 cafc17a 发布提交编译未修改源码的 ARM64 模板（关闭可选 accesskit），不维护引擎代码补丁。
+- [x] 安装到 iOS 27.2 iPhone 18 Pro 模拟器，验证双脚本、类型化互调、源码信号发射、属性存盘重读、按钮信号、逐帧移动与复位；应用容器的新 JSON 为 failures=0 / platform=iOS / arm64=true，并保存实际截图。check 模式由 Simulator 结束应用，不把 UIKit 进程常驻视为 SceneTree.quit 失败。
 - [x] Android ARM64 库编译、game_library_init 入口与依赖审计通过：ELF aarch64，仅依赖 libandroid/libc/libdl/liblog/libm。Apple Rosetta 已解决 x86_64 NDK clang 的执行问题。
 - [ ] APK 集成、真机加载两个脚本、属性/信号与退出。
 - [ ] iOS ARM64 .a 已构建且导出 _game_library_init；应用链接和导出模板尚未验收。
@@ -82,3 +86,4 @@
 - 2026-11-02：新增 dev.py、自动 loader、Node2D 最小 API、类型化跨脚本访问器、源码信号、属性转换及可视示例；记录在 logs/development。iOS 设备查询为 No devices found；GUI 无障碍截图调用超时，未据此关闭 GUI 验收项。
 - 2026-11-02：最终桌面 check 为 24 个运行/编辑器会话通过；注册表新增/冲突/改名/删除/恢复通过；两个编译失败负例与改码重跑恢复通过。移动端库和入口/依赖检查通过，APK/IPA 与真机仍未验收。
 - 2026-11-02：继续完成编辑器占位实例，隔离测试用假继承资源。check 现含第 25 个编辑器语义验收：真实 Inspector 行包含 speed/lives/title/active，UndoRedo 和默认值恢复通过，保存重开保持值，instance_create=0、ready=0。仍未用 GUI 截图验证实际面板外观与鼠标交互。
+- 2026-11-02：ios_simulator.py 的原生 ARM64 模拟器应用通过验收并取得截图；无需开发者账号或签名。对应部署目标仅为模拟器，不关闭设备、Release、去源码和分发待办。

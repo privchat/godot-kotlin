@@ -36,8 +36,11 @@ kotlin {
     val iosArm64 = iosArm64 {
         binaries { staticLib { baseName = libBaseName } }
     }
+    val iosSimulatorArm64 = iosSimulatorArm64 {
+        binaries { staticLib { baseName = libBaseName } }
+    }
 
-    val nativeTargets = listOf(macosArm64, androidNativeArm64, iosArm64)
+    val nativeTargets = listOf(macosArm64, androidNativeArm64, iosArm64, iosSimulatorArm64)
 
     val cinteropDir = file("src/nativeInterop/cinterop")
 
