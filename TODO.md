@@ -34,9 +34,10 @@
 - [x] verify-rebuild 实测 pong→pong-after-rebuild→pong，三次独立运行对应不同库并自动恢复源码和部署。
 
 ### A3 最小类型安全 API（#31 / M2-A）
-- [ ] 完整 Object/Node/Node2D API；当前已实现借用 Node/Node2D、Vector2 和失效 ID 检查，创建/释放及命名路径尚缺。
+- [ ] 完整 Object/Node/Node2D API；当前已实现借用 Node/Node2D、Vector2 和失效 ID 检查，创建/释放尚缺。
 - [x] Player : Node2D()；override _ready/_process/_enter_tree/_exit_tree。
 - [x] position 读写、delta、获取子节点并调用必要方法，用户无需 cinterop。
+- [x] getNode/getNode2D 与可空版本：相对命名路径、Unicode、父/自身路径；未知路径与错误类型返回 null，节点释放后不再解析。桌面与 iOS 模拟器均验收。
 - [x] Kotlin 类型化脚本互调已实测（asEnemy + kotlin_attack，错类型返回 null）；独立 Vector2→String 编译负例证明静态类型检查生效。
 - [x] 真实 Node2D 移动 + UI Start/Pause/Reset 按钮 + 第二脚本示例；场景连接的信号回调已 headless 验证，GUI 外观另验。
 - [ ] 生成器兼容上述声明；不把行格式解析子集宣传为完整 Kotlin 支持。

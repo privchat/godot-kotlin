@@ -72,6 +72,20 @@ class Player : Node2D() {
         return getChild(0).asEnemy() == null
     }
 
+    fun kotlin_find_enemy(path: String): String {
+        return getNodeOrNull(path)?.asEnemy()?.kotlin_attack() ?: "missing"
+    }
+
+    fun kotlin_move_path(path: String, amount: Double): Double {
+        val target = getNode2D(path)
+        target.position = target.position + Vector2(amount, 0.0)
+        return target.position.x
+    }
+
+    fun kotlin_has_2d_path(path: String): Boolean {
+        return getNode2DOrNull(path) != null
+    }
+
     fun kotlin_capture_child() {
         borrowedChild = getChild2D(0)
     }

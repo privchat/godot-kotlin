@@ -20,6 +20,19 @@ open class Node : GodotScript() {
         it.instanceId = NodeAccess.child(instanceId, index)
         NodeAccess.require2D(it.instanceId)
     }
+
+    fun getNodeOrNull(path: String): Node? = NodeAccess.nodeAtPath(instanceId, path)?.let { id ->
+        Node().also { it.instanceId = id }
+    }
+
+    fun getNode(path: String): Node = getNodeOrNull(path) ?: error("Node path does not exist: $path")
+
+    /** Returns null for a missing path or a node whose native type is not Node2D. */
+    fun getNode2DOrNull(path: String): Node2D? = NodeAccess.nodeAtPath(instanceId, path)?.let { id ->
+        if (NodeAccess.is2D(id)) Node2D().also { it.instanceId = id } else null
+    }
+
+    fun getNode2D(path: String): Node2D = getNode2DOrNull(path) ?: error("Node2D path does not exist or has wrong type: $path")
 }
 
 data class Vector2(val x: Double, val y: Double) {

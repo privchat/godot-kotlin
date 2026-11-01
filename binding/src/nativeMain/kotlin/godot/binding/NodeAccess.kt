@@ -21,6 +21,45 @@ internal object NodeAccess {
 
     fun require2D(id: Long) { objectOf(id, "Node2D") }
 
+    fun is2D(id: Long): Boolean {
+        val obj = objectOf(id, "Node")
+        val tag = requireNotNull(Gd.classTag).invoke(cachedStringName("Node2D").address)
+        return requireNotNull(Gd.objectCast).invoke(obj, tag) != null
+    }
+
+    /** Construct an actual NodePath Variant instead of assuming its native storage layout. */
+    fun nodeAtPath(id: Long, path: String): Long? = memScoped {
+        val obj = objectOf(id, "Node")
+        val construct = requireNotNull(Gd.variantConstruct)
+        val invoke = requireNotNull(Gd.methodBindCall)
+        val toObject = requireNotNull(Gd.variantToTypeConstructor)
+            .invoke(GDEXTENSION_VARIANT_TYPE_OBJECT) ?: error("Object Variant reader unavailable")
+        val text = VariantSlot.uninitialized(this)
+        check(variantWriteString(text.pointer, path))
+        try {
+            val args = allocArray<GDExtensionConstVariantPtrVar>(1)
+            args[0] = text.pointer
+            val nodePath = VariantSlot.uninitialized(this)
+            val callError = alloc<GDExtensionCallError>()
+            construct.invoke(GDEXTENSION_VARIANT_TYPE_NODE_PATH, nodePath.pointer, args, 1, callError.ptr)
+            try {
+                check(callError.error == GDEXTENSION_CALL_OK) { "Cannot construct NodePath: $path" }
+                args[0] = nodePath.pointer
+                val result = VariantSlot.uninitialized(this)
+                invoke.invoke(method("Node", "get_node_or_null", 2734337346L), obj, args, 1, result.pointer, callError.ptr)
+                try {
+                    check(callError.error == GDEXTENSION_CALL_OK) { "Cannot resolve NodePath: $path" }
+                    val type = requireNotNull(Gd.variantGetType).invoke(result.pointer)
+                    if (type == GDEXTENSION_VARIANT_TYPE_NIL) return@memScoped null
+                    check(type == GDEXTENSION_VARIANT_TYPE_OBJECT)
+                    val found = alloc<COpaquePointerVar>().also { it.value = null }
+                    toObject.invoke(found.ptr, result.pointer)
+                    found.value?.let { requireNotNull(Gd.objectGetId).invoke(it).toLong() }
+                } finally { result.destroy() }
+            } finally { nodePath.destroy() }
+        } finally { text.destroy() }
+    }
+
     fun emitSignal(id: Long, name: String, value: Long) = memScoped {
         val invoke = requireNotNull(Gd.methodBindCall)
         val signal = VariantSlot.uninitialized(this)

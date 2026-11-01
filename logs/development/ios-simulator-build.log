@@ -3,7 +3,7 @@
 > Task :cinteropGodotIosArm64 UP-TO-DATE
 > Task :downloadKotlinNativeDistribution UP-TO-DATE
 > Task :generateScriptTables UP-TO-DATE
-> Task :compileKotlinIosArm64 UP-TO-DATE
+> Task :compileKotlinIosArm64
 > Task :validateLocalSwiftPMDependencies
 > Task :computeLocalPackageDependencyInputFiles UP-TO-DATE
 > Task :fingerprintSyntheticPackage UP-TO-DATE
@@ -16,16 +16,16 @@
 > Task :fingerprintXcodebuildIphoneos UP-TO-DATE
 > Task :dumpXcodebuildArgsIphoneos SKIPPED
 > Task :convertSyntheticImportProjectIntoDefFileIphoneos UP-TO-DATE
-> Task :linkDebugStaticIosArm64 UP-TO-DATE
+> Task :linkDebugStaticIosArm64
 > Task :cinteropGodotIosSimulatorArm64 UP-TO-DATE
-> Task :compileKotlinIosSimulatorArm64 UP-TO-DATE
+> Task :compileKotlinIosSimulatorArm64
 > Task :fingerprintXcodebuildIphonesimulator UP-TO-DATE
 > Task :dumpXcodebuildArgsIphonesimulator SKIPPED
 > Task :convertSyntheticImportProjectIntoDefFileIphonesimulator UP-TO-DATE
-> Task :linkDebugStaticIosSimulatorArm64 UP-TO-DATE
+> Task :linkDebugStaticIosSimulatorArm64
 
-BUILD SUCCESSFUL in 474ms
-17 actionable tasks: 2 executed, 15 up-to-date
+BUILD SUCCESSFUL in 6s
+17 actionable tasks: 6 executed, 11 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
 
 DEVELOPMENT_EXIT_CODE=0

@@ -13,6 +13,11 @@ func _ready() -> void:
 	var enemy := Node2D.new()
 	enemy.set_script(load("res://scripts/enemy.kt"))
 	actor.add_child(enemy)
+	child.name = "视觉"
+	enemy.name = "Foe"
+	var plain := Node.new()
+	plain.name = "Plain"
+	actor.add_child(plain)
 	actor.position = Vector2(2, 3)
 	child.position = Vector2(10, 20)
 	actor.set_script(load("res://scripts/player.kt"))
@@ -42,6 +47,16 @@ func _ready() -> void:
 	_check(child.position == Vector2(12, 20), "typed child write did not reach engine")
 	_check(actor.call("kotlin_attack_child") == "enemy attacks for 15", "typed Kotlin-to-Kotlin method call failed")
 	_check(actor.call("kotlin_wrong_child_type") == true, "wrong script type was not rejected")
+	_check(actor.call("kotlin_find_enemy", "Foe") == "enemy attacks for 15", "path-based typed script lookup failed")
+	_check(actor.call("kotlin_find_enemy", "Unknown") == "missing", "missing path did not return null")
+	_check(actor.call("kotlin_find_enemy", "视觉") == "missing", "wrong script at path was not rejected")
+	_check(actor.call("kotlin_move_path", "视觉", 3.0) == 15.0 and child.position.x == 15.0, "Unicode path movement failed")
+	_check(actor.call("kotlin_has_2d_path", ".") == true, "self path failed")
+	_check(actor.call("kotlin_has_2d_path", "Foe/..") == true, "parent path failed")
+	_check(actor.call("kotlin_has_2d_path", "Plain") == false, "wrong native type was not rejected")
+	_check(actor.call("kotlin_has_2d_path", "Unknown") == false, "missing typed path was not rejected")
+	child.free()
+	_check(actor.call("kotlin_has_2d_path", "视觉") == false, "freed path still resolved")
 	var before := actor.position.x
 	actor.call("kotlin_motion", true)
 	await get_tree().process_frame
