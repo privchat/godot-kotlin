@@ -24,6 +24,8 @@ REGISTRY=$BINDING/build/generated/godotScripts/generated-script-registry.kt
 DEPLOYED=$ROOT/test-project/scripts
 LOGS=$ROOT/logs
 export JAVA_HOME=${JAVA_HOME:-/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home}
+# These ABI drivers deliberately install and remove their own loader instances.
+export GODOT_KOTLIN_MANUAL_LOADER=1
 
 mkdir -p "$LOGS"
 FAILED=0
@@ -67,6 +69,7 @@ run_driver() { # run_driver <log-name>
   local code=$?
   echo "phase1l exit=$code map=$(engine_files "$log") failures=$(grep -c 'PHASE1L_FAIL' "$log")"
   [ $code -eq 0 ] || fail "$name: phase1l exited $code (see $log)"
+  [ "$(grep -c '^PHASE1L_RESULT failures=0$' "$log")" = 1 ] || fail "$name: missing successful result marker (see $log)"
   [ "$(grep -c 'PHASE1L_FAIL' "$log")" = 0 ] || fail "$name: phase1l reported failures (see $log)"
   [ "$(grep -c 'Leaked instance' "$log")" = 0 ] || fail "$name: an object was still referenced at exit (see $log)"
   LAST_LOG=$log
@@ -156,7 +159,11 @@ run_driver restore
 agree restore "enemy.kt,player.kt"
 KLOG="$LOGS/registry-restore-phase1k.log"
 "$GEN" --path "$ROOT/test-project" --headless --quit-after 600 --verbose scene/phase1k.tscn >"$KLOG" 2>&1
-echo "phase1k exit=$? failures=$(grep -c 'PHASE1K_FAIL' "$KLOG") leaked=$(grep -c 'Leaked instance' "$KLOG")"
+KCODE=$?
+echo "phase1k exit=$KCODE failures=$(grep -c 'PHASE1K_FAIL' "$KLOG") leaked=$(grep -c 'Leaked instance' "$KLOG")"
+[ "$KCODE" -eq 0 ] || fail "restore: phase1k exited $KCODE"
+[ "$(grep -c '^PHASE1K_RESULT failures=0$' "$KLOG")" = 1 ] || fail "restore: phase1k did not report success"
+[ "$(grep -c 'Leaked instance' "$KLOG")" = 0 ] || fail "restore: phase1k leaked an object"
 [ -s "$KLOG" ] || fail "restore: phase1k produced no log"
 
 echo

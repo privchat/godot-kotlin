@@ -117,6 +117,8 @@ tasks.register<Copy>("deployDebugMacos") {
  * this task, and only fails later when `deployDebugMacos` resolves its dependency by name.
  */
 tasks.register<Copy>("deployScriptSources") {
+    // A failed compile/link must leave the already deployed script/library pair untouched.
+    dependsOn("linkDebugSharedMacosArm64")
     group = "godot-kotlin"
     description = "Copies binding/src/scripts/kotlin/*.kt into test-project/scripts so the loader reads the same bytes the compiler did"
     from("src/scripts/kotlin") {

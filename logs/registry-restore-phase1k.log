@@ -39,21 +39,23 @@ PHASE1K_BUMP=bumps=5
 PHASE1K_ATTACK=enemy attacks for 15
 PHASE1K_TARGET=target=hero
 PHASE1K_LOADER_STATE=created=1 freed=0 recognize_path=4 handles_type=0 get_resource_type=0 load=2 load_scripts=2 load_fails=0 load_unbound=0 unbound_paths= load_defer=2 string_reads=8 type_empty=4 type_named=0 sub_threads=0 cache_mode=1 path=res://scripts/enemy.kt refcount[ref_take=2 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=2 ref_bind_fail=0]
-PHASE1K_SCRIPT_METHODS player=_ready,_enter_tree,_exit_tree,kotlin_ping,kotlin_bump,kotlin_state,_get_property_warning,_is_read_only enemy=_ready,_enter_tree,_exit_tree,kotlin_state,kotlin_attack,kotlin_set_target,_get_property_warning,_is_read_only
+PHASE1K_SCRIPT_METHODS player=_ready,_enter_tree,_exit_tree,kotlin_ping,kotlin_damaged,_process,kotlin_move,kotlin_move_child,kotlin_attack_child,kotlin_wrong_child_type,kotlin_capture_child,kotlin_use_captured,kotlin_motion,kotlin_start,kotlin_pause,kotlin_reset,kotlin_bump,kotlin_state,_get_property_warning,_is_read_only enemy=_ready,_enter_tree,_exit_tree,kotlin_state,kotlin_attack,kotlin_set_target,_get_property_warning,_is_read_only
 PHASE1K_SCRIPT_SIGNALS player=kotlin_damaged enemy=
-PHASE1K_TAIL_STATE=created=4 freed=2 instance_create=2 instance_create_fail=0 instance_free=2 notification=24 ready=2 last_notification=3 has_method=19 call=27 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=1 table_hits=13 table_miss=29 hits=_enter_tree:2,_exit_tree:2,_ready:2,kotlin_attack:1,kotlin_bump:1,kotlin_set_target:1,kotlin_state:4 miss_names=call:7,has_method:7 arg_reads=2 dispatch_error=14 instances_alive=0 err_invalid_method=14 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=4 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=2 signal_appended=1 has_signal=2 has_signal_true=1 container_fail=0 script_methods=2 script_methods_appended=16 null_instance=0 last_create_error=0 unbound=0 bind_ok=2 bind_miss=0 bind_miss_names=
+PHASE1K_TAIL_STATE=created=4 freed=2 instance_create=2 instance_create_fail=0 instance_free=2 notification=24 ready=2 last_notification=3 has_method=19 call=27 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=1 table_hits=13 table_miss=28 hits=_enter_tree:2,_exit_tree:2,_ready:2,kotlin_attack:1,kotlin_bump:1,kotlin_set_target:1,kotlin_state:4 miss_names=call:7,has_method:7 arg_reads=2 dispatch_error=14 instances_alive=0 err_invalid_method=14 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=4 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=2 signal_appended=1 has_signal=2 has_signal_true=1 container_fail=0 script_methods=2 script_methods_appended=28 null_instance=0 last_create_error=0 unbound=0 bind_ok=2 bind_miss=0 bind_miss_names=
 PHASE1K_TAIL_LOADER_STATE=created=2 freed=1 recognize_path=4 handles_type=0 get_resource_type=0 load=2 load_scripts=2 load_fails=0 load_unbound=0 unbound_paths= load_defer=2 string_reads=8 type_empty=4 type_named=0 sub_threads=0 cache_mode=1 path=res://scripts/enemy.kt refcount[ref_take=2 ref_take_fail=0 ref_release=4 ref_destroy=0 pending_release=0 ref_bind_fail=0]
 PHASE1K_RESULT failures=0
-[godot-kotlin] script counters: created=4 freed=4 instance_create=2 instance_create_fail=0 instance_free=2 notification=24 ready=2 last_notification=3 has_method=19 call=27 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=13 table_miss=29 hits=_enter_tree:2,_exit_tree:2,_ready:2,kotlin_attack:1,kotlin_bump:1,kotlin_set_target:1,kotlin_state:4 miss_names=call:7,has_method:7 arg_reads=2 dispatch_error=14 instances_alive=0 err_invalid_method=14 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=4 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=2 signal_appended=1 has_signal=2 has_signal_true=1 container_fail=0 script_methods=2 script_methods_appended=16 null_instance=0 last_create_error=0 unbound=0 bind_ok=2 bind_miss=0 bind_miss_names=
+[godot-kotlin] script counters: created=4 freed=4 instance_create=2 instance_create_fail=0 instance_free=2 notification=24 ready=2 last_notification=3 has_method=19 call=27 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=13 table_miss=28 hits=_enter_tree:2,_exit_tree:2,_ready:2,kotlin_attack:1,kotlin_bump:1,kotlin_set_target:1,kotlin_state:4 miss_names=call:7,has_method:7 arg_reads=2 dispatch_error=14 instances_alive=0 err_invalid_method=14 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=4 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=2 signal_appended=1 has_signal=2 has_signal_true=1 container_fail=0 script_methods=2 script_methods_appended=28 null_instance=0 last_create_error=0 unbound=0 bind_ok=2 bind_miss=0 bind_miss_names=
 [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=8 thread_enter=0 thread_exit=0 name_calls=1 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
 [godot-kotlin] unregister_script_language returned 0
 XR: Clearing primary interface
 XR: Removed interface "Native mobile"
 XR: Removed interface "OpenXR"
 Orphan StringName: _get_source_code (static: 0, total: 1)
+Orphan StringName: kotlin_capture_child (static: 0, total: 1)
 Orphan StringName: _enter_tree (static: 1, total: 2)
 Orphan StringName: _reload (static: 0, total: 1)
 Orphan StringName: _frame (static: 1, total: 2)
+Orphan StringName: kotlin_wrong_child_type (static: 0, total: 1)
 Orphan StringName: name (static: 0, total: 1)
 Orphan StringName: _ready (static: 1, total: 2)
 Orphan StringName: _is_tool (static: 0, total: 1)
@@ -71,14 +73,17 @@ Orphan StringName: _editor_can_reload_from_file (static: 0, total: 1)
 Orphan StringName: hello (static: 0, total: 1)
 Orphan StringName: label (static: 0, total: 1)
 Orphan StringName: _load (static: 1, total: 2)
+Orphan StringName: kotlin_pause (static: 0, total: 1)
 Orphan StringName: health (static: 0, total: 1)
 Orphan StringName: reference (static: 0, total: 1)
 Orphan StringName: _get_script_property_list (static: 0, total: 1)
 Orphan StringName: _get_type (static: 1, total: 2)
 Orphan StringName: append (static: 0, total: 1)
+Orphan StringName: kotlin_attack_child (static: 0, total: 1)
 Orphan StringName: kotlin_attack (static: 0, total: 1)
 Orphan StringName: _get_method_info (static: 0, total: 1)
 Orphan StringName: _get_global_name (static: 0, total: 1)
+Orphan StringName: active (static: 0, total: 1)
 Orphan StringName: _can_instantiate (static: 1, total: 2)
 Orphan StringName: _get_extension (static: 1, total: 2)
 Orphan StringName: _is_abstract (static: 1, total: 2)
@@ -101,18 +106,25 @@ Orphan StringName: _init (static: 1, total: 2)
 Orphan StringName: _get_constants (static: 0, total: 1)
 Orphan StringName: kotlin_damaged (static: 0, total: 1)
 Orphan StringName: _has_script_signal (static: 1, total: 2)
+Orphan StringName: kotlin_reset (static: 0, total: 1)
 Orphan StringName: _get_name (static: 1, total: 2)
 Orphan StringName: _get_language (static: 0, total: 1)
+Orphan StringName: kotlin_start (static: 0, total: 1)
 Orphan StringName: kotlin_state (static: 0, total: 1)
+Orphan StringName: _process (static: 2, total: 3)
 Orphan StringName: _get_members (static: 0, total: 1)
+Orphan StringName: kotlin_move (static: 0, total: 1)
 Orphan StringName: _get_member_line (static: 0, total: 1)
+Orphan StringName: title (static: 0, total: 1)
 Orphan StringName: _placeholder_instance_create (static: 0, total: 1)
 Orphan StringName: NativeHello (static: 0, total: 1)
 Orphan StringName: _get_doc_class_name (static: 0, total: 1)
 Orphan StringName: kotlin_bump (static: 0, total: 1)
 Orphan StringName: _inherits_script (static: 0, total: 1)
 Orphan StringName: unreference (static: 0, total: 1)
+Orphan StringName: kotlin_use_captured (static: 0, total: 1)
 Orphan StringName: amount (static: 0, total: 1)
+Orphan StringName: Node (static: 0, total: 1)
 Orphan StringName: notification (static: 0, total: 1)
 Orphan StringName: _get_script_method_list (static: 1, total: 2)
 Orphan StringName: _handles_type (static: 0, total: 1)
@@ -121,14 +133,19 @@ Orphan StringName: _get_rpc_config (static: 0, total: 1)
 Orphan StringName: _get_instance_base_type (static: 0, total: 1)
 Orphan StringName: Engine (static: 0, total: 1)
 Orphan StringName: Object (static: 1, total: 3)
+Orphan StringName: delta (static: 0, total: 1)
 Orphan StringName: result (static: 0, total: 4)
+Orphan StringName: kotlin_motion (static: 0, total: 1)
 Orphan StringName: ScriptExtension (static: 0, total: 1)
 Orphan StringName: _has_property_default_value (static: 0, total: 1)
+Orphan StringName: kotlin_move_child (static: 0, total: 1)
 Orphan StringName: _instance_create (static: 1, total: 2)
 Orphan StringName: ResourceFormatLoader (static: 0, total: 1)
+Orphan StringName: enabled (static: 0, total: 1)
 Orphan StringName: _get_property_default_value (static: 0, total: 1)
 Orphan StringName: _get_documentation (static: 0, total: 1)
 Orphan StringName: lives (static: 0, total: 1)
 Orphan StringName: _get_property_warning (static: 0, total: 1)
+Orphan StringName: set_process (static: 0, total: 1)
 Orphan StringName: phase1b_register (static: 0, total: 1)
-StringName: 81 unclaimed string names at exit.
+StringName: 98 unclaimed string names at exit.

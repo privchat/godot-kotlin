@@ -995,7 +995,13 @@ private fun siCall(
         else -> {
             KotlinScriptType.count("table_hits")
             KotlinScriptType.noteHit(entry.name)
-            entry.invoke(instance.state, frame)
+            try {
+                entry.invoke(instance.state, frame)
+            } catch (failure: Throwable) {
+                // User exceptions must never unwind across Godot's C callback boundary.
+                report("Kotlin script ${instance.scriptClass.name}.${entry.name} failed: ${failure.message}")
+                invalidMethod(rReturn, rError)
+            }
         }
     }
 }
@@ -1027,7 +1033,7 @@ private fun invalidMethod(rReturn: GDExtensionVariantPtr?, rError: CPointer<GDEx
  * table and then to ClassDB (core/object/object.cpp:203-224), which is the only reason
  * `node.set("position", …)` still moves a `Node2D`. A name we do not declare therefore counts as
  * `prop_miss`, never as `prop_set_fail`; the latter means the caller handed a Variant of the wrong type, and
- * there is no coercion here because the engine already converted what it could.
+ * only lossless INT -> FLOAT conversion is allowed by readPropValue; all other mismatches are rejected.
  */
 private fun siSet(
     data: GDExtensionScriptInstanceDataPtr?,

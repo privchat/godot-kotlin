@@ -1,0 +1,60 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/player.kt" id="1"]
+[ext_resource type="Script" path="res://scripts/enemy.kt" id="2"]
+
+[node name="KotlinPreview" type="Node2D"]
+
+[node name="Player" type="Node2D" parent="."]
+position = Vector2(100, 200)
+script = ExtResource("1")
+speed = 100.0
+
+[node name="Shape" type="Polygon2D" parent="Player"]
+polygon = PackedVector2Array(-20, -20, 25, 0, -20, 20)
+color = Color(0.2, 0.65, 1, 1)
+
+[node name="Enemy" type="Node2D" parent="."]
+position = Vector2(500, 200)
+script = ExtResource("2")
+
+[node name="Shape" type="Polygon2D" parent="Enemy"]
+polygon = PackedVector2Array(-20, -20, 20, -20, 20, 20, -20, 20)
+color = Color(1, 0.35, 0.25, 1)
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Title" type="Label" parent="UI"]
+offset_left = 32.0
+offset_top = 24.0
+text = "Godot Kotlin / Native Preview"
+
+[node name="Description" type="Label" parent="UI"]
+offset_left = 32.0
+offset_top = 54.0
+text = "Player + Enemy are Kotlin scripts. Buttons call Kotlin methods."
+
+[node name="Start" type="Button" parent="UI"]
+offset_left = 32.0
+offset_top = 100.0
+offset_right = 132.0
+offset_bottom = 140.0
+text = "Start"
+
+[node name="Pause" type="Button" parent="UI"]
+offset_left = 148.0
+offset_top = 100.0
+offset_right = 248.0
+offset_bottom = 140.0
+text = "Pause"
+
+[node name="Reset" type="Button" parent="UI"]
+offset_left = 264.0
+offset_top = 100.0
+offset_right = 364.0
+offset_bottom = 140.0
+text = "Reset"
+
+[connection signal="pressed" from="UI/Start" to="Player" method="kotlin_start"]
+[connection signal="pressed" from="UI/Pause" to="Player" method="kotlin_pause"]
+[connection signal="pressed" from="UI/Reset" to="Player" method="kotlin_reset"]

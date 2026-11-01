@@ -41,6 +41,12 @@ private fun onInitialize(userdata: COpaquePointer?, level: GDExtensionInitializa
             // Registered last: its `_load` virtual constructs a `KotlinScript`, so that class has to
             // exist before the loader can hand one back to `ResourceLoader`.
             kotlinFormatLoaderRegistered = KotlinFormatLoaderType.register()
+            // Legacy ABI probes install/remove their own loaders and explicitly opt out. Normal projects
+            // need no bootstrap GDScript. This flag is for the test runner, never required by a game.
+            val manualProbe = platform.posix.getenv("GODOT_KOTLIN_MANUAL_LOADER")?.toKString() == "1"
+            if (kotlinLanguageRegistered && kotlinScriptRegistered && kotlinFormatLoaderRegistered && !manualProbe) {
+                if (!KotlinFormatLoaderType.start()) report("ERROR: automatic Kotlin resource loader startup failed")
+            }
         }
         else -> Unit
     }
@@ -68,8 +74,7 @@ private fun onDeinitialize(userdata: COpaquePointer?, level: GDExtensionInitiali
     // one of these is destroyed here, and destroying an instance of a class ClassDB no longer knows about
     // is the failure mode `unregister` exists to avoid.
     RefCountBridge.drainDeferred()
-    // The loader class first: `ResourceLoader` holds the registered instance in its loader array, and the
-    // driver's teardown removes it there, so by this point no instance of the class can be alive.
+    // Remove the extension-owned loader before unregistering its class (also done earlier in _finish).
     if (kotlinFormatLoaderRegistered) KotlinFormatLoaderType.unregister()
     kotlinFormatLoaderRegistered = false
     if (kotlinScriptRegistered) unregisterKotlinScript()

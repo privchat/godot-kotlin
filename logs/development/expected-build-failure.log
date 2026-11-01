@@ -1,0 +1,27 @@
+FAILED: build: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/build.log
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cinteropGodotMacosArm64 UP-TO-DATE
+> Task :downloadKotlinNativeDistribution UP-TO-DATE
+
+> Task :generateScriptTables
+generateScriptTables: 2 source file(s) → Enemy(8 methods, 2 properties), Player(12 methods, 4 properties)
+
+> Task :compileKotlinMacosArm64 FAILED
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/scripts/kotlin/player.kt:68:33 Unresolved reference 'missingBuildVerificationSymbol'.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileKotlinMacosArm64' (registered in build file 'build.gradle.kts').
+> Compilation finished with errors
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 858ms
+5 actionable tasks: 3 executed, 2 up-to-date
+

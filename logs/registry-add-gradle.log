@@ -1,11 +1,10 @@
-> Task :deployScriptSources
 > Task :kmpPartiallyResolvedDependenciesChecker
 > Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :cinteropGodotMacosArm64 UP-TO-DATE
 > Task :downloadKotlinNativeDistribution UP-TO-DATE
 
 > Task :generateScriptTables
-generateScriptTables: 3 source file(s) → Enemy(8 methods, 2 properties), Npc(3 methods, 1 properties), Player(8 methods, 2 properties)
+generateScriptTables: 3 source file(s) → Enemy(8 methods, 2 properties), Npc(3 methods, 1 properties), Player(20 methods, 4 properties)
 
 > Task :compileKotlinMacosArm64
 > Task :validateLocalSwiftPMDependencies
@@ -22,6 +21,7 @@ generateScriptTables: 3 source file(s) → Enemy(8 methods, 2 properties), Npc(3
 > Task :convertSyntheticImportProjectIntoDefFileMacosx UP-TO-DATE
 
 > Task :linkDebugSharedMacosArm64
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/org.jetbrains.kotlin.native.platform.posix-cache/bin/liborg.jetbrains.kotlin.native.platform.posix-cache.a(liborg.jetbrains.kotlin.native.platform.posix-cache.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.-s9rwn1/bin/libkotlinx.cinterop.-s9rwn1.a(libkotlinx.cinterop.-s9rwn1.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.c01mda/bin/libkotlin.c01mda.a(libkotlin.c01mda.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.vg3yc3/bin/libkotlin.vg3yc3.a(libkotlin.vg3yc3.a.o)'
@@ -42,7 +42,6 @@ warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch6
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-wpn1qb/bin/libkotlin.-wpn1qb.a(libkotlin.-wpn1qb.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.ireg5v/bin/libkotlin.collections.ireg5v.a(libkotlin.collections.ireg5v.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.wrv36f/bin/libkotlin.wrv36f.a(libkotlin.wrv36f.a.o)'
-warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.vpdqso/bin/libkotlin.collections.vpdqso.a(libkotlin.collections.vpdqso.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-fz54u5/bin/libkotlin.-fz54u5.a(libkotlin.-fz54u5.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-32g36d/bin/libkotlin.-32g36d.a(libkotlin.-32g36d.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-99wy86/bin/libkotlin.collections.-99wy86.a(libkotlin.collections.-99wy86.a.o)'
@@ -50,6 +49,7 @@ warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch6
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-yhefn3/bin/libkotlin.collections.-yhefn3.a(libkotlin.collections.-yhefn3.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.-t3fzw/bin/libkotlinx.cinterop.-t3fzw.a(libkotlinx.cinterop.-t3fzw.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-gfu3hj/bin/libkotlin.-gfu3hj.a(libkotlin.-gfu3hj.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.vpdqso/bin/libkotlin.collections.vpdqso.a(libkotlin.collections.vpdqso.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-h3obxz/bin/libkotlin.collections.-h3obxz.a(libkotlin.collections.-h3obxz.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.-50hlbp/bin/libkotlinx.cinterop.-50hlbp.a(libkotlinx.cinterop.-50hlbp.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.a8i0ia/bin/libkotlin.a8i0ia.a(libkotlin.a8i0ia.a.o)'
@@ -65,12 +65,12 @@ warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch6
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-x1zy29/bin/libkotlin.text.-x1zy29.a(libkotlin.text.-x1zy29.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.j951n/bin/libkotlin.text.j951n.a(libkotlin.text.j951n.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.osn4ee/bin/libkotlin.osn4ee.a(libkotlin.osn4ee.a.o)'
-warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-shd0vl/bin/libkotlin.collections.-shd0vl.a(libkotlin.collections.-shd0vl.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.av6veh/bin/libkotlin.native.internal.av6veh.a(libkotlin.native.internal.av6veh.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-diqyw4/bin/libkotlin.collections.-diqyw4.a(libkotlin.collections.-diqyw4.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.vponay/bin/libkotlin.ranges.vponay.a(libkotlin.ranges.vponay.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-69rumd/bin/libkotlin.-69rumd.a(libkotlin.-69rumd.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.771936/bin/libkotlin.771936.a(libkotlin.771936.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-yl0gi3/bin/libkotlin.-yl0gi3.a(libkotlin.-yl0gi3.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-z3p02r/bin/libkotlin.-z3p02r.a(libkotlin.-z3p02r.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-sxm5p1/bin/libkotlin.-sxm5p1.a(libkotlin.-sxm5p1.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.io.g3eo8x/bin/libkotlin.io.g3eo8x.a(libkotlin.io.g3eo8x.a.o)'
@@ -107,6 +107,7 @@ warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch6
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-mb4jmg/bin/libkotlin.collections.-mb4jmg.a(libkotlin.collections.-mb4jmg.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.io.-q6vd6x/bin/libkotlin.io.-q6vd6x.a(libkotlin.io.-q6vd6x.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.kktjiu/bin/libkotlin.collections.kktjiu.a(libkotlin.collections.kktjiu.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-shd0vl/bin/libkotlin.collections.-shd0vl.a(libkotlin.collections.-shd0vl.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-9hppkb/bin/libkotlin.collections.-9hppkb.a(libkotlin.collections.-9hppkb.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.zbcvri/bin/libkotlin.collections.zbcvri.a(libkotlin.collections.zbcvri.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.sequences.-vm374/bin/libkotlin.sequences.-vm374.a(libkotlin.sequences.-vm374.a.o)'
@@ -117,7 +118,6 @@ warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch6
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-6cttvg/bin/libkotlin.collections.-6cttvg.a(libkotlin.collections.-6cttvg.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.uzafr6/bin/libkotlin.collections.uzafr6.a(libkotlin.collections.uzafr6.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-ndsd1j/bin/libkotlin.collections.-ndsd1j.a(libkotlin.collections.-ndsd1j.a.o)'
-warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-yl0gi3/bin/libkotlin.-yl0gi3.a(libkotlin.-yl0gi3.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.2lm114/bin/libkotlin.text.2lm114.a(libkotlin.text.2lm114.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-aj0avn/bin/libkotlin.text.-aj0avn.a(libkotlin.text.-aj0avn.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ihikrc/bin/libkotlin.ihikrc.a(libkotlin.ihikrc.a.o)'
@@ -292,8 +292,9 @@ warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch6
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.time.qargzt/bin/libkotlin.time.qargzt.a(libkotlin.time.qargzt.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-wgp65y/bin/libkotlin.text.-wgp65y.a(libkotlin.text.-wgp65y.a.o)'
 
+> Task :deployScriptSources
 > Task :deployDebugMacos
 
-BUILD SUCCESSFUL in 3s
+BUILD SUCCESSFUL in 2s
 14 actionable tasks: 7 executed, 7 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html

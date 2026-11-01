@@ -47,10 +47,18 @@ internal object Gd {
         get() = proc("object_destroy")
     val objectGetId: GDExtensionInterfaceObjectGetInstanceId?
         get() = proc("object_get_instance_id")
+    val objectFromId: GDExtensionInterfaceObjectGetInstanceFromId?
+        get() = proc("object_get_instance_from_id")
+    val classTag: GDExtensionInterfaceClassdbGetClassTag?
+        get() = proc("classdb_get_class_tag")
+    val objectCast: GDExtensionInterfaceObjectCastTo?
+        get() = proc("object_cast_to")
     val getMethodBind: GDExtensionInterfaceClassdbGetMethodBind?
         get() = proc("classdb_get_method_bind")
     val methodBindPtrcall: GDExtensionInterfaceObjectMethodBindPtrcall?
         get() = proc("object_method_bind_ptrcall")
+    val methodBindCall: GDExtensionInterfaceObjectMethodBindCall?
+        get() = proc("object_method_bind_call")
     val globalGetSingleton: GDExtensionInterfaceGlobalGetSingleton?
         get() = proc("global_get_singleton")
 

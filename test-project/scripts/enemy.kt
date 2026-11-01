@@ -1,5 +1,5 @@
 // Second script for multi-script loading verification.
-// Convention: file name "enemy.kt" → class name "Enemy".
+// The generated resource-path registry maps this file to Enemy; no filename convention is required.
 package test.project
 
 import godot.scripting.Export

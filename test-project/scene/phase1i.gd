@@ -105,14 +105,20 @@ func _ready() -> void:
 	_check(_delta(probe_c, probe_d, "prop_set_ok=") == 0.0, "I-c", "a refused write still counted as a success")
 	_check(a.get("speed") == 11.0, "I-c", "the refused write moved the value: %s" % str(a.get("speed")))
 	_check(a.call("kotlin_state") == state_before, "I-c", "the refused write reached the Kotlin object")
-	# INT for FLOAT is the same refusal today: no conversion happens anywhere on this path.
+	# Lossless INT -> FLOAT is allowed; invalid strings and precision loss remain rejected.
 	var probe_e = probe_d
 	a.set("speed", 5)
 	var probe_f = _script_probe()
 	print("PHASE1I_INT_FOR_FLOAT=", probe_f)
-	_check(_delta(probe_e, probe_f, "prop_set_fail=") == 1.0, "I-c",
-		"INT for a FLOAT property was accepted — the channel coerces without saying so")
-	_check(_delta(probe_e, probe_f, "prop_set_ok=") == 0.0, "I-c", "INT for FLOAT produced a success")
+	_check(_delta(probe_e, probe_f, "prop_set_fail=") == 0.0, "I-c", "lossless INT for FLOAT was refused")
+	_check(_delta(probe_e, probe_f, "prop_set_ok=") == 1.0, "I-c", "INT for FLOAT did not produce a success")
+	_check(a.get("speed") == 5.0 and typeof(a.get("speed")) == TYPE_FLOAT, "I-c", "INT was not converted to FLOAT")
+	a.set("speed", 9007199254740993)
+	_check(a.get("speed") == 5.0, "I-c", "precision-losing INT write changed the value")
+	a.set("speed", INF)
+	_check(a.get("speed") == 5.0, "I-c", "infinite FLOAT write changed the value")
+	a.set("speed", NAN)
+	_check(a.get("speed") == 5.0, "I-c", "NaN FLOAT write changed the value")
 
 	# ---- I-d: undeclared names fall through to ClassDB ------------------------------------
 	var probe_g = _script_probe()

@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""Build, deploy, run and verify the development preview without extra Python dependencies."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parent
+BINDING = ROOT / "binding"
+PROJECT = ROOT / "test-project"
+ENGINE = ROOT / "tools/Godot.app/Contents/MacOS/Godot"
+BUILT = BINDING / "build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib"
+DEPLOYED = PROJECT / "addons/godot-kotlin/bin/debug" / BUILT.name
+LOGS = ROOT / "logs/development"
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def execute(command, name, *, env=None, timeout=180):
+    LOGS.mkdir(parents=True, exist_ok=True)
+    log = LOGS / (name + ".log")
+    try:
+        result = subprocess.run(command, cwd=ROOT, env=env, text=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        output = exc.stdout or b""
+        log.write_text(output.decode(errors="replace") if isinstance(output, bytes) else output)
+        raise RuntimeError(f"{name}: timed out; see {log}") from exc
+    log.write_text(result.stdout + f"\nDEVELOPMENT_EXIT_CODE={result.returncode}\n")
+    if result.returncode:
+        print(result.stdout[-8000:])
+        raise RuntimeError(f"{name}: exit {result.returncode}; see {log}")
+    return result.stdout
+
+
+def build():
+    # Replacing an inode already mapped into Godot is not a reload strategy.
+    if DEPLOYED.exists():
+        lsof = shutil.which("lsof") or "/usr/sbin/lsof"
+        busy = subprocess.run([lsof, "-t", str(DEPLOYED)], text=True, capture_output=True)
+        if busy.stdout.strip():
+            raise RuntimeError("Godot is using the deployed library. Close that Godot process before deploying.")
+        if busy.returncode not in (0, 1):
+            raise RuntimeError("Could not check whether Godot is using the deployed library: " + busy.stderr)
+    env = os.environ.copy()
+    fallback = Path("/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home")
+    if not env.get("JAVA_HOME") and fallback.exists():
+        env["JAVA_HOME"] = str(fallback)
+    # The deployment task's source-copy dependency also waits for a successful link.
+    execute([str(BINDING / "gradlew"), "-p", str(BINDING), "--console=plain", "deployDebugMacos"],
+            "build", env=env, timeout=900)
+    if digest(BUILT) != digest(DEPLOYED):
+        raise RuntimeError("Deployed dylib differs from the build output")
+    sources = BINDING / "src/scripts/kotlin"
+    originals = {p.name: digest(p) for p in sources.glob("*.kt")}
+    copies = {p.name: digest(p) for p in (PROJECT / "scripts").glob("*.kt")}
+    if originals != copies:
+        raise RuntimeError("Deployed Kotlin sources differ from build inputs")
+    uuid_tool = "/usr/bin/dwarfdump"
+    dsym = Path(str(DEPLOYED) + ".dSYM")
+    lib_uuid = subprocess.check_output([uuid_tool, "--uuid", str(DEPLOYED)], text=True).split()[1]
+    sym_uuid = subprocess.check_output([uuid_tool, "--uuid", str(dsym)], text=True).split()[1]
+    if lib_uuid != sym_uuid:
+        raise RuntimeError("dSYM UUID differs from the deployed dylib")
+    manifest = {"dylib_sha256": digest(DEPLOYED), "debug_uuid": lib_uuid, "scripts": originals}
+    (LOGS / "deployment.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    print("Build and deployment verified:", manifest["dylib_sha256"][:16])
+
+
+def run_scene(scene, name, *, manual=False, expected=None, extra_env=None):
+    env = os.environ.copy()
+    env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+    env.update(extra_env or {})
+    if manual:
+        env["GODOT_KOTLIN_MANUAL_LOADER"] = "1"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT), "--quit-after", "600",
+                      "res://scene/" + scene + ".tscn"], name, env=env, timeout=60)
+    if expected and expected not in output:
+        raise RuntimeError(f"{name}: missing success marker {expected!r}")
+    if re.search(r"failures=[1-9]\d*|(?:PHASE\w+|AUTOMATIC_LOADER)_FAIL|Leaked instance|leaked at exit|ERROR: automatic", output):
+        raise RuntimeError(f"{name}: failed checks or leaked objects; see {LOGS / (name + '.log')}")
+    expected_errors = {
+        "phase1b": [r"Cannot get class 'NativeNode2D'", r"Class 'NativeNode2D' can only be instantiated by editor", r"Class type: 'NativeNode2D' is not instantiable"],
+        "phase1c": [r"A script language with extension 'kt' is already registered"],
+        "phase1f": [r"No loader found for resource: res://scripts/player\.kt", r"Error loading resource: 'res://scripts/player\.kt'"],
+        "phase1g": [r"Resource file not found: res://scene/Main\.tscn\.ignore", r"Error loading resource: 'res://scene/Main\.tscn\.ignore'",
+                     r"No loader found for resource: res://scripts/player\.kt", r"Error loading resource: 'res://scripts/player\.kt'"],
+        "phase1h": [r"Invalid type in function 'kotlin_bump .*Cannot convert argument 2 from String to int",
+                     r"Invalid call to function 'kotlin_bump .*Expected 1 argument", r"Invalid call to function 'kotlin_ping .*Expected 0 argument",
+                     r"Invalid call\. Nonexistent function 'kotlin_no_such_method"],
+        "phase1j": [r"Error calling from signal 'kotlin_damaged'.*Method expected 0 argument", r"Error calling deferred method: 'Node2D::_get_property_warning'.*Method expected 1 argument"],
+        "phase1l": [r"Error loading resource: 'res://scripts/stray_unknown\.kt'", r"Failed loading resource: res://scripts/stray_unknown\.kt"],
+        "ownership_smoke": [r"Error calling deferred method: 'Node2D\(player\.kt\)::kotlin_use_captured': Method not found"],
+    }
+    for line in output.splitlines():
+        if re.match(r"(?:SCRIPT )?ERROR:", line) and not any(re.search(pattern, line) for pattern in expected_errors.get(scene, [])):
+            raise RuntimeError(f"{name}: unexpected engine error: {line}")
+    if scene == "ownership_smoke" and not re.search(r"Kotlin script Player\.kotlin_use_captured failed: Godot object \d+ is no longer alive", output):
+        raise RuntimeError("Missing destroyed-object diagnostic in ownership test")
+    print(name + ": passed")
+
+
+def verify_failed_build(*, type_error=False):
+    source = BINDING / "src/scripts/kotlin/player.kt"
+    original = source.read_bytes()
+    before = {str(p.relative_to(PROJECT)): digest(p) for p in PROJECT.rglob("*")
+              if p.is_file() and (p == DEPLOYED or p.suffix == ".kt")}
+    try:
+        text = original.decode()
+        bad_value = "position" if type_error else "missingBuildVerificationSymbol"
+        changed = text.replace('fun kotlin_ping(): String = "pong"',
+                               'fun kotlin_ping(): String = ' + bad_value, 1)
+        if changed == text:
+            raise RuntimeError("Could not locate the deliberate compiler-error insertion point")
+        source.write_text(changed)
+        result = subprocess.run([sys.executable, str(ROOT / "dev.py"), "build"], cwd=ROOT,
+                                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=900)
+        prefix = "expected-type-error" if type_error else "expected-compiler-error"
+        (LOGS / (prefix + "-driver.log")).write_text(result.stdout)
+        shutil.copyfile(LOGS / "build.log", LOGS / (prefix + ".log"))
+        if result.returncode == 0 or not re.search(r"player\.kt:\d+:\d+", result.stdout):
+            raise RuntimeError("Compiler failure did not propagate with a user-source file/line")
+        after = {str(p.relative_to(PROJECT)): digest(p) for p in PROJECT.rglob("*")
+                 if p.is_file() and (p == DEPLOYED or p.suffix == ".kt")}
+        if before != after:
+            raise RuntimeError("A failed compilation modified the deployed library or Kotlin sources")
+        print(prefix + ": rejected with file/line; deployed version unchanged")
+    finally:
+        source.write_bytes(original)
+    build()
+
+
+def verify_rebuild():
+    source = BINDING / "src/scripts/kotlin/player.kt"
+    original = source.read_bytes()
+    initial_hash = digest(DEPLOYED)
+    run_scene("revision_probe", "revision-original", expected="REVISION_RESULT failures=0",
+              extra_env={"GODOT_KOTLIN_EXPECT_PING": "pong"})
+    changed = original.decode().replace('fun kotlin_ping(): String = "pong"',
+                                        'fun kotlin_ping(): String = "pong-after-rebuild"', 1)
+    if changed == original.decode():
+        raise RuntimeError("Could not locate the rebuild insertion point")
+    try:
+        source.write_text(changed)
+        build()
+        changed_hash = digest(DEPLOYED)
+        if changed_hash == initial_hash:
+            raise RuntimeError("Changed user code did not change the deployed library")
+        run_scene("revision_probe", "revision-changed", expected="REVISION_RESULT failures=0",
+                  extra_env={"GODOT_KOTLIN_EXPECT_PING": "pong-after-rebuild"})
+    finally:
+        source.write_bytes(original)
+        build()
+    run_scene("revision_probe", "revision-restored", expected="REVISION_RESULT failures=0",
+              extra_env={"GODOT_KOTLIN_EXPECT_PING": "pong"})
+    (LOGS / "rebuild-evidence.json").write_text(json.dumps({"initial": initial_hash,
+        "changed": changed_hash, "restored": digest(DEPLOYED)}, indent=2) + "\n")
+    print("Changed user code executed in a fresh Godot process; original source/deployment restored")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=("build", "run", "preview", "check", "verify-failure", "verify-rebuild"))
+    args = parser.parse_args()
+    build()
+    if args.command == "run":
+        run_scene("automatic_loader", "automatic-loader", expected="AUTOMATIC_LOADER_RESULT failures=0")
+    elif args.command == "preview":
+        subprocess.run([str(ENGINE), "--path", str(PROJECT), "res://scene/preview.tscn"], check=True)
+    elif args.command == "verify-failure":
+        verify_failed_build()
+        verify_failed_build(type_error=True)
+    elif args.command == "verify-rebuild":
+        verify_rebuild()
+    elif args.command == "check":
+        run_scene("ownership_smoke", "ownership-smoke", expected="OWNERSHIP_RESULT failures=0")
+        run_scene("preview_smoke", "preview-smoke", expected="PREVIEW_RESULT failures=0")
+        run_scene("typed_node", "typed-node", expected="TYPED_NODE_RESULT failures=0")
+        for i in range(6):
+            run_scene("automatic_loader", f"automatic-loader-{i + 1}", expected="AUTOMATIC_LOADER_RESULT failures=0")
+        run_scene("Main", "regression-Main", manual=True, expected="PHASE1_OK")
+        for suffix in ("b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"):
+            run_scene("phase1" + suffix, "regression-1" + suffix, manual=True,
+                      expected="PHASE1" + suffix.upper() + "_RESULT failures=0")
+        for i in range(3):
+            env = os.environ.copy()
+            env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+            output = execute([str(ENGINE), "--headless", "--path", str(PROJECT), "--editor", "--quit"],
+                             f"editor-{i + 1}", env=env)
+            if re.search(r"(?:SCRIPT )?ERROR:|Leaked instance|leaked at exit", output):
+                raise RuntimeError("Unexpected error in editor startup/shutdown")
+            print(f"editor-{i + 1}: passed")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (RuntimeError, OSError, subprocess.CalledProcessError) as error:
+        print("FAILED:", error, file=sys.stderr)
+        sys.exit(1)

@@ -1,4 +1,3 @@
-> Task :deployScriptSources
 > Task :kmpPartiallyResolvedDependenciesChecker
 > Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :cinteropGodotMacosArm64 UP-TO-DATE
@@ -18,8 +17,9 @@
 > Task :dumpXcodebuildArgsMacosx SKIPPED
 > Task :convertSyntheticImportProjectIntoDefFileMacosx UP-TO-DATE
 > Task :linkDebugSharedMacosArm64 UP-TO-DATE
+> Task :deployScriptSources UP-TO-DATE
 > Task :deployDebugMacos UP-TO-DATE
 
-BUILD SUCCESSFUL in 726ms
-14 actionable tasks: 3 executed, 11 up-to-date
+BUILD SUCCESSFUL in 433ms
+14 actionable tasks: 2 executed, 12 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html

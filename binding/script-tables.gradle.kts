@@ -24,20 +24,17 @@
 //
 // Supported subset — anything outside it fails the build with a file:line message, never silently
 // (clause ⑥):
-//   * one script class per file: `class Name : GodotScript() {`, no modifier, body opens on that line,
+//   * one script class per file: `class Name : GodotScript()` or `: Node2D()`, body opens on that line,
 //     file declares a package (the default package cannot be named from `godot.binding`).
 //   * exported properties: `@Export var|val name: Long|Double = <numeric literal>`, optionally
 //     `@Export(range = "min,max,step")`, either on one line or with the property on the next. `val` ⇒
-//     listed and readable, never writable. The initializer *is* the revert default. Boolean/String are
-//     rejected because the property value channel (`readPropValue`) carries only INT and FLOAT today
-//     (task #21).
+//     listed and readable, never writable. The initializer *is* the revert default. Boolean/String
+//     literal defaults are supported too; string interpolation in defaults is rejected.
 //   * plain fields (`var bumps = 0L`, `private var readyCount = 0`, no `@Export`) are accepted and
 //     ignored: they never cross the boundary, so only `@Export` properties are type-constrained.
-//   * signals: **none yet, and `@Signal` is a build error.** A signal is not a class, and there is no script
-//     signal syntax this generator can read; `kotlin_damaged` stays declared binding-side in
-//     `KotlinScriptMethods.kt`'s `handDeclaredSignals` until M2-C's Signal/Callable channel decides the
-//     surface. Consequence, stated rather than papered over: clause ②'s "signal parameters come from source"
-//     and the signal half of clause ① are *not* met by this batch.
+//   * signals: `@Signal fun name(...)` with Unit return; metadata comes from its signature.
+//     The Kotlin body emits through Node.emitSignal(callableReference, Long); emission currently
+//     supports one Long argument. Other arities/types remain a separate API task.
 //   * methods: `fun name(a: T, b: U): R` with a single-line signature; body is either `{` on its own
 //     line or on the signature line (skipped to the matching `}`), or `= expression` on one line.
 //     T and R in Long / Double / Boolean / String; no annotation or `Unit` means void. A script names the
@@ -46,7 +43,7 @@
 //   * rejected: `Int`/`Float` at the boundary (engine INT is int64, engine FLOAT is double — accepting them
 //     would truncate silently), `StringName` (not a ClassDB-visible class, and the published metadata would
 //     claim a type the driver-side Variant cannot round-trip), default parameter values, varargs, generics,
-//     `override` (Godot reaches these by name; a base declaration would double the call), secondary
+//     secondary
 //     constructors, `init` blocks, `companion object`, nested classes, top-level functions or properties,
 //     two braces on one line, multi-line signatures, a quote inside string interpolation, character literals.
 //
@@ -97,8 +94,8 @@ class EngineType(
 val engineTypes = mapOf(
     "Long" to EngineType("GDEXTENSION_VARIANT_TYPE_INT", "IntValue", "longArg", "returnLong", true),
     "Double" to EngineType("GDEXTENSION_VARIANT_TYPE_FLOAT", "FloatValue", "doubleArg", "returnDouble", true),
-    "Boolean" to EngineType("GDEXTENSION_VARIANT_TYPE_BOOL", null, "boolArg", "returnBoolean", false),
-    "String" to EngineType("GDEXTENSION_VARIANT_TYPE_STRING", null, "stringArg", "returnString", false),
+    "Boolean" to EngineType("GDEXTENSION_VARIANT_TYPE_BOOL", "BoolValue", "boolArg", "returnBoolean", true),
+    "String" to EngineType("GDEXTENSION_VARIANT_TYPE_STRING", "StringValue", "stringArg", "returnString", true),
 )
 
 val supportedBoundaryTypes = "Long, Double, Boolean, String"
@@ -123,6 +120,7 @@ class ParsedScript(
     val properties: List<ParsedProperty>,
     /** The `kotlin_state(): String` method if the script declares one — see the snapshot rule in render(). */
     val stateMethod: String?,
+    val signals: List<ParsedMethod>,
 )
 
 tasks.register("generateScriptTables") {
@@ -343,6 +341,7 @@ fun parseFile(stripped: String, fileName: String, report: GeneratorReport): Pars
     var pendingExportRange: String? = null
     val methods = ArrayList<ParsedMethod>()
     val properties = ArrayList<ParsedProperty>()
+    val signals = ArrayList<ParsedMethod>()
 
     for ((number, raw) in stripped.split("\n").withIndex()) {
         val line = raw.trim()
@@ -371,22 +370,26 @@ fun parseFile(stripped: String, fileName: String, report: GeneratorReport): Pars
                 packageName = line.removePrefix("package ").trim()
             }
             line.startsWith("import ") -> Unit
-            line.startsWith("@Signal") -> report.add(
-                fileName,
-                number,
-                "a signal is not a class, and no signal syntax is generated yet. `kotlin_damaged` stays in " +
-                    "KotlinScriptMethods.kt's handDeclaredSignals until the script signal surface is decided " +
-                    "(M2-C's Signal/Callable channel) — see spec §8 6.7/6.8"
-            )
+            line.startsWith("@Signal fun ") -> {
+                val signal = parseMethod(line.removePrefix("@Signal "), fileName, number, report)
+                if (signal != null) {
+                    if (signal.returnType != null) report.add(fileName, number, "a signal declaration must return Unit")
+                    signals.add(signal)
+                    methods.add(signal)
+                }
+                if (opens - closes > 0) bodySkipDepth = 1
+            }
+            line.startsWith("@Signal") -> report.add(fileName, number, "use @Signal fun name(...) on one declaration line")
             line.startsWith("class ") -> {
                 if (depth != 0) report.add(fileName, number, "a nested class is outside the subset")
                 val header = line.substringAfter("class ").substringBefore("{").trim()
-                if (!header.endsWith(": GodotScript()")) {
-                    report.add(fileName, number, "a script class must be `class Name : GodotScript()` (got `$header`)")
+                val baseSuffix = listOf(" : GodotScript()", " : Node2D()").firstOrNull { header.endsWith(it) }
+                if (baseSuffix == null) {
+                    report.add(fileName, number, "a script class must derive from GodotScript or Node2D (got `$header`)")
                 } else if (className != null) {
                     report.add(fileName, number, "a second script class in one file is outside the subset (one script per file)")
                 } else {
-                    className = header.removeSuffix(" : GodotScript()").trim()
+                    className = header.removeSuffix(baseSuffix).trim()
                     if (opens != 1 || closes != 0) {
                         report.add(fileName, number, "the script class body must open with `{` on the declaration line")
                     }
@@ -425,8 +428,8 @@ fun parseFile(stripped: String, fileName: String, report: GeneratorReport): Pars
                     }
                 }
             }
-            line.startsWith("fun ") -> {
-                parseMethod(line, fileName, number, report)?.let { methods.add(it) }
+            line.startsWith("fun ") || line.startsWith("override fun ") -> {
+                parseMethod(line.removePrefix("override "), fileName, number, report)?.let { methods.add(it) }
                 if (opens - closes > 0) bodySkipDepth = 1
             }
             isPlainField(line) -> Unit
@@ -449,7 +452,7 @@ fun parseFile(stripped: String, fileName: String, report: GeneratorReport): Pars
         return null
     }
     val state = methods.firstOrNull { it.name == "kotlin_state" && it.arguments.isEmpty() && it.returnType == "String" }
-    return ParsedScript(fileName, packageName!!, className!!, methods, properties, state?.name)
+    return ParsedScript(fileName, packageName!!, className!!, methods, properties, state?.name, signals)
 }
 
 /**
@@ -530,8 +533,17 @@ fun parseProperty(line: String, fileName: String, number: Int, range: String?, r
         report.add(fileName, number, "exported property `$name` needs a literal initializer — that value is the revert default")
         return null
     }
-    if (!initializer.matches(Regex("""-?\d+(\.\d+)?"""))) {
-        report.add(fileName, number, "exported default `$initializer` is not a numeric literal")
+    val literalValid = when (type) {
+        "Boolean" -> initializer == "true" || initializer == "false"
+        "String" -> initializer.startsWith("\"") && initializer.endsWith("\"") && '$' !in initializer
+        else -> initializer.matches(Regex("""-?\d+(\.\d+)?"""))
+    }
+    if (!literalValid) {
+        report.add(fileName, number, "exported default `$initializer` must be a literal of type $type (no interpolation)")
+        return null
+    }
+    if (range != null && type !in listOf("Long", "Double")) {
+        report.add(fileName, number, "range hints require a numeric property")
         return null
     }
     return ParsedProperty(name, type, initializer, range?.takeIf { it.isNotEmpty() }, writable)
@@ -540,15 +552,6 @@ fun parseProperty(line: String, fileName: String, number: Int, range: String?, r
 fun parseMethod(line: String, fileName: String, number: Int, report: GeneratorReport): ParsedMethod? {
     if (line.contains("<")) {
         report.add(fileName, number, "generics are outside the subset (a Variant-typed table cannot name them)")
-        return null
-    }
-    if (line.contains("override")) {
-        report.add(
-            fileName,
-            number,
-            "`override` is outside the subset — Godot reaches these names through has_method/call_func, and a base " +
-                "declaration would run it twice"
-        )
         return null
     }
     // The split has to be paren- and quote-aware. `substringBefore("{")` plus `removeSuffix("=")` — what an
@@ -702,6 +705,12 @@ fun render(script: ParsedScript, types: Map<String, EngineType>): String {
     blank()
     line("/** The state factory `instanceCreate` reaches through `ScriptClass.newState`. */")
     line("private fun ${instance}State(scriptName: String, instanceId: Long): $holder = $holder(scriptName, instanceId)")
+    blank()
+    line("/** Borrow the typed Kotlin script attached to this live node; wrong script types return null. */")
+    line("fun godot.scripting.Node.as${script.className}(): ${script.packageName}.${script.className}? {")
+    line("    if (!NodeAccess.isAlive(instanceId)) return null")
+    line("    return (KotlinScriptType.instanceState(instanceId) as? $holder)?.user")
+    line("}")
 
     for (method in script.methods) {
         blank()
@@ -761,9 +770,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>): String {
     line(" * The table the engine sees, generated from `${script.fileName}` — every method and every exported")
     line(" * property is the source's, including their metadata and defaults.")
     line(" *")
-    line(" * `signals` is the one part that is **not** generated: the source has no signal syntax yet (spec §8")
-    line(" * 6.8), so [handDeclaredSignals] still carries `kotlin_damaged` until the script signal surface")
-    line(" * (M2-C's Signal/Callable channel) is decided.")
+    line(" * Signal metadata is generated from @Signal method signatures in the same user source.")
     line(" */")
     line("internal val ${instance}ScriptClass = ScriptClass(")
     line("    name = \"${script.className}\",")
@@ -803,7 +810,12 @@ fun render(script: ParsedScript, types: Map<String, EngineType>): String {
         line("        ),")
     }
     line("    ),")
-    line("    signals = handDeclaredSignals[\"${script.className}\"].orEmpty(),")
+    line("    signals = listOf(")
+    for (signal in script.signals) {
+        val args = signal.arguments.joinToString(", ") { "ScriptArg(\"${it.name}\", ${types.getValue(it.type).variantEnum})" }
+        line("        ScriptSignal(\"${signal.name}\", listOf($args)),")
+    }
+    line("    ),")
     line(")")
     return out.toString()
 }

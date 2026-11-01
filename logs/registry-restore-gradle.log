@@ -1,14 +1,10 @@
-
-> Task :deployScriptSources
-deployScriptSources: removed stale foe_enemy.kt (no longer in src/scripts/kotlin)
-
 > Task :kmpPartiallyResolvedDependenciesChecker
 > Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :cinteropGodotMacosArm64 UP-TO-DATE
 > Task :downloadKotlinNativeDistribution UP-TO-DATE
 
 > Task :generateScriptTables
-generateScriptTables: 2 source file(s) → Enemy(8 methods, 2 properties), Player(8 methods, 2 properties)
+generateScriptTables: 2 source file(s) → Enemy(8 methods, 2 properties), Player(20 methods, 4 properties)
 
 > Task :compileKotlinMacosArm64 FROM-CACHE
 > Task :validateLocalSwiftPMDependencies
@@ -24,8 +20,12 @@ generateScriptTables: 2 source file(s) → Enemy(8 methods, 2 properties), Playe
 > Task :dumpXcodebuildArgsMacosx SKIPPED
 > Task :convertSyntheticImportProjectIntoDefFileMacosx UP-TO-DATE
 > Task :linkDebugSharedMacosArm64 FROM-CACHE
+
+> Task :deployScriptSources
+deployScriptSources: removed stale foe_enemy.kt (no longer in src/scripts/kotlin)
+
 > Task :deployDebugMacos
 
-BUILD SUCCESSFUL in 503ms
+BUILD SUCCESSFUL in 500ms
 14 actionable tasks: 5 executed, 2 from cache, 7 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html

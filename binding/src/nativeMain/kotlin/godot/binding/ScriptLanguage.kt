@@ -323,6 +323,8 @@ private fun gdVirtualFinish(
     rRet: GDExtensionTypePtr?,
 ) {
     KotlinLanguage.countFinish()
+    KotlinFormatLoaderType.stop()
+    RefCountBridge.drainDeferred()
 }
 
 /**

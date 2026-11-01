@@ -5,6 +5,21 @@
 目标引擎：Godot 4.8-beta2（`cafc17a19`，MIT），向下兼容 4.7.2 列入 M3
 度量口径：本文所有数字均为本机实测或官方源码行号，标注 `[已验证]`；推断标注 `[假设]`；未查证标注 `[未验证]`。
 
+### 2026-11-02 开发预览推进记录
+
+**当前执行入口：[TODO.md](../TODO.md)；使用命令与限制：[README.md](../README.md)。下文 2026-11-01 的执行顺序及单项状态是历史快照，已由本段和 TODO 的勾选状态更新，不应继续当作最新进度。**
+
+- 自动资源 loader 在扩展初始化时注册并持有，语言 finish 移除和释放，deinitialize 幂等兜底；普通场景不再手工初始化。
+- dev.py 提供 build/run/preview/check/verify-failure。成功后部署并核对库哈希、脚本集合与字节、dSYM UUID；使用库的 Godot 进程存在时拒绝覆盖。未解析符号和 Vector2→String 两个真实编译负例均能定位用户文件行号，部署版本不变，finally 恢复源码。直接调用 Gradle 部署不具有 dev.py 的进程占用检测。
+- Node/Node2D 借用包装器、Vector2、position、setProcess、getChild/getChild2D 与生命周期 override 已实现。生成的 asPlayer/asEnemy 返回真实 Kotlin 对象，错误类型返回 null。Godot 内 _process(delta) 移动、子节点读写、Kotlin→Kotlin 直接调用均实测。尚未实现完整 Object API、节点创建、命名路径或所有 Godot 类。
+- String/Boolean 导出属性与场景保存重开通过；INT→Double 限无损范围 ±2^53，NaN/Infinity/错误类型拒绝。range 仍是 Inspector 提示，不自动充当业务验证。
+- @Signal 方法的元数据来自源码，handDeclaredSignals 已删除；通过 callable reference 的名字发射一个 Long 参数信号已实测。其他发射签名和 Kotlin 闭包连接尚未实现。
+- preview.tscn 直接挂载两份 .kt；Start/Pause/Reset 的真实场景信号连接改变 Kotlin 节点运动，headless 场景测试通过。GUI 截图工具超时，未据此关闭 Inspector/Connections 的可视交互验收。
+- 借用子节点先被销毁时，访问按实例 ID 拒绝；方法回调捕获 Kotlin 异常并生成诊断，后续调用和退出恢复正常。其余 ABI 边界、引用环、Kotlin 闭包及后台加载线程仍待审计。
+- Android ARM64 .so、iOS ARM64 .a 已构建并确认入口符号；Android ELF 依赖为系统库。未构建 APK/IPA，也没有真机通过结论；设备查询为 No devices found。
+
+证据集中在 logs/development（含部署清单、场景/编辑器日志、编译负例、移动端构建和符号/依赖输出）。这些结果只界定开发预览的已测范围，不代表 C# 七项流程已全部对等。
+
 ### 当前执行顺序（2026-11-01，后续任务按此排队）
 
 本节更新任务优先级，不将下文历史记录中的“已完成”扩大为完整产品验收。目标分为 macOS 开发预览可用、Android/iOS 最小可用、C# 工作流对标三个交付门槛；前一个不代表后两个已达成。

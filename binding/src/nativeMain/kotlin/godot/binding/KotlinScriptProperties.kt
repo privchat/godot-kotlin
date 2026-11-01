@@ -73,17 +73,47 @@ internal class IntValue(val value: Long) : PropValue(GDEXTENSION_VARIANT_TYPE_IN
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean = variantWriteInt(slot, value)
 }
 
+internal class StringValue(val value: String) : PropValue(GDEXTENSION_VARIANT_TYPE_STRING) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean = variantWriteString(slot, value)
+}
+
+internal class BoolValue(val value: Boolean) : PropValue(GDEXTENSION_VARIANT_TYPE_BOOL) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean {
+        if (slot == null) return false
+        val constructor = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_BOOL) ?: return false
+        memScoped {
+            val encoded = alloc<UByteVar>().also { it.value = if (value) 1u else 0u }
+            constructor.invoke(slot, encoded.ptr)
+        }
+        return true
+    }
+}
+
 /**
- * Reads an incoming Variant as the property's declared type. Another type answers null and the write fails:
- * `Object::set` has already converted what the caller could, and coercing here would turn
- * `node.set("speed", "fast")` into a silent success.
+ * Reads the declared type, allowing only lossless INT -> FLOAT conversion. String parsing and
+ * FLOAT -> INT narrowing are deliberately rejected; Inspector range hints are not validators.
  */
 internal fun readPropValue(slot: GDExtensionConstVariantPtr?, want: GDExtensionVariantType): PropValue? {
     val actual = variantTypeOf(slot) ?: return null
+    if (want == GDEXTENSION_VARIANT_TYPE_FLOAT && actual == GDEXTENSION_VARIANT_TYPE_INT) {
+        val integer = variantReadInt(slot) ?: return null
+        // Keep integer-to-double conversion lossless for every accepted integer.
+        if (integer !in -9007199254740992L..9007199254740992L) return null
+        return FloatValue(integer.toDouble())
+    }
     if (actual != want) return null
     return when (want) {
-        GDEXTENSION_VARIANT_TYPE_FLOAT -> variantReadFloat(slot)?.let { FloatValue(it) }
+        GDEXTENSION_VARIANT_TYPE_FLOAT -> variantReadFloat(slot)?.takeIf { it.isFinite() }?.let { FloatValue(it) }
         GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(slot)?.let { IntValue(it) }
+        GDEXTENSION_VARIANT_TYPE_STRING -> variantText(slot)?.let { StringValue(it) }
+        GDEXTENSION_VARIANT_TYPE_BOOL -> {
+            val constructor = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_BOOL) ?: return null
+            memScoped {
+                val encoded = alloc<UByteVar>()
+                constructor.invoke(encoded.ptr, slot)
+                BoolValue(encoded.value.toInt() != 0)
+            }
+        }
         else -> null
     }
 }

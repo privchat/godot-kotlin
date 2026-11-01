@@ -428,26 +428,3 @@ internal class ScriptCallFrame(
     }
 }
 
-/**
- * Signals the script declares binding-side, until the generator can read them from source.
- *
- * `@Signal` is not a script syntax the generator recognises (a signal is not a class, and no signal
- * syntax is generated yet — see spec §8 6.8). `kotlin_damaged` stays here as a hand-declared entry, keyed
- * by the script class name it belongs to, so the generated table can look it up with
- * `handDeclaredSignals["Player"].orEmpty()`. The Connections panel reads this through
- * `ScriptClass::signalValues`, which the generated table forwards.
- *
- * When M2-C's Signal/Callable channel decides the script signal surface, this map goes away and the
- * generator emits the entries from source.
- */
-internal val handDeclaredSignals: Map<String, List<ScriptSignal>> = mapOf(
-    "Player" to listOf(
-        ScriptSignal(
-            name = "kotlin_damaged",
-            arguments = listOf(ScriptArg("amount", GDEXTENSION_VARIANT_TYPE_INT)),
-        ),
-    ),
-)
-
-
-

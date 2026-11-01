@@ -41,6 +41,53 @@ internal object KotlinFormatLoaderType {
     var handle: NativeClassHandle? = null
         private set
 
+    private var ownedLoader: GDExtensionObjectPtr? = null
+
+    /** The extension keeps the construction reference; ResourceLoader owns a second reference. */
+    fun start(): Boolean {
+        if (ownedLoader != null) return true
+        val name = handle?.nameRef?.address ?: return false
+        val loader = Gd.constructObject3?.invoke(name) ?: return false
+        if (!changeResourceLoader("add_resource_format_loader", 2896595483L, loader)) {
+            RefCountBridge.release(loader)
+            return false
+        }
+        ownedLoader = loader
+        report("automatic Kotlin resource loader started")
+        return true
+    }
+
+    fun stop() {
+        val loader = ownedLoader ?: return
+        // Do not destroy an object still in ResourceLoader's array if the method could not be resolved.
+        if (!changeResourceLoader("remove_resource_format_loader", 405397102L, loader)) {
+            report("ERROR: could not remove the automatic Kotlin resource loader")
+            return
+        }
+        ownedLoader = null
+        RefCountBridge.release(loader)
+        report("automatic Kotlin resource loader stopped: created=$objectsCreated freed=$objectsFreed")
+    }
+
+    private fun changeResourceLoader(method: String, hash: Long, loader: GDExtensionObjectPtr): Boolean {
+        val singleton = Gd.globalGetSingleton?.invoke(cachedStringName("ResourceLoader").address) ?: return false
+        val bind = Gd.getMethodBind?.invoke(
+            cachedStringName("ResourceLoader").address, cachedStringName(method).address, hash,
+        ) ?: return false
+        val call = Gd.methodBindPtrcall ?: return false
+        memScoped {
+            // RequiredParam<ResourceFormatLoader> is decoded through its Ref's first Object* member
+            // (method_ptrcall.h PtrToArg<RequiredParam<T>>::convert); no Ref is destroyed by this slot.
+            val objectSlot = alloc<COpaquePointerVar>().also { it.value = loader }
+            val front = alloc<UByteVar>().also { it.value = 1u }
+            val args = allocArray<GDExtensionConstTypePtrVar>(2)
+            args[0] = objectSlot.ptr
+            args[1] = front.ptr
+            call.invoke(bind, singleton, args, null)
+        }
+        return true
+    }
+
     var objectsCreated = 0L
         private set
     var objectsFreed = 0L
@@ -156,6 +203,7 @@ internal object KotlinFormatLoaderType {
      * Unregistering a class with live instances is what ClassDB refuses (see KotlinScript.unregister).
      */
     fun unregister() {
+        stop()
         handle?.let { unregisterNativeClass(it.className) }
         handle = null
     }

@@ -126,13 +126,13 @@ func _ready() -> void:
 	var enemyMethods := _names(enemyScript.get_script_method_list())
 	print("PHASE1K_SCRIPT_METHODS player=", playerMethods, " enemy=", enemyMethods)
 	for wanted in ["kotlin_bump", "kotlin_ping", "kotlin_state"]:
-		_check(playerMethods.contains(wanted), "K-j", "Player script resource is missing %s: %s" % [wanted, playerMethods])
+		_check(playerMethods.split(",").has(wanted), "K-j", "Player script resource is missing %s: %s" % [wanted, playerMethods])
 	for leaked in ["kotlin_attack", "kotlin_set_target"]:
-		_check(not playerMethods.contains(leaked), "K-j", "Player script resource published Enemy's %s" % leaked)
+		_check(not playerMethods.split(",").has(leaked), "K-j", "Player script resource published Enemy's %s" % leaked)
 	for wanted in ["kotlin_attack", "kotlin_set_target", "kotlin_state"]:
-		_check(enemyMethods.contains(wanted), "K-j", "Enemy script resource is missing %s: %s" % [wanted, enemyMethods])
+		_check(enemyMethods.split(",").has(wanted), "K-j", "Enemy script resource is missing %s: %s" % [wanted, enemyMethods])
 	for leaked in ["kotlin_bump", "kotlin_ping"]:
-		_check(not enemyMethods.contains(leaked), "K-j", "Enemy script resource published Player's %s" % leaked)
+		_check(not enemyMethods.split(",").has(leaked), "K-j", "Enemy script resource published Player's %s" % leaked)
 
 	# Signals are keyed by class name too, so a cross-wired table shows up as Enemy claiming Player's signal.
 	var playerSignals := _names(playerScript.get_script_signal_list())
