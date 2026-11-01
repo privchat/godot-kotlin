@@ -448,6 +448,28 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 
 **边界（尚未证明的）**：`[未验证]` 存在一条**用户代码可达**的路径，让某个挂着本绑定脚本实例的对象在 `deinitialize`（main.cpp:5343）之后才被销毁——本轮构造不出来（引擎不删残留对象，`--quit-after` 之前的 `delete_main_loop` 早于关闭语言），但"构造不出来"不等于"不存在"，编辑器路径与 `--export` 路径没跑过这一条；`[未验证]` 泄漏实例上的 `script_methods`/属性列表在退出后被别处读取（例如 `--verbose` 明细扩展成经脚本取值）；`[未验证]` 数千次遗忘累积下来的 K/N 堆增长（本层只测了六种**一次**的形状）；`[未验证]` Release 构建与移动端（本节的六个进程都是 macOS debugShared）。**"当前干净释放后正常退出，不等于已经证明'任意残留扩展对象都能安全退出'"这句仍然保留**，但它的含义变窄了：现在实测的是六种形状都安全，未知的是**第七种形状**与**上面四条路径**，不再是"完全没测过"。
 
+## 5undecies. 容器元素补齐 DOUBLE 与 BOOL：元素规则就是标量参数规则 [已验证@2026-11-02]
+
+**结论先行**：八个拼写进得了方法边界，四个标量各一个 list、各一个 map 值类型。新增的只有 `doubleListArg`/`booleanListArg`/`doubleMapArg`/`booleanMapArg` 四个解析器和四个写回器，读侧一行没动——`scalarValue` 早就认得 `CValue.Decimal`/`CValue.Flag`，缺的只是拼写表和严格 cast。
+
+| 声明 | 接受的元素 | 拒绝的元素 | 对应标量参数规则 |
+| --- | --- | --- | --- |
+| `List<Long>` | INT | FLOAT、BOOL、STRING、对象、嵌套 | `longArg` 只认 INT |
+| `List<Double>` | FLOAT、INT（加宽） | BOOL、STRING、对象、嵌套 | `doubleArg` 的 §0.4 第 7 条受控转换 |
+| `List<Boolean>` | BOOL | INT（含 `0`/`1`）、STRING、对象、嵌套 | `boolArg` 只认 BOOL |
+| `List<String>` | STRING、STRING_NAME | INT、FLOAT、BOOL、对象、嵌套 | `stringArg` 的宽容文本规则 |
+
+`Map<String, …>` 四种用同一张值规则表，键仍只认文本；整数键在**walk 里**就被拒，所以它抬 `container_fail`，而值类型不符在**解析器里**被拒，只抬 `err_invalid_argument`——这两个计数器分开地点的用途，这一场又用上了四次。
+
+**三条只有跑起来才知道的**：
+- **加宽是单向的，且代价是可测的**。`List<Double>` 吃 INT，`List<Long>` 不吃 FLOAT（`kotlin_sum([1.5])` 拒）。INT→DOUBLE 到 2^53 以上会丢精度，实测 `kotlin_dsum([9007199254740993])` 答 `9007199254740992.0`。属性通道有 `PROPERTY_HINT_RANGE` 和"精度损失即拒"的规矩（§0.4 第 7 条），方法参数**没有任何 range 可校验**，所以这里选择"照标量参数的规则加宽、把丢掉的位断言下来"，而不是临时造一条只有数组才有的严格规则——一条只在容器上成立的转换规则会让 `Double` 参数和 `List<Double>` 元素变成两种语言。
+- **BOOL 严格不是保守，是"不替 GDScript 做真值判断"**。`[1]` 与 `["true"]` 都拒，和 `boolArg` 对齐；接受 `0` 意味着边界自己发明一套 truthiness，而 4.8 的 `Variant::operator bool` 与各类型转换表都不是这条边界的所有物。
+- **用例自己的成功调用会污染用例自己的基线**。A-m 第一版假失败：`rounds` 基线取在 case 开头，而 case 前半段的 `kotlin_dsum`/`kotlin_dscale` 成功调用各抬一次 `rounds`，于是"拒绝不执行方法体"变成"拒绝执行了方法体"。规矩：**计数器基线取在成功调用与拒绝之间**，A-h 一开始就是对的只因它整个 case 只有拒绝。这一条对以后所有"用同一个字段做前后差分"的用例都成立。
+
+**实测尾态**（macOS debug，`ARRAY_RESULT failures=0`、退出码 0）：逐用例拒绝增量 A-m `3/0`、A-n `2/0`、A-o `3/1`、A-p `2/0`；整场总数 `err_invalid_argument=19`、`container_fail=5`（A-z 断言总数，用例少跑即露）；`arg_reads=1874`、`boundary=0`、`instances_alive=0`、`script_refs_held=0`、`pending_release=0`、快照 `last_total=2 last_size=3` 在源数组清空后不变。三个非 macOS 编译目标同时通过。
+
+**边界（尚未证明的）**：`[未验证]` 容器装引用计数对象（`List<Node2D>`、`Map<String, RefCounted>`）仍是生成器与运行时两处拒绝，移交语义没设计和 §5quinquies 的账本对接；`[未验证]` 容器作为 `@Export` 属性（`propValueClass = null`，属性通道不承载容器）；`[未验证]` 浮点元素的**累积**误差（本场每个值都是 dyadic 有理数，故意不让 epsilon 进入判据；`0.1+0.2` 这类值仍会按 IEEE 相加，但没有用例声称它等于 `0.3`）；`[未验证]` Release 构建与移动端跑 A-m..A-q（iOS 模拟器 check 跑的是既有场景集）。与 §5novies 的分界不变：那一节立的是容器的四条语义，本节只是把元素集合补满，没有改读法、写法或所有权。
+
 ## 6. 尚未解决、且可能构成 §6.4 第三类的点
 - **（M2-B 的第一道坎，spike 1 之后新确认）一个 `.kt` 路径怎么变成 `Script` 资源：GDExtension 侧目前没有通路。**
   `[已验证@4.8-beta2 快照 + 本地源码]` 三条依据：

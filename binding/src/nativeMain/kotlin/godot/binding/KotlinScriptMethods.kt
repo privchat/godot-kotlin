@@ -444,6 +444,35 @@ internal class ScriptCallFrame(
             out
         }
 
+    /** A declared `List<Double>` parameter — [doubleArg]'s rule applied elementwise: FLOAT, or INT widened. */
+    fun doubleListArg(index: Int): List<Double>? =
+        arrayElements(index)?.let { items ->
+            val out = ArrayList<Double>(items.size)
+            for (item in items) {
+                val number = when (item) {
+                    is CValue.Decimal -> item.value
+                    is CValue.Number -> item.value.toDouble()
+                    else -> return null
+                }
+                out.add(number)
+            }
+            out
+        }
+
+    /**
+     * A declared `List<Boolean>` parameter. BOOL only: [boolArg] refuses an INT, so `0` does not become false
+     * inside an array either — GDScript's truthiness is not this boundary's conversion rule.
+     */
+    fun booleanListArg(index: Int): List<Boolean>? =
+        arrayElements(index)?.let { items ->
+            val out = ArrayList<Boolean>(items.size)
+            for (item in items) {
+                val flag = (item as? CValue.Flag)?.value ?: return null
+                out.add(flag)
+            }
+            out
+        }
+
     /** A declared `Map<String, Long>` parameter. */
     fun longMapArg(index: Int): Map<String, Long>? =
         dictionaryPairs(index)?.let { pairs ->
@@ -452,6 +481,34 @@ internal class ScriptCallFrame(
                 val name = (key as? CValue.Text)?.value ?: return null
                 val number = (value as? CValue.Number)?.value ?: return null
                 out[name] = number
+            }
+            out
+        }
+
+    /** A declared `Map<String, Double>` parameter — same value rule as [doubleListArg]. */
+    fun doubleMapArg(index: Int): Map<String, Double>? =
+        dictionaryPairs(index)?.let { pairs ->
+            val out = LinkedHashMap<String, Double>(pairs.size)
+            for ((key, value) in pairs) {
+                val name = (key as? CValue.Text)?.value ?: return null
+                val number = when (value) {
+                    is CValue.Decimal -> value.value
+                    is CValue.Number -> value.value.toDouble()
+                    else -> return null
+                }
+                out[name] = number
+            }
+            out
+        }
+
+    /** A declared `Map<String, Boolean>` parameter — same value rule as [booleanListArg]. */
+    fun booleanMapArg(index: Int): Map<String, Boolean>? =
+        dictionaryPairs(index)?.let { pairs ->
+            val out = LinkedHashMap<String, Boolean>(pairs.size)
+            for ((key, value) in pairs) {
+                val name = (key as? CValue.Text)?.value ?: return null
+                val flag = (value as? CValue.Flag)?.value ?: return null
+                out[name] = flag
             }
             out
         }
@@ -600,6 +657,20 @@ internal class ScriptCallFrame(
 
     /** A declared `List<String>` return value; GDScript receives an untyped `Array` of `String`s. */
     fun returnStringList(value: List<String>) = returnContainer(CValue.Items(value.map { CValue.Text(it) }))
+
+    /** A declared `List<Double>` return value; GDScript receives an untyped `Array` of floats. */
+    fun returnDoubleList(value: List<Double>) = returnContainer(CValue.Items(value.map { CValue.Decimal(it) }))
+
+    /** A declared `List<Boolean>` return value. */
+    fun returnBooleanList(value: List<Boolean>) = returnContainer(CValue.Items(value.map { CValue.Flag(it) }))
+
+    /** A declared `Map<String, Double>` return value. */
+    fun returnDoubleMap(value: Map<String, Double>) =
+        returnContainer(CValue.Entries(value.entries.map { (key, value) -> key to CValue.Decimal(value) }))
+
+    /** A declared `Map<String, Boolean>` return value. */
+    fun returnBooleanMap(value: Map<String, Boolean>) =
+        returnContainer(CValue.Entries(value.entries.map { (key, value) -> key to CValue.Flag(value) }))
 
     /** A declared `Map<String, Long>` return value. */
     fun returnLongMap(value: Map<String, Long>) =

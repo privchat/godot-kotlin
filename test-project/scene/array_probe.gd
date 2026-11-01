@@ -2,8 +2,9 @@ extends Node
 
 # A3/#39 acceptance: `Array` and `Dictionary` as script parameter and return types.
 #
-# The four spellings a script may declare — List<Long>, List<String>, Map<String, Long>, Map<String, String> —
-# each cross in both directions here, and the cases are chosen for what a container cannot fake:
+# The eight spellings a script may declare — List of Long/Double/Boolean/String, and the same four as the value
+# type of `Map<String, …>` — each cross in both directions here, and the cases are chosen for what a container
+# cannot fake:
 #
 #  * A-g puts five parameters in one signature, one of them `Map<String, Long>`, whose declared type contains
 #    the same comma the signature is split on. If the split were naive the positions shift and the answer this
@@ -201,6 +202,138 @@ func _ready() -> void:
 		"a healthy container failed: %s" % churn_tail)
 	_check(_value(churn_tail, "owned_live=") == 0.0, "A-l", "a container retained an owned reference: %s" % churn_tail)
 
+	# A-m: the FLOAT element. INT widens into a `List<Double>` exactly as it widens into a `Double` parameter
+	# (`doubleArg` is the rule being applied elementwise), and the widening is one-directional — a FLOAT element
+	# at a `List<Long>` is still refused. Every literal here is a dyadic rational, so the comparisons are `==`.
+	var m_before: String = _probe()
+	_check(store.call("kotlin_dsum", [1.5, 2.5]) == 4.0, "A-m", "kotlin_dsum([1.5,2.5]) answered %s" %
+		str(store.call("kotlin_dsum", [1.5, 2.5])))
+	_check(store.call("kotlin_dsum", [1, 2, 3]) == 6.0, "A-m", "an INT element did not widen into List<Double>")
+	_check(store.call("kotlin_dsum", []) == 0.0, "A-m", "an empty double array summed to %s" % str(store.call("kotlin_dsum", [])))
+	# 2^53+1 is the documented cost of that widening: an INT element becomes a double, and this is the value it
+	# becomes. Asserted rather than avoided because a rule nobody measured is only an assumption.
+	var widened = store.call("kotlin_dsum", [9007199254740993])
+	print("ARRAY_WIDENED=", widened)
+	_check(widened == 9007199254740992.0, "A-m", "2^53+1 widened to %s instead of the nearest double" % str(widened))
+	var doubled: Array = store.call("kotlin_dscale", [1.5, 2.0], 2.0)
+	print("ARRAY_DOUBLED=", doubled)
+	_check(doubled == [3.0, 4.0], "A-m", "kotlin_dscale answered %s" % [doubled])
+	_check(store.call("kotlin_dscale", [], 3.0) == [], "A-m", "an empty double array did not round-trip")
+	# The rounds baseline is taken *here*, between the successful calls and the refusals: `rounds` counts the
+	# calls above, so a baseline taken at the top of the case would compare two different things.
+	var m_rounds: String = _field(str(store.call("kotlin_state")), "rounds=")
+	_check(_call1(store, "kotlin_dsum", ["a"]) == null, "A-m", "a STRING element was accepted as Double")
+	_check(_call1(store, "kotlin_dsum", [true]) == null, "A-m", "a BOOL element was accepted as Double")
+	_check(_call1(store, "kotlin_sum", [1.5]) == null, "A-m", "a FLOAT element widened into List<Long>")
+	var m_after: String = _probe()
+	print("ARRAY_DOUBLE_TAIL_STATE=", m_after)
+	_check(_delta(m_before, m_after, "err_invalid_argument=") == 3.0, "A-m",
+		"%d double-list arguments were refused, not 3: %s" % [_delta(m_before, m_after, "err_invalid_argument="), m_after])
+	_check(_delta(m_before, m_after, "container_fail=") == 0.0, "A-m",
+		"a refused Double element was counted as an element outside the carried set: %s" % m_after)
+	_check(_field(str(store.call("kotlin_state")), "rounds=") == m_rounds, "A-m",
+		"a refused element argument still ran the method body")
+
+	# A-n: the BOOL element, strict in both directions. `boolArg` accepts only BOOL, so `[1]` is not a
+	# `List<Boolean>` — GDScript's truthiness is deliberately not this boundary's conversion rule.
+	var n_before: String = _probe()
+	_check(store.call("kotlin_count_true", [true, false, true]) == 2, "A-n",
+		"kotlin_count_true([true,false,true]) answered %s" % str(store.call("kotlin_count_true", [true, false, true])))
+	_check(store.call("kotlin_count_true", []) == 0, "A-n", "an empty flag array counted as %s" %
+		str(store.call("kotlin_count_true", [])))
+	var flipped: Array = store.call("kotlin_flip", [true, false, false])
+	print("ARRAY_FLIPPED=", flipped)
+	_check(flipped == [false, true, true], "A-n", "kotlin_flip answered %s" % [flipped])
+	_check(store.call("kotlin_flip", []) == [], "A-n", "an empty flag array did not round-trip")
+	# The snapshot rule again, this time for an element type the walk had never carried before: the script
+	# records what it saw, and emptying the caller's array afterwards must not move the record.
+	var watch_flags = [true, false, true]
+	_check(store.call("kotlin_count_true", watch_flags) == 2, "A-n", "kotlin_count_true did not see two flags")
+	watch_flags.clear()
+	var flag_snapshot: String = str(store.call("kotlin_state"))
+	print("ARRAY_FLAG_SNAPSHOT=", flag_snapshot)
+	_check(_field(flag_snapshot, "last_total=") == "2", "A-n", "the script aliased the caller's flag array: %s" % flag_snapshot)
+	_check(_field(flag_snapshot, "last_size=") == "3", "A-n", "the recorded flag size followed the emptied array: %s" % flag_snapshot)
+	var n_rounds: String = _field(str(store.call("kotlin_state")), "rounds=")
+	_check(_call1(store, "kotlin_count_true", [1]) == null, "A-n", "an INT 1 was accepted as a Boolean element")
+	_check(_call1(store, "kotlin_count_true", ["true"]) == null, "A-n", "a STRING was accepted as a Boolean element")
+	var n_after: String = _probe()
+	print("ARRAY_FLAG_TAIL_STATE=", n_after)
+	_check(_delta(n_before, n_after, "err_invalid_argument=") == 2.0, "A-n",
+		"%d flag arguments were refused, not 2: %s" % [_delta(n_before, n_after, "err_invalid_argument="), n_after])
+	_check(_delta(n_before, n_after, "container_fail=") == 0.0, "A-n", "a BOOL element refusal moved container_fail: %s" % n_after)
+	_check(_field(str(store.call("kotlin_state")), "rounds=") == n_rounds, "A-n",
+		"a refused flag element still ran the method body")
+
+	# A-o: a `Map<String, Double>` value. The dictionary key rule is unchanged — a non-text key still fails
+	# inside the walk, which is the one site that counts `container_fail` rather than `err_invalid_argument`.
+	var o_before: String = _probe()
+	_check(store.call("kotlin_dtotal", {"a": 0.5, "b": 1.25}) == 1.75, "A-o",
+		"kotlin_dtotal answered %s for 0.5+1.25" % str(store.call("kotlin_dtotal", {"a": 0.5, "b": 1.25})))
+	_check(store.call("kotlin_dtotal", {"a": 2}) == 2.0, "A-o", "an INT value did not widen into Map<String, Double>")
+	_check(store.call("kotlin_dtotal", {}) == 0.0, "A-o", "an empty double dictionary summed to %s" %
+		str(store.call("kotlin_dtotal", {})))
+	var halved: Dictionary = store.call("kotlin_dhalve", {"a": 3.0, "b": 4.0})
+	print("ARRAY_HALVED=", halved)
+	_check(halved == {"a": 1.5, "b": 2.0}, "A-o", "kotlin_dhalve answered %s" % [halved])
+	var o_rounds: String = _field(str(store.call("kotlin_state")), "rounds=")
+	_check(_call1(store, "kotlin_dtotal", {"a": "x"}) == null, "A-o", "a STRING value was accepted in Map<String, Double>")
+	_check(_call1(store, "kotlin_dtotal", {"a": true}) == null, "A-o", "a BOOL value was accepted in Map<String, Double>")
+	_check(_call1(store, "kotlin_dtotal", {1: 2.0}) == null, "A-o", "a non-text key was accepted as String")
+	var o_after: String = _probe()
+	print("ARRAY_DOUBLE_MAP_TAIL_STATE=", o_after)
+	_check(_delta(o_before, o_after, "err_invalid_argument=") == 3.0, "A-o",
+		"%d double-dictionary arguments were refused, not 3: %s" % [_delta(o_before, o_after, "err_invalid_argument="), o_after])
+	_check(_delta(o_before, o_after, "container_fail=") == 1.0, "A-o",
+		"%d elements were outside the carried set in A-o, not 1 (the int key): %s" %
+		[_delta(o_before, o_after, "container_fail="), o_after])
+	_check(_field(str(store.call("kotlin_state")), "rounds=") == o_rounds, "A-o",
+		"a refused dictionary value still ran the method body")
+
+	# A-p: a `Map<String, Boolean>` value, and a non-container argument at the same slot.
+	var p_before: String = _probe()
+	_check(store.call("kotlin_gates", {"a": true, "b": false}) == 1, "A-p",
+		"kotlin_gates answered %s for one true key" % str(store.call("kotlin_gates", {"a": true, "b": false})))
+	_check(store.call("kotlin_gates", {}) == 0, "A-p", "an empty gate dictionary counted %s" % str(store.call("kotlin_gates", {})))
+	var negated: Dictionary = store.call("kotlin_negate", {"a": true, "b": false})
+	print("ARRAY_NEGATED=", negated)
+	_check(negated == {"a": false, "b": true}, "A-p", "kotlin_negate answered %s" % [negated])
+	var p_rounds: String = _field(str(store.call("kotlin_state")), "rounds=")
+	_check(_call1(store, "kotlin_gates", {"a": 0}) == null, "A-p", "an INT 0 was accepted as a Boolean value")
+	_check(_call1(store, "kotlin_gates", "hero") == null, "A-p", "a String was accepted as Map<String, Boolean>")
+	var p_after: String = _probe()
+	print("ARRAY_GATE_TAIL_STATE=", p_after)
+	_check(_delta(p_before, p_after, "err_invalid_argument=") == 2.0, "A-p",
+		"%d gate arguments were refused, not 2: %s" % [_delta(p_before, p_after, "err_invalid_argument="), p_after])
+	_check(_field(str(store.call("kotlin_state")), "rounds=") == p_rounds, "A-p",
+		"a refused gate argument still ran the method body")
+
+	# A-q: the metadata published for the new element types. ARRAY/DICTIONARY/FLOAT/BOOL are what the
+	# Connections panel and `callv()` get, so an element type that only works in the reader is not done.
+	var new_listed: Array = store.get_method_list()
+	var dscale_entry = _method(new_listed, "kotlin_dscale")
+	print("ARRAY_METHOD_DSCALE=", str(dscale_entry))
+	_check(dscale_entry != null, "A-q", "kotlin_dscale is missing from get_method_list()")
+	if dscale_entry != null and dscale_entry["args"].size() == 2:
+		_check(int(dscale_entry["args"][0]["type"]) == TYPE_ARRAY, "A-q",
+			"the List<Double> parameter publishes as %s" % str(dscale_entry["args"][0]))
+		_check(int(dscale_entry["args"][1]["type"]) == TYPE_FLOAT, "A-q",
+			"the Double factor lost its type: %s" % str(dscale_entry["args"][1]))
+		_check(int(dscale_entry["return"]["type"]) == TYPE_ARRAY, "A-q",
+			"kotlin_dscale does not return ARRAY: %s" % str(dscale_entry["return"]))
+	var flip_entry = _method(new_listed, "kotlin_flip")
+	_check(flip_entry != null and int(flip_entry["args"][0]["type"]) == TYPE_ARRAY, "A-q",
+		"kotlin_flip does not publish its List<Boolean> parameter: %s" % str(flip_entry))
+	var gates_entry = _method(new_listed, "kotlin_gates")
+	_check(gates_entry != null and int(gates_entry["return"]["type"]) == TYPE_INT, "A-q",
+		"kotlin_gates does not return INT: %s" % str(gates_entry))
+	var negate_entry = _method(new_listed, "kotlin_negate")
+	_check(negate_entry != null and int(negate_entry["return"]["type"]) == TYPE_DICTIONARY, "A-q",
+		"kotlin_negate does not return DICTIONARY: %s" % str(negate_entry))
+	var dhalve_entry = _method(new_listed, "kotlin_dhalve")
+	_check(dhalve_entry != null and int(dhalve_entry["args"][0]["type"]) == TYPE_DICTIONARY, "A-q",
+		"the Map<String, Double> parameter does not publish as DICTIONARY: %s" % str(dhalve_entry))
+
 	# A-z: everything the driver created is gone, and nothing was caught by a guard on the way.
 	var state_before_finish: String = str(store.call("kotlin_state"))
 	_check(state_before_finish.contains("label=arrystore"), "A-z", "the dispatcher stopped: %s" % state_before_finish)
@@ -217,6 +350,16 @@ func _ready() -> void:
 	_check(_value(tail, "owned_open=") == _value(tail, "owned_released=") + _value(tail, "owned_dropped_on_free="),
 		"A-z", "the reference ledger does not balance: %s" % tail)
 	_check(_value(tail, "arg_reads=") > 40.0, "A-z", "the container reads were not counted as argument reads: %s" % tail)
+	# The cumulative refusal count: nine arguments A-h refuses, plus ten from A-m..A-p (3 double-list,
+	# 2 flag-list, 3 double-dictionary, 2 gate-dictionary). A case that silently stopped running would show up
+	# here as a smaller total, which is the reason for asserting the sum and not only the per-case deltas.
+	_check(_value(tail, "err_invalid_argument=") == 19.0, "A-z",
+		"%s arguments were refused across the whole driver, not 19: %s" % [_value(tail, "err_invalid_argument="), tail])
+	# Four of those are elements the walk itself cannot carry (an object, a nested array, an int key in A-h's
+	# `kotlin_total`, an int key in A-o) — everything else is a type the walk reads but the declared element
+	# rule refuses, and that difference is exactly what the two counters are for.
+	_check(_value(tail, "container_fail=") == 5.0, "A-z",
+		"%s elements were outside the carried set, not 5: %s" % [_value(tail, "container_fail="), tail])
 
 	_finish()
 

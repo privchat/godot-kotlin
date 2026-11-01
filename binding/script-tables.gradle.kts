@@ -37,11 +37,15 @@
 //     supports one Long argument. Other arities/types remain a separate API task.
 //   * methods: `fun name(a: T, b: U): R` with a single-line signature; body is either `{` on its own
 //     line or on the signature line (skipped to the matching `}`), or `= expression` on one line.
-//     T and R in Long / Double / Boolean / String / Node / Node2D / RefCounted / List<Long> / List<String> /
-//     Map<String, Long> / Map<String, String>; no annotation or `Unit` means void. A script names the
+//     T and R in Long / Double / Boolean / String / Node / Node2D / RefCounted /
+//     List<Long or Double or Boolean or String> / Map<String, Long or Double or Boolean or String>;
+//     no annotation or `Unit` means void. A script names the
 //     types the boundary can carry — never a cinterop type, so `String` is the only text type
-//     and the reader is the strict STRING one (`frame.stringArg`). Containers come in exactly those four
-//     spellings: the comma inside `<…>` is what the bracket-aware parameter split exists for, and whitespace is
+//     and the reader is the strict STRING one (`frame.stringArg`). Containers come in exactly these eight
+//     spellings — `List<Long>`/`List<Double>`/`List<Boolean>`/`List<String>` and the same four element types as
+//     `Map<String, …>` values — because the element rule is the scalar parameter rule applied elementwise: INT
+//     widens into a Double list the way it widens into a Double parameter, and nothing else converts.
+//     The comma inside `<…>` is what the bracket-aware parameter split exists for, and whitespace is
 //     normalised so `Map<String,Long>` is the same declared type as `Map<String, Long>`.
 //   * rejected: `Int`/`Float` at the boundary (engine INT is int64, engine FLOAT is double — accepting them
 //     would truncate silently), `StringName` (not a ClassDB-visible class, and the published metadata would
@@ -113,11 +117,17 @@ val engineTypes = mapOf(
     // The container boundary. A parameter is a **snapshot** walked out of the caller's Variant
     // (`variant_get_indexed`/`variant_get_keyed` — the array itself is never retained, so a later mutation by
     // GDScript is invisible); a return value is built here and handed over by `variant_duplicate`. The element
-    // set is the four scalars: `[Node2D]` and `{1: 2}` are refused rather than coerced, and
+    // set is the four scalars, so each list and map has four spellings: an element is read by the same rule as
+    // the matching scalar parameter (`longArg` INT-only, `doubleArg` INT-or-FLOAT, `boolArg` BOOL-only,
+    // `stringArg` STRING-or-STRING_NAME). `[Node2D]` and `{1: 2}` are refused rather than coerced, and
     // `propValueClass` is null because the Inspector channel has no array or dictionary widget wired up.
     "List<Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "longListArg", "returnLongList", false),
+    "List<Double>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "doubleListArg", "returnDoubleList", false),
+    "List<Boolean>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "booleanListArg", "returnBooleanList", false),
     "List<String>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "stringListArg", "returnStringList", false),
     "Map<String, Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "longMapArg", "returnLongMap", false),
+    "Map<String, Double>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "doubleMapArg", "returnDoubleMap", false),
+    "Map<String, Boolean>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "booleanMapArg", "returnBooleanMap", false),
     "Map<String, String>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "stringMapArg", "returnStringMap", false),
 )
 
@@ -160,7 +170,8 @@ fun splitParameters(text: String): List<String> {
 }
 
 val supportedBoundaryTypes =
-    "Long, Double, Boolean, String, Node, Node2D, RefCounted, List<Long>, List<String>, Map<String, Long>, Map<String, String>"
+    "Long, Double, Boolean, String, Node, Node2D, RefCounted, " +
+        "List<Long|Double|Boolean|String>, Map<String, Long|Double|Boolean|String>"
 
 class ParsedArgument(val name: String, val type: String)
 
