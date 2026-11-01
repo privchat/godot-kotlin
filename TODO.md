@@ -57,7 +57,7 @@
 ### A5 所有权与异常边界（M2-C，预览交付前必过）
 - [ ] RefCounted 双向引用与解除循环；规定强/弱引用责任。
 - [ ] 信号闭包捕获、显式断开、宿主先销毁、延迟回调不访问失效句柄。
-- [ ] 方法调用边界已捕获 Kotlin 异常并实测失效借用节点后恢复；属性、实例创建等其余边界还须审计。
+- [x] 用户代码的全部异常边界已捕获并实测：入口审计结果是三个（方法分发含生命周期覆写、实例创建、`instance_state` 快照），全部经同一 `userBoundary` 漏斗，属性通道经证明不含用户代码故无需守卫。实测 `scene/fault_probe.gd` 四种武装模式（`GODOT_KOTLIN_FAULT=1/2/3`/未设）：构造器故障 `instance_create_fail=1 last_create_error=-4` 且同进程其他脚本继续分发、快照故障回 `state-error`、方法故障回"无此方法"后同一实例恢复应答；`boundary_sites=` 直方图逐站点归因，未设开关时 `boundary=0`。负例曾出现"绿但空断言"（GDScript 帧被 Invalid call 中断），已修驱动并在 dev.py 加 `FAULT_STATE=` 与尾态 `boundary=` 双重校验。
 - [x] 资源后台加载线程的表访问、计数与引用释放安全。实测 4.8-beta2 的 `_load` 确实在 WorkerThreadPool 线程执行（`load_off=10 load_main=0`，`thread_enter=10 thread_exit=10`），4.8 没有 loader 级线程安全开关可以退出；共享表与计数改到一把进程级非递归互斥锁下，双路径并发压力轮次与退出余额（`instances_alive=0 script_refs_held=0 pending_release=0 unbound=0`）通过。
 - [ ] 重复创建/销毁后引擎对象、StableRef 和待释放队列归零；进程内存稳定。
 

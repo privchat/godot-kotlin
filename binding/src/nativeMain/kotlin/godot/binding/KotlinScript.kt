@@ -121,6 +121,10 @@ internal object KotlinScriptType {
     var errorTooManyArguments = 0L
         private set
 
+    /** Times a user exception reached a C boundary and [userBoundary] caught it instead of letting it unwind. */
+    var boundaryErrors = 0L
+        private set
+
     /**
      * M2-B property channel. The first eight count *reaches* (which callback the engine used), the last five
      * count *answers* — `prop_miss` is the deliberate "not mine, fall through to ClassDB" answer, so it is
@@ -338,6 +342,7 @@ internal object KotlinScriptType {
             "err_invalid_argument" -> errorInvalidArgument++
             "err_too_few" -> errorTooFewArguments++
             "err_too_many" -> errorTooManyArguments++
+            "boundary_error" -> boundaryErrors++
             "prop_set" -> setCalls++
             "prop_get" -> getCalls++
             "prop_list" -> propertyListCalls++
@@ -463,6 +468,23 @@ internal object KotlinScriptType {
         withBindingLock { lastInstanceCreateError = code }
     }
 
+    /**
+     * Which boundary caught what, per qualified member name.
+     *
+     * `boundary_errors` alone would say "a user exception was caught"; the site says which of the three
+     * user-code entries it came through, which is the difference between the constructor guard working and the
+     * dispatch guard having swallowed something it should not have.
+     */
+    private val boundarySites = HashMap<String, Long>()
+
+    fun noteBoundary(site: String) {
+        withBindingLock { boundarySites[site] = (boundarySites[site] ?: 0L) + 1L }
+    }
+
+    /** Read only from [probeState], which holds [BindingLock]; the mutex is not recursive. */
+    private fun boundaryText(): String =
+        boundarySites.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
+
     /** One acquisition for the whole line, so a driver off a threaded load reads a set of values that were true together. */
     fun probeState(): String = withBindingLock {
         "created=$classCreated freed=$classFreed " +
@@ -479,6 +501,7 @@ internal object KotlinScriptType {
             "arg_reads=$argumentReads dispatch_error=$dispatchErrors instances_alive=${instanceStates.size} " +
             "err_invalid_method=$errorInvalidMethod err_invalid_argument=$errorInvalidArgument " +
             "err_too_few=$errorTooFewArguments err_too_many=$errorTooManyArguments " +
+            "boundary=$boundaryErrors boundary_sites=${boundaryText()} " +
             "script_refs_held=$scriptRefsHeld script_refs_destroyed=$scriptRefsDestroyed " +
             "script_ref_fails=$scriptRefTakeFails base_script_gone=$baseScriptExternallyFreed " +
             "refcount[${RefCountBridge.stateUnderLock()}] " +
@@ -974,7 +997,19 @@ private fun gdVirtualInstanceCreate(
         rRet?.reinterpret<COpaquePointerVar>()?.pointed?.value = null
         return
     }
-    val state = scriptClass.newState(scriptClass.name, objectId(owner))
+    val state = userBoundary("${scriptClass.name}.<init>", null) {
+        scriptClass.newState(scriptClass.name, objectId(owner))
+    }
+    if (state == null) {
+        // The user constructor (or one of its property initializers) threw. `_instance_create` answers "no
+        // instance", which is the same shape as every other failure path here: `Node::set_script` keeps
+        // working, the node simply has no script attached, and the fault is one reported line. Nothing had
+        // been referenced yet — the script reference below is taken only once a state object exists.
+        KotlinScriptType.count("instance_create_fail")
+        KotlinScriptType.noteCreateError(-4)
+        rRet?.reinterpret<COpaquePointerVar>()?.pointed?.value = null
+        return
+    }
     // The reference is taken *before* the engine-side wrapper exists, so every failure path below has
     // something to hand back and every live `ScriptInstanceData` holds exactly one reference on its script.
     if (!RefCountBridge.reference(script)) {
@@ -1062,6 +1097,38 @@ private fun siHasMethod(data: GDExtensionScriptInstanceDataPtr?, name: GDExtensi
     return if (known) 1.toUByte() else 0.toUByte()
 }
 
+/**
+ * The funnel every entry into **user** Kotlin code has to run through.
+ *
+ * A `staticCFunction` is a C boundary: an exception that unwinds out of one does not fail one call, it
+ * terminates the process — the whole editor for a typo in a game script. So each entry catches `Throwable`,
+ * answers the way the callback does when it has nothing to give, and leaves a counter behind rather than
+ * staying silent.
+ *
+ * Three entries reach user code, measured by what they call: [siCall] (every declared method, including the
+ * lifecycle overrides the engine dispatches through `GDVIRTUAL_CALL`), [gdVirtualInstanceCreate] (the class
+ * constructor and its property initializers, via `ScriptClass.newState`) and the `instance_state` channel
+ * (`snapshot()` recomputes by calling the user's own `kotlin_state`). Everything else across this boundary is
+ * generated or binding code: an `@Export` property is a plain field with a literal default, so [siGet]/[siSet]
+ * read and write it directly and run no user logic — auditing them is the finding that they need no guard, not
+ * a place to add one.
+ *
+ * [site] is the qualified member name, so the report line and the [KotlinScriptType.noteBoundary] histogram
+ * both point at one declaration.
+ */
+internal inline fun <R> userBoundary(site: String, onFailure: R, block: () -> R): R =
+    try {
+        block()
+    } catch (failure: Throwable) {
+        KotlinScriptType.count("boundary_error")
+        KotlinScriptType.noteBoundary(site)
+        // `message` alone is not enough: measured, `"ctor-boom".toLong()` reaches the guard with a null
+        // message, so a fault would otherwise be reported as "failed: null". `toString()` cannot be used
+        // instead — the drivers match the message text itself.
+        report("Kotlin script $site failed: ${failure.message ?: failure::class.simpleName ?: "unknown"}")
+        onFailure
+    }
+
 private fun siCall(
     data: GDExtensionScriptInstanceDataPtr?,
     method: GDExtensionConstStringNamePtr?,
@@ -1091,13 +1158,11 @@ private fun siCall(
         else -> {
             KotlinScriptType.count("table_hits")
             KotlinScriptType.noteHit(entry.name)
-            try {
+            val completed = userBoundary("${instance.scriptClass.name}.${entry.name}", false) {
                 entry.invoke(instance.state, frame)
-            } catch (failure: Throwable) {
-                // User exceptions must never unwind across Godot's C callback boundary.
-                report("Kotlin script ${instance.scriptClass.name}.${entry.name} failed: ${failure.message}")
-                invalidMethod(rReturn, rError)
+                true
             }
+            if (!completed) invalidMethod(rReturn, rError)
         }
     }
 }
@@ -1448,7 +1513,11 @@ private fun gdScriptInstanceStateCall(
         frame.invalidArgument(0, GDEXTENSION_VARIANT_TYPE_INT)
         return
     }
-    frame.returnString(KotlinScriptType.instanceState(ownerId)?.snapshot() ?: "missing")
+    val state = KotlinScriptType.instanceState(ownerId)
+    frame.returnString(
+        if (state == null) "missing"
+        else userBoundary("${state.scriptName}.snapshot", "state-error") { state.snapshot() }
+    )
 }
 
 /** `KotlinScript.kotlin_bind_class(class_name)` — binds a generated table by class name. */
@@ -1540,7 +1609,12 @@ private fun gdScriptInstanceStatePtrCall(
     rReturn: GDExtensionTypePtr?,
 ) {
     val ownerId = args?.get(0)?.reinterpret<LongVar>()?.pointed?.value ?: 0L
-    stringConstructInPlace(rReturn, KotlinScriptType.instanceState(ownerId)?.snapshot() ?: "missing")
+    val state = KotlinScriptType.instanceState(ownerId)
+    stringConstructInPlace(
+        rReturn,
+        if (state == null) "missing"
+        else userBoundary("${state.scriptName}.snapshot", "state-error") { state.snapshot() },
+    )
 }
 
 private const val NOTIFICATION_READY = 13

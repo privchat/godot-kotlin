@@ -272,6 +272,32 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 
 
 
+## 5quater. 用户代码的异常边界 `[已验证@M2-C 2026-11-02]`
+
+**结论先行：能到达*用户* Kotlin 代码的入口恰好三个，现在全部经同一个漏斗 `userBoundary`；属性通道审计后确认不需要守卫，理由是可生成的，不是"看着没崩"。** 为什么这是硬要求：`staticCFunction` 是 C 边界，逃逸的 Kotlin 异常不是"这一次调用失败"，是进程终止。证据 = 驱动 `test-project/scene/fault_probe.gd`（`dev.py check` 的 4 个会话：`GODOT_KOTLIN_FAULT` 未设/`1`/`2`/`3`，日志 `logs/development/fault-probe-{baseline,1,2,3}.log`）。
+
+| 入口 | 到达的用户代码 | 失效应答 | 实测（对应模式） |
+|---|---|---|---|
+| `siCall`（`KotlinScript.kt:1161`）| 表里的每个方法，**含生命周期覆写**——引擎用 `GDVIRTUAL_CALL` 探到 `has_method`+`call_func`，`_ready` 就是从这里进用户代码（见 §3 的 `siNotification` 说明）| `invalidMethod` ⇒ 引擎侧 `Invalid call. Nonexistent function 'kotlin_ping (via call)'`，返回 null | mode 3：`boundary_sites=FaultProbe.kotlin_ping:2`，同一实例继续应答（`kotlin_fault_mode` 回 `"method"`） |
+| `gdVirtualInstanceCreate`（`:1000`）| `ScriptClass.newState` = 用户构造器 + 属性初始化器 | `null` ⇒ `instance_create_fail=1`、`last_create_error=-4`；节点活着但 `has_method` 假、`instance_state` 回 `"missing"`，且**没有**持有 Script 引用 | mode 1：`instance_create=0 instance_create_fail=1 script_refs_held=0 instances_alive=0`，同进程 Player 照常分发 |
+| `instance_state` 通道（`:1519`、ptrcall 版 `:1616`）| 生成的 `snapshot()` 调用户的 `kotlin_state()` | `"state-error"`（String 通道路径同值）| mode 2：`boundary_sites=FaultProbe.kotlin_state:1,FaultProbe.snapshot:1` —— 一次用户故障命中两个入口，所以归因必须是**站点直方图**而不是一个总数 |
+
+**属性通道为什么可以没有守卫**：`siGet`/`siSet` 只做 `lookupProperty` → `readPropValue` → `property.write(instance.state, incoming)`，而 `write` 是生成器为每个 `@Export` 字段渲染的 `::XxxPropYyyWrite`（`binding/script-tables.gradle.kts:813-814`），函数体是字段赋值。生成器只把 plain field 认作属性，Kotlin 侧不存在用户 getter/setter ⇒ **属性路径上没有用户代码可抛**。这条结论的形状是"生成器保证的"，将来谁给 `@Export` 加访问器语义，就得同时把这里包进 `userBoundary`——否则症状不是报错，是退出时的 SIGSEGV。
+
+**新增的观测面**（`KotlinScript.kt`）：`boundary_error` 计数 + `boundarySites` 直方图（`noteBoundary` 在锁内写 map，`boundaryText()` 只在 `probeState` 持锁时读），探活行是 `boundary=<总数> boundary_sites=<站点>:<次数>`。诊断行给开发者读：`[godot-kotlin] Kotlin script FaultProbe.<init> failed: NumberFormatException` —— 消息取 `failure.message`，**为 null 时退回异常类名**，实测（已验证）`"ctor-boom".toLong()` 抛的 `NumberFormatException` 的 `message` 就是 null，只读 message 会输出 `failed: null`。
+
+**两条本轮踩到的坑，都是"验收绿了但没测到东西"这一类，值得写在案头**：
+1. **失效应答会中断 GDScript 自己的帧**。首轮四个会话全 `failures=0`，但 mode 2/3 的 `FAULT_STATE=` 行根本没打印——`node.call("kotlin_state")` 触发 `Invalid call` 后，引擎中断**发起调用的那个 GDScript 帧**，`_state_fault`/`_method_fault` 里其后的断言一条都没执行。修法：故障调用包进 `func _call(node, method)`（只中断 `_call` 这一帧并回 null，调用方继续），断言才真的跑；`dev.py` 另外要求 ① `FAULT_STATE=` 必须出现、② `FAULT_TAIL_STATE` 的 `boundary=` 等于该模式应驱动的故障数（`{未设:0, 1:1, 2:2, 3:2}`），把"绿但空断言"变成红。
+2. **故障注入脚本不能默认抛**。`phase1l` 枚举**每个**部署的 `.kt`，挂上后要求 `kotlin_state` 答 `script=<Class>` ⇒ 一个默认抛的故障脚本要么让 phase1l 红，要么掩盖它本该测的边界。所以武装走进程 env（`platform.posix.getenv`），未设时 `fault_probe.kt` 是普通脚本，baseline 会话专门断言 `boundary=0` 来证明这件事。
+
+**生成器子集再加两条硬约束**（本轮撞到，均为已验证）：① 单引号字符字面量在**整份文件**里被拒（`character literals are outside the subset`，报在 `:39/:40/:41` 三行），因为注释剥离器按 `'` 同步、注释里的撇号也算 ⇒ 故障脚本改成比较 ASCII 码 `49.toByte()`；② `fun f(): String = if (mode == "method") …` 这种单行表达式体里的 `(` 被当成参数列表 ⇒ `default argument values are outside the subset`，改成块体即可。另：从用户代码读 env 在 K/N 2.4.20 的可用形状是 `platform.posix.getenv("X") ?: return ""` 配 `import kotlinx.cinterop.get` 和 `ptr[0L]`（`kotlin.system.getenv` 不存在，`toKotlinString`/`pointed.value` 在本工程 cinterop 配置下 unresolved）。
+
+**顺带补上的一处漏锁**（§5ter 的收尾）：`KotlinScriptProperties.internedString` 的 map 是上一轮加锁时漏掉的共享状态，现在进 `withBindingLock`。它和 `cachedStringName` 一样落进"锁区内调引擎"的例外——4.8 没有导出 `String` 的析构，双检版本在首用竞争里输掉的那份无法交还给引擎，只能让它进表；`BindingLock.kt` 的例外清单因此从"唯一一条"改成两条（`cachedStringName` + `internedString`）。
+
+**边界（尚未证明的）**：`[假设]` 只测了"用户代码抛异常"这一类，没测"用户代码里再开协程/线程抛异常"（语言层本来禁止 Kotlin 侧起线程调引擎，README 已写）；`[未验证]` 异常穿越**信号回调**的现场（`emit` 在引擎栈里，失败后信号是否继续投递给别的连接）没有单独驱动，只由 `siCall` 同一守卫覆盖。
+
+
+
 ## 6. 尚未解决、且可能构成 §6.4 第三类的点
 
 - **（M2-B 的第一道坎，spike 1 之后新确认）一个 `.kt` 路径怎么变成 `Script` 资源：GDExtension 侧目前没有通路。**

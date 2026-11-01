@@ -194,14 +194,21 @@ internal class PropertyInfoTable(private val properties: List<ScriptProperty>) {
 /**
  * Process-lifetime Godot `String` storage, for `hint_string` and anything else the engine only ever reads
  * through a pointer. `emptyString()` already covers the empty case.
+ *
+ * Locked for the same reason and with the same single exception as `cachedStringName`: the table is shared by
+ * every script class, `PropertyInfoTable` builds it lazily so the first write can land on whichever thread
+ * asked for a property list, and 4.8 gives us no `string_destroy` proc to hand the loser of a race back. The
+ * engine call inside the region runs once per distinct hint string.
  */
 private val internedStrings = HashMap<String, GDExtensionStringPtr>()
 
 internal fun internedString(value: String): GDExtensionStringPtr {
     if (value.isEmpty()) return emptyString()
-    return internedStrings.getOrPut(value) {
-        val variable = nativeHeap.alloc<COpaquePointerVar>()
-        stringConstructUtf8(variable.ptr, value.encodeToByteArray())
-        variable.ptr
+    return withBindingLock {
+        internedStrings.getOrPut(value) {
+            val variable = nativeHeap.alloc<COpaquePointerVar>()
+            stringConstructUtf8(variable.ptr, value.encodeToByteArray())
+            variable.ptr
+        }
     }
 }

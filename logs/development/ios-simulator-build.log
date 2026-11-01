@@ -18,21 +18,21 @@
 > Task :convertSyntheticImportProjectIntoDefFileIphoneos UP-TO-DATE
 
 > Task :linkDebugStaticIosArm64
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp5030468261978186630/api.cpp:2522:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 2522 |           .GodotScript = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp13340556803799124057/api.cpp:2701:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 2701 |           .GodotScript = {
       |           ^~~~~~~~~~~~~~~~
- 2523 |             /* Type for GodotScript = */  _konan_function_85_type, 
+ 2702 |             /* Type for GodotScript = */  _konan_function_97_type, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 2524 |             /* <init> = */ _konan_function_86_impl, 
+ 2703 |             /* <init> = */ _konan_function_98_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 2525 |             /* <get-instanceId> = */ _konan_function_87_impl, 
+ 2704 |             /* <get-instanceId> = */ _konan_function_99_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 2526 |             /* <get-scriptName> = */ _konan_function_88_impl, 
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 2527 |           },
+ 2705 |             /* <get-scriptName> = */ _konan_function_100_impl, 
+      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 2706 |           },
       |           ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp5030468261978186630/api.cpp:2590:34: note: first non-designated initializer is here
- 2590 |           /* asNode2DOrNull = */ _konan_function_84_impl, 
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp13340556803799124057/api.cpp:2769:34: note: first non-designated initializer is here
+ 2769 |           /* asNode2DOrNull = */ _konan_function_96_impl, 
       |                                  ^~~~~~~~~~~~~~~~~~~~~~~
 1 warning generated.
 
@@ -43,21 +43,21 @@
 > Task :convertSyntheticImportProjectIntoDefFileIphonesimulator UP-TO-DATE
 
 > Task :linkDebugStaticIosSimulatorArm64
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp603686161313012777/api.cpp:2522:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 2522 |           .GodotScript = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11471164905456977531/api.cpp:2701:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 2701 |           .GodotScript = {
       |           ^~~~~~~~~~~~~~~~
- 2523 |             /* Type for GodotScript = */  _konan_function_85_type, 
+ 2702 |             /* Type for GodotScript = */  _konan_function_97_type, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 2524 |             /* <init> = */ _konan_function_86_impl, 
+ 2703 |             /* <init> = */ _konan_function_98_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 2525 |             /* <get-instanceId> = */ _konan_function_87_impl, 
+ 2704 |             /* <get-instanceId> = */ _konan_function_99_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 2526 |             /* <get-scriptName> = */ _konan_function_88_impl, 
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 2527 |           },
+ 2705 |             /* <get-scriptName> = */ _konan_function_100_impl, 
+      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 2706 |           },
       |           ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp603686161313012777/api.cpp:2590:34: note: first non-designated initializer is here
- 2590 |           /* asNode2DOrNull = */ _konan_function_84_impl, 
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11471164905456977531/api.cpp:2769:34: note: first non-designated initializer is here
+ 2769 |           /* asNode2DOrNull = */ _konan_function_96_impl, 
       |                                  ^~~~~~~~~~~~~~~~~~~~~~~
 1 warning generated.
 

@@ -29,15 +29,17 @@ import platform.posix.*
  *  * **No engine call inside a locked region.** An engine call can re-enter the extension — a destructor reached
  *    from a release, a `get_virtual_func` probe on our own class — and a nested acquisition on the same thread is
  *    the hang. Every region below touches Kotlin fields only, so the driver-visible counters never gate on a lock
- *    held across `method_bind_ptrcall`. The single exception is [cachedStringName]'s cold branch, which interns a
- *    name once per distinct string and is documented there.
+ *    held across `method_bind_ptrcall`. The exceptions are the two interners, `cachedStringName` and
+ *    `internedString`, whose cold branch runs once per distinct name or hint string and is documented there.
  *  * **No locked region acquires the lock again.** The mutex is `pthread_mutex_init(…, NULL)` — the process-wide
  *    default, which is the only shape that compiles unchanged for Darwin, glibc *and* bionic: 4.8's own targets
  *    include androidNativeArm64, where `pthread_mutexattr_t` is not a struct, so `PTHREAD_MUTEX_RECURSIVE` is not
  *    reachable from shared source. Every region is therefore a leaf: it either increments a field or writes one
  *    map, and the functions that compose them (`probeState`, `noteBaseScriptDestroyed`, `methodBind`) take the
- *    lock once around unlocked helpers. A future edit that nests them deadlocks the same thread instead of
- *    corrupting a table, which the acceptance harness reports as its 60-second timeout.
+ *    lock once around unlocked helpers. Two interners — [cachedStringName] and `internedString` — are the only
+ *    regions that also reach the engine, both because 4.8 exports no destructor for a losing `StringName` or
+ *    `String`; they are documented at their definitions. A future edit that nests anything else deadlocks the
+ *    same thread instead of corrupting a table, which the acceptance harness reports as its 60-second timeout.
  *
  * `PTHREAD_MUTEX_*` apart, the mutex type and the two proc names are the same on all four shipped targets
  * (macosArm64, iosArm64, iosSimulatorArm64, androidNativeArm64).

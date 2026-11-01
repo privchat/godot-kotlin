@@ -57,7 +57,9 @@ class Mover : Node2D() {
 
 方法边界类型支持 Long、Double、Boolean、String、Node、Node2D：`fun touch(target: Node2D): Node2D` 这类声明会生成按类型读取/写回的调用（对象在 Kotlin 侧同样是借用实例 ID，参数在调用期内有效）。传入非声明类的对象、`null` 或已释放的节点按 `INVALID_ARGUMENT` 拒绝，GDScript 侧报“Object-derived class of argument N … is not a subclass”，Kotlin 运行时继续正常工作；返回已释放对象的包装器到引擎侧读为 `null`。对象类型不能作为 `@Export` 属性。
 
-生成器目前是受限语法解析：单类、单行签名，支持声明的生命周期 override；不支持完整 Kotlin 声明语法、脚本继承、默认参数或泛型边界。不要把这些限制误认为 Kotlin 语言本身的限制。
+生成器目前是受限语法解析：每文件一个类、方法声明单行（函数体可多行），支持声明的生命周期 override；不支持完整 Kotlin 声明语法、脚本继承、默认参数或泛型边界。另有两条会直接编译失败的文件级约束：单引号字符字面量在整份文件（含注释）里被拒；单行表达式体里出现 `(` 会被当成参数列表，改用块体即可。不要把这些限制误认为 Kotlin 语言本身的限制。
+
+用户代码抛出的异常不会终止进程。引擎能进入用户代码的入口只有三个——方法分发（含生命周期覆写）、实例创建（构造器与属性初始化器）、`instance_state` 快照——每个都在一把 `Throwable` 守卫后：方法回"无此方法"、实例创建回失败并记 `last_create_error=-4`、快照回 `state-error`，同时打印一行 `[godot-kotlin] Kotlin script <类>.<站点> failed: <消息>` 并把站点计入 `boundary_sites=` 直方图（`scene/fault_probe.gd` 四种武装模式实测，`GODOT_KOTLIN_FAULT=1/2/3`）。属性通道不需要守卫：`@Export` 只接受 plain field，读写落到生成的字段访问函数，那里没有用户代码。异常之后的同一个实例仍可正常应答。
 
 源码信号可写为 `@Signal fun damaged(amount: Long)`，注解与函数放在同一声明行，函数体调用 `emitSignal(::damaged, amount)`。名称与参数从该函数签名生成，不再手写信号表。当前类型化发射支持一个 Long 参数；其他 arity/类型及 Kotlin 闭包连接仍待实现。
 
