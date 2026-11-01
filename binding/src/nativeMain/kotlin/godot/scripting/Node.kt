@@ -13,6 +13,29 @@ open class Node : GodotScript() {
     open fun _exit_tree() {}
     open fun _process(delta: Double) {}
 
+    /**
+     * The node's name in the tree. Godot sanitises characters it cannot represent, so reading the name
+     * back after [setName] reports what the tree actually holds.
+     */
+    var name: String
+        get() = NodeAccess.nameOf(instanceId)
+        set(value) = NodeAccess.setName(instanceId, value)
+
+    /** The scene path of this node, e.g. `/root/Main/Player`. */
+    val path: String get() = NodeAccess.pathOf(instanceId)
+
+    val childCount: Long get() = NodeAccess.childCount(instanceId)
+
+    /** The parent, or null for an unparented node — the state a freshly created object is in. */
+    val parent: Node? get() = NodeAccess.parent(instanceId)?.let { Node().also { wrapped -> wrapped.instanceId = it } }
+
+    val isInsideTree: Boolean get() = NodeAccess.isInsideTree(instanceId)
+
+    val isNodeReady: Boolean get() = NodeAccess.isNodeReady(instanceId)
+
+    /** False once the engine object is gone. A wrapper borrows its id and never keeps the node alive. */
+    val isAlive: Boolean get() = NodeAccess.isAlive(instanceId)
+
     fun setProcess(enabled: Boolean) = NodeAccess.setProcess(instanceId, enabled)
     fun emitSignal(signal: KFunction1<Long, Unit>, value: Long) = NodeAccess.emitSignal(instanceId, signal.name, value)
     fun getChild(index: Long): Node = Node().also { it.instanceId = NodeAccess.child(instanceId, index) }
@@ -20,6 +43,22 @@ open class Node : GodotScript() {
         it.instanceId = NodeAccess.child(instanceId, index)
         NodeAccess.require2D(it.instanceId)
     }
+
+    /** Makes [child] a child of this node and hands Godot ownership of it. The child must be inside the caller's thread. */
+    fun addChild(child: Node) = NodeAccess.addChild(instanceId, child.instanceId)
+
+    /** Removes [child] from this node without freeing it; the caller owns it again. */
+    fun removeChild(child: Node) = NodeAccess.removeChild(instanceId, child.instanceId)
+
+    /**
+     * Deletes this node and its children now. A node that is still in the tree removes itself during
+     * deletion, so this is safe on a child of a live parent; calling it twice raises
+     * "Godot object ... is no longer alive" rather than touching freed memory.
+     */
+    fun free() = NodeAccess.destroy(instanceId)
+
+    /** Defers deletion to the end of the current frame, which is what Godot wants inside `_process`. */
+    fun queueFree() = NodeAccess.queueFree(instanceId)
 
     fun getNodeOrNull(path: String): Node? = NodeAccess.nodeAtPath(instanceId, path)?.let { id ->
         Node().also { it.instanceId = id }
@@ -44,4 +83,62 @@ open class Node2D : Node() {
     var position: Vector2
         get() = NodeAccess.position(instanceId)
         set(value) = NodeAccess.setPosition(instanceId, value)
+
+    var globalPosition: Vector2
+        get() = NodeAccess.globalPosition(instanceId)
+        set(value) = NodeAccess.setGlobalPosition(instanceId, value)
+
+    var scale: Vector2
+        get() = NodeAccess.scale(instanceId)
+        set(value) = NodeAccess.setScale(instanceId, value)
+
+    /** Rotation in radians; the engine normalises the angle, so read it back rather than assume it. */
+    var rotation: Double
+        get() = NodeAccess.rotation(instanceId)
+        set(value) = NodeAccess.setRotation(instanceId, value)
+
+    var visible: Boolean
+        get() = NodeAccess.isVisible(instanceId)
+        set(value) = NodeAccess.setVisible(instanceId, value)
+}
+
+/**
+ * Re-wraps a node as a `Node2D`, or answers null when the object is gone or is not a Node2D.
+ * Same contract as the generated per-script accessors, applied to the engine class.
+ */
+fun Node.asNode2DOrNull(): Node2D? =
+    if (NodeAccess.isNode2D(instanceId)) Node2D().also { it.instanceId = instanceId } else null
+
+/**
+ * Engine-side object creation for Kotlin game code.
+ *
+ * Everything produced here is unparented, so the caller owns it: either [Node.addChild] it — after which
+ * the parent frees it with the rest of the tree — or [Node.free]/[Node.queueFree] it yourself. A wrapper
+ * never owns what it wraps, which is why the returned object outlives nothing but the engine's own
+ * reference; dropping the Kotlin wrapper does not release the node.
+ */
+object Godot {
+    /**
+     * Creates an instance of the Godot class [className] (`"Node2D"`, `"Sprite2D"`, `"Label"`, …).
+     *
+     * Fails with a Kotlin error for an unknown, abstract, non-exposed or RefCounted class — the binding
+     * wraps `Node` only, because a RefCounted answer would be owned by the Variant `ClassDB.instantiate`
+     * returns and would die with it.
+     */
+    fun instantiate(className: String): Node {
+        val id = NodeAccess.construct(className)
+        val created = if (NodeAccess.is2D(id)) Node2D() else Node()
+        created.instanceId = id
+        return created
+    }
+
+    /** [instantiate] for the classes a 2D game spawns; deletes the object again when it turns out not to be a Node2D. */
+    fun instantiate2D(className: String): Node2D {
+        val id = NodeAccess.construct(className)
+        if (!NodeAccess.is2D(id)) {
+            NodeAccess.destroy(id)
+            error("$className is not a Node2D")
+        }
+        return Node2D().also { it.instanceId = id }
+    }
 }

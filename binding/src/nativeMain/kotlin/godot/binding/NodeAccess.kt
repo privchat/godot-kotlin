@@ -9,15 +9,255 @@ import kotlinx.cinterop.*
 /** Minimal API bridge for the pinned float32 Godot API snapshot. Hashes come from extension_api.json. */
 internal object NodeAccess {
     fun isAlive(id: Long): Boolean = Gd.objectFromId?.invoke(id.toULong()) != null
+
+    /** The live pointer behind an id, or null once the object is gone — the form the Variant writers need. */
+    fun pointerOrNull(id: Long): GDExtensionObjectPtr? = Gd.objectFromId?.invoke(id.toULong())
+
+    /**
+     * Class tests that answer instead of raising. A script parameter declared `Node2D` can be handed any
+     * engine object — a Resource, a RefCounted, an already-freed id — and "that is not a Node2D" is the
+     * argument check's answer, which has to be `INVALID_ARGUMENT`, not a Kotlin exception through the call
+     * boundary. [objectOf] keeps the throwing form for the API methods, where a wrong id *is* a fault.
+     */
+    private fun isClass(id: Long, type: String): Boolean {
+        val obj = Gd.objectFromId?.invoke(id.toULong()) ?: return false
+        val tag = Gd.classTag?.invoke(cachedStringName(type).address) ?: return false
+        return Gd.objectCast?.invoke(obj, tag) != null
+    }
+
+    fun isNode(id: Long): Boolean = isClass(id, "Node")
+    fun isNode2D(id: Long): Boolean = isClass(id, "Node2D")
     private fun objectOf(id: Long, type: String): GDExtensionObjectPtr {
         val obj = Gd.objectFromId?.invoke(id.toULong()) ?: error("Godot object $id is no longer alive")
         val tag = Gd.classTag?.invoke(cachedStringName(type).address) ?: error("Missing class $type")
         return Gd.objectCast?.invoke(obj, tag) ?: error("Godot object $id is not a $type")
     }
 
+    private fun objectOf(id: Long): GDExtensionObjectPtr =
+        Gd.objectFromId?.invoke(id.toULong()) ?: error("Godot object $id is no longer alive")
+
+    private fun idOf(pointer: GDExtensionObjectPtr): Long =
+        requireNotNull(Gd.objectGetId).invoke(pointer).toLong()
+
     private fun method(type: String, name: String, hash: Long): GDExtensionMethodBindPtr =
         Gd.getMethodBind?.invoke(cachedStringName(type).address, cachedStringName(name).address, hash)
             ?: error("Missing Godot method $type.$name")
+
+    /**
+     * `MethodBind::ptrcall` reads exactly `get_argument_count()` entries and default arguments are only filled
+     * on the Variant path, so every declared argument has to be handed over even when it is a default.
+     */
+    private fun ptrcall(
+        id: Long,
+        type: String,
+        name: String,
+        hash: Long,
+        args: CArrayPointer<GDExtensionConstTypePtrVar>? = null,
+        ret: GDExtensionTypePtr? = null,
+    ) {
+        requireNotNull(Gd.methodBindPtrcall).invoke(method(type, name, hash), objectOf(id, type), args, ret)
+    }
+
+    /** Calls a zero-argument bound method through the Variant path and renders its answer as text. */
+    private fun callText(id: Long, type: String, name: String, hash: Long): String = memScoped {
+        val invoke = requireNotNull(Gd.methodBindCall)
+        val result = VariantSlot.uninitialized(this)
+        val callError = alloc<GDExtensionCallError>()
+        try {
+            invoke.invoke(method(type, name, hash), objectOf(id, type), null, 0, result.pointer, callError.ptr)
+            check(callError.error == GDEXTENSION_CALL_OK) { "Godot could not call $type.$name" }
+            variantText(result.pointer) ?: error("Godot returned no text for $type.$name")
+        } finally { result.destroy() }
+    }
+
+    /**
+     * A `StringName` Variant built from arbitrary UTF-8 text; the caller destroys it.
+     * `string_name_new_with_latin1_chars` mangles a Chinese node name, so the text goes through a String
+     * Variant and the `VariantConstructor<StringName, String>` registered at
+     * core/variant/variant_construct.cpp:178.
+     */
+    private fun stringNameVariant(mem: MemScope, text: String): VariantSlot = with(mem) {
+        val source = VariantSlot.uninitialized(this)
+        check(variantWriteString(source.pointer, text)) { "Cannot encode $text" }
+        val result = VariantSlot.uninitialized(this)
+        val callError = alloc<GDExtensionCallError>()
+        val args = allocArray<GDExtensionConstVariantPtrVar>(1).also { it[0] = source.pointer }
+        requireNotNull(Gd.variantConstruct)
+            .invoke(GDEXTENSION_VARIANT_TYPE_STRING_NAME, result.pointer, args, 1, callError.ptr)
+        source.destroy()
+        check(callError.error == GDEXTENSION_CALL_OK) { "Cannot build a StringName from $text" }
+        result
+    }
+
+    /**
+     * `ClassDB.instantiate` is the entry point GDScript uses, and it runs `_initialize()`/`_postinitialize()`
+     * (core/core_bind.cpp:1623-1634 → class_db.cpp:686-688). `classdb_construct_object3` deliberately skips
+     * them (class_db.cpp:698-700), which would leave a node without `signal_mutex` and without
+     * `NOTIFICATION_POSTINITIALIZE`, so it is not usable for game objects.
+     *
+     * A RefCounted answer is refused: `ClassDB.instantiate` wraps it in `Ref<RefCounted>`
+     * (core_bind.cpp:1629-1631), so the returned Variant owns the only reference and destroying that slot
+     * deletes the object — an id we could not hand over safely.
+     */
+    fun construct(className: String): Long {
+        val id = memScoped {
+            val singleton = Gd.globalGetSingleton?.invoke(cachedStringName("ClassDB").address)
+                ?: error("The ClassDB singleton is not available")
+            val invoke = requireNotNull(Gd.methodBindCall)
+            val nameVariant = stringNameVariant(this, className)
+            val result = VariantSlot.uninitialized(this)
+            val callError = alloc<GDExtensionCallError>()
+            try {
+                val args = allocArray<GDExtensionConstVariantPtrVar>(1).also { it[0] = nameVariant.pointer }
+                invoke.invoke(method("ClassDB", "instantiate", 2760726917L), singleton, args, 1, result.pointer, callError.ptr)
+                check(callError.error == GDEXTENSION_CALL_OK) { "Godot could not instantiate $className" }
+                check(requireNotNull(Gd.variantGetType).invoke(result.pointer) == GDEXTENSION_VARIANT_TYPE_OBJECT) {
+                    "$className is not an instantiable class"
+                }
+                val toObject = requireNotNull(Gd.variantToTypeConstructor)
+                    .invoke(GDEXTENSION_VARIANT_TYPE_OBJECT) ?: error("Object Variant reader unavailable")
+                val holder = alloc<COpaquePointerVar>().also { it.value = null }
+                toObject.invoke(holder.ptr, result.pointer)
+                val built = holder.value ?: error("$className produced no object")
+                val refCounted = requireNotNull(Gd.classTag).invoke(cachedStringName("RefCounted").address)
+                check(requireNotNull(Gd.objectCast).invoke(built, refCounted) == null) {
+                    "$className is RefCounted; this binding creates Node objects only"
+                }
+                idOf(built)
+            } finally {
+                result.destroy()
+                nameVariant.destroy()
+            }
+        }
+        check(isAlive(id)) { "The created $className object is not addressable" }
+        return id
+    }
+
+    /** Immediate deletion, the same work GDScript's `free()` does; `Object.free` itself is not ClassDB-bound. */
+    fun destroy(id: Long) {
+        Gd.objectDestroy?.invoke(objectOf(id)) ?: error("object_destroy is not available")
+    }
+
+    fun addChild(parentId: Long, childId: Long) = memScoped {
+        val readable = alloc<UByteVar>().also { it.value = 0u }
+        val internal = alloc<UByteVar>().also { it.value = 0u }
+        val args = allocArray<GDExtensionConstTypePtrVar>(3)
+        args[0] = objectSlot(childId, "Node")
+        args[1] = readable.ptr
+        args[2] = internal.ptr
+        ptrcall(parentId, "Node", "add_child", 3863233950L, args)
+    }
+
+    fun removeChild(parentId: Long, childId: Long) = memScoped {
+        val args = allocArray<GDExtensionConstTypePtrVar>(1).also { it[0] = objectSlot(childId, "Node") }
+        ptrcall(parentId, "Node", "remove_child", 1078189570L, args)
+    }
+
+    /**
+     * An object argument is a **slot holding** the pointer, not the pointer itself:
+     * `PtrToArg<T*>::convert` is `*reinterpret_cast<T *const *>(p_ptr)`
+     * (core/variant/method_ptrcall.h:248-256). Handing the object pointer over directly makes the engine
+     * dereference it as memory, which measured as SIGBUS inside `MethodBind::ptrcall`.
+     */
+    private fun MemScope.objectSlot(id: Long, type: String): GDExtensionTypePtr =
+        alloc<COpaquePointerVar>().also { it.value = objectOf(id, type) }.ptr
+
+    fun queueFree(id: Long) = ptrcall(id, "Node", "queue_free", 3218959716L)
+
+    fun childCount(id: Long): Long = memScoped {
+        val internal = alloc<UByteVar>().also { it.value = 0u }
+        val args = allocArray<GDExtensionConstTypePtrVar>(1).also { it[0] = internal.ptr }
+        val result = alloc<LongVar>()
+        ptrcall(id, "Node", "get_child_count", 894402480L, args, result.ptr)
+        result.value
+    }
+
+    fun parent(id: Long): Long? = memScoped {
+        val result = alloc<COpaquePointerVar>().also { it.value = null }
+        ptrcall(id, "Node", "get_parent", 3160264692L, null, result.ptr)
+        result.value?.let { idOf(it) }
+    }
+
+    fun nameOf(id: Long): String = callText(id, "Node", "get_name", 2002593661L)
+
+    fun setName(id: Long, value: String) = memScoped {
+        val invoke = requireNotNull(Gd.methodBindCall)
+        val nameVariant = stringNameVariant(this, value)
+        val result = VariantSlot.uninitialized(this)
+        val callError = alloc<GDExtensionCallError>()
+        try {
+            val args = allocArray<GDExtensionConstVariantPtrVar>(1).also { it[0] = nameVariant.pointer }
+            invoke.invoke(method("Node", "set_name", 3304788590L), objectOf(id, "Node"), args, 1, result.pointer, callError.ptr)
+            check(callError.error == GDEXTENSION_CALL_OK) { "Godot could not rename node $id to $value" }
+        } finally {
+            result.destroy()
+            nameVariant.destroy()
+        }
+    }
+
+    fun pathOf(id: Long): String = callText(id, "Node", "get_path", 4075236667L)
+
+    fun isInsideTree(id: Long): Boolean = byteFlag(id, "Node", "is_inside_tree", 36873697L)
+
+    fun isNodeReady(id: Long): Boolean = byteFlag(id, "Node", "is_node_ready", 36873697L)
+
+    fun isVisible(id: Long): Boolean = byteFlag(id, "CanvasItem", "is_visible", 36873697L)
+
+    fun setVisible(id: Long, value: Boolean) = memScoped {
+        val flag = alloc<UByteVar>().also { it.value = if (value) 1u else 0u }
+        val args = allocArray<GDExtensionConstTypePtrVar>(1).also { it[0] = flag.ptr }
+        ptrcall(id, "CanvasItem", "set_visible", 2586408642L, args)
+    }
+
+    private fun byteFlag(id: Long, type: String, name: String, hash: Long): Boolean = memScoped {
+        val result = alloc<UByteVar>().also { it.value = 0u }
+        ptrcall(id, type, name, hash, null, result.ptr)
+        result.value.toInt() != 0
+    }
+
+    /**
+     * A `real_t` crosses ptrcall as a **double** even in a float32 build: `PtrToArg<float>` is
+     * `PtrToArgConvert<float, double>` (core/variant/method_ptrcall.h:167), unlike `Vector2`, which is
+     * `PtrToArgDirect` and so really is two floats (method_ptrcall.h:174).
+     */
+    fun rotation(id: Long): Double = realOf(id, "get_rotation", 1740695150L)
+
+    fun setRotation(id: Long, value: Double) = memScoped {
+        val radians = alloc<DoubleVar>().also { it.value = value }
+        require(radians.value.isFinite()) { "Rotation must be a finite angle" }
+        val args = allocArray<GDExtensionConstTypePtrVar>(1).also { it[0] = radians.ptr }
+        ptrcall(id, "Node2D", "set_rotation", 373806689L, args)
+    }
+
+    fun scale(id: Long): Vector2 = vectorOf(id, "get_scale", 3341600327L)
+
+    fun setScale(id: Long, value: Vector2) = setVector(id, "set_scale", 743155724L, value)
+
+    fun globalPosition(id: Long): Vector2 = vectorOf(id, "get_global_position", 3341600327L)
+
+    fun setGlobalPosition(id: Long, value: Vector2) = setVector(id, "set_global_position", 743155724L, value)
+
+    private fun realOf(id: Long, name: String, hash: Long): Double = memScoped {
+        val result = alloc<DoubleVar>()
+        ptrcall(id, "Node2D", name, hash, null, result.ptr)
+        result.value
+    }
+
+    /** `Vector2` is a direct slot, so its width follows the build: two floats in this pinned float32 snapshot. */
+    private fun vectorOf(id: Long, name: String, hash: Long): Vector2 = memScoped {
+        val value = allocArray<FloatVar>(2)
+        ptrcall(id, "Node2D", name, hash, null, value)
+        Vector2(value[0].toDouble(), value[1].toDouble())
+    }
+
+    private fun setVector(id: Long, name: String, hash: Long, value: Vector2) = memScoped {
+        val vector = allocArray<FloatVar>(2)
+        vector[0] = value.x.toFloat()
+        vector[1] = value.y.toFloat()
+        require(vector[0].isFinite() && vector[1].isFinite()) { "$name needs a value that fits Godot float32" }
+        val args = allocArray<GDExtensionConstTypePtrVar>(1).also { it[0] = vector }
+        ptrcall(id, "Node2D", name, hash, args)
+    }
 
     fun require2D(id: Long) { objectOf(id, "Node2D") }
 

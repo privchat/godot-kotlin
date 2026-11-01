@@ -49,9 +49,13 @@ class Mover : Node2D() {
 }
 ```
 
-把生成并部署的脚本挂在实际 Node2D 上。`Node`/`Node2D` 包装器是借用句柄，不延长节点寿命；每次 API 访问按实例 ID 检查存活及原生类型。通过 `getChild` / `getChild2D` 访问已有子节点，或使用 `getNode("../Enemy")` / `getNode2D("Shape")` 按路径访问；可空版本为 `getNodeOrNull` / `getNode2DOrNull`，后者在原生节点类型不符时也返回 null；生成的 `godot.binding.asPlayer()` / `asEnemy()` 可借用对应的真实 Kotlin 实例，错误脚本类型返回 null。调用必须在引擎主线程。创建新引擎节点和完整类型化 API 尚未实现。
+把生成并部署的脚本挂在实际 Node2D 上。`Node`/`Node2D` 包装器是借用句柄，不延长节点寿命；每次 API 访问按实例 ID 检查存活及原生类型。通过 `getChild` / `getChild2D` 访问已有子节点，或使用 `getNode("../Enemy")` / `getNode2D("Shape")` 按路径访问；可空版本为 `getNodeOrNull` / `getNode2DOrNull`，后者在原生节点类型不符时也返回 null；生成的 `godot.binding.asPlayer()` / `asEnemy()` 可借用对应的真实 Kotlin 实例，错误脚本类型返回 null。调用必须在引擎主线程。
+
+新节点用 `Godot.instantiate("Label")` / `Godot.instantiate2D("Sprite2D")` 创建（走 `ClassDB.instantiate`，因此执行 `_initialize()` 与 `_postinitialize()`），未挂父前由调用方拥有；`addChild` / `removeChild` / `free` / `queueFree` 与 `name`、`path`、`childCount`、`parent`、`globalPosition`、`scale`、`rotation`、`visible` 已实测。重复 `free` 抛出“Godot object N is no longer alive”，不触碰已释放内存。当前不支持创建 `RefCounted` 派生对象（4.8 的 Variant 独占该引用，扩展无法安全移交），也不覆盖数组、Resource、Callable 等其余引擎类型；这是文档化子集，不是完整 Godot API。
 
 导出属性支持 Long、Double、String、Boolean，默认值须为字面量。数值 range 是 Inspector 提示，不是业务校验器。INT→Double 仅接受 ±2^53 范围内的整数；拒绝 NaN、Infinity、FLOAT→INT、字符串数值解析及其他跨类型写入。Godot Node2D 的向量是固定快照的 float32 精度。
+
+方法边界类型支持 Long、Double、Boolean、String、Node、Node2D：`fun touch(target: Node2D): Node2D` 这类声明会生成按类型读取/写回的调用（对象在 Kotlin 侧同样是借用实例 ID，参数在调用期内有效）。传入非声明类的对象、`null` 或已释放的节点按 `INVALID_ARGUMENT` 拒绝，GDScript 侧报“Object-derived class of argument N … is not a subclass”，Kotlin 运行时继续正常工作；返回已释放对象的包装器到引擎侧读为 `null`。对象类型不能作为 `@Export` 属性。
 
 生成器目前是受限语法解析：单类、单行签名，支持声明的生命周期 override；不支持完整 Kotlin 声明语法、脚本继承、默认参数或泛型边界。不要把这些限制误认为 Kotlin 语言本身的限制。
 

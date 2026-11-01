@@ -4,7 +4,10 @@
 package test.project
 
 import godot.scripting.Export
+import godot.scripting.Godot
+import godot.scripting.Node
 import godot.scripting.Node2D
+import godot.scripting.asNode2DOrNull
 import godot.scripting.Vector2
 import godot.scripting.Signal
 import godot.binding.asEnemy
@@ -114,6 +117,125 @@ class Player : Node2D() {
     fun kotlin_bump(amount: Long): String {
         bumps += amount
         return "bumps=$bumps"
+    }
+
+    fun kotlin_spawn(count: Long): String {
+        var index = 0L
+        while (index < count) {
+            val child = Godot.instantiate2D("Node2D")
+            child.name = "spawn$index"
+            child.position = Vector2(index.toDouble() * 8.0, 0.0)
+            addChild(child)
+            index++
+        }
+        if (childCount == 0L) return "children=0"
+        return "children=$childCount first=${getChild(0).name}"
+    }
+
+    fun kotlin_orphans(times: Long): String {
+        var index = 0L
+        var stale = 0L
+        while (index < times) {
+            val orphan = Godot.instantiate2D("Node2D")
+            orphan.free()
+            if (!orphan.isAlive) stale++
+            index++
+        }
+        return "orphans=$index stale=$stale children=$childCount"
+    }
+
+    fun kotlin_double_free(): String {
+        val orphan = Godot.instantiate2D("Node2D")
+        orphan.free()
+        var message = "succeeded"
+        try {
+            orphan.free()
+        }
+        catch (failure: RuntimeException) {
+            message = failure.message ?: "no message"
+        }
+        return "second=$message alive=${orphan.isAlive}"
+    }
+
+    fun kotlin_spawn_refused(className: String): String {
+        var message = "created"
+        try {
+            val created = Godot.instantiate(className)
+            val wrapped = created is Node2D
+            created.free()
+            message = "created node2d=$wrapped"
+        }
+        catch (failure: RuntimeException) {
+            message = failure.message ?: "no message"
+        }
+        return message
+    }
+
+    fun kotlin_spawn2d_refused(className: String): String {
+        var message = "created"
+        try {
+            val spawned = Godot.instantiate2D(className)
+            spawned.free()
+            message = "created as Node2D"
+        }
+        catch (failure: RuntimeException) {
+            message = failure.message ?: "no message"
+        }
+        return message
+    }
+
+    fun kotlin_child_info(index: Long): String {
+        val child = getChild(index)
+        return "name=${child.name} parent=${child.parent != null} inside=${child.isInsideTree} path=${child.path}"
+    }
+
+    fun kotlin_remove_child(index: Long): String {
+        val child = getChild2D(index)
+        removeChild(child)
+        return "children=$childCount detached=${child.parent == null} inside=${child.isInsideTree}"
+    }
+
+    fun kotlin_free_child(index: Long): String {
+        val child = getChild2D(index)
+        child.free()
+        return "children=$childCount alive=${child.isAlive}"
+    }
+
+    fun kotlin_transform(): String {
+        rotation = 0.5
+        scale = Vector2(2.0, 3.0)
+        visible = false
+        globalPosition = Vector2(10.0, 20.0)
+        return "rotation=${rotation} scale_x=${scale.x} visible=$visible global_x=${globalPosition.x}"
+    }
+
+    fun kotlin_queue_free_last(): String {
+        val last = getChild2D(childCount - 1)
+        last.queueFree()
+        return "pending=${last.isInsideTree} children=$childCount"
+    }
+
+    fun kotlin_take_node(target: Node2D): String {
+        target.position = target.position + Vector2(1.0, 2.0)
+        return "name=${target.name} self=${target.instanceId == instanceId} x=${target.position.x} alive=${target.isAlive}"
+    }
+
+    fun kotlin_take_any(target: Node): String {
+        val as2D = target.asNode2DOrNull()
+        return "name=${target.name} children=${target.childCount} two_d=${as2D != null}"
+    }
+
+    fun kotlin_make_child(childName: String): Node2D {
+        val child = Godot.instantiate2D("Node2D")
+        child.name = childName
+        addChild(child)
+        return child
+    }
+
+    fun kotlin_free_and_return(): Node2D {
+        val orphan = Godot.instantiate2D("Node2D")
+        orphan.free()
+        return orphan
     }
 
     fun kotlin_state(): String {

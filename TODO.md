@@ -34,13 +34,16 @@
 - [x] verify-rebuild 实测 pong→pong-after-rebuild→pong，三次独立运行对应不同库并自动恢复源码和部署。
 
 ### A3 最小类型安全 API（#31 / M2-A）
-- [ ] 完整 Object/Node/Node2D API；当前已实现借用 Node/Node2D、Vector2 和失效 ID 检查，创建/释放尚缺。
+- [x] 创建/释放与树操作：Godot.instantiate/instantiate2D 走 ClassDB.instantiate（触发 _initialize/_postinitialize）；addChild/removeChild/free/queueFree、name 读写、path、childCount/parent、position/globalPosition/scale/rotation/visible 实测通过（creation_smoke C-a..C-k，200 次创建/释放后 OBJECT_COUNT 不增）。已验证的 ABI 约束：对象参数须传"持有指针的槽"地址、real_t 标量按 double 跨 ptrcall、Vector2 确为两个 float、ptrcall 必须给满全部声明参数。
+- [x] 二次释放与失效句柄：wrapper 不拥有引擎对象，重复 free 抛 "Godot object N is no longer alive"，引擎侧不触碰已释放内存；异常后运行时恢复已实测。
+- [x] RefCounted 与非法类型拒绝：instantiate 对 RefCounted 返回明确错误（Variant 独占该引用，扩展无法安全移交），非 Node2D 的 instantiate2D 先销毁再报错，不留孤立对象。当前覆盖的是文档化子集，不等于完整 Godot API。
 - [x] Player : Node2D()；override _ready/_process/_enter_tree/_exit_tree。
 - [x] position 读写、delta、获取子节点并调用必要方法，用户无需 cinterop。
 - [x] getNode/getNode2D 与可空版本：相对命名路径、Unicode、父/自身路径；未知路径与错误类型返回 null，节点释放后不再解析。桌面与 iOS 模拟器均验收。
 - [x] Kotlin 类型化脚本互调已实测（asEnemy + kotlin_attack，错类型返回 null）；独立 Vector2→String 编译负例证明静态类型检查生效。
 - [x] 真实 Node2D 移动 + UI Start/Pause/Reset 按钮 + 第二脚本示例；场景连接的信号回调已 headless 验证，GUI 外观另验。
-- [ ] 生成器兼容上述声明；不把行格式解析子集宣传为完整 Kotlin 支持。
+- [x] 生成器兼容对象类型的方法边界：`Node`、`Node2D` 可作参数与返回值，按声明类型生成 `nodeArg`/`node2DArg`/`returnNode`/`returnNode2D`，类不符、`null`、已释放对象一律 `INVALID_ARGUMENT`（creation_smoke C-n/C-o 实测 5 次拒绝并计数）。行格式解析子集仍不是完整 Kotlin 支持，属性通道尚不承载对象类型。
+- [ ] 对象边界继续扩展：数组/Dictionary、Resource、Callable 与 `StringName` 返回类型；RefCounted 移交策略需另做设计（当前拒绝创建）。
 
 ### A4 编辑器与属性（#18 / #21 / M2-B）
 - [x] String/Boolean/数值导出属性；受控 INT→FLOAT；精度损失、非有限数及非法类型拒绝。range 仅为 UI 提示。

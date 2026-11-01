@@ -84,7 +84,7 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None):
                       "res://scene/" + scene + ".tscn"], name, env=env, timeout=60)
     if expected and expected not in output:
         raise RuntimeError(f"{name}: missing success marker {expected!r}")
-    if re.search(r"failures=[1-9]\d*|(?:PHASE\w+|AUTOMATIC_LOADER)_FAIL|Leaked instance|leaked at exit|ERROR: automatic", output):
+    if re.search(r"failures=[1-9]\d*|(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW)_FAIL|Leaked instance|leaked at exit|ERROR: automatic", output):
         raise RuntimeError(f"{name}: failed checks or leaked objects; see {LOGS / (name + '.log')}")
     expected_errors = {
         "phase1b": [r"Cannot get class 'NativeNode2D'", r"Class 'NativeNode2D' can only be instantiated by editor", r"Class type: 'NativeNode2D' is not instantiable"],
@@ -97,6 +97,8 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None):
                      r"Invalid call\. Nonexistent function 'kotlin_no_such_method"],
         "phase1j": [r"Error calling from signal 'kotlin_damaged'.*Method expected 0 argument", r"Error calling deferred method: 'Node2D::_get_property_warning'.*Method expected 1 argument"],
         "phase1l": [r"Error loading resource: 'res://scripts/stray_unknown\.kt'", r"Failed loading resource: res://scripts/stray_unknown\.kt"],
+        "creation_smoke": [r"Cannot get class 'NoSuchKotlinClass'",
+                           r"Invalid type in function 'kotlin_take_(node|any) \(via call\)"],
         "ownership_smoke": [r"Error calling deferred method: 'Node2D\(player\.kt\)::kotlin_use_captured': Method not found"],
     }
     for line in output.splitlines():
@@ -196,6 +198,7 @@ def main():
         run_scene("ownership_smoke", "ownership-smoke", expected="OWNERSHIP_RESULT failures=0")
         run_scene("preview_smoke", "preview-smoke", expected="PREVIEW_RESULT failures=0")
         run_scene("typed_node", "typed-node", expected="TYPED_NODE_RESULT failures=0")
+        run_scene("creation_smoke", "creation-smoke", expected="CREATION_RESULT failures=0")
         for i in range(6):
             run_scene("automatic_loader", f"automatic-loader-{i + 1}", expected="AUTOMATIC_LOADER_RESULT failures=0")
         run_scene("Main", "regression-Main", manual=True, expected="PHASE1_OK")

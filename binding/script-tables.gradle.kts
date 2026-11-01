@@ -96,9 +96,15 @@ val engineTypes = mapOf(
     "Double" to EngineType("GDEXTENSION_VARIANT_TYPE_FLOAT", "FloatValue", "doubleArg", "returnDouble", true),
     "Boolean" to EngineType("GDEXTENSION_VARIANT_TYPE_BOOL", "BoolValue", "boolArg", "returnBoolean", true),
     "String" to EngineType("GDEXTENSION_VARIANT_TYPE_STRING", "StringValue", "stringArg", "returnString", true),
+    // The object boundary. Both directions carry an OBJECT Variant; the *class* distinction is enforced
+    // twice — statically at the generated call site (the readers and writers are typed per declared class)
+    // and at run time by `object_cast` in `ScriptCallFrame.nodeArg/node2DArg`. `propValueClass` is null
+    // because the property/Inspector channel does not carry objects yet (task #21).
+    "Node" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "nodeArg", "returnNode", false),
+    "Node2D" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "node2DArg", "returnNode2D", false),
 )
 
-val supportedBoundaryTypes = "Long, Double, Boolean, String"
+val supportedBoundaryTypes = "Long, Double, Boolean, String, Node, Node2D"
 
 class ParsedArgument(val name: String, val type: String)
 

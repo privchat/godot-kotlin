@@ -3,6 +3,8 @@
 package godot.binding
 
 import godot.gdext.*
+import godot.scripting.Node
+import godot.scripting.Node2D
 import kotlinx.cinterop.*
 
 /**
@@ -331,6 +333,84 @@ internal class ScriptCallFrame(
             out.value.toInt() != 0
         }
     }
+
+    /**
+     * An OBJECT argument's instance id, or null when the Variant is not an object, is NIL, or names an
+     * object that is gone.
+     *
+     * `get_variant_to_type_constructor(OBJECT)` answers `VariantTypeConstructor<Object *>::type_from_variant`
+     * ([core/extension/gdextension_interface.cpp:697](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L697)),
+     * which placement-constructs **one 8-byte pointer** from `Variant::operator Object *()`
+     * ([core/variant/variant.cpp:2056-2062](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L2056)) —
+     * that operator returns `ObjData::obj`, a plain pointer, with no reference taken and nothing to destroy.
+     * The id, not the pointer, is what crosses into the Kotlin wrapper: `Node` holds an id and re-validates
+     * it on every call, so a wrapper cannot outlive its object by accident.
+     *
+     * The pointer here is only borrowed for the length of this read. Godot clears `ObjData::obj` when the
+     * object dies, so a non-null answer is alive at this instant; a task on another thread could still free
+     * it before the wrapper's next call, which is the documented ownership rule (a script argument is a
+     * borrow, and a freed one raises "no longer alive" rather than touching memory).
+     */
+    private fun objectArgId(index: Int): Long? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val value = arguments[index.toLong()] ?: return null
+        if (variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_OBJECT) return null
+        val fromVariant = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_OBJECT) ?: return null
+        return memScoped {
+            val out = alloc<COpaquePointerVar>()
+            fromVariant.invoke(out.ptr, value)
+            val pointer = out.value ?: return@memScoped null
+            KotlinScriptType.count("arg_reads")
+            requireNotNull(Gd.objectGetId).invoke(pointer).toLong()
+        }
+    }
+
+    /** A declared `Node` parameter: any engine Node, borrowed. */
+    fun nodeArg(index: Int): Node? =
+        objectArgId(index)?.takeIf { NodeAccess.isNode(it) }?.let { Node().also { wrapped -> wrapped.instanceId = it } }
+
+    /**
+     * A declared `Node2D` parameter. A 3D node or a Resource answers null, which the generated table turns
+     * into `INVALID_ARGUMENT` with expected type OBJECT — the class distinction is Kotlin's compile-time
+     * check at the call site and this runtime check, never a silent reinterpretation.
+     */
+    fun node2DArg(index: Int): Node2D? =
+        objectArgId(index)?.takeIf { NodeAccess.isNode2D(it) }?.let { Node2D().also { wrapped -> wrapped.instanceId = it } }
+
+    /**
+     * A Node-returning script method. The Variant is built from the pointer through
+     * `VariantTypeConstructor<Object *>::variant_from_type`, i.e. `Variant(Object *)` →
+     * `ObjData::ref_pointer` ([core/variant/variant.cpp:1122-1143](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L1122)):
+     * a **non-reference-counted** object (every Node) is stored as id+pointer and takes no reference, so the
+     * engine's Variant neither needs nor gets a release from us. A RefCounted answer *would* take one, and
+     * the engine drops it when its Variant dies — net zero, which is why returning a live object here does
+     * not need the loader's deferred-release queue.
+     *
+     * A freed or null wrapper answers NIL, matching GDScript's `null`, rather than an OBJECT Variant whose
+     * id points at nothing.
+     */
+    private fun returnObjectId(value: Long?) {
+        val pointer = value?.let { NodeAccess.pointerOrNull(it) }
+        val toVariant = if (pointer == null) null else Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_OBJECT)
+        if (pointer == null || toVariant == null) {
+            variantWriteNil(rReturn)
+            ok(rError)
+            return
+        }
+        memScoped {
+            val holder = alloc<COpaquePointerVar>()
+            holder.value = pointer
+            toVariant.invoke(rReturn, holder.ptr)
+        }
+        ok(rError)
+    }
+
+    /** A declared `Node` return value. */
+    fun returnNode(value: Node?) = returnObjectId(value?.instanceId)
+
+    /** A declared `Node2D` return value — separate from [returnNode] so the generated call site stays typed. */
+    fun returnNode2D(value: Node2D?) = returnObjectId(value?.instanceId)
 
     fun returnLong(value: Long) {
         variantWriteInt(rReturn, value)
