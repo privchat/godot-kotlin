@@ -300,13 +300,19 @@ internal object KotlinScriptType {
         val base = baseScript
         baseScript = null
         base?.let { Gd.objectDestroy?.invoke(it) }
-        // The nodes are gone with the scene, but the registry is ours; leaving entries behind would make
-        // `instances_alive` non-zero in the exit counters and look like a Kotlin-side leak.
-        withBindingLock { instanceStates.clear() }
+        // The registry is deliberately left alone. An owner that nobody freed keeps its script instance, and
+        // `siFree` will never arrive for it — `ObjectDB::cleanup` (core/object/object.cpp:2605-2642) reports
+        // leaked instances instead of deleting them, and `ResourceCache::clear` (core/io/resource.cpp:814-827)
+        // only clears its map. Zeroing `instances_alive` here would hide exactly the residue scene/leak_probe.gd
+        // sets out to measure, so the exit counters say what is still held and the driver's leak stays visible.
         handle?.let { unregisterNativeClass(it.className) }
         handle = null
         // The engine keeps no copy of the Info3 struct (gdextension_interface.cpp:1543-1548 assigns the
-        // pointer, `free_native_info` stays false), but no instance can outlive SCENE deinitialize.
+        // pointer, `free_native_info` stays false). A leaked owner's `ScriptInstance` still points at this
+        // extension's instance data after teardown, and the `StableRef` underneath it is still pinned, so that
+        // pointer is into live memory rather than a dangling one. Whether anything could call through it after
+        // this point is the part scene/leak_probe.gd measures: in all six cases the exit counters print and the
+        // process then leaves, because nothing deletes a leaked object on the way out.
     }
 
     /**

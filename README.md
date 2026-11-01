@@ -19,7 +19,7 @@ python3 dev.py verify-editor
 - `build`：源码生成、编译链接、成功后部署；校验库 SHA-256、脚本字节与集合、dSYM UUID。
 - `run`：构建后在 headless Godot 运行普通双脚本 smoke 场景，无手写 loader 初始化。
 - `preview`：打开可视双脚本示例；Start/Pause/Reset 按钮通过场景连接直接调用 Kotlin。
-- `check`：36 个会话——类型化 API、节点创建/释放、数组与 Dictionary 双向跨界、`RefCounted` 所有权与引用环、信号闭包的连接/断开/宿主销毁次序、600 轮造拆后的账本与内存上界、引用跨工作线程的四种取还组合、后台加载线程、异常边界四种武装模式、所有权与示例场景，六次普通启动退出、十二个历史场景、三次编辑器起停，以及占位实例/Inspector/UndoRedo/存盘的编辑器内探针。
+- `check`：42 个会话——类型化 API、节点创建/释放、数组与 Dictionary 双向跨界、`RefCounted` 所有权与引用环、信号闭包的连接/断开/宿主销毁次序、600 轮造拆后的账本与内存上界、引用跨工作线程的四种取还组合、六种故意残留的退出实测、后台加载线程、异常边界四种武装模式、所有权与示例场景，六次普通启动退出、十二个历史场景、三次编辑器起停，以及占位实例/Inspector/UndoRedo/存盘的编辑器内探针。
 - `verify-failure`：临时制造未解析符号和 Vector2→String 类型错误，检查源码行号和已部署版本不变；finally 恢复源码并重建。请勿在另一个代理同时编辑 Player 时执行。
 - `verify-rebuild`：临时把 pong 改为 pong-after-rebuild，验证新进程执行新代码，再恢复源码和部署版本。同样请避免并行编辑 Player。
 - `verify-editor`：打开示例到 headless 编辑器，检查普通脚本不运行游戏逻辑、Inspector 创建导出行、UndoRedo、默认值与场景保存重开。它不代替 GUI 外观与鼠标交互验收。
@@ -83,8 +83,9 @@ Kotlin 闭包可以直接连到引擎信号：`Godot.connect(target, "kotlin_dam
 
 一条引用可以跨过线程，账本只认属主、不认线程。`scene/thread_ref.gd` 用 `WorkerThreadPool` 跑了四种组合，每种都同时读引擎自己的 `get_reference_count()`：worker 线程自己造、自己还（40 轮，`ref_take==ref_release`、对象数回基线）；主线程创建的对象由 worker 取引用、主线程还；worker 取完**不还**，等属主脚本实例在主线程死亡时由 `siFree` 收走（对象先靠这两条引用活过 GDScript 自己放引用，恰在属主死时死掉，`owned_dropped_on_free=2`）；以及反过来主线程取、worker 还。尾态 `owned_open=46 == owned_released=44 + owned_dropped_on_free=2`、`owned_live=0`、`pending_release=0`、`boundary=0`。踩到的坑记两条：`Callable.bind(对象)` 本身就持有一条引用、寿命跟着线程池里的任务走，所以驱动改成用可自控生死的成员变量传对象；`kotlin_*` 计数是**每脚本实例**一份，而 `probe_state()` 是进程级的，混在一条断言里会假失败。**并发**取还（主线程与 worker 同时动同一个属主）尚未测过——现在的四个用例都是"主线程 join、worker 干活"的串行交错。
 
-## 测试与诊断
+忘了 `free()` 的游戏会怎样退出，是单独实测过的六种残留（`scene/leak_probe.gd`，`GODOT_KOTLIN_LEAK=none|plain|kotlin|instance|reference|closure`，每种一个独立进程）。**用户遗留的对象**与**扩展拥有的残留**分得开：`plain`（GDScript 自己 `Node2D.new()` 不释放）和 `kotlin`（`Godot.instantiate2D` 造出不释放）在本层账本里与干净的控制组**一字不差**——绑定根本看不见它们，只有引擎的退出报告看得见（`WARNING: 1 ObjectDB instance was leaked at exit` 加一条 `CanvasItem` 的 RID 泄漏）。`instance`/`reference`/`closure` 才是扩展拥有的：主人不入树又不释放，`siFree` 就永远不来，于是 `instances_alive=1`、`owned_live=1`、`conn_live=1`，而且残留的脚本实例还把自己的 `Script` 资源钉住，引擎额外报一条 `ERROR: 1 resources still in use at exit`。六种全部退出码 0、`boundary=0`、不崩。安全性来自关闭顺序而不是清账：引擎从不删除残留对象（`ObjectDB::cleanup` 只报），`ResourceCache::clear` 只清表，我们的退出快照在 `deinitialize` 时点已经不可能再被回调触碰；`instanceStates` 因此**不再**在关闭时清空（旧的"随场景一起消失"假设被这两行实测推翻，留着它会掩盖真实残留）。逐帧的 `Performance.OBJECT_COUNT` 不能当判据（第一个 process_frame 无条件 +2），判据是引擎退出报告的条数与账本尾态，两者都由 `dev.py` 逐数核对。仍**未证明**：存在一条用户可达路径让带脚本实例的对象在 `deinitialize` 之后才被销毁；编辑器与导出路径、数千次遗忘的累积、Release 与移动端都只做了 macOS debug 一轮。
 
+## 测试与诊断
 日志与部署清单在 `logs/development`。测试要求退出码和结果标记同时成功，缺结果、超时、崩溃和非预期引擎错误都失败。h/j 等负例的预期错误逐条列在 dev.py 中，不能忽略全部 ERROR。
 
 默认扩展自动拥有并注册一个资源 loader，在语言 finish 时移除和释放，deinitialize 幂等兜底。`GODOT_KOTLIN_MANUAL_LOADER=1` 仅供旧 ABI 探针自行注册/移除 loader；正常项目不设置它。

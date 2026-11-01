@@ -423,8 +423,32 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 
 **边界（尚未证明的）**：`[未验证]` **容器里装对象**——`List<Node2D>`、`Map<String, RefCounted>` 在生成器与 `scalarValue` 两处都是拒绝，引用计数元素的"谁持有、谁归还"语义与 §5quinquies 的账本还没对接，这条留在 TODO A3 原文里；`[未验证]` `List<Double>`/`List<Boolean>` 未接（读侧 `CValue.Decimal/Flag` 已经能出，只差拼写与严格 cast）；`[未验证]` 属性/Inspector 通道不承载容器（`propValueClass = null`，`@Export …: List<Long>` 由 `parseProperty` 明确拒绝并指向 task #21）；`[未验证]` 信号参数声明容器目前只影响发布出去的元数据，`emitSignal` 的类型化发射仍是一个 Long（§5sexies）；`[假设]` `Dictionary.keys()` 的返回永远是无类型 ARRAY——四个用例里引擎都这么答，但没在 4.8 源码里找到"键数组不会是类型化数组"的硬约束。与 #32 的分界不变：**容器跨界不产生引用，所以这场没有引用可收口**；"任意残留扩展对象都能安全退出"仍未证明。
 
-## 6. 尚未解决、且可能构成 §6.4 第三类的点
+## 5decies. 残留对象退出实测：谁留下的、引擎报什么、绑定为什么不再清账 `[已验证@#32 2026-11-02]`
 
+**结论先行：六种残留全部以退出码 0、`boundary=0`、无崩溃走完关闭流程；但"能安全退出"不等于"没有代价"，也不等于"以前的退出快照说的是真话"。** 驱动 `scene/leak_probe.gd` + `scripts/leak_store.kt` 用 `GODOT_KOTLIN_LEAK` 一次造一种残留，每种一个独立进程（一种形状崩掉不能被别的形状的成功退出掩盖）。case 的分界就是 GPT 那条要求：**用户遗留的对象**与**扩展拥有的残留**是两件事。
+
+| case | 留下什么 | 引擎退出报告 | 本层退出快照 |
+|---|---|---|---|
+| `none` 控制 | 什么都没留（每个动作都做反动作） | 无 | `instances_alive=0 script_refs_held=0 owned_live=0 conn_live=0 created=5 freed=5` |
+| `plain` | GDScript 自己 `Node2D.new()`，不入树不 `free()`——绑定从未碰过它 | `WARNING: 1 ObjectDB instance was leaked at exit`、`WARNING: 1 RID of type "CanvasItem" was leaked` | **与 `none` 一字不差** |
+| `kotlin` | 节点由 `Godot.instantiate2D("Sprite2D")` 造出，谁都没放 | 同上（1 instance + 1 RID） | 同样与 `none` 相同（借用句柄不进任何账） |
+| `instance` | 脚本实例的主人被 `remove_child` 后不 `free` ⇒ **`siFree` 永远不会来** | 2 instance + 1 RID + **`ERROR: 1 resources still in use at exit`** | `instances_alive=1 script_refs_held=1 instance_free=0 created=5 freed=4` |
+| `reference` | 上一行再加一条 `instantiateRef` 取的引用，不归还 | 3 instance + 1 RID + 1 resource | `owned[owned_open=1 owned_released=0 owned_dropped_on_free=0 owned_live=1]` |
+| `closure` | 上一行再留一条连着且发射过一次的闭包，不断开 | 2 instance + 1 RID + 1 resource | `conn[conn_created=1 conn_open=1 conn_live=1 conn_calls=1 conn_engine_freed=0]` |
+
+**为什么之后没人再调用我们**（这是"安全退出"的机制根据，三条都是源码事实）：`ObjectDB::cleanup` 只计数和告警，**从不删除**残留实例（[object.cpp:2605-2642](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L2605-L2642)，`:2611-2613` 的注释自己说明理由——语言已经结束，不能经脚本虚方法调进去；`--verbose` 的明细走 `ClassDB::get_method("Node","get_path")` 这种原生 MethodBind）；`ResourceCache::clear` 只 `resources.clear()`（[resource.cpp:814-827](file:///Users/brian/projects/MMORPG/godot/core/io/resource.cpp#L814-L827)）；关闭顺序是 `delete_main_loop`（[main.cpp:5306](file:///Users/brian/projects/MMORPG/godot/main/main.cpp#L5306)，树上的节点在这里才释放，所以**在树上的主人不叫泄漏**）→ `ScriptServer::finish_languages`（:5317）→ 我们的 `deinitialize`（:5343）。`instance` 一族的 `instance_free=0` 与 `call=9/11/13` 在尾态与退出快照两次读取之间不动，就是这条顺序的现场证据。
+
+**四条实测才知道的东西**：
+- **`instanceStates.clear()` 是本次唯一被撤掉的"自我安慰"**。旧注释写"The nodes are gone with the scene"，前提是**残留节点也随场景消失**，`plain`/`instance` 两行证明它不成立。清账把 `instances_alive` 抹成 0，正好是"靠测试驱动的严格清理掩盖产品退出问题"的那类代码；现在账本保留，退出快照直接印出 `instances_alive=1 owned_live=1 conn_live=1`。安全性不依赖这个 clear：`siFree` 里 `data.asStableRef` 解出的 `StableRef` **没有被 dispose**（dispose 只发生在 `siFree`），K/N 的 StableRef 会把引用对象 pin 住，所以引擎那个 `ScriptInstance` 指针指向的是活内存而不是悬垂指针——**这点是被"退出快照之后进程不再进我们代码"这条顺序保护的，不是被清账保护的**。
+- **`Performance.OBJECT_COUNT` 不能当残留判据**。第一个 `process_frame` 无条件 +2（实测 1530→1532，其后六帧不动），而窗口里 `free` 掉一个窗口开始时就在的节点会读成 −1；六个 case 的净增量（−1/0/0/0/1/0）与引擎绝对报告（0/1/1/2/3/2）之间的这种差，说明逐帧监视器含引擎自己的流量。判据改用两条绝对量：**引擎退出报告**（`dev.py` 的 `LEAK_RESIDUE` 逐条核数，`none` 必须一条都没有）+ **本层账本**。
+- **绑定看不见用户遗留对象**：`plain` 与 `none` 的本层尾态一字不差。这就是"区分扩展拥有的对象和用户遗留对象"的可操作定义——不是话术，是两张账本对照得出来的。
+- **漏一个 CanvasItem 还漏一个渲染 RID**（`renderer_canvas_cull.cpp:2733`）。对长时运行的客户端和移动端这是有实义的代价，不只是"一条 WARNING"。
+
+**与 §5quinquies/§5octies 的分界**：那两节证明的是"**每条引用都有主 ⇒ `siFree` 能收口**"；本节证明的是**它的否命题**——主人不被释放时 `siFree` 不来，账本于是诚实显示未收口的引用，进程仍然安全退出。A5 的规则没有被削弱，它的前提（"每条持有的引用都属主明确"）第一次被从反面试了一遍。
+
+**边界（尚未证明的）**：`[未验证]` 存在一条**用户代码可达**的路径，让某个挂着本绑定脚本实例的对象在 `deinitialize`（main.cpp:5343）之后才被销毁——本轮构造不出来（引擎不删残留对象，`--quit-after` 之前的 `delete_main_loop` 早于关闭语言），但"构造不出来"不等于"不存在"，编辑器路径与 `--export` 路径没跑过这一条；`[未验证]` 泄漏实例上的 `script_methods`/属性列表在退出后被别处读取（例如 `--verbose` 明细扩展成经脚本取值）；`[未验证]` 数千次遗忘累积下来的 K/N 堆增长（本层只测了六种**一次**的形状）；`[未验证]` Release 构建与移动端（本节的六个进程都是 macOS debugShared）。**"当前干净释放后正常退出，不等于已经证明'任意残留扩展对象都能安全退出'"这句仍然保留**，但它的含义变窄了：现在实测的是六种形状都安全，未知的是**第七种形状**与**上面四条路径**，不再是"完全没测过"。
+
+## 6. 尚未解决、且可能构成 §6.4 第三类的点
 - **（M2-B 的第一道坎，spike 1 之后新确认）一个 `.kt` 路径怎么变成 `Script` 资源：GDExtension 侧目前没有通路。**
   `[已验证@4.8-beta2 快照 + 本地源码]` 三条依据：
   1. `ScriptLanguageExtension` 的 60 个方法里**没有 `_load`/`_unload`/`_can_instantiate`**，只有 `_reload_all_scripts`/`_reload_scripts`/`_reload_tool_script`；`ScriptLanguage::has_source_code()` 是纯虚（[script_language.h:159](file:///Users/brian/projects/MMORPG/godot/core/object/script_language.h#L159)），但 `ScriptLanguageExtension` 里没有对应的 `load` 实现可转发。

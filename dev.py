@@ -18,6 +18,17 @@ BUILT = BINDING / "build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dyli
 DEPLOYED = PROJECT / "addons/godot-kotlin/bin/debug" / BUILT.name
 LOGS = ROOT / "logs/development"
 
+# #32: what each leak case leaves behind, counted by the engine itself on the way out —
+# (ObjectDB instances, resources still in use, rendering RIDs).
+LEAK_RESIDUE = {
+    "none": (0, 0, 0),
+    "plain": (1, 0, 1),
+    "kotlin": (1, 0, 1),
+    "instance": (2, 1, 1),
+    "reference": (3, 1, 1),
+    "closure": (2, 1, 1),
+}
+
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -74,7 +85,7 @@ def build():
     print("Build and deployment verified:", manifest["dylib_sha256"][:16])
 
 
-def run_scene(scene, name, *, manual=False, expected=None, extra_env=None):
+def run_scene(scene, name, *, manual=False, expected=None, extra_env=None, residue=None):
     env = os.environ.copy()
     env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
     env.update(extra_env or {})
@@ -84,7 +95,14 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None):
                       "res://scene/" + scene + ".tscn"], name, env=env, timeout=60)
     if expected and expected not in output:
         raise RuntimeError(f"{name}: missing success marker {expected!r}")
-    if re.search(r"failures=[1-9]\d*|(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|REFCOUNT|CLOSURE|STRESS|THREADREF|ARRAY)_FAIL|Leaked instance|leaked at exit|ERROR: automatic", output):
+    failure = (r"failures=[1-9]\d*|"
+               r"(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|"
+               r"REFCOUNT|CLOSURE|STRESS|THREADREF|ARRAY|LEAK)_FAIL|ERROR: automatic")
+    if residue is None:
+        failure = r"Leaked instance|leaked at exit|" + failure
+    elif re.search(r"Leaked instance", output):
+        raise RuntimeError(f"{name}: the engine named a leaked instance, which the leak case did not ask for")
+    if re.search(failure, output):
         raise RuntimeError(f"{name}: failed checks or leaked objects; see {LOGS / (name + '.log')}")
     expected_errors = {
         "phase1b": [r"Cannot get class 'NativeNode2D'", r"Class 'NativeNode2D' can only be instantiated by editor", r"Class type: 'NativeNode2D' is not instantiable"],
@@ -105,6 +123,10 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None):
         # A-h hands nine arguments the container boundary refuses. Each one is the engine reporting a refusal we
         # asked for; the wording for an ARRAY/DICTIONARY-vs-ARRAY miss is gdscript_vm.cpp:138-143's own.
         "array_probe": [r"Invalid type in function 'kotlin_\w+ \(via call\)'"],
+        # The leak cases leave a `Script` pinned by the instance that never got its siFree, so the engine
+        # reports one resource still in use. `residue` below pins the count, so listing it here cannot hide a
+        # wrong number.
+        "leak_probe": [r"\d+ resources? still in use at exit"],
         # G deliberately faults a connected closure twice — wrong arity, then a handler that throws — and H
         # connects a signal that does not exist. Each one is the engine reporting a refusal it made itself.
         "closure_probe": [r"Error calling from signal 'kotlin_damaged' to callable",
@@ -113,6 +135,19 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None):
     for line in output.splitlines():
         if re.match(r"(?:SCRIPT )?ERROR:", line) and not any(re.search(pattern, line) for pattern in expected_errors.get(scene, [])):
             raise RuntimeError(f"{name}: unexpected engine error: {line}")
+    if residue is not None:
+        # The leak case is only worth running if the engine says out loud how much it is holding. Each count is
+        # read from the shutdown report itself, and a case that reports nothing must report exactly nothing.
+        objects, resources, rids = residue
+        reported = re.search(r"WARNING: (\d+) ObjectDB instances? (?:was|were) leaked at exit", output)
+        if (objects > 0) != (reported is not None) or (reported and int(reported.group(1)) != objects):
+            raise RuntimeError(f"{name}: engine reported {reported and reported.group(1)} leaked instances, expected {objects}")
+        held = [int(n) for n in re.findall(r"ERROR: (\d+) resources? still in use at exit", output)]
+        if sum(held) != resources:
+            raise RuntimeError(f"{name}: engine reported {sum(held)} resources still in use, expected {resources}")
+        leaked_rids = [int(n) for n in re.findall(r'WARNING: (\d+) RID of type "\w+" was leaked', output)]
+        if sum(leaked_rids) != rids:
+            raise RuntimeError(f"{name}: rendering reported {sum(leaked_rids)} leaked RIDs, expected {rids}")
     if scene == "ownership_smoke" and not re.search(r"Kotlin script Player\.kotlin_use_captured failed: Godot object \d+ is no longer alive", output):
         raise RuntimeError("Missing destroyed-object diagnostic in ownership test")
     if scene == "fault_probe":
@@ -235,6 +270,11 @@ def main():
         run_scene("stress_probe", "stress-probe", expected="STRESS_RESULT failures=0")
         run_scene("thread_ref", "thread-ref", expected="THREADREF_RESULT failures=0")
         run_scene("threaded_load", "threaded-load", expected="THREADED_RESULT failures=0")
+        # #32: each of these is its own process, because the question is what the *shutdown* does with the
+        # residue, and a crash in one shape of leak must not be reported as a clean exit for the others.
+        for case, counts in LEAK_RESIDUE.items():
+            run_scene("leak_probe", "leak-" + case, expected="LEAK_RESULT case=" + case + " failures=0",
+                      extra_env={"GODOT_KOTLIN_LEAK": case}, residue=counts)
         for armed in ("", "1", "2", "3"):
             run_scene("fault_probe", "fault-probe" + ("-baseline" if armed == "" else "-" + armed),
                       expected="FAULT_RESULT failures=0", extra_env={"GODOT_KOTLIN_FAULT": armed})
