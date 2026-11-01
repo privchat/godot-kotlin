@@ -84,7 +84,7 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None):
                       "res://scene/" + scene + ".tscn"], name, env=env, timeout=60)
     if expected and expected not in output:
         raise RuntimeError(f"{name}: missing success marker {expected!r}")
-    if re.search(r"failures=[1-9]\d*|(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|REFCOUNT)_FAIL|Leaked instance|leaked at exit|ERROR: automatic", output):
+    if re.search(r"failures=[1-9]\d*|(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|REFCOUNT|CLOSURE)_FAIL|Leaked instance|leaked at exit|ERROR: automatic", output):
         raise RuntimeError(f"{name}: failed checks or leaked objects; see {LOGS / (name + '.log')}")
     expected_errors = {
         "phase1b": [r"Cannot get class 'NativeNode2D'", r"Class 'NativeNode2D' can only be instantiated by editor", r"Class type: 'NativeNode2D' is not instantiable"],
@@ -102,6 +102,10 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None):
         "ownership_smoke": [r"Error calling deferred method: 'Node2D\(player\.kt\)::kotlin_use_captured': Method not found"],
         "fault_probe": [r"Invalid call\. Nonexistent function 'kotlin_(state|ping) \(via call\)' in base 'Node2D \(fault_probe\.kt\)'"],
         "refcount_probe": [r"Invalid type in function 'kotlin_(take_node|count) \(via call\)"],
+        # G deliberately faults a connected closure twice — wrong arity, then a handler that throws — and H
+        # connects a signal that does not exist. Each one is the engine reporting a refusal it made itself.
+        "closure_probe": [r"Error calling from signal 'kotlin_damaged' to callable",
+                          r"Attempt to connect nonexistent signal 'no_such_signal'"],
     }
     for line in output.splitlines():
         if re.match(r"(?:SCRIPT )?ERROR:", line) and not any(re.search(pattern, line) for pattern in expected_errors.get(scene, [])):
@@ -123,6 +127,12 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None):
         tail_boundary = re.search(r"FAULT_TAIL_STATE=.*?boundary=(\d+)", output)
         if tail_boundary is None or int(tail_boundary.group(1)) != expected_reports:
             raise RuntimeError(f"{name}: boundary counter at exit is {tail_boundary and tail_boundary.group(1)}, expected {expected_reports}")
+    if scene == "closure_probe":
+        # The closure fault has to reach the developer as a line, not only as a counter: the guard site is the
+        # signal name, so a throwing handler points at `Callable.kotlin_damaged` rather than at nothing.
+        reported = len(re.findall(r"\[godot-kotlin\] Kotlin script Callable\.\S+ failed: ", output))
+        if reported != 1:
+            raise RuntimeError(f"{name}: {reported} closure fault diagnostics, expected 1")
     print(name + ": passed")
 
 
@@ -217,6 +227,7 @@ def main():
         run_scene("typed_node", "typed-node", expected="TYPED_NODE_RESULT failures=0")
         run_scene("creation_smoke", "creation-smoke", expected="CREATION_RESULT failures=0")
         run_scene("refcount_probe", "refcount-probe", expected="REFCOUNT_RESULT failures=0")
+        run_scene("closure_probe", "closure-probe", expected="CLOSURE_RESULT failures=0")
         run_scene("threaded_load", "threaded-load", expected="THREADED_RESULT failures=0")
         for armed in ("", "1", "2", "3"):
             run_scene("fault_probe", "fault-probe" + ("-baseline" if armed == "" else "-" + armed),

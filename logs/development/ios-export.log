@@ -25,65 +25,70 @@ Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 [   0% ] [90m[1mexport[22m | Making .pck[39m[0m
 [   0% ] [90m[1msavepack[22m | Started Packing (102 steps)[39m[0m
 [   1% ] [90m[1msavepack[22m | Storing File: res://addons/godot-kotlin/godot_kotlin.gdextension[39m[0m
-[   2% ] [90m[1msavepack[22m | Storing File: res://scripts/fault_probe.kt[39m[0m
+[   2% ] [90m[1msavepack[22m | Storing File: res://scripts/closure_store.kt[39m[0m
 [   4% ] [90m[1msavepack[22m | Storing File: res://addons/kotlin-prop-probe/probe.gdc[39m[0m
 [   6% ] [90m[1msavepack[22m | Storing File: res://scene/automatic_loader.gdc[39m[0m
-[   8% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-47e36d0753555c8a9288f12dedcb6d1a-automatic_loader.scn[39m[0m
-[   9% ] [90m[1msavepack[22m | Storing File: res://scene/creation_smoke.gdc[39m[0m
-[  11% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-1b6b6ae63b87634b0ea9427e70649105-creation_smoke.scn[39m[0m
-[  13% ] [90m[1msavepack[22m | Storing File: res://scene/fault_probe.gdc[39m[0m
-[  15% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-2e37c778beea3a892a127e57ffeb9c7f-fault_probe.scn[39m[0m
-[  17% ] [90m[1msavepack[22m | Storing File: res://scene/main.gdc[39m[0m
-[  18% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-3224d1f9a64809cf5cd7fa60e8bd8cdd-Main.scn[39m[0m
-[  20% ] [90m[1msavepack[22m | Storing File: res://scene/ownership_smoke.gdc[39m[0m
-[  22% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-ad8802d1ec52a6a8bd277f14bb62c996-ownership_smoke.scn[39m[0m
-[  24% ] [90m[1msavepack[22m | Storing File: res://scene/phase1b.gdc[39m[0m
-[  26% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-70a64cbe38b8f03575a8473751057d9d-phase1b.scn[39m[0m
-[  27% ] [90m[1msavepack[22m | Storing File: res://scene/phase1c.gdc[39m[0m
-[  29% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-1215afc8c7d4c2d7e97601702f0d2cc7-phase1c.scn[39m[0m
-[  31% ] [90m[1msavepack[22m | Storing File: res://scene/phase1d.gdc[39m[0m
+[   7% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-47e36d0753555c8a9288f12dedcb6d1a-automatic_loader.scn[39m[0m
+[   9% ] [90m[1msavepack[22m | Storing File: res://scene/closure_probe.gdc[39m[0m
+[  11% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-5595616a031e594694ae3afdc341f6c0-closure_probe.scn[39m[0m
+[  12% ] [90m[1msavepack[22m | Storing File: res://scene/creation_smoke.gdc[39m[0m
+[  14% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-1b6b6ae63b87634b0ea9427e70649105-creation_smoke.scn[39m[0m
+[  16% ] [90m[1msavepack[22m | Storing File: res://scene/fault_probe.gdc[39m[0m
+[  17% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-2e37c778beea3a892a127e57ffeb9c7f-fault_probe.scn[39m[0m
+[  19% ] [90m[1msavepack[22m | Storing File: res://scene/main.gdc[39m[0m
+[  21% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-3224d1f9a64809cf5cd7fa60e8bd8cdd-Main.scn[39m[0m
+[  23% ] [90m[1msavepack[22m | Storing File: res://scene/ownership_smoke.gdc[39m[0m
+[  24% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-ad8802d1ec52a6a8bd277f14bb62c996-ownership_smoke.scn[39m[0m
+[  26% ] [90m[1msavepack[22m | Storing File: res://scene/phase1b.gdc[39m[0m
+[  28% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-70a64cbe38b8f03575a8473751057d9d-phase1b.scn[39m[0m
+[  29% ] [90m[1msavepack[22m | Storing File: res://scene/phase1c.gdc[39m[0m
+[  31% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-1215afc8c7d4c2d7e97601702f0d2cc7-phase1c.scn[39m[0m
+[  33% ] [90m[1msavepack[22m | Storing File: res://scene/phase1d.gdc[39m[0m
 [  33% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-be49a7e7fff452cf2fefec1f2378e80b-phase1d.scn[39m[0m
-[  33% ] [90m[1msavepack[22m | Storing File: res://scene/phase1e.gdc[39m[0m
-[  35% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-3b26cccd81995833a77fb069ea326033-phase1e.scn[39m[0m
-[  37% ] [90m[1msavepack[22m | Storing File: res://scene/phase1f.gdc[39m[0m
-[  39% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-6e1c5567b6fe588f34815c46130d8f9a-phase1f.scn[39m[0m
-[  41% ] [90m[1msavepack[22m | Storing File: res://scene/phase1g.gdc[39m[0m
-[  42% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-a82ef5f27ceb13da3ada483205d0a69e-phase1g.scn[39m[0m
-[  44% ] [90m[1msavepack[22m | Storing File: res://scene/phase1h.gdc[39m[0m
-[  46% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-6a185322608ca5a023eb34fdadaee0a9-phase1h.scn[39m[0m
-[  48% ] [90m[1msavepack[22m | Storing File: res://scene/phase1i.gdc[39m[0m
+[  35% ] [90m[1msavepack[22m | Storing File: res://scene/phase1e.gdc[39m[0m
+[  37% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-3b26cccd81995833a77fb069ea326033-phase1e.scn[39m[0m
+[  38% ] [90m[1msavepack[22m | Storing File: res://scene/phase1f.gdc[39m[0m
+[  40% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-6e1c5567b6fe588f34815c46130d8f9a-phase1f.scn[39m[0m
+[  42% ] [90m[1msavepack[22m | Storing File: res://scene/phase1g.gdc[39m[0m
+[  44% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-a82ef5f27ceb13da3ada483205d0a69e-phase1g.scn[39m[0m
+[  45% ] [90m[1msavepack[22m | Storing File: res://scene/phase1h.gdc[39m[0m
+[  47% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-6a185322608ca5a023eb34fdadaee0a9-phase1h.scn[39m[0m
+[  49% ] [90m[1msavepack[22m | Storing File: res://scene/phase1i.gdc[39m[0m
 [  50% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-d55da8e7fed24cb5fb959c3bf14f853e-phase1i.scn[39m[0m
-[  51% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-694d9b4aaa7963d771e1966f5f3b4899-phase1i_player.scn[39m[0m
-[  53% ] [90m[1msavepack[22m | Storing File: res://scene/phase1j.gdc[39m[0m
+[  52% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-694d9b4aaa7963d771e1966f5f3b4899-phase1i_player.scn[39m[0m
+[  54% ] [90m[1msavepack[22m | Storing File: res://scene/phase1j.gdc[39m[0m
 [  55% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-23812f583cedc05e4065574a394ce5df-phase1j.scn[39m[0m
 [  57% ] [90m[1msavepack[22m | Storing File: res://scene/phase1k.gdc[39m[0m
-[  58% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-bfc18ab0084766a88d0a8b3831e1fa3e-phase1k.scn[39m[0m
-[  60% ] [90m[1msavepack[22m | Storing File: res://scene/phase1l.gdc[39m[0m
+[  59% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-bfc18ab0084766a88d0a8b3831e1fa3e-phase1k.scn[39m[0m
+[  61% ] [90m[1msavepack[22m | Storing File: res://scene/phase1l.gdc[39m[0m
 [  62% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-c4f9c6ef65888b1e1055ed2e4f811340-phase1l.scn[39m[0m
 [  64% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-b42d849655d85a597c162b47bfa75752-preview.scn[39m[0m
 [  66% ] [90m[1msavepack[22m | Storing File: res://scene/preview_smoke.gdc[39m[0m
 [  66% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-1ce2606f43c6984cae501dccd66bd5a1-preview_smoke.scn[39m[0m
 [  68% ] [90m[1msavepack[22m | Storing File: res://scene/refcount_probe.gdc[39m[0m
 [  70% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-95377375cd5929edf15ee027ba76ed5f-refcount_probe.scn[39m[0m
-[  72% ] [90m[1msavepack[22m | Storing File: res://scene/revision_probe.gdc[39m[0m
-[  74% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-7b974b8d37e8dbb086cefa34f8ffccc4-revision_probe.scn[39m[0m
+[  71% ] [90m[1msavepack[22m | Storing File: res://scene/revision_probe.gdc[39m[0m
+[  73% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-7b974b8d37e8dbb086cefa34f8ffccc4-revision_probe.scn[39m[0m
 [  75% ] [90m[1msavepack[22m | Storing File: res://scene/simulator_acceptance.gdc[39m[0m
-[  77% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-74fa4e76de0cbce753d310455e67bba4-simulator_acceptance.scn[39m[0m
-[  79% ] [90m[1msavepack[22m | Storing File: res://scene/threaded_load.gdc[39m[0m
-[  81% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-ca701f331396d315134e8bd4634d9b14-threaded_load.scn[39m[0m
+[  76% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-74fa4e76de0cbce753d310455e67bba4-simulator_acceptance.scn[39m[0m
+[  78% ] [90m[1msavepack[22m | Storing File: res://scene/threaded_load.gdc[39m[0m
+[  80% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-ca701f331396d315134e8bd4634d9b14-threaded_load.scn[39m[0m
 [  82% ] [90m[1msavepack[22m | Storing File: res://scene/typed_node.gdc[39m[0m
-[  84% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-0bd52ebe3cffe6133373f8f8198bad76-typed_node.scn[39m[0m
-[  86% ] [90m[1msavepack[22m | Storing File: res://scene/visual.gdc[39m[0m
-[  88% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-f2436109efa156b348f699e61d33a4e0-visual.scn[39m[0m
-[  90% ] [90m[1msavepack[22m | Storing File: res://scripts/kt_format_loader.gdc[39m[0m
-[  91% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/icon.svg-218a8f2b3041327d8a5756f3a245f83b.ctex[39m[0m
-[  91% ] [90m[1msavepack[22m | Storing File: res://icon.svg.import[39m[0m
-[  93% ] [90m[1msavepack[22m | Storing File: res://scripts/ref_store.kt[39m[0m
-[  95% ] [90m[1msavepack[22m | Storing File: res://scripts/player.kt[39m[0m
-[  97% ] [90m[1msavepack[22m | Storing File: res://scripts/enemy.kt[39m[0m
+[  83% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-0bd52ebe3cffe6133373f8f8198bad76-typed_node.scn[39m[0m
+[  85% ] [90m[1msavepack[22m | Storing File: res://scene/visual.gdc[39m[0m
+[  87% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-f2436109efa156b348f699e61d33a4e0-visual.scn[39m[0m
+[  88% ] [90m[1msavepack[22m | Storing File: res://scripts/kt_format_loader.gdc[39m[0m
+[  90% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/icon.svg-218a8f2b3041327d8a5756f3a245f83b.ctex[39m[0m
+[  90% ] [90m[1msavepack[22m | Storing File: res://icon.svg.import[39m[0m
+[  92% ] [90m[1msavepack[22m | Storing File: res://scripts/ref_store.kt[39m[0m
+[  93% ] [90m[1msavepack[22m | Storing File: res://scripts/player.kt[39m[0m
+[  95% ] [90m[1msavepack[22m | Storing File: res://scripts/enemy.kt[39m[0m
+[  97% ] [90m[1msavepack[22m | Storing File: res://scripts/fault_probe.kt[39m[0m
 [  97% ] [90m[1msavepack[22m | Storing File: res://addons/kotlin-prop-probe/probe.gd.remap[39m[0m
 [  97% ] [90m[1msavepack[22m | Storing File: res://scene/automatic_loader.gd.remap[39m[0m
 [  97% ] [90m[1msavepack[22m | Storing File: res://scene/automatic_loader.tscn.remap[39m[0m
+[  97% ] [90m[1msavepack[22m | Storing File: res://scene/closure_probe.gd.remap[39m[0m
+[  97% ] [90m[1msavepack[22m | Storing File: res://scene/closure_probe.tscn.remap[39m[0m
 [  97% ] [90m[1msavepack[22m | Storing File: res://scene/creation_smoke.gd.remap[39m[0m
 [  97% ] [90m[1msavepack[22m | Storing File: res://scene/creation_smoke.tscn.remap[39m[0m
 [  97% ] [90m[1msavepack[22m | Storing File: res://scene/fault_probe.gd.remap[39m[0m
@@ -265,8 +270,8 @@ Exporting additional assets
 [92m[ DONE ][39m [1mexport[22m
 [0m
 [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
-[godot-kotlin] script counters: created=1 freed=1 instance_create=0 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=0 table_miss=0 hits= miss_names= arg_reads=0 dispatch_error=0 instances_alive=0 err_invalid_method=0 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=0 ref_take_fail=0 ref_release=1 ref_destroy=1 pending_release=0 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=-1 unbound=0 bind_ok=0 bind_miss=0 bind_miss_names=
-[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=2 thread_enter=5 thread_exit=5 name_calls=7 type_calls=5 ext_calls=73 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] script counters: created=1 freed=1 instance_create=0 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=0 table_miss=0 hits= miss_names= arg_reads=0 dispatch_error=0 instances_alive=0 err_invalid_method=0 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=0 ref_take_fail=0 ref_release=1 ref_destroy=1 pending_release=0 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=-1 unbound=0 bind_ok=0 bind_miss=0 bind_miss_names=
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=2 thread_enter=5 thread_exit=5 name_calls=7 type_calls=5 ext_calls=76 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
 [godot-kotlin] unregister_script_language returned 0
 
 DEVELOPMENT_EXIT_CODE=0

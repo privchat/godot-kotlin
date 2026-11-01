@@ -511,6 +511,7 @@ internal object KotlinScriptType {
             "script_ref_fails=$scriptRefTakeFails base_script_gone=$baseScriptExternallyFreed " +
             "refcount[${RefCountBridge.stateUnderLock()}] " +
             "owned[${OwnedRefs.stateUnderLock()}] " +
+            "conn[${CallableBridge.stateUnderLock()}] " +
             "ref_empty=$refReadsEmpty ref_hit=$refReadsHit " +
             "prop_set=$setCalls prop_get=$getCalls prop_list=$propertyListCalls prop_free=$propertyFreeCalls " +
             "prop_type=$propertyTypeCalls prop_validate=$validateCalls " +
@@ -1129,13 +1130,14 @@ private fun siHasMethod(data: GDExtensionScriptInstanceDataPtr?, name: GDExtensi
  * answers the way the callback does when it has nothing to give, and leaves a counter behind rather than
  * staying silent.
  *
- * Three entries reach user code, measured by what they call: [siCall] (every declared method, including the
+ * Four entries reach user code, measured by what they call: [siCall] (every declared method, including the
  * lifecycle overrides the engine dispatches through `GDVIRTUAL_CALL`), [gdVirtualInstanceCreate] (the class
- * constructor and its property initializers, via `ScriptClass.newState`) and the `instance_state` channel
- * (`snapshot()` recomputes by calling the user's own `kotlin_state`). Everything else across this boundary is
- * generated or binding code: an `@Export` property is a plain field with a literal default, so [siGet]/[siSet]
- * read and write it directly and run no user logic — auditing them is the finding that they need no guard, not
- * a place to add one.
+ * constructor and its property initializers, via `ScriptClass.newState`), the `instance_state` channel
+ * (`snapshot()` recomputes by calling the user's own `kotlin_state`) and `CallableBridge.dispatch` (a Kotlin
+ * closure the engine reaches from `emit_signal` through a custom `Callable`'s `call_func`). Everything else
+ * across this boundary is generated or binding code: an `@Export` property is a plain field with a literal
+ * default, so [siGet]/[siSet] read and write it directly and run no user logic — auditing them is the finding
+ * that they need no guard, not a place to add one.
  *
  * [site] is the qualified member name, so the report line and the [KotlinScriptType.noteBoundary] histogram
  * both point at one declaration.
@@ -1497,6 +1499,10 @@ private fun siFree(data: GDExtensionScriptInstanceDataPtr?) {
     // references this instance took come back before the instance's own state is unreachable, so a
     // resource retained only by a dead script cannot outlive it. `owned_dropped_on_free` counts them.
     OwnedRefs.releaseAll(instance.state.instanceId)
+    // Same rule one level up: a closure belongs to the instance that made it. Dropping its connection here is
+    // what makes "the connecting node dies first" a case that cannot reach a dead handler, and
+    // `conn_dropped_on_free` counts the ones that were still live.
+    CallableBridge.releaseOwner(instance.state.instanceId)
     // The instance's reference on its script comes back here, and it comes back last: nothing below may
     // touch `instance.script` once the refcount contract let the engine delete the object.
     KotlinScriptType.count("script_ref_released")

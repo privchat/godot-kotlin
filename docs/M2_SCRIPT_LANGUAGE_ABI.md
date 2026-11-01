@@ -294,7 +294,7 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 
 **顺带补上的一处漏锁**（§5ter 的收尾）：`KotlinScriptProperties.internedString` 的 map 是上一轮加锁时漏掉的共享状态，现在进 `withBindingLock`。它和 `cachedStringName` 一样落进"锁区内调引擎"的例外——4.8 没有导出 `String` 的析构，双检版本在首用竞争里输掉的那份无法交还给引擎，只能让它进表；`BindingLock.kt` 的例外清单因此从"唯一一条"改成两条（`cachedStringName` + `internedString`）。
 
-**边界（尚未证明的）**：`[假设]` 只测了"用户代码抛异常"这一类，没测"用户代码里再开协程/线程抛异常"（语言层本来禁止 Kotlin 侧起线程调引擎，README 已写）；`[未验证]` 异常穿越**信号回调**的现场（`emit` 在引擎栈里，失败后信号是否继续投递给别的连接）没有单独驱动，只由 `siCall` 同一守卫覆盖。
+**边界（尚未证明的）**：`[假设]` 只测了"用户代码抛异常"这一类，没测"用户代码里再开协程/线程抛异常"（语言层本来禁止 Kotlin 侧起线程调引擎，README 已写）；**已闭合（见 §5sexies）**：异常穿越**信号回调**的现场有独立驱动了。闭包走自己的守卫站点 `Callable.<signal>`，实测抛异常的处理器只留下一条 `boundary_sites` 计数与引擎的调用错误，投递不中断——`_emit_signal` 的槽循环在 `callp` 报错后既不 break 也不返回（[core/object/object.cpp:1367-1386](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L1367)，循环体到 :1391 才收尾），失败只把 `err` 记成 `ERR_METHOD_NOT_FOUND`。
 
 
 
@@ -319,6 +319,28 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 
 **边界（尚未证明的）**：`[未验证]` R-h 证明的是"本驱动交还了它拿的每条引用"，**不等于**"任意残留引用都能安全退出"（与 §5quater/#32 的边界是同一句话）；`[未验证]` 从 WorkerThreadPool 线程归还一条 owner 仍在主线程存活的引用（账本允许，没有专门驱动）；`[未验证]` `Array`/`Dictionary` 里装 `RefCounted` 的移交语义（A3 剩余项，当前边界类型只有 Long/Double/Boolean/String/Node/Node2D/RefCounted）。闭合环**没有任何自动救济**，这是设计事实而非待办：`retainFor` 之后必须显式 `release()`，或者让环的一侧保持借用。
 
+
+
+## 5sexies. Kotlin 闭包变成引擎 `Callable`：句柄、断开次序与错误回写 `[已验证@M2-C 2026-11-02]`
+
+**结论先行：闭包连接的对外句柄是一个连接 id（整数），不是引用，也不 pin 任何东西；它的所有权只有一条——挂在"宿主脚本实例"名下，宿主实例释放时连接跟着消失。** 这一层不做 GC，所以"闭包捕获了什么"永远不需要析构推理：捕获的是 Kotlin 值，被捕获的包装器在调用时按 id 重新查引擎对象，查不到就不调。三条契约决定实现形状，全部实测过：
+
+| 契约 | 机制 | 代码 | 实测 |
+|---|---|---|---|
+| **注册先于引擎调用** | `Object::connect` 会问这个 `Callable` 的 `is_valid_func`（[core/object/object.cpp:1596](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L1596)），而这发生在 connect 内部——id 还没进表就会拒绝自己的连接。现在先 `byId[id]=conn` 再调引擎，被拒则回滚（`detach` + `refused_connect++`）并交还 `Callable` | `CallableBridge.kt:92-135`，`isLive` `:141` | CLOSURE 会话 A/B：`CLOSURE_FIRST=conn=1 connected=true`；H：不存在的信号 → `CLOSURE_REFUSED=conn=-1 connected=false`、`conn_refused_connect=1`，回滚后仍满足 `conn_engine_freed == conn_created` |
+| **`call_func` 必须显式写回 `GDExtensionCallError`** | `CallableCustomExtension::call` 把 `GDExtensionCallError error;` **声明为未初始化**，调用后无条件把三个字段拷出去（[core/extension/gdextension_interface.cpp:166-174](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L166)）；头文件不会告诉你这件事 | `callableCall` 第一件事写 `CALL_OK/0/0`（`CallableBridge.kt:320-360`） | **删掉这次写回实测到的症状**：完全健康的一次 `emit_signal` 报 `Method expected 1 argument(s), but called with 1`——栈残留被当成调用错误读回来。脚本实例通道没有这个坑（它的 error 结构来自构造好的 `Callable::CallError`），所以 `siCall` 可以不写 |
+| **宿主先死是安全路径，不是事故** | `_predelete` 先释放脚本实例（[object.cpp:150](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L150)），`~Object` 才走连接表（[:2402](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L2402) 静默收外部连接、[:2419](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L2419) 强制断自己的）⇒ `siFree` 还来得及向引擎**显式** `disconnect`，引擎不会看到半个被摘掉的槽 | `KotlinScript.kt:1505`（`siFree` → `releaseOwner`）、`CallableBridge.kt:160-179` | F：`host.free()` 后 `conn_dropped_on_free=1`、发射体的连接列表回到 1 条、`emit_signal` 成功投递给幸存者（`hits=6 total=4232`）；I：发射体先死时 `conn_live` 归零且 `kotlin_alive(actor_id)=false`，**从不向已释放的对象调方法**（`signalMethod` 在 `pointerOrNull` 为空时直接返回 false） |
+
+**为什么用 id 而不是 `StableRef` 当 `callable_userdata`**：这一层存在的理由正是"回调可能在其宿主消失之后才落下"。pinned 引用把那种现场变成一次 use-after-free，成败取决于有没有人记得 `dispose()`；id 把它变成注册表未命中，答"没有这个方法"并记一条计数。`Long.toCPointer()` 交给引擎的是"穿着指针的整数"，本层从不解引用它——每个回调先查 `byId`。
+
+**账本**（`CallableBridge.stateUnderLock()`，`CallableBridge.kt:181-203`；由 `KotlinScript.probeState()` 以 `conn[…]` 段导出）：`byId`/`byOwner` 两张表 + `created / opened / disconnected / droppedOnFree / refusedConnect / live / calls / miss / dead_owner / bad_arg / engine_freed / bind_fail`。三条不变式都在驱动尾部断言，实测 `conn[conn_created=6 conn_open=5 conn_disconnected=3 conn_dropped_on_free=2 conn_refused_connect=1 conn_live=0 conn_calls=8 conn_miss=1 conn_dead_owner=0 conn_bad_arg=1 conn_engine_freed=6 conn_bind_fail=0]`：
+- `conn_open == conn_disconnected + conn_dropped_on_free`（每条打开的连接要么被显式断，要么随宿主掉）；
+- `conn_engine_freed == conn_created`（`callable_custom_create2` **构造**出一条引用，`free_func` 在**最后一条**引用死时才落，`CallableCustom` 出生即 `ref_count.init()`，见 [core/variant/callable.cpp:484-486](file:///Users/brian/projects/MMORPG/godot/core/variant/callable.cpp#L484)）——被拒绝的连接也会触发 `free_func`，所以 `created` 与 `refusedConnect` 必须分开计，否则这条等式被拒绝路径污染；
+- 退出时 `conn_live=0`、`instances_alive=0`。
+
+**异常与 arity 的现场**（闭合 §5quater 留的 `[未验证] 异常穿越信号回调`）：闭包统一走 `userBoundary("Callable.<signal>")`，实测 G 用例里抛异常的处理器只留下 `[godot-kotlin] Kotlin script Callable.kotlin_damaged failed: NumberFormatException` + `boundary=1 boundary_sites=Callable.kotlin_damaged:1` + `started=1`（`total` 停在抛出前），引擎那边收到 `Method not found` 而**不是崩溃**；参数数量不符（0 个参数）在越过边界前被挡下，记 `conn_bad_arg=1`，闭包一次没跑。E 用例证明"过期句柄"的处置：id 已掉 → `called=false`、totals 不动、`conn_miss=1`。
+
+**边界（尚未证明的）**：`[未验证]` `Callable` 作为**边界类型**还不存在（TODO A3）——GDScript 目前拿不到我们造出来的那个 `Callable`，无法把它存进自己的变量、跨帧传递或 `Callable.callv()`；本层的"延迟回调"是 `Godot.callConnection(id, value)`，从 Kotlin 侧按 id 调用，不是引擎 `Callable` 的延迟。`[未验证]` 零参数与多参数信号：类型化信号层现在只发 1 个 `Long`（`@Signal fun damaged(amount: Long)`），`callableCall` 里 `argumentCount >= 1` 的分支之外只有拒答路径。`[假设]` `to_string_func`/`hash_func`/`equal_func` 留空走引擎默认即可——实测依据是 `default_compare_equal` 比较 `call_func` + `userdata`，所以同一闭包点连两个不同对象得到两个不同 id、不会合并成"already connected"（C 用例 `conn_created` 与 `get_signal_connection_list` 都是 2）；调试器里那个 `Callable` 会显示成 `<CallableCustom>` 而不是可读名字（H 用例的错误消息里就是这样），这是可读性缺口不是正确性缺口。`[未验证]` 非主线程 `emit_signal` 直接落到闭包。
 
 
 ## 6. 尚未解决、且可能构成 §6.4 第三类的点

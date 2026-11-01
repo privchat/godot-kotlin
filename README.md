@@ -19,7 +19,7 @@ python3 dev.py verify-editor
 - `build`：源码生成、编译链接、成功后部署；校验库 SHA-256、脚本字节与集合、dSYM UUID。
 - `run`：构建后在 headless Godot 运行普通双脚本 smoke 场景，无手写 loader 初始化。
 - `preview`：打开可视双脚本示例；Start/Pause/Reset 按钮通过场景连接直接调用 Kotlin。
-- `check`：32 个会话——类型化 API、节点创建/释放、`RefCounted` 所有权与引用环、后台加载线程、异常边界四种武装模式、所有权与示例场景，六次普通启动退出、十二个历史场景、三次编辑器起停，以及占位实例/Inspector/UndoRedo/存盘的编辑器内探针。
+- `check`：33 个会话——类型化 API、节点创建/释放、`RefCounted` 所有权与引用环、信号闭包的连接/断开/宿主销毁次序、后台加载线程、异常边界四种武装模式、所有权与示例场景，六次普通启动退出、十二个历史场景、三次编辑器起停，以及占位实例/Inspector/UndoRedo/存盘的编辑器内探针。
 - `verify-failure`：临时制造未解析符号和 Vector2→String 类型错误，检查源码行号和已部署版本不变；finally 恢复源码并重建。请勿在另一个代理同时编辑 Player 时执行。
 - `verify-rebuild`：临时把 pong 改为 pong-after-rebuild，验证新进程执行新代码，再恢复源码和部署版本。同样请避免并行编辑 Player。
 - `verify-editor`：打开示例到 headless 编辑器，检查普通脚本不运行游戏逻辑、Inspector 创建导出行、UndoRedo、默认值与场景保存重开。它不代替 GUI 外观与鼠标交互验收。
@@ -65,9 +65,17 @@ class Mover : Node2D() {
 
 生成器目前是受限语法解析：每文件一个类、方法声明单行（函数体可多行），支持声明的生命周期 override；不支持完整 Kotlin 声明语法、脚本继承、默认参数或泛型边界。另有两条会直接编译失败的文件级约束：单引号字符字面量在整份文件（含注释）里被拒；单行表达式体里出现 `(` 会被当成参数列表，改用块体即可。不要把这些限制误认为 Kotlin 语言本身的限制。
 
-用户代码抛出的异常不会终止进程。引擎能进入用户代码的入口只有三个——方法分发（含生命周期覆写）、实例创建（构造器与属性初始化器）、`instance_state` 快照——每个都在一把 `Throwable` 守卫后：方法回"无此方法"、实例创建回失败并记 `last_create_error=-4`、快照回 `state-error`，同时打印一行 `[godot-kotlin] Kotlin script <类>.<站点> failed: <消息>` 并把站点计入 `boundary_sites=` 直方图（`scene/fault_probe.gd` 四种武装模式实测，`GODOT_KOTLIN_FAULT=1/2/3`）。属性通道不需要守卫：`@Export` 只接受 plain field，读写落到生成的字段访问函数，那里没有用户代码。异常之后的同一个实例仍可正常应答。
+用户代码抛出的异常不会终止进程。引擎能进入用户代码的入口只有四个——方法分发（含生命周期覆写）、实例创建（构造器与属性初始化器）、`instance_state` 快照、信号闭包（自定义 `Callable` 的 `call_func`）——每个都在一把 `Throwable` 守卫后：方法回"无此方法"、实例创建回失败并记 `last_create_error=-4`、快照回 `state-error`、闭包回"无此方法"（引擎打印一条调用错误后继续投递其余连接，object.cpp:1380-1386），同时打印一行 `[godot-kotlin] Kotlin script <类>.<站点> failed: <消息>` 并把站点计入 `boundary_sites=` 直方图（`scene/fault_probe.gd` 四种武装模式实测，`GODOT_KOTLIN_FAULT=1/2/3`；`scene/closure_probe.gd` 的 G 用例实测抛异常闭包留下 `boundary=1 boundary_sites=Callable.kotlin_damaged:1`）。属性通道不需要守卫：`@Export` 只接受 plain field，读写落到生成的字段访问函数，那里没有用户代码。异常之后的同一个实例仍可正常应答。
 
-源码信号可写为 `@Signal fun damaged(amount: Long)`，注解与函数放在同一声明行，函数体调用 `emitSignal(::damaged, amount)`。名称与参数从该函数签名生成，不再手写信号表。当前类型化发射支持一个 Long 参数；其他 arity/类型及 Kotlin 闭包连接仍待实现。
+源码信号可写为 `@Signal fun damaged(amount: Long)`，注解与函数放在同一声明行，函数体调用 `emitSignal(::damaged, amount)`。名称与参数从该函数签名生成，不再手写信号表。当前类型化发射支持一个 Long 参数；其他 arity/类型仍待实现。
+
+Kotlin 闭包可以直接连到引擎信号：`Godot.connect(target, "kotlin_damaged", owner) { v -> total += v }` 返回连接 id，配套 `Godot.disconnect(id)`、`Godot.isConnected(id)`、`Godot.callConnection(id, value)`。闭包变成一个真正的引擎 `Callable`（`callable_custom_create2`），GDScript 的连接面板与 `get_signal_connection_list` 看到的是普通连接，`emit_signal` 走同一条守卫后的入口。四条规则都是实测的（`scene/closure_probe.gd` A–Z）：
+- **句柄是 id，不是引用**：`callable_userdata` 里放的是连接 id（一个穿着指针的整数，本层从不解引用），因此"回调在其宿主消失之后才落下"是注册表未命中，不是 use-after-free；过期 id 答 `called=false` 并计 `conn_miss`。
+- **连接归宿主脚本实例所有**：`siFree` 先向引擎显式 `disconnect`，再交还我们自己的那条 `Callable` 引用，所以"连接方先死"是安全路径。发射体先死时绑定**从不**向已释放对象调方法，引擎自清的连接落成一次静默未命中。
+- **`call_func` 必须自己写回 `GDExtensionCallError`，成功也要写**：`CallableCustomExtension::call` 把该结构声明为未初始化并无条件拷回（core/extension/gdextension_interface.cpp:166-174）。删掉这次写回实测到的症状是一条本该健康的 `emit_signal` 报 `Method expected 1 argument(s), but called with 1`。
+- **参数在越界前检查**：类型化信号层发一个 Long；收到 0 个参数时在进入闭包前拒绝，计 `conn_bad_arg`，闭包一次不跑。
+
+账本 `conn[…]` 也在退出快照里可读，三条断言是 `conn_open == conn_disconnected + conn_dropped_on_free`、`conn_engine_freed == conn_created`（`free_func` 只在最后一条引用死亡时落下，被拒的连接也算，所以 `conn_refused_connect` 单独计）与退出时 `conn_live=0`；实测 `conn[conn_created=6 conn_open=5 conn_disconnected=3 conn_dropped_on_free=2 conn_refused_connect=1 conn_live=0 conn_calls=8 conn_miss=1 conn_dead_owner=0 conn_bad_arg=1 conn_engine_freed=6 conn_bind_fail=0]`。`Callable` 本身仍不是边界**类型**：GDScript 拿不到我们造出的那个 `Callable`，无法存进变量或跨帧 `callv()`，所以"延迟回调"目前是从 Kotlin 侧按 id 调（`callConnection`），不是引擎 `Callable` 的延迟。
 
 ## 测试与诊断
 

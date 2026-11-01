@@ -62,6 +62,15 @@ internal object Gd {
     val globalGetSingleton: GDExtensionInterfaceGlobalGetSingleton?
         get() = proc("global_get_singleton")
 
+    // --- custom callables (gdextension_interface.h:2794-2805) ---
+    /**
+     * Builds a `Callable` the engine can call back into. "Provided struct can be safely freed once the function
+     * returns", so the info is a stack temporary and the *destination slot* becomes the extension's own owned
+     * reference to the callable.
+     */
+    val callableCustomCreate2: GDExtensionInterfaceCallableCustomCreate2?
+        get() = proc("callable_custom_create2")
+
     // --- script instances (gdextension_interface.h:2722 / :2681) ---
     /** Builds the engine-side `ScriptInstanceExtension` wrapper around our callback table. */
     val scriptInstanceCreate3: GDExtensionInterfaceScriptInstanceCreate3?

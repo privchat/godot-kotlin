@@ -165,4 +165,33 @@ object Godot {
      * for anything that is not an OBJECT, so an `InstanceID` integer always reads as dead.
      */
     fun isAlive(id: Long): Boolean = NodeAccess.isAlive(id)
+
+    /**
+     * Connects a Kotlin closure to [signal] on [target] and answers the connection id for [disconnect].
+     *
+     * The closure becomes an engine `Callable`, so GDScript and the scene's Connections panel see a normal
+     * connection; `emit_signal` reaches it through the same guarded entry as [callConnection]. Two rules come
+     * with it:
+     *  * the closure is owned by [owner]'s script instance — when that instance is freed its connections are
+     *    disconnected, which is what makes "the node that connected dies before the node that emits" safe;
+     *  * the closure is a *borrow* of nothing: it captures Kotlin values, so a captured wrapper reads its engine
+     *    object by id at call time and refuses if that object is gone.
+     *
+     * Handlers take the one Long argument the typed signal layer emits (`@Signal fun damaged(amount: Long)`).
+     */
+    fun connect(target: Node, signal: String, owner: GodotScript, handler: (Long) -> Unit): Long =
+        godot.binding.CallableBridge.connect(target.instanceId, signal, owner.instanceId, handler)
+
+    /** Gives up a connection made by [connect]. Answers false for an id this process never had or already dropped. */
+    fun disconnect(connection: Long): Boolean = godot.binding.CallableBridge.disconnect(connection)
+
+    /** Whether Godot's own connection list still holds this connection. */
+    fun isConnected(connection: Long): Boolean = godot.binding.CallableBridge.isConnected(connection)
+
+    /**
+     * Invokes a stored connection now, from Kotlin — the shape of a deferred callback (a timer, a queued event)
+     * without a `Callable` crossing the boundary as an argument. An id whose owner is gone is refused, never called.
+     */
+    fun callConnection(connection: Long, value: Long): Boolean =
+        godot.binding.CallableBridge.call(connection, value)
 }

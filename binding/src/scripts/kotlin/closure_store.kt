@@ -1,0 +1,76 @@
+// Signal-closure driver for scene/closure_probe.gd (M2-C: capture, explicit disconnect, teardown).
+//
+// Every case goes through the public script API — Godot.connect/disconnect/isConnected/callConnection — so the
+// acceptance measures what a game script can write, not a binding-internal helper. The handlers below are the
+// interesting part: they are Kotlin closures that capture their enclosing arguments, and the engine holds them
+// as `Callable`s it can emit to.
+package test.project
+
+import godot.scripting.Export
+import godot.scripting.Godot
+import godot.scripting.GodotScript
+import godot.scripting.Node
+
+class ClosureStore : GodotScript() {
+    @Export var label: String = "closurestore"
+
+    var total = 0L
+    var hits = 0L
+    var started = 0L
+
+    var boom = "closure-boom"
+
+    fun kotlin_connect(target: Node, seed: Long): String {
+        return kotlin_connect_named(target, "kotlin_damaged", seed)
+    }
+
+    /**
+     * `[seed]` is captured, `[v]` comes from the signal, so the sum answers whether the closure kept the value it
+     * was built with. Two calls to this one method make two closures with different captures.
+     */
+    fun kotlin_connect_named(target: Node, signal: String, seed: Long): String {
+        val id = Godot.connect(target, signal, this) { v -> hits = hits + 1 ; total = total + v + seed }
+        return "conn=" + id + " connected=" + Godot.isConnected(id)
+    }
+
+    /** The handler that faults: it records that it ran, then throws on the way to the arithmetic. */
+    fun kotlin_connect_boom(target: Node): String {
+        val id = Godot.connect(target, "kotlin_damaged", this) { v -> started = started + 1 ; total = boom.toLong() + v }
+        return "conn=" + id + " connected=" + Godot.isConnected(id)
+    }
+
+    fun kotlin_totals(): String {
+        return "hits=" + hits + " total=" + total + " started=" + started
+    }
+
+    fun kotlin_reset(): String {
+        hits = 0
+        total = 0
+        started = 0
+        return "reset"
+    }
+
+    fun kotlin_connected(connection: Long): Boolean {
+        return Godot.isConnected(connection)
+    }
+
+    /** The live-object table, so the driver's teardown checks are the engine's answer and not a Kotlin-side guess. */
+    fun kotlin_alive(id: Long): Boolean {
+        return Godot.isAlive(id)
+    }
+
+    fun kotlin_disconnect(connection: Long): String {
+        val gaveUp = Godot.disconnect(connection)
+        return "disconnected=" + gaveUp + " connected=" + Godot.isConnected(connection)
+    }
+
+    /** A stored connection fired from Kotlin, which is what a timer or a queued event does with one. */
+    fun kotlin_deferred(connection: Long, value: Long): String {
+        val called = Godot.callConnection(connection, value)
+        return "called=" + called + " hits=" + hits + " total=" + total
+    }
+
+    fun kotlin_state(): String {
+        return "id=$instanceId script=$scriptName label=$label hits=$hits total=$total started=$started"
+    }
+}
