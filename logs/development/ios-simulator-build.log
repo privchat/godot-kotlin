@@ -3,7 +3,7 @@
 > Task :cinteropGodotIosArm64 UP-TO-DATE
 > Task :downloadKotlinNativeDistribution UP-TO-DATE
 > Task :generateScriptTables UP-TO-DATE
-> Task :compileKotlinIosArm64
+> Task :compileKotlinIosArm64 UP-TO-DATE
 > Task :validateLocalSwiftPMDependencies
 > Task :computeLocalPackageDependencyInputFiles UP-TO-DATE
 > Task :fingerprintSyntheticPackage UP-TO-DATE
@@ -18,7 +18,7 @@
 > Task :convertSyntheticImportProjectIntoDefFileIphoneos UP-TO-DATE
 
 > Task :linkDebugStaticIosArm64
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10603162163058277385/api.cpp:2522:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp5030468261978186630/api.cpp:2522:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  2522 |           .GodotScript = {
       |           ^~~~~~~~~~~~~~~~
  2523 |             /* Type for GodotScript = */  _konan_function_85_type, 
@@ -31,19 +31,19 @@
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  2527 |           },
       |           ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10603162163058277385/api.cpp:2590:34: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp5030468261978186630/api.cpp:2590:34: note: first non-designated initializer is here
  2590 |           /* asNode2DOrNull = */ _konan_function_84_impl, 
       |                                  ^~~~~~~~~~~~~~~~~~~~~~~
 1 warning generated.
 
 > Task :cinteropGodotIosSimulatorArm64 UP-TO-DATE
-> Task :compileKotlinIosSimulatorArm64
+> Task :compileKotlinIosSimulatorArm64 UP-TO-DATE
 > Task :fingerprintXcodebuildIphonesimulator UP-TO-DATE
 > Task :dumpXcodebuildArgsIphonesimulator SKIPPED
 > Task :convertSyntheticImportProjectIntoDefFileIphonesimulator UP-TO-DATE
 
 > Task :linkDebugStaticIosSimulatorArm64
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17677100862881882678/api.cpp:2522:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp603686161313012777/api.cpp:2522:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  2522 |           .GodotScript = {
       |           ^~~~~~~~~~~~~~~~
  2523 |             /* Type for GodotScript = */  _konan_function_85_type, 
@@ -56,13 +56,13 @@
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  2527 |           },
       |           ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17677100862881882678/api.cpp:2590:34: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp603686161313012777/api.cpp:2590:34: note: first non-designated initializer is here
  2590 |           /* asNode2DOrNull = */ _konan_function_84_impl, 
       |                                  ^~~~~~~~~~~~~~~~~~~~~~~
 1 warning generated.
 
-BUILD SUCCESSFUL in 6s
-17 actionable tasks: 6 executed, 11 up-to-date
+BUILD SUCCESSFUL in 5s
+17 actionable tasks: 4 executed, 13 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
 
 DEVELOPMENT_EXIT_CODE=0

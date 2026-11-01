@@ -48,16 +48,42 @@ internal object RefCountBridge {
     var deferredPending = 0L
         private set
 
+    /**
+     * The counters, and only the counters. [deferRelease] is reached from `_load` on a WorkerThreadPool thread
+     * (scene/threaded_load.gd: `load_off=10 load_main=0`) while [drainDeferred] runs on the main thread at `_frame`,
+     * so these `Long`s have two writers — and the drivers assert them absolutely. The CAS stack below stays
+     * lock-free; this is the one place the numbers beside it are made atomic, deliberately kept out of the
+     * `reference`/`unreference`/`object_destroy` calls so no engine call is ever taken under [BindingLock].
+     */
+    private fun bump(field: String, by: Long) {
+        withBindingLock {
+            when (field) {
+                "taken" -> refsTaken += by
+                "take_fail" -> refsTakeFailed += by
+                "release" -> refsReleased += by
+                "destroy" -> refsDestroyed += by
+                "bind_fail" -> bindLookupFails += by
+                "pushed" -> deferredPushed += by
+                "dropped" -> deferredDropped += by
+                "pending" -> deferredPending += by
+            }
+        }
+    }
+
     private fun methodBind(method: String): COpaquePointer? {
-        val cached = if (method == "reference") referenceBind else unreferenceBind
-        cached?.let { return it }
+        withBindingLock {
+            val cached = if (method == "reference") referenceBind else unreferenceBind
+            cached?.let { return it }
+        }
         val found = Gd.getMethodBind?.invoke(
             cachedStringName("RefCounted").address,
             cachedStringName(method).address,
             REFCOUNT_METHOD_HASH,
         )
-        if (method == "reference") referenceBind = found else unreferenceBind = found
-        if (found == null) bindLookupFails++
+        withBindingLock {
+            if (method == "reference") referenceBind = found else unreferenceBind = found
+            if (found == null) bindLookupFails++
+        }
         return found
     }
 
@@ -80,7 +106,7 @@ internal object RefCountBridge {
         if (objectPtr == null) return false
         val bind = methodBind("reference") ?: return false
         val taken = callBool(bind, objectPtr) ?: return false
-        if (taken) refsTaken++ else refsTakeFailed++
+        if (taken) bump("taken", 1) else bump("take_fail", 1)
         return taken
     }
 
@@ -92,10 +118,10 @@ internal object RefCountBridge {
         if (objectPtr == null) return false
         val bind = methodBind("unreference") ?: return false
         val died = callBool(bind, objectPtr) ?: return false
-        refsReleased++
+        bump("release", 1)
         if (died) {
             Gd.objectDestroy?.invoke(objectPtr)
-            refsDestroyed++
+            bump("destroy", 1)
         }
         return died
     }
@@ -126,8 +152,8 @@ internal object RefCountBridge {
         while (true) {
             val current = deferredHead.value
             if (deferredHead.compareAndSet(current, Deferred(objectPtr, current))) {
-                deferredPushed++
-                deferredPending++
+                bump("pushed", 1)
+                bump("pending", 1)
                 return
             }
         }
@@ -137,6 +163,9 @@ internal object RefCountBridge {
      * Pops and drops the whole stack pushed so far. Called from `_frame` (main thread) and at deinitialize.
      * One snapshot per call: a failed CAS means a pusher won the race, and whatever it added is drained by
      * the next frame, so neither drainer nor pusher can be starved and no entry is released twice.
+     *
+     * Walking the popped chain is safe without a lock because `objectPtr` and `next` are vals written before the
+     * CAS that published the node, and the drainer's own CAS is the acquire that orders the reads after it.
      */
     fun drainDeferred(): Long {
         val stack = deferredHead.value
@@ -147,14 +176,18 @@ internal object RefCountBridge {
         while (node !== deferredSentinel && node != null) {
             release(node.objectPtr)
             dropped++
-            deferredDropped++
-            deferredPending--
+            bump("dropped", 1)
+            bump("pending", -1)
             node = node.next
         }
         return dropped
     }
 
-    fun state(): String =
+    /**
+     * The counters as one line, for the two `probe_state` snapshots that embed them. Named for the contract: the
+     * caller holds [BindingLock], which is exactly what the two probes do, and the mutex is not recursive.
+     */
+    fun stateUnderLock(): String =
         "ref_take=$refsTaken ref_take_fail=$refsTakeFailed ref_release=$refsReleased " +
             "ref_destroy=$refsDestroyed pending_release=$deferredPending ref_bind_fail=$bindLookupFails"
 }

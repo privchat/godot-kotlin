@@ -46,6 +46,8 @@ internal object KotlinFormatLoaderType {
     /** The extension keeps the construction reference; ResourceLoader owns a second reference. */
     fun start(): Boolean {
         if (ownedLoader != null) return true
+        // Recorded before the first load: this runs on the thread Godot opened the extension on.
+        mainThreadId = threadId()
         val name = handle?.nameRef?.address ?: return false
         val loader = Gd.constructObject3?.invoke(name) ?: return false
         if (!changeResourceLoader("add_resource_format_loader", 2896595483L, loader)) {
@@ -113,9 +115,10 @@ internal object KotlinFormatLoaderType {
     private val unboundPaths = HashMap<String, Long>()
 
     fun noteUnbound(path: String) {
-        unboundPaths[path] = (unboundPaths[path] ?: 0L) + 1L
+        withBindingLock { unboundPaths[path] = (unboundPaths[path] ?: 0L) + 1L }
     }
 
+    /** Read only from [probeState], which holds [BindingLock]; the mutex is not recursive. */
     val unboundReport: String
         get() = unboundPaths.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
 
@@ -138,41 +141,81 @@ internal object KotlinFormatLoaderType {
     var lastCacheMode = -1L
         private set
 
+    /**
+     * Every counter the loader keeps, in one funnel. `_load` and the other loader virtuals run on a
+     * WorkerThreadPool thread (see [noteLoadArguments]), while the main thread reads the same fields through
+     * [probeState], so the increments cannot stay plain `Long++`. The region holds no engine call.
+     */
     fun count(field: String) {
-        when (field) {
-            "created" -> objectsCreated++
-            "freed" -> objectsFreed++
-            "recognize_path" -> recognizePathCalls++
-            "handles_type" -> handlesTypeCalls++
-            "get_resource_type" -> getResourceTypeCalls++
-            "load" -> loadCalls++
-            "load_script" -> loadScripts++
-            "load_fail" -> loadFailures++
-            "load_unbound" -> loadUnbound++
-            "load_defer" -> deferredLoads++
-            "string_read" -> stringReads++
-            "type_empty" -> typeArgsEmpty++
-            "type_named" -> typeArgsNamed++
+        withBindingLock {
+            when (field) {
+                "created" -> objectsCreated++
+                "freed" -> objectsFreed++
+                "recognize_path" -> recognizePathCalls++
+                "handles_type" -> handlesTypeCalls++
+                "get_resource_type" -> getResourceTypeCalls++
+                "load" -> loadCalls++
+                "load_script" -> loadScripts++
+                "load_fail" -> loadFailures++
+                "load_unbound" -> loadUnbound++
+                "load_defer" -> deferredLoads++
+                "string_read" -> stringReads++
+                "type_empty" -> typeArgsEmpty++
+                "type_named" -> typeArgsNamed++
+            }
         }
     }
 
     fun noteLoadArguments(path: String, originalPath: String, useSubThreads: Int, cacheMode: Long) {
-        stringReads += 2
-        lastPath = path
-        lastOriginalPath = originalPath
-        lastUseSubThreads = useSubThreads
-        lastCacheMode = cacheMode
+        withBindingLock {
+            stringReads += 2
+            lastPath = path
+            lastOriginalPath = originalPath
+            lastUseSubThreads = useSubThreads
+            lastCacheMode = cacheMode
+            // M2-C/#8: which thread the engine asked on. `ResourceLoader` has no per-loader thread-safety gate in
+            // 4.8 (`grep is_thread_safe core/io/resource_loader.cpp` answers nothing; the worker only calls
+            // `set_current_thread_safe_for_nodes(true)`, :532), so a threaded request can reach `_load` here from a
+            // worker. Whether it *does* is what these two counters answer, and the answer decided whether the
+            // tables below need a lock: scene/threaded_load.gd measures `load_off=10 load_main=0`, so they do.
+            val onMain = threadId() == mainThreadId
+            if (onMain) loadOnMain++ else loadOffMain++
+            lastThreadIsMain = if (onMain) 1 else 0
+        }
     }
 
-    fun probeState(): String =
+    /**
+     * `pthread_self()` rendered for comparison. Stringly because `pthread_t` is a `unsigned long` on Linux and
+     * Android and a pointer on Darwin, and this has to compile for all three; the value is only ever compared
+     * to itself within one process.
+     */
+    private fun threadId(): String = platform.posix.pthread_self().toString()
+
+    var mainThreadId = ""
+        private set
+    var loadOnMain = 0L
+        private set
+    var loadOffMain = 0L
+        private set
+    var lastThreadIsMain = -1
+        private set
+
+    /**
+     * The whole snapshot under one acquisition, so a driver reading these numbers off a threaded load sees a set
+     * of values that were true at the same instant rather than a torn mix of two threads' increments.
+     */
+    fun probeState(): String = withBindingLock {
         "created=$objectsCreated freed=$objectsFreed recognize_path=$recognizePathCalls " +
             "handles_type=$handlesTypeCalls get_resource_type=$getResourceTypeCalls load=$loadCalls " +
             "load_scripts=$loadScripts load_fails=$loadFailures load_unbound=$loadUnbound " +
             "unbound_paths=$unboundReport load_defer=$deferredLoads " +
             "string_reads=$stringReads " +
             "type_empty=$typeArgsEmpty type_named=$typeArgsNamed " +
+            "load_main=$loadOnMain load_off=$loadOffMain last_main=$lastThreadIsMain " +
+            "thread_recorded=${if (mainThreadId.isEmpty()) 0 else 1} " +
             "sub_threads=$lastUseSubThreads cache_mode=$lastCacheMode path=$lastPath " +
-            "refcount[${RefCountBridge.state()}]"
+            "refcount[${RefCountBridge.stateUnderLock()}]"
+    }
 
     fun register(): Boolean {
         val classHandle = registerNativeClass(
@@ -345,7 +388,7 @@ private fun gdVirtualLoaderLoad(
         holder.value = script
         toVariant.invoke(rRet, holder.ptr)
     }
-    scriptObjectToClass[script] = table
+    bindScriptObject(script, table)
     KotlinScriptType.count("bind_ok")
     RefCountBridge.deferRelease(script)
     KotlinFormatLoaderType.count("load_defer")

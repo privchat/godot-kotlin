@@ -49,7 +49,7 @@ class Mover : Node2D() {
 }
 ```
 
-把生成并部署的脚本挂在实际 Node2D 上。`Node`/`Node2D` 包装器是借用句柄，不延长节点寿命；每次 API 访问按实例 ID 检查存活及原生类型。通过 `getChild` / `getChild2D` 访问已有子节点，或使用 `getNode("../Enemy")` / `getNode2D("Shape")` 按路径访问；可空版本为 `getNodeOrNull` / `getNode2DOrNull`，后者在原生节点类型不符时也返回 null；生成的 `godot.binding.asPlayer()` / `asEnemy()` 可借用对应的真实 Kotlin 实例，错误脚本类型返回 null。调用必须在引擎主线程。
+把生成并部署的脚本挂在实际 Node2D 上。`Node`/`Node2D` 包装器是借用句柄，不延长节点寿命；每次 API 访问按实例 ID 检查存活及原生类型。通过 `getChild` / `getChild2D` 访问已有子节点，或使用 `getNode("../Enemy")` / `getNode2D("Shape")` 按路径访问；可空版本为 `getNodeOrNull` / `getNode2DOrNull`，后者在原生节点类型不符时也返回 null；生成的 `godot.binding.asPlayer()` / `asEnemy()` 可借用对应的真实 Kotlin 实例，错误脚本类型返回 null。Kotlin 方法与属性调用在引擎主线程执行；`.kt` 资源加载由 `ResourceLoader.load_threaded_request` 派发到 WorkerThreadPool 线程（实测 `load_off=10 load_main=0`，`scene/threaded_load.gd`），扩展的共享表、计数与引用释放路径都在一把进程级互斥锁下，因此两种线程都安全。不要在 Kotlin 侧起自己的线程调用引擎 API。
 
 新节点用 `Godot.instantiate("Label")` / `Godot.instantiate2D("Sprite2D")` 创建（走 `ClassDB.instantiate`，因此执行 `_initialize()` 与 `_postinitialize()`），未挂父前由调用方拥有；`addChild` / `removeChild` / `free` / `queueFree` 与 `name`、`path`、`childCount`、`parent`、`globalPosition`、`scale`、`rotation`、`visible` 已实测。重复 `free` 抛出“Godot object N is no longer alive”，不触碰已释放内存。当前不支持创建 `RefCounted` 派生对象（4.8 的 Variant 独占该引用，扩展无法安全移交），也不覆盖数组、Resource、Callable 等其余引擎类型；这是文档化子集，不是完整 Godot API。
 

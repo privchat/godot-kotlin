@@ -62,9 +62,10 @@ internal object KotlinScriptType {
     private val bindMissNames = HashMap<String, Long>()
 
     fun noteBindMiss(name: String) {
-        bindMissNames[name] = (bindMissNames[name] ?: 0L) + 1L
+        withBindingLock { bindMissNames[name] = (bindMissNames[name] ?: 0L) + 1L }
     }
 
+    /** Read only from [probeState], which holds [BindingLock]; the mutex is not recursive. */
     val bindMissReport: String
         get() = bindMissNames.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
     var instanceCreateCalls = 0L
@@ -196,7 +197,7 @@ internal object KotlinScriptType {
         private set
 
     /** Derived from the state registry, so it cannot drift from the entries it counts. */
-    val instancesAlive: Long get() = instanceStates.size.toLong()
+    val instancesAlive: Long get() = withBindingLock { instanceStates.size.toLong() }
 
     /** Last `Node` notification seen, so the driver can assert it was NOTIFICATION_READY (13). */
     var lastNotification = -1
@@ -218,9 +219,14 @@ internal object KotlinScriptType {
      * instance can be the last holder and the probe is already gone when `unregister` runs.
      */
     fun noteBaseScriptDestroyed(pointer: GDExtensionObjectPtr) {
-        if (baseScript == pointer) {
-            baseScript = null
-            count("base_script_gone")
+        // Reached from `gdScriptFreeInstance`, i.e. from whichever thread released the last reference — which a
+        // threaded load can make a worker. One acquisition around both the field and the counter, which is why
+        // this calls the unlocked `counted` rather than `count`.
+        withBindingLock {
+            if (baseScript == pointer) {
+                baseScript = null
+                counted("base_script_gone")
+            }
         }
     }
 
@@ -289,14 +295,23 @@ internal object KotlinScriptType {
         base?.let { Gd.objectDestroy?.invoke(it) }
         // The nodes are gone with the scene, but the registry is ours; leaving entries behind would make
         // `instances_alive` non-zero in the exit counters and look like a Kotlin-side leak.
-        instanceStates.clear()
+        withBindingLock { instanceStates.clear() }
         handle?.let { unregisterNativeClass(it.className) }
         handle = null
         // The engine keeps no copy of the Info3 struct (gdextension_interface.cpp:1543-1548 assigns the
         // pointer, `free_native_info` stays false), but no instance can outlive SCENE deinitialize.
     }
 
-    fun count(field: String) {
+    /**
+     * Every counter this class keeps, in one funnel — and locked, because the set is not main-thread-only:
+     * `_load` runs on a WorkerThreadPool thread (scene/threaded_load.gd measures `load_off=10 load_main=0`) and
+     * counts `bind_ok` there, while the `KotlinScript` object it constructs raises `created` on that thread and
+     * `freed` on whichever thread drops the last reference. The drivers assert these numbers absolutely, so a
+     * lost increment is a failed acceptance, not a rounding error. No engine call happens inside the region.
+     */
+    fun count(field: String) = withBindingLock { counted(field) }
+
+    private fun counted(field: String) {
         when (field) {
             "instance_create" -> instanceCreateCalls++
             "instance_create_fail" -> instanceCreateFails++
@@ -366,17 +381,22 @@ internal object KotlinScriptType {
     /**
      * Registers the state object the engine-side instance will carry. The owner id is the key the
      * debugger and `Object.get_instance_id()` use, so two nodes can never collide.
+     *
+     * Locked with the rest of the shared tables. No instance callback has been measured off the main thread —
+     * a threaded load produces the `Script` resource, and `set_script` that attaches an instance is a main-thread
+     * act — but this map is read by `kotlin_state` while a load may still be in flight, so the rule is applied
+     * uniformly rather than per-field.
      */
     fun noteInstanceCreated(ownerId: Long, state: ScriptObject) {
-        instanceStates[ownerId] = state
+        withBindingLock { instanceStates[ownerId] = state }
     }
 
     fun noteInstanceFreed(ownerId: Long) {
-        instanceStates.remove(ownerId)
+        withBindingLock { instanceStates.remove(ownerId) }
     }
 
     /** The Kotlin state of one owner node, if its script instance is still attached. */
-    fun instanceState(ownerId: Long): ScriptObject? = instanceStates[ownerId]
+    fun instanceState(ownerId: Long): ScriptObject? = withBindingLock { instanceStates[ownerId] }
 
     /**
      * Dispatch counts per method name, so the driver can tell *which* table entries the engine itself
@@ -386,9 +406,10 @@ internal object KotlinScriptType {
     private val hitNames = HashMap<String, Long>()
 
     fun noteHit(name: String) {
-        hitNames[name] = (hitNames[name] ?: 0L) + 1L
+        withBindingLock { hitNames[name] = (hitNames[name] ?: 0L) + 1L }
     }
 
+    /** Read only from [probeState], which holds [BindingLock]; the mutex is not recursive. */
     val hitNamesReport: String
         get() = hitNames.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
 
@@ -405,10 +426,13 @@ internal object KotlinScriptType {
     private val missNames = HashMap<String, Long>()
 
     fun noteMissName(name: GDExtensionConstStringNamePtr?) {
+        // Read the name outside the region: `stringNameText` reaches the engine, and no engine call is taken while
+        // the lock is held.
         val text = stringNameText(name) ?: return
-        missNames[text] = (missNames[text] ?: 0L) + 1L
+        withBindingLock { missNames[text] = (missNames[text] ?: 0L) + 1L }
     }
 
+    /** Read only from [probeState], which holds [BindingLock]; the mutex is not recursive. */
     val missNamesReport: String
         get() = missNames.entries.sortedByDescending { it.value }.joinToString(",") { "${it.key}:${it.value}" }
 
@@ -420,21 +444,27 @@ internal object KotlinScriptType {
     private val propNames = HashMap<String, Long>()
 
     fun notePropName(name: String) {
-        propNames[name] = (propNames[name] ?: 0L) + 1L
+        withBindingLock { propNames[name] = (propNames[name] ?: 0L) + 1L }
     }
 
+    /** Also read outside [probeState] (by the property-list virtual), so this one does hold the lock. */
     val propNamesReport: String
-        get() = propNames.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
+        get() = withBindingLock { propNamesText() }
+
+    /** Read only with [BindingLock] already held. */
+    private fun propNamesText(): String =
+        propNames.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
 
     fun noteNotification(what: Int) {
-        lastNotification = what
+        withBindingLock { lastNotification = what }
     }
 
     fun noteCreateError(code: Long) {
-        lastInstanceCreateError = code
+        withBindingLock { lastInstanceCreateError = code }
     }
 
-    fun probeState(): String =
+    /** One acquisition for the whole line, so a driver off a threaded load reads a set of values that were true together. */
+    fun probeState(): String = withBindingLock {
         "created=$classCreated freed=$classFreed " +
             "instance_create=$instanceCreateCalls instance_create_fail=$instanceCreateFails " +
             "instance_free=$instanceFreeCalls " +
@@ -446,24 +476,25 @@ internal object KotlinScriptType {
             "base_live=${if (baseScript == null) 0 else 1} " +
             "table_hits=$tableHits table_miss=$tableMisses hits=$hitNamesReport " +
             "miss_names=$missNamesReport " +
-            "arg_reads=$argumentReads dispatch_error=$dispatchErrors instances_alive=$instancesAlive " +
+            "arg_reads=$argumentReads dispatch_error=$dispatchErrors instances_alive=${instanceStates.size} " +
             "err_invalid_method=$errorInvalidMethod err_invalid_argument=$errorInvalidArgument " +
             "err_too_few=$errorTooFewArguments err_too_many=$errorTooManyArguments " +
             "script_refs_held=$scriptRefsHeld script_refs_destroyed=$scriptRefsDestroyed " +
             "script_ref_fails=$scriptRefTakeFails base_script_gone=$baseScriptExternallyFreed " +
-            "refcount[${RefCountBridge.state()}] " +
+            "refcount[${RefCountBridge.stateUnderLock()}] " +
             "ref_empty=$refReadsEmpty ref_hit=$refReadsHit " +
             "prop_set=$setCalls prop_get=$getCalls prop_list=$propertyListCalls prop_free=$propertyFreeCalls " +
             "prop_type=$propertyTypeCalls prop_validate=$validateCalls " +
             "can_revert=$canRevertCalls get_revert=$getRevertCalls prop_miss=$propertyMisses " +
             "prop_set_ok=$propSetOk prop_set_fail=$propSetFail prop_get_ok=$propGetOk prop_get_fail=$propGetFail " +
-            "props=$propNamesReport " +
+            "props=${propNamesText()} " +
             "method_list=$methodListCalls method_free=$methodFreeCalls " +
             "signal_list=$signalListCalls signal_appended=$signalAppended " +
             "has_signal=$hasSignalCalls has_signal_true=$hasSignalTrue container_fail=$containerFails " +
             "script_methods=$scriptMethodListCalls script_methods_appended=$scriptMethodsAppended " +
             "null_instance=$nullInstanceCalls last_create_error=$lastInstanceCreateError " +
             "unbound=$unboundAnswers bind_ok=$bindOk bind_miss=$bindMisses bind_miss_names=$bindMissReport"
+    }
 }
 
 /**
@@ -516,12 +547,32 @@ internal class ScriptState {
  * There is no default. An unbound object answers "no methods, no signals, cannot instantiate": a language
  * that served one class's metadata for another class's instances is the failure this replaced, and a miss
  * belongs in the counters rather than in a table that looks like it worked.
+ *
+ * Private, and every access goes through [bindScriptObject], [forgetScriptObject] or [scriptClassOf]: the writer
+ * can be a WorkerThreadPool thread (`_load`) while the readers are main-thread dispatches, so the lock is part of
+ * the contract of this map rather than an implementation detail of one caller.
  */
-internal val scriptObjectToClass: MutableMap<GDExtensionObjectPtr, ScriptClass> = mutableMapOf()
+private val scriptObjectToClass: MutableMap<GDExtensionObjectPtr, ScriptClass> = mutableMapOf()
+
+/**
+ * Binds a table to a script object from the thread that loaded it. `_load` runs this on a WorkerThreadPool thread
+ * (scene/threaded_load.gd: `load_off=10 load_main=0`) while the main thread resolves through [scriptClassOf] on
+ * every dispatch, so both directions go through [BindingLock]. The map is the one place the two threads share a
+ * pointer-keyed table, which makes this the sharpest of the locked regions: a resize racing a lookup is a corrupt
+ * map, not a wrong count.
+ */
+internal fun bindScriptObject(objectPtr: GDExtensionObjectPtr, table: ScriptClass) {
+    withBindingLock { scriptObjectToClass[objectPtr] = table }
+}
+
+/** Drops the entry with the object. [gdScriptFreeInstance] can run on whatever thread released the last reference. */
+internal fun forgetScriptObject(objectPtr: GDExtensionObjectPtr) {
+    withBindingLock { scriptObjectToClass.remove(objectPtr) }
+}
 
 /** The table bound to a `KotlinScript` object, or null when nothing bound it. */
 internal fun scriptClassOf(objectPtr: GDExtensionObjectPtr?): ScriptClass? =
-    objectPtr?.let { scriptObjectToClass[it] }
+    objectPtr?.let { withBindingLock { scriptObjectToClass[it] } }
 
 /**
  * [scriptClassOf] for the `ScriptExtension` virtuals, whose receiver is the script object's own instance.
@@ -539,7 +590,7 @@ private fun boundClassOf(instance: GDExtensionClassInstancePtr?): ScriptClass? =
 internal fun bindScriptClass(objectPtr: GDExtensionObjectPtr?, className: String): Boolean {
     if (objectPtr == null) return false
     val table = generatedScriptClasses[className] ?: return false
-    scriptObjectToClass[objectPtr] = table
+    bindScriptObject(objectPtr, table)
     return true
 }
 
@@ -550,7 +601,7 @@ internal fun bindScriptClass(objectPtr: GDExtensionObjectPtr?, className: String
 internal fun bindScriptPath(objectPtr: GDExtensionObjectPtr?, path: String): Boolean {
     if (objectPtr == null) return false
     val table = generatedScriptPaths[path] ?: return false
-    scriptObjectToClass[objectPtr] = table
+    bindScriptObject(objectPtr, table)
     return true
 }
 
@@ -683,7 +734,7 @@ private fun gdScriptFreeInstance(userdata: COpaquePointer?, instance: GDExtensio
     if (instance == null) return
     val state = instance.asStableRef<ScriptState>()
     state.get().objectPtr?.let {
-        scriptObjectToClass.remove(it)
+        forgetScriptObject(it)
         KotlinScriptType.noteBaseScriptDestroyed(it)
     }
     state.dispose()

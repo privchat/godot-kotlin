@@ -32,6 +32,9 @@ fun gameLibraryInit(
 private fun onInitialize(userdata: COpaquePointer?, level: GDExtensionInitializationLevel) {
     when (level) {
         GDEXTENSION_INITIALIZATION_SCENE -> {
+            // Built before anything can load: after this the lock exists, so the first worker thread to take a
+            // resource load is not also the thread that constructs it.
+            BindingLock.warmUp()
             NativeHello.register()
             Phase1B.register()
             kotlinLanguageRegistered = registerKotlinLanguage()

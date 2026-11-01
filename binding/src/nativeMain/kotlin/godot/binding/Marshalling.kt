@@ -50,16 +50,24 @@ internal fun emptyString(): GDExtensionStringPtr {
 }
 
 /**
- * StringNames needed on hot paths (every instance creation, every property access) are built once
- * and live for the extension lifetime. Not thread-safe by design: all callers run on the main
- * thread during registration or engine callbacks.
+ * StringNames needed on hot paths (every instance creation, every property access) are built once and live for
+ * the extension lifetime. The map is locked, not because the names are wanted off-thread — they are not — but
+ * because the *loader* virtuals read through here and 4.8 runs `_load`/`_recognize_path` on a WorkerThreadPool
+ * thread (measured: `load_off=10 load_main=0` in scene/threaded_load.gd). An unlocked `getOrPut` racing a
+ * `put` is a HashMap resize race, which is a corrupt map rather than a wrong count.
+ *
+ * This is also the one locked region that reaches the engine: `makeStringName` interns through
+ * `string_name_new_with_latin1_chars`. It stays inside because a double-checked version would construct the name
+ * twice on a first-use race and 4.8 has no `string_name_destroy` proc to give the loser back, and the cold branch
+ * runs once per distinct name ever. The engine's side is its own StringName mutex, and no engine path calls an
+ * extension while holding it, so there is no order to invert here.
  */
 @OptIn(ExperimentalForeignApi::class)
 private val stringNameCache = HashMap<String, StringNameRef>()
 
 @OptIn(ExperimentalForeignApi::class)
 internal fun cachedStringName(value: String): StringNameRef =
-    stringNameCache.getOrPut(value) { makeStringName(value) }
+    withBindingLock { stringNameCache.getOrPut(value) { makeStringName(value) } }
 
 /**
  * Writes a Godot `String` into a Variant return slot, then destroys the temporary String.

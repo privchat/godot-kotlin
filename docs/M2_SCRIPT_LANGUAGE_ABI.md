@@ -244,6 +244,34 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 
 
 
+## 5ter. 后台加载线程与扩展共享表 `[已验证@M2-C 2026-11-02]`
+
+**结论先行：`_load` 确实跑在 WorkerThreadPool 线程上，而且扩展没有任何拒绝的余地。** 证据 = 驱动 `test-project/scene/threaded_load.gd`（`dev.py check` 第 5 个会话，`logs/development/threaded-load.log`）：十次 threaded 请求（2 次 `CACHE_MODE_REUSE` + 4 轮 × 2 次 `CACHE_MODE_IGNORE`）之后，loader 自报 `load=10 load_off=10 load_main=0 last_main=0 thread_recorded=1`，语言侧同一批 `thread_enter=10 thread_exit=10`。`thread_recorded` 是 `KotlinFormatLoaderType.start()` 里记下的 `pthread_self()`，即"引擎打开这个扩展的那个线程"，所以 `load_off` 是比较出来的，不是猜的。
+
+通路逐段可指：`ResourceLoader::load_threaded_request` → `_load_start(…, LOAD_THREAD_SPAWN_SINGLE, …)`（[resource_loader.cpp:700-703](file:///Users/brian/projects/MMORPG/godot/core/io/resource_loader.cpp#L700)）→ `WorkerThreadPool::add_native_task(&ResourceLoader::_run_load_task, …)`（:845）。**4.8 没有 per-loader 线程安全门**：`is_thread_safe` 在 `core/io/resource_loader.cpp` 里 grep 不到，worker 只调 `set_current_thread_safe_for_nodes(true)`（:532）⇒ 没有"我这个 loader 不认线程"可声明的接口，选项只有"做对"或"拒绝加载"。语言层倒是有引擎的通告：每个 pool task 进出各调一次 `ScriptServer::thread_enter()`/`thread_finish()`（[worker_thread_pool.cpp:75](file:///Users/brian/projects/MMORPG/godot/core/object/worker_thread_pool.cpp#L75)），新起的线程则在 `thread.cpp:60` / `thread_apple.cpp:52` 调 —— 这两条虚方法我们本来就注册了，计数即证据。
+
+**被这一层写的共享状态，全部进锁**（`binding/src/nativeMain/kotlin/godot/binding/BindingLock.kt`，一把进程内全局互斥量）：
+
+| 状态 | 为什么是共享的 |
+|---|---|
+| `cachedStringName` 的 map | `_recognize_path`/`_handles_type`/`_get_resource_type` 都读它；`getOrPut` 与主线程的 `put` 撞上就是 HashMap 扩容踩踏，不是"计数少 1" |
+| `scriptObjectToClass` | `_load` 在 worker 上写，主线程每次分发读、每次 `scriptFree` 删 ⇒ 唯一跨线程的指针键表，最尖锐的一处 |
+| loader 与 `KotlinScript` 的计数器 + 名字直方图 | 驱动按**绝对值**断言（`bind_ok`、`load_off`、`err_invalid_argument`），丢一次自增就是一次红验收 |
+| `RefCountBridge` 的引用计数 | 链本身是 CAS 栈，只有旁边的 `Long` 有两个写者（worker push、`_frame` drain） |
+| `ScriptLanguage` 的 `thread_enter`/`thread_exit` 等 | 这两个回调本身就跑在 worker 上 |
+
+**没进锁的三样，各有理由，不是遗漏**：`Gd` proc 表在 `boot()` 写完、之后只读；`generatedScriptPaths`/`generatedScriptClasses` 是生成器产出的 `mapOf`，注册后无人写；`registeredClasses` 只在 initialize/deinitialize 两级里增删，那时不可能有在飞的加载。
+
+**锁的两条硬约束**（写在 `BindingLock.kt` 头注释里，这里给出处）：
+1. **锁区里不许调引擎**。引擎调用会回来——release 触发的析构、对我们自己类的 `get_virtual_func` 探测——同线程二次上锁就是挂死。`RefCountBridge.drainDeferred` 因此改成"CAS 摘链 → 出锁后再逐个 `release`"；`noteMissName` 把 `variant_stringify` 移到锁外，只锁那一次 map 写。唯一例外是 `cachedStringName` 的冷分支（每个新名字一次 `string_name_new_with_latin1_chars`），因为 4.8 没有 `string_name_destroy`，双检版本在首用竞争里会漏掉一个 StringName；引擎侧那把 StringName 互斥量不会在持有时回调扩展，所以没有序反转可用。
+2. **锁区不许套锁区**。互斥量是 `pthread_mutex_init(…, NULL)`（默认，非递归）：`PTHREAD_MUTEX_RECURSIVE` 这条路在共享 `nativeMain` 里走不通——bionic 的 `pthread_mutexattr_t` 不是 struct，`compileKotlinAndroidNativeArm64` 直接拒绝 `pthread_mutexattr_settype(attr.ptr, …)`（Darwin/glibc 能过），四个目标只能取共同子集。于是 `probeState` 里的 `hitNamesReport`/`missNamesReport`/`bindMissReport`/`unboundReport`/`RefCountBridge.stateUnderLock` 都改成"只在已持锁时读"的裸版本，`noteBaseScriptDestroyed` 调未加锁的 `counted` 而不是 `count`。将来谁破坏了这条规则，症状是**同线程自锁**，由 `dev.py` 的 60 秒会话超时兜住，而不是数据悄悄坏掉。
+
+**跨线程可见性的一处论证（标边界）**：`ScriptState.objectPtr` 由创建线程写、由释放线程读（`gdScriptFreeInstance` 可能就在 worker 上）。这里没有我们自己的栅栏，靠的是发布顺序——写发生在指针进入引擎对象表之前，而释放线程必须先做 `RefCounted::unreference()` 的原子减才走到这里，那对它是 acquire。`Deferred.objectPtr`/`next` 两个 `val` 同理（CAS 发布 + CAS 摘取）。`[假设]` 成分：这条链没有做弱内存序实测，arm64 上"读到旧指针"的后果目前无人能观察到。
+
+**驱动里两条 4.8 行为，写下来省下一轮试错**：① `load_threaded_request` 的 `cache_mode` 必须给 `CACHE_MODE_IGNORE` 才真的再进一次 `_load`——`CACHE_MODE_REUSE` 命中 `ResourceCache` 时引擎直接把已有资源填进 task 返回（:800-811），loader 根本不被调用，那种"通过"什么也没测；② 同一个 path 在 token 未回收前再次请求会被 `_load_threaded_request_reuse_user_token`（:705-715）合并成同一个 token，所以并发压轮的两次请求（player + enemy）必须先各自 `load_threaded_get` 再进下一轮。身份判据读的是引擎侧的 `has_method`/`call`，不是 loader 自己的字符串——并发写花了表会答成另一个类的方法集，这正是 T-c 要抓的东西。
+
+
+
 ## 6. 尚未解决、且可能构成 §6.4 第三类的点
 
 - **（M2-B 的第一道坎，spike 1 之后新确认）一个 `.kt` 路径怎么变成 `Script` 资源：GDExtension 侧目前没有通路。**

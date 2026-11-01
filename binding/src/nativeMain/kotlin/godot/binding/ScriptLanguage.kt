@@ -55,9 +55,9 @@ internal object KotlinLanguage {
     var nullInstanceCalls = 0L
         private set
 
-    fun probeState(instance: LanguageInstance?): String {
+    fun probeState(instance: LanguageInstance?): String = withBindingLock {
         val alt = instance?.alternate == true
-        return "name=${LanguageInstance.nameOf(alt)} type=${LanguageInstance.typeOf(alt)} " +
+        "name=${LanguageInstance.nameOf(alt)} type=${LanguageInstance.typeOf(alt)} " +
             "ext=${LanguageInstance.extensionOf(alt)} alt=$alt " +
             "init=$initCalls finish=$finishCalls frame=$frameCalls " +
             "thread_enter=$threadEnterCalls thread_exit=$threadExitCalls " +
@@ -190,15 +190,21 @@ internal object KotlinLanguage {
         }
     }
 
-    fun countInit() { initCalls++ }
-    fun countFinish() { finishCalls++ }
-    fun countFrame() { frameCalls++ }
-    fun countThreadEnter() { threadEnterCalls++ }
-    fun countThreadExit() { threadExitCalls++ }
-    fun countName() { nameCalls++ }
-    fun countType() { typeCalls++ }
-    fun countExtension() { extensionCalls++ }
-    fun countNullInstance() { nullInstanceCalls++ }
+    /**
+     * The counters as one locked funnel. `_thread_enter`/`_thread_exit` are the engine's own announcement that a
+     * WorkerThreadPool task is starting or ending on this thread (core/object/worker_thread_pool.cpp:75), so they
+     * — and the load they bracket — reach these fields from a worker while the main thread reads them through
+     * [probeState]. scene/threaded_load.gd counts ten of each for ten threaded loads.
+     */
+    fun countInit() { withBindingLock { initCalls++ } }
+    fun countFinish() { withBindingLock { finishCalls++ } }
+    fun countFrame() { withBindingLock { frameCalls++ } }
+    fun countThreadEnter() { withBindingLock { threadEnterCalls++ } }
+    fun countThreadExit() { withBindingLock { threadExitCalls++ } }
+    fun countName() { withBindingLock { nameCalls++ } }
+    fun countType() { withBindingLock { typeCalls++ } }
+    fun countExtension() { withBindingLock { extensionCalls++ } }
+    fun countNullInstance() { withBindingLock { nullInstanceCalls++ } }
 }
 
 /**
