@@ -400,6 +400,85 @@ internal class ScriptCallFrame(
         objectArgId(index)?.takeIf { NodeAccess.isRefCounted(it) }?.let { RefCounted.wrap(it) }
 
     /**
+     * An ARRAY argument, walked element by element, or null when the Variant is not an array or holds anything
+     * outside the scalar set.
+     *
+     * No size proc is involved and none is needed: `variant_get_indexed` answers `r_oob`
+     * ([core/extension/gdextension_interface.cpp:440-448](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L440))
+     * and 4.8 exports no `array_size`. The read is a **snapshot** — the engine's array is not retained, so a
+     * later mutation by GDScript is invisible to the script, which is the same borrow rule the object
+     * boundary already states.
+     */
+    private fun arrayElements(index: Int): List<CValue>? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val value = arguments[index.toLong()] ?: return null
+        if (variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
+        val walked = memScoped { walkIndexed(this, value) } ?: return null
+        KotlinScriptType.count("arg_reads")
+        return walked
+    }
+
+    /** A DICTIONARY argument as (key, value) pairs; keys are text and values are scalars or the read fails. */
+    private fun dictionaryPairs(index: Int): List<Pair<CValue, CValue>>? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val value = arguments[index.toLong()] ?: return null
+        if (variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+        val pairs = readDictionary(value) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return pairs
+    }
+
+    /** A declared `List<Long>` parameter. One FLOAT or STRING element refuses the whole array — no truncation. */
+    fun longListArg(index: Int): List<Long>? = arrayElements(index)?.let { strictNumbers(it) }
+
+    /** A declared `List<String>` parameter; STRING_NAME elements are accepted as text, as [stringArg] does. */
+    fun stringListArg(index: Int): List<String>? =
+        arrayElements(index)?.let { items ->
+            val out = ArrayList<String>(items.size)
+            for (item in items) {
+                val text = (item as? CValue.Text)?.value ?: return null
+                out.add(text)
+            }
+            out
+        }
+
+    /** A declared `Map<String, Long>` parameter. */
+    fun longMapArg(index: Int): Map<String, Long>? =
+        dictionaryPairs(index)?.let { pairs ->
+            val out = LinkedHashMap<String, Long>(pairs.size)
+            for ((key, value) in pairs) {
+                val name = (key as? CValue.Text)?.value ?: return null
+                val number = (value as? CValue.Number)?.value ?: return null
+                out[name] = number
+            }
+            out
+        }
+
+    /** A declared `Map<String, String>` parameter. */
+    fun stringMapArg(index: Int): Map<String, String>? =
+        dictionaryPairs(index)?.let { pairs ->
+            val out = LinkedHashMap<String, String>(pairs.size)
+            for ((key, value) in pairs) {
+                val name = (key as? CValue.Text)?.value ?: return null
+                val text = (value as? CValue.Text)?.value ?: return null
+                out[name] = text
+            }
+            out
+        }
+
+    /** Every element a `List<Long>` wants, or null for the first one that is not an engine int. */
+    private fun strictNumbers(items: List<CValue>): List<Long>? {
+        val out = ArrayList<Long>(items.size)
+        for (item in items) {
+            val number = (item as? CValue.Number)?.value ?: return null
+            out.add(number)
+        }
+        return out
+    }
+
+    /**
      * A Node-returning script method. The Variant is built from the pointer through
      * `VariantTypeConstructor<Object *>::variant_from_type`, i.e. `Variant(Object *)` →
      * `ObjData::ref_pointer` ([core/variant/variant.cpp:1122-1143](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L1122)):
@@ -484,6 +563,51 @@ internal class ScriptCallFrame(
         variantWriteString(rReturn, value)
         ok(rError)
     }
+
+    /**
+     * A container return value: build it in our own memory, then let the engine place a duplicate in its slot.
+     *
+     * `variant_duplicate` is the only 4.8 proc that moves a whole Variant rather than one type's raw value —
+     * `memnew_placement(r_ret, Variant(self->duplicate(p_deep)))`
+     * ([core/extension/gdextension_interface.cpp:503-506](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L503)),
+     * so the payload's lifetime is the engine's: `Array` is copy-on-write behind one `ArrayPrivate *_p`
+     * ([core/variant/array.h:47-56](file:///Users/brian/projects/MMORPG/godot/core/variant/array.h#L47)), which is
+     * why a shallow duplicate is enough and why the slot we built can be destroyed right after.
+     *
+     * A failed build writes NIL and counts `container_fail`, so the two rules every other return keeps still hold:
+     * the slot always ends live, and the call always answers an error code.
+     */
+    private fun returnContainer(value: CValue) {
+        val duplicate = Gd.variantDuplicate
+        memScoped {
+            val slot = value.build(this)
+            if (slot != null && duplicate != null) {
+                // `p_deep` is 0: the element set here is scalar, and a deep duplicate would recurse into the
+                // engine's own `Array::duplicate`/`Dictionary::duplicate` for no gain.
+                duplicate.invoke(slot.pointer, rReturn, 0u.toUByte())
+            } else {
+                slot?.destroy()
+                variantWriteNil(rReturn)
+                KotlinScriptType.count("container_fail")
+            }
+            slot?.destroy()
+        }
+        ok(rError)
+    }
+
+    /** A declared `List<Long>` return value. */
+    fun returnLongList(value: List<Long>) = returnContainer(CValue.Items(value.map { CValue.Number(it) }))
+
+    /** A declared `List<String>` return value; GDScript receives an untyped `Array` of `String`s. */
+    fun returnStringList(value: List<String>) = returnContainer(CValue.Items(value.map { CValue.Text(it) }))
+
+    /** A declared `Map<String, Long>` return value. */
+    fun returnLongMap(value: Map<String, Long>) =
+        returnContainer(CValue.Entries(value.entries.map { (key, value) -> key to CValue.Number(value) }))
+
+    /** A declared `Map<String, String>` return value. */
+    fun returnStringMap(value: Map<String, String>) =
+        returnContainer(CValue.Entries(value.entries.map { (key, value) -> key to CValue.Text(value) }))
 
     /**
      * A void script method answers through the engine's `Variant ret` slot described on [returnString]. Writing

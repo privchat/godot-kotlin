@@ -37,13 +37,17 @@
 //     supports one Long argument. Other arities/types remain a separate API task.
 //   * methods: `fun name(a: T, b: U): R` with a single-line signature; body is either `{` on its own
 //     line or on the signature line (skipped to the matching `}`), or `= expression` on one line.
-//     T and R in Long / Double / Boolean / String; no annotation or `Unit` means void. A script names the
-//     four Kotlin types the boundary can carry — never a cinterop type, so `String` is the only text type
-//     and the reader is the strict STRING one (`frame.stringArg`).
+//     T and R in Long / Double / Boolean / String / Node / Node2D / RefCounted / List<Long> / List<String> /
+//     Map<String, Long> / Map<String, String>; no annotation or `Unit` means void. A script names the
+//     types the boundary can carry — never a cinterop type, so `String` is the only text type
+//     and the reader is the strict STRING one (`frame.stringArg`). Containers come in exactly those four
+//     spellings: the comma inside `<…>` is what the bracket-aware parameter split exists for, and whitespace is
+//     normalised so `Map<String,Long>` is the same declared type as `Map<String, Long>`.
 //   * rejected: `Int`/`Float` at the boundary (engine INT is int64, engine FLOAT is double — accepting them
 //     would truncate silently), `StringName` (not a ClassDB-visible class, and the published metadata would
-//     claim a type the driver-side Variant cannot round-trip), default parameter values, varargs, generics,
-//     secondary
+//     claim a type the driver-side Variant cannot round-trip), containers holding objects or nested containers
+//     (`List<Node2D>` — the hand-over semantics of a reference counted element are not designed yet), default
+//     parameter values, varargs, method-level generics, secondary
 //     constructors, `init` blocks, `companion object`, nested classes, top-level functions or properties,
 //     two braces on one line, multi-line signatures, a quote inside string interpolation, character literals.
 //
@@ -106,9 +110,57 @@ val engineTypes = mapOf(
     // and a different ownership contract: the wrapper a script *receives* borrows, while one it gets from
     // `Godot.instantiateRef` owns a registered reference. See `godot.scripting.RefCounted`.
     "RefCounted" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "refCountedArg", "returnRefCounted", false),
+    // The container boundary. A parameter is a **snapshot** walked out of the caller's Variant
+    // (`variant_get_indexed`/`variant_get_keyed` — the array itself is never retained, so a later mutation by
+    // GDScript is invisible); a return value is built here and handed over by `variant_duplicate`. The element
+    // set is the four scalars: `[Node2D]` and `{1: 2}` are refused rather than coerced, and
+    // `propValueClass` is null because the Inspector channel has no array or dictionary widget wired up.
+    "List<Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "longListArg", "returnLongList", false),
+    "List<String>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "stringListArg", "returnStringList", false),
+    "Map<String, Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "longMapArg", "returnLongMap", false),
+    "Map<String, String>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "stringMapArg", "returnStringMap", false),
 )
 
-val supportedBoundaryTypes = "Long, Double, Boolean, String, Node, Node2D, RefCounted"
+/**
+ * A declared type as written in the source, mapped to the canonical spelling [engineTypes] is keyed by.
+ *
+ * `Map<String,Long>` and `Map<String, Long>` are the same Kotlin type, and the key here is a *string*, so the
+ * whitespace inside the angle brackets has to be normalised before the lookup — otherwise one of the two
+ * spellings silently becomes "outside the subset".
+ */
+fun canonicalType(text: String): String {
+    val collapsed = text.trim().replace(Regex("""\s+"""), " ")
+    if (!collapsed.contains("<")) return collapsed
+    return collapsed.split(",").joinToString(", ") { it.trim() }
+}
+
+/**
+ * A parameter list split at the commas that separate parameters, ignoring commas inside `<…>` or `(…)`.
+ *
+ * `Map<String, Long>` contains the separator character, so the previous naive `split(",")` cut one parameter in
+ * two; the depth counter is what makes the four container spellings parseable at all.
+ */
+fun splitParameters(text: String): List<String> {
+    val out = ArrayList<String>()
+    var depth = 0
+    var start = 0
+    for (index in text.indices) {
+        when (text[index]) {
+            '<', '(' -> depth++
+            '>', ')' -> depth--
+            ',' -> if (depth == 0) {
+                out.add(text.substring(start, index))
+                start = index + 1
+            }
+            else -> Unit
+        }
+    }
+    out.add(text.substring(start))
+    return out
+}
+
+val supportedBoundaryTypes =
+    "Long, Double, Boolean, String, Node, Node2D, RefCounted, List<Long>, List<String>, Map<String, Long>, Map<String, String>"
 
 class ParsedArgument(val name: String, val type: String)
 
@@ -530,7 +582,7 @@ fun parseProperty(line: String, fileName: String, number: Int, range: String?, r
         report.add(fileName, number, "exported property `$name` needs an explicit type (the engine table is typed)")
         return null
     }
-    val type = declaration.substringAfter(":").substringBefore("=").trim()
+    val type = canonicalType(declaration.substringAfter(":").substringBefore("=").trim())
     val initializer = declaration.substringAfter("=", "").trim()
     val engine = engineTypes[type]
     if (engine == null) {
@@ -567,10 +619,6 @@ fun parseProperty(line: String, fileName: String, number: Int, range: String?, r
 }
 
 fun parseMethod(line: String, fileName: String, number: Int, report: GeneratorReport): ParsedMethod? {
-    if (line.contains("<")) {
-        report.add(fileName, number, "generics are outside the subset (a Variant-typed table cannot name them)")
-        return null
-    }
     // The split has to be paren- and quote-aware. `substringBefore("{")` plus `removeSuffix("=")` — what an
     // earlier draft did — reads `fun kotlin_state(): String = "speed=$speed"` as a method returning
     // `String`, which is fine, but `fun ping(): String = "{"` and any expression body containing a brace or an
@@ -608,7 +656,7 @@ fun parseMethod(line: String, fileName: String, number: Int, report: GeneratorRe
     val bodyStart = listOf(tailMasked.indexOf('='), tailMasked.indexOf('{')).filter { it >= 0 }.minOrNull()
         ?: tailMasked.length
     val tail = line.substring(close + 1, close + 1 + bodyStart).trim()
-    val declaredReturn = if (tail.contains(":")) tail.substringAfter(":").trim() else null
+    val declaredReturn = if (tail.contains(":")) canonicalType(tail.substringAfter(":").trim()) else null
     if (parametersMasked.contains("=")) {
         report.add(fileName, number, "default argument values are outside the subset")
         return null
@@ -619,19 +667,24 @@ fun parseMethod(line: String, fileName: String, number: Int, report: GeneratorRe
     }
     val arguments = ArrayList<ParsedArgument>()
     if (parameters.isNotBlank()) {
-        for (part in parameters.split(",")) {
+        for (part in splitParameters(parameters)) {
             val parameter = part.trim()
             if (parameter.startsWith("vararg")) {
                 report.add(fileName, number, "varargs are outside the subset (the engine passes a fixed arity)")
                 return null
             }
-            val type = parameter.substringAfter(":", "").trim()
+            val type = canonicalType(parameter.substringAfter(":", "").trim())
             val argumentName = parameter.substringBefore(":").trim()
-            if (type.isEmpty() || argumentName.isEmpty() || !engineTypes.containsKey(type)) {
+            if (argumentName.isEmpty() || !engineTypes.containsKey(type)) {
                 report.add(
                     fileName,
                     number,
-                    "parameter `$parameter` of `$name` needs a name and a supported type ($supportedBoundaryTypes)"
+                    "parameter `${parameter.ifBlank { argumentName }}` of `$name` needs a name and a supported type " +
+                        "($supportedBoundaryTypes)" +
+                        if (type.contains("<")) {
+                            " — a container parameter carries only the four scalars, so List<Node2D> and " +
+                                "Map<String, RefCounted> are refused until the hand-over semantics exist"
+                        } else ""
                 )
                 return null
             }

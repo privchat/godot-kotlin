@@ -153,6 +153,43 @@ internal object Gd {
      */
     val variantSetKeyed: GDExtensionInterfaceVariantSetKeyed?
         get() = proc("variant_set_keyed")
+    /**
+     * `self[index]` for a container Variant (:1171). Engine side
+     * `memnew_placement(r_ret, Variant(self->get_indexed(p_index, valid, oob)))`
+     * ([core/extension/gdextension_interface.cpp:440-448](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L440)),
+     * and `Variant::get_indexed` **always returns a constructed Variant** — NIL on out-of-range
+     * ([core/variant/variant_setget.cpp:1160-1175](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_setget.cpp#L1160)) —
+     * so the caller must destroy `r_ret` on every call, including the one that ends a walk.
+     *
+     * `r_oob` is what makes bounded iteration possible without a size proc: 4.8 exports none for `Array`
+     * (`array_operator_index` answers null past the end and cannot grow
+     * [core/extension/gdextension_interface.cpp:1281-1287](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L1281)).
+     * For a type with no indexed getter at all the engine sets `valid=false, oob=false`
+     * ([same file:1171-1174](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_setget.cpp#L1171)), which is why a walk stops on either flag.
+     */
+    val variantGetIndexed: GDExtensionInterfaceVariantGetIndexed?
+        get() = proc("variant_get_indexed")
+    /**
+     * `self[key]` for a container Variant (:1158). Engine side
+     * `memnew_placement(r_ret, Variant(self->get_keyed(*key, valid)))`
+     * ([core/extension/gdextension_interface.cpp:431-438](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L431)):
+     * again a *constructed* Variant every time (NIL for a missing key), so the slot needs destroying, and
+     * `r_valid` is the only way to tell "the value is nil" from "the key is absent".
+     */
+    val variantGetKeyed: GDExtensionInterfaceVariantGetKeyed?
+        get() = proc("variant_get_keyed")
+    /**
+     * Copies one Variant into an **uninitialised** slot:
+     * `memnew_placement(r_ret, Variant(self->duplicate(p_deep)))`
+     * ([core/extension/gdextension_interface.cpp:503-506](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L503)).
+     *
+     * This is how a container answer reaches the engine's return slot. The slot a script call gets is a live
+     * NIL Variant (see `variantNewNil`), so placement-constructing over it is the same contract the scalar
+     * writers already use, and `duplicate` is the one proc that takes a whole Variant — including its ARRAY or
+     * DICTIONARY payload — rather than a raw value of one type.
+     */
+    val variantDuplicate: GDExtensionInterfaceVariantDuplicate?
+        get() = proc("variant_duplicate")
     val variantEvaluate: GDExtensionInterfaceVariantEvaluate?
         get() = proc("variant_evaluate")
     val variantBooleanize: GDExtensionInterfaceVariantBooleanize?

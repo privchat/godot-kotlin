@@ -387,6 +387,42 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 
 **边界（尚未证明的）**：`[未验证]` **并发**取还——四个用例都是"主线程 join、worker 干活"的串行交错，账本在 `BindingLock` 下确实安全，但没有驱动让主线程与 worker 同时改同一个 owner 的账。`[未验证]` 非主线程 `emit_signal` 直接落 Kotlin 闭包（§5sexies 同一条）。`[未验证]` 两个方向同时跨线程的引用环（A 在 worker 取 B、B 在另一条 worker 取 A）——§5quinquies 的环规则本身与线程无关，但没人并发跑过。`[假设]` worker 线程上 `unreference()` 返回 true 时立刻 `object_destroy` 是安全的，依据是本层只销毁**由这条线程自己创建**的资源（T-b），与 4.8 加载线程自删资源同形；跨线程销毁别人创建的对象没有测过。与 #32 的分界仍然成立：**这里每条引用都有主，所以能收口；"任意残留引用都能安全退出"依旧未证明。**
 
+## 5novies. 容器作为边界类型：`List<Long>`/`Map<String, String>` 这一层的读、写与拒绝 `[已验证@A3 2026-11-02]`
+
+**结论先行：四个拼写——`List<Long>`、`List<String>`、`Map<String, Long>`、`Map<String, String>`——现在都是脚本可以声明的参数与返回类型，读是快照、写是引擎自己的 `variant_duplicate`，元素集合只有四个标量；`List<Node2D>` 这类"容器里装对象"仍然是拒绝，因为引用计数元素的移交语义没设计（TODO A3 把这条留在原处）。** 驱动：`scene/array_probe.gd` + `scripts/array_store.kt`（10 个方法），`dev.py check` 的第 4c 个会话。
+
+这一层不需要任何新的容器专用 proc，两侧都走 §5bis 已经点验过的普通 Variant 通路：
+
+| 方向 | 用的 proc | 引擎侧依据（本地源码，非推测） |
+|---|---|---|
+| 读数组 | `variant_get_indexed(self, index, r_ret, r_valid, r_oob)` | `core/extension/gdextension_interface.cpp:440-448` 每次调用都 `memnew_placement(r_ret, Variant(...))`，**越界那次也一样**，只是内容是 NIL（`core/variant/variant_setget.cpp:1160-1175`）⇒ 4.8 不导出 `array_size`，遍历用 `r_oob` 收尾，且每次读必须先 destroy 复用的那只槽；`r_valid` 也要看，因为没有 indexed getter 的类型是 `valid=false, oob=false` |
+| 读字典 | 键用 `variant_call(dict, "keys", nullptr, 0, …)`，值用 `variant_get_keyed` | `variant_call` 的实现在 :329-343——`p_argcount==0` 时那个参数循环一次不跑，所以 `p_args = NULL` 是合法输入；`get_keyed` 走 `:431-438` |
+| 写容器 | `variant_construct` + `variant_call("append")` + `variant_set_keyed`（§5bis 那一套） | `array_set_typed`/`dictionary_set_typed` 设的是**元素类型**不是元素；`gdextension_array_operator_index` 明确拒绝长大（:1281-1287） |
+| 交给引擎的返回槽 | `variant_duplicate(slot, r_ret, 0)` | `core/extension/gdextension_interface.cpp:503-506` = `memnew_placement(r_ret, Variant(self->duplicate(p_deep)))`；`Array` 是"写时复制 + 一个 `ArrayPrivate *_p`"（`core/variant/array.h:47-56`），所以浅拷贝就够，我们那只槽随后 destroy，元素内存从来没进过我们的所有权 |
+
+实测（A-b..A-l，全部经 `store.call(...)` 走生成表，不经任何绑定内部 helper）：
+
+| 用例 | 内容 | 实测 |
+|---|---|---|
+| A-b/A-c | 数组进、标量出；数组进、数组出 | `6 / 7 / 0`；`ARRAY_SCALED=[2, 4, 6]`；`input.append(99)` 之后答案仍是 `[2,4,6]`，`scaled.append(7)` 之后 `input == [1,2,3,99]` ⇒ 返回的 Array 与参数**不共享**；空数组原样回空 |
+| A-d | 文本容器双向 + 容器与标量混排 | `ARRAY_UPPER=["ABLE", "BAKER"]`；`kotlin_join(["a","b","c"], "-") == "a-b-c"`；`kotlin_join([], "-") == ""` |
+| A-e/A-f | 字典进、标量出；字典出 | `{"hp":30,"mp":12} → 42`、`{} → 0`、8 键 → 28；`ARRAY_TALLY={ "a": 3, "b": 2, "c": 1 }`（**按内容比，不按顺序**——`Dictionary` 是哈希表，键序是引擎的）；`ARRAY_PREFIX={ "k": "n_1", "j": "n_two" }`；给 `source` 加键之后 `renamed.size()==1` |
+| A-g | 五个参数，其中一个的类型文本里带着分隔逗号 | `ARRAY_MIXED=name=hero items=3 total=6 words=2 letters=5 scores=2 score=42 flag=true` ⇒ 位置、类型、值三者都对 |
+| A-h | 九次拒绝 | `err_invalid_argument` 增量 **9**、`container_fail` 增量 **4**（只有对象元素、嵌套数组、数组值、非文本键这四类"引擎交回的元素不在携带集合里"才抬 `container_fail`；`[1, "two"]` 与 `[1]→List<String>` 是**类型不符的合法元素**，只计 `err_invalid_argument`）；`rounds=` 不变 ⇒ 被拒的参数一次都没进方法体；`err_too_few` 不动 ⇒ 容器拒绝没被记成 arity 错误 |
+| A-i | 发布给编辑器/`callv()` 的元数据 | `ARRAY_METHOD_SCALE` 的 `args[0].type == 28`（ARRAY）、`args[1].type == 2`（INT）、`return.type == 28`；`ARRAY_METHOD_MIXED` 五个参数名字依次 `items/name/words/scores/flag`，类型 `28/4/28/27/1` ⇒ 逗号没有撕坏参数表 |
+| A-j | 读是快照不是别名 | 传 `[10,20,30]` 得 60，**随后 `watch.clear()`**，再从脚本自己的字段读回 `ARRAY_SNAPSHOT=… rounds=21 last_total=60 last_size=3`；再传空数组得 0 ⇒ 没有任何引擎数组被留在实例里 |
+| A-k | 长数组无人为上界 | 64 个元素求和 `2016`，`kotlin_probe` 报 `64` |
+| A-l | 800 次容器跨界只测内存 | `ARRAY_LOOP_ONLY=800 crossings rss_kib=-5184.0`（窗口前后各一次 `ps`，中间没有别的采样，规则来自 §5septies）；同一窗后 `container_fail` 仍是 4、`owned_live=0` ⇒ 健康的容器路径既不失败也不漏 |
+
+尾态：`err_invalid_argument=9 container_fail=4 arg_reads=1838 boundary=0 pending_release=0 ref_bind_fail=0 instances_alive=0 script_refs_held=0 created=6 freed=6`，`owned` 全零（容器从不产生 `RefCounted` 元素），`conn` 全零。九行 `SCRIPT ERROR: Invalid type in function 'kotlin_\w+ \(via call\)'` 逐条进 `dev.py` 的期望错误表，不许整体忽略。
+
+**三条写下来才知道的事实**：
+- **拒绝的措辞是引擎的，不是我们的**。`modules/gdscript/gdscript_vm.cpp:138-143`：当 `expected == ARRAY`（或 `DICTIONARY`）而实参本身也是 Array/Dictionary 时，GDScript 只有"does not have the same element type as the expected typed array argument"这一句。我们发布的是**无类型** ARRAY，`[1, "two"]` 因此被描述成"类型化数组元素类型不符"。判据没坏（`err_invalid_argument`/`container_fail` 才是判据），但它说明**光靠引擎报错文本没法定位到 `.kt` 声明**——A4/#30 那条"诊断要指到 `.kt:line`"的需求又多一处证据。
+- **参数切分必须按尖括号深度，类型查表前必须归一空白**。`Map<String, Long>` 的声明文本里就有那个逗号；`Map<String,Long>` 与 `Map<String, Long>` 在 Kotlin 里是同一个类型，而生成器的键是字符串。两条都是 `script-tables.gradle.kts` 里的 `splitParameters`/`canonicalType`，不是可选的美化。
+- **一次拒绝会中断驱动当前函数，退出码却仍然是 0**。第一场跑 A-l 时我把 `{"a": 1}`（String→INT）传给了 `Map<String, String>` 参数，`_ready` 在第 190 行中止，Godot 干净退出、`ARRAY_RESULT` 缺失。验收如果只看退出码就是假绿——`run_scene(..., expected="ARRAY_RESULT failures=0")` 与 §5septies 的"缺结果即失败"这条规则在这里救了一次。
+
+**边界（尚未证明的）**：`[未验证]` **容器里装对象**——`List<Node2D>`、`Map<String, RefCounted>` 在生成器与 `scalarValue` 两处都是拒绝，引用计数元素的"谁持有、谁归还"语义与 §5quinquies 的账本还没对接，这条留在 TODO A3 原文里；`[未验证]` `List<Double>`/`List<Boolean>` 未接（读侧 `CValue.Decimal/Flag` 已经能出，只差拼写与严格 cast）；`[未验证]` 属性/Inspector 通道不承载容器（`propValueClass = null`，`@Export …: List<Long>` 由 `parseProperty` 明确拒绝并指向 task #21）；`[未验证]` 信号参数声明容器目前只影响发布出去的元数据，`emitSignal` 的类型化发射仍是一个 Long（§5sexies）；`[假设]` `Dictionary.keys()` 的返回永远是无类型 ARRAY——四个用例里引擎都这么答，但没在 4.8 源码里找到"键数组不会是类型化数组"的硬约束。与 #32 的分界不变：**容器跨界不产生引用，所以这场没有引用可收口**；"任意残留扩展对象都能安全退出"仍未证明。
+
 ## 6. 尚未解决、且可能构成 §6.4 第三类的点
 
 - **（M2-B 的第一道坎，spike 1 之后新确认）一个 `.kt` 路径怎么变成 `Script` 资源：GDExtension 侧目前没有通路。**

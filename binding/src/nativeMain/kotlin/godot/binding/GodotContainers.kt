@@ -78,7 +78,7 @@ internal sealed class CValue {
  * constructed. Every container rolls back its own construction if an element fails, so "null" always means
  * "there is nothing to destroy" — the distinction that matters when a slot is uninitialised rather than empty.
  */
-private fun CValue.build(mem: MemScope): VariantSlot? = when (this) {
+internal fun CValue.build(mem: MemScope): VariantSlot? = when (this) {
     is CValue.Text -> {
         val slot = VariantSlot.uninitialized(mem)
         if (variantWriteString(slot.pointer, value)) slot else null
@@ -275,3 +275,138 @@ internal fun methodDict(
         "return" to propertyDict("result", returnType),
     )
 )
+
+// --- reading containers back ---------------------------------------------------------------
+
+/**
+ * The four scalar types this boundary carries, read out of a container element.
+ *
+ * Anything else — an OBJECT, a nested container, NIL — answers null rather than being stringified, because a
+ * script parameter declares its element type and silently coercing `[Node2D]` into `List<String>` is the kind
+ * of lie the object boundary already refuses at [ScriptCallFrame.nodeArg]. STRING_NAME is accepted beside
+ * STRING for the same reason `stringArg` accepts it: GDScript writes both, and text is lossless between them.
+ */
+internal fun scalarValue(slot: VariantSlot): CValue? = when (variantTypeOf(slot.pointer)) {
+    GDEXTENSION_VARIANT_TYPE_INT -> {
+        val fromVariant = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_INT) ?: return null
+        memScoped {
+            val out = alloc<LongVar>()
+            fromVariant.invoke(out.ptr, slot.pointer)
+            CValue.Number(out.value)
+        }
+    }
+    GDEXTENSION_VARIANT_TYPE_FLOAT -> {
+        val fromVariant = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_FLOAT) ?: return null
+        memScoped {
+            val out = alloc<DoubleVar>()
+            fromVariant.invoke(out.ptr, slot.pointer)
+            CValue.Decimal(out.value)
+        }
+    }
+    GDEXTENSION_VARIANT_TYPE_BOOL -> {
+        val fromVariant = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_BOOL) ?: return null
+        memScoped {
+            val out = alloc<UByteVar>()
+            fromVariant.invoke(out.ptr, slot.pointer)
+            CValue.Flag(out.value.toInt() != 0)
+        }
+    }
+    GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_STRING_NAME ->
+        variantText(slot.pointer)?.let { CValue.Text(it) }
+    else -> null
+}
+
+/**
+ * Every element of an ARRAY (or of the Array that `Dictionary.keys()` answers), read with
+ * `variant_get_indexed` until the engine flags the index out of range.
+ *
+ * The walk reuses **one** element slot: `Variant::get_indexed` placement-constructs a fresh Variant into it on
+ * every call ([core/extension/gdextension_interface.cpp:440-448](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L440)),
+ * including the out-of-range one, where it answers a constructed **NIL**
+ * ([core/variant/variant_setget.cpp:1160-1175](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_setget.cpp#L1160)),
+ * so each reading has to be destroyed before the next is written. `valid` and `oob` are both consulted
+ * because a type without an indexed getter sets `valid=false, oob=false` — an ARRAY argument that turned out
+ * to be something else must end the walk instead of running to the allocation limit.
+ *
+ * Answers null for an unsupported element, and the whole walk is all-or-nothing: a `[1, "two"]` array handed to
+ * a `List<Long>` parameter is refused, not truncated.
+ */
+internal fun walkIndexed(mem: MemScope, self: GDExtensionConstVariantPtr?): List<CValue>? {
+    val getIndexed = Gd.variantGetIndexed ?: return null
+    val element = VariantSlot.uninitialized(mem)
+    val valid = mem.alloc<UByteVar>()
+    val oob = mem.alloc<UByteVar>()
+    val out = ArrayList<CValue>()
+    while (true) {
+        valid.value = 0.toUByte()
+        oob.value = 0.toUByte()
+        getIndexed.invoke(self, out.size.toLong(), element.pointer, valid.ptr, oob.ptr)
+        val ended = oob.value != 0.toUByte() || valid.value == 0.toUByte()
+        val value = if (ended) null else scalarValue(element)
+        element.destroy()
+        if (ended) return out
+        if (value == null) {
+            KotlinScriptType.count("container_fail")
+            return null
+        }
+        out.add(value)
+    }
+}
+
+/** Calls a zero-argument method on a Variant and hands back the constructed result slot (caller destroys it). */
+private fun callNoArgs(mem: MemScope, self: GDExtensionConstVariantPtr?, method: String): VariantSlot? {
+    val call = Gd.variantCall ?: return null
+    val name = cachedStringName(method)
+    val result = VariantSlot.uninitialized(mem)
+    val error = mem.alloc<GDExtensionCallError>()
+    error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+    call.invoke(self, name.address, null, 0, result.pointer, error.ptr)
+    if (error.error != GDEXTENSION_CALL_OK) {
+        result.destroy()
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    return result
+}
+
+/**
+ * Every entry of a DICTIONARY Variant: its keys through the `keys()` builtin method, each value through
+ * `variant_get_keyed`.
+ *
+ * Key order is the engine's own (`Dictionary` is a hash map), so a driver must compare entries as a set, not as
+ * a sequence. Non-text keys are refused — the declared Kotlin type is `Map<String, …>`, and an int- or
+ * object-keyed dictionary is not that.
+ */
+internal fun readDictionary(self: GDExtensionConstVariantPtr?): List<Pair<CValue, CValue>>? = memScoped {
+    val getKeyed = Gd.variantGetKeyed ?: return null
+    val keys = callNoArgs(this, self, "keys") ?: return null
+    val walked = walkIndexed(this, keys.pointer)
+    keys.destroy()
+    if (walked == null) return null
+    val value = VariantSlot.uninitialized(this)
+    val valid = alloc<UByteVar>()
+    val out = ArrayList<Pair<CValue, CValue>>(walked.size)
+    for (key in walked) {
+        val name = key as? CValue.Text
+        if (name == null) {
+            KotlinScriptType.count("container_fail")
+            return null
+        }
+        val keySlot = name.build(this)
+        if (keySlot == null) {
+            KotlinScriptType.count("container_fail")
+            return null
+        }
+        valid.value = 0.toUByte()
+        getKeyed.invoke(self, keySlot.pointer, value.pointer, valid.ptr)
+        val held = if (valid.value != 0.toUByte()) scalarValue(value) else null
+        value.destroy()
+        keySlot.destroy()
+        if (held == null) {
+            KotlinScriptType.count("container_fail")
+            return null
+        }
+        out.add(name to held)
+    }
+    out
+}

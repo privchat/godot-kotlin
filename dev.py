@@ -84,7 +84,7 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None):
                       "res://scene/" + scene + ".tscn"], name, env=env, timeout=60)
     if expected and expected not in output:
         raise RuntimeError(f"{name}: missing success marker {expected!r}")
-    if re.search(r"failures=[1-9]\d*|(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|REFCOUNT|CLOSURE|STRESS|THREADREF)_FAIL|Leaked instance|leaked at exit|ERROR: automatic", output):
+    if re.search(r"failures=[1-9]\d*|(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|REFCOUNT|CLOSURE|STRESS|THREADREF|ARRAY)_FAIL|Leaked instance|leaked at exit|ERROR: automatic", output):
         raise RuntimeError(f"{name}: failed checks or leaked objects; see {LOGS / (name + '.log')}")
     expected_errors = {
         "phase1b": [r"Cannot get class 'NativeNode2D'", r"Class 'NativeNode2D' can only be instantiated by editor", r"Class type: 'NativeNode2D' is not instantiable"],
@@ -102,6 +102,9 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None):
         "ownership_smoke": [r"Error calling deferred method: 'Node2D\(player\.kt\)::kotlin_use_captured': Method not found"],
         "fault_probe": [r"Invalid call\. Nonexistent function 'kotlin_(state|ping) \(via call\)' in base 'Node2D \(fault_probe\.kt\)'"],
         "refcount_probe": [r"Invalid type in function 'kotlin_(take_node|count) \(via call\)"],
+        # A-h hands nine arguments the container boundary refuses. Each one is the engine reporting a refusal we
+        # asked for; the wording for an ARRAY/DICTIONARY-vs-ARRAY miss is gdscript_vm.cpp:138-143's own.
+        "array_probe": [r"Invalid type in function 'kotlin_\w+ \(via call\)'"],
         # G deliberately faults a connected closure twice — wrong arity, then a handler that throws — and H
         # connects a signal that does not exist. Each one is the engine reporting a refusal it made itself.
         "closure_probe": [r"Error calling from signal 'kotlin_damaged' to callable",
@@ -226,6 +229,7 @@ def main():
         run_scene("preview_smoke", "preview-smoke", expected="PREVIEW_RESULT failures=0")
         run_scene("typed_node", "typed-node", expected="TYPED_NODE_RESULT failures=0")
         run_scene("creation_smoke", "creation-smoke", expected="CREATION_RESULT failures=0")
+        run_scene("array_probe", "array-probe", expected="ARRAY_RESULT failures=0")
         run_scene("refcount_probe", "refcount-probe", expected="REFCOUNT_RESULT failures=0")
         run_scene("closure_probe", "closure-probe", expected="CLOSURE_RESULT failures=0")
         run_scene("stress_probe", "stress-probe", expected="STRESS_RESULT failures=0")

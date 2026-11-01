@@ -1,0 +1,81 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] automatic Kotlin resource loader started
+ARRAY_BEGIN godot=4.8-beta2 (official)
+ARRAY_STATE_HEAD=id=-9223372009205922308 script=ArrayStore label=arrystore rounds=0 last_total=0 last_size=0
+ARRAY_HEAD_STATE=created=2 freed=0 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=3 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=1 table_miss=2 hits=kotlin_state:1 miss_names=get_script:1,call:1 arg_reads=0 dispatch_error=2 instances_alive=1 err_invalid_method=2 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0 unbound=0 bind_ok=1 bind_miss=0 bind_miss_names=
+ARRAY_SCALED=[2, 4, 6]
+ARRAY_UPPER=["ABLE", "BAKER"]
+ARRAY_TALLY={ "a": 3, "b": 2, "c": 1 }
+ARRAY_PREFIX={ "k": "n_1", "j": "n_two" }
+ARRAY_MIXED=name=hero items=3 total=6 words=2 letters=5 scores=2 score=42 flag=true
+SCRIPT ERROR: Invalid type in function 'kotlin_sum (via call)' in base 'Resource (array_store.kt)'. Cannot convert argument 2 from String to Array.
+          at: _call1 (res://scene/array_probe.gd:268)
+          GDScript backtrace (most recent call first):
+              [0] _call1 (res://scene/array_probe.gd:268)
+              [1] _ready (res://scene/array_probe.gd:108)
+SCRIPT ERROR: Invalid type in function 'kotlin_sum (via call)' in base 'Resource (array_store.kt)'. The array of argument 2 (Array) does not have the same element type as the expected typed array argument.
+          at: _call1 (res://scene/array_probe.gd:268)
+          GDScript backtrace (most recent call first):
+              [0] _call1 (res://scene/array_probe.gd:268)
+              [1] _ready (res://scene/array_probe.gd:109)
+SCRIPT ERROR: Invalid type in function 'kotlin_sum (via call)' in base 'Resource (array_store.kt)'. The array of argument 2 (Array) does not have the same element type as the expected typed array argument.
+          at: _call1 (res://scene/array_probe.gd:268)
+          GDScript backtrace (most recent call first):
+              [0] _call1 (res://scene/array_probe.gd:268)
+              [1] _ready (res://scene/array_probe.gd:111)
+SCRIPT ERROR: Invalid type in function 'kotlin_sum (via call)' in base 'Resource (array_store.kt)'. The array of argument 2 (Array) does not have the same element type as the expected typed array argument.
+          at: _call1 (res://scene/array_probe.gd:268)
+          GDScript backtrace (most recent call first):
+              [0] _call1 (res://scene/array_probe.gd:268)
+              [1] _ready (res://scene/array_probe.gd:112)
+SCRIPT ERROR: Invalid type in function 'kotlin_upper (via call)' in base 'Resource (array_store.kt)'. The array of argument 2 (Array) does not have the same element type as the expected typed array argument.
+          at: _call1 (res://scene/array_probe.gd:268)
+          GDScript backtrace (most recent call first):
+              [0] _call1 (res://scene/array_probe.gd:268)
+              [1] _ready (res://scene/array_probe.gd:113)
+SCRIPT ERROR: Invalid type in function 'kotlin_total (via call)' in base 'Resource (array_store.kt)'. The dictionary of argument 2 (Dictionary) does not have the same element type as the expected typed dictionary argument.
+          at: _call1 (res://scene/array_probe.gd:268)
+          GDScript backtrace (most recent call first):
+              [0] _call1 (res://scene/array_probe.gd:268)
+              [1] _ready (res://scene/array_probe.gd:114)
+SCRIPT ERROR: Invalid type in function 'kotlin_total (via call)' in base 'Resource (array_store.kt)'. The dictionary of argument 2 (Dictionary) does not have the same element type as the expected typed dictionary argument.
+          at: _call1 (res://scene/array_probe.gd:268)
+          GDScript backtrace (most recent call first):
+              [0] _call1 (res://scene/array_probe.gd:268)
+              [1] _ready (res://scene/array_probe.gd:115)
+SCRIPT ERROR: Invalid type in function 'kotlin_total (via call)' in base 'Resource (array_store.kt)'. Cannot convert argument 2 from String to Dictionary.
+          at: _call1 (res://scene/array_probe.gd:268)
+          GDScript backtrace (most recent call first):
+              [0] _call1 (res://scene/array_probe.gd:268)
+              [1] _ready (res://scene/array_probe.gd:116)
+SCRIPT ERROR: Invalid type in function 'kotlin_scale (via call)' in base 'Resource (array_store.kt)'. Cannot convert argument 3 from String to int.
+          at: _call2 (res://scene/array_probe.gd:271)
+          GDScript backtrace (most recent call first):
+              [0] _call2 (res://scene/array_probe.gd:271)
+              [1] _ready (res://scene/array_probe.gd:117)
+ARRAY_REJECT_TAIL_STATE=created=4 freed=2 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=63 ref_inc=9 ref_dec=9 to_string=0 owner=0 script=10 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=31 table_miss=32 hits=kotlin_join:3,kotlin_mixed:1,kotlin_prefix:2,kotlin_scale:3,kotlin_state:2,kotlin_sum:7,kotlin_tally:3,kotlin_total:8,kotlin_upper:2 miss_names=call:31,get_script:1 arg_reads=32 dispatch_error=41 instances_alive=1 err_invalid_method=32 err_invalid_argument=9 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=4 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0 unbound=0 bind_ok=1 bind_miss=0 bind_miss_names=
+ARRAY_METHOD_SCALE={ "name": "kotlin_scale", "hash": 878078554, "args": [{ "name": "items", "class_name": &"", "type": 28, "hint": 0, "hint_string": "", "usage": 6 }, { "name": "factor", "class_name": &"", "type": 2, "hint": 0, "hint_string": "", "usage": 6 }], "default_args": [], "flags": 1, "id": 0, "return": { "name": "", "class_name": &"", "type": 28, "hint": 0, "hint_string": "", "usage": 6 } }
+ARRAY_METHOD_MIXED={ "name": "kotlin_mixed", "hash": 3494719299, "args": [{ "name": "items", "class_name": &"", "type": 28, "hint": 0, "hint_string": "", "usage": 6 }, { "name": "name", "class_name": &"", "type": 4, "hint": 0, "hint_string": "", "usage": 6 }, { "name": "words", "class_name": &"", "type": 28, "hint": 0, "hint_string": "", "usage": 6 }, { "name": "scores", "class_name": &"", "type": 27, "hint": 0, "hint_string": "", "usage": 6 }, { "name": "flag", "class_name": &"", "type": 1, "hint": 0, "hint_string": "", "usage": 6 }], "default_args": [], "flags": 1, "id": 0, "return": { "name": "result", "class_name": &"", "type": 4, "hint": 0, "hint_string": "", "usage": 6 } }
+ARRAY_SNAPSHOT=id=-9223372009205922308 script=ArrayStore label=arrystore rounds=21 last_total=60 last_size=3
+ARRAY_LOOP_ONLY=800 crossings rss_kib=-5184.0
+ARRAY_CHURN_STATE=created=5 freed=3 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=1680 ref_inc=9 ref_dec=9 to_string=0 owner=0 script=10 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=839 table_miss=841 hits=kotlin_join:3,kotlin_mixed:201,kotlin_prefix:202,kotlin_probe:2,kotlin_scale:203,kotlin_state:4,kotlin_sum:11,kotlin_tally:203,kotlin_total:8,kotlin_upper:2 miss_names=call:839,get_script:1,get_method_list:1 arg_reads=1838 dispatch_error=850 instances_alive=1 err_invalid_method=841 err_invalid_argument=9 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=1 method_free=1 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=4 script_methods=1 script_methods_appended=10 null_instance=0 last_create_error=0 unbound=0 bind_ok=1 bind_miss=0 bind_miss_names=
+ARRAY_TAIL_STATE=created=6 freed=5 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=2 ready=0 last_notification=3 has_method=0 call=1682 ref_inc=9 ref_dec=10 to_string=0 owner=0 script=10 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=840 table_miss=842 hits=kotlin_join:3,kotlin_mixed:201,kotlin_prefix:202,kotlin_probe:2,kotlin_scale:203,kotlin_state:5,kotlin_sum:11,kotlin_tally:203,kotlin_total:8,kotlin_upper:2 miss_names=call:840,get_script:1,get_method_list:1 arg_reads=1838 dispatch_error=851 instances_alive=0 err_invalid_method=842 err_invalid_argument=9 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=2 ref_destroy=1 pending_release=0 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=1 method_free=1 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=4 script_methods=1 script_methods_appended=10 null_instance=0 last_create_error=0 unbound=0 bind_ok=1 bind_miss=0 bind_miss_names=
+ARRAY_RESULT failures=0
+[godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
+[godot-kotlin] script counters: created=6 freed=6 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=2 ready=0 last_notification=3 has_method=0 call=1682 ref_inc=9 ref_dec=10 to_string=0 owner=0 script=10 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=840 table_miss=842 hits=kotlin_join:3,kotlin_mixed:201,kotlin_prefix:202,kotlin_probe:2,kotlin_scale:203,kotlin_state:5,kotlin_sum:11,kotlin_tally:203,kotlin_total:8,kotlin_upper:2 miss_names=call:840,get_script:1,get_method_list:1 arg_reads=1838 dispatch_error=851 instances_alive=0 err_invalid_method=842 err_invalid_argument=9 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=3 ref_destroy=2 pending_release=0 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=1 method_free=1 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=4 script_methods=1 script_methods_appended=10 null_instance=0 last_create_error=0 unbound=0 bind_ok=1 bind_miss=0 bind_miss_names=
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=2 thread_enter=0 thread_exit=0 name_calls=10 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] unregister_script_language returned 0
+
+DEVELOPMENT_EXIT_CODE=0
