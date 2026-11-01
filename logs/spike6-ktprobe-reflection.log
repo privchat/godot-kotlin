@@ -1,0 +1,40 @@
+### RUN spike6-ktprobe-reflection
+### DATE 2026-11-01T07:45:06Z
+### DYLIB_MD5 2a2106f9da7f1f6cdb3e43cab3345422 (unchanged; this run never starts Godot)
+### CMD cp binding/spikes/kn-reflection-probe/KotlinReflectionProbe.kt binding/src/nativeMain/kotlin/godot/binding/ && ./gradlew linkKtProbeDebugExecutableMacosArm64 && ./build/bin/macosArm64/ktProbeDebugExecutable/ktProbe.kexe
+### NOTE Kotlin/Native reflection probe (task #17 "表从哪来"). Harness source is committed at binding/spikes/kn-reflection-probe/KotlinReflectionProbe.kt; it sits outside every source set and is copied in only for this measurement, because compiling it into the shipped library costs +151,952 B (debug dylib 2,377,968 -> 2,529,920; reverted and re-measured byte-identical afterwards).
+KT_PROBE_BEGIN
+KT_PROBE simpleName = ProbePlayer
+KT_PROBE qualifiedName = godot.binding.ProbePlayer
+KT_PROBE classToString = class godot.binding.ProbePlayer
+KT_PROBE isInstance = true
+KT_PROBE instanceClass = ProbePlayer
+KT_PROBE cast_is_unavailable = KClass.cast unavailable
+KT_PROBE ref_name_bump = bump
+KT_PROBE ref_name_ready = _ready
+KT_PROBE ref_name_state = state
+KT_PROBE ref_returnType_bump = kotlin.String
+KT_PROBE ref_returnType_ready = kotlin.Unit
+KT_PROBE ref_returnType_speed = kotlin.Float
+KT_PROBE ref_propertyName = speed
+KT_PROBE invoke_paren = bumps=5
+KT_PROBE invoke_stored = speed=1.0 lives=3 bumps=5
+KT_PROBE invoke_default_args = 41
+KT_PROBE name_keyed_dispatch = bumps=16
+KT_PROBE generic_table_miss = true
+KT_PROBE prop_bound_get = 1.0
+KT_PROBE prop_bound_set = 9
+KT_PROBE prop_via_cast = 8.5 / speed
+KT_PROBE prop_as_interface THROW ClassCastException: class godot.binding.probeMain$22$invoke$property$$FUNCTION_REFERENCE_FOR$bump$16 cannot be
+KT_PROBE prop_mutable_interface = 4
+KT_PROBE annotation_absence_is_compile_time = KClass.annotations unavailable
+KT_PROBE constructor_ref = speed=1.0 lives=3 bumps=0
+KT_PROBE final_state = speed=8.5 lives=4 bumps=16
+KT_PROBE_END
+KT_HIER_BEGIN
+KT_PROBE derived_ref_from_base = called _ready on ProbeDerived
+KT_PROBE derived_base_process = 1.5
+KT_PROBE derived_own = only
+KT_PROBE derived_simpleName = ProbeDerived
+KT_HIER_END
+### EXIT_CODE 0

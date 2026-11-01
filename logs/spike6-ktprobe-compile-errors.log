@@ -1,0 +1,73 @@
+### RUN spike6-ktprobe-compile-errors
+### DATE 2026-11-01T07:45:48Z
+### DYLIB_MD5 2a2106f9da7f1f6cdb3e43cab3345422 (unchanged; nothing linked)
+### CMD cp binding/spikes/kn-reflection-probe/KotlinReflectionProbeEnumerating.kt binding/src/nativeMain/kotlin/godot/binding/ && ./gradlew compileKotlinMacosArm64 ; rm <the copy>
+### NOTE The negative half of spike 6. KotlinReflectionProbeEnumerating.kt is committed and is EXPECTED NOT TO COMPILE; the compile output is the measurement. Every reflective-enumeration API the binding would need to build the script table by walking a compiled class is an unresolved reference in the native stdlib, and the package itself does not exist (5 x "Unresolved reference 'full'", i.e. import kotlin.reflect.full.* cannot be resolved at all). §6.4 class 2 (K/N toolchain limit): this rules out runtime enumeration, so the table must be generated at build time.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:28:23 Unresolved reference 'full'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:29:23 Unresolved reference 'full'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:30:23 Unresolved reference 'full'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:31:23 Unresolved reference 'full'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:32:23 Unresolved reference 'full'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:51:11 Unresolved reference 'supertypes' on receiver of type 'KClass<EnumProbe>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:51:32 Unresolved reference 'it'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:52:11 Unresolved reference 'members' on receiver of type 'KClass<EnumProbe>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:52:29 Unresolved reference 'it'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:53:11 Unresolved reference 'functions' on receiver of type 'KClass<EnumProbe>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:53:30 Unresolved reference 'it'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:53:60 Unresolved reference 'it'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:54:11 Unresolved reference 'properties' on receiver of type 'KClass<EnumProbe>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:54:31 Unresolved reference 'it'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:54:62 Unresolved reference 'it'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:55:11 Unresolved reference 'constructors' on receiver of type 'KClass<EnumProbe>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:55:34 Unresolved reference 'it'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:55:58 Cannot infer type for value parameter 'p'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:55:65 Unresolved reference 'name'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:56:11 Unresolved reference 'declaredMembers' on receiver of type 'KClass<EnumProbe>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:56:37 Unresolved reference 'it'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:57:11 Unresolved reference 'annotations' on receiver of type 'KClass<EnumProbe>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:57:32 Unresolved reference 'it'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:57:86 Unresolved reference 'it'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:58:11 Unresolved reference 'cast' on receiver of type 'KClass<EnumProbe>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:62:13 Unresolved reference 'parameters' on receiver of type 'KFunction2<EnumProbe, Int, String>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:62:34 Cannot infer type for value parameter 'p'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:62:44 Unresolved reference 'name'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:62:54 Unresolved reference 'type'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:62:64 Unresolved reference 'isOptional'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:63:13 Unresolved reference 'kind' on receiver of type 'KFunction2<EnumProbe, Int, String>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:64:13 Unresolved reference 'visibility' on receiver of type 'KFunction2<EnumProbe, Int, String>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:65:13 Unresolved reference 'call' on receiver of type 'KFunction2<EnumProbe, Int, String>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:66:21 Unresolved reference 'call' on receiver of type 'KFunction2<EnumProbe, Int, String>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:67:23 Unresolved reference 'functions' on receiver of type 'KClass<EnumProbe>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:67:47 Unresolved reference 'it'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:68:12 Unresolved reference 'call'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:69:12 Unresolved reference 'parameters'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:72:11 Unresolved reference 'properties' on receiver of type 'KClass<EnumProbe>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:72:31 Cannot infer type for value parameter 'p'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:72:38 Unresolved reference 'name'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:72:72 Unresolved reference 'it'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:73:11 Unresolved reference 'members' on receiver of type 'KClass<EnumProbe>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:73:28 Unresolved reference 'it'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:73:54 Unresolved reference 'it'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinReflectionProbeEnumerating.kt:76:20 Unresolved reference 'version'.
+
+### SUMMARY unique unresolved APIs (excluding the 14 "it"/"p" cascades downstream of a failed receiver)
+   5 Unresolved reference 'full'
+   3 Unresolved reference 'name'
+   3 Unresolved reference 'call'
+   2 Unresolved reference 'properties'
+   2 Unresolved reference 'parameters'
+   2 Unresolved reference 'members'
+   2 Unresolved reference 'functions'
+   1 Unresolved reference 'visibility'
+   1 Unresolved reference 'version'
+   1 Unresolved reference 'type'
+   1 Unresolved reference 'supertypes'
+   1 Unresolved reference 'kind'
+   1 Unresolved reference 'isOptional'
+   1 Unresolved reference 'declaredMembers'
+   1 Unresolved reference 'constructors'
+   1 Unresolved reference 'cast'
+   1 Unresolved reference 'annotations'
+### GRADLE_EXIT 1
+### ERRORS_TOTAL 46
+### CAVEAT The 3 "name" and 1 "type"/"isOptional" hits are lambdas whose parameter type could not be inferred *because* their receiver was already unresolved; they are not independent absences. `KCallable.name` itself works on K/N and is measured in logs/spike6-ktprobe-reflection.log (ref_name_bump = bump).
