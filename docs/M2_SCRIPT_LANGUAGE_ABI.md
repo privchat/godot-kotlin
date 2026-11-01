@@ -368,6 +368,25 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 
 **边界（尚未证明的）**：`[未验证]` 长时间（数千轮以上、跨场景切换）的分配器碎片——本节只证明 600+100+200 规模的窗口内无累积，不证明"跑一天不涨"。`[未验证]` Release 构建与 iOS/Android 上的内存上界（本机全部数字来自 macOS debug/linkDebug 构建）。`[假设]` `-272 KiB` 是分配器归还而非测量噪声，理由是同一测量在多个轮数下都落在 ±1 MiB 内、且 `MEMORY_STATIC` 严格为 0；未做重复次数统计。#32 的那句话仍然成立且不在本节范围：**干净释放后正常退出，不等于"任意残留扩展对象都能安全退出"**——本节的 600 轮里扩展从不遗留对象。
 
+## 5octies. 一条引用跨过线程：worker 线程取、主线程还，以及 siFree 兜底 `[已验证@M2-C 2026-11-02]`
+
+**结论先行：`owned` 账本条目只认"哪个脚本实例名下"，不认"哪条线程动的"——取、还、被 `siFree` 收走这三步可以各自发生在不同线程，只要落笔时那把进程级锁还在。** 这条以前只是"账本允许"，现在有驱动：`scene/thread_ref.gd` + `scripts/thread_ref_store.kt`，四种组合各测一遍，每种都读引擎自己的答案（`RefCounted.get_reference_count`、经脚本转发的 `Godot.isAlive`）而不只是 Kotlin 返回的字符串。
+
+| 用例 | 谁取 | 谁还 | 实测 |
+|---|---|---|---|
+| T-b 全程 worker | worker 线程 `instantiateRef` | 同一 worker 线程 `release()` | 40 轮，`Thread.is_main_thread()` 恒为 false；末轮 `"rounds=40 seed=39 born=1 owns=true died=1 alive=false"`（对象就在 worker 线程上死掉）；`owned_open=40 == owned_released=40`、`owned_live=0`、`ref_take==ref_release`、`OBJECT_COUNT` 回窗口基线 |
+| T-c 主线程的对象，worker 取、主线程还 | worker 线程 `retainFor(owner)` | 主线程 `kotlin_return_all()` | 取完 `get_reference_count()==1+3`；归还后回到 `1`，`released=3 died_here=0` |
+| T-d worker 取、**没人还** | worker 线程 `retainFor(owner2)` | 主线程 `siFree`（owner2 死亡） | GDScript 先放掉自己那条引用 → 对象**仍然活着**（`kotlin_alive(id)=true`，靠 worker 取的那 2 条）；`owner2 = null` 后 `owned_dropped_on_free` +2、`owned_live=0`、对象**恰好在这一刻**死 |
+| T-e 主线程取、worker 还 | 主线程 `retainFor` | worker 线程 `kotlin_return_all()` | `count=2` → 归还后 `1`，`released=1 died_here=0`，`owned_live=0` |
+
+尾态：`owned[owned_open=46 owned_released=44 owned_dropped_on_free=2 owned_gone=0 owned_live=0]`、`ref_take=48 ref_release=48 ref_destroy=41`、`pending_release=0`、`ref_bind_fail=0`、`boundary=0`、`instances_alive=1`、`script_refs_held == instances_alive`（`46 = 44 + 2`）。计数不进 `dev.py` 的期望错误表——这一场没有任何 ERROR 行。
+
+**两条测量陷阱（都是踩出来的，不是推的）**：
+- **`Callable.bind(对象)` 自己就是一条引用**。第一版 T-c 用 `WorkerThreadPool.add_task(_hold_many.bind(target, 3))`，引擎计数比预期多 1：池子持有那个 `Callable`，`Callable` 持有绑定的 `Variant`，而绑定引用的寿命由任务对象决定、`wait_for_task_completion()` 返回并不等于它已经落地。改成把对象放在驱动的成员变量里、任务体读成员、join 之后立刻置 null，引用数才变成可断言的整数。**规矩：跨线程传对象时，驱动的持有者必须是自己能定生死的那一个，不要用 bind。**
+- **计数是每脚本实例一份**。T-d 的"取而不还"发生在第二个实例（owner2）名下，所以 `kotlin_totals()` 在见证实例上读到 `leaked=0` 是对的；驱动改为在 owner2 上读它自己的 totals（`leaked=2`），再在尾态用账本（`owned_dropped_on_free=2`）收口。`probe_state()` 是进程级的，`kotlin_*` 计数是实例级的——两者混在一条断言里就会假失败。
+
+**边界（尚未证明的）**：`[未验证]` **并发**取还——四个用例都是"主线程 join、worker 干活"的串行交错，账本在 `BindingLock` 下确实安全，但没有驱动让主线程与 worker 同时改同一个 owner 的账。`[未验证]` 非主线程 `emit_signal` 直接落 Kotlin 闭包（§5sexies 同一条）。`[未验证]` 两个方向同时跨线程的引用环（A 在 worker 取 B、B 在另一条 worker 取 A）——§5quinquies 的环规则本身与线程无关，但没人并发跑过。`[假设]` worker 线程上 `unreference()` 返回 true 时立刻 `object_destroy` 是安全的，依据是本层只销毁**由这条线程自己创建**的资源（T-b），与 4.8 加载线程自删资源同形；跨线程销毁别人创建的对象没有测过。与 #32 的分界仍然成立：**这里每条引用都有主，所以能收口；"任意残留引用都能安全退出"依旧未证明。**
+
 ## 6. 尚未解决、且可能构成 §6.4 第三类的点
 
 - **（M2-B 的第一道坎，spike 1 之后新确认）一个 `.kt` 路径怎么变成 `Script` 资源：GDExtension 侧目前没有通路。**
