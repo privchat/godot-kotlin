@@ -72,6 +72,9 @@ internal object KotlinScriptType {
         private set
     var instanceCreateFails = 0L
         private set
+    /** Attachments refused because the owner is not of the class the script's Kotlin base declares. */
+    var baseRefused = 0L
+        private set
     var instanceFreeCalls = 0L
         private set
     var notificationCalls = 0L
@@ -319,6 +322,7 @@ internal object KotlinScriptType {
         when (field) {
             "instance_create" -> instanceCreateCalls++
             "instance_create_fail" -> instanceCreateFails++
+            "base_refused" -> baseRefused++
             "instance_free" -> instanceFreeCalls++
             "notification" -> notificationCalls++
             "ready" -> readyNotifications++
@@ -489,6 +493,7 @@ internal object KotlinScriptType {
     fun probeState(): String = withBindingLock {
         "created=$classCreated freed=$classFreed " +
             "instance_create=$instanceCreateCalls instance_create_fail=$instanceCreateFails " +
+            "base_refused=$baseRefused " +
             "instance_free=$instanceFreeCalls " +
             "notification=$notificationCalls ready=$readyNotifications last_notification=$lastNotification " +
             "has_method=$hasMethodCalls call=$callCalls " +
@@ -505,6 +510,7 @@ internal object KotlinScriptType {
             "script_refs_held=$scriptRefsHeld script_refs_destroyed=$scriptRefsDestroyed " +
             "script_ref_fails=$scriptRefTakeFails base_script_gone=$baseScriptExternallyFreed " +
             "refcount[${RefCountBridge.stateUnderLock()}] " +
+            "owned[${OwnedRefs.stateUnderLock()}] " +
             "ref_empty=$refReadsEmpty ref_hit=$refReadsHit " +
             "prop_set=$setCalls prop_get=$getCalls prop_list=$propertyListCalls prop_free=$propertyFreeCalls " +
             "prop_type=$propertyTypeCalls prop_validate=$validateCalls " +
@@ -820,7 +826,12 @@ private fun gdVirtualGetInstanceBaseType(
 ) {
     val construct = Gd.stringNameNewLatin1 ?: return
     val slot = rRet?.reinterpret<COpaquePointerVar>() ?: return
-    memScoped { construct.invoke(slot, "Node2D".cstr.getPointer(memScope), 0.toUByte()) }
+    // The user's declared Kotlin base, not a constant: a `: GodotScript()` class answers "Object" so the same
+    // script can attach to a Node or to a Resource, and a `: Node2D()` class answers "Node2D" so the editor's
+    // attach list and the instance check below agree with each other. An unbound script answers "Object", the
+    // answer that refuses nothing.
+    val base = scriptClassOf(scriptState(instance)?.objectPtr)?.baseType ?: "Object"
+    memScoped { construct.invoke(slot, base.cstr.getPointer(memScope), 0.toUByte()) }
 }
 
 private fun gdVirtualGetLanguage(
@@ -997,8 +1008,21 @@ private fun gdVirtualInstanceCreate(
         rRet?.reinterpret<COpaquePointerVar>()?.pointed?.value = null
         return
     }
+    val ownerId = objectId(owner)
+    if (scriptClass.baseType != "Object" && !NodeAccess.isClassOf(ownerId, scriptClass.baseType)) {
+        // The engine leaves this decision to the language: `Object::set_script` only asks the script for an
+        // instance, and GDScript answers with the same refusal here (modules/gdscript/gdscript.cpp:427-429).
+        // Refusing instead of attaching anyway is what keeps a `: Node2D()` class from reading `position` off a
+        // Resource, and it is the shape the acceptance driver asserts.
+        KotlinScriptType.count("base_refused")
+        KotlinScriptType.count("instance_create_fail")
+        KotlinScriptType.noteCreateError(-5)
+        report("Kotlin script ${scriptClass.name} inherits from ${scriptClass.baseType}, so it cannot attach to object $ownerId")
+        rRet?.reinterpret<COpaquePointerVar>()?.pointed?.value = null
+        return
+    }
     val state = userBoundary("${scriptClass.name}.<init>", null) {
-        scriptClass.newState(scriptClass.name, objectId(owner))
+        scriptClass.newState(scriptClass.name, ownerId)
     }
     if (state == null) {
         // The user constructor (or one of its property initializers) threw. `_instance_create` answers "no
@@ -1469,6 +1493,10 @@ private fun siFree(data: GDExtensionScriptInstanceDataPtr?) {
     KotlinScriptType.noteInstanceFreed(instance.state.instanceId)
     ref.dispose()
     KotlinScriptType.count("instance_free")
+    // This is the half of the ownership rule that makes a Kotlin field holding a resource survivable: the
+    // references this instance took come back before the instance's own state is unreachable, so a
+    // resource retained only by a dead script cannot outlive it. `owned_dropped_on_free` counts them.
+    OwnedRefs.releaseAll(instance.state.instanceId)
     // The instance's reference on its script comes back here, and it comes back last: nothing below may
     // touch `instance.script` once the refcount contract let the engine delete the object.
     KotlinScriptType.count("script_ref_released")

@@ -121,14 +121,31 @@ object Godot {
     /**
      * Creates an instance of the Godot class [className] (`"Node2D"`, `"Sprite2D"`, `"Label"`, …).
      *
-     * Fails with a Kotlin error for an unknown, abstract, non-exposed or RefCounted class — the binding
-     * wraps `Node` only, because a RefCounted answer would be owned by the Variant `ClassDB.instantiate`
-     * returns and would die with it.
+     * Fails with a Kotlin error for an unknown, abstract, non-exposed or RefCounted class — reference counted
+     * answers belong to [instantiateRef], which is the only path that can take the reference
+     * `ClassDB.instantiate` hands to its Variant before that Variant dies.
      */
     fun instantiate(className: String): Node {
         val id = NodeAccess.construct(className)
         val created = if (NodeAccess.is2D(id)) Node2D() else Node()
         created.instanceId = id
+        return created
+    }
+
+    /**
+     * Creates a reference counted object (`"Resource"`, `"LabelSettings"`, `"Gradient"`, …) and answers a
+     * wrapper that owns its first reference on behalf of [owner] — the script instance calling this.
+     *
+     * The ownership is why [owner] is required: the binding has no garbage collector, so a reference taken by
+     * user code needs a declared lifetime, and "until the instance that took it dies" is the one the engine can
+     * actually honour. Pass `this` from inside a script method. Use [RefCounted.release] to give it back sooner.
+     */
+    fun instantiateRef(className: String, owner: GodotScript): RefCounted {
+        val id = NodeAccess.constructRef(className)
+        val created = RefCounted.wrap(id)
+        created.ownsReference = true
+        created.referenceOwner = owner.instanceId
+        godot.binding.OwnedRefs.register(owner.instanceId, id)
         return created
     }
 
@@ -141,4 +158,11 @@ object Godot {
         }
         return Node2D().also { it.instanceId = id }
     }
+
+    /**
+     * Whether the engine still has the object this id names — the answer `ObjectDB` gives, without a wrapper.
+     * A driver needs it because 4.8-beta2's GDScript `is_instance_valid()` takes a Variant and returns false
+     * for anything that is not an OBJECT, so an `InstanceID` integer always reads as dead.
+     */
+    fun isAlive(id: Long): Boolean = NodeAccess.isAlive(id)
 }

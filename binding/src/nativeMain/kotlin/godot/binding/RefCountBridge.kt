@@ -110,6 +110,9 @@ internal object RefCountBridge {
         return taken
     }
 
+    /** The live pointer behind an object id, or null once the object is gone. */
+    fun pointerOf(id: Long): GDExtensionObjectPtr? = Gd.objectFromId?.invoke(id.toULong())
+
     /**
      * Drops one reference, and destroys the object when the engine says it may die. Returns whether this
      * call destroyed it.
@@ -190,4 +193,73 @@ internal object RefCountBridge {
     fun stateUnderLock(): String =
         "ref_take=$refsTaken ref_take_fail=$refsTakeFailed ref_release=$refsReleased " +
             "ref_destroy=$refsDestroyed pending_release=$deferredPending ref_bind_fail=$bindLookupFails"
+}
+
+/**
+ * Which script instance owns which reference.
+ *
+ * A `RefCounted` wrapper handed to user code borrows nothing by default — see `godot.scripting.RefCounted`. A
+ * wrapper that *does* own a reference registers it here against the script instance that took it, so
+ * [releaseAll] can give those references back when that instance dies. Without that step a Kotlin field holding
+ * a resource keeps the resource alive past the object that was supposed to own it, which is how a reference
+ * cycle turns into a permanent leak in a language layer that has no cycle collector.
+ *
+ * The map is shared state in the sense of §5ter: an owner can be created on a WorkerThreadPool thread
+ * (`.kt` loading) and freed on whichever thread dropped the last reference, so both halves sit under
+ * [BindingLock]. `RefCounted.unreference` is an engine call, so the release itself runs *after* the lock is
+ * dropped — the locked region only detaches the list.
+ */
+internal object OwnedRefs {
+    private val byOwner = HashMap<Long, MutableList<Long>>()
+
+    var opened = 0L
+        private set
+    var released = 0L
+        private set
+    var droppedOnFree = 0L
+        private set
+    var alreadyGone = 0L
+        private set
+
+    fun register(ownerId: Long, handleId: Long) {
+        withBindingLock {
+            byOwner.getOrPut(ownerId) { mutableListOf() }.add(handleId)
+            opened++
+        }
+    }
+
+    /** Detaches one registration. False when the reference had already been given back. */
+    fun unregister(ownerId: Long, handleId: Long): Boolean = withBindingLock {
+        val handles = byOwner[ownerId] ?: return@withBindingLock false
+        val removed = handles.remove(handleId)
+        if (removed && handles.isEmpty()) byOwner.remove(ownerId)
+        if (removed) released++ else alreadyGone++
+        removed
+    }
+
+    /**
+     * Gives every reference this instance owns back to the engine, and reports how many were still registered.
+     * Called from `siFree`, which may run on any thread; the engine calls happen outside the lock, one per id.
+     */
+    fun releaseAll(ownerId: Long): Long {
+        val handles = withBindingLock {
+            val detached = byOwner.remove(ownerId) ?: return@withBindingLock emptyList()
+            droppedOnFree += detached.size.toLong()
+            detached
+        }
+        for (handleId in handles) {
+            RefCountBridge.pointerOf(handleId)?.let { RefCountBridge.release(it) }
+        }
+        return handles.size.toLong()
+    }
+
+    /**
+     * The counters as one line, for [KotlinScriptType.probeState]'s exit snapshot. Named for the contract: the
+     * caller holds [BindingLock], the same rule [RefCountBridge.stateUnderLock] follows, and `owned_live` is the
+     * exit-balance assertion — a process that ends with an owning wrapper still registered has references the
+     * binding took and never gave back.
+     */
+    fun stateUnderLock(): String =
+        "owned_open=$opened owned_released=$released owned_dropped_on_free=$droppedOnFree " +
+            "owned_gone=$alreadyGone owned_live=${byOwner.values.sumOf { it.size.toLong() }}"
 }

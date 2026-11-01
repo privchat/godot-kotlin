@@ -100,9 +100,12 @@ func _ready() -> void:
 
 	# S2-g: the refcount hooks only fire for a RefCounted owner (RefCounted::unreference is the only
 	# caller — core/object/ref_counted.cpp:96-101), which is why the Node2D above never triggered them.
-	# This is the seam M2-C will widen; here it only has to prove the hooks are reachable at all.
+	# The script is Enemy, not Player: `_instance_create` enforces the declared base, so a `: Node2D()`
+	# class refuses an owner that is not one and only a `: GodotScript()` class (base "Object") attaches here.
+	var boxed_script := KotlinScript.new()
+	_check(boxed_script.kotlin_bind_class("Enemy"), "S2-g", "kotlin_bind_class(Enemy) refused")
 	var boxed = RefCounted.new()
-	boxed.set_script(script)
+	boxed.set_script(boxed_script)
 	var state4: String = script.probe_state()
 	_check(_counter(state4, "instance_create=") == 3.0, "S2-g", "RefCounted owner did not get a script instance")
 	boxed = null

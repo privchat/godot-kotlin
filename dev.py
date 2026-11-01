@@ -84,7 +84,7 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None):
                       "res://scene/" + scene + ".tscn"], name, env=env, timeout=60)
     if expected and expected not in output:
         raise RuntimeError(f"{name}: missing success marker {expected!r}")
-    if re.search(r"failures=[1-9]\d*|(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT)_FAIL|Leaked instance|leaked at exit|ERROR: automatic", output):
+    if re.search(r"failures=[1-9]\d*|(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|REFCOUNT)_FAIL|Leaked instance|leaked at exit|ERROR: automatic", output):
         raise RuntimeError(f"{name}: failed checks or leaked objects; see {LOGS / (name + '.log')}")
     expected_errors = {
         "phase1b": [r"Cannot get class 'NativeNode2D'", r"Class 'NativeNode2D' can only be instantiated by editor", r"Class type: 'NativeNode2D' is not instantiable"],
@@ -101,6 +101,7 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None):
                            r"Invalid type in function 'kotlin_take_(node|any) \(via call\)"],
         "ownership_smoke": [r"Error calling deferred method: 'Node2D\(player\.kt\)::kotlin_use_captured': Method not found"],
         "fault_probe": [r"Invalid call\. Nonexistent function 'kotlin_(state|ping) \(via call\)' in base 'Node2D \(fault_probe\.kt\)'"],
+        "refcount_probe": [r"Invalid type in function 'kotlin_(take_node|count) \(via call\)"],
     }
     for line in output.splitlines():
         if re.match(r"(?:SCRIPT )?ERROR:", line) and not any(re.search(pattern, line) for pattern in expected_errors.get(scene, [])):
@@ -215,6 +216,7 @@ def main():
         run_scene("preview_smoke", "preview-smoke", expected="PREVIEW_RESULT failures=0")
         run_scene("typed_node", "typed-node", expected="TYPED_NODE_RESULT failures=0")
         run_scene("creation_smoke", "creation-smoke", expected="CREATION_RESULT failures=0")
+        run_scene("refcount_probe", "refcount-probe", expected="REFCOUNT_RESULT failures=0")
         run_scene("threaded_load", "threaded-load", expected="THREADED_RESULT failures=0")
         for armed in ("", "1", "2", "3"):
             run_scene("fault_probe", "fault-probe" + ("-baseline" if armed == "" else "-" + armed),

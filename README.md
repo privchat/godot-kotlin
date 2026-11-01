@@ -19,7 +19,7 @@ python3 dev.py verify-editor
 - `build`：源码生成、编译链接、成功后部署；校验库 SHA-256、脚本字节与集合、dSYM UUID。
 - `run`：构建后在 headless Godot 运行普通双脚本 smoke 场景，无手写 loader 初始化。
 - `preview`：打开可视双脚本示例；Start/Pause/Reset 按钮通过场景连接直接调用 Kotlin。
-- `check`：类型化 API、所有权与示例场景，六次普通启动退出、十二个历史场景、三次编辑器起停，以及占位实例/Inspector/UndoRedo/存盘的编辑器内探针。
+- `check`：32 个会话——类型化 API、节点创建/释放、`RefCounted` 所有权与引用环、后台加载线程、异常边界四种武装模式、所有权与示例场景，六次普通启动退出、十二个历史场景、三次编辑器起停，以及占位实例/Inspector/UndoRedo/存盘的编辑器内探针。
 - `verify-failure`：临时制造未解析符号和 Vector2→String 类型错误，检查源码行号和已部署版本不变；finally 恢复源码并重建。请勿在另一个代理同时编辑 Player 时执行。
 - `verify-rebuild`：临时把 pong 改为 pong-after-rebuild，验证新进程执行新代码，再恢复源码和部署版本。同样请避免并行编辑 Player。
 - `verify-editor`：打开示例到 headless 编辑器，检查普通脚本不运行游戏逻辑、Inspector 创建导出行、UndoRedo、默认值与场景保存重开。它不代替 GUI 外观与鼠标交互验收。
@@ -51,11 +51,17 @@ class Mover : Node2D() {
 
 把生成并部署的脚本挂在实际 Node2D 上。`Node`/`Node2D` 包装器是借用句柄，不延长节点寿命；每次 API 访问按实例 ID 检查存活及原生类型。通过 `getChild` / `getChild2D` 访问已有子节点，或使用 `getNode("../Enemy")` / `getNode2D("Shape")` 按路径访问；可空版本为 `getNodeOrNull` / `getNode2DOrNull`，后者在原生节点类型不符时也返回 null；生成的 `godot.binding.asPlayer()` / `asEnemy()` 可借用对应的真实 Kotlin 实例，错误脚本类型返回 null。Kotlin 方法与属性调用在引擎主线程执行；`.kt` 资源加载由 `ResourceLoader.load_threaded_request` 派发到 WorkerThreadPool 线程（实测 `load_off=10 load_main=0`，`scene/threaded_load.gd`），扩展的共享表、计数与引用释放路径都在一把进程级互斥锁下，因此两种线程都安全。不要在 Kotlin 侧起自己的线程调用引擎 API。
 
-新节点用 `Godot.instantiate("Label")` / `Godot.instantiate2D("Sprite2D")` 创建（走 `ClassDB.instantiate`，因此执行 `_initialize()` 与 `_postinitialize()`），未挂父前由调用方拥有；`addChild` / `removeChild` / `free` / `queueFree` 与 `name`、`path`、`childCount`、`parent`、`globalPosition`、`scale`、`rotation`、`visible` 已实测。重复 `free` 抛出“Godot object N is no longer alive”，不触碰已释放内存。当前不支持创建 `RefCounted` 派生对象（4.8 的 Variant 独占该引用，扩展无法安全移交），也不覆盖数组、Resource、Callable 等其余引擎类型；这是文档化子集，不是完整 Godot API。
+新节点用 `Godot.instantiate("Label")` / `Godot.instantiate2D("Sprite2D")` 创建（走 `ClassDB.instantiate`，因此执行 `_initialize()` 与 `_postinitialize()`），未挂父前由调用方拥有；`addChild` / `removeChild` / `free` / `queueFree` 与 `name`、`path`、`childCount`、`parent`、`globalPosition`、`scale`、`rotation`、`visible` 已实测。重复 `free` 抛出“Godot object N is no longer alive”，不触碰已释放内存。`RefCounted` 派生对象（`Resource`、`LabelSettings`、`Gradient` 等）用 `Godot.instantiateRef("LabelSettings", this)` 创建：4.8 的 `ClassDB.instantiate` 把答案包在 Variant 的 `Ref` 里，所以绑定在该 Variant 还活着时取一条引用，返回的包装器确实持有它（实测 `count=1 owns=true`）。数组、Dictionary、Callable、`StringName` 等其余类型仍不在边界内；这是文档化子集，不是完整 Godot API。
+
+按实例 ID 判存活要用 `Godot.isAlive(id)`，不要用 `is_instance_valid(id)`：4.8-beta2 的 `VariantUtilityFunctions::is_instance_valid` 对任何非 OBJECT 的 Variant 直接返回 false，传整数 ID 时**活对象也答死**（实测同一对象 `VALID_OBJ=true VALID_ID=false`）。`Godot.isAlive` 走引擎的活对象表 `ObjectDB::get_instance`。
 
 导出属性支持 Long、Double、String、Boolean，默认值须为字面量。数值 range 是 Inspector 提示，不是业务校验器。INT→Double 仅接受 ±2^53 范围内的整数；拒绝 NaN、Infinity、FLOAT→INT、字符串数值解析及其他跨类型写入。Godot Node2D 的向量是固定快照的 float32 精度。
 
-方法边界类型支持 Long、Double、Boolean、String、Node、Node2D：`fun touch(target: Node2D): Node2D` 这类声明会生成按类型读取/写回的调用（对象在 Kotlin 侧同样是借用实例 ID，参数在调用期内有效）。传入非声明类的对象、`null` 或已释放的节点按 `INVALID_ARGUMENT` 拒绝，GDScript 侧报“Object-derived class of argument N … is not a subclass”，Kotlin 运行时继续正常工作；返回已释放对象的包装器到引擎侧读为 `null`。对象类型不能作为 `@Export` 属性。
+方法边界类型支持 Long、Double、Boolean、String、Node、Node2D、RefCounted：`fun touch(target: Node2D): Node2D` 这类声明会生成按类型读取/写回的调用（对象在 Kotlin 侧同样是借用实例 ID，参数在调用期内有效）。传入非声明类的对象、`null` 或已释放的节点按 `INVALID_ARGUMENT` 拒绝，GDScript 侧报“Object-derived class of argument N … is not a subclass”，Kotlin 运行时继续正常工作；返回已释放对象的包装器到引擎侧读为 `null`。对象类型不能作为 `@Export` 属性。
+
+`RefCounted` 包装器有两种状态，`ownsReference` 说明是哪一种：**借用**（方法参数与返回值给你的，不延长对象寿命，对象死后读它报“no longer alive”）和**持有**（`Godot.instantiateRef` 或 `retainFor(owner)` 给你的，一条引用，登记在提出请求的那个脚本实例名下）。每条持有的引用都属主明确，因此忘记 `release()` 是可查的账目不平而不是永久泄漏：脚本实例随主人释放时，`siFree` 把它名下还没归还的引用统一还掉（计入 `owned_dropped_on_free`）。**闭合的环无法自动解开**：两个实例各持对方一条引用、外部无人持有时，本层没有 GDScript 的环收集器也没有 C# 的托管 GC，必须从还能到达的那一端显式 `release()`，或者让环的一侧保持借用。账本在退出快照里可读（`owned_open / owned_released / owned_dropped_on_free / owned_gone / owned_live`），`owned_live` 与 `owned_open == owned_released + owned_dropped_on_free` 是验收断言（`scene/refcount_probe.gd` R-a..R-h 实测 `owned[owned_open=4 owned_released=3 owned_dropped_on_free=1 owned_gone=0 owned_live=0]`）。
+
+脚本的基类现在会被强制：生成器从 `class X : Node2D()` / `: GodotScript()` 解析出基类，`_get_instance_base_type` 按类作答，`_instance_create` 校验主人类型；`: Node2D()` 的脚本挂到 `Resource` 上会被拒绝（`base_refused=1`、`last_create_error=-5`），引擎侧只表现为"没有实例"，因为 4.8 的 `Object::set_script` 对 null 答案静默处理，拒绝只能由语言自己做。挂 `: GodotScript()` 脚本的 `Resource` 也是本绑定第一次让脚本实例跑在引用计数主人上，从而让我们自己的类触发 `refcount_incremented/decremented`（实测 `ref_inc=4 ref_dec=7`）。
 
 生成器目前是受限语法解析：每文件一个类、方法声明单行（函数体可多行），支持声明的生命周期 override；不支持完整 Kotlin 声明语法、脚本继承、默认参数或泛型边界。另有两条会直接编译失败的文件级约束：单引号字符字面量在整份文件（含注释）里被拒；单行表达式体里出现 `(` 会被当成参数列表，改用块体即可。不要把这些限制误认为 Kotlin 语言本身的限制。
 

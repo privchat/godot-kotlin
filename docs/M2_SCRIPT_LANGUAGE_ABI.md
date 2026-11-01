@@ -298,6 +298,29 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 
 
 
+## 5quinquies. `RefCounted` 跨边界的所有权、账本与引用环 `[已验证@M2-C 2026-11-02]`
+
+**结论先行：跨进来的引用默认是"借用"；要留住就必须显式拿一条，而且每条拿到的引用都登记在某个脚本实例名下，该实例释放时由 `siFree` 统一归还。** 这条规则的存在理由不是风格：这一层语言没有环收集器（GDScript 有、C# 有托管 GC），所以**闭合的环无法自动解开**——账本的作用是把"忘了 `release()`"从永久泄漏降级成 wart，环本身仍必须由还能到达的那一端拆掉。证据 = 驱动 `test-project/scene/refcount_probe.gd`（R-a..R-h，`dev.py check` 会话 `refcount-probe`，日志 `logs/development/refcount-probe.log`），脚本 `binding/src/scripts/kotlin/ref_store.kt`。
+
+| 通路 | 机制 | 代码 | 实测 |
+|---|---|---|---|
+| 参数/返回值 | **借用**：`refCountedArg` 只读实例 ID，不做 `reference()`；包装器留不下对象 | `KotlinScriptMethods.kt:399`、`scripting/RefCounted.kt:34-38` | R-c `kotlin_count(pin)==1`（GDScript 传对象参数不额外加引用，已测）；R-d 借用包装器在对象死前不 pin（`temp=null` 后 `_alive=false`），事后读答 `borrowed_alive=false` |
+| 创建 | 在 `ClassDB.instantiate` 的 Variant 还活着时 `reference()` 一次，于是扩展持住唯一那条 | `NodeAccess.kt:107-129`（`withInstantiated`）、`:152`（`constructRef`）、`scripting/Node.kt:143`（`Godot.instantiateRef`） | R-b `class=LabelSettings count=1 owns=true`，且 `owned_open=1` |
+| 留住 | `retainFor(owner)` = `RefCounted.reference()` + 登记 | `scripting/RefCounted.kt:50-59` | R-c `count=2`，`pin=null` 之后仍活（引用确实跨过了 GDScript 句柄） |
+| 归还 | `release()` = `unreference()`；返回 true 意味着"删除责任在这个调用者"，随后才 `object_destroy` | `scripting/RefCounted.kt:66-74`、`RefCountBridge.kt` 的 `release` | R-b/R-c `released=true died=true alive=false`；重复 `release()` 返回 false 且不触碰内存 |
+| 兜底 | 实例释放时把它名下每条还没还的引用还给引擎 | `KotlinScript.kt:1499`（`siFree` → `OwnedRefs.releaseAll`） | R-e `owned_dropped_on_free=1`：`left` 死亡时把还登记的边交还，`right` 随即消失 |
+
+**账本**（`binding/src/nativeMain/kotlin/godot/binding/RefCountBridge.kt:212-265`）：`byOwner: HashMap<ownerId, MutableList<handleId>>` + 四个计数 `owned_open / owned_released / owned_dropped_on_free / owned_gone`，全部在 `BindingLock` 下改；`releaseAll` 只在锁内摘下列表，`unreference` 这些引擎调用一律在锁外做（§5ter 的同一纪律，因为 `siFree` 可能在任意线程落下）。`owned_live` 是**退出断言**：进程结束时它还非 0，就说明扩展拿过引用没还。本轮尾部实测 `owned[owned_open=4 owned_released=3 owned_dropped_on_free=1 owned_gone=0 owned_live=0]`，即 `4 = 3 + 1` 且无双还（`owned_gone` 只在重复归还时增加）。
+**为什么平衡断言不写在 `ref_take`/`ref_release` 上**：`RefCountBridge.release` 是共享出口，Script 引用（`KotlinScript.kt:1503`）和 loader 的构造引用（`KotlinFormatLoader.kt:54`、`:70`）也从这里走，所以那一对计数天然不等（实测 `ref_take=7 ref_release=10`）；账本才是"这条边界的引用"的准确计量。
+
+**顺带闭合的一条基类缺口**（同一次改动里做的，因为它挡住"脚本挂在 RefCounted 主人上"这件事）：`Object::set_script`（[core/object/object.cpp:1049-1072](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L1049)）只做 `can_instantiate()` 然后 `instance_create(this)`，拿到 null 就静默地不建实例 ⇒ **拒绝必须发生在语言的 `_instance_create` 里，引擎不会替你做**。现在生成器从 `class X : Node2D()` / `: GodotScript()` 解析出 `baseType`（`script-tables.gradle.kts`），`_get_instance_base_type` 按类作答（`KotlinScript.kt:822`），`_instance_create` 用 `is_class` 校验主人（`:985`，拒时记 `base_refused` 并写 `last_create_error=-5`）。实测两面：R-a `: GodotScript()` 挂 `Resource.new()` → `instances_alive=1`、`base_refused=0`；R-f `: Node2D()` 挂 `Resource.new()` → `base_refused=1`、`last_create_error=-5`、`instances_alive` 仍是那 1 个。这也是 **`refcount_incremented_func`/`refcount_decremented_func` 第一次为"我们"的类触发**（以前只有 phase1d 的探针）：R-e 断 `ref_inc>=2 ref_dec>=2`，尾部实测 `ref_inc=4 ref_dec=7`。引擎侧的形状（`core/object/ref_counted.cpp:74-105`）：`reference()` 在 rc≤2 时通知脚本实例，`unreference()` 在 rc≤1 时通知，且 `die = (rc==0) && script_ret`。
+
+**本轮踩到的一条真实 API 陷阱，值得单独记**（实测，不是推断）：**GDScript 的 `is_instance_valid()` 对实例 ID 整数恒为 false**。`VariantUtilityFunctions::is_instance_valid`（[core/variant/variant_utility.cpp:1134-1139](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_utility.cpp#L1134)）第一件事就是 `p_instance.get_type() != Variant::OBJECT → return false`，而 `pin.get_instance_id()` 是 INT Variant ⇒ 活的对象也答"死"。当时同一个对象两个读法并存：`VALID_OBJ=true VALID_ID=false`（`ID=27564967420`）。后果不是小坑：**驱动的先验判据坏了**，第一版 R-c/R-e 因此报出三条失败，看起来像"所有权模型没生效"，实际是 oracle 说谎。正确通路是引擎的活对象表 `ObjectDB::get_instance`（GDExtension 的 `object_get_instance_from_id`），绑定侧包成 `Godot.isAlive(id)`（`scripting/Node.kt:167`）和 `RefCounted.isAlive`（`scripting/RefCounted.kt:35`）。凡是"按 id 判断存活"的代码都必须走这里，`is_instance_valid(id)` 不能用。
+
+**边界（尚未证明的）**：`[未验证]` R-h 证明的是"本驱动交还了它拿的每条引用"，**不等于**"任意残留引用都能安全退出"（与 §5quater/#32 的边界是同一句话）；`[未验证]` 从 WorkerThreadPool 线程归还一条 owner 仍在主线程存活的引用（账本允许，没有专门驱动）；`[未验证]` `Array`/`Dictionary` 里装 `RefCounted` 的移交语义（A3 剩余项，当前边界类型只有 Long/Double/Boolean/String/Node/Node2D/RefCounted）。闭合环**没有任何自动救济**，这是设计事实而非待办：`retainFor` 之后必须显式 `release()`，或者让环的一侧保持借用。
+
+
+
 ## 6. 尚未解决、且可能构成 §6.4 第三类的点
 
 - **（M2-B 的第一道坎，spike 1 之后新确认）一个 `.kt` 路径怎么变成 `Script` 资源：GDExtension 侧目前没有通路。**

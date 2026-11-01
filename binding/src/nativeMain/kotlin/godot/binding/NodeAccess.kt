@@ -27,6 +27,10 @@ internal object NodeAccess {
 
     fun isNode(id: Long): Boolean = isClass(id, "Node")
     fun isNode2D(id: Long): Boolean = isClass(id, "Node2D")
+    fun isRefCounted(id: Long): Boolean = isClass(id, "RefCounted")
+
+    /** The same class test the base-type check needs, for a class name the script table declares. */
+    fun isClassOf(id: Long, type: String): Boolean = isClass(id, type)
     private fun objectOf(id: Long, type: String): GDExtensionObjectPtr {
         val obj = Gd.objectFromId?.invoke(id.toULong()) ?: error("Godot object $id is no longer alive")
         val tag = Gd.classTag?.invoke(cachedStringName(type).address) ?: error("Missing class $type")
@@ -95,43 +99,80 @@ internal object NodeAccess {
      * them (class_db.cpp:698-700), which would leave a node without `signal_mutex` and without
      * `NOTIFICATION_POSTINITIALIZE`, so it is not usable for game objects.
      *
-     * A RefCounted answer is refused: `ClassDB.instantiate` wraps it in `Ref<RefCounted>`
-     * (core_bind.cpp:1629-1631), so the returned Variant owns the only reference and destroying that slot
-     * deletes the object — an id we could not hand over safely.
+     * [block] runs while the returned Variant is still alive. That is the whole point of the shape: for a
+     * RefCounted class that Variant holds a `Ref<RefCounted>` over the new object — `Ref::ref_pointer` takes the
+     * reference (core/object/ref_counted.h:67-88) and dropping the slot gives it back through `Ref::unref`,
+     * which `memdelete`s the object when the count reaches zero (ref_counted.h:200-213) — so anything that wants
+     * to keep the object has to take its own reference from inside this window. Measured: with the reference
+     * taken here the created resource survives the slot and reads back at exactly one reference
+     * (`scene/refcount_probe.gd` R-b).
      */
-    fun construct(className: String): Long {
-        val id = memScoped {
-            val singleton = Gd.globalGetSingleton?.invoke(cachedStringName("ClassDB").address)
-                ?: error("The ClassDB singleton is not available")
-            val invoke = requireNotNull(Gd.methodBindCall)
-            val nameVariant = stringNameVariant(this, className)
-            val result = VariantSlot.uninitialized(this)
-            val callError = alloc<GDExtensionCallError>()
-            try {
-                val args = allocArray<GDExtensionConstVariantPtrVar>(1).also { it[0] = nameVariant.pointer }
-                invoke.invoke(method("ClassDB", "instantiate", 2760726917L), singleton, args, 1, result.pointer, callError.ptr)
-                check(callError.error == GDEXTENSION_CALL_OK) { "Godot could not instantiate $className" }
-                check(requireNotNull(Gd.variantGetType).invoke(result.pointer) == GDEXTENSION_VARIANT_TYPE_OBJECT) {
-                    "$className is not an instantiable class"
-                }
-                val toObject = requireNotNull(Gd.variantToTypeConstructor)
-                    .invoke(GDEXTENSION_VARIANT_TYPE_OBJECT) ?: error("Object Variant reader unavailable")
-                val holder = alloc<COpaquePointerVar>().also { it.value = null }
-                toObject.invoke(holder.ptr, result.pointer)
-                val built = holder.value ?: error("$className produced no object")
-                val refCounted = requireNotNull(Gd.classTag).invoke(cachedStringName("RefCounted").address)
-                check(requireNotNull(Gd.objectCast).invoke(built, refCounted) == null) {
-                    "$className is RefCounted; this binding creates Node objects only"
-                }
-                idOf(built)
-            } finally {
-                result.destroy()
-                nameVariant.destroy()
+    private fun withInstantiated(className: String, block: (GDExtensionObjectPtr) -> Long): Long = memScoped {
+        val singleton = Gd.globalGetSingleton?.invoke(cachedStringName("ClassDB").address)
+            ?: error("The ClassDB singleton is not available")
+        val invoke = requireNotNull(Gd.methodBindCall)
+        val nameVariant = stringNameVariant(this, className)
+        val result = VariantSlot.uninitialized(this)
+        val callError = alloc<GDExtensionCallError>()
+        try {
+            invoke.invoke(method("ClassDB", "instantiate", 2760726917L), singleton, argsOf(this, nameVariant.pointer), 1, result.pointer, callError.ptr)
+            check(callError.error == GDEXTENSION_CALL_OK) { "Godot could not instantiate $className" }
+            check(requireNotNull(Gd.variantGetType).invoke(result.pointer) == GDEXTENSION_VARIANT_TYPE_OBJECT) {
+                "$className is not an instantiable class"
             }
+            val toObject = requireNotNull(Gd.variantToTypeConstructor)
+                .invoke(GDEXTENSION_VARIANT_TYPE_OBJECT) ?: error("Object Variant reader unavailable")
+            val holder = alloc<COpaquePointerVar>().also { it.value = null }
+            toObject.invoke(holder.ptr, result.pointer)
+            block(holder.value ?: error("$className produced no object"))
+        } finally {
+            result.destroy()
+            nameVariant.destroy()
+        }
+    }
+
+    private fun argsOf(mem: MemScope, first: GDExtensionConstVariantPtr): CArrayPointer<GDExtensionConstVariantPtrVar> =
+        mem.allocArray<GDExtensionConstVariantPtrVar>(1).also { it[0] = first }
+
+    /** A Node answer. RefCounted classes are refused here because their reference has to be taken in [withInstantiated]. */
+    fun construct(className: String): Long {
+        val id = withInstantiated(className) { built ->
+            val created = idOf(built)
+            check(!isClass(created, "RefCounted")) { "$className is RefCounted; use Godot.instantiateRef" }
+            created
         }
         check(isAlive(id)) { "The created $className object is not addressable" }
         return id
     }
+
+    /**
+     * A RefCounted answer, with the binding's own reference already on it.
+     *
+     * `RefCounted.reference()` ([core/object/ref_counted.cpp:74-90](file:///Users/brian/projects/MMORPG/godot/core/object/ref_counted.cpp#L74))
+     * is the increment `Ref<T>` itself performs, so taking it before the instantiate Variant dies leaves the
+     * object at exactly one reference owned here — the same shape as `Ref<Resource> r = ClassDB::instantiate(…)`.
+     */
+    fun constructRef(className: String): Long {
+        val id = withInstantiated(className) { built ->
+            check(isClass(idOf(built), "RefCounted")) {
+                "$className is not reference counted; use Godot.instantiate"
+            }
+            check(RefCountBridge.reference(built)) { "$className is already dead" }
+            idOf(built)
+        }
+        check(isAlive(id)) { "The created $className object is not addressable" }
+        return id
+    }
+
+    /** `RefCounted.get_reference_count` — what the engine itself says about an object's lifetime. */
+    fun referenceCount(id: Long): Long = memScoped {
+        val result = alloc<IntVar>()
+        ptrcall(id, "RefCounted", "get_reference_count", 3905245786L, ret = result.ptr)
+        result.value.toLong()
+    }
+
+    /** The engine class name, e.g. `LabelSettings`. */
+    fun classNameOf(id: Long): String = callText(id, "Object", "get_class", 201670096L)
 
     /** Immediate deletion, the same work GDScript's `free()` does; `Object.free` itself is not ClassDB-bound. */
     fun destroy(id: Long) {

@@ -5,6 +5,7 @@ package godot.binding
 import godot.gdext.*
 import godot.scripting.Node
 import godot.scripting.Node2D
+import godot.scripting.RefCounted
 import kotlinx.cinterop.*
 
 /**
@@ -127,6 +128,12 @@ internal class MethodInfoTable(methods: List<ScriptMethod>) {
  */
 internal class ScriptClass(
     val name: String,
+    /**
+     * The engine class an owner must derive from, straight from the user's declared Kotlin base: `Node2D` for
+     * `: Node2D()`, `Object` for `: GodotScript()` (which is how a script attaches to a `Resource` too).
+     * `_get_instance_base_type` answers this and `_instance_create` refuses an owner that is not one.
+     */
+    val baseType: String,
     private val methods: List<ScriptMethod>,
     val properties: List<ScriptProperty> = emptyList(),
     val signals: List<ScriptSignal> = emptyList(),
@@ -379,6 +386,20 @@ internal class ScriptCallFrame(
         objectArgId(index)?.takeIf { NodeAccess.isNode2D(it) }?.let { Node2D().also { wrapped -> wrapped.instanceId = it } }
 
     /**
+     * A declared `RefCounted` parameter — the mirror image of [node2DArg]: a Node or a plain Object answers null,
+     * because `is_ref_counted` is the engine's own distinction
+     * ([core/object/ref_counted.h:48](file:///Users/brian/projects/MMORPG/godot/core/object/ref_counted.h#L48)),
+     * not a convention of this binding.
+     *
+     * The wrapper is **borrowed**. Reading an OBJECT Variant through `type_from_variant` takes no reference
+     * (see [objectArgId]'s note on `Variant::operator Object *`), so the caller's Variant keeps owning the object
+     * for the length of the call; a script that wants to keep it calls
+     * [godot.scripting.RefCounted.retainFor].
+     */
+    fun refCountedArg(index: Int): RefCounted? =
+        objectArgId(index)?.takeIf { NodeAccess.isRefCounted(it) }?.let { RefCounted.wrap(it) }
+
+    /**
      * A Node-returning script method. The Variant is built from the pointer through
      * `VariantTypeConstructor<Object *>::variant_from_type`, i.e. `Variant(Object *)` →
      * `ObjData::ref_pointer` ([core/variant/variant.cpp:1122-1143](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L1122)):
@@ -411,6 +432,15 @@ internal class ScriptCallFrame(
 
     /** A declared `Node2D` return value — separate from [returnNode] so the generated call site stays typed. */
     fun returnNode2D(value: Node2D?) = returnObjectId(value?.instanceId)
+
+    /**
+     * A declared `RefCounted` return value. The write path is the same [returnObjectId] call, and the reason it
+     * is safe for a counted object is the one line in [core/variant/variant.cpp:2541-2549](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L2541):
+     * `Variant(const Object *)` runs `init_ref()`, so the engine's Variant takes its own reference and drops it
+     * when it dies. The binding's reference — if the wrapper owns one — stays on top of that, which is why
+     * handing the same object to GDScript raises `get_reference_count()` by 1 rather than transferring it.
+     */
+    fun returnRefCounted(value: RefCounted?) = returnObjectId(value?.instanceId)
 
     fun returnLong(value: Long) {
         variantWriteInt(rReturn, value)

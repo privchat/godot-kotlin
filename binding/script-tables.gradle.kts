@@ -102,9 +102,13 @@ val engineTypes = mapOf(
     // because the property/Inspector channel does not carry objects yet (task #21).
     "Node" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "nodeArg", "returnNode", false),
     "Node2D" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "node2DArg", "returnNode2D", false),
+    // The reference-counted half of the object boundary. Same OBJECT Variant, a different runtime class test,
+    // and a different ownership contract: the wrapper a script *receives* borrows, while one it gets from
+    // `Godot.instantiateRef` owns a registered reference. See `godot.scripting.RefCounted`.
+    "RefCounted" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "refCountedArg", "returnRefCounted", false),
 )
 
-val supportedBoundaryTypes = "Long, Double, Boolean, String, Node, Node2D"
+val supportedBoundaryTypes = "Long, Double, Boolean, String, Node, Node2D, RefCounted"
 
 class ParsedArgument(val name: String, val type: String)
 
@@ -122,6 +126,8 @@ class ParsedScript(
     val fileName: String,
     val packageName: String,
     val className: String,
+    /** `Node2D` for a `: Node2D()` class, `Object` for `: GodotScript()` — the base the engine is told about. */
+    val baseType: String,
     val methods: List<ParsedMethod>,
     val properties: List<ParsedProperty>,
     /** The `kotlin_state(): String` method if the script declares one — see the snapshot rule in render(). */
@@ -338,6 +344,10 @@ fun maskStrings(line: String): String {
 fun parseFile(stripped: String, fileName: String, report: GeneratorReport): ParsedScript? {
     var packageName: String? = null
     var className: String? = null
+    // The engine class the script may attach to, which `_get_instance_base_type` answers and `_instance_create`
+    // enforces. `Object` is the permissive one, so a `: GodotScript()` class — the shape a Resource-hosted
+    // script needs — never blocks an owner, while `: Node2D()` refuses anything that is not a Node2D.
+    var baseType = "Object"
     var depth = 0
     var inClassBody = false
     var bodySkipDepth: Int? = null
@@ -396,6 +406,7 @@ fun parseFile(stripped: String, fileName: String, report: GeneratorReport): Pars
                     report.add(fileName, number, "a second script class in one file is outside the subset (one script per file)")
                 } else {
                     className = header.removeSuffix(baseSuffix).trim()
+                    baseType = if (baseSuffix == " : Node2D()") "Node2D" else "Object"
                     if (opens != 1 || closes != 0) {
                         report.add(fileName, number, "the script class body must open with `{` on the declaration line")
                     }
@@ -458,7 +469,7 @@ fun parseFile(stripped: String, fileName: String, report: GeneratorReport): Pars
         return null
     }
     val state = methods.firstOrNull { it.name == "kotlin_state" && it.arguments.isEmpty() && it.returnType == "String" }
-    return ParsedScript(fileName, packageName!!, className!!, methods, properties, state?.name, signals)
+    return ParsedScript(fileName, packageName!!, className!!, baseType, methods, properties, state?.name, signals)
 }
 
 /**
@@ -780,6 +791,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>): String {
     line(" */")
     line("internal val ${instance}ScriptClass = ScriptClass(")
     line("    name = \"${script.className}\",")
+    line("    baseType = \"${script.baseType}\",")
     line("    newState = ::${instance}State,")
     line("    methods = listOf(")
     for (method in script.methods) {

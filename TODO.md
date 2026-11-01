@@ -36,14 +36,15 @@
 ### A3 最小类型安全 API（#31 / M2-A）
 - [x] 创建/释放与树操作：Godot.instantiate/instantiate2D 走 ClassDB.instantiate（触发 _initialize/_postinitialize）；addChild/removeChild/free/queueFree、name 读写、path、childCount/parent、position/globalPosition/scale/rotation/visible 实测通过（creation_smoke C-a..C-k，200 次创建/释放后 OBJECT_COUNT 不增）。已验证的 ABI 约束：对象参数须传"持有指针的槽"地址、real_t 标量按 double 跨 ptrcall、Vector2 确为两个 float、ptrcall 必须给满全部声明参数。
 - [x] 二次释放与失效句柄：wrapper 不拥有引擎对象，重复 free 抛 "Godot object N is no longer alive"，引擎侧不触碰已释放内存；异常后运行时恢复已实测。
-- [x] RefCounted 与非法类型拒绝：instantiate 对 RefCounted 返回明确错误（Variant 独占该引用，扩展无法安全移交），非 Node2D 的 instantiate2D 先销毁再报错，不留孤立对象。当前覆盖的是文档化子集，不等于完整 Godot API。
+- [x] RefCounted 创建与移交：`Godot.instantiateRef(类, owner)` 在 `ClassDB.instantiate` 的 Variant 还活着时取一条引用，包装器 `owns=true`、引擎计数为 1（refcount_probe R-b）；`Godot.instantiate` 对 RefCounted 类仍返回明确错误并指向 `instantiateRef`，非 Node2D 的 `instantiate2D` 先销毁再报错，不留孤立对象。当前覆盖的是文档化子集，不等于完整 Godot API。
+- [x] 按实例 ID 判存活：`Godot.isAlive(id)` 走 `ObjectDB::get_instance`。实测确认 4.8-beta2 的 `VariantUtilityFunctions::is_instance_valid` 对非 OBJECT Variant 直接返回 false，因此 `is_instance_valid(<整数ID>)` 对活对象也答死（同一对象 `VALID_OBJ=true VALID_ID=false`）；驱动一开始就是判据坏了，不是所有权模型坏了。
 - [x] Player : Node2D()；override _ready/_process/_enter_tree/_exit_tree。
 - [x] position 读写、delta、获取子节点并调用必要方法，用户无需 cinterop。
 - [x] getNode/getNode2D 与可空版本：相对命名路径、Unicode、父/自身路径；未知路径与错误类型返回 null，节点释放后不再解析。桌面与 iOS 模拟器均验收。
 - [x] Kotlin 类型化脚本互调已实测（asEnemy + kotlin_attack，错类型返回 null）；独立 Vector2→String 编译负例证明静态类型检查生效。
 - [x] 真实 Node2D 移动 + UI Start/Pause/Reset 按钮 + 第二脚本示例；场景连接的信号回调已 headless 验证，GUI 外观另验。
-- [x] 生成器兼容对象类型的方法边界：`Node`、`Node2D` 可作参数与返回值，按声明类型生成 `nodeArg`/`node2DArg`/`returnNode`/`returnNode2D`，类不符、`null`、已释放对象一律 `INVALID_ARGUMENT`（creation_smoke C-n/C-o 实测 5 次拒绝并计数）。行格式解析子集仍不是完整 Kotlin 支持，属性通道尚不承载对象类型。
-- [ ] 对象边界继续扩展：数组/Dictionary、Resource、Callable 与 `StringName` 返回类型；RefCounted 移交策略需另做设计（当前拒绝创建）。
+- [x] 生成器兼容对象类型的方法边界：`Node`、`Node2D`、`RefCounted` 可作参数与返回值，按声明类型生成 `nodeArg`/`node2DArg`/`refCountedArg`/`returnNode`/`returnNode2D`/`returnRefCounted`，类不符、`null`、已释放对象一律 `INVALID_ARGUMENT`（creation_smoke C-n/C-o 实测 5 次拒绝并计数；refcount_probe R-g 实测双向拒绝：Resource 传入 `Node` 参数、Node2D 传入 `RefCounted` 参数各计 1，`err_invalid_argument=2`）。行格式解析子集仍不是完整 Kotlin 支持，属性通道尚不承载对象类型。
+- [ ] 对象边界继续扩展：数组/Dictionary、Callable 与 `StringName` 返回类型；容器里装引用计数对象的移交语义尚未设计（`RefCounted` 标量边界已通）。
 
 ### A4 编辑器与属性（#18 / #21 / M2-B）
 - [x] String/Boolean/数值导出属性；受控 INT→FLOAT；精度损失、非有限数及非法类型拒绝。range 仅为 UI 提示。
@@ -55,8 +56,9 @@
 - [ ] 新建/挂载模板与编辑器构建入口；诊断跳转 Kotlin 文件行号。
 
 ### A5 所有权与异常边界（M2-C，预览交付前必过）
-- [ ] RefCounted 双向引用与解除循环；规定强/弱引用责任。
+- [x] RefCounted 双向引用与解除循环；规定强/弱引用责任。规则已定并实测（refcount_probe R-a..R-h）：**借用为默认**（参数与返回值不延长寿命），要留住必须 `Godot.instantiateRef` 或 `retainFor(owner)`，每条持有引用登记在某个脚本实例名下，实例释放时 `siFree` 统一归还（`owned_dropped_on_free`）；因此"忘记 `release()`"是可查的账目不平，不是永久泄漏。**闭合环无自动救济**（本层无环收集器、无托管 GC），验收从还能到达的一端 `release()` 拆边并证明两个对象都走。账本退出断言实测 `owned[owned_open=4 owned_released=3 owned_dropped_on_free=1 owned_gone=0 owned_live=0]`（`4=3+1`、live=0）。顺带把基类规则做实：`: GodotScript()` 可挂 `Resource`（`instances_alive=1`，也是本绑定第一次让脚本实例跑在引用计数主人上，`ref_inc=4 ref_dec=7`），`: Node2D()` 挂 `Resource` 被 `_instance_create` 拒绝（`base_refused=1 last_create_error=-5`；4.8 的 `Object::set_script` 对 null 答案静默，拒绝只能由语言自己做）。
 - [ ] 信号闭包捕获、显式断开、宿主先销毁、延迟回调不访问失效句柄。
+- [ ] 引用环的剩余面：从 WorkerThreadPool 线程归还一条 owner 仍在主线程存活的引用（账本允许，尚无专门驱动）；R-h 只证明"驱动交还了它拿的每条引用"，不等于"任意残留引用都能安全退出"（与 #32 同一边界）。
 - [x] 用户代码的全部异常边界已捕获并实测：入口审计结果是三个（方法分发含生命周期覆写、实例创建、`instance_state` 快照），全部经同一 `userBoundary` 漏斗，属性通道经证明不含用户代码故无需守卫。实测 `scene/fault_probe.gd` 四种武装模式（`GODOT_KOTLIN_FAULT=1/2/3`/未设）：构造器故障 `instance_create_fail=1 last_create_error=-4` 且同进程其他脚本继续分发、快照故障回 `state-error`、方法故障回"无此方法"后同一实例恢复应答；`boundary_sites=` 直方图逐站点归因，未设开关时 `boundary=0`。负例曾出现"绿但空断言"（GDScript 帧被 Invalid call 中断），已修驱动并在 dev.py 加 `FAULT_STATE=` 与尾态 `boundary=` 双重校验。
 - [x] 资源后台加载线程的表访问、计数与引用释放安全。实测 4.8-beta2 的 `_load` 确实在 WorkerThreadPool 线程执行（`load_off=10 load_main=0`，`thread_enter=10 thread_exit=10`），4.8 没有 loader 级线程安全开关可以退出；共享表与计数改到一把进程级非递归互斥锁下，双路径并发压力轮次与退出余额（`instances_alive=0 script_refs_held=0 pending_release=0 unbound=0`）通过。
 - [ ] 重复创建/销毁后引擎对象、StableRef 和待释放队列归零；进程内存稳定。
@@ -91,3 +93,4 @@
 - 2026-11-02：最终桌面 check 为 24 个运行/编辑器会话通过；注册表新增/冲突/改名/删除/恢复通过；两个编译失败负例与改码重跑恢复通过。移动端库和入口/依赖检查通过，APK/IPA 与真机仍未验收。
 - 2026-11-02：继续完成编辑器占位实例，隔离测试用假继承资源。check 现含第 25 个编辑器语义验收：真实 Inspector 行包含 speed/lives/title/active，UndoRedo 和默认值恢复通过，保存重开保持值，instance_create=0、ready=0。仍未用 GUI 截图验证实际面板外观与鼠标交互。
 - 2026-11-02：ios_simulator.py 的原生 ARM64 模拟器应用通过验收并取得截图；无需开发者账号或签名。对应部署目标仅为模拟器，不关闭设备、Release、去源码和分发待办。
+- 2026-11-02：A5/#35 引用所有权闭合。新增 `RefCounted` 边界类型、`Godot.instantiateRef`/`retainFor`/`release`、`OwnedRefs` 账本与 `siFree` 归还、按类基线校验（`base_refused`/`last_create_error=-5`）；驱动 `scene/refcount_probe.gd` R-a..R-h 为一个引用计数主人上的脚本实例首次触发 `refcount_incremented/decremented`。桌面 check 增至 32 个会话全绿，iOS 模拟器 check 与三个非 macOS 编译目标同时通过。实测发现 4.8-beta2 的 `is_instance_valid(整数ID)` 恒为 false，改用 `Godot.isAlive(id)`（`ObjectDB::get_instance`）；机制记录在 docs/M2_SCRIPT_LANGUAGE_ABI.md §5quinquies。
