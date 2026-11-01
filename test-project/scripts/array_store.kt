@@ -122,6 +122,92 @@ class ArrayStore : GodotScript() {
             " letters=" + letters + " scores=" + scores.size + " score=" + score + " flag=" + flag
     }
 
+    // --- the FLOAT and BOOL elements (A-m..A-p) -------------------------------------------------------------
+    //
+    // Every value the cases below pass is a dyadic rational — halves, quarters — so GDScript compares them with
+    // `==` and no epsilon. The point of these methods is the *element rule*, not arithmetic.
+
+    /** The sum of a `List<Double>` — the FLOAT element read back out of the same walk that reads INTs. */
+    fun kotlin_dsum(items: List<Double>): Double {
+        var total = 0.0
+        for (item in items) {
+            total += item
+        }
+        rounds++
+        lastTotal = items.size.toLong()
+        return total
+    }
+
+    fun kotlin_dscale(items: List<Double>, factor: Double): List<Double> {
+        val out = mutableListOf<Double>()
+        for (item in items) {
+            out.add(item * factor)
+        }
+        rounds++
+        return out
+    }
+
+    /** How many elements of a `List<Boolean>` are true — the BOOL element, read as itself. */
+    fun kotlin_count_true(items: List<Boolean>): Long {
+        var flags = 0L
+        for (item in items) {
+            if (item) {
+                flags = flags + 1L
+            }
+        }
+        rounds++
+        lastTotal = flags
+        lastSize = items.size.toLong()
+        return flags
+    }
+
+    fun kotlin_flip(items: List<Boolean>): List<Boolean> {
+        val out = mutableListOf<Boolean>()
+        for (item in items) {
+            out.add(!item)
+        }
+        rounds++
+        return out
+    }
+
+    fun kotlin_dtotal(values: Map<String, Double>): Double {
+        var total = 0.0
+        for (entry in values) {
+            total += entry.value
+        }
+        rounds++
+        return total
+    }
+
+    fun kotlin_dhalve(values: Map<String, Double>): Map<String, Double> {
+        val out = mutableMapOf<String, Double>()
+        for (entry in values) {
+            out[entry.key] = entry.value / 2.0
+        }
+        rounds++
+        return out
+    }
+
+    fun kotlin_gates(values: Map<String, Boolean>): Long {
+        var flags = 0L
+        for (entry in values) {
+            if (entry.value) {
+                flags = flags + 1L
+            }
+        }
+        rounds++
+        return flags
+    }
+
+    fun kotlin_negate(values: Map<String, Boolean>): Map<String, Boolean> {
+        val out = mutableMapOf<String, Boolean>()
+        for (entry in values) {
+            out[entry.key] = !entry.value
+        }
+        rounds++
+        return out
+    }
+
     fun kotlin_state(): String {
         // `script=` is the field phase1l L-c reads to prove the path→class registry, so every deployed
         // `.kt` has to carry it, not only the game scripts.
