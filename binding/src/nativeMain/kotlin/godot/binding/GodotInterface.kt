@@ -83,10 +83,13 @@ internal object Gd {
      * Placement-constructs a NIL Variant in an *uninitialised* slot (:1003-1010; the engine side is
      * `memnew_placement(..., Variant)` at core/extension/gdextension_interface.cpp:320-322).
      *
-     * This exists because `ScriptInstanceExtension::callp` declares `Variant ret;`
-     * (core/object/script_language_extension.h:950) and returns it by value, while `Variant()` is `{}` —
-     * it leaves `type` uninitialised. An error branch that writes only `r_error` therefore makes the engine
-     * move-construct from garbage bytes. Every error path in this binding writes NIL here first.
+     * Every error path in this binding writes NIL here, so that each branch states the value it returns.
+     * That is explicitness, not a crash fix: `ScriptInstanceExtension::callp` declares `Variant ret;`
+     * (core/object/script_language_extension.h:950) and `Variant`'s member has the default initializer
+     * `Type type = NIL;` (core/variant/variant.h:168), which the empty-bodied `Variant() {}` still runs — the
+     * slot is a **live NIL Variant**, so "write nothing" already returns NIL. What this proc must never be used
+     * for is a slot that may still hold a value: it placement-constructs, and over a non-NIL Variant that leaks
+     * the old payload (4.8-beta2 exports no `variant_assign`).
      */
     val variantNewNil: GDExtensionInterfaceVariantNewNil?
         get() = proc("variant_new_nil")

@@ -17,18 +17,23 @@ import kotlinx.cinterop.*
  *    ([object.cpp:273-279](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L273)), before the
  *    extension or the native property table is consulted. So a script that answered `position` would shadow
  *    `Node2D.position`; every name we do not declare has to answer "no" and let the engine fall through.
- *  * **The value slot is uninitialised, not live.** `Object::get` declares `Variant ret;` and passes it as
- *    `Variant &r_ret`, and `Variant()` is `{}` — it leaves `type` uninitialised
- *    ([core/variant/variant.h:879](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.h#L879)) —
- *    while the proc we use, `get_variant_from_type_constructor`, is
- *    `memnew_placement(r_variant, Variant(*((T *)p_value)))` with the comment "r_variant is provided by
- *    caller as uninitialized memory"
- *    ([core/variant/variant_internal.h:995-999](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_internal.h#L995)).
- *    So writing means constructing into it, exactly as `call_func` already does. The "destroy then construct"
- *    helper the previous batch sketched must **not** be used here: `~Variant()` clears but does not reset
- *    `type` (variant.h:881-884), so a slot whose type bytes were never written is garbage, and reading it to
- *    decide whether to destroy is UB. Per-slot freshness is a call-site contract, not something the value
- *    itself can reveal.
+ *  * **The value slot is the engine's live object, not raw memory** — and it arrives as NIL. `Object::get`
+ *    declares `Variant ret;` and passes it as `Variant &r_ret`
+ *    ([core/object/object.cpp:271-279](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L271)),
+ *    and `Variant`'s member has a default initializer `Type type = NIL;`
+ *    ([core/variant/variant.h:168](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.h#L168)) which
+ *    the empty-bodied `Variant() {}` still runs
+ *    ([variant.h:874](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.h#L874)). The typedef says so
+ *    too: `GDExtensionScriptInstanceGet`'s `r_ret` is `GDExtensionVariantPtr` (initialized), not the
+ *    `GDExtensionUninitializedVariantPtr` flavour (gdextension_interface.h:121-138 vs :578).
+ *    So a successful answer **constructs in place over a live NIL** — `get_variant_from_type_constructor` is
+ *    `memnew_placement(r_variant, Variant(*((T *)p_value)))`
+ *    ([core/variant/variant_internal.h:995-999](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_internal.h#L995)) —
+ *    which is safe *because the slot is empty*. The destroy-then-construct helper an earlier batch sketched is
+ *    legal here (the object is alive, so `~Variant()` may run) but unnecessary, and 4.8-beta2 exports no
+ *    `variant_assign`, so "overwrite a slot that might already hold a value" has no correct cheap form: leave it
+ *    alone, or destruct it first. An earlier version of this comment claimed the slot was uninitialised and that
+ *    not writing was UB; that attribution was retracted on 2026-11-01 (spec §4, "返回槽初始化契约更正").
  *  * **A failed answer must leave the slot untouched.** `Object::get` reuses one `Variant ret` for the
  *    script, the extension and the native getter in turn, so a `get_func` that wrote a value and then
  *    returned false would hand the next path a constructed Variant. `Object::property_get_revert`

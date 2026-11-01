@@ -231,7 +231,12 @@ private fun gdNativeHelloCall(
     }
 }
 
-/** Type-based call — `rReturn` points at uninitialized `String` storage. */
+/**
+ * Type-based call — `rReturn` is the method-bind return slot for a `String`-typed method. The engine
+ * default-constructs the declared return type before invoking us (`VariantInternal::initialize` at
+ * core/extension/gdextension.cpp:133), so this is an empty live `String`, and [stringConstructInPlace] over it
+ * is the intended write. Slot-flavour audit item: `docs/M2_SCRIPT_LANGUAGE_ABI.md` §6.
+ */
 @OptIn(ExperimentalForeignApi::class)
 private fun gdNativeHelloPtrCall(
     methodUserdata: COpaquePointer?,

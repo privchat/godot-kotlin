@@ -918,9 +918,10 @@ private fun siSet(
 /**
  * `bool get(StringName name, Variant &r_ret) const`.
  *
- * `r_ret` is the uninitialised `Variant ret` of `Object::get` (core/object/object.cpp:272), so the success
- * path constructs and the failure path writes nothing at all — the engine hands the same slot to the next
- * getter. See the header of `KotlinScriptProperties.kt`.
+ * `r_ret` is `Object::get`'s **live** `Variant ret` (core/object/object.cpp:271-279), which arrives typed NIL
+ * (`Type type = NIL;`, variant.h:168). The success path constructs into it — safe because it is empty — and the
+ * failure path writes nothing, because the engine hands the *same* slot to the extension and native getters
+ * next, and 4.8-beta2 has no `variant_assign` to undo a write. See the header of `KotlinScriptProperties.kt`.
  */
 private fun siGet(
     data: GDExtensionScriptInstanceDataPtr?,

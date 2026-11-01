@@ -62,9 +62,14 @@ internal fun cachedStringName(value: String): StringNameRef =
     stringNameCache.getOrPut(value) { makeStringName(value) }
 
 /**
- * Writes a Godot `String` into an uninitialized Variant slot, then destroys the temporary String.
+ * Writes a Godot `String` into a Variant return slot, then destroys the temporary String.
  * `variant_get_ptr_destructor(VARIANT_TYPE_STRING)` is the only String destructor in 4.8 —
  * there is no `string_del` proc.
+ *
+ * Slot flavours are distinguished by typedef name (gdextension_interface.h:121-138) and this helper is used on
+ * both: our own scratch `VariantSlot` really is unconstructed, while an engine-callback slot is a *live* Variant
+ * that arrives NIL. Constructing over NIL is fine; constructing over a slot that already holds a value would
+ * leak it, and 4.8-beta2 has no `variant_assign` to do it properly.
  */
 @OptIn(ExperimentalForeignApi::class)
 internal fun variantWriteString(dest: GDExtensionUninitializedVariantPtr?, value: String): Boolean {
@@ -81,18 +86,28 @@ internal fun variantWriteString(dest: GDExtensionUninitializedVariantPtr?, value
     return true
 }
 
-/** Constructs a Godot `String` in place — ptrcall return slots are uninitialized `String` storage. */
+/**
+ * Constructs a Godot `String` in place in a method-bind ptrcall return slot. The engine's own
+ * `MethodBindExtension::call` runs `VariantInternal::initialize(r_ret, return_value_info.type)` first and only
+ * then hands over the opaque pointer (core/extension/gdextension.cpp:130-138), so the destination is expected to
+ * be an *empty* String rather than raw bytes — constructing over empty leaks nothing. Whether every entry point
+ * that reaches this helper really pre-initialises its slot is recorded as an open audit item in
+ * `docs/M2_SCRIPT_LANGUAGE_ABI.md` §6; the M1/1B measurements (20k + 50k calls, correct value, no leak warning)
+ * cover the path GDScript uses.
+ */
 @OptIn(ExperimentalForeignApi::class)
 internal fun stringConstructInPlace(dest: GDExtensionUninitializedStringPtr?, value: String): Boolean =
     stringConstructUtf8(dest, value.encodeToByteArray())
 
 /**
- * Marks an uninitialised Variant return slot as NIL.
+ * Re-constructs a Variant return slot as NIL.
  *
- * Only for slots the engine hands us *before* we know whether the call succeeds — i.e. `call_func`'s
- * `r_return` on an error branch. `GDExtensionUninitializedVariantPtr` and `GDExtensionVariantPtr` are both
- * `void *` typedefs, so the same pointer crosses; what matters is that `variant_new_nil` placement-constructs
- * and therefore must never run over a Variant that is already alive.
+ * Only for slots the engine hands us *before* we know whether the call succeeds — i.e. `call_func`'s `r_return`
+ * on an error branch, which is a **live** Variant the engine default-constructed as NIL (its typedef is the
+ * initialised flavour, `GDExtensionVariantPtr`). Writing NIL there is explicitness, not a UB fix. The real
+ * constraint is the one in the other direction: `variant_new_nil` placement-constructs, so it must only run over
+ * a slot known to be empty — over a Variant that already holds a value it leaks that value, and 4.8-beta2
+ * exports no `variant_assign` to do the overwrite properly.
  */
 @OptIn(ExperimentalForeignApi::class)
 internal fun variantWriteNil(slot: GDExtensionVariantPtr?): Boolean {
@@ -226,7 +241,8 @@ internal fun stringNameEquals(a: GDExtensionConstStringNamePtr?, b: GDExtensionC
  * the slot it is handed. So the destination is our own zeroed 8-byte storage (`String` is one pointer,
  * and `MemScope.alloc` zeroes), read back with `string_to_utf8_chars`, and released with
  * `variant_get_ptr_destructor(STRING)` — the same temporary-String discipline `variantWriteString` uses.
- * `r_ret` must be uninitialized: constructing over a *live* String would leak its buffer.
+ * The destination here is our own scratch, so it is unconstructed; constructing over a *live* String would
+ * leak its buffer — which is exactly why the ptrcall sites above must know which flavour they were handed.
  */
 @OptIn(ExperimentalForeignApi::class)
 internal fun stringNameText(name: GDExtensionConstStringNamePtr?): String? {

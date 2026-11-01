@@ -325,15 +325,20 @@ internal class ScriptCallFrame(
      * unassigned and GDScript's `Callable::callp` passes a fresh one, and a NIL Variant holds no resources
      * (`core/variant/variant.h` unions over `Ref<RefCounted>`-style members that are null at NIL).
      *
-     * **The same rule covers the property getters, and there it does not need a "destroy first" step** — that
-     * is the correction M2-B measures. `Object::get` declares `Variant ret;`
-     * ([core/object/object.cpp:272](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L272))
-     * and `Variant()` is `{}`
-     * ([core/variant/variant.h:879](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.h#L879)),
-     * i.e. the slot is *uninitialised*, not NIL: `~Variant()` would read `needs_deinit[type]` off garbage
-     * bytes, so no helper may inspect or destroy a property return slot before writing it. "Destroy then
-     * construct" is only for a slot *proved* live (a NIL Variant the engine constructed), and nothing on the
-     * property path gives us that guarantee. See `KotlinScriptProperties.kt`.
+     * **Property getters use the same slot discipline without a "destroy first" step**, for a reason that had
+     * to be corrected once: `Object::get` declares `Variant ret;`
+     * ([core/object/object.cpp:271-279](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L271))
+     * and `Variant`'s `Type type = NIL;` default member initializer
+     * ([core/variant/variant.h:168](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.h#L168)) runs
+     * even though the constructor body is empty
+     * ([variant.h:874](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.h#L874)), and the typedef
+     * calls the slot the *initialised* flavour
+     * (`GDExtensionScriptInstanceGet.r_ret` is `GDExtensionVariantPtr`, gdextension_interface.h:578 vs :140).
+     * So the slot arrives **live and NIL**: constructing in place is what a successful answer does, and
+     * "destroy then construct" is legal but unnecessary here. An earlier revision of these comments called the
+     * slot uninitialised and treated not-writing as UB — retracted 2026-11-01, see spec §4 "返回槽初始化契约更正".
+     * What remains forbidden is constructing over a slot that may already hold a value. See
+     * `KotlinScriptProperties.kt`.
      */
     fun returnString(value: String) {
         variantWriteString(rReturn, value)
@@ -341,10 +346,11 @@ internal class ScriptCallFrame(
     }
 
     /**
-     * A void script method still has to answer with a Variant, because the engine's slot is the
-     * uninitialised `Variant ret` described on [invalidArgument]. Writing NIL is what makes `_ready` — which
-     * every node runs — return a value the engine can move and destruct; "wrote nothing" only looked correct
-     * while the stack bytes happened to be zero (`Variant::NIL` is 0).
+     * A void script method answers through the engine's `Variant ret` slot described on [returnString]. Writing
+     * NIL makes the returned value explicit; leaving the slot alone would also be defined, because it arrives as
+     * a live NIL Variant. Note the *other* void convention in this ABI: language virtuals whose C++ signature
+     * returns nothing get `r_ret == nullptr` (spike 1, verified), and those must not be written at all — see
+     * [godot.binding.writeBoolSlot].
      */
     fun returnVoid() {
         variantWriteNil(rReturn)
@@ -359,10 +365,14 @@ internal class ScriptCallFrame(
      * "Cannot convert argument 1 from String to ." Callers hand in the type they wanted, and the slot is
      * `int32_t` (godot-api/4.8-beta2/gdextension_interface.h:175-176).
      *
-     * Every error branch here also writes NIL into `rReturn`. That is not decoration:
-     * `ScriptInstanceExtension::callp` declares `Variant ret;` (core/object/script_language_extension.h:950)
-     * and returns it by value, and `Variant()` leaves `type` uninitialised, so a branch that filled only
-     * `r_error` made the engine move-construct from memory nothing had written.
+     * Every error branch here also writes NIL into `rReturn`, for explicitness — not to avoid UB. The slot is
+     * the engine's **live** object: `ScriptInstanceExtension::callp` declares `Variant ret;`
+     * (core/object/script_language_extension.h:950) and `Variant`'s `Type type = NIL;` default member
+     * initializer (core/variant/variant.h:168) runs even though the constructor body is empty, so a branch that
+     * filled only `r_error` was already returning a well-formed NIL. Re-constructing NIL over that NIL leaks
+     * nothing; over a slot that held a value it would (4.8-beta2 exports no `variant_assign`), which is why the
+     * write stays valid only while the arriving slot is empty — verified for `Object::callp`/`Object::get`, and
+     * listed as an open audit item for any other caller.
      */
     fun invalidArgument(index: Int, expectedType: GDExtensionVariantType?) {
         variantWriteNil(rReturn)
