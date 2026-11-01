@@ -38,6 +38,7 @@ func _ready() -> void:
 	if attached_script == null:
 		_finish()
 		return
+	_check(attached_script.kotlin_bind_class("Player"), "H-a", "kotlin_bind_class(Player) refused")
 	var ref_base = int(attached_script.get_reference_count())
 	var probe_a = _script_probe()
 
@@ -259,6 +260,7 @@ func _finish() -> void:
 	print("PHASE1H_RESULT failures=", failures)
 	if failures == 0:
 		print("PHASE1H_OK")
+	get_tree().quit(1 if failures > 0 else 0)
 
 func _check(condition: bool, case: String, detail: String) -> void:
 	if not condition:

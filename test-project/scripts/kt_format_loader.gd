@@ -18,6 +18,7 @@ var calls := {}
 var order := []
 var last_load_path := ""
 var load_instances := 0
+var bind_refusals := 0
 
 func _bump(name: String) -> void:
 	calls[name] = int(calls.get(name, 0)) + 1
@@ -62,6 +63,13 @@ func _load(path: String, original_path: String, use_sub_threads: bool, cache_mod
 	# the rest of the language layer already accepts.
 	var script := KotlinScript.new()
 	if script == null:
+		return ERR_CANT_OPEN
+	# A script object carries no class of its own: `KotlinScript.new()` has no path, so the binding cannot
+	# resolve a table until something tells it which one. This probe loads by path, so it binds by path —
+	# the same registry the Kotlin loader uses. An unresolvable path returns an error instead of an object,
+	# because an unbound script answers "no methods" and would mount nothing onto the node.
+	if not script.kotlin_bind_path(path):
+		bind_refusals += 1
 		return ERR_CANT_OPEN
 	# An INT return is read as an error code by `ResourceFormatLoader::load` (resource_loader.cpp:168),
 	# so only a real object means success here.

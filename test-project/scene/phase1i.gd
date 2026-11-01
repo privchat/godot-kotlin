@@ -42,6 +42,7 @@ func _ready() -> void:
 	if attached_script == null:
 		_finish()
 		return
+	_check(attached_script.kotlin_bind_class("Player"), "I-a", "kotlin_bind_class(Player) refused")
 	var a = Node2D.new()
 	a.set_script(attached_script)
 	add_child(a)
@@ -342,6 +343,7 @@ func _finish() -> void:
 	print("PHASE1I_RESULT failures=", failures)
 	if failures == 0:
 		print("PHASE1I_OK")
+	get_tree().quit(1 if failures > 0 else 0)
 
 func _check(condition: bool, case: String, detail: String) -> void:
 	if not condition:

@@ -41,6 +41,7 @@ func _ready() -> void:
 	if attached_script == null:
 		_finish()
 		return
+	_check(attached_script.kotlin_bind_class("Player"), "J-a", "kotlin_bind_class(Player) refused")
 	var a = Node2D.new()
 	a.set_script(attached_script)
 	add_child(a)
@@ -80,8 +81,8 @@ func _ready() -> void:
 	if warning != null:
 		_check(warning["args"].size() == 1 and str(warning["args"][0]["name"]) == "property", "J-a",
 			"_get_property_warning does not publish (property): %s" % str(warning))
-		_check(warning["args"].size() == 1 and int(warning["args"][0]["type"]) == TYPE_STRING_NAME, "J-a",
-			"the Inspector passes a StringName; the declaration says %s" % str(warning["args"][0]))
+		_check(warning["args"].size() == 1 and int(warning["args"][0]["type"]) == TYPE_STRING, "J-a",
+			"the declaration says String; the published metadata says %s" % str(warning["args"][0]))
 	var read_only = _method(methods, "_is_read_only")
 	_check(read_only != null and int(read_only["return"]["type"]) == TYPE_BOOL, "J-a",
 		"_is_read_only does not return BOOL: %s" % str(read_only))
@@ -311,6 +312,7 @@ func _finish() -> void:
 	print("PHASE1J_RESULT failures=", failures)
 	if failures == 0:
 		print("PHASE1J_OK")
+	get_tree().quit(1 if failures > 0 else 0)
 
 func _check(condition: bool, case: String, detail: String) -> void:
 	if not condition:

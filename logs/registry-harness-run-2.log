@@ -1,0 +1,43 @@
+
+=== 0 baseline: the two committed sources ===
+gradle exit=0 as expected (ok)
+phase1l exit=0 map=enemy.kt,player.kt failures=0
+registry : enemy.kt,player.kt
+engine   : enemy.kt,player.kt
+deployed : enemy.kt,player.kt
+
+=== 1 add: a third script appears in the registry, the engine, and res://scripts/ ===
+gradle exit=0 as expected (ok)
+phase1l exit=0 map=enemy.kt,npc.kt,player.kt failures=0
+registry : enemy.kt,npc.kt,player.kt
+engine   : enemy.kt,npc.kt,player.kt
+deployed : enemy.kt,npc.kt,player.kt
+
+=== 2 collision: two files declaring the same class must fail the build, not drop one ===
+gradle exit=1 as expected (fail)
+generator message:
+two script files declare class Player (dupe.kt, player.kt)
+
+=== 3 rename: enemy.kt becomes foe_enemy.kt, the class stays Enemy ===
+gradle exit=0 as expected (ok)
+phase1l exit=0 map=foe_enemy.kt,npc.kt,player.kt failures=0
+registry : foe_enemy.kt,npc.kt,player.kt
+engine   : foe_enemy.kt,npc.kt,player.kt
+deployed : foe_enemy.kt,npc.kt,player.kt
+
+=== 4 delete: npc.kt leaves all three views ===
+gradle exit=0 as expected (ok)
+phase1l exit=0 map=foe_enemy.kt,player.kt failures=0
+registry : foe_enemy.kt,player.kt
+engine   : foe_enemy.kt,player.kt
+deployed : foe_enemy.kt,player.kt
+
+=== 5 restore: back to the committed pair, and the multi-script scene is green again ===
+gradle exit=0 as expected (ok)
+phase1l exit=0 map=enemy.kt,player.kt failures=0
+registry : enemy.kt,player.kt
+engine   : enemy.kt,player.kt
+deployed : enemy.kt,player.kt
+phase1k exit=0 failures=0 leaked=0
+
+REGISTRY_VERIFICATION_OK (logs: /Users/brian/projects/MMORPG/godot-kotlin/logs/registry-*)

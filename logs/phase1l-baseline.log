@@ -1,0 +1,143 @@
+WorkerThreadPool: 16 threads, 4 max low-priority.
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+TextServer: Added interface "Dummy" (dummy)
+TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)" (advanced)
+SDL: Init OK!
+Using "default" pen tablet driver...
+
+TextServer: Primary interface set to: "ICU / HarfBuzz / Graphite (Built-in)" (advanced).
+TextureStreaming settings: enabled=0, budget_mb=512, min_lod=0, max_lod=3
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe alive
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+CORE API HASH: 2153178406
+EDITOR API HASH: 1741432993
+SceneTreeFTI: traversal method DEFAULT
+Loaded system CA certificates
+Loading resource: res://scene/phase1l.tscn remapped: res://scene/phase1l.tscn
+Loading resource: res://scene/phase1l.gd remapped: res://scene/phase1l.gd
+Completed load for: 'res://scene/phase1l.gd' remapped 'res://scene/phase1l.gd' at thread -1
+Completed load for: 'res://scene/phase1l.tscn' remapped 'res://scene/phase1l.tscn' at thread -1
+PHASE1L_BEGIN godot=4.8-beta2 (official)
+PHASE1L_FILES=enemy.kt,player.kt
+Loading resource: res://scripts/enemy.kt remapped: res://scripts/enemy.kt
+Completed load for: 'res://scripts/enemy.kt' remapped 'res://scripts/enemy.kt' at thread -1
+Loading resource: res://scripts/player.kt remapped: res://scripts/player.kt
+Completed load for: 'res://scripts/player.kt' remapped 'res://scripts/player.kt' at thread -1
+PHASE1L_MAP=enemy.kt=Enemy,player.kt=Player
+Loading resource: res://scripts/stray_unknown.kt remapped: res://scripts/stray_unknown.kt
+Failed loading resource: res://scripts/stray_unknown.kt
+ERROR: Failed loading resource: res://scripts/stray_unknown.kt.
+   at: _load (core/io/resource_loader.cpp:317)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scene/phase1l.gd:94)
+Completed load for: 'res://scripts/stray_unknown.kt' remapped 'res://scripts/stray_unknown.kt' at thread -1
+ERROR: Error loading resource: 'res://scripts/stray_unknown.kt'.
+   at: load (core/core_bind.cpp:82)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scene/phase1l.gd:94)
+PHASE1L_STRAY=<Object#null> load_unbound=0.0->1.0
+PHASE1L_TAIL_STATE=created=4 freed=2 instance_create=2 instance_create_fail=0 instance_free=2 notification=24 ready=2 last_notification=3 has_method=12 call=10 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=1 table_hits=8 table_miss=14 hits=_enter_tree:2,_exit_tree:2,_ready:2,kotlin_state:2 miss_names=call:2 arg_reads=0 dispatch_error=2 instances_alive=0 err_invalid_method=2 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=4 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=2 script_methods_appended=16 null_instance=0 last_create_error=0 unbound=0 bind_ok=2 bind_miss=0 bind_miss_names=res://scripts/stray_unknown.kt:1
+PHASE1L_RESULT failures=0
+[godot-kotlin] script counters: created=4 freed=4 instance_create=2 instance_create_fail=0 instance_free=2 notification=24 ready=2 last_notification=3 has_method=12 call=10 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=8 table_miss=14 hits=_enter_tree:2,_exit_tree:2,_ready:2,kotlin_state:2 miss_names=call:2 arg_reads=0 dispatch_error=2 instances_alive=0 err_invalid_method=2 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=4 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=2 script_methods_appended=16 null_instance=0 last_create_error=0 unbound=0 bind_ok=2 bind_miss=0 bind_miss_names=res://scripts/stray_unknown.kt:1
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=6 thread_enter=0 thread_exit=0 name_calls=3 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] unregister_script_language returned 0
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"
+Orphan StringName: _get_source_code (static: 0, total: 1)
+Orphan StringName: _enter_tree (static: 1, total: 2)
+Orphan StringName: _reload (static: 0, total: 1)
+Orphan StringName: _frame (static: 1, total: 2)
+Orphan StringName: name (static: 0, total: 1)
+Orphan StringName: _ready (static: 1, total: 2)
+Orphan StringName: _is_tool (static: 0, total: 1)
+Orphan StringName: _exit_tree (static: 1, total: 2)
+Orphan StringName: unregister_script_language (static: 0, total: 1)
+Orphan StringName: _debug_get_current_stack_info (static: 1, total: 2)
+Orphan StringName: _get_base_script (static: 0, total: 1)
+Orphan StringName: _set_source_code (static: 0, total: 1)
+Orphan StringName: _placeholder_erased (static: 0, total: 1)
+Orphan StringName: _get_resource_type (static: 0, total: 1)
+Orphan StringName: property (static: 0, total: 1)
+Orphan StringName: speed (static: 0, total: 1)
+Orphan StringName: KotlinFormatLoader (static: 0, total: 1)
+Orphan StringName: kotlin_ping (static: 0, total: 1)
+Orphan StringName: _editor_can_reload_from_file (static: 0, total: 1)
+Orphan StringName: hello (static: 0, total: 1)
+Orphan StringName: label (static: 0, total: 1)
+Orphan StringName: _load (static: 1, total: 2)
+Orphan StringName: _thread_exit (static: 0, total: 1)
+Orphan StringName: health (static: 0, total: 1)
+Orphan StringName: reference (static: 0, total: 1)
+Orphan StringName: _get_script_property_list (static: 0, total: 1)
+Orphan StringName: _get_type (static: 1, total: 2)
+Orphan StringName: append (static: 0, total: 1)
+Orphan StringName: kotlin_attack (static: 0, total: 1)
+Orphan StringName: _get_method_info (static: 0, total: 1)
+Orphan StringName: _get_global_name (static: 0, total: 1)
+Orphan StringName: _can_instantiate (static: 1, total: 2)
+Orphan StringName: _get_extension (static: 1, total: 2)
+Orphan StringName: _is_abstract (static: 1, total: 2)
+Orphan StringName: kotlin_set_target (static: 0, total: 1)
+Orphan StringName: _has_method (static: 0, total: 1)
+Orphan StringName: phase1b_unregister (static: 0, total: 1)
+Orphan StringName: _is_placeholder_fallback_enabled (static: 0, total: 1)
+Orphan StringName: _supports_builtin_mode (static: 0, total: 1)
+Orphan StringName: _has_static_method (static: 0, total: 1)
+Orphan StringName: _thread_enter (static: 0, total: 1)
+Orphan StringName: _instance_has (static: 0, total: 1)
+Orphan StringName: register_script_language (static: 0, total: 1)
+Orphan StringName: _get_script_signal_list (static: 0, total: 1)
+Orphan StringName: _recognize_path (static: 1, total: 2)
+Orphan StringName: _update_exports (static: 0, total: 1)
+Orphan StringName: _is_read_only (static: 0, total: 1)
+Orphan StringName: _has_source_code (static: 0, total: 1)
+Orphan StringName: _is_valid (static: 0, total: 1)
+Orphan StringName: _finish (static: 1, total: 2)
+Orphan StringName: KotlinScript (static: 0, total: 1)
+Orphan StringName: _init (static: 1, total: 2)
+Orphan StringName: _get_constants (static: 0, total: 1)
+Orphan StringName: kotlin_damaged (static: 0, total: 1)
+Orphan StringName: _has_script_signal (static: 0, total: 1)
+Orphan StringName: _get_name (static: 1, total: 2)
+Orphan StringName: _get_language (static: 0, total: 1)
+Orphan StringName: kotlin_state (static: 0, total: 1)
+Orphan StringName: _get_members (static: 0, total: 1)
+Orphan StringName: _get_member_line (static: 0, total: 1)
+Orphan StringName: _placeholder_instance_create (static: 0, total: 1)
+Orphan StringName: NativeHello (static: 0, total: 1)
+Orphan StringName: _get_doc_class_name (static: 0, total: 1)
+Orphan StringName: kotlin_bump (static: 0, total: 1)
+Orphan StringName: _inherits_script (static: 0, total: 1)
+Orphan StringName: unreference (static: 0, total: 1)
+Orphan StringName: amount (static: 0, total: 1)
+Orphan StringName: notification (static: 0, total: 1)
+Orphan StringName: _get_script_method_list (static: 1, total: 2)
+Orphan StringName: _handles_type (static: 0, total: 1)
+Orphan StringName: RefCounted (static: 0, total: 1)
+Orphan StringName: _get_rpc_config (static: 0, total: 1)
+Orphan StringName: _get_instance_base_type (static: 0, total: 1)
+Orphan StringName: Engine (static: 0, total: 1)
+Orphan StringName: _can_inherit_from_file (static: 0, total: 1)
+Orphan StringName: Object (static: 1, total: 3)
+Orphan StringName: _has_named_classes (static: 0, total: 1)
+Orphan StringName: result (static: 0, total: 4)
+Orphan StringName: ScriptExtension (static: 0, total: 1)
+Orphan StringName: _has_property_default_value (static: 0, total: 1)
+Orphan StringName: _instance_create (static: 1, total: 2)
+Orphan StringName: ResourceFormatLoader (static: 0, total: 1)
+Orphan StringName: _get_property_default_value (static: 0, total: 1)
+Orphan StringName: _get_documentation (static: 0, total: 1)
+Orphan StringName: lives (static: 0, total: 1)
+Orphan StringName: _get_property_warning (static: 0, total: 1)
+Orphan StringName: phase1b_register (static: 0, total: 1)
+StringName: 87 unclaimed string names at exit.

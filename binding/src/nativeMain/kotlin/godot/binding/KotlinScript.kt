@@ -43,6 +43,30 @@ internal object KotlinScriptType {
         private set
     var classFreed = 0L
         private set
+
+    /**
+     * Class-resolution misses, counted separately from `table_miss`.
+     *
+     * `table_miss` says "this class does not have that name"; `unbound` says "this object has no class at
+     * all", which is the state a load that failed to resolve leaves behind. Folding the two together would
+     * make an unresolved script look like an empty one.
+     */
+    var unboundAnswers = 0L
+        private set
+    var bindOk = 0L
+        private set
+    var bindMisses = 0L
+        private set
+
+    /** The names or paths that failed to resolve, so a wrong guess is readable in the exit counters. */
+    private val bindMissNames = HashMap<String, Long>()
+
+    fun noteBindMiss(name: String) {
+        bindMissNames[name] = (bindMissNames[name] ?: 0L) + 1L
+    }
+
+    val bindMissReport: String
+        get() = bindMissNames.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
     var instanceCreateCalls = 0L
         private set
     var instanceCreateFails = 0L
@@ -56,8 +80,6 @@ internal object KotlinScriptType {
     var hasMethodCalls = 0L
         private set
     var callCalls = 0L
-        private set
-    var pingCalls = 0L
         private set
     var refIncremented = 0L
         private set
@@ -230,6 +252,26 @@ internal object KotlinScriptType {
             arguments = listOf("owner_id" to GDEXTENSION_VARIANT_TYPE_INT),
             returnType = GDEXTENSION_VARIANT_TYPE_STRING,
             call = staticCFunction(::gdScriptInstanceStateCall),
+            ptrcall = staticCFunction(::gdScriptInstanceStatePtrCall),
+        )
+        // Binding the table is an explicit act, and these are the two ways to perform it from the engine
+        // side: by the class name a driver knows, or by the load path a format loader knows. `KotlinScript.new()`
+        // has no path, so the spike drivers use the name form.
+        registerNativeMethod(
+            classHandle,
+            "kotlin_bind_class",
+            arguments = listOf("class_name" to GDEXTENSION_VARIANT_TYPE_STRING),
+            returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
+            call = staticCFunction(::gdScriptBindClassCall),
+            ptrcall = staticCFunction(::gdScriptBindClassPtrCall),
+        )
+        registerNativeMethod(
+            classHandle,
+            "kotlin_bind_path",
+            arguments = listOf("path" to GDEXTENSION_VARIANT_TYPE_STRING),
+            returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
+            call = staticCFunction(::gdScriptBindPathCall),
+            ptrcall = staticCFunction(::gdScriptBindPathPtrCall),
         )
         baseScript = Gd.constructObject3?.invoke(classHandle.nameRef.address)
         report("KotlinScript registered (parent $PARENT_NAME), base script probe ${if (baseScript == null) "unavailable" else "alive"}")
@@ -261,7 +303,6 @@ internal object KotlinScriptType {
             "ready" -> readyNotifications++
             "has_method" -> hasMethodCalls++
             "call" -> callCalls++
-            "ping" -> pingCalls++
             "ref_inc" -> refIncremented++
             "ref_dec" -> refDecremented++
             "to_string" -> toStringCalls++
@@ -311,6 +352,9 @@ internal object KotlinScriptType {
             "ref_hit" -> refReadsHit++
             "created" -> classCreated++
             "freed" -> classFreed++
+            "unbound" -> unboundAnswers++
+            "bind_ok" -> bindOk++
+            "bind_miss" -> bindMisses++
         }
     }
 
@@ -393,7 +437,7 @@ internal object KotlinScriptType {
             "instance_create=$instanceCreateCalls instance_create_fail=$instanceCreateFails " +
             "instance_free=$instanceFreeCalls " +
             "notification=$notificationCalls ready=$readyNotifications last_notification=$lastNotification " +
-            "has_method=$hasMethodCalls call=$callCalls ping=$pingCalls " +
+            "has_method=$hasMethodCalls call=$callCalls " +
             "ref_inc=$refIncremented ref_dec=$refDecremented to_string=$toStringCalls " +
             "owner=$ownerCalls script=$scriptCalls language=$languageCalls " +
             "base_calls=$baseScriptCalls base_sets=$baseScriptSets lang_virtual=$languageVirtualCalls " +
@@ -416,7 +460,8 @@ internal object KotlinScriptType {
             "signal_list=$signalListCalls signal_appended=$signalAppended " +
             "has_signal=$hasSignalCalls has_signal_true=$hasSignalTrue container_fail=$containerFails " +
             "script_methods=$scriptMethodListCalls script_methods_appended=$scriptMethodsAppended " +
-            "null_instance=$nullInstanceCalls last_create_error=$lastInstanceCreateError"
+            "null_instance=$nullInstanceCalls last_create_error=$lastInstanceCreateError " +
+            "unbound=$unboundAnswers bind_ok=$bindOk bind_miss=$bindMisses bind_miss_names=$bindMissReport"
 }
 
 /**
@@ -438,12 +483,73 @@ internal class ScriptInstanceData(
     val state: ScriptObject,
 )
 
-/** Kotlin state of a `KotlinScript` object. `objectPtr` is what `get_script_func` must hand back. */
+/**
+ * Kotlin state of a `KotlinScript` object. `objectPtr` is what `get_script_func` must hand back, and the key
+ * [scriptClassOf] resolves through.
+ *
+ * It deliberately holds **no** `ScriptClass`. A class carried here would be a second source of truth next to
+ * [scriptObjectToClass], and the two can disagree — that disagreement is what this used to be. The loader
+ * wrote the map, so `_instance_create` dispatched `Player`, while every `ScriptExtension` metadata virtual
+ * read this field, so the editor was handed the table of whatever `defaultScriptClass` pointed at: method
+ * lists, signal lists, `has_method` and `has_script_signal` all answered for a class the node was not
+ * running. One object, one resolution: the map.
+ */
 internal class ScriptState {
     var objectPtr: GDExtensionObjectPtr? = null
+}
 
-    /** Which compiled script this object carries. Spike 3 has one class; M2-B gives each `.kt` its own. */
-    var scriptClass: ScriptClass = playerScriptClass
+/**
+ * The table each `KotlinScript` object carries, keyed by the object pointer.
+ *
+ * The single class-resolution source: [`_instance_create`][gdVirtualInstanceCreate] and the four metadata
+ * virtuals all reach a table through [scriptClassOf], so the list the editor shows and the methods a node
+ * dispatches cannot come from different classes.
+ *
+ * An entry exists only once the object has been **bound**, and binding is explicit:
+ *  * [KotlinFormatLoader][gdVirtualLoaderLoad] binds a path [generatedScriptPaths] resolves;
+ *  * a GDScript-side loader or a spike driver binds through the bound methods `kotlin_bind_path` /
+ *    `kotlin_bind_class`, which is what `KotlinScript.new()` needs, since an in-memory script has no path;
+ *  * [gdScriptFreeInstance] drops the entry with the object.
+ *
+ * There is no default. An unbound object answers "no methods, no signals, cannot instantiate": a language
+ * that served one class's metadata for another class's instances is the failure this replaced, and a miss
+ * belongs in the counters rather than in a table that looks like it worked.
+ */
+internal val scriptObjectToClass: MutableMap<GDExtensionObjectPtr, ScriptClass> = mutableMapOf()
+
+/** The table bound to a `KotlinScript` object, or null when nothing bound it. */
+internal fun scriptClassOf(objectPtr: GDExtensionObjectPtr?): ScriptClass? =
+    objectPtr?.let { scriptObjectToClass[it] }
+
+/**
+ * [scriptClassOf] for the `ScriptExtension` virtuals, whose receiver is the script object's own instance.
+ *
+ * A distinct name rather than an overload: `GDExtensionClassInstancePtr` and `GDExtensionObjectPtr` are
+ * typealiases for the same `CPointer`, so the compiler cannot tell the two apart.
+ */
+private fun boundClassOf(instance: GDExtensionClassInstancePtr?): ScriptClass? =
+    scriptClassOf(scriptState(instance)?.objectPtr)
+
+/**
+ * Binds the table [className] names to the object identified by [objectPtr]; false when the registry has no
+ * such class, so a driver sees the miss instead of an object quietly carrying another class's table.
+ */
+internal fun bindScriptClass(objectPtr: GDExtensionObjectPtr?, className: String): Boolean {
+    if (objectPtr == null) return false
+    val table = generatedScriptClasses[className] ?: return false
+    scriptObjectToClass[objectPtr] = table
+    return true
+}
+
+/**
+ * [bindScriptClass] keyed by load path. This is the form that can tell two same-named files in different
+ * directories apart, and the one a `ResourceFormatLoader` can answer with, because a path is all it is given.
+ */
+internal fun bindScriptPath(objectPtr: GDExtensionObjectPtr?, path: String): Boolean {
+    if (objectPtr == null) return false
+    val table = generatedScriptPaths[path] ?: return false
+    scriptObjectToClass[objectPtr] = table
+    return true
 }
 
 private fun scriptState(instance: GDExtensionClassInstancePtr?): ScriptState? =
@@ -531,7 +637,10 @@ private fun gdScriptCreateInstance(
 private fun gdScriptFreeInstance(userdata: COpaquePointer?, instance: GDExtensionClassInstancePtr?) {
     if (instance == null) return
     val state = instance.asStableRef<ScriptState>()
-    state.get().objectPtr?.let { KotlinScriptType.noteBaseScriptDestroyed(it) }
+    state.get().objectPtr?.let {
+        scriptObjectToClass.remove(it)
+        KotlinScriptType.noteBaseScriptDestroyed(it)
+    }
     state.dispose()
     KotlinScriptType.count("freed")
 }
@@ -643,7 +752,13 @@ private fun gdVirtualScriptHasMethod(
     rRet: GDExtensionTypePtr?,
 ) {
     KotlinScriptType.count("has_method")
-    val known = scriptState(instance)?.scriptClass?.contains(args?.get(0)) == true
+    val table = boundClassOf(instance)
+    if (table == null) {
+        KotlinScriptType.count("unbound")
+        rRet?.reinterpret<UByteVar>()?.pointed?.value = 0.toUByte()
+        return
+    }
+    val known = table.contains(args?.get(0))
     if (!known) KotlinScriptType.count("table_miss")
     rRet?.reinterpret<UByteVar>()?.pointed?.value = if (known) 1.toUByte() else 0.toUByte()
 }
@@ -667,7 +782,12 @@ private fun gdVirtualGetScriptSignalList(
     rRet: GDExtensionTypePtr?,
 ) {
     KotlinScriptType.count("signal_list")
-    val values = scriptState(instance)?.scriptClass?.signalValues() ?: return
+    val table = boundClassOf(instance)
+    if (table == null) {
+        KotlinScriptType.count("unbound")
+        return
+    }
+    val values = table.signalValues()
     val appended = fillDictionaryArray(rRet, values)
     if (appended < 0) KotlinScriptType.count("container_fail")
     for (index in 0 until appended) KotlinScriptType.count("signal_appended")
@@ -686,7 +806,12 @@ private fun gdVirtualGetScriptMethodList(
     rRet: GDExtensionTypePtr?,
 ) {
     KotlinScriptType.count("script_methods")
-    val values = scriptState(instance)?.scriptClass?.methodValues() ?: return
+    val table = boundClassOf(instance)
+    if (table == null) {
+        KotlinScriptType.count("unbound")
+        return
+    }
+    val values = table.methodValues()
     val appended = fillDictionaryArray(rRet, values)
     if (appended < 0) KotlinScriptType.count("container_fail")
     for (index in 0 until appended) KotlinScriptType.count("script_methods_appended")
@@ -709,7 +834,13 @@ private fun gdVirtualHasScriptSignal(
     rRet: GDExtensionTypePtr?,
 ) {
     KotlinScriptType.count("has_signal")
-    val known = scriptState(instance)?.scriptClass?.hasSignal(args?.get(0)) == true
+    val table = boundClassOf(instance)
+    if (table == null) {
+        KotlinScriptType.count("unbound")
+        rRet?.reinterpret<UByteVar>()?.pointed?.value = 0.toUByte()
+        return
+    }
+    val known = table.hasSignal(args?.get(0))
     if (known) KotlinScriptType.count("has_signal_true")
     rRet?.reinterpret<UByteVar>()?.pointed?.value = if (known) 1.toUByte() else 0.toUByte()
 }
@@ -727,11 +858,20 @@ private fun gdVirtualInstanceCreate(
     rRet: GDExtensionTypePtr?,
 ) {
     val owner = args?.get(0)?.reinterpret<COpaquePointerVar>()?.pointed?.value
-    val scriptState = scriptState(instance)
-    val script = scriptState?.objectPtr
-    val scriptClass = scriptState?.scriptClass ?: playerScriptClass
+    val script = scriptState(instance)?.objectPtr
+    val scriptClass = scriptClassOf(script)
     val create = Gd.scriptInstanceCreate3
     val info = scriptInstanceInfo
+    if (scriptClass == null) {
+        // No table resolved, so there is nothing to attach. Answering "no instance" is the point: the
+        // previous behaviour here was to fall through to a default class, which is how a second script
+        // mounted the first script's methods and the run still looked green.
+        KotlinScriptType.count("unbound")
+        KotlinScriptType.count("instance_create_fail")
+        KotlinScriptType.noteCreateError(-3)
+        rRet?.reinterpret<COpaquePointerVar>()?.pointed?.value = null
+        return
+    }
     if (owner == null || script == null || create == null || info == null) {
         KotlinScriptType.count("null_instance")
         KotlinScriptType.count("instance_create_fail")
@@ -1207,6 +1347,98 @@ private fun gdScriptInstanceStateCall(
         return
     }
     frame.returnString(KotlinScriptType.instanceState(ownerId)?.snapshot() ?: "missing")
+}
+
+/** `KotlinScript.kotlin_bind_class(class_name)` — binds a generated table by class name. */
+private fun gdScriptBindClassCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    argumentCount: GDExtensionInt,
+    rReturn: GDExtensionVariantPtr?,
+    rError: CPointer<GDExtensionCallError>?,
+) {
+    val frame = ScriptCallFrame(args, argumentCount, rReturn, rError)
+    val className = frame.stringArg(0)
+    if (className == null) {
+        frame.invalidArgument(0, GDEXTENSION_VARIANT_TYPE_STRING)
+        return
+    }
+    val bound = bindScriptClass(scriptState(instance)?.objectPtr, className)
+    KotlinScriptType.count(if (bound) "bind_ok" else "bind_miss")
+    if (!bound) KotlinScriptType.noteBindMiss(className)
+    variantWriteBool(rReturn, bound)
+}
+
+/** `KotlinScript.kotlin_bind_path(path)` — binds by the exact load path [generatedScriptPaths] is keyed on. */
+private fun gdScriptBindPathCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    argumentCount: GDExtensionInt,
+    rReturn: GDExtensionVariantPtr?,
+    rError: CPointer<GDExtensionCallError>?,
+) {
+    val frame = ScriptCallFrame(args, argumentCount, rReturn, rError)
+    val path = frame.stringArg(0)
+    if (path == null) {
+        frame.invalidArgument(0, GDEXTENSION_VARIANT_TYPE_STRING)
+        return
+    }
+    val bound = bindScriptPath(scriptState(instance)?.objectPtr, path)
+    KotlinScriptType.count(if (bound) "bind_ok" else "bind_miss")
+    if (!bound) KotlinScriptType.noteBindMiss(path)
+    variantWriteBool(rReturn, bound)
+}
+
+/**
+ * `kotlin_bind_class` / `kotlin_bind_path` / `instance_state` ptrcalls.
+ *
+ * These exist because 4.8-beta2 GDScript compiles a call on a **statically typed** variable
+ * (`var s: KotlinScript = …`, or the inferred `var s := KotlinScript.new()`) to
+ * `call_with_ptrargs`, and a method registered without a `ptrcall` faults there rather than falling back to
+ * the varcall path. Measured: `kt_format_loader.gd` crashed at `script.kotlin_bind_path(path)` with the
+ * inferred type and passed with `var script = KotlinScript.new()` (dynamic, so varcall) — same binary, same
+ * arguments, only the call site's static type different. `probe_state` never crashed because it is the one
+ * method here that already carried a ptrcall.
+ *
+ * So: any bound method a script may reach through a typed variable needs both halves. A game script written
+ * as `@onready var player: KotlinScript = …` is the normal case, not an exotic one.
+ */
+private fun gdScriptBindClassPtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rReturn: GDExtensionTypePtr?,
+) {
+    val className = stringFromSlot(args?.get(0))
+    val bound = className != null && bindScriptClass(scriptState(instance)?.objectPtr, className)
+    KotlinScriptType.count(if (bound) "bind_ok" else "bind_miss")
+    if (!bound && className != null) KotlinScriptType.noteBindMiss(className)
+    writeBoolSlot(rReturn, bound)
+}
+
+private fun gdScriptBindPathPtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rReturn: GDExtensionTypePtr?,
+) {
+    val path = stringFromSlot(args?.get(0))
+    val bound = path != null && bindScriptPath(scriptState(instance)?.objectPtr, path)
+    KotlinScriptType.count(if (bound) "bind_ok" else "bind_miss")
+    if (!bound && path != null) KotlinScriptType.noteBindMiss(path)
+    writeBoolSlot(rReturn, bound)
+}
+
+private fun gdScriptInstanceStatePtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rReturn: GDExtensionTypePtr?,
+) {
+    val ownerId = args?.get(0)?.reinterpret<LongVar>()?.pointed?.value ?: 0L
+    stringConstructInPlace(rReturn, KotlinScriptType.instanceState(ownerId)?.snapshot() ?: "missing")
 }
 
 private const val NOTIFICATION_READY = 13

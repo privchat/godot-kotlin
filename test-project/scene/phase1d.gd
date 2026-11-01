@@ -30,6 +30,10 @@ func _ready() -> void:
 	if script == null:
 		_finish()
 		return
+	# An in-memory script has no path, so the class has to be named. Without this the object carries no
+	# table and `instance_create` refuses it — the old default of "whatever the registry happens to list
+	# first" is gone, because it mounted the wrong class's methods onto a node and still read as a pass.
+	_check(script.kotlin_bind_class("Player"), "S2-b", "kotlin_bind_class(Player) refused: Player is not in the generated registry")
 	print("PHASE1D_CLASS=", script.get_class())
 	var can: bool = script.can_instantiate()
 	print("PHASE1D_CAN_INSTANTIATE=", can)
@@ -67,7 +71,7 @@ func _ready() -> void:
 	var pong = node.call("kotlin_ping")
 	print("PHASE1D_PONG=", pong)
 	_check(pong == "pong", "S2-d", "call_func did not return the Kotlin value")
-	_check(_counter(script.probe_state(), "ping=") == 1.0, "S2-d", "kotlin_ping never ran in Kotlin")
+	_check(_hits(script.probe_state())["kotlin_ping"] == 1.0, "S2-d", "kotlin_ping never ran in Kotlin")
 
 	# S2-e: to_string_func and detach; free_func must run when the script is removed
 	var text: String = str(node)
@@ -157,3 +161,19 @@ func _counter(state: String, key: String) -> float:
 		return -1.0
 	var rest := state.substr(index + key.length())
 	return float(rest.split(" ")[0])
+
+# `probe_state` carries "hits=_ready:2,kotlin_state:2" — the per-name dispatch histogram. The leading
+# space keeps the search off "table_hits=".
+func _hits(state: String) -> Dictionary:
+	var index := state.find(" hits=")
+	if index < 0:
+		return {}
+	var names := state.substr(index + 6).split(" ")[0]
+	var out := {}
+	if names.is_empty():
+		return out
+	for entry in names.split(","):
+		var parts: PackedStringArray = entry.split(":")
+		if parts.size() == 2:
+			out[parts[0]] = float(parts[1])
+	return out

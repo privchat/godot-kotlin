@@ -24,6 +24,7 @@ func _ready() -> void:
 	if script == null:
 		_finish()
 		return
+	_check(script.kotlin_bind_class("Player"), "S3-a", "kotlin_bind_class(Player) refused")
 	_check(script.has_script_method("_ready"), "S3-a", "the table did not declare _ready")
 	_check(script.has_script_method("kotlin_ping"), "S3-a", "the table did not declare kotlin_ping")
 	_check(not script.has_script_method("teleport"), "S3-a", "_has_method answered for a name no table declares")
@@ -155,8 +156,8 @@ func _ready() -> void:
 	print("PHASE1E_STATE_TEAR_DOWN=", teardown)
 	_check(_counter(teardown, "instances_alive=") == 0.0, "S3-i", "the state registry did not drain")
 	_check(_counter(teardown, "instance_free=") == 2.0, "S3-i", "an instance never got its free_func")
-	# `ping=` now comes from the script's own method body, so it measures the table from the inside.
-	_check(_counter(teardown, "ping=") == 0.0, "S3-i", "kotlin_ping ran without being called")
+	# `hits=` now comes from the script's own method body, so it measures the table from the inside.
+	_check(_hits(teardown).get("kotlin_ping", 0.0) == 0.0, "S3-i", "kotlin_ping ran without being called")
 	script = null
 	_finish()
 

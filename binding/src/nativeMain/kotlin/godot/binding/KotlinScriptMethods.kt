@@ -6,22 +6,21 @@ import godot.gdext.*
 import kotlinx.cinterop.*
 
 /**
- * M2 spike 3 — the language-semantics half of M2-A.
+ * M2-A/#17 — the script table's *shape*: the classes a generated table is written against, and the frame
+ * object a call crosses in.
  *
  * Spike 2 answered method names inside the C-facing callbacks (`_ready` and `kotlin_ping` were written
- * out in two places). This file replaces that with the shape a real Kotlin script has: a class that
- * declares its own method table plus a per-instance state object, and a dispatcher that only knows how
- * to look a name up in that table. No script method name is written in `KotlinScript.kt` any more.
+ * out in two places). Spike 3 replaced that with a per-instance table, written by hand. This file now holds
+ * only the vocabulary of that table — `ScriptClass`, `ScriptMethod`, `ScriptSignal`, `ScriptObject`,
+ * `ScriptCallFrame` — because since #17 **no script's contents are written here at all**: they come from
+ * Kotlin files in `binding/src/scripts/kotlin` through `binding/script-tables.gradle.kts`, which emits
+ * Kotlin files in `build/generated/godotScripts` on every build.
  *
  * Measuring this made a second point clear: the engine, not the language, invokes `_ready`. Godot's
  * `Node::_notification(NOTIFICATION_READY)` runs `GDVIRTUAL_CALL(_ready)` (scene/main/node.cpp:279), and
  * for an object whose script comes from an extension that arrives here as `has_method` + `call_func`. A
  * script therefore only has to *declare* the virtual; dispatching it again from the notification callback
  * runs it twice.
- *
- * The K/N compiler will emit this table from `Player.kt` one day; writing it by hand is the stand-in
- * that proves the dispatch path, so `override fun _ready()` in a script subclass is what the engine's
- * ready call actually reaches.
  */
 
 /** One declared argument of a script method or signal. */
@@ -215,55 +214,21 @@ internal class ScriptClass(
 }
 
 /**
- * Per-instance Kotlin state — the object a `Player.kt` file compiles into. Every mutable field lives
- * here, never in the callback table, so two nodes sharing one `KotlinScript` get two independent copies.
+ * Per-instance Kotlin state — the object the dispatch layer holds, one per owner, keyed by the owner's id.
+ *
+ * Since #17 the *script's* state lives one level down: the generated holder wraps an instance of the
+ * compiled user class, and every table entry reaches the user through it. What stays here is only what the
+ * binding itself needs — identity, and the read-back channel.
  */
 internal open class ScriptObject(val scriptName: String, val instanceId: Long) {
-    var readyCount = 0
-    var bumps = 0L
-    var readyTag = "none"
-
-    /** Engine virtuals the user may override: the tree hooks, counted per instance. */
-    var enterTreeCount = 0
-    var exitTreeCount = 0
-
-    /** How many times the Inspector asked this instance for a property warning, and the last name it asked for. */
-    var warningAsks = 0
-    var lastWarning = "none"
-
-    /** The two exported properties below start here, which is what makes them per-instance defaults. */
-    var speed = 1.0
-    var lives = 3L
-
-    open fun _ready() {
-        readyCount++
-        readyTag = "base-ready"
-    }
-
-    open fun _enterTree() {
-        enterTreeCount++
-    }
-
-    open fun _exitTree() {
-        exitTreeCount++
-    }
-
-    open fun kotlinPing(): String = "pong"
-
-    /** Read back by the acceptance driver; only this instance's own fields, so it doubles as the proof
-     *  that dispatch found *this* object rather than a class-level singleton. */
-    open fun snapshot(): String =
-        "id=$instanceId script=$scriptName ready=$readyCount bumps=$bumps tag=$readyTag " +
-            "enter=$enterTreeCount exit=$exitTreeCount warns=$warningAsks last_warn=$lastWarning " +
-            "speed=$speed lives=$lives"
-}
-
-/** The script the acceptance driver runs against: same table as the base, different `_ready` override. */
-internal class PlayerObject(scriptName: String, instanceId: Long) : ScriptObject(scriptName, instanceId) {
-    override fun _ready() {
-        super._ready()
-        readyTag = "player-ready"
-    }
+    /**
+     * The string the acceptance drivers read through `script.instance_state(id)`.
+     *
+     * The generated holder overrides this with the script's own `kotlin_state()`, so the registry channel and
+     * the dispatched channel are the *same code*, not two implementations that happen to agree — which is
+     * what turns phase1e's S3-c into an assertion about instance lookup rather than about string builders.
+     */
+    open fun snapshot(): String = "id=$instanceId script=$scriptName"
 }
 
 /**
@@ -298,11 +263,13 @@ internal class ScriptCallFrame(
     }
 
     /**
-     * A name argument as text, accepting both STRING and STRING_NAME because the Inspector passes
-     * `SNAME("_get_property_warning")`'s argument as a StringName while a GDScript driver naturally writes a
-     * String. `variant_stringify` renders either, and no other reader exists in 4.8.
+     * A text argument, accepting both STRING and STRING_NAME. The Inspector hands `_get_property_warning` a
+     * StringName-valued Variant (editor/inspector/editor_inspector.cpp:309-315) while a GDScript driver
+     * naturally writes a String (`phase1j.gd:214`'s `callv(…, ["lives"])`), and a script has no `StringName`
+     * type to declare — so the boundary reader has to be the tolerant one or one of the two callers gets
+     * `INVALID_ARGUMENT`. `variant_stringify` renders either to text losslessly.
      */
-    fun stringNameArg(index: Int): String? {
+    fun stringArg(index: Int): String? {
         val arguments = args ?: return null
         if (index < 0 || index.toLong() >= argumentCount) return null
         val value = arguments[index.toLong()] ?: return null
@@ -310,6 +277,69 @@ internal class ScriptCallFrame(
         if (type != GDEXTENSION_VARIANT_TYPE_STRING_NAME && type != GDEXTENSION_VARIANT_TYPE_STRING) return null
         KotlinScriptType.count("arg_reads")
         return variantText(value)
+    }
+
+    /**
+     * A FLOAT argument as a Kotlin `Double`. FLOAT's `EncodeT` is `double` (§3.1 width table), so this is the
+     * same 8-byte read the property channel does. Declaring a Kotlin `Float` in a script is *rejected by the
+     * generator* rather than silently widened or narrowed: the engine has no 32-bit float in its Variant set.
+     *
+     * INT is also accepted and converted: §0.4 第 7 条's controlled coercion — `5` (INT) arriving at a
+     * `Double` parameter becomes `5.0`. The engine's `Variant` carries the source type, and
+     * `variantToTypeConstructor` does not convert widths, so the read path branches on the incoming type
+     * and widens manually. Out-of-range values are *not* rejected here: the property channel pairs with
+     * the `PROPERTY_HINT_RANGE` metadata (task #21) for range enforcement, while a method argument has no
+     * range to check against.
+     */
+    fun doubleArg(index: Int): Double? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val value = arguments[index.toLong()] ?: return null
+        val incoming = variantTypeOf(value)
+        return memScoped {
+            when (incoming) {
+                GDEXTENSION_VARIANT_TYPE_FLOAT -> {
+                    val out = alloc<DoubleVar>()
+                    val fromVariant = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_FLOAT) ?: return null
+                    fromVariant.invoke(out.ptr, value)
+                    KotlinScriptType.count("arg_reads")
+                    out.value
+                }
+                GDEXTENSION_VARIANT_TYPE_INT -> {
+                    val out = alloc<LongVar>()
+                    val fromVariant = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_INT) ?: return null
+                    fromVariant.invoke(out.ptr, value)
+                    KotlinScriptType.count("arg_reads")
+                    out.value.toDouble()
+                }
+                else -> null
+            }
+        }
+    }
+
+    /** A BOOL argument; BOOL crosses as one byte (spike 1, §3.1 width table), so the destination is a UByte. */
+    fun boolArg(index: Int): Boolean? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val value = arguments[index.toLong()] ?: return null
+        if (variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_BOOL) return null
+        val fromVariant = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_BOOL) ?: return null
+        return memScoped {
+            val out = alloc<UByteVar>()
+            fromVariant.invoke(out.ptr, value)
+            KotlinScriptType.count("arg_reads")
+            out.value.toInt() != 0
+        }
+    }
+
+    fun returnLong(value: Long) {
+        variantWriteInt(rReturn, value)
+        ok(rError)
+    }
+
+    fun returnDouble(value: Double) {
+        variantWriteFloat(rReturn, value)
+        ok(rError)
     }
 
     fun returnBoolean(value: Boolean) {
@@ -399,133 +429,25 @@ internal class ScriptCallFrame(
 }
 
 /**
- * What a compiled `Player.kt` contributes: the class name, the state factory, the method table and the
- * exported-property table. Nothing outside this file names any of these members.
+ * Signals the script declares binding-side, until the generator can read them from source.
  *
- * `speed` carries `PROPERTY_HINT_RANGE` with the range as text because that is the one hint the Inspector
- * renders differently (a slider) and `hint_string` is the second field of `GDExtensionPropertyInfo` whose
- * width already bit us once (task #6): it is a `String` pointer, not a `StringName`.
+ * `@Signal` is not a script syntax the generator recognises (a signal is not a class, and no signal
+ * syntax is generated yet — see spec §8 6.8). `kotlin_damaged` stays here as a hand-declared entry, keyed
+ * by the script class name it belongs to, so the generated table can look it up with
+ * `handDeclaredSignals["Player"].orEmpty()`. The Connections panel reads this through
+ * `ScriptClass::signalValues`, which the generated table forwards.
  *
- * `lives` is INT for the same reason a second test language would be: it proves the value channel dispatches
- * on the declared Variant type instead of hardcoding one accessor.
- *
- * The `default` of each entry is the state initialiser in [ScriptObject] — the driver asserts that a fresh
- * instance reads back equal to `property_get_revert`, so if the two ever drift apart the run goes red.
+ * When M2-C's Signal/Callable channel decides the script signal surface, this map goes away and the
+ * generator emits the entries from source.
  */
-internal val playerScriptClass = ScriptClass(
-    name = "Player",
-    newState = { className, id -> PlayerObject(className, id) },
-    methods = listOf(
-        // The three engine hooks the node lifecycle actually asks for by name. `_ready` has been in the table
-        // since spike 3; `_enter_tree`/`_exit_tree` are the ones M2-B 收尾 adds, and they arrive the same way:
-        // `GDVIRTUAL_CALL(_enter_tree)` on a scripted object first tries
-        // `_script_instance->callp("_enter_tree", …)`
-        // ([core/object/make_virtuals.py:1-8](file:///Users/brian/projects/MMORPG/godot/core/object/make_virtuals.py#L1)),
-        // so declaring the name is enough — `notification_func` must not dispatch it again.
-        ScriptMethod("_ready") { self, frame ->
-            self._ready()
-            frame.returnVoid()
-        },
-        ScriptMethod("_enter_tree") { self, frame ->
-            self._enterTree()
-            frame.returnVoid()
-        },
-        ScriptMethod("_exit_tree") { self, frame ->
-            self._exitTree()
-            frame.returnVoid()
-        },
-        ScriptMethod("kotlin_ping", returnType = GDEXTENSION_VARIANT_TYPE_STRING) { self, frame ->
-            // The counter belongs to the script, not to the dispatch shim: spike 2's `ping=` assertion
-            // now measures "the table found this method", which is the same thing from the other side.
-            KotlinScriptType.count("ping")
-            frame.returnString(self.kotlinPing())
-        },
-        ScriptMethod(
-            "kotlin_bump",
+internal val handDeclaredSignals: Map<String, List<ScriptSignal>> = mapOf(
+    "Player" to listOf(
+        ScriptSignal(
+            name = "kotlin_damaged",
             arguments = listOf(ScriptArg("amount", GDEXTENSION_VARIANT_TYPE_INT)),
-            returnType = GDEXTENSION_VARIANT_TYPE_STRING,
-        ) { self, frame ->
-            val amount = frame.longArg(0)
-            if (amount == null) {
-                frame.invalidArgument(0, GDEXTENSION_VARIANT_TYPE_INT)
-            } else {
-                self.bumps += amount
-                frame.returnString("bumps=${self.bumps}")
-            }
-        },
-        ScriptMethod("kotlin_state", returnType = GDEXTENSION_VARIANT_TYPE_STRING) { self, frame ->
-            frame.returnString(self.snapshot())
-        },
-        // Two names the *Inspector* calls on the edited object, measured in `logs/m2b-editor-probe.log`
-        // (`_get_property_warning:29`, `_is_read_only:1`) and both through `Object::callp`
-        // ([editor/inspector/editor_inspector.cpp:315](file:///Users/brian/projects/MMORPG/godot/editor/inspector/editor_inspector.cpp#L315),
-        // [:1003](file:///Users/brian/projects/MMORPG/godot/editor/inspector/editor_inspector.cpp#L1003),
-        // [:4470](file:///Users/brian/projects/MMORPG/godot/editor/inspector/editor_inspector.cpp#L4470)) —
-        // a GDScript author can override them, so parity means putting them in the table.
-        //
-        // The arity is worth stating because it is the engine's, not ours: `EditorProperty::update_editor_property_status`
-        // calls `_get_property_warning` with **zero** arguments while `get_property_warning` passes one. The
-        // one-argument declaration is the faithful copy of GDScript's own signature, so the zero-argument call
-        // answers TOO_FEW exactly as it would for a GDScript `func _get_property_warning(property)`, and the
-        // driver measures that split rather than assuming it.
-        ScriptMethod(
-            "_get_property_warning",
-            arguments = listOf(ScriptArg("property", GDEXTENSION_VARIANT_TYPE_STRING_NAME)),
-            returnType = GDEXTENSION_VARIANT_TYPE_STRING,
-        ) { self, frame ->
-            val property = frame.stringNameArg(0)
-            if (property == null) {
-                frame.invalidArgument(0, GDEXTENSION_VARIANT_TYPE_STRING_NAME)
-            } else {
-                self.warningAsks++
-                self.lastWarning = property
-                frame.returnString(if (property == "lives") "kotlin: lives is managed by the script" else "")
-            }
-        },
-        ScriptMethod("_is_read_only", returnType = GDEXTENSION_VARIANT_TYPE_BOOL) { _, frame ->
-            // Nothing this script edits is read-only; the answer has to be a real bool, because the editor
-            // does `.operator bool()` on it.
-            frame.returnBoolean(false)
-        },
-    ),
-    properties = listOf(
-        ScriptProperty(
-            name = "speed",
-            type = GDEXTENSION_VARIANT_TYPE_FLOAT,
-            hint = PROPERTY_HINT_RANGE,
-            hintString = "0.0,20.0,0.1",
-            read = { FloatValue(it.speed) },
-            write = { self, value ->
-                if (value is FloatValue) {
-                    self.speed = value.value
-                    true
-                } else {
-                    false
-                }
-            },
-            default = FloatValue(1.0),
         ),
-        ScriptProperty(
-            name = "lives",
-            type = GDEXTENSION_VARIANT_TYPE_INT,
-            read = { IntValue(it.lives) },
-            write = { self, value ->
-                if (value is IntValue) {
-                    self.lives = value.value
-                    true
-                } else {
-                    false
-                }
-            },
-            default = IntValue(3),
-        ),
-    ),
-    // The signal the Connections panel is supposed to be able to pick. `kotlin_damaged` carries one INT so
-    // the acceptance driver can connect it to `kotlin_bump(amount: INT)` above and measure a real
-    // emit→dispatch→state-change round trip, not only the list the panel reads.
-    // `Object::add_signal` is not an option — a script instance has no way to reach it — so the declaration
-    // lives here and reaches the engine through `_get_script_signal_list`.
-    signals = listOf(
-        ScriptSignal("kotlin_damaged", listOf(ScriptArg("amount", GDEXTENSION_VARIANT_TYPE_INT))),
     ),
 )
+
+
+

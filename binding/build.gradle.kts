@@ -9,6 +9,16 @@ version = "0.1.0"
 
 val libBaseName = "godot_kotlin_binding"
 
+// #17 — the engine-facing script table is generated from the script sources, and the dispatch layer reads
+// that table through `scriptObjectToClass`, keyed by the load path in `generatedScriptPaths`.
+// `script-tables.gradle.kts` registers `generateScriptTables` and nothing else; it stays a separate script
+// so the generator needs no typed access to the Kotlin plugin (its header documents the supported subset
+// and why the read is textual).
+apply(from = "script-tables.gradle.kts")
+
+// The same path `script-tables.gradle.kts` declares as its output directory; keep the two in step.
+val generatedScriptDir = layout.buildDirectory.dir("generated/godotScripts").get().asFile
+
 kotlin {
     // Phase 1: this is the only target required to build on the current host.
     val macosArm64 = macosArm64 {
@@ -38,6 +48,23 @@ kotlin {
         }
     }
 
+    // Apply the default hierarchy template to create nativeMain source set
+    applyDefaultHierarchyTemplate()
+
+    // Add script sources and generated tables to the nativeMain source set
+    sourceSets.named("nativeMain").configure {
+        kotlin.srcDir(file("src/scripts/kotlin"))
+        kotlin.srcDir(generatedScriptDir)
+    }
+
+    // Generation precedes every Kotlin compilation, for every target, so a script that does not parse can
+    // never leave this build deploying a dylib built from the previous table (§8 6.8 clause ④).
+    nativeTargets.forEach { target ->
+        target.compilations.configureEach {
+            compileTaskProvider.configure { dependsOn("generateScriptTables") }
+        }
+    }
+
     compilerOptions {
         allWarningsAsErrors = false
         optIn.addAll(
@@ -47,5 +74,65 @@ kotlin {
             // Required for @CName.
             "kotlin.experimental.ExperimentalNativeApi",
         )
+    }
+}
+
+/**
+ * One command to deploy what the Godot project loads.
+ *
+ * The `.dSYM` is not optional: on Darwin the DWARF lives beside the dylib in it, and a deploy that copies
+ * only the dylib yields a binary that runs but cannot be breakpointed from source (spec §4, M2-F
+ * conclusion 6). The `.gdextension` manifest already names this directory, and `.dSYM` next to the dylib was
+ * measured not to disturb the resource importer (`logs/m2f-editor-import-with-dsym.log`).
+ *
+ * `:deployScriptSources` runs first so the loader's `res://scripts/` copy is the same bytes the compiler
+ * just built — drift between the two is the failure mode clause ① of the spec's build section warns about.
+ */
+tasks.register<Copy>("deployDebugMacos") {
+    group = "godot-kotlin"
+    description = "Copies the macOS debug dylib and its .dSYM into test-project/addons/godot-kotlin/bin/debug"
+    dependsOn("linkDebugSharedMacosArm64", "deployScriptSources")
+    from(layout.buildDirectory.dir("bin/macosArm64/debugShared")) {
+        include("lib$libBaseName.dylib", "**/*.dSYM/**")
+    }
+    into(layout.projectDirectory.dir("../test-project/addons/godot-kotlin/bin/debug"))
+}
+
+/**
+ * The loader-side copy of the script sources. `KotlinFormatLoader` reads the `.kt` files under
+ * `res://scripts/` off disk, and
+ * the editor's breakpoint UI walks that same path — so the bytes the loader sees must be the bytes the
+ * compiler just built. Uses `Copy` (not `Sync`) to avoid deleting the `.gd` and `.uid` files that live
+ * alongside the scripts in `test-project/scripts/`.
+ *
+ * `Copy` alone still leaves the other half of the drift: rename or delete a source and the old file stays
+ * deployed under its old name. The engine then sees a `.kt` on disk that the generated registry never
+ * recorded, so the load is refused (`load_unbound`, with the path in `bind_miss_names`) — an honest failure,
+ * but one the developer reads as "my script stopped working". The prune below removes exactly the `.kt`
+ * files the source directory no longer has, which is what keeps the deployed file set and
+ * `generatedScriptPaths` describing the same project after every build.
+ *
+ * A glob is written out longhand here on purpose: `scripts/` followed by `*` inside a block comment opens a
+ * nested comment (Kotlin block comments nest), which swallows the rest of this file, silently unregisters
+ * this task, and only fails later when `deployDebugMacos` resolves its dependency by name.
+ */
+tasks.register<Copy>("deployScriptSources") {
+    group = "godot-kotlin"
+    description = "Copies binding/src/scripts/kotlin/*.kt into test-project/scripts so the loader reads the same bytes the compiler did"
+    from("src/scripts/kotlin") {
+        include("*.kt")
+    }
+    into(layout.projectDirectory.dir("../test-project/scripts"))
+    doLast {
+        val sourceDir = file("src/scripts/kotlin")
+        val deployedDir = layout.projectDirectory.dir("../test-project/scripts").asFile
+        val current = sourceDir.listFiles { f -> f.extension == "kt" }?.mapTo(mutableSetOf()) { it.name } ?: mutableSetOf()
+        val stale = deployedDir.listFiles { f -> f.extension == "kt" && f.name !in current }?.sortedBy { it.name } ?: emptyList()
+        for (leftover in stale) {
+            if (!leftover.delete()) {
+                throw org.gradle.api.GradleException("could not remove the stale script copy ${leftover.name}")
+            }
+            logger.lifecycle("deployScriptSources: removed stale ${leftover.name} (no longer in src/scripts/kotlin)")
+        }
     }
 }

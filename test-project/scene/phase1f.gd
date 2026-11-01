@@ -134,6 +134,7 @@ func _finish() -> void:
 	print("PHASE1F_RESULT failures=", failures)
 	if failures == 0:
 		print("PHASE1F_OK")
+	get_tree().quit(1 if failures > 0 else 0)
 
 func _check(condition: bool, case: String, detail: String) -> void:
 	if not condition:

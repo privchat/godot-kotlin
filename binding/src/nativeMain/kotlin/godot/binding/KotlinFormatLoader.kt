@@ -58,6 +58,20 @@ internal object KotlinFormatLoaderType {
     var loadFailures = 0L
         private set
 
+    /** Loads refused because [generatedScriptPaths] has no entry for the path — the stale-deploy case. */
+    var loadUnbound = 0L
+        private set
+
+    /** The refused paths, so a missing registry entry names itself instead of reading as a generic failure. */
+    private val unboundPaths = HashMap<String, Long>()
+
+    fun noteUnbound(path: String) {
+        unboundPaths[path] = (unboundPaths[path] ?: 0L) + 1L
+    }
+
+    val unboundReport: String
+        get() = unboundPaths.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
+
     /** Loads whose construction reference went onto the deferred-release stack. */
     var deferredLoads = 0L
         private set
@@ -87,6 +101,7 @@ internal object KotlinFormatLoaderType {
             "load" -> loadCalls++
             "load_script" -> loadScripts++
             "load_fail" -> loadFailures++
+            "load_unbound" -> loadUnbound++
             "load_defer" -> deferredLoads++
             "string_read" -> stringReads++
             "type_empty" -> typeArgsEmpty++
@@ -105,7 +120,8 @@ internal object KotlinFormatLoaderType {
     fun probeState(): String =
         "created=$objectsCreated freed=$objectsFreed recognize_path=$recognizePathCalls " +
             "handles_type=$handlesTypeCalls get_resource_type=$getResourceTypeCalls load=$loadCalls " +
-            "load_scripts=$loadScripts load_fails=$loadFailures load_defer=$deferredLoads " +
+            "load_scripts=$loadScripts load_fails=$loadFailures load_unbound=$loadUnbound " +
+            "unbound_paths=$unboundReport load_defer=$deferredLoads " +
             "string_reads=$stringReads " +
             "type_empty=$typeArgsEmpty type_named=$typeArgsNamed " +
             "sub_threads=$lastUseSubThreads cache_mode=$lastCacheMode path=$lastPath " +
@@ -128,6 +144,7 @@ internal object KotlinFormatLoaderType {
             "probe_state",
             returnType = GDEXTENSION_VARIANT_TYPE_STRING,
             call = staticCFunction(::loaderProbeCall),
+            ptrcall = staticCFunction(::loaderProbePtrCall),
         )
         report("KotlinFormatLoader registered (parent $PARENT_NAME)")
         return true
@@ -251,6 +268,17 @@ private fun gdVirtualLoaderLoad(
     val cacheMode = args?.get(3)?.reinterpret<LongVar>()?.pointed?.value ?: -1L
     KotlinFormatLoaderType.noteLoadArguments(path, originalPath, useSubThreads, cacheMode)
 
+    // Resolve before constructing. A path with no generated table behind it is the stale-deploy case the
+    // spec's build section warns about, and the only honest answer is a failed load: constructing the object
+    // anyway handed the engine a `Script` whose instances ran some other class's methods, which looked green.
+    val table = generatedScriptPaths[path]
+    if (table == null) {
+        KotlinFormatLoaderType.count("load_unbound")
+        KotlinFormatLoaderType.noteUnbound(path)
+        KotlinScriptType.noteBindMiss(path)
+        writeVariantError(rRet, FAILED_CODE)
+        return
+    }
     val scriptClassName = KotlinScriptType.handle?.nameRef?.address
     val script = scriptClassName?.let { Gd.constructObject3?.invoke(it) }
     if (script == null || rRet == null) {
@@ -269,6 +297,8 @@ private fun gdVirtualLoaderLoad(
         holder.value = script
         toVariant.invoke(rRet, holder.ptr)
     }
+    scriptObjectToClass[script] = table
+    KotlinScriptType.count("bind_ok")
     RefCountBridge.deferRelease(script)
     KotlinFormatLoaderType.count("load_defer")
     KotlinFormatLoaderType.count("load_script")
@@ -297,4 +327,18 @@ private fun loaderProbeCall(
 ) {
     ok(rError)
     variantWriteString(rReturn, KotlinFormatLoaderType.probeState())
+}
+
+/**
+ * The ptrcall half, required for the same reason as `KotlinScript`'s: a statically typed GDScript caller
+ * (`var l: KotlinFormatLoader = …`) reaches `call_with_ptrargs`, and a method registered without a ptrcall
+ * faults there instead of falling back to the varcall.
+ */
+private fun loaderProbePtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rReturn: GDExtensionTypePtr?,
+) {
+    stringConstructInPlace(rReturn, KotlinFormatLoaderType.probeState())
 }
