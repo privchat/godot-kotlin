@@ -87,6 +87,7 @@ internal object KotlinLanguage {
                 NativeVirtual("_has_named_classes", staticCFunction(::gdVirtualReturnFalse)),
                 NativeVirtual("_supports_builtin_mode", staticCFunction(::gdVirtualReturnFalse)),
                 NativeVirtual("_can_inherit_from_file", staticCFunction(::gdVirtualReturnFalse)),
+                NativeVirtual("_overrides_external_editor", staticCFunction(::gdVirtualReturnFalse)),
                 NativeVirtual("_debug_get_current_stack_info", staticCFunction(::gdVirtualNoOp)),
                 // Both halves of the global-class pair are required virtuals, and the editor's filesystem
                 // scan asks `_handles_global_class_type` for every registered language as soon as a new

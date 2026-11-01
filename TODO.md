@@ -44,7 +44,8 @@
 ### A4 编辑器与属性（#18 / #21 / M2-B）
 - [x] String/Boolean/数值导出属性；受控 INT→FLOAT；精度损失、非有限数及非法类型拒绝。range 仅为 UI 提示。
 - [ ] GUI 挂载两个脚本；Inspector 编辑、撤销/重做、恢复默认、存盘重开。
-- [ ] 编辑器占位实例与工具脚本策略：当前 _can_instantiate 恒为 true、占位创建为空；需按 scripting_enabled/is_tool 处理，不能把运行时实例探针当作最终编辑器语义。
+- [x] 普通脚本在编辑器使用原生占位实例，不执行 Kotlin 游戏逻辑；默认值、属性列表、Inspector 行、编辑器 UndoRedo 和存盘重开通过 verify-editor。
+- [ ] 显式工具脚本支持（@Tool 与编辑器执行策略）；当前全部 Kotlin 脚本为非工具脚本。
 - [ ] Connections 面板连接并真实调用 Kotlin 方法。
 - [x] 信号声明和参数来自用户源码，移除 handDeclaredSignals；当前类型化发射仅支持一个 Long 参数。
 - [ ] 新建/挂载模板与编辑器构建入口；诊断跳转 Kotlin 文件行号。
@@ -62,6 +63,7 @@
 - [ ] iOS ARM64 .a 已构建且导出 _game_library_init；应用链接和导出模板尚未验收。
 - [ ] iPhone 真机验证；签名/设备若需用户操作，列出具体缺项。
 - [ ] 两端 Release、包体、启动耗时、崩溃符号化。
+- [ ] Release 导出只保留脚本路径/类映射所需的资源标识，不把开发期完整 .kt 源码直接打包；验证去源码后场景加载仍正常。
 
 ## C. C# 工作流对标与长期完善
 - [ ] C# 参考环境独立测试，记录当前能力与本项目要求两列，不阻塞 A/B。
@@ -79,3 +81,4 @@
 - 2026-11-02：开始 A1/A2。基线 bc886f1；此时普通场景仍须手动注册 loader。
 - 2026-11-02：新增 dev.py、自动 loader、Node2D 最小 API、类型化跨脚本访问器、源码信号、属性转换及可视示例；记录在 logs/development。iOS 设备查询为 No devices found；GUI 无障碍截图调用超时，未据此关闭 GUI 验收项。
 - 2026-11-02：最终桌面 check 为 24 个运行/编辑器会话通过；注册表新增/冲突/改名/删除/恢复通过；两个编译失败负例与改码重跑恢复通过。移动端库和入口/依赖检查通过，APK/IPA 与真机仍未验收。
+- 2026-11-02：继续完成编辑器占位实例，隔离测试用假继承资源。check 现含第 25 个编辑器语义验收：真实 Inspector 行包含 speed/lives/title/active，UndoRedo 和默认值恢复通过，保存重开保持值，instance_create=0、ready=0。仍未用 GUI 截图验证实际面板外观与鼠标交互。

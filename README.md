@@ -13,14 +13,16 @@ python3 dev.py preview
 python3 dev.py check
 python3 dev.py verify-failure
 python3 dev.py verify-rebuild
+python3 dev.py verify-editor
 ```
 
 - `build`：源码生成、编译链接、成功后部署；校验库 SHA-256、脚本字节与集合、dSYM UUID。
 - `run`：构建后在 headless Godot 运行普通双脚本 smoke 场景，无手写 loader 初始化。
 - `preview`：打开可视双脚本示例；Start/Pause/Reset 按钮通过场景连接直接调用 Kotlin。
-- `check`：类型化 API、所有权与示例场景，六次普通启动退出、十二个历史场景、三次编辑器起停。
+- `check`：类型化 API、所有权与示例场景，六次普通启动退出、十二个历史场景、三次编辑器起停，以及占位实例/Inspector/UndoRedo/存盘的编辑器内探针。
 - `verify-failure`：临时制造未解析符号和 Vector2→String 类型错误，检查源码行号和已部署版本不变；finally 恢复源码并重建。请勿在另一个代理同时编辑 Player 时执行。
 - `verify-rebuild`：临时把 pong 改为 pong-after-rebuild，验证新进程执行新代码，再恢复源码和部署版本。同样请避免并行编辑 Player。
+- `verify-editor`：打开示例到 headless 编辑器，检查普通脚本不运行游戏逻辑、Inspector 创建导出行、UndoRedo、默认值与场景保存重开。它不代替 GUI 外观与鼠标交互验收。
 
 命令执行时应关闭正在使用部署库的 Godot。检测到库被进程占用会拒绝部署。当前没有原生库热替换：每次运行是新 Godot 进程；编辑器保持打开的重编译流程尚未验收。
 
@@ -60,6 +62,8 @@ class Mover : Node2D() {
 日志与部署清单在 `logs/development`。测试要求退出码和结果标记同时成功，缺结果、超时、崩溃和非预期引擎错误都失败。h/j 等负例的预期错误逐条列在 dev.py 中，不能忽略全部 ERROR。
 
 默认扩展自动拥有并注册一个资源 loader，在语言 finish 时移除和释放，deinitialize 幂等兜底。`GODOT_KOTLIN_MANUAL_LOADER=1` 仅供旧 ABI 探针自行注册/移除 loader；正常项目不设置它。
+
+普通脚本在编辑器由 Godot 原生占位实例承载属性，不创建 Kotlin 游戏对象；按运行后才实例化 Kotlin。当前尚不支持 @Tool 工具脚本。测试专用的假继承 Script 资源也只在手动探针模式使用。
 
 源码调试的现有支持：Godot 加载库内的断点、调用栈、部分基元值。需匹配 dSYM，并满足引擎允许调试 attach 的条件；对象字段展开尚有限制。详见 SPEC_V2 的 M2-F 记录。
 

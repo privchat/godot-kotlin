@@ -10,7 +10,7 @@ gdextension/reload=true
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/kotlin-prop-probe/plugin.cfg")
+enabled=PackedStringArray("res://addons/kotlin-editor-probe/plugin.cfg")
 
 [rendering]
 renderer/rendering_method="gl_compatibility"

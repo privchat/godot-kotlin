@@ -1,6 +1,6 @@
 {
-  "dylib_sha256": "0b0b33b8df3966f478b8c8c64de5bdfd09f46e826dd8d14308831634a060d41f",
-  "debug_uuid": "A9EFF5A3-6E1D-3B5D-9E8D-7371504C6378",
+  "dylib_sha256": "406cb07867de228357c1fa85258e3b3cdb467adc719694a95071f3a6ec84ce3d",
+  "debug_uuid": "724FE5C6-FB18-3286-B465-F60F15430DB7",
   "scripts": {
     "player.kt": "087a8203fb8a20d46a13b641d31e8e3aa95637299aae0b99ef778cb9c4dc1006",
     "enemy.kt": "10e4d00f1188d6b8e53ec29661a2b94c170291894f683b5ca37f4f60ec4886dc"

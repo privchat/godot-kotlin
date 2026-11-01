@@ -1,2 +1,2 @@
-Public entry symbol (filtered llvm-nm):
-000000000014f244 T game_library_init
+Public entry symbol (filtered):
+0000000000154174 T game_library_init

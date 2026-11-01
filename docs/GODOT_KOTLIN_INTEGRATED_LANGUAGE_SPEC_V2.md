@@ -7,6 +7,8 @@
 
 ### 2026-11-02 开发预览推进记录
 
+**后续增量**：普通脚本的 _can_instantiate 在 editor_hint 下返回 false，使用 Godot 原生 PlaceHolderScriptInstance；脚本属性列表与默认值接口已实现。verify-editor 在实际 EditorInspector 取到 speed/lives/title/active 行，并通过编辑器 UndoRedo、恢复默认、保存重开；Kotlin instance_create/ready 均为 0。测试用假继承 Script 已隔离到手动探针模式，普通项目不再携带它。显式 @Tool 支持和 GUI 可视交互仍未完成。
+
 **当前执行入口：[TODO.md](../TODO.md)；使用命令与限制：[README.md](../README.md)。下文 2026-11-01 的执行顺序及单项状态是历史快照，已由本段和 TODO 的勾选状态更新，不应继续当作最新进度。**
 
 - 自动资源 loader 在扩展初始化时注册并持有，语言 finish 移除和释放，deinitialize 幂等兜底；普通场景不再手工初始化。

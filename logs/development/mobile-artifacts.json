@@ -1,13 +1,13 @@
 {
   "android": {
     "path": "binding/build/bin/androidNativeArm64/debugShared/libgodot_kotlin_binding.so",
-    "size": 5080888,
-    "sha256": "f769b763ad474b5ce6992a6e127aee7e1b9378fccfb2cb0a0f7629afa276db9d"
+    "size": 5128504,
+    "sha256": "d2bf55791115fcd9a0a2239cf69e8f9bcc94968c1e70ee1a1cf163173d8d6576"
   },
   "ios": {
     "path": "binding/build/bin/iosArm64/debugStatic/libgodot_kotlin_binding.a",
-    "size": 24411576,
-    "sha256": "c0823f99c0f5f70b9ca2f98418885c8c15e12dfe4109cba80c6f45a1d14f9d3e"
+    "size": 24471800,
+    "sha256": "99a1c6f1b293b2168581ec9cea9162a37b146b927211653b2c00dcc18049760e"
   },
   "device_validation": "Not performed; no connected iOS device found; Android device/SDK integration pending."
 }

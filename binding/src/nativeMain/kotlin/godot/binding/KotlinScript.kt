@@ -273,7 +273,9 @@ internal object KotlinScriptType {
             call = staticCFunction(::gdScriptBindPathCall),
             ptrcall = staticCFunction(::gdScriptBindPathPtrCall),
         )
-        baseScript = Gd.constructObject3?.invoke(classHandle.nameRef.address)
+        // The artificial base resource is an ABI probe, not script inheritance in a normal project.
+        baseScript = if (platform.posix.getenv("GODOT_KOTLIN_MANUAL_LOADER")?.toKString() == "1")
+            Gd.constructObject3?.invoke(classHandle.nameRef.address) else null
         report("KotlinScript registered (parent $PARENT_NAME), base script probe ${if (baseScript == null) "unavailable" else "alive"}")
         return true
     }
@@ -562,6 +564,49 @@ private fun instanceData(data: GDExtensionScriptInstanceDataPtr?): ScriptInstanc
 private fun objectId(objectPtr: GDExtensionObjectPtr?): Long =
     objectPtr?.let { Gd.objectGetId?.invoke(it)?.toLong() } ?: 0L
 
+private fun editorHint(): Boolean = memScoped {
+    val engine = Gd.globalGetSingleton?.invoke(cachedStringName("Engine").address) ?: return true
+    val bind = Gd.getMethodBind?.invoke(cachedStringName("Engine").address,
+        cachedStringName("is_editor_hint").address, 36873697L) ?: return true
+    val result = alloc<UByteVar>()
+    val call = Gd.methodBindPtrcall ?: return true
+    call.invoke(bind, engine, null, result.ptr)
+    result.value.toInt() != 0
+}
+
+private fun gdVirtualCanInstantiate(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, ret: GDExtensionTypePtr?) {
+    writeBoolSlot(ret, boundClassOf(instance) != null && !editorHint())
+}
+
+private fun gdVirtualPlaceholderCreate(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, ret: GDExtensionTypePtr?) {
+    val owner = args?.get(0)?.reinterpret<COpaquePointerVar>()?.pointed?.value
+    val table = boundClassOf(instance)
+    val script = scriptState(instance)?.objectPtr
+    var built: GDExtensionScriptInstancePtr? = null
+    if (owner != null && table != null && script != null) {
+        built = Gd.placeholderCreate?.invoke(KotlinLanguage.objectPtr, script, owner)
+        if (built != null) {
+            try { updatePlaceholder(built, table.properties) }
+            catch (failure: Throwable) { report("ERROR: placeholder metadata failed: ${failure.message}") }
+        }
+    }
+    ret?.reinterpret<COpaquePointerVar>()?.pointed?.value = built
+}
+
+private fun gdVirtualScriptPropertyList(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, ret: GDExtensionTypePtr?) {
+    val properties = boundClassOf(instance)?.properties ?: return
+    fillDictionaryArray(ret, properties.map { propertyDict(it.name, it.type, it.hint.toLong(), it.hintString, it.usage.toLong()) })
+}
+
+private fun gdVirtualHasScriptDefault(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, ret: GDExtensionTypePtr?) {
+    writeBoolSlot(ret, boundClassOf(instance)?.lookupProperty(args?.get(0)) != null)
+}
+
+private fun gdVirtualScriptDefault(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, ret: GDExtensionTypePtr?) {
+    val property = boundClassOf(instance)?.lookupProperty(args?.get(0))
+    if (property == null) variantWriteNil(ret) else property.default.writeInto(ret)
+}
+
 // --- class registration ---------------------------------------------------------------
 
 /**
@@ -576,11 +621,11 @@ private fun scriptVirtuals(): List<NativeVirtual> {
     val noOp = staticCFunction(::gdVirtualNoOp)
     val falseReturn = staticCFunction(::gdVirtualReturnFalse)
     return listOf(
-        NativeVirtual("_can_instantiate", staticCFunction(::gdVirtualReturnTrue)),
+        NativeVirtual("_can_instantiate", staticCFunction(::gdVirtualCanInstantiate)),
         NativeVirtual("_get_instance_base_type", staticCFunction(::gdVirtualGetInstanceBaseType)),
         NativeVirtual("_get_language", staticCFunction(::gdVirtualGetLanguage)),
         NativeVirtual("_instance_create", staticCFunction(::gdVirtualInstanceCreate)),
-        NativeVirtual("_placeholder_instance_create", staticCFunction(::gdVirtualNullPointer)),
+        NativeVirtual("_placeholder_instance_create", staticCFunction(::gdVirtualPlaceholderCreate)),
         NativeVirtual("_is_valid", staticCFunction(::gdVirtualReturnTrue)),
         NativeVirtual("_has_method", staticCFunction(::gdVirtualScriptHasMethod)),
         NativeVirtual("_has_source_code", staticCFunction(::gdVirtualReturnFalse)),
@@ -588,11 +633,11 @@ private fun scriptVirtuals(): List<NativeVirtual> {
         NativeVirtual("_set_source_code", noOp),
         NativeVirtual("_is_tool", falseReturn),
         NativeVirtual("_get_script_method_list", staticCFunction(::gdVirtualGetScriptMethodList)),
-        NativeVirtual("_get_script_property_list", noOp),
+        NativeVirtual("_get_script_property_list", staticCFunction(::gdVirtualScriptPropertyList)),
         NativeVirtual("_get_script_signal_list", staticCFunction(::gdVirtualGetScriptSignalList)),
         NativeVirtual("_has_script_signal", staticCFunction(::gdVirtualHasScriptSignal)),
-        NativeVirtual("_get_property_default_value", noOp),
-        NativeVirtual("_has_property_default_value", falseReturn),
+        NativeVirtual("_get_property_default_value", staticCFunction(::gdVirtualScriptDefault)),
+        NativeVirtual("_has_property_default_value", staticCFunction(::gdVirtualHasScriptDefault)),
         NativeVirtual("_update_exports", noOp),
         NativeVirtual("_get_constants", noOp),
         NativeVirtual("_get_members", noOp),

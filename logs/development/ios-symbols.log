@@ -1,2 +1,2 @@
-Public entry symbol (filtered nm -gU):
-0000000000075d18 T _game_library_init
+Public entry symbol (filtered):
+000000000007ab98 T _game_library_init

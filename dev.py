@@ -165,9 +165,20 @@ def verify_rebuild():
     print("Changed user code executed in a fresh Godot process; original source/deployment restored")
 
 
+def verify_editor():
+    env = os.environ.copy()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "1"
+    env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+                      "--quit-after", "600", "res://scene/preview.tscn"], "editor-placeholder", env=env, timeout=60)
+    if "EDITOR_PLACEHOLDER_RESULT failures=0" not in output or re.search(r"(?:SCRIPT )?ERROR:|Leaked instance|leaked at exit|EDITOR_PLACEHOLDER_FAIL", output):
+        raise RuntimeError("Editor placeholder acceptance failed; see logs/development/editor-placeholder.log")
+    print("Editor placeholders: passed")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("build", "run", "preview", "check", "verify-failure", "verify-rebuild"))
+    parser.add_argument("command", choices=("build", "run", "preview", "check", "verify-failure", "verify-rebuild", "verify-editor"))
     args = parser.parse_args()
     build()
     if args.command == "run":
@@ -179,6 +190,8 @@ def main():
         verify_failed_build(type_error=True)
     elif args.command == "verify-rebuild":
         verify_rebuild()
+    elif args.command == "verify-editor":
+        verify_editor()
     elif args.command == "check":
         run_scene("ownership_smoke", "ownership-smoke", expected="OWNERSHIP_RESULT failures=0")
         run_scene("preview_smoke", "preview-smoke", expected="PREVIEW_RESULT failures=0")
@@ -192,11 +205,13 @@ def main():
         for i in range(3):
             env = os.environ.copy()
             env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+            env.pop("GODOT_KOTLIN_EDITOR_PROBE", None)
             output = execute([str(ENGINE), "--headless", "--path", str(PROJECT), "--editor", "--quit"],
                              f"editor-{i + 1}", env=env)
             if re.search(r"(?:SCRIPT )?ERROR:|Leaked instance|leaked at exit", output):
                 raise RuntimeError("Unexpected error in editor startup/shutdown")
             print(f"editor-{i + 1}: passed")
+        verify_editor()
 
 
 if __name__ == "__main__":

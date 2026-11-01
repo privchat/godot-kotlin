@@ -65,6 +65,7 @@ internal sealed class CValue {
     class Name(val value: String) : CValue()
 
     class Number(val value: Long) : CValue()
+    class Decimal(val value: Double) : CValue()
     class Flag(val value: Boolean) : CValue()
     class Items(val items: List<CValue>) : CValue()
 
@@ -93,6 +94,10 @@ private fun CValue.build(mem: MemScope): VariantSlot? = when (this) {
     is CValue.Number -> {
         val slot = VariantSlot.uninitialized(mem)
         if (variantWriteInt(slot.pointer, value)) slot else null
+    }
+    is CValue.Decimal -> {
+        val slot = VariantSlot.uninitialized(mem)
+        if (variantWriteFloat(slot.pointer, value)) slot else null
     }
     is CValue.Flag -> {
         val slot = VariantSlot.uninitialized(mem)
@@ -143,6 +148,36 @@ private fun constructBasic(mem: MemScope, type: GDExtensionVariantType): Variant
         return null
     }
     return slot
+}
+
+/** Populate the engine-owned placeholder with copied metadata and default values. */
+internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, properties: List<ScriptProperty>) = memScoped {
+    val update = requireNotNull(Gd.placeholderUpdate)
+    val toArray = requireNotNull(Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_ARRAY))
+    val toDict = requireNotNull(Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+    val metadata = CValue.Items(properties.map { propertyDict(it.name, it.type, it.hint.toLong(), it.hintString, it.usage.toLong()) }).build(this)
+        ?: error("Could not construct placeholder property list")
+    try {
+        val defaults = CValue.Entries(properties.map { property ->
+            property.name to when (val value = property.default) {
+                is IntValue -> CValue.Number(value.value)
+                is FloatValue -> CValue.Decimal(value.value)
+                is StringValue -> CValue.Text(value.value)
+                is BoolValue -> CValue.Flag(value.value)
+            }
+        }).build(this) ?: error("Could not construct placeholder defaults")
+        try {
+            val array = alloc<COpaquePointerVar>()
+            val dictionary = alloc<COpaquePointerVar>()
+            toArray.invoke(array.ptr, metadata.pointer)
+            toDict.invoke(dictionary.ptr, defaults.pointer)
+            try { update.invoke(placeholder, array.ptr, dictionary.ptr) }
+            finally {
+                Gd.variantGetPtrDestructor?.invoke(GDEXTENSION_VARIANT_TYPE_DICTIONARY)?.invoke(dictionary.ptr)
+                Gd.variantGetPtrDestructor?.invoke(GDEXTENSION_VARIANT_TYPE_ARRAY)?.invoke(array.ptr)
+            }
+        } finally { defaults.destroy() }
+    } finally { metadata.destroy() }
 }
 
 /** `array.append(value)` through `variant_call`; the return slot is a fresh Variant the engine constructs. */

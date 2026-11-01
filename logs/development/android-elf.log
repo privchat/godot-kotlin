@@ -17,9 +17,9 @@ ElfHeader {
   Type: SharedObject (0x3)
   Machine: EM_AARCH64 (0xB7)
   Version: 1
-  Entry: 0x50820
+  Entry: 0x50A50
   ProgramHeaderOffset: 0x40
-  SectionHeaderOffset: 0x4D7DF8
+  SectionHeaderOffset: 0x4E37F8
   Flags [ (0x0)
   ]
   HeaderSize: 64
