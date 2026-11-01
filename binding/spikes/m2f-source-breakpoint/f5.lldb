@@ -1,0 +1,17 @@
+# M2-F probe, stage F-5: read an actual business value at a Kotlin breakpoint inside the Godot-loaded dylib.
+# Reproduce exactly as stage F-3 (see f3.lldb) with this script instead.
+#
+# Offline resolution (same `lldb -b -o "breakpoint set -r …" -- <dylib>` form as f4.lldb's notes) proves these
+# three land on real Kotlin source lines — the ones that carry the bump amount as a plain Long:
+#   'kfun:godot.binding.ScriptObject..set-bumps' → kfun:…ScriptObject#<set-bumps>(kotlin.Long){} + 60
+#                                                   at KotlinScriptMethods.kt:223:5
+#   'kfun:godot.binding.ScriptObject..get-bumps' → kfun:…ScriptObject#<get-bumps>(){}kotlin.Long + 48
+#   'kfun:godot.binding.ScriptCallFrame.longArg' → kfun:…ScriptCallFrame#longArg(kotlin.Int){}kotlin.Long? + 388
+#                                                   at KotlinScriptMethods.kt:286:5
+# Object references are a different story: DWARF declares ObjHeader with DW_AT_declaration = 0x01, i.e. a
+# forward declaration and no field layout, so `p self->bumps` cannot work — see logs/m2f-f6-konan-lldb.log.
+breakpoint set -r 'kfun:godot.binding.ScriptObject..set-bumps' -C 'script print("F5HIT_SET_BUMPS")' -C 'frame variable' -G true
+breakpoint set -r 'kfun:godot.binding.ScriptCallFrame.longArg' -C 'script print("F5HIT_LONGARG")' -C 'frame variable' -G true
+run
+process status
+quit

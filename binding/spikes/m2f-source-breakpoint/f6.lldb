@@ -1,0 +1,11 @@
+# M2-F probe, stage F-6: does Kotlin/Native's own LLDB helper turn the `ObjHeader *` values into readable
+# business state? DWARF only forward-declares ObjHeader (DW_AT_declaration = 0x01), so without a helper the
+# object itself is opaque — stage F-5 measured what plain LLDB can see.
+# Reproduce exactly as stage F-3 (see f3.lldb) with this script instead.
+command script import /Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/tools/konan_lldb.py
+script print("F6_IMPORT_DONE")
+type summary list --category Kotlin
+breakpoint set -r 'kfun:godot.binding.ScriptObject..set-bumps' -C 'script print("F6HIT_SET_BUMPS")' -C 'frame variable' -C 'type_by_address _this' -G true
+run
+process status
+quit

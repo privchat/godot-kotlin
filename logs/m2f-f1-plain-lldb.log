@@ -1,0 +1,102 @@
+### RUN: /Applications/Xcode.app/Contents/Developer/usr/bin/lldb -b -s binding/spikes/m2f-source-breakpoint/f1.lldb -- /tmp/GodotDebug.app/Contents/MacOS/Godot --headless --path test-project --quit-after 600 res://scene/phase1e.tscn
+### DATE: 2026-11-01 16:59:04 +0800
+### DYLIB_MD5: 2a2106f9da7f1f6cdb3e43cab3345422
+### DSYM: libgodot_kotlin_binding.dylib.dSYM beside the deployed dylib, UUID 058C8643-6EF2-35B5-A6D5-7E6FEC5C69FB
+### ENGINE: /tmp/GodotDebug.app = ditto of tools/Godot.app (4.8.beta2.official.cafc17a19) re-signed ad-hoc with com.apple.security.get-task-allow; original untouched
+### NOTE: stage F-1 = Xcode LLDB, konan_lldb.py NOT imported; the denied CommandLineTools attempt is logs/m2f-f1-debugserver-denied.log
+(lldb) target create "/tmp/GodotDebug.app/Contents/MacOS/Godot"
+Current executable set to '/tmp/GodotDebug.app/Contents/MacOS/Godot' (arm64).
+(lldb) settings set -- target.run-args  "--headless" "--path" "test-project" "--quit-after" "600" "res://scene/phase1e.tscn"
+(lldb) command source -s 0 'binding/spikes/m2f-source-breakpoint/f1.lldb'
+Executing commands in '/Users/brian/projects/MMORPG/godot-kotlin/binding/spikes/m2f-source-breakpoint/f1.lldb'.
+(lldb) # M2-F probe, stage F-1: plain LLDB, no Kotlin/Native helper imported.
+(lldb) # Reproduce from the repository root (godot-kotlin/):
+(lldb) #   1. build:      (cd binding && ./gradlew -q linkDebugSharedMacosArm64)
+(lldb) #   2. deploy:     cp binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib \
+(lldb) #                     test-project/addons/godot-kotlin/bin/debug/   (md5 must match on both)
+(lldb) #   3. dSYM:       cp -R binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib.dSYM \
+(lldb) #                     test-project/addons/godot-kotlin/bin/debug/
+(lldb) #      K/N on Darwin puts the DWARF in the .dSYM — the dylib itself has no __DWARF segment — so without this
+(lldb) #      step LLDB has function symbols but no line table and no variable names.
+(lldb) #   4. engine:     the official Godot.app is Developer-ID signed with the hardened runtime and no
+(lldb) #      get-task-allow, so `task_for_pid` is refused ("Not allowed to attach to process"). Use a re-signed copy:
+(lldb) #        ditto tools/Godot.app /tmp/GodotDebug.app
+(lldb) #        codesign -s - --force --entitlements <get-task-allow.plist> /tmp/GodotDebug.app
+(lldb) #      and Xcode's LLDB, not CommandLineTools' (its debugserver cannot pause even our own executable;
+(lldb) #      logs/m2f-f1-debugserver-denied.log).
+(lldb) #   5. run:        DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+(lldb) #                  /Applications/Xcode.app/Contents/Developer/usr/bin/lldb -b \
+(lldb) #                    -s binding/spikes/m2f-source-breakpoint/f1.lldb -- \
+(lldb) #                    /tmp/GodotDebug.app/Contents/MacOS/Godot --headless --path test-project \
+(lldb) #                    --quit-after 600 res://scene/phase1e.tscn
+(lldb) # Breakpoint 1 = ScriptObject._ready's body, breakpoint 2 = the `self.bumps += amount` line inside the
+(lldb) # hand-written kotlin_bump table entry — both are names the engine asks for by string, so a hit proves the
+(lldb) # breakpoint sits on a frame the *engine* called, not on something our driver invoked.
+(lldb) breakpoint set --file KotlinScriptMethods.kt --line 263
+Breakpoint 1: no locations (pending).
+WARNING:  Unable to resolve breakpoint to any actual locations.
+(lldb) breakpoint set --file KotlinScriptMethods.kt --line 452
+Breakpoint 2: no locations (pending).
+WARNING:  Unable to resolve breakpoint to any actual locations.
+(lldb) breakpoint command add 1
+(lldb) breakpoint command add 2
+(lldb) run
+1 location added to breakpoint 1
+1 location added to breakpoint 2
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+2026-11-01 16:59:06.188951+0800 Godot[32233:3246958] [engine] Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+2026-11-01 16:59:06.297889+0800 Godot[32233:3246958] [engine] 
+
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+(lldb)  script print("F1HIT_BUMP")
+F1HIT_BUMP
+(lldb)  frame info
+frame #0: 0x000000010c5b2d04 libgodot_kotlin_binding.dylib`kfun:godot.binding.$init_global$KotlinScriptMethods.kt#internal at KotlinScriptMethods.kt:461:9
+(lldb)  bt
+* thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 2.1
+  * frame #0: 0x000000010c5b2d04 libgodot_kotlin_binding.dylib`kfun:godot.binding.$init_global$KotlinScriptMethods.kt#internal at KotlinScriptMethods.kt:461:9
+    frame #1: 0x000000010c61f570 libgodot_kotlin_binding.dylib`CallInitGlobalPossiblyLock + 424
+    frame #2: 0x000000010c5b3244 libgodot_kotlin_binding.dylib`kfun:godot.binding#<get-playerScriptClass>(){}godot.binding.ScriptClass at KotlinScriptMethods.kt:405:10
+    frame #3: 0x000000010c5a6c8c libgodot_kotlin_binding.dylib`kfun:godot.binding.ScriptState#<init>(_this=0x00000001079c9048){} at KotlinScript.kt:446:36
+    frame #4: 0x000000010c5a85a8 libgodot_kotlin_binding.dylib`kfun:godot.binding.gdScriptCreateInstance#internal(userdata=0x0000007b6b71a290, notifyPostinitialize='\0') at KotlinScript.kt:520:17
+    frame #5: 0x000000010c5a5074 libgodot_kotlin_binding.dylib`kfun:godot.binding.KotlinScriptType.register$gdScriptCreateInstance#internal(p0=0x0000007b6b71a290, p1='\0') at KotlinScript.kt:209:38
+    frame #6: 0x000000010c5a5134 libgodot_kotlin_binding.dylib`_696f2e716f6465722e676f646f746b6f746c696e3a676f646f742d6b6f746c696e2d62696e64696e672f55736572732f627269616e2f70726f6a656374732f4d4d4f5250472f676f646f742d6b6f746c696e2f62696e64696e672f7372632f6e61746976654d61696e2f6b6f746c696e2f676f646f742f62696e64696e672f4b6f746c696e5363726970742e6b74_1_knbridge1(p0=0x0000007b6b71a290, p1='\0') at KotlinScript.kt:209:22
+    frame #7: 0x0000000105130e18 Godot`___lldb_unnamed_symbol_105130a2c + 1004
+    frame #8: 0x000000010510c554 Godot`___lldb_unnamed_symbol_10510c538 + 28
+    frame #9: 0x000000010c5a160c libgodot_kotlin_binding.dylib`kfun:godot.binding.KotlinScriptType#register(_this=0x0000000116fb0028){}kotlin.Boolean at KotlinScript.kt:234:43
+    frame #10: 0x000000010c5af77c libgodot_kotlin_binding.dylib`kfun:godot.binding#registerKotlinScript(){}kotlin.Boolean at KotlinScript.kt:1213:65
+    frame #11: 0x000000010c592498 libgodot_kotlin_binding.dylib`kfun:godot.binding.onInitialize#internal(userdata=0x0000000000000000, level=2) at Entry.kt:40:38
+    frame #12: 0x000000010c592b7c libgodot_kotlin_binding.dylib`kfun:godot.binding.gameLibraryInit$onInitialize#internal(p0=0x0000000000000000, p1=2) at Entry.kt:24:49
+    frame #13: 0x000000010c592c00 libgodot_kotlin_binding.dylib`_696f2e716f6465722e676f646f746b6f746c696e3a676f646f742d6b6f746c696e2d62696e64696e672f55736572732f627269616e2f70726f6a656374732f4d4d4f5250472f676f646f742d6b6f746c696e2f62696e64696e672f7372632f6e61746976654d61696e2f6b6f746c696e2f676f646f742f62696e64696e672f456e7472792e6b74_1_knbridge1(p0=0x0000000000000000, p1=2) at Entry.kt:24:33
+    frame #14: 0x000000010511d97c Godot`___lldb_unnamed_symbol_10511d920 + 92
+    frame #15: 0x000000010035ed88 Godot`___lldb_unnamed_symbol_10035a73c + 17996
+    frame #16: 0x0000000100358080 Godot`___lldb_unnamed_symbol_10034ddd0 + 41648
+    frame #17: 0x000000010000cf1c Godot`___lldb_unnamed_symbol_10000ced8 + 68
+    frame #18: 0x000000010034acb0 Godot`main + 1140
+    frame #19: 0x000000018f958d7c dyld`start + 6652
+(lldb)  frame variable --show-types
+(lldb)  p amount
+error: Aborting reading of commands after command #4: 'p amount' failed with note: Expression evaluation in pure C not supported. Ran expression as 'ISO C++'.
+error: <user expression 0>:1:1: use of undeclared identifier 'amount'
+    1 | amount
+      | ^~~~~~
+Process 32233 launched: '/tmp/GodotDebug.app/Contents/MacOS/Godot' (arm64)
+Process 32233 stopped
+* thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 2.1
+      frame #0: 0x000000010c5b2d04 libgodot_kotlin_binding.dylib`kfun:godot.binding.$init_global$KotlinScriptMethods.kt#internal at KotlinScriptMethods.kt:461:9
+   458 	        },
+   459 	        // Two names the *Inspector* calls on the edited object, measured in `logs/m2b-editor-probe.log`
+   460 	        // (`_get_property_warning:29`, `_is_read_only:1`) and both through `Object::callp`
+-> 461 	        // ([editor/inspector/editor_inspector.cpp:315](file:///Users/brian/projects/MMORPG/godot/editor/inspector/editor_inspector.cpp#L315),
+    	        ^
+   462 	        // [:1003](file:///Users/brian/projects/MMORPG/godot/editor/inspector/editor_inspector.cpp#L1003),
+   463 	        // [:4470](file:///Users/brian/projects/MMORPG/godot/editor/inspector/editor_inspector.cpp#L4470)) —
+   464 	        // a GDScript author can override them, so parity means putting them in the table.
+Target 0: (Godot) stopped.

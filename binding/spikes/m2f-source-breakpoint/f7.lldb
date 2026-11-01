@@ -1,0 +1,9 @@
+# M2-F probe, stage F-7: with the K/N helper loaded, how far can inspection actually go — are the business
+# *fields* of a PlayerObject readable, not just its type name?
+# Reproduce exactly as stage F-3 (see f3.lldb) with this script instead. `-G true` keeps the resume independent
+# of the commands, so the deliberately-probing `p` and `x` lines cannot hang the session.
+command script import /Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/tools/konan_lldb.py
+breakpoint set -r 'kfun:godot.binding.ScriptObject..set-bumps' -C 'script print("F7HIT_SET_BUMPS")' -C 'frame variable -A -D 2' -C 'p _this->bumps' -C 'x/14gx _this' -G true
+run
+process status
+quit

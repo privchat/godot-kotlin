@@ -1,0 +1,43 @@
+# M2-F probe, stage F-1: plain LLDB, no Kotlin/Native helper imported.
+# Reproduce from the repository root (godot-kotlin/):
+#   1. build:      (cd binding && ./gradlew -q linkDebugSharedMacosArm64)
+#   2. deploy:     cp binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib \
+#                     test-project/addons/godot-kotlin/bin/debug/   (md5 must match on both)
+#   3. dSYM:       cp -R binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib.dSYM \
+#                     test-project/addons/godot-kotlin/bin/debug/
+#      K/N on Darwin puts the DWARF in the .dSYM — the dylib itself has no __DWARF segment — so without this
+#      step LLDB has function symbols but no line table and no variable names.
+#   4. engine:     the official Godot.app is Developer-ID signed with the hardened runtime and no
+#      get-task-allow, so `task_for_pid` is refused ("Not allowed to attach to process"). Use a re-signed copy:
+#        ditto tools/Godot.app /tmp/GodotDebug.app
+#        codesign -s - --force --entitlements \
+#          binding/spikes/m2f-source-breakpoint/get-task-allow.plist /tmp/GodotDebug.app
+#      and Xcode's LLDB, not CommandLineTools' (its debugserver cannot pause even our own executable;
+#      logs/m2f-f1-debugserver-denied.log).
+#   5. run:        DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+#                  /Applications/Xcode.app/Contents/Developer/usr/bin/lldb -b \
+#                    -s binding/spikes/m2f-source-breakpoint/f1.lldb -- \
+#                    /tmp/GodotDebug.app/Contents/MacOS/Godot --headless --path test-project \
+#                    --quit-after 600 res://scene/phase1e.tscn
+# Breakpoint 1 = ScriptObject._ready's body, breakpoint 2 = the `self.bumps += amount` line inside the
+# hand-written kotlin_bump table entry — both are names the engine asks for by string, so a hit proves the
+# breakpoint sits on a frame the *engine* called, not on something our driver invoked.
+breakpoint set --file KotlinScriptMethods.kt --line 263
+breakpoint set --file KotlinScriptMethods.kt --line 452
+breakpoint command add 1
+script print("F1HIT_READY")
+frame info
+bt
+frame variable
+continue
+DONE
+breakpoint command add 2
+script print("F1HIT_BUMP")
+frame info
+bt
+frame variable --show-types
+p amount
+p self
+continue
+DONE
+run

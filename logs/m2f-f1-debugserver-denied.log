@@ -1,0 +1,55 @@
+### RUN: lldb -b -s binding/spikes/m2f-source-breakpoint/f1.lldb -- ./tools/Godot.app/Contents/MacOS/Godot --headless --path test-project --quit-after 600 res://scene/phase1e.tscn
+### DATE: 2026-11-01 16:51:30 +0800
+### DYLIB_MD5: 2a2106f9da7f1f6cdb3e43cab3345422
+### DSYM_UUID: 058C8643-6EF2-35B5-A6D5-7E6FEC5C69FB (copied next to the deployed dylib)
+### NOTE: stage F-1 = plain LLDB, konan_lldb.py NOT imported
+(lldb) target create "./tools/Godot.app/Contents/MacOS/Godot"
+Current executable set to '/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app/Contents/MacOS/Godot' (arm64).
+(lldb) settings set -- target.run-args  "--headless" "--path" "test-project" "--quit-after" "600" "res://scene/phase1e.tscn"
+(lldb) command source -s 0 'binding/spikes/m2f-source-breakpoint/f1.lldb'
+Executing commands in '/Users/brian/projects/MMORPG/godot-kotlin/binding/spikes/m2f-source-breakpoint/f1.lldb'.
+(lldb) # M2-F probe, stage F-1: plain LLDB, no Kotlin/Native helper imported.
+(lldb) # Reproduce from the repository root (godot-kotlin/):
+(lldb) #   1. build:      (cd binding && ./gradlew -q linkDebugSharedMacosArm64)
+(lldb) #   2. deploy:     cp binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib \
+(lldb) #                     test-project/addons/godot-kotlin/bin/debug/ && md5 -q on both
+(lldb) #   3. dSYM:       cp -R binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib.dSYM \
+(lldb) #                     test-project/addons/godot-kotlin/bin/debug/
+(lldb) #      (K/N on Darwin puts the DWARF in the .dSYM — the dylib itself has no __DWARF segment, so without this
+(lldb) #       step LLDB has symbols but no line table and no variable names.)
+(lldb) #   4. run:        lldb -b -s binding/spikes/m2f-source-breakpoint/f1.lldb -- \
+(lldb) #                     ./tools/Godot.app/Contents/MacOS/Godot --headless --path test-project \
+(lldb) #                     --quit-after 600 res://scene/phase1e.tscn
+(lldb) # Breakpoint 1 = ScriptObject._ready's body, breakpoint 2 = the `self.bumps += amount` line inside the
+(lldb) # hand-written kotlin_bump table entry — both are names the engine asks for by string, so a hit proves the
+(lldb) # breakpoint sits on a frame the *engine* called, not on something our driver invoked.
+(lldb) breakpoint set --file KotlinScriptMethods.kt --line 263
+Breakpoint 1: no locations (pending).
+WARNING:  Unable to resolve breakpoint to any actual locations.
+(lldb) breakpoint set --file KotlinScriptMethods.kt --line 452
+Breakpoint 2: no locations (pending).
+WARNING:  Unable to resolve breakpoint to any actual locations.
+(lldb) breakpoint command add -o "bt" -o "frame info" -o "frame variable" -o "continue" 1
+(lldb) breakpoint command add -o "bt" -o "frame info" -o "frame variable --show-types" -o "p amount" -o "p self" -o "continue" 2
+(lldb) breakpoint list -v
+Current breakpoints:
+1: file = 'KotlinScriptMethods.kt', line = 263, exact_match = 0
+
+    Breakpoint commands:
+      continue
+
+2: file = 'KotlinScriptMethods.kt', line = 452, exact_match = 0
+
+    Breakpoint commands:
+      continue
+
+(lldb) run
+error: process exited with status -1 (attach failed (Not allowed to attach to process.  Look in the console messages (Console.app), near the debugserver entries, when the attach failed.  The subsystem that denied the attach permission will likely have logged an informative message about why it was denied.))
+### OUTCOME: not a Godot or Kotlin/Native finding — an environment finding, isolated by a control test.
+### CONTROL: the same CommandLineTools lldb also failed on our own K/N executable, with no Godot involved:
+###   $ lldb -b -o run -o bt -- binding/build/bin/macosArm64/ktProbeDebugExecutable/ktProbe.kexe
+###   error: process exited with status -1 (attached to process, but could not pause execution; attach failed)
+###   ⇒ the defect is /Library/Developer/CommandLineTools/.../debugserver on this machine, not the engine binary.
+### CONTROL 2: Xcode's own LLDB launches and runs that same executable to completion (exit 0, probe output intact):
+###   $ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer /Applications/Xcode.app/Contents/Developer/usr/bin/lldb -b -o run -- …/ktProbe.kexe
+###   ⇒ M2-F has to be measured with Xcode's LLDB; re-run recorded in logs/m2f-f1-plain-lldb.log.

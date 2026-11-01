@@ -1,0 +1,16 @@
+# M2-F probe, stage F-4: stop inside every table-entry lambda and read its Kotlin locals.
+# Reproduce exactly as stage F-3 (see f3.lldb) with this script instead.
+#
+# Regex spelling, measured against the dylib itself (`lldb -b -o "breakpoint set -r …" -- <dylib>`, no engine
+# needed — the same command that produced "no locations" for the first two attempts below):
+#   'kfun:godot\.binding\.playerScriptClass\$\d+\.\$<bridge-DNCC>invoke'  → no locations (pending)
+#   'kfun:godot.binding.playerScriptClass$[0-9]+.$<bridge-DNCC>invoke'    → no locations (pending)
+#   'kfun:godot.binding.playerScriptClass.[0-9]+..<bridge-DNCC>invoke'    → 8 locations
+# The `$` is the blocker, not `\d`: this LLDB's `-r` treats a mid-pattern `$` as an anchor, so the working
+# spelling spells every `$` as a `.` wildcard.
+#
+# Auto-continue with only never-failing commands, so one run records every lambda the engine drives.
+breakpoint set -r 'kfun:godot.binding.playerScriptClass.[0-9]+..<bridge-DNCC>invoke' -C 'script print("F4HIT_TABLE_LAMBDA")' -C 'frame info' -C 'frame variable' -G true
+run
+process status
+quit

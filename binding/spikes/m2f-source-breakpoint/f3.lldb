@@ -1,0 +1,27 @@
+# M2-F probe, stage F-3: does a source breakpoint sit on the frame the engine called, and are the
+# Kotlin locals readable?
+#
+# Reproduce (repo root; engine copy re-signed as described in f1.lldb):
+#   DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+#   /Applications/Xcode.app/Contents/Developer/usr/bin/lldb -b \
+#     -s binding/spikes/m2f-source-breakpoint/f3.lldb -- \
+#     /tmp/GodotDebug.app/Contents/MacOS/Godot --headless --path test-project \
+#     --quit-after 600 res://scene/phase1e.tscn
+#
+# Spelling notes, both measured rather than assumed:
+#   * `breakpoint set --regex` / `--use-regex` do not exist in this LLDB ("error: unknown or ambiguous
+#     option"); the regex form is the short option `-r <regular-expression>` (verified on /bin/ls:
+#     `breakpoint set -r 'mai.'` → "Breakpoint 1: 136 locations").
+#   * `-C <command>` repeats and `-G true` auto-continues, which is why the earlier
+#     `breakpoint command add … DONE` blocks are gone: a failing line inside such a block aborts the rest,
+#     including its `continue`, and that killed stage F-1's session (logs/m2f-f1-plain-lldb.log).
+#
+# Breakpoint 1 is by file:line (the `_ready` override the engine calls by name); breakpoint 2 is by symbol
+# regex, because the table entries compile to numbered lambda classes
+# (`kfun:godot.binding.playerScriptClass$N.$<bridge-DNCC>invoke(...)#internal`) and a file:line request for
+# the bump body resolved into `$init_global` instead — see logs/m2f-f1-plain-lldb.log.
+breakpoint set -f KotlinScriptMethods.kt -l 264 -C 'script print("F3HIT_READY")' -C 'frame info' -C 'frame variable' -C 'bt' -G true
+breakpoint set -r 'kfun:godot\.binding\.playerScriptClass\$\d+\.\$<bridge-DNCC>invoke' -C 'script print("F3HIT_TABLE_LAMBDA")' -C 'frame info' -C 'frame variable' -G true
+run
+process status
+quit

@@ -1,0 +1,208 @@
+### RUN: /Applications/Xcode.app/Contents/Developer/usr/bin/lldb -b -s binding/spikes/m2f-source-breakpoint/f3.lldb -- /tmp/GodotDebug.app/Contents/MacOS/Godot --headless --path test-project --quit-after 600 res://scene/phase1e.tscn
+### DATE: 2026-11-01 17:08:51 +0800
+### DYLIB_MD5: 2a2106f9da7f1f6cdb3e43cab3345422
+### ENGINE: /tmp/GodotDebug.app (re-signed copy with get-task-allow); dSYM beside the deployed dylib
+### NOTE: two earlier attempts in this file's history: 'breakpoint set --regex' and '--use-regex' both → 'unknown or ambiguous option'; the working spelling is -r. Also see logs/m2f-f1-plain-lldb.log for the file:line mis-resolution and logs/m2f-f1-debugserver-denied.log for the CommandLineTools debugserver failure.
+(lldb) target create "/tmp/GodotDebug.app/Contents/MacOS/Godot"
+Current executable set to '/tmp/GodotDebug.app/Contents/MacOS/Godot' (arm64).
+(lldb) settings set -- target.run-args  "--headless" "--path" "test-project" "--quit-after" "600" "res://scene/phase1e.tscn"
+(lldb) command source -s 0 'binding/spikes/m2f-source-breakpoint/f3.lldb'
+Executing commands in '/Users/brian/projects/MMORPG/godot-kotlin/binding/spikes/m2f-source-breakpoint/f3.lldb'.
+(lldb) # M2-F probe, stage F-3: does a source breakpoint sit on the frame the engine called, and are the
+(lldb) # Kotlin locals readable?
+(lldb) #
+(lldb) # Reproduce (repo root; engine copy re-signed as described in f1.lldb):
+(lldb) #   DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+(lldb) #   /Applications/Xcode.app/Contents/Developer/usr/bin/lldb -b \
+(lldb) #     -s binding/spikes/m2f-source-breakpoint/f3.lldb -- \
+(lldb) #     /tmp/GodotDebug.app/Contents/MacOS/Godot --headless --path test-project \
+(lldb) #     --quit-after 600 res://scene/phase1e.tscn
+(lldb) #
+(lldb) # Spelling notes, both measured rather than assumed:
+(lldb) #   * `breakpoint set --regex` / `--use-regex` do not exist in this LLDB ("error: unknown or ambiguous
+(lldb) #     option"); the regex form is the short option `-r <regular-expression>` (verified on /bin/ls:
+(lldb) #     `breakpoint set -r 'mai.'` → "Breakpoint 1: 136 locations").
+(lldb) #   * `-C <command>` repeats and `-G true` auto-continues, which is why the earlier
+(lldb) #     `breakpoint command add … DONE` blocks are gone: a failing line inside such a block aborts the rest,
+(lldb) #     including its `continue`, and that killed stage F-1's session (logs/m2f-f1-plain-lldb.log).
+(lldb) #
+(lldb) # Breakpoint 1 is by file:line (the `_ready` override the engine calls by name); breakpoint 2 is by symbol
+(lldb) # regex, because the table entries compile to numbered lambda classes
+(lldb) # (`kfun:godot.binding.playerScriptClass$N.$<bridge-DNCC>invoke(...)#internal`) and a file:line request for
+(lldb) # the bump body resolved into `$init_global` instead — see logs/m2f-f1-plain-lldb.log.
+(lldb) breakpoint set -f KotlinScriptMethods.kt -l 264 -C 'script print("F3HIT_READY")' -C 'frame info' -C 'frame variable' -C 'bt' -G true
+Breakpoint 1: no locations (pending).
+WARNING:  Unable to resolve breakpoint to any actual locations.
+(lldb) breakpoint set -r 'kfun:godot\.binding\.playerScriptClass\$\d+\.\$<bridge-DNCC>invoke' -C 'script print("F3HIT_TABLE_LAMBDA")' -C 'frame info' -C 'frame variable' -G true
+Breakpoint 2: no locations (pending).
+WARNING:  Unable to resolve breakpoint to any actual locations.
+(lldb) run
+1 location added to breakpoint 1
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+2026-11-01 17:08:55.927554+0800 Godot[32907:3252691] [engine] Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+2026-11-01 17:08:56.122952+0800 Godot[32907:3252691] [engine] 
+
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe alive
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+2026-11-01 17:08:56.174608+0800 Godot[32907:3252727] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-01 17:08:56.174641+0800 Godot[32907:3252727] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-01 17:08:56.174649+0800 Godot[32907:3252727] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-01 17:08:56.174655+0800 Godot[32907:3252727] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-01 17:08:56.174660+0800 Godot[32907:3252727] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-01 17:08:56.174665+0800 Godot[32907:3252727] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-01 17:08:56.174670+0800 Godot[32907:3252727] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-01 17:08:56.175097+0800 Godot[32907:3252731] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-01 17:08:56.175421+0800 Godot[32907:3252727] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-01 17:08:56.175699+0800 Godot[32907:3252731] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-01 17:08:56.176015+0800 Godot[32907:3252727] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-01 17:08:56.176269+0800 Godot[32907:3252731] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-01 17:08:56.271612+0800 Godot[32907:3252726] [registration] Failed to get unit 2820 from store <_CSStore 0x107f0bd10> { p = 0x117118000, gen = 1842112, length = 10633216/10630044/10625448 }
+2026-11-01 17:08:56.298813+0800 Godot[32907:3252691] [engine] PHASE1E_BEGIN godot=4.8-beta2 (official)
+PHASE1E_BEGIN godot=4.8-beta2 (official)
+2026-11-01 17:08:56.299513+0800 Godot[32907:3252691] [engine] PHASE1E_STATE_BEFORE=created=2 freed=0 instance_create=0 instance_create_fail=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=3 call=0 ping=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=1 table_hits=0 table_miss=1 hits= miss_names= arg_reads=0 dispatch_error=0 instances_alive=0 err_invalid_method=0 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=0 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=-1
+PHASE1E_STATE_BEFORE=created=2 freed=0 instance_create=0 instance_create_fail=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=3 call=0 ping=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=1 table_hits=0 table_miss=1 hits= miss_names= arg_reads=0 dispatch_error=0 instances_alive=0 err_invalid_method=0 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=0 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=-1
+(lldb)  script print("F3HIT_READY")
+F3HIT_READY
+(lldb)  frame info
+frame #0: 0x000000010c5c0cdc libgodot_kotlin_binding.dylib`kfun:godot.binding.PlayerObject#_ready(_this=0x000000010c3ad050){} at KotlinScriptMethods.kt:264:9
+(lldb)  frame variable
+(ObjHeader *) _this = 0x000000010c3ad050
+(lldb)  bt
+* thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1
+  * frame #0: 0x000000010c5c0cdc libgodot_kotlin_binding.dylib`kfun:godot.binding.PlayerObject#_ready(_this=0x000000010c3ad050){} at KotlinScriptMethods.kt:264:9
+    frame #1: 0x000000010c5e9ed4 libgodot_kotlin_binding.dylib`kfun:godot.binding.ScriptObject#_ready(){} at KotlinScriptMethods.kt:238:10
+    frame #2: 0x000000010c5c28d8 libgodot_kotlin_binding.dylib`kfun:godot.binding.playerScriptClass$1.invoke#internal(_this=0x000000010c6c2ed0, self=0x000000010c3ad050, frame=0x000000010c34e098) at KotlinScriptMethods.kt:416:18
+    frame #3: 0x000000010c5c29f4 libgodot_kotlin_binding.dylib`kfun:godot.binding.playerScriptClass$1.$<bridge-DNCC>invoke(_this=0x000000010c6c2ed0, self=0x000000010c3ad050, frame=0x000000010c34e098){}#internal at KotlinScriptMethods.kt:415:32
+    frame #4: 0x000000010c633c34 libgodot_kotlin_binding.dylib`kfun:kotlin.Function2#invoke(1:0;1:1){}1:2 + 108
+    frame #5: 0x000000010c5b4b80 libgodot_kotlin_binding.dylib`kfun:godot.binding.siCall#internal(data=0x00000079a27e5bd0, method=0x00000001074e80e8, arguments=0x0000000000000000, argumentCount=0, rReturn=0x000000016fdfda70, rError=0x000000016fdfda00) at KotlinScript.kt:858:19
+    frame #6: 0x000000010c5b9f48 libgodot_kotlin_binding.dylib`kfun:godot.binding.buildScriptInstanceInfo$siCall#internal(p0=0x00000079a27e5bd0, p1=0x00000001074e80e8, p2=0x0000000000000000, p3=0, p4=0x000000016fdfda70, p5=0x000000016fdfda00) at KotlinScript.kt:797:38
+    frame #7: 0x000000010c5ba00c libgodot_kotlin_binding.dylib`_696f2e716f6465722e676f646f746b6f746c696e3a676f646f742d6b6f746c696e2d62696e64696e672f55736572732f627269616e2f70726f6a656374732f4d4d4f5250472f676f646f742d6b6f746c696e2f62696e64696e672f7372632f6e61746976654d61696e2f6b6f746c696e2f676f646f742f62696e64696e672f4b6f746c696e5363726970742e6b74_45_knbridge1(p0=0x00000079a27e5bd0, p1=0x00000001074e80e8, p2=0x0000000000000000, p3=0, p4=0x000000016fdfda70, p5=0x000000016fdfda00) at KotlinScript.kt:797:22
+    frame #8: 0x000000010510d790 Godot`___lldb_unnamed_symbol_10510d754 + 60
+    frame #9: 0x00000001032c10c4 Godot`___lldb_unnamed_symbol_1032c0adc + 1512
+    frame #10: 0x000000010384c578 Godot`___lldb_unnamed_symbol_10384c560 + 24
+    frame #11: 0x000000010514dd48 Godot`___lldb_unnamed_symbol_10514dd28 + 32
+    frame #12: 0x00000001032c3398 Godot`___lldb_unnamed_symbol_1032c3318 + 128
+    frame #13: 0x00000001032c7d34 Godot`___lldb_unnamed_symbol_1032c7bdc + 344
+    frame #14: 0x00000001032c84fc Godot`___lldb_unnamed_symbol_1032c816c + 912
+    frame #15: 0x00000001032df358 Godot`___lldb_unnamed_symbol_1032df24c + 268
+    frame #16: 0x00000001032deb1c Godot`___lldb_unnamed_symbol_1032dea80 + 156
+    frame #17: 0x00000001008dece8 Godot`___lldb_unnamed_symbol_1008d6310 + 35288
+    frame #18: 0x0000000100941694 Godot`___lldb_unnamed_symbol_1009415b8 + 220
+    frame #19: 0x00000001032c10c4 Godot`___lldb_unnamed_symbol_1032c0adc + 1512
+    frame #20: 0x000000010514dd48 Godot`___lldb_unnamed_symbol_10514dd28 + 32
+    frame #21: 0x00000001032c3398 Godot`___lldb_unnamed_symbol_1032c3318 + 128
+    frame #22: 0x00000001032c3350 Godot`___lldb_unnamed_symbol_1032c3318 + 56
+    frame #23: 0x00000001032c811c Godot`___lldb_unnamed_symbol_1032c80c8 + 84
+    frame #24: 0x000000010000cfa4 Godot`___lldb_unnamed_symbol_10000ced8 + 204
+    frame #25: 0x000000010034acb0 Godot`main + 1140
+    frame #26: 0x000000018f958d7c dyld`start + 6652
+(lldb)  script print("F3HIT_READY")
+F3HIT_READY
+(lldb)  frame info
+frame #0: 0x000000010c5c0cdc libgodot_kotlin_binding.dylib`kfun:godot.binding.PlayerObject#_ready(_this=0x000000010c3ad100){} at KotlinScriptMethods.kt:264:9
+(lldb)  frame variable
+(ObjHeader *) _this = 0x000000010c3ad100
+(lldb)  bt
+* thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1
+  * frame #0: 0x000000010c5c0cdc libgodot_kotlin_binding.dylib`kfun:godot.binding.PlayerObject#_ready(_this=0x000000010c3ad100){} at KotlinScriptMethods.kt:264:9
+    frame #1: 0x000000010c5e9ed4 libgodot_kotlin_binding.dylib`kfun:godot.binding.ScriptObject#_ready(){} at KotlinScriptMethods.kt:238:10
+    frame #2: 0x000000010c5c28d8 libgodot_kotlin_binding.dylib`kfun:godot.binding.playerScriptClass$1.invoke#internal(_this=0x000000010c6c2ed0, self=0x000000010c3ad100, frame=0x000000010c34ea88) at KotlinScriptMethods.kt:416:18
+    frame #3: 0x000000010c5c29f4 libgodot_kotlin_binding.dylib`kfun:godot.binding.playerScriptClass$1.$<bridge-DNCC>invoke(_this=0x000000010c6c2ed0, self=0x000000010c3ad100, frame=0x000000010c34ea88){}#internal at KotlinScriptMethods.kt:415:32
+    frame #4: 0x000000010c633c34 libgodot_kotlin_binding.dylib`kfun:kotlin.Function2#invoke(1:0;1:1){}1:2 + 108
+    frame #5: 0x000000010c5b4b80 libgodot_kotlin_binding.dylib`kfun:godot.binding.siCall#internal(data=0x00000079a27e5c30, method=0x00000001074e80e8, arguments=0x0000000000000000, argumentCount=0, rReturn=0x000000016fdfda70, rError=0x000000016fdfda00) at KotlinScript.kt:858:19
+    frame #6: 0x000000010c5b9f48 libgodot_kotlin_binding.dylib`kfun:godot.binding.buildScriptInstanceInfo$siCall#internal(p0=0x00000079a27e5c30, p1=0x00000001074e80e8, p2=0x0000000000000000, p3=0, p4=0x000000016fdfda70, p5=0x000000016fdfda00) at KotlinScript.kt:797:38
+    frame #7: 0x000000010c5ba00c libgodot_kotlin_binding.dylib`_696f2e716f6465722e676f646f746b6f746c696e3a676f646f742d6b6f746c696e2d62696e64696e672f55736572732f627269616e2f70726f6a656374732f4d4d4f5250472f676f646f742d6b6f746c696e2f62696e64696e672f7372632f6e61746976654d61696e2f6b6f746c696e2f676f646f742f62696e64696e672f4b6f746c696e5363726970742e6b74_45_knbridge1(p0=0x00000079a27e5c30, p1=0x00000001074e80e8, p2=0x0000000000000000, p3=0, p4=0x000000016fdfda70, p5=0x000000016fdfda00) at KotlinScript.kt:797:22
+    frame #8: 0x000000010510d790 Godot`___lldb_unnamed_symbol_10510d754 + 60
+    frame #9: 0x00000001032c10c4 Godot`___lldb_unnamed_symbol_1032c0adc + 1512
+    frame #10: 0x000000010384c578 Godot`___lldb_unnamed_symbol_10384c560 + 24
+    frame #11: 0x000000010514dd48 Godot`___lldb_unnamed_symbol_10514dd28 + 32
+    frame #12: 0x00000001032c3398 Godot`___lldb_unnamed_symbol_1032c3318 + 128
+    frame #13: 0x00000001032c7d34 Godot`___lldb_unnamed_symbol_1032c7bdc + 344
+    frame #14: 0x00000001032c84fc Godot`___lldb_unnamed_symbol_1032c816c + 912
+    frame #15: 0x00000001032df358 Godot`___lldb_unnamed_symbol_1032df24c + 268
+    frame #16: 0x00000001032deb1c Godot`___lldb_unnamed_symbol_1032dea80 + 156
+    frame #17: 0x00000001008dece8 Godot`___lldb_unnamed_symbol_1008d6310 + 35288
+    frame #18: 0x0000000100941694 Godot`___lldb_unnamed_symbol_1009415b8 + 220
+    frame #19: 0x00000001032c10c4 Godot`___lldb_unnamed_symbol_1032c0adc + 1512
+    frame #20: 0x000000010514dd48 Godot`___lldb_unnamed_symbol_10514dd28 + 32
+    frame #21: 0x00000001032c3398 Godot`___lldb_unnamed_symbol_1032c3318 + 128
+    frame #22: 0x00000001032c3350 Godot`___lldb_unnamed_symbol_1032c3318 + 56
+    frame #23: 0x00000001032c811c Godot`___lldb_unnamed_symbol_1032c80c8 + 84
+    frame #24: 0x000000010000cfa4 Godot`___lldb_unnamed_symbol_10000ced8 + 204
+    frame #25: 0x000000010034acb0 Godot`main + 1140
+    frame #26: 0x000000018f958d7c dyld`start + 6652
+2026-11-01 17:08:56.594807+0800 Godot[32907:3252691] [engine] PHASE1E_A=id=27581744637 script=Player ready=1 bumps=0 tag=player-ready enter=1 exit=0 warns=0 last_warn=none speed=1.0 lives=3
+PHASE1E_A=id=27581744637 script=Player ready=1 bumps=0 tag=player-ready enter=1 exit=0 warns=0 last_warn=none speed=1.0 lives=3
+2026-11-01 17:08:56.594858+0800 Godot[32907:3252691] [engine] PHASE1E_B=id=27598521849 script=Player ready=1 bumps=0 tag=player-ready enter=1 exit=0 warns=0 last_warn=none speed=1.0 lives=3
+PHASE1E_B=id=27598521849 script=Player ready=1 bumps=0 tag=player-ready enter=1 exit=0 warns=0 last_warn=none speed=1.0 lives=3
+2026-11-01 17:08:56.595062+0800 Godot[32907:3252691] [engine] PHASE1E_STATE_TWO=created=2 freed=0 instance_create=2 instance_create_fail=0 instance_free=0 notification=14 ready=2 last_notification=13 has_method=15 call=8 ping=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=1 table_hits=6 table_miss=15 hits=_enter_tree:2,_ready:2,kotlin_state:2 miss_names=call:2 arg_reads=0 dispatch_error=2 instances_alive=2 err_invalid_method=2 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=2 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0
+PHASE1E_STATE_TWO=created=2 freed=0 instance_create=2 instance_create_fail=0 instance_free=0 notification=14 ready=2 last_notification=13 has_method=15 call=8 ping=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=1 table_hits=6 table_miss=15 hits=_enter_tree:2,_ready:2,kotlin_state:2 miss_names=call:2 arg_reads=0 dispatch_error=2 instances_alive=2 err_invalid_method=2 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=2 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0
+2026-11-01 17:08:56.595265+0800 Godot[32907:3252691] [engine] PHASE1E_HITS={ "_enter_tree": 2.0, "_ready": 2.0, "kotlin_state": 2.0 }
+PHASE1E_HITS={ "_enter_tree": 2.0, "_ready": 2.0, "kotlin_state": 2.0 }
+2026-11-01 17:08:56.595702+0800 Godot[32907:3252691] [engine] PHASE1E_REGISTRY=id=27581744637 script=Player ready=1 bumps=0 tag=player-ready enter=1 exit=0 warns=0 last_warn=none speed=1.0 lives=3 id=27598521849 script=Player ready=1 bumps=0 tag=player-ready enter=1 exit=0 warns=0 last_warn=none speed=1.0 lives=3
+PHASE1E_REGISTRY=id=27581744637 script=Player ready=1 bumps=0 tag=player-ready enter=1 exit=0 warns=0 last_warn=none speed=1.0 lives=3 id=27598521849 script=Player ready=1 bumps=0 tag=player-ready enter=1 exit=0 warns=0 last_warn=none speed=1.0 lives=3
+2026-11-01 17:08:56.597350+0800 Godot[32907:3252691] [engine] PHASE1E_STATE_BUMP=created=2 freed=0 instance_create=2 instance_create_fail=0 instance_free=0 notification=14 ready=2 last_notification=13 has_method=15 call=20 ping=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=1 table_hits=11 table_miss=22 hits=_enter_tree:2,_ready:2,kotlin_bump:2,kotlin_state:5 miss_names=call:7,get_instance_id:2 arg_reads=5 dispatch_error=9 instances_alive=2 err_invalid_method=9 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=2 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0
+PHASE1E_STATE_BUMP=created=2 freed=0 instance_create=2 instance_create_fail=0 instance_free=0 notification=14 ready=2 last_notification=13 has_method=15 call=20 ping=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=1 table_hits=11 table_miss=22 hits=_enter_tree:2,_ready:2,kotlin_bump:2,kotlin_state:5 miss_names=call:7,get_instance_id:2 arg_reads=5 dispatch_error=9 instances_alive=2 err_invalid_method=9 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=2 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0
+2026-11-01 17:08:56.598725+0800 Godot[32907:3252691] [engine] PHASE1E_TOSTRING=KotlinScriptInstance#27581744637 | KotlinScriptInstance#27598521849
+PHASE1E_TOSTRING=KotlinScriptInstance#27581744637 | KotlinScriptInstance#27598521849
+(lldb)  script print("F3HIT_READY")
+F3HIT_READY
+(lldb)  frame info
+frame #0: 0x000000010c5c0cdc libgodot_kotlin_binding.dylib`kfun:godot.binding.PlayerObject#_ready(_this=0x000000010c3ad050){} at KotlinScriptMethods.kt:264:9
+(lldb)  frame variable
+(ObjHeader *) _this = 0x000000010c3ad050
+(lldb)  bt
+* thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1
+  * frame #0: 0x000000010c5c0cdc libgodot_kotlin_binding.dylib`kfun:godot.binding.PlayerObject#_ready(_this=0x000000010c3ad050){} at KotlinScriptMethods.kt:264:9
+    frame #1: 0x000000010c5e9ed4 libgodot_kotlin_binding.dylib`kfun:godot.binding.ScriptObject#_ready(){} at KotlinScriptMethods.kt:238:10
+    frame #2: 0x000000010c5c28d8 libgodot_kotlin_binding.dylib`kfun:godot.binding.playerScriptClass$1.invoke#internal(_this=0x000000010c6c2ed0, self=0x000000010c3ad050, frame=0x000000010c351c68) at KotlinScriptMethods.kt:416:18
+    frame #3: 0x000000010c5c29f4 libgodot_kotlin_binding.dylib`kfun:godot.binding.playerScriptClass$1.$<bridge-DNCC>invoke(_this=0x000000010c6c2ed0, self=0x000000010c3ad050, frame=0x000000010c351c68){}#internal at KotlinScriptMethods.kt:415:32
+    frame #4: 0x000000010c633c34 libgodot_kotlin_binding.dylib`kfun:kotlin.Function2#invoke(1:0;1:1){}1:2 + 108
+    frame #5: 0x000000010c5b4b80 libgodot_kotlin_binding.dylib`kfun:godot.binding.siCall#internal(data=0x00000079a27e5bd0, method=0x000000016fdfdb38, arguments=0x000000016fdfe038, argumentCount=0, rReturn=0x000000016fdfdc60, rError=0x000000016fdfdaa0) at KotlinScript.kt:858:19
+    frame #6: 0x000000010c5b9f48 libgodot_kotlin_binding.dylib`kfun:godot.binding.buildScriptInstanceInfo$siCall#internal(p0=0x00000079a27e5bd0, p1=0x000000016fdfdb38, p2=0x000000016fdfe038, p3=0, p4=0x000000016fdfdc60, p5=0x000000016fdfdaa0) at KotlinScript.kt:797:38
+    frame #7: 0x000000010c5ba00c libgodot_kotlin_binding.dylib`_696f2e716f6465722e676f646f746b6f746c696e3a676f646f742d6b6f746c696e2d62696e64696e672f55736572732f627269616e2f70726f6a656374732f4d4d4f5250472f676f646f742d6b6f746c696e2f62696e64696e672f7372632f6e61746976654d61696e2f6b6f746c696e2f676f646f742f62696e64696e672f4b6f746c696e5363726970742e6b74_45_knbridge1(p0=0x00000079a27e5bd0, p1=0x000000016fdfdb38, p2=0x000000016fdfe038, p3=0, p4=0x000000016fdfdc60, p5=0x000000016fdfdaa0) at KotlinScript.kt:797:22
+    frame #8: 0x000000010510d790 Godot`___lldb_unnamed_symbol_10510d754 + 60
+    frame #9: 0x000000010514d8dc Godot`___lldb_unnamed_symbol_10514d854 + 136
+    frame #10: 0x000000010514d118 Godot`___lldb_unnamed_symbol_10514d0a0 + 120
+    frame #11: 0x000000010515c120 Godot`___lldb_unnamed_symbol_10515c06c + 180
+    frame #12: 0x000000010514da04 Godot`___lldb_unnamed_symbol_10514d854 + 432
+    frame #13: 0x0000000104e0adf4 Godot`___lldb_unnamed_symbol_104e0acec + 264
+    frame #14: 0x00000001008de534 Godot`___lldb_unnamed_symbol_1008d6310 + 33316
+    frame #15: 0x0000000100941694 Godot`___lldb_unnamed_symbol_1009415b8 + 220
+    frame #16: 0x00000001032c10c4 Godot`___lldb_unnamed_symbol_1032c0adc + 1512
+    frame #17: 0x000000010514dd48 Godot`___lldb_unnamed_symbol_10514dd28 + 32
+    frame #18: 0x00000001032c3398 Godot`___lldb_unnamed_symbol_1032c3318 + 128
+    frame #19: 0x00000001032c3350 Godot`___lldb_unnamed_symbol_1032c3318 + 56
+    frame #20: 0x00000001032c811c Godot`___lldb_unnamed_symbol_1032c80c8 + 84
+    frame #21: 0x000000010000cfa4 Godot`___lldb_unnamed_symbol_10000ced8 + 204
+    frame #22: 0x000000010034acb0 Godot`main + 1140
+    frame #23: 0x000000018f958d7c dyld`start + 6652
+2026-11-01 17:08:56.608241+0800 Godot[32907:3252691] [engine] PHASE1E_EXPLICIT=id=27581744637 script=Player ready=1 bumps=7 tag=player-ready enter=1 exit=0 warns=0 last_warn=none speed=1.0 lives=3 -> id=27581744637 script=Player ready=2 bumps=7 tag=player-ready enter=1 exit=0 warns=0 last_warn=none speed=1.0 lives=3
+PHASE1E_EXPLICIT=id=27581744637 script=Player ready=1 bumps=7 tag=player-ready enter=1 exit=0 warns=0 last_warn=none speed=1.0 lives=3 -> id=27581744637 script=Player ready=2 bumps=7 tag=player-ready enter=1 exit=0 warns=0 last_warn=none speed=1.0 lives=3
+2026-11-01 17:08:56.608624+0800 Godot[32907:3252691] [engine] PHASE1E_STATE_DETACH=created=2 freed=0 instance_create=2 instance_create_fail=0 instance_free=1 notification=14 ready=2 last_notification=13 has_method=18 call=30 ping=0 ref_inc=0 ref_dec=0 to_string=2 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=1 table_hits=14 table_miss=31 hits=_enter_tree:2,_ready:3,kotlin_bump:2,kotlin_state:7 miss_names=call:10,has_method:3,get_instance_id:2,set_script:1 arg_reads=5 dispatch_error=16 instances_alive=1 err_invalid_method=16 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=1 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0
+PHASE1E_STATE_DETACH=created=2 freed=0 instance_create=2 instance_create_fail=0 instance_free=1 notification=14 ready=2 last_notification=13 has_method=18 call=30 ping=0 ref_inc=0 ref_dec=0 to_string=2 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=1 table_hits=14 table_miss=31 hits=_enter_tree:2,_ready:3,kotlin_bump:2,kotlin_state:7 miss_names=call:10,has_method:3,get_instance_id:2,set_script:1 arg_reads=5 dispatch_error=16 instances_alive=1 err_invalid_method=16 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=1 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0
+2026-11-01 17:08:56.609938+0800 Godot[32907:3252691] [engine] PHASE1E_STATE_REF=created=2 freed=0 instance_create=2 instance_create_fail=0 instance_free=1 notification=14 ready=2 last_notification=13 has_method=18 call=32 ping=0 ref_inc=0 ref_dec=0 to_string=2 owner=0 script=1 language=0 base_calls=1 base_sets=1 lang_virtual=0 base_live=1 table_hits=15 table_miss=32 hits=_enter_tree:2,_ready:3,kotlin_bump:2,kotlin_state:8 miss_names=call:11,has_method:3,get_instance_id:2,set_script:1 arg_reads=6 dispatch_error=17 instances_alive=1 err_invalid_method=17 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=1 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=1 ref_hit=1 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0
+PHASE1E_STATE_REF=created=2 freed=0 instance_create=2 instance_create_fail=0 instance_free=1 notification=14 ready=2 last_notification=13 has_method=18 call=32 ping=0 ref_inc=0 ref_dec=0 to_string=2 owner=0 script=1 language=0 base_calls=1 base_sets=1 lang_virtual=0 base_live=1 table_hits=15 table_miss=32 hits=_enter_tree:2,_ready:3,kotlin_bump:2,kotlin_state:8 miss_names=call:11,has_method:3,get_instance_id:2,set_script:1 arg_reads=6 dispatch_error=17 instances_alive=1 err_invalid_method=17 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=1 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=1 ref_hit=1 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0
+2026-11-01 17:08:56.610231+0800 Godot[32907:3252691] [engine] PHASE1E_STATE_FINAL=created=2 freed=0 instance_create=2 instance_create_fail=0 instance_free=1 notification=14 ready=2 last_notification=13 has_method=18 call=32 ping=0 ref_inc=0 ref_dec=0 to_string=2 owner=0 script=1 language=0 base_calls=1 base_sets=1 lang_virtual=0 base_live=1 table_hits=15 table_miss=32 hits=_enter_tree:2,_ready:3,kotlin_bump:2,kotlin_state:8 miss_names=call:11,has_method:3,get_instance_id:2,set_script:1 arg_reads=6 dispatch_error=17 instances_alive=1 err_invalid_method=17 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=1 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=1 ref_hit=1 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0
+PHASE1E_STATE_FINAL=created=2 freed=0 instance_create=2 instance_create_fail=0 instance_free=1 notification=14 ready=2 last_notification=13 has_method=18 call=32 ping=0 ref_inc=0 ref_dec=0 to_string=2 owner=0 script=1 language=0 base_calls=1 base_sets=1 lang_virtual=0 base_live=1 table_hits=15 table_miss=32 hits=_enter_tree:2,_ready:3,kotlin_bump:2,kotlin_state:8 miss_names=call:11,has_method:3,get_instance_id:2,set_script:1 arg_reads=6 dispatch_error=17 instances_alive=1 err_invalid_method=17 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=1 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=1 ref_hit=1 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0
+2026-11-01 17:08:56.610699+0800 Godot[32907:3252691] [engine] PHASE1E_STATE_TEAR_DOWN=created=2 freed=0 instance_create=2 instance_create_fail=0 instance_free=2 notification=14 ready=2 last_notification=13 has_method=18 call=33 ping=0 ref_inc=0 ref_dec=0 to_string=2 owner=0 script=2 language=0 base_calls=1 base_sets=1 lang_virtual=0 base_live=1 table_hits=15 table_miss=33 hits=_enter_tree:2,_ready:3,kotlin_bump:2,kotlin_state:8 miss_names=call:11,has_method:3,get_instance_id:2,set_script:2 arg_reads=6 dispatch_error=18 instances_alive=0 err_invalid_method=18 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=2 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=1 ref_hit=1 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0
+PHASE1E_STATE_TEAR_DOWN=created=2 freed=0 instance_create=2 instance_create_fail=0 instance_free=2 notification=14 ready=2 last_notification=13 has_method=18 call=33 ping=0 ref_inc=0 ref_dec=0 to_string=2 owner=0 script=2 language=0 base_calls=1 base_sets=1 lang_virtual=0 base_live=1 table_hits=15 table_miss=33 hits=_enter_tree:2,_ready:3,kotlin_bump:2,kotlin_state:8 miss_names=call:11,has_method:3,get_instance_id:2,set_script:2 arg_reads=6 dispatch_error=18 instances_alive=0 err_invalid_method=18 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=2 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=1 ref_hit=1 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0
+2026-11-01 17:08:56.610806+0800 Godot[32907:3252691] [engine] PHASE1E_RESULT failures=0
+PHASE1E_RESULT failures=0
+[godot-kotlin] script counters: created=2 freed=2 instance_create=2 instance_create_fail=0 instance_free=2 notification=14 ready=2 last_notification=13 has_method=18 call=33 ping=0 ref_inc=0 ref_dec=0 to_string=2 owner=0 script=2 language=0 base_calls=1 base_sets=1 lang_virtual=0 base_live=0 table_hits=15 table_miss=33 hits=_enter_tree:2,_ready:3,kotlin_bump:2,kotlin_state:8 miss_names=call:11,has_method:3,get_instance_id:2,set_script:2 arg_reads=6 dispatch_error=18 instances_alive=0 err_invalid_method=18 err_invalid_argument=0 err_too_few=0 err_too_many=0 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=2 ref_destroy=0 pending_release=0 ref_bind_fail=0] ref_empty=1 ref_hit=1 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=1 thread_enter=0 thread_exit=0 name_calls=1 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] unregister_script_language returned 0
+Process 32907 launched: '/tmp/GodotDebug.app/Contents/MacOS/Godot' (arm64)
+Process 32907 exited with status = 0 (0x00000000)
+(lldb) process status
+Process 32907 exited with status = 0 (0x00000000) 
+(lldb) quit

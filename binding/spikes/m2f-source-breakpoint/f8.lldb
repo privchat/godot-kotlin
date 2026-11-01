@@ -1,0 +1,9 @@
+# M2-F probe, stage F-8: is the business state physically present at the breakpoint even though DWARF cannot
+# name it? Raw memory comes first here because stage F-7's `p _this->bumps` aborted the remaining commands
+# ("Expression evaluation in pure C not supported" + "member access into incomplete type 'ObjHeader'").
+# Reproduce exactly as stage F-3 (see f3.lldb) with this script instead.
+command script import /Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/tools/konan_lldb.py
+breakpoint set -r 'kfun:godot.binding.ScriptObject..set-bumps' -C 'script print("F8HIT_SET_BUMPS")' -C 'x/14gx _this' -G true
+run
+process status
+quit
