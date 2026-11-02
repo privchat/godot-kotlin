@@ -1,0 +1,10 @@
+{
+  "session_id": "dbdbf129-563b-4fab-9279-396b6fc89346",
+  "name": "Godot Kotlin C# parity",
+  "cwd": "/Users/brian/projects/MMORPG/godot-kotlin",
+  "assignment": "docs/QODER_CSH_PARITY_EXECUTION.md",
+  "state": "interrupted_for_gui_handoff",
+  "pid": 355,
+  "log": "/Users/brian/projects/MMORPG/godot-kotlin/logs/qoder-parity/worker.log",
+  "verified_activity": "Qoder has read the handoff, repository documents and script table generator; implementation session is active."
+}

@@ -5,8 +5,78 @@ import godot.binding.NodeAccess
 @Target(AnnotationTarget.FUNCTION)
 annotation class Signal
 
-/** A borrowed engine object. The ID is resolved on each access; this wrapper never owns the node. */
-open class Node : GodotScript() {
+/**
+ * An interned engine name — the Kotlin spelling of Godot's `StringName`.
+ *
+ * The value a script holds is the **text**; the interning happens at the boundary in both directions, because
+ * a `StringName`'s identity lives in the engine's name table and this binding has no reason to keep a second
+ * one. Equality is therefore text equality, which is what the engine compares too (`StringName` hashes its
+ * contents), and a name that only differs by case stays different — Godot does not fold case.
+ *
+ * It exists as a declared type because a name and a string are not the same thing to Godot: an `AnimationPlayer`
+ * track name, a node name, a signal name and a `PropertyPath` element are all `StringName`s, and a script that
+ * hands one back as a `String` gets a `TYPE_STRING` Variant where the receiver asked for `TYPE_STRING_NAME`.
+ */
+class StringName(val text: String) {
+    override fun equals(other: Any?): Boolean = other is StringName && other.text == text
+
+    override fun hashCode(): Int = text.hashCode()
+
+    override fun toString(): String = text
+}
+
+/**
+ * Any live engine object, by id — the base every wrapper in this file hangs off.
+ *
+ * The declared type a script uses when it does not care about the class: an inventory of mixed `Resource`s, a
+ * list of hit candidates from several queries, a dictionary of name → whatever owns it. C# reaches the same
+ * thing with `Godot.GodotObject`, and the class test is the engine's own: an element is accepted because
+ * `ObjectDB` answers for its id, not because a Kotlin type says so.
+ *
+ * The wrapper is a **borrow**, exactly like [Node] and [RefCounted]: it carries an id, re-validates it on every
+ * access, and keeps nothing alive. [asNode] and its siblings are the runtime form of a downcast, and answer null
+ * for an object that is gone or is not of that class.
+ */
+open class GodotObject : GodotScript() {
+    /** False once the engine object is gone. A wrapper never keeps its object alive. */
+    open val isAlive: Boolean get() = NodeAccess.isAlive(instanceId)
+
+    /** The engine class, e.g. `LabelSettings` — the answer Godot gives, not the declared Kotlin type. */
+    open val className: String get() = NodeAccess.classNameOf(instanceId)
+
+    /** The same object as a [Node], or null when it is gone or is not a Node. */
+    fun asNodeOrNull(): Node? =
+        if (NodeAccess.isNode(instanceId)) Node().also { it.instanceId = instanceId } else null
+
+    /** [asNodeOrNull] for the class a script actually wants, with the message a debugger reads. */
+    fun asNode(): Node = asNodeOrNull() ?: error("Godot object $instanceId is not a Node")
+
+    /** The same object as a [Node2D], or null when it is gone or is not a Node2D. */
+    fun asNode2DOrNull(): Node2D? =
+        if (NodeAccess.isNode2D(instanceId)) Node2D().also { it.instanceId = instanceId } else null
+
+    fun asNode2D(): Node2D = asNode2DOrNull() ?: error("Godot object $instanceId is not a Node2D")
+
+    /** The same object as a [RefCounted], or null when it is gone or is not reference counted. */
+    fun asRefCountedOrNull(): RefCounted? =
+        if (NodeAccess.isRefCounted(instanceId)) RefCounted.wrap(instanceId) else null
+
+    /**
+     * [asRefCountedOrNull] with the ownership question made explicit: the answer owns **nothing**. Downcasting
+     * through this wrapper does not take a reference, which is why a `List<GodotObject>` of resources hands the
+     * engine's array the same one-reference-per-element contract a `List<RefCounted>` does.
+     */
+    fun asRefCounted(): RefCounted =
+        asRefCountedOrNull() ?: error("Godot object $instanceId is not RefCounted")
+
+    internal companion object {
+        /** A borrowed wrapper for any live object id — the shape every read channel hands out. */
+        fun wrap(id: Long): GodotObject = GodotObject().also { it.instanceId = id }
+    }
+}
+
+/** A borrowed engine node. The ID is resolved on each access; this wrapper never owns the node. */
+open class Node : GodotObject() {
     open fun _ready() {}
     open fun _enter_tree() {}
     open fun _exit_tree() {}
@@ -31,9 +101,6 @@ open class Node : GodotScript() {
     val isInsideTree: Boolean get() = NodeAccess.isInsideTree(instanceId)
 
     val isNodeReady: Boolean get() = NodeAccess.isNodeReady(instanceId)
-
-    /** False once the engine object is gone. A wrapper borrows its id and never keeps the node alive. */
-    val isAlive: Boolean get() = NodeAccess.isAlive(instanceId)
 
     fun setProcess(enabled: Boolean) = NodeAccess.setProcess(instanceId, enabled)
 
@@ -102,13 +169,6 @@ open class Node2D : Node() {
 }
 
 /**
- * Re-wraps a node as a `Node2D`, or answers null when the object is gone or is not a Node2D.
- * Same contract as the generated per-script accessors, applied to the engine class.
- */
-fun Node.asNode2DOrNull(): Node2D? =
-    if (NodeAccess.isNode2D(instanceId)) Node2D().also { it.instanceId = instanceId } else null
-
-/**
  * Engine-side object creation for Kotlin game code.
  *
  * Everything produced here is unparented, so the caller owns it: either [Node.addChild] it — after which
@@ -171,6 +231,18 @@ object Godot {
     fun isAlive(id: Long): Boolean = NodeAccess.isAlive(id)
 
     /**
+     * A [GodotObject] wrapper for any engine object by instance id — C#'s `GodotObject.InstanceFromId`, with the
+     * same promise and no more: the wrapper borrows, resolves the id on every access, and answers a dead one as
+     * `isAlive == false` rather than touching memory.
+     *
+     * No class test happens here, which is the point: an id is the engine's own name for an object, and what it
+     * *is* (`asNodeOrNull`, `asRefCountedOrNull`, `className`) is the caller's question to ask. A script that
+     * already knows the class should use the class'd read instead of paying for a runtime cast it could have
+     * declared.
+     */
+    fun objectOf(id: Long): GodotObject = GodotObject.wrap(id)
+
+    /**
      * Connects a Kotlin closure to [signal] on [target] and answers the connection id for [disconnect].
      *
      * The closure becomes an engine `Callable`, so GDScript and the scene's Connections panel see a normal
@@ -183,8 +255,11 @@ object Godot {
      *
      * Handlers take the one Long argument the typed signal layer emits (`@Signal fun damaged(amount: Long)`);
      * [connectArgs] is the version for every other shape, including GDScript's own signals.
+     *
+     * [target] is unclassed because `Object::connect` is: a signal lives on whatever declares it, and a scripted
+     * `Resource` emits one exactly as a node does. C# spells the same reach `GodotObject.Connect`.
      */
-    fun connect(target: Node, signal: String, owner: GodotScript, handler: (Long) -> Unit): Long {
+    fun connect(target: GodotObject, signal: String, owner: GodotScript, handler: (Long) -> Unit): Long {
         godot.binding.OwnedRefs.requireOwner(owner)
         return godot.binding.CallableBridge.connect(target.instanceId, signal, owner.instanceId, handler)
     }
@@ -201,7 +276,7 @@ object Godot {
      * Same ownership rules as [connect]: the closure dies with [owner]'s script instance, and the arguments are
      * snapshots taken before the handler runs, so they stay readable after the emission returns.
      */
-    fun connectArgs(target: Node, signal: String, owner: GodotScript, handler: (SignalArgs) -> Unit): Long {
+    fun connectArgs(target: GodotObject, signal: String, owner: GodotScript, handler: (SignalArgs) -> Unit): Long {
         godot.binding.OwnedRefs.requireOwner(owner)
         return godot.binding.CallableBridge.connectArgs(target.instanceId, signal, owner.instanceId, handler)
     }

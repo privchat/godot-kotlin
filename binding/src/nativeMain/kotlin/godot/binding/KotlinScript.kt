@@ -181,6 +181,16 @@ internal object KotlinScriptType {
     var containerFails = 0L
         private set
     /**
+     * A `StringName` this layer was asked to write and could not — a return slot whose type constructor refused, or
+     * a name emission the engine would not build.
+     *
+     * The bucket exists because a name is not a string here: the write goes through `variant_construct(STRING_NAME,
+     * …, String)` rather than the lossless `variantWriteString`, and a refusal of that one constructor would
+     * otherwise be invisible — the call still answers NIL, and every other counter would look clean.
+     */
+    var nameFails = 0L
+        private set
+    /**
      * A3 — an OBJECT Variant this layer refused because the object behind its id is gone: an argument, a container
      * element, a dictionary value, or an element of a return value.
      *
@@ -412,6 +422,7 @@ internal object KotlinScriptType {
             "has_signal" -> hasSignalCalls++
             "has_signal_true" -> hasSignalTrue++
             "container_fail" -> containerFails++
+            "name_fail" -> nameFails++
             "obj_gone" -> objectGone++
             "sig_emits" -> signalEmits++
             "sig_emit_refused" -> signalEmitRefused++
@@ -585,6 +596,7 @@ internal object KotlinScriptType {
             "method_list=$methodListCalls method_free=$methodFreeCalls " +
             "signal_list=$signalListCalls signal_appended=$signalAppended " +
             "has_signal=$hasSignalCalls has_signal_true=$hasSignalTrue container_fail=$containerFails " +
+            "name_fail=$nameFails " +
             "obj_gone=$objectGone " +
             "sig_emits=$signalEmits sig_emit_refused=$signalEmitRefused sig_emit_quiet=$signalEmitQuiet " +
             "sig_reads=$signalArgumentReads sig_arg_refused=$signalArgumentRefusals " +

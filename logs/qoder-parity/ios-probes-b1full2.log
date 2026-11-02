@@ -1,0 +1,7 @@
+Build and deployment verified: eabd11ccdd7eb0a8
+ios-defect_probe: passed
+ios-callable_probe: passed
+ios-object_list_probe: passed
+ios-signal_args_probe: passed
+ios-boundary_probe: passed
+iOS ARM64 simulator: 5 complete probe sessions passed

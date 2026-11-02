@@ -595,8 +595,34 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 
 **边界（尚未证明的）**：`[未验证]` 一次发射里 **容器参数的重复 walk** 只在两条连接时测过（I 组），一条发射 N 条连接的成本没有量化；`[未验证]` 处理方把 `args.callable(i)` 用 `retainFor` 留存后跨帧调用——本场只测"借来即过期"，留存支路在 `callable_probe` 的方法参数侧测过，信号侧没有；`[未验证]` `Callable.bind(...)`/`CONNECT_PERSIST` 过的连接把 bound 参数追加在同一个 `p_args` 尾部（§5quaterdecies 就标注过这条 `[假设]`，本场仍未断言）；`[未验证]` 引擎信号里 `Area2D.body_entered(Node2D)`/`PhysicsBody2D` 这一族需要物理场景，`child_entered_tree`/`tree_entered`/`Timer.timeout` 三条是纯 `Object`/`Node`/`Timer` 通路，**2D 物理信号那侧的对象参数形状仍未字面测过**；`[未验证]` 非主线程 `emit_signal` 带着容器落进闭包（§5octies 的线程用例都是标量）；`[未验证]` `Map` 的键非文本（`{1: 2}`）在信号侧只由 `array_probe` A-o 的方法参数用例覆盖；`[未验证]` Release 与移动端跑 `signal_args_probe`（三个非 macOS 目标只做编译验证）。
 
-## 6. 尚未解决、且可能构成 §6.4 第三类的点
+## 5septiesdecies. `StringName` 与 `GodotObject` 作声明类型：名字写入为什么不能走 intern，无类对象为什么只保证 id [已验证@B1/#46 2026-11-03]
 
+**结论先行：这一场把"声明类型表"里最后两个能靠一条签名表达的东西补上，并且让连接信号这一侧第一次不再假设主人是节点。** `StringName` 与 `GodotObject` 各占一条 `engineTypes` 表项（参数 reader + 返回 writer + 容器元素类），因此它们和 `Node`/`Double` 是同一类声明——**没有新增任何手写镜像表**，而这正是矩阵 1.1 要求"生成的东西不许靠手写冒充"的前提下唯一允许的加法。两个类型各自的难点都不是"能不能写这个签名"，而是**写入时选哪条 ABI** 和**读取时能承诺什么**。
+
+| 引擎事实 | 出处 | 对本层形状的作用 |
+|---|---|---|
+| `StringName` 的构造路径里，`string_name_new_with_latin1_chars` 只吃 Latin-1；而 `variant_construct(TYPE_STRING_NAME, dest, {String}, 1)` 走 `String` → UTF-8 | [core/string/string_name.cpp `StringName::_assign` / gdextension_interface 的构造器表]，实测 `BOUNDARY_NAME_STATE` | 元数据那条路（`cachedStringName`）为类名/属性名服务，一直用 Latin-1 缓存；边界写入**不能**复用它——`&"待机"` 一旦被 mangle，它不报错，只是**和谁都不相等**。所以 `variantWriteStringName` 显式构造 Variant，并在失败时返回 false 计 `name_fail`。驱动因此**比对文本而不只比对 kind**：`renamed_kind == TYPE_STRING_NAME` 与 `renamed_text == "待机"` 两条都要成立 |
+| GDScript 把 `CallError{error=INVALID_ARGUMENT, argument=i, expected=ARRAY}` 渲染成 "The array of argument *n* ... does not have the same element type as the expected typed array argument" | [modules/gdscript/gdscript_vm.cpp:138-143](file:///Users/brian/projects/MMORPG/godot/modules/gdscript/gdscript_vm.cpp#L138) | I 组那三条 `Array[Node]`/`Array[Resource]`/`[alpha, plain]` 的拒绝**是本层做的**，引擎只负责措辞；所以判据照样只能长在 `err_invalid_argument` 上（§5novies 那条"报错文本不可当判据"在这里第三次生效） |
+| `Object::connect`/`emit_signalp` 定义在 `Object` 上，不在 `Node` 上；C# 的对应面是 `GodotObject.Connect` | [core/object/object.cpp]、C# `GodotObject.cs` 的 `Connect(StringName, Callable, ulong)` | `Godot.connect`/`connectArgs` 的 `target` 参数从 `Node` 放宽到 `GodotObject`（`instanceId` 本来就是唯一的输入，`CallableBridge` 一直按 id 工作）。**装 Kotlin 脚本的 `Resource` 从此也能连**：K 组实测 `BOUNDARY_LISTEN=conn=1 connected=true`，`sig_reads` 按监听方×参数累加到 4（两条二元发射，GDScript 与 Kotlin 各一个监听方） |
+| `Dictionary` 的键必须是文本才能进 `CValue`；非文本键在 **walk 阶段**就断 | [binding/src/nativeMain/kotlin/godot/binding/GodotContainers.kt:555-558](file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/GodotContainers.kt#L555) | H 组三条拒绝留下**两种格子**：`[alpha, 5]` 与 `{"a": 5}` 走完整 walk 后撞元素规则 ⇒ 只涨 `err_invalid_argument`；`{1: alpha}` 在 walk 就断 ⇒ 另计 `container_fail`+1。整场 `err_invalid_argument` 因此是 1→4→7（B/E-H/I 三批），`container_fail` 恰好 1 |
+
+**`GodotObject` 这一支的保证边界写死在类型里。** `Node : GodotObject()`、`RefCounted : GodotObject()`，`Godot.objectOf(id)`（C# 写 `GodotObject.InstanceFromId`）只带 id 与一次重验证：`isAlive` 走 `ObjectDB` 查 id、`className` 走引擎自己的 `get_class`，`asNodeOrNull`/`asNode2DOrNull`/`asRefCountedOrNull` 是"类由调用方问"的那一步。§5quinquiesdecies 定的 `liveObjectId`（永不解引用 `ObjData::obj`）在这里继续是唯一读法，所以**死 id 不会崩，只会答 `isAlive=false`**：F 组留着的那只 borrow 在 `free()` 之后答 `BOUNDARY_KEPT=kept=… alive=false cast=true`。返回通道另有一条自己的规矩，而且是好消息：活的 id 交回 GDScript 是**那只对象本身**（`looked == alpha`，`str()` 打出来是 `alpha:<Node2D#28017952249>`），死的 id 交回 NIL（`dead == null`）——一次调用同时断言两半。
+
+**`SignalArgs` 补到 28 个成员**：`stringName(i)` 与 `engineObject(i)` 两支新读法，加上 11 个标量/对象 + 16 个容器（`objectList`/`objectMap` 是 `List<GodotObject>`/`Map<String, GodotObject>` 的镜像）+ `callable(i)`。`engineObject` 这个**名字**本身是一条 Kotlin 约束：`object` 是硬关键字，不能作成员名，所以文档里必须写明它想写的其实是 `object(i)`。
+
+**驱动踩到的四条（都进判据，不是脚注）**：
+1. **返回 `GodotObject` 的调用不能按字符串断言**。第一版 F 组把 `str(store.call("kotlin_object_of", id))` 拿去比 `class=Node2D alive=true id=…`，实测拿到 `alpha:<Node2D#28017952249>`——那是**正确**行为，期望写错了。改成身份比较 `looked == alpha`，比文本断言更强（文本只证明打印，身份证明的是交回的就是那只对象）。
+2. **`calls=` 基线必须在拒绝块前重取**。I 组沿用 H 组开头的基线，而自己三条成功调用夹在中间；GDScript 的 `_check(cond, case, detail)` **参数是急切求值**，detail 里那句 `store.call("kotlin_typed_nodes", …)` 也会真的跑方法体（实测 `kotlin_typed_nodes:9` 而断言只有 3 条成功的），于是"拒绝不跑体"被自己的报错文本证伪。
+3. **连接要挪到发射之前**。K 组第一版先发射、后连接，`sig_reads` 只涨 2，与 §5quaterdecies 定的"按监听方×参数累加"对不上；断言 4 是对的，错的是连接位置。
+4. **被断言的拒绝若直接写在 `_ready` 里会吞掉整帧**（§5duodecies 那条规矩本批又踩了一次）：`store.call("kotlin_listen", store, …)` 对 `target: Node` 的参数校验失败后，GDScript 中止整个 `_ready`，**没有 `BOUNDARY_RESULT`、会话看起来"没跑"**。拒绝一律走 `_call1` 辅助函数；同时这也说明 `dev.py` 必须用 `expected=` 标记而不是退出码判定——那次异常运行仍然 `EXIT=0`。
+
+**元数据面（编辑器与 Connections 面板读的就是这几格）**：N 组实测 `kotlin_track` 的参数槽与返回槽都公布 `TYPE_STRING_NAME`，`kotlin_object_class` 的参数槽公布 `TYPE_OBJECT`，`kotlin_mixed`/`kotlin_mixed_out` 分别公布 `TYPE_ARRAY`/`TYPE_DICTIONARY`，`kotlin_renamed` 的两个信号参数公布 `STRING_NAME`+`INT`、`kotlin_any` 公布 `OBJECT`。
+
+**实测**：桌面 `dev.py check` 47→**48 个会话**全绿，部署哈希 `eabd11ccdd7eb0a8`；`boundary_probe` 单独 `BOUNDARY_RESULT failures=0`、退出码 0、尾态 `instances_alive=0 script_refs_held=0 name_fail=0 obj_gone=0 sig_emits=3 sig_reads=7 sig_arg_refused=1 boundary=1 boundary_sites=Callable.gd_bad:1 conn_open=3 conn_disconnected=3 conn_live=0 conn_created=3 conn_engine_freed=3 pending_release=0 owned_live=0`（M 组那次 getter 拒绝仍是全场唯一一次边界事件）。**iOS 模拟器**：把 `boundary_probe` 加进 `ios_simulator.py` 的 `PROBES` 之后，`simulator_acceptance.gd` 原来那份写死的四场白名单必须换掉（第一版因此根本没加载新场景，只跑了 preview），现在按 `*_probe` 后缀 + `ResourceLoader.exists()` 分发；重新导出并重跑 ⇒ **5 场完整探针通过**，`PROBE_CLEANUP scene=boundary_probe failures=0`、清理七格全 0、`conn_created == conn_engine_freed`。三个非 macOS 目标（android arm64 / ios arm64 / ios sim arm64，JDK 17）同时编译通过。
+
+**边界（尚未证明的）**：`[未验证]` `StringName` 与 `GodotObject` 作 `@Export` 属性（Inspector 侧的 `PROPERTY_*` 通路本批没动，属矩阵 3.x/B3）；`[未验证]` 引擎**声明**的信号带 `StringName` 参数（本场测的是 Kotlin 声明的 `kotlin_renamed` 与 GDScript 声明的 `gd_bad`/`gd_containers`，后者参数是容器）；`[未验证]` `Map<GodotObject, ·>`（键仍只认文本，这是 `readDictionary` 的既有规矩，本批没扩）；`[未验证]` 嵌套容器（`List<List<Long>>`）在生成器处仍被拒；`[未验证]` 非主线程发射带 `StringName`/`GodotObject` 参数；`[未验证]` Release 与真机（iOS 设备未配对、Android APK 未运行）跑 `boundary_probe`；`[未验证]` `obj.method` 直接产出 `Callable`（`siGet` 回退，矩阵 B2）。
+
+## 6. 尚未解决、且可能构成 §6.4 第三类的点
 
 - **（M2-B 的第一道坎，spike 1 之后新确认）一个 `.kt` 路径怎么变成 `Script` 资源：GDExtension 侧目前没有通路。**
   `[已验证@4.8-beta2 快照 + 本地源码]` 三条依据：

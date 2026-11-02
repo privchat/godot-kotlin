@@ -7,7 +7,6 @@ import godot.scripting.Export
 import godot.scripting.Godot
 import godot.scripting.Node
 import godot.scripting.Node2D
-import godot.scripting.asNode2DOrNull
 import godot.scripting.Vector2
 import godot.scripting.Signal
 import godot.binding.asEnemy

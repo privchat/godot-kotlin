@@ -4,9 +4,11 @@ package godot.binding
 
 import godot.gdext.*
 import godot.scripting.Callable
+import godot.scripting.GodotObject
 import godot.scripting.Node
 import godot.scripting.Node2D
 import godot.scripting.RefCounted
+import godot.scripting.StringName
 import kotlinx.cinterop.*
 
 /**
@@ -440,6 +442,45 @@ internal class ScriptCallFrame(
     }
 
     /**
+     * A declared `StringName` parameter.
+     *
+     * Both spellings of a name are accepted: the engine's own `StringName` (what `&"player"`, a node name, or a
+     * signal name arrives as) and a `String`. The reader takes the *text* either way, because a `StringName`'s
+     * identity is its contents — the engine interns a name it is handed, and this boundary has no second name table
+     * to keep in step with. The tolerance lives in the reader rather than in a conversion the script cannot see:
+     * [stringArg] already reads both, and interning is lossless in that direction.
+     *
+     * What a declared `StringName` *changes* is the published metadata — the engine now sees `TYPE_STRING_NAME` at
+     * this argument slot, which is what makes a name-returning script method able to be called by GDScript code
+     * that types its variable as `StringName`.
+     */
+    fun stringNameArg(index: Int): StringName? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val value = arguments[index.toLong()] ?: return null
+        val type = variantTypeOf(value)
+        if (type != GDEXTENSION_VARIANT_TYPE_STRING_NAME && type != GDEXTENSION_VARIANT_TYPE_STRING) return null
+        KotlinScriptType.count("arg_reads")
+        val text = variantText(value)
+        if (text == null) {
+            KotlinScriptType.count("name_fail")
+            return null
+        }
+        return StringName(text)
+    }
+
+    /**
+     * A declared `GodotObject` parameter: any engine object this layer can name, by id.
+     *
+     * No class test, and that is the whole difference from [nodeArg]: the reader accepts whatever
+     * `variant_get_object_instance_id` resolves in `ObjectDB`, so a mixed list of resources and nodes reaches a
+     * script that intends to ask each element what it is. A dead element is still refused, and refused the same way
+     * — [liveObjectId] counts `obj_gone` and never forms an address from `ObjData::obj`.
+     */
+    fun objectArg(index: Int): GodotObject? =
+        objectArgId(index)?.let { GodotObject.wrap(it) }
+
+    /**
      * An ARRAY argument, walked element by element, or null when the Variant is not an array or holds anything
      * outside the scalar set.
      *
@@ -543,6 +584,23 @@ internal class ScriptCallFrame(
             ?.mapValues { entry -> RefCounted.wrap(entry.value) }
 
     /**
+     * A declared `List<GodotObject>` parameter — the object container with **no class test**.
+     *
+     * [ContainerRules.ids] is the whole rule: every element must be an object this layer can name, and a dead
+     * element still refuses the array (`obj_gone`, raised at the walk). What is *not* asked is "are they all
+     * Nodes", which is what a `List<Node>` asks — so a mixed array of resources, nodes and anything else the
+     * engine can address reads through here, and the script decides per element
+     * ([godot.scripting.GodotObject.asNode] and its siblings).
+     */
+    fun objectListArg(index: Int): List<GodotObject>? =
+        arrayElements(index)?.let { ContainerRules.ids(it) }?.map { id -> GodotObject.wrap(id) }
+
+    /** A declared `Map<String, GodotObject>` parameter — [objectListArg]'s rule on a dictionary's values. */
+    fun objectMapArg(index: Int): Map<String, GodotObject>? =
+        dictionaryPairs(index)?.let { ContainerRules.idMap(it) }
+            ?.mapValues { entry -> GodotObject.wrap(entry.value) }
+
+    /**
      * A Node-returning script method. The Variant is built from the pointer through
      * `VariantTypeConstructor<Object *>::variant_from_type`, i.e. `Variant(Object *)` →
      * `ObjData::ref_pointer` ([core/variant/variant.cpp:1122-1143](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L1122)):
@@ -584,6 +642,15 @@ internal class ScriptCallFrame(
      * handing the same object to GDScript raises `get_reference_count()` by 1 rather than transferring it.
      */
     fun returnRefCounted(value: RefCounted?) = returnObjectId(value?.instanceId)
+
+    /**
+     * A declared `GodotObject` return value — the same [returnObjectId] write, with no class to promise.
+     *
+     * The Variant the engine receives is an OBJECT either way; what the declared type adds is the published
+     * metadata (`class_name` stays empty at the argument slot, and GDScript's own `is Instance`-style checks read
+     * the id back through `ObjectDB`). A wrapper whose object died answers NIL, like every other object return.
+     */
+    fun returnGodotObject(value: GodotObject?) = returnObjectId(value?.instanceId)
 
     /**
      * A declared `Callable` return value — the boundary GDScript could not reach before #42, when the only
@@ -680,6 +747,29 @@ internal class ScriptCallFrame(
      */
     fun returnString(value: String) {
         variantWriteString(rReturn, value)
+        ok(rError)
+    }
+
+    /**
+     * A declared `StringName` return value — the answer a script gives when the receiver asked for a *name*, not
+     * for text: an `AnimationPlayer` track, a node name, a signal name.
+     *
+     * Written through [variantWriteStringName] rather than [returnString]'s `variantWriteString`, because the two
+     * Variants are not interchangeable to GDScript: `var track: StringName = anim.get_track_name(0, 0)` compiles
+     * against the declared type, and a TYPE_STRING answer to a call whose published metadata says
+     * `TYPE_STRING_NAME` is a conversion the caller has to perform. The failure branch writes NIL and counts
+     * `name_fail` — the slot the engine handed over always ends live, as every branch here guarantees.
+     */
+    fun returnStringName(value: StringName?) {
+        if (value == null) {
+            variantWriteNil(rReturn)
+            ok(rError)
+            return
+        }
+        if (!variantWriteStringName(rReturn, value.text)) {
+            variantWriteNil(rReturn)
+            KotlinScriptType.count("name_fail")
+        }
         ok(rError)
     }
 
@@ -793,6 +883,24 @@ internal class ScriptCallFrame(
 
     /** A declared `Map<String, RefCounted>` return value — same one-reference-per-value handover as [returnRefCountedList]. */
     fun returnRefCountedMap(value: Map<String, RefCounted>) =
+        returnContainer(CValue.Entries(value.entries.map { (key, value) -> key to CValue.Instance(value.instanceId) }))
+
+    /**
+     * A declared `List<GodotObject>` return value — the mixed container, with the same per-element rule as
+     * [returnRefCountedList].
+     *
+     * The write does not know or care which class an element is: `Variant(Object *)` `init_ref()`s a counted object
+     * and stores a plain one as id+pointer
+     * ([core/variant/variant.cpp:2541-2549](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L2541)),
+     * so an array of a resource and a node hands GDScript exactly one reference — for the resource — and nothing
+     * for the node. A declared element class would have promised a test this type does not make, which is the
+     * difference between `List<Node2D>` and `List<GodotObject>` on this side of the boundary too.
+     */
+    fun returnObjectList(value: List<GodotObject>) =
+        returnContainer(CValue.Items(value.map { CValue.Instance(it.instanceId) }))
+
+    /** A declared `Map<String, GodotObject>` return value. */
+    fun returnObjectMap(value: Map<String, GodotObject>) =
         returnContainer(CValue.Entries(value.entries.map { (key, value) -> key to CValue.Instance(value.instanceId) }))
 
     /**

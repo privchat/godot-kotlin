@@ -8,7 +8,8 @@ func _on_damage(amount: int) -> void:
 
 func _ready() -> void:
 	var requested := OS.get_environment("GODOT_KOTLIN_PROBE")
-	if requested in ["defect_probe", "callable_probe", "object_list_probe", "signal_args_probe"]:
+	# Any probe scene the runner names, so a new desktop probe is measurable on iOS without editing this list.
+	if requested.ends_with("_probe") and ResourceLoader.exists("res://scene/" + requested + ".tscn"):
 		add_child(load("res://scene/" + requested + ".tscn").instantiate())
 		return
 	var preview = load("res://scene/preview.tscn").instantiate()

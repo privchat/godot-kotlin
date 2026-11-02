@@ -95,6 +95,40 @@ internal fun variantWriteString(dest: GDExtensionUninitializedVariantPtr?, value
 }
 
 /**
+ * A real `StringName` Variant built from arbitrary text, written into [dest].
+ *
+ * The text goes through a `String` Variant and `variant_construct(STRING_NAME, …, 1 arg)`, which is the
+ * `VariantConstructor<StringName, String>` registered at
+ * [core/variant/variant_construct.cpp:178](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_construct.cpp#L178)
+ * — *not* `cachedStringName`, which interns through `string_name_new_with_latin1_chars` and would mangle a
+ * Chinese animation-track name. The engine interns the name itself from the String, and the constructed Variant
+ * owns the reference on it, so [dest] needs no release from us.
+ *
+ * `gdextension_variant_construct` placement-constructs a default (NIL) Variant over [dest] before matching
+ * ([core/extension/gdextension_interface.cpp:837-841](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L837)),
+ * which is why the destination must be a slot known to be empty — an engine return slot arrives live **and NIL**,
+ * and a NIL Variant holds no resources, exactly the condition [variantWriteString] documents. A failed match still
+ * leaves the slot a well-formed NIL, so a caller that writes NIL afterwards is redundant rather than unsafe.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal fun variantWriteStringName(dest: GDExtensionUninitializedVariantPtr?, value: String): Boolean {
+    if (dest == null) return false
+    val construct = Gd.variantConstruct ?: return false
+    memScoped {
+        val source = VariantSlot.uninitialized(this)
+        if (!variantWriteString(source.pointer, value)) return false
+        val arguments = allocArray<GDExtensionConstVariantPtrVar>(1).also { it[0] = source.pointer }
+        val error = alloc<GDExtensionCallError>()
+        // Written first: the proc only fills the struct on the paths it knows about, and a stack leftover read
+        // back as OK would report a refused name as a successful one.
+        error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+        construct.invoke(GDEXTENSION_VARIANT_TYPE_STRING_NAME, dest, arguments, 1, error.ptr)
+        source.destroy()
+        return error.error == GDEXTENSION_CALL_OK
+    }
+}
+
+/**
  * Constructs a Godot `String` in place in a method-bind ptrcall return slot. The engine's own
  * `MethodBindExtension::call` runs `VariantInternal::initialize(r_ret, return_value_info.type)` first and only
  * then hands over the opaque pointer (core/extension/gdextension.cpp:130-138), so the destination is expected to

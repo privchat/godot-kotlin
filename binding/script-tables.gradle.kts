@@ -36,25 +36,29 @@
 //     The Kotlin body emits through `Node.emitSignal(::name, ...)`, a `KFunctionN` reference to the declaration
 //     itself, so the arity and every parameter type are checked by the compiler before the engine is reached
 //     (Godot's own `emit_signalp` never checks them — it forwards the emitter's argument array untouched).
-//     Emission covers 0 through 4 arguments of Long / Double / Boolean / String / Node / Node2D / RefCounted;
+//     Emission covers 0 through 4 arguments of Long / Double / Boolean / String / StringName / Node / Node2D /
+//     RefCounted / GodotObject;
 //     a wider signal or a container/Callable argument is refused at generation, see [signalArgumentTypes].
 //   * methods: `fun name(a: T, b: U): R` with a single-line signature; body is either `{` on its own
 //     line or on the signature line (skipped to the matching `}`), or `= expression` on one line.
-//     T and R in Long / Double / Boolean / String / Node / Node2D / RefCounted / Callable /
-//     List<Long or Double or Boolean or String or Node or Node2D or RefCounted> /
-//     Map<String, one of those same seven element types>;
+//     T and R in Long / Double / Boolean / String / StringName / Node / Node2D / RefCounted / GodotObject /
+//     Callable / List<Long or Double or Boolean or String or Node or Node2D or RefCounted or GodotObject> /
+//     Map<String, one of those same eight element types>;
 //     no annotation or `Unit` means void. A script names the
-//     types the boundary can carry — never a cinterop type, so `String` is the only text type
-//     and the reader is the strict STRING one (`frame.stringArg`). Containers come in exactly these fourteen
-//     spellings — the four scalar element types plus `Node`/`Node2D`/`RefCounted`, as `List<…>` and as
+//     types the boundary can carry — never a cinterop type, so `String` is the only *loose* text type and the
+//     reader for a declared `String` is the tolerant one (`frame.stringArg`). `StringName` is the strict one: it
+//     reads both spellings too, but writes and publishes a real `TYPE_STRING_NAME`. Containers come in exactly
+//     these sixteen
+//     spellings — the four scalar element types plus `Node`/`Node2D`/`RefCounted`/`GodotObject`, as `List<…>` and as
 //     `Map<String, …>` values — because the element rule is the scalar parameter rule applied elementwise: INT
 //     widens into a Double list the way it widens into a Double parameter, nothing else converts, and an object
-//     element is checked by the same class test the scalar parameter uses (`isNode`/`isNode2D`/`isRefCounted`).
+//     element is checked by the same class test the scalar parameter uses (`isNode`/`isNode2D`/`isRefCounted`, or
+//     `ObjectDB` liveness alone for `GodotObject`, which promises no class).
 //     The comma inside `<…>` is what the bracket-aware parameter split exists for, and whitespace is
 //     normalised so `Map<String,Long>` is the same declared type as `Map<String, Long>`.
 //   * rejected: `Int`/`Float` at the boundary (engine INT is int64, engine FLOAT is double — accepting them
-//     would truncate silently), `StringName` (not a ClassDB-visible class, and the published metadata would
-//     claim a type the driver-side Variant cannot round-trip), nested containers and a container of `Callable`
+//     would truncate silently), a container of `StringName` (the scalar name type has a writer, an element does
+//     not — `GodotContainers` deliberately reads only scalars and object ids), nested containers and a container of `Callable`
 //     (`List<List<Long>>` — an element would need the lifetime rule the scalar `Callable` parameter has, and
 //     `GodotContainers` deliberately reads only scalars and object ids), default
 //     parameter values, varargs, method-level generics, secondary
@@ -110,6 +114,12 @@ val engineTypes = mapOf(
     "Double" to EngineType("GDEXTENSION_VARIANT_TYPE_FLOAT", "FloatValue", "doubleArg", "returnDouble", true),
     "Boolean" to EngineType("GDEXTENSION_VARIANT_TYPE_BOOL", "BoolValue", "boolArg", "returnBoolean", true),
     "String" to EngineType("GDEXTENSION_VARIANT_TYPE_STRING", "StringValue", "stringArg", "returnString", true),
+    // The engine's interned name. It reads like `String` and is not the same Variant: the reader accepts either
+    // spelling (a driver writes `"hero"`, the engine writes `&"hero"`), while the *writer* builds a real
+    // `TYPE_STRING_NAME` through `variant_construct`, and the published metadata says STRING_NAME — which is what
+    // lets GDScript assign the answer to a `StringName` variable without a conversion. `propValueClass` is null
+    // because the Inspector's text widget hands over a String, not a name (task #21).
+    "StringName" to EngineType("GDEXTENSION_VARIANT_TYPE_STRING_NAME", null, "stringNameArg", "returnStringName", false),
     // The object boundary. Both directions carry an OBJECT Variant; the *class* distinction is enforced
     // twice — statically at the generated call site (the readers and writers are typed per declared class)
     // and at run time by `object_cast` in `ScriptCallFrame.nodeArg/node2DArg`. `propValueClass` is null
@@ -120,6 +130,11 @@ val engineTypes = mapOf(
     // and a different ownership contract: the wrapper a script *receives* borrows, while one it gets from
     // `Godot.instantiateRef` owns a registered reference. See `godot.scripting.RefCounted`.
     "RefCounted" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "refCountedArg", "returnRefCounted", false),
+    // The *unclassed* object: any engine object `ObjectDB` answers for, with no class promised in either
+    // direction. C# writes this as `Godot.GodotObject`; here it is the declared type a script uses for a mixed
+    // inventory or a hit list from several queries, and the wrapper's `asNodeOrNull`/`asRefCountedOrNull` is where
+    // the class question actually gets answered. See `godot.scripting.GodotObject`.
+    "GodotObject" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "objectArg", "returnGodotObject", false),
     // The callable boundary, and the only type whose *wrapper* has three lifetimes rather than two: an argument is
     // a borrow of the caller's Variant that `siCall` expires at the end of the call, `retainFor` copies one into a
     // slot owned by the script instance, and `Godot.makeCallable` hands GDScript a callable built here. Both
@@ -155,6 +170,11 @@ val engineTypes = mapOf(
     "Map<String, Node>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "nodeMapArg", "returnNodeMap", false),
     "Map<String, Node2D>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "node2DMapArg", "returnNode2DMap", false),
     "Map<String, RefCounted>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "refCountedMapArg", "returnRefCountedMap", false),
+    // The object container with the class test *removed*: [ContainerRules.ids] requires an object element and
+    // `ObjectDB` liveness, and asks nothing else, so a mixed array of resources and nodes reaches one script
+    // method. A dead element still refuses the whole container.
+    "List<GodotObject>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "objectListArg", "returnObjectList", false),
+    "Map<String, GodotObject>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "objectMapArg", "returnObjectMap", false),
 )
 
 /**
@@ -196,9 +216,9 @@ fun splitParameters(text: String): List<String> {
 }
 
 val supportedBoundaryTypes =
-    "Long, Double, Boolean, String, Node, Node2D, RefCounted, Callable, " +
-        "List<Long|Double|Boolean|String|Node|Node2D|RefCounted>, " +
-        "Map<String, Long|Double|Boolean|String|Node|Node2D|RefCounted>"
+    "Long, Double, Boolean, String, StringName, Node, Node2D, RefCounted, GodotObject, Callable, " +
+        "List<Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>, " +
+        "Map<String, Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>"
 
 class ParsedArgument(val name: String, val type: String)
 
@@ -213,8 +233,14 @@ class ParsedMethod(val name: String, val arguments: List<ParsedArgument>, val re
  * `Node.emitSignal` spells out (`KFunction0` through `KFunction4`); the arity is reported at the declaration
  * because a fifth parameter otherwise surfaces as a Kotlin overload error inside the body, which names the call
  * site but not the rule.
+ *
+ * `StringName` and `GodotObject` are the two the emission channel gained with the boundary types: `SArg.Name`
+ * writes a real name Variant through `variant_construct` rather than interning Latin-1 text, and the unclassed
+ * object emits the same id-carrying OBJECT Variant a `Node` does — the write never needed the class, only the
+ * declared parameter type did.
  */
-val signalArgumentTypes = setOf("Long", "Double", "Boolean", "String", "Node", "Node2D", "RefCounted")
+val signalArgumentTypes =
+    setOf("Long", "Double", "Boolean", "String", "StringName", "Node", "Node2D", "RefCounted", "GodotObject")
 val MAX_SIGNAL_ARGUMENTS = 4
 val supportedSignalTypes = signalArgumentTypes.joinToString("/")
 
@@ -510,7 +536,7 @@ fun parseFile(stripped: String, fileName: String, report: GeneratorReport): Pars
                                 number,
                                 "signal argument `${argument.name}: ${argument.type}` of `${signal.name}` cannot be emitted — " +
                                     "a signal argument is snapshotted into a Variant of its own, and the writers are the " +
-                                    "four scalars and the three object types ($supportedSignalTypes). A method parameter " +
+                                    "four scalars, the name and the object types ($supportedSignalTypes). A method parameter " +
                                     "may carry more than a signal can.",
                             )
                         }
@@ -768,15 +794,6 @@ fun parseMethod(line: String, fileName: String, number: Int, report: GeneratorRe
     val returnType = when {
         declaredReturn == null || declaredReturn.isEmpty() -> null
         declaredReturn == "Unit" -> null
-        declaredReturn == "StringName" -> {
-            report.add(
-                fileName,
-                number,
-                "`$name` returns StringName — a script names only the four boundary types; declare String and let " +
-                    "the caller convert (StringName crosses inbound as text, never as a declared script type)"
-            )
-            return null
-        }
         declaredReturn == "Int" || declaredReturn == "Float" -> {
             report.add(
                 fileName,

@@ -129,7 +129,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         raise RuntimeError(f"{name}: missing success marker {expected!r}")
     failure = (r"failures=[1-9]\d*|"
                r"(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|DEFECT|"
-               r"REFCOUNT|CLOSURE|CALLABLE|STRESS|THREADREF|ARRAY|OBJLIST|LEAK)_FAIL|ERROR: automatic")
+               r"REFCOUNT|CLOSURE|CALLABLE|STRESS|THREADREF|ARRAY|OBJLIST|BOUNDARY|LEAK)_FAIL|ERROR: automatic")
     if residue is None:
         failure = r"Leaked instance|leaked at exit|" + failure
     elif re.search(r"Leaked instance", output):
@@ -158,6 +158,11 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # F hands five element mismatches and G hands an array holding a freed node. Both are refusals the driver
         # asks for; the wording is GDScript's `_get_call_error` again, and J's refused *return* prints nothing.
         "object_list_probe": [r"Invalid type in function 'kotlin_\w+ \(via call\)'"],
+        # D hands an INT to a StringName parameter, H three element/key misses, I three typed arrays whose element
+        # fails the class test. M then asks a name getter for an INT *inside* a closure, which raises at the boundary
+        # and is reported by `emit_signalp`. All are refusals this driver asks for.
+        "boundary_probe": [r"Invalid type in function 'kotlin_\w+ \(via call\)'",
+                           r"Error calling from signal 'gd_\w+' to callable"],
         # The leak cases leave a `Script` pinned by the instance that never got its siFree, so the engine
         # reports one resource still in use. `residue` below pins the count, so listing it here cannot hide a
         # wrong number.
@@ -310,6 +315,7 @@ def main():
         run_scene("creation_smoke", "creation-smoke", expected="CREATION_RESULT failures=0")
         run_scene("array_probe", "array-probe", expected="ARRAY_RESULT failures=0")
         run_scene("object_list_probe", "object-list-probe", expected="OBJLIST_RESULT failures=0")
+        run_scene("boundary_probe", "boundary-probe", expected="BOUNDARY_RESULT failures=0")
         run_scene("refcount_probe", "refcount-probe", expected="REFCOUNT_RESULT failures=0")
         run_scene("closure_probe", "closure-probe", expected="CLOSURE_RESULT failures=0")
         run_scene("callable_probe", "callable-probe", expected="CALLABLE_RESULT failures=0")

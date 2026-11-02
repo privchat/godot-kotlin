@@ -1,0 +1,6 @@
+Build and deployment verified: eabd11ccdd7eb0a8
+ios-defect_probe: passed
+ios-callable_probe: passed
+ios-object_list_probe: passed
+ios-signal_args_probe: passed
+FAILED: Simulator boundary_probe: expected {'scene': 'boundary_probe', 'failures': 0, 'platform': 'iOS', 'arm64': True, 'callables_balanced': True, 'cleanup': {'instances_alive': 0, 'script_refs_held': 0, 'pending_release': 0, 'owned_live': 0, 'conn_live': 0, 'conn_handout_live': 0, 'cb_held_live': 0}}, got None; see its iOS log

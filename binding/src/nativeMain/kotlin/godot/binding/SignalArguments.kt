@@ -4,9 +4,11 @@ package godot.binding
 
 import godot.gdext.*
 import godot.scripting.Callable
+import godot.scripting.GodotObject
 import godot.scripting.Node
 import godot.scripting.Node2D
 import godot.scripting.RefCounted
+import godot.scripting.StringName
 import kotlinx.cinterop.*
 
 /**
@@ -43,6 +45,18 @@ internal sealed class SArg {
     class Flag(val value: Boolean) : SArg()
 
     class Text(val value: String) : SArg()
+
+    /**
+     * An engine `StringName`, in either direction.
+     *
+     * On the write side this is the one name shape a script can *declare* and still reach the engine's name table:
+     * [godot.scripting.StringName] holds the text and this class is what turns it back into a
+     * `TYPE_STRING_NAME` Variant, so a `@Signal fun renamed(what: StringName)` emits what a GDScript listener
+     * typed as `StringName` expects. On the read side it is the mirror of [variantText]'s tolerance in reverse:
+     * `&"player"` and `"player"` are the same contents but different Variants, and a handler that asks `kind()`
+     * deserves to see which one the emitter wrote.
+     */
+    class Name(val value: String) : SArg()
 
     /** A live object at the moment of the read, by id. A dead one is [Nil] — what the engine's `Variant` turns into. */
     class Object(val instanceId: Long) : SArg()
@@ -86,6 +100,7 @@ internal sealed class SArg {
         is Decimal -> "FLOAT"
         is Flag -> "BOOL"
         is Text -> "STRING"
+        is Name -> "STRING_NAME"
         is Object -> "OBJECT"
         is Items -> "ARRAY"
         is Entries -> "DICTIONARY"
@@ -128,9 +143,13 @@ internal fun signalArgument(value: Any?): SArg? = when (value) {
     is Double -> SArg.Decimal(value)
     is Boolean -> SArg.Flag(value)
     is String -> SArg.Text(value)
+    is StringName -> SArg.Name(value.text)
     is Node2D -> SArg.Object(value.instanceId)
     is Node -> SArg.Object(value.instanceId)
     is RefCounted -> SArg.Object(value.instanceId)
+    // The unclassed object: any live engine object the script is holding without promising what it is. Checked
+    // last of the four because [Node]/[Node2D]/[RefCounted] all derive from it, and the answer is the same id.
+    is GodotObject -> SArg.Object(value.instanceId)
     is Callable -> SArg.CallableArg(value)
     is List<*> -> {
         val items = ArrayList<CValue>(value.size)
@@ -161,6 +180,7 @@ private fun containerValue(value: Any?): CValue? = when (value) {
     is Node2D -> CValue.Instance(value.instanceId)
     is Node -> CValue.Instance(value.instanceId)
     is RefCounted -> CValue.Instance(value.instanceId)
+    is GodotObject -> CValue.Instance(value.instanceId)
     else -> null
 }
 
@@ -200,6 +220,18 @@ internal fun SArg.build(mem: MemScope): VariantSlot? = when (this) {
     is SArg.Text -> {
         val slot = VariantSlot.uninitialized(mem)
         if (variantWriteString(slot.pointer, value)) slot else null
+    }
+    is SArg.Name -> {
+        // A real `StringName`, built from the text through a String Variant — see [variantWriteStringName] for
+        // why not `cachedStringName`, which would mangle any name outside Latin-1. A refused constructor leaves
+        // the slot a well-formed NIL (the proc default-constructs before matching), so the caller's rollback
+        // destroys nothing extra and the emission is refused by the null answer, counted `name_fail`.
+        val slot = VariantSlot.uninitialized(mem)
+        if (variantWriteStringName(slot.pointer, value)) slot else {
+            KotlinScriptType.count("name_fail")
+            slot.destroy()
+            null
+        }
     }
     is SArg.Object -> {
         val pointer = NodeAccess.pointerOrNull(instanceId) ?: return null
@@ -334,10 +366,13 @@ private fun readSignalArgument(value: GDExtensionConstVariantPtr?, borrows: Muta
                 SArg.Flag(out.value.toInt() != 0)
             }
         }
-        // STRING_NAME is normalised to text here because a script has no `StringName` to declare and no getter to
-        // ask for one with — the same reason [ScriptCallFrame.stringArg] accepts both spellings.
-        GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_STRING_NAME ->
-            variantText(value)?.let { SArg.Text(it) } ?: SArg.Unsupported("STRING")
+        // The two text spellings stay *distinct* on this channel — a `StringName` the emitter wrote is reported as
+        // one — because a connected handler has no declaration to align with and `kind()` is all it has. The
+        // getters are tolerant anyway ([godot.scripting.SignalArgs.string] reads both), which is the same division
+        // the parameter channel makes in [ScriptCallFrame.stringArg]: the value survives either spelling, the
+        // ledger says which one arrived.
+        GDEXTENSION_VARIANT_TYPE_STRING -> variantText(value)?.let { SArg.Text(it) } ?: SArg.Unsupported("STRING")
+        GDEXTENSION_VARIANT_TYPE_STRING_NAME -> variantText(value)?.let { SArg.Name(it) } ?: SArg.Unsupported("STRING_NAME")
         GDEXTENSION_VARIANT_TYPE_OBJECT ->
             // The id-only read, for the reason [ScriptCallFrame.objectArgId] states: 4.8 clears nothing from
             // `ObjData` when an object dies, so the pointer form would dereference a freed object on its way to an
@@ -392,5 +427,15 @@ internal fun SArg.unwrapNode2D(): Node2D? = when (this) {
 
 internal fun SArg.unwrapRefCounted(): RefCounted? = when (this) {
     is SArg.Object -> if (NodeAccess.isRefCounted(instanceId)) RefCounted.wrap(instanceId) else null
+    else -> null
+}
+
+/**
+ * [godot.scripting.GodotObject] — the same snapshot with **no class test**, so the only promise left is that
+ * `ObjectDB` still answers for the id. A handler that needs a class asks the wrapper, which is the point of the
+ * type: an emission of `child_entered_tree` plus a resource reaches one handler that checks per argument.
+ */
+internal fun SArg.unwrapGodotObject(): GodotObject? = when (this) {
+    is SArg.Object -> if (NodeAccess.isAlive(instanceId)) GodotObject.wrap(instanceId) else null
     else -> null
 }

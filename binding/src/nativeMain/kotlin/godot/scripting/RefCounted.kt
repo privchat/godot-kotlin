@@ -24,17 +24,11 @@ import godot.binding.RefCountBridge
  * in this binding is to break the edge while one endpoint is still reachable ([release]), or to keep one
  * side borrowed.
  */
-open class RefCounted : GodotScript() {
+open class RefCounted : GodotObject() {
     internal var referenceTicket: Long = 0L
 
     /** True only while this wrapper's unique reference lease is still registered. */
     val ownsReference: Boolean get() = OwnedRefs.isRegistered(referenceTicket)
-
-    /** False once the engine object is gone. A wrapper never keeps its object alive unless it owns a reference. */
-    val isAlive: Boolean get() = NodeAccess.isAlive(instanceId)
-
-    /** The engine class, e.g. `LabelSettings` — the answer Godot gives, not the declared Kotlin type. */
-    val className: String get() = NodeAccess.classNameOf(instanceId)
 
     /**
      * The engine's own count for this object. Useful in a driver: `1` while only GDScript holds it, `2` once a

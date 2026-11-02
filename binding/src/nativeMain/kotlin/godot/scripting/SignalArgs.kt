@@ -5,6 +5,7 @@ import godot.binding.ContainerRules
 import godot.binding.KotlinScriptType
 import godot.binding.NodeAccess
 import godot.binding.SArg
+import godot.binding.unwrapGodotObject
 import godot.binding.unwrapNode
 import godot.binding.unwrapNode2D
 import godot.binding.unwrapRefCounted
@@ -60,10 +61,34 @@ class SignalArgs internal constructor(internal val values: List<SArg>) {
         return if (argument is SArg.Flag) argument.value else refused(index, "BOOL", argument)
     }
 
-    /** A `STRING` argument; a `StringName` arrives as text, which is the only spelling a script can declare. */
+    /**
+     * A `STRING` argument; a `STRING_NAME` is read as its text, the way [godot.binding.ScriptCallFrame.stringArg]
+     * accepts both spellings for a declared `String` parameter.
+     */
     fun string(index: Int): String {
         val argument = values.getOrNull(index)
-        return if (argument is SArg.Text) argument.value else refused(index, "STRING", argument)
+        val text = when (argument) {
+            is SArg.Text -> argument.value
+            is SArg.Name -> argument.value
+            else -> null
+        }
+        return text ?: refused(index, "STRING", argument)
+    }
+
+    /**
+     * A `STRING_NAME` argument — and a `STRING` widened, because the text *is* the name and the engine interns
+     * whichever spelling it is handed. What the declared type changes is the answer a *return* gives
+     * ([godot.binding.ScriptCallFrame.returnStringName] writes a real `TYPE_STRING_NAME` Variant); on this
+     * receiving side the emitter's spelling is visible through [kind] and both read here.
+     */
+    fun stringName(index: Int): StringName {
+        val argument = values.getOrNull(index)
+        val text = when (argument) {
+            is SArg.Name -> argument.value
+            is SArg.Text -> argument.value
+            else -> null
+        }
+        return text?.let { StringName(it) } ?: refused(index, "STRING_NAME", argument)
     }
 
     /** Any engine `Node` at [index], wrapped by id. */
@@ -78,11 +103,21 @@ class SignalArgs internal constructor(internal val values: List<SArg>) {
     fun refCounted(index: Int): RefCounted =
         values.getOrNull(index)?.unwrapRefCounted() ?: refused(index, "OBJECT:RefCounted", values.getOrNull(index))
 
+    /**
+     * Any live engine object at [index] — no class promised, exactly as [GodotObject] promises none for a declared
+     * parameter. A `Resource` and a `Node` answer here, and the wrapper's own `asNodeOrNull`/`asRefCountedOrNull`
+     * is where the handler decides what it got.
+     *
+     * Named `engineObject`, not `object`: `object` is a reserved word in Kotlin and cannot be a member name.
+     */
+    fun engineObject(index: Int): GodotObject =
+        values.getOrNull(index)?.unwrapGodotObject() ?: refused(index, "OBJECT", values.getOrNull(index))
+
     // --- containers --------------------------------------------------------------------------
     //
-    // Fourteen getters, one per spelling the method-parameter channel declares, because the rule behind each is the
-    // same function ([godot.binding.ContainerRules]) a `List<Long>` parameter runs. Two things differ from a
-    // parameter, and both are consequences of there being no declaration to check on this side:
+    // Sixteen container getters, one per spelling the method-parameter channel declares, because the rule behind
+    // each is the same function ([godot.binding.ContainerRules]) a `List<Long>` parameter runs. Two things differ
+    // from a parameter, and both are consequences of there being no declaration to check on this side:
     //  * an element that is *not of the declared kind* is refused here, at the getter the handler asked for, while a
     //    parameter refuses at the dispatcher before the method body runs — `sig_arg_refused` and `err_invalid_argument`
     //    count the two places;
@@ -119,6 +154,10 @@ class SignalArgs internal constructor(internal val values: List<SArg>) {
     fun refCountedList(index: Int): List<RefCounted> =
         objects(index, "ARRAY of RefCounted", NodeAccess::isRefCounted) { id -> RefCounted.wrap(id) }
 
+    /** A `List<GodotObject>` argument: every element a live engine object, whatever class it turns out to be. */
+    fun objectList(index: Int): List<GodotObject> =
+        objects(index, "ARRAY of Object", NodeAccess::isAlive) { id -> GodotObject.wrap(id) }
+
     /** A `Map<String, Long>` argument. Key order is the engine's, not the emitter's — `Dictionary` is a hash map. */
     fun longMap(index: Int): Map<String, Long> = pairs(index, "DICTIONARY of INT") { ContainerRules.longMap(it) }
 
@@ -148,6 +187,10 @@ class SignalArgs internal constructor(internal val values: List<SArg>) {
         objectValues(index, "DICTIONARY of RefCounted", NodeAccess::isRefCounted) { id ->
             RefCounted.wrap(id)
         }
+
+    /** A `Map<String, GodotObject>` argument — [objectList]'s rule on a dictionary's values. */
+    fun objectMap(index: Int): Map<String, GodotObject> =
+        objectValues(index, "DICTIONARY of Object", NodeAccess::isAlive) { id -> GodotObject.wrap(id) }
 
     /**
      * A `Callable` argument, as a **borrow of the emission**.

@@ -3,7 +3,7 @@
 > Task :cinteropGodotIosArm64 UP-TO-DATE
 > Task :downloadKotlinNativeDistribution UP-TO-DATE
 > Task :generateScriptTables UP-TO-DATE
-> Task :compileKotlinIosArm64
+> Task :compileKotlinIosArm64 UP-TO-DATE
 > Task :validateLocalSwiftPMDependencies
 > Task :computeLocalPackageDependencyInputFiles UP-TO-DATE
 > Task :fingerprintSyntheticPackage UP-TO-DATE
@@ -16,84 +16,15 @@
 > Task :fingerprintXcodebuildIphoneos UP-TO-DATE
 > Task :dumpXcodebuildArgsIphoneos SKIPPED
 > Task :convertSyntheticImportProjectIntoDefFileIphoneos UP-TO-DATE
-
-> Task :linkDebugStaticIosArm64
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4896134044022360531/api.cpp:9013:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 9013 |           .Callable = {
-      |           ^~~~~~~~~~~~~
- 9014 |             /* Type for Callable = */  _konan_function_450_type,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9015 |             /* <get-isBorrowed> = */ _konan_function_451_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9016 |             /* <get-isHandout> = */ _konan_function_452_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9017 |             /* <get-isRetained> = */ _konan_function_453_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9018 |             /* call = */ _konan_function_454_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9019 |             /* callWith = */ _konan_function_455_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9020 |             /* equals = */ _konan_function_456_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9021 |             /* hashCode = */ _konan_function_457_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9022 |             /* isValid = */ _konan_function_458_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9023 |             /* release = */ _konan_function_459_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9024 |             /* retainFor = */ _konan_function_460_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9025 |             /* toString = */ _konan_function_461_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9026 |           },
-      |           ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4896134044022360531/api.cpp:9144:34: note: first non-designated initializer is here
- 9144 |           /* asNode2DOrNull = */ _konan_function_449_impl,
-      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~
-1 warning generated.
-
+> Task :linkDebugStaticIosArm64 UP-TO-DATE
 > Task :cinteropGodotIosSimulatorArm64 UP-TO-DATE
-> Task :compileKotlinIosSimulatorArm64
+> Task :compileKotlinIosSimulatorArm64 UP-TO-DATE
 > Task :fingerprintXcodebuildIphonesimulator UP-TO-DATE
 > Task :dumpXcodebuildArgsIphonesimulator SKIPPED
 > Task :convertSyntheticImportProjectIntoDefFileIphonesimulator UP-TO-DATE
+> Task :linkDebugStaticIosSimulatorArm64 UP-TO-DATE
 
-> Task :linkDebugStaticIosSimulatorArm64
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp5828915009722263807/api.cpp:9013:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 9013 |           .Callable = {
-      |           ^~~~~~~~~~~~~
- 9014 |             /* Type for Callable = */  _konan_function_450_type,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9015 |             /* <get-isBorrowed> = */ _konan_function_451_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9016 |             /* <get-isHandout> = */ _konan_function_452_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9017 |             /* <get-isRetained> = */ _konan_function_453_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9018 |             /* call = */ _konan_function_454_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9019 |             /* callWith = */ _konan_function_455_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9020 |             /* equals = */ _konan_function_456_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9021 |             /* hashCode = */ _konan_function_457_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9022 |             /* isValid = */ _konan_function_458_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9023 |             /* release = */ _konan_function_459_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9024 |             /* retainFor = */ _konan_function_460_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9025 |             /* toString = */ _konan_function_461_impl,
-      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 9026 |           },
-      |           ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp5828915009722263807/api.cpp:9144:34: note: first non-designated initializer is here
- 9144 |           /* asNode2DOrNull = */ _konan_function_449_impl,
-      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~
-1 warning generated.
-
-BUILD SUCCESSFUL in 9s
-17 actionable tasks: 6 executed, 11 up-to-date
+BUILD SUCCESSFUL in 592ms
+17 actionable tasks: 2 executed, 15 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
 DEVELOPMENT_EXIT_CODE=0
