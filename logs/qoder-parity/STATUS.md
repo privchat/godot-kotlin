@@ -14,12 +14,12 @@
 
 **B3 — 对象/容器作 `@Export`（矩阵 3.3/3.4）**：属性通道承载对象、资源与容器；含编辑器占位实例路径与 `get_property_list`/`validate_property`/`property_can_revert` 往返，存盘重开读回。
 
-- 状态：未开始
-- 验收：新驱动用例（对象属性写入→存盘→重开读回、资源属性、容器属性、非法类型拒绝）+ `dev.py check` 会话数增加且全绿 + iOS 探针同步；`[未验证]` 面写进 §6vicies。**GUI 鼠标点击不属于本批判据**，除非法则不写明（#18 仍单列）。
+- 状态：**进行中（2026-11-03 起）**——设计已定：属性值通道加 OBJECT（按 id 写，宿主已死答 NIL）与 ARRAY/DICTIONARY（`CValue.build` 自建快照 + `variant_duplicate(deep=0)` 拷进引擎槽），`PropValue`/`readPropValue` 加对应子类，`PropertyInfoTable.class_name` 对对象属性要公布真类名（Inspector 的 object filter 读它），生成器的 `exportable`/`propValueClass`/字面量初值规则同步放宽，`RefCounted` 属性值按"一层一条租约"记账（覆盖与 `siFree` 释放）。同批把 `CONNECT_PERSIST` 的**存盘重开**面补成实测（`SceneState::pack` 只打包带持久位的连接，正是 B3 的 `.tscn` 往返要走的）。
+- 验收：新驱动用例（对象属性写入→存盘→重开读回、资源属性、容器属性、非法类型拒绝、死对象读回 NIL、`RefCounted` 租约归零）+ `dev.py check` 会话数增加且全绿 + iOS 探针同步；`[未验证]` 面写进 §6vicies。**GUI 鼠标点击（#18）与运行时能力分开验收**：本批把机器侧的 `.tscn` 存盘/重开跑实，鼠标点击另测、测不到就继续单列，不许用机器数据顶替 GUI 结论。
 
 ## 已完成批次
 
-**B2 — `siGet` 方法回退（矩阵新增 2.14 / 3.8 前置 / 6.2、6.3、6.11 半段）[已验证@2026-11-03]**：`obj.method_name` 在 Kotlin 脚本对象上产出真实 `Callable`、`obj.signal_name` 产出真实 `Signal`（信号先于方法，顺序与构造方式对齐 `CSharpInstance::get`，`modules/mono/csharp_script.cpp:1522-1582`；句柄只持 `ObjectID`，不替宿主延命）；`get_method_argument_count` 由脚本表回答，未声明即 `not valid` 交回 ClassDB（新格 `arity_ok`/`arity_miss`）。跨帧（J）、死宿主由**引擎**拒（K）、`set_script` 换装后既有句柄按名字解析到新脚本（L）、`bind`/`CONNECT_PERSIST`（M）全部字面实测。驱动 `member_store.kt`+`member_store_b.kt`+`member_probe.gd`（A–M）`MEMBER_RESULT failures=0`、恰好 5 条被断言的引擎拒绝（`dev.py` 既列正则又要求**正好 5 条**）；机制见 docs/M2_SCRIPT_LANGUAGE_ABI.md §5octiesdecies。
+**B2 — `siGet` 方法回退（矩阵新增 2.14 / 3.8 前置 / 6.2、6.3、6.11 半段）[已验证@2026-11-03]**：`obj.method_name` 在 Kotlin 脚本对象上产出真实 `Callable`、`obj.signal_name` 产出真实 `Signal`（信号先于方法，顺序与构造方式对齐 `CSharpInstance::get`，`modules/mono/csharp_script.cpp:1522-1582`；句柄只持 `ObjectID`，不替宿主延命）；`get_method_argument_count` 由脚本表回答，未声明即 `not valid` 交回 ClassDB（新格 `arity_ok`/`arity_miss`）。跨帧（J）、死宿主由**引擎**拒（K）、`set_script` 换装后既有句柄按名字解析到新脚本（L）、`bind` 与 `CONNECT_PERSIST` 的 flag 位（M）全部字面实测；**`CONNECT_PERSIST` 只到 flag，存盘重开后连接是否还在没有测**，归 B3。驱动 `member_store.kt`+`member_store_b.kt`+`member_probe.gd`（A–M）`MEMBER_RESULT failures=0`、恰好 5 条被断言的引擎拒绝（`dev.py` 既列正则又要求**正好 5 条**）；机制见 docs/M2_SCRIPT_LANGUAGE_ABI.md §5octiesdecies。
 - Codex 评审本批四处已修并复核：① `Signal.connect` 返回 `Error`（`OK==0`）⇒ 判据 `int(connected)==OK`；② `disconnect` 返回 void ⇒ 调用后断 `is_connected==false`；③ 矩阵 1.13 的"容器元素双向支持"是过满口径，生成器明确拒 `List<StringName>`/`List<Callable>`/嵌套容器 ⇒ 收回为"实测范围是标量面"；④ §1 C# 基线那句"SourceGenerator 从 `extension_api.json` 生成全部绑定"无证据 ⇒ 按本地 `modules/mono/editor/bindings_generator.cpp`（读运行时 ClassDB）与 `Godot.SourceGenerators`（用户脚本 Roslyn）更正并标 `[C#文档]`。
 - 同批修评审记下的类型承诺缺口：`NodeAccess.construct` 除 `RefCounted` 之外再拒任何非 Node 类（`Godot.instantiate("Object")` ⇒ `is not a Node`，拒绝路径不泄漏），负例进 `desktop:creation_smoke` C-i，`Godot.instantiate` KDoc 随之改写。
 - **同批未闭合**：#18 Connections 面板的鼠标点击与持久化到 `.tscn`（**机器方法列表 ≠ GUI**）；bind 过的连接在发射时把尾参追加进 `SignalArgs`（6.11 剩余一半）；`_get` 兜底（C# 有，本层无对应通道）。
