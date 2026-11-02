@@ -256,6 +256,17 @@ internal class ScriptClass(
  */
 internal open class ScriptObject(val scriptName: String, val instanceId: Long) {
     open val scriptUser: godot.scripting.GodotScript? get() = null
+
+    /**
+     * The reference tickets each exported property currently holds, keyed by property name.
+     *
+     * Written by [godot.binding.PropertyRefs] and read by nothing else in the binding; [OwnedRefs.releaseAll] is
+     * what gives the references back when this instance dies, because the tickets are registered against the same
+     * owner identity. Mutated under [BindingLock] only for the map itself — `RefCounted.unreference` runs after the
+     * lock is dropped, since it can free an object and reenter the language.
+     */
+    internal val propertyLeases = HashMap<String, MutableList<Long>>()
+
     /**
      * The string the acceptance drivers read through `script.instance_state(id)`.
      *

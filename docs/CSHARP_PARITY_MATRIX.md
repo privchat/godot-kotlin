@@ -80,8 +80,8 @@ C# 基线：新建/挂载 `.cs`、Inspector 对全部导出类型（标量、对
 |---|---|---|---|---|---|
 | 3.1 从编辑器创建 .kt | Script > Attach / New Script | 是 | 模板生成合法 `.kt`（当前子集内） | 未开始 | TODO A4 line-63 |
 | 3.2 Inspector 标量属性 | 编辑 speed/lives/title/active | 是 | 已实测（占位实例路径） | 桌面验证 | `desktop:editor-placeholder-check`（无 GUI 外观/鼠标实测） |
-| 3.3 Inspector 对象/资源属性 | 拖一个 Node/Resource 进槽 | 是 | 属性通道不承载对象（`exportable=false`） | 未开始 | TODO A3/A4；本矩阵第一批实现项 |
-| 3.4 Inspector 容器属性 | 数组/字典行编辑 | 是 | 同上 | 未开始 | 同上 |
+| 3.3 Inspector 对象/资源属性 | 拖一个 Node/Resource 进槽 | 是 | **属性通道已承载对象**：`Node2D?`/`Node?` 与 `RefCounted?` 标量导出、`List/Map` 的节点与资源元素，元数据逐字对齐 GDScript 孪生 `@export`（`type/hint/usage/hint_string/class_name` 四格双向钉死），存盘/销毁原场景/重开后节点引用指向**新场景**的节点；`RefCounted` 属性按"一层一条租约"持有，替换/置 null/换装/宿主销毁各自归还 | 桌面验证(机器) | `desktop:export_probe@4801105586574fb9`（b/d1/d2/e1–e6/f/g/h/j 八组，`EXPORT_RESULT failures=0`）；**槽位的鼠标拖放仍未 GUI 实测**，见 3.8 的同一边界 |
+| 3.4 Inspector 容器属性 | 数组/字典行编辑 | 是 | 生成器接受的容器拼法是 **14 种**（`List<T>`/`Map<String,T>`，T ∈ {Long, Double, Boolean, String, Node, Node2D, RefCounted}），本批**实测 6 种**——`List<Long>`（`queue`）、`Map<String,Double>`（`rates`）、`List<Node2D>`（`allies`）、`List<RefCounted>`（`pack`）、`Map<String,Node>`（`buddies`）、`Map<String,RefCounted>`（`styles`），元素规则逐条拒绝并保留旧值与旧租约；重开后类型化容器把 `NodePath` 解析回新节点 | 桌面验证(机器，子集) | 同上（e1–e6、f 组）；数组/字典**行编辑控件的 GUI 点击**未测；`List<String>`/`List<Boolean>`/`List<Double>`/`Map<String,Long>` 等其余八种拼法**已生成但未跑**（同名规则在方法参数面已测） |
 | 3.5 提示与默认值 | range/enum/placeholder，默认值可 revert | 是 | range 已有（仅 UI 提示），默认值=revert 基线已实测 | 桌面验证 | `desktop:editor-placeholder-check` |
 | 3.6 撤销重做 | Inspector 改值后 Ctrl-Z | 是 | 已通过编辑器 UndoRedo 探针 | 桌面验证 | 同上；GUI 鼠标路径未测 |
 | 3.7 保存重开 | 存盘→重开→值仍在 | 是 | 已实测 | 桌面验证 | 同上 |
@@ -95,7 +95,7 @@ C# 基线：新建/挂载 `.cs`、Inspector 对全部导出类型（标量、对
 
 | 能力 | 触发动作 | C# 基线 | Kotlin 要求 | 状态 | 证据 / 缺口 |
 |---|---|---|---|---|---|
-| 4.1 干净目录一键初始化 | clone → build → run | `dotnet build` + 编辑器 | `dev.py build/run/check` 一条命令；含首次扩展导入 | 桌面验证 | `dev.py check`（本机 49 场 @`81f9fc13259d40d1`）；干净克隆复现待做（C-7） |
+| 4.1 干净目录一键初始化 | clone → build → run | `dotnet build` + 编辑器 | `dev.py build/run/check` 一条命令；含首次扩展导入 | 桌面验证 | `dev.py check`（本机 50 场 @`4801105586574fb9`）；干净克隆复现待做（C-7） |
 | 4.2 增量构建 | 改一个脚本 | 是 | Gradle 增量 + 生成表 wipe/regen | 桌面验证 | `dev.py build` 两轮 |
 | 4.3 失败保留旧部署 | 编译错误 | 是 | 已实测 | 桌面验证 | `desktop:verify-failure` |
 | 4.4 产物/源码/符号一致 | 部署校验 | 是 | 库 SHA-256、脚本字节、dSYM UUID | 桌面验证 | `dev.py build` 校验行 |
@@ -128,7 +128,7 @@ C# 基线：新建/挂载 `.cs`、Inspector 对全部导出类型（标量、对
 | 6.8 重复造拆/场景切换 | 长跑 | GC | 600 轮 + 100 换装 + 200 孤儿；账本增量与闭合等式 | 桌面验证 | `desktop:stress_probe`；碎片/Release/移动端未测 |
 | 6.9 退出顺序与残留 | 忘记 `free()` | GC | 六种残留逐数核对（引擎报告条数 + 尾态） | 桌面验证 | `desktop:leak-*`（6 case）；`deinitialize` 之后销毁路径未证明 |
 | 6.10 ABI 见证 | 双精度构建 | 无此问题 | `reportAbiWitness()` 查 `CaretInfo`，双精度拒绝注册 | 代码完成 | 拒绝分支本身未实测（无 double 构建） |
-| 6.11 bind/CONNECT_PERSIST 尾参 | `connect(cb, flags)` 带绑定参数 | 是 | 三个面各自独立，不要合并：**(a) 已实测** `store.kotlin_add.bind(2, 40).call()`==42 且 `is_valid()`；**(b) 已实测** `connect(on_ping, CONNECT_PERSIST)` 返回 `OK`、`get_signal_connection_list` 的 `flags` 保住持久位、发射照样命中——**这只证明运行时那一位被存进了连接记录，不证明存盘重开后连接还在**（`SceneState::pack` 只打包带 `CONNECT_PERSIST` 的连接，那条打包/解包路径本层还没走通，归 B3 的 `.tscn` 往返一并测）；**(c) 未测** bind 过的连接在发射时把绑定尾参追加进同一个 `p_args`、从而进 Kotlin 闭包的 `SignalArgs`（§5quaterdecies 那条 `[假设]` 仍未消）；`bind_dead`/`bind_interrupt`/`call_deferred` 亦未测 | 桌面验证(子集 a+b) + iOS模拟器验证 | `desktop:member_probe@81f9fc13259d40d1` M 组、`ios:probes:member_probe`；持久化的**存盘重开**面缺口见 `docs/M2_SCRIPT_LANGUAGE_ABI.md` §5octiesdecies 边界 |
+| 6.11 bind/CONNECT_PERSIST 尾参 | `connect(cb, flags)` 带绑定参数 | 是 | 三个面各自独立，不要合并：**(a) 已实测** `store.kotlin_add.bind(2, 40).call()`==42 且 `is_valid()`；**(b) 已实测到存盘重开**——带 `CONNECT_PERSIST` 的连接经 `SceneState::pack` 进 `.tscn`，**释放 `PackedScene`、销毁整个原场景、`load()`+`instantiate()` 重开后仍然发射命中**（`hits` 5→8），没带这一位的连接保持 0；`get_signal_connection_list` 的 `flags` 位同样保住（`desktop:member_probe` M 组只到这一层）；**(c) 未测** bind 过的连接在发射时把绑定尾参追加进同一个 `p_args`、从而进 Kotlin 闭包的 `SignalArgs`（§5quaterdecies 那条 `[假设]` 仍未消）；`bind_dead`/`bind_interrupt`/`call_deferred` 亦未测 | 桌面验证(子集 a+b) + iOS模拟器验证(flag 位面) | `desktop:member_probe@81f9fc13259d40d1` M 组、`desktop:export_probe@4801105586574fb9` f 组（存盘重开）、`ios:probes:member_probe`；`(c)` 与编辑器 GUI 里的"勾选 Persist 后点 Connect"另测 |
 
 ## 7. 发布
 
@@ -164,7 +164,7 @@ C# 基线：新建/挂载 `.cs`、Inspector 对全部导出类型（标量、对
 
 1. **B1 边界类型补全（1.11/1.13）——已完成（2026-11-03）**：`StringName` 作声明类型（参数、返回、发射、元数据）、`List<GodotObject>`/`Map<String, GodotObject>`（引擎基类作元素类）、类型化 `Array[Node2D]` 参数的专门断言，外加 `Godot.connect` 的 target 放宽到 `GodotObject`。证据 `desktop:boundary_probe`（48 场全绿，哈希 `eabd11ccdd7eb0a8`）与 `ios:probes`（5 场）。**同批遗留**：嵌套容器（`List<List<Long>>`）仍在生成器处被拒 → 归 1.10/1.11 尾项，随 B4 一起看是否由生成器改造顺带解决。
 2. **B2 `siGet` 方法回退（3.8 前置 / 2.14）——已完成（2026-11-03，机器侧）**：`obj.method_name` 在 Kotlin 脚本对象上产出真实 `Callable`、`obj.signal_name` 产出真实 `Signal`（信号先于方法，与 `CSharpInstance::get` 逐字对齐），`get_method_argument_count` 由脚本表回答、未声明即 `not valid` 交回 ClassDB。跨帧有效、宿主死亡后由引擎拒绝、`set_script` 换装后既有句柄按名字解析、`Callable.bind` 与 `CONNECT_PERSIST` 一并实测。证据 `desktop:member_probe`（A–M，`failures=0`，49 场全绿，哈希 `81f9fc13259d40d1`）与 `ios:probes`（6 场）。**同批未闭合**：Connections 面板的**真实鼠标点击与保存到 `.tscn`**（#18，机器列表不等于 GUI）；bind 尾参进 `SignalArgs`（6.11 剩余一半）。
-3. **B3 对象与容器作 `@Export`（3.3/3.4）**：属性通道承载对象/资源/容器（含占位实例与编辑器路径）。
+3. **B3 对象与容器作 `@Export`（3.3/3.4）——已完成（2026-11-03，桌面机器侧）**：属性通道承载 `Node2D?`/`Node?`/`RefCounted?` 与容器（生成器接受 14 种 `List/Map` 拼法，本批实测 6 种），元数据与同场派生的十三个 GDScript 孪生 `@export` 四格逐字比对；`RefCounted` 值按"一层一条租约"持有，替换/置 null/换装/宿主销毁全部归还；非法类型写入由 `prop_set_fail` 差值证明"不丢旧值也不丢旧引用"；节点引用经**存盘→释放 `PackedScene`→销毁整个原场景→`load()`+`instantiate()`** 证明指向新场景节点；`CONNECT_PERSIST` 按此路径实测到重开后仍发射命中。证据 `desktop:export_probe`（b/d1/d2/e1–e6/f/g/h/j 八组，`EXPORT_RESULT failures=0`，50 场全绿，哈希 `4801105586574fb9`）。**同批未闭合**：Inspector 槽位拖放与数组/字典行编辑的 GUI 点击（3.3/3.4/3.8，#18）；`Callable`/`StringName` 作导出属性；外部 `.tres`/`PackedScene`/`Script` 导出类型；`export_probe` 进 iOS/真机/Release。
 4. **B4 API 自动生成地基（1.1/1.2/1.16）**：`extension_api.json` → 类型化类生成器 + 覆盖率报告；先落地一类真实资源/控件面（1.5/1.7/1.9 之一）。
 5. **B5 语义源码分析（2.1/2.2/2.4/2.5/2.6）**：去掉逐行子集（含每行一花括号禁令），支持继承链与内联 lambda。
 6. **B6 发布（7.1/7.5/7.6/7.7/7.8）**：Android APK 运行、macOS 导出、Release 与去源码。

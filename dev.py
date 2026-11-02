@@ -129,7 +129,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         raise RuntimeError(f"{name}: missing success marker {expected!r}")
     failure = (r"failures=[1-9]\d*|"
                r"(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|DEFECT|"
-               r"REFCOUNT|CLOSURE|CALLABLE|STRESS|THREADREF|ARRAY|OBJLIST|BOUNDARY|MEMBER|LEAK)_FAIL|ERROR: automatic")
+               r"REFCOUNT|CLOSURE|CALLABLE|STRESS|THREADREF|ARRAY|OBJLIST|BOUNDARY|MEMBER|LEAK|EXPORT)_FAIL|ERROR: automatic")
     if residue is None:
         failure = r"Leaked instance|leaked at exit|" + failure
     elif re.search(r"Leaked instance", output):
@@ -189,6 +189,10 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
                          r"Attempt to call function 'null::kotlin_hello \(Callable\)' on a null instance",
                          r'Parameter "obj" is null',
                          r"Invalid call\. Nonexistent function 'Node2D::kotlin_hello \(Callable\)'"],
+        # G leaves a Kotlin field pointing at a dead object and then reads through it, which is the documented raise
+        # at the call boundary. It is issued deferred precisely so the driver survives the refusal, and the deferred
+        # queue is what prints it; the `boundary_sites=` counter is the assertion that it happened.
+        "export_probe": [r"Error calling deferred method: 'Node2D\(export_holder\.kt\)::kotlin_state': Method not found"],
     }
     for line in output.splitlines():
         if re.match(r"(?:SCRIPT )?ERROR:", line) and not any(re.search(pattern, line) for pattern in expected_errors.get(scene, [])):
@@ -339,6 +343,7 @@ def main():
         run_scene("stress_probe", "stress-probe", expected="STRESS_RESULT failures=0")
         run_scene("thread_ref", "thread-ref", expected="THREADREF_RESULT failures=0")
         run_scene("threaded_load", "threaded-load", expected="THREADED_RESULT failures=0")
+        run_scene("export_probe", "export-probe", expected="EXPORT_RESULT failures=0")
         # #32: each of these is its own process, because the question is what the *shutdown* does with the
         # residue, and a crash in one shape of leak must not be reported as a clean exit for the others.
         for case, counts in LEAK_RESIDUE.items():

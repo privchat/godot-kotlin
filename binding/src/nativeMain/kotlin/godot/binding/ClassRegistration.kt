@@ -282,3 +282,29 @@ internal const val PROPERTY_USAGE_EDITOR: UInt = 4u
 
 /** `PropertyHint::PROPERTY_HINT_RANGE` — property_info.h:39-41, the second member of the enum. */
 internal const val PROPERTY_HINT_RANGE: UInt = 1u
+
+/**
+ * The three hints an object or container export needs, restated from the same enum
+ * ([core/object/property_info.h:41-76](file:///Users/brian/projects/MMORPG/godot/core/object/property_info.h#L41)).
+ *
+ * They are not decoration. `SceneState::pack` turns a node reference into a `NodePath` only for
+ * `type == OBJECT && hint == PROPERTY_HINT_NODE_TYPE`, and turns a *container element* reference into a path only
+ * when `hint == PROPERTY_HINT_TYPE_STRING` names an OBJECT element
+ * ([scene/resources/packed_scene.cpp:640-720](file:///Users/brian/projects/MMORPG/godot/scene/resources/packed_scene.cpp#L640)),
+ * so a wrong hint saves an object pointer into a `.tscn` instead of a path, and the value then loads back as null.
+ * The numbers were read off the engine rather than counted out of the enum: the thirteen GDScript twin `@export`s in
+ * `test-project/scene/export_probe.gd` are compared to this table's own output on every run (a `Node2D` export is 34,
+ * a `Resource` export 17, `Array[Node2D]` 23 with hint_string `24/34:Node2D`), so a hint that drifts fails the probe.
+ */
+internal const val PROPERTY_HINT_RESOURCE_TYPE: UInt = 17u
+internal const val PROPERTY_HINT_TYPE_STRING: UInt = 23u
+internal const val PROPERTY_HINT_NODE_TYPE: UInt = 34u
+
+/**
+ * `PROPERTY_USAGE_SCRIPT_VARIABLE = 1 << 12` — property_info.h:105.
+ *
+ * GDScript marks every `@export var` with it on top of `PROPERTY_USAGE_DEFAULT` (the measured `usage=4102`), and
+ * `ScriptInstanceExtension`'s property list goes through `Script::get_script_property_list`, so an exported script
+ * property that omits the bit advertises a shape GDScript's own properties do not have.
+ */
+internal const val PROPERTY_USAGE_SCRIPT_VARIABLE: UInt = 4096u

@@ -83,10 +83,28 @@ internal sealed class CValue {
      */
     class Instance(val value: Long) : CValue()
 
-    class Items(val items: List<CValue>) : CValue()
+    /**
+     * A NIL Variant, needed as the `script` argument of the typed container constructors below: those arguments
+     * are declared `Variant::NIL`, so the call has to hand over a *constructed NIL*, not a missing pointer.
+     */
+    object Nil : CValue()
 
-    /** Dictionary entries: the key is a String because that is what the engine's own literals are. */
-    class Entries(val entries: List<Pair<String, CValue>>) : CValue()
+    class Items(val items: List<CValue>, val elementBuiltin: Long = 0, val elementClass: String = "") : CValue()
+
+    /**
+     * Dictionary entries: the key is a String because that is what the engine's own literals are.
+     *
+     * A non-zero [valueBuiltin] asks for a *typed* dictionary. That is not cosmetic: the scene loader only turns a
+     * saved `NodePath` back into a node when the dictionary it gets reports an OBJECT value class
+     * (`dict.get_typed_value_builtin() == OBJECT && ClassDB::is_parent_class(class, "Node")`,
+     * [scene/resources/packed_scene.cpp:693-716](file:///Users/brian/projects/MMORPG/godot/scene/resources/packed_scene.cpp#L693)),
+     * so an untyped answer would leave the loaded property holding paths.
+     */
+    class Entries(
+        val entries: List<Pair<String, CValue>>,
+        val valueBuiltin: Long = 0,
+        val valueClass: String = "",
+    ) : CValue()
 }
 
 /**
@@ -156,8 +174,16 @@ internal fun CValue.build(mem: MemScope): VariantSlot? = when (this) {
             slot
         }
     }
+    is CValue.Nil -> {
+        val slot = VariantSlot.uninitialized(mem)
+        if (variantWriteNil(slot.pointer)) slot else null
+    }
     is CValue.Items -> {
-        val slot = constructBasic(mem, GDEXTENSION_VARIANT_TYPE_ARRAY) ?: return null
+        val slot = if (elementBuiltin == 0L) {
+            constructBasic(mem, GDEXTENSION_VARIANT_TYPE_ARRAY)
+        } else {
+            typedArraySlot(mem, elementBuiltin, elementClass)
+        } ?: return null
         for (item in items) {
             val child = item.build(mem)
             if (child == null || !arrayAppend(slot, child)) {
@@ -171,7 +197,11 @@ internal fun CValue.build(mem: MemScope): VariantSlot? = when (this) {
         slot
     }
     is CValue.Entries -> {
-        val slot = constructBasic(mem, GDEXTENSION_VARIANT_TYPE_DICTIONARY) ?: return null
+        val slot = if (valueBuiltin == 0L) {
+            constructBasic(mem, GDEXTENSION_VARIANT_TYPE_DICTIONARY)
+        } else {
+            typedDictionarySlot(mem, valueBuiltin, valueClass)
+        } ?: return null
         for ((key, entry) in entries) {
             val child = entry.build(mem)
             if (child == null || !dictAssign(slot, key, child)) {
@@ -187,7 +217,7 @@ internal fun CValue.build(mem: MemScope): VariantSlot? = when (this) {
 }
 
 /** `variant_construct` with zero arguments — the only documented way to make an empty container Variant. */
-private fun constructBasic(mem: MemScope, type: GDExtensionVariantType): VariantSlot? {
+internal fun constructBasic(mem: MemScope, type: GDExtensionVariantType): VariantSlot? {
     val construct = Gd.variantConstruct ?: return null
     val slot = VariantSlot.uninitialized(mem)
     val error = mem.alloc<GDExtensionCallError>()
@@ -203,22 +233,150 @@ private fun constructBasic(mem: MemScope, type: GDExtensionVariantType): Variant
     return slot
 }
 
+/**
+ * An empty `Array` whose elements are typed as [elementBuiltin] — the engine's own `Variant::Type` number — with
+ * the engine class [elementClass] when that type is OBJECT, built through the constructor the engine itself
+ * registers as `Array(base, type, class_name, script)`
+ * ([core/variant/variant_construct.cpp:205](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_construct.cpp#L205),
+ * argument types at [core/variant/variant_construct.h:552-571](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_construct.h#L552)).
+ *
+ * This is the only typing route a GDExtension has, and it is worth stating why the two alternatives are closed:
+ *  * `array_set_typed` takes `GDExtensionTypePtr p_self` and casts it straight to `Array *`
+ *    ([core/extension/gdextension_interface.cpp:1305-1309](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L1305)),
+ *    i.e. the *payload*, and the payload of a Variant is not the Variant address — `Variant::operator Array()`
+ *    reads `reinterpret_cast<const Array *>(_data._mem)`
+ *    ([core/variant/variant.cpp:2161-2166](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L2161))
+ *    and `Type type` precedes `_data` ([core/variant/variant.h:168](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.h#L168)).
+ *    Deriving that offset is an ABI assumption this binding has no reason to make when a documented constructor exists.
+ *  * `Array::set_typed` is a C++ method, not a script-visible builtin one: `doc/classes/Array.xml` lists
+ *    `is_typed`/`get_typed_builtin`/`get_typed_class_name` and no `set_typed`, so `variant_call` cannot reach it.
+ *
+ * Typing is not cosmetic on either side of the scene file. `SceneState::pack` only rewrites a container's node
+ * references into `NodePath`s when the container reports `PROPERTY_HINT_TYPE_STRING` with an OBJECT/NODE_TYPE
+ * element, and the loader only turns those paths back into nodes for a *typed* container
+ * ([scene/resources/packed_scene.cpp:693-716](file:///Users/brian/projects/MMORPG/godot/scene/resources/packed_scene.cpp#L693)),
+ * so an untyped answer would save pointers that cannot be saved and load back paths that cannot be resolved.
+ *
+ * `script` is NIL — the constructor's fourth argument is declared `Variant::NIL`, so it accepts any type, but this
+ * boundary has no scripted element class to name.
+ */
+internal fun typedArraySlot(mem: MemScope, elementBuiltin: Long, elementClass: String): VariantSlot? =
+    typedContainer(
+        mem = mem,
+        type = GDEXTENSION_VARIANT_TYPE_ARRAY,
+        arguments = listOf(
+            CValue.Number(elementBuiltin),
+            CValue.Name(elementClass),
+            CValue.Nil,
+        ),
+        cell = "typed_array_fail",
+    )
+
+/**
+ * The same for a `Dictionary`: `Dictionary(base, key_type, key_class, key_script, value_type, value_class, value_script)`.
+ *
+ * [valueBuiltin] is the values' `Variant::Type`; the keys are always STRING because the Kotlin spelling this
+ * binding exports is `Map<String, ·>`, and [godot.binding.readDictionary] refuses a dictionary that is not
+ * string-keyed — so the type this function can honestly ask for is exactly that.
+ */
+internal fun typedDictionarySlot(mem: MemScope, valueBuiltin: Long, valueClass: String): VariantSlot? =
+    typedContainer(
+        mem = mem,
+        type = GDEXTENSION_VARIANT_TYPE_DICTIONARY,
+        arguments = listOf(
+            CValue.Number(GDEXTENSION_VARIANT_TYPE_STRING.toLong()),
+            CValue.Name(""),
+            CValue.Nil,
+            CValue.Number(valueBuiltin),
+            CValue.Name(valueClass),
+            CValue.Nil,
+        ),
+        cell = "typed_dict_fail",
+    )
+
+/** [type] of an empty container, reconstructed from an empty base with [arguments] appended after it. */
+private fun typedContainer(
+    mem: MemScope,
+    type: GDExtensionVariantType,
+    arguments: List<CValue>,
+    cell: String,
+): VariantSlot? {
+    val construct = Gd.variantConstruct ?: return null
+    val base = constructBasic(mem, type) ?: return null
+    val built = ArrayList<VariantSlot>(arguments.size)
+    for (argument in arguments) {
+        val slot = argument.build(mem)
+        if (slot == null) {
+            built.forEach { it.destroy() }
+            base.destroy()
+            KotlinScriptType.count(cell)
+            return null
+        }
+        built.add(slot)
+    }
+    val typed = VariantSlot.uninitialized(mem)
+    val error = mem.alloc<GDExtensionCallError>()
+    error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+    mem.allocArray<GDExtensionConstVariantPtrVar>(arguments.size + 1).also { args ->
+        args[0] = base.pointer
+        for (index in arguments.indices) args[index + 1] = built[index].pointer
+        construct.invoke(type, typed.pointer, args, arguments.size + 1, error.ptr)
+    }
+    base.destroy()
+    built.forEach { it.destroy() }
+    if (error.error != GDEXTENSION_CALL_OK) {
+        // The proc placement-constructs whatever it answers, so a refused match still owns a Variant to release.
+        typed.destroy()
+        KotlinScriptType.count(cell)
+        return null
+    }
+    return typed
+}
+
 /** Populate the engine-owned placeholder with copied metadata and default values. */
 internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, properties: List<ScriptProperty>) = memScoped {
     val update = requireNotNull(Gd.placeholderUpdate)
     val toArray = requireNotNull(Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_ARRAY))
     val toDict = requireNotNull(Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_DICTIONARY))
-    val metadata = CValue.Items(properties.map { propertyDict(it.name, it.type, it.hint.toLong(), it.hintString, it.usage.toLong()) }).build(this)
-        ?: error("Could not construct placeholder property list")
+    val metadata = CValue.Items(
+        properties.map { propertyDict(it.name, it.type, it.hint.toLong(), it.hintString, it.usage.toLong(), it.className) }
+    ).build(this) ?: error("Could not construct placeholder property list")
     try {
-        val defaults = CValue.Entries(properties.map { property ->
-            property.name to when (val value = property.default) {
-                is IntValue -> CValue.Number(value.value)
-                is FloatValue -> CValue.Decimal(value.value)
-                is StringValue -> CValue.Text(value.value)
-                is BoolValue -> CValue.Flag(value.value)
+        val defaults = CValue.Entries(
+            properties.mapNotNull { property ->
+                val value = when (val default = property.default) {
+                    is IntValue -> CValue.Number(default.value)
+                    is FloatValue -> CValue.Decimal(default.value)
+                    is StringValue -> CValue.Text(default.value)
+                    is BoolValue -> CValue.Flag(default.value)
+                    // A null object gets no entry at all: `PlaceHolderScriptInstance::get` answers NIL for a name
+                    // the map does not hold, which is the value the property has, and there is no pointer to write.
+                    is ObjectValue -> if (default.instanceId == 0L) return@mapNotNull null else CValue.Instance(default.instanceId)
+                    /**
+                     * The default value as the metadata entry the placeholder needs.
+                     *
+                     * A container keeps its own element typing rather than being re-derived here: the placeholder
+                     * shows the Inspector the *shape* of the property, and an empty `Array[float]` default has to
+                     * arrive as a typed empty array or the Inspector would offer the untyped widget and the saved
+                     * scene would lose the element rule. A nested container has no element rule to carry, so it
+                     * refuses the whole entry — the generator never produces one.
+                     */
+                    is ArrayValue -> CValue.Items(
+                        default.items.map { it.toContainerElement() ?: return@mapNotNull null },
+                        default.elementBuiltin,
+                        default.elementClass,
+                    )
+                    is DictionaryValue -> CValue.Entries(
+                        default.entries.map { (key, value) ->
+                            key to (value.toContainerElement() ?: return@mapNotNull null)
+                        },
+                        default.valueBuiltin,
+                        default.valueClass,
+                    )
+                }
+                property.name to value
             }
-        }).build(this) ?: error("Could not construct placeholder defaults")
+        ).build(this) ?: error("Could not construct placeholder defaults")
         try {
             val array = alloc<COpaquePointerVar>()
             val dictionary = alloc<COpaquePointerVar>()
@@ -234,7 +392,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
 }
 
 /** `array.append(value)` through `variant_call`; the return slot is a fresh Variant the engine constructs. */
-private fun arrayAppend(array: VariantSlot, value: VariantSlot): Boolean {
+internal fun arrayAppend(array: VariantSlot, value: VariantSlot): Boolean {
     val call = Gd.variantCall ?: return false
     val method = cachedStringName("append")
     memScoped {
@@ -254,7 +412,7 @@ private fun arrayAppend(array: VariantSlot, value: VariantSlot): Boolean {
 }
 
 /** `dict[key] = value` through `variant_set_keyed`; for a Dictionary this inserts a missing key. */
-private fun dictAssign(dict: VariantSlot, key: String, value: VariantSlot): Boolean {
+internal fun dictAssign(dict: VariantSlot, key: String, value: VariantSlot): Boolean {
     val assign = Gd.variantSetKeyed ?: return false
     memScoped {
         val keySlot = VariantSlot.uninitialized(this)
@@ -302,10 +460,11 @@ internal fun propertyDict(
     hint: Long = 0,
     hintString: String = "",
     usage: Long = PROPERTY_USAGE_DEFAULT.toLong(),
+    className: String = "",
 ): CValue.Entries = CValue.Entries(
     listOf(
         "name" to CValue.Name(name),
-        "class_name" to CValue.Name(""),
+        "class_name" to CValue.Name(className),
         "type" to CValue.Number(type.toLong()),
         "hint" to CValue.Number(hint),
         "hint_string" to CValue.Text(hintString),

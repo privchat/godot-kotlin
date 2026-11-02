@@ -228,6 +228,39 @@ internal object KotlinScriptType {
     var objectGone = 0L
         private set
     /**
+     * B3 — an exported object property read back after its object died, answered as NIL rather than as a failure.
+     *
+     * The cell exists because the answer is *deliberately* the same Variant that a null property writes, and a
+     * driver has to be able to tell "the field was cleared" from "the field still names a freed object".
+     * `prop_get_ok` counts both, and `prop_get_fail` must not fire: Godot nulls an `Object` property on free, so a
+     * read that succeeds with null is the engine's own behaviour, not a refusal.
+     */
+    var propGetDead = 0L
+        private set
+    /**
+     * B3 — a reference an exported property needed to take and could not: the object went away between the read
+     * and the take, no script identity owned the lease, or the engine refused `RefCounted.reference`.
+     *
+     * Without this cell the set simply fails like any wrong-typed write, and the difference matters — a lease
+     * failure says the *lifetime* rule bit, where `prop_set_fail` alone says the shape rule did.
+     */
+    var propLeaseFails = 0L
+        private set
+    /**
+     * B3 — the engine's typed-container constructor refused the element rule this binding asked for, one cell for
+     * `Array` and one for `Dictionary` because the two constructors have different argument lists and a driver
+     * narrowing a failure to one of them should not have to read the ledger around it.
+     *
+     * These were already being counted by [godot.binding.typedArraySlot] and
+     * [godot.binding.typedDictionarySlot] before B3 added the fields, which is the one shape of mistake worth
+     * naming: `KotlinScriptType.count` ignores an unknown name silently, so a counter that exists only at its call
+     * site reads as a clean ledger forever.
+     */
+    var typedArrayFails = 0L
+        private set
+    var typedDictionaryFails = 0L
+        private set
+    /**
      * A3 — the emission channel. `sig_emits` counts each `Object.emit_signal` the engine accepted, whatever the
      * arity, and `sig_emit_refused` each argument this layer could not turn into a Variant — an unsupported
      * declared type, or an object whose id was already gone. A driver needs the first because the engine answers
@@ -455,6 +488,10 @@ internal object KotlinScriptType {
             "container_fail" -> containerFails++
             "name_fail" -> nameFails++
             "obj_gone" -> objectGone++
+            "prop_get_dead" -> propGetDead++
+            "prop_lease_fail" -> propLeaseFails++
+            "typed_array_fail" -> typedArrayFails++
+            "typed_dict_fail" -> typedDictionaryFails++
             "sig_emits" -> signalEmits++
             "sig_emit_refused" -> signalEmitRefused++
             "sig_emit_quiet" -> signalEmitQuiet++
@@ -631,7 +668,8 @@ internal object KotlinScriptType {
             "signal_list=$signalListCalls signal_appended=$signalAppended " +
             "has_signal=$hasSignalCalls has_signal_true=$hasSignalTrue container_fail=$containerFails " +
             "name_fail=$nameFails " +
-            "obj_gone=$objectGone " +
+            "obj_gone=$objectGone typed_array_fail=$typedArrayFails typed_dict_fail=$typedDictionaryFails " +
+            "prop_get_dead=$propGetDead prop_lease_fail=$propLeaseFails " +
             "sig_emits=$signalEmits sig_emit_refused=$signalEmitRefused sig_emit_quiet=$signalEmitQuiet " +
             "sig_reads=$signalArgumentReads sig_arg_refused=$signalArgumentRefusals " +
             "script_methods=$scriptMethodListCalls script_methods_appended=$scriptMethodsAppended " +
@@ -789,7 +827,12 @@ private fun gdVirtualPlaceholderCreate(instance: GDExtensionClassInstancePtr?, a
 
 private fun gdVirtualScriptPropertyList(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, ret: GDExtensionTypePtr?) {
     val properties = boundClassOf(instance)?.properties ?: return
-    fillDictionaryArray(ret, properties.map { propertyDict(it.name, it.type, it.hint.toLong(), it.hintString, it.usage.toLong()) })
+    fillDictionaryArray(
+        ret,
+        properties.map {
+            propertyDict(it.name, it.type, it.hint.toLong(), it.hintString, it.usage.toLong(), it.className)
+        },
+    )
 }
 
 private fun gdVirtualHasScriptDefault(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, ret: GDExtensionTypePtr?) {
@@ -1374,8 +1417,11 @@ private fun invalidMethod(rReturn: GDExtensionVariantPtr?, rError: CPointer<GDEx
  * Returning false is not a failure — it is the answer that lets `Object::set` fall through to the extension
  * table and then to ClassDB (core/object/object.cpp:203-224), which is the only reason
  * `node.set("position", …)` still moves a `Node2D`. A name we do not declare therefore counts as
- * `prop_miss`, never as `prop_set_fail`; the latter means the caller handed a Variant of the wrong type, and
- * only lossless INT -> FLOAT conversion is allowed by readPropValue; all other mismatches are rejected.
+ * `prop_miss`, never as `prop_set_fail`; the latter means the caller handed a Variant this property does not
+ * accept. [godot.binding.readPropertyValue] decides what is acceptable: the declared type for a scalar — with only
+ * lossless INT -> FLOAT conversion allowed — the declared engine class for an object, and the declared element rule
+ * for a container. A refusal also costs no references: [godot.binding.PropertyRefs.take] runs after the read, and
+ * anything it took before a failed write is handed straight back.
  */
 private fun siSet(
     data: GDExtensionScriptInstanceDataPtr?,
@@ -1393,11 +1439,25 @@ private fun siSet(
         KotlinScriptType.count("prop_miss")
         return 0.toUByte()
     }
-    val incoming = readPropValue(value, property.type)
-    if (incoming == null || !property.write(instance.state, incoming)) {
+    val incoming = readPropertyValue(value, property)
+    if (incoming == null) {
         KotlinScriptType.count("prop_set_fail")
         return 0.toUByte()
     }
+    // References are taken before the write and the replaced ones given back after it, so a property never spends a
+    // moment without the reference it is supposed to hold, and a write that refuses costs nothing at all. The order
+    // and its consequences are [godot.binding.PropertyRefs]'s subject.
+    val leases = PropertyRefs.take(instance.state, incoming)
+    if (leases == null) {
+        KotlinScriptType.count("prop_set_fail")
+        return 0.toUByte()
+    }
+    if (!property.write(instance.state, incoming)) {
+        PropertyRefs.giveBack(leases)
+        KotlinScriptType.count("prop_set_fail")
+        return 0.toUByte()
+    }
+    PropertyRefs.swap(instance.state, property.name, leases)
     KotlinScriptType.count("prop_set_ok")
     KotlinScriptType.notePropName(property.name)
     return 1.toUByte()

@@ -30,6 +30,12 @@
 //     `@Export(range = "min,max,step")`, either on one line or with the property on the next. `val` ⇒
 //     listed and readable, never writable. The initializer *is* the revert default. Boolean/String
 //     literal defaults are supported too; string interpolation in defaults is rejected.
+//     #48 adds the two shapes a scene actually needs: a **reference** export (`Node?`, `Node2D?`, `RefCounted?` —
+//     nullable is required, `null` is the only value a script source can name for it, and a node export needs a
+//     `: Node2D()` class because a reference to a node means nothing outside a tree) and a **container** export
+//     (`List<…>` of Long/Double/Boolean/String/Node/Node2D/RefCounted, `Map<String, …>` of the same seven), whose
+//     only legal default is the empty `listOf()`/`mapOf()`. Both publish GDScript's own Inspector metadata —
+//     see [exportShape] for where every one of those numbers comes from.
 //   * plain fields (`var bumps = 0L`, `private var readyCount = 0`, no `@Export`) are accepted and
 //     ignored: they never cross the boundary, so only `@Export` properties are type-constrained.
 //   * signals: `@Signal fun name(...)` with Unit return; metadata comes from its signature.
@@ -58,9 +64,10 @@
 //     normalised so `Map<String,Long>` is the same declared type as `Map<String, Long>`.
 //   * rejected: `Int`/`Float` at the boundary (engine INT is int64, engine FLOAT is double — accepting them
 //     would truncate silently), a container of `StringName` (the scalar name type has a writer, an element does
-//     not — `GodotContainers` deliberately reads only scalars and object ids), nested containers and a container of `Callable`
-//     (`List<List<Long>>` — an element would need the lifetime rule the scalar `Callable` parameter has, and
-//     `GodotContainers` deliberately reads only scalars and object ids), default
+//     not), nested containers (`List<List<Long>>` — an element would need its own element rule) and a container
+//     of `Callable` (same reason: `GodotContainers` deliberately reads only scalars and object ids), an
+//     `Object`-typed export in any shape (`GodotObject` promises no class for the Inspector to filter on, and
+//     GDScript's parser refuses the identical export), default
 //     parameter values, varargs, method-level generics, secondary
 //     constructors, `init` blocks, `companion object`, nested classes, top-level functions or properties,
 //     two braces on one line, multi-line signatures, a quote inside string interpolation, character literals.
@@ -123,17 +130,24 @@ val engineTypes = mapOf(
     // The object boundary. Both directions carry an OBJECT Variant; the *class* distinction is enforced
     // twice — statically at the generated call site (the readers and writers are typed per declared class)
     // and at run time by `object_cast` in `ScriptCallFrame.nodeArg/node2DArg`. `propValueClass` is null
-    // because the property/Inspector channel does not carry objects yet (task #21).
-    "Node" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "nodeArg", "returnNode", false),
-    "Node2D" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "node2DArg", "returnNode2D", false),
+    // because the export channel does not go through a per-type value class at all: the generated accessors
+    // name `ObjectValue` and read the wrapper's `instanceId` (#48), which is the one representation that
+    // survives a save/reload, where a pointer does not.
+    "Node" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "nodeArg", "returnNode", true),
+    "Node2D" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "node2DArg", "returnNode2D", true),
     // The reference-counted half of the object boundary. Same OBJECT Variant, a different runtime class test,
     // and a different ownership contract: the wrapper a script *receives* borrows, while one it gets from
     // `Godot.instantiateRef` owns a registered reference. See `godot.scripting.RefCounted`.
-    "RefCounted" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "refCountedArg", "returnRefCounted", false),
+    // As an export it is held by `PropertyRefs`, never by the borrowed wrapper the generated writer builds.
+    "RefCounted" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "refCountedArg", "returnRefCounted", true),
     // The *unclassed* object: any engine object `ObjectDB` answers for, with no class promised in either
     // direction. C# writes this as `Godot.GodotObject`; here it is the declared type a script uses for a mixed
     // inventory or a hit list from several queries, and the wrapper's `asNodeOrNull`/`asRefCountedOrNull` is where
     // the class question actually gets answered. See `godot.scripting.GodotObject`.
+    // Exportable=false is not a gap in this binding: GDScript's own parser refuses an `Object`-typed `@export`
+    // for the same reason (`export type can only be built-in, a resource, a node, or an enum`), because an
+    // Inspector filter needs a class to filter on. Mirroring the refusal is what keeps the two languages'
+    // metadata identical.
     "GodotObject" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "objectArg", "returnGodotObject", false),
     // The callable boundary, and the only type whose *wrapper* has three lifetimes rather than two: an argument is
     // a borrow of the caller's Variant that `siCall` expires at the end of the call, `retainFor` copies one into a
@@ -147,15 +161,16 @@ val engineTypes = mapOf(
     // set is the four scalars, so each list and map has four spellings: an element is read by the same rule as
     // the matching scalar parameter (`longArg` INT-only, `doubleArg` INT-or-FLOAT, `boolArg` BOOL-only,
     // `stringArg` STRING-or-STRING_NAME). `[Node2D]` and `{1: 2}` are refused rather than coerced, and
-    // `propValueClass` is null because the Inspector channel has no array or dictionary widget wired up.
-    "List<Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "longListArg", "returnLongList", false),
-    "List<Double>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "doubleListArg", "returnDoubleList", false),
-    "List<Boolean>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "booleanListArg", "returnBooleanList", false),
-    "List<String>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "stringListArg", "returnStringList", false),
-    "Map<String, Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "longMapArg", "returnLongMap", false),
-    "Map<String, Double>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "doubleMapArg", "returnDoubleMap", false),
-    "Map<String, Boolean>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "booleanMapArg", "returnBooleanMap", false),
-    "Map<String, String>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "stringMapArg", "returnStringMap", false),
+    // `propValueClass` is null for every container because the generated accessors name `ArrayValue`/
+    // `DictionaryValue` directly, with the element rule taken from the property table (#48).
+    "List<Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "longListArg", "returnLongList", true),
+    "List<Double>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "doubleListArg", "returnDoubleList", true),
+    "List<Boolean>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "booleanListArg", "returnBooleanList", true),
+    "List<String>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "stringListArg", "returnStringList", true),
+    "Map<String, Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "longMapArg", "returnLongMap", true),
+    "Map<String, Double>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "doubleMapArg", "returnDoubleMap", true),
+    "Map<String, Boolean>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "booleanMapArg", "returnBooleanMap", true),
+    "Map<String, String>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "stringMapArg", "returnStringMap", true),
     // The container that holds objects — #44. Same ARRAY/DICTIONARY Variant as the scalar six, with one more rule:
     // an element crosses as its **instance id**, read without dereferencing anything
     // (`variant_get_object_instance_id`), so a freed object refuses the whole container instead of handing the
@@ -164,15 +179,18 @@ val engineTypes = mapOf(
     // exactly as a wrong scalar element does. A *return* value takes the other half of the contract: each
     // RefCounted element is written through `Variant(Object *)`, which `init_ref()`s, so the array GDScript
     // receives owns one reference per element while the script's wrappers keep none.
-    "List<Node>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "nodeListArg", "returnNodeList", false),
-    "List<Node2D>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "node2DListArg", "returnNode2DList", false),
-    "List<RefCounted>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "refCountedListArg", "returnRefCountedList", false),
-    "Map<String, Node>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "nodeMapArg", "returnNodeMap", false),
-    "Map<String, Node2D>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "node2DMapArg", "returnNode2DMap", false),
-    "Map<String, RefCounted>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "refCountedMapArg", "returnRefCountedMap", false),
+    "List<Node>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "nodeListArg", "returnNodeList", true),
+    "List<Node2D>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "node2DListArg", "returnNode2DList", true),
+    "List<RefCounted>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "refCountedListArg", "returnRefCountedList", true),
+    "Map<String, Node>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "nodeMapArg", "returnNodeMap", true),
+    "Map<String, Node2D>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "node2DMapArg", "returnNode2DMap", true),
+    "Map<String, RefCounted>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "refCountedMapArg", "returnRefCountedMap", true),
     // The object container with the class test *removed*: [ContainerRules.ids] requires an object element and
     // `ObjectDB` liveness, and asks nothing else, so a mixed array of resources and nodes reaches one script
     // method. A dead element still refuses the whole container.
+    // Exportable, unlike the scalar `GodotObject`, only as far as the *method* channel: an `Array` of
+    // unclassed objects has no element class for the Inspector to filter on, which is the same hole GDScript's
+    // parser refuses to step into.
     "List<GodotObject>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "objectListArg", "returnObjectList", false),
     "Map<String, GodotObject>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "objectMapArg", "returnObjectMap", false),
 )
@@ -243,6 +261,130 @@ val signalArgumentTypes =
     setOf("Long", "Double", "Boolean", "String", "StringName", "Node", "Node2D", "RefCounted", "GodotObject")
 val MAX_SIGNAL_ARGUMENTS = 4
 val supportedSignalTypes = signalArgumentTypes.joinToString("/")
+
+/**
+ * The export-metadata table, assembled exactly the way GDScript assembles its own.
+ *
+ * An exported property is only useful if the Inspector, the scene file and the editor's UndoRedo all see the
+ * same shape a GDScript `@export` would produce — criterion ⑤ says one contract, not two. So every number here
+ * is GDScript's, read out of the parser that builds it rather than guessed from what looks plausible:
+ *  * a `Resource`-typed export gets `PROPERTY_HINT_RESOURCE_TYPE` (17) with the class as `hint_string`, a `Node`
+ *    gets `PROPERTY_HINT_NODE_TYPE` (34), and any *other* class is an error —
+ *    [modules/gdscript/gdscript_parser.cpp:4796-4835](file:///Users/brian/projects/MMORPG/godot/modules/gdscript/gdscript_parser.cpp#L4796)
+ *    ("Export type can only be built-in, a resource, a node, or an enum"), which is why `GodotObject`,
+ *    `Callable` and `StringName` stay un-exportable here instead of inventing a hint;
+ *  * a node export needs a `Node`-derived script class
+ *    ([same file:4869-4872](file:///Users/brian/projects/MMORPG/godot/modules/gdscript/gdscript_parser.cpp#L4869));
+ *  * a typed container collapses its element rule into `hint_string` as `type[:hint]class` for an `Array` and
+ *    `key-prefix;value-prefix` for a `Dictionary`, then sets `hint = PROPERTY_HINT_TYPE_STRING` (23),
+ *    `class_name = ""`, `usage = DEFAULT`
+ *    ([same file:4945-4955](file:///Users/brian/projects/MMORPG/godot/modules/gdscript/gdscript_parser.cpp#L4945)).
+ *
+ * Measured against the running editor (`test-project/scene/export_probe.gd` re-asserts all of it on 4.8-beta2):
+ * a `Node2D` export is `type=24 class_name=Node2D hint=34 hint_string=Node2D usage=4102`, `Array[Node2D]` is
+ * `type=28 hint=23 hint_string="24/34:Node2D"`, and `Dictionary[String, LabelSettings]` is
+ * `hint_string="4:;24/17:LabelSettings"`.
+ *
+ * Two deliberate deviations, both because this binding is a *script language* and not GDScript:
+ *  * `usage` always carries `PROPERTY_USAGE_SCRIPT_VARIABLE` (4096) — GDScript sets it on every script variable,
+ *    and the Inspector needs it to show a property that has no C++ owner;
+ *  * `class_name` is set on the *scalar* object exports as well, because
+ *    [core/object/property_info.h:150-161](file:///Users/brian/projects/MMORPG/godot/core/object/property_info.h#L150)
+ *    only re-derives it from `hint_string` for the RESOURCE_TYPE hint, while
+ *    [same file:167-173](file:///Users/brian/projects/MMORPG/godot/core/object/property_info.h#L167)
+ *    (the GDExtension ctor) takes it as given — so a table entry has to write both fields itself.
+ *
+ * `RefCounted?` is the one export GDScript's parser could not express (a `RefCounted` is not a `Resource`), and
+ * we publish `hint=17 class_name=RefCounted` anyway: the Inspector's filter is
+ * `ClassDB::is_parent_class(answer, class_name)`, which is true for every resource, so the widget behaves — the
+ * declared type just happens to be wider than GDScript allows.
+ */
+val scalarExportTypes = setOf("Long", "Double", "Boolean", "String")
+val objectExportTypes = setOf("Node", "Node2D", "RefCounted")
+
+/** The element's `Variant::Type` *number*, which is what goes into a `hint_string`. */
+fun elementBuiltinNumber(type: String): Long = when (type) {
+    "Boolean" -> 1L
+    "Long" -> 2L
+    "Double" -> 3L
+    "String" -> 4L
+    else -> if (type in objectExportTypes) 24L else 0L
+}
+
+/** The same number as the cinterop enum constant, which is what the generated Kotlin should read as. */
+fun elementBuiltinConstant(type: String): String = when (type) {
+    "Boolean" -> "GDEXTENSION_VARIANT_TYPE_BOOL"
+    "Long" -> "GDEXTENSION_VARIANT_TYPE_INT"
+    "Double" -> "GDEXTENSION_VARIANT_TYPE_FLOAT"
+    "String" -> "GDEXTENSION_VARIANT_TYPE_STRING"
+    else -> "GDEXTENSION_VARIANT_TYPE_OBJECT"
+}
+
+/** A node element is filtered by `PROPERTY_HINT_NODE_TYPE`, a resource element by `…_RESOURCE_TYPE`. */
+fun elementHintNumber(type: String): Long = if (type == "Node" || type == "Node2D") 34L else 17L
+
+fun elementHintConstant(type: String): String =
+    if (type == "Node" || type == "Node2D") "PROPERTY_HINT_NODE_TYPE" else "PROPERTY_HINT_RESOURCE_TYPE"
+
+/** The element type out of `List<X>` or `Map<String, X>` — the last angle-bracket argument, whitespace-free. */
+fun containerElementType(type: String): String =
+    if (type.startsWith("Map<")) type.substringAfterLast(",").trim().removeSuffix(">")
+    else type.substringAfter("<").substringBeforeLast(">")
+
+/** One container element rendered the way `gdscript_parser.cpp` renders it into `hint_string`. */
+fun containerPrefix(type: String): String =
+    if (type in objectExportTypes) "${elementBuiltinNumber(type)}/${elementHintNumber(type)}:$type"
+    else "${elementBuiltinNumber(type)}:"
+
+/**
+ * What to write into one `ScriptProperty`, as *source text* to be emitted — hence Strings, not values.
+ *
+ * An empty field means "leave the `ScriptProperty` default alone", which is what keeps the four scalar exports
+ * byte-identical to the tables that already shipped: their shape is five empty fields.
+ */
+class ExportShape(
+    val hint: String,
+    val hintString: String,
+    val className: String,
+    val elementBuiltin: String,
+    val elementClass: String,
+)
+
+/** The shape for [type], or null when the type is outside the export subset. */
+fun exportShape(type: String): ExportShape? = when {
+    type in scalarExportTypes -> ExportShape("", "", "", "", "")
+    type in objectExportTypes -> ExportShape(elementHintConstant(type), type, type, "", "")
+    type.startsWith("List<") || type.startsWith("Map<") -> {
+        val element = containerElementType(type)
+        if (element !in scalarExportTypes && element !in objectExportTypes) null
+        else ExportShape(
+            "PROPERTY_HINT_TYPE_STRING",
+            (if (type.startsWith("Map<")) "4:;" else "") + containerPrefix(element),
+            "",
+            "${elementBuiltinConstant(element)}.toLong()",
+            if (element in objectExportTypes) element else "",
+        )
+    }
+    else -> null
+}
+
+/** Why [type] is not exportable, in the message a script author sees. */
+fun exportRefusal(type: String): String = when {
+    type == "GodotObject" || type.startsWith("List<GodotObject>") || type.startsWith("Map<String, GodotObject>") ->
+        "`@Export …: $type` promises no element class, and the Inspector filter needs one — GDScript's parser " +
+            "refuses the same export (modules/gdscript/gdscript_parser.cpp:4820-4835), so this binding mirrors it"
+    else -> "`@Export …: $type` has no Inspector widget on this boundary yet (task #21)"
+}
+
+/**
+ * [EngineType.exportable] and [exportShape] are two statements of one rule, and a rule stated twice drifts.
+ * Checked at configuration time, so the drift is a build failure with the type's name in it.
+ */
+engineTypes.forEach { (type, engine) ->
+    require(engine.exportable == (exportShape(type) != null)) {
+        "script-tables.gradle.kts: `exportable` and export metadata disagree about `$type`"
+    }
+}
 
 class ParsedProperty(
     val name: String,
@@ -567,7 +709,7 @@ fun parseFile(stripped: String, fileName: String, report: GeneratorReport): Pars
             !atClassMember && !line.startsWith("}") && !pendingExport ->
                 report.add(fileName, number, "a nested declaration at brace depth $depth is outside the subset")
             pendingExport && (line.startsWith("var ") || line.startsWith("val ")) -> {
-                parseProperty(line, fileName, number, pendingExportRange, report)?.let { properties.add(it) }
+                parseProperty(line, fileName, number, pendingExportRange, baseType, report)?.let { properties.add(it) }
                 pendingExport = false
                 pendingExportRange = null
             }
@@ -591,7 +733,7 @@ fun parseFile(stripped: String, fileName: String, report: GeneratorReport): Pars
                             pendingExportRange = range
                         }
                         declaration.startsWith("var ") || declaration.startsWith("val ") ->
-                            parseProperty(declaration, fileName, number, range, report)?.let { properties.add(it) }
+                            parseProperty(declaration, fileName, number, range, baseType, report)?.let { properties.add(it) }
                         else -> report.add(fileName, number, "@Export must annotate a `var` or `val` declaration")
                     }
                 }
@@ -673,7 +815,14 @@ fun parseExportRange(line: String, fileName: String, number: Int, report: Genera
     return text
 }
 
-fun parseProperty(line: String, fileName: String, number: Int, range: String?, report: GeneratorReport): ParsedProperty? {
+fun parseProperty(
+    line: String,
+    fileName: String,
+    number: Int,
+    range: String?,
+    baseType: String,
+    report: GeneratorReport,
+): ParsedProperty? {
     val writable = line.startsWith("var ")
     val declaration = line.removePrefix("var ").removePrefix("val ").trim()
     val name = declaration.substringBefore(":").trim()
@@ -681,8 +830,23 @@ fun parseProperty(line: String, fileName: String, number: Int, range: String?, r
         report.add(fileName, number, "exported property `$name` needs an explicit type (the engine table is typed)")
         return null
     }
-    val type = canonicalType(declaration.substringAfter(":").substringBefore("=").trim())
+    // Kotlin has no `@export var x: Node2D` that could ever hold "nothing", so an object export is written
+    // `Node2D?` and read back through `?.instanceId ?: 0L`. Nothing else may be nullable: a `Long?` has no
+    // NIL-shaped value the Inspector could answer with, and a `List<Long>?` would have to choose between an
+    // empty array and a missing one.
+    val declared = canonicalType(declaration.substringAfter(":").substringBefore("=").trim())
+    val nullable = declared.endsWith("?")
+    val type = declared.removeSuffix("?")
     val initializer = declaration.substringAfter("=", "").trim()
+    if (nullable && type !in objectExportTypes) {
+        report.add(
+            fileName,
+            number,
+            "`@Export …: $declared` — only an object export (`Node?`, `Node2D?`, `RefCounted?`) may be nullable; " +
+                "a nullable scalar or container has no engine value that means \"absent\"",
+        )
+        return null
+    }
     val engine = engineTypes[type]
     if (engine == null) {
         report.add(
@@ -694,20 +858,57 @@ fun parseProperty(line: String, fileName: String, number: Int, range: String?, r
         return null
     }
     if (!engine.exportable) {
-        report.add(fileName, number, "`@Export …: $type` is not carried by the property value channel yet (task #21)")
+        report.add(fileName, number, exportRefusal(type))
+        return null
+    }
+    // The refusal GDScript makes at the same point, for the same reason: a node reference is only meaningful on
+    // a class the scene tree can hold (modules/gdscript/gdscript_parser.cpp:4869-4872, :4940-4943).
+    val nodeElement = containerElementType(type).let { it == "Node" || it == "Node2D" }
+    if ((type == "Node" || type == "Node2D" || nodeElement) && baseType != "Node2D") {
+        report.add(
+            fileName,
+            number,
+            "`@Export …: $declared` needs a `Node`-derived script class, and this one derives from GodotScript — " +
+                "GDScript refuses the same export",
+        )
+        return null
+    }
+    if (type in objectExportTypes && !nullable) {
+        report.add(
+            fileName,
+            number,
+            "object export `$name` must be declared `$type?` with `null` as its default — there is no literal " +
+                "node or resource an unrunning script could name",
+        )
         return null
     }
     if (initializer.isEmpty()) {
         report.add(fileName, number, "exported property `$name` needs a literal initializer — that value is the revert default")
         return null
     }
-    val literalValid = when (type) {
-        "Boolean" -> initializer == "true" || initializer == "false"
-        "String" -> initializer.startsWith("\"") && initializer.endsWith("\"") && '$' !in initializer
+    // The revert default for the shapes that hold a reference is the *absent* one, and only it: a non-empty
+    // container default would have to name elements that do not exist yet at construction, and a node or
+    // resource default would have to name an id the loader rewrites on every instantiation.
+    val literalValid = when {
+        type in objectExportTypes -> initializer == "null"
+        type.startsWith("List<") -> initializer == "listOf()"
+        type.startsWith("Map<") -> initializer == "mapOf()"
+        type == "Boolean" -> initializer == "true" || initializer == "false"
+        type == "String" -> initializer.startsWith("\"") && initializer.endsWith("\"") && '$' !in initializer
         else -> initializer.matches(Regex("""-?\d+(\.\d+)?"""))
     }
     if (!literalValid) {
-        report.add(fileName, number, "exported default `$initializer` must be a literal of type $type (no interpolation)")
+        report.add(
+            fileName,
+            number,
+            when {
+                type in objectExportTypes ->
+                    "exported default for `$name` must be `null`: a reference is set by the scene, never by the source"
+                type.startsWith("List<") || type.startsWith("Map<") ->
+                    "exported default for `$name` must be the empty `listOf()`/`mapOf()`: an element could not be named either"
+                else -> "exported default `$initializer` must be a literal of type $type (no interpolation)"
+            },
+        )
         return null
     }
     if (range != null && type !in listOf("Long", "Double")) {
@@ -737,7 +938,10 @@ fun parseMethod(line: String, fileName: String, number: Int, report: GeneratorRe
             '(' -> depth++
             ')' -> {
                 depth--
-                if (depth == 0) {
+                // The *first* time the list balances. Without the guard the scan keeps going and reports the last
+                // balanced paren on the line, so an expression body like `= queue.size.toLong()` is cut inside its
+                // own call and its `=` is read as a default argument value.
+                if (depth == 0 && close < 0) {
                     close = index
                 }
             }
@@ -813,6 +1017,136 @@ fun parseMethod(line: String, fileName: String, number: Int, report: GeneratorRe
 
 // --- rendering -----------------------------------------------------------------
 
+/**
+ * The element-wrapping names a generated accessor uses, per declared element type.
+ *
+ * The three object spellings differ in one place only: a `RefCounted` arrives through `wrap` (a borrowed
+ * wrapper, because the *property* holds the reference through `PropertyRefs`, not the wrapper), while a node
+ * is a bare `Node2D().also { … }` — `instanceId` is the only state a node wrapper has, and a node has no
+ * reference count to take. `also` names its parameter so the outer `it` (the id) stays reachable; the
+ * codebase already relies on that in `ScriptCallFrame.nodeArg`.
+ */
+fun referenceConstructor(type: String, idText: String): String = when (type) {
+    "RefCounted" -> "godot.scripting.RefCounted.wrap($idText)"
+    else -> "godot.scripting.$type().also { node -> node.instanceId = $idText }"
+}
+
+/** The element-value class for a container read, or the scalar value class for a scalar element. */
+fun elementValueClass(type: String): String = if (type in objectExportTypes) "ObjectValue" else when (type) {
+    "Long" -> "IntValue"
+    "Double" -> "FloatValue"
+    "Boolean" -> "BoolValue"
+    else -> "StringValue"
+}
+
+/** `ArrayValue`'s element accessor name. */
+fun arrayAccessor(type: String): String = when (type) {
+    "Long" -> "longs()"
+    "Double" -> "doubles()"
+    "Boolean" -> "booleans()"
+    "String" -> "texts()"
+    else -> "objects()"
+}
+
+/** `DictionaryValue`'s value accessor name. */
+fun dictionaryAccessor(type: String): String = when (type) {
+    "Long" -> "longMap()"
+    "Double" -> "doubleMap()"
+    "Boolean" -> "booleanMap()"
+    "String" -> "textMap()"
+    else -> "objectMap()"
+}
+
+/**
+ * The generated read expression for one exported property, as source text.
+ *
+ * Three shapes, and only one of them is new since #48:
+ *  * a scalar forwards its own value class — byte-identical to the tables that already shipped;
+ *  * a reference reads as its **instance id** (`?.instanceId ?: 0L`), because the id is what a `.tscn` stores,
+ *    what a wrapper round-trips, and the only thing `ObjectValue.writeInto` can check for liveness before it
+ *    dereferences. `0L` is `null`, and `writeInto` answers the engine's NIL for it;
+ *  * a container maps that rule elementwise and hands back the declared element rule, because the scene loader
+ *    only turns a stored `NodePath` back into a node when the container says its elements are typed objects.
+ */
+fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: String): String {
+    val element = containerElementType(property.type)
+    return when {
+        engine.propValueClass != null -> "${engine.propValueClass}($field)"
+        property.type in objectExportTypes -> "ObjectValue($field?.instanceId ?: 0L)"
+        property.type.startsWith("List<") -> {
+            val reader = if (element in objectExportTypes) "ObjectValue(it.instanceId)" else "${elementValueClass(element)}(it)"
+            "ArrayValue($field.map { $reader }, ${elementBuiltinConstant(element)}.toLong(), \"${if (element in objectExportTypes) element else ""}\")"
+        }
+        else -> {
+            val reader = if (element in objectExportTypes) "ObjectValue(it.value.instanceId)" else "${elementValueClass(element)}(it.value)"
+            "DictionaryValue($field.mapValues { $reader }, ${elementBuiltinConstant(element)}.toLong(), \"${if (element in objectExportTypes) element else ""}\")"
+        }
+    }
+}
+
+/**
+ * The generated write body for one exported property, as source lines.
+ *
+ * A refusal must leave the field *and its reference* exactly as they were (criterion ②), which this shape gets
+ * for free: every branch reads the incoming `PropValue` into a local first and only then assigns, so a wrong
+ * type returns before touching the field. The `siSet` site that calls this does the same around the lease.
+ *
+ * For a reference, `id == 0L` is GDScript's `null` and it writes a `null` field rather than a wrapper around
+ * nothing — that is how a cleared Inspector slot stops naming an object.
+ */
+fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: String): List<String> {
+    val element = containerElementType(property.type)
+    return when {
+        engine.propValueClass != null -> listOf(
+            "    return if (value is ${engine.propValueClass}) {",
+            "        $field = value.value",
+            "        true",
+            "    } else {",
+            "        false",
+            "    }",
+        )
+        property.type in objectExportTypes -> listOf(
+            "    val id = (value as? ObjectValue)?.instanceId ?: return false",
+            "    $field = if (id == 0L) null else ${referenceConstructor(property.type, "id")}",
+            "    return true",
+        )
+        property.type.startsWith("List<") ->
+            if (element in objectExportTypes) listOf(
+                "    val ids = (value as? ArrayValue)?.objects() ?: return false",
+                "    $field = ids.map { ${referenceConstructor(element, "it")} }",
+                "    return true",
+            ) else listOf(
+                "    val items = (value as? ArrayValue)?.${arrayAccessor(element)} ?: return false",
+                "    $field = items",
+                "    return true",
+            )
+        element in objectExportTypes -> listOf(
+            "    val values = (value as? DictionaryValue)?.objectMap() ?: return false",
+            "    $field = values.mapValues { ${referenceConstructor(element, "it.value")} }",
+            "    return true",
+        )
+        else -> listOf(
+            "    val values = (value as? DictionaryValue)?.${dictionaryAccessor(element)} ?: return false",
+            "    $field = values",
+            "    return true",
+        )
+    }
+}
+
+/**
+ * The revert value an export answers, i.e. what `property_get_revert` gives back and what the Inspector's
+ * arrow restores.
+ *
+ * For the three reference shapes the declared Kotlin default *is* the absent value — `null`, `listOf()`,
+ * `mapOf()` — because a script source cannot name an object that only exists once a scene runs. That is not a
+ * compromise: it is the same reason GDScript's `@export var x: Node2D` reverts to `null`.
+ */
+fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape: ExportShape): String = when {
+    engine.propValueClass != null -> "${engine.propValueClass}(${property.literal})"
+    property.type in objectExportTypes -> "ObjectValue(0L)"
+    property.type.startsWith("List<") -> "ArrayValue(emptyList(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
+    else -> "DictionaryValue(emptyMap(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
+}
 /**
  * The engine-facing table for one script class. Every entry calls the **user's** class — nothing here
  * re-implements script behaviour (clause ③: the hand-written mirror carried a second copy of
@@ -905,25 +1239,23 @@ fun render(script: ParsedScript, types: Map<String, EngineType>): String {
 
     for (property in script.properties) {
         val engine = types.getValue(property.type)
+        val shape = requireNotNull(exportShape(property.type)) { "no export metadata for ${property.type}" }
+        val accessor = property.name.replaceFirstChar { it.uppercase() }
+        val field = "(state as $holder).user.${property.name}"
         blank()
         // Clause ⑦ covers the accessors too, not only the methods: the property channel runs on every Inspector
         // redraw, and a breakpoint inside a lambda the table holds as a value was the dead zone M2-F measured.
         line("/** Table entry `${property.name}` — the read and write halves, each a named function (M2-F, clause ⑦). */")
-        line("private fun ${instance}Prop${property.name.replaceFirstChar { it.uppercase() }}Read(state: ScriptObject): PropValue? =")
-        line("    ${engine.propValueClass}((state as $holder).user.${property.name})")
+        line("private fun ${instance}Prop${accessor}Read(state: ScriptObject): PropValue? =")
+        line("    ${exportReadExpression(property, engine, field)}")
         blank()
         if (property.writable) {
-            line("private fun ${instance}Prop${property.name.replaceFirstChar { it.uppercase() }}Write(state: ScriptObject, value: PropValue): Boolean {")
-            line("    return if (value is ${engine.propValueClass}) {")
-            line("        (state as $holder).user.${property.name} = value.value")
-            line("        true")
-            line("    } else {")
-            line("        false")
-            line("    }")
+            line("private fun ${instance}Prop${accessor}Write(state: ScriptObject, value: PropValue): Boolean {")
+            for (text in exportWriteStatements(property, engine, field)) line(text)
             line("}")
         } else {
             // Declared `val` in the source: listed and readable, never writable.
-            line("private fun ${instance}Prop${property.name.replaceFirstChar { it.uppercase() }}Write(state: ScriptObject, value: PropValue): Boolean = false")
+            line("private fun ${instance}Prop${accessor}Write(state: ScriptObject, value: PropValue): Boolean = false")
         }
     }
 
@@ -959,6 +1291,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>): String {
     line("    properties = listOf(")
     for (property in script.properties) {
         val engine = types.getValue(property.type)
+        val shape = requireNotNull(exportShape(property.type)) { "no export metadata for ${property.type}" }
         val accessor = property.name.replaceFirstChar { it.uppercase() }
         line("        ScriptProperty(")
         line("            name = \"${property.name}\",")
@@ -966,10 +1299,26 @@ fun render(script: ParsedScript, types: Map<String, EngineType>): String {
         if (property.range != null) {
             line("            hint = PROPERTY_HINT_RANGE,")
             line("            hintString = \"${property.range}\",")
+        } else if (shape.hint.isNotEmpty()) {
+            line("            hint = ${shape.hint},")
+            line("            hintString = \"${shape.hintString}\",")
         }
+        // A script variable is not a C++ property, and `PROPERTY_USAGE_SCRIPT_VARIABLE` is what tells the
+        // Inspector it still belongs to a real, saveable declaration — GDScript sets it on every `@export`,
+        // which is where the measured `usage=4102` comes from.
+        line("            usage = PROPERTY_USAGE_DEFAULT or PROPERTY_USAGE_SCRIPT_VARIABLE,")
         line("            read = ::${instance}Prop${accessor}Read,")
         line("            write = ::${instance}Prop${accessor}Write,")
-        line("            default = ${engine.propValueClass}(${property.literal}),")
+        line("            default = ${exportDefaultExpression(property, engine, shape)},")
+        if (shape.className.isNotEmpty()) {
+            line("            className = \"${shape.className}\",")
+        }
+        if (shape.elementBuiltin.isNotEmpty()) {
+            line("            elementBuiltin = ${shape.elementBuiltin},")
+        }
+        if (shape.elementClass.isNotEmpty()) {
+            line("            elementClass = \"${shape.elementClass}\",")
+        }
         line("        ),")
     }
     line("    ),")

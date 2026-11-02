@@ -237,11 +237,30 @@ internal object OwnedRefs {
         check(KotlinScriptType.isCurrentInstanceUnderLock(owner)) {
             "Reference owner ${owner.instanceId} is not the current mounted Kotlin script instance"
         }
+        addLease(owner.referenceIdentity, handleId)
+    }
+
+    /**
+     * Register one already-taken reference against a bare owner identity, with no current-instance check.
+     *
+     * [register] refuses when the caller is not the script instance this thread has mounted, which is the right rule
+     * for user code: a wrapper built on a WorkerThreadPool thread must not claim to be owned by whatever script
+     * happens to be dispatched there. The property channel reaches here from inside `_set`, where the dispatcher
+     * *is* the proof of ownership — the engine called us on this instance — and a `check` that threw would have to
+     * cross the engine boundary to be reported anywhere. Same identity [releaseAll] drains by, so a property's
+     * references are reclaimed exactly like a field's.
+     */
+    fun registerIdentity(identity: Any, handleId: Long): Long = withBindingLock {
+        addLease(identity, handleId)
+    }
+
+    /** The insertion both halves above share. [BindingLock] is held. */
+    private fun addLease(identity: Any, handleId: Long): Long {
         val ticket = nextTicket++
-        leases[ticket] = Lease(owner.referenceIdentity, handleId)
-        byOwner.getOrPut(owner.referenceIdentity) { mutableSetOf() }.add(ticket)
+        leases[ticket] = Lease(identity, handleId)
+        byOwner.getOrPut(identity) { mutableSetOf() }.add(ticket)
         opened++
-        ticket
+        return ticket
     }
 
     fun isRegistered(ticket: Long): Boolean = withBindingLock { leases.containsKey(ticket) }
