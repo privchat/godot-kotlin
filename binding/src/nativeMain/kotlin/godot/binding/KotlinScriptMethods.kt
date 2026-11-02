@@ -182,6 +182,16 @@ internal class ScriptClass(
     }
 
     /**
+     * [hasSignal] for a name the caller already holds as text — the emitting side, which never sees a StringName.
+     *
+     * `Object::emit_signalp` answers `ERR_UNAVAILABLE` for a declared signal that has no connections yet, because
+     * the engine only creates the `SignalData` slot on the first `connect` (object.cpp:1274-1281 with 1600-1616),
+     * and that is the same code it answers for a signal nobody declared. The declaration is the only thing that
+     * tells the two apart, and this layer holds it.
+     */
+    fun declaresSignal(name: String): Boolean = signals.any { it.name == name }
+
+    /**
      * The `_get_script_signal_list` answer: one `MethodInfo`-shaped dictionary per declared signal.
      *
      * Built per call rather than cached, because the value it carries is a set of temporary Variants —

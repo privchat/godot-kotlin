@@ -1,5 +1,13 @@
 package godot.scripting
 
+import godot.binding.NodeAccess
+import godot.binding.signalArgumentAt
+import kotlin.reflect.KFunction0
+import kotlin.reflect.KFunction1
+import kotlin.reflect.KFunction2
+import kotlin.reflect.KFunction3
+import kotlin.reflect.KFunction4
+
 /**
  * The binding-side runtime surface a script class consumes.
  */
@@ -21,4 +29,64 @@ open class GodotScript {
     /** The owner's engine object id. */
     var instanceId: Long = 0L
         internal set
+
+    /**
+     * Emits the signal that [signal] names on the object this script is attached to, with no arguments.
+     *
+     * The reference is to the `@Signal` declaration itself, so the arity and every parameter type are checked by
+     * the Kotlin compiler before anything reaches the engine. That is the whole of the argument contract here:
+     * Godot's `Object::emit_signalp` forwards the emitter's own `p_args`/`p_argcount` to the connection list
+     * without consulting the signal's declaration
+     * ([core/object/object.cpp:1256-1340](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L1256)),
+     * so a mis-shaped emission is not caught on the emitting side and nothing downstream can be assumed to
+     * agree with it. Declaring the signal and emitting it by reference is where this layer enforces the shape.
+     *
+     * Four arguments is the ceiling this file spells out; a fifth parameter fails to compile rather than
+     * silently truncating. The generator refuses one at the declaration, so the message names the rule.
+     *
+     * Living on [GodotScript] rather than [Node] is deliberate: `Object::emit_signalp` is an `Object` method, so a
+     * script attached to a `Resource` declares and emits signals the same way a node does.
+     */
+    fun emitSignal(signal: KFunction0<Unit>) = NodeAccess.emitSignal(instanceId, signal.name, emptyList())
+
+    /** [emitSignal] with the one argument declared by [signal]. */
+    fun <P1> emitSignal(signal: KFunction1<P1, Unit>, value: P1) =
+        NodeAccess.emitSignal(instanceId, signal.name, listOf(signalArgumentAt(value, signal.name, 0)))
+
+    /** [emitSignal] with the two arguments declared by [signal]. */
+    fun <P1, P2> emitSignal(signal: KFunction2<P1, P2, Unit>, value1: P1, value2: P2) = NodeAccess.emitSignal(
+        instanceId,
+        signal.name,
+        listOf(signalArgumentAt(value1, signal.name, 0), signalArgumentAt(value2, signal.name, 1)),
+    )
+
+    /** [emitSignal] with the three arguments declared by [signal]. */
+    fun <P1, P2, P3> emitSignal(signal: KFunction3<P1, P2, P3, Unit>, value1: P1, value2: P2, value3: P3) =
+        NodeAccess.emitSignal(
+            instanceId,
+            signal.name,
+            listOf(
+                signalArgumentAt(value1, signal.name, 0),
+                signalArgumentAt(value2, signal.name, 1),
+                signalArgumentAt(value3, signal.name, 2),
+            ),
+        )
+
+    /** [emitSignal] with the four arguments declared by [signal]. */
+    fun <P1, P2, P3, P4> emitSignal(
+        signal: KFunction4<P1, P2, P3, P4, Unit>,
+        value1: P1,
+        value2: P2,
+        value3: P3,
+        value4: P4,
+    ) = NodeAccess.emitSignal(
+        instanceId,
+        signal.name,
+        listOf(
+            signalArgumentAt(value1, signal.name, 0),
+            signalArgumentAt(value2, signal.name, 1),
+            signalArgumentAt(value3, signal.name, 2),
+            signalArgumentAt(value4, signal.name, 3),
+        ),
+    )
 }

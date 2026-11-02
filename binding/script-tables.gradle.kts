@@ -33,8 +33,11 @@
 //   * plain fields (`var bumps = 0L`, `private var readyCount = 0`, no `@Export`) are accepted and
 //     ignored: they never cross the boundary, so only `@Export` properties are type-constrained.
 //   * signals: `@Signal fun name(...)` with Unit return; metadata comes from its signature.
-//     The Kotlin body emits through Node.emitSignal(callableReference, Long); emission currently
-//     supports one Long argument. Other arities/types remain a separate API task.
+//     The Kotlin body emits through `Node.emitSignal(::name, ...)`, a `KFunctionN` reference to the declaration
+//     itself, so the arity and every parameter type are checked by the compiler before the engine is reached
+//     (Godot's own `emit_signalp` never checks them — it forwards the emitter's argument array untouched).
+//     Emission covers 0 through 4 arguments of Long / Double / Boolean / String / Node / Node2D / RefCounted;
+//     a wider signal or a container/Callable argument is refused at generation, see [signalArgumentTypes].
 //   * methods: `fun name(a: T, b: U): R` with a single-line signature; body is either `{` on its own
 //     line or on the signature line (skipped to the matching `}`), or `= expression` on one line.
 //     T and R in Long / Double / Boolean / String / Node / Node2D / RefCounted / Callable /
@@ -182,6 +185,20 @@ val supportedBoundaryTypes =
 class ParsedArgument(val name: String, val type: String)
 
 class ParsedMethod(val name: String, val arguments: List<ParsedArgument>, val returnType: String?)
+
+/**
+ * What one `@Signal` argument may carry, and how wide a signal may be.
+ *
+ * Narrower than a method on purpose: a signal argument is *emitted*, so it has to be written into a Variant the
+ * engine hands to every connection — see `godot.binding.SArg`, whose writers are exactly these types. A container
+ * or a `Callable` is a legal method parameter with no signal writer yet. Four arguments is what
+ * `Node.emitSignal` spells out (`KFunction0` through `KFunction4`); the arity is reported at the declaration
+ * because a fifth parameter otherwise surfaces as a Kotlin overload error inside the body, which names the call
+ * site but not the rule.
+ */
+val signalArgumentTypes = setOf("Long", "Double", "Boolean", "String", "Node", "Node2D", "RefCounted")
+val MAX_SIGNAL_ARGUMENTS = 4
+val supportedSignalTypes = signalArgumentTypes.joinToString("/")
 
 class ParsedProperty(
     val name: String,
@@ -459,6 +476,27 @@ fun parseFile(stripped: String, fileName: String, report: GeneratorReport): Pars
                 val signal = parseMethod(line.removePrefix("@Signal "), fileName, number, report)
                 if (signal != null) {
                     if (signal.returnType != null) report.add(fileName, number, "a signal declaration must return Unit")
+                    if (signal.arguments.size > MAX_SIGNAL_ARGUMENTS) {
+                        report.add(
+                            fileName,
+                            number,
+                            "signal `${signal.name}` carries ${signal.arguments.size} arguments — `Node.emitSignal` is " +
+                                "spelled out to $MAX_SIGNAL_ARGUMENTS (KFunction0 through KFunction4), so a wider signal " +
+                                "is refused here rather than failing as a Kotlin overload error in the body",
+                        )
+                    }
+                    for (argument in signal.arguments) {
+                        if (argument.type !in signalArgumentTypes) {
+                            report.add(
+                                fileName,
+                                number,
+                                "signal argument `${argument.name}: ${argument.type}` of `${signal.name}` cannot be emitted — " +
+                                    "a signal argument is snapshotted into a Variant of its own, and the writers are the " +
+                                    "four scalars and the three object types ($supportedSignalTypes). A method parameter " +
+                                    "may carry more than a signal can.",
+                            )
+                        }
+                    }
                     signals.add(signal)
                     methods.add(signal)
                 }

@@ -1,6 +1,6 @@
 {
-  "dylib_sha256": "fe05988f9a02ac50d0a3854272b45923c9398d01d8ed4201a9630ffcc8e89ba7",
-  "debug_uuid": "016DDBE1-5E3C-3E52-A88B-A07832CB9E21",
+  "dylib_sha256": "acd5d84cceae04e6f58d9fd7c7435c0de147f336ae563769a89748614cf1d215",
+  "debug_uuid": "E6812774-68A9-362F-B0ED-EEA7A1E82F0F",
   "scripts": {
     "array_store.kt": "8ded0a0d12ab857f388724efbba20a9e801c1a77df934e19196fe9bfe40f458e",
     "ref_store.kt": "1459cc73f56a669b4bb4d99a288e13fa01c0c5122bed27042d503d78aabed436",
@@ -11,6 +11,7 @@
     "fault_probe.kt": "1d9e56c57ef12c517b4133a914edbe9a40180ef93c79b7aa7768d4118c779403",
     "callable_store.kt": "d9c468987d987c3651cc5470a68254251f18b4ead71f30ce0def62b047fbb75e",
     "stress_store.kt": "4d68a1f98df3a28c2bc5d0e712db523ffefeeee0033e5b39156b1207d6cccf24",
+    "signal_store.kt": "aa0667a4ab88cf8ad1dbddfd173ce42e3eca47129d5cda9025f5d892bc52e2ea",
     "closure_store.kt": "bb7e42f29bf004b46e034f79b13f1b70dbbb2755523e8fe355a01c3878c48965"
   }
 }

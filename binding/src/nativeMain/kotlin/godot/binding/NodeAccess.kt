@@ -341,26 +341,73 @@ internal object NodeAccess {
         } finally { text.destroy() }
     }
 
-    fun emitSignal(id: Long, name: String, value: Long) = memScoped {
+    /** Counts an emission this layer will not report as a success, and raises the reason a driver reads back. */
+    private fun refused(name: String, reason: String): Nothing {
+        KotlinScriptType.count("sig_emit_refused")
+        error("Godot could not emit signal $name: $reason")
+    }
+
+    /** `core/error/error_list.h:49` — the third entry of the `Error` enum, so `OK` is 0 and this is 2. */
+    private const val ERR_UNAVAILABLE = 2L
+
+    /**
+     * `Object.emit_signal` is a vararg MethodBind, so the Variant path is the only one that reaches it with an
+     * arity other than one — `ptrcall` reads exactly `get_argument_count()`, which for this bind is the signal
+     * name alone. Every argument is a snapshot (see [SArg]): the engine copies each Variant into its own call
+     * storage before the `memScoped` block below ends, so a handler that keeps the argument keeps the engine's
+     * copy and never a pointer into this frame.
+     */
+    fun emitSignal(id: Long, name: String, values: List<SArg>) = memScoped {
         val invoke = requireNotNull(Gd.methodBindCall)
         val signal = VariantSlot.uninitialized(this)
-        val argument = VariantSlot.uninitialized(this)
-        val result = VariantSlot.uninitialized(this)
         check(variantWriteString(signal.pointer, name))
+        val arguments = ArrayList<VariantSlot>(values.size)
         try {
-            check(variantWriteInt(argument.pointer, value))
+            for (value in values) {
+                val slot = value.build(this) ?: run {
+                    KotlinScriptType.count("sig_emit_refused")
+                    error("Godot could not emit signal $name: argument ${arguments.size} (${value.kind()}) cannot be written")
+                }
+                arguments.add(slot)
+            }
+            val args = allocArray<GDExtensionConstVariantPtrVar>(values.size + 1)
+            args[0] = signal.pointer
+            for (index in arguments.indices) args[(index + 1).toLong()] = arguments[index].pointer
+            val result = VariantSlot.uninitialized(this)
+            val error = alloc<GDExtensionCallError>()
             try {
-                val args = allocArray<GDExtensionConstVariantPtrVar>(2)
-                args[0] = signal.pointer
-                args[1] = argument.pointer
-                val error = alloc<GDExtensionCallError>()
-                invoke.invoke(method("Object", "emit_signal", 4047867050L), objectOf(id, "Node"), args, 2, result.pointer, error.ptr)
+                invoke.invoke(
+                    method("Object", "emit_signal", 4047867050L),
+                    // Not `objectOf(id, "Node")`: `emit_signalp` is an `Object` method and a script attached to a
+                    // `Resource` emits the same way a node does, so the cast would be the binding inventing a
+                    // restriction the engine does not have.
+                    objectOf(id),
+                    args,
+                    (values.size + 1).toLong(),
+                    result.pointer,
+                    error.ptr,
+                )
                 try {
-                    check(error.error == GDEXTENSION_CALL_OK && variantReadInt(result.pointer) == 0L) {
-                        "Godot could not emit signal $name"
+                    check(error.error == GDEXTENSION_CALL_OK) { "Godot could not emit signal $name" }
+                    when (variantReadInt(result.pointer)) {
+                        // OK — at least one connection took the emission.
+                        0L -> KotlinScriptType.count("sig_emits")
+                        // `ERR_UNAVAILABLE` (`core/error/error_list.h:49`, the third entry of the enum, so 2) is
+                        // what the engine answers for a declared signal with no connections yet, because
+                        // `SignalData` only exists after the first `connect` — and for a signal nobody declared
+                        // at all. The declaration list is the only thing that separates the two, and an
+                        // unlistened signal is not an error.
+                        ERR_UNAVAILABLE -> if (KotlinScriptType.declaresSignal(id, name)) {
+                            KotlinScriptType.count("sig_emit_quiet")
+                        } else {
+                            refused(name, "no script on this node declares it")
+                        }
+                        else -> refused(name, "the engine answered error ${variantReadInt(result.pointer)}")
                     }
                 } finally { result.destroy() }
-            } finally { argument.destroy() }
+            } finally {
+                for (slot in arguments) slot.destroy()
+            }
         } finally { signal.destroy() }
     }
 

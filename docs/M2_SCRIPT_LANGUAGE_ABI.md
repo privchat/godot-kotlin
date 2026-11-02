@@ -500,6 +500,25 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 **边界（尚未证明的）**：`[未验证]` 多参数与零参数 callable（还是那条 1 个 `Long` 的类型化限制）；`[未验证]` callable 作为 `@Export` 属性、作为容器元素（`List<Callable>` 进不了生成器）、`Callable` 与 `StringName` 作为返回类型仍缺；`[未验证]` 手发 callable 交给**另一条线程**或跨 `Resource` 序列化后的行为；`[未验证]` 双精度引擎上"拒绝注册"这条路径本身——本机只有 float 构建，那个分支是被读出来的而不是被跑出来的；`[未验证]` Release 与 iOS 模拟器跑 `callable_probe`（`ios_simulator.py check` 用既有场景集）。`[假设]` `hold()` 拷进来的 CALLABLE Variant 里若含 bound arguments（`bind()`），引用规则与 `variant_from_type` 那条一致——没有用例专门断言 bound 参数的生命周期。
 
 
+## 5terdecies. 信号发射的 arity 与类型：引擎不核对，所以只有声明处能核对 [已验证@A3/#43 2026-11-02]
+
+**结论先行：`emit_signal` 是一条 vararg MethodBind，4.8-beta2 的发射路径从头到尾不看信号声明。** `Object::emit_signalp`（[core/object/object.cpp:1256-1340](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L1256)）只做三件事：查 `signal_map`、把连接槽快照到栈上、把**发射者自己的** `p_args/p_argcount` 原样交给每条连接（`args = p_args; argc = p_argcount;`）。既没有 arity 断言，也没有类型断言——GDScript 里 `emit_signal("x", 1, 2, 3, 4, 5)` 对一个只声明了一个参数的信号照样跑下去，出错的是被叫到的那个 callable。所以本层把校验放在**唯一还持有声明信息的地方**：`emitSignal(::damaged, ...)` 收的是 `@Signal` 声明本身的引用，泛型重载是 `KFunction0..KFunction4`，arity 和每个参数类型在 Kotlin 编译期就成了类型错误；生成器再往前挡一步（超过四个参数、或声明了容器/`Callable` 参数）在**声明行**给出人话，而不是让用户面对一条 `overload resolution candidate` 之类的编译噪声。
+
+| 引擎事实 | 出处 | 对本层形状的作用 |
+|---|---|---|
+| 发射不校验 arity/类型，参数数组归发射帧所有 | [object.cpp:1320-1340](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L1320) | 参数必须是**快照**：每个参数写进自己的 Variant（`SArg.build`），处理方拿到的是引擎那份拷贝；绑定点没有任何"借来的指针"需要 `endCall` 式的收尾，这与 §5novies 容器读为快照是同一理由 |
+| `SignalData` 只在第一次 `connect` 时建立；`emit_signalp` 查不到它就 `return ERR_UNAVAILABLE`，声明过的信号也一样（且**不打印**） | [object.cpp:1274-1281](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L1274)、[object.cpp:1600-1616](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L1600) | "没人听"和"没这个信号"在引擎是**同一个返回码**，只有声明表能分开：账本因此是 `sig_emits`（被收到的）/`sig_emit_quiet`（声明了但没连接）/`sig_emit_refused`（写不出参数）三格，而不是成功/失败两格 |
+| `emit_signal` 的 MethodBind 只声明了 `signal` 一个必填参数，vararg 走 Variant 路径 | §5bis 的 `ptrcall` 规则（`get_argument_count()` 精确读取，默认值只在 Variant 路径补） | 发射只能走 `method_bind_call`，参数个数是 `1 + arity`；旧的 1 个 Long 版本恰好也满足，所以这条限制此前看不见 |
+| `Variant(Object)` 对引用计数主人跑 `init_ref()`，对普通 `Object` 只存指针 | [core/variant/variant.cpp:2541-2549](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L2541) | 对象参数发出去之后**引用由引擎的拷贝自己平衡**，本层既不取也不还；`RefCounted` 参数因此可以走同一条 `SArg.Object`，不需要 §5octies 的账本 |
+
+**只有跑起来才知道的两条**：
+- **监听方若把引用计数参数存进自己的变量，就把引用留下了**——F 组第一版在 GDScript 处理函数里 `last_resource = resource`，测到 `before=1 after=2`，看起来像"发射泄漏了一条引用"，实际是测试自己钉住了对象。判据改成只记 `get_instance_id()` 与处理期间的计数后为 `before=1 inside=3 after=1`。**测生命周期时，测试自身必须不留引用**（与 §5novies "报错文本不可当判据"同一条纪律的另一面）。
+- **`emitSignal` 挂在 `GodotScript` 而不是 `Node`**：`emit_signalp` 是 `Object` 的方法，`NodeAccess.emitSignal` 里的对象取回也不再 cast 成 `Node`。挂在 `Resource` 上的脚本（`: GodotScript()`，§5decies 已支持其所有权）于是同样能声明与发射；本场的驱动主人是 `Node`（非 Node2D），`Resource` 主人发射**尚未实测**。
+
+**账本**：`probe_state()` 新增 `sig_emits / sig_emit_refused / sig_emit_quiet`（§5bis 的 `count()` 漏斗，进程级）。驱动 `scene/signal_probe.gd` A–I 实测（`SIGNAL_RESULT failures=0`、退出码 0、无意外 ERROR）：0 元、2 元、4 元混合类型（`types=[2, 4, 1, 3]` = INT/STRING/BOOL/FLOAT，声明顺序即交付顺序）、`Node2D` 对象参数（`id=28168947194 seen=28168947194`）、`RefCounted` 参数（上面那组计数）、无人监听（`sig_emits` 不动、`sig_emit_quiet=1`、监听方一次不跑）、已 `free()` 的对象参数（脚本内 `try` 拿到拒绝、返回 `refused`、`sig_emit_refused=1`、`boundary=0`——异常没越过边界，因为用户代码自己 catch 了；若不 catch 就是 §5quater 那条"方法答无此方法"的路径）。尾态 `sig_emits=5 sig_emit_quiet=1 sig_emit_refused=1`，`conn_created=0 conn_open=0 owned_open=0`（发射通道不建 callable、不留引用），`instances_alive=1`。回归会话数 43→44，部署哈希 `acd5d84cceae04e6`。
+
+**边界（尚未证明的）**：`[未验证]` "声明表判 false"那一支（发一个本机脚本没声明的信号）在类型化 API 下不可达——`::name` 引用必须由声明给出，所以 `refused(name, "no script on this node declares it")` 这条分支目前只是读到、没跑到；要驱动它需要一个按名字发射的入口，而那正是本层刻意不给的形状。`[未验证]` `Resource` 主人发射信号；`[未验证]` 5 参数信号（生成器拒绝，但没有用例证明拒绝消息在真实文件上足够定位）；`[未验证]` 对象参数在**发射与监听之间**死亡（同一帧内不可能，跨帧要等 43b 的闭包侧）；`[未验证]` Release 与移动端；`[未验证]` `SArg.Decimal` 在 `real_t=float` 引擎上的精度损失（方法参数侧 §5sexies 已记过"固定快照的 float32 精度"，信号参数没有 range 提示也没有用例）。
+
 ## 6. 尚未解决、且可能构成 §6.4 第三类的点
 
 - **（M2-B 的第一道坎，spike 1 之后新确认）一个 `.kt` 路径怎么变成 `Script` 资源：GDExtension 侧目前没有通路。**

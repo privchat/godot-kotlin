@@ -1,7 +1,6 @@
 package godot.scripting
 
 import godot.binding.NodeAccess
-import kotlin.reflect.KFunction1
 
 @Target(AnnotationTarget.FUNCTION)
 annotation class Signal
@@ -37,7 +36,7 @@ open class Node : GodotScript() {
     val isAlive: Boolean get() = NodeAccess.isAlive(instanceId)
 
     fun setProcess(enabled: Boolean) = NodeAccess.setProcess(instanceId, enabled)
-    fun emitSignal(signal: KFunction1<Long, Unit>, value: Long) = NodeAccess.emitSignal(instanceId, signal.name, value)
+
     fun getChild(index: Long): Node = Node().also { it.instanceId = NodeAccess.child(instanceId, index) }
     fun getChild2D(index: Long): Node2D = Node2D().also {
         it.instanceId = NodeAccess.child(instanceId, index)

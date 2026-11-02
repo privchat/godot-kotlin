@@ -180,6 +180,24 @@ internal object KotlinScriptType {
         private set
     var containerFails = 0L
         private set
+    /**
+     * A3 — the emission channel. `sig_emits` counts each `Object.emit_signal` the engine accepted, whatever the
+     * arity, and `sig_emit_refused` each argument this layer could not turn into a Variant — an unsupported
+     * declared type, or an object whose id was already gone. A driver needs the first because the engine answers
+     * OK for a signal with no connections, so "the emission succeeded" is not evidence anything received it.
+     */
+    var signalEmits = 0L
+        private set
+    var signalEmitRefused = 0L
+        private set
+    /**
+     * A declared signal that reached no connection. The engine answers ERR_UNAVAILABLE for this and for a signal
+     * that was never declared, so [ScriptClass.declaresSignal] is what tells them apart; counting the heard
+     * emissions separately is what lets a driver assert that a zero `sig_emits` means "no listener", not "no
+     * emission".
+     */
+    var signalEmitQuiet = 0L
+        private set
     var scriptMethodListCalls = 0L
         private set
     var scriptMethodsAppended = 0L
@@ -373,6 +391,9 @@ internal object KotlinScriptType {
             "has_signal" -> hasSignalCalls++
             "has_signal_true" -> hasSignalTrue++
             "container_fail" -> containerFails++
+            "sig_emits" -> signalEmits++
+            "sig_emit_refused" -> signalEmitRefused++
+            "sig_emit_quiet" -> signalEmitQuiet++
             "script_methods" -> scriptMethodListCalls++
             "script_methods_appended" -> scriptMethodsAppended++
             "script_ref_held" -> scriptRefsHeld++
@@ -412,6 +433,15 @@ internal object KotlinScriptType {
 
     /** The Kotlin state of one owner node, if its script instance is still attached. */
     fun instanceState(ownerId: Long): ScriptObject? = withBindingLock { instanceStates[ownerId] }
+
+    /**
+     * Whether the script attached to [ownerId] declares a signal named [signal].
+     *
+     * [ScriptClass.declaresSignal] is the table's answer; this is the same question asked of whichever instance
+     * the node actually carries, so a driver that swapped a script gets the new class's declaration list.
+     */
+    fun declaresSignal(ownerId: Long, signal: String): Boolean =
+        instanceState(ownerId)?.let { generatedScriptClasses[it.scriptName]?.declaresSignal(signal) } == true
 
     /**
      * Dispatch counts per method name, so the driver can tell *which* table entries the engine itself
@@ -527,6 +557,7 @@ internal object KotlinScriptType {
             "method_list=$methodListCalls method_free=$methodFreeCalls " +
             "signal_list=$signalListCalls signal_appended=$signalAppended " +
             "has_signal=$hasSignalCalls has_signal_true=$hasSignalTrue container_fail=$containerFails " +
+            "sig_emits=$signalEmits sig_emit_refused=$signalEmitRefused sig_emit_quiet=$signalEmitQuiet " +
             "script_methods=$scriptMethodListCalls script_methods_appended=$scriptMethodsAppended " +
             "null_instance=$nullInstanceCalls last_create_error=$lastInstanceCreateError " +
             "unbound=$unboundAnswers bind_ok=$bindOk bind_miss=$bindMisses bind_miss_names=$bindMissReport"
