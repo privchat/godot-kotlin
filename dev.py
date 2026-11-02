@@ -136,6 +136,9 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None, resid
         # are GDScript's `_get_call_error` (modules/gdscript/gdscript_vm.cpp:121-152).
         "callable_probe": [r"Invalid type in function 'kotlin_fire \(via call\)'",
                            r"Attempt to call function '<CallableCustom> \(Callable\)' on a null instance"],
+        # F asks a typed getter for the wrong shape and G1 emits zero arguments at a legacy closure. Each refusal is
+        # raised in Kotlin, and `emit_signalp` reports the callable that answered an error.
+        "signal_args_probe": [r"Error calling from signal 'gd_\w+' to callable"],
     }
     for line in output.splitlines():
         if re.match(r"(?:SCRIPT )?ERROR:", line) and not any(re.search(pattern, line) for pattern in expected_errors.get(scene, [])):
@@ -274,6 +277,7 @@ def main():
         run_scene("closure_probe", "closure-probe", expected="CLOSURE_RESULT failures=0")
         run_scene("callable_probe", "callable-probe", expected="CALLABLE_RESULT failures=0")
         run_scene("signal_probe", "signal-probe", expected="SIGNAL_RESULT failures=0")
+        run_scene("signal_args_probe", "signal-args-probe", expected="ARGS_RESULT failures=0")
         run_scene("stress_probe", "stress-probe", expected="STRESS_RESULT failures=0")
         run_scene("thread_ref", "thread-ref", expected="THREADREF_RESULT failures=0")
         run_scene("threaded_load", "threaded-load", expected="THREADED_RESULT failures=0")

@@ -198,6 +198,15 @@ internal object KotlinScriptType {
      */
     var signalEmitQuiet = 0L
         private set
+    /**
+     * Arguments read out of an emission on the receiving side — one per Variant a connected closure was handed,
+     * counted before the handler sees it. `sig_arg_refused` is the other half: a handler asked a typed getter for
+     * a shape that argument is not, which raises inside the exception boundary instead of answering a silent zero.
+     */
+    var signalArgumentReads = 0L
+        private set
+    var signalArgumentRefusals = 0L
+        private set
     var scriptMethodListCalls = 0L
         private set
     var scriptMethodsAppended = 0L
@@ -394,6 +403,8 @@ internal object KotlinScriptType {
             "sig_emits" -> signalEmits++
             "sig_emit_refused" -> signalEmitRefused++
             "sig_emit_quiet" -> signalEmitQuiet++
+            "sig_reads" -> signalArgumentReads++
+            "sig_arg_refused" -> signalArgumentRefusals++
             "script_methods" -> scriptMethodListCalls++
             "script_methods_appended" -> scriptMethodsAppended++
             "script_ref_held" -> scriptRefsHeld++
@@ -558,6 +569,7 @@ internal object KotlinScriptType {
             "signal_list=$signalListCalls signal_appended=$signalAppended " +
             "has_signal=$hasSignalCalls has_signal_true=$hasSignalTrue container_fail=$containerFails " +
             "sig_emits=$signalEmits sig_emit_refused=$signalEmitRefused sig_emit_quiet=$signalEmitQuiet " +
+            "sig_reads=$signalArgumentReads sig_arg_refused=$signalArgumentRefusals " +
             "script_methods=$scriptMethodListCalls script_methods_appended=$scriptMethodsAppended " +
             "null_instance=$nullInstanceCalls last_create_error=$lastInstanceCreateError " +
             "unbound=$unboundAnswers bind_ok=$bindOk bind_miss=$bindMisses bind_miss_names=$bindMissReport"

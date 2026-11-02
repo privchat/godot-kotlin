@@ -176,10 +176,26 @@ object Godot {
      *  * the closure is a *borrow* of nothing: it captures Kotlin values, so a captured wrapper reads its engine
      *    object by id at call time and refuses if that object is gone.
      *
-     * Handlers take the one Long argument the typed signal layer emits (`@Signal fun damaged(amount: Long)`).
+     * Handlers take the one Long argument the typed signal layer emits (`@Signal fun damaged(amount: Long)`);
+     * [connectArgs] is the version for every other shape, including GDScript's own signals.
      */
     fun connect(target: Node, signal: String, owner: GodotScript, handler: (Long) -> Unit): Long =
         godot.binding.CallableBridge.connect(target.instanceId, signal, owner.instanceId, handler)
+
+    /**
+     * Connects a closure that reads the emission itself, and answers the connection id for [disconnect].
+     *
+     * This is the half that makes an *engine* signal reachable: `Node2D.mouse_entered` has no arguments,
+     * `Area2D.body_entered` has one `Node`, and a `GDScript` signal a scene declares can carry anything. Nothing
+     * here checks the arity — the connection is made by name, so there is no declaration to check against, and
+     * `Object::emit_signalp` forwards whatever the emitter passed. The handler asks for each argument through
+     * [SignalArgs], and a wrong-shaped read is refused at that getter.
+     *
+     * Same ownership rules as [connect]: the closure dies with [owner]'s script instance, and the arguments are
+     * snapshots taken before the handler runs, so they stay readable after the emission returns.
+     */
+    fun connectArgs(target: Node, signal: String, owner: GodotScript, handler: (SignalArgs) -> Unit): Long =
+        godot.binding.CallableBridge.connectArgs(target.instanceId, signal, owner.instanceId, handler)
 
     /** Gives up a connection made by [connect]. Answers false for an id this process never had or already dropped. */
     fun disconnect(connection: Long): Boolean = godot.binding.CallableBridge.disconnect(connection)
@@ -195,6 +211,18 @@ object Godot {
         godot.binding.CallableBridge.call(connection, value)
 
     /**
+     * [callConnection] for a connection made by [connectArgs]: the same guarded entry, with an argument list
+     * instead of one `Long`. A value this binding cannot write (a container, a `Callable`) is refused with a
+     * message naming the index and counted as `sig_emit_refused` — the snapshots are built before the handler
+     * runs, so a refusal never leaves a half-read emission in the handler's hands.
+     */
+    fun callConnectionArgs(connection: Long, vararg values: Any?): Boolean =
+        godot.binding.CallableBridge.callValues(
+            connection,
+            values.mapIndexed { index, value -> godot.binding.signalArgumentAt(value, "connection $connection", index) },
+        )
+
+    /**
      * Builds a `Callable` out of a Kotlin closure and answers a wrapper that GDScript can hold.
      *
      * This is the outgoing half of the `Callable` boundary type: a script returns one, the caller stores it in a
@@ -208,6 +236,19 @@ object Godot {
      */
     fun makeCallable(owner: GodotScript, label: String = "callable", handler: (Long) -> Unit): Callable {
         val id = godot.binding.CallableBridge.makeHandout(owner.instanceId, label, handler)
+        if (id < 0) error("could not build a Callable for $label")
+        return Callable.ofHandout(id)
+    }
+
+    /**
+     * [makeCallable] for a closure that reads the arguments GDScript gives it.
+     *
+     * A handout is callable-shaped, not signal-shaped: whoever holds it decides the arity, so a GDScript caller
+     * can `callable.call()`, `callable.callv([…])`, or connect it to a signal with any declaration and each of
+     * those reaches [handler] with the emission read as a snapshot.
+     */
+    fun makeCallableArgs(owner: GodotScript, label: String = "callable", handler: (SignalArgs) -> Unit): Callable {
+        val id = godot.binding.CallableBridge.makeHandoutArgs(owner.instanceId, label, handler)
         if (id < 0) error("could not build a Callable for $label")
         return Callable.ofHandout(id)
     }

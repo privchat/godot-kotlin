@@ -3,6 +3,7 @@
 package godot.binding
 
 import godot.gdext.*
+import godot.scripting.SignalArgs
 import kotlinx.cinterop.*
 
 /**
@@ -61,6 +62,21 @@ import kotlinx.cinterop.*
  * *that frame read*. A nested dispatch (a callable argument whose own call re-enters a Kotlin method) therefore
  * expires its own borrows and leaves the outer frame's alone; a script that kept a wrapper past its own call gets
  * `cb_stale`, not a read of the caller's stack.
+ *
+ * ## The typed argument channel: what reaches a handler, and who checks it
+ *
+ * A connection names its signal with a **string**, so on this side there is no `@Signal` declaration to consult —
+ * the emitting half checks arity at the declaration, the receiving half can only check at the *getter the handler
+ * asks for*. That is the split this file keeps: [callableCall] reads the engine's array into a `List<SArg>` snapshot
+ * ([readSignalArguments], one Variant per argument, object arguments carrying ids and never pointers) and hands the
+ * handler a [SignalArgs] over it. Nothing here polices the arity — an emission of the wrong shape for the handler is
+ * answered by `signal argument 0 is ARRAY, not INT` from the getter, counted as `sig_arg_refused` and, if the handler
+ * lets it escape, stopped at the exception boundary like any other Kotlin failure. The snapshot is what makes a
+ * stored argument safe: the engine's array belongs to the emitting frame and is gone when the handler returns.
+ *
+ * The legacy gate stays because it is a measured behaviour, not decoration: `(Long) -> Unit` connections — the only
+ * shape before this channel existed — take one engine INT or a counted `conn_bad_arg` refusal *in front of* the
+ * handler, which is what `closure_probe` case G1 asserts. A legacy connection therefore reads no `sig_reads` at all.
  */
 internal object CallableBridge {
     /** `Object.connect(StringName signal, Callable callable, int flags = CONNECT_FLAGS_DEFAULT)`. */
@@ -84,7 +100,15 @@ internal object CallableBridge {
         val targetId: Long,
         val signal: String,
         val ownerId: Long,
-        val handler: (Long) -> Unit,
+        val handler: (SignalArgs) -> Unit,
+        /**
+         * Whether this is a `(Long) -> Unit` connection from before the typed argument channel existed. It is not
+         * decoration: [callableCall] keeps the old arity gate for these — one engine `INT` or a counted refusal —
+         * because that gate is what `closure_probe` case G1 measures, and a legacy handler that read `args.long(0)`
+         * on a zero-argument emission would raise inside the boundary instead of answering the engine an
+         * `INVALID_ARGUMENT`.
+         */
+        val legacy: Boolean,
     ) {
         /** The heap slot holding our owned `Callable`; null once the reference has been given back. */
         var callable: CPointer<COpaquePointerVar>? = null
@@ -151,16 +175,32 @@ internal object CallableBridge {
     private var nextId = 1L
 
     /**
-     * Connects [handler] to [signal] on the object [targetId], on behalf of the script instance [ownerId].
-     * Answers the connection id, or -1 when the engine refused; a refusal leaves nothing registered.
+     * Connects a one-`Long` [handler] to [signal] on the object [targetId], on behalf of the script instance
+     * [ownerId]. Answers the connection id, or -1 when the engine refused; a refusal leaves nothing registered.
      */
-    fun connect(targetId: Long, signal: String, ownerId: Long, handler: (Long) -> Unit): Long {
+    fun connect(targetId: Long, signal: String, ownerId: Long, handler: (Long) -> Unit): Long =
+        connectAt(targetId, signal, ownerId, { args -> handler(args.long(0)) }, legacy = true)
+
+    /**
+     * [connect] for a handler that reads the emission itself — zero arguments, several, objects. The connection is
+     * registered the same way and ends the same way; only the argument channel differs.
+     */
+    fun connectArgs(targetId: Long, signal: String, ownerId: Long, handler: (SignalArgs) -> Unit): Long =
+        connectAt(targetId, signal, ownerId, handler, legacy = false)
+
+    private fun connectAt(
+        targetId: Long,
+        signal: String,
+        ownerId: Long,
+        handler: (SignalArgs) -> Unit,
+        legacy: Boolean,
+    ): Long {
         if (KotlinScriptType.instanceState(ownerId) == null) {
             report("connect refused: instance $ownerId has no live script")
             return -1
         }
         val id = withBindingLock { nextId++ }
-        val connection = Connection(id, targetId, signal, ownerId, handler)
+        val connection = Connection(id, targetId, signal, ownerId, handler, legacy)
         val slot = createCallable(id, ownerId) ?: return fail(-1, "could not build a Callable for $signal")
         connection.callable = slot
         withBindingLock { created++ }
@@ -202,6 +242,12 @@ internal object CallableBridge {
      */
     fun call(id: Long, value: Long): Boolean = dispatch(id, value)
 
+    /** [call] with an emission-shaped argument list, for a connection made by [connectArgs]. */
+    fun callValues(id: Long, values: List<SArg>): Boolean = dispatchValues(id, values)
+
+    /** Whether [id] is a legacy one-`Long` connection, which is the only shape [callableCall] gates on arity. */
+    fun isLegacy(id: Long): Boolean = withBindingLock { byId[id]?.legacy == true }
+
     /** Whether the engine still lists this connection — its answer, not our registry's. */
     fun isConnected(id: Long): Boolean {
         val connection = withBindingLock { byId[id] } ?: return false
@@ -224,13 +270,25 @@ internal object CallableBridge {
      * Unlike [connect] there is no engine object to refuse it, so registration is the whole of creation, and the
      * born reference stays ours until [releaseHandout] or the owner's death.
      */
-    fun makeHandout(ownerId: Long, label: String, handler: (Long) -> Unit): Long {
+    fun makeHandout(ownerId: Long, label: String, handler: (Long) -> Unit): Long =
+        handoutAt(ownerId, label, { args -> handler(args.long(0)) }, legacy = true)
+
+    /** [makeHandout] for a closure that takes the whole emission — what GDScript calls a zero- or multi-argument callable. */
+    fun makeHandoutArgs(ownerId: Long, label: String, handler: (SignalArgs) -> Unit): Long =
+        handoutAt(ownerId, label, handler, legacy = false)
+
+    private fun handoutAt(
+        ownerId: Long,
+        label: String,
+        handler: (SignalArgs) -> Unit,
+        legacy: Boolean,
+    ): Long {
         if (KotlinScriptType.instanceState(ownerId) == null) {
             report("makeCallable refused: instance $ownerId has no live script")
             return -1
         }
         val id = withBindingLock { nextId++ }
-        val connection = Connection(id, 0L, label, ownerId, handler)
+        val connection = Connection(id, 0L, label, ownerId, handler, legacy)
         val slot = createCallable(id, ownerId) ?: return fail(-1, "could not build a Callable for $label")
         connection.callable = slot
         withBindingLock {
@@ -315,7 +373,14 @@ internal object CallableBridge {
      * engine's own `Callable.call` builtin method. A handout id does not come here: firing our own closure goes
      * through [dispatch], which is the path the engine itself takes.
      */
-    fun invoke(id: Long, value: Long): Boolean = memScoped {
+    fun invoke(id: Long, value: Long): Boolean = invokeValues(id, listOf(SArg.Number(value)))
+
+    /**
+     * [invoke] with an argument list of any arity. Each value is built into a Variant of its own before the call
+     * and destroyed after it, exactly as [NodeAccess.emitSignal] does — `variant_call` takes a `const Variant **`
+     * the callee reads synchronously, so nothing here has to outlive the call.
+     */
+    fun invokeValues(id: Long, values: List<SArg>): Boolean = memScoped {
         val source = incomingSource(id)
         if (source == null) {
             withBindingLock { stale++ }
@@ -326,28 +391,34 @@ internal object CallableBridge {
             return false
         }
         val method = cachedStringName("call")
-        val argument = VariantSlot.uninitialized(this)
-        if (!variantWriteInt(argument.pointer, value)) {
-            argument.destroy()
-            withBindingLock { invokeFails++ }
-            return false
-        }
-        val arguments = allocArray<GDExtensionConstVariantPtrVar>(1)
-        arguments[0] = argument.pointer
-        val result = VariantSlot.uninitialized(this)
-        val error = alloc<GDExtensionCallError>()
-        // Written first, exactly as [callableCall] does: `variant_call` only fills the struct on the paths it
-        // knows about, and a stack leftover read back as "OK" would make a failure look like a success.
-        error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
-        call.invoke(source, method.address, arguments, 1, result.pointer, error.ptr)
-        result.destroy()
-        argument.destroy()
-        if (error.error != GDEXTENSION_CALL_OK) {
-            withBindingLock { invokeFails++ }
-            false
-        } else {
-            withBindingLock { invokes++ }
-            true
+        val arguments = ArrayList<VariantSlot>(values.size)
+        try {
+            for (value in values) {
+                val slot = value.build(this) ?: run {
+                    // The `finally` below releases what was built so far; this argument never got a slot.
+                    withBindingLock { invokeFails++ }
+                    return@memScoped false
+                }
+                arguments.add(slot)
+            }
+            val args = allocArray<GDExtensionConstVariantPtrVar>(values.size)
+            for (index in arguments.indices) args[index.toLong()] = arguments[index].pointer
+            val result = VariantSlot.uninitialized(this)
+            val error = alloc<GDExtensionCallError>()
+            // Written first, exactly as [callableCall] does: `variant_call` only fills the struct on the paths it
+            // knows about, and a stack leftover read back as "OK" would make a failure look like a success.
+            error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+            call.invoke(source, method.address, args, values.size.toLong(), result.pointer, error.ptr)
+            result.destroy()
+            if (error.error != GDEXTENSION_CALL_OK) {
+                withBindingLock { invokeFails++ }
+                false
+            } else {
+                withBindingLock { invokes++ }
+                true
+            }
+        } finally {
+            for (slot in arguments) slot.destroy()
         }
     }
 
@@ -602,23 +673,38 @@ internal object CallableBridge {
      * so a deferred callback that outlived its host fails here rather than in the handler.
      */
     fun dispatch(id: Long, value: Long): Boolean {
-        val connection = withBindingLock {
-            byId[id]?.also { calls++ }
-        } ?: run {
-            withBindingLock { refusedMiss++ }
-            return false
-        }
-        if (KotlinScriptType.instanceState(connection.ownerId) == null) {
-            withBindingLock { refusedDeadOwner++ }
-            return false
-        }
+        val connection = find(id) ?: return false
+        if (!ownerAlive(connection)) return false
+        return invokeHandler(connection, listOf(SArg.Number(value)))
+    }
+
+    /** [dispatch] for a typed connection: [values] is the snapshot [readSignalArguments] took of the emission. */
+    fun dispatchValues(id: Long, values: List<SArg>): Boolean {
+        val connection = find(id) ?: return false
+        if (!ownerAlive(connection)) return false
+        return invokeHandler(connection, values)
+    }
+
+    /** The lookup every fire path shares, including the counters: a miss is a refusal, not a crash. */
+    private fun find(id: Long): Connection? = withBindingLock {
+        val connection = byId[id]
+        if (connection == null) refusedMiss++ else calls++
+        connection
+    }
+
+    private fun ownerAlive(connection: Connection): Boolean {
+        if (KotlinScriptType.instanceState(connection.ownerId) != null) return true
+        withBindingLock { refusedDeadOwner++ }
+        return false
+    }
+
+    private fun invokeHandler(connection: Connection, values: List<SArg>): Boolean =
         // The last guard is the exception boundary: a closure that throws reaches a C function pointer, and an
         // exception unwinding out of one ends the process. §5quater's funnel is the same funnel here.
-        return userBoundary("Callable.${connection.signal}", false) {
-            connection.handler(value)
+        userBoundary("Callable.${connection.signal}", false) {
+            connection.handler(SignalArgs(values))
             true
         }
-    }
 
 }
 
@@ -650,17 +736,32 @@ private fun callableCall(
         expected = 0
     }
     val id = readId(userdata)
-    val value = if (argumentCount >= 1 && args != null) variantReadInt(args[0]) else null
-    if (value == null) {
-        CallableBridge.noteRefusedArgument()
-        error?.pointed?.apply {
-            this.error = GDEXTENSION_CALL_ERROR_INVALID_ARGUMENT
-            argument = 0
-            expected = GDEXTENSION_VARIANT_TYPE_INT.toInt()
+    // A legacy `(Long) -> Unit` connection keeps its own gate: one engine INT or a counted refusal, answered
+    // *before* the handler runs so `closure_probe` case G1 measures the guard rather than a boundary exception.
+    if (CallableBridge.isLegacy(id)) {
+        val value = if (argumentCount >= 1 && args != null) variantReadInt(args[0]) else null
+        if (value == null) {
+            CallableBridge.noteRefusedArgument()
+            error?.pointed?.apply {
+                this.error = GDEXTENSION_CALL_ERROR_INVALID_ARGUMENT
+                argument = 0
+                expected = GDEXTENSION_VARIANT_TYPE_INT.toInt()
+            }
+            return
+        }
+        if (!CallableBridge.dispatch(id, value)) {
+            error?.pointed?.apply {
+                this.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+                argument = -1
+                expected = -1
+            }
         }
         return
     }
-    if (!CallableBridge.dispatch(id, value)) {
+    // A typed connection reads whatever the emitter passed — zero, one, or several arguments. `argument_count` is
+    // the emitter's and this layer does not police it: an emission of the wrong shape for the handler is reported
+    // by the getter the handler asked for, not by an arity guess made here.
+    if (!CallableBridge.dispatchValues(id, readSignalArguments(args, argumentCount))) {
         error?.pointed?.apply {
             this.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
             argument = -1

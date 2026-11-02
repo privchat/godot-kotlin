@@ -1,6 +1,7 @@
 package godot.scripting
 
 import godot.binding.CallableBridge
+import godot.binding.signalArgumentAt
 
 /**
  * Something callable across the engine boundary — the Kotlin side of Godot's `Callable`.
@@ -22,8 +23,8 @@ import godot.binding.CallableBridge
  * engine pointer and survives a call boundary the way [Node.instanceId] does. [release] ends whichever state the
  * wrapper is in and answers false for a borrowed one, which has nothing to release.
  *
- * One argument, an engine `INT` read as `Long`, is all the typed layer can carry through a callable today — the
- * same restriction [Node.connect] documents for signal handlers.
+ * One `Long` is all [call] can carry, which is the shape a Kotlin-declared signal emits; [callWith] takes any
+ * arity, including none, and is the way to call a GDScript `Callable` that expects something else.
  */
 class Callable internal constructor(
     internal val handoutId: Long,
@@ -54,6 +55,23 @@ class Callable internal constructor(
      */
     fun call(value: Long): Boolean =
         if (isHandout) CallableBridge.call(handoutId, value) else CallableBridge.invoke(incomingId, value)
+
+    /**
+     * Calls it with an argument list of any arity — none included.
+     *
+     * For an incoming callable this is `Callable.call` through the engine's own `variant_call`, with each value
+     * built into a Variant of its own and released when the call returns; for a handout it fires this script's own
+     * closure through the same guarded entry the engine uses. A value with no Variant spelling here (a container,
+     * another `Callable`) raises and names its index, and false answers mean the callable is gone, expired, or the
+     * engine refused — counted as `cb_invoke_fail`/`cb_stale`, never thrown, so a deferred fire cannot abort a frame.
+     */
+    fun callWith(vararg values: Any?): Boolean {
+        val snapshots = values.mapIndexed { index, value ->
+            signalArgumentAt(value, "callable ${if (isHandout) "handout $handoutId" else "incoming $incomingId"}", index)
+        }
+        return if (isHandout) CallableBridge.callValues(handoutId, snapshots)
+        else CallableBridge.invokeValues(incomingId, snapshots)
+    }
 
     /**
      * Keeps a borrowed argument past this call, on behalf of [owner] — the script instance that owns the field it

@@ -12,12 +12,12 @@
 **当前执行入口：[TODO.md](../TODO.md)；使用命令与限制：[README.md](../README.md)。下文 2026-11-01 的执行顺序及单项状态是历史快照，已由本段和 TODO 的勾选状态更新，不应继续当作最新进度。**
 
 - 自动资源 loader 在扩展初始化时注册并持有，语言 finish 移除和释放，deinitialize 幂等兜底；普通场景不再手工初始化。
-- dev.py 提供 build/run/preview/check/verify-failure。成功后部署并核对库哈希、脚本集合与字节、dSYM UUID；使用库的 Godot 进程存在时拒绝覆盖。未解析符号和 Vector2→String 两个真实编译负例均能定位用户文件行号，部署版本不变，finally 恢复源码。直接调用 Gradle 部署不具有 dev.py 的进程占用检测。
-- Node/Node2D 借用包装器、Vector2、position、setProcess、getChild/getChild2D 与生命周期 override 已实现。生成的 asPlayer/asEnemy 返回真实 Kotlin 对象，错误类型返回 null。Godot 内 _process(delta) 移动、子节点读写、Kotlin→Kotlin 直接调用均实测。尚未实现完整 Object API、节点创建、命名路径或所有 Godot 类。
+- dev.py 提供 build/run/preview/check/verify-failure/verify-rebuild/verify-editor。成功后部署并核对库哈希、脚本集合与字节、dSYM UUID；使用库的 Godot 进程存在时拒绝覆盖。未解析符号和 Vector2→String 两个真实编译负例均能定位用户文件行号，部署版本不变，finally 恢复源码。直接调用 Gradle 部署不具有 dev.py 的进程占用检测。
+- Node/Node2D 借用包装器、Vector2、position、setProcess、getChild/getChild2D、parent/path/childCount/isInsideTree/isNodeReady/isAlive 与生命周期 override 已实现；节点创建（`Godot.instantiate`/`instantiate2D`/`instantiateRef`）、`free`/`queueFree`、`addChild`/`removeChild`、命名路径解析（`getNode`/`getNodeOrNull`/`getNode2D`，含相对路径、Unicode、父/自身路径，未知路径与错误类型返回 null）均实测。生成的 asPlayer/asEnemy 返回真实 Kotlin 对象，错误类型返回 null。Godot 内 _process(delta) 移动、子节点读写、Kotlin→Kotlin 直接调用均实测。尚未实现的是完整 Object/ClassDB API 与全部 Godot 类（边界类型现有：四个标量 + `Vector2` + `Node`/`Node2D`/`RefCounted` + 八种容器拼写 + `Callable`）。
 - String/Boolean 导出属性与场景保存重开通过；INT→Double 限无损范围 ±2^53，NaN/Infinity/错误类型拒绝。range 仍是 Inspector 提示，不自动充当业务验证。
-- @Signal 方法的元数据来自源码，handDeclaredSignals 已删除；通过 callable reference 的名字发射一个 Long 参数信号已实测。其他发射签名和 Kotlin 闭包连接尚未实现。
+- @Signal 方法的元数据来自源码，handDeclaredSignals 已删除；信号发射支持 0..4 个参数（收 `::信号名` 声明引用，arity/类型在声明处编译期核对），Kotlin 闭包也能接收任意 arity 的发射（`Godot.connectArgs` + `SignalArgs` 的类型化 getter，这一侧没有声明可查，所以判据长在 getter 上）。两侧都实测；`(Long) -> Unit` 的旧连接保留原来的 arity 门并计 `conn_bad_arg`，对它会只交付第一个参数。仍未支持：容器/`Callable` 作为信号参数的读值（只能命名类型）、`Callable` 作为 `@Export`/容器元素、引擎声明信号的字面用例、跨线程发射。
 - preview.tscn 直接挂载两份 .kt；Start/Pause/Reset 的真实场景信号连接改变 Kotlin 节点运动，headless 场景测试通过。GUI 截图工具超时，未据此关闭 Inspector/Connections 的可视交互验收。
-- 借用子节点先被销毁时，访问按实例 ID 拒绝；方法回调捕获 Kotlin 异常并生成诊断，后续调用和退出恢复正常。其余 ABI 边界、引用环、Kotlin 闭包及后台加载线程仍待审计。
+- 借用子节点先被销毁时，访问按实例 ID 拒绝；方法回调捕获 Kotlin 异常并生成诊断，后续调用和退出恢复正常。M2-C 的三项风险已各自有独立用例与归零判据：Kotlin↔Godot **引用环**（`RefCounted` 宿主，策略是"不承诺 GC 自动解环，由 `siFree` 与显式 `release` 收口"）、**信号闭包捕获**（句柄是 id 不是引用，宿主先死是安全路径，过期 id 答"无此方法"并计数）、**后台加载线程**（共享表加锁，worker 取、主线程还）；重复创建/销毁的账本增量归零与退出残留归属另有 `dev.py verify-rebuild`/`verify-editor` 会话。仍未审计的是 Release 构建与移动端真机、Godot 调试器协议、原生库热换。
 - Android ARM64 .so、iOS ARM64 .a 已构建并确认入口符号；Android ELF 依赖为系统库。未构建 APK/IPA，也没有真机通过结论；设备查询为 No devices found。
 
 证据集中在 logs/development（含部署清单、场景/编辑器日志、编译负例、移动端构建和符号/依赖输出）。这些结果只界定开发预览的已测范围，不代表 C# 七项流程已全部对等。

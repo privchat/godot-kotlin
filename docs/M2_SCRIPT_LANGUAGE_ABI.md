@@ -519,7 +519,33 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 
 **边界（尚未证明的）**：`[未验证]` "声明表判 false"那一支（发一个本机脚本没声明的信号）在类型化 API 下不可达——`::name` 引用必须由声明给出，所以 `refused(name, "no script on this node declares it")` 这条分支目前只是读到、没跑到；要驱动它需要一个按名字发射的入口，而那正是本层刻意不给的形状。`[未验证]` `Resource` 主人发射信号；`[未验证]` 5 参数信号（生成器拒绝，但没有用例证明拒绝消息在真实文件上足够定位）；`[未验证]` 对象参数在**发射与监听之间**死亡（同一帧内不可能，跨帧要等 43b 的闭包侧）；`[未验证]` Release 与移动端；`[未验证]` `SArg.Decimal` 在 `real_t=float` 引擎上的精度损失（方法参数侧 §5sexies 已记过"固定快照的 float32 精度"，信号参数没有 range 提示也没有用例）。
 
+## 5quaterdecies. 闭包接收任意 arity 的发射：这一侧没有声明可查，所以判据只能长在 getter 上 [已验证@A3/#43 第二半 2026-11-02]
+
+**结论先行：接收侧的校验位置和发射侧相反，而且更窄。** §5terdecies 那一半能把自己校验干净，是因为 `emitSignal(::damaged, …)` 手里握着**声明本身**；连接（closure ↔ signal）这一侧什么都没有——连接是按**字符串**建立的，值得连的信号还多半是 GDScript 或引擎声明的（`Timer.timeout()` 零参数、`Area2D.body_entered(Node)` 一个对象参数，Kotlin 侧没有它们的 `@Signal`）。而引擎照样不核对：`Object::emit_signalp` 把发射者的 `p_args/p_argcount` 原样交给连接的可调用物，只有等被叫到的那个 callable 自己报，才在 [core/object/object.cpp:1384](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L1384) 打一条 `Error calling from signal 'gd_tricky' to callable: ... Method not found.`（本场实测到这条，见下面 F 组）。所以本层把接收侧的判据放在**唯一还认得类型的地方**：处理方请求的那个 getter。`SignalArgs`（`binding/src/nativeMain/kotlin/godot/scripting/SignalArgs.kt`）是它的公开形状——`size()`/`kind(i)`/`isNil(i)` 永不失败，`long(i)`/`double(i)`/`boolean(i)`/`string(i)`/`node(i)`/`node2D(i)`/`refCounted(i)` 只在形状不对时 `error(...)`，并先计 `sig_arg_refused`。
+
+| 引擎事实 | 出处 | 对本层形状的作用 |
+|---|---|---|
+| `emit_signalp` 不核对 arity/类型，错误只在被叫到的 callable 报回来 | [object.cpp:1256-1340](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L1256)、报错点 :1384 | 接收侧的校验只能是**按需求值**：本层拿到一条 emission 时并不知道"处理方想要几个什么"，只有它调 `long(0)` 那一刻才知道要的是 INT |
+| `CallableCustomExtension::call` 把发射帧的 `p_args`/`p_argcount` 直接交给扩展，且**它的 `GDExtensionCallError` 是未初始化的**（§5sexies 已实测） | [gdextension_interface.cpp:166-174](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L166) | 参数数组归**发射帧**所有 ⇒ 接收侧必须先快照再用：`readSignalArguments` 逐个 `variantToTypeConstructor` 读出成 `SArg`，处理方拿到的是这份拷贝，`returnSlot` 一律不写（`Unit` 返回没东西可写，引擎给的是活 NIL，script_language_extension.h:950） |
+| 连接的可调用物就是 §5sexies 那只 `CallableCustom`：`connect` 前引擎先问 `is_valid_func`，`_emit_signal` 跳过 `is_valid()==false` 的连接且不打印 | [object.cpp:1596](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L1596)、[object.cpp:1328](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L1328) | 接收通道与发射通道共用一套注册表 ⇒ 多参数**没有**引入新的生命期：所有权、`siFree` 先 `disconnect`、过期 id 答 `INVALID_METHOD` 全按 §5sexies 走，本场只需断言 `conn_*` 与 `cb_*` 的账没被新通道搅动 |
+| 对象参数在 Variant 里是 `ObjData::obj`，主人死亡时引擎把指针清掉 | §5novies 的读法（`variant_get_content`/`ObjData`） | `node(i)`/`refCounted(i)` 拿到的是**实例 ID**，再按 §5quinquies 那条实测过的通路判活（`is_instance_valid(<整数ID>)` 不可信，只能用 `ObjectDB::get_instance`，即 `Godot.isAlive`），绝不解引用引擎给的指针 |
+
+**三条规矩是这场测出来的，不是设计时想出来的**：
+- **`sig_reads` 只数引擎交付的参数**，因此它同时是"这条通道被走了几次"的探针，且**两处不该涨**：① 不支持的形状（ARRAY 参数）在 `SArg.Unsupported` 处不计——F 组实测 `sig_reads` 差值为 0，但 `kind(0)` 仍答 `ARRAY`；② Kotlin 侧自己发起的 `Godot.callConnectionArgs(id, …)` 不碰引擎数组（`callValues → dispatchValues` 直接进守卫后的分发），J 组实测差值 0。**但**一只 handout 被 GDScript 用 `Callable.call(...)` 直接调用**会**涨，因为它走的就是同一个 `callableCall` 入口——I 组 `given.call(3,"x")` 贡献 2 次读。
+- **legacy `(Long) -> Unit` 的门保持原位**，不是历史包袱：`callableCall` 先查 `isLegacy(id)`，收到 0 个参数或非 INT 的第 0 个参数时在**进入闭包前**答 `INVALID_ARGUMENT`（`expected=INT`）并计 `conn_bad_arg`。这条正是 `closure_probe` 案例 G1 一直在断言的东西；若把它接到新通道上，"零参数发射"会变成一次在边界内 raise 的 `long(0)`，症状从"引擎拒绝"变成"Kotlin 异常"。**代价是明说的**：对 legacy 连接发两个参数，处理方只拿到第一个（G 组实测 `legacy_hits=1 legacy_total=12`，第二个 `"ignored"` 看不见）——这是旧通道的既定形状，本层选择在文档里写清而不是偷偷兼容。
+- **接收侧不写发射侧的账**：K 组断言整场 `sig_emits`/`sig_emit_quiet`/`sig_emit_refused` 全程为 0（这三个格子属于 §5terdecies 的发射通道），接收侧只有 `sig_reads`/`sig_arg_refused`。混在一起的话，一次 GDScript→Kotlin 的发射会被读成"Kotlin 发了一次信号"。
+
+**驱动** `binding/src/scripts/kotlin/signal_args_store.kt` + `scene/signal_args_probe.gd`（A–K，11 组）实测（`ARGS_RESULT failures=0`、退出码 0）：零参数 `hits=1 size=0`（旧通道此前**根本做不到**——会被当成缺 INT 而拒绝，定时器/鼠标进入类信号到不了 Kotlin 闭包）；二元 `kinds=INT|STRING values=20|seven`；四元 `kinds=INT|BOOL|FLOAT|STRING values=7|true|0.25|aoe`（发射顺序即交付顺序）；快照跨帧——C 组第二次 `kotlin_recall()` 与第一次**逐字节相等**，且 `emit_signal` 已返回；INT→Double 加宽 `widened=3.0`（与 §0.4 第 7 条方法参数的加宽规则同一条，反向 `long()` 收 FLOAT 仍拒）；对象参数 `object_ids=27816625657,-9223372009021372934` 与发射方 `get_instance_id()` 一致、`RefCounted` 计数 `before=1 after=1`；ARRAY 参数（F 组）`kinds=ARRAY` 可命名、`long(0)` 拒绝 → `sig_arg_refused=1 boundary=1 boundary_sites=Callable.gd_tricky:1`，**且实例之后照常应答**（`kotlin_state` 非空，§5quater 的边界守卫吃下异常但不停用宿主）；legacy 双向（G 组）`conn_bad_arg=1` 且 `legacy_hits=0`；N 参数调用 GDScript callable（H 组，`callWith(vararg)`）三元 `[1, "two", true]`、零元 `pings=1`；handout 当监听方（I 组）一次发射两个监听方读 4 个参数；尾态 `sig_reads=15 sig_arg_refused=1`、`conn[conn_created=10 conn_open=9 conn_disconnected=9 conn_live=1 conn_calls=12 conn_bad_arg=1 conn_handouts=1 conn_handout_live=1 cb_borrowed=2 cb_invoke=2 cb_stale=0]`、`owned_open=0`、`created=21 freed=19`。`conn_live=1` 与 `conn_handout_live=1` **是同一件事**：I 组交给 GDScript 存进变量那只 handout 仍在它手里，所以判据写作 `conn_live == conn_handout_live`——照 §5duodecies 的"退出时归零"写会假失败（第一版就是这样，见下面踩到的那条）。退出快照 `conn_created=10 == conn_engine_freed=10`、`conn_live=conn_handout_live=cb_held_live=0`、`created=21 freed=21`。回归会话数 44→**45**（`dev.py check` 全绿），部署哈希 `b20437944fc461f2`（文档批只动注释，重构建后整套会话与 `signal_args_probe` 逐条重跑，`sig_reads=15`/`failures=0` 与首版一致）。
+
+**两场踩到、并写进判据纪律的**：
+- **测试自己留下的注册会被读成泄漏**——K 组第一版断言 `conn_live==0`，实际 `conn_live=1`，根因是 I 组故意把 handout 交给 GDScript 变量存着。生命周期断言必须按"**谁**还拿着"分开写，不能只看总数（与 §5terdecies "监听方把引用计数参数存进变量就留下引用"是同一条纪律的两面）。
+- **两条引擎 ERROR 是预期文本，不是回归**——F 组（形状不对的 getter）与 G 组（legacy 收到零参数发射）都会让引擎打 `Error calling from signal '…' to callable`，因为拒绝发生在**引擎的发射循环**里、由它打印。`dev.py` 的 `expected_errors["signal_args_probe"]` 因此显式列出这条正则：**被断言过的拒绝要留下打印证据**，把它静音就等于把"引擎确实拒了"这条判据删掉。
+
+**边界（尚未证明的）**：`[未验证]` Release 与移动端跑 `signal_args_probe`（三个非 macOS 目标只做编译验证）；`[未验证]` `real_t=double` 构建上 FLOAT 参数的精度（本机 float 实测 `0.25`，双精度构建没有可跑的引擎）；`[未验证]` 引擎自己声明的信号（`body_entered`/`timeout` 这类）——本场全部连的是 GDScript 声明的 `signal`，走的是同一条 `Object.connect`，但**没有字面测过**引擎信号那侧的形状（尤其 `Node2D`/`Area2D` 的对象参数是引擎给的 `ObjData`，与我们自己写的 id 不同来源）；`[未验证]` `SArg.Nil` 的发射侧新支（nullable `@Signal` 参数发 `null`）只有间接用例；`[未验证]` 容器/`Callable` 作为信号参数：接收侧现在能用 `kind()` 命名它们（F 组的 `ARRAY`），但**读不出值**，`arrayArg`/`callableArg` 那套元素规则还没接到 `SignalArgs` 上；`[未验证]` 一条连接在其宿主死亡**与**发射之间跨帧的时序（§5sexies 的"发射体先死"已测，"处理方宿主先死 + 多参数"这个组合没有用例）；`[假设]` 一个 CONNECT_PERSIST/`bind` 过的 callable 交给我们的通道时，bound 参数会作为额外元素出现在同一个 `p_args` 尾部——没有用例断言过它。
+
 ## 6. 尚未解决、且可能构成 §6.4 第三类的点
+
+
 
 - **（M2-B 的第一道坎，spike 1 之后新确认）一个 `.kt` 路径怎么变成 `Script` 资源：GDExtension 侧目前没有通路。**
   `[已验证@4.8-beta2 快照 + 本地源码]` 三条依据：
