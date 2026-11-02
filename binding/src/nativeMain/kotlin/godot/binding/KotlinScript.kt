@@ -181,6 +181,18 @@ internal object KotlinScriptType {
     var containerFails = 0L
         private set
     /**
+     * A3 — an OBJECT Variant this layer refused because the object behind its id is gone: an argument, a container
+     * element, a dictionary value, or an element of a return value.
+     *
+     * The count exists because the refusal has a *reason*, and the generic buckets cannot say it: `container_fail`
+     * also fires for a nested container or a wrong-typed map key, and `err_invalid_argument` for any argument whose
+     * type does not match. What a driver is proving here is that a freed object is looked up and refused instead of
+     * dereferenced — 4.8 keeps no list of the Variants pointing at an object, so the pointer in `ObjData` survives
+     * it — and only `obj_gone` says that happened.
+     */
+    var objectGone = 0L
+        private set
+    /**
      * A3 — the emission channel. `sig_emits` counts each `Object.emit_signal` the engine accepted, whatever the
      * arity, and `sig_emit_refused` each argument this layer could not turn into a Variant — an unsupported
      * declared type, or an object whose id was already gone. A driver needs the first because the engine answers
@@ -400,6 +412,7 @@ internal object KotlinScriptType {
             "has_signal" -> hasSignalCalls++
             "has_signal_true" -> hasSignalTrue++
             "container_fail" -> containerFails++
+            "obj_gone" -> objectGone++
             "sig_emits" -> signalEmits++
             "sig_emit_refused" -> signalEmitRefused++
             "sig_emit_quiet" -> signalEmitQuiet++
@@ -568,6 +581,7 @@ internal object KotlinScriptType {
             "method_list=$methodListCalls method_free=$methodFreeCalls " +
             "signal_list=$signalListCalls signal_appended=$signalAppended " +
             "has_signal=$hasSignalCalls has_signal_true=$hasSignalTrue container_fail=$containerFails " +
+            "obj_gone=$objectGone " +
             "sig_emits=$signalEmits sig_emit_refused=$signalEmitRefused sig_emit_quiet=$signalEmitQuiet " +
             "sig_reads=$signalArgumentReads sig_arg_refused=$signalArgumentRefusals " +
             "script_methods=$scriptMethodListCalls script_methods_appended=$scriptMethodsAppended " +

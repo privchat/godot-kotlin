@@ -57,7 +57,13 @@ import kotlinx.cinterop.*
  * `const char *` literal (method_info.cpp:38-50).
  */
 
-/** A value this binding can put inside a container. The set is exactly what the two dicts above need. */
+/**
+ * A value this binding can put inside a container.
+ *
+ * The scalar and text members are what the two engine dicts above need; [Instance] is what a `List<Node2D>`
+ * or a `Map<String, RefCounted>` needs, and it is the only member that can fail to build for a *semantic*
+ * reason: an id whose object is already gone has no pointer to write, so the whole container is refused.
+ */
 internal sealed class CValue {
     class Text(val value: String) : CValue()
 
@@ -67,10 +73,38 @@ internal sealed class CValue {
     class Number(val value: Long) : CValue()
     class Decimal(val value: Double) : CValue()
     class Flag(val value: Boolean) : CValue()
+
+    /**
+     * An engine object, carried as its instance id.
+     *
+     * The id is the value on both sides of this class: reading an element answers the id without dereferencing
+     * anything ([liveObjectId]), and writing one looks the id up in `ObjectDB` first, so a container can refuse
+     * a dead element rather than hand GDScript an OBJECT Variant whose pointer dangles.
+     */
+    class Instance(val value: Long) : CValue()
+
     class Items(val items: List<CValue>) : CValue()
 
     /** Dictionary entries: the key is a String because that is what the engine's own literals are. */
     class Entries(val entries: List<Pair<String, CValue>>) : CValue()
+}
+
+/**
+ * The instance id an OBJECT Variant carries, or null when the Variant is not an object, the proc is missing, or
+ * the object it names is gone — [godot.binding.Gd.variantGetObjectInstanceId]'s note says why that read is the
+ * safe one, and why the pointer form is not.
+ *
+ * "Gone" is counted as `obj_gone`: a driver has to be able to tell a refusal that came from a freed object from
+ * one that came from a wrong Variant type, and `container_fail` alone cannot say which.
+ */
+internal fun liveObjectId(slot: GDExtensionConstVariantPtr?): Long? {
+    val read = Gd.variantGetObjectInstanceId ?: return null
+    val id = read.invoke(slot).toLong()
+    if (id == 0L || !NodeAccess.isAlive(id)) {
+        KotlinScriptType.count("obj_gone")
+        return null
+    }
+    return id
 }
 
 /**
@@ -102,6 +136,25 @@ internal fun CValue.build(mem: MemScope): VariantSlot? = when (this) {
     is CValue.Flag -> {
         val slot = VariantSlot.uninitialized(mem)
         if (variantWriteBool(slot.pointer, value)) slot else null
+    }
+    is CValue.Instance -> {
+        val pointer = NodeAccess.pointerOrNull(value)
+        val toVariant = if (pointer == null) null else Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_OBJECT)
+        if (pointer == null || toVariant == null) {
+            KotlinScriptType.count("obj_gone")
+            null
+        } else {
+            // `PtrFromVariant<Object *>::variant_from_type` is `memnew_placement(r_ret, Variant(*(Object **)p_from))`
+            // — p_from is the *address of* the object pointer, which is why this allocates a holder rather than
+            // passing the pointer itself. The constructed Variant then takes its own reference for a RefCounted
+            // (`ObjData::ref_pointer` → `init_ref()`), and the caller's `destroy()` drops it once the element copy
+            // inside the array has been made, so the net handover is one reference held by the engine's container.
+            val slot = VariantSlot.uninitialized(mem)
+            val holder = mem.alloc<COpaquePointerVar>()
+            holder.value = pointer
+            toVariant.invoke(slot.pointer, holder.ptr)
+            slot
+        }
     }
     is CValue.Items -> {
         val slot = constructBasic(mem, GDEXTENSION_VARIANT_TYPE_ARRAY) ?: return null
@@ -279,14 +332,22 @@ internal fun methodDict(
 // --- reading containers back ---------------------------------------------------------------
 
 /**
- * The four scalar types this boundary carries, read out of a container element.
+ * One container element, read out of the Variant `variant_get_indexed`/`variant_get_keyed` handed back.
  *
- * Anything else — an OBJECT, a nested container, NIL — answers null rather than being stringified, because a
- * script parameter declares its element type and silently coercing `[Node2D]` into `List<String>` is the kind
- * of lie the object boundary already refuses at [ScriptCallFrame.nodeArg]. STRING_NAME is accepted beside
- * STRING for the same reason `stringArg` accepts it: GDScript writes both, and text is lossless between them.
+ * The four scalars are the set the engine's own method and property dictionaries need; [CValue.Instance] is what
+ * a `List<Node>`-shaped parameter declares. Anything else — a nested container, a NIL hole, an OBJECT whose id no
+ * longer resolves in `ObjectDB` — answers null rather than being stringified, because a script parameter declares
+ * its element type and silently coercing `[Node2D]` into `List<String>` is the kind of lie the object boundary
+ * already refuses at [ScriptCallFrame.nodeArg]. STRING_NAME is accepted beside STRING for the same reason
+ * `stringArg` accepts it: GDScript writes both, and text is lossless between them.
+ *
+ * The OBJECT branch is the one that reads no pointer: [liveObjectId] asks the Variant for its id, so a freed
+ * object is a refusal (`obj_gone`) rather than a dereference of the dangling `ObjData::obj` the pointer form would
+ * have returned. The class test is *not* here — an element that is alive is turned into an id, and the declared
+ * parameter's class (`Node` / `Node2D` / `RefCounted`) is what refuses a wrong one, so one walk serves all six
+ * spellings.
  */
-internal fun scalarValue(slot: VariantSlot): CValue? = when (variantTypeOf(slot.pointer)) {
+internal fun containerElement(slot: VariantSlot): CValue? = when (variantTypeOf(slot.pointer)) {
     GDEXTENSION_VARIANT_TYPE_INT -> {
         val fromVariant = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_INT) ?: return null
         memScoped {
@@ -313,6 +374,8 @@ internal fun scalarValue(slot: VariantSlot): CValue? = when (variantTypeOf(slot.
     }
     GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_STRING_NAME ->
         variantText(slot.pointer)?.let { CValue.Text(it) }
+    GDEXTENSION_VARIANT_TYPE_OBJECT ->
+        liveObjectId(slot.pointer)?.let { CValue.Instance(it) }
     else -> null
 }
 
@@ -342,7 +405,7 @@ internal fun walkIndexed(mem: MemScope, self: GDExtensionConstVariantPtr?): List
         oob.value = 0.toUByte()
         getIndexed.invoke(self, out.size.toLong(), element.pointer, valid.ptr, oob.ptr)
         val ended = oob.value != 0.toUByte() || valid.value == 0.toUByte()
-        val value = if (ended) null else scalarValue(element)
+        val value = if (ended) null else containerElement(element)
         element.destroy()
         if (ended) return out
         if (value == null) {
@@ -399,7 +462,7 @@ internal fun readDictionary(self: GDExtensionConstVariantPtr?): List<Pair<CValue
         }
         valid.value = 0.toUByte()
         getKeyed.invoke(self, keySlot.pointer, value.pointer, valid.ptr)
-        val held = if (valid.value != 0.toUByte()) scalarValue(value) else null
+        val held = if (valid.value != 0.toUByte()) containerElement(value) else null
         value.destroy()
         keySlot.destroy()
         if (held == null) {

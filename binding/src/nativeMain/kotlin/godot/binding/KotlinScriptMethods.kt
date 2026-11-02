@@ -365,32 +365,31 @@ internal class ScriptCallFrame(
      * An OBJECT argument's instance id, or null when the Variant is not an object, is NIL, or names an
      * object that is gone.
      *
-     * `get_variant_to_type_constructor(OBJECT)` answers `VariantTypeConstructor<Object *>::type_from_variant`
-     * ([core/extension/gdextension_interface.cpp:697](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L697)),
-     * which placement-constructs **one 8-byte pointer** from `Variant::operator Object *()`
-     * ([core/variant/variant.cpp:2056-2062](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L2056)) —
-     * that operator returns `ObjData::obj`, a plain pointer, with no reference taken and nothing to destroy.
-     * The id, not the pointer, is what crosses into the Kotlin wrapper: `Node` holds an id and re-validates
-     * it on every call, so a wrapper cannot outlive its object by accident.
+     * The id comes from `variant_get_object_instance_id`, which reads `ObjData::id`
+     * ([core/variant/variant.cpp:1549-1557](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L1549))
+     * and never touches the pointer sitting next to it. That is the whole reason this read does not use
+     * `variant_get_ptr_from_type_constructor(OBJECT)`: `Variant::operator Object *()` answers `ObjData::obj` raw
+     * ([core/variant/variant.cpp:2056-2062](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L2056))
+     * and 4.8-beta2 has nothing that clears it when the object dies — `Object` keeps no list of the Variants that
+     * point at it, and `Variant::_clear_internal`'s OBJECT branch only unreferences what the Variant itself held
+     * ([core/variant/variant.cpp:1395,1445-1451](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L1395)).
+     * So an argument array that outlives its object — GDScript keeping the array, or a deferred emission — carries
+     * a dangling pointer, and asking that pointer for *its* id (`object_get_instance_id`) is a use-after-free read
+     * on the way to the answer. Reading the id first makes liveness a `ObjectDB` lookup, exactly like
+     * [godot.scripting.Godot.isAlive], and a gone object is refused as `obj_gone` before any address is formed.
      *
-     * The pointer here is only borrowed for the length of this read. Godot clears `ObjData::obj` when the
-     * object dies, so a non-null answer is alive at this instant; a task on another thread could still free
-     * it before the wrapper's next call, which is the documented ownership rule (a script argument is a
-     * borrow, and a freed one raises "no longer alive" rather than touching memory).
+     * The id, not a pointer, is what crosses into the Kotlin wrapper: `Node` holds an id and re-validates it on
+     * every call, so a wrapper cannot outlive its object by accident. The wrapper is still a **borrow** — no
+     * reference is taken on either side, which is the documented rule for an argument.
      */
     private fun objectArgId(index: Int): Long? {
         val arguments = args ?: return null
         if (index < 0 || index.toLong() >= argumentCount) return null
         val value = arguments[index.toLong()] ?: return null
         if (variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_OBJECT) return null
-        val fromVariant = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_OBJECT) ?: return null
-        return memScoped {
-            val out = alloc<COpaquePointerVar>()
-            fromVariant.invoke(out.ptr, value)
-            val pointer = out.value ?: return@memScoped null
-            KotlinScriptType.count("arg_reads")
-            requireNotNull(Gd.objectGetId).invoke(pointer).toLong()
-        }
+        val id = liveObjectId(value) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return id
     }
 
     /** A declared `Node` parameter: any engine Node, borrowed. */
@@ -565,6 +564,115 @@ internal class ScriptCallFrame(
             out
         }
 
+    /**
+     * The instance ids of a container whose every element is an engine object, or null for the first element
+     * that is not.
+     *
+     * Two refusals already happened before this runs: a scalar element becomes a `Number`/`Text` and is not an
+     * `Instance`, and an element whose object died was refused by [liveObjectId] during the walk, which counted
+     * `obj_gone` and ended the walk as `container_fail`. Either way the generated table answers
+     * `INVALID_ARGUMENT` — a container of objects is all-or-nothing like every other container, so a script
+     * never sees a list that quietly lost the one element that was a freed node.
+     */
+    private fun instanceIds(items: List<CValue>): List<Long>? {
+        val out = ArrayList<Long>(items.size)
+        for (item in items) {
+            val id = (item as? CValue.Instance)?.value ?: return null
+            out.add(id)
+        }
+        return out
+    }
+
+    /**
+     * The instance ids of a dictionary whose every **value** is an engine object. Keys stay text because a
+     * `Map<String, …>` is the only map shape this boundary declares — an object-keyed dictionary is not that, and
+     * [readDictionary] refuses it rather than stringifying the key.
+     */
+    private fun instanceValues(pairs: List<Pair<CValue, CValue>>): Map<String, Long>? {
+        val out = LinkedHashMap<String, Long>(pairs.size)
+        for ((key, value) in pairs) {
+            val name = (key as? CValue.Text)?.value ?: return null
+            val id = (value as? CValue.Instance)?.value ?: return null
+            out[name] = id
+        }
+        return out
+    }
+
+    /**
+     * A declared `List<Node>` parameter: a snapshot of the caller's array, every element an alive Node.
+     *
+     * The wrappers are **borrows**, one per element, with the same lifetime as a scalar object argument — alive
+     * for the call, useless after it, and each re-validates its id on every method call. Nothing here takes a
+     * reference: reading the id never touched the object, and a Node is not reference-counted anyway. A
+     * `RefCounted` element is the case where that matters, which is why [refCountedListArg] is a separate reader
+     * with a separate driver assertion: the engine's own array copy holds the reference, the Kotlin wrapper holds
+     * none, and the count a script observes is unchanged by the walk.
+     */
+    fun nodeListArg(index: Int): List<Node>? =
+        arrayElements(index)?.let { elements ->
+            val ids = instanceIds(elements) ?: return null
+            ids.map { id ->
+                if (!NodeAccess.isNode(id)) return null
+                Node().also { wrapped -> wrapped.instanceId = id }
+            }
+        }
+
+    /** A declared `List<Node2D>` parameter — the same element rule as [node2DArg], applied to every element. */
+    fun node2DListArg(index: Int): List<Node2D>? =
+        arrayElements(index)?.let { elements ->
+            val ids = instanceIds(elements) ?: return null
+            ids.map { id ->
+                if (!NodeAccess.isNode2D(id)) return null
+                Node2D().also { wrapped -> wrapped.instanceId = id }
+            }
+        }
+
+    /**
+     * A declared `List<RefCounted>` parameter. A `Resource` passes: `is_ref_counted` is true for it, as it is for
+     * [refCountedArg]'s scalar form, so the test is the class family, not the exact class.
+     */
+    fun refCountedListArg(index: Int): List<RefCounted>? =
+        arrayElements(index)?.let { elements ->
+            val ids = instanceIds(elements) ?: return null
+            ids.map { id ->
+                if (!NodeAccess.isRefCounted(id)) return null
+                RefCounted.wrap(id)
+            }
+        }
+
+    /** A declared `Map<String, Node>` parameter. */
+    fun nodeMapArg(index: Int): Map<String, Node>? = dictionaryPairs(index)?.let { pairs ->
+        val ids = instanceValues(pairs) ?: return null
+        val out = LinkedHashMap<String, Node>(ids.size)
+        for ((name, id) in ids) {
+            if (!NodeAccess.isNode(id)) return null
+            out[name] = Node().also { wrapped -> wrapped.instanceId = id }
+        }
+        out
+    }
+
+    /** A declared `Map<String, Node2D>` parameter. */
+    fun node2DMapArg(index: Int): Map<String, Node2D>? = dictionaryPairs(index)?.let { pairs ->
+        val ids = instanceValues(pairs) ?: return null
+        val out = LinkedHashMap<String, Node2D>(ids.size)
+        for ((name, id) in ids) {
+            if (!NodeAccess.isNode2D(id)) return null
+            out[name] = Node2D().also { wrapped -> wrapped.instanceId = id }
+        }
+        out
+    }
+
+    /** A declared `Map<String, RefCounted>` parameter. */
+    fun refCountedMapArg(index: Int): Map<String, RefCounted>? = dictionaryPairs(index)?.let { pairs ->
+        val ids = instanceValues(pairs) ?: return null
+        val out = LinkedHashMap<String, RefCounted>(ids.size)
+        for ((name, id) in ids) {
+            if (!NodeAccess.isRefCounted(id)) return null
+            out[name] = RefCounted.wrap(id)
+        }
+        out
+    }
+
     /** Every element a `List<Long>` wants, or null for the first one that is not an engine int. */
     private fun strictNumbers(items: List<CValue>): List<Long>? {
         val out = ArrayList<Long>(items.size)
@@ -728,21 +836,31 @@ internal class ScriptCallFrame(
      *
      * A failed build writes NIL and counts `container_fail`, so the two rules every other return keeps still hold:
      * the slot always ends live, and the call always answers an error code.
+     *
+     * An element that could not be built — the case a `List<RefCounted>` reaches when one of its wrappers' objects
+     * died — has already been counted at the site that refused it (`obj_gone` for a dead object, `container_fail`
+     * by the container that rolled back), so [returnContainer] does not raise the generic total a second time: a
+     * driver reading `container_fail=1` knows one thing went wrong, not two.
      */
     private fun returnContainer(value: CValue) {
         val duplicate = Gd.variantDuplicate
         memScoped {
             val slot = value.build(this)
-            if (slot != null && duplicate != null) {
-                // `p_deep` is 0: the element set here is scalar, and a deep duplicate would recurse into the
-                // engine's own `Array::duplicate`/`Dictionary::duplicate` for no gain.
-                duplicate.invoke(slot.pointer, rReturn, 0u.toUByte())
-            } else {
-                slot?.destroy()
-                variantWriteNil(rReturn)
-                KotlinScriptType.count("container_fail")
+            when {
+                slot == null -> variantWriteNil(rReturn)
+                duplicate == null -> {
+                    slot.destroy()
+                    variantWriteNil(rReturn)
+                    KotlinScriptType.count("container_fail")
+                }
+                else -> {
+                    // `p_deep` is 0: the elements this boundary writes are scalars and object ids, and a deep
+                    // duplicate would recurse into the engine's own `Array::duplicate`/`Dictionary::duplicate` for
+                    // no gain — an OBJECT element's copy is an id+pointer pair either way.
+                    duplicate.invoke(slot.pointer, rReturn, 0u.toUByte())
+                    slot.destroy()
+                }
             }
-            slot?.destroy()
         }
         ok(rError)
     }
@@ -774,6 +892,49 @@ internal class ScriptCallFrame(
     /** A declared `Map<String, String>` return value. */
     fun returnStringMap(value: Map<String, String>) =
         returnContainer(CValue.Entries(value.entries.map { (key, value) -> key to CValue.Text(value) }))
+
+    /**
+     * A declared `List<Node>` return value. GDScript receives an untyped `Array` of object Variants, which is what
+     * a `for child in array` loop wants.
+     *
+     * One dead wrapper refuses the whole answer — NIL to GDScript, `obj_gone` plus `container_fail` to the ledger —
+     * rather than writing an OBJECT Variant whose `ObjData::obj` dangles: the engine's own readers of such a
+     * Variant dereference it (`Variant::callp`
+     * [core/variant/variant_call.cpp:1390-1406](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_call.cpp#L1390)
+     * guards only in DEBUG builds), so a half-written array is a crash handed to the caller, not a value.
+     */
+    fun returnNodeList(value: List<Node>) =
+        returnContainer(CValue.Items(value.map { CValue.Instance(it.instanceId) }))
+
+    /** A declared `List<Node2D>` return value. */
+    fun returnNode2DList(value: List<Node2D>) =
+        returnContainer(CValue.Items(value.map { CValue.Instance(it.instanceId) }))
+
+    /**
+     * A declared `List<RefCounted>` return value — the handover this task exists to define.
+     *
+     * Each element is written with `Variant(const Object *)`, which for a counted object runs `init_ref()`
+     * ([core/variant/variant.cpp:2540-2547](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L2540)),
+     * so **the array owns one reference per element** and GDScript may keep the element past this call. The
+     * temporary slot the element was built in is destroyed right after the append, so exactly one reference lands
+     * per element rather than two; and the script's own wrapper stays a borrow, so `owned_open` does not move.
+     * Case I of scene/object_list_probe.gd measures that arithmetic through the argument channel, because a
+     * driver-side `array[0]` is itself a Variant copy and adds a reference of its own.
+     */
+    fun returnRefCountedList(value: List<RefCounted>) =
+        returnContainer(CValue.Items(value.map { CValue.Instance(it.instanceId) }))
+
+    /** A declared `Map<String, Node>` return value. */
+    fun returnNodeMap(value: Map<String, Node>) =
+        returnContainer(CValue.Entries(value.entries.map { (key, value) -> key to CValue.Instance(value.instanceId) }))
+
+    /** A declared `Map<String, Node2D>` return value. */
+    fun returnNode2DMap(value: Map<String, Node2D>) =
+        returnContainer(CValue.Entries(value.entries.map { (key, value) -> key to CValue.Instance(value.instanceId) }))
+
+    /** A declared `Map<String, RefCounted>` return value — same one-reference-per-value handover as [returnRefCountedList]. */
+    fun returnRefCountedMap(value: Map<String, RefCounted>) =
+        returnContainer(CValue.Entries(value.entries.map { (key, value) -> key to CValue.Instance(value.instanceId) }))
 
     /**
      * A void script method answers through the engine's `Variant ret` slot described on [returnString]. Writing

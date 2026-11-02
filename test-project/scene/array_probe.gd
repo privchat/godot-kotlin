@@ -13,8 +13,10 @@ extends Node
 #    That is what distinguishes a snapshot from an alias, and no equality on the return value can show it.
 #  * A-h refuses nine arguments, and the two counters separate the two refusal sites: `err_invalid_argument`
 #    counts every one, while `container_fail` only rises where the engine handed back an element or key this
-#    boundary does not carry (an object, a nested container, a non-text dictionary key). `[1, "two"]` is refused
-#    with `container_fail` unchanged, which is the all-or-nothing rule rather than a truncation.
+#    boundary does not carry (a nested container, a non-text dictionary key). An **object** element no longer
+#    belongs to that set — #44 gave the walk an OBJECT reader — so `[Node2D]` at a `List<Long>` is refused by the
+#    declared element rule and raises `err_invalid_argument` alone. `[1, "two"]` behaves the same way, which is
+#    the all-or-nothing rule rather than a truncation.
 #  * A-i publishes ARRAY/DICTIONARY in the method metadata, so the Connections panel and `callv()` see the same
 #    types the declaration says.
 #  * A-l brackets a 200-round container loop with two `ps` readings and nothing between them, because #37
@@ -120,9 +122,13 @@ func _ready() -> void:
 	print("ARRAY_REJECT_TAIL_STATE=", after_rejects)
 	_check(_delta(before_rejects, after_rejects, "err_invalid_argument=") == 9.0, "A-h",
 		"%d arguments were refused, not 9: %s" % [_delta(before_rejects, after_rejects, "err_invalid_argument="), after_rejects])
-	_check(_delta(before_rejects, after_rejects, "container_fail=") == 4.0, "A-h",
-		"%d container elements were outside the carried set, not 4: %s" %
+	_check(_delta(before_rejects, after_rejects, "container_fail=") == 3.0, "A-h",
+		"%d container elements were outside the carried set, not 3: %s" %
 		[_delta(before_rejects, after_rejects, "container_fail="), after_rejects])
+	# `[witness]` is the case that changed with #44: the walk now *carries* an OBJECT element, so refusing it is
+	# the declared `List<Long>` rule rather than a container failure. `obj_gone` stays 0 because the node is alive.
+	_check(_delta(before_rejects, after_rejects, "obj_gone=") == 0.0, "A-h",
+		"a live object element was counted as gone: %s" % after_rejects)
 	_check(_field(str(store.call("kotlin_state")), "rounds=") == rounds_before, "A-h",
 		"a refused argument still ran the method body")
 	_check(_value(after_rejects, "err_too_few=") == _value(before_rejects, "err_too_few="), "A-h",
@@ -355,11 +361,11 @@ func _ready() -> void:
 	# here as a smaller total, which is the reason for asserting the sum and not only the per-case deltas.
 	_check(_value(tail, "err_invalid_argument=") == 19.0, "A-z",
 		"%s arguments were refused across the whole driver, not 19: %s" % [_value(tail, "err_invalid_argument="), tail])
-	# Four of those are elements the walk itself cannot carry (an object, a nested array, an int key in A-h's
-	# `kotlin_total`, an int key in A-o) — everything else is a type the walk reads but the declared element
-	# rule refuses, and that difference is exactly what the two counters are for.
-	_check(_value(tail, "container_fail=") == 5.0, "A-z",
-		"%s elements were outside the carried set, not 5: %s" % [_value(tail, "container_fail="), tail])
+	# Four of those are the elements and keys the walk still cannot carry — A-h's nested array, its array value,
+	# its int key, and A-o's int key. Everything else is a type the walk reads but the declared element rule
+	# refuses, and that difference is exactly what the two counters are for.
+	_check(_value(tail, "container_fail=") == 4.0, "A-z",
+		"%s elements were outside the carried set, not 4: %s" % [_value(tail, "container_fail="), tail])
 
 	_finish()
 

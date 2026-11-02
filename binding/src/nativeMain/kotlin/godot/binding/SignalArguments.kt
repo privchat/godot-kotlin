@@ -201,15 +201,13 @@ private fun readSignalArgument(value: GDExtensionConstVariantPtr?): SArg {
         // ask for one with — the same reason [ScriptCallFrame.stringArg] accepts both spellings.
         GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_STRING_NAME ->
             variantText(value)?.let { SArg.Text(it) } ?: SArg.Unsupported("STRING")
-        GDEXTENSION_VARIANT_TYPE_OBJECT -> {
-            if (fromVariant == null) SArg.Unsupported("OBJECT") else memScoped {
-                val out = alloc<COpaquePointerVar>()
-                fromVariant.invoke(out.ptr, value)
-                // `Variant::operator Object *()` answers `ObjData::obj`, which Godot clears when the object dies,
-                // so a null here is a dead argument — reported as NIL, the value the emitter conceptually holds.
-                out.value?.let { SArg.Object(requireNotNull(Gd.objectGetId).invoke(it).toLong()) } ?: SArg.Nil
-            }
-        }
+        GDEXTENSION_VARIANT_TYPE_OBJECT ->
+            // The id-only read, for the reason [ScriptCallFrame.objectArgId] states: 4.8 clears nothing from
+            // `ObjData` when an object dies, so the pointer form would dereference a freed object on its way to an
+            // id. An argument whose object is gone arrives as NIL — the value the emitter conceptually holds — and
+            // is counted as `obj_gone`, which keeps "the emitter dropped it" distinguishable from "it was never an
+            // object".
+            liveObjectId(value)?.let { SArg.Object(it) } ?: SArg.Nil
         GDEXTENSION_VARIANT_TYPE_NIL -> SArg.Nil
         else -> SArg.Unsupported(variantChannelName(type))
     }

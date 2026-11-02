@@ -189,6 +189,28 @@ internal object Gd {
     val variantGetKeyed: GDExtensionInterfaceVariantGetKeyed?
         get() = proc("variant_get_keyed")
     /**
+     * The instance id of an OBJECT Variant, **without touching the object** (:1363; engine side
+     * `if (self->get_type() == Variant::OBJECT) return self->operator ObjectID()`
+     * [core/extension/gdextension_interface.cpp:537-543](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L537),
+     * and `Variant::operator ObjectID()` is `return _get_obj().id`
+     * ([core/variant/variant.cpp:1549-1557](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L1549)) —
+     * it reads the 8-byte id out of `ObjData`, never the pointer next to it.
+     *
+     * This is why the object read uses it and `variant_get_ptr_from_type_constructor(OBJECT)` does not: nothing
+     * in 4.8-beta2 clears `ObjData::obj` when the object dies. `Object` keeps no list of the Variants that point
+     * at it (`grep -rn InstanceVariant core/object/` is empty), and `Variant::_clear_internal`'s OBJECT branch
+     * only mirrors `ObjData::unref` — it drops the *reference a Variant held*, and never touches a pointer an
+     * already-destroyed object left behind
+     * ([core/variant/variant.cpp:1395,1445-1451](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L1395)).
+     * So `Variant::operator Object *()` — the pointer form — hands back a dangling address for an object freed
+     * while its Variant survived, and asking that pointer for *its* id dereferences it. The header documents this
+     * proc's answer as valid "even if the object is no longer valid", which makes liveness a lookup
+     * (`object_get_instance_by_id`) rather than a dereference. A non-OBJECT Variant answers 0, and 0 is not an id
+     * `ObjectDB` can hand out.
+     */
+    val variantGetObjectInstanceId: GDExtensionInterfaceVariantGetObjectInstanceId?
+        get() = proc("variant_get_object_instance_id")
+    /**
      * Copies one Variant into an **uninitialised** slot:
      * `memnew_placement(r_ret, Variant(self->duplicate(p_deep)))`
      * ([core/extension/gdextension_interface.cpp:503-506](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L503)).

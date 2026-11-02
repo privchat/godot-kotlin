@@ -41,19 +41,22 @@
 //   * methods: `fun name(a: T, b: U): R` with a single-line signature; body is either `{` on its own
 //     line or on the signature line (skipped to the matching `}`), or `= expression` on one line.
 //     T and R in Long / Double / Boolean / String / Node / Node2D / RefCounted / Callable /
-//     List<Long or Double or Boolean or String> / Map<String, Long or Double or Boolean or String>;
+//     List<Long or Double or Boolean or String or Node or Node2D or RefCounted> /
+//     Map<String, one of those same seven element types>;
 //     no annotation or `Unit` means void. A script names the
 //     types the boundary can carry — never a cinterop type, so `String` is the only text type
-//     and the reader is the strict STRING one (`frame.stringArg`). Containers come in exactly these eight
-//     spellings — `List<Long>`/`List<Double>`/`List<Boolean>`/`List<String>` and the same four element types as
+//     and the reader is the strict STRING one (`frame.stringArg`). Containers come in exactly these fourteen
+//     spellings — the four scalar element types plus `Node`/`Node2D`/`RefCounted`, as `List<…>` and as
 //     `Map<String, …>` values — because the element rule is the scalar parameter rule applied elementwise: INT
-//     widens into a Double list the way it widens into a Double parameter, and nothing else converts.
+//     widens into a Double list the way it widens into a Double parameter, nothing else converts, and an object
+//     element is checked by the same class test the scalar parameter uses (`isNode`/`isNode2D`/`isRefCounted`).
 //     The comma inside `<…>` is what the bracket-aware parameter split exists for, and whitespace is
 //     normalised so `Map<String,Long>` is the same declared type as `Map<String, Long>`.
 //   * rejected: `Int`/`Float` at the boundary (engine INT is int64, engine FLOAT is double — accepting them
 //     would truncate silently), `StringName` (not a ClassDB-visible class, and the published metadata would
-//     claim a type the driver-side Variant cannot round-trip), containers holding objects or nested containers
-//     (`List<Node2D>` — the hand-over semantics of a reference counted element are not designed yet), default
+//     claim a type the driver-side Variant cannot round-trip), nested containers and a container of `Callable`
+//     (`List<List<Long>>` — an element would need the lifetime rule the scalar `Callable` parameter has, and
+//     `GodotContainers` deliberately reads only scalars and object ids), default
 //     parameter values, varargs, method-level generics, secondary
 //     constructors, `init` blocks, `companion object`, nested classes, top-level functions or properties,
 //     two braces on one line, multi-line signatures, a quote inside string interpolation, character literals.
@@ -138,6 +141,20 @@ val engineTypes = mapOf(
     "Map<String, Double>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "doubleMapArg", "returnDoubleMap", false),
     "Map<String, Boolean>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "booleanMapArg", "returnBooleanMap", false),
     "Map<String, String>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "stringMapArg", "returnStringMap", false),
+    // The container that holds objects — #44. Same ARRAY/DICTIONARY Variant as the scalar six, with one more rule:
+    // an element crosses as its **instance id**, read without dereferencing anything
+    // (`variant_get_object_instance_id`), so a freed object refuses the whole container instead of handing the
+    // script — or GDScript, for a return value — a Variant whose pointer dangles. The declared element class is
+    // checked per element (`is_node` / `is_node_2d` / `is_ref_counted`), and one mismatch refuses the whole array,
+    // exactly as a wrong scalar element does. A *return* value takes the other half of the contract: each
+    // RefCounted element is written through `Variant(Object *)`, which `init_ref()`s, so the array GDScript
+    // receives owns one reference per element while the script's wrappers keep none.
+    "List<Node>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "nodeListArg", "returnNodeList", false),
+    "List<Node2D>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "node2DListArg", "returnNode2DList", false),
+    "List<RefCounted>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "refCountedListArg", "returnRefCountedList", false),
+    "Map<String, Node>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "nodeMapArg", "returnNodeMap", false),
+    "Map<String, Node2D>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "node2DMapArg", "returnNode2DMap", false),
+    "Map<String, RefCounted>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "refCountedMapArg", "returnRefCountedMap", false),
 )
 
 /**
@@ -180,7 +197,8 @@ fun splitParameters(text: String): List<String> {
 
 val supportedBoundaryTypes =
     "Long, Double, Boolean, String, Node, Node2D, RefCounted, Callable, " +
-        "List<Long|Double|Boolean|String>, Map<String, Long|Double|Boolean|String>"
+        "List<Long|Double|Boolean|String|Node|Node2D|RefCounted>, " +
+        "Map<String, Long|Double|Boolean|String|Node|Node2D|RefCounted>"
 
 class ParsedArgument(val name: String, val type: String)
 
@@ -737,8 +755,9 @@ fun parseMethod(line: String, fileName: String, number: Int, report: GeneratorRe
                     "parameter `${parameter.ifBlank { argumentName }}` of `$name` needs a name and a supported type " +
                         "($supportedBoundaryTypes)" +
                         if (type.contains("<")) {
-                            " — a container parameter carries only the four scalars, so List<Node2D> and " +
-                                "Map<String, RefCounted> are refused until the hand-over semantics exist"
+                            " — a container carries either the four scalars or one declared object class, so " +
+                                "List<Callable>, List<List<Long>> and Map<String, List<Long>> are refused; a map's " +
+                                "keys are always text"
                         } else ""
                 )
                 return null

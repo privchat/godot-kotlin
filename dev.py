@@ -97,7 +97,7 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None, resid
         raise RuntimeError(f"{name}: missing success marker {expected!r}")
     failure = (r"failures=[1-9]\d*|"
                r"(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|"
-               r"REFCOUNT|CLOSURE|CALLABLE|STRESS|THREADREF|ARRAY|LEAK)_FAIL|ERROR: automatic")
+               r"REFCOUNT|CLOSURE|CALLABLE|STRESS|THREADREF|ARRAY|OBJLIST|LEAK)_FAIL|ERROR: automatic")
     if residue is None:
         failure = r"Leaked instance|leaked at exit|" + failure
     elif re.search(r"Leaked instance", output):
@@ -123,6 +123,9 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None, resid
         # A-h hands nine arguments the container boundary refuses. Each one is the engine reporting a refusal we
         # asked for; the wording for an ARRAY/DICTIONARY-vs-ARRAY miss is gdscript_vm.cpp:138-143's own.
         "array_probe": [r"Invalid type in function 'kotlin_\w+ \(via call\)'"],
+        # F hands five element mismatches and G hands an array holding a freed node. Both are refusals the driver
+        # asks for; the wording is GDScript's `_get_call_error` again, and J's refused *return* prints nothing.
+        "object_list_probe": [r"Invalid type in function 'kotlin_\w+ \(via call\)'"],
         # The leak cases leave a `Script` pinned by the instance that never got its siFree, so the engine
         # reports one resource still in use. `residue` below pins the count, so listing it here cannot hide a
         # wrong number.
@@ -273,6 +276,7 @@ def main():
         run_scene("typed_node", "typed-node", expected="TYPED_NODE_RESULT failures=0")
         run_scene("creation_smoke", "creation-smoke", expected="CREATION_RESULT failures=0")
         run_scene("array_probe", "array-probe", expected="ARRAY_RESULT failures=0")
+        run_scene("object_list_probe", "object-list-probe", expected="OBJLIST_RESULT failures=0")
         run_scene("refcount_probe", "refcount-probe", expected="REFCOUNT_RESULT failures=0")
         run_scene("closure_probe", "closure-probe", expected="CLOSURE_RESULT failures=0")
         run_scene("callable_probe", "callable-probe", expected="CALLABLE_RESULT failures=0")

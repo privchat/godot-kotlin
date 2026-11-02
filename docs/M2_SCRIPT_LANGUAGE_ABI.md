@@ -389,7 +389,7 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 
 ## 5novies. 容器作为边界类型：`List<Long>`/`Map<String, String>` 这一层的读、写与拒绝 `[已验证@A3 2026-11-02]`
 
-**结论先行：四个拼写——`List<Long>`、`List<String>`、`Map<String, Long>`、`Map<String, String>`——现在都是脚本可以声明的参数与返回类型，读是快照、写是引擎自己的 `variant_duplicate`，元素集合只有四个标量；`List<Node2D>` 这类"容器里装对象"仍然是拒绝，因为引用计数元素的移交语义没设计（TODO A3 把这条留在原处）。** 驱动：`scene/array_probe.gd` + `scripts/array_store.kt`（10 个方法），`dev.py check` 的第 4c 个会话。
+**结论先行：四个拼写——`List<Long>`、`List<String>`、`Map<String, Long>`、`Map<String, String>`——现在都是脚本可以声明的参数与返回类型，读是快照、写是引擎自己的 `variant_duplicate`，元素集合只有四个标量；`List<Node2D>` 这类"容器里装对象"仍然是拒绝，因为引用计数元素的移交语义没设计（TODO A3 把这条留在原处）。** *〔本节"元素集合只有四个标量/容器装对象被拒"的判据已由 §5quinquiesdecies（2026-11-02）替换：对象元素现在被携带，`scalarValue` 也因此改名 `containerElement`。本场其余四条语义（快照、全有或全无、返回值不是调用方的）不变。〕* 驱动：`scene/array_probe.gd` + `scripts/array_store.kt`（10 个方法），`dev.py check` 的第 4c 个会话。
 
 这一层不需要任何新的容器专用 proc，两侧都走 §5bis 已经点验过的普通 Variant 通路：
 
@@ -408,7 +408,7 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 | A-d | 文本容器双向 + 容器与标量混排 | `ARRAY_UPPER=["ABLE", "BAKER"]`；`kotlin_join(["a","b","c"], "-") == "a-b-c"`；`kotlin_join([], "-") == ""` |
 | A-e/A-f | 字典进、标量出；字典出 | `{"hp":30,"mp":12} → 42`、`{} → 0`、8 键 → 28；`ARRAY_TALLY={ "a": 3, "b": 2, "c": 1 }`（**按内容比，不按顺序**——`Dictionary` 是哈希表，键序是引擎的）；`ARRAY_PREFIX={ "k": "n_1", "j": "n_two" }`；给 `source` 加键之后 `renamed.size()==1` |
 | A-g | 五个参数，其中一个的类型文本里带着分隔逗号 | `ARRAY_MIXED=name=hero items=3 total=6 words=2 letters=5 scores=2 score=42 flag=true` ⇒ 位置、类型、值三者都对 |
-| A-h | 九次拒绝 | `err_invalid_argument` 增量 **9**、`container_fail` 增量 **4**（只有对象元素、嵌套数组、数组值、非文本键这四类"引擎交回的元素不在携带集合里"才抬 `container_fail`；`[1, "two"]` 与 `[1]→List<String>` 是**类型不符的合法元素**，只计 `err_invalid_argument`）；`rounds=` 不变 ⇒ 被拒的参数一次都没进方法体；`err_too_few` 不动 ⇒ 容器拒绝没被记成 arity 错误 |
+| A-h | 九次拒绝 | `err_invalid_argument` 增量 **9**、`container_fail` 增量 **4**（只有对象元素、嵌套数组、数组值、非文本键这四类"引擎交回的元素不在携带集合里"才抬 `container_fail`；`[1, "two"]` 与 `[1]→List<String>` 是**类型不符的合法元素**，只计 `err_invalid_argument`）；`rounds=` 不变 ⇒ 被拒的参数一次都没进方法体；`err_too_few` 不动 ⇒ 容器拒绝没被记成 arity 错误。**〔#44 后重测为增量 3：对象元素被携带了，`[Node2D]`→`List<Long>` 的拒因从"带不动"改成"元素规则不符"，只抬 `err_invalid_argument`；A-z 的总量随之 5→4，实测 `container_fail=4 obj_gone=0`。〕** |
 | A-i | 发布给编辑器/`callv()` 的元数据 | `ARRAY_METHOD_SCALE` 的 `args[0].type == 28`（ARRAY）、`args[1].type == 2`（INT）、`return.type == 28`；`ARRAY_METHOD_MIXED` 五个参数名字依次 `items/name/words/scores/flag`，类型 `28/4/28/27/1` ⇒ 逗号没有撕坏参数表 |
 | A-j | 读是快照不是别名 | 传 `[10,20,30]` 得 60，**随后 `watch.clear()`**，再从脚本自己的字段读回 `ARRAY_SNAPSHOT=… rounds=21 last_total=60 last_size=3`；再传空数组得 0 ⇒ 没有任何引擎数组被留在实例里 |
 | A-k | 长数组无人为上界 | 64 个元素求和 `2016`，`kotlin_probe` 报 `64` |
@@ -421,7 +421,7 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 - **参数切分必须按尖括号深度，类型查表前必须归一空白**。`Map<String, Long>` 的声明文本里就有那个逗号；`Map<String,Long>` 与 `Map<String, Long>` 在 Kotlin 里是同一个类型，而生成器的键是字符串。两条都是 `script-tables.gradle.kts` 里的 `splitParameters`/`canonicalType`，不是可选的美化。
 - **一次拒绝会中断驱动当前函数，退出码却仍然是 0**。第一场跑 A-l 时我把 `{"a": 1}`（String→INT）传给了 `Map<String, String>` 参数，`_ready` 在第 190 行中止，Godot 干净退出、`ARRAY_RESULT` 缺失。验收如果只看退出码就是假绿——`run_scene(..., expected="ARRAY_RESULT failures=0")` 与 §5septies 的"缺结果即失败"这条规则在这里救了一次。
 
-**边界（尚未证明的）**：`[未验证]` **容器里装对象**——`List<Node2D>`、`Map<String, RefCounted>` 在生成器与 `scalarValue` 两处都是拒绝，引用计数元素的"谁持有、谁归还"语义与 §5quinquies 的账本还没对接，这条留在 TODO A3 原文里；`[未验证]` `List<Double>`/`List<Boolean>` 未接（读侧 `CValue.Decimal/Flag` 已经能出，只差拼写与严格 cast）；`[未验证]` 属性/Inspector 通道不承载容器（`propValueClass = null`，`@Export …: List<Long>` 由 `parseProperty` 明确拒绝并指向 task #21）；`[未验证]` 信号参数声明容器目前只影响发布出去的元数据，`emitSignal` 的类型化发射仍是一个 Long（§5sexies）；`[假设]` `Dictionary.keys()` 的返回永远是无类型 ARRAY——四个用例里引擎都这么答，但没在 4.8 源码里找到"键数组不会是类型化数组"的硬约束。与 #32 的分界不变：**容器跨界不产生引用，所以这场没有引用可收口**；"任意残留扩展对象都能安全退出"仍未证明。
+**边界（尚未证明的）**：~~`[未验证]` **容器里装对象**——`List<Node2D>`、`Map<String, RefCounted>` 在生成器与 `scalarValue` 两处都是拒绝，引用计数元素的"谁持有、谁归还"语义与 §5quinquies 的账本还没对接，这条留在 TODO A3 原文里~~ **〔已补，§5quinquiesdecies 2026-11-02：六种对象容器拼法双向实测，移交是"每元素恰好一条引擎引用、归容器"，死对象在两个方向都成为可归因的拒绝（`obj_gone`）〕**；`[未验证]` `List<Double>`/`List<Boolean>` 未接（读侧 `CValue.Decimal/Flag` 已经能出，只差拼写与严格 cast）；`[未验证]` 属性/Inspector 通道不承载容器（`propValueClass = null`，`@Export …: List<Long>` 由 `parseProperty` 明确拒绝并指向 task #21）；`[未验证]` 信号参数声明容器目前只影响发布出去的元数据，`emitSignal` 的类型化发射仍是一个 Long（§5sexies）；`[假设]` `Dictionary.keys()` 的返回永远是无类型 ARRAY——四个用例里引擎都这么答，但没在 4.8 源码里找到"键数组不会是类型化数组"的硬约束。与 #32 的分界不变：**容器跨界不产生引用，所以这场没有引用可收口**；"任意残留扩展对象都能安全退出"仍未证明。
 
 ## 5decies. 残留对象退出实测：谁留下的、引擎报什么、绑定为什么不再清账 `[已验证@#32 2026-11-02]`
 
@@ -450,7 +450,7 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 
 ## 5undecies. 容器元素补齐 DOUBLE 与 BOOL：元素规则就是标量参数规则 [已验证@2026-11-02]
 
-**结论先行**：八个拼写进得了方法边界，四个标量各一个 list、各一个 map 值类型。新增的只有 `doubleListArg`/`booleanListArg`/`doubleMapArg`/`booleanMapArg` 四个解析器和四个写回器，读侧一行没动——`scalarValue` 早就认得 `CValue.Decimal`/`CValue.Flag`，缺的只是拼写表和严格 cast。
+**结论先行**：八个拼写进得了方法边界，四个标量各一个 list、各一个 map 值类型。*〔本场当时的集合是八个；#44（§5quinquiesdecies，2026-11-02）把三种对象类也接进容器，现共十四条拼写。〕*新增的只有 `doubleListArg`/`booleanListArg`/`doubleMapArg`/`booleanMapArg` 四个解析器和四个写回器，读侧一行没动——`scalarValue` 早就认得 `CValue.Decimal`/`CValue.Flag`，缺的只是拼写表和严格 cast。
 
 | 声明 | 接受的元素 | 拒绝的元素 | 对应标量参数规则 |
 | --- | --- | --- | --- |
@@ -468,7 +468,7 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 
 **实测尾态**（macOS debug，`ARRAY_RESULT failures=0`、退出码 0）：逐用例拒绝增量 A-m `3/0`、A-n `2/0`、A-o `3/1`、A-p `2/0`；整场总数 `err_invalid_argument=19`、`container_fail=5`（A-z 断言总数，用例少跑即露）；`arg_reads=1874`、`boundary=0`、`instances_alive=0`、`script_refs_held=0`、`pending_release=0`、快照 `last_total=2 last_size=3` 在源数组清空后不变。三个非 macOS 编译目标同时通过。
 
-**边界（尚未证明的）**：`[未验证]` 容器装引用计数对象（`List<Node2D>`、`Map<String, RefCounted>`）仍是生成器与运行时两处拒绝，移交语义没设计和 §5quinquies 的账本对接；`[未验证]` 容器作为 `@Export` 属性（`propValueClass = null`，属性通道不承载容器）；`[未验证]` 浮点元素的**累积**误差（本场每个值都是 dyadic 有理数，故意不让 epsilon 进入判据；`0.1+0.2` 这类值仍会按 IEEE 相加，但没有用例声称它等于 `0.3`）；`[未验证]` Release 构建与移动端跑 A-m..A-q（iOS 模拟器 check 跑的是既有场景集）。与 §5novies 的分界不变：那一节立的是容器的四条语义，本节只是把元素集合补满，没有改读法、写法或所有权。
+**边界（尚未证明的）**：`[未验证]` ~~容器装引用计数对象（`List<Node2D>`、`Map<String, RefCounted>`）仍是生成器与运行时两处拒绝，移交语义没设计和 §5quinquies 的账本对接~~ **〔已补，§5quinquiesdecies〕**；`[未验证]` 容器作为 `@Export` 属性（`propValueClass = null`，属性通道不承载容器）；`[未验证]` 浮点元素的**累积**误差（本场每个值都是 dyadic 有理数，故意不让 epsilon 进入判据；`0.1+0.2` 这类值仍会按 IEEE 相加，但没有用例声称它等于 `0.3`）；`[未验证]` Release 构建与移动端跑 A-m..A-q（iOS 模拟器 check 跑的是既有场景集）。与 §5novies 的分界不变：那一节立的是容器的四条语义，本节只是把元素集合补满，没有改读法、写法或所有权。
 
 ## 5duodecies. `Callable` 作为边界类型：16 字节的引擎对象、随 real_t 变的 Variant 槽、三种生命期 [已验证@A3/#42 2026-11-02]
 
@@ -509,7 +509,7 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 | 发射不校验 arity/类型，参数数组归发射帧所有 | [object.cpp:1320-1340](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L1320) | 参数必须是**快照**：每个参数写进自己的 Variant（`SArg.build`），处理方拿到的是引擎那份拷贝；绑定点没有任何"借来的指针"需要 `endCall` 式的收尾，这与 §5novies 容器读为快照是同一理由 |
 | `SignalData` 只在第一次 `connect` 时建立；`emit_signalp` 查不到它就 `return ERR_UNAVAILABLE`，声明过的信号也一样（且**不打印**） | [object.cpp:1274-1281](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L1274)、[object.cpp:1600-1616](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L1600) | "没人听"和"没这个信号"在引擎是**同一个返回码**，只有声明表能分开：账本因此是 `sig_emits`（被收到的）/`sig_emit_quiet`（声明了但没连接）/`sig_emit_refused`（写不出参数）三格，而不是成功/失败两格 |
 | `emit_signal` 的 MethodBind 只声明了 `signal` 一个必填参数，vararg 走 Variant 路径 | §5bis 的 `ptrcall` 规则（`get_argument_count()` 精确读取，默认值只在 Variant 路径补） | 发射只能走 `method_bind_call`，参数个数是 `1 + arity`；旧的 1 个 Long 版本恰好也满足，所以这条限制此前看不见 |
-| `Variant(Object)` 对引用计数主人跑 `init_ref()`，对普通 `Object` 只存指针 | [core/variant/variant.cpp:2541-2549](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L2541) | 对象参数发出去之后**引用由引擎的拷贝自己平衡**，本层既不取也不还；`RefCounted` 参数因此可以走同一条 `SArg.Object`，不需要 §5octies 的账本 |
+| `Variant(Object)` 对引用计数主人跑 `init_ref()`，对普通 `Object` 只存指针 | [core/variant/variant.cpp:2540-2547](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L2540) | 对象参数发出去之后**引用由引擎的拷贝自己平衡**，本层既不取也不还；`RefCounted` 参数因此可以走同一条 `SArg.Object`，不需要 §5octies 的账本 |
 
 **只有跑起来才知道的两条**：
 - **监听方若把引用计数参数存进自己的变量，就把引用留下了**——F 组第一版在 GDScript 处理函数里 `last_resource = resource`，测到 `before=1 after=2`，看起来像"发射泄漏了一条引用"，实际是测试自己钉住了对象。判据改成只记 `get_instance_id()` 与处理期间的计数后为 `before=1 inside=3 after=1`。**测生命周期时，测试自身必须不留引用**（与 §5novies "报错文本不可当判据"同一条纪律的另一面）。
@@ -528,7 +528,7 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 | `emit_signalp` 不核对 arity/类型，错误只在被叫到的 callable 报回来 | [object.cpp:1256-1340](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L1256)、报错点 :1384 | 接收侧的校验只能是**按需求值**：本层拿到一条 emission 时并不知道"处理方想要几个什么"，只有它调 `long(0)` 那一刻才知道要的是 INT |
 | `CallableCustomExtension::call` 把发射帧的 `p_args`/`p_argcount` 直接交给扩展，且**它的 `GDExtensionCallError` 是未初始化的**（§5sexies 已实测） | [gdextension_interface.cpp:166-174](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L166) | 参数数组归**发射帧**所有 ⇒ 接收侧必须先快照再用：`readSignalArguments` 逐个 `variantToTypeConstructor` 读出成 `SArg`，处理方拿到的是这份拷贝，`returnSlot` 一律不写（`Unit` 返回没东西可写，引擎给的是活 NIL，script_language_extension.h:950） |
 | 连接的可调用物就是 §5sexies 那只 `CallableCustom`：`connect` 前引擎先问 `is_valid_func`，`_emit_signal` 跳过 `is_valid()==false` 的连接且不打印 | [object.cpp:1596](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L1596)、[object.cpp:1328](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L1328) | 接收通道与发射通道共用一套注册表 ⇒ 多参数**没有**引入新的生命期：所有权、`siFree` 先 `disconnect`、过期 id 答 `INVALID_METHOD` 全按 §5sexies 走，本场只需断言 `conn_*` 与 `cb_*` 的账没被新通道搅动 |
-| 对象参数在 Variant 里是 `ObjData::obj`，主人死亡时引擎把指针清掉 | §5novies 的读法（`variant_get_content`/`ObjData`） | `node(i)`/`refCounted(i)` 拿到的是**实例 ID**，再按 §5quinquies 那条实测过的通路判活（`is_instance_valid(<整数ID>)` 不可信，只能用 `ObjectDB::get_instance`，即 `Godot.isAlive`），绝不解引用引擎给的指针 |
+| 对象参数在 Variant 里是 `ObjData`（`obj` + `id`）。**更正（2026-11-02，读源码 + `object_list_probe` 实测）**：4.8-beta2 **不会**在主人死亡时把 `obj` 清掉，也没有任何登记表能通知到那些 Variant，所以指针是**悬垂的**，拿它问 id 是一次 use-after-free 读 | [`core/variant/variant.cpp:1395,1445-1451`](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L1395)（`_clear_internal` 的 OBJECT 支只是"镜像" `ObjData::unref`，本身还要解引用）、`grep -rn InstanceVariant core/object/` 为空 | `node(i)`/`refCounted(i)` 拿到的是**实例 ID**，且只能从 `variant_get_object_instance_id` 拿（它是唯一不解引用的访问器，见 §5quinquiesdecies），再按 §5quinquies 那条实测过的通路判活（`is_instance_valid(<整数ID>)` 不可信，只能用 `ObjectDB::get_instance`，即 `Godot.isAlive`），绝不解引用引擎给的指针。**本行原先的"引擎把指针清掉"是错的**，那条纪律（不解引用）本来就对，理由要说对才立得住 |
 
 **三条规矩是这场测出来的，不是设计时想出来的**：
 - **`sig_reads` 只数引擎交付的参数**，因此它同时是"这条通道被走了几次"的探针，且**两处不该涨**：① 不支持的形状（ARRAY 参数）在 `SArg.Unsupported` 处不计——F 组实测 `sig_reads` 差值为 0，但 `kind(0)` 仍答 `ARRAY`；② Kotlin 侧自己发起的 `Godot.callConnectionArgs(id, …)` 不碰引擎数组（`callValues → dispatchValues` 直接进守卫后的分发），J 组实测差值 0。**但**一只 handout 被 GDScript 用 `Callable.call(...)` 直接调用**会**涨，因为它走的就是同一个 `callableCall` 入口——I 组 `given.call(3,"x")` 贡献 2 次读。
@@ -542,6 +542,35 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 - **两条引擎 ERROR 是预期文本，不是回归**——F 组（形状不对的 getter）与 G 组（legacy 收到零参数发射）都会让引擎打 `Error calling from signal '…' to callable`，因为拒绝发生在**引擎的发射循环**里、由它打印。`dev.py` 的 `expected_errors["signal_args_probe"]` 因此显式列出这条正则：**被断言过的拒绝要留下打印证据**，把它静音就等于把"引擎确实拒了"这条判据删掉。
 
 **边界（尚未证明的）**：`[未验证]` Release 与移动端跑 `signal_args_probe`（三个非 macOS 目标只做编译验证）；`[未验证]` `real_t=double` 构建上 FLOAT 参数的精度（本机 float 实测 `0.25`，双精度构建没有可跑的引擎）；`[未验证]` 引擎自己声明的信号（`body_entered`/`timeout` 这类）——本场全部连的是 GDScript 声明的 `signal`，走的是同一条 `Object.connect`，但**没有字面测过**引擎信号那侧的形状（尤其 `Node2D`/`Area2D` 的对象参数是引擎给的 `ObjData`，与我们自己写的 id 不同来源）；`[未验证]` `SArg.Nil` 的发射侧新支（nullable `@Signal` 参数发 `null`）只有间接用例；`[未验证]` 容器/`Callable` 作为信号参数：接收侧现在能用 `kind()` 命名它们（F 组的 `ARRAY`），但**读不出值**，`arrayArg`/`callableArg` 那套元素规则还没接到 `SignalArgs` 上；`[未验证]` 一条连接在其宿主死亡**与**发射之间跨帧的时序（§5sexies 的"发射体先死"已测，"处理方宿主先死 + 多参数"这个组合没有用例）；`[假设]` 一个 CONNECT_PERSIST/`bind` 过的 callable 交给我们的通道时，bound 参数会作为额外元素出现在同一个 `p_args` 尾部——没有用例断言过它。
+
+## 5quinquiesdecies. 容器里装引擎对象：六个新拼法，以及"对象已死"为什么只能是一次拒绝 [已验证@A3/#44 2026-11-02]
+
+**结论先行：这场真正的内容不是"多六个类型"，是把三条通道上的对象读法全部改成按实例 ID 读。** `List<Node>`/`List<Node2D>`/`List<RefCounted>` 与 `Map<String, ·>` 的同三个值类型现在双向可跨，但支撑它们的那条事实是先被读错过的：4.8-beta2 在对象死亡时**不会**清掉 `Variant::ObjData::obj`，也没有任何登记表能把死亡通知到指向它的那些 Variant，所以一个还活着的 ARRAY Variant 里可以装着**悬垂指针**；而 `Variant::operator Object *()`（[core/variant/variant.cpp:2056](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L2056)）把它原样交出来，"拿这个指针问一下 id"（`object_get_instance_id`）本身就是一次 use-after-free **读**。唯一的例外访问器是 `variant_get_object_instance_id`，它只读 `ObjData::id`、不解引用，头文件明说对已释放对象仍然有效。本层此前在标量参数、信号参数、容器元素三处都有过那个指针式读法，这场一次性改掉，并把"对象已经死了"变成**可归因的拒绝**而不是崩溃（新格 `obj_gone`）。
+
+| 引擎事实 | 出处 | 对本层形状的作用 |
+|---|---|---|
+| 对象死亡不清 `ObjData::obj`；`Variant::_clear_internal` 的 OBJECT 支只是"镜像" `ObjData::unref`，而且它自己还要解引用 | [variant.cpp:1395, 1445-1451](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L1395)、`grep -rn InstanceVariant core/object/` **为空** | 悬垂指针是本层读对象值的**默认风险**，不是边缘情况：任何"从 Variant 拿指针再动它"的写法（问 id、问类名、cast）都在解引用一块可能已归还的内存 ⇒ 全部改走 id |
+| `variant_get_object_instance_id` = `self->operator ObjectID()` → `return _get_obj().id`，非 OBJECT 答 `0`，而 `0` 从来不是合法的 ObjectDB id | [gdextension_interface.cpp:537-543](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L537)、[variant.cpp:1549-1557](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L1549)；头文件注释标 "since 4.4" | 三条通道共用一个 `liveObjectId(slot)`：读 id → `0` 或 `!NodeAccess.isAlive(id)` 则计 `obj_gone` 并答 null。判活仍是 §5quinquies 那条实测通路（`object_get_instance_from_id` = `ObjectDB::get_instance`，`is_instance_valid(<整数ID>)` 不可信） |
+| 写一个 OBJECT Variant 走 `variant_get_ptr_from_type_constructor(OBJECT)` = `memnew_placement(r_ret, Variant(*(Object **)p_from))`，`Variant(Object *)` 对引用计数主人跑 `init_ref()` | [variant.cpp:2540-2547](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L2540) | 两件事：`p_from` 是**指针的地址**（所以 build 里要 `mem.alloc<COpaquePointerVar>()` 一个 holder，不能直接把指针当参数传）；且**每个元素恰好带一条引擎引用**。`variant_construct(OBJECT, …)` 没有对应条目，永远失败 ⇒ 构造对象元素只有这一条路 |
+| `Array` 是 COW（一个 `ArrayPrivate *_p`），`variant_duplicate(deep=0)` 是 4.8 唯一整体搬运 Variant 的 proc | [core/variant/array.h:47-56](file:///Users/brian/projects/MMORPG/godot/core/variant/array.h#L47)、[gdextension_interface.cpp:503-506](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L503) | 返回侧沿用 §5bis 的"自有内存 build → duplicate 进引擎槽 → 立刻 destroy"：中间那次元素拷贝随我们的 slot 一起还回去，**净移交正好是容器自己那一条引用**（I 组实测，见下） |
+| GDScript 读一个元素（`arr[0]`、`dict["k"]`）返回的是 Variant **拷贝**，它自带一条引用 | 实测：`given[0].get_reference_count()` = 脚本自身 1 + 数组 1 + 这次读 1 = `base+2` | 生命周期判据**不能**从驱动侧的元素读上取数——那会把 GDScript 自己的拷贝算进边界。可比的读法是参数通道：把容器原样交给一个 `List<RefCounted>`/`Map<String, RefCounted>` 方法，让 walk 在里面读 `referenceCount`（wrapper 一律 borrow，不多不少）。与 §5terdecies"监听方把引用计数参数存进变量就留下引用"是同一条纪律 |
+
+**四条本层规矩，都是这场定下来的**：
+- **元素规则只有一个声明的对象类**。容器能带的东西是封闭的：四个标量（INT/FLOAT/BOOL/STRING）+ 一个声明类（`Node`、`Node2D`、`RefCounted` 之一）。`List<List<Long>>`、`Map<String, List<Long>>`、`List<Callable>` 在生成器处就被拒（没有运行时形状可猜），`Map` 的键永远是文本。元素类不匹配（`List<Node2D>` 里放一个普通 `Node`）走的是**声明处拒绝**：`err_invalid_argument` +1，方法体一次不跑。
+- **坏一个就整个拒**。入方向 walk 里任何元素不合格 ⇒ 整个容器不合格 ⇒ `INVALID_ARGUMENT` 升起，Kotlin 侧不保留半份列表；出方向 build 里任何元素拿不到活指针 ⇒ 回滚已构造的部分、写 NIL、`container_fail` +1，GDScript 读到 `null`。半份容器不是一个值，这条与 §5novies 的"读为快照"是同一条保守性。
+- **一格只记一件事**。`returnContainer` 原先在元素已经归因的地方还会再计一次通用 `container_fail`，于是"一个死元素"读成两格失败；现在双计去掉了，驱动读 `container_fail=1` 就是**一处**出了问题。`arg_reads` 同理数的是**容器参数**而不是元素，所以一次五元素读只贡献 1。
+- **对象已死要能被单独指认**。`container_fail`（走不通）与 `err_invalid_argument`（声明处拒）都不能说明"是因为主人死了"，所以新增 `obj_gone`：入方向 G 组实测三格同时 +1，出方向 J 组只有 `obj_gone`+`container_fail`（写路径不经过声明处校验，**也不打印任何引擎 ERROR**——这正说明为什么判据必须是账本而不是文本）。
+
+**驱动** `binding/src/scripts/kotlin/object_list_store.kt` + `scene/object_list_probe.gd`（A–L，12 组）实测（`OBJLIST_RESULT failures=0`、退出码 0、六条预期 ERROR 全在 `expected_errors` 白名单内）：B `size=3 ids=27682407929,27699185146,27715962366`（顺序即数组顺序）且 `arg_reads` 差值恰好 1；C 快照——调用方之后再 `append` 不动脚本已记的 `last_size=3`，四次再读答 4；D `names=alpha,beta`（只有真 `Node2D` 给得出 `name`）；E `refs=LabelSettings:2,Gradient:2` 且 walk 之后 GDScript 自己的计数仍是 2；F 五次元素拒绝 `err_invalid_argument=5`、`container_fail=1`（只有非文本键落在"带不动"那一侧）、`obj_gone=0`、`calls` 分毫不动；G 数组里装一个已 `free()` 的节点 → `obj_gone=1 container_fail=1 err_invalid_argument=1`、方法体不跑、dispatcher 之后照常应答（`size=1 ids=…`）；H 对象出方向 `NODES_OUT=[alpha:<Node2D#27682407929>, beta:<Node2D#27699185146>]`、`Map` 版 `{ "a": …, "b": … }`、两个 map 参数拼法回读 `keys=x,y`；I 是**移交的实测而不是断言**：`kotlin_own` 起的 `base=1`，返回的数组交进 `kotlin_refs` 后 walk 读到的正是 `:2`（list 与 map 两个拼法各自 `base+1`，一条不多），驱动侧 `given[0]` 读到 `base+2`（上面那条 GDScript 自己的拷贝），`kotlin_ref_counts` 在容器存活期间是 `:2:true`、`given=[]`/`map_refs={}` 之后回到 `:1:true`，`released=2 left=0` 且 `owned[owned_open=2 owned_released=2 owned_dropped_on_free=0]`；J 返回一个死元素 → GDScript 读 `null`、`obj_gone=1 container_fail=1`、进程与 dispatcher 仍在；K `get_method_list()` 对四个新签名公布 `TYPE_ARRAY`/`TYPE_DICTIONARY`（连接面板与 `callv()` 看到的类型就是声明写的那个）；尾态 `created=10 freed=9`、`instances_alive=0`、`boundary=0`、`script_refs_held=0`、`pending_release=0`、`conn_open=0`、`cb_held_live=0`、`container_fail=3`、`obj_gone=2`、`err_invalid_argument=6`、`arg_reads=22`。
+
+**同一场改动必须重算的既有判据**：`array_probe` 的 A-h 以前把"`[Node2D]` 交给 `List<Long>`"算作一次"带不动的容器"（`container_fail`），现在**活对象元素是能被携带的**，拒它的是声明的元素规则，所以那一格从 4 降到 3、A-z 总量从 5 降到 4，`obj_gone` 全程 0。实测 `ARRAY_RESULT failures=0`、`container_fail=4 obj_gone=0`。这不是回归，是把原来记错的归因记对——回归会话数 45→**46**（`dev.py check` 全绿），部署哈希 `d0e25b980f700405`，`compileKotlinAndroidNativeArm64`/`compileKotlinIosArm64`/`compileKotlinIosSimulatorArm64` 三目标同时通过（JDK 17）。
+
+**三条撞上后写进纪律的**：
+- **生成器子集里"每行至多一个花括号"是逐行的，不是逐函数的**——`sortedBy { it.key }` 这类 lambda 第一次以"这一行超出子集"的形式撞上（`script-tables.gradle.kts` 的解析规则），`mapValues { (id, _) -> … }` 更把 `id` 绑到 map 的**键**而不是预期的元素。用户脚本因此一律写成显式收集 + `sort()`。这是 #17"每个方法生成具名函数（内联 lambda 是断点死区）"那条约束第一次产生可见的用户侧后果，值得写在这里而不是只写在生成器注释里。
+- **判据要挑不留引用的观察点**（本段上面那条引擎事实的另一面）。第一版从 `given[0]` 断"数组只带一条引用"，测到 3，看起来像边界多取了一条；真正可比的读法是让 walk 在参数通道里读计数。
+- **打印标签不能撞 harness 的失败正则**。`OBJLIST_FAIL_TAIL_STATE=` 被 `(?:…|OBJLIST)_FAIL` 命中，会话**实际 `failures=0`** 却被判为失败——第一版 `dev.py check` 就是这样红的。驱动里的状态打印一律用 `OBJLIST_STATE_AFTER_<组>` 这类形式。
+
+**边界（尚未证明的）**：`[未验证]` **类型化** GDScript 数组（`Array[Node2D]`）作为参数——本场全部传非类型化字面量，引擎在交给我们之前是否已替我们做过一次元素校验，没有用例；`[未验证]` `List<Object>`（引擎基类 `Object` 作元素类）没有生成器条目，只放了 `Node`/`Node2D`/`RefCounted`；`[未验证]` 对象元素作 `@Export` 属性、`List<Callable>`、容器作 `@Export`（三条都仍在生成器处被拒）；`[假设]` `Map<String, RefCounted>` 的 value 与 `List<RefCounted>` 的元素走同一个 `CValue.Instance` 构造，引用规则相同——I 组两组数字同时成立是间接支持，没有独立的"map 值死亡"用例；`[未验证]` wrapper 在 Kotlin 侧长期持有、其节点跨帧死亡后再被读进容器（J 测的是同一驱动帧内 `free()` 后返回；`RefCounted` 元素死亡后 `pointerOrNull` 答 null 的路径由 J 覆盖，`Node` 元素由 G 覆盖，**跨帧**没有）；`[未验证]` 对象元素出现在**信号参数**的 ARRAY 里（`SignalArgs` 现在只把整条 ARRAY 拒掉，见 §5quaterdecies 边界）；`[未验证]` **标量**信号参数里的对象在发射与读取之间死亡——`readSignalArgument` 的 OBJECT 支现在与容器元素共用 `liveObjectId`（同一处 `obj_gone` 归因），但 §5terdecies 的死对象用例测的是**发射侧写不出参数**（`sig_emit_refused`），读取侧这一支只是被同一行代码覆盖，没有专门断言过；`[未验证]` Release 与移动端跑 `object_list_probe`（三个非 macOS 目标只做编译验证）。
 
 ## 6. 尚未解决、且可能构成 §6.4 第三类的点
 
