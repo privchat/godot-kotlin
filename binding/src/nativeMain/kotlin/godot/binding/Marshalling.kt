@@ -170,23 +170,49 @@ internal fun report(message: String) {
 
 // --- Variant storage ------------------------------------------------------------------
 /**
- * Godot 4.8 `Variant` is 24 bytes on every 64-bit build config
- * (extension_api.json `builtin_class_sizes`, float_32/float_64/double_32/double_64).
- * Slots are carved from LongVar arrays so the storage is 8-byte aligned; a byte array in
- * `memScoped` would only be 1-byte aligned.
+ * Four `Long`s — 32 bytes — is the storage every scratch Variant slot gets.
+ *
+ * The engine's own comment is the size rule: "`Variant takes 24 bytes when real_t is float, and 40 bytes if
+ * double" ([core/variant/variant.h:163-167](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.h#L163)).
+ * An earlier revision of this comment claimed 24 bytes on *every* 64-bit config on the strength of
+ * `extension_api.json`'s `builtin_class_sizes`, which is wrong: that array lists per-config sizes and reports 40
+ * for the double ones. 4 longs is therefore only safe on a single-precision engine, and that is now measured, not
+ * assumed — `reportAbiWitness()` in `Entry.kt` asks the engine for the size of `CaretInfo` (two `Rect2`s, so 40 or
+ * 72) at scene init and refuses to register the language on a double build. Measured here: `CaretInfo=40`.
+ *
+ * Slots are carved from LongVar arrays so the storage is 8-byte aligned; a byte array in `memScoped` would only be
+ * 1-byte aligned.
  */
 internal const val VARIANT_LONGS = 4
 
 @OptIn(ExperimentalForeignApi::class)
-internal class VariantSlot private constructor(private val storage: CPointer<LongVar>) {
+internal class VariantSlot private constructor(
+    private val storage: CPointer<LongVar>,
+    private val ownsStorage: Boolean,
+) {
     val pointer: COpaquePointer get() = storage.reinterpret()
+    private var storageFreed = false
 
+    /** Releases the Variant and, for a [permanent] slot, the heap block that holds it. */
     fun destroy() {
         Gd.variantDestroy?.invoke(pointer)
+        // Guarded separately from the Variant release because the scratch callers already destroy a slot twice
+        // on one branch (`returnContainer`), and a double `nativeHeap.free` is worse than a double destroy.
+        if (ownsStorage && !storageFreed) {
+            storageFreed = true
+            nativeHeap.free(storage)
+        }
     }
 
     companion object {
-        fun uninitialized(mem: MemScope): VariantSlot = VariantSlot(mem.allocArray(VARIANT_LONGS))
+        fun uninitialized(mem: MemScope): VariantSlot = VariantSlot(mem.allocArray(VARIANT_LONGS), false)
+
+        /**
+         * A slot that outlives the `memScoped` block it was built in, for a Variant the binding keeps between
+         * engine calls — a script's retained `Callable`. Its [destroy] releases the Variant *and* the block, so a
+         * retained value cannot leak its storage.
+         */
+        fun permanent(): VariantSlot = VariantSlot(nativeHeap.allocArray(VARIANT_LONGS), true)
     }
 }
 

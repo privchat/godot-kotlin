@@ -28,6 +28,44 @@ fun gameLibraryInit(
     return 1.toUByte()
 }
 
+/**
+ * Every Variant slot this binding carves has to fit the Variant the *loaded-into* engine builds, and only the
+ * engine can say which that is: `Variant` is 24 bytes when `real_t` is float and 40 when it is double
+ * (core/variant/variant.h:163-167). `Variant` itself is not registered for the size query, but `CaretInfo` is
+ * (two `Rect2`s, servers/register_server_types.cpp:167) and flips with `real_t`: 40 bytes or 72.
+ *
+ * Asked at the scene level, not from the entry function: the library is opened before `register_server_types()`
+ * (main/main.cpp:755, versus the `INITIALIZATION_LEVEL_SERVERS` pass at :760 and scene at :793), and an
+ * unregistered name answers 0 with a `!native_structs.has` error — which is how the first attempt at this
+ * witness, asking for `Vector2` and `Callable`, read as `0` for both: neither is a `GDREGISTER_NATIVE_STRUCT`
+ * name, so the witness only asks for names that are.
+ *
+ * Answers false when the engine is a double-precision build, because then every `VariantSlot` this binding carves
+ * is 8 bytes short of the Variant the engine writes into it. Refusing to register is the difference between a
+ * readable startup message and silent heap corruption in a build the binding was never tested against.
+ */
+private fun reportAbiWitness(): Boolean {
+    val caretInfo = nativeStructSize("CaretInfo")
+    val variantBytes = if (caretInfo == 72L) 40L else 24L
+    val slotBytes = VARIANT_LONGS * 8L
+    report(
+        "abi witness: ObjectID=${nativeStructSize("ObjectID")} CaretInfo=$caretInfo " +
+            "variant=$variantBytes slot=$slotBytes real_t=${if (caretInfo == 72L) "double" else "float"}"
+    )
+    if (variantBytes > slotBytes) {
+        report("ERROR: engine Variant is $variantBytes bytes but this binding's slots hold $slotBytes — Kotlin not registered")
+        return false
+    }
+    return true
+}
+
+/** The engine's own `sizeof` for a native struct, or -1 when the proc is missing. */
+@OptIn(ExperimentalForeignApi::class)
+private fun nativeStructSize(name: String): Long = memScoped {
+    val size = Gd.nativeStructSize ?: return@memScoped -1L
+    size.invoke(cachedStringName(name).address).toLong()
+}
+
 @OptIn(ExperimentalForeignApi::class)
 private fun onInitialize(userdata: COpaquePointer?, level: GDExtensionInitializationLevel) {
     when (level) {
@@ -35,6 +73,9 @@ private fun onInitialize(userdata: COpaquePointer?, level: GDExtensionInitializa
             // Built before anything can load: after this the lock exists, so the first worker thread to take a
             // resource load is not also the thread that constructs it.
             BindingLock.warmUp()
+            // Nothing above the language registration may run against an engine whose Variant this binding
+            // cannot hold, so the witness decides before the first class is registered.
+            if (!reportAbiWitness()) return
             NativeHello.register()
             Phase1B.register()
             kotlinLanguageRegistered = registerKotlinLanguage()

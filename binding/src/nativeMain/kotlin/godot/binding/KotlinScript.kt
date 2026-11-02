@@ -1197,6 +1197,9 @@ private fun siCall(
             if (!completed) invalidMethod(rReturn, rError)
         }
     }
+    // The caller's argument Variants die with this frame, so a `Callable` argument that was never retained has
+    // nowhere left to point. Every path above has already answered; this one does the bookkeeping.
+    frame.endCall()
 }
 
 /**
@@ -1509,6 +1512,9 @@ private fun siFree(data: GDExtensionScriptInstanceDataPtr?) {
     // what makes "the connecting node dies first" a case that cannot reach a dead handler, and
     // `conn_dropped_on_free` counts the ones that were still live.
     CallableBridge.releaseOwner(instance.state.instanceId)
+    // A retained `Callable` is the same promise in another shape: the copy of the caller's Variant was taken for
+    // this instance, so it cannot outlive it. `cb_held_drops` counts the ones still held here.
+    CallableBridge.releaseIncoming(instance.state.instanceId)
     // The instance's reference on its script comes back here, and it comes back last: nothing below may
     // touch `instance.script` once the refcount contract let the engine delete the object.
     KotlinScriptType.count("script_ref_released")

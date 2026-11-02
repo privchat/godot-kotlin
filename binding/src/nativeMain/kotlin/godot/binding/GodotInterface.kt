@@ -71,6 +71,16 @@ internal object Gd {
     val callableCustomCreate2: GDExtensionInterfaceCallableCustomCreate2?
         get() = proc("callable_custom_create2")
 
+    /**
+     * The engine's own answer for the size of a native struct (`"CaretInfo"`, `"ObjectID"`, …). `Variant` and
+     * `Callable` are not registered here, but a struct holding two `Rect2`s is, and its size flips with
+     * `real_t`: `Variant` is 24 bytes when `real_t` is float and 40 when it is double
+     * ([core/variant/variant.h:163-167](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.h#L163)),
+     * which is what decides how large a Variant slot has to be.
+     */
+    val nativeStructSize: GDExtensionInterfaceGetNativeStructSize?
+        get() = proc("get_native_struct_size")
+
     // --- script instances (gdextension_interface.h:2722 / :2681) ---
     /** Builds the engine-side `ScriptInstanceExtension` wrapper around our callback table. */
     val scriptInstanceCreate3: GDExtensionInterfaceScriptInstanceCreate3?

@@ -40,6 +40,27 @@ import kotlinx.cinterop.*
  * its own `disconnect` and the engine never sees a half-dropped slot; and `_emit_signal` skips a callable whose
  * `is_valid()` answers false without printing (object.cpp:1328), so a connection the engine cleaned up by itself
  * costs a silent miss rather than a call.
+ *
+ * ## The boundary type `Callable` — two more shapes, same registry
+ *
+ *  * A **handout** is one of our closures with no signal behind it: [Connection.targetId] is 0, there is no
+ *    `Object.connect`, and nothing about [callableCall], [callableIsValid] or [dispatch] changes. `variant_get_ptr_from_type_constructor(CALLABLE)`
+ *    is `VariantTypeConstructor<Callable>::variant_from_type` = `memnew_placement(r_variant, Variant(*(Callable *)p_value))`
+ *    ([core/variant/variant_internal.h:995-999](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_internal.h#L995)),
+ *    i.e. the engine's own `Variant(const Callable &)`, which copies and therefore *takes a reference* to the
+ *    custom. GDScript can then store it in a variable, connect it to a different node's signal, and call it
+ *    frames later — every one of those re-enters this file through [callableCall].
+ *  * An **incoming** callable is the engine's, never ours: a CALLABLE argument. During the call this binding
+ *    borrows the argument Variant and invokes it with `variant_call(self, "call", …)`, the same builtin-method
+ *    route [godot.binding.GodotContainers] uses for `array.append`. [hold] copies that argument into a
+ *    `VariantSlot.permanent()` so a script can fire it after the frame ends; the copy belongs to the script
+ *    instance and goes with it in `siFree`.
+ *
+ * Borrowed wrappers expire on purpose, and only with the call that delivered them. A borrow is a raw pointer into
+ * one call's argument array, so [endCall] — which `siCall` runs after its dispatch branches — drops the borrows
+ * *that frame read*. A nested dispatch (a callable argument whose own call re-enters a Kotlin method) therefore
+ * expires its own borrows and leaves the outer frame's alone; a script that kept a wrapper past its own call gets
+ * `cb_stale`, not a read of the caller's stack.
  */
 internal object CallableBridge {
     /** `Object.connect(StringName signal, Callable callable, int flags = CONNECT_FLAGS_DEFAULT)`. */
@@ -47,8 +68,19 @@ internal object CallableBridge {
     private const val DISCONNECT_HASH = 1874754934L
     private const val IS_CONNECTED_HASH = 768136979L
 
+    /**
+     * Two words — 16 bytes — is the whole of an engine `Callable`:
+     * `alignas(8) StringName method; union { uint64_t object; CallableCustom *custom; }`
+     * ([core/variant/callable.h:46-53](file:///Users/brian/projects/MMORPG/godot/core/variant/callable.h#L46),
+     * where the comment above it reads "Enforce 16 bytes with `alignas`"). `callable_custom_create2`
+     * placement-constructs exactly that at the address it is handed
+     * ([core/extension/gdextension_interface.cpp:1617-1619](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L1617)).
+     */
+    private const val CALLABLE_WORDS = 2
+
     private class Connection(
         val id: Long,
+        /** 0 for a handout: no `Object`, so no `connect`/`disconnect` and nothing in a signal list. */
         val targetId: Long,
         val signal: String,
         val ownerId: Long,
@@ -57,6 +89,14 @@ internal object CallableBridge {
         /** The heap slot holding our owned `Callable`; null once the reference has been given back. */
         var callable: CPointer<COpaquePointerVar>? = null
     }
+
+    /** An incoming CALLABLE argument: [source] borrowed for the length of the call, or [slot] kept past it. */
+    private class Incoming(
+        val id: Long,
+        val ownerId: Long,
+        val slot: VariantSlot?,
+        val source: COpaquePointer?,
+    )
 
     var created = 0L
         private set
@@ -80,9 +120,34 @@ internal object CallableBridge {
         private set
     var bindFails = 0L
         private set
+    /** Custom callables built for GDScript to hold, as a breakdown of [created]. */
+    var handouts = 0L
+        private set
+    var handoutDrops = 0L
+        private set
+    /** A `callable_custom_create2` slot that did not come back holding a `CallableCustom` pointer. */
+    var slotBad = 0L
+        private set
+    var held = 0L
+        private set
+    var heldReleased = 0L
+        private set
+    var holdFails = 0L
+        private set
+    var borrowed = 0L
+        private set
+    var invokes = 0L
+        private set
+    var invokeFails = 0L
+        private set
+    /** Attempts to use a wrapper whose call had already ended, or whose instance had already died. */
+    var stale = 0L
+        private set
 
     private val byId = HashMap<Long, Connection>()
     private val byOwner = HashMap<Long, MutableList<Long>>()
+    private val incoming = HashMap<Long, Incoming>()
+    private val incomingByOwner = HashMap<Long, MutableList<Long>>()
     private var nextId = 1L
 
     /**
@@ -117,6 +182,12 @@ internal object CallableBridge {
     /** Gives the engine connection back and drops our reference to the Callable. False for an unknown id. */
     fun disconnect(id: Long): Boolean {
         val connection = withBindingLock { detach(id) } ?: return false
+        if (connection.targetId == 0L) {
+            // A handout is not in any signal list; dropping our born reference is the whole of ending it.
+            drop(connection, disconnect = false)
+            withBindingLock { handoutDrops++ }
+            return true
+        }
         // The engine's copy goes first: our destructor is only the *last* reference once the signal no longer
         // lists this connection, and `free_func` — which counts `engineFreed` — fires exactly then.
         signalMethod("disconnect", DISCONNECT_HASH, connection)
@@ -140,8 +211,201 @@ internal object CallableBridge {
     /** Whether the id is still registered *and* both ends of the connection are alive. Used by `is_valid_func`. */
     fun isLive(id: Long): Boolean {
         val connection = withBindingLock { byId[id] } ?: return false
-        return NodeAccess.isAlive(connection.targetId) &&
-            KotlinScriptType.instanceState(connection.ownerId) != null
+        // A handout has no Object end; its liveness is its owner's, which is also what the engine's
+        // `Callable::is_valid()` asks us for (gdextension_interface.cpp:132-136).
+        if (connection.targetId != 0L && !NodeAccess.isAlive(connection.targetId)) return false
+        return KotlinScriptType.instanceState(connection.ownerId) != null
+    }
+
+    /**
+     * Builds a callable GDScript can hold: our [handler], no signal behind it, belonging to instance [ownerId].
+     * Answers the handout id, or -1 when the owner is gone or the engine could not build the `Callable`.
+     *
+     * Unlike [connect] there is no engine object to refuse it, so registration is the whole of creation, and the
+     * born reference stays ours until [releaseHandout] or the owner's death.
+     */
+    fun makeHandout(ownerId: Long, label: String, handler: (Long) -> Unit): Long {
+        if (KotlinScriptType.instanceState(ownerId) == null) {
+            report("makeCallable refused: instance $ownerId has no live script")
+            return -1
+        }
+        val id = withBindingLock { nextId++ }
+        val connection = Connection(id, 0L, label, ownerId, handler)
+        val slot = createCallable(id, ownerId) ?: return fail(-1, "could not build a Callable for $label")
+        connection.callable = slot
+        withBindingLock {
+            created++
+            handouts++
+            byId[id] = connection
+            byOwner.getOrPut(ownerId) { mutableListOf() }.add(id)
+        }
+        return id
+    }
+
+    /** The live `Callable` address of a handout, for the return-value write. Null when the id is not registered. */
+    fun handoutSource(id: Long): CPointer<COpaquePointerVar>? = withBindingLock {
+        val connection = byId[id] ?: return@withBindingLock null
+        if (connection.targetId != 0L) null else connection.callable
+    }
+
+    /** Gives back our born reference and unregisters. False for an unknown id; the engine's copies are unaffected. */
+    fun releaseHandout(id: Long): Boolean {
+        val connection = withBindingLock { detach(id) } ?: return false
+        drop(connection, disconnect = false)
+        withBindingLock { handoutDrops++ }
+        return true
+    }
+
+    /**
+     * Registers a CALLABLE argument for the length of this call. The returned id is a *pointer ticket*: it says
+     * nothing about the engine object behind it, and [endCall] invalidates it.
+     */
+    fun borrowArgument(source: GDExtensionConstVariantPtr?): Long {
+        if (source == null) return -1
+        val id = withBindingLock { nextId++ }
+        withBindingLock {
+            incoming[id] = Incoming(id, 0L, null, source)
+            borrowed++
+        }
+        return id
+    }
+
+    /** The Variant address an incoming id points at, or null once it has expired. */
+    fun incomingSource(id: Long): COpaquePointer? = withBindingLock {
+        val entry = incoming[id] ?: return@withBindingLock null
+        entry.slot?.pointer ?: entry.source
+    }
+
+    /**
+     * Copies an incoming callable so it outlives the call, and registers the copy against [ownerId]. Answers the
+     * new id, or -1 — [godot.scripting.Callable.retainFor] turns that into an error for the script to see.
+     */
+    fun hold(id: Long, ownerId: Long): Long {
+        val source = withBindingLock { incoming[id]?.let { it.slot?.pointer ?: it.source } }
+        if (source == null || KotlinScriptType.instanceState(ownerId) == null) {
+            withBindingLock { holdFails++ }
+            return -1
+        }
+        val slot = VariantSlot.permanent()
+        if (!variantCopyInto(slot, source)) {
+            slot.destroy()
+            withBindingLock { holdFails++ }
+            return -1
+        }
+        val heldId = withBindingLock { nextId++ }
+        withBindingLock {
+            incoming[heldId] = Incoming(heldId, ownerId, slot, null)
+            incomingByOwner.getOrPut(ownerId) { mutableListOf() }.add(heldId)
+            held++
+        }
+        return heldId
+    }
+
+    /** Gives back one retained copy. False when the id is unknown or already released. */
+    fun releaseHeld(id: Long): Boolean {
+        val entry = withBindingLock { detachIncoming(id) } ?: return false
+        if (entry.slot == null) return false
+        entry.slot.destroy()
+        withBindingLock { heldReleased++ }
+        return true
+    }
+
+    /**
+     * Calls a callable this binding is holding — retained, or borrowed inside the current call — through the
+     * engine's own `Callable.call` builtin method. A handout id does not come here: firing our own closure goes
+     * through [dispatch], which is the path the engine itself takes.
+     */
+    fun invoke(id: Long, value: Long): Boolean = memScoped {
+        val source = incomingSource(id)
+        if (source == null) {
+            withBindingLock { stale++ }
+            return false
+        }
+        val call = Gd.variantCall ?: run {
+            withBindingLock { bindFails++ }
+            return false
+        }
+        val method = cachedStringName("call")
+        val argument = VariantSlot.uninitialized(this)
+        if (!variantWriteInt(argument.pointer, value)) {
+            argument.destroy()
+            withBindingLock { invokeFails++ }
+            return false
+        }
+        val arguments = allocArray<GDExtensionConstVariantPtrVar>(1)
+        arguments[0] = argument.pointer
+        val result = VariantSlot.uninitialized(this)
+        val error = alloc<GDExtensionCallError>()
+        // Written first, exactly as [callableCall] does: `variant_call` only fills the struct on the paths it
+        // knows about, and a stack leftover read back as "OK" would make a failure look like a success.
+        error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+        call.invoke(source, method.address, arguments, 1, result.pointer, error.ptr)
+        result.destroy()
+        argument.destroy()
+        if (error.error != GDEXTENSION_CALL_OK) {
+            withBindingLock { invokeFails++ }
+            false
+        } else {
+            withBindingLock { invokes++ }
+            true
+        }
+    }
+
+    /** The engine's own `Callable.is_valid()` for an incoming id; false for a stale or unknown one. */
+    fun isValidIncoming(id: Long): Boolean {
+        val source = incomingSource(id) ?: return false
+        val call = Gd.variantCall ?: run {
+            withBindingLock { bindFails++ }
+            return false
+        }
+        val method = cachedStringName("is_valid")
+        return memScoped {
+            val result = VariantSlot.uninitialized(this)
+            val error = alloc<GDExtensionCallError>()
+            error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+            call.invoke(source, method.address, null, 0, result.pointer, error.ptr)
+            // `is_valid` answers a BOOL Variant and `variantReadInt` reads it the same way `is_connected` is read
+            // in [signalMethod]; a null read means the engine did not answer, which is false, not "non-zero".
+            val answer = if (error.error != GDEXTENSION_CALL_OK) false else variantReadInt(result.pointer).let { it != null && it != 0L }
+            result.destroy()
+            answer
+        }
+    }
+
+    /**
+     * Ends one dispatched call: the borrows *that frame* read are invalid from here on, because their Variants
+     * belong to its argument array. Held copies are not touched, and neither is a borrow belonging to a call still
+     * on the stack — [ScriptCallFrame] hands in the ids it read, so a nested call expires its own and leaves the
+     * outer frame's callable. `siCall` calls this after its dispatch branches, on every path.
+     */
+    fun endCall(frameIds: List<Long>): Long {
+        val count = withBindingLock {
+            var removed = 0L
+            for (id in frameIds) {
+                val entry = incoming[id] ?: continue
+                if (entry.slot != null) continue
+                incoming.remove(id)
+                removed++
+            }
+            removed
+        }
+        return count
+    }
+
+    /**
+     * Called from `siFree` next to [releaseOwner]: a retained callable belongs to the instance that retained it,
+     * so it cannot outlive that instance any more than a closure can.
+     */
+    fun releaseIncoming(ownerId: Long): Long {
+        val ids = withBindingLock { incomingByOwner.remove(ownerId) ?: emptyList<Long>() }
+        var released = 0L
+        for (id in ids) {
+            val entry = withBindingLock { incoming.remove(id) } ?: continue
+            entry.slot?.destroy()
+            withBindingLock { heldReleased++ }
+            released++
+        }
+        return released
     }
 
     fun noteRefusedArgument() {
@@ -156,16 +420,21 @@ internal object CallableBridge {
      * Called from `siFree`: a script instance never outlives the connections it owns. The engine's own cleanup
      * runs later, in `~Object` (object.cpp:2419), so this is the point where the closure still has an owner to
      * hand its `Callable` back to.
+     *
+     * Handouts are dropped here too. GDScript may still hold copies of one — that is what a handout is *for* —
+     * and those copies keep the `CallableCustom` alive on their own reference; what dies is our registration, so
+     * the next call into it is a registry miss that answers INVALID_METHOD.
      */
     fun releaseOwner(ownerId: Long): Long {
         val ids = withBindingLock { byOwner.remove(ownerId) ?: emptyList<Long>() }
         var released = 0L
         for (id in ids) {
             val connection = withBindingLock { byId.remove(id) } ?: continue
-            signalMethod("disconnect", DISCONNECT_HASH, connection)
+            // A handout was never in a signal list, so there is no `disconnect` to ask for.
+            if (connection.targetId != 0L) signalMethod("disconnect", DISCONNECT_HASH, connection)
             // `disconnect = false`: this release is the `droppedOnFree` line of the ledger, not an explicit one.
             drop(connection, disconnect = false)
-            withBindingLock { droppedOnFree++ }
+            withBindingLock { if (connection.targetId == 0L) handoutDrops++ else droppedOnFree++ }
             released++
         }
         return released
@@ -177,13 +446,22 @@ internal object CallableBridge {
      * Three ledgers, each of which the acceptance closes independently: `open = disconnected + dropped_on_free`
      * says every connection ended one way or the other, `created = engine_freed` says every `Callable` the
      * extension built was released by the engine, and `live = 0` says nothing was left registered at exit.
+     *
+     * `conn_created` counts *every* custom callable, handouts included, because `free_func` cannot tell them
+     * apart; `conn_handouts` is the breakdown, and the two ending-routes add up as
+     * `created = disconnected + dropped_on_free + handout_drops`. The incoming side is our own memory, so it
+     * balances against nothing outside: `cb_held = cb_held_drops + cb_held_live`.
      */
     fun stateUnderLock(): String =
         "conn_created=$created conn_open=$opened conn_disconnected=$disconnected " +
             "conn_dropped_on_free=$droppedOnFree conn_refused_connect=$refusedConnect " +
             "conn_live=${byId.size} conn_calls=$calls conn_miss=$refusedMiss " +
             "conn_dead_owner=$refusedDeadOwner conn_bad_arg=$refusedArgument conn_engine_freed=$engineFreed " +
-            "conn_bind_fail=$bindFails"
+            "conn_bind_fail=$bindFails conn_handouts=$handouts conn_handout_drops=$handoutDrops " +
+            "conn_handout_live=${byId.count { it.value.targetId == 0L }} conn_slot_bad=$slotBad " +
+            "cb_held=$held cb_held_drops=$heldReleased cb_hold_fail=$holdFails " +
+            "cb_held_live=${incoming.count { it.value.slot != null }} " +
+            "cb_borrowed=$borrowed cb_invoke=$invokes cb_invoke_fail=$invokeFails cb_stale=$stale"
 
     // --- internals ------------------------------------------------------------------------
 
@@ -201,7 +479,25 @@ internal object CallableBridge {
         return connection
     }
 
-    /** Gives back the reference `callable_custom_create2` handed us, then frees the slot it was built in. */
+    private fun detachIncoming(id: Long): Incoming? {
+        val entry = incoming.remove(id) ?: return null
+        if (entry.slot != null) {
+            incomingByOwner[entry.ownerId]?.let { peers ->
+                peers.remove(id)
+                if (peers.isEmpty()) incomingByOwner.remove(entry.ownerId)
+            }
+        }
+        return entry
+    }
+
+    /**
+     * Gives back the reference `callable_custom_create2` handed us, then frees the slot it was built in.
+     *
+     * `variant_get_ptr_destructor(CALLABLE)` takes the **raw payload** address, which for a CALLABLE Variant is
+     * the `Callable` itself (see the note on `stringNameEquals` in Marshalling.kt), so this runs `~Callable`,
+     * which unrefs the custom and deletes it at zero
+     * ([core/variant/callable.cpp:438-445](file:///Users/brian/projects/MMORPG/godot/core/variant/callable.cpp#L438)).
+     */
     private fun drop(connection: Connection, disconnect: Boolean) {
         val slot = connection.callable ?: return
         connection.callable = null
@@ -210,9 +506,17 @@ internal object CallableBridge {
         if (disconnect) withBindingLock { disconnected++ }
     }
 
+    /**
+     * Builds the engine's `Callable` for one of our closures in a slot of its own, and returns that slot.
+     *
+     * The slot is [CALLABLE_WORDS] wide and the word witness is not decoration: the first version of this file
+     * allocated one 8-byte pointer slot and `callable_custom_create2` wrote 16 bytes into it, which is a heap
+     * overflow whose only symptom was that the upper word — the `CallableCustom *` — had to survive on borrowed
+     * memory. Reading it back is the cheapest way to know the engine really built a custom callable here.
+     */
     private fun createCallable(id: Long, ownerId: Long): CPointer<COpaquePointerVar>? {
         val create = Gd.callableCustomCreate2 ?: return null
-        val slot = nativeHeap.alloc<COpaquePointerVar>()
+        val slot = nativeHeap.allocArray<COpaquePointerVar>(CALLABLE_WORDS)
         memScoped {
             val info = alloc<GDExtensionCallableCustomInfo2>()
             val tagged: COpaquePointer? = id.toCPointer()
@@ -228,9 +532,19 @@ internal object CallableBridge {
             info.to_string_func = null
             info.get_argument_count_func = null
             // "Provided struct can be safely freed once the function returns": the engine copies what it needs.
-            create.invoke(slot.ptr, info.ptr)
+            create.invoke(slot, info.ptr)
         }
-        return slot.ptr
+        // `Callable(CallableCustom *)` zeroes `object` and then assigns the custom
+        // (core/variant/callable.cpp:416-423), so word 1 is that pointer and must not be null. Word 0 is the
+        // `StringName method`, which the custom constructor leaves empty.
+        val custom = slot[(CALLABLE_WORDS - 1).toLong()]
+        if (custom == null) {
+            nativeHeap.free(slot)
+            withBindingLock { slotBad++ }
+            report("callable_custom_create2 produced no CallableCustom for connection $id")
+            return null
+        }
+        return slot
     }
 
     /**

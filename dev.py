@@ -97,7 +97,7 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None, resid
         raise RuntimeError(f"{name}: missing success marker {expected!r}")
     failure = (r"failures=[1-9]\d*|"
                r"(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|"
-               r"REFCOUNT|CLOSURE|STRESS|THREADREF|ARRAY|LEAK)_FAIL|ERROR: automatic")
+               r"REFCOUNT|CLOSURE|CALLABLE|STRESS|THREADREF|ARRAY|LEAK)_FAIL|ERROR: automatic")
     if residue is None:
         failure = r"Leaked instance|leaked at exit|" + failure
     elif re.search(r"Leaked instance", output):
@@ -131,6 +131,11 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None, resid
         # connects a signal that does not exist. Each one is the engine reporting a refusal it made itself.
         "closure_probe": [r"Error calling from signal 'kotlin_damaged' to callable",
                           r"Attempt to connect nonexistent signal 'no_such_signal'"],
+        # D hands an INT where the table declares a `Callable`; K calls a handout whose owner already died, which
+        # `Callable::callp` refuses before the function pointer (core/variant/callable.cpp:51-58). Both wordings
+        # are GDScript's `_get_call_error` (modules/gdscript/gdscript_vm.cpp:121-152).
+        "callable_probe": [r"Invalid type in function 'kotlin_fire \(via call\)'",
+                           r"Attempt to call function '<CallableCustom> \(Callable\)' on a null instance"],
     }
     for line in output.splitlines():
         if re.match(r"(?:SCRIPT )?ERROR:", line) and not any(re.search(pattern, line) for pattern in expected_errors.get(scene, [])):
@@ -267,6 +272,7 @@ def main():
         run_scene("array_probe", "array-probe", expected="ARRAY_RESULT failures=0")
         run_scene("refcount_probe", "refcount-probe", expected="REFCOUNT_RESULT failures=0")
         run_scene("closure_probe", "closure-probe", expected="CLOSURE_RESULT failures=0")
+        run_scene("callable_probe", "callable-probe", expected="CALLABLE_RESULT failures=0")
         run_scene("stress_probe", "stress-probe", expected="STRESS_RESULT failures=0")
         run_scene("thread_ref", "thread-ref", expected="THREADREF_RESULT failures=0")
         run_scene("threaded_load", "threaded-load", expected="THREADED_RESULT failures=0")

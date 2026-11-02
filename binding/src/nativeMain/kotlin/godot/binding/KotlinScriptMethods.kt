@@ -3,6 +3,7 @@
 package godot.binding
 
 import godot.gdext.*
+import godot.scripting.Callable
 import godot.scripting.Node
 import godot.scripting.Node2D
 import godot.scripting.RefCounted
@@ -251,6 +252,15 @@ internal class ScriptCallFrame(
     private val rError: CPointer<GDExtensionCallError>?,
 ) {
     /**
+     * The borrow ids this frame handed out, and nothing else. A `Callable` argument is a pointer into *this call's*
+     * argument array, so it is this frame's job to expire it — and only its own: a nested dispatch from a handler
+     * (a callback that calls back into Kotlin) ends its own frame while this one is still running, and a shared
+     * "clear every borrow" registry would invalidate a pointer that is still live. See
+     * [godot.binding.CallableBridge.endCall].
+     */
+    private val borrowIds = mutableListOf<Long>()
+
+    /**
      * Reads one argument as an engine int. INT's `PtrToArg::EncodeT` is int64 (spike 1) and
      * `get_variant_to_type_constructor(INT)` is `VariantTypeConstructor<int64_t>::type_from_variant`
      * (core/extension/gdextension_interface.cpp:649-654, core/variant/variant_internal.h:1001-1004),
@@ -398,6 +408,26 @@ internal class ScriptCallFrame(
      */
     fun refCountedArg(index: Int): RefCounted? =
         objectArgId(index)?.takeIf { NodeAccess.isRefCounted(it) }?.let { RefCounted.wrap(it) }
+
+    /**
+     * A declared `Callable` parameter: the caller's own Variant, taken by address and registered as a *borrow*
+     * belonging to this frame.
+     *
+     * No copy is made — that is what [godot.scripting.Callable.retainFor] is for — so this wrapper is only
+     * meaningful while the engine's `call_func` has the argument array alive, and [endCall] ends it. A script that
+     * keeps the wrapper and calls it later gets a refused call, never a read of the caller's stack.
+     */
+    fun callableArg(index: Int): Callable? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val value = arguments[index.toLong()] ?: return null
+        if (variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_CALLABLE) return null
+        val id = CallableBridge.borrowArgument(value)
+        if (id < 0) return null
+        borrowIds.add(id)
+        KotlinScriptType.count("arg_reads")
+        return Callable.ofBorrow(id)
+    }
 
     /**
      * An ARRAY argument, walked element by element, or null when the Variant is not an array or holds anything
@@ -577,6 +607,61 @@ internal class ScriptCallFrame(
      * handing the same object to GDScript raises `get_reference_count()` by 1 rather than transferring it.
      */
     fun returnRefCounted(value: RefCounted?) = returnObjectId(value?.instanceId)
+
+    /**
+     * A declared `Callable` return value — the boundary GDScript could not reach before #42, when the only
+     * callable a Kotlin closure could produce was one it never got back.
+     *
+     * Two writes, one per direction the wrapper can be in:
+     *  * a **handout** is our own `Callable`, still living in the 16-byte slot `callable_custom_create2` built in.
+     *    `variant_get_ptr_from_type_constructor(CALLABLE)` is `Variant(*(Callable *)p_from)`
+     *    ([core/variant/variant_internal.h:996-999](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_internal.h#L996)),
+     *    so the engine's copy takes its own reference on the custom and the handout outlives this call by exactly
+     *    as many references as GDScript kept.
+     *  * a **borrow or retained copy** is passed through with `variant_new_copy`, which is
+     *    `memnew_placement(r_dest, Variant(*p_src))` — the same copy the engine would make for `var x = argument`.
+     *
+     * A wrapper whose registration is already gone answers NIL, like a dead object wrapper does: the callable was
+     * freed with its script instance, and `null` is the value that says so.
+     */
+    fun returnCallable(value: Callable?) {
+        if (value == null) {
+            variantWriteNil(rReturn)
+            ok(rError)
+            return
+        }
+        if (value.isHandout) {
+            val slot = CallableBridge.handoutSource(value.handoutId)
+            val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_CALLABLE)
+            if (slot != null && toVariant != null) {
+                toVariant.invoke(rReturn, slot)
+                ok(rError)
+                return
+            }
+        } else {
+            val source = CallableBridge.incomingSource(value.incomingId)
+            val copy = Gd.variantNewCopy
+            if (source != null && copy != null) {
+                copy.invoke(rReturn, source)
+                ok(rError)
+                return
+            }
+        }
+        variantWriteNil(rReturn)
+        ok(rError)
+    }
+
+    /**
+     * Ends a dispatched call. The [callableArg] borrows *this frame* read are invalid from here, because the
+     * Variant each points at belongs to this call's argument array and that array is gone with the frame. Borrows
+     * of an outer frame — a nested dispatch that ended inside a handler — are left alone, because their array is
+     * still alive. `siCall` runs this after its dispatch branches, on every path.
+     */
+    fun endCall() {
+        if (borrowIds.isNotEmpty()) {
+            CallableBridge.endCall(borrowIds)
+        }
+    }
 
     fun returnLong(value: Long) {
         variantWriteInt(rReturn, value)

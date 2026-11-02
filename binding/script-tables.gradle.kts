@@ -37,7 +37,7 @@
 //     supports one Long argument. Other arities/types remain a separate API task.
 //   * methods: `fun name(a: T, b: U): R` with a single-line signature; body is either `{` on its own
 //     line or on the signature line (skipped to the matching `}`), or `= expression` on one line.
-//     T and R in Long / Double / Boolean / String / Node / Node2D / RefCounted /
+//     T and R in Long / Double / Boolean / String / Node / Node2D / RefCounted / Callable /
 //     List<Long or Double or Boolean or String> / Map<String, Long or Double or Boolean or String>;
 //     no annotation or `Unit` means void. A script names the
 //     types the boundary can carry — never a cinterop type, so `String` is the only text type
@@ -114,6 +114,12 @@ val engineTypes = mapOf(
     // and a different ownership contract: the wrapper a script *receives* borrows, while one it gets from
     // `Godot.instantiateRef` owns a registered reference. See `godot.scripting.RefCounted`.
     "RefCounted" to EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "refCountedArg", "returnRefCounted", false),
+    // The callable boundary, and the only type whose *wrapper* has three lifetimes rather than two: an argument is
+    // a borrow of the caller's Variant that `siCall` expires at the end of the call, `retainFor` copies one into a
+    // slot owned by the script instance, and `Godot.makeCallable` hands GDScript a callable built here. Both
+    // directions cross as a CALLABLE Variant and neither is Inspector-visible, so `propValueClass` is null. See
+    // `godot.scripting.Callable`.
+    "Callable" to EngineType("GDEXTENSION_VARIANT_TYPE_CALLABLE", null, "callableArg", "returnCallable", false),
     // The container boundary. A parameter is a **snapshot** walked out of the caller's Variant
     // (`variant_get_indexed`/`variant_get_keyed` — the array itself is never retained, so a later mutation by
     // GDScript is invisible); a return value is built here and handed over by `variant_duplicate`. The element
@@ -170,7 +176,7 @@ fun splitParameters(text: String): List<String> {
 }
 
 val supportedBoundaryTypes =
-    "Long, Double, Boolean, String, Node, Node2D, RefCounted, " +
+    "Long, Double, Boolean, String, Node, Node2D, RefCounted, Callable, " +
         "List<Long|Double|Boolean|String>, Map<String, Long|Double|Boolean|String>"
 
 class ParsedArgument(val name: String, val type: String)

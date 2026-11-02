@@ -1,0 +1,103 @@
+package godot.scripting
+
+import godot.binding.CallableBridge
+
+/**
+ * Something callable across the engine boundary — the Kotlin side of Godot's `Callable`.
+ *
+ * A script meets this type in three places and each one decides what it may do with it:
+ *  * **borrowed** — a `Callable` argument of a script method. It is the caller's Variant, read in place, and it
+ *    stops existing when *that* method returns — not when an inner one does: a handler this callable runs can call
+ *    back into Kotlin, and the borrow it read dies with its own frame while this one stays live. [call] on an
+ *    expired wrapper answers false and counts `cb_stale`. This is the same borrow rule a `Node` argument follows,
+ *    except that a node's identity outlives the call and a borrowed callable's does not.
+ *  * **retained** — what [retainFor] answers: a copy of the caller's Variant, owned by the script instance that
+ *    asked for it and released with it. A retained callable survives frames, which is what makes it storable in a
+ *    field and fireable by a timer.
+ *  * **a handout** — what [Godot.makeCallable] answers: one of this script's own closures, built as an engine
+ *    `Callable` and handed to GDScript as a return value or a signal argument. GDScript may keep it, connect it
+ *    elsewhere, or call it later; the closure stays owned by the script instance that made it.
+ *
+ * The three states are mutually exclusive and encoded as plain `Long`s, so a script field of this type carries no
+ * engine pointer and survives a call boundary the way [Node.instanceId] does. [release] ends whichever state the
+ * wrapper is in and answers false for a borrowed one, which has nothing to release.
+ *
+ * One argument, an engine `INT` read as `Long`, is all the typed layer can carry through a callable today — the
+ * same restriction [Node.connect] documents for signal handlers.
+ */
+class Callable internal constructor(
+    internal val handoutId: Long,
+    internal val incomingId: Long,
+    internal val retained: Boolean,
+) {
+    /** True for a callable this script built with [Godot.makeCallable]. */
+    val isHandout: Boolean get() = handoutId != 0L
+
+    /** True for a copy this script kept with [retainFor]. */
+    val isRetained: Boolean get() = incomingId != 0L && retained
+
+    /** True for an argument that is only alive inside the call that delivered it. */
+    val isBorrowed: Boolean get() = incomingId != 0L && !retained
+
+    /**
+     * Whether calling it would reach something.
+     *
+     * For a handout this is this binding's own registration and its owner; for an incoming callable it is Godot's
+     * answer, `Callable.is_valid()` — so a callable whose object was freed reads false without a Kotlin-side guess.
+     */
+    fun isValid(): Boolean =
+        if (isHandout) CallableBridge.isLive(handoutId) else CallableBridge.isValidIncoming(incomingId)
+
+    /**
+     * Calls it with one argument. False means the callable is gone, was never valid, or the engine refused; a
+     * refusal is counted (`cb_invoke_fail`, `cb_stale`) rather than thrown, so a deferred fire never aborts a frame.
+     */
+    fun call(value: Long): Boolean =
+        if (isHandout) CallableBridge.call(handoutId, value) else CallableBridge.invoke(incomingId, value)
+
+    /**
+     * Keeps a borrowed argument past this call, on behalf of [owner] — the script instance that owns the field it
+     * is about to be stored in. Fails with a Kotlin error for a handout (already kept) or a callable whose owner
+     * is gone, which is the only way a `retainFor` on a stale wrapper can be reported honestly.
+     */
+    fun retainFor(owner: GodotScript): Callable {
+        if (isHandout) error("a Callable made by this script is already kept; use release() to give it back")
+        if (isRetained) error("this Callable is already retained")
+        val id = CallableBridge.hold(incomingId, owner.instanceId)
+        if (id < 0) error("Callable could not be retained: instance ${owner.instanceId} is not live or the argument is gone")
+        return Callable.ofRetained(id)
+    }
+
+    /**
+     * Gives this wrapper's hold back now. False for a borrowed wrapper — which has nothing to give — and for one
+     * already released, so a double call is harmless.
+     */
+    fun release(): Boolean = when {
+        isHandout -> CallableBridge.releaseHandout(handoutId)
+        isRetained -> CallableBridge.releaseHeld(incomingId)
+        else -> false
+    }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is Callable) return false
+        // Godot compares two custom callables by `call_func` + `userdata`
+        // (core/extension/gdextension_interface.cpp:65-73), i.e. by exactly these two numbers, so a Kotlin `==`
+        // and a GDScript `callable == callable` agree on the one thing a script can observe.
+        return handoutId == other.handoutId && incomingId == other.incomingId && retained == other.retained
+    }
+
+    override fun hashCode(): Int = (handoutId * 31L + incomingId + (if (retained) 7L else 0L)).toInt()
+
+    override fun toString(): String = when {
+        isHandout -> "Callable(handout=$handoutId)"
+        isRetained -> "Callable(retained=$incomingId)"
+        else -> "Callable(borrowed=$incomingId)"
+    }
+
+    internal companion object {
+        fun ofHandout(id: Long): Callable = Callable(id, 0L, false)
+        fun ofBorrow(id: Long): Callable = Callable(0L, id, false)
+        fun ofRetained(id: Long): Callable = Callable(0L, id, true)
+    }
+}

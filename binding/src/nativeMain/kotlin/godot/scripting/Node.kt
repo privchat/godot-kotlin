@@ -194,4 +194,22 @@ object Godot {
      */
     fun callConnection(connection: Long, value: Long): Boolean =
         godot.binding.CallableBridge.call(connection, value)
+
+    /**
+     * Builds a `Callable` out of a Kotlin closure and answers a wrapper that GDScript can hold.
+     *
+     * This is the outgoing half of the `Callable` boundary type: a script returns one, the caller stores it in a
+     * variable, connects it to some other node's signal or calls it three frames later, and every one of those
+     * reaches [handler] through the same guarded entry a connection uses. [label] only names the boundary error
+     * site (`Callable.<label>` in `boundary_sites`).
+     *
+     * Like a connection, the callable belongs to [owner]'s script instance: when that instance dies the closure is
+     * unregistered, and a GDScript variable still holding it gets an invalid callable whose `call()` is refused —
+     * never a call into a dead Kotlin object. Use [Callable.release] to give it back sooner.
+     */
+    fun makeCallable(owner: GodotScript, label: String = "callable", handler: (Long) -> Unit): Callable {
+        val id = godot.binding.CallableBridge.makeHandout(owner.instanceId, label, handler)
+        if (id < 0) error("could not build a Callable for $label")
+        return Callable.ofHandout(id)
+    }
 }
