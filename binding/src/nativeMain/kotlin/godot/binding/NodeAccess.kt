@@ -143,11 +143,24 @@ internal object NodeAccess {
     private fun argsOf(mem: MemScope, first: GDExtensionConstVariantPtr): CArrayPointer<GDExtensionConstVariantPtrVar> =
         mem.allocArray<GDExtensionConstVariantPtrVar>(1).also { it[0] = first }
 
-    /** A Node answer. RefCounted classes are refused here because their reference has to be taken in [withInstantiated]. */
+    /**
+     * A Node answer, for the two callers that return a `Node` wrapper.
+     *
+     * RefCounted classes are refused here because their reference has to be taken inside [withInstantiated], and
+     * *everything else* is refused too: the promise is the return type, not the engine's ability to construct.
+     * `ClassDB.instantiate("Object")` succeeds, and a `Node` wrapper over it is worse than a failure — every
+     * method the wrapper offers (`addChild`, `get_child`, `free` through the Node path) is a ptrcall against a
+     * hash that object does not have, so the lie only surfaces far away from the call that made it. Measured as
+     * `desktop:creation_smoke` C-i.
+     */
     fun construct(className: String): Long {
         val id = withInstantiated(className) { built ->
             val created = idOf(built)
             check(!isClass(created, "RefCounted")) { "$className is RefCounted; use Godot.instantiateRef" }
+            check(isClass(created, "Node")) {
+                "$className is not a Node; Godot.instantiate returns a Node — use Godot.instantiateRef for a " +
+                    "reference counted class"
+            }
             created
         }
         check(isAlive(id)) { "The created $className object is not addressable" }

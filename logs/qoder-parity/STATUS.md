@@ -12,22 +12,34 @@
 
 ## 当前批次
 
-**B2 — `siGet` 方法回退（矩阵 3.8 前置）**：`obj.method_name` 在 Kotlin 脚本对象上产出真实 `Callable`，而不是 `null`/报错；同批验证编辑器 Connections 面板能列能连（并做任务 #18 的 GUI 实测）。
+**B3 — 对象/容器作 `@Export`（矩阵 3.3/3.4）**：属性通道承载对象、资源与容器；含编辑器占位实例路径与 `get_property_list`/`validate_property`/`property_can_revert` 往返，存盘重开读回。
 
 - 状态：未开始
-- 验收：新驱动用例（取得 callable、跨帧 `call()`、死亡宿主 `is_null`、bind 尾部参数进 `SignalArgs` 的既有缺口一并处理）+ `dev.py check` 会话数增加且全绿 + iOS 探针同步；`[未验证]` 面写进 §5octiesdecies。
+- 验收：新驱动用例（对象属性写入→存盘→重开读回、资源属性、容器属性、非法类型拒绝）+ `dev.py check` 会话数增加且全绿 + iOS 探针同步；`[未验证]` 面写进 §6vicies。**GUI 鼠标点击不属于本批判据**，除非法则不写明（#18 仍单列）。
 
 ## 已完成批次
 
+**B2 — `siGet` 方法回退（矩阵新增 2.14 / 3.8 前置 / 6.2、6.3、6.11 半段）[已验证@2026-11-03]**：`obj.method_name` 在 Kotlin 脚本对象上产出真实 `Callable`、`obj.signal_name` 产出真实 `Signal`（信号先于方法，顺序与构造方式对齐 `CSharpInstance::get`，`modules/mono/csharp_script.cpp:1522-1582`；句柄只持 `ObjectID`，不替宿主延命）；`get_method_argument_count` 由脚本表回答，未声明即 `not valid` 交回 ClassDB（新格 `arity_ok`/`arity_miss`）。跨帧（J）、死宿主由**引擎**拒（K）、`set_script` 换装后既有句柄按名字解析到新脚本（L）、`bind`/`CONNECT_PERSIST`（M）全部字面实测。驱动 `member_store.kt`+`member_store_b.kt`+`member_probe.gd`（A–M）`MEMBER_RESULT failures=0`、恰好 5 条被断言的引擎拒绝（`dev.py` 既列正则又要求**正好 5 条**）；机制见 docs/M2_SCRIPT_LANGUAGE_ABI.md §5octiesdecies。
+- Codex 评审本批四处已修并复核：① `Signal.connect` 返回 `Error`（`OK==0`）⇒ 判据 `int(connected)==OK`；② `disconnect` 返回 void ⇒ 调用后断 `is_connected==false`；③ 矩阵 1.13 的"容器元素双向支持"是过满口径，生成器明确拒 `List<StringName>`/`List<Callable>`/嵌套容器 ⇒ 收回为"实测范围是标量面"；④ §1 C# 基线那句"SourceGenerator 从 `extension_api.json` 生成全部绑定"无证据 ⇒ 按本地 `modules/mono/editor/bindings_generator.cpp`（读运行时 ClassDB）与 `Godot.SourceGenerators`（用户脚本 Roslyn）更正并标 `[C#文档]`。
+- 同批修评审记下的类型承诺缺口：`NodeAccess.construct` 除 `RefCounted` 之外再拒任何非 Node 类（`Godot.instantiate("Object")` ⇒ `is not a Node`，拒绝路径不泄漏），负例进 `desktop:creation_smoke` C-i，`Godot.instantiate` KDoc 随之改写。
+- **同批未闭合**：#18 Connections 面板的鼠标点击与持久化到 `.tscn`（**机器方法列表 ≠ GUI**）；bind 过的连接在发射时把尾参追加进 `SignalArgs`（6.11 剩余一半）；`_get` 兜底（C# 有，本层无对应通道）。
+
 **B1 — 边界类型补全（矩阵 1.11/1.13）**：`StringName` 作声明类型（参数 + 返回 + 发射 + 元数据）、`GodotObject` 作声明类型（参数 + 返回 + 容器元素）、`List<GodotObject>`/`Map<String, GodotObject>`、类型化 `Array[Node2D]` 参数断言、`Godot.connect/connectArgs` target 由 `Node` 放宽到 `GodotObject`。驱动 `boundary_store.kt`（22 方法）+ `boundary_probe.gd`（A–O）`BOUNDARY_RESULT failures=0`、退出码 0、清理归零；机制见 docs/M2_SCRIPT_LANGUAGE_ABI.md §5septiesdecies。**同批遗留**：嵌套容器仍被生成器拒（归 1.10/1.11 尾项）。
+
+## 最新验收证据（2026-11-03，B2 收口）
+
+- 桌面：`JAVA_HOME=/opt/homebrew/opt/openjdk@17/... python3 dev.py check` ⇒ **49 个会话全绿**，部署哈希 `81f9fc13259d40d1`（新增第 49 场 `member-probe`）。
+- iOS：`python3 ios_simulator.py probes` ⇒ **6 场完整探针通过**（新增 `ios-member_probe`）。
+- 交叉目标：`compileKotlinAndroidNativeArm64` / `compileKotlinIosArm64` / `compileKotlinIosSimulatorArm64` 全部 BUILD SUCCESSFUL（JDK 17）。
 
 ## 后续批次（顺序与理由见矩阵末尾）
 
-B3 对象/容器作 `@Export` → B4 `extension_api.json` API 自动生成地基 + 覆盖率报告 → B5 语义源码分析替代行文本子集 → B6 发布（Android APK / macOS 导出 / Release / 去源码 / 符号化）→ B7 调试与编辑器重编译循环 → B8 C# 对照实测。
+B4 `extension_api.json` API 自动生成地基 + 覆盖率报告 → B5 语义源码分析替代行文本子集 → B6 发布（Android APK / macOS 导出 / Release / 去源码 / 符号化）→ B7 调试与编辑器重编译循环（含 #18 GUI 点击与 #22 调试器协议）→ B8 C# 对照实测。
 
 ## 最近提交
 
-- B1/#46 边界类型批次（本批，见 TODO.md 2026-11-03 执行记录）
+- B2/#47 属性通道句柄与 arity 批次（本批，见 TODO.md 2026-11-03 执行记录）
+- B1/#46 边界类型批次（`fea9b4b`）
 - `a1dfe4a` Track reference leases by script incarnation and verify full iOS probes（交接基线）
 
 ## 外部阻塞

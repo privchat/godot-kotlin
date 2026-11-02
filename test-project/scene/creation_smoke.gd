@@ -96,6 +96,12 @@ func _ready() -> void:
 	_check(unknown.contains("not an instantiable class"), "C-i", "unknown class answered %s" % unknown)
 	var plain_node_2d: String = actor.call("kotlin_spawn_refused", "Node")
 	_check(plain_node_2d == "created node2d=false", "C-i", "a plain Node answered %s" % plain_node_2d)
+	# `ClassDB.instantiate("Object")` succeeds, so the only thing standing between it and a `Node` wrapper that
+	# ptrcalls Node methods onto an object without them is this class test. The created object is destroyed on the
+	# way out — C-g's orphan ledger is the proof, and the exit leak report is the harness's.
+	var not_a_node: String = actor.call("kotlin_spawn_refused", "Object")
+	_check(not_a_node.contains("is not a Node"), "C-i",
+		"instantiate(\"Object\") promised a Node for a non-Node object: %s" % not_a_node)
 	var wrong_dimension: String = actor.call("kotlin_spawn2d_refused", "Control")
 	_check(wrong_dimension == "Control is not a Node2D", "C-i", "instantiate2D(Control) answered %s" % wrong_dimension)
 	var sprite: String = actor.call("kotlin_spawn2d_refused", "Sprite2D")

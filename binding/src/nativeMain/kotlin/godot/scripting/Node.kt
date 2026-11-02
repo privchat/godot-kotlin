@@ -180,9 +180,13 @@ object Godot {
     /**
      * Creates an instance of the Godot class [className] (`"Node2D"`, `"Sprite2D"`, `"Label"`, …).
      *
-     * Fails with a Kotlin error for an unknown, abstract, non-exposed or RefCounted class — reference counted
+     * The promise is the return type, so a class that is not a `Node` fails here with a Kotlin error — unknown,
+     * abstract and non-exposed classes included. `"Object"` is the case worth naming: `ClassDB.instantiate` builds
+     * it happily, and a `Node` wrapper over it would turn every `addChild`/`get_child`/`free` into a ptrcall
+     * against a hash the object does not have, surfacing far from the call that made the mistake. Reference counted
      * answers belong to [instantiateRef], which is the only path that can take the reference
-     * `ClassDB.instantiate` hands to its Variant before that Variant dies.
+     * `ClassDB.instantiate` hands to its Variant before that Variant dies; a non-Node, non-RefCounted class has no
+     * factory here at all until the complete API adds one that returns a [GodotObject].
      */
     fun instantiate(className: String): Node {
         val id = NodeAccess.construct(className)

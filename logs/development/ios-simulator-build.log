@@ -16,15 +16,15 @@
 > Task :fingerprintXcodebuildIphoneos UP-TO-DATE
 > Task :dumpXcodebuildArgsIphoneos SKIPPED
 > Task :convertSyntheticImportProjectIntoDefFileIphoneos UP-TO-DATE
-> Task :linkDebugStaticIosArm64 UP-TO-DATE
+> Task :linkDebugStaticIosArm64
 > Task :cinteropGodotIosSimulatorArm64 UP-TO-DATE
 > Task :compileKotlinIosSimulatorArm64 UP-TO-DATE
 > Task :fingerprintXcodebuildIphonesimulator UP-TO-DATE
 > Task :dumpXcodebuildArgsIphonesimulator SKIPPED
 > Task :convertSyntheticImportProjectIntoDefFileIphonesimulator UP-TO-DATE
-> Task :linkDebugStaticIosSimulatorArm64 UP-TO-DATE
+> Task :linkDebugStaticIosSimulatorArm64
 
-BUILD SUCCESSFUL in 592ms
-17 actionable tasks: 2 executed, 15 up-to-date
+BUILD SUCCESSFUL in 8s
+17 actionable tasks: 4 executed, 13 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
 DEVELOPMENT_EXIT_CODE=0

@@ -29,12 +29,13 @@
 
 ## 1. 类型化 Godot API（自动生成）
 
-C# 基线：`modules/mono/godotSharp/SourceGenerator` 从 `extension_api.json` 为**每一个** ClassDB 类生成强类型 C# 类（含 `new()`）、每一个单例、每一个内置结构体（`Vector2`/`Transform3D`/`Rect2i`/…）、每一个枚举、虚方法与事件信号；`Variant` 与强类型互转。
+C# 基线（在本地 4.8-beta2 源码读到的，标注为**[C#文档]**：未在本机跑过 .NET 编辑器，但文件与行号已核实）：为每一个 ClassDB 类生成强类型 C# 的是 **`modules/mono/editor/bindings_generator.cpp`**，它遍历**运行时 ClassDB**而不是任何 JSON —— `ClassDB::get_class_list`（:3867）、`ClassDB::classes.getptr`（:3891）、`Engine::get_singleton()->has_singleton`（:3896，单例）、`_populate_builtin_type_interfaces`（:4726，内置结构体）、`_populate_global_constants`（:5061，全局枚举/常量）、`_generate_cs_signal`（:3171，C# 事件），出口是 `generate_cs_api`（:2076）/ `generate_cs_core_project`（:1752）/ `generate_cs_editor_project`（:1929）。`extension_api.json` 是 GDExtension 与 GDScript 语言服务的产物，不是这条生成链的输入。
+**`Godot.SourceGenerators`** 在 `modules/mono/editor/Godot.NET.Sdk/Godot.SourceGenerators/`（`ScriptPropertiesGenerator.cs`、`ScriptMethodsGenerator.cs`、`ScriptSignalsGenerator.cs`、`ScriptRegistrarGenerator.cs`、`ScriptSerializationGenerator.cs`、`ScriptPathAttributeGenerator.cs`），是**用户脚本编译期**的 Roslyn 生成器：把 `[Export]` 属性、`[Signal]` 事件、partial 方法与 `ScriptManager` 注册码生成出来，不生成引擎类绑定。此前本节把两者混写成"SourceGenerator 从 extension_api.json 生成所有绑定"，属无证据断言，已更正。
 
 | 能力 | 触发动作 | C# 基线 | Kotlin 要求 | 状态 | 证据 / 缺口 |
 |---|---|---|---|---|---|
-| 1.1 生成器输入固定 API 描述 | 构建时读 `godot-api/4.8-beta2/extension_api.json` | [C#文档] 同一 JSON 驱动全部生成 | 同一文件为唯一来源，禁止手写镜像表 | 未开始 | 文件已在库内；尚无生成器消费它 |
-| 1.2 类覆盖：Object/RefCounted/Node/Resource/Control | 用户 `class Mover : Node2D` 并能调用该类任意 public 方法 | 全类全方法 | 先覆盖 A 级（Node/Resource/Control/2D/3D），逐类报告覆盖与不支持原因 | 实现中 | 现仅手写 `Node/Node2D/RefCounted/GodotScript` 的少数方法（`NodeAccess`/`scripting/Node.kt`）；`desktop:creation_smoke` 只证明已有子集 |
+| 1.1 生成器输入固定 API 描述 | 构建时读 `godot-api/4.8-beta2/extension_api.json` | [C#文档] C# 侧不读该 JSON：绑定生成器遍历运行时 ClassDB（见本节基线） | 同一文件为唯一来源，禁止手写镜像表 | 未开始 | 文件已在库内；尚无生成器消费它 |
+| 1.2 类覆盖：Object/RefCounted/Node/Resource/Control | 用户 `class Mover : Node2D` 并能调用该类任意 public 方法 | 全类全方法 | 先覆盖 A 级（Node/Resource/Control/2D/3D），逐类报告覆盖与不支持原因 | 实现中 | 现仅手写 `Node/Node2D/RefCounted/GodotScript` 的少数方法（`NodeAccess`/`scripting/Node.kt`）；`desktop:creation_smoke` 只证明已有子集。工厂现在**按返回类型的承诺拒绝**：`Godot.instantiate("Object")`（以及任何非 Node 类）报 `is not a Node`、拒绝路径销毁已建对象不漏（C-i @`81f9fc13259d40d1`）——评审记下的缺口已修，B4 完整 API 不得沿用旧行为 |
 | 1.3 2D/3D 节点与变换类型 | `position/rotation/scale/globalPosition`；`Node3D` + `Transform3D` | 全 | Vector2/Vector3/real_t 编组已实测（float32 快照），3D 类未覆盖 | 桌面验证(子集) | `desktop:creation_smoke`、`desktop:regression-1i`；`[C#实测]` 未做 |
 | 1.4 数学/内置结构体 | `Vector2 + Vector2`、`Rect2`、`Color`、`Transform3D` | 全 ~40 个 builtin | 至少 Vector2/Vector2i/Rect2/Color/Transform2D/Transform3D 可跨界、可作属性 | 未开始 | 现仅 `Vector2`（作返回值/加法已实测）；`Vector2` 作方法参数/返回以外的面未测；`docs` §3.1 记录 real_t=float |
 | 1.5 动画 | `AnimationPlayer`、`play()`、`current_animation` 读写 | 全 ClassDB 面 | 至少 Animation/AnimationPlayer/AnimatedSprite2D 类型化可用 | 未开始 | 无用例 |
@@ -42,10 +43,10 @@ C# 基线：`modules/mono/godotSharp/SourceGenerator` 从 `extension_api.json` �
 | 1.7 音频 | `AudioStreamPlayer.play()`、`AudioStream` 资源加载 | 全 | 类型化 + 资源路径加载实测 | 未开始 | — |
 | 1.8 输入 | `Input`/`InputEventKey`、`_input/_unhandled_input` 虚方法 | 全 + 事件类型化 | 虚方法派发已通（生命周期），输入事件对象跨界未测 | 实现中 | 生命周期 override 有 `desktop:regression-1i`；`_input(event: InputEvent)` 无条目 |
 | 1.9 文件与资源 | `ResourceLoader`/`FileAccess`/`DirAccess` | 全 | 类型化入口 + 主线程约束写明 | 未开始 | 现有 `.kt` loader 是语言自身通道，不是用户 API |
-| 1.10 容器 API | `GodotArray<T>`/`GodotDictionary` | 是（且 `List<T>` 直用） | Kotlin `List/Map` 已双向；元素规则封闭（4 标量 + 3 对象类） | 桌面验证 | `desktop:array_probe`、`desktop:object_list_probe`；缺口见 1.11 |
+| 1.10 容器 API | `GodotArray<T>`/`GodotDictionary` | 是（且 `List<T>` 直用） | Kotlin `List/Map` 已双向；元素规则封闭（4 标量 Long/Double/Boolean/String + 4 对象类 Node/Node2D/RefCounted/GodotObject，共十六种拼写） | 桌面验证 | `desktop:array_probe`、`desktop:object_list_probe`；缺口见 1.11 |
 | 1.11 容器扩展 | `List<Object>`、`StringName` 跨界、嵌套容器 | 是 | `StringName` 声明类型 + `List<Object>`（引擎基类作元素类）+ 类型化 `Array[Node2D]` 参数断言 | 桌面验证 + iOS模拟器验证 | `desktop:boundary_probe@eabd11ccdd7eb0a8`、`ios:probes:boundary_probe`（A–O，`failures=0`、8 条预期 ERROR、清理归零）；**嵌套容器仍缺**（生成器拒 `List<List<Long>>`），归 1.10/1.11 尾项 |
 | 1.12 枚举 | 每个 Godot 枚举是 C# 枚举并可用于方法/属性 | 全 | 至少常用枚举（`Side`、`HorizontalAlignment`、`Error`、`Variant.Type`）有 Kotlin 表示与跨界规则 | 未开始 | 现在方法签名只认 `engineTypes` 表内类型 |
-| 1.13 StringName / Callable / Signal 类型 | `SignalName`、`Callable`、`signal += handler` | 是 | `Callable` 与 `StringName` 双向（参数/返回/容器元素/信号参数）已实测；引擎 `Signal` 对象未 | 桌面验证 + iOS模拟器验证 | `desktop:callable_probe`、`desktop:boundary_probe@eabd11ccdd7eb0a8`（`StringName` 参数+返回+发射+元数据四格）、`ios:probes:boundary_probe`；`Godot.connect` 的 target 已放宽到 `GodotObject`（对应 C# `GodotObject.Connect`）；引擎 `Signal` 对象作值仍未开始 |
+| 1.13 StringName / Callable / Signal 类型 | `SignalName`、`Callable`、`signal += handler` | 是 | **实测范围是标量面**：`Callable` 与 `StringName` 作方法参数、返回值、信号参数已跑通；`StringName` 另在**方法/信号元数据**（`get_method_list`/信号表公布的参数槽 `Variant.Type`）里可读回（B1 §5septiesdecies N 组）。`Callable` 的元数据槽**没有**断言过（只在值面测：返回、参数、`typeof==TYPE_CALLABLE`），`@Export` **属性**一侧也没有这两个类型（属性表仍是 Long/Double/Boolean/String，属矩阵 3.3/3.4 与 B3）——不要用"导出属性元数据双向"描述本批。作**容器元素两者都不支持**——`script-tables.gradle.kts:59-66` 明确拒绝 `List<StringName>`/`List<Callable>`/`Map<String, Callable>`（`GodotContainers` 只读标量与对象 id，`Callable` 元素还需要标量参数那条生命周期规则），生成器不会为它们产出表项；`StringName` 与 `Callable` 只出现在 `engineTypes` 的标量集合里。引擎 `Signal` 对象作值未开始 | 桌面验证(标量面) + iOS模拟器验证(标量面) | `desktop:callable_probe`、`desktop:boundary_probe@eabd11ccdd7eb0a8`（`StringName` 参数+返回+发射+元数据四格）、`ios:probes:boundary_probe`；`Godot.connect` 的 target 已放宽到 `GodotObject`（对应 C# `GodotObject.Connect`）。缺口：容器元素（含 1.11 的嵌套容器）→ 与 B4 生成器改造同批 |
 | 1.14 单例 | `Engine.TimeScale`、`OS`、`ProjectSettings` | 全 | 类型化单例访问入口 | 未开始 | `global_get_singleton` proc 已在 `Gd`，无用户 API |
 | 1.15 虚方法/override | `override void _Draw()`、`_Process(double)` | 全部 ClassDB virtual | `@ScriptMethod`-级：已支持声明的 4 个生命周期；其余靠方法表匹配 | 桌面验证(子集) | `_ready/_process/_enter_tree/_exit_tree`；`_input/_draw/_notification` 未 |
 | 1.16 覆盖率与不支持原因报告 | 构建产物 | C# 无（全生成），本项目要求有 | 每类/每方法：已生成、跳过原因、待办 | 未开始 | 依赖 1.1/1.2 |
@@ -69,6 +70,7 @@ C# 基线：Roslyn 语义分析 + source generator，支持任意 C# 语法；`p
 | 2.11 跨脚本调用 | `other as Enemy` / `GetNode<T>` | 是 | 生成的 `asPlayer()/asEnemy()` + `getNodeOrNull` 已实测 | 桌面验证 | `desktop:typed-node`、`desktop:regression-1i` |
 | 2.12 拒绝静默回退 | 未编译路径挂载 | 是 | 路径注册表精确匹配，miss 即失败 | 桌面验证 | `desktop:revision_probe`、`desktop:automatic_loader` |
 | 2.13 业务类真编入库 | 构建 | 是 | `src/scripts/kotlin` 进 `nativeMain` 源集，生成表调用同一声明 | 桌面验证 | 生成器头注 + 全部探针 |
+| 2.14 `obj.method_name` 属性形态取句柄 | GDScript 里 `store.kotlin_add` / `store.kotlin_pinged.connect(…)` | [C#文档] 是——`CSharpInstance::get` 依次给属性 trampoline → `Signal(id,name)` → `Callable(id,name)` → `_get`（`modules/mono/csharp_script.cpp:1522-1582`，本地源码逐行核对，未在 .NET 编辑器里跑对照） | `siGet` 在属性之后按**信号先于方法**造真实 `SIGNAL`/`CALLABLE` Variant；arity 由脚本表回答、未声明即 `not valid` 让 ClassDB 回答 | 桌面验证 + iOS模拟器验证 | `desktop:member_probe@81f9fc13259d40d1`（A–M，`MEMBER_RESULT failures=0`，跨帧 J、死宿主 K、换装既有句柄 L、bind/CONNECT_PERSIST M）、`ios:probes:member_probe`；机制见 `docs/M2_SCRIPT_LANGUAGE_ABI.md` §5octiesdecies。缺口：`_get` 兜底无对应通道；脚本继承链上的 arity；`Callable` 其余方法面 |
 
 ## 3. 编辑器集成
 
@@ -83,7 +85,7 @@ C# 基线：新建/挂载 `.cs`、Inspector 对全部导出类型（标量、对
 | 3.5 提示与默认值 | range/enum/placeholder，默认值可 revert | 是 | range 已有（仅 UI 提示），默认值=revert 基线已实测 | 桌面验证 | `desktop:editor-placeholder-check` |
 | 3.6 撤销重做 | Inspector 改值后 Ctrl-Z | 是 | 已通过编辑器 UndoRedo 探针 | 桌面验证 | 同上；GUI 鼠标路径未测 |
 | 3.7 保存重开 | 存盘→重开→值仍在 | 是 | 已实测 | 桌面验证 | 同上 |
-| 3.8 Connections 面板 | 面板里选 Kotlin 方法并连接、真实调用 | 是 | 未支持（GUI）；需 `siGet` 方法回退 + 可调用性 | 未开始 | TODO A4 line-61 |
+| 3.8 Connections 面板 | 面板里选 Kotlin 方法并连接、真实调用 | 是 | `siGet` 方法回退与 arity **已完成并实测**（2.14），面板的输入数据齐了：合并方法列表含 `kotlin_add`（两参 `left`/`right`）与 `kotlin_hello`、信号列表含 `kotlin_pinged`、属性句柄可直接 `connect`。**剩下的只有鼠标路径**——面板 listing 与 connect 按钮的真实点击（#18） | 实现中 | `desktop:member_probe@81f9fc13259d40d1` I/E/M 组（机器读，**不等于 GUI 通过**）；`desktop:editor-*` 无面板点击；TODO #18 仍开 |
 | 3.9 工具脚本 | `[Tool]` 等价 + 编辑器执行 | 是 | 全部 Kotlin 脚本为非工具脚本 | 未开始 | TODO A4 line-60 |
 | 3.10 全局类识别 | `[GlobalClass]` 进类型选择器 | 是 | `global_script_class_cache.cfg` 有生成，实际编辑器识别未验收 | 实现中 | `.godot/global_script_class_cache.cfg` 存在 |
 | 3.11 外部 IDE 入口 | Rider/VS 打开、补全、诊断 | 是 | Gradle/Kotlin/Native 工程可被 IDE 打开；无补全/诊断接入说明 | 未开始 | — |
@@ -93,7 +95,7 @@ C# 基线：新建/挂载 `.cs`、Inspector 对全部导出类型（标量、对
 
 | 能力 | 触发动作 | C# 基线 | Kotlin 要求 | 状态 | 证据 / 缺口 |
 |---|---|---|---|---|---|
-| 4.1 干净目录一键初始化 | clone → build → run | `dotnet build` + 编辑器 | `dev.py build/run/check` 一条命令；含首次扩展导入 | 桌面验证 | `dev.py check`（本机 47 场 @`e9131ee63a809b94`）；干净克隆复现待做（C-7） |
+| 4.1 干净目录一键初始化 | clone → build → run | `dotnet build` + 编辑器 | `dev.py build/run/check` 一条命令；含首次扩展导入 | 桌面验证 | `dev.py check`（本机 49 场 @`81f9fc13259d40d1`）；干净克隆复现待做（C-7） |
 | 4.2 增量构建 | 改一个脚本 | 是 | Gradle 增量 + 生成表 wipe/regen | 桌面验证 | `dev.py build` 两轮 |
 | 4.3 失败保留旧部署 | 编译错误 | 是 | 已实测 | 桌面验证 | `desktop:verify-failure` |
 | 4.4 产物/源码/符号一致 | 部署校验 | 是 | 库 SHA-256、脚本字节、dSYM UUID | 桌面验证 | `dev.py build` 校验行 |
@@ -117,8 +119,8 @@ C# 基线：新建/挂载 `.cs`、Inspector 对全部导出类型（标量、对
 | 能力 | 触发动作 | C# 基线 | Kotlin 要求 | 状态 | 证据 / 缺口 |
 |---|---|---|---|---|---|
 | 6.1 引用责任 | 参数/返回值寿命 | GC + IDisposable | 借用为默认，持有必须显式且登记属主；环无自动救济 | 桌面验证+iOS | `desktop:refcount_probe`、`desktop:thread_ref`、`ios:probes` |
-| 6.2 换装/回收 | `set_script` 换脚本 | GC 处理 | 旧 incarnation 凭证失效、按脚本身份回收 | 桌面验证 | `desktop:defect_probe`（443 断言） |
-| 6.3 闭包/Callable/信号所有权 | 连接、断开、宿主先死 | 事件 + GC | 三态（借/留存/手发）+ `siFree` 回收 | 桌面验证+iOS | `desktop:closure_probe`、`desktop:callable_probe`、`ios:probes` |
+| 6.2 换装/回收 | `set_script` 换脚本 | GC 处理 | 旧 incarnation 凭证失效、按脚本身份回收；**既有 `(object, name)` 句柄在换装后按名字解析到新脚本**（与 C#/GDScript 的标准句柄语义一致） | 桌面验证 | `desktop:defect_probe`（443 断言）、`desktop:member_probe` L 组（`hello`→`hello-from-b`，`set_script(null)` 后属性与调用双双无答案） |
+| 6.3 闭包/Callable/信号所有权 | 连接、断开、宿主先死 | 事件 + GC | 三态（借/留存/手发）+ `siFree` 回收；属性通道产出的 `Callable`/`Signal` 只持 `ObjectID`：跨帧有效、宿主 `free()` 后 `is_valid()==false` 且调用被**引擎**拒，本层不留任何 keep | 桌面验证+iOS | `desktop:closure_probe`、`desktop:callable_probe`、`desktop:member_probe` J/K 组、`ios:probes` |
 | 6.4 异常边界 | 用户代码抛出 | C# 异常上抛到 GDScript | 四个入口全部 `userBoundary` 守卫 | 桌面验证 | `desktop:fault_probe` |
 | 6.5 后台加载线程 | `load_threaded_request` | 引擎侧线程限制 | 共享表 + 进程级互斥；`_load` 确在 worker 线程实测 | 桌面验证 | `desktop:threaded_load` |
 | 6.6 线程支持边界 | 用户自起线程调引擎 | 禁止（main thread checks） | 文档禁止 + 跨线程引用四类实测；**并发**取还未测 | 桌面验证(子集) | `desktop:thread_ref`（串行交错）；`[未验证]` 并发 |
@@ -126,7 +128,7 @@ C# 基线：新建/挂载 `.cs`、Inspector 对全部导出类型（标量、对
 | 6.8 重复造拆/场景切换 | 长跑 | GC | 600 轮 + 100 换装 + 200 孤儿；账本增量与闭合等式 | 桌面验证 | `desktop:stress_probe`；碎片/Release/移动端未测 |
 | 6.9 退出顺序与残留 | 忘记 `free()` | GC | 六种残留逐数核对（引擎报告条数 + 尾态） | 桌面验证 | `desktop:leak-*`（6 case）；`deinitialize` 之后销毁路径未证明 |
 | 6.10 ABI 见证 | 双精度构建 | 无此问题 | `reportAbiWitness()` 查 `CaretInfo`，双精度拒绝注册 | 代码完成 | 拒绝分支本身未实测（无 double 构建） |
-| 6.11 bind/CONNECT_PERSIST 尾参 | `connect(cb, flags)` 带绑定参数 | 是 | 尾部参数进 `SignalArgs` 未支持 | 未开始 | TODO A3 line-54 |
+| 6.11 bind/CONNECT_PERSIST 尾参 | `connect(cb, flags)` 带绑定参数 | 是 | 一半已实测：`store.kotlin_add.bind(2, 40).call()`==42 且 `is_valid()`，`connect(on_ping, CONNECT_PERSIST)` 返回 `OK` 并让 `get_signal_connection_list` 里的 `flags` 保住持久位（发射照样命中）。**未测**：bind 过的连接在发射时把绑定尾参追加进同一个 `p_args`、从而进 Kotlin 闭包的 `SignalArgs`（§5quaterdecies 那条 `[假设]` 仍未消）；`bind_dead`/`bind_interrupt`/`call_deferred` 亦未测 | 桌面验证(子集) + iOS模拟器验证 | `desktop:member_probe@81f9fc13259d40d1` M 组、`ios:probes:member_probe`；缺口另见 `docs/M2_SCRIPT_LANGUAGE_ABI.md` §5octiesdecies 边界 |
 
 ## 7. 发布
 
@@ -161,7 +163,7 @@ C# 基线：新建/挂载 `.cs`、Inspector 对全部导出类型（标量、对
 按依赖排序的可验收批次（每批 = 实现 + 驱动用例 + 桌面回归 + 关键批次 iOS 探针 + 文档 + 提交）：
 
 1. **B1 边界类型补全（1.11/1.13）——已完成（2026-11-03）**：`StringName` 作声明类型（参数、返回、发射、元数据）、`List<GodotObject>`/`Map<String, GodotObject>`（引擎基类作元素类）、类型化 `Array[Node2D]` 参数的专门断言，外加 `Godot.connect` 的 target 放宽到 `GodotObject`。证据 `desktop:boundary_probe`（48 场全绿，哈希 `eabd11ccdd7eb0a8`）与 `ios:probes`（5 场）。**同批遗留**：嵌套容器（`List<List<Long>>`）仍在生成器处被拒 → 归 1.10/1.11 尾项，随 B4 一起看是否由生成器改造顺带解决。
-2. **B2 `siGet` 方法回退（3.8 前置）**：`obj.method_name` 在 Kotlin 脚本节点产出真实 `Callable`；同批验证 Connections 面板可列可连。
+2. **B2 `siGet` 方法回退（3.8 前置 / 2.14）——已完成（2026-11-03，机器侧）**：`obj.method_name` 在 Kotlin 脚本对象上产出真实 `Callable`、`obj.signal_name` 产出真实 `Signal`（信号先于方法，与 `CSharpInstance::get` 逐字对齐），`get_method_argument_count` 由脚本表回答、未声明即 `not valid` 交回 ClassDB。跨帧有效、宿主死亡后由引擎拒绝、`set_script` 换装后既有句柄按名字解析、`Callable.bind` 与 `CONNECT_PERSIST` 一并实测。证据 `desktop:member_probe`（A–M，`failures=0`，49 场全绿，哈希 `81f9fc13259d40d1`）与 `ios:probes`（6 场）。**同批未闭合**：Connections 面板的**真实鼠标点击与保存到 `.tscn`**（#18，机器列表不等于 GUI）；bind 尾参进 `SignalArgs`（6.11 剩余一半）。
 3. **B3 对象与容器作 `@Export`（3.3/3.4）**：属性通道承载对象/资源/容器（含占位实例与编辑器路径）。
 4. **B4 API 自动生成地基（1.1/1.2/1.16）**：`extension_api.json` → 类型化类生成器 + 覆盖率报告；先落地一类真实资源/控件面（1.5/1.7/1.9 之一）。
 5. **B5 语义源码分析（2.1/2.2/2.4/2.5/2.6）**：去掉逐行子集（含每行一花括号禁令），支持继承链与内联 lambda。

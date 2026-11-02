@@ -139,6 +139,7 @@ PROBES = {
     "object_list_probe": "OBJLIST_RESULT failures=0",
     "signal_args_probe": "ARGS_RESULT failures=0",
     "boundary_probe": "BOUNDARY_RESULT failures=0",
+    "member_probe": "MEMBER_RESULT failures=0",
 }
 
 

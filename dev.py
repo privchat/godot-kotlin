@@ -129,7 +129,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         raise RuntimeError(f"{name}: missing success marker {expected!r}")
     failure = (r"failures=[1-9]\d*|"
                r"(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|DEFECT|"
-               r"REFCOUNT|CLOSURE|CALLABLE|STRESS|THREADREF|ARRAY|OBJLIST|BOUNDARY|LEAK)_FAIL|ERROR: automatic")
+               r"REFCOUNT|CLOSURE|CALLABLE|STRESS|THREADREF|ARRAY|OBJLIST|BOUNDARY|MEMBER|LEAK)_FAIL|ERROR: automatic")
     if residue is None:
         failure = r"Leaked instance|leaked at exit|" + failure
     elif re.search(r"Leaked instance", output):
@@ -179,10 +179,24 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # F asks a typed getter for the wrong shape and G1 emits zero arguments at a legacy closure. Each refusal is
         # raised in Kotlin, and `emit_signalp` reports the callable that answered an error.
         "signal_args_probe": [r"Error calling from signal 'gd_\w+' to callable"],
+        # B2 asks for exactly five refusals, one per case: H hands an argument to a zero-argument handle and a
+        # StringName where the table declares int; K calls and connects through a handle whose object was freed
+        # (the engine's own answers — gdscript's null-instance wording, and `Signal::connect`'s
+        # ERR_FAIL_NULL_V at core/variant/callable.cpp:543); L calls a handle whose node lost its script. The count
+        # below pins that these five are the *only* error lines, so a second unexpected fault cannot pass as one.
+        "member_probe": [r"Invalid call to function 'Resource\(member_store\.kt\)::kotlin_hello \(Callable\)'\. Expected 0 argument",
+                         r"Invalid type in function 'Resource\(member_store\.kt\)::kotlin_add \(Callable\)'",
+                         r"Attempt to call function 'null::kotlin_hello \(Callable\)' on a null instance",
+                         r'Parameter "obj" is null',
+                         r"Invalid call\. Nonexistent function 'Node2D::kotlin_hello \(Callable\)'"],
     }
     for line in output.splitlines():
         if re.match(r"(?:SCRIPT )?ERROR:", line) and not any(re.search(pattern, line) for pattern in expected_errors.get(scene, [])):
             raise RuntimeError(f"{name}: unexpected engine error: {line}")
+    if scene == "member_probe":
+        reported = len([line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:", line)])
+        if reported != 5:
+            raise RuntimeError(f"{name}: {reported} refusal lines, expected the five the cases ask for")
     if residue is not None:
         # The leak case is only worth running if the engine says out loud how much it is holding. Each count is
         # read from the shutdown report itself, and a case that reports nothing must report exactly nothing.
@@ -316,6 +330,7 @@ def main():
         run_scene("array_probe", "array-probe", expected="ARRAY_RESULT failures=0")
         run_scene("object_list_probe", "object-list-probe", expected="OBJLIST_RESULT failures=0")
         run_scene("boundary_probe", "boundary-probe", expected="BOUNDARY_RESULT failures=0")
+        run_scene("member_probe", "member-probe", expected="MEMBER_RESULT failures=0")
         run_scene("refcount_probe", "refcount-probe", expected="REFCOUNT_RESULT failures=0")
         run_scene("closure_probe", "closure-probe", expected="CLOSURE_RESULT failures=0")
         run_scene("callable_probe", "callable-probe", expected="CALLABLE_RESULT failures=0")

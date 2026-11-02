@@ -129,6 +129,55 @@ internal fun variantWriteStringName(dest: GDExtensionUninitializedVariantPtr?, v
 }
 
 /**
+ * A `Callable` or `Signal` Variant naming one member of [owner], written into the empty slot [dest].
+ *
+ * Both are the engine's two-argument `(object, name)` constructors —
+ * [core/variant/variant_construct.h:282](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_construct.h#L282)
+ * and
+ * [core/variant/variant_construct.h:339](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_construct.h#L339),
+ * registered side by side at
+ * [core/variant/variant_construct.cpp:193,197](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_construct.cpp#L193).
+ * They read argument 0 as OBJECT (or NIL) and argument 1 as STRING_NAME **or STRING**, so the member name
+ * travels as text through [variantWriteString] and never touches the Latin-1 interning path that
+ * [variantWriteStringName] exists to avoid.
+ *
+ * The handle holds an `ObjectID`, not a reference: the OBJECT argument Variant takes its own `init_ref()` for the
+ * duration of this call and drops it with [destroy], so nothing here keeps the owner alive past the slot.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal fun variantWriteObjectMember(
+    dest: GDExtensionVariantPtr?,
+    owner: GDExtensionObjectPtr?,
+    name: String,
+    memberType: GDExtensionVariantType,
+): Boolean {
+    if (dest == null || owner == null) return false
+    val construct = Gd.variantConstruct ?: return false
+    val toObject = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_OBJECT) ?: return false
+    memScoped {
+        val objectSlot = VariantSlot.uninitialized(this)
+        val ownerHolder = alloc<COpaquePointerVar>().also { it.value = owner }
+        toObject.invoke(objectSlot.pointer, ownerHolder.ptr)
+        val nameSlot = VariantSlot.uninitialized(this)
+        if (!variantWriteString(nameSlot.pointer, name)) {
+            objectSlot.destroy()
+            return false
+        }
+        val arguments = allocArray<GDExtensionConstVariantPtrVar>(2).also {
+            it[0] = objectSlot.pointer
+            it[1] = nameSlot.pointer
+        }
+        val error = alloc<GDExtensionCallError>()
+        // Written first, same reason as in [variantWriteStringName]: a refused construction must not read back OK.
+        error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+        construct.invoke(memberType, dest, arguments, 2, error.ptr)
+        nameSlot.destroy()
+        objectSlot.destroy()
+        return error.error == GDEXTENSION_CALL_OK
+    }
+}
+
+/**
  * Constructs a Godot `String` in place in a method-bind ptrcall return slot. The engine's own
  * `MethodBindExtension::call` runs `VariantInternal::initialize(r_ret, return_value_info.type)` first and only
  * then hands over the opaque pointer (core/extension/gdextension.cpp:130-138), so the destination is expected to

@@ -184,6 +184,18 @@ internal class ScriptClass(
     }
 
     /**
+     * [hasSignal]'s answer with the declaration attached — the shape the attribute channel needs, because
+     * `obj.kotlin_renamed` in GDScript has to be given back the signal's own name, not a yes/no.
+     */
+    fun lookupSignal(name: GDExtensionConstStringNamePtr?): ScriptSignal? {
+        if (name == null) return null
+        for (index in signals.indices) {
+            if (stringNameEquals(name, signalRefs[index].address)) return signals[index]
+        }
+        return null
+    }
+
+    /**
      * [hasSignal] for a name the caller already holds as text — the emitting side, which never sees a StringName.
      *
      * `Object::emit_signalp` answers `ERR_UNAVAILABLE` for a declared signal that has no connections yet, because

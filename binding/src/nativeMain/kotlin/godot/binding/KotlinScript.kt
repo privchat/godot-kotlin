@@ -159,6 +159,31 @@ internal object KotlinScriptType {
         private set
     var propGetFail = 0L
         private set
+    /**
+     * B2 — the attribute channel's second answer. When a name is not a declared property, `Object::get` has
+     * nothing else to ask us with, so [godot.scripting.Godot] style member access (`obj.kotlin_state` in
+     * GDScript) would fail even though the method exists and `has_method` says true.
+     *
+     * `*_ok` counts a handle actually handed over; `*_fail` counts a declared name whose construction the engine
+     * refused — a silent no there would look identical to "not a member" on every other counter.
+     */
+    var methodGetOk = 0L
+        private set
+    var methodGetFail = 0L
+        private set
+    var signalGetOk = 0L
+        private set
+    var signalGetFail = 0L
+        private set
+    /**
+     * B2 — arity answers. `arity_ok` counts a declared method whose count this binding reported; `arity_miss`
+     * counts a name the engine asked about that is not in the table, which is the honest answer that sends
+     * `Object::get_method_argument_count` on to ClassDB instead of leaving a native method reading 0 arguments.
+     */
+    var arityOk = 0L
+        private set
+    var arityMiss = 0L
+        private set
 
     /**
      * M2-B 收尾 — the method and signal channels. `method_list`/`method_free` are the two instance callbacks,
@@ -415,6 +440,12 @@ internal object KotlinScriptType {
             "prop_set_fail" -> propSetFail++
             "prop_get_ok" -> propGetOk++
             "prop_get_fail" -> propGetFail++
+            "method_get_ok" -> methodGetOk++
+            "method_get_fail" -> methodGetFail++
+            "signal_get_ok" -> signalGetOk++
+            "signal_get_fail" -> signalGetFail++
+            "arity_ok" -> arityOk++
+            "arity_miss" -> arityMiss++
             "method_list" -> methodListCalls++
             "method_free" -> methodFreeCalls++
             "signal_list" -> signalListCalls++
@@ -592,6 +623,9 @@ internal object KotlinScriptType {
             "prop_type=$propertyTypeCalls prop_validate=$validateCalls " +
             "can_revert=$canRevertCalls get_revert=$getRevertCalls prop_miss=$propertyMisses " +
             "prop_set_ok=$propSetOk prop_set_fail=$propSetFail prop_get_ok=$propGetOk prop_get_fail=$propGetFail " +
+            "method_get_ok=$methodGetOk method_get_fail=$methodGetFail " +
+            "signal_get_ok=$signalGetOk signal_get_fail=$signalGetFail " +
+            "arity_ok=$arityOk arity_miss=$arityMiss " +
             "props=${propNamesText()} " +
             "method_list=$methodListCalls method_free=$methodFreeCalls " +
             "signal_list=$signalListCalls signal_appended=$signalAppended " +
@@ -1168,7 +1202,7 @@ private fun buildScriptInstanceInfo() {
     info.get_property_type_func = staticCFunction(::siGetPropertyType)
     info.validate_property_func = staticCFunction(::siValidateProperty)
     info.has_method_func = staticCFunction(::siHasMethod)
-    info.get_method_argument_count_func = null
+    info.get_method_argument_count_func = staticCFunction(::siGetMethodArgumentCount)
     info.call_func = staticCFunction(::siCall)
     info.notification_func = staticCFunction(::siNotification)
     info.to_string_func = staticCFunction(::siToString)
@@ -1199,6 +1233,45 @@ private fun siHasMethod(data: GDExtensionScriptInstanceDataPtr?, name: GDExtensi
     val known = instance.scriptClass.contains(name)
     if (!known) KotlinScriptType.count("table_miss")
     return if (known) 1.toUByte() else 0.toUByte()
+}
+
+/**
+ * `int get_method_argument_count(const StringName &p_method, bool *r_is_valid) const`.
+ *
+ * Without this callback a Kotlin method answers arity as though it took nothing. The chain is
+ * `Callable.get_argument_count()` → [Object::get_method_argument_count](file:///Users/brian/projects/MMORPG/godot/core/variant/callable.cpp#L186),
+ * which asks the script instance first and only uses the answer when `r_is_valid` says yes
+ * ([core/object/object.cpp:772-781](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L772));
+ * with the field null, `ScriptInstanceExtension::get_method_argument_count` falls to the base implementation
+ * ([core/object/script_language_extension.h:936-946](file:///Users/brian/projects/MMORPG/godot/core/object/script_language_extension.h#L936)),
+ * which routes through `ScriptExtension::get_script_method_list` — a channel this language does not implement —
+ * and the engine then answers `0, invalid`. Before B2 nothing in this binding asked, so the gap stayed invisible;
+ * once `store.kotlin_add` yields a `Callable` from the attribute channel, `handle.get_argument_count()` is the
+ * first thing a caller does with it, and a 0-arity method is a method that cannot be called correctly.
+ *
+ * Declaring `r_is_valid = false` for a name that is not in this class's table is what keeps the native methods
+ * honest: `host.get_child`'s arity comes from ClassDB on the very next line of `Object::get_method_argument_count`,
+ * not from us.
+ */
+private fun siGetMethodArgumentCount(
+    data: GDExtensionScriptInstanceDataPtr?,
+    name: GDExtensionConstStringNamePtr?,
+    rIsValid: CPointer<UByteVar>?,
+): GDExtensionInt {
+    rIsValid?.pointed?.value = 0.toUByte()
+    val instance = instanceData(data)
+    if (instance == null) {
+        KotlinScriptType.count("null_instance")
+        return 0
+    }
+    val method = instance.scriptClass.lookup(name)
+    if (method == null) {
+        KotlinScriptType.count("arity_miss")
+        return 0
+    }
+    KotlinScriptType.count("arity_ok")
+    rIsValid?.pointed?.value = 1.toUByte()
+    return method.argumentCount.toLong()
 }
 
 /**
@@ -1352,7 +1425,7 @@ private fun siGet(
     val property = instance.scriptClass.lookupProperty(name)
     if (property == null) {
         KotlinScriptType.count("prop_miss")
-        return 0.toUByte()
+        return memberHandleAnswer(instance, name, rRet)
     }
     val current = property.read(instance.state)
     if (current == null || !current.writeInto(rRet)) {
@@ -1362,6 +1435,56 @@ private fun siGet(
     KotlinScriptType.count("prop_get_ok")
     KotlinScriptType.notePropName(property.name)
     return 1.toUByte()
+}
+
+/**
+ * The attribute channel's second answer: the name is not a declared property, but it **is** a declared method or
+ * signal, so `obj.kotlin_state` gets a real handle to it instead of an invalid access.
+ *
+ * Why this has to live here rather than in the engine: `obj.anything` in GDScript is one `OPCODE_GET_NAMED`
+ * ([modules/gdscript/gdscript_vm.cpp:1227-1254](file:///Users/brian/projects/MMORPG/godot/modules/gdscript/gdscript_vm.cpp#L1227)),
+ * which for an OBJECT Variant calls `Object::get`
+ * ([core/variant/variant_setget.cpp:280-289](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_setget.cpp#L280)).
+ * `Object::get` asks the script instance **first** and only then falls through to the extension and native getters
+ * ([core/object/object.cpp:271-294](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L271)), and the
+ * "this name is a method, here is a `Callable`" branch exists **inside** the native path, for ClassDB members
+ * ([core/object/object.cpp:435-448](file:///Users/brian/projects/MMORPG/godot/core/object/object.cpp#L435)). An
+ * extension script therefore gets no method fallback from the engine at all — GDScript's own instance does it in
+ * its own `get`. So a Kotlin method was reachable as `store.call("kotlin_state")` and unreachable as
+ * `store.kotlin_state`, which is the spelling C# users already use.
+ *
+ * The order is GDScript's own: members, then constants, then **signals**, then methods
+ * ([modules/gdscript/gdscript.cpp:1632-1685](file:///Users/brian/projects/MMORPG/godot/modules/gdscript/gdscript.cpp#L1632),
+ * with `r_ret = Signal(owner, name)` at 1672-1676 and `r_ret = Callable(owner, name)` at 1679-1684). The order is not
+ * cosmetic here: a Kotlin `@Signal` declaration is *also* a method, because the method body is what emits it, so the
+ * one name is in both tables and the signal has to win or `store.kotlin_renamed.connect(…)` would never be spelled.
+ *
+ * A declared member with the text of an engine property (`fun visible()` on a `CanvasItem` script) wins here the same
+ * way a GDScript member wins over the native getter: the script instance is consulted first. That is the documented
+ * rule, and the reason a property lookup runs before this function is called.
+ */
+private fun memberHandleAnswer(
+    instance: ScriptInstanceData,
+    name: GDExtensionConstStringNamePtr?,
+    rRet: GDExtensionVariantPtr?,
+): GDExtensionBool {
+    val signal = instance.scriptClass.lookupSignal(name)
+    if (signal != null) {
+        val written = variantWriteObjectMember(
+            rRet, instance.owner, signal.name, GDEXTENSION_VARIANT_TYPE_SIGNAL,
+        )
+        KotlinScriptType.count(if (written) "signal_get_ok" else "signal_get_fail")
+        return if (written) 1.toUByte() else 0.toUByte()
+    }
+    val method = instance.scriptClass.lookup(name)
+    if (method != null) {
+        val written = variantWriteObjectMember(
+            rRet, instance.owner, method.name, GDEXTENSION_VARIANT_TYPE_CALLABLE,
+        )
+        KotlinScriptType.count(if (written) "method_get_ok" else "method_get_fail")
+        return if (written) 1.toUByte() else 0.toUByte()
+    }
+    return 0.toUByte()
 }
 
 /**
