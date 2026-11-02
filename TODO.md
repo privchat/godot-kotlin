@@ -57,7 +57,7 @@
 - [x] 普通脚本在编辑器使用原生占位实例，不执行 Kotlin 游戏逻辑；默认值、属性列表、Inspector 行、编辑器 UndoRedo 和存盘重开通过 verify-editor。
 - [ ] 显式工具脚本支持（@Tool 与编辑器执行策略）；当前全部 Kotlin 脚本为非工具脚本。
 - [ ] Connections 面板连接并真实调用 Kotlin 方法。
-- [x] 信号声明和参数来自用户源码，移除 handDeclaredSignals；当前类型化发射仅支持一个 Long 参数。
+- [x] 信号声明和参数来自用户源码，移除 handDeclaredSignals；类型化发射支持 0..4 个参数，闭包接收也支持任意 arity（见 A3 #43 两半）。
 - [ ] 新建/挂载模板与编辑器构建入口；诊断跳转 Kotlin 文件行号。
 
 ### A5 所有权与异常边界（M2-C，预览交付前必过）
