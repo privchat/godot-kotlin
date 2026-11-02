@@ -18,9 +18,11 @@ import godot.binding.RefCountBridge
  * Every owning reference belongs to a script instance, because that is what makes forgetting `release()` a
  * wart rather than a leak: the reference comes back when that instance is freed with its owner. What the
  * runtime cannot do is break a *closed* cycle — two instances each owning a reference to the other, with
- * nothing outside holding either. GDScript has a cycle collector for that and C# has a managed GC; this
- * language layer has neither, so the rule is to break the edge while one endpoint is still reachable
- * ([release]), or to keep one side borrowed.
+ * nothing outside holding either. Neither GDScript nor this language layer has a cycle collector for
+ * `RefCounted` objects (the official Godot documentation states: "RefCounted instances caught in a cyclic
+ * reference will not be freed automatically"); C# has a managed GC that eventually collects them. The rule
+ * in this binding is to break the edge while one endpoint is still reachable ([release]), or to keep one
+ * side borrowed.
  */
 open class RefCounted : GodotScript() {
     /** True when this wrapper owes the engine one `unreference()`. */
@@ -48,6 +50,12 @@ open class RefCounted : GodotScript() {
      * a method argument, a node's property — becomes something this script keeps.
      */
     fun retainFor(owner: GodotScript): RefCounted {
+        check(owner.instanceId != 0L) {
+            "retainFor requires a script instance mounted on an engine object; this one has instanceId=0"
+        }
+        check(NodeAccess.isAlive(owner.instanceId)) {
+            "retainFor requires a live owner; instance ${owner.instanceId} is not alive"
+        }
         val pointer = RefCountBridge.pointerOf(instanceId)
             ?: error("Godot object $instanceId is no longer alive")
         check(RefCountBridge.reference(pointer)) { "Godot object $instanceId could not be referenced" }
@@ -68,7 +76,11 @@ open class RefCounted : GodotScript() {
         ownsReference = false
         val owner = referenceOwner
         referenceOwner = 0L
-        if (owner != 0L) OwnedRefs.unregister(owner, instanceId)
+        // Unregister first. If it returns false, the reference was already released by `releaseAll()`
+        // (called from `siFree` when the owner was freed), so we must not call `unreference()` again —
+        // that would decrement the engine's count a second time and could destroy the object prematurely.
+        val stillRegistered = owner != 0L && OwnedRefs.unregister(owner, instanceId)
+        if (!stillRegistered) return false
         val pointer = RefCountBridge.pointerOf(instanceId) ?: return false
         return RefCountBridge.release(pointer)
     }

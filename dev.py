@@ -51,6 +51,32 @@ def execute(command, name, *, env=None, timeout=180):
     return result.stdout
 
 
+def ensure_editor_import():
+    """Run Godot in editor mode once to import the extension and build the .godot cache.
+
+    On a clean copy of the project (no .godot/ directory), headless Godot cannot discover the Kotlin
+    extension because the extension_list.cfg and global_script_class_cache.cfg have not been generated yet.
+    Running the editor once triggers the import, which writes those files and makes the extension available
+    to subsequent headless runs. This is idempotent: if the cache already exists, the editor run is fast
+    and changes nothing.
+    """
+    godot_dir = PROJECT / ".godot"
+    extension_list = godot_dir / "extension_list.cfg"
+    if extension_list.exists():
+        return  # Cache already built
+    print("First run detected: importing extension with editor...")
+    result = subprocess.run(
+        [str(ENGINE), "-e", "--headless", "--path", str(PROJECT), "--quit"],
+        capture_output=True, text=True, timeout=60
+    )
+    if result.returncode != 0:
+        print(f"Editor import stderr: {result.stderr}")
+        raise RuntimeError(f"Editor import failed with exit {result.returncode}")
+    if not extension_list.exists():
+        raise RuntimeError("Editor run completed but extension_list.cfg was not created")
+    print("Editor import complete: extension cache built")
+
+
 def build():
     # Replacing an inode already mapped into Godot is not a reload strategy.
     if DEPLOYED.exists():
@@ -83,6 +109,8 @@ def build():
     manifest = {"dylib_sha256": digest(DEPLOYED), "debug_uuid": lib_uuid, "scripts": originals}
     (LOGS / "deployment.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print("Build and deployment verified:", manifest["dylib_sha256"][:16])
+    # Ensure the editor has imported the extension (first-run only; idempotent after that)
+    ensure_editor_import()
 
 
 def run_scene(scene, name, *, manual=False, expected=None, extra_env=None, residue=None):

@@ -114,6 +114,7 @@ internal object NodeAccess {
         val nameVariant = stringNameVariant(this, className)
         val result = VariantSlot.uninitialized(this)
         val callError = alloc<GDExtensionCallError>()
+        var createdObject: GDExtensionObjectPtr? = null
         try {
             invoke.invoke(method("ClassDB", "instantiate", 2760726917L), singleton, argsOf(this, nameVariant.pointer), 1, result.pointer, callError.ptr)
             check(callError.error == GDEXTENSION_CALL_OK) { "Godot could not instantiate $className" }
@@ -124,7 +125,13 @@ internal object NodeAccess {
                 .invoke(GDEXTENSION_VARIANT_TYPE_OBJECT) ?: error("Object Variant reader unavailable")
             val holder = alloc<COpaquePointerVar>().also { it.value = null }
             toObject.invoke(holder.ptr, result.pointer)
-            block(holder.value ?: error("$className produced no object"))
+            createdObject = holder.value ?: error("$className produced no object")
+            block(createdObject)
+        } catch (t: Throwable) {
+            // The object was created but the block failed (e.g., wrong class type). Destroy it to avoid leaking.
+            // For RefCounted objects, this decrements the reference count; for Node objects, this frees them.
+            createdObject?.let { Gd.objectDestroy?.invoke(it) }
+            throw t
         } finally {
             result.destroy()
             nameVariant.destroy()

@@ -3,6 +3,7 @@
 package godot.binding
 
 import godot.gdext.*
+import godot.scripting.Callable
 import godot.scripting.Node
 import godot.scripting.Node2D
 import godot.scripting.RefCounted
@@ -23,8 +24,11 @@ import kotlinx.cinterop.*
  * "no longer alive" instead of dereferencing a stale `Object *`.
  *
  * The receiving side reads the same array the emitter built, and the same rule applies to it: [readSignalArguments]
- * copies every argument out before the handler runs, which is why a connection needs no `endCall` partner like
- * [CallableBridge.borrowArgument] does.
+ * copies every argument out before the handler runs — a container into Kotlin-owned [CValue]s, an object into an id.
+ * **One shape is the exception**: a `Callable` argument is a pointer to the emitter's Variant, so [SArg.CallableArg]
+ * holds a *ticket* into [CallableBridge]'s incoming table and that ticket expires with the handler call, exactly as
+ * a method parameter's borrow expires with its frame. [SignalSnapshot.borrowIds] is what [CallableBridge.dispatchArgs]
+ * hands back to [CallableBridge.endCall].
  *
  * The declared Kotlin parameter type is the compile-time check on the emitting half. `GodotScript.emitSignal`
  * takes a `KFunctionN` reference to the `@Signal` declaration itself, so `@Signal fun damaged(amount: Long)`
@@ -43,9 +47,37 @@ internal sealed class SArg {
     /** A live object at the moment of the read, by id. A dead one is [Nil] — what the engine's `Variant` turns into. */
     class Object(val instanceId: Long) : SArg()
 
+    /**
+     * An `Array` whose every element this layer could read — scalars, objects by id, or a mixture.
+     *
+     * The elements are [CValue]s because that is the model the container boundary already uses for them, and the
+     * rules a handler applies to them are [ContainerRules] — the same functions a `List<Long>` parameter runs, which
+     * is what makes "the element rule is the parameter rule applied elementwise" true on this channel too.
+     */
+    class Items(val values: List<CValue>) : SArg()
+
+    /**
+     * A `Dictionary` whose keys were text and whose values this layer could read.
+     *
+     * The pairs are exactly what [godot.binding.readDictionary] answered, keyed by a [CValue.Text] it already
+     * insisted on, so the map rules in [ContainerRules] apply to this channel and the parameter channel with no
+     * adaptation between them.
+     */
+    class Entries(val values: List<Pair<CValue, CValue>>) : SArg()
+
+    /**
+     * A `Callable`, in whichever state the wrapper is in.
+     *
+     * On the receiving side this is always a **borrow**: the emission's argument array outlives only the handler
+     * call, so [SignalSnapshot] carries the ids [readSignalArguments] registered and [CallableBridge.dispatchArgs]
+     * ends them when the handler returns. A handler that wants it longer calls
+     * [godot.scripting.Callable.retainFor], which is the same rule a `Callable` method parameter follows.
+     */
+    class CallableArg(val value: Callable) : SArg()
+
     object Nil : SArg()
 
-    /** A Variant this layer cannot name as a Kotlin value yet — an ARRAY, a `Vector2`, a `Callable`. */
+    /** A Variant this layer cannot name as a Kotlin value — a `Vector2`, a nested array, an array holding a dead object. */
     class Unsupported(val typeName: String) : SArg()
 
     /** The name a refusal message quotes, and the word a driver asserts on. */
@@ -55,18 +87,40 @@ internal sealed class SArg {
         is Flag -> "BOOL"
         is Text -> "STRING"
         is Object -> "OBJECT"
+        is Items -> "ARRAY"
+        is Entries -> "DICTIONARY"
+        is CallableArg -> "CALLABLE"
         is Nil -> "NIL"
         is Unsupported -> typeName
     }
 }
 
 /**
+ * One emission, read.
+ *
+ * [values] is the snapshot a handler reads and may keep; [borrowIds] is the bookkeeping behind any CALLABLE
+ * argument in it, and those are valid only until the handler returns. The pair exists because the two halves have
+ * different lifetimes: reading an array gives Kotlin-owned values (ids, numbers, text), while a callable argument
+ * is a pointer into the emitter's array.
+ */
+internal class SignalSnapshot(val values: List<SArg>, val borrowIds: List<Long>) {
+    companion object {
+        val empty = SignalSnapshot(emptyList(), emptyList())
+    }
+}
+
+/**
  * The one Kotlin value shape a signal argument may take, or null when [value] has no Variant spelling here.
  *
- * A container, a `Callable`, or any other class reaches null because the signal channel has no writer for it
- * yet, not because the value is illegal Kotlin — the `@Signal` declaration would have had to name the type for
- * a reference to reach this function at all. A `null` argument is `SArg.Nil`: a declared `Node?` parameter that
- * emits nothing emits the engine's NIL, which is what GDScript compares against.
+ * A nested container reaches null because the element rules stop one level down, and an element this channel
+ * cannot name refuses the whole container rather than dropping that element — the same all-or-nothing rule a
+ * declared parameter follows. Note that no *declaration* ever reaches these two branches: the generator refuses a
+ * `@Signal` parameter whose type is a container or a `Callable`, so a container gets here only through the dynamic
+ * vararg entries ([godot.scripting.Callable.callWith], [godot.scripting.Godot.callConnectionArgs]), where there is no declaration
+ * to check and the Kotlin value's own type is all there is.
+ *
+ * A `null` argument is `SArg.Nil`: a declared `Node?` parameter that emits nothing emits the engine's NIL, which is
+ * what GDScript compares against.
  */
 internal fun signalArgument(value: Any?): SArg? = when (value) {
     null -> SArg.Nil
@@ -77,6 +131,36 @@ internal fun signalArgument(value: Any?): SArg? = when (value) {
     is Node2D -> SArg.Object(value.instanceId)
     is Node -> SArg.Object(value.instanceId)
     is RefCounted -> SArg.Object(value.instanceId)
+    is Callable -> SArg.CallableArg(value)
+    is List<*> -> {
+        val items = ArrayList<CValue>(value.size)
+        for (element in value) {
+            val mapped = containerValue(element) ?: return null
+            items.add(mapped)
+        }
+        SArg.Items(items)
+    }
+    is Map<*, *> -> {
+        val entries = ArrayList<Pair<CValue, CValue>>(value.size)
+        for ((key, element) in value) {
+            val name = key as? String ?: return null
+            val mapped = containerValue(element) ?: return null
+            entries.add(CValue.Text(name) to mapped)
+        }
+        SArg.Entries(entries)
+    }
+    else -> null
+}
+
+/** A container element as the writer that builds the engine's Variant wants it, or null when it has no spelling. */
+private fun containerValue(value: Any?): CValue? = when (value) {
+    is Long -> CValue.Number(value)
+    is Double -> CValue.Decimal(value)
+    is Boolean -> CValue.Flag(value)
+    is String -> CValue.Text(value)
+    is Node2D -> CValue.Instance(value.instanceId)
+    is Node -> CValue.Instance(value.instanceId)
+    is RefCounted -> CValue.Instance(value.instanceId)
     else -> null
 }
 
@@ -144,6 +228,45 @@ internal fun SArg.build(mem: MemScope): VariantSlot? = when (this) {
             null
         }
     }
+    is SArg.Items -> CValue.Items(values).build(mem)
+
+    is SArg.Entries -> {
+        // The text keys [readDictionary] guaranteed become the String keys the engine's dictionary writer takes.
+        val pairs = ArrayList<Pair<String, CValue>>(values.size)
+        for ((key, entry) in values) {
+            val name = (key as? CValue.Text)?.value ?: return null
+            pairs.add(name to entry)
+        }
+        CValue.Entries(pairs).build(mem)
+    }
+
+    is SArg.CallableArg -> {
+        val wrapper = value
+        // The same two writes `returnCallable` uses, one per state the wrapper can be in: a handout is our own
+        // `CallableCustom` and the engine's copy takes a reference on it; a borrow or retained copy is copied
+        // straight out of the Variant it came in. Either way this slot is destroyed by the caller once the callee
+        // has read it, so the reference the copy took is the callee's, not ours.
+        if (wrapper.isHandout) {
+            val source = CallableBridge.handoutSource(wrapper.handoutId)
+            val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_CALLABLE)
+            if (source == null || toVariant == null) null
+            else {
+                val slot = VariantSlot.uninitialized(mem)
+                toVariant.invoke(slot.pointer, source)
+                slot
+            }
+        } else {
+            val source = CallableBridge.incomingSource(wrapper.incomingId)
+            if (source == null) null
+            else {
+                val slot = VariantSlot.uninitialized(mem)
+                if (variantCopyInto(slot, source)) slot else {
+                    slot.destroy()
+                    null
+                }
+            }
+        }
+    }
     // Only the receiving side ever builds one, and an argument the binding cannot name has no Variant spelling.
     is SArg.Unsupported -> null
 }
@@ -156,22 +279,36 @@ internal fun SArg.build(mem: MemScope): VariantSlot? = when (this) {
  * straight to the connection list (object.cpp:1256). So this reads what is there. A shape with no Kotlin value
  * becomes [SArg.Unsupported] rather than an error, because the handler may never touch that index; the refusal
  * belongs to [godot.scripting.SignalArgs], where a typed getter is asked for it.
+ *
+ * An ARRAY or DICTIONARY argument is walked into Kotlin-owned [CValue]s, so the snapshot keeps no pointer into the
+ * emitter's array and the handler may store it. A CALLABLE argument cannot be snapshotted that way — it *is* a
+ * pointer to a `Callable` the emitter owns — so its id is listed in [SignalSnapshot.borrowIds] and the dispatcher
+ * ends it when the handler returns.
  */
-internal fun readSignalArguments(args: CPointer<GDExtensionConstVariantPtrVar>?, count: Long): List<SArg> {
-    if (args == null || count <= 0L) return emptyList()
+internal fun readSignalArguments(args: CPointer<GDExtensionConstVariantPtrVar>?, count: Long): SignalSnapshot {
+    if (args == null || count <= 0L) return SignalSnapshot.empty
     val out = ArrayList<SArg>(count.toInt())
+    val borrows = ArrayList<Long>()
     for (index in 0L until count) {
-        val value = readSignalArgument(args[index])
+        val value = readSignalArgument(args[index], borrows)
         // A refusal counts as a read the way `arg_reads` does: the engine handed the value over, this layer is
         // the one that could not name it.
         if (value !is SArg.Unsupported) KotlinScriptType.count("sig_reads")
         out.add(value)
     }
-    return out
+    return SignalSnapshot(out, borrows)
 }
 
-/** One Variant of an emission, or [SArg.Unsupported] when this layer has no reader for its type. */
-private fun readSignalArgument(value: GDExtensionConstVariantPtr?): SArg {
+/**
+ * One Variant of an emission, or [SArg.Unsupported] when this layer has no reader for its type.
+ *
+ * For a container, `Unsupported` means the *walk* refused — a nested array, a NIL hole, an element whose object died
+ * between the emission and this read — and the walk already counted the reason (`container_fail`, or `obj_gone` for
+ * the dead object). The handler still sees the kind it asked about (`kind()` answers ARRAY) and a refusal at the
+ * getter, which is the same division of labour the method-parameter channel has: the ledger says what broke, the
+ * exception says what the script asked for.
+ */
+private fun readSignalArgument(value: GDExtensionConstVariantPtr?, borrows: MutableList<Long>): SArg {
     if (value == null) return SArg.Nil
     val type = variantTypeOf(value) ?: return SArg.Unsupported("UNKNOWN")
     val fromVariant = Gd.variantToTypeConstructor?.invoke(type)
@@ -208,6 +345,19 @@ private fun readSignalArgument(value: GDExtensionConstVariantPtr?): SArg {
             // is counted as `obj_gone`, which keeps "the emitter dropped it" distinguishable from "it was never an
             // object".
             liveObjectId(value)?.let { SArg.Object(it) } ?: SArg.Nil
+        GDEXTENSION_VARIANT_TYPE_ARRAY ->
+            memScoped { walkIndexed(this, value) }?.let { SArg.Items(it) } ?: SArg.Unsupported("ARRAY")
+        GDEXTENSION_VARIANT_TYPE_DICTIONARY ->
+            readDictionary(value)?.let { SArg.Entries(it) } ?: SArg.Unsupported("DICTIONARY")
+        GDEXTENSION_VARIANT_TYPE_CALLABLE -> {
+            // A ticket, not a copy: valid until the dispatcher ends this snapshot's borrows. A handler that keeps it
+            // past the call gets `cb_stale` from [CallableBridge], never a read of the emitter's stack.
+            val id = CallableBridge.borrowArgument(value)
+            if (id < 0) SArg.Unsupported("CALLABLE") else {
+                borrows.add(id)
+                SArg.CallableArg(Callable.ofBorrow(id))
+            }
+        }
         GDEXTENSION_VARIANT_TYPE_NIL -> SArg.Nil
         else -> SArg.Unsupported(variantChannelName(type))
     }

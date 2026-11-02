@@ -1,6 +1,9 @@
 package godot.scripting
 
+import godot.binding.CValue
+import godot.binding.ContainerRules
 import godot.binding.KotlinScriptType
+import godot.binding.NodeAccess
 import godot.binding.SArg
 import godot.binding.unwrapNode
 import godot.binding.unwrapNode2D
@@ -75,7 +78,122 @@ class SignalArgs internal constructor(internal val values: List<SArg>) {
     fun refCounted(index: Int): RefCounted =
         values.getOrNull(index)?.unwrapRefCounted() ?: refused(index, "OBJECT:RefCounted", values.getOrNull(index))
 
+    // --- containers --------------------------------------------------------------------------
+    //
+    // Fourteen getters, one per spelling the method-parameter channel declares, because the rule behind each is the
+    // same function ([godot.binding.ContainerRules]) a `List<Long>` parameter runs. Two things differ from a
+    // parameter, and both are consequences of there being no declaration to check on this side:
+    //  * an element that is *not of the declared kind* is refused here, at the getter the handler asked for, while a
+    //    parameter refuses at the dispatcher before the method body runs — `sig_arg_refused` and `err_invalid_argument`
+    //    count the two places;
+    //  * a container whose *walk* failed (a nested array, a dead object element) never reaches a rule at all: the read
+    //    already refused it, counted `container_fail` or `obj_gone`, and `kind(0)` still answers `ARRAY`, so these
+    //    getters refuse with the kind the handler saw.
+    // The wrappers an object container answers are borrows of the same ids the snapshot holds, so a node freed after
+    // the emission makes the wrapper answer "no longer alive" rather than reading a stale pointer.
+
+    /** A `List<Long>` argument — the element rule a `List<Long>` parameter uses, on this emission. */
+    fun longList(index: Int): List<Long> = rule(index, "ARRAY of INT") { ContainerRules.longs(it) }
+
+    /** A `List<Double>` argument; an INT element widens, exactly as [double] does for a scalar. */
+    fun doubleList(index: Int): List<Double> = rule(index, "ARRAY of FLOAT") { ContainerRules.doubles(it) }
+
+    /** A `List<Boolean>` argument. BOOL elements only — `[1]` is not an array of true. */
+    fun booleanList(index: Int): List<Boolean> = rule(index, "ARRAY of BOOL") { ContainerRules.booleans(it) }
+
+    /** A `List<String>` argument; STRING_NAME elements arrive as text, as [string] does for a scalar. */
+    fun stringList(index: Int): List<String> = rule(index, "ARRAY of STRING") { ContainerRules.texts(it) }
+
+    /** A `List<Node>` argument: every element an alive `Node`, wrapped by id. */
+    fun nodeList(index: Int): List<Node> = objects(index, "ARRAY of Node", NodeAccess::isNode) { id ->
+        Node().also { wrapped -> wrapped.instanceId = id }
+    }
+
+    /** A `List<Node2D>` argument. A plain `Node` or a `Resource` element refuses the whole array. */
+    fun node2DList(index: Int): List<Node2D> =
+        objects(index, "ARRAY of Node2D", NodeAccess::isNode2D) { id ->
+            Node2D().also { wrapped -> wrapped.instanceId = id }
+        }
+
+    /** A `List<RefCounted>` argument. The wrappers hold no reference: the engine's array owns one per element. */
+    fun refCountedList(index: Int): List<RefCounted> =
+        objects(index, "ARRAY of RefCounted", NodeAccess::isRefCounted) { id -> RefCounted.wrap(id) }
+
+    /** A `Map<String, Long>` argument. Key order is the engine's, not the emitter's — `Dictionary` is a hash map. */
+    fun longMap(index: Int): Map<String, Long> = pairs(index, "DICTIONARY of INT") { ContainerRules.longMap(it) }
+
+    /** A `Map<String, Double>` argument. */
+    fun doubleMap(index: Int): Map<String, Double> = pairs(index, "DICTIONARY of FLOAT") { ContainerRules.doubleMap(it) }
+
+    /** A `Map<String, Boolean>` argument. */
+    fun booleanMap(index: Int): Map<String, Boolean> = pairs(index, "DICTIONARY of BOOL") { ContainerRules.booleanMap(it) }
+
+    /** A `Map<String, String>` argument. */
+    fun stringMap(index: Int): Map<String, String> = pairs(index, "DICTIONARY of STRING") { ContainerRules.textMap(it) }
+
+    /** A `Map<String, Node>` argument. */
+    fun nodeMap(index: Int): Map<String, Node> =
+        objectValues(index, "DICTIONARY of Node", NodeAccess::isNode) { id ->
+            Node().also { wrapped -> wrapped.instanceId = id }
+        }
+
+    /** A `Map<String, Node2D>` argument. */
+    fun node2DMap(index: Int): Map<String, Node2D> =
+        objectValues(index, "DICTIONARY of Node2D", NodeAccess::isNode2D) { id ->
+            Node2D().also { wrapped -> wrapped.instanceId = id }
+        }
+
+    /** A `Map<String, RefCounted>` argument. */
+    fun refCountedMap(index: Int): Map<String, RefCounted> =
+        objectValues(index, "DICTIONARY of RefCounted", NodeAccess::isRefCounted) { id ->
+            RefCounted.wrap(id)
+        }
+
+    /**
+     * A `Callable` argument, as a **borrow of the emission**.
+     *
+     * It is callable for as long as this handler runs and stops being callable when the handler returns, because the
+     * Variant behind it belongs to the emitter's argument array — [godot.binding.CallableBridge.endCall] releases it
+     * the way a method frame releases its own callable parameter. A handler that needs it longer calls
+     * [Callable.retainFor]; a handler that stored it and calls it later gets false from [Callable.isValid] and a
+     * counted `cb_stale`, never a read of freed memory.
+     */
+    fun callable(index: Int): Callable {
+        val argument = values.getOrNull(index)
+        return if (argument is SArg.CallableArg) argument.value else refused(index, "CALLABLE", argument)
+    }
+
     override fun toString(): String = "SignalArgs(${values.joinToString(", ") { it.kind() }})"
+
+    /** One container argument through the [rule] that matches the getter the handler called. */
+    private fun <T> rule(index: Int, expected: String, apply: (List<CValue>) -> T?): T {
+        val argument = values.getOrNull(index)
+        val items = (argument as? SArg.Items)?.values
+        val found = if (items == null) null else apply(items)
+        return found ?: refused(index, expected, argument)
+    }
+
+    /** One dictionary argument, as the (key, value) pairs the read produced. */
+    private fun <T> pairs(index: Int, expected: String, apply: (List<Pair<CValue, CValue>>) -> T?): T {
+        val argument = values.getOrNull(index)
+        val entries = (argument as? SArg.Entries)?.values
+        val found = if (entries == null) null else apply(entries)
+        return found ?: refused(index, expected, argument)
+    }
+
+    /** A container whose every element is an object of the class [isMember] names, then wrapped by [build]. */
+    private fun <T> objects(index: Int, expected: String, isMember: (Long) -> Boolean, build: (Long) -> T): List<T> {
+        val ids = rule(index, expected) { items -> ContainerRules.memberIds(items, isMember) }
+        return ids.map(build)
+    }
+
+    /** A dictionary whose every **value** is an object of the class [isMember] names, then wrapped by [build]. */
+    private fun <T> objectValues(index: Int, expected: String, isMember: (Long) -> Boolean, build: (Long) -> T): Map<String, T> {
+        val ids = pairs(index, expected) { entries -> ContainerRules.memberValues(entries, isMember) }
+        val out = LinkedHashMap<String, T>(ids.size)
+        for ((name, id) in ids) out[name] = build(id)
+        return out
+    }
 
     private fun refused(index: Int, expected: String, actual: SArg?): Nothing {
         KotlinScriptType.count("sig_arg_refused")

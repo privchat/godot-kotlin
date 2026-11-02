@@ -2,7 +2,10 @@
 > Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :cinteropGodotMacosArm64 UP-TO-DATE
 > Task :downloadKotlinNativeDistribution UP-TO-DATE
-> Task :generateScriptTables UP-TO-DATE
+
+> Task :generateScriptTables
+generateScriptTables: 14 source file(s) → ArrayStore(18 methods, 1 properties), CallableStore(14 methods, 1 properties), ClosureStore(10 methods, 1 properties), DefectProbeStore(2 methods, 0 properties), Enemy(8 methods, 2 properties), FaultProbe(3 methods, 1 properties), LeakStore(8 methods, 1 properties), ObjectListStore(19 methods, 1 properties), Player(37 methods, 4 properties), RefStore(13 methods, 1 properties), SignalArgsStore(25 methods, 1 properties), SignalStore(9 methods, 1 properties), StressStore(7 methods, 1 properties), ThreadRefStore(7 methods, 1 properties)
+
 > Task :compileKotlinMacosArm64
 > Task :validateLocalSwiftPMDependencies
 > Task :computeLocalPackageDependencyInputFiles UP-TO-DATE
@@ -18,37 +21,37 @@
 > Task :convertSyntheticImportProjectIntoDefFileMacosx UP-TO-DATE
 
 > Task :linkDebugSharedMacosArm64
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp3637153951760247944/api.cpp:7784:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 7784 |           .Callable = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp9463486850464560806/api.cpp:8775:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 8775 |           .Callable = {
       |           ^~~~~~~~~~~~~
- 7785 |             /* Type for Callable = */  _konan_function_386_type, 
+ 8776 |             /* Type for Callable = */  _konan_function_434_type, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 7786 |             /* <get-isBorrowed> = */ _konan_function_387_impl, 
+ 8777 |             /* <get-isBorrowed> = */ _konan_function_435_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 7787 |             /* <get-isHandout> = */ _konan_function_388_impl, 
+ 8778 |             /* <get-isHandout> = */ _konan_function_436_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 7788 |             /* <get-isRetained> = */ _konan_function_389_impl, 
+ 8779 |             /* <get-isRetained> = */ _konan_function_437_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 7789 |             /* call = */ _konan_function_390_impl, 
+ 8780 |             /* call = */ _konan_function_438_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 7790 |             /* callWith = */ _konan_function_391_impl, 
+ 8781 |             /* callWith = */ _konan_function_439_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 7791 |             /* equals = */ _konan_function_392_impl, 
+ 8782 |             /* equals = */ _konan_function_440_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 7792 |             /* hashCode = */ _konan_function_393_impl, 
+ 8783 |             /* hashCode = */ _konan_function_441_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 7793 |             /* isValid = */ _konan_function_394_impl, 
+ 8784 |             /* isValid = */ _konan_function_442_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 7794 |             /* release = */ _konan_function_395_impl, 
+ 8785 |             /* release = */ _konan_function_443_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 7795 |             /* retainFor = */ _konan_function_396_impl, 
+ 8786 |             /* retainFor = */ _konan_function_444_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 7796 |             /* toString = */ _konan_function_397_impl, 
+ 8787 |             /* toString = */ _konan_function_445_impl, 
       |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 7797 |           },
+ 8788 |           },
       |           ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp3637153951760247944/api.cpp:7901:34: note: first non-designated initializer is here
- 7901 |           /* asNode2DOrNull = */ _konan_function_385_impl, 
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp9463486850464560806/api.cpp:8907:34: note: first non-designated initializer is here
+ 8907 |           /* asNode2DOrNull = */ _konan_function_433_impl, 
       |                                  ^~~~~~~~~~~~~~~~~~~~~~~~
 1 warning generated.
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/org.jetbrains.kotlin.native.platform.posix-cache/bin/liborg.jetbrains.kotlin.native.platform.posix-cache.a(liborg.jetbrains.kotlin.native.platform.posix-cache.a.o)'
@@ -103,6 +106,7 @@ warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch6
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.vponay/bin/libkotlin.ranges.vponay.a(libkotlin.ranges.vponay.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-69rumd/bin/libkotlin.-69rumd.a(libkotlin.-69rumd.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.771936/bin/libkotlin.771936.a(libkotlin.771936.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-shd0vl/bin/libkotlin.collections.-shd0vl.a(libkotlin.collections.-shd0vl.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-yl0gi3/bin/libkotlin.-yl0gi3.a(libkotlin.-yl0gi3.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.io.g3eo8x/bin/libkotlin.io.g3eo8x.a(libkotlin.io.g3eo8x.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.runtime.-mzaang/bin/libkotlin.native.runtime.-mzaang.a(libkotlin.native.runtime.-mzaang.a.o)'
@@ -142,7 +146,6 @@ warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch6
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.t6zx9j/bin/libkotlin.ranges.t6zx9j.a(libkotlin.ranges.t6zx9j.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-mb4jmg/bin/libkotlin.collections.-mb4jmg.a(libkotlin.collections.-mb4jmg.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.io.-q6vd6x/bin/libkotlin.io.-q6vd6x.a(libkotlin.io.-q6vd6x.a.o)'
-warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-shd0vl/bin/libkotlin.collections.-shd0vl.a(libkotlin.collections.-shd0vl.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-9hppkb/bin/libkotlin.collections.-9hppkb.a(libkotlin.collections.-9hppkb.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-i5s6hk/bin/libkotlin.collections.-i5s6hk.a(libkotlin.collections.-i5s6hk.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.-hzwr7t/bin/libkotlin.native.internal.-hzwr7t.a(libkotlin.native.internal.-hzwr7t.a.o)'
@@ -323,11 +326,11 @@ warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch6
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-gilgsp/bin/libkotlin.collections.-gilgsp.a(libkotlin.collections.-gilgsp.a.o)'
 warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-ynuemd/bin/libkotlin.collections.-ynuemd.a(libkotlin.collections.-ynuemd.a.o)'
 
-> Task :deployScriptSources UP-TO-DATE
+> Task :deployScriptSources
 > Task :deployDebugMacos
 
-BUILD SUCCESSFUL in 4s
-14 actionable tasks: 5 executed, 9 up-to-date
+BUILD SUCCESSFUL in 5s
+14 actionable tasks: 7 executed, 7 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
 
 DEVELOPMENT_EXIT_CODE=0

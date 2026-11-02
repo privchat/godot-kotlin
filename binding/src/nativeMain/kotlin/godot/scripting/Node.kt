@@ -140,6 +140,12 @@ object Godot {
      * actually honour. Pass `this` from inside a script method. Use [RefCounted.release] to give it back sooner.
      */
     fun instantiateRef(className: String, owner: GodotScript): RefCounted {
+        check(owner.instanceId != 0L) {
+            "instantiateRef requires a script instance mounted on an engine object; this one has instanceId=0"
+        }
+        check(NodeAccess.isAlive(owner.instanceId)) {
+            "instantiateRef requires a live owner; instance ${owner.instanceId} is not alive"
+        }
         val id = NodeAccess.constructRef(className)
         val created = RefCounted.wrap(id)
         created.ownsReference = true

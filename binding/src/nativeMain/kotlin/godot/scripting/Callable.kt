@@ -61,9 +61,11 @@ class Callable internal constructor(
      *
      * For an incoming callable this is `Callable.call` through the engine's own `variant_call`, with each value
      * built into a Variant of its own and released when the call returns; for a handout it fires this script's own
-     * closure through the same guarded entry the engine uses. A value with no Variant spelling here (a container,
-     * another `Callable`) raises and names its index, and false answers mean the callable is gone, expired, or the
-     * engine refused — counted as `cb_invoke_fail`/`cb_stale`, never thrown, so a deferred fire cannot abort a frame.
+     * closure through the same guarded entry the engine uses. A `List` becomes an engine `Array` and a `Map` a
+     * `Dictionary`, element by element, so a nested container or an element with no spelling (a `Unit`, a raw
+     * `Any`) raises and names its index — as does any other type this boundary cannot write. False answers mean the
+     * callable is gone, expired, or the engine refused; counted as `cb_invoke_fail`/`cb_stale`, never thrown, so a
+     * deferred fire cannot abort a frame.
      */
     fun callWith(vararg values: Any?): Boolean {
         val snapshots = values.mapIndexed { index, value ->

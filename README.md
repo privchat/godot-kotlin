@@ -19,7 +19,7 @@ python3 dev.py verify-editor
 - `build`：源码生成、编译链接、成功后部署；校验库 SHA-256、脚本字节与集合、dSYM UUID。
 - `run`：构建后在 headless Godot 运行普通双脚本 smoke 场景，无手写 loader 初始化。
 - `preview`：打开可视双脚本示例；Start/Pause/Reset 按钮通过场景连接直接调用 Kotlin。
-- `check`：46 个会话——类型化 API、节点创建/释放、数组与 Dictionary 双向跨界、容器里装引擎对象（六种拼法双向 + 死对象在两个方向的拒绝）、`Callable` 双向跨界与三种生命期、0..4 元信号发射与任意 arity 的闭包接收、`RefCounted` 所有权与引用环、信号闭包的连接/断开/宿主销毁次序、600 轮造拆后的账本与内存上界、引用跨工作线程的四种取还组合、六种故意残留的退出实测、后台加载线程、异常边界四种武装模式、所有权与示例场景，六次普通启动退出、十二个历史场景、三次编辑器起停，以及占位实例/Inspector/UndoRedo/存盘的编辑器内探针。
+- `check`：46 个会话——类型化 API、节点创建/释放、数组与 Dictionary 双向跨界、容器里装引擎对象（六种拼法双向 + 死对象在两个方向的拒绝）、`Callable` 双向跨界与三种生命期、0..4 元信号发射与任意 arity 的闭包接收、**闭包读容器/`Callable`/引擎声明的信号参数**（`SignalArgs` 十四种拼法与 `ContainerRules` 统一实现）、`RefCounted` 所有权与引用环、信号闭包的连接/断开/宿主销毁次序、600 轮造拆后的账本与内存上界、引用跨工作线程的四种取还组合、六种故意残留的退出实测、后台加载线程、异常边界四种武装模式、所有权与示例场景，六次普通启动退出、十二个历史场景、三次编辑器起停，以及占位实例/Inspector/UndoRedo/存盘的编辑器内探针。
 - `verify-failure`：临时制造未解析符号和 Vector2→String 类型错误，检查源码行号和已部署版本不变；finally 恢复源码并重建。请勿在另一个代理同时编辑 Player 时执行。
 - `verify-rebuild`：临时把 pong 改为 pong-after-rebuild，验证新进程执行新代码，再恢复源码和部署版本。同样请避免并行编辑 Player。
 - `verify-editor`：打开示例到 headless 编辑器，检查普通脚本不运行游戏逻辑、Inspector 创建导出行、UndoRedo、默认值与场景保存重开。它不代替 GUI 外观与鼠标交互验收。

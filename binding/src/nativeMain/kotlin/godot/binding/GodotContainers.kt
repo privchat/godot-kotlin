@@ -329,6 +329,108 @@ internal fun methodDict(
     )
 )
 
+/**
+ * The element rules, written once.
+ *
+ * The documented rule is that a container's element rule *is* the scalar parameter rule applied elementwise —
+ * `List<Double>` widens an INT exactly as `doubleArg` does, `List<Boolean>` refuses one exactly as `boolArg` does,
+ * an object element is class-tested exactly as a scalar object parameter is. That sentence is only true if one
+ * implementation backs both channels, so these functions are what [godot.scripting.ScriptCallFrame]'s container
+ * parameters and [godot.scripting.SignalArgs]'s container getters both call. A second copy would be free to drift,
+ * and a drift between two "identical" rules is the kind of bug no driver catches, because each channel is tested
+ * against its own copy.
+ *
+ * Every rule is all-or-nothing: the first element that is not of the declared shape refuses the whole container,
+ * which is what `[1, "two"]` handed to a `List<Long>` measures. Nothing here counts — a refusal is attributed where
+ * it is *asked for* (`err_invalid_argument` at a parameter, `sig_arg_refused` at a getter), because one event should
+ * raise one cell.
+ */
+internal object ContainerRules {
+    /** A `List<Long>` rule: engine INT only — a FLOAT truncates and a BOOL is not a number to this boundary. */
+    fun longs(items: List<CValue>): List<Long>? = scalars(items) { (it as? CValue.Number)?.value }
+
+    /** A `List<Double>` rule — [godot.scripting.ScriptCallFrame]'s `doubleArg`: FLOAT, or INT widened. */
+    fun doubles(items: List<CValue>): List<Double>? = scalars(items) { value ->
+        when (value) {
+            is CValue.Decimal -> value.value
+            is CValue.Number -> value.value.toDouble()
+            else -> null
+        }
+    }
+
+    /** A `List<Boolean>` rule: BOOL only. GDScript's truthiness is not a conversion this boundary performs. */
+    fun booleans(items: List<CValue>): List<Boolean>? = scalars(items) { (it as? CValue.Flag)?.value }
+
+    /** A `List<String>` rule. A STRING_NAME element is text already — [containerElement] normalised it on the read. */
+    fun texts(items: List<CValue>): List<String>? = scalars(items) { (it as? CValue.Text)?.value }
+
+    /**
+     * The instance ids of a container whose every element is an engine object.
+     *
+     * Two refusals can already have happened before this runs, both at the walk rather than here: a scalar element
+     * is a `Number`/`Text`/`Flag` and so is not an `Instance`, and an element whose object died was refused by
+     * [liveObjectId], which counted `obj_gone` and ended the walk as `container_fail`. The caller therefore sees
+     * null in both cases and attributes nothing new — the ledger already says which of the two it was.
+     */
+    fun ids(items: List<CValue>): List<Long>? = scalars(items) { (it as? CValue.Instance)?.value }
+
+    /** A `Map<String, Long>` rule. Keys are text because [readDictionary] refuses a dictionary that is not. */
+    fun longMap(pairs: List<Pair<CValue, CValue>>): Map<String, Long>? = values(pairs, ::longs)
+
+    /** A `Map<String, Double>` rule — the same value rule as [doubles]. */
+    fun doubleMap(pairs: List<Pair<CValue, CValue>>): Map<String, Double>? = values(pairs, ::doubles)
+
+    /** A `Map<String, Boolean>` rule — the same value rule as [booleans]. */
+    fun booleanMap(pairs: List<Pair<CValue, CValue>>): Map<String, Boolean>? = values(pairs, ::booleans)
+
+    /** A `Map<String, String>` rule — the same value rule as [texts]. */
+    fun textMap(pairs: List<Pair<CValue, CValue>>): Map<String, String>? = values(pairs, ::texts)
+
+    /** A `Map<String, ·object·>` rule — the same element rule as [ids], on the values. */
+    fun idMap(pairs: List<Pair<CValue, CValue>>): Map<String, Long>? = values(pairs, ::ids)
+
+    /**
+     * The ids of a container whose elements are objects *and* members of the class [isMember] names, or null for
+     * the first element that is not. Keeping the class test out of the rules above is what lets one walk serve all
+     * six object spellings; [godot.binding.NodeAccess] supplies the test, which is the engine's own `is_class`.
+     */
+    fun memberIds(items: List<CValue>, isMember: (Long) -> Boolean): List<Long>? {
+        val found = ids(items) ?: return null
+        for (id in found) if (!isMember(id)) return null
+        return found
+    }
+
+    /** [memberIds] for a dictionary's values. */
+    fun memberValues(pairs: List<Pair<CValue, CValue>>, isMember: (Long) -> Boolean): Map<String, Long>? {
+        val found = idMap(pairs) ?: return null
+        for (id in found.values) if (!isMember(id)) return null
+        return found
+    }
+
+    /** One element at a time through [rule]; null for the first element the rule does not accept. */
+    private fun <T> scalars(items: List<CValue>, rule: (CValue) -> T?): List<T>? {
+        val out = ArrayList<T>(items.size)
+        for (item in items) {
+            val value = rule(item) ?: return null
+            out.add(value)
+        }
+        return out
+    }
+
+    /** The same rule over a dictionary's values, keyed by the text key [readDictionary] already insisted on. */
+    private fun <T> values(pairs: List<Pair<CValue, CValue>>, rule: (List<CValue>) -> List<T>?): Map<String, T>? {
+        val keyed = ArrayList<Pair<String, T>>(pairs.size)
+        for ((key, value) in pairs) {
+            val name = (key as? CValue.Text)?.value ?: return null
+            val found = rule(listOf(value)) ?: return null
+            keyed.add(name to found[0])
+        }
+        val out = LinkedHashMap<String, T>(keyed.size)
+        for ((name, found) in keyed) out[name] = found
+        return out
+    }
+}
+
 // --- reading containers back ---------------------------------------------------------------
 
 /**

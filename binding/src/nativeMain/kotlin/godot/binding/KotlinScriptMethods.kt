@@ -470,133 +470,31 @@ internal class ScriptCallFrame(
     }
 
     /** A declared `List<Long>` parameter. One FLOAT or STRING element refuses the whole array — no truncation. */
-    fun longListArg(index: Int): List<Long>? = arrayElements(index)?.let { strictNumbers(it) }
+    fun longListArg(index: Int): List<Long>? = arrayElements(index)?.let { items -> ContainerRules.longs(items) }
 
     /** A declared `List<String>` parameter; STRING_NAME elements are accepted as text, as [stringArg] does. */
-    fun stringListArg(index: Int): List<String>? =
-        arrayElements(index)?.let { items ->
-            val out = ArrayList<String>(items.size)
-            for (item in items) {
-                val text = (item as? CValue.Text)?.value ?: return null
-                out.add(text)
-            }
-            out
-        }
+    fun stringListArg(index: Int): List<String>? = arrayElements(index)?.let { items -> ContainerRules.texts(items) }
 
     /** A declared `List<Double>` parameter — [doubleArg]'s rule applied elementwise: FLOAT, or INT widened. */
-    fun doubleListArg(index: Int): List<Double>? =
-        arrayElements(index)?.let { items ->
-            val out = ArrayList<Double>(items.size)
-            for (item in items) {
-                val number = when (item) {
-                    is CValue.Decimal -> item.value
-                    is CValue.Number -> item.value.toDouble()
-                    else -> return null
-                }
-                out.add(number)
-            }
-            out
-        }
+    fun doubleListArg(index: Int): List<Double>? = arrayElements(index)?.let { items -> ContainerRules.doubles(items) }
 
     /**
      * A declared `List<Boolean>` parameter. BOOL only: [boolArg] refuses an INT, so `0` does not become false
      * inside an array either — GDScript's truthiness is not this boundary's conversion rule.
      */
-    fun booleanListArg(index: Int): List<Boolean>? =
-        arrayElements(index)?.let { items ->
-            val out = ArrayList<Boolean>(items.size)
-            for (item in items) {
-                val flag = (item as? CValue.Flag)?.value ?: return null
-                out.add(flag)
-            }
-            out
-        }
+    fun booleanListArg(index: Int): List<Boolean>? = arrayElements(index)?.let { items -> ContainerRules.booleans(items) }
 
     /** A declared `Map<String, Long>` parameter. */
-    fun longMapArg(index: Int): Map<String, Long>? =
-        dictionaryPairs(index)?.let { pairs ->
-            val out = LinkedHashMap<String, Long>(pairs.size)
-            for ((key, value) in pairs) {
-                val name = (key as? CValue.Text)?.value ?: return null
-                val number = (value as? CValue.Number)?.value ?: return null
-                out[name] = number
-            }
-            out
-        }
+    fun longMapArg(index: Int): Map<String, Long>? = dictionaryPairs(index)?.let { pairs -> ContainerRules.longMap(pairs) }
 
     /** A declared `Map<String, Double>` parameter — same value rule as [doubleListArg]. */
-    fun doubleMapArg(index: Int): Map<String, Double>? =
-        dictionaryPairs(index)?.let { pairs ->
-            val out = LinkedHashMap<String, Double>(pairs.size)
-            for ((key, value) in pairs) {
-                val name = (key as? CValue.Text)?.value ?: return null
-                val number = when (value) {
-                    is CValue.Decimal -> value.value
-                    is CValue.Number -> value.value.toDouble()
-                    else -> return null
-                }
-                out[name] = number
-            }
-            out
-        }
+    fun doubleMapArg(index: Int): Map<String, Double>? = dictionaryPairs(index)?.let { pairs -> ContainerRules.doubleMap(pairs) }
 
     /** A declared `Map<String, Boolean>` parameter — same value rule as [booleanListArg]. */
-    fun booleanMapArg(index: Int): Map<String, Boolean>? =
-        dictionaryPairs(index)?.let { pairs ->
-            val out = LinkedHashMap<String, Boolean>(pairs.size)
-            for ((key, value) in pairs) {
-                val name = (key as? CValue.Text)?.value ?: return null
-                val flag = (value as? CValue.Flag)?.value ?: return null
-                out[name] = flag
-            }
-            out
-        }
+    fun booleanMapArg(index: Int): Map<String, Boolean>? = dictionaryPairs(index)?.let { pairs -> ContainerRules.booleanMap(pairs) }
 
     /** A declared `Map<String, String>` parameter. */
-    fun stringMapArg(index: Int): Map<String, String>? =
-        dictionaryPairs(index)?.let { pairs ->
-            val out = LinkedHashMap<String, String>(pairs.size)
-            for ((key, value) in pairs) {
-                val name = (key as? CValue.Text)?.value ?: return null
-                val text = (value as? CValue.Text)?.value ?: return null
-                out[name] = text
-            }
-            out
-        }
-
-    /**
-     * The instance ids of a container whose every element is an engine object, or null for the first element
-     * that is not.
-     *
-     * Two refusals already happened before this runs: a scalar element becomes a `Number`/`Text` and is not an
-     * `Instance`, and an element whose object died was refused by [liveObjectId] during the walk, which counted
-     * `obj_gone` and ended the walk as `container_fail`. Either way the generated table answers
-     * `INVALID_ARGUMENT` — a container of objects is all-or-nothing like every other container, so a script
-     * never sees a list that quietly lost the one element that was a freed node.
-     */
-    private fun instanceIds(items: List<CValue>): List<Long>? {
-        val out = ArrayList<Long>(items.size)
-        for (item in items) {
-            val id = (item as? CValue.Instance)?.value ?: return null
-            out.add(id)
-        }
-        return out
-    }
-
-    /**
-     * The instance ids of a dictionary whose every **value** is an engine object. Keys stay text because a
-     * `Map<String, …>` is the only map shape this boundary declares — an object-keyed dictionary is not that, and
-     * [readDictionary] refuses it rather than stringifying the key.
-     */
-    private fun instanceValues(pairs: List<Pair<CValue, CValue>>): Map<String, Long>? {
-        val out = LinkedHashMap<String, Long>(pairs.size)
-        for ((key, value) in pairs) {
-            val name = (key as? CValue.Text)?.value ?: return null
-            val id = (value as? CValue.Instance)?.value ?: return null
-            out[name] = id
-        }
-        return out
-    }
+    fun stringMapArg(index: Int): Map<String, String>? = dictionaryPairs(index)?.let { pairs -> ContainerRules.textMap(pairs) }
 
     /**
      * A declared `List<Node>` parameter: a snapshot of the caller's array, every element an alive Node.
@@ -609,22 +507,14 @@ internal class ScriptCallFrame(
      * none, and the count a script observes is unchanged by the walk.
      */
     fun nodeListArg(index: Int): List<Node>? =
-        arrayElements(index)?.let { elements ->
-            val ids = instanceIds(elements) ?: return null
-            ids.map { id ->
-                if (!NodeAccess.isNode(id)) return null
-                Node().also { wrapped -> wrapped.instanceId = id }
-            }
+        arrayElements(index)?.let { ContainerRules.memberIds(it) { id -> NodeAccess.isNode(id) } }?.map { id ->
+            Node().also { wrapped -> wrapped.instanceId = id }
         }
 
     /** A declared `List<Node2D>` parameter — the same element rule as [node2DArg], applied to every element. */
     fun node2DListArg(index: Int): List<Node2D>? =
-        arrayElements(index)?.let { elements ->
-            val ids = instanceIds(elements) ?: return null
-            ids.map { id ->
-                if (!NodeAccess.isNode2D(id)) return null
-                Node2D().also { wrapped -> wrapped.instanceId = id }
-            }
+        arrayElements(index)?.let { ContainerRules.memberIds(it) { id -> NodeAccess.isNode2D(id) } }?.map { id ->
+            Node2D().also { wrapped -> wrapped.instanceId = id }
         }
 
     /**
@@ -632,56 +522,24 @@ internal class ScriptCallFrame(
      * [refCountedArg]'s scalar form, so the test is the class family, not the exact class.
      */
     fun refCountedListArg(index: Int): List<RefCounted>? =
-        arrayElements(index)?.let { elements ->
-            val ids = instanceIds(elements) ?: return null
-            ids.map { id ->
-                if (!NodeAccess.isRefCounted(id)) return null
-                RefCounted.wrap(id)
-            }
+        arrayElements(index)?.let { ContainerRules.memberIds(it) { id -> NodeAccess.isRefCounted(id) } }?.map { id ->
+            RefCounted.wrap(id)
         }
 
     /** A declared `Map<String, Node>` parameter. */
-    fun nodeMapArg(index: Int): Map<String, Node>? = dictionaryPairs(index)?.let { pairs ->
-        val ids = instanceValues(pairs) ?: return null
-        val out = LinkedHashMap<String, Node>(ids.size)
-        for ((name, id) in ids) {
-            if (!NodeAccess.isNode(id)) return null
-            out[name] = Node().also { wrapped -> wrapped.instanceId = id }
-        }
-        out
-    }
+    fun nodeMapArg(index: Int): Map<String, Node>? =
+        dictionaryPairs(index)?.let { ContainerRules.memberValues(it) { id -> NodeAccess.isNode(id) } }
+            ?.mapValues { entry -> Node().also { wrapped -> wrapped.instanceId = entry.value } }
 
     /** A declared `Map<String, Node2D>` parameter. */
-    fun node2DMapArg(index: Int): Map<String, Node2D>? = dictionaryPairs(index)?.let { pairs ->
-        val ids = instanceValues(pairs) ?: return null
-        val out = LinkedHashMap<String, Node2D>(ids.size)
-        for ((name, id) in ids) {
-            if (!NodeAccess.isNode2D(id)) return null
-            out[name] = Node2D().also { wrapped -> wrapped.instanceId = id }
-        }
-        out
-    }
+    fun node2DMapArg(index: Int): Map<String, Node2D>? =
+        dictionaryPairs(index)?.let { ContainerRules.memberValues(it) { id -> NodeAccess.isNode2D(id) } }
+            ?.mapValues { entry -> Node2D().also { wrapped -> wrapped.instanceId = entry.value } }
 
     /** A declared `Map<String, RefCounted>` parameter. */
-    fun refCountedMapArg(index: Int): Map<String, RefCounted>? = dictionaryPairs(index)?.let { pairs ->
-        val ids = instanceValues(pairs) ?: return null
-        val out = LinkedHashMap<String, RefCounted>(ids.size)
-        for ((name, id) in ids) {
-            if (!NodeAccess.isRefCounted(id)) return null
-            out[name] = RefCounted.wrap(id)
-        }
-        out
-    }
-
-    /** Every element a `List<Long>` wants, or null for the first one that is not an engine int. */
-    private fun strictNumbers(items: List<CValue>): List<Long>? {
-        val out = ArrayList<Long>(items.size)
-        for (item in items) {
-            val number = (item as? CValue.Number)?.value ?: return null
-            out.add(number)
-        }
-        return out
-    }
+    fun refCountedMapArg(index: Int): Map<String, RefCounted>? =
+        dictionaryPairs(index)?.let { ContainerRules.memberValues(it) { id -> NodeAccess.isRefCounted(id) } }
+            ?.mapValues { entry -> RefCounted.wrap(entry.value) }
 
     /**
      * A Node-returning script method. The Variant is built from the pointer through

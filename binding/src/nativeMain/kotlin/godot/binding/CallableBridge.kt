@@ -679,10 +679,25 @@ internal object CallableBridge {
     }
 
     /** [dispatch] for a typed connection: [values] is the snapshot [readSignalArguments] took of the emission. */
-    fun dispatchValues(id: Long, values: List<SArg>): Boolean {
-        val connection = find(id) ?: return false
-        if (!ownerAlive(connection)) return false
-        return invokeHandler(connection, values)
+    fun dispatchValues(id: Long, values: List<SArg>): Boolean = dispatchArgs(id, SignalSnapshot(values, emptyList()))
+
+    /**
+     * The one guarded entry a *typed* fire takes, from either side.
+     *
+     * [SignalSnapshot.borrowIds] are the CALLABLE arguments this emission carried: pointer tickets into the emitter's
+     * argument array, valid only while the handler runs. Ending them here — on every path, including the refusals
+     * before the handler and an exception inside it — is what makes a connection's borrow expire exactly like a method
+     * frame's, so a handler that stored the callable and called it next frame gets [stale] rather than a pointer the
+     * emitter already released.
+     */
+    fun dispatchArgs(id: Long, snapshot: SignalSnapshot): Boolean {
+        try {
+            val connection = find(id) ?: return false
+            if (!ownerAlive(connection)) return false
+            return invokeHandler(connection, snapshot.values)
+        } finally {
+            if (snapshot.borrowIds.isNotEmpty()) endCall(snapshot.borrowIds)
+        }
     }
 
     /** The lookup every fire path shares, including the counters: a miss is a refusal, not a crash. */
@@ -761,7 +776,7 @@ private fun callableCall(
     // A typed connection reads whatever the emitter passed — zero, one, or several arguments. `argument_count` is
     // the emitter's and this layer does not police it: an emission of the wrong shape for the handler is reported
     // by the getter the handler asked for, not by an arity guess made here.
-    if (!CallableBridge.dispatchValues(id, readSignalArguments(args, argumentCount))) {
+    if (!CallableBridge.dispatchArgs(id, readSignalArguments(args, argumentCount))) {
         error?.pointed?.apply {
             this.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
             argument = -1
