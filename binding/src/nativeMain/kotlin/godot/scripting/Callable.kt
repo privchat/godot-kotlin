@@ -81,6 +81,7 @@ class Callable internal constructor(
      * is gone, which is the only way a `retainFor` on a stale wrapper can be reported honestly.
      */
     fun retainFor(owner: GodotScript): Callable {
+        godot.binding.OwnedRefs.requireOwner(owner)
         if (isHandout) error("a Callable made by this script is already kept; use release() to give it back")
         if (isRetained) error("this Callable is already retained")
         val id = CallableBridge.hold(incomingId, owner.instanceId)

@@ -20,18 +20,15 @@ import godot.binding.RefCountBridge
  * runtime cannot do is break a *closed* cycle — two instances each owning a reference to the other, with
  * nothing outside holding either. Neither GDScript nor this language layer has a cycle collector for
  * `RefCounted` objects (the official Godot documentation states: "RefCounted instances caught in a cyclic
- * reference will not be freed automatically"); C# has a managed GC that eventually collects them. The rule
+ * reference will not be freed automatically"). The rule
  * in this binding is to break the edge while one endpoint is still reachable ([release]), or to keep one
  * side borrowed.
  */
 open class RefCounted : GodotScript() {
-    /** True when this wrapper owes the engine one `unreference()`. */
-    var ownsReference: Boolean = false
-        internal set
+    internal var referenceTicket: Long = 0L
 
-    /** The instance whose death gives this wrapper's reference back; 0 while borrowed. */
-    var referenceOwner: Long = 0L
-        internal set
+    /** True only while this wrapper's unique reference lease is still registered. */
+    val ownsReference: Boolean get() = OwnedRefs.isRegistered(referenceTicket)
 
     /** False once the engine object is gone. A wrapper never keeps its object alive unless it owns a reference. */
     val isAlive: Boolean get() = NodeAccess.isAlive(instanceId)
@@ -50,19 +47,18 @@ open class RefCounted : GodotScript() {
      * a method argument, a node's property — becomes something this script keeps.
      */
     fun retainFor(owner: GodotScript): RefCounted {
-        check(owner.instanceId != 0L) {
-            "retainFor requires a script instance mounted on an engine object; this one has instanceId=0"
-        }
-        check(NodeAccess.isAlive(owner.instanceId)) {
-            "retainFor requires a live owner; instance ${owner.instanceId} is not alive"
-        }
+        OwnedRefs.requireOwner(owner)
         val pointer = RefCountBridge.pointerOf(instanceId)
             ?: error("Godot object $instanceId is no longer alive")
         check(RefCountBridge.reference(pointer)) { "Godot object $instanceId could not be referenced" }
-        OwnedRefs.register(owner.instanceId, instanceId)
+        val ticket = try {
+            OwnedRefs.register(owner, instanceId)
+        } catch (failure: Throwable) {
+            RefCountBridge.release(pointer)
+            throw failure
+        }
         val owned = wrap(instanceId)
-        owned.ownsReference = true
-        owned.referenceOwner = owner.instanceId
+        owned.referenceTicket = ticket
         return owned
     }
 
@@ -72,17 +68,8 @@ open class RefCounted : GodotScript() {
      * meaning the engine object died right here.
      */
     fun release(): Boolean {
-        if (!ownsReference) return false
-        ownsReference = false
-        val owner = referenceOwner
-        referenceOwner = 0L
-        // Unregister first. If it returns false, the reference was already released by `releaseAll()`
-        // (called from `siFree` when the owner was freed), so we must not call `unreference()` again —
-        // that would decrement the engine's count a second time and could destroy the object prematurely.
-        val stillRegistered = owner != 0L && OwnedRefs.unregister(owner, instanceId)
-        if (!stillRegistered) return false
-        val pointer = RefCountBridge.pointerOf(instanceId) ?: return false
-        return RefCountBridge.release(pointer)
+        if (referenceTicket == 0L) return false
+        return OwnedRefs.release(referenceTicket)
     }
 
     internal companion object {

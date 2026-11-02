@@ -128,9 +128,11 @@ internal object NodeAccess {
             createdObject = holder.value ?: error("$className produced no object")
             block(createdObject)
         } catch (t: Throwable) {
-            // The object was created but the block failed (e.g., wrong class type). Destroy it to avoid leaking.
-            // For RefCounted objects, this decrements the reference count; for Node objects, this frees them.
-            createdObject?.let { Gd.objectDestroy?.invoke(it) }
+            // A plain Object is not owned by its Variant and needs explicit rollback. A RefCounted is:
+            // leave it alive until result.destroy() returns the Variant's reference in the finally block.
+            createdObject?.let {
+                if (!isClass(idOf(it), "RefCounted")) Gd.objectDestroy?.invoke(it)
+            }
             throw t
         } finally {
             result.destroy()

@@ -241,6 +241,7 @@ internal class ScriptClass(
  * binding itself needs — identity, and the read-back channel.
  */
 internal open class ScriptObject(val scriptName: String, val instanceId: Long) {
+    open val scriptUser: godot.scripting.GodotScript? get() = null
     /**
      * The string the acceptance drivers read through `script.instance_state(id)`.
      *

@@ -44,7 +44,7 @@ def execute(command, name, *, env=None, timeout=180):
         output = exc.stdout or b""
         log.write_text(output.decode(errors="replace") if isinstance(output, bytes) else output)
         raise RuntimeError(f"{name}: timed out; see {log}") from exc
-    log.write_text(result.stdout + f"\nDEVELOPMENT_EXIT_CODE={result.returncode}\n")
+    log.write_text("\n".join(line.rstrip() for line in result.stdout.splitlines()) + f"\nDEVELOPMENT_EXIT_CODE={result.returncode}\n")
     if result.returncode:
         print(result.stdout[-8000:])
         raise RuntimeError(f"{name}: exit {result.returncode}; see {log}")
@@ -121,10 +121,14 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None, resid
         env["GODOT_KOTLIN_MANUAL_LOADER"] = "1"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT), "--quit-after", "600",
                       "res://scene/" + scene + ".tscn"], name, env=env, timeout=60)
+    validate_scene_output(scene, name, output, expected=expected, extra_env=extra_env, residue=residue)
+
+
+def validate_scene_output(scene, name, output, *, expected=None, extra_env=None, residue=None):
     if expected and expected not in output:
         raise RuntimeError(f"{name}: missing success marker {expected!r}")
     failure = (r"failures=[1-9]\d*|"
-               r"(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|"
+               r"(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|DEFECT|"
                r"REFCOUNT|CLOSURE|CALLABLE|STRESS|THREADREF|ARRAY|OBJLIST|LEAK)_FAIL|ERROR: automatic")
     if residue is None:
         failure = r"Leaked instance|leaked at exit|" + failure
@@ -299,6 +303,7 @@ def main():
     elif args.command == "verify-editor":
         verify_editor()
     elif args.command == "check":
+        run_scene("defect_probe", "defect-probe", expected="DEFECT_RESULT failures=0 cases=5")
         run_scene("ownership_smoke", "ownership-smoke", expected="OWNERSHIP_RESULT failures=0")
         run_scene("preview_smoke", "preview-smoke", expected="PREVIEW_RESULT failures=0")
         run_scene("typed_node", "typed-node", expected="TYPED_NODE_RESULT failures=0")

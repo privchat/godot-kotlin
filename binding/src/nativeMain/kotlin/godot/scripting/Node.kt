@@ -140,17 +140,16 @@ object Godot {
      * actually honour. Pass `this` from inside a script method. Use [RefCounted.release] to give it back sooner.
      */
     fun instantiateRef(className: String, owner: GodotScript): RefCounted {
-        check(owner.instanceId != 0L) {
-            "instantiateRef requires a script instance mounted on an engine object; this one has instanceId=0"
-        }
-        check(NodeAccess.isAlive(owner.instanceId)) {
-            "instantiateRef requires a live owner; instance ${owner.instanceId} is not alive"
-        }
+        godot.binding.OwnedRefs.requireOwner(owner)
         val id = NodeAccess.constructRef(className)
+        val ticket = try {
+            godot.binding.OwnedRefs.register(owner, id)
+        } catch (failure: Throwable) {
+            godot.binding.RefCountBridge.pointerOf(id)?.let { godot.binding.RefCountBridge.release(it) }
+            throw failure
+        }
         val created = RefCounted.wrap(id)
-        created.ownsReference = true
-        created.referenceOwner = owner.instanceId
-        godot.binding.OwnedRefs.register(owner.instanceId, id)
+        created.referenceTicket = ticket
         return created
     }
 
@@ -185,8 +184,10 @@ object Godot {
      * Handlers take the one Long argument the typed signal layer emits (`@Signal fun damaged(amount: Long)`);
      * [connectArgs] is the version for every other shape, including GDScript's own signals.
      */
-    fun connect(target: Node, signal: String, owner: GodotScript, handler: (Long) -> Unit): Long =
-        godot.binding.CallableBridge.connect(target.instanceId, signal, owner.instanceId, handler)
+    fun connect(target: Node, signal: String, owner: GodotScript, handler: (Long) -> Unit): Long {
+        godot.binding.OwnedRefs.requireOwner(owner)
+        return godot.binding.CallableBridge.connect(target.instanceId, signal, owner.instanceId, handler)
+    }
 
     /**
      * Connects a closure that reads the emission itself, and answers the connection id for [disconnect].
@@ -200,8 +201,10 @@ object Godot {
      * Same ownership rules as [connect]: the closure dies with [owner]'s script instance, and the arguments are
      * snapshots taken before the handler runs, so they stay readable after the emission returns.
      */
-    fun connectArgs(target: Node, signal: String, owner: GodotScript, handler: (SignalArgs) -> Unit): Long =
-        godot.binding.CallableBridge.connectArgs(target.instanceId, signal, owner.instanceId, handler)
+    fun connectArgs(target: Node, signal: String, owner: GodotScript, handler: (SignalArgs) -> Unit): Long {
+        godot.binding.OwnedRefs.requireOwner(owner)
+        return godot.binding.CallableBridge.connectArgs(target.instanceId, signal, owner.instanceId, handler)
+    }
 
     /** Gives up a connection made by [connect]. Answers false for an id this process never had or already dropped. */
     fun disconnect(connection: Long): Boolean = godot.binding.CallableBridge.disconnect(connection)
@@ -241,6 +244,7 @@ object Godot {
      * never a call into a dead Kotlin object. Use [Callable.release] to give it back sooner.
      */
     fun makeCallable(owner: GodotScript, label: String = "callable", handler: (Long) -> Unit): Callable {
+        godot.binding.OwnedRefs.requireOwner(owner)
         val id = godot.binding.CallableBridge.makeHandout(owner.instanceId, label, handler)
         if (id < 0) error("could not build a Callable for $label")
         return Callable.ofHandout(id)
@@ -254,6 +258,7 @@ object Godot {
      * those reaches [handler] with the emission read as a snapshot.
      */
     fun makeCallableArgs(owner: GodotScript, label: String = "callable", handler: (SignalArgs) -> Unit): Callable {
+        godot.binding.OwnedRefs.requireOwner(owner)
         val id = godot.binding.CallableBridge.makeHandoutArgs(owner.instanceId, label, handler)
         if (id < 0) error("could not build a Callable for $label")
         return Callable.ofHandout(id)

@@ -458,6 +458,10 @@ internal object KotlinScriptType {
     /** The Kotlin state of one owner node, if its script instance is still attached. */
     fun instanceState(ownerId: Long): ScriptObject? = withBindingLock { instanceStates[ownerId] }
 
+    /** Caller holds BindingLock; reference equality rejects detached and replaced script incarnations. */
+    fun isCurrentInstanceUnderLock(owner: godot.scripting.GodotScript): Boolean =
+        owner.instanceId != 0L && instanceStates[owner.instanceId]?.scriptUser === owner
+
     /**
      * Whether the script attached to [ownerId] declares a signal named [signal].
      *
@@ -1564,7 +1568,7 @@ private fun siFree(data: GDExtensionScriptInstanceDataPtr?) {
     // This is the half of the ownership rule that makes a Kotlin field holding a resource survivable: the
     // references this instance took come back before the instance's own state is unreachable, so a
     // resource retained only by a dead script cannot outlive it. `owned_dropped_on_free` counts them.
-    OwnedRefs.releaseAll(instance.state.instanceId)
+    instance.state.scriptUser?.let { OwnedRefs.releaseAll(it) }
     // Same rule one level up: a closure belongs to the instance that made it. Dropping its connection here is
     // what makes "the connecting node dies first" a case that cannot reach a dead handler, and
     // `conn_dropped_on_free` counts the ones that were still live.

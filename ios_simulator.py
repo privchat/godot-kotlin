@@ -133,14 +133,93 @@ def run(device, app, check):
     print("iOS ARM64 simulator: dual scripts, typed calls, source signals, scene persistence and movement passed")
 
 
+PROBES = {
+    "defect_probe": "DEFECT_RESULT failures=0 cases=5",
+    "callable_probe": "CALLABLE_RESULT failures=0",
+    "object_list_probe": "OBJLIST_RESULT failures=0",
+    "signal_args_probe": "ARGS_RESULT failures=0",
+}
+
+
+def run_probes(device, app):
+    # Every probe gets a fresh process and the full original assertion suite, with no simulator-only skips.
+    state = json.loads(capture(["xcrun", "simctl", "list", "devices", "-j"]))["devices"]
+    if not any(d["udid"] == device and d["state"] == "Booted" for entries in state.values() for d in entries):
+        dev.execute(["xcrun", "simctl", "boot", device], "ios-probes-boot")
+    dev.execute(["xcrun", "simctl", "bootstatus", device, "-b"], "ios-probes-bootstatus", timeout=180)
+    dev.execute(["xcrun", "simctl", "install", device, str(app)], "ios-probes-install")
+    data = Path(capture(["xcrun", "simctl", "get_app_container", device, BUNDLE, "data"]))
+    results = []
+    for scene, marker in PROBES.items():
+        for stale in data.rglob("probe-result.json"):
+            stale.unlink()
+        env = os.environ.copy()
+        env["SIMCTL_CHILD_GODOT_KOTLIN_PROBE"] = scene
+        stdout = dev.LOGS / ("ios-" + scene + "-stdout.log")
+        stderr = dev.LOGS / ("ios-" + scene + "-stderr.log")
+        stdout.write_text("")
+        stderr.write_text("")
+        launched = dev.execute(["xcrun", "simctl", "launch", "--terminate-running-process",
+                     "--stdout=" + str(stdout), "--stderr=" + str(stderr), device, BUNDLE],
+                    "ios-" + scene + "-launch", env=env)
+        result = None
+        for _ in range(300):
+            for path in data.rglob("probe-result.json"):
+                try:
+                    result = json.loads(path.read_text())
+                except (OSError, ValueError):
+                    pass
+            if result is not None:
+                break
+            time.sleep(0.2)
+        # Give SceneTree.quit its normal cleanup window before terminating UIKit's remaining app process.
+        time.sleep(1)
+        subprocess.run(["xcrun", "simctl", "terminate", device, BUNDLE], capture_output=True)
+        expected = {"scene": scene, "failures": 0, "platform": "iOS", "arm64": True,
+                    "callables_balanced": True, "cleanup": {key: 0 for key in (
+                        "instances_alive", "script_refs_held", "pending_release", "owned_live", "conn_live",
+                        "conn_handout_live", "cb_held_live")}}
+        pid = int(launched.strip().split(":")[-1])
+        # Godot's Apple embedded logger sends print/errors to os_log, not stdout or godot.log.
+        # Match the exact launch PID so a previous run's success cannot satisfy this one.
+        raw = dev.execute(["xcrun", "simctl", "spawn", device, "log", "show", "--style", "json", "--info",
+                           "--last", "5m", "--predicate",
+                           f'subsystem == "{BUNDLE}" AND processIdentifier == {pid}'],
+                          "ios-" + scene + "-unified", timeout=30)
+        # simctl can prefix a harmless getpwuid_r diagnostic before log show's JSON array.
+        events, _ = json.JSONDecoder().raw_decode(raw[raw.index("["):])
+        messages = []
+        for event in events:
+            message = event.get("eventMessage", "")
+            category = event.get("category", "engine")
+            if category != "engine":
+                message = category + ": " + message
+            messages.append(message)
+        output = "\n".join(messages) + "\n" + stdout.read_text(errors="replace") + stderr.read_text(errors="replace")
+        (dev.LOGS / ("ios-" + scene + ".log")).write_text(output)
+        (dev.LOGS / ("ios-" + scene + ".json")).write_text(json.dumps(result, indent=2) + "\n")
+        if result != expected:
+            raise RuntimeError(f"Simulator {scene}: expected {expected}, got {result}; see its iOS log")
+        dev.validate_scene_output(scene, "ios-" + scene, output, expected=marker)
+        if f"PROBE_CLEANUP scene={scene} failures=0" not in output:
+            raise RuntimeError(f"Simulator {scene}: missing scene cleanup confirmation")
+        results.append(result)
+    evidence = {"device": device, "simulator_library_sha256": dev.digest(
+        dev.BINDING / "build/bin/iosSimulatorArm64/debugStatic/libgodot_kotlin_binding.a"), "results": results}
+    (dev.LOGS / "ios-probes.json").write_text(json.dumps(evidence, indent=2) + "\n")
+    print(f"iOS ARM64 simulator: {len(results)} complete probe sessions passed")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("build", "check", "run"))
+    parser.add_argument("command", choices=("build", "check", "run", "probes"))
     parser.add_argument("--device")
     args = parser.parse_args()
     try:
         app = build()
-        if args.command != "build":
+        if args.command == "probes":
+            run_probes(device_id(args.device), app)
+        elif args.command != "build":
             run(device_id(args.device), app, args.command == "check")
     except (RuntimeError, OSError, subprocess.CalledProcessError, ValueError) as failure:
         print("FAILED:", failure)

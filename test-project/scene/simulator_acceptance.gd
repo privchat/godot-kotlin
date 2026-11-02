@@ -7,6 +7,10 @@ func _on_damage(amount: int) -> void:
 	damage = amount
 
 func _ready() -> void:
+	var requested := OS.get_environment("GODOT_KOTLIN_PROBE")
+	if requested in ["defect_probe", "callable_probe", "object_list_probe", "signal_args_probe"]:
+		add_child(load("res://scene/" + requested + ".tscn").instantiate())
+		return
 	var preview = load("res://scene/preview.tscn").instantiate()
 	add_child(preview)
 	var player = preview.get_node("Player")

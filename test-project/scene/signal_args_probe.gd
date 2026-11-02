@@ -466,7 +466,7 @@ func _ready() -> void:
 
 func _finish() -> void:
 	print("ARGS_RESULT failures=", failures)
-	get_tree().quit(1 if failures > 0 else 0)
+	preload("res://scene/probe_result.gd").finish(get_tree(), "signal_args_probe", failures)
 
 func _probe() -> String:
 	var probe = KotlinScript.new()

@@ -22,6 +22,8 @@ annotation class Export(val range: String = "")
  * Base class of a script class.
  */
 open class GodotScript {
+    /** Unique identity of this Kotlin script incarnation, independent of the engine object id. */
+    internal val referenceIdentity = Any()
     /** The script class name. */
     var scriptName: String = ""
         internal set

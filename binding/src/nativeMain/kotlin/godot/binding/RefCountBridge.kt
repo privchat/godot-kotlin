@@ -210,7 +210,10 @@ internal object RefCountBridge {
  * dropped — the locked region only detaches the list.
  */
 internal object OwnedRefs {
-    private val byOwner = HashMap<Long, MutableList<Long>>()
+    private class Lease(val owner: Any, val handleId: Long)
+    private val byOwner = HashMap<Any, MutableSet<Long>>()
+    private val leases = HashMap<Long, Lease>()
+    private var nextTicket = 1L
 
     var opened = 0L
         private set
@@ -221,36 +224,58 @@ internal object OwnedRefs {
     var alreadyGone = 0L
         private set
 
-    fun register(ownerId: Long, handleId: Long) {
+    fun requireOwner(owner: godot.scripting.GodotScript) {
         withBindingLock {
-            byOwner.getOrPut(ownerId) { mutableListOf() }.add(handleId)
-            opened++
+            check(KotlinScriptType.isCurrentInstanceUnderLock(owner)) {
+                "Reference owner ${owner.instanceId} is not the current mounted Kotlin script instance"
+            }
         }
     }
 
-    /** Detaches one registration. False when the reference had already been given back. */
-    fun unregister(ownerId: Long, handleId: Long): Boolean = withBindingLock {
-        val handles = byOwner[ownerId] ?: return@withBindingLock false
-        val removed = handles.remove(handleId)
-        if (removed && handles.isEmpty()) byOwner.remove(ownerId)
-        if (removed) released++ else alreadyGone++
-        removed
+    /** Register one already-taken reference. A ticket is unique even after set_script on the same node. */
+    fun register(owner: godot.scripting.GodotScript, handleId: Long): Long = withBindingLock {
+        check(KotlinScriptType.isCurrentInstanceUnderLock(owner)) {
+            "Reference owner ${owner.instanceId} is not the current mounted Kotlin script instance"
+        }
+        val ticket = nextTicket++
+        leases[ticket] = Lease(owner.referenceIdentity, handleId)
+        byOwner.getOrPut(owner.referenceIdentity) { mutableSetOf() }.add(ticket)
+        opened++
+        ticket
     }
 
-    /**
-     * Gives every reference this instance owns back to the engine, and reports how many were still registered.
-     * Called from `siFree`, which may run on any thread; the engine calls happen outside the lock, one per id.
-     */
-    fun releaseAll(ownerId: Long): Long {
-        val handles = withBindingLock {
-            val detached = byOwner.remove(ownerId) ?: return@withBindingLock emptyList()
-            droppedOnFree += detached.size.toLong()
-            detached
+    fun isRegistered(ticket: Long): Boolean = withBindingLock { leases.containsKey(ticket) }
+
+    /** Claim exactly this lease once, then return its reference outside the lock (engine calls may reenter). */
+    fun release(ticket: Long): Boolean {
+        val lease = withBindingLock {
+            val found = leases.remove(ticket)
+            if (found == null) {
+                alreadyGone++
+            } else {
+                byOwner[found.owner]?.let { peers ->
+                    peers.remove(ticket)
+                    if (peers.isEmpty()) byOwner.remove(found.owner)
+                }
+                released++
+            }
+            found
+        } ?: return false
+        return RefCountBridge.pointerOf(lease.handleId)?.let { RefCountBridge.release(it) } ?: false
+    }
+
+    /** Claim this incarnation's remaining leases; concurrent explicit release cannot claim them again. */
+    fun releaseAll(owner: godot.scripting.GodotScript): Long {
+        val detached = withBindingLock {
+            val tickets = byOwner.remove(owner.referenceIdentity) ?: emptySet<Long>()
+            val found = tickets.mapNotNull { leases.remove(it) }
+            droppedOnFree += found.size.toLong()
+            found
         }
-        for (handleId in handles) {
-            RefCountBridge.pointerOf(handleId)?.let { RefCountBridge.release(it) }
+        for (lease in detached) {
+            RefCountBridge.pointerOf(lease.handleId)?.let { RefCountBridge.release(it) }
         }
-        return handles.size.toLong()
+        return detached.size.toLong()
     }
 
     /**
@@ -261,5 +286,5 @@ internal object OwnedRefs {
      */
     fun stateUnderLock(): String =
         "owned_open=$opened owned_released=$released owned_dropped_on_free=$droppedOnFree " +
-            "owned_gone=$alreadyGone owned_live=${byOwner.values.sumOf { it.size.toLong() }}"
+            "owned_gone=$alreadyGone owned_live=${leases.size}"
 }

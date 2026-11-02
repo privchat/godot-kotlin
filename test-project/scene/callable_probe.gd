@@ -286,7 +286,7 @@ func _ready() -> void:
 
 func _finish() -> void:
 	print("CALLABLE_RESULT failures=", failures)
-	get_tree().quit(1 if failures > 0 else 0)
+	preload("res://scene/probe_result.gd").finish(get_tree(), "callable_probe", failures)
 
 func _fire_wrong_type(target, argument, value) -> Variant:
 	return target.call("kotlin_fire", argument, value)
