@@ -3,6 +3,8 @@ package defect_probe
 import godot.scripting.*
 
 class DefectProbeStore : GodotScript() {
+    fun kotlin_state(): String = "script=DefectProbeStore"
+
     fun kotlin_create_resource(): RefCounted {
         return Godot.instantiateRef("RefCounted", this)
     }
