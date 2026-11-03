@@ -83,7 +83,8 @@ B5 语义源码分析（a/b/c 三批）**已全部完成** → B6 发布：macOS
 
 ## 最近提交
 
-- B6a/#53 macOS 导出可运行应用并在产物内验收（本批，见 TODO.md 2026-11-03 执行记录）
+- B6b/#54 去源码发布：`_exists` 由注册表回答，PCK 里 0 份 `.kt`（本批，见 TODO.md 2026-11-03 执行记录与 docs/M2_SCRIPT_LANGUAGE_ABI.md §5vigintiquattuor）
+- B6a/#53 macOS 导出可运行应用并在产物内验收（`95afc6e`，见 TODO.md 2026-11-03 执行记录）
 - B5c/#52 默认参数与按 arity 的重载（本批，见 TODO.md 2026-11-03 执行记录与 docs/M2_SCRIPT_LANGUAGE_ABI.md §5vigintitres）
 - B5b/#51 脚本继承链跨文件合并（`9a80c40`，docs/M2_SCRIPT_LANGUAGE_ABI.md §5vigintiduæ）
 - B5a/#50 脚本源码改由分词 + 声明语法分析读（`c046da9`，docs/M2_SCRIPT_LANGUAGE_ABI.md §5unviginties）
