@@ -6,40 +6,14 @@
   "app": "binding/build/macos/KotlinPreview.app",
   "binary": "godot-kotlin-phase1",
   "binary_arch": "arm64",
-  "app_kb": 78545,
-  "pck_bytes": 530312,
-  "smoke_seconds": 1.01,
-  "deployed_dylib_sha256": "b05bfae90d99e666243ba66c4de8cecc7740efee9eee763a26b993078f6ce1a4",
-  "product_dylib_sha256": "39fc4fa815d0e4a8bb7be730d34dbdda667558059173ae8d5aa7a6c37f8edc67",
-  "product_dylib_uuid": "46A4C446-90F2-36E4-BD3D-57D2A6ED5372",
-  "packed_script_sources": [
-    "api_store.kt",
-    "arity_base.kt",
-    "arity_child.kt",
-    "arity_store.kt",
-    "array_store.kt",
-    "boundary_store.kt",
-    "callable_store.kt",
-    "chain_base.kt",
-    "chain_child.kt",
-    "chain_middle.kt",
-    "closure_store.kt",
-    "defect_probe_store.kt",
-    "enemy.kt",
-    "export_holder.kt",
-    "fault_probe.kt",
-    "leak_store.kt",
-    "member_store.kt",
-    "member_store_b.kt",
-    "object_list_store.kt",
-    "player.kt",
-    "ref_store.kt",
-    "signal_args_store.kt",
-    "signal_store.kt",
-    "stress_store.kt",
-    "syntax_store.kt",
-    "thread_ref_store.kt"
-  ],
+  "app_kb": 78417,
+  "pck_bytes": 397348,
+  "smoke_seconds": 1.17,
+  "deployed_dylib_sha256": "5ffb309e952510218e49096dbdabb28368e2c29c07e61d95cdd899f0c140dc78",
+  "product_dylib_sha256": "350188fe7226e091b5fbbe35ddb7fe587f804349bb6d80622e9f279835b3b8d0",
+  "product_dylib_uuid": "F4B248E1-C89B-3D91-96F6-11B4FBDD8462",
+  "packed_script_sources": [],
+  "deployed_script_sources": 26,
   "scenes": [
     "defect_probe",
     "callable_probe",
@@ -50,7 +24,8 @@
     "api_probe",
     "syntax_probe",
     "chain_probe",
-    "arity_probe"
+    "arity_probe",
+    "sourceless_probe"
   ],
   "results": [
     {
@@ -212,6 +187,22 @@
       "failures": 0,
       "platform": "macOS",
       "scene": "arity_probe"
+    },
+    {
+      "arm64": true,
+      "callables_balanced": true,
+      "cleanup": {
+        "cb_held_live": 0,
+        "conn_handout_live": 0,
+        "conn_live": 0,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      },
+      "failures": 0,
+      "platform": "macOS",
+      "scene": "sourceless_probe"
     }
   ]
 }

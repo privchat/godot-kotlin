@@ -22,13 +22,15 @@ import kotlinx.cinterop.*
  * call order there is what this table implements: `_handles_type`, `_get_recognized_extensions`,
  * `_recognize_path`, `_exists`, `_get_resource_type`, `_recognize_path`, `_load`.
  *
- * Two deliberate absences, each a measurement rather than an oversight:
+ * One deliberate absence, a measurement rather than an oversight:
  *  * `_get_recognized_extensions` is not answered. 4.8 exports no `packed_string_array` new/append/resize
  *    proc, so an extension cannot return a non-empty `PackedStringArray` (§6.4's third-class candidate).
  *    `ResourceFormatLoader::recognize_path` returns as soon as `_recognize_path` answers
  *    (resource_loader.cpp:64-67), so the extension never reaches that gap.
- *  * `_exists` is not answered, which takes the documented default `FileAccess::exists(p_path)`
- *    (:147-153). If the load still succeeds, the fallback is confirmed from the Kotlin side.
+ *
+ * `_exists` **is** answered, and the answer is the registry — see [gdVirtualLoaderExists]. The engine default is
+ * `FileAccess::exists(p_path)` (resource_loader.cpp:147-153), which is the same question as "is the source in the
+ * package"; a release package that carries no `.kt` has to be told that its scripts still exist.
  */
 internal class LoaderState
 
@@ -107,6 +109,14 @@ internal object KotlinFormatLoaderType {
     var loadFailures = 0L
         private set
 
+    /** `_exists` calls, split by whether the registry recognized the path. */
+    var existsCalls = 0L
+        private set
+    var existsRegistered = 0L
+        private set
+    var existsMissing = 0L
+        private set
+
     /** Loads refused because [generatedScriptPaths] has no entry for the path — the stale-deploy case. */
     var loadUnbound = 0L
         private set
@@ -159,6 +169,9 @@ internal object KotlinFormatLoaderType {
                 "load_fail" -> loadFailures++
                 "load_unbound" -> loadUnbound++
                 "load_defer" -> deferredLoads++
+                "exists" -> existsCalls++
+                "exists_registered" -> existsRegistered++
+                "exists_missing" -> existsMissing++
                 "string_read" -> stringReads++
                 "type_empty" -> typeArgsEmpty++
                 "type_named" -> typeArgsNamed++
@@ -209,6 +222,7 @@ internal object KotlinFormatLoaderType {
             "handles_type=$handlesTypeCalls get_resource_type=$getResourceTypeCalls load=$loadCalls " +
             "load_scripts=$loadScripts load_fails=$loadFailures load_unbound=$loadUnbound " +
             "unbound_paths=$unboundReport load_defer=$deferredLoads " +
+            "exists=$existsCalls exists_registered=$existsRegistered exists_missing=$existsMissing " +
             "string_reads=$stringReads " +
             "type_empty=$typeArgsEmpty type_named=$typeArgsNamed " +
             "load_main=$loadOnMain load_off=$loadOffMain last_main=$lastThreadIsMain " +
@@ -255,6 +269,7 @@ internal object KotlinFormatLoaderType {
 private fun loaderVirtuals(): List<NativeVirtual> = listOf(
     NativeVirtual("_recognize_path", staticCFunction(::gdVirtualLoaderRecognizePath)),
     NativeVirtual("_handles_type", staticCFunction(::gdVirtualLoaderHandlesType)),
+    NativeVirtual("_exists", staticCFunction(::gdVirtualLoaderExists)),
     NativeVirtual("_get_resource_type", staticCFunction(::gdVirtualLoaderGetResourceType)),
     NativeVirtual("_load", staticCFunction(::gdVirtualLoaderLoad)),
 )
@@ -314,6 +329,42 @@ private fun gdVirtualLoaderHandlesType(
     val handled = stringNameEquals(name, cachedStringName(KotlinFormatLoaderType.RESOURCE_TYPE).address) ||
         stringNameEquals(name, cachedStringName("Resource").address)
     writeBoolSlot(rRet, handled)
+}
+
+/**
+ * `bool _exists(String path) const` — answered from [generatedScriptPaths], not from the filesystem.
+ *
+ * Measured before this virtual existed: with no answer, the engine's default is `FileAccess::exists(p_path)`
+ * (resource_loader.cpp:147-153), so `ResourceLoader.exists("res://scripts/player.kt")` reported **false** for a
+ * deployed copy that had been moved off disk while `load()` of the same path still returned a bound
+ * `KotlinScript` — `_load` is reached through `recognize_path` alone (resource_loader.cpp:277-300) and never
+ * opens the file. A release package that carries no `.kt` at all is that measurement taken to its end: every
+ * script would read as missing while every scene still loads. The registry is what actually answers loads, so
+ * the registry is what answers this.
+ *
+ * Answering at all is what takes the fallback away: `GDVIRTUAL_CALL(_exists, …)` returning true short-circuits
+ * the `FileAccess` line, and `get_virtual2` hands out function pointers per (class, name), not per path, so the
+ * engine default cannot be kept for the paths the registry misses. The consequence is asserted, not assumed:
+ * a `.kt` sitting on disk with no table behind it now reads as **not existing**, which is what its own `_load`
+ * already says by refusing with `load_unbound` (see [noteUnbound]). `scene/phase1l.gd` L-d pins both halves.
+ */
+private fun gdVirtualLoaderExists(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    KotlinFormatLoaderType.count("exists")
+    val path = stringFromSlot(args?.get(0))
+    if (path == null) {
+        KotlinFormatLoaderType.count("string_read")
+        KotlinFormatLoaderType.count("exists_missing")
+        writeBoolSlot(rRet, false)
+        return
+    }
+    KotlinFormatLoaderType.count("string_read")
+    val registered = generatedScriptPaths.containsKey(path)
+    KotlinFormatLoaderType.count(if (registered) "exists_registered" else "exists_missing")
+    writeBoolSlot(rRet, registered)
 }
 
 /** `String _get_resource_type(String path) const` — `""` means "not mine". */

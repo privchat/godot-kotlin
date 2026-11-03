@@ -85,12 +85,16 @@ func _ready() -> void:
 	pairs.sort()
 	print("PHASE1L_MAP=", ",".join(pairs))
 
-	# L-d: a path that exists on disk but is not in the registry has to fail, not fall back.
+	# L-d: a path that exists on disk but is not in the registry has to fail, not fall back. Since B6b the failure
+	# starts one step earlier: `_exists` answers from the registry too, so the engine's `FileAccess::exists` default
+	# no longer vouches for a file the build never compiled a table for. Both halves are asserted — the write really
+	# landed (`FileAccess`, which is the raw truth), and the loader still says the resource is not there.
 	if not _write_stray():
 		print("PHASE1L_STRAY_SKIPPED res:// is not writable in this run")
 	else:
 		var before := _value(loader.probe_state(), "load_unbound=")
-		_check(ResourceLoader.exists(STRAY_PATH), "L-d", "the stray file was written but exists() says no")
+		_check(FileAccess.file_exists(STRAY_PATH), "L-d", "the stray file never reached the disk, so the refusal below proves nothing")
+		_check(not ResourceLoader.exists(STRAY_PATH), "L-d", "an unregistered path answered exists() — the registry is the only answer now")
 		var stray = ResourceLoader.load(STRAY_PATH)
 		var after := _value(loader.probe_state(), "load_unbound=")
 		print("PHASE1L_STRAY=", str(stray), " load_unbound=", before, "->", after)

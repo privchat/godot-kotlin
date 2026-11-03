@@ -135,7 +135,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         raise RuntimeError(f"{name}: missing success marker {expected!r}")
     failure = (r"failures=[1-9]\d*|"
                r"(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|DEFECT|"
-               r"REFCOUNT|CLOSURE|CALLABLE|STRESS|THREADREF|ARRAY|OBJLIST|BOUNDARY|MEMBER|LEAK|EXPORT|API|SYNTAX)_FAIL|ERROR: automatic")
+               r"REFCOUNT|CLOSURE|CALLABLE|STRESS|THREADREF|ARRAY|OBJLIST|BOUNDARY|MEMBER|LEAK|EXPORT|API|SYNTAX|SOURCELESS)_FAIL|ERROR: automatic")
     if residue is None:
         failure = r"Leaked instance|leaked at exit|" + failure
     elif re.search(r"Leaked instance", output):
@@ -214,6 +214,11 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
             r"Error calling method from 'callv': 'Node2D\(arity_store\.kt\)::arity_plain': Method expected 1 argument",
             r"Invalid type in function 'arity_\w+( \(via call\))?' in base 'Node2D \(arity_store\.kt\)'\. Cannot convert argument [23] from (Nil|String) to int",
         ],
+        # D asks for the one load the registry refuses, and the engine prints the refusal twice — `_load`'s own
+        # "Failed loading resource" and `ResourceLoader`'s wrapper. The count below pins that these two are the only
+        # lines, so a third failure elsewhere cannot hide behind them.
+        "sourceless_probe": [r"Failed loading resource: res://scripts/no_such_script\.kt",
+                             r"Error loading resource: 'res://scripts/no_such_script\.kt'"],
     }
     for line in output.splitlines():
         if re.match(r"(?:SCRIPT )?ERROR:", line) and not any(re.search(pattern, line) for pattern in expected_errors.get(scene, [])):
@@ -228,6 +233,12 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         reported = len([line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:", line)])
         if reported != 14:
             raise RuntimeError(f"{name}: {reported} refusal lines, expected the fourteen the cases ask for")
+    if scene == "sourceless_probe":
+        # Exactly the two lines the refused path asks for. A registered path that fell into the refusal branch would
+        # add its own pair here, which is what makes this more than a whitelist.
+        reported = len([line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:", line)])
+        if reported != 2:
+            raise RuntimeError(f"{name}: {reported} engine error lines, expected the two the refused path asks for")
     if scene == "api_probe":
         # Case J's engine line is the only error this scene may print.
         reported = len([line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:", line)])
@@ -920,6 +931,11 @@ PROBES = {
     # refusal lines are expected here exactly as on the source project; the ledger in the tail is what says they
     # were the fourteen cases and not something else.
     "arity_probe": "ARITY_RESULT failures=0",
+    # B6b: a release package carries no `.kt`, so this scene asserts the registry — not the filesystem — is what
+    # answers `ResourceLoader.exists()`. Case A2 pins which row each target is by `OS.has_feature("template")`: the
+    # source project prints `PACKED=0 FILE_PRESENT=1`, the product and the simulator print `PACKED=1 FILE_PRESENT=0`,
+    # and in both the registry answer is 1 — which is the claim, since the second row still loads and dispatches.
+    "sourceless_probe": "SOURCELESS_RESULT failures=0",
 }
 
 
@@ -1005,11 +1021,17 @@ def export_macos():
     if "com.apple.security.cs.disable-library-validation" not in entitlements:
         raise RuntimeError("the bundle does not disable library validation: the ad-hoc-signed framework would be "
                            "refused by the hardened runtime before the extension ever registers")
-    packed_sources = sorted(Path(name).name for name in re.findall(r"Storing File: (res://scripts/[^ ]+\.kt)\b", output))
+    # A release package carries no Kotlin source. Two halves make that a claim instead of a hope: nothing under
+    # `res://` is a `.kt`, and the scenes full of `ext_resource … path="res://scripts/*.kt"` still load and dispatch
+    # below. Only the compiled path registry can explain that pair — `_load` never opens the file, and `_exists`
+    # answers from the registry rather than from the engine's `FileAccess::exists` default.
+    packed_sources = sorted(name for name in re.findall(r"Storing File: (res://\S+\.kt(?:\.remap)?)\b", output))
     shipped_sources = sorted(path.name for path in (PROJECT / "scripts").glob("*.kt"))
-    if packed_sources != shipped_sources:
-        raise RuntimeError(f"the PCK holds {len(packed_sources)} script sources, the project deploys "
-                           f"{len(shipped_sources)}: {set(shipped_sources) ^ set(packed_sources)}")
+    if packed_sources:
+        raise RuntimeError(f"the PCK still stores {len(packed_sources)} Kotlin source(s), first {packed_sources[0]}: "
+                           f"a source-free release needs `include_filter` empty in the {MACOS_PRESET!r} preset")
+    if not shipped_sources:
+        raise RuntimeError("the project deployed no .kt at all, so an empty PCK scan would prove nothing")
     if "Storing File: res://project.binary" not in output:
         raise RuntimeError("the exported PCK holds no project.binary, so the product is not a packed project")
 
@@ -1076,12 +1098,13 @@ def export_macos():
         "product_dylib_sha256": digest(packed_dylib),
         "product_dylib_uuid": product_uuid.group(1),
         "packed_script_sources": packed_sources,
+        "deployed_script_sources": len(shipped_sources),
         "scenes": [r["scene"] for r in results],
         "results": results,
     }, indent=2) + "\n")
     print(f"macOS product: {binary.name} ({arch}) runs the game preview and {len(results)} probe scenes from the "
-          f"packed PCK with the extension loaded from Contents/Frameworks; {app_kb//1024} MB, PCK {pck.stat().st_size} B, "
-          f"smoke {smoke_seconds}s")
+          f"packed PCK with the extension loaded from Contents/Frameworks and no {len(shipped_sources)}-file "
+          f"Kotlin source set in it; {app_kb//1024} MB, PCK {pck.stat().st_size} B, smoke {smoke_seconds}s")
 
 
 def main():
@@ -1136,6 +1159,9 @@ def main():
         # A table that published the values but never substituted them answers every short call as TOO_FEW, so the
         # `defaults_applied` cell and the driver's own count of short calls are the proof the branch ran.
         run_scene("arity_probe", "arity-probe", expected="ARITY_RESULT failures=0")
+        # B6b: `_exists` answers from the compiled registry, so the same scene has to read the same way on a project
+        # whose `.kt` are on disk and on a package whose are not. A2 asserts that difference from inside the process.
+        run_scene("sourceless_probe", "sourceless-probe", expected="SOURCELESS_RESULT failures=0")
         # #32: each of these is its own process, because the question is what the *shutdown* does with the
         # residue, and a crash in one shape of leak must not be reported as a clean exit for the others.
         for case, counts in LEAK_RESIDUE.items():

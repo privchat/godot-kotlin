@@ -1,6 +1,6 @@
 {
   "device": "DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F",
-  "simulator_library_sha256": "43495af536c02685930104870fce9a88fa0e3a95866a8b73c73947b982e7afe1",
+  "simulator_library_sha256": "d17f7acbefb8513c6c2cf357810607e14df9ed64d5e0b96c54bd18df21203051",
   "results": [
     {
       "arm64": true,
@@ -161,6 +161,22 @@
       "failures": 0,
       "platform": "iOS",
       "scene": "arity_probe"
+    },
+    {
+      "arm64": true,
+      "callables_balanced": true,
+      "cleanup": {
+        "cb_held_live": 0,
+        "conn_handout_live": 0,
+        "conn_live": 0,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      },
+      "failures": 0,
+      "platform": "iOS",
+      "scene": "sourceless_probe"
     }
   ]
 }

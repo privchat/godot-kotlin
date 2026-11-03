@@ -1,10 +1,4 @@
 Monitoring boot status for iPhone 18 Pro (DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F).
-[2026-11-03 13:17:52 +0000] Status=2, isTerminal=NO, Elapsed=00:01.
-	Waiting on Data Migration
-		Reason:(null)
-		Migration Elapsed:00:00 seconds
-
-[2026-11-03 13:17:52 +0000] Status=4294967295, isTerminal=YES, Elapsed=00:01.
-	Finished
+Device already booted, nothing to do.
 
 DEVELOPMENT_EXIT_CODE=0
