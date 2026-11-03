@@ -133,30 +133,9 @@ def run(device, app, check):
     print("iOS ARM64 simulator: dual scripts, typed calls, source signals, scene persistence and movement passed")
 
 
-PROBES = {
-    "defect_probe": "DEFECT_RESULT failures=0 cases=5",
-    "callable_probe": "CALLABLE_RESULT failures=0",
-    "object_list_probe": "OBJLIST_RESULT failures=0",
-    "signal_args_probe": "ARGS_RESULT failures=0",
-    "boundary_probe": "BOUNDARY_RESULT failures=0",
-    "member_probe": "MEMBER_RESULT failures=0",
-    # B4's generated engine table is compiled into the same dylib on every target, so the API surface is asserted
-    # here rather than assumed: the class-name, property, and refusal cases run against the ARM64 simulator's own
-    # engine, and `validate_scene_output` re-checks this scene's API_STATS line against the coverage report.
-    "api_probe": "API_RESULT failures=0",
-    # #50's source-side case is target-independent by design — the same generated table is compiled into every
-    # target's dylib — so it runs here too rather than being asserted only on macOS.
-    "syntax_probe": "SYNTAX_RESULT failures=0",
-    # The inheritance chain is the same claim one level up: three tables merged at build time, and a leaf whose
-    # flattened entries answer calls through the ARM64 simulator's dispatch. The cleanup ledger it closes with is
-    # what makes the inherited object exports (`target`, `allies`, `badge`) a mobile lifecycle assertion too.
-    "chain_probe": "CHAIN_RESULT failures=0",
-    # Defaults and arity windows are resolved inside the generated table, so the substitution branch, the
-    # OutOfWindow answers and the inline `Variant` default block all run on this target's own dispatch. Fourteen
-    # refusal lines are expected here exactly as on macOS; the ledger in the tail is what says they were the
-    # fourteen cases and not something else.
-    "arity_probe": "ARITY_RESULT failures=0",
-}
+# One probe list for every second target — see dev.PROBES, which the exported macOS product runs too,
+# so a scene cannot be accepted on the simulator and quietly missing from the product.
+PROBES = dev.PROBES
 
 
 def run_probes(device, app):

@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parent
 BINDING = ROOT / "binding"
@@ -873,10 +874,220 @@ def verify_editor():
     print("Editor placeholders: passed")
 
 
+# --------------------------------------------------------------------------- B6a: the exported product
+#
+# `dev.py check` asks "does the extension work when Godot opens this project?"; this asks "does the
+# product work?", which is a different engine path end to end: the `.app` is the official template
+# binary, the PCK holds `.gdc` bytecode plus remaps, and the extension's dylib is not a `res://` file
+# at all — the exporter copies it to `Contents/Frameworks/` (shared objects never enter the PCK) and
+# `os_macos.mm:390-405` finds it by basename fallback because `dlopen` cannot read a PCK member.
+# Export does not fail when the extension is broken: naming a library that does not exist prints
+# `ERROR: Can't open dynamic library` … `Failed to load extension` and still exits 0 (measured, see
+# the negative pass in logs/development/macos-export.negative.log), so the log is read, not the exit code.
+MACOS_PRESET = "macOS Debug"
+MACOS_APP = BINDING / "build/macos/KotlinPreview.app"
+# The engine looks for GODOT_VERSION_FULL_CONFIG ("4.8.beta2"), not "4.8.beta2.official" — measured, the
+# first install to the longer name was not found.
+TEMPLATE_DIR = Path.home() / "Library/Application Support/Godot/export_templates/4.8.beta2"
+CLEANUP_CELLS = ("instances_alive", "script_refs_held", "pending_release", "owned_live",
+                 "conn_live", "conn_handout_live", "cb_held_live")
+
+# The scenes that need nothing but an engine process: each is its own run, terminates itself, and
+# closes with the seven-cell cleanup ledger that `probe_result.finish` writes to `user://`. Used by
+# both second targets — the iOS simulator and the exported macOS app — so a scene cannot be accepted
+# on one and silently missing on the other. `export_probe` is absent because it does not call
+# `probe_result.finish`, and the `phase1*` regressions because they drive the editor-side loader.
+PROBES = {
+    "defect_probe": "DEFECT_RESULT failures=0 cases=5",
+    "callable_probe": "CALLABLE_RESULT failures=0",
+    "object_list_probe": "OBJLIST_RESULT failures=0",
+    "signal_args_probe": "ARGS_RESULT failures=0",
+    "boundary_probe": "BOUNDARY_RESULT failures=0",
+    "member_probe": "MEMBER_RESULT failures=0",
+    # B4's generated engine table is compiled into the same dylib on every target, so the API surface is asserted
+    # here rather than assumed: the class-name, property, and refusal cases run against this target's own engine,
+    # and `validate_scene_output` re-checks this scene's API_STATS line against the coverage report.
+    "api_probe": "API_RESULT failures=0",
+    # #50's source-side case is target-independent by design — the same generated table is compiled into every
+    # target's dylib — so it runs here too rather than being asserted only on macOS.
+    "syntax_probe": "SYNTAX_RESULT failures=0",
+    # The inheritance chain is the same claim one level up: three tables merged at build time, and a leaf whose
+    # flattened entries answer calls through this target's dispatch. The cleanup ledger it closes with is what
+    # makes the inherited object exports (`target`, `allies`, `badge`) a second-target lifecycle assertion too.
+    "chain_probe": "CHAIN_RESULT failures=0",
+    # Defaults and arity windows are resolved inside the generated table, so the substitution branch, the
+    # OutOfWindow answers and the inline `Variant` default block all run on this target's own dispatch. Fourteen
+    # refusal lines are expected here exactly as on the source project; the ledger in the tail is what says they
+    # were the fourteen cases and not something else.
+    "arity_probe": "ARITY_RESULT failures=0",
+}
+
+
+def project_user_dir():
+    """`user://` for a macOS build — the name comes from the project, not from a guess."""
+    name = re.search(r'config/name="([^"]+)"', (PROJECT / "project.godot").read_text()).group(1)
+    return Path.home() / "Library/Application Support/Godot/app_userdata" / name
+
+
+def engine_diagnostic_lines(output):
+    return [line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:", line)]
+
+
+def export_log_errors(output):
+    """Everything the exporter says that a green exit code does not cover."""
+    return [line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:|^WARNING:", line)]
+
+
+def export_macos():
+    template = TEMPLATE_DIR / "macos.zip"
+    if not template.exists():
+        raise RuntimeError(f"macOS export template missing at {template}; it comes out of the same official TPZ "
+                           f"as the iOS one — see logs/development/ios-template-source.json")
+    deployment = json.loads((LOGS / "deployment.json").read_text())
+
+    # Negative pass first, while a broken product costs nothing to overwrite below: the export of a manifest
+    # naming a library that does not exist exits 0, so the log scan is the whole guard. Sabotage the manifest the
+    # same way `verify-failure` sabotages a source file, and restore it in `finally`.
+    manifest = PROJECT / "addons/godot-kotlin/godot_kotlin.gdextension"
+    original_manifest = manifest.read_bytes()
+    sabotaged = original_manifest.replace(b"bin/debug/libgodot_kotlin_binding.dylib",
+                                          b"bin/debug/libNOT_BUILT_kotlin_binding.dylib")
+    if sabotaged == original_manifest:
+        raise RuntimeError("the negative pass cannot point the manifest at a library that is not there")
+    try:
+        manifest.write_bytes(sabotaged)
+        if MACOS_APP.exists():
+            # A library left behind by an earlier product would make this negative pass measure the wrong bundle.
+            shutil.rmtree(MACOS_APP)
+        MACOS_APP.parent.mkdir(parents=True, exist_ok=True)
+        broken = execute([str(ENGINE), "--headless", "--path", str(PROJECT), "--export-debug", MACOS_PRESET,
+                          str(MACOS_APP.absolute())], "macos-export-without-library", timeout=600)
+        if not any("Can't open dynamic library" in line for line in export_log_errors(broken)):
+            raise RuntimeError("the sabotaged export produced no missing-library diagnostic, so this run cannot "
+                               "tell a product with its extension from one without")
+        if (MACOS_APP / "Contents/Frameworks" / DEPLOYED.name).exists():
+            raise RuntimeError("the sabotaged export shipped a library the manifest never named")
+        print("macOS export negative pass: exit 0 with an unloadable extension, caught by the log scan")
+    finally:
+        manifest.write_bytes(original_manifest)
+
+    if MACOS_APP.exists():
+        # A product from an earlier build must not be able to satisfy this one's assertions.
+        shutil.rmtree(MACOS_APP)
+    MACOS_APP.parent.mkdir(parents=True, exist_ok=True)
+    # The positional path resolves against `res://`, so only an absolute one lands where it is read back from.
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT), "--export-debug", MACOS_PRESET,
+                      str(MACOS_APP.absolute())], "macos-export", timeout=600)
+    reported = export_log_errors(output)
+    if reported:
+        raise RuntimeError(f"macOS export printed {len(reported)} diagnostic(s), first: {reported[0]!r}")
+
+    binaries = sorted((MACOS_APP / "Contents/MacOS").iterdir())
+    if len(binaries) != 1:
+        raise RuntimeError(f"{MACOS_APP} holds {len(binaries)} executables, expected the one template binary")
+    binary = binaries[0]
+    arch = execute(["lipo", "-archs", str(binary)], "macos-product-arch").strip()
+    if arch != "arm64":
+        raise RuntimeError(f"product binary is {arch!r}, the preset asks for arm64")
+    packed_dylib = MACOS_APP / "Contents/Frameworks" / DEPLOYED.name
+    if not packed_dylib.exists():
+        raise RuntimeError(f"{packed_dylib} is missing: the exporter ships the extension as a shared object, "
+                           f"and nothing in the PCK can stand in for it")
+    # The exporter re-signs (ad-hoc) and shrinks the binary, so its bytes are not the deployed ones; LC_UUID is,
+    # and that is what ties the product to the build `build()` just verified against its dSYM.
+    uuid_report = execute(["dwarfdump", "--uuid", str(packed_dylib)], "macos-product-uuid")
+    product_uuid = re.search(r"UUID: ([0-9A-F-]+) \(arm64\)", uuid_report)
+    if product_uuid is None or product_uuid.group(1) != deployment["debug_uuid"]:
+        raise RuntimeError(f"product dylib UUID is {product_uuid and product_uuid.group(1)}, deployment said "
+                           f"{deployment['debug_uuid']}")
+    execute(["codesign", "--verify", "--deep", "--strict", str(MACOS_APP)], "macos-codesign")
+    entitlements = execute(["codesign", "-d", "--entitlements", "-", "--xml", str(MACOS_APP)], "macos-entitlements")
+    if "com.apple.security.cs.disable-library-validation" not in entitlements:
+        raise RuntimeError("the bundle does not disable library validation: the ad-hoc-signed framework would be "
+                           "refused by the hardened runtime before the extension ever registers")
+    packed_sources = sorted(Path(name).name for name in re.findall(r"Storing File: (res://scripts/[^ ]+\.kt)\b", output))
+    shipped_sources = sorted(path.name for path in (PROJECT / "scripts").glob("*.kt"))
+    if packed_sources != shipped_sources:
+        raise RuntimeError(f"the PCK holds {len(packed_sources)} script sources, the project deploys "
+                           f"{len(shipped_sources)}: {set(shipped_sources) ^ set(packed_sources)}")
+    if "Storing File: res://project.binary" not in output:
+        raise RuntimeError("the exported PCK holds no project.binary, so the product is not a packed project")
+
+    # The dispatcher scene runs the game preview inside the product: both scripts, mutual calls, a source
+    # signal, exported properties, a button-driven `_process` move, a saved and reloaded scene. It is also the
+    # one place where "same in the product" is measurable rather than assumed — `PackedScene.pack()` of a node
+    # whose children belong to another owner prints two engine diagnostics wherever it runs, so the product's
+    # diagnostics are compared against the same scene run from the project, not whitelisted by hand.
+    base_env = os.environ.copy()
+    for key in ("GODOT_KOTLIN_PROBE", "GODOT_KOTLIN_ACCEPTANCE_EXIT", "GODOT_KOTLIN_MANUAL_LOADER",
+                "GODOT_KOTLIN_EDITOR_PROBE", "GODOT_KOTLIN_LEAK", "GODOT_KOTLIN_FAULT"):
+        base_env.pop(key, None)
+    # `--quit-after` is only a watchdog here: with the exit flag set, the driver closes the scene and quits with
+    # its own verdict, so exit 0 means the run decided to succeed rather than that the frame budget ran out.
+    base_env["GODOT_KOTLIN_ACCEPTANCE_EXIT"] = "1"
+    reference = execute([str(ENGINE), "--headless", "--path", str(PROJECT), "--quit-after", "6000",
+                         "res://scene/simulator_acceptance.tscn"], "macos-reference-smoke", env=base_env, timeout=120)
+    if "SIMULATOR_RESULT failures=0" not in reference:
+        raise RuntimeError("the smoke driver does not pass on the source project; see logs/development/macos-reference-smoke.log")
+    started = time.monotonic()
+    product_smoke = execute([str(binary), "--headless", "--quit-after", "6000"], "macos-product-smoke",
+                             env=base_env, timeout=120)
+    smoke_seconds = round(time.monotonic() - started, 2)
+    if "SIMULATOR_RESULT failures=0" not in product_smoke or "SIMULATOR_FAIL" in product_smoke:
+        raise RuntimeError("the game preview does not run inside the exported product; see logs/development/macos-product-smoke.log")
+    if re.search(r"Leaked instance|leaked at exit", product_smoke):
+        raise RuntimeError("the product leaves engine residue behind; see logs/development/macos-product-smoke.log")
+    if engine_diagnostic_lines(product_smoke) != engine_diagnostic_lines(reference):
+        raise RuntimeError("the product prints engine diagnostics the source project does not: "
+                           f"{engine_diagnostic_lines(product_smoke)} vs {engine_diagnostic_lines(reference)}")
+
+    result_file = project_user_dir() / "probe-result.json"
+    results = []
+    for scene, marker in PROBES.items():
+        if result_file.exists():
+            result_file.unlink()
+        env = base_env.copy()
+        env["GODOT_KOTLIN_PROBE"] = scene
+        env["GODOT_KOTLIN_ACCEPTANCE_EXIT"] = "1"
+        run_name = "macos-product-" + scene
+        output_run = execute([str(binary), "--headless", "--quit-after", "6000"], run_name, env=env, timeout=120)
+        validate_scene_output(scene, run_name, output_run, expected=marker)
+        if f"PROBE_CLEANUP scene={scene} failures=0" not in output_run:
+            raise RuntimeError(f"{run_name}: no cleanup confirmation, so the seven cells were never read")
+        result = json.loads(result_file.read_text())
+        expected = {"scene": scene, "failures": 0, "platform": "macOS", "arm64": True,
+                    "callables_balanced": True, "cleanup": {key: 0 for key in CLEANUP_CELLS}}
+        if result != expected:
+            raise RuntimeError(f"{run_name}: expected {expected}, got {result}")
+        results.append(result)
+
+    pck = next((MACOS_APP / "Contents/Resources").glob("*.pck"))
+    app_kb = sum(f.stat().st_size for f in MACOS_APP.rglob("*") if f.is_file()) // 1024
+    (LOGS / "macos-export.json").write_text(json.dumps({
+        "preset": MACOS_PRESET,
+        "template_zip_sha256": digest(template),
+        "template_tpz_sha256": json.loads((LOGS / "ios-template-source.json").read_text())["sha256"],
+        "export_without_library_log": "logs/development/macos-export-without-library.log",
+        "app": str(MACOS_APP.relative_to(ROOT)),
+        "binary": binary.name, "binary_arch": arch,
+        "app_kb": app_kb, "pck_bytes": pck.stat().st_size,
+        "smoke_seconds": smoke_seconds,
+        "deployed_dylib_sha256": deployment["dylib_sha256"],
+        "product_dylib_sha256": digest(packed_dylib),
+        "product_dylib_uuid": product_uuid.group(1),
+        "packed_script_sources": packed_sources,
+        "scenes": [r["scene"] for r in results],
+        "results": results,
+    }, indent=2) + "\n")
+    print(f"macOS product: {binary.name} ({arch}) runs the game preview and {len(results)} probe scenes from the "
+          f"packed PCK with the extension loaded from Contents/Frameworks; {app_kb//1024} MB, PCK {pck.stat().st_size} B, "
+          f"smoke {smoke_seconds}s")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("build", "run", "preview", "check", "verify-failure", "verify-rebuild",
-                                            "verify-editor", "verify-generator"))
+                                            "verify-editor", "verify-generator", "export-macos"))
     args = parser.parse_args()
     build()
     if args.command == "run":
@@ -892,6 +1103,8 @@ def main():
         verify_editor()
     elif args.command == "verify-generator":
         verify_generator()
+    elif args.command == "export-macos":
+        export_macos()
     elif args.command == "check":
         run_scene("defect_probe", "defect-probe", expected="DEFECT_RESULT failures=0 cases=5")
         run_scene("ownership_smoke", "ownership-smoke", expected="OWNERSHIP_RESULT failures=0")

@@ -25,6 +25,7 @@ python3 dev.py verify-generator
 - `verify-rebuild`：临时把 pong 改为 pong-after-rebuild，验证新进程执行新代码，再恢复源码和部署版本。同样请避免并行编辑 Player。
 - `verify-editor`：打开示例到 headless 编辑器，检查普通脚本不运行游戏逻辑、Inspector 创建导出行、UndoRedo、默认值与场景保存重开。它不代替 GUI 外观与鼠标交互验收。
 - `verify-generator`：把三十七条"挂载契约表达不出来"的声明逐条写成临时 `.kt` 放进脚本源目录，跑 `:generateScriptTables`，断退出码非 0、输出里有 `<文件>.kt:<行>: <规则>`、已部署的 dylib 与 `test-project/scripts/*.kt` **逐字节不变**；同批**五条正向控制**（合法单文件脚本、合法继承链、合法的默认值＋三窗口重载、`override` 继承默认值、链上窗口不相交——每条都用 `N methods, M properties, inherits …` 的计数把关）与一条经 `dev.py build` 的全流水线拒绝。每条日志留在 `logs/development/generator-*.log`，汇总在 `logs/development/generator-refusals.json`。请勿与并行编辑脚本源的操作同时执行。
+- `export-macos`：用官方导出模板导出 `binding/build/macos/KotlinPreview.app`，**并在产物里跑验收**：先做一次负例（临时把 `.gdextension` 指向不存在的库——导出照样退出 0，只有日志说得出真相，finally 还原并断逐字节相同），再断导出日志零诊断、`Contents/Frameworks` 里有 dylib、其 `LC_UUID` 等于 `deployment.json` 里那条、`codesign --verify --deep --strict` 通过且带 `disable-library-validation`、PCK 收了 26 份 `.kt` 源与 `project.binary`；然后以产物自己的二进制跑游戏预览（与源码工程同一场景**逐行比对引擎诊断**，不手写白名单）和 iOS 同一份十场探针清单，每场要 `failures=0`、`PROBE_CLEANUP … failures=0` 与 `probe-result.json` 七项清理账本归零。汇总在 `logs/development/macos-export.json`（含模板 zip 与官方 TPZ 的 SHA-256、包体与 PCK 字节、预览秒数）。它验的是打包进程，不验双击打开的窗口外观。
 
 命令执行时应关闭正在使用部署库的 Godot。检测到库被进程占用会拒绝部署。当前没有原生库热替换：每次运行是新 Godot 进程；编辑器保持打开时的改码重编译由 `verify-rebuild` 验收（见上），它验的是新进程执行新代码并把部署物恢复到原哈希，不验正在运行的编辑器进程换库。
 

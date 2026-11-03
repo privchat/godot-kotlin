@@ -95,6 +95,14 @@
 - [ ] 两端 Release、包体、启动耗时、崩溃符号化。
 - [ ] Release 导出只保留脚本路径/类映射所需的资源标识，不把开发期完整 .kt 源码直接打包；验证去源码后场景加载仍正常。
 
+## B2. 桌面发布产物（矩阵 7.1/7.6/7.7/7.8/7.9）
+
+导出与打包是另一条通路：模板二进制不接受场景路径也不接受 `-s`，共享库不进 PCK，所以产物内的驱动只能靠工程设置与包内资源。桌面回归绿不等于产品绿。
+- [x] **macOS 导出与产物内验收（B6a，矩阵 7.1/7.9）**：`dev.py export-macos` 一条命令导出 `binding/build/macos/KotlinPreview.app` 并**在产物里跑验收**。模板取官方 4.8-beta2 TPZ 里的 `macos.zip`，装到引擎实际查找的 `export_templates/4.8.beta2/`（不是 `4.8.beta2.official`——它按 `GODOT_VERSION_FULL_CONFIG` 拼目录名）；导出的位置参数按 `res://` 解析且目标目录必须已存在 ⇒ 只能给绝对路径。dylib 不进 PCK：`gdextension_export_plugin` 按**导出**特性集把它当 shared object 交给 macOS 平台，落 `Contents/Frameworks/`，运行时靠 `os_macos.mm:390-405` 的 basename 回退被 `dlopen`（PCK 成员 `dlopen` 读不到）。产物内的驱动用 `run/main_scene.template` 特性覆盖，复用 iOS 那份 `simulator_acceptance.gd` 分派器；`core/os/os.cpp:496-508` 说明 `template` 只在非 TOOLS 构建为真 ⇒ 编辑器与桌面 `dev.py` 运行不受这条影响。**判据**：导出日志零诊断——实测把 `.gdextension` 指向不存在的库时导出**照样退出 0**，只有 `ERROR: Can't open dynamic library` 说真话，所以这条负例进了命令本身（每次跑，finally 还原 manifest 并断逐字节相同）；`Contents/Frameworks` 里有 dylib 且其 `LC_UUID` 等于 `deployment.json.debug_uuid`（导出会重签名并缩小字节，sha256 因此不同：`b05bfae9…` → 产物 `39fc4fa8…`，7,194,400 → 7,152,720 B，故身份靠 UUID 不靠哈希）；`codesign --verify --deep --strict` 通过且带 `com.apple.security.cs.disable-library-validation`（否则 ad-hoc 签名框架会被硬化运行时拒绝，扩展根本注册不上）；PCK 收 26 份 `.kt` 源与 `project.binary`；产物二进制跑游戏预览 `SIMULATOR_RESULT failures=0` **且引擎诊断与源码工程同一场景逐行相同**（`PackedScene.pack()` 打包非根节点会印两条 `is_editable_instance`，桌面与产物一致，不手写白名单）；十场探针与 iOS **共用一份 `dev.PROBES`**，每场要 `failures=0`、`PROBE_CLEANUP … failures=0` 与 `probe-result.json` 七项清理账本归零。数字：包体 78545 KB、PCK 530312 B、headless 预览 1.01 s（含进程启停，不是窗口感知启动）。同批复跑桌面 `dev.py check` 54 场全绿。缺口：GUI 双击窗口外观与鼠标交互、Release 变体（7.6）、去源码（7.7，`.kt` 源码今天仍在包里）、崩溃符号化（7.8）。
+- [ ] 去源码包（7.7）：`include_filter="scripts/*.kt"` 撤掉后 `_exists` 必须由编译进二进制的路径注册表回答，`load_unbound` 的拒绝口径不变。
+- [ ] Release 变体（7.6）：`bin/release/libgodot_kotlin_binding.dylib` 尚不存在（`.gdextension` 已声明 `macos.release.arm64`）；`--export-release` 要跑出同一套账。
+- [ ] 发布产物崩溃符号化（7.8）：留存的 dSYM 按 UUID 归因一次真实崩溃。
+
 ## C. C# 工作流对标与长期完善
 - [ ] C# 参考环境独立测试，记录当前能力与本项目要求两列，不阻塞 A/B。
 - [ ] API 生成从最小集合扩大到常用资源、容器、动画、UI 和信号/Callable。

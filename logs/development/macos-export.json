@@ -1,0 +1,217 @@
+{
+  "preset": "macOS Debug",
+  "template_zip_sha256": "f34137578a4930317824aa13cb426e440c4959269f7b66154442c947c49e576c",
+  "template_tpz_sha256": "a00314a9b0df570dc51d446e216d705c828e2caf33be30590a8f6acc6afe412a",
+  "export_without_library_log": "logs/development/macos-export-without-library.log",
+  "app": "binding/build/macos/KotlinPreview.app",
+  "binary": "godot-kotlin-phase1",
+  "binary_arch": "arm64",
+  "app_kb": 78545,
+  "pck_bytes": 530312,
+  "smoke_seconds": 1.01,
+  "deployed_dylib_sha256": "b05bfae90d99e666243ba66c4de8cecc7740efee9eee763a26b993078f6ce1a4",
+  "product_dylib_sha256": "39fc4fa815d0e4a8bb7be730d34dbdda667558059173ae8d5aa7a6c37f8edc67",
+  "product_dylib_uuid": "46A4C446-90F2-36E4-BD3D-57D2A6ED5372",
+  "packed_script_sources": [
+    "api_store.kt",
+    "arity_base.kt",
+    "arity_child.kt",
+    "arity_store.kt",
+    "array_store.kt",
+    "boundary_store.kt",
+    "callable_store.kt",
+    "chain_base.kt",
+    "chain_child.kt",
+    "chain_middle.kt",
+    "closure_store.kt",
+    "defect_probe_store.kt",
+    "enemy.kt",
+    "export_holder.kt",
+    "fault_probe.kt",
+    "leak_store.kt",
+    "member_store.kt",
+    "member_store_b.kt",
+    "object_list_store.kt",
+    "player.kt",
+    "ref_store.kt",
+    "signal_args_store.kt",
+    "signal_store.kt",
+    "stress_store.kt",
+    "syntax_store.kt",
+    "thread_ref_store.kt"
+  ],
+  "scenes": [
+    "defect_probe",
+    "callable_probe",
+    "object_list_probe",
+    "signal_args_probe",
+    "boundary_probe",
+    "member_probe",
+    "api_probe",
+    "syntax_probe",
+    "chain_probe",
+    "arity_probe"
+  ],
+  "results": [
+    {
+      "arm64": true,
+      "callables_balanced": true,
+      "cleanup": {
+        "cb_held_live": 0,
+        "conn_handout_live": 0,
+        "conn_live": 0,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      },
+      "failures": 0,
+      "platform": "macOS",
+      "scene": "defect_probe"
+    },
+    {
+      "arm64": true,
+      "callables_balanced": true,
+      "cleanup": {
+        "cb_held_live": 0,
+        "conn_handout_live": 0,
+        "conn_live": 0,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      },
+      "failures": 0,
+      "platform": "macOS",
+      "scene": "callable_probe"
+    },
+    {
+      "arm64": true,
+      "callables_balanced": true,
+      "cleanup": {
+        "cb_held_live": 0,
+        "conn_handout_live": 0,
+        "conn_live": 0,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      },
+      "failures": 0,
+      "platform": "macOS",
+      "scene": "object_list_probe"
+    },
+    {
+      "arm64": true,
+      "callables_balanced": true,
+      "cleanup": {
+        "cb_held_live": 0,
+        "conn_handout_live": 0,
+        "conn_live": 0,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      },
+      "failures": 0,
+      "platform": "macOS",
+      "scene": "signal_args_probe"
+    },
+    {
+      "arm64": true,
+      "callables_balanced": true,
+      "cleanup": {
+        "cb_held_live": 0,
+        "conn_handout_live": 0,
+        "conn_live": 0,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      },
+      "failures": 0,
+      "platform": "macOS",
+      "scene": "boundary_probe"
+    },
+    {
+      "arm64": true,
+      "callables_balanced": true,
+      "cleanup": {
+        "cb_held_live": 0,
+        "conn_handout_live": 0,
+        "conn_live": 0,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      },
+      "failures": 0,
+      "platform": "macOS",
+      "scene": "member_probe"
+    },
+    {
+      "arm64": true,
+      "callables_balanced": true,
+      "cleanup": {
+        "cb_held_live": 0,
+        "conn_handout_live": 0,
+        "conn_live": 0,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      },
+      "failures": 0,
+      "platform": "macOS",
+      "scene": "api_probe"
+    },
+    {
+      "arm64": true,
+      "callables_balanced": true,
+      "cleanup": {
+        "cb_held_live": 0,
+        "conn_handout_live": 0,
+        "conn_live": 0,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      },
+      "failures": 0,
+      "platform": "macOS",
+      "scene": "syntax_probe"
+    },
+    {
+      "arm64": true,
+      "callables_balanced": true,
+      "cleanup": {
+        "cb_held_live": 0,
+        "conn_handout_live": 0,
+        "conn_live": 0,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      },
+      "failures": 0,
+      "platform": "macOS",
+      "scene": "chain_probe"
+    },
+    {
+      "arm64": true,
+      "callables_balanced": true,
+      "cleanup": {
+        "cb_held_live": 0,
+        "conn_handout_live": 0,
+        "conn_live": 0,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      },
+      "failures": 0,
+      "platform": "macOS",
+      "scene": "arity_probe"
+    }
+  ]
+}

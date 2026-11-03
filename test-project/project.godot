@@ -15,6 +15,7 @@ run/main_scene="res://scene/preview.tscn"
 config/features=PackedStringArray("4.8")
 config/icon="res://icon.svg"
 run/main_scene.ios="res://scene/simulator_acceptance.tscn"
+run/main_scene.template="res://scene/simulator_acceptance.tscn"
 
 [debug]
 

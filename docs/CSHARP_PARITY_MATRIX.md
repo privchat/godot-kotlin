@@ -134,15 +134,15 @@ C# 基线：新建/挂载 `.cs`、Inspector 对全部导出类型（标量、对
 
 | 能力 | 触发动作 | C# 基线 | Kotlin 要求 | 状态 | 证据 / 缺口 |
 |---|---|---|---|---|---|
-| 7.1 macOS 可运行应用 | 导出 | 是 | 未做导出（只有编辑器运行） | 未开始 | 桌面目标实测缺口 |
+| 7.1 macOS 可运行应用 | 导出+产物内运行 | 是 | 官方导出模板导出 `.app`；dylib 由导出器放进 `Contents/Frameworks`（共享库不进 PCK，运行时靠 `os_macos.mm:390-405` 的 basename 回退被 `dlopen` 找到）；产物自己的二进制加载扩展、跑完游戏预览与十场同源探针 | 桌面实测(产物内) | `dev.py export-macos` + `logs/development/macos-export.json`（模板 zip 与官方 TPZ 的 SHA-256、dylib `LC_UUID` 对上 `deployment.json`、`codesign --verify --deep --strict` 与 `disable-library-validation`、26 份 `.kt` 源入包、每场 `failures=0` + `PROBE_CLEANUP` + 七项清理账本归零）；**负例**：把 `.gdextension` 指向不存在的库，导出仍退出 0、只有日志说真话，`macos-export-without-library.log`。缺口：双击打开的窗口外观与鼠标交互未验；Release 变体（7.6）、去源码包（7.7）未做，`.kt` 源码今天仍在包里 |
 | 7.2 iOS Simulator 应用 | 导出+安装+启动 | 不支持模拟器（C# 桌面/移动真机） | 已实测：双脚本、互调、信号、属性重读、按钮、逐帧 | iOS模拟器验证 | `ios_simulator.py run/check` + 截图 + JSON |
-| 7.3 iOS 完整探针 | 十场同源探针在模拟器 | — | defect/Callable/对象容器/信号参数/边界/成员句柄/引擎API面/语法/继承链/默认参数与arity 十场全绿，每场 `failures=0` 且七项清理账本归零 | iOS模拟器验证 | `logs/development/ios-probes.json`（ARM64 模拟器同一份生成表）；`export_probe` 尚未进模拟器探针集；不等于系统终止时的完整 shutdown |
+| 7.3 iOS 完整探针 | 十场同源探针在模拟器 | — | defect/Callable/对象容器/信号参数/边界/成员句柄/引擎API面/语法/继承链/默认参数与arity 十场全绿，每场 `failures=0` 且七项清理账本归零 | iOS模拟器验证 | `logs/development/ios-probes.json`（ARM64 模拟器同一份生成表）；清单与 7.1 共用 `dev.PROBES` 一份，不再各维护一份；`export_probe` 尚未进探针集；不等于系统终止时的完整 shutdown |
 | 7.4 iOS 真机 | 设备安装运行 | 是 | 需设备+签名 | 外部阻塞 | 缺项：已配对 iPhone 设备（`devicectl` 无设备）与开发者签名 |
 | 7.5 Android APK 运行 | 构建+安装+运行两个脚本 | 是 | `.so` 链接通过，APK 未运行 | 代码完成(仅库) | `logs/development/android-reference-fixes.log`；缺 APK 集成与设备/模拟器实测 |
 | 7.6 Release 构建 | Debug/Release 两套 | 是 | Release 未构建 | 未开始 | — |
 | 7.7 去源码包 | 移除 `.kt` 后场景仍可加载 | C# 用 dll | 需保留路径/类映射，不打包完整源码 | 未开始 | TODO B line-83 |
 | 7.8 符号化崩溃 | 崩溃栈可解析 | 是 | dSYM 部署与 UUID 校验有；实际符号化一次崩溃未做 | 未开始 | — |
-| 7.9 启动耗时与包体 | 记录 | 是 | 未记录 | 未开始 | — |
+| 7.9 启动耗时与包体 | 记录 | 是 | Debug 产物 `78545 KB`（含 dylib 7.1 MB）、PCK `530312 B`、打包进程从冷启动到跑完游戏预览（含进程启停与 26 份脚本的加载分派）`1.01 s` | 桌面实测(数字) | `logs/development/macos-export.json` 的 `app_kb`/`pck_bytes`/`smoke_seconds`；口径是 headless、秒表含进程启动与退出，**不是**窗口出现的感知启动时间；Release（7.6）与真机未测 |
 | 7.10 其他桌面目标（Windows/Linux） | 导出 | 是 | 矩阵条目，状态如实：未开始 | 未开始 | Kotlin/Native 交叉目标另需评估 |
 
 ## 8. 可交付
