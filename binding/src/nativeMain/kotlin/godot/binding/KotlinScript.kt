@@ -199,6 +199,24 @@ internal object KotlinScriptType {
         private set
 
     /**
+     * B5c — the two cells a default argument set needs that no other shape can raise.
+     *
+     * `defaults_applied` counts a dispatch accepted with fewer arguments than the winning entry declares. It is
+     * the only proof the substitution happened *in this binding*: the engine forwards `p_argcount` unchanged, so a
+     * missing call-site branch would surface as `err_too_few`, and a driver asserting values alone cannot tell
+     * "the default was used" from "the caller happened to pass it".
+     *
+     * `arity_ambiguous` counts the name-keyed channels (`get_method_argument_count`, the attribute fallback)
+     * meeting an overload set. Answering for one of the entries is what the engine's own
+     * `Script::get_script_method_argument_count` does with a name, so the answer is not wrong — but a driver has
+     * to be able to see that the question had no unique answer.
+     */
+    var defaultsApplied = 0L
+        private set
+    var arityAmbiguous = 0L
+        private set
+
+    /**
      * M2-B 收尾 — the method and signal channels. `method_list`/`method_free` are the two instance callbacks,
      * `signal_list`/`has_signal` the two `ScriptExtension` virtuals; `signal_appended` counts the dictionaries
      * that actually landed in the engine's `Array` slot, which is the only answer that proves the container
@@ -492,6 +510,8 @@ internal object KotlinScriptType {
             "signal_get_fail" -> signalGetFail++
             "arity_ok" -> arityOk++
             "arity_miss" -> arityMiss++
+            "defaults_applied" -> defaultsApplied++
+            "arity_ambiguous" -> arityAmbiguous++
             "method_list" -> methodListCalls++
             "method_free" -> methodFreeCalls++
             "signal_list" -> signalListCalls++
@@ -676,7 +696,8 @@ internal object KotlinScriptType {
             "prop_set_ok=$propSetOk prop_set_fail=$propSetFail prop_get_ok=$propGetOk prop_get_fail=$propGetFail " +
             "method_get_ok=$methodGetOk method_get_fail=$methodGetFail " +
             "signal_get_ok=$signalGetOk signal_get_fail=$signalGetFail " +
-            "arity_ok=$arityOk arity_miss=$arityMiss " +
+            "arity_ok=$arityOk arity_miss=$arityMiss arity_ambiguous=$arityAmbiguous " +
+            "defaults_applied=$defaultsApplied variant_longs=$engineVariantLongs " +
             "props=${propNamesText()} " +
             "method_list=$methodListCalls method_free=$methodFreeCalls " +
             "signal_list=$signalListCalls signal_appended=$signalAppended " +
@@ -1326,6 +1347,7 @@ private fun siGetMethodArgumentCount(
         KotlinScriptType.count("arity_miss")
         return 0
     }
+    if (instance.scriptClass.nameMatches(name) > 1) KotlinScriptType.count("arity_ambiguous")
     KotlinScriptType.count("arity_ok")
     rIsValid?.pointed?.value = 1.toUByte()
     return method.argumentCount.toLong()
@@ -1379,25 +1401,36 @@ private fun siCall(
         invalidMethod(rReturn, rError)
         return
     }
-    val entry = instance.scriptClass.lookup(method)
-    if (entry == null) {
-        KotlinScriptType.count("table_miss")
-        KotlinScriptType.noteMissName(method)
-        invalidMethod(rReturn, rError)
-        return
-    }
     val frame = ScriptCallFrame(arguments, argumentCount, rReturn, rError)
-    when {
-        frame.argumentCount < entry.argumentCount -> frame.wrongArgumentCount(entry.argumentCount, tooMany = false)
-        frame.argumentCount > entry.argumentCount -> frame.wrongArgumentCount(entry.argumentCount, tooMany = true)
-        else -> {
+    // The name alone does not pick a body any more: a class may hold two entries under one name as long as no call
+    // count reaches both, so the window is part of the lookup and a miss against the window is an arity answer,
+    // not "no such method".
+    when (val answer = instance.scriptClass.resolve(method, frame.argumentCount.toInt())) {
+        is ArityAnswer.Found -> {
+            if (frame.argumentCount.toInt() < answer.method.argumentCount) {
+                KotlinScriptType.count("defaults_applied")
+            }
             KotlinScriptType.count("table_hits")
-            KotlinScriptType.noteHit(entry.name)
-            val completed = userBoundary("${instance.scriptClass.name}.${entry.name}", false) {
-                entry.invoke(instance.state, frame)
+            KotlinScriptType.noteHit(answer.method.name)
+            val completed = userBoundary("${instance.scriptClass.name}.${answer.method.name}", false) {
+                answer.method.invoke(instance.state, frame)
                 true
             }
             if (!completed) invalidMethod(rReturn, rError)
+        }
+        // GDScript's own two numbers (gdscript_vm.cpp:526-534): the minimum a defaulted method accepts, and the
+        // width of the parameter list it refuses to go past.
+        is ArityAnswer.OutOfWindow ->
+            if (frame.argumentCount.toInt() < answer.min) {
+                frame.wrongArgumentCount(answer.min, tooMany = false)
+            } else {
+                frame.wrongArgumentCount(answer.max, tooMany = true)
+            }
+
+        ArityAnswer.Absent -> {
+            KotlinScriptType.count("table_miss")
+            KotlinScriptType.noteMissName(method)
+            invalidMethod(rReturn, rError)
         }
     }
     // The caller's argument Variants die with this frame, so a `Callable` argument that was never retained has
@@ -1552,6 +1585,9 @@ private fun memberHandleAnswer(
     }
     val method = instance.scriptClass.lookup(name)
     if (method != null) {
+        // An overloaded name still gives a *name*-bound handle: the engine carries the argument count into
+        // [siCall], where the window picks the body. So this channel has no ambiguity to report, unlike the
+        // arity question above.
         val written = variantWriteObjectMember(
             rRet, instance.owner, method.name, GDEXTENSION_VARIANT_TYPE_CALLABLE,
         )

@@ -64,9 +64,13 @@
 //     Emission covers 0 through 4 arguments of Long / Double / Boolean / String / StringName / Node / Node2D /
 //     RefCounted / GodotObject;
 //     a wider signal or a container/Callable argument is refused at generation, see [signalArgumentTypes].
-//   * methods: `fun name(a: T, b: U): R` with a body — `{ … }` or `= expression`. The signature may span any
+//   * methods: `fun name(a: T, b: U = 1): R` with a body — `{ … }` or `= expression`. The signature may span any
 //     number of lines and the body may hold lambdas, `when`, nested blocks and interpolated text containing
 //     quotes: the parser skips a body as a token group, so nothing inside it moves the declaration boundary.
+//     A parameter may carry a **trailing** default, and only a literal of the four scalar families or a plain
+//     string ([readParameterDefault]) — the engine forwards `p_argcount` unchanged for a script instance, so the
+//     table is the only place that can substitute the value, and it is also the place that publishes it as
+//     metadata, where a `Variant` has to be nameable without running anything.
 //     T and R in Long / Double / Boolean / String / StringName / Node / Node2D / RefCounted / GodotObject /
 //     Callable / List<Long or Double or Boolean or String or Node or Node2D or RefCounted or GodotObject> /
 //     Map<String, one of those same eight element types>;
@@ -89,11 +93,17 @@
 //     `Node2D` for `Node2D`), so a `Node`-typed export stays legal only where the chain roots at `Node2D`, and the
 //     leaf's table carries every inherited member — which is a **declaration**-level answer, not a type-resolution
 //     one, because Kotlin writes `open` and `override` in the source. Five shapes are refused rather than guessed:
-//     a parent that is not in the file set; a parent not declared `open`; a cycle; a name clash whose signatures
-//     differ (arity, element type or writable-vs-readable); and a leaf that re-declares an inherited name without
-//     `override`, or uses `override` on a final base member. A base class is still mounted on its own (it gets its
-//     own table from its own file), and a `private` ancestor helper never enters any table, so it cannot be
-//     shadowed or reached through the engine.
+//     a parent that is not in the file set; a parent not declared `open`; a cycle; a name whose **arity windows
+//     overlap** across the chain or inside one class (two entries answering the same argument count — disjoint
+//     windows are the legal inherited overload and both entries are kept; an exported property that differs in
+//     type or in `val`-vs-`var` is refused the same way it always was); a leaf that re-declares an
+//     inherited name without `override`, or uses `override` on a final base member; and an `override` that
+//     **restates** an inherited default. The restatement is refused and the ancestor's literal is copied onto the
+//     leaf's entry ([carryInheritedDefaults]) — Kotlin's own rule is that an override does not declare defaults, and
+//     the leaf's table is the only one a call reads, so a caller that stops early has to be answered with the value
+//     the chain declared. Two spellings of the same default would otherwise be two values to keep in sync. A base class is still mounted
+//     on its own (it gets its own table from its own file), and a `private` ancestor helper never enters any table,
+//     so it cannot be shadowed or reached through the engine.
 //   * rejected at the boundary: `Int`/`Float` (engine INT is int64, engine FLOAT is double — accepting them would
 //     truncate silently), a container of `StringName` (the scalar name type has a writer, an element does not),
 //     nested containers (`List<List<Long>>` — an element would need its own element rule) and a container of
@@ -102,11 +112,11 @@
 //     GDScript's parser refuses the identical export), `vararg`, a generic method, an extension function,
 //     a function-typed parameter, an `init` block, a secondary constructor, `companion object` and any nested
 //     declaration inside the script class.
-//   * refused by name, with the reason and the batch that closes it — these are the mount contract's open
-//     questions, not things a scanner can guess: **default parameter values** and **overloads of one name**
-//     (both are arity questions: which call reaches which parameter, and which table entry answers it — #50's
-//     third half). A script class deriving from another script class is **no longer** refused: #50's second half
-//     arrived with the whole-file-set pass above.
+//   * refused by name: a **default on a signal parameter** (emission has no omission to fill), a **required
+//     parameter after a defaulted one** (a script call is positional and cannot name its arguments), a default
+//     that is not a single scalar or text literal, and **two script files declaring one class name** — the second
+//     half of #50's arity question is now honoured, and the engine's name for a script class carries no package,
+//     so two same-named classes in two packages still collide in the class-name registry.
 //
 // What this analysis is *not* is a type checker: it answers declaration-level questions — the class, its supertype,
 // which members carry `@Export`/`@Signal`, what each signature says, how many parameters it takes. Anything needing
@@ -249,7 +259,14 @@ val supportedBoundaryTypes =
         "List<Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>, " +
         "Map<String, Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>"
 
-class ParsedArgument(val name: String, val type: String)
+/**
+ * One declared parameter: its name, its type, and the literal the table substitutes when the caller stops early.
+ *
+ * [default] is the parameter's own text, verbatim and already checked against [type] by
+ * [readParameterDefault] — the table writes it back into the generated call site, so a value that needed a
+ * computation to name it would have to be computed at dispatch time, which is a different promise.
+ */
+class ParsedArgument(val name: String, val type: String, val default: String? = null)
 
 /**
  * One method as the table needs it, plus the four declaration facts an inheritance merge runs on.
@@ -269,7 +286,35 @@ class ParsedMethod(
     val owner: String = "",
     val fileName: String = "",
     val line: Int = 0,
-)
+) {
+    /**
+     * How many parameters a caller has to supply.
+     *
+     * [readParameterDefault] refuses a defaulted parameter followed by a required one, so the defaulted ones are
+     * always the trailing run and this is a subtraction rather than a search. The window this entry answers a call
+     * over is `requiredCount..arguments.size`, and it is that window two same-name declarations have to keep
+     * apart — see [describeArity].
+     */
+    val requiredCount: Int = arguments.size - arguments.count { it.default != null }
+
+    /**
+     * The arities a clash message can point at: the window, and the width it sits in.
+     *
+     * `1..2 args of 2` is the whole answer a call site needs — a call with 0 arguments misses this entry, one with
+     * 1 or 2 reaches it, and the two defaults are the difference between the two.
+     */
+    fun describeArity(): String =
+        if (requiredCount == arguments.size) "${arguments.size} args"
+        else "$requiredCount..${arguments.size} args of ${arguments.size}"
+}
+
+/** Two same-name declarations are a legal overload set only when no call count reaches both. */
+fun arityWindowsDisjoint(left: ParsedMethod, right: ParsedMethod): Boolean =
+    left.requiredCount > right.arguments.size || right.requiredCount > left.arguments.size
+
+/** A call count that reaches both — only asked when the windows are known to overlap. */
+fun overlappingArity(left: ParsedMethod, right: ParsedMethod): Int =
+    maxOf(left.requiredCount, right.requiredCount)
 
 /**
  * What one `@Signal` argument may carry, and how wide a signal may be.
@@ -475,11 +520,22 @@ tasks.register("generateScriptTables") {
         // keys is a runtime `IllegalArgumentException` at first access — inside the dylib, during a load. It is also
         // what the chain index is keyed by, so this check runs before any chain resolves.
         files.groupBy { it.shape.className }.filterValues { it.size > 1 }.forEach { (name, group) ->
-            throw org.gradle.api.GradleException(
-                "two script files declare class $name (${group.map { it.fileName }.joinToString(", ")}); " +
-                    "the class-name registry would hold one entry per name and silently drop the other"
-            )
+            for (duplicate in group) {
+                report.add(
+                    duplicate.fileName,
+                    duplicate.shape.headerToken.line - 1,
+                    "class `$name` is declared here and in " +
+                        group.filter { it !== duplicate }
+                            .joinToString(" and ") { "`${it.fileName}:${it.shape.headerToken.line}`" } +
+                        " — the class-name registry and the inheritance index are both keyed by this name, so one " +
+                        "of the two classes would be unreachable through `kotlin_bind_class` and a `: $name` in a " +
+                        "third file would resolve to whichever the map kept. Kotlin only refuses this when the two " +
+                        "files share a package (matrix 2.3: `package` is not in the engine's name for a script " +
+                        "class, so a different package does not make two same-named script classes mountable)",
+                )
+            }
         }
+        report.raiseIfFailed()
         val index = files.associateBy { it.shape.className }
 
         // Pass 2 — each class's own members, with its chain resolved. Failures are collected, not raised per file,
@@ -1481,19 +1537,6 @@ fun parseFunction(c: Cursor): MethodShape? {
                 return null
             }
             val type = readType(c) ?: return null
-            if (c.isPunct("=")) {
-                // The default is read so the rest of the list still parses, then refused: honouring it is an
-                // arity question (which call reaches which parameter), and that is #50's third half.
-                c.pos++
-                while (!c.atEnd && !c.isPunct(",") && !c.isPunct(")")) {
-                    if (c.isPunct("{") || c.isPunct("(") || c.isPunct("[")) c.skipGroup() else c.pos++
-                }
-                c.fail(
-                    "default argument values are outside the subset today (`$parameterName` of `$name`) — the call " +
-                        "site may then pass fewer arguments than the table declares, which arrives with #50",
-                )
-                return null
-            }
             if (!engineTypes.containsKey(type)) {
                 c.fail(
                     "parameter `$parameterName: $type` of `$name` needs a supported type ($supportedBoundaryTypes)" +
@@ -1505,7 +1548,18 @@ fun parseFunction(c: Cursor): MethodShape? {
                 )
                 return null
             }
-            arguments.add(ParsedArgument(parameterName, type))
+            var defaultText: String? = null
+            if (c.isPunct("=")) {
+                defaultText = readParameterDefault(c, type, parameterName, name) ?: return null
+            } else if (arguments.any { it.default != null }) {
+                c.fail(
+                    "parameter `$parameterName` of `$name` is required after a defaulted one — the engine calls " +
+                        "positionally and this table substitutes defaults by index, so a caller could only reach " +
+                        "it by naming the parameters, which a script call cannot do",
+                )
+                return null
+            }
+            arguments.add(ParsedArgument(parameterName, type, defaultText))
             if (c.eatPunct(",")) continue
             break
         }
@@ -1546,6 +1600,102 @@ fun parseFunction(c: Cursor): MethodShape? {
         return null
     }
     return MethodShape(ParsedMethod(name, arguments, returnType), nameToken)
+}
+
+/**
+ * The default one parameter declares, returned as the source text the generated call site writes back.
+ *
+ * Two facts set the boundary, and neither is a Kotlin rule:
+ *  * the engine never applies a default for a script instance. `ScriptInstanceExtension::callp`
+ *    (core/object/script_language_extension.h:950-958) forwards `p_args/p_argcount` to us unchanged, so the value
+ *    has to be substituted **here**, at the call site the table emits — which is why the table stores text a
+ *    Kotlin expression can be built from rather than a runtime thunk;
+ *  * the same value is published as metadata, in the engine's own `Variant` array
+ *    (`MethodInfo(const GDExtensionMethodInfo &)`, core/object/method_info.h:77-89). A `Variant` this binding
+ *    builds there lives in permanent storage with no destructor pass, so it is limited to what the four scalar
+ *    and text writers already write into a property slot — and an object or container default would be a
+ *    lifetime claim the table has no way to hand back.
+ *
+ * So: literal only, and only for `Long`, `Double`, `Boolean`, `String`. An interpolated string is refused for the
+ * same reason an exported revert default is — the value would have to be computed when the table is built, not
+ * when the scene runs.
+ */
+fun readParameterDefault(c: Cursor, type: String, parameterName: String, methodName: String): String? {
+    val equals = c.cur()
+    c.pos++
+    if (c.atEnd) {
+        c.failAt(equals, "parameter `$parameterName` of `$methodName` has an `=` with no value after it")
+        return null
+    }
+    val negative = c.isPunct("-")
+    if (negative) c.pos++
+    if (c.atEnd) {
+        c.failAt(equals, "parameter `$parameterName` of `$methodName` has a `-` with nothing after it")
+        return null
+    }
+    val token = c.cur()
+    val spelled = if (negative) "-${c.slice(token)}" else c.slice(token)
+    fun refuse(message: String): String? {
+        c.failAt(token, "default `$spelled` for `$parameterName` of `$methodName` $message")
+        return null
+    }
+    val literal: String = when {
+        type in setOf("Node", "Node2D", "RefCounted", "GodotObject") -> refuse(
+            "names an object — a published default lives in the class's permanent method table, so an object one " +
+                "would be an id the table keeps after the object is gone, and a script call cannot be handed a " +
+                "reference the declaration does not own",
+        )
+        type.startsWith("List<") || type.startsWith("Map<") -> refuse(
+            "names a container — the metadata array this value is published into holds plain Variants, and an " +
+                "element would have to be built when the table is built",
+        )
+        type in setOf("StringName", "Callable") -> refuse(
+            "has no literal form at all — `&\"x\"` and a callable are expressions, and this table publishes a " +
+                "value, not code to run" +
+                if (type == "StringName") " (`\"x\"` is a String, a different Variant type)" else "",
+        )
+        type == "Boolean" -> {
+            if (negative || token.kind != TokKind.ID || (token.text != "true" && token.text != "false")) {
+                refuse("must be `true` or `false`")
+            } else c.slice(token)
+        }
+        type == "String" -> {
+            if (negative || token.kind != TokKind.STR) refuse("must be a string literal")
+            else if (!token.plain) refuse(
+                "is interpolated text — the value has to be nameable when the table is built, not when a call " +
+                    "omits the argument",
+            )
+            else c.slice(token)
+        }
+        type == "Long" -> {
+            if (token.kind != TokKind.NUM || !isIntegerLiteral(spelled)) refuse(
+                "must be an integer literal (engine INT is int64; a decimal belongs to a Double and anything else " +
+                    "is an expression, which the table cannot publish)",
+            )
+            else if (spelled.endsWith("L") || spelled.endsWith("l")) spelled else "${spelled}L"
+        }
+        else -> {
+            if (token.kind != TokKind.NUM || !isDoubleLiteral(spelled) || spelled.endsWith("L") ||
+                spelled.endsWith("l")
+            ) refuse(
+                "must be a decimal literal (engine FLOAT is double; a bare integer is an Int literal where a " +
+                    "Double is expected)"
+            )
+            else spelled
+        }
+    } ?: return null
+    c.pos++
+    // One literal, nothing more: `= 1 + 2`, `= size(1)` and `= -x` all reach this line with the value read, and
+    // the token after it is the proof that the default was a computation.
+    if (!c.isPunct(",") && !c.isPunct(")")) {
+        c.failAt(
+            token,
+            "default `$spelled` for `$parameterName` of `$methodName` is only part of an expression — the table " +
+                "publishes a value it can name without running anything",
+        )
+        return null
+    }
+    return literal
 }
 
 /**
@@ -1751,7 +1901,7 @@ fun readExportLiteral(c: Cursor, type: String, name: String): String? {
 
 /** `42`, `-7`, `1_000`, `0x1f`, with an optional `L` — the shapes engine INT can be handed at construction. */
 fun isIntegerLiteral(text: String): Boolean {
-    val body = text.removeSuffix("L").removeSuffix("l")
+    val body = text.removePrefix("-").removeSuffix("L").removeSuffix("l")
     if (body.isEmpty() || body.contains('.') || body.contains('e') || body.contains('E')) return false
     if (body.startsWith("0x") || body.startsWith("0X") || body.startsWith("0b") || body.startsWith("0B")) {
         return body.length > 2 && body.drop(2).all { it.isLetterOrDigit() || it == '_' }
@@ -1786,9 +1936,9 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
     val methods = ArrayList<ParsedMethod>()
     val signals = ArrayList<ParsedMethod>()
     val properties = ArrayList<ParsedProperty>()
-    // Name → the token that declared it. The engine dispatches by name alone today, so a second declaration under
-    // a name already in the table is a body nothing can reach.
-    val declaredNames = HashMap<String, Tok>()
+    // Name → every declaration under it, each with the token that made it. The engine dispatches by name and the
+    // call carries an argument count, so a name may hold several entries only while no count reaches two of them.
+    val declarations = HashMap<String, MutableList<Pair<Tok, ParsedMethod>>>()
 
     val classModifier = shape.modifiers.firstOrNull { it == "abstract" || it == "sealed" }
     if (classModifier != null) {
@@ -1840,6 +1990,16 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         body.failAt(parsed.nameToken, "a signal declaration must return Unit")
                         return null
                     }
+                    if (method.arguments.any { it.default != null }) {
+                        body.failAt(
+                            parsed.nameToken,
+                            "signal `${method.name}` declares a default argument — `Object::emit_signalp` " +
+                                "(core/object/object.cpp:1256-1340) hands the emitter's own `p_args/p_argcount` to " +
+                                "the connection list and never consults the declaration, so there is no caller " +
+                                "that could omit the argument and no engine step that would fill it in",
+                        )
+                        return null
+                    }
                     if (method.arguments.size > MAX_SIGNAL_ARGUMENTS) {
                         body.failAt(
                             parsed.nameToken,
@@ -1864,17 +2024,24 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     }
                     signals.add(method)
                 }
-                val already = declaredNames.put(method.name, parsed.nameToken)
-                if (already != null) {
+                // A name already in the table is only a second, reachable declaration when the two arity windows
+                // are disjoint: the call carries a name and a count, and nothing else to choose with.
+                val sameName = declarations.getOrPut(method.name) { mutableListOf() }
+                val clash = sameName.firstOrNull { !arityWindowsDisjoint(it.second, method) }
+                if (clash != null) {
                     body.failAt(
                         parsed.nameToken,
                         "`${method.name}` is declared twice in `${shape.className}` (first on line " +
-                            "${already.line}) — the call site carries an argument count but the dispatch table is " +
-                            "keyed by name, so the second body would never run. Overloads distinguished by arity " +
-                            "arrive with #50",
+                            "${clash.first.line}, `${describeSignature(clash.second)}` answering " +
+                            "${clash.second.describeArity()}) and this one answers ${method.describeArity()} — " +
+                            (if (signaturesAgree(clash.second, method)) "the two signatures are the same, which " +
+                                "Kotlin itself refuses"
+                            else "a call with ${overlappingArity(clash.second, method)} argument(s) reaches both, " +
+                                "and the table can only run one body for it"),
                     )
                     return null
                 }
+                sameName += parsed.nameToken to method
                 methods.add(method)
             }
             keyword == "val" || keyword == "var" -> {
@@ -1959,13 +2126,14 @@ fun ParsedProperty.ownedBy(
  *
  * A name two classes both declare is not merged silently. Four shapes need a decision, and each is refused rather
  * than guessed, because the difference is visible in the engine's behaviour, not only in Kotlin's:
- *  * different parameter lists or return types under one name — the table is keyed by name and the call site
- *    carries an arity, so one of the two bodies is unreachable;
- *  * `override` on a base member that is not `open` — the base cannot be replaced at all;
- *  * a re-declaration without `override` of an `open` base member — Kotlin means this to be an error, and a table
- *    that silently took the leaf's body would be answering a question the compiler refused to ask;
+ *  * the same signature in both, where the subclass did not write `override`, or wrote it over a base member that
+ *    is not `open` — the base cannot be replaced at all, and a table that silently took the leaf's body would be
+ *    answering a question the compiler refused to ask;
  *  * a re-declaration (with or without `override`) of a **final** base member — a `var` replaced by a `val`, or a
- *    signal whose parameter types moved, is the same class of mistake.
+ *    signal whose parameter types moved, is the same class of mistake;
+ *  * two same-name members whose **arity windows overlap** — `f(a)` in the base and `f(a, b = 1)` in the subclass
+ *    both answer a one-argument call, and the call carries only a name and a count. Disjoint windows are the legal
+ *    overload set, and both entries are kept.
  *
  * An ancestor's `@Signal` arrives in **both** lists: its metadata belongs to the subclass's table, because that is
  * the table the engine reads when the node with the subclass script mounted connects to it. A `private` ancestor
@@ -1977,10 +2145,12 @@ fun mergeInherited(script: ParsedScript, ancestors: List<ParsedScript>, report: 
     val methods = ArrayList(script.methods)
     val properties = ArrayList(script.properties)
     val signals = ArrayList(script.signals)
-    val methodByName = HashMap<String, ParsedMethod>()
+    // Every name the nearer classes answer, with *all* the entries behind it: an inherited overload is a second
+    // window under the same name, so a candidate has to be compared against each of them.
+    val methodByName = HashMap<String, MutableList<ParsedMethod>>()
     val propertyByName = HashMap<String, ParsedProperty>()
     val signalNames = HashSet<String>()
-    script.methods.forEach { methodByName[it.name] = it }
+    script.methods.forEach { methodByName.getOrPut(it.name) { mutableListOf() }.add(it) }
     script.properties.forEach { propertyByName[it.name] = it }
     script.signals.forEach { signalNames.add(it.name) }
     var failed = false
@@ -1988,24 +2158,29 @@ fun mergeInherited(script: ParsedScript, ancestors: List<ParsedScript>, report: 
     for (ancestor in ancestors) {
         val ancestorSignals = ancestor.signals.map { it.name }.toSet()
         for (candidate in ancestor.methods) {
-            val existing = methodByName[candidate.name]
+            val nearer = methodByName.getOrPut(candidate.name) { mutableListOf() }
+            val existing = nearer.firstOrNull { signaturesAgree(it, candidate) }
             if (existing == null) {
-                methodByName[candidate.name] = candidate
+                val overlap = nearer.firstOrNull { !arityWindowsDisjoint(it, candidate) }
+                if (overlap != null) {
+                    report.add(
+                        script.fileName,
+                        overlap.line - 1,
+                        "`${script.className}.${overlap.name}` (${overlap.fileName}:${overlap.line}) answers " +
+                            "${overlap.describeArity()} and `${ancestor.className}.${candidate.name}` " +
+                            "(${candidate.fileName}:${candidate.line}) answers ${candidate.describeArity()} — " +
+                            "a call with ${overlappingArity(overlap, candidate)} argument(s) reaches both, and " +
+                            "this dispatch has only a name and an argument count to choose with " +
+                            "(${describeSignature(overlap)} vs ${describeSignature(candidate)})",
+                    )
+                    failed = true
+                    continue
+                }
+                // Disjoint windows: both bodies are reachable, by different call sites. This is the inherited
+                // half of an overload set, and the table lists both.
+                nearer.add(candidate)
                 methods.add(candidate)
                 if (candidate.name in ancestorSignals && signalNames.add(candidate.name)) signals.add(candidate)
-                continue
-            }
-            if (!signaturesAgree(existing, candidate)) {
-                report.add(
-                    script.fileName,
-                    existing.line - 1,
-                    "`${script.className}.${existing.name}` (${existing.fileName}:${existing.line}) and " +
-                        "`${ancestor.className}.${candidate.name}` (${candidate.fileName}:${candidate.line}) " +
-                        "share a name with different signatures — " +
-                        "${describeSignature(existing)} vs ${describeSignature(candidate)}. The dispatch table is " +
-                        "keyed by name, so only one of these bodies could ever answer a call",
-                )
-                failed = true
                 continue
             }
             if (existing.overrides && !candidate.open) {
@@ -2032,7 +2207,27 @@ fun mergeInherited(script: ParsedScript, ancestors: List<ParsedScript>, report: 
                 failed = true
                 continue
             }
-            // Leaf wins: the nearer declaration is already in the table, and its body is what virtual dispatch gives.
+            // Leaf wins: the nearer declaration is already in the table, and its body is what virtual dispatch
+            // gives. A *default* is not part of the body though — it belongs to the parameter list the caller sees,
+            // and Kotlin gives an override the base's values rather than its own, so the ancestor's trailing
+            // defaults travel onto the leaf entry and the leaf answers the same window the base did.
+            val carried = carryInheritedDefaults(existing, candidate)
+            if (carried == null) {
+                report.add(
+                    script.fileName,
+                    existing.line - 1,
+                    "`${script.className}.${existing.name}` declares a default argument on top of " +
+                        "`${ancestor.className}.${candidate.name}` (declared at ${candidate.fileName}:${candidate.line}), " +
+                        "which declares one too — Kotlin refuses a default on an `override`, and the table publishes " +
+                        "the inherited value, so write the subclass's parameters without `=`",
+                )
+                failed = true
+                continue
+            }
+            if (carried !== existing) {
+                methods[methods.indexOf(existing)] = carried
+                nearer[nearer.indexOf(existing)] = carried
+            }
         }
         for (candidate in ancestor.properties) {
             val existing = propertyByName[candidate.name]
@@ -2094,6 +2289,29 @@ fun mergeInherited(script: ParsedScript, ancestors: List<ParsedScript>, report: 
 fun signaturesAgree(left: ParsedMethod, right: ParsedMethod): Boolean =
     left.arguments.map { it.type } == right.arguments.map { it.type } &&
         left.returnType == right.returnType
+
+/**
+ * The override entry with the ancestor's trailing defaults moved onto it, or null for a restated default.
+ *
+ * Why the defaults have to move: the engine's dispatch reads *one* table — the leaf's — and `MethodBind`'s model of
+ * a default is the trailing run of the parameter list it publishes (core/object/method_bind.h:71). An `override`
+ * that dropped `b = 7` would narrow the window the leaf answers, so `obj.base_sum(1)` would report too-few on a
+ * call the base accepted and the Kotlin compiler would still compile (Kotlin inherits the base's defaults;
+ * restating them on an override is what it refuses). The subclass's parameter *names* win — the leaf's spelling is
+ * what the table publishes — and only the values come from the base.
+ */
+fun carryInheritedDefaults(leaf: ParsedMethod, ancestor: ParsedMethod): ParsedMethod? {
+    val ancestorDefaults = ancestor.arguments.count { it.default != null }
+    if (ancestorDefaults == 0) return leaf
+    if (leaf.arguments.any { it.default != null }) return null
+    val arguments = leaf.arguments.mapIndexed { index, argument ->
+        val inherited = ancestor.arguments.getOrNull(index)?.default
+        if (inherited == null) argument else ParsedArgument(argument.name, argument.type, inherited)
+    }
+    return ParsedMethod(
+        leaf.name, arguments, leaf.returnType, leaf.open, leaf.overrides, leaf.owner, leaf.fileName, leaf.line,
+    )
+}
 
 fun describeSignature(method: ParsedMethod): String =
     "(${method.arguments.joinToString(", ") { "${it.name}: ${it.type}" }})" +
@@ -2244,6 +2462,13 @@ fun render(script: ParsedScript, types: Map<String, EngineType>): String {
     fun line(text: String) = out.append(text).append('\n')
     fun blank() = out.append('\n')
 
+    // A name with more than one entry needs one generated function per entry, because `::x_add` names one body.
+    // Only those names carry the arity in their symbol: leaving the single-entry ones alone is what keeps every
+    // table this generator already produced byte-identical when the rule is added.
+    val overloadedNames = script.methods.groupBy { it.name }.filterValues { it.size > 1 }.keys
+    fun entryName(method: ParsedMethod): String =
+        if (method.name in overloadedNames) "${instance}_${method.name}${method.arguments.size}" else "${instance}_${method.name}"
+
     line("// GENERATED by :generateScriptTables — do not edit; edit src/scripts/kotlin/${script.fileName} instead.")
     if (script.parent != null) {
         line("//   It presents `${script.className}`'s own declarations plus everything it inherits from " +
@@ -2303,15 +2528,30 @@ fun render(script: ParsedScript, types: Map<String, EngineType>): String {
     for (method in script.methods) {
         blank()
         line("/** Table entry `${method.name}` — a named function, so a `file:line` breakpoint sits on it (M2-F). */")
-        line("private fun ${instance}_${method.name}(self: ScriptObject, frame: ScriptCallFrame) {")
+        line("private fun ${entryName(method)}(self: ScriptObject, frame: ScriptCallFrame) {")
         line("    val state = self as $holder")
         for ((index, argument) in method.arguments.withIndex()) {
             val engine = types.getValue(argument.type)
-            line("    val ${argument.name} = frame.${engine.reader}($index)")
-            line("    if (${argument.name} == null) {")
-            line("        frame.invalidArgument($index, ${engine.variantEnum})")
-            line("        return")
-            line("    }")
+            if (argument.default == null) {
+                line("    val ${argument.name} = frame.${engine.reader}($index)")
+                line("    if (${argument.name} == null) {")
+                line("        frame.invalidArgument($index, ${engine.variantEnum})")
+                line("        return")
+                line("    }")
+            } else {
+                // The default is substituted *here*. `ScriptInstanceExtension::callp` forwards the caller's
+                // `p_args/p_argcount` unchanged (core/object/script_language_extension.h:950-958), so nothing on
+                // the engine side knows this parameter was omitted — the same arithmetic `MethodBind` uses for a
+                // native method (`method_bind.h:71`, trailing-only) is this branch.
+                line("    val ${argument.name} = if (frame.hasArgument($index)) {")
+                line("        val given = frame.${engine.reader}($index)")
+                line("        if (given == null) {")
+                line("            frame.invalidArgument($index, ${engine.variantEnum})")
+                line("            return")
+                line("        }")
+                line("        given")
+                line("    } else ${argument.default}")
+            }
         }
         val argList = method.arguments.joinToString(", ") { it.name }
         val call = "state.user.${method.name}($argList)"
@@ -2376,7 +2616,22 @@ fun render(script: ParsedScript, types: Map<String, EngineType>): String {
             line("            ),")
         }
         line("            returnType = ${method.returnType?.let { types.getValue(it).variantEnum } ?: "null"},")
-        line("            invoke = ::${instance}_${method.name},")
+        if (method.requiredCount != method.arguments.size) {
+            // Only an entry with a default carries these two, so every table written before #52 is unchanged.
+            // `defaults` is the metadata half — the same values the call site above substitutes, published so the
+            // Inspector, the docs and `Object.get_method_list()` see one declaration and not two.
+            val defaulted = method.arguments.filter { it.default != null }
+            line("            requiredCount = ${method.requiredCount},")
+            line("            defaults = listOf(")
+            for (argument in defaulted) {
+                val valueClass = requireNotNull(types.getValue(argument.type).propValueClass) {
+                    "${argument.type} has no PropValue writer, so its default cannot be published"
+                }
+                line("                $valueClass(${argument.default}),")
+            }
+            line("            ),")
+        }
+        line("            invoke = ::${entryName(method)},")
         line("        ),")
     }
     line("    ),")

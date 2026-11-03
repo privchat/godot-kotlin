@@ -1,0 +1,77 @@
+// B5c/#52 acceptance for the *source side*: default arguments and same-name arity overloads.
+//
+// Both shapes were refused until now, and neither refusal came from Godot:
+//
+//  * a default argument needs the *call site* to substitute the value, because `ScriptInstanceExtension::callp`
+//    (core/object/script_language_extension.h:950-958) forwards the caller's `p_args/p_argcount` to this language
+//    unchanged — the engine applies a default for a `MethodBind` (`core/object/method_bind.h:71`), never for a
+//    script instance. So the generator reads the trailing run of literals, emits an `if (frame.hasArgument(i))`
+//    branch per defaulted parameter, and publishes the same values as metadata;
+//  * an overload set needs the *dispatch* to consult the argument count, because `ScriptClass` used to look a name
+//    up and take the first entry. `resolve(name, count)` answers with the window the call falls in instead.
+//
+// What is exercised below is therefore the boundary of those two rules rather than a tour of Kotlin:
+//
+//  * `arity_default_sum` / `arity_let_sum` — one and two trailing defaults on a required first parameter;
+//  * `arity_greet` / `arity_negative` — a declaration every parameter defaults, including a negative literal and
+//    a `String` default whose *text* is a minus sign;
+//  * `arity_mixed` — one of each accepted family (`Double`, `String`, `Boolean`) in a single list, which is what
+//    proves the published metadata array is spaced per value rather than per type;
+//  * `arity_over` — three same-name declarations at 0, 1 and 2 arguments, so the table holds three entries under
+//    one name and the entry symbols carry their arity;
+//  * `arity_window` — the pair a *default* creates rather than an explicit overload: `()` answers 0..0 and
+//    `(a, b = 2)` answers 1..2, disjoint by arithmetic and therefore legal;
+//  * `arity_plain` — no defaults at all, the control that keeps the untouched entry shape in this file.
+//
+// The negative half of the contract lives in `dev.py verify-generator`: a default in the middle of a list, an
+// object/container/`StringName`/`Callable` default, a computed or interpolated default, a `@Signal` parameter
+// default, two same-name declarations whose windows *overlap*, and two files naming one class are each a build
+// refusal with a `file:line` message. `arity_probe.gd` measures only what has to happen once such a table runs.
+package test.project
+
+import godot.scripting.Export
+import godot.scripting.GodotScript
+
+class ArityStore : GodotScript() {
+    @Export var marks: Long = 0
+
+    /** One trailing default: `arity_default_sum(3)` is 8, and the call arrives with `p_argcount` 1. */
+    fun arity_default_sum(a: Long, b: Long = 5L): Long = a + b
+
+    /** Two trailing defaults, so a call may arrive with 1, 2 or 3 arguments. */
+    fun arity_let_sum(a: Long, b: Long = 5L, c: Long = 10L): Long = a + b + c
+
+    /** Every parameter defaulted: the widest window this file has, and the one a no-argument call reaches. */
+    fun arity_greet(prefix: String = "hi", suffix: String = "!"): String = "$prefix$suffix"
+
+    /** A negative integer default plus a `String` default that is itself a minus sign. */
+    fun arity_negative(step: Long = -2L, marker: String = "-", on: Boolean = false): String =
+        "step=$step marker=$marker on=$on"
+
+    /** One value per accepted default family, in one parameter list. */
+    fun arity_mixed(scale: Double, label: String = "x", flag: Boolean = true): String =
+        "scale=$scale label=$label flag=$flag"
+
+    /** A FLOAT default beside an INT one: two different writers into two neighbouring slots of one published array. */
+    fun arity_float(scale: Double = 1.5, step: Long = 2L): String = "scale=$scale step=$step"
+
+    /** An explicit overload set: three entries, three arities, one name. */
+    fun arity_over(): String = "over/0"
+
+    fun arity_over(a: Long): String = "over/1/$a"
+
+    fun arity_over(a: Long, b: Long): String = "over/2/$a/$b"
+
+    /** A window pair made by a default rather than by three declarations: 0..0 and 1..2. */
+    fun arity_window(): String = "window/0"
+
+    fun arity_window(a: Long, b: Long = 2L): String = "window/$a/$b"
+
+    /** The control: no default, no window, no overload — the entry shape every table already had. */
+    fun arity_plain(x: Long): Long = x * 2L
+
+    /** Reads a defaulted parameter back after an explicit `null`, which must *not* take the default. */
+    fun arity_nil_probe(a: Long, b: Long = 1L): String = "arity_nil_probe/$a/$b"
+
+    fun kotlin_state(): String = "script=ArityStore marks=$marks plain=${arity_plain(3L)}"
+}

@@ -1,0 +1,19 @@
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  tmp_class_name_collision.kt:7: class `TmpDuplicateName` is declared here and in `tmp_class_name_collision_b.kt:7` — the class-name registry and the inheritance index are both keyed by this name, so one of the two classes would be unreachable through `kotlin_bind_class` and a `: TmpDuplicateName` in a third file would resolve to whichever the map kept. Kotlin only refuses this when the two files share a package (matrix 2.3: `package` is not in the engine's name for a script class, so a different package does not make two same-named script classes mountable)
+  tmp_class_name_collision_b.kt:7: class `TmpDuplicateName` is declared here and in `tmp_class_name_collision.kt:7` — the class-name registry and the inheritance index are both keyed by this name, so one of the two classes would be unreachable through `kotlin_bind_class` and a `: TmpDuplicateName` in a third file would resolve to whichever the map kept. Kotlin only refuses this when the two files share a package (matrix 2.3: `package` is not in the engine's name for a script class, so a different package does not make two same-named script classes mountable)
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 459ms
+1 actionable task: 1 executed

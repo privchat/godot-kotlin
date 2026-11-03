@@ -151,6 +151,11 @@ PROBES = {
     # flattened entries answer calls through the ARM64 simulator's dispatch. The cleanup ledger it closes with is
     # what makes the inherited object exports (`target`, `allies`, `badge`) a mobile lifecycle assertion too.
     "chain_probe": "CHAIN_RESULT failures=0",
+    # Defaults and arity windows are resolved inside the generated table, so the substitution branch, the
+    # OutOfWindow answers and the inline `Variant` default block all run on this target's own dispatch. Fourteen
+    # refusal lines are expected here exactly as on macOS; the ledger in the tail is what says they were the
+    # fourteen cases and not something else.
+    "arity_probe": "ARITY_RESULT failures=0",
 }
 
 

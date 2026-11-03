@@ -763,7 +763,7 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 | 链成环（A→B→A，两边都 `open`） | 迭代走链而不是递归，走到已在链里的类名即停；否则是 JVM 栈溢出而不是开发者可读的一行 | `tmp_chain_cycle_b.kt:7` |
 | 子类重声明父类的 `open` 成员却不写 `override` | 名字相同、签名相同 ⇒ 表里只能有一条，作者意图（替换 or 冲突）无法从形状判断 | `tmp_chain_shadow_no_override.kt:8` |
 | 子类对父类的 **final** 成员写 `override` | 与上一条是同一格的两面：写 `override` 而父类没 `open` 同样没有可替换的体 | `tmp_chain_override_final.kt:8` |
-| 同名不同签名（arity 不同的重载） | 分发表**按名字**键控，两个体只能有一个应答；这是矩阵 2.5/2.6 的运行前置（`requiredCount`/`hasArgument`/`lookup(name, argcount)`）尚未到位的诚实版本 | `tmp_chain_arity_clash.kt:8` |
+| ~~同名不同签名（arity 不同的重载）~~ | **本行已被 §5vigintitres 取代**：当时分发表只按名字键控，两个体只能有一个应答，所以先拒绝。B5c 补上 `requiredCount`/`hasArgument(i)`/`resolve(name, count)` 后，这条形状改为**接受**（窗口不相交即可），负例退役成正向控制 `accepted-chain-windows`；重叠的那一侧现在由 `chain-overload-windows-overlap` 拒绝 | ~~`tmp_chain_arity_clash.kt:8`~~ |
 | 继承的 `@Export` 被改成不同形状（类型或 `val`/`var`） | 一条属性表项不能既是 `Long` 又是 `String`、既只读又可写；`usage/hint/class_name` 三格也就无从取谁的 | `tmp_chain_export_shape_clash.kt:8` |
 | 子类重复声明继承来的导出且无 `override` | 继承项**已经**在子类表里；再声明一次等于两份默认值、两个 Inspector 行 | `tmp_chain_export_no_override.kt:8` |
 | 子类 `override` 父类的 final 导出 | 与成员面同构，但代价是 Inspector 少一行而不是少一个方法 | `tmp_chain_export_override_final.kt:8` |
@@ -806,6 +806,46 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 - **（spike 6 新确认，第二类）K/N 没有反射枚举面 ⇒ "从编译产物在运行时生成脚本方法/属性/信号表"做不到** `[已验证 2026-11-01]`：`kotlin.reflect.full` 整包与 `KClass.members/functions/properties/annotations/cast`、`KCallable.call`、`KFunction.parameters/kind/visibility` 在原生 stdlib 里全部 unresolved（46 行编译器证据，`logs/spike6-ktprobe-compile-errors.log`；判据与可用面见 §4 第 6bis 项）。**它不构成 Godot 接口缺口**：引擎侧要的只是 `GDExtensionMethodInfo`/`GDExtensionPropertyInfo` 数组与 `Script` 侧的两条列表虚方法，Kotlin 侧能不能"自描述"与 Godot 无关。允许的绕过（语言层）= 构建期生成器；**不允许**据此申请补丁，也不构成 M4 触发条件。
 - 脚本级 `instance_create` 与 `ScriptInstanceExtension` 的关系：`ScriptInstanceExtension` 不在 `extension_api.json` 里（§0.2 已验证），扩展只能走 `ScriptInstanceInfo3` 的裸回调 ⇒ 没有 C++ 基类可继承，26 个回调全部自己按 §3 的约定实现。**这不是缺口**（信息足够），但要写对只能靠这张宽度表。
 
+
+## 5vigintitres. 默认参数与按 arity 的重载：一条声明有两半，一次拒绝要占一格 [已验证@B5c/#52 2026-11-03]
+
+**结论先行：`fun arity_default_sum(a: Long, b: Long = 5L)` 和"一个名字、三条 arity"现在都能挂载、能被调用、能在表里被读出来。** `binding/script-tables.gradle.kts` 的 `parseFunction` 读尾随默认值，`ScriptMethod` 带 `requiredCount`/`defaults`，生成的调用点用 `frame.hasArgument(i)` 补值，`MethodInfoTable` 公布真实的 `default_arguments`（此前固定 0 ⇒ "表里说没有默认值"是**谎报**而不是空值），分发从 `lookup(name)` 换成 `resolve(name, count)`。**#50 留下的最后一块语义缺口由此闭合**：矩阵 2.5/2.6 从"点名拒绝"变成"实测行为"。
+
+**默认参数是两台机器，只查返回值的一部查不到另一部。**
+
+| 哪一半 | 谁负责 | 引擎依据 | 实测证据 |
+|---|---|---|---|
+| **元数据**（Inspector、文档、`get_method_list()` 读的默认值） | `MethodInfoTable` 把每条项的 `defaults` 排成一段 `Variant` 数组并计 `default_argument_count` | `ScriptInstanceExtension::get_method_list` 逐格拷进 `MethodInfo`，而 `MethodInfo(const GDExtensionMethodInfo&)` 把 `default_arguments[j]` 当**活 Variant** 读（`core/object/method_info.h:77-89`） | `arity_probe` D 组按 `DEFAULT_SHAPES` 逐格比 `required/width/defaults`；E 组再经 `Object.get_method_list()` 读回一次——同一段字节走**内联数组**那条路（`core/object/object.cpp:689-692` 把脚本项追加进引擎列表） |
+| **替换**（调用方少给时必须写回声明的值） | 生成的方法体逐参 `if (frame.hasArgument(i)) … else <字面量>` | **`callp` 原样转发 `p_args/p_argcount`**（`core/object/script_language_extension.h:950-958`）：引擎侧没有任何一处替脚本实例填默认值 | 新格 `defaults_applied` ＝ **被接受的**短调用条数。驱动自己数 `omitted_calls`，两处**逐场相等**（B/G/H 后 19、F 后 21）；C/I 另断"被拒的调用一格都不加"。只断返回值的话，"公布 5 但补 0"和"公布 0 但补 5"都可能答对值而答错这一格 |
+
+**分发的形状是窗口，不是名字。** `resolve(name, count)` 扫一遍同名项：某条的 `requiredCount..argumentCount` 含 `count` 就跑它，否则把**所有**同名项的窗口并起来当答案的两个数。这直接抄 GDScript 自己的口径（`modules/gdscript/gdscript_vm.cpp:526-534`）：多了 `expected = _argument_count`，少了 `expected = _argument_count - _default_arg_count`。生成器只在**窗口互不相交**时接受两条同名项——同 arity 必然相交；`arity_over()`/`(a)`/`(a,b)` 是 0..0、1..1、2..2，`arity_window()`/`(a, b=2L)` 是 0..0、1..2，后者那条**第二窗口是默认参数造出来的**，不是第二次声明。窗口外的三条拒绝各有负例：`overload-windows-overlap`、`overload-same-arity`、`overload-identical-signature`（后者连 Kotlin 自己都不接受，措辞分开是因为两者的修复动作不同）。
+
+**四条通道把同一次拒绝报成四种样子，所以判据只能长在账本上。** 本批最值得记的是这张表，不是某个数字：
+
+| 通道 | 引擎路径 | 账本动了哪几格 | 引擎打印 |
+|---|---|---|---|
+| `store.call("arity_mixed")` | 先问脚本表有没有名叫 `call` 的方法（`object.cpp:880` 无条件转发**任何**名字）⇒ `INVALID_METHOD` ⇒ **break 到 ClassDB**，再由 `Object::_call_bind` 带着 `r_error` 二次进 `callp`（`object.cpp:696-713`，错误照传） | `table_miss`+1、`err_invalid_method`+1 **和** `err_too_few`+1 | `Invalid call to function 'arity_mixed (via call)' … Expected 1 argument(s).`；值错误报告的 argument index **再加 1**（`gdscript_vm.cpp:1984`）⇒ 同一次拒绝在两条通道上是 `argument 3` 与 `argument 2` |
+| 直接调用 `store.arity_mixed()` | 一条 `callp` | 只动 arity 那一格 | `Invalid call to function 'arity_mixed' …`（无 "(via call)"） |
+| `obj.method` 交出的 `Callable`（B2 的 `siGet` 兜底） | `Callable` 自己的 `call_func` | 只动 arity 那一格 | `… 'Node2D(arity_store.kt)::arity_greet (Callable)'. Expected 2 argument(s).` |
+| `store.callv("arity_plain", [1, 2])` | `Object::callv` 把 `CallError` 留在**局部**（`object.cpp:843-848`）后 `ERR_FAIL_V_MSG` ⇒ 内层错误**不回传** | `err_too_many`+1 只在账本上可见 | `Error calling method from 'callv': … Method expected 1 argument(s), but called with 2.` |
+
+**驱动自己踩的坑，比运行时的坑更贵：一次调用错误会终止当前那个 GDScript 函数。** `arity_probe` 第一版把七条越界调用连着写在 `_refusals()` 里，尾账读到 `err_too_few=1 err_too_many=0`——看起来像"运行时只拒短调用、不拒长调用"。真相是 `OPCODE_BREAK`＝`goto OPSEXIT`（`modules/gdscript/gdscript_vm.cpp:401`）：第一条 `store.call(...)` 报错后**整个函数就地返回**，剩下六条从没执行。改成**每条拒绝一个 `func()` 帧**（lambda 是另一个 GDScript 函数，错误只终止它自己）并把绝对值断言换成**差值断言**之后，11 条跑出 `err_too_few=4 err_too_many=7`、`table_hits` 一格不动、`defaults_applied` 一格不动。这与"拒绝要由账本证明而不是由引擎措辞证明"（评审口径）是同一条纪律的两个方向：**措辞会随通道变（argument index +1、`callv` 干脆不回传），帧会随 VM 终止，只有账本两样都记得住。** 场里 14 条引擎打印由 `dev.py` 的 `expected_errors["arity_probe"]` 白名单**并按条数钉死**（14 条＝11 次 arity ＋ 3 次值拒绝），措辞对不上或多一条都判红。
+
+**继承侧只加了一条规则：`override` 不许重抄祖先的默认值。** Kotlin 自己就规定 override 不声明默认值，而摊平后**叶子的表是唯一来源**，所以 `carryInheritedDefaults` 把祖先的字面量搬到叶子的表项上；重抄是生成期拒绝（`override-restates-default`，措辞"declares a default argument on top of"）。两处实测：生成的 `aritychild_base_sum` 里躺着 `} else 7L` 与表项 `requiredCount = 1, defaults = listOf(IntValue(7L))`；跑起来 `base_sum(1)` 在根上答 8、在叶子上答 9（叶子加 1），而 1 是**祖先**声明的 `b = 7L`，`base_omitted()` 在根 11、在叶 13。跨文件的链上重载同批合法：`base_pair()`（根 0..0）与 `base_pair(a)`（叶 1..1）。
+
+**名字键控的通道答不了 arity，就把它记账。** `Script::get_script_method_argument_count` 只按名字查（`core/object/script_language.cpp:122-136` 答 `mi.arguments.size()`），一个名字多条时它只能代表其中一条；新格 `arity_ambiguous` 在真正撞上这种查询时 +1（`arity_probe` F 组对 `arity_over` 实测 1），而不是静默给一个看起来合理的数。
+
+**ABI 步长这一批被读回了一次。** 本机这份 4.8-beta2 是**单精度**构建：启动打印 `abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float` ⇒ `engineVariantLongs = 3`，公布的默认值块按**引擎的 `sizeof(Variant)`** 而不是本绑定的槽宽排。E 组让 `Object.get_method_list()` 把 `arity_mixed`（STRING＋BOOL）与 `arity_float`（**FLOAT**＋INT）两条混排默认值读回来——步长错一格不会崩，会答邻格，所以这一格必须由值断言而不是"跑通了"。`float64` 这条特性串在本引擎没有可查询的 builtin（只有 `extension_api_dump.cpp` 的 `build_config_name`），因此驱动断**绝对值 3** 并把理由写在该格旁边：换引擎构建时这一格先红，而不是让 E 组静默读错。
+
+**两处当场红的都是"读者"自己的 bug，其中一条是历史欠账**：① `isIntegerLiteral` 不剥前导负号 ⇒ `step = -2L` 被判"不是整数字面量"，而它同时服务 `@Export` 的整数默认值——**即负数导出默认值一直就被拒**，头注却写着 `-7` 合法（文档与实现相反，是这一批把它逼出来的）；修成 `removePrefix("-")` 后 `arity_negative()` 答 `step=-2 marker=- on=false`，同场还放了 `marker = "-"`（**内容**是减号）以区分符号与文本。② `describeArity()` 把 `$arguments.size` 写在模板里没加花括号 ⇒ 拒绝消息印出 `[Script_tables_gradle$ParsedArgument@1a2b3c].size args`，措辞失去可读性；随后按 `"${'$'}词法.字段` 的形状全仓扫了一遍，无第二处。
+
+**拒绝与正向控制的账**：`python3 dev.py verify-generator` 现在 **37 条拒绝 + 5 条正向控制 + 1 条走完整 `dev.py build` 的部署拒绝**（`logs/development/generator-refusals.json`）。本批**退役**了 B5b 的一条拒绝 `chain-arity-clash`——它的形状（根 `(a)`、叶 `(a,b)`）正是现在要接受的链上重载，保留它等于把已闭合的缺口再钉一遍；替换成正向控制 `accepted-chain-windows`（根 1..2 带默认、叶 3..3，判据 `TmpAcceptedChainWindowsChild(3 methods, 0 properties, inherits TmpAcceptedChainWindowsRoot)`），重叠的那一侧仍由 `chain-overload-windows-overlap` 守着。**§5vigintiduæ 的拒绝表里那一行就地标注取代**，防止有人照着旧文档把它加回拒绝清单。矩阵 2.3 的结论同批落下：**一个文件一个脚本类**，两份文件声明同一个类名是生成期拒绝并**同时报两处 `文件:行`**（`class-name-collision`），因为引擎的脚本类注册表按类名键控、名字不带包——`partial` 的两种动机各有通路（跨文件复用成员走 2.4 的继承链）。
+
+**对拍在先**：新增三条脚本源（`arity_base.kt`/`arity_child.kt`/`arity_store.kt`）之前，23 份既有表在新旧生成器下 `diff -rq /tmp/b5c-tables-old binding/build/generated/godotScripts` ⇒ **除 `generated-script-registry.kt` 外逐字节相同**，此后才加新形状。风险从来不是新形状跑不通，而是**旧脚本在新生成器手里悄悄变表**。
+
+**实测（回归面）**：`dev.py check` 53→**54 个会话**全绿（新增 `arity-probe: passed`，部署哈希 `b05bfae90d99e666`）；`scene/arity_probe.gd`（A–J）`ARITY_RESULT failures=0`，`variant_longs=3`、`defaults_applied=21`、`err_too_few=4 err_too_many=7 err_invalid_argument=3`、`arity_ok=2 arity_ambiguous=1`、尾账 `boundary=0 instances_alive=0 conn_open=0 owned_live=0 obj_gone=0 prop_lease_fail=0`；`ios_simulator.py` 的 `PROBES` 9→**10 场完整探针通过**（`ios-arity_probe: passed`，同批数字 `err_too_few=4 err_too_many=7`、清理账本七格归零）；`verify-generator` 37/5/1、`verify-rebuild`（`revision-*-probe` 三场＋哈希复原）、`verify-failure`、`verify-editor` 复跑通过；`compileKotlinAndroidNativeArm64`/`IosArm64`/`IosSimulatorArm64` 三交叉目标 BUILD SUCCESSFUL（JDK 17）。
+
+**边界（尚未证明的）**：`[未验证]` **Inspector 怎么显示默认参数**——D/E 组证明的是**元数据通路**（脚本级与实例级两份列表逐格相等），"方法签名里的默认值在编辑器里有没有地方看/改"没点鼠标；`[未验证]` **重载在 Connections 面板的列出顺序**（表顺序由 `mergeInherited`/声明顺序决定，内容已实测，编辑器按什么顺序显示没验）；`[未验证]` **`@Signal` 默认参数**只有生成期拒绝（`default-on-signal`），没有运行用例——这条本来就是"运行时无处可填"（`Object::emit_signalp` 从不看声明）；`[未验证]` **`Int`/`Float` 作参数类型**仍拒绝（矩阵 1.x 的受控转换 #21），因此 32 位整数默认值目前拼不出来，Kotlin 侧要写 `Long`；`[未验证]` **表达式默认值**是设计上的拒绝而非缺口（公布时刻早于场景运行），但没有一条用例去过"作者真想要表达式默认值"的现场；`[假设]` **`Object::callv` 的 `CallError` 不回传**是引擎行为而非本绑定可修的部分（已读源码确认，`object.cpp:843-848`）——若未来要求 `callv` 也报 arity，需要的是引擎侧改动；`[未验证]` **四条通道之外的入口**：`Callable.bind`/`unbind`、`Object.call_deferred`（`_call_deferred_bind` 走消息队列，arity 判定发生在**下一帧**）、信号发射带默认参数（已拒），都没单独测；`[未验证]` **深链上的重载**（>3 层、同一名字跨三层窗口）；`[未验证]` 移动端只到模拟器；`[未验证]` C# 侧的默认参数对照需 .NET 编辑器（本机无 dotnet SDK）。
 
 ## 2026-11-02 评审修复：引用凭证、脚本实例身份与真实移动端验收
 

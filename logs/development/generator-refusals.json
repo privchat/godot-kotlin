@@ -1,20 +1,140 @@
 {
-  "default-argument": {
-    "file": "tmp_default_argument.kt",
+  "default-not-trailing": {
+    "file": "tmp_default_not_trailing.kt",
     "line": 8,
-    "phrase": "default argument values are outside the subset today",
+    "phrase": "is required after a defaulted one",
     "exit": 1,
     "files": [
-      "tmp_default_argument.kt"
+      "tmp_default_not_trailing.kt"
     ]
   },
-  "overload": {
-    "file": "tmp_overload.kt",
-    "line": 9,
-    "phrase": "`kotlin_add` is declared twice in `TmpOverload` (first on line 8)",
+  "default-object-type": {
+    "file": "tmp_default_object_type.kt",
+    "line": 8,
+    "phrase": "names an object",
     "exit": 1,
     "files": [
-      "tmp_overload.kt"
+      "tmp_default_object_type.kt"
+    ]
+  },
+  "default-container-type": {
+    "file": "tmp_default_container_type.kt",
+    "line": 8,
+    "phrase": "names a container",
+    "exit": 1,
+    "files": [
+      "tmp_default_container_type.kt"
+    ]
+  },
+  "default-stringname-type": {
+    "file": "tmp_default_stringname_type.kt",
+    "line": 8,
+    "phrase": "has no literal form at all",
+    "exit": 1,
+    "files": [
+      "tmp_default_stringname_type.kt"
+    ]
+  },
+  "default-expression": {
+    "file": "tmp_default_expression.kt",
+    "line": 8,
+    "phrase": "is only part of an expression",
+    "exit": 1,
+    "files": [
+      "tmp_default_expression.kt"
+    ]
+  },
+  "default-interpolated": {
+    "file": "tmp_default_interpolated.kt",
+    "line": 8,
+    "phrase": "is interpolated text",
+    "exit": 1,
+    "files": [
+      "tmp_default_interpolated.kt"
+    ]
+  },
+  "default-wrong-literal": {
+    "file": "tmp_default_wrong_literal.kt",
+    "line": 8,
+    "phrase": "must be `true` or `false`",
+    "exit": 1,
+    "files": [
+      "tmp_default_wrong_literal.kt"
+    ]
+  },
+  "default-int-as-double": {
+    "file": "tmp_default_int_as_double.kt",
+    "line": 8,
+    "phrase": "must be a decimal literal",
+    "exit": 1,
+    "files": [
+      "tmp_default_int_as_double.kt"
+    ]
+  },
+  "default-on-signal": {
+    "file": "tmp_default_on_signal.kt",
+    "line": 8,
+    "phrase": "signal `kotlin_pinged` declares a default argument",
+    "exit": 1,
+    "files": [
+      "tmp_default_on_signal.kt"
+    ]
+  },
+  "overload-windows-overlap": {
+    "file": "tmp_overload_windows_overlap.kt",
+    "line": 9,
+    "phrase": "`kotlin_win` is declared twice in",
+    "exit": 1,
+    "files": [
+      "tmp_overload_windows_overlap.kt"
+    ]
+  },
+  "overload-same-arity": {
+    "file": "tmp_overload_same_arity.kt",
+    "line": 9,
+    "phrase": "a call with 1 argument(s) reaches both",
+    "exit": 1,
+    "files": [
+      "tmp_overload_same_arity.kt"
+    ]
+  },
+  "overload-identical-signature": {
+    "file": "tmp_overload_identical_signature.kt",
+    "line": 9,
+    "phrase": "the two signatures are the same, which Kotlin itself refuses",
+    "exit": 1,
+    "files": [
+      "tmp_overload_identical_signature.kt"
+    ]
+  },
+  "chain-overload-windows-overlap": {
+    "file": "tmp_chain_overload_windows_overlap.kt",
+    "line": 8,
+    "phrase": "a call with 1 argument(s) reaches both",
+    "exit": 1,
+    "files": [
+      "tmp_chain_overload_windows_overlap.kt",
+      "tmp_chain_overlap_root.kt"
+    ]
+  },
+  "override-restates-default": {
+    "file": "tmp_override_restates_default.kt",
+    "line": 8,
+    "phrase": "declares a default argument on top of",
+    "exit": 1,
+    "files": [
+      "tmp_override_restates_default.kt",
+      "tmp_override_default_root.kt"
+    ]
+  },
+  "class-name-collision": {
+    "file": "tmp_class_name_collision.kt",
+    "line": 7,
+    "phrase": "is declared here and in",
+    "exit": 1,
+    "files": [
+      "tmp_class_name_collision.kt",
+      "tmp_class_name_collision_b.kt"
     ]
   },
   "primary-constructor": {
@@ -100,16 +220,6 @@
     "files": [
       "tmp_chain_override_final.kt",
       "tmp_chain_final_member.kt"
-    ]
-  },
-  "chain-arity-clash": {
-    "file": "tmp_chain_arity_clash.kt",
-    "line": 8,
-    "phrase": "share a name with different signatures",
-    "exit": 1,
-    "files": [
-      "tmp_chain_arity_clash.kt",
-      "tmp_chain_arity_root.kt"
     ]
   },
   "chain-export-shape-clash": {
@@ -232,8 +342,8 @@
       "tmp_generic_method.kt"
     ]
   },
-  "full-build-default-argument": {
+  "full-build-default-not-trailing": {
     "exit": 1,
-    "phrase": "default argument values are outside the subset today"
+    "phrase": "is required after a defaulted one"
   }
 }

@@ -268,6 +268,21 @@ internal fun report(message: String) {
  */
 internal const val VARIANT_LONGS = 4
 
+/**
+ * The engine's own `sizeof(Variant) / 8`, recorded by the ABI witness at scene init
+ * ([godot.binding.reportAbiWitness]), and `0` until it has been.
+ *
+ * Scratch slots this binding carves are `VARIANT_LONGS` wide, which is *its* choice; a block the **engine** walks
+ * with its own pointer arithmetic has to use the engine's stride. That is the whole reason this is a measured
+ * number instead of a constant: `MethodInfo(const GDExtensionMethodInfo &)` (core/object/method_info.h:77-89)
+ * re-reads `default_arguments` as `(const Variant *)p_info.default_arguments` and indexes it — an inline array of
+ * Variants, spaced 24 bytes apart on a single-precision build and 40 on a double one. Note that the two
+ * GDExtension consumers disagree about the very same field: the ClassDB one (`gdextension.cpp:228-231`) treats
+ * each element as a `Variant *`, while this one treats the field as the array itself. Only the script-instance
+ * method list is relevant here, and it is the inline one.
+ */
+internal var engineVariantLongs = 0L
+
 @OptIn(ExperimentalForeignApi::class)
 internal class VariantSlot private constructor(
     private val storage: CPointer<LongVar>,

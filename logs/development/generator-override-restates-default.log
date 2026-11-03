@@ -1,0 +1,18 @@
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  tmp_override_restates_default.kt:8: `TmpOverrideDefaultChild.kotlin_sum` declares a default argument on top of `TmpOverrideDefaultRoot.kotlin_sum` (declared at tmp_override_default_root.kt:8), which declares one too — Kotlin refuses a default on an `override`, and the table publishes the inherited value, so write the subclass's parameters without `=`
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 448ms
+1 actionable task: 1 executed

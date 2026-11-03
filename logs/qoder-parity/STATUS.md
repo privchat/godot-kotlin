@@ -12,12 +12,15 @@
 
 ## 当前批次
 
-**B5c — 默认参数与按 arity 的重载、多文件同一个类（矩阵 2.5/2.6/2.3）**：B5b 已把继承链从拒绝改成行为，剩下这一半需要**运行时一起动**：`ScriptMethod.requiredCount`、`frame.hasArgument(i)`、`lookup(name, argcount)`、新格 `arity_ambiguous`，以及 `MethodInfoTable` 公布真实的 `default_argument_count`——今天固定 0，即"表里说没有默认值"是**谎报**而不是空值，这是本批第一个要修的口径。继承来的**同名不同 arity**今天是点名拒绝（`chain-arity-clash`），要随这批一起收；多文件同一个类（2.3）与嵌套容器/`List<StringName>`/`List<Callable>` 的结论也在同批给。
+**B6 — 发布（矩阵 7.1/7.5/7.6/7.7/7.8）**：B5（a/b/c）已把语义源码、继承链、默认参数与按 arity 的重载全部收口，桌面 54 场与 iOS 模拟器 10 场探针是这批的起跑线。B6 要的是**第一个可交付产物**：macOS 导出应用（7.1，今天只有编辑器内运行）、Android APK 运行验收（7.5，`.so` 已链接但从未装过）、Release 变体与去源码发布（7.6/7.7，即 `.kt` 不进包、只交脚本表编译进的二进制）、符号化与崩溃可归因（7.8）。
 
-- 状态：**未开始**（B5b 收口后立即开工）。
-- 前置事实：生成器已是三趟全文件集流水线（`parseScriptFile` → `resolveChain` → `buildScript` + `mergeInherited`），表按名字索引（`ScriptClass.lookup` 只认名字 ⇒ 同名两次声明是已拒绝的形状，不是静默覆盖），叶子合并后仍发 `state.user.<name>(args)`；要做 arity 分发就得同时改 `ScriptClass` 查找与 `MethodCallFrame` 参数读取，并给 `default_argument_count` 一个真值来源。
+- 状态：**未开始**。
+- 前置事实：`dev.py build` 已经是一条命令完成生成表→编译→部署→哈希核对（`b05bfae90d99e666`），`verify-failure` 证明坏源码不会覆盖已部署版本——导出流程要复用同一套拒绝判据，不能另开一条"导出专用"的宽松通路。`ios_simulator.py` 已证明跨目标产物能装能跑，但 `export_probe` 仍未进 `PROBES`，移动端的属性面继续记 `[未验证]`。
 
 ## 已完成批次
+
+**B5c — 默认参数与按 arity 的重载：一条声明有两半、一次拒绝要占一格（矩阵 2.5/2.6，并关闭 2.3/2.4 的 arity 尾项）[已验证@2026-11-03]**：**默认参数是两个机制**，只断返回值分不出二者——发布半（`MethodInfoTable` 的真实 `default_argument_count` + 按引擎 `sizeof(Variant)` 间距排布的 `Variant` 块；此前固定 0 是**谎报**而不是空值）与代入半（`frame.hasArgument(i)` + `ScriptInstanceExtension::callp` 原样转发 `p_args/p_argcount`）。**按 arity 的重载是同一论证反过来**：`ScriptClass.resolve(name, count)` 交回 `Found`/`OutOfWindow(min,max)`/`Absent`，窗口两数取自 GDScript 自己的口径（`gdscript_vm.cpp:526-534`），落在窗外是 arity 错误**不是"没有这个方法"**；新格 `arity_ambiguous`（名字相同而窗口无法由计数区分 ⇒ 生成期点名拒绝）与 `defaults_applied`（调用确实短于表宽才计）。继承新增 `carryInheritedDefaults`：`override` 不得重述默认值，祖先字面量搬到叶子条目（生成的 `aritychild_base_sum` 里 `} else 7L` 与 `defaults = listOf(IntValue(7L))`）。**四条调用通道对同一次拒绝的报告方式不同，且都是实测**：`store.call(…)` 走 `Object::callp`→siCall→`table_miss`+1/`err_invalid_method`+1→破到 ClassDB→`Object::_call_bind` 传播 `r_error`⇒ arity 格 +1，GDScript 那句"(via call)"还给 `INVALID_ARGUMENT` 的 `err.argument` **+1**（`gdscript_vm.cpp:1976-1987`）；直接 `store.name(…)` 只动 arity 格；`obj.method` 句柄（B2 siGet）只动 arity 格；`store.callv(…)` 最特殊——`Object::callv` 把 `CallError` **留在局部并丢弃**（`object.cpp:843-848`），所以日志里只有一句 `Error calling method from 'callv'`，判据只能长在账本 + NIL 答案上。**驱动自身的决定性教训**：GDScript 运行时调用错误**中止当前函数**（`#define OPCODE_BREAK goto OPSEXIT`，`gdscript_vm.cpp:401`），第一版把 7 条拒绝写在同一个 `_refusals()` 里 ⇒ 只有第一条生效、实测 `err_too_few=1 err_too_many=0`；改成**每条拒绝占一个 `func()` 帧 + 差值断言**后 4/7 逐格对上。`variant_longs=3` 由 ABI 见证（本次构建 `real_t=float` ⇒ `Variant` 24 字节）按**绝对值**断，因为默认值块就是按这个步距排的，读错一格答的是邻居而不是崩溃。**拒绝项清单随之重排**：`chain-arity-clash`（同名不同 arity 的继承）今天是一条**合法**的不相交链重载，故从拒绝集退役并新增正向控制 `accepted-chain-windows`（判据 `TmpAcceptedChainWindowsChild(3 methods, 0 properties, inherits TmpAcceptedChainWindowsRoot)`）；`verify-generator` 25→**37 条拒绝 + 5 条正向控制 + 1 条全量构建拒绝**。**换读者对拍**：加 arity 三条源前的 23 份表在 `cmp` 下**逐字节相同**、`generated-script-registry.kt` 只多三条 arity 映射，arity 形状由 `arity_{store,base,child}.kt` 单独证明。驱动 `arity_store.kt`（14 方法）+ `scene/arity_probe.gd`（A–J）`ARITY_RESULT failures=0`：`defaults_applied=21`、`err_too_few=4 err_too_many=7 err_invalid_argument=3`、`arity_ok=2 arity_ambiguous=1`、`variant_longs=3`，尾账 `boundary=0 conn_open=0 owned_live=0 obj_gone=0 prop_lease_fail=0`；14 条引擎 ERROR 打印**全是被断言的拒绝**，`dev.py` 既列正则又**钉死条数**（`reported != 14` 即失败）。机制、四通道对照表与未证明面见 docs/M2_SCRIPT_LANGUAGE_ABI.md §5vigintitres。
+- **同批未闭合（不得由机器数据顶替）**：Inspector/Connections 面板怎么显示一个带默认值的签名（鼠标面仍在 #18）；`Script::get_script_method_argument_count` 只按名字答，重载类的元数据通道要靠 `get_method_list()` 按宽度取（本批已这样读，但**没有**证明编辑器 UI 用同一条通路）；对象/容器作默认值、`Array`/`Dictionary` 字面量默认值未接受；`callv` 丢弃 `CallError` 意味着**任何**只依赖 `callv` 的调用方拿不到 arity 诊断（C# 侧同形，未做对照）；`export_probe` 仍未进 iOS `PROBES`；真机与 Release。
 
 **B5b — 脚本类可以继承脚本类：跨文件合并继承成员（矩阵 2.4）[已验证@2026-11-03]**：合并是**声明层**的，不是类型层的——作者写 `open`/`override`，生成器据此决定哪一层的声明作数。`doLast` 三趟：`parseScriptFile` 只读文件头（类名/基类/注解/成员形状 → `FileShape`）⇒ `raiseIfFailed` + 类名撞车即构建失败 + 按类名建索引 ⇒ `resolveChain`（沿 `parent` 走到根，`Chain(baseType, parent, ancestors)`）+ `buildScript` ⇒ `raiseIfFailed` ⇒ `mergeInherited`（就近优先并方法/`@Export`/`@Signal`，`stateMethod` 合并后重算，祖先的 `@Signal` 同时进方法表与信号表）。**引擎基类从链根取**（`GodotScript` ⇒ `Object`，`Node2D` ⇒ `Node2D`），所以"Node 系才能导出 Node 属性"跟着根走，中间层绕不过；**运行时一行没改**，叶子拿到的仍是扁平表、仍发 `state.user.<name>(args)`，虚分派归 Kotlin vtable；祖先的 `private` 辅助不进任何表 ⇒ "子类同名私有方法遮蔽父类调用"在构造上安全。**十条新拒绝各有负例**（无基类、基类非 `open`、链成环、重声明不写 `override`、`override` final、同名不同 arity、继承导出形状冲突、导出重声明漏 `override`、`override` final 继承导出、`abstract`/`sealed` 脚本类），`verify-generator` **16→25 条**、正向控制 **1→2 条**（第二条是合法链，判据是计数 `TmpAcceptedChainChild(3 methods, 2 properties, inherits TmpAcceptedChainRoot)`——漏合并或把根的 `private fun tmpRootOnly()` 并进表都在数字上失败）。**对拍再量一次**：加链文件前的 20 份源在 HEAD 读者与新读者下 `diff -rq /tmp/b5b-tables-{old,new}` **IDENTICAL**（含 registry），此后才加第 21~23 份。驱动 `scene/chain_probe.gd`（A–J）`CHAIN_RESULT failures=0`：三份自报名快照、方法表父子并集 + `get_argument_count()==1`、经继承体做虚分派、继承属性元数据**逐格**相等且 `@Export val` 的写由 `prop_set_fail` 增量（`after==before+1`）＋值不变证明、继承 `@Signal` 的连接与寿命（`conn_created==conn_engine_freed`）、`chain_secret` 三处列表都不出现、继承对象/容器导出的引用账 `badge_count()` −1→2→1→−1、尾账 `owned_live=0` 且 `owned_open==owned_released+owned_dropped_on_free`。**三处本批学到的事**：① `render()` 里 `@Export val` 会给自己的不可变字段发一句赋值（`script-tables.gradle.kts:2282` 改为只在 `writable` 时发）；② 继承对象导出的引用判据**不能**从 GDScript 数——`get()` 返回的 Variant 自带一条引用，改从 Kotlin 字段读；③ 每层 `kotlin_state()` 必须报自己的类名，否则 `regression-1l` 的 L-c 当场判红（不是驱动挑剔，是它抓到"两份脚本映射到同一个类"这个形状）。**测量陷阱**：手跑 `phase1l` 不带 `GODOT_KOTLIN_MANUAL_LOADER=1` 会注册两个 loader ⇒ 野路径 `load_unbound 0→2` 是假红不是回归。机制、拒绝表与未证明面见 docs/M2_SCRIPT_LANGUAGE_ABI.md §5vigintiduæ。
 - **同批未闭合（不得由机器数据顶替）**：Inspector 是否列出/编辑继承来的 `tier`/`target`/`badge`、`val tag` 在 Inspector 里是否只读（鼠标路径仍在 #18）；继承导出经 `.tscn` 存盘重开；`get_base_script()` 答的是**引擎基类**而不是脚本父类（表已摊平，与 GDScript/C# 的"脚本基类"不同，编辑器若靠脚本链推导继承属性这里是第一处对不齐）；深链/菱形/更深的 `super.` 调用图；形状相同但 `range`/hint 不同的继承（属性只比类型与 `val`/`var`，子类 `override` 后祖先提示静默消失）；声明层合并的天花板（typealias、泛型实参作继承类型既无拒绝也无用例）；移动端只到模拟器，真机与 Release 未跑 `chain_probe`；合并顺序＝面板列出顺序仍是 `[假设]`。
@@ -40,23 +43,25 @@
 
 **B1 — 边界类型补全（矩阵 1.11/1.13）**：`StringName` 作声明类型（参数 + 返回 + 发射 + 元数据）、`GodotObject` 作声明类型（参数 + 返回 + 容器元素）、`List<GodotObject>`/`Map<String, GodotObject>`、类型化 `Array[Node2D]` 参数断言、`Godot.connect/connectArgs` target 由 `Node` 放宽到 `GodotObject`。驱动 `boundary_store.kt`（22 方法）+ `boundary_probe.gd`（A–O）`BOUNDARY_RESULT failures=0`、退出码 0、清理归零；机制见 docs/M2_SCRIPT_LANGUAGE_ABI.md §5septiesdecies。**同批遗留**：嵌套容器仍被生成器拒（归 1.10/1.11 尾项）。
 
-## 最新验收证据（2026-11-03，B5b 收口）
+## 最新验收证据（2026-11-03，B5c 收口）
 
-- 桌面：`JAVA_HOME=/opt/homebrew/opt/openjdk@17/... python3 dev.py check` ⇒ **53 个会话全绿**，部署哈希 `15dadbdd454dd87d`（新增第 53 场 `chain-probe`：`CHAIN_RESULT failures=0`、退出码 0、无 `expected_errors` 白名单即零引擎 ERROR；串行复跑一次 `/tmp/b5b-check3.log` 仍全绿）。`regression-1l` 也在 53 场内通过，其 `PHASE1L_MAP` 现含 `chain_base.kt=ChainBase, chain_child.kt=ChainChild, chain_middle.kt=ChainMiddle`。
-- 生成器：`python3 dev.py verify-generator` ⇒ **25 条拒绝 + 2 条正向控制 + 1 条全量构建拒绝全部通过**（`logs/development/generator-refusals.json` **26 键**，逐条记行号、措辞、退出码，每条附"已部署 dylib 与脚本源逐字节不变"）。
-- 对拍：加链文件前的 20 份源在 HEAD 读者与新的三趟读者下产表 `diff -rq /tmp/b5b-tables-old /tmp/b5b-tables-new` ⇒ **IDENTICAL**（含 registry）；链形状由第 21~23 份 `chain_{base,middle,child}.kt` 单独证明，二者不混。
-- iOS：`python3 ios_simulator.py probes` ⇒ **9 场完整探针通过**（`chain_probe` 新进 `PROBES`：合并后的叶子表 + 清理账本让继承的对象导出在移动端也是寿命断言；`export_probe` 仍未加入——它不调 `probe_result.finish`，B3 的移动端面继续记 `[未验证]`）。
-- 编辑器循环：`dev.py verify-rebuild`（`revision-original/changed/restored`）与 `dev.py verify-failure`（两类坏源码被拒、已部署版本不变）复跑通过。
+- 桌面：`JAVA_HOME=/opt/homebrew/opt/openjdk@17/... python3 dev.py check` ⇒ **54 个会话全绿**（`check exit=0`），部署哈希 `b05bfae90d99e666`（新增第 54 场 `arity-probe`）。
+- 单场：`tools/Godot.app/Contents/MacOS/Godot --headless --path test-project --quit-after 600 res://scene/arity_probe.tscn` ⇒ `ARITY_RESULT failures=0`、`defaults_applied=21`、`err_too_few=4 err_too_many=7 err_invalid_argument=3`、`arity_ok=2 arity_ambiguous=1`、`variant_longs=3`、退出码 0；进程尾账 `instances_alive=0 script_refs_held=0 pending_release=0 conn_live=0 owned_live=0`。14 条引擎 ERROR 全为被断言的拒绝，`dev.py` 既列正则又钉死条数。
+- 生成器：`python3 dev.py verify-generator` ⇒ **37 条拒绝 + 5 条正向控制 + 1 条全量构建拒绝全部通过**；`chain-arity-clash` 已从拒绝集退役，正向控制 `generator-accepted-chain-windows` 出表 `TmpAcceptedChainWindowsChild(3 methods, 0 properties, inherits TmpAcceptedChainWindowsRoot)`（本轮重跑日志尾行仍为 `Build and deployment verified: b05bfae90d99e666`，即拒绝期间部署物未动）。
+- 对拍：`cmp` 23 份既有表 ⇒ 逐字节相同，registry 只多三条 arity 映射（`/tmp/b5c-tables-old` 保留为快照）。
+- iOS：`python3 ios_simulator.py probes` ⇒ **10 场完整探针通过**（`ios-arity_probe: passed`，同批数字 `err_too_few=4 err_too_many=7`、清理账本七格归零；`export_probe` 仍未加入）。
+- 编辑器循环：`dev.py verify-rebuild`（`revision-original`/`revision-changed` `1321fe68aefb9f6a`/`revision-restored` 回到 `b05bfae90d99e666`）与 `dev.py verify-failure`（两类坏源码被拒且已部署版本不变）、`dev.py verify-editor`（Editor placeholders: passed）复跑通过。
 - 交叉目标：`compileKotlinAndroidNativeArm64` / `compileKotlinIosArm64` / `compileKotlinIosSimulatorArm64` 全部 BUILD SUCCESSFUL（JDK 17）。
-- 上一批（B5a 收口）的数：52 场全绿、哈希 `ea0391c54ebc1ca4`、iOS 8 场、`verify-generator` 16 条 + 1 控制。
+- 上一批（B5b 收口）的数：53 场全绿、哈希 `15dadbdd454dd87d`、iOS 9 场、`verify-generator` 25 条拒绝 + 2 条控制。
 
 ## 后续批次（顺序与理由见矩阵末尾）
 
-B5 语义源码分析替代行文本子集 → B6 发布（Android APK / macOS 导出 / Release / 去源码 / 符号化）→ B7 调试与编辑器重编译循环（含 #18 GUI 点击与 #22 调试器协议）→ B8 C# 对照实测。**API 扩面**（其余 1060 类与 `Vector2/Color/Rect2/NodePath/Variant` 类型族）随矩阵 1.4/1.5/1.7/1.9 的缺口推进，可与 B5 并行；`api-coverage.json` 的具名跳过列表就是这份排序的输入。
+B5 语义源码分析（a/b/c 三批）**已全部完成** → B6 发布（Android APK / macOS 导出 / Release / 去源码 / 符号化）→ B7 调试与编辑器重编译循环（含 #18 GUI 点击与 #22 调试器协议）→ B8 C# 对照实测。**API 扩面**（其余 1060 类与 `Vector2/Color/Rect2/NodePath/Variant` 类型族）随矩阵 1.4/1.5/1.7/1.9 的缺口推进，可与 B6 并行；`api-coverage.json` 的具名跳过列表就是这份排序的输入。
 
 ## 最近提交
 
-- B5b/#51 脚本继承链跨文件合并（本批，见 TODO.md 2026-11-03 执行记录与 docs/M2_SCRIPT_LANGUAGE_ABI.md §5vigintiduæ）
+- B5c/#52 默认参数与按 arity 的重载（本批，见 TODO.md 2026-11-03 执行记录与 docs/M2_SCRIPT_LANGUAGE_ABI.md §5vigintitres）
+- B5b/#51 脚本继承链跨文件合并（`9a80c40`，docs/M2_SCRIPT_LANGUAGE_ABI.md §5vigintiduæ）
 - B5a/#50 脚本源码改由分词 + 声明语法分析读（`c046da9`，docs/M2_SCRIPT_LANGUAGE_ABI.md §5unviginties）
 - B4/#49 引擎 API 由 pinned dump 生成（`46ff262`）
 - B3/#48 对象与容器作 `@Export` 批次（`9b413ae`）

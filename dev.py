@@ -203,6 +203,16 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # `Getting Variant conversion function with invalid type` lines, which were this binding asking the engine for
         # a NIL conversion function on every `void` return. The count below pins that case J's line is the only one.
         "api_probe": [r"Method 'Label\.get_text' has changed and no compatibility fallback has been provided"],
+        # Case C hands eleven counts that fall outside every window under the name and case I three values the
+        # declared type refuses. Each line is GDScript's `_get_call_error` for a call this driver asked for; the
+        # "(via call)" ones carry an argument index one higher than the direct twin (gdscript_vm.cpp:1984) and
+        # `callv` reports through `Object::callv`'s own wrapper because that wrapper keeps its `CallError` local.
+        "arity_probe": [
+            r"Invalid call to function 'arity_\w+( \(via call\))?' in base 'Node2D \(arity_store\.kt\)'\. Expected [12] argument",
+            r"Invalid call to function 'Node2D\(arity_store\.kt\)::arity_greet \(Callable\)'\. Expected 2 argument",
+            r"Error calling method from 'callv': 'Node2D\(arity_store\.kt\)::arity_plain': Method expected 1 argument",
+            r"Invalid type in function 'arity_\w+( \(via call\))?' in base 'Node2D \(arity_store\.kt\)'\. Cannot convert argument [23] from (Nil|String) to int",
+        ],
     }
     for line in output.splitlines():
         if re.match(r"(?:SCRIPT )?ERROR:", line) and not any(re.search(pattern, line) for pattern in expected_errors.get(scene, [])):
@@ -211,6 +221,12 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         reported = len([line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:", line)])
         if reported != 5:
             raise RuntimeError(f"{name}: {reported} refusal lines, expected the five the cases ask for")
+    if scene == "arity_probe":
+        # Eleven arity refusals plus three value refusals, one engine line each — the count is what makes the
+        # whitelist above say "the cases ran" rather than "a refusal of some kind happened somewhere".
+        reported = len([line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:", line)])
+        if reported != 14:
+            raise RuntimeError(f"{name}: {reported} refusal lines, expected the fourteen the cases ask for")
     if scene == "api_probe":
         # Case J's engine line is the only error this scene may print.
         reported = len([line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:", line)])
@@ -315,30 +331,126 @@ CASE_HEADER = (
 # (case, file body, phrase the refusal has to carry[, companion files the case derives its chain from]).
 #
 # Each phrase is matched inside a single output line, so Gradle cannot satisfy it by accident and the line it names
-# is the line the developer has to edit. The phrases quote the rule, not the failure: `default argument values are
-# outside the subset` tells you what to change, "BUILD FAILED" does not.
+# is the line the developer has to edit. The phrases quote the rule, not the failure: `is required after a defaulted
+# one` tells you what to change, "BUILD FAILED" does not.
 #
 # A chain case writes **two** files, because "is this base usable?" is a question about more than one file: the
 # case body is the subclass and the companions are the ancestors it names. The refusal may legitimately be reported
 # at any of them, so the assertion below matches the message against every file the case wrote — and the digest
 # guard covers all of them, since a companion that got as far as a table would show up in the deployed sources.
 #
-# These are the declarations the mount contract cannot express today. The remaining #50 follow-up is the arity pair
-# — a default argument value and an overload distinguished only by arity —; the rest are permanent, and each one is
-# the engine's rule rather than a scanner's (an `Object`-typed export and a container of `StringName` are refused by
-# GDScript's parser too).
+# These are the declarations the mount contract cannot express today. Each one is the engine's rule rather than a
+# scanner's (an `Object`-typed export and a container of `StringName` are refused by GDScript's parser too). The
+# arity pair #50 deferred — a default argument value and an overload distinguished only by arity — is implemented in
+# #52, so the cases below are the *boundary* of those two shapes: a default that is not trailing, not literal, or
+# not fillable at all, and an overload set whose two windows a single call count reaches.
 CASE_REFUSALS = [
-    ("default-argument",
-     "class TmpDefaultArgument : GodotScript() {\n"
-     "    fun kotlin_default(x: Long = 1L): Long = x\n"
+    # `MethodBind` models a default as the trailing run of the parameter list (core/object/method_bind.h:71) and a
+    # script call arrives positionally, so a required parameter after a defaulted one has no caller.
+    ("default-not-trailing",
+     "class TmpDefaultNotTrailing : GodotScript() {\n"
+     "    fun kotlin_mid(a: Long = 1L, b: Long): Long = a + b\n"
      "}\n",
-     "default argument values are outside the subset today"),
-    ("overload",
-     "class TmpOverload : GodotScript() {\n"
-     "    fun kotlin_add(a: Long): Long = a\n"
-     "    fun kotlin_add(a: Long, b: Long): Long = a + b\n"
+     "is required after a defaulted one"),
+    # An object default would be an id the permanent method table keeps after the object is gone.
+    ("default-object-type",
+     "class TmpDefaultObjectType : GodotScript() {\n"
+     "    fun kotlin_node(host: Node2D = null): Long = 1L\n"
      "}\n",
-     "`kotlin_add` is declared twice in `TmpOverload` (first on line 8)"),
+     "names an object"),
+    ("default-container-type",
+     "class TmpDefaultContainerType : GodotScript() {\n"
+     "    fun kotlin_list(items: List<Long> = listOf()): Long = items.size.toLong()\n"
+     "}\n",
+     "names a container"),
+    # `&"x"` and a callable have no literal form; `"x"` at a StringName parameter is a different Variant type.
+    ("default-stringname-type",
+     "class TmpDefaultStringName : GodotScript() {\n"
+     "    fun kotlin_name(what: StringName = \"x\"): Long = 1L\n"
+     "}\n",
+     "has no literal form at all"),
+    # A value that needs arithmetic, a call or interpolation to name it cannot be published with the method.
+    ("default-expression",
+     "class TmpDefaultExpression : GodotScript() {\n"
+     "    fun kotlin_expr(a: Long = 1 + 2): Long = a\n"
+     "}\n",
+     "is only part of an expression"),
+    ("default-interpolated",
+     "class TmpDefaultInterpolated : GodotScript() {\n"
+     "    fun kotlin_text(label: String = \"a$b\"): String = label\n"
+     "}\n",
+     "is interpolated text"),
+    # The four accepted families each have exactly one literal spelling the table can publish.
+    ("default-wrong-literal",
+     "class TmpDefaultWrongLiteral : GodotScript() {\n"
+     "    fun kotlin_flag(on: Boolean = 1L): Long = 1L\n"
+     "}\n",
+     "must be `true` or `false`"),
+    ("default-int-as-double",
+     "class TmpDefaultIntAsDouble : GodotScript() {\n"
+     "    fun kotlin_scale(step: Double = 2): Double = step\n"
+     "}\n",
+     "must be a decimal literal"),
+    # A signal is emitted, not called: `Object::emit_signalp` hands the emitter's own arguments to the connection
+    # list and never consults the declaration, so there is no omission for a default to fill.
+    ("default-on-signal",
+     "class TmpDefaultOnSignal : GodotScript() {\n"
+     "    @Signal fun kotlin_pinged(amount: Long = 3L) {\n"
+     "        emitSignal(::kotlin_pinged, amount)\n"
+     "    }\n"
+     "}\n",
+     "signal `kotlin_pinged` declares a default argument"),
+    # Two windows a single call count reaches: the dispatch has a name and an argument count and nothing else.
+    ("overload-windows-overlap",
+     "class TmpOverloadWindowsOverlap : GodotScript() {\n"
+     "    fun kotlin_win(a: Long): Long = a\n"
+     "    fun kotlin_win(a: Long, b: Long = 2L): Long = a + b\n"
+     "}\n",
+     "`kotlin_win` is declared twice in"),
+    # Kotlin allows this — the parameter *types* differ — and the engine's dispatch does not look at them, so a call
+    # with one argument reaches both bodies.
+    ("overload-same-arity",
+     "class TmpOverloadSameArity : GodotScript() {\n"
+     "    fun kotlin_both(a: Long): Long = a\n"
+     "    fun kotlin_both(text: String): String = text\n"
+     "}\n",
+     "a call with 1 argument(s) reaches both"),
+    # The same name twice over with nothing but a parameter spelling different: no dispatch decision to make, and
+    # no table that can hold two entries a call cannot tell apart.
+    ("overload-identical-signature",
+     "class TmpOverloadIdentical : GodotScript() {\n"
+     "    fun kotlin_same(a: Long): Long = a\n"
+     "    fun kotlin_same(b: Long): Long = b * 2L\n"
+     "}\n",
+     "the two signatures are the same, which Kotlin itself refuses"),
+    # The cross-file halves of the same two rules, and the one name the engine's registry keys without a package.
+    ("chain-overload-windows-overlap",
+     "class TmpChainOverlapChild : TmpChainOverlapRoot() {\n"
+     "    fun kotlin_win(a: Long, b: Long = 2L): Long = a + b\n"
+     "}\n",
+     "a call with 1 argument(s) reaches both",
+     [("tmp_chain_overlap_root.kt",
+       "open class TmpChainOverlapRoot : GodotScript() {\n"
+       "    fun kotlin_win(a: Long): Long = a\n"
+       "}\n")]),
+    ("override-restates-default",
+     "class TmpOverrideDefaultChild : TmpOverrideDefaultRoot() {\n"
+     "    override fun kotlin_sum(a: Long, b: Long = 9L): Long = a + b\n"
+     "}\n",
+     "declares a default argument on top of",
+     [("tmp_override_default_root.kt",
+       "open class TmpOverrideDefaultRoot : GodotScript() {\n"
+       "    open fun kotlin_sum(a: Long, b: Long = 4L): Long = a + b\n"
+       "}\n")]),
+    ("class-name-collision",
+     "class TmpDuplicateName : GodotScript() {\n"
+     "    fun kotlin_one(): Long = 1L\n"
+     "}\n",
+     "is declared here and in",
+     [("tmp_class_name_collision_b.kt",
+       "class TmpDuplicateName : GodotScript() {\n"
+       "    fun kotlin_two(): Long = 2L\n"
+       "}\n")]),
     ("primary-constructor",
      "class TmpPrimaryConstructor(val hp: Long) : GodotScript()\n",
      "a script class takes no constructor parameters"),
@@ -409,17 +521,6 @@ CASE_REFUSALS = [
      [("tmp_chain_final_member.kt",
        "open class TmpChainFinalMember : GodotScript() {\n"
        "    fun kotlin_locked(): Long = 1L\n"
-       "}\n")]),
-    # Different arity under one name *does* compile — it is an overload — and it is exactly what the name-keyed
-    # dispatch table cannot serve: one name, two bodies, and the call site is the only thing that knows which.
-    ("chain-arity-clash",
-     "class TmpChainArityClash : TmpChainArityRoot() {\n"
-     "    fun kotlin_variants(a: Long, b: Long): Long = a + b\n"
-     "}\n",
-     "share a name with different signatures",
-     [("tmp_chain_arity_root.kt",
-       "open class TmpChainArityRoot : GodotScript() {\n"
-       "    fun kotlin_variants(a: Long): Long = a\n"
        "}\n")]),
     # The property channel is keyed by name too, and its entry carries a type and a `val`/`var` — so a subclass that
     # re-declares an inherited export with a different shape is not "narrowing" it, it is two entries under one name.
@@ -568,6 +669,80 @@ CASE_ACCEPTED_CHAIN = (
     "TmpAcceptedChainChild(3 methods, 2 properties, inherits TmpAcceptedChainRoot)",
 )
 
+# #52's positive control: the two shapes the refusals above circle, written legally. `kotlin_over` is a three-entry
+# set at 0, 1 and 2 arguments — one name, three disjoint windows — and `kotlin_window` is the pair a *default*
+# creates rather than a second declaration: `()` answers 0..0, `(a, b = 2)` answers 1..2. `kotlin_trailing` puts
+# one value per accepted family (INT, FLOAT, BOOL, STRING) in a single parameter list. The method count is the
+# assertion: six entries, and a generator that refused the overload set or folded two windows into one table gets a
+# different number.
+CASE_ACCEPTED_DEFAULTS = (
+    "accepted-defaults",
+    [("tmp_accepted_defaults.kt",
+      "class TmpAcceptedDefaults : GodotScript() {\n"
+      "    fun kotlin_trailing(a: Long, b: Double = 1.5, on: Boolean = true, label: String = \"x\"): Long = a\n"
+      "\n"
+      "    fun kotlin_all_default(label: String = \"x\"): String = label\n"
+      "\n"
+      "    fun kotlin_over(): Long = 0L\n"
+      "\n"
+      "    fun kotlin_over(a: Long): Long = a\n"
+      "\n"
+      "    fun kotlin_over(a: Long, b: Long): Long = a + b\n"
+      "\n"
+      "    fun kotlin_window(): String = \"narrow\"\n"
+      "\n"
+      "    fun kotlin_window(a: Long, b: Long = 2L): Long = a + b\n"
+      "\n"
+      "    fun kotlin_state(): String = \"ok\"\n"
+      "}\n")],
+    # 8 entries: the four defaulted methods, three `kotlin_over` windows and the state method.
+    "TmpAcceptedDefaults(8 methods, 0 properties)",
+)
+
+# The inheritance half of the same rules, written legally: the leaf overrides a defaulted method *without* restating
+# the value — Kotlin's rule, and the reason `carryInheritedDefaults` moves the base's `b = 4` onto the leaf's entry —
+# and adds a second window under an inherited name at an arity the base does not answer. Both entries belong to the
+# child's table, which is what the count is reading.
+CASE_ACCEPTED_INHERITED = (
+    "accepted-inherited-defaults",
+    [("tmp_accepted_inherited_root.kt",
+      "open class TmpAcceptedInheritedRoot : GodotScript() {\n"
+      "    open fun root_sum(a: Long, b: Long = 4L): Long = a + b\n"
+      "\n"
+      "    fun root_pair(): String = \"root\"\n"
+      "}\n"),
+     ("tmp_accepted_inherited_child.kt",
+      "class TmpAcceptedInheritedChild : TmpAcceptedInheritedRoot() {\n"
+      "    override fun root_sum(a: Long, b: Long): Long = a + b\n"
+      "\n"
+      "    fun root_pair(a: Long): Long = a\n"
+      "\n"
+      "    fun kotlin_state(): String = \"ok\"\n"
+      "}\n")],
+    "TmpAcceptedInheritedChild(4 methods, 0 properties, inherits TmpAcceptedInheritedRoot)",
+)
+
+
+# The shape B5b refused and B5c honours: one inherited name, two entries, and disjoint windows *because* the base
+# defaults its second parameter. The root answers 1..2, the leaf 3..3, so no count reaches both bodies — the same
+# arithmetic `chain-overload-windows-overlap` refuses from the other side, and a rule that refused every cross-file
+# name collision would fail here rather than in the refusal list. The count is the assertion: three entries in the
+# leaf's table, its own two plus the inherited window.
+CASE_ACCEPTED_CHAIN_WINDOWS = (
+    "accepted-chain-windows",
+    [("tmp_accepted_chain_windows_root.kt",
+      "open class TmpAcceptedChainWindowsRoot : GodotScript() {\n"
+      "    open fun kotlin_variants(a: Long, b: Long = 1L): Long = a + b\n"
+      "}\n"),
+     ("tmp_accepted_chain_windows_child.kt",
+      "class TmpAcceptedChainWindowsChild : TmpAcceptedChainWindowsRoot() {\n"
+      "    fun kotlin_variants(a: Long, b: Long, c: Long): Long = a + b + c\n"
+      "\n"
+      "    fun kotlin_state(): String = \"ok\"\n"
+      "}\n")],
+    "TmpAcceptedChainWindowsChild(3 methods, 0 properties, inherits TmpAcceptedChainWindowsRoot)",
+)
+
 
 def generator_sources_digests():
     """The artifacts a developer's running editor uses: the deployed library and the deployed script sources."""
@@ -620,7 +795,8 @@ def verify_generator():
                 path.unlink()
     # …and the positive controls, on the same generator run, so the list above cannot be satisfied by a scanner that
     # refuses everything.
-    for accepted in (CASE_ACCEPTED, CASE_ACCEPTED_CHAIN):
+    for accepted in (CASE_ACCEPTED, CASE_ACCEPTED_CHAIN, CASE_ACCEPTED_DEFAULTS, CASE_ACCEPTED_INHERITED,
+                        CASE_ACCEPTED_CHAIN_WINDOWS):
         case, expected = accepted[0], accepted[-1]
         bodies = accepted[1] if isinstance(accepted[1], list) else [("tmp_" + case.replace("-", "_") + ".kt", accepted[1])]
         paths = [SCRIPT_SOURCES / name for name, _ in bodies]
@@ -644,7 +820,7 @@ def verify_generator():
         result = subprocess.run([sys.executable, str(ROOT / "dev.py"), "build"], cwd=ROOT, env=java_env(),
                                 text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=900)
         (LOGS / "generator-full-build.log").write_text(result.stdout)
-        if result.returncode == 0 or not re.search(r"tmp_default_argument\.kt:\d+:", result.stdout):
+        if result.returncode == 0 or not re.search(re.escape(source.name) + r":\d+:", result.stdout):
             raise RuntimeError("a refused script declaration still reached the deploy step, or the one-command build "
                                "did not show the generator's file:line; see logs/development/generator-full-build.log")
         now = generator_sources_digests()
@@ -743,6 +919,10 @@ def main():
         # #50 second half: three script classes in three files, one chain. The leaf's table has to carry the union,
         # answer with the leaf's overrides, and keep the ancestor's private helper out of every list.
         run_scene("chain_probe", "chain-probe", expected="CHAIN_RESULT failures=0")
+        # #52: the two halves of a default argument, and an overload set the dispatch tells apart by argument count.
+        # A table that published the values but never substituted them answers every short call as TOO_FEW, so the
+        # `defaults_applied` cell and the driver's own count of short calls are the proof the branch ran.
+        run_scene("arity_probe", "arity-probe", expected="ARITY_RESULT failures=0")
         # #32: each of these is its own process, because the question is what the *shutdown* does with the
         # residue, and a crash in one shape of leak must not be reported as a clean exit for the others.
         for case, counts in LEAK_RESIDUE.items():

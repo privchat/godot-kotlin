@@ -46,12 +46,24 @@ fun gameLibraryInit(
  */
 private fun reportAbiWitness(): Boolean {
     val caretInfo = nativeStructSize("CaretInfo")
-    val variantBytes = if (caretInfo == 72L) 40L else 24L
+    // Only these two answers are shapes this binding has measured. A size query that did not answer (0, or a
+    // name ClassDB does not know) must not be rounded down to the single-precision number, because the stride now
+    // also spaces a published array the engine walks with its own arithmetic — see [engineVariantLongs].
+    val variantBytes = when (caretInfo) {
+        72L -> 40L
+        40L -> 24L
+        else -> 0L
+    }
+    engineVariantLongs = variantBytes / 8L
     val slotBytes = VARIANT_LONGS * 8L
     report(
         "abi witness: ObjectID=${nativeStructSize("ObjectID")} CaretInfo=$caretInfo " +
             "variant=$variantBytes slot=$slotBytes real_t=${if (caretInfo == 72L) "double" else "float"}"
     )
+    if (variantBytes == 0L) {
+        report("ERROR: engine did not answer the Variant size query (CaretInfo=$caretInfo) — Kotlin not registered")
+        return false
+    }
     if (variantBytes > slotBytes) {
         report("ERROR: engine Variant is $variantBytes bytes but this binding's slots hold $slotBytes — Kotlin not registered")
         return false

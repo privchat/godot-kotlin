@@ -20,10 +20,15 @@ extends Node
 #  * **I** the signal half: a `@Signal` whose parameter list spans lines still publishes both arguments with their
 #    names and Variant types, and one call emits exactly once.
 #
-# The refusals are not here. A declaration the mount contract cannot express — a constructor parameter, a script
-# inheritance chain, a default argument, an overload, a second script class, an unknown annotation — has to fail at
-# *generation*, so those are `dev.py verify-generator` cases, each one patched into a script source and expected to
-# stop the build with a file:line message and leave the deployed library untouched.
+# The refusals are not here. A declaration the mount contract cannot express — a constructor parameter, a second
+# script class in one file, an unknown annotation, a default that is not a trailing literal, a default on a `@Signal`
+# parameter, two same-name entries whose arity windows overlap — has to fail at *generation*, so those are
+# `dev.py verify-generator` cases, each one patched into a script source and expected to stop the build with a
+# file:line message and leave the deployed library untouched.
+#
+# That list shrank twice since this file was written: an inheritance chain across files (B5b) and a trailing default
+# argument or an arity-disjoint overload (B5c) are declarations the generator now honours, so they are proved at run
+# time in chain_probe and arity_probe instead. A case only belongs above if the build really stops for it.
 
 const STORE_PATH := "res://scripts/syntax_store.kt"
 

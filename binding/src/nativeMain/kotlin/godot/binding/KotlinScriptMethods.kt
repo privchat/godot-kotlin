@@ -32,16 +32,35 @@ import kotlinx.cinterop.*
 /** One declared argument of a script method or signal. */
 internal class ScriptArg(val name: String, val type: GDExtensionVariantType)
 
-/** One script-visible method: the name the engine calls, its declared signature, and the Kotlin body. */
+/**
+ * One script-visible method: the name the engine calls, its declared signature, and the Kotlin body.
+ *
+ * [requiredCount] and [defaults] are the two halves of a default argument, and they are separate fields because
+ * they are answered by two different things. The engine's `ScriptInstanceExtension::callp` forwards the caller's
+ * `p_args/p_argcount` unchanged (core/object/script_language_extension.h:950-958), so the **call** half is
+ * substituted in the generated entry (`frame.hasArgument(i)`); the **metadata** half is published in the class's
+ * method list, the same way `MethodBind` publishes its own (`method_bind.h:71` reads the trailing run of the
+ * parameter list — which is why the generator only accepts trailing defaults).
+ */
 internal class ScriptMethod(
     val name: String,
     val arguments: List<ScriptArg> = emptyList(),
     /** null means "returns nothing", which the engine sees as a NIL-typed return value. */
     val returnType: GDExtensionVariantType? = null,
+    /** Lowest argument count that reaches this entry; equals [argumentCount] when nothing is defaulted. */
+    val requiredCount: Int = arguments.size,
+    /** The trailing defaults, one per defaulted parameter, in declaration order. */
+    val defaults: List<PropValue> = emptyList(),
     val invoke: (ScriptObject, ScriptCallFrame) -> Unit,
 ) {
     /** Derived from the declaration, so the arity check and the published list can never disagree. */
     val argumentCount: Int get() = arguments.size
+
+    /** Whether a call may legitimately arrive short of [argumentCount]. */
+    val hasDefaults: Boolean get() = requiredCount < argumentCount
+
+    /** Whether a call carrying [count] arguments is answered by this entry. */
+    fun answers(count: Int): Boolean = count in requiredCount..argumentCount
 }
 
 /**
@@ -56,6 +75,22 @@ internal class ScriptMethod(
 internal class ScriptSignal(val name: String, val arguments: List<ScriptArg> = emptyList())
 
 /**
+ * What a dispatch meets when it looks a name up *with* the argument count the call carried.
+ *
+ * Three answers because the engine's `Callable::CallError` has three different codes for them: an undeclared name
+ * is `INVALID_METHOD`, a short call is `TOO_FEW_ARGUMENTS` and a long one `TOO_MANY_ARGUMENTS` — and collapsing
+ * the last two into the first would turn a "call it with at least 1 argument" diagnostic into "no such method".
+ */
+internal sealed class ArityAnswer {
+    class Found(val method: ScriptMethod) : ArityAnswer()
+
+    /** The name is declared; no entry answers [count]. [min] is the too-few `expected`, [max] the too-many one. */
+    class OutOfWindow(val min: Int, val max: Int) : ArityAnswer()
+
+    object Absent : ArityAnswer()
+}
+
+/**
  * The engine-facing mirror of a [ScriptClass]'s methods: one permanent `GDExtensionMethodInfo` array.
  *
  * Same ownership contract as the property table — `ScriptInstanceExtension::get_method_list` copies every
@@ -65,10 +100,11 @@ internal class ScriptSignal(val name: String, val arguments: List<ScriptArg> = e
  *
  * Two shapes matter. `return_value` is a `GDExtensionPropertyInfo` **by value**
  * ([gdextension_interface.h:218-231](file:///Users/brian/projects/MMORPG/godot-kotlin/godot-api/4.8-beta2/gdextension_interface.h#L218)),
- * not a pointer, and `MethodInfo(const GDExtensionMethodInfo &)` reads `default_arguments[j]` as live
- * Variants ([core/object/method_info.h:77-89](file:///Users/brian/projects/MMORPG/godot/core/object/method_info.h#L77))
- * ⇒ `default_argument_count` stays 0 with a null array, because a count without real Variants is UB. The
- * return value's own `name` is empty, which is what a `PropertyInfo(Variant::Type)` makes it in the engine.
+ * not a pointer, and `MethodInfo(const GDExtensionMethodInfo &)` reads `default_arguments[j]` as live Variants
+ * ([core/object/method_info.h:77-89](file:///Users/brian/projects/MMORPG/godot/core/object/method_info.h#L77))
+ * ⇒ the count is only ever published together with the block that backs it, and the block is spaced by the
+ * engine's own `sizeof(Variant)` rather than by this binding's slot width. The return value's own `name` is
+ * empty, which is what a `PropertyInfo(Variant::Type)` makes it in the engine.
  */
 internal class MethodInfoTable(methods: List<ScriptMethod>) {
     private val nameRefs = methods.map { makeStringName(it.name) }
@@ -100,6 +136,34 @@ internal class MethodInfoTable(methods: List<ScriptMethod>) {
             }
         }
 
+    /**
+     * One default-value block per method that has defaults, in the same order as [methods]; null where it has none.
+     *
+     * The block is `defaults.size * engineVariantLongs` longs, and each Variant starts where the *engine's* stride
+     * says, not where a [VariantSlot] would — the consumer indexes the field as an inline array of Variants. The
+     * storage is permanent for the same reason the name StringNames are, and a String default therefore keeps one
+     * unreleased Variant per declaration: bounded by the table's size, and the same class of permanent allocation
+     * as every other `makeStringName` here.
+     *
+     * Nothing is published when the witness has not answered ([engineVariantLongs] is 0) rather than guessing a
+     * stride: `default_argument_count` stays 0 and the call site still substitutes the value, so a metadata miss
+     * is a listing gap and not a misread array.
+     */
+    private val defaultBlocks: List<CPointer<COpaquePointerVar>?> = run {
+        val stride = engineVariantLongs
+        if (stride == 0L) return@run methods.map { null }
+        methods.map { method ->
+            method.defaults.takeIf { it.isNotEmpty() }?.let { defaults ->
+                val block = nativeHeap.allocArray<LongVar>(defaults.size * stride.toInt())
+                for (index in defaults.indices) {
+                    val slot = (block + index * stride)!!.reinterpret<COpaquePointerVar>()
+                    defaults[index].writeInto(slot)
+                }
+                block.reinterpret()
+            }
+        }
+    }
+
     val count: UInt = methods.size.toUInt()
     val array: CArrayPointer<GDExtensionMethodInfo> =
         nativeHeap.allocArray<GDExtensionMethodInfo>(methods.size.coerceAtLeast(1))
@@ -119,8 +183,10 @@ internal class MethodInfoTable(methods: List<ScriptMethod>) {
             slot.id = 0
             slot.argument_count = method.arguments.size.toUInt()
             slot.arguments = argumentArrays[index]
-            slot.default_argument_count = 0u
-            slot.default_arguments = null
+            val block = defaultBlocks[index]
+            slot.default_argument_count =
+                if (method.hasDefaults && block != null) method.defaults.size.toUInt() else 0u
+            slot.default_arguments = block
         }
     }
 }
@@ -153,12 +219,59 @@ internal class ScriptClass(
     /** The engine-facing mirror of [methods]; same lazy discipline, and the same permanent-storage contract. */
     private val methodInfo: MethodInfoTable by lazy { MethodInfoTable(methods) }
 
+    /**
+     * The first entry under this name — the answer for the channels that have no argument count to ask with.
+     *
+     * With an overload set in the class it is *a* match rather than *the* match, which is why the callers that
+     * publish an arity from it count [nameMatches] alongside: the engine's own
+     * `Script::get_script_method_argument_count` is keyed by name alone
+     * ([core/object/script_language.cpp:122-136](file:///Users/brian/projects/MMORPG/godot/core/object/script_language.cpp#L122)),
+     * so a language cannot do better than answer for one of them and say so.
+     */
     fun lookup(name: GDExtensionConstStringNamePtr?): ScriptMethod? {
         if (name == null) return null
         for (index in methods.indices) {
             if (stringNameEquals(name, nameRefs[index].address)) return methods[index]
         }
         return null
+    }
+
+    /** How many entries carry this name. More than one is an overload set. */
+    fun nameMatches(name: GDExtensionConstStringNamePtr?): Int {
+        if (name == null) return 0
+        var hits = 0
+        for (index in methods.indices) {
+            if (stringNameEquals(name, nameRefs[index].address)) hits++
+        }
+        return hits
+    }
+
+    /**
+     * What a call asking for [name] with [count] arguments meets, in one scan.
+     *
+     * The generator guarantees two same-name entries never share a call count, so at most one window can hold the
+     * count; [ArityAnswer.OutOfWindow] still reports the union of every window under the name because that is what
+     * the engine's two diagnostics need — GDScript answers too-few with `_argument_count - _default_arg_count`
+     * and too-many with `_argument_count` (modules/gdscript/gdscript_vm.cpp:526-534), which are exactly this
+     * window's ends.
+     */
+    fun resolve(name: GDExtensionConstStringNamePtr?, count: Int): ArityAnswer {
+        if (name == null) return ArityAnswer.Absent
+        var foundMin = -1
+        var foundMax = -1
+        for (index in methods.indices) {
+            if (!stringNameEquals(name, nameRefs[index].address)) continue
+            val method = methods[index]
+            if (method.answers(count)) return ArityAnswer.Found(method)
+            if (foundMin < 0) {
+                foundMin = method.requiredCount
+                foundMax = method.argumentCount
+            } else {
+                foundMin = minOf(foundMin, method.requiredCount)
+                foundMax = maxOf(foundMax, method.argumentCount)
+            }
+        }
+        return if (foundMin < 0) ArityAnswer.Absent else ArityAnswer.OutOfWindow(foundMin, foundMax)
     }
 
     fun contains(name: GDExtensionConstStringNamePtr?): Boolean = lookup(name) != null
@@ -243,8 +356,27 @@ internal class ScriptClass(
                 propertyDict(argument.name, argument.type)
             },
             returnType = method.returnType ?: GDEXTENSION_VARIANT_TYPE_NIL,
+            // The same values [methodList] publishes as Variants, in the shape `MethodInfo::operator Dictionary`
+            // writes: the two channels are read by different consumers (the Script-level list by GDScript's parser
+            // and the debugger, the instance list by `Object.get_method_list`) and have to agree.
+            defaultArgs = method.defaults.map { value -> defaultCValue(value) },
         )
     }
+}
+
+/**
+ * A published default in dictionary form.
+ *
+ * Only the four families the generator accepts reach here, and the fall-through is `Nil` rather than a crash
+ * because a metadata channel must not take the engine down: the call-site substitution in the generated entry is
+ * the half that actually runs, and it has no idea this list exists.
+ */
+private fun defaultCValue(value: PropValue): CValue = when (value) {
+    is IntValue -> CValue.Number(value.value)
+    is FloatValue -> CValue.Decimal(value.value)
+    is BoolValue -> CValue.Flag(value.value)
+    is StringValue -> CValue.Text(value.value)
+    else -> CValue.Nil
 }
 
 /**
@@ -295,6 +427,17 @@ internal class ScriptCallFrame(
      * [godot.binding.CallableBridge.endCall].
      */
     private val borrowIds = mutableListOf<Long>()
+
+    /**
+     * Whether the caller supplied argument [index], as opposed to leaving it to the declaration's default.
+     *
+     * This is the whole reason the generated entry can honour a default at all: `ScriptInstanceExtension::callp`
+     * forwards `p_args/p_argcount` untouched (core/object/script_language_extension.h:950-958), so a short call
+     * arrives as a short frame and nothing else in the engine knows which parameters the caller meant to omit.
+     * Reading `arguments[i]` past that count would be reading unowned memory — every typed reader here
+     * bound-checks for exactly this reason, and [hasArgument] is the question they answer *before* reading.
+     */
+    fun hasArgument(index: Int): Boolean = index >= 0 && index.toLong() < argumentCount
 
     /**
      * Reads one argument as an engine int. INT's `PtrToArg::EncodeT` is int64 (spike 1) and

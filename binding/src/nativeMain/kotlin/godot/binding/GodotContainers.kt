@@ -485,11 +485,14 @@ internal fun methodDict(
     arguments: List<CValue>,
     returnType: GDExtensionVariantType,
     flags: Long = METHOD_FLAGS_DEFAULT,
+    defaultArgs: List<CValue> = emptyList(),
 ): CValue.Entries = CValue.Entries(
     listOf(
         "name" to CValue.Name(name),
         "args" to CValue.Items(arguments),
-        "default_args" to CValue.Items(emptyList()),
+        // `MethodInfo::operator Dictionary` (core/object/method_info.cpp:42-46) writes the trailing defaults here,
+        // in the same order the parameters appear, and GDScript's editor completion reads this key.
+        "default_args" to CValue.Items(defaultArgs),
         "flags" to CValue.Number(flags),
         "return" to propertyDict("result", returnType),
     )
