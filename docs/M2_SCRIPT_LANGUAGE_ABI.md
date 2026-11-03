@@ -878,7 +878,45 @@ _exists(path) == generatedScriptPaths.containsKey(path)
 
 **方法学（本批踩到的）**：Kotlin/Native 的 dylib **不能用 `strings -a` 验绑定改动**——`probeState()` 里的 `load_unbound=` 这类字面量在产物里一个都搜不到（计数为 0），所以"部署哈希变了没有"不等于"改动进进去了"。第一次构建就因此只带了计数器、没带上 `NativeVirtual("_exists", …)` 注册；判据换成行为（`SOURCELESS_EXISTS absent=false` + `exists=` 三格出现）后，干净重建才确认可信。
 
-**边界（尚未证明的）**：`[未验证]` **编辑器 GUI 对"注册表里没有但磁盘上有"的 `.kt` 怎么显示**——L-d 测的是 `ResourceLoader.exists` 这个 API 的答案，Inspector/新建脚本对话框/文件系统 dock 会不会因此少列一个文件，没点鼠标；`[未验证]` **`--export-release`**（本批只跑 debug preset）与 **patch/增量 PCK**；`[未验证]` **Android APK**（iOS 只到模拟器，Android 归 B6e）；`[未验证]` **`ResourceLoader.exists(path, "Script")` 带类型提示**——本 loader 的 `_exists` 只收一个路径参数，类型提示那一支（`ResourceLoader::exists` 的另一个重载）没单独走；`[未验证]` **去源码后调试器仍能回吐源码文本**（表里带着 `文件:行`，但产物内没有 `.kt` 可读，`has_source_code`/`debug_get_stack_level_*` 那一侧会不会要文件内容没测）；`[未验证]` **C# 侧对照**（.NET 发布包天然去源码，`GodotSharp` 的 `ResourceFormatLoader` 对照需要 dotnet SDK，本机没有）；`[未验证]` **`FileAccess::exists` 的直接调用方**——导出器、翻译器之类谁还指望 `ResourceFormatLoader::exists` 回答磁盘问题，本批改的是我们自己的 loader，不是引擎的默认值，任何第三方 loader 不受影响。
+**边界（尚未证明的）**：`[未验证]` **编辑器 GUI 对"注册表里没有但磁盘上有"的 `.kt` 怎么显示**——L-d 测的是 `ResourceLoader.exists` 这个 API 的答案，Inspector/新建脚本对话框/文件系统 dock 会不会因此少列一个文件，没点鼠标；`[当时未验证，现由 §5vigintiquinque 补上]` **`--export-release`**（本批只跑 debug preset）与 **patch/增量 PCK**（后者仍未做）；`[未验证]` **Android APK**（iOS 只到模拟器，Android 归 B6e）；`[未验证]` **`ResourceLoader.exists(path, "Script")` 带类型提示**——本 loader 的 `_exists` 只收一个路径参数，类型提示那一支（`ResourceLoader::exists` 的另一个重载）没单独走；`[未验证]` **去源码后调试器仍能回吐源码文本**（表里带着 `文件:行`，但产物内没有 `.kt` 可读，`has_source_code`/`debug_get_stack_level_*` 那一侧会不会要文件内容没测）；`[未验证]` **C# 侧对照**（.NET 发布包天然去源码，`GodotSharp` 的 `ResourceFormatLoader` 对照需要 dotnet SDK，本机没有）；`[未验证]` **`FileAccess::exists` 的直接调用方**——导出器、翻译器之类谁还指望 `ResourceFormatLoader::exists` 回答磁盘问题，本批改的是我们自己的 loader，不是引擎的默认值，任何第三方 loader 不受影响。
+
+## 5vigintiquinque. Release 变体：同一份 manifest 两条库目录，产品跑同一张 11 场账，而 release 引擎对同样的拒绝一句话都不说 [已验证@B6c/#55 2026-11-03]
+
+**结论先行三条。** ① `--export-release` 出的产品加载的是**另一个二进制**：`bin/release/libgodot_kotlin_binding.dylib`，UUID `B91094EA-9CFF-387E-A14C-56474CBEE6A8`，与 debug 的 `F4B248E1-C89B-3D91-96F6-11B4FBDD8462` 不同值——两行确实各自被选中，不是同一份文件换了名字。② 它跑完与 debug 产品**逐字相同**的 11 场账：每场 `failures=0`、`PROBE_CLEANUP failures=0`、七格清理归零、`probe-result.json` 逐字段相等，`SOURCELESS_RESULT failures=0 assertions=19` 且 A2 那一行仍是 `PACKED=1 FILE_PRESENT=0 REGISTRY=1`。③ 本批最要紧的发现是判据口径：**release 模板里 11 场的引擎诊断行从 42 条降到 9 条**，而**被拒绝的调用一次没少**——少的是引擎的说法，不是我们的行为。
+
+**库是怎么被选中的：两处选择，都以源码为准** `[已验证@4.8-beta2 本地源码]`。导出器**不看**编辑器进程自己的 features：`EditorExportPlatform::get_features`（[editor/export/editor_export_platform.cpp:756-794](file:///Users/brian/projects/MMORPG/godot/editor/export/editor_export_platform.cpp#L756)）按变体旗标拼集合——`--export-debug` 塞 `template`+`debug`+`template_debug`，`--export-release` 塞 `template`+`release`+`template_release`，再由 `gdextension_export_plugin.h:130-143` 用这个集合调 `find_extension_library` 决定往 `Contents/Frameworks` 拷哪一份。产品进程内则是第二次选择：`OS::has_feature`（[core/os/os.cpp:485-508](file:///Users/brian/projects/MMORPG/godot/core/os/os.cpp#L485)）在非 TOOLS 非 DEBUG 的二进制里只答 `release`，`GDExtensionLibraryLoader::find_extension_library`（[core/extension/gdextension_library_loader.cpp:83-115](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_library_loader.cpp#L83)，判据在 :295）取**标签最长**的匹配项。**两行永远只有一行命中**，所以 `.gdextension` 的 `[libraries]` 里两行都必须落在盘上。实测这六行的存在性：B6c 之前 `macos.release.arm64` 与 Android 两行、`ios.release.arm64` 共四行指向不存在的文件；本批之后 macOS 两行都实（`.so` 两行与 `.a` 一行仍悬空，归 B6e/#20）。
+
+**一键路径新增两条**：`dev.py build-release`（Gradle `:deployReleaseMacos` → `bin/release/`，发布 dylib **4,262,896 B** 对 debug 的 7,196,944 B，sha256 `760aa8cc1dfe35b9…`，`dwarfdump --uuid` 库与 `.dSYM` 互校后写 `logs/development/deployment-release.json`）与 `dev.py export-macos-release`（负例 → 正例 → 产物内 11 场）。`build(release=True)` 不重跑编辑器导入：编辑器只可能加载 debug 那一行，导入缓存与发布变体无关。preset 侧 `[preset.2] name="macOS Release"` 是 preset.1 的逐键副本，只改 `name`/`export_path`，并由导出开始处的**双 preset 逐键比对**钉住——`include_filter`/`exclude_filter`/`export_filter` 任何一键单独漂移都会红。
+
+| 目标 | 模板可执行文件 | 包体 | PCK | 冒烟 | 11 场 | 引擎行数 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Debug 产品（`--export-debug`） | 72,615,104 B | 78,417 KB | 397,348 B `0e4c4278…` | 0.97 s | 全绿 | **42** |
+| Release 产品（`--export-release`） | 70,231,072 B | 73,240 KB | 397,348 B **同一个 sha256** | 0.82 s | 全绿 | **9** |
+
+**PCK 逐字节相同是本批评据之一**：变体旗标选的是"跑什么"（模板二进制）和"加载哪份扩展"（Frameworks 里的 dylib），不该伸手进打包。两条断言都进 `export_macos`：与另一变体的 `pck_bytes` 相同、`pck_sha256` 相同（另一份摘要没记录时只比长度，不做沉默降级）。
+
+**负例的形状变了**（实测，别照抄 debug 的说法）。把 manifest 的 `bin/release/…dylib` 指向不存在的名字再导出：退出码仍是 0，但打印的是拷贝步骤的 `LipO: Can't open file: "…bin/release/libNOT_BUILT_kotlin_binding.dylib"`、`MachO: Can't open file: …`、`Failed to open …`，**没有** debug 变体那句 `Can't open dynamic library`——因为编辑器自己加载的是 debug 那一行，它这批次根本没被要求 dlopen 这个文件。于是负例判据换成"某条诊断同时含 `Can't open`、这一变体的目录名、`libNOT_BUILT`"，两变体共用，并要求 `Contents/Frameworks` 里空空如也。
+
+**release 为什么沉默，以及判据搬到哪一边** `[已验证@4.8-beta2 本地源码]`：arity、参数类型、null 实例那一类 `SCRIPT ERROR:` 文本由 `GDScriptFunction::_get_call_error` 生成，而**整段函数在 `#ifdef DEBUG_ENABLED` 里**（[modules/gdscript/gdscript_vm.cpp:121-176](file:///Users/brian/projects/MMORPG/godot/modules/gdscript/gdscript_vm.cpp#L121)）。release 模板不带 DEBUG_ENABLED，于是同样一次拒绝**返回同样的错误码、不产生任何文本**。不受这个 ifdef 约束的核心运行时诊断照旧逐字打印：信号发射（`Error calling from signal …`，`Object::emit_signalp`）、`callv`、`Label.get_text` 兼容性、`ResourceLoader` 的加载失败两行。逐场实测：
+
+| 场景 | Debug 产品 | Release 产品 | 差额来源 |
+| --- | --- | --- | --- |
+| defect / syntax / chain / member | 0 / 0 / 0 / 5 | 0 / 0 / 0 / **0** | member 那 5 条里 4 条是 `SCRIPT ERROR:`，另 1 条 `Parameter "obj" is null.` 也出自 debug 分支 |
+| callable / object_list | 2 / 6 | **0 / 0** | 全是 `SCRIPT ERROR:` |
+| boundary | 8 | **1** | 7 条 `SCRIPT ERROR:` 消失，信号发射那条留下 |
+| arity | 14 | **1** | 13 条 `SCRIPT ERROR:` 消失，`callv` 那条留下 |
+| signal_args | 4 | 4 | 全是 `emit_signalp`，与变体无关 |
+| api | 1 | 1 | 同左 |
+| sourceless | 2 | 2 | 同左（加载器那两行不是 debug 专属——这条推翻了我第一版的猜测） |
+| **合计** | **42** | **9** | |
+
+这张表就是 `dev.RELEASE_ERROR_LINES` 的来历，也是**"按引擎文本钉数"这套方法论的边界**：它只在 debug 引擎里等价于行为。发布变体的拒绝证据整体搬到场景自己的账上——`_check` 逐条计数、`failures=0`、`PROBE_CLEANUP`、`probe-result.json` 七格（member_probe 在发布产品里 `MEMBER_REFUSAL_STATE` 仍报 `call=25`、`refusal` 计数器照旧推进，只是引擎不再替它喊）。表外新增的场景如果在发布变体里缺计数会直接 KeyError：**必须先量，才能跑**。而"仍然打印的那几行内容对不对"两变体都由 `expected_errors` 按名钉住，行数判据从来不是唯一防线。
+
+**实测（回归面）**：`dev.py export-macos-release` 全绿——发布部署哈希 `760aa8cc1dfe35b9`（新文件 `deployment-release.json.release_uuid` `B91094EA-…` ＝ 其 dSYM）；负例 `macos-release-export-without-library.log` 3 条诊断点名 `libNOT_BUILT`；正例导出 0 诊断；单可执行文件 arm64、`Contents/Frameworks/libgodot_kotlin_binding.dylib` 的 `LC_UUID` 对上发布 manifest 且**不等于** debug 的 UUID（这条是防"发布产品偷偷装了 debug 库"）；`codesign --verify --deep --strict` 与 `disable-library-validation`；PCK 内 0 份 `.kt`、26 份源码在盘上作正向对照；冒烟 `SIMULATOR_RESULT failures=0` 且与源项目跑的**诊断行逐字相同**（那两条 `!is_ancestor_of` 在 release 里也打，正好证明未加 ifdef 的行不受变体影响）、无引擎残留；11 场全绿。`dev.py export-macos` 复跑仍全绿（42 行、`78,417 KB`、`0.97 s`），两条 JSON 都记 `engine_error_lines` 逐场计数。
+
+**方法学（本批踩到的）**：数引擎行数的工具**必须与 dev.py 一样把 stderr 并进 stdout**。我第一版量出"release 全场 0 行"并把它当结论写了注释——因为量计数用的临时脚本用 `capture_output=True`，而 `subprocess` 那样是把 stdout 与 stderr **分开**收的，我只读了 stdout。引擎诊断走 stderr，合并之后真实分布是 9 行且逐场不同（`sourceless_probe` 的 2 行根本没消失）。教训不是"release 更干净"，而是**口径不同的两次测量会把同一件事量成两个结论**；判据落回场景自己的账，正是因为它是进程内的、与流的分配无关。
+
+**边界（尚未证明的）**：`[未验证]` **发布包内的符号化**——两变体的 `debug/export_debug_symbols=1`（"Debug Only"）都不往包旁放 `.dSYM`（实测包外两变体均无），扩展自己的 dSYM 只在 `bin/release/*.dSYM`，拿它解一次发布产品崩溃是 B6d/#56；`[未验证]` **Windows/Linux 的 release 模板**；`[未验证]` **`--export-release` 出的包被 Gatekeeper/隔离属性拦不拦**（未公证，本批只用命令行直跑 `Contents/MacOS/*`）；`[未验证]` **Android `.so` 两行与 `ios.release.arm64` 那行 `.a`**：路径形状对不对、K/N 的 iOS release 产物到底是不是那个名字，都没量过，归 B6e/#20；`[未验证]` **iOS 的 release 变体**（模拟器至今装的是 debug 模板，`ios_simulator.py` 未走 `--export-release`）；`[未验证]` **发布变体的启动耗时是否代表窗口出现的感知时间**（口径仍是 headless 秒表）。
 
 ## 2026-11-02 评审修复：引用凭证、脚本实例身份与真实移动端验收
 

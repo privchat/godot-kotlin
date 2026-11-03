@@ -116,6 +116,37 @@ tasks.register<Copy>("deployDebugMacos") {
 }
 
 /**
+ * The release counterpart of [deployDebugMacos], for the library an exported **release** product loads.
+ *
+ * Two selections, and both land on `macos.release.arm64` only for this variant:
+ * the exporter decides what to copy with the feature set `EditorExportPlatform::get_features` builds from the
+ * variant flag — `--export-release` adds `release` and `template_release`, `--export-debug` adds `debug` and
+ * `template_debug` (editor_export_platform.cpp:756-794) — and the running product picks its library with
+ * `OS::has_feature`, which answers `debug` only under `DEBUG_ENABLED` and `release` only in a non-TOOLS,
+ * non-DEBUG binary. `GDExtensionLibraryLoader::find_extension_library` then keeps the entry whose tag list is
+ * longest, so the two entries can never both match.
+ *
+ * A missing file here does not fail the export either. Measured (`logs/development/macos-release-export-without-library.log`):
+ * exit 0, and the copy step says `LipO: Can't open file: …`, `MachO: Can't open file: …`, `Failed to open …`;
+ * the debug variant instead prints `Can't open dynamic library` because the editor itself dlopens that entry.
+ * `dev.py export-macos-release` reads the log for the sabotaged filename, so the absence is caught rather than assumed.
+ *
+ * The `.dSYM` is copied for the same reason as the debug variant: K/N puts the DWARF in the bundle, not in the
+ * dylib, and it is what turns a crash address in the released product back into a Kotlin frame. The exported
+ * bundle carries no symbols (`debug/export_debug_symbols=1` means "Debug Only"), so this directory is the only
+ * place the release symbols live.
+ */
+tasks.register<Copy>("deployReleaseMacos") {
+    group = "godot-kotlin"
+    description = "Copies the macOS release dylib and its .dSYM into test-project/addons/godot-kotlin/bin/release"
+    dependsOn("linkReleaseSharedMacosArm64", "deployScriptSources")
+    from(layout.buildDirectory.dir("bin/macosArm64/releaseShared")) {
+        include("lib$libBaseName.dylib", "**/*.dSYM/**")
+    }
+    into(layout.projectDirectory.dir("../test-project/addons/godot-kotlin/bin/release"))
+}
+
+/**
  * The loader-side copy of the script sources. `KotlinFormatLoader` reads the `.kt` files under
  * `res://scripts/` off disk, and
  * the editor's breakpoint UI walks that same path — so the bytes the loader sees must be the bytes the

@@ -86,37 +86,54 @@ def java_env():
     return env
 
 
-def build():
+def build(release=False):
+    """Compile and deploy one variant, then prove the project loads exactly what Gradle produced.
+
+    The two variants are not two names for one file: `.gdextension` carries `macos.debug.arm64` and
+    `macos.release.arm64`, and the library selected at runtime is whichever entry's tags all match
+    `OS::has_feature` with the longest tag list (core/extension/gdextension_library_loader.cpp:83-115, :295),
+    so a debug product and a release product load different bytes. Each variant therefore gets its own
+    deployment manifest — `debug_uuid` / `release_uuid` — and the export pass compares its product against
+    the one for its own variant.
+    """
+    task = "deployReleaseMacos" if release else "deployDebugMacos"
+    built = RELEASE_BUILT if release else BUILT
+    deployed = RELEASE_DEPLOYED if release else DEPLOYED
+    uuid_key = "release_uuid" if release else "debug_uuid"
+    manifest_name = "deployment-release.json" if release else "deployment.json"
     # Replacing an inode already mapped into Godot is not a reload strategy.
-    if DEPLOYED.exists():
+    if deployed.exists():
         lsof = shutil.which("lsof") or "/usr/sbin/lsof"
-        busy = subprocess.run([lsof, "-t", str(DEPLOYED)], text=True, capture_output=True)
+        busy = subprocess.run([lsof, "-t", str(deployed)], text=True, capture_output=True)
         if busy.stdout.strip():
             raise RuntimeError("Godot is using the deployed library. Close that Godot process before deploying.")
         if busy.returncode not in (0, 1):
             raise RuntimeError("Could not check whether Godot is using the deployed library: " + busy.stderr)
     env = java_env()
     # The deployment task's source-copy dependency also waits for a successful link.
-    execute([str(BINDING / "gradlew"), "-p", str(BINDING), "--console=plain", "deployDebugMacos"],
-            "build", env=env, timeout=900)
-    if digest(BUILT) != digest(DEPLOYED):
-        raise RuntimeError("Deployed dylib differs from the build output")
+    execute([str(BINDING / "gradlew"), "-p", str(BINDING), "--console=plain", task],
+            "build-release" if release else "build", env=env, timeout=900)
+    if digest(built) != digest(deployed):
+        raise RuntimeError(f"Deployed {task} dylib differs from the build output")
     sources = BINDING / "src/scripts/kotlin"
     originals = {p.name: digest(p) for p in sources.glob("*.kt")}
     copies = {p.name: digest(p) for p in (PROJECT / "scripts").glob("*.kt")}
     if originals != copies:
         raise RuntimeError("Deployed Kotlin sources differ from build inputs")
     uuid_tool = "/usr/bin/dwarfdump"
-    dsym = Path(str(DEPLOYED) + ".dSYM")
-    lib_uuid = subprocess.check_output([uuid_tool, "--uuid", str(DEPLOYED)], text=True).split()[1]
+    dsym = Path(str(deployed) + ".dSYM")
+    lib_uuid = subprocess.check_output([uuid_tool, "--uuid", str(deployed)], text=True).split()[1]
     sym_uuid = subprocess.check_output([uuid_tool, "--uuid", str(dsym)], text=True).split()[1]
     if lib_uuid != sym_uuid:
         raise RuntimeError("dSYM UUID differs from the deployed dylib")
-    manifest = {"dylib_sha256": digest(DEPLOYED), "debug_uuid": lib_uuid, "scripts": originals}
-    (LOGS / "deployment.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    print("Build and deployment verified:", manifest["dylib_sha256"][:16])
-    # Ensure the editor has imported the extension (first-run only; idempotent after that)
-    ensure_editor_import()
+    manifest = {"dylib_sha256": digest(deployed), uuid_key: lib_uuid, "scripts": originals}
+    (LOGS / manifest_name).write_text(json.dumps(manifest, indent=2) + "\n")
+    print(f"{'Release' if release else 'Build'} and deployment verified:", manifest["dylib_sha256"][:16])
+    if not release:
+        # Only the debug library is ever what the editor loads (`debug` is a feature of the editor binary), so
+        # the extension cache the first editor run builds belongs to the debug variant and re-running it after
+        # a release deploy would import nothing new.
+        ensure_editor_import()
 
 
 def run_scene(scene, name, *, manual=False, expected=None, extra_env=None, residue=None):
@@ -130,7 +147,7 @@ def run_scene(scene, name, *, manual=False, expected=None, extra_env=None, resid
     validate_scene_output(scene, name, output, expected=expected, extra_env=extra_env, residue=residue)
 
 
-def validate_scene_output(scene, name, output, *, expected=None, extra_env=None, residue=None):
+def validate_scene_output(scene, name, output, *, expected=None, extra_env=None, residue=None, error_lines=None):
     if expected and expected not in output:
         raise RuntimeError(f"{name}: missing success marker {expected!r}")
     failure = (r"failures=[1-9]\d*|"
@@ -223,40 +240,47 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
     for line in output.splitlines():
         if re.match(r"(?:SCRIPT )?ERROR:", line) and not any(re.search(pattern, line) for pattern in expected_errors.get(scene, [])):
             raise RuntimeError(f"{name}: unexpected engine error: {line}")
-    if scene == "member_probe":
-        reported = len([line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:", line)])
+    reported = len([line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:", line)])
+    if error_lines is not None:
+        # A variant whose engine prints less gets the count it really has, and only that: `RELEASE_ERROR_LINES`
+        # measures the release template scene by scene, because the debug-only `SCRIPT ERROR:` call texts
+        # (`GDScriptFunction::_get_call_error`, gdscript_vm.cpp:121-176, `#ifdef DEBUG_ENABLED`) are not compiled
+        # into it. The refusals themselves stay pinned by the scene's own ledger — the `_check` cases, `failures=0`,
+        # `PROBE_CLEANUP` and `probe-result.json` — and every line that does print by `expected_errors` above.
+        if reported != error_lines:
+            raise RuntimeError(f"{name}: {reported} engine error lines, expected the {error_lines} this variant prints")
+    elif scene == "member_probe":
         if reported != 5:
             raise RuntimeError(f"{name}: {reported} refusal lines, expected the five the cases ask for")
-    if scene == "arity_probe":
+    elif scene == "arity_probe":
         # Eleven arity refusals plus three value refusals, one engine line each — the count is what makes the
         # whitelist above say "the cases ran" rather than "a refusal of some kind happened somewhere".
-        reported = len([line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:", line)])
         if reported != 14:
             raise RuntimeError(f"{name}: {reported} refusal lines, expected the fourteen the cases ask for")
-    if scene == "sourceless_probe":
+    elif scene == "sourceless_probe":
         # Exactly the two lines the refused path asks for. A registered path that fell into the refusal branch would
         # add its own pair here, which is what makes this more than a whitelist.
-        reported = len([line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:", line)])
         if reported != 2:
             raise RuntimeError(f"{name}: {reported} engine error lines, expected the two the refused path asks for")
-    if scene == "api_probe":
+    elif scene == "api_probe":
         # Case J's engine line is the only error this scene may print.
-        reported = len([line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:", line)])
         if reported != 1:
             raise RuntimeError(f"{name}: {reported} engine error lines, expected the one case J asks for")
+    if scene == "api_probe":
         # B4's cross-check: the running binary prints the surface its own generated table carries, and that line has
         # to be the surface `:generateEngineApi` wrote into the coverage report. A dylib built from one table and
-        # tested against another is the failure this batch would rather not discover by reading two files.
-        reported = re.search(r"API_STATS=classes=(\d+) methods=(\d+) properties=(\d+) skipped=(\d+)", output)
-        if reported is None:
+        # tested against another is the failure this batch would rather not discover by reading two files. It runs in
+        # every variant: the table is compiled in, so the release dylib is a second target for the same claim.
+        stats = re.search(r"API_STATS=classes=(\d+) methods=(\d+) properties=(\d+) skipped=(\d+)", output)
+        if stats is None:
             raise RuntimeError(f"{name}: the binary printed no API_STATS line")
         totals = json.loads((LOGS / "api-coverage.json").read_text())["totals"]
         expected_stats = (str(totals["classes"]), str(totals["methodsGenerated"]),
                           str(totals["propertiesGenerated"]),
                           str(totals["methodsSkipped"] + totals["propertiesSkipped"]))
-        if reported.groups() != expected_stats:
-            raise RuntimeError(f"{name}: the binary reports classes={reported.group(1)} methods={reported.group(2)} "
-                               f"properties={reported.group(3)} skipped={reported.group(4)} but api-coverage.json "
+        if stats.groups() != expected_stats:
+            raise RuntimeError(f"{name}: the binary reports classes={stats.group(1)} methods={stats.group(2)} "
+                               f"properties={stats.group(3)} skipped={stats.group(4)} but api-coverage.json "
                                f"says {' '.join(expected_stats)} — rebuild the dylib from the current table")
     if residue is not None:
         # The leak case is only worth running if the engine says out loud how much it is holding. Each count is
@@ -894,9 +918,25 @@ def verify_editor():
 # `os_macos.mm:390-405` finds it by basename fallback because `dlopen` cannot read a PCK member.
 # Export does not fail when the extension is broken: naming a library that does not exist prints
 # `ERROR: Can't open dynamic library` … `Failed to load extension` and still exits 0 (measured, see
-# the negative pass in logs/development/macos-export.negative.log), so the log is read, not the exit code.
+# the negative pass in logs/development/macos-export-without-library.log), so the log is read, not the
+# exit code. For `--export-release` the same sabotage exits 0 but the diagnostics come from the copy step
+# instead (`LipO: Can't open file:`, `MachO: Can't open file:`, `Failed to open …`, measured in
+# logs/development/macos-release-export-without-library.log) because the editor's own library is untouched;
+# the pass therefore keys on the sabotaged filename, which both shapes print.
 MACOS_PRESET = "macOS Debug"
 MACOS_APP = BINDING / "build/macos/KotlinPreview.app"
+# The release product is a different template binary (non-DEBUG, non-TOOLS), so `OS::has_feature` answers `release`
+# and not `debug`, and `find_extension_library` (gdextension_library_loader.cpp:83-115) keeps the longest matching
+# tag list — the `.gdextension` manifest's `macos.release.arm64` entry is then the only one left, and the library it
+# names has to exist before the export. Export still does not fail when it does not.
+# Which entry the exporter copies is not decided by the editor process's features: `EditorExportPlatform::get_features`
+# (editor_export_platform.cpp:756-794) builds the set from the platform's features plus `template` and either
+# (`debug`, `template_debug`) or (`release`, `template_release`) according to the export variant, so `--export-release`
+# really does ship `bin/release/…` rather than whatever the editor happened to load.
+MACOS_RELEASE_PRESET = "macOS Release"
+MACOS_RELEASE_APP = BINDING / "build/macos-release/KotlinPreview.app"
+RELEASE_BUILT = BINDING / "build/bin/macosArm64/releaseShared/libgodot_kotlin_binding.dylib"
+RELEASE_DEPLOYED = PROJECT / "addons/godot-kotlin/bin/release" / RELEASE_BUILT.name
 # The engine looks for GODOT_VERSION_FULL_CONFIG ("4.8.beta2"), not "4.8.beta2.official" — measured, the
 # first install to the longer name was not found.
 TEMPLATE_DIR = Path.home() / "Library/Application Support/Godot/export_templates/4.8.beta2"
@@ -938,6 +978,34 @@ PROBES = {
     "sourceless_probe": "SOURCELESS_RESULT failures=0",
 }
 
+# How many engine diagnostic lines the release product prints per probe scene, measured against
+# logs/development/macos-release-product-*.log. The numbers are lower than the debug product's (42 lines there,
+# 9 here) and the reason is the engine's own build configuration, not a change in what was refused: the
+# `SCRIPT ERROR:` call texts are produced by `GDScriptFunction::_get_call_error`, which exists only under
+# `#ifdef DEBUG_ENABLED` (modules/gdscript/gdscript_vm.cpp:121-176), so a release template refuses the same
+# arity, type and null-instance calls in silence — all 32 of those lines and one debug-gated core check
+# (`Parameter "obj" is null.` in member_probe) are what the 42→9 difference is made of. The plain runtime
+# diagnostics that are not debug-gated stay and stay identical: signal emissions (`emit_signalp`), `callv`,
+# `Label.get_text` compatibility, and the two loader lines of sourceless_probe.
+# The refusal proof in a release product is therefore the scene's own ledger — `_check` cases, `failures=0`,
+# `PROBE_CLEANUP` and `probe-result.json` — and the text of every line that does print is still pinned by
+# `expected_errors` above, so this table is a count and never a whitelist of one.
+# Keyed per scene, and a scene missing from it fails the run: adding a tenth probe means measuring its
+# release-side count rather than assuming the debug one carries over.
+RELEASE_ERROR_LINES = {
+    "defect_probe": 0,
+    "callable_probe": 0,
+    "object_list_probe": 0,
+    "signal_args_probe": 4,
+    "boundary_probe": 1,
+    "member_probe": 0,
+    "api_probe": 1,
+    "syntax_probe": 0,
+    "chain_probe": 0,
+    "arity_probe": 1,
+    "sourceless_probe": 2,
+}
+
 
 def project_user_dir():
     """`user://` for a macOS build — the name comes from the project, not from a guess."""
@@ -954,70 +1022,126 @@ def export_log_errors(output):
     return [line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:|^WARNING:", line)]
 
 
-def export_macos():
+def export_macos(release=False):
+    """Export one macOS variant and run the whole probe ledger inside the product.
+
+    `release=False` is the debug template (`--export-debug`, features `template` + `debug` + `template_debug`),
+    `release=True` the release template (`--export-release`, features `template` + `release` + `template_release`);
+    the pair comes from `EditorExportPlatform::get_features` (editor_export_platform.cpp:756-794) and is what makes
+    the same `.gdextension` resolve to two different libraries. Everything else — the preset's filters, the PCK
+    content, the 11 scenes, the cleanup ledger — has to come out identical, which is the claim this function
+    re-means for the second variant rather than assumes.
+    """
+    preset = MACOS_RELEASE_PRESET if release else MACOS_PRESET
+    app = MACOS_RELEASE_APP if release else MACOS_APP
+    lib_name = RELEASE_DEPLOYED.name
+    variant_flag = "--export-release" if release else "--export-debug"
+    tag = "macos-release" if release else "macos"
+    manifest_name = "deployment-release.json" if release else "deployment.json"
+    uuid_key = "release_uuid" if release else "debug_uuid"
+    other_key = "debug_uuid" if release else "release_uuid"
+    entry_dir = "bin/release" if release else "bin/debug"
+
     template = TEMPLATE_DIR / "macos.zip"
     if not template.exists():
         raise RuntimeError(f"macOS export template missing at {template}; it comes out of the same official TPZ "
                            f"as the iOS one — see logs/development/ios-template-source.json")
-    deployment = json.loads((LOGS / "deployment.json").read_text())
+    deployment = json.loads((LOGS / manifest_name).read_text())
+    # A release product that carries the debug library would pass every behavioural scene below — the two
+    # binaries do the same work — while being the wrong artifact. The two UUIDs are only comparable once both
+    # variants have been built here, and the check is skipped, not silently weakened, when they have not.
+    other = LOGS / ("deployment.json" if release else "deployment-release.json")
+    other_uuid = json.loads(other.read_text())[other_key] if other.exists() else None
+
+    # The two macOS presets must differ in nothing but their name and output path: `include_filter`,
+    # `exclude_filter` and `export_filter` decide the PCK, and a preset that drifts would make the release
+    # product's "no source inside" a property of its own file rather than of the variant.
+    if release:
+        sections = re.split(r"^\[(preset\.\d+(?:\.options)?)\]\s*\n", (PROJECT / "export_presets.cfg").read_text(),
+                            flags=re.MULTILINE)[1:]
+        docs = {name: dict(line.split("=", 1) for line in block.strip().splitlines() if "=" in line)
+                for name, block in zip(sections[::2], sections[1::2])}
+        pairs = [(name, doc) for name, doc in docs.items()
+                 if not name.endswith(".options") and doc.get("platform") == '"macOS"']
+        if len(pairs) != 2:
+            raise RuntimeError(f"expected the two macOS presets, found {[doc.get('name') for _, doc in pairs]}")
+        by_name = {doc.get("name"): doc for _, doc in pairs}
+        debug_doc = by_name.get(f'"{MACOS_PRESET}"')
+        release_doc = by_name.get(f'"{MACOS_RELEASE_PRESET}"')
+        if debug_doc is None or release_doc is None:
+            raise RuntimeError(f"the macOS presets are named {sorted(by_name)}, expected {MACOS_PRESET!r} and "
+                               f"{MACOS_RELEASE_PRESET!r}")
+        keys = set(debug_doc) | set(release_doc)
+        drift = sorted(key for key in keys - {"name", "export_path"} if debug_doc.get(key) != release_doc.get(key))
+        if drift:
+            raise RuntimeError(f"the macOS presets differ outside name/export_path: "
+                               + ", ".join(f"{key}: {debug_doc.get(key)!r} vs {release_doc.get(key)!r}" for key in drift))
 
     # Negative pass first, while a broken product costs nothing to overwrite below: the export of a manifest
     # naming a library that does not exist exits 0, so the log scan is the whole guard. Sabotage the manifest the
     # same way `verify-failure` sabotages a source file, and restore it in `finally`.
     manifest = PROJECT / "addons/godot-kotlin/godot_kotlin.gdextension"
     original_manifest = manifest.read_bytes()
-    sabotaged = original_manifest.replace(b"bin/debug/libgodot_kotlin_binding.dylib",
-                                          b"bin/debug/libNOT_BUILT_kotlin_binding.dylib")
+    sabotaged = original_manifest.replace(f"{entry_dir}/libgodot_kotlin_binding.dylib".encode(),
+                                          f"{entry_dir}/libNOT_BUILT_kotlin_binding.dylib".encode())
     if sabotaged == original_manifest:
         raise RuntimeError("the negative pass cannot point the manifest at a library that is not there")
     try:
         manifest.write_bytes(sabotaged)
-        if MACOS_APP.exists():
+        if app.exists():
             # A library left behind by an earlier product would make this negative pass measure the wrong bundle.
-            shutil.rmtree(MACOS_APP)
-        MACOS_APP.parent.mkdir(parents=True, exist_ok=True)
-        broken = execute([str(ENGINE), "--headless", "--path", str(PROJECT), "--export-debug", MACOS_PRESET,
-                          str(MACOS_APP.absolute())], "macos-export-without-library", timeout=600)
-        if not any("Can't open dynamic library" in line for line in export_log_errors(broken)):
-            raise RuntimeError("the sabotaged export produced no missing-library diagnostic, so this run cannot "
-                               "tell a product with its extension from one without")
-        if (MACOS_APP / "Contents/Frameworks" / DEPLOYED.name).exists():
+            shutil.rmtree(app)
+        app.parent.mkdir(parents=True, exist_ok=True)
+        broken = execute([str(ENGINE), "--headless", "--path", str(PROJECT), variant_flag, preset,
+                          str(app.absolute())], tag + "-export-without-library", timeout=600)
+        # Keyed on the sabotaged filename rather than on one engine phrase: the debug variant prints
+        # `Can't open dynamic library` from the editor's own load, the release variant never loads that entry and
+        # prints `LipO/MachO: Can't open file: …libNOT_BUILT…` from the copy step instead. Both name the file;
+        # requiring the directory pins it to the entry this variant actually selected.
+        if not any("Can't open" in line and entry_dir in line and "libNOT_BUILT" in line
+                   for line in export_log_errors(broken)):
+            raise RuntimeError(f"the sabotaged {preset!r} export produced no diagnostic naming {entry_dir}/libNOT_BUILT…, "
+                               "so this run cannot tell a product with its extension from one without")
+        if (app / "Contents/Frameworks" / lib_name).exists():
             raise RuntimeError("the sabotaged export shipped a library the manifest never named")
-        print("macOS export negative pass: exit 0 with an unloadable extension, caught by the log scan")
+        print(f"{tag} export negative pass: exit 0 with an unloadable extension, caught by the log scan")
     finally:
         manifest.write_bytes(original_manifest)
 
-    if MACOS_APP.exists():
+    if app.exists():
         # A product from an earlier build must not be able to satisfy this one's assertions.
-        shutil.rmtree(MACOS_APP)
-    MACOS_APP.parent.mkdir(parents=True, exist_ok=True)
+        shutil.rmtree(app)
+    app.parent.mkdir(parents=True, exist_ok=True)
     # The positional path resolves against `res://`, so only an absolute one lands where it is read back from.
-    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT), "--export-debug", MACOS_PRESET,
-                      str(MACOS_APP.absolute())], "macos-export", timeout=600)
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT), variant_flag, preset,
+                      str(app.absolute())], tag + "-export", timeout=600)
     reported = export_log_errors(output)
     if reported:
-        raise RuntimeError(f"macOS export printed {len(reported)} diagnostic(s), first: {reported[0]!r}")
+        raise RuntimeError(f"{preset!r} export printed {len(reported)} diagnostic(s), first: {reported[0]!r}")
 
-    binaries = sorted((MACOS_APP / "Contents/MacOS").iterdir())
+    binaries = sorted((app / "Contents/MacOS").iterdir())
     if len(binaries) != 1:
-        raise RuntimeError(f"{MACOS_APP} holds {len(binaries)} executables, expected the one template binary")
+        raise RuntimeError(f"{app} holds {len(binaries)} executables, expected the one template binary")
     binary = binaries[0]
-    arch = execute(["lipo", "-archs", str(binary)], "macos-product-arch").strip()
+    arch = execute(["lipo", "-archs", str(binary)], tag + "-product-arch").strip()
     if arch != "arm64":
         raise RuntimeError(f"product binary is {arch!r}, the preset asks for arm64")
-    packed_dylib = MACOS_APP / "Contents/Frameworks" / DEPLOYED.name
+    packed_dylib = app / "Contents/Frameworks" / lib_name
     if not packed_dylib.exists():
         raise RuntimeError(f"{packed_dylib} is missing: the exporter ships the extension as a shared object, "
                            f"and nothing in the PCK can stand in for it")
     # The exporter re-signs (ad-hoc) and shrinks the binary, so its bytes are not the deployed ones; LC_UUID is,
     # and that is what ties the product to the build `build()` just verified against its dSYM.
-    uuid_report = execute(["dwarfdump", "--uuid", str(packed_dylib)], "macos-product-uuid")
+    uuid_report = execute(["dwarfdump", "--uuid", str(packed_dylib)], tag + "-product-uuid")
     product_uuid = re.search(r"UUID: ([0-9A-F-]+) \(arm64\)", uuid_report)
-    if product_uuid is None or product_uuid.group(1) != deployment["debug_uuid"]:
+    if product_uuid is None or product_uuid.group(1) != deployment[uuid_key]:
         raise RuntimeError(f"product dylib UUID is {product_uuid and product_uuid.group(1)}, deployment said "
-                           f"{deployment['debug_uuid']}")
-    execute(["codesign", "--verify", "--deep", "--strict", str(MACOS_APP)], "macos-codesign")
-    entitlements = execute(["codesign", "-d", "--entitlements", "-", "--xml", str(MACOS_APP)], "macos-entitlements")
+                           f"{deployment[uuid_key]}")
+    if other_uuid is not None and product_uuid.group(1) == other_uuid:
+        raise RuntimeError(f"the {preset!r} product carries the other variant's library ({other_uuid}): the variant "
+                           f"flag did not select {entry_dir}, or the wrong manifest entry names this file")
+    execute(["codesign", "--verify", "--deep", "--strict", str(app)], tag + "-codesign")
+    entitlements = execute(["codesign", "-d", "--entitlements", "-", "--xml", str(app)], tag + "-entitlements")
     if "com.apple.security.cs.disable-library-validation" not in entitlements:
         raise RuntimeError("the bundle does not disable library validation: the ad-hoc-signed framework would be "
                            "refused by the hardened runtime before the extension ever registers")
@@ -1029,7 +1153,7 @@ def export_macos():
     shipped_sources = sorted(path.name for path in (PROJECT / "scripts").glob("*.kt"))
     if packed_sources:
         raise RuntimeError(f"the PCK still stores {len(packed_sources)} Kotlin source(s), first {packed_sources[0]}: "
-                           f"a source-free release needs `include_filter` empty in the {MACOS_PRESET!r} preset")
+                           f"a source-free release needs `include_filter` empty in the {preset!r} preset")
     if not shipped_sources:
         raise RuntimeError("the project deployed no .kt at all, so an empty PCK scan would prove nothing")
     if "Storing File: res://project.binary" not in output:
@@ -1048,32 +1172,38 @@ def export_macos():
     # its own verdict, so exit 0 means the run decided to succeed rather than that the frame budget ran out.
     base_env["GODOT_KOTLIN_ACCEPTANCE_EXIT"] = "1"
     reference = execute([str(ENGINE), "--headless", "--path", str(PROJECT), "--quit-after", "6000",
-                         "res://scene/simulator_acceptance.tscn"], "macos-reference-smoke", env=base_env, timeout=120)
+                         "res://scene/simulator_acceptance.tscn"], tag + "-reference-smoke", env=base_env, timeout=120)
     if "SIMULATOR_RESULT failures=0" not in reference:
-        raise RuntimeError("the smoke driver does not pass on the source project; see logs/development/macos-reference-smoke.log")
+        raise RuntimeError(f"the smoke driver does not pass on the source project; see logs/development/{tag}-reference-smoke.log")
     started = time.monotonic()
-    product_smoke = execute([str(binary), "--headless", "--quit-after", "6000"], "macos-product-smoke",
+    product_smoke = execute([str(binary), "--headless", "--quit-after", "6000"], tag + "-product-smoke",
                              env=base_env, timeout=120)
     smoke_seconds = round(time.monotonic() - started, 2)
     if "SIMULATOR_RESULT failures=0" not in product_smoke or "SIMULATOR_FAIL" in product_smoke:
-        raise RuntimeError("the game preview does not run inside the exported product; see logs/development/macos-product-smoke.log")
+        raise RuntimeError(f"the game preview does not run inside the exported product; see logs/development/{tag}-product-smoke.log")
     if re.search(r"Leaked instance|leaked at exit", product_smoke):
-        raise RuntimeError("the product leaves engine residue behind; see logs/development/macos-product-smoke.log")
+        raise RuntimeError(f"the product leaves engine residue behind; see logs/development/{tag}-product-smoke.log")
     if engine_diagnostic_lines(product_smoke) != engine_diagnostic_lines(reference):
         raise RuntimeError("the product prints engine diagnostics the source project does not: "
                            f"{engine_diagnostic_lines(product_smoke)} vs {engine_diagnostic_lines(reference)}")
 
     result_file = project_user_dir() / "probe-result.json"
     results = []
+    error_counts = {}
     for scene, marker in PROBES.items():
         if result_file.exists():
             result_file.unlink()
         env = base_env.copy()
         env["GODOT_KOTLIN_PROBE"] = scene
         env["GODOT_KOTLIN_ACCEPTANCE_EXIT"] = "1"
-        run_name = "macos-product-" + scene
+        run_name = tag + "-product-" + scene
         output_run = execute([str(binary), "--headless", "--quit-after", "6000"], run_name, env=env, timeout=120)
-        validate_scene_output(scene, run_name, output_run, expected=marker)
+        # The release template is a non-DEBUG engine, so it refuses some of these calls without printing the
+        # `SCRIPT ERROR:` text a debug engine generates; `RELEASE_ERROR_LINES` holds the measured per-scene counts
+        # and the scenes' own ledgers carry the refusal proof in both variants.
+        validate_scene_output(scene, run_name, output_run, expected=marker,
+                              error_lines=None if not release else RELEASE_ERROR_LINES[scene])
+        error_counts[scene] = len(engine_diagnostic_lines(output_run))
         if f"PROBE_CLEANUP scene={scene} failures=0" not in output_run:
             raise RuntimeError(f"{run_name}: no cleanup confirmation, so the seven cells were never read")
         result = json.loads(result_file.read_text())
@@ -1083,37 +1213,62 @@ def export_macos():
             raise RuntimeError(f"{run_name}: expected {expected}, got {result}")
         results.append(result)
 
-    pck = next((MACOS_APP / "Contents/Resources").glob("*.pck"))
-    app_kb = sum(f.stat().st_size for f in MACOS_APP.rglob("*") if f.is_file()) // 1024
-    (LOGS / "macos-export.json").write_text(json.dumps({
-        "preset": MACOS_PRESET,
+    pck = next((app / "Contents/Resources").glob("*.pck"))
+    app_kb = sum(f.stat().st_size for f in app.rglob("*") if f.is_file()) // 1024
+    # Both variants pack the same project, so the PCK is the one artifact the variant flag must not touch: it
+    # selects a template binary and a library entry, not a file list. Measured identical across the two — not just
+    # the same length but the same SHA-256 (`0e4c4278…`), which is what a byte compare here really claims.
+    other_summary = LOGS / ("macos-export.json" if release else "macos-release-export.json")
+    other_record = json.loads(other_summary.read_text()) if other_summary.exists() else {}
+    pck_sha256 = digest(pck)
+    if other_record.get("pck_bytes") is not None and other_record["pck_bytes"] != pck.stat().st_size:
+        raise RuntimeError(f"the {preset!r} PCK is {pck.stat().st_size} B but the other variant's is "
+                           f"{other_record['pck_bytes']} B — the variant changes what runs, not what the project packs")
+    if other_record.get("pck_sha256") is not None and other_record["pck_sha256"] != pck_sha256:
+        raise RuntimeError(f"the {preset!r} PCK hashes {pck_sha256[:16]} but the other variant's is "
+                           f"{other_record['pck_sha256'][:16]} — same project, same export filters, so a differing "
+                           "package means the variant flag reached into the packer")
+    summary = LOGS / (tag + "-export.json")
+    summary.write_text(json.dumps({
+        "preset": preset,
         "template_zip_sha256": digest(template),
         "template_tpz_sha256": json.loads((LOGS / "ios-template-source.json").read_text())["sha256"],
-        "export_without_library_log": "logs/development/macos-export-without-library.log",
-        "app": str(MACOS_APP.relative_to(ROOT)),
+        "export_without_library_log": f"logs/development/{tag}-export-without-library.log",
+        "app": str(app.relative_to(ROOT)),
         "binary": binary.name, "binary_arch": arch,
-        "app_kb": app_kb, "pck_bytes": pck.stat().st_size,
+        "binary_bytes": binary.stat().st_size,
+        "app_kb": app_kb, "pck_bytes": pck.stat().st_size, "pck_sha256": pck_sha256,
         "smoke_seconds": smoke_seconds,
         "deployed_dylib_sha256": deployment["dylib_sha256"],
         "product_dylib_sha256": digest(packed_dylib),
         "product_dylib_uuid": product_uuid.group(1),
+        "other_variant_uuid": other_uuid,
+        "other_variant_pck_sha256": other_record.get("pck_sha256"),
         "packed_script_sources": packed_sources,
         "deployed_script_sources": len(shipped_sources),
+        "engine_error_lines": error_counts,
+        "engine_error_lines_total": sum(error_counts.values()),
         "scenes": [r["scene"] for r in results],
         "results": results,
     }, indent=2) + "\n")
-    print(f"macOS product: {binary.name} ({arch}) runs the game preview and {len(results)} probe scenes from the "
-          f"packed PCK with the extension loaded from Contents/Frameworks and no {len(shipped_sources)}-file "
-          f"Kotlin source set in it; {app_kb//1024} MB, PCK {pck.stat().st_size} B, smoke {smoke_seconds}s")
+    print(f"{tag} product: {binary.name} ({arch}, {binary.stat().st_size} B template binary) runs the game preview "
+          f"and {len(results)} probe scenes from the packed PCK with the extension loaded from Contents/Frameworks "
+          f"and no {len(shipped_sources)}-file Kotlin source set in it; {app_kb // 1024} MB, PCK "
+          f"{pck.stat().st_size} B, smoke {smoke_seconds}s -> {summary.relative_to(ROOT)}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("build", "run", "preview", "check", "verify-failure", "verify-rebuild",
-                                            "verify-editor", "verify-generator", "export-macos"))
+    parser.add_argument("command", choices=("build", "build-release", "run", "preview", "check", "verify-failure",
+                                            "verify-rebuild", "verify-editor", "verify-generator", "export-macos",
+                                            "export-macos-release"))
     args = parser.parse_args()
+    # The debug variant first, always: the scenes run from the source project, and the source project — including
+    # the reference smoke run inside an export — is the one the editor loads, which selects `macos.debug.arm64`.
     build()
-    if args.command == "run":
+    if args.command == "build-release":
+        build(release=True)
+    elif args.command == "run":
         run_scene("automatic_loader", "automatic-loader", expected="AUTOMATIC_LOADER_RESULT failures=0")
     elif args.command == "preview":
         subprocess.run([str(ENGINE), "--path", str(PROJECT), "res://scene/preview.tscn"], check=True)
@@ -1128,6 +1283,9 @@ def main():
         verify_generator()
     elif args.command == "export-macos":
         export_macos()
+    elif args.command == "export-macos-release":
+        build(release=True)
+        export_macos(release=True)
     elif args.command == "check":
         run_scene("defect_probe", "defect-probe", expected="DEFECT_RESULT failures=0 cases=5")
         run_scene("ownership_smoke", "ownership-smoke", expected="OWNERSHIP_RESULT failures=0")
