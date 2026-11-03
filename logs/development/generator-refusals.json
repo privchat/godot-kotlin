@@ -1,83 +1,236 @@
 {
   "default-argument": {
+    "file": "tmp_default_argument.kt",
     "line": 8,
     "phrase": "default argument values are outside the subset today",
-    "exit": 1
+    "exit": 1,
+    "files": [
+      "tmp_default_argument.kt"
+    ]
   },
   "overload": {
+    "file": "tmp_overload.kt",
     "line": 9,
     "phrase": "`kotlin_add` is declared twice in `TmpOverload` (first on line 8)",
-    "exit": 1
+    "exit": 1,
+    "files": [
+      "tmp_overload.kt"
+    ]
   },
   "primary-constructor": {
+    "file": "tmp_primary_constructor.kt",
     "line": 7,
     "phrase": "a script class takes no constructor parameters",
-    "exit": 1
+    "exit": 1,
+    "files": [
+      "tmp_primary_constructor.kt"
+    ]
   },
   "annotation-typo": {
+    "file": "tmp_annotation_typo.kt",
     "line": 8,
     "phrase": "`@Exportt` is not one of the annotations this generator reads",
-    "exit": 1
+    "exit": 1,
+    "files": [
+      "tmp_annotation_typo.kt"
+    ]
   },
   "unknown-annotation": {
+    "file": "tmp_unknown_annotation.kt",
     "line": 7,
     "phrase": "`@Tool` is not one of the annotations this generator reads",
-    "exit": 1
+    "exit": 1,
+    "files": [
+      "tmp_unknown_annotation.kt"
+    ]
   },
   "second-script-class": {
+    "file": "tmp_second_script_class.kt",
     "line": 11,
     "phrase": "a second script class in one file is outside the subset",
-    "exit": 1
+    "exit": 1,
+    "files": [
+      "tmp_second_script_class.kt"
+    ]
   },
-  "script-inheritance-chain": {
+  "chain-missing-base": {
+    "file": "tmp_chain_missing_base.kt",
     "line": 7,
-    "phrase": "derives from `TmpParent`, which is not a script base on this boundary today",
-    "exit": 1
+    "phrase": "which is neither an engine base (GodotScript, Node2D) nor a script class in",
+    "exit": 1,
+    "files": [
+      "tmp_chain_missing_base.kt"
+    ]
+  },
+  "chain-final-base": {
+    "file": "tmp_chain_final_base.kt",
+    "line": 7,
+    "phrase": "which is not `open`",
+    "exit": 1,
+    "files": [
+      "tmp_chain_final_base.kt",
+      "tmp_chain_final_root.kt"
+    ]
+  },
+  "chain-cycle": {
+    "file": "tmp_chain_cycle_b.kt",
+    "line": 7,
+    "phrase": "which leads back to a class already in this chain",
+    "exit": 1,
+    "files": [
+      "tmp_chain_cycle.kt",
+      "tmp_chain_cycle_b.kt"
+    ]
+  },
+  "chain-shadow-no-override": {
+    "file": "tmp_chain_shadow_no_override.kt",
+    "line": 8,
+    "phrase": "re-declares `TmpChainShadowRoot.kotlin_shared`",
+    "exit": 1,
+    "files": [
+      "tmp_chain_shadow_no_override.kt",
+      "tmp_chain_shadow_root.kt"
+    ]
+  },
+  "chain-override-final": {
+    "file": "tmp_chain_override_final.kt",
+    "line": 8,
+    "phrase": "is marked `override` but `TmpChainFinalMember.kotlin_locked`",
+    "exit": 1,
+    "files": [
+      "tmp_chain_override_final.kt",
+      "tmp_chain_final_member.kt"
+    ]
+  },
+  "chain-arity-clash": {
+    "file": "tmp_chain_arity_clash.kt",
+    "line": 8,
+    "phrase": "share a name with different signatures",
+    "exit": 1,
+    "files": [
+      "tmp_chain_arity_clash.kt",
+      "tmp_chain_arity_root.kt"
+    ]
+  },
+  "chain-export-shape-clash": {
+    "file": "tmp_chain_export_shape_clash.kt",
+    "line": 8,
+    "phrase": "share a name with different shapes",
+    "exit": 1,
+    "files": [
+      "tmp_chain_export_shape_clash.kt",
+      "tmp_chain_export_shape_root.kt"
+    ]
+  },
+  "chain-export-no-override": {
+    "file": "tmp_chain_export_no_override.kt",
+    "line": 8,
+    "phrase": "re-declares the exported property",
+    "exit": 1,
+    "files": [
+      "tmp_chain_export_no_override.kt",
+      "tmp_chain_export_dup_root.kt"
+    ]
+  },
+  "chain-export-override-final": {
+    "file": "tmp_chain_export_override_final.kt",
+    "line": 8,
+    "phrase": "is marked `override` but `TmpChainExportFinalRoot.seed`",
+    "exit": 1,
+    "files": [
+      "tmp_chain_export_override_final.kt",
+      "tmp_chain_export_final_root.kt"
+    ]
+  },
+  "abstract-script-class": {
+    "file": "tmp_abstract_script_class.kt",
+    "line": 7,
+    "phrase": "cannot be mounted",
+    "exit": 1,
+    "files": [
+      "tmp_abstract_script_class.kt"
+    ]
   },
   "nested-container": {
+    "file": "tmp_nested_container.kt",
     "line": 8,
     "phrase": "parameter `grid: List<List<Long>>` of `kotlin_rows` needs a supported type",
-    "exit": 1
+    "exit": 1,
+    "files": [
+      "tmp_nested_container.kt"
+    ]
   },
   "int-parameter": {
+    "file": "tmp_int_parameter.kt",
     "line": 8,
     "phrase": "parameter `n: Int` of `kotlin_count` needs a supported type",
-    "exit": 1
+    "exit": 1,
+    "files": [
+      "tmp_int_parameter.kt"
+    ]
   },
   "varargs": {
+    "file": "tmp_varargs.kt",
     "line": 8,
     "phrase": "varargs are outside the subset (the engine passes a fixed arity)",
-    "exit": 1
+    "exit": 1,
+    "files": [
+      "tmp_varargs.kt"
+    ]
   },
   "init-block": {
+    "file": "tmp_init_block.kt",
     "line": 8,
     "phrase": "an `init` block is outside the script subset",
-    "exit": 1
+    "exit": 1,
+    "files": [
+      "tmp_init_block.kt"
+    ]
   },
   "companion-object": {
+    "file": "tmp_companion_object.kt",
     "line": 8,
     "phrase": "a nested `object` inside a script class is outside the subset",
-    "exit": 1
+    "exit": 1,
+    "files": [
+      "tmp_companion_object.kt"
+    ]
   },
   "unclosed-comment": {
+    "file": "tmp_unclosed_comment.kt",
     "line": 8,
     "phrase": "a block comment is never closed",
-    "exit": 1
+    "exit": 1,
+    "files": [
+      "tmp_unclosed_comment.kt"
+    ]
   },
   "interpolated-export-default": {
+    "file": "tmp_interpolated_export_default.kt",
     "line": 10,
     "phrase": "must be a plain string literal, not interpolated text",
-    "exit": 1
+    "exit": 1,
+    "files": [
+      "tmp_interpolated_export_default.kt"
+    ]
   },
   "generic-class": {
+    "file": "tmp_generic_class.kt",
     "line": 7,
     "phrase": "`TmpGenericClass` has type parameters",
-    "exit": 1
+    "exit": 1,
+    "files": [
+      "tmp_generic_class.kt"
+    ]
   },
   "generic-method": {
+    "file": "tmp_generic_method.kt",
     "line": 8,
     "phrase": "a generic method is outside the script subset",
-    "exit": 1
+    "exit": 1,
+    "files": [
+      "tmp_generic_method.kt"
+    ]
   },
   "full-build-default-argument": {
     "exit": 1,

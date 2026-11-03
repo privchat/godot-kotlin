@@ -1,0 +1,18 @@
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  tmp_chain_missing_base.kt:7: `TmpChainMissingBase` derives from `TmpChainNothingHere`, which is neither an engine base (GodotScript, Node2D) nor a script class in `binding/src/scripts/kotlin` — a chain has to reach an engine base through files this build can read
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 439ms
+1 actionable task: 1 executed

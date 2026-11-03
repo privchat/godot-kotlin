@@ -83,6 +83,17 @@
 //     The comma inside `<…>` and the whitespace around it are handled by reading the type from tokens
 //     ([readType]), which is what makes `Map<String,Long>`, `Map<String, Long>` and a `List<List<Long>>` each read
 //     as the type they are instead of as a cut fragment.
+//   * **a script class deriving from another script class** (`open class Base : GodotScript()` then
+//     `class Child : Base()`), resolved across the whole file set by [resolveChain] and merged by
+//     [mergeInherited]. The engine base is whatever the *root* of the chain names (`Object` for `GodotScript`,
+//     `Node2D` for `Node2D`), so a `Node`-typed export stays legal only where the chain roots at `Node2D`, and the
+//     leaf's table carries every inherited member — which is a **declaration**-level answer, not a type-resolution
+//     one, because Kotlin writes `open` and `override` in the source. Five shapes are refused rather than guessed:
+//     a parent that is not in the file set; a parent not declared `open`; a cycle; a name clash whose signatures
+//     differ (arity, element type or writable-vs-readable); and a leaf that re-declares an inherited name without
+//     `override`, or uses `override` on a final base member. A base class is still mounted on its own (it gets its
+//     own table from its own file), and a `private` ancestor helper never enters any table, so it cannot be
+//     shadowed or reached through the engine.
 //   * rejected at the boundary: `Int`/`Float` (engine INT is int64, engine FLOAT is double — accepting them would
 //     truncate silently), a container of `StringName` (the scalar name type has a writer, an element does not),
 //     nested containers (`List<List<Long>>` — an element would need its own element rule) and a container of
@@ -93,9 +104,9 @@
 //     declaration inside the script class.
 //   * refused by name, with the reason and the batch that closes it — these are the mount contract's open
 //     questions, not things a scanner can guess: **default parameter values** and **overloads of one name**
-//     (both are arity questions: which call reaches which parameter, and which table entry answers it), and a
-//     **script class deriving from another script class** (which members does the subclass inherit, and are they
-//     virtual? that needs the whole file set rather than one file). Each is #50's remaining half.
+//     (both are arity questions: which call reaches which parameter, and which table entry answers it — #50's
+//     third half). A script class deriving from another script class is **no longer** refused: #50's second half
+//     arrived with the whole-file-set pass above.
 //
 // What this analysis is *not* is a type checker: it answers declaration-level questions — the class, its supertype,
 // which members carry `@Export`/`@Signal`, what each signature says, how many parameters it takes. Anything needing
@@ -240,7 +251,25 @@ val supportedBoundaryTypes =
 
 class ParsedArgument(val name: String, val type: String)
 
-class ParsedMethod(val name: String, val arguments: List<ParsedArgument>, val returnType: String?)
+/**
+ * One method as the table needs it, plus the four declaration facts an inheritance merge runs on.
+ *
+ * [open] and [overrides] are why merging a chain is still a **declaration** answer and not a type-resolution one:
+ * Kotlin writes in the source which inherited member a declaration replaces (`override`) and which members may
+ * be replaced at all (`open`), so "does this subclass entry shadow, replace, or collide with the base's?" is
+ * answered by reading two modifiers, not by resolving types. [owner]/[fileName]/[line] say *where* an entry came
+ * from, which is what a clash message needs to point at the base declaration rather than only at the subclass.
+ */
+class ParsedMethod(
+    val name: String,
+    val arguments: List<ParsedArgument>,
+    val returnType: String?,
+    val open: Boolean = false,
+    val overrides: Boolean = false,
+    val owner: String = "",
+    val fileName: String = "",
+    val line: Int = 0,
+)
 
 /**
  * What one `@Signal` argument may carry, and how wide a signal may be.
@@ -386,14 +415,27 @@ engineTypes.forEach { (type, engine) ->
     }
 }
 
+/** The same provenance for an exported property: `open`/`override` decide who wins a merged name. */
 class ParsedProperty(
     val name: String,
     val type: String,
     val literal: String,
     val range: String?,
     val writable: Boolean,
+    val open: Boolean = false,
+    val overrides: Boolean = false,
+    val owner: String = "",
+    val fileName: String = "",
+    val line: Int = 0,
 )
 
+/**
+ * One script class as the merge leaves it, ready to render.
+ *
+ * [parent] is the script superclass this class derives from, or null when its chain starts at an engine base.
+ * [chain] lists every script ancestor, nearest first, and is what [mergeInherited] walks; both come from
+ * [resolveChain], the only place that reads more than one file.
+ */
 class ParsedScript(
     val fileName: String,
     val packageName: String,
@@ -405,6 +447,8 @@ class ParsedScript(
     /** The `kotlin_state(): String` method if the script declares one — see the snapshot rule in render(). */
     val stateMethod: String?,
     val signals: List<ParsedMethod>,
+    val parent: String? = null,
+    val chain: List<String> = emptyList(),
 )
 
 tasks.register("generateScriptTables") {
@@ -416,23 +460,48 @@ tasks.register("generateScriptTables") {
 
     doLast {
         val report = GeneratorReport()
-        val scripts = ArrayList<ParsedScript>()
         if (generatedScriptDir.exists()) generatedScriptDir.deleteRecursively()
         generatedScriptDir.mkdirs()
         val sources = scriptSourceDir.listFiles { file -> file.extension == "kt" }?.sortedBy { it.name } ?: emptyList()
+
+        // Pass 1 — headers only. A chain cannot be answered file by file: `class Child : Base()` says nothing
+        // about `Base` until Base's own file has been read, so every file is parsed before any member is.
+        val files = ArrayList<FileShape>()
         for (source in sources) {
-            val script = parseScriptSource(source.readText(), source.name, report)
-            if (script != null) scripts.add(script)
+            parseScriptFile(source.readText(), source.name, report)?.let { files.add(it) }
         }
         report.raiseIfFailed()
         // Both registries are keyed by something a second file can collide with, and a `mapOf` with duplicate
-        // keys is a runtime `IllegalArgumentException` at first access — inside the dylib, during a load.
-        scripts.groupBy { it.className }.filterValues { it.size > 1 }.forEach { (name, group) ->
+        // keys is a runtime `IllegalArgumentException` at first access — inside the dylib, during a load. It is also
+        // what the chain index is keyed by, so this check runs before any chain resolves.
+        files.groupBy { it.shape.className }.filterValues { it.size > 1 }.forEach { (name, group) ->
             throw org.gradle.api.GradleException(
                 "two script files declare class $name (${group.map { it.fileName }.joinToString(", ")}); " +
                     "the class-name registry would hold one entry per name and silently drop the other"
             )
         }
+        val index = files.associateBy { it.shape.className }
+
+        // Pass 2 — each class's own members, with its chain resolved. Failures are collected, not raised per file,
+        // so one build reports every class that needs a fix.
+        val chains = HashMap<String, Chain>()
+        val declared = LinkedHashMap<String, ParsedScript>()
+        for (file in files) {
+            val chain = resolveChain(file, index, report) ?: continue
+            val script = buildScript(file, chain, report) ?: continue
+            chains[file.shape.className] = chain
+            declared[file.shape.className] = script
+        }
+        report.raiseIfFailed()
+
+        // Pass 3 — flatten each chain into the table its own class presents to the engine.
+        val scripts = ArrayList<ParsedScript>()
+        for ((name, script) in declared) {
+            val ancestors = (chains.getValue(name).ancestors).mapNotNull { declared[it.shape.className] }
+            mergeInherited(script, ancestors, report)?.let { scripts.add(it) }
+        }
+        report.raiseIfFailed()
+
         for (script in scripts) {
             File(generatedScriptDir, "${script.className.lowercase()}-script.generated.kt")
                 .writeText(render(script, engineTypes))
@@ -440,7 +509,10 @@ tasks.register("generateScriptTables") {
         File(generatedScriptDir, "generated-script-registry.kt").writeText(renderRegistry(scripts, scriptResRoot))
         logger.lifecycle(
             "generateScriptTables: " + sources.size + " source file(s) → " +
-                scripts.joinToString { "${it.className}(${it.methods.size} methods, ${it.properties.size} properties)" }
+                scripts.joinToString {
+                    "${it.className}(${it.methods.size} methods, ${it.properties.size} properties" +
+                        (if (it.parent == null) ")" else ", inherits ${it.chain.joinToString(" → ")})")
+                }
         )
     }
 }
@@ -1069,6 +1141,8 @@ class ClassShape(
     val supertypes: List<SuperShape>,
     val bodyStart: Int,
     val bodyEnd: Int,
+    /** `open` decides whether another script class may derive from this one — see [resolveChain]. */
+    val modifiers: List<String> = emptyList(),
 )
 
 /** One entry of a `: A(), B()` list — the last name segment, plus the text it was invoked with. */
@@ -1081,7 +1155,7 @@ class SuperShape(val name: String, val arguments: String, val line: Int)
  * through `ScriptClass.newState(name, instanceId)`, so a parameter nobody can fill is a class that compiles and
  * never mounts.
  */
-fun parseClassShape(c: Cursor): ClassShape? {
+fun parseClassShape(c: Cursor, modifiers: List<String>): ClassShape? {
     val classToken = c.cur()
     if (!c.eatWord("class")) return null
     val nameToken = c.cur()
@@ -1163,16 +1237,32 @@ fun parseClassShape(c: Cursor): ClassShape? {
         bodyEnd = c.pos
         c.pos++
     }
-    return ClassShape(name, classToken, supertypes, bodyStart, bodyEnd)
+    return ClassShape(name, classToken, supertypes, bodyStart, bodyEnd, modifiers)
 }
 
 /**
- * One script file: scanned, class header read, members parsed.
+ * One script file as the **header pass** read it: the package, the single script class, and the tokens its body
+ * is cut from.
+ *
+ * Members are not parsed here. The whole-file-set pass needs every file's header (which class, which supertype)
+ * before it can answer a chain, and only then reads the bodies — so the chain question never depends on the order
+ * two files happen to be listed in.
+ */
+class FileShape(
+    val fileName: String,
+    val packageName: String,
+    val shape: ClassShape,
+    val text: String,
+    val tokens: List<Tok>,
+)
+
+/**
+ * One script file: scanned, class header read, no members parsed yet.
  *
  * Returns null for a file that declares no script class (shared data or helpers) and reports every rule it had to
  * refuse at the line of the declaration that triggered it.
  */
-fun parseScriptSource(text: String, fileName: String, report: GeneratorReport): ParsedScript? {
+fun parseScriptFile(text: String, fileName: String, report: GeneratorReport): FileShape? {
     val tokens = tokenize(text, fileName, report) ?: return null
     val file = Cursor(fileName, text, tokens, report, tokens.size)
     var packageName: String? = null
@@ -1199,7 +1289,7 @@ fun parseScriptSource(text: String, fileName: String, report: GeneratorReport): 
                 if ("annotation" in modifiers || "enum" in modifiers) {
                     file.skipMember()
                 } else {
-                    scriptClasses.add(parseClassShape(file) ?: return null)
+                    scriptClasses.add(parseClassShape(file, modifiers) ?: return null)
                 }
             }
             keyword == "interface" || keyword == "object" || keyword == "typealias" ||
@@ -1238,49 +1328,98 @@ fun parseScriptSource(text: String, fileName: String, report: GeneratorReport): 
         report.addRaw("$fileName: a script file must declare a package, so the generated table can name the class\n")
         return null
     }
-    return buildScript(fileName, packageName, shape, text, tokens, report)
+    return FileShape(fileName, packageName, shape, text, tokens)
 }
 
 /**
- * The base the engine is told about, from the declared supertype list.
+ * Where one script class sits relative to the engine: the base the engine is told about, the script superclass,
+ * and every script ancestor between them, nearest first.
+ *
+ * [ancestors] is the list [mergeInherited] walks, and the file set it came from is why this is a *whole-set*
+ * question: `class Child : Base()` says nothing about `Base` until `base.kt` is in hand.
+ */
+class Chain(val baseType: String, val parent: String?, val ancestors: List<FileShape>)
+
+/**
+ * The chain above one class, walked file by file until it reaches an engine base.
  *
  * `GodotScript` answers `Object` — the permissive base, so a script can mount on a `Resource` too; `Node2D`
- * answers `Node2D`, and `_instance_create` then refuses an owner that is not one. A chain through another script
- * class is refused **by name** here: the question it raises is which members the subclass inherits, and that
- * needs the whole file set rather than one file, which is #50's second half.
+ * answers `Node2D`, and `_instance_create` then refuses an owner that is not one. A script ancestor has to be a
+ * file in this set, has to be `open`, and has to lead somewhere; each of those is refused at the *deriving*
+ * declaration, because that is the line the author can change.
  */
-fun resolveBase(shape: ClassShape, c: Cursor): String? {
-    if (shape.supertypes.isEmpty()) {
-        c.failAt(shape.headerToken, "`class ${shape.className}` has no supertype — a script class derives from " +
-            "GodotScript or Node2D")
-        return null
-    }
-    if (shape.supertypes.size > 1) {
-        c.failAt(
-            shape.headerToken,
-            "`${shape.className}` declares ${shape.supertypes.size} supertypes " +
-                "(${shape.supertypes.joinToString { it.name }}) — one of them is the engine base, and this parser " +
-                "cannot tell an interface from a second class without type resolution, so it refuses rather than " +
-                "picking one",
-        )
-        return null
-    }
-    val name = shape.supertypes[0].name
-    return when (name) {
-        "GodotScript" -> "Object"
-        "Node2D" -> "Node2D"
-        else -> {
-            c.failAt(
-                shape.headerToken,
-                "`${shape.className}` derives from `$name`, which is not a script base on this boundary today: " +
-                    "the engine base type is answered from `GodotScript` (any owner) or `Node2D`, and a chain " +
-                    "through another script class arrives with #50 — it asks which members the subclass inherits, " +
-                    "and that needs the whole file set rather than one file",
+fun resolveChain(file: FileShape, index: Map<String, FileShape>, report: GeneratorReport): Chain? {
+    val ancestors = ArrayList<FileShape>()
+    val seen = HashSet<String>()
+    seen.add(file.shape.className)
+    var headFile = file
+    while (true) {
+        val head = headFile.shape
+        if (head.supertypes.isEmpty()) {
+            report.add(
+                headFile.fileName,
+                head.headerToken.line - 1,
+                "`class ${head.className}` has no supertype — a script class derives from GodotScript or Node2D, " +
+                    "directly or through another script class",
             )
-            null
+            return null
         }
+        if (head.supertypes.size > 1) {
+            report.add(
+                headFile.fileName,
+                head.headerToken.line - 1,
+                "`${head.className}` declares ${head.supertypes.size} supertypes " +
+                    "(${head.supertypes.joinToString { it.name }}) — one of them is the engine base, and this parser " +
+                    "cannot tell an interface from a second class without type resolution, so it refuses rather than " +
+                    "picking one",
+            )
+            return null
+        }
+        val name = head.supertypes[0].name
+        val engineBase = when (name) {
+            "GodotScript" -> "Object"
+            "Node2D" -> "Node2D"
+            else -> null
+        }
+        if (engineBase != null) {
+            return Chain(engineBase, ancestors.firstOrNull()?.shape?.className, ancestors)
+        }
+        val parent = index[name]
+        if (parent == null) {
+            report.add(
+                headFile.fileName,
+                head.headerToken.line - 1,
+                "`${head.className}` derives from `$name`, which is neither an engine base (GodotScript, Node2D) " +
+                    "nor a script class in `binding/src/scripts/kotlin` — a chain has to reach an engine base " +
+                    "through files this build can read",
+            )
+            return null
+        }
+        if (!seen.add(name)) {
+            report.add(
+                headFile.fileName,
+                head.headerToken.line - 1,
+                "`${head.className}` derives from `$name`, which leads back to a class already in this chain " +
+                    "(${ancestors.joinToString(" → ") { it.shape.className }}) — a script class cannot inherit " +
+                    "itself, and the table would have no base type to answer",
+            )
+            return null
+        }
+        if ("open" !in parent.shape.modifiers) {
+            report.add(
+                headFile.fileName,
+                head.headerToken.line - 1,
+                "`${head.className}` derives from `$name`, which is not `open` (`${parent.fileName}:${parent.shape.headerToken.line} " +
+                    "declares it final) — Kotlin refuses the inheritance and this generator would be left guessing " +
+                    "which members the subclass has",
+            )
+            return null
+        }
+        ancestors.add(parent)
+        headFile = parent
     }
 }
+
 
 /** A method as the member pass read it, with the token the rules point at when they fire. */
 class MethodShape(val method: ParsedMethod, val nameToken: Tok)
@@ -1630,20 +1769,20 @@ fun isDoubleLiteral(text: String): Boolean {
 }
 
 /**
- * The members of one script class: every method, every `@Signal`, every exported property — and the refusal, by
- * name, for the declaration shapes the mount contract cannot express.
+ * The members one script class **declares**: every method, every `@Signal`, every exported property — and the
+ * refusal, by name, for the declaration shapes the mount contract cannot express.
+ *
+ * Inherited members are not here; [mergeInherited] adds those once the whole file set has been read. Each entry
+ * carries the class, file and line that declared it, plus `open`/`override`, because the merge's clash messages
+ * have to point at the base declaration and not only at the subclass.
  */
-fun buildScript(
-    fileName: String,
-    packageName: String,
-    shape: ClassShape,
-    text: String,
-    tokens: List<Tok>,
-    report: GeneratorReport,
-): ParsedScript? {
-    val body = Cursor(fileName, text, tokens, report, shape.bodyEnd)
+fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedScript? {
+    val fileName = file.fileName
+    val packageName = file.packageName
+    val shape = file.shape
+    val baseType = chain.baseType
+    val body = Cursor(fileName, file.text, file.tokens, report, shape.bodyEnd)
     body.pos = shape.bodyStart
-    val baseType = resolveBase(shape, body) ?: return null
     val methods = ArrayList<ParsedMethod>()
     val signals = ArrayList<ParsedMethod>()
     val properties = ArrayList<ParsedProperty>()
@@ -1651,12 +1790,24 @@ fun buildScript(
     // a name already in the table is a body nothing can reach.
     val declaredNames = HashMap<String, Tok>()
 
+    val classModifier = shape.modifiers.firstOrNull { it == "abstract" || it == "sealed" }
+    if (classModifier != null) {
+        report.add(
+            fileName,
+            shape.headerToken.line - 1,
+            "`$classModifier class ${shape.className}` cannot be mounted: the generated state does `pkg.${shape.className}()`, " +
+                "which is exactly the instantiation the modifier forbids — a base with members to inherit is written " +
+                "`open class` with real bodies",
+        )
+        return null
+    }
+
     while (!body.atEnd && !body.failed) {
         val annotations = readAnnotations(body)
         if (body.failed) return null
         val modifiers = readModifiers(body)
         if (body.atEnd) {
-            body.failAt(tokens.last(), "a declaration keyword is expected after `${modifiers.joinToString(" ")}`")
+            body.failAt(file.tokens.last(), "a declaration keyword is expected after `${modifiers.joinToString(" ")}`")
             return null
         }
         val keyword = body.word()
@@ -1677,7 +1828,13 @@ fun buildScript(
                     continue
                 }
                 val parsed = parseFunction(body) ?: return null
-                val method = parsed.method
+                val method = parsed.method.ownedBy(
+                    shape.className,
+                    fileName,
+                    parsed.nameToken.line,
+                    open = "open" in modifiers,
+                    overrides = "override" in modifiers,
+                )
                 if (signaled) {
                     if (method.returnType != null) {
                         body.failAt(parsed.nameToken, "a signal declaration must return Unit")
@@ -1736,7 +1893,17 @@ fun buildScript(
                         "the class, which `$visibility` does not allow")
                     return null
                 }
-                properties.add(parseExportProperty(body, keyword == "var", baseType, export) ?: return null)
+                val keywordToken = body.cur()
+                val property = parseExportProperty(body, keyword == "var", baseType, export) ?: return null
+                properties.add(
+                    property.ownedBy(
+                        shape.className,
+                        fileName,
+                        keywordToken.line,
+                        open = "open" in modifiers,
+                        overrides = "override" in modifiers,
+                    )
+                )
             }
             keyword == "init" -> {
                 body.fail("an `init` block is outside the script subset: the engine constructs the instance and " +
@@ -1763,8 +1930,175 @@ fun buildScript(
     }
 
     val state = methods.firstOrNull { it.name == "kotlin_state" && it.arguments.isEmpty() && it.returnType == "String" }
-    return ParsedScript(fileName, packageName, shape.className, baseType, methods, properties, state?.name, signals)
+    return ParsedScript(
+        fileName, packageName, shape.className, baseType, methods, properties, state?.name, signals,
+        chain.parent, chain.ancestors.map { it.shape.className },
+    )
 }
+
+/** The declaring class, file and line written onto a member, so a clash message can point at the base too. */
+fun ParsedMethod.ownedBy(
+    owner: String, fileName: String, line: Int, open: Boolean, overrides: Boolean,
+): ParsedMethod =
+    ParsedMethod(name, arguments, returnType, open, overrides, owner, fileName, line)
+
+/** The same for an exported property. */
+fun ParsedProperty.ownedBy(
+    owner: String, fileName: String, line: Int, open: Boolean, overrides: Boolean,
+): ParsedProperty =
+    ParsedProperty(name, type, literal, range, writable, open, overrides, owner, fileName, line)
+
+/**
+ * One script class as the engine sees it: its own declarations plus everything its chain makes reachable.
+ *
+ * Walk nearest ancestor first and add only names the nearer class did not declare, which is exactly the shadowing
+ * order Kotlin itself uses — so the **leaf** wins a name, and the generated table can emit `state.user.name(args)`
+ * once per name and let the JVM-less binary's own virtual dispatch pick the body. Nothing at runtime changes for
+ * this: the table is what the engine reads, and an inherited member that the leaf does not re-declare has the same
+ * body either way.
+ *
+ * A name two classes both declare is not merged silently. Four shapes need a decision, and each is refused rather
+ * than guessed, because the difference is visible in the engine's behaviour, not only in Kotlin's:
+ *  * different parameter lists or return types under one name — the table is keyed by name and the call site
+ *    carries an arity, so one of the two bodies is unreachable;
+ *  * `override` on a base member that is not `open` — the base cannot be replaced at all;
+ *  * a re-declaration without `override` of an `open` base member — Kotlin means this to be an error, and a table
+ *    that silently took the leaf's body would be answering a question the compiler refused to ask;
+ *  * a re-declaration (with or without `override`) of a **final** base member — a `var` replaced by a `val`, or a
+ *    signal whose parameter types moved, is the same class of mistake.
+ *
+ * An ancestor's `@Signal` arrives in **both** lists: its metadata belongs to the subclass's table, because that is
+ * the table the engine reads when the node with the subclass script mounted connects to it. A `private` ancestor
+ * helper is in no table at all, so it can neither be shadowed nor reached.
+ */
+fun mergeInherited(script: ParsedScript, ancestors: List<ParsedScript>, report: GeneratorReport): ParsedScript? {
+    if (ancestors.isEmpty()) return script
+
+    val methods = ArrayList(script.methods)
+    val properties = ArrayList(script.properties)
+    val signals = ArrayList(script.signals)
+    val methodByName = HashMap<String, ParsedMethod>()
+    val propertyByName = HashMap<String, ParsedProperty>()
+    val signalNames = HashSet<String>()
+    script.methods.forEach { methodByName[it.name] = it }
+    script.properties.forEach { propertyByName[it.name] = it }
+    script.signals.forEach { signalNames.add(it.name) }
+    var failed = false
+
+    for (ancestor in ancestors) {
+        val ancestorSignals = ancestor.signals.map { it.name }.toSet()
+        for (candidate in ancestor.methods) {
+            val existing = methodByName[candidate.name]
+            if (existing == null) {
+                methodByName[candidate.name] = candidate
+                methods.add(candidate)
+                if (candidate.name in ancestorSignals && signalNames.add(candidate.name)) signals.add(candidate)
+                continue
+            }
+            if (!signaturesAgree(existing, candidate)) {
+                report.add(
+                    script.fileName,
+                    existing.line - 1,
+                    "`${script.className}.${existing.name}` (${existing.fileName}:${existing.line}) and " +
+                        "`${ancestor.className}.${candidate.name}` (${candidate.fileName}:${candidate.line}) " +
+                        "share a name with different signatures — " +
+                        "${describeSignature(existing)} vs ${describeSignature(candidate)}. The dispatch table is " +
+                        "keyed by name, so only one of these bodies could ever answer a call",
+                )
+                failed = true
+                continue
+            }
+            if (existing.overrides && !candidate.open) {
+                report.add(
+                    script.fileName,
+                    existing.line - 1,
+                    "`${script.className}.${existing.name}` is marked `override` but " +
+                        "`${ancestor.className}.${candidate.name}` (declared at ${candidate.fileName}:${candidate.line}) " +
+                        "is not `open`, so there is nothing to override",
+                )
+                failed = true
+                continue
+            }
+            if (!existing.overrides) {
+                report.add(
+                    script.fileName,
+                    existing.line - 1,
+                    "`${script.className}.${existing.name}` re-declares " +
+                        "`${ancestor.className}.${candidate.name}` (declared at ${candidate.fileName}:${candidate.line}) " +
+                        "without `override` — " +
+                        (if (candidate.open) "the base member is `open`, so say `override` to replace it"
+                        else "the base member is final, so it cannot be replaced; rename one of them"),
+                )
+                failed = true
+                continue
+            }
+            // Leaf wins: the nearer declaration is already in the table, and its body is what virtual dispatch gives.
+        }
+        for (candidate in ancestor.properties) {
+            val existing = propertyByName[candidate.name]
+            if (existing == null) {
+                propertyByName[candidate.name] = candidate
+                properties.add(candidate)
+                continue
+            }
+            val differs = existing.type != candidate.type || existing.writable != candidate.writable
+            if (differs) {
+                report.add(
+                    script.fileName,
+                    existing.line - 1,
+                    "`${script.className}.${existing.name}: ${existing.type}" +
+                        (if (existing.writable) "" else " (val)") + "` and " +
+                        "`${ancestor.className}.${candidate.name}: ${candidate.type}" +
+                        (if (candidate.writable) "" else " (val)") + "` (declared at ${candidate.fileName}:${candidate.line}) " +
+                        "share a name with different shapes — the exported property list is keyed by name, and one " +
+                        "entry can neither be a `val` and a `var` nor carry two types",
+                )
+                failed = true
+                continue
+            }
+            if (existing.overrides && !candidate.open) {
+                report.add(
+                    script.fileName,
+                    existing.line - 1,
+                    "`${script.className}.${existing.name}` is marked `override` but " +
+                        "`${ancestor.className}.${candidate.name}` (declared at ${candidate.fileName}:${candidate.line}) " +
+                        "is not `open`",
+                )
+                failed = true
+                continue
+            }
+            if (!existing.overrides) {
+                report.add(
+                    script.fileName,
+                    existing.line - 1,
+                    "`${script.className}.${existing.name}` re-declares the exported property " +
+                        "`${ancestor.className}.${candidate.name}` (declared at ${candidate.fileName}:${candidate.line}) " +
+                        "without `override` — an inherited export is already in the subclass's table; declare it once",
+                )
+                failed = true
+                continue
+            }
+        }
+    }
+    if (failed) return null
+
+    // Declaration order first, inherited entries after — the table's order is what the Connections panel lists.
+    val state = methods.firstOrNull { it.name == "kotlin_state" && it.arguments.isEmpty() && it.returnType == "String" }
+    return ParsedScript(
+        script.fileName, script.packageName, script.className, script.baseType, methods, properties,
+        state?.name, signals, script.parent, script.chain,
+    )
+}
+
+/** Two signatures the table cannot serve under one name. Parameter *names* are not compared: Kotlin lets an `override` rename them, and the winner's spelling is the one the table publishes. */
+fun signaturesAgree(left: ParsedMethod, right: ParsedMethod): Boolean =
+    left.arguments.map { it.type } == right.arguments.map { it.type } &&
+        left.returnType == right.returnType
+
+fun describeSignature(method: ParsedMethod): String =
+    "(${method.arguments.joinToString(", ") { "${it.name}: ${it.type}" }})" +
+        (method.returnType?.let { ": $it" } ?: "")
+
 
 // --- rendering -----------------------------------------------------------------
 
@@ -1911,6 +2245,11 @@ fun render(script: ParsedScript, types: Map<String, EngineType>): String {
     fun blank() = out.append('\n')
 
     line("// GENERATED by :generateScriptTables — do not edit; edit src/scripts/kotlin/${script.fileName} instead.")
+    if (script.parent != null) {
+        line("//   It presents `${script.className}`'s own declarations plus everything it inherits from " +
+            "${script.chain.joinToString(" → ")};")
+        line("//   an inherited entry calls the same member on the leaf instance, so the subclass's override answers.")
+    }
     line("// That file is compiled into this binary *and* read here, so the table and the class it calls are the")
     line("// same declarations. `:deployScriptSources` copies it to res://scripts/ for the loader, which is a")
     line("// deploy step, not a second source. Regenerated on every build; the output directory is wiped first,")
@@ -1938,7 +2277,9 @@ fun render(script: ParsedScript, types: Map<String, EngineType>): String {
     line("        user.scriptName = scriptName")
     line("        user.instanceId = instanceId")
     for (property in script.properties) {
-        line("        user.${property.name} = ${property.literal}")
+        // A `val` already holds its default in the source, and the line below could not write it; the table only
+        // re-assigns what the engine may assign.
+        if (property.writable) line("        user.${property.name} = ${property.literal}")
     }
     line("    }")
     if (script.stateMethod != null) {

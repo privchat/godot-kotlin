@@ -312,15 +312,20 @@ CASE_HEADER = (
     "import godot.scripting.Signal\n\n"
 )
 
-# (case, file body, phrase the refusal has to carry).
+# (case, file body, phrase the refusal has to carry[, companion files the case derives its chain from]).
 #
 # Each phrase is matched inside a single output line, so Gradle cannot satisfy it by accident and the line it names
 # is the line the developer has to edit. The phrases quote the rule, not the failure: `default argument values are
 # outside the subset` tells you what to change, "BUILD FAILED" does not.
 #
-# These are the declarations the mount contract cannot express today. Two of them — the inheritance chain and the
-# overload — are #50's own follow-ups, so their wording says so; the rest are permanent, and each one is the
-# engine's rule rather than a scanner's (an `Object`-typed export and a container of `StringName` are refused by
+# A chain case writes **two** files, because "is this base usable?" is a question about more than one file: the
+# case body is the subclass and the companions are the ancestors it names. The refusal may legitimately be reported
+# at any of them, so the assertion below matches the message against every file the case wrote — and the digest
+# guard covers all of them, since a companion that got as far as a table would show up in the deployed sources.
+#
+# These are the declarations the mount contract cannot express today. The remaining #50 follow-up is the arity pair
+# — a default argument value and an overload distinguished only by arity —; the rest are permanent, and each one is
+# the engine's rule rather than a scanner's (an `Object`-typed export and a container of `StringName` are refused by
 # GDScript's parser too).
 CASE_REFUSALS = [
     ("default-argument",
@@ -357,11 +362,102 @@ CASE_REFUSALS = [
      "    fun kotlin_two(): Long = 2L\n"
      "}\n",
      "a second script class in one file is outside the subset"),
-    ("script-inheritance-chain",
-     "class TmpChain : TmpParent() {\n"
+    ("chain-missing-base",
+     "class TmpChainMissingBase : TmpChainNothingHere() {\n"
      "    fun kotlin_child(): Long = 1L\n"
      "}\n",
-     "derives from `TmpParent`, which is not a script base on this boundary today"),
+     "which is neither an engine base (GodotScript, Node2D) nor a script class in",
+     []),
+    # A chain is a two-file question, so a chain case writes the base beside it. `tmp_chain_final_root.kt` is the
+    # parent: declared without `open`, which is what stops `TmpChainFinalBase` from deriving from it.
+    ("chain-final-base",
+     "class TmpChainFinalBase : TmpChainFinalRoot() {\n"
+     "    fun kotlin_child(): Long = 1L\n"
+     "}\n",
+     "which is not `open`",
+     [("tmp_chain_final_root.kt",
+       "class TmpChainFinalRoot : GodotScript() {\n"
+       "    fun kotlin_parent(): Long = 1L\n"
+       "}\n")]),
+    # Both files are open and each derives from the other, so *neither* has an engine base and the walk has to say
+    # so rather than recurse until the JVM stack is gone.
+    ("chain-cycle",
+     "open class TmpChainCycleA : TmpChainCycleB() {\n"
+     "    fun kotlin_a(): Long = 1L\n"
+     "}\n",
+     "which leads back to a class already in this chain",
+     [("tmp_chain_cycle_b.kt",
+       "open class TmpChainCycleB : TmpChainCycleA() {\n"
+       "    fun kotlin_b(): Long = 2L\n"
+       "}\n")]),
+    # The base member is `open`, the subclass re-declares it without `override`. Kotlin refuses this too; the
+    # refusal here is the one that names the rule at the declaration instead of reporting a shadowed name.
+    ("chain-shadow-no-override",
+     "class TmpChainShadowNoOverride : TmpChainShadowRoot() {\n"
+     "    fun kotlin_shared(): Long = 2L\n"
+     "}\n",
+     "re-declares `TmpChainShadowRoot.kotlin_shared`",
+     [("tmp_chain_shadow_root.kt",
+       "open class TmpChainShadowRoot : GodotScript() {\n"
+       "    open fun kotlin_shared(): Long = 1L\n"
+       "}\n")]),
+    ("chain-override-final",
+     "class TmpChainOverrideFinal : TmpChainFinalMember() {\n"
+     "    override fun kotlin_locked(): Long = 2L\n"
+     "}\n",
+     "is marked `override` but `TmpChainFinalMember.kotlin_locked`",
+     [("tmp_chain_final_member.kt",
+       "open class TmpChainFinalMember : GodotScript() {\n"
+       "    fun kotlin_locked(): Long = 1L\n"
+       "}\n")]),
+    # Different arity under one name *does* compile — it is an overload — and it is exactly what the name-keyed
+    # dispatch table cannot serve: one name, two bodies, and the call site is the only thing that knows which.
+    ("chain-arity-clash",
+     "class TmpChainArityClash : TmpChainArityRoot() {\n"
+     "    fun kotlin_variants(a: Long, b: Long): Long = a + b\n"
+     "}\n",
+     "share a name with different signatures",
+     [("tmp_chain_arity_root.kt",
+       "open class TmpChainArityRoot : GodotScript() {\n"
+       "    fun kotlin_variants(a: Long): Long = a\n"
+       "}\n")]),
+    # The property channel is keyed by name too, and its entry carries a type and a `val`/`var` — so a subclass that
+    # re-declares an inherited export with a different shape is not "narrowing" it, it is two entries under one name.
+    ("chain-export-shape-clash",
+     "class TmpChainExportShapeClash : TmpChainExportShapeRoot() {\n"
+     "    @Export val tier: String = \"one\"\n"
+     "}\n",
+     "share a name with different shapes",
+     [("tmp_chain_export_shape_root.kt",
+       "open class TmpChainExportShapeRoot : GodotScript() {\n"
+       "    @Export var tier: Long = 1\n"
+       "}\n")]),
+    # An inherited export is *already* in the subclass's table — re-declaring it in the subclass is the same accident
+    # as the method above, and it would silently change which default the Inspector lists.
+    ("chain-export-no-override",
+     "class TmpChainExportNoOverride : TmpChainExportDupRoot() {\n"
+     "    @Export var note: String = \"child\"\n"
+     "}\n",
+     "re-declares the exported property",
+     [("tmp_chain_export_dup_root.kt",
+       "open class TmpChainExportDupRoot : GodotScript() {\n"
+       "    @Export open var note: String = \"base\"\n"
+       "}\n")]),
+    ("chain-export-override-final",
+     "class TmpChainExportOverrideFinal : TmpChainExportFinalRoot() {\n"
+     "    @Export override var seed: Long = 2\n"
+     "}\n",
+     "is marked `override` but `TmpChainExportFinalRoot.seed`",
+     [("tmp_chain_export_final_root.kt",
+       "open class TmpChainExportFinalRoot : GodotScript() {\n"
+       "    @Export var seed: Long = 1\n"
+       "}\n")]),
+    ("abstract-script-class",
+     "abstract class TmpAbstractScriptClass : GodotScript() {\n"
+     "    fun kotlin_one(): Long = 1L\n"
+     "}\n",
+     "cannot be mounted",
+     []),
     ("nested-container",
      "class TmpNestedContainer : GodotScript() {\n"
      "    fun kotlin_rows(grid: List<List<Long>>): Long = 1L\n"
@@ -421,28 +517,55 @@ CASE_REFUSALS = [
 ]
 
 # The control. The same generator, handed a file the subset *does* allow, has to answer with a table — otherwise
-# the sixteen refusals above are also what a generator that rejects every added file answers, which is exactly how
-# the `readExportRange` bug in this batch presented itself: three of nineteen files generated, nothing complained.
+# the refusals above are also what a generator that rejects every added file answers, which is exactly how the
+# `readExportRange` bug in this batch presented itself: three of nineteen files generated, nothing complained.
 CASE_ACCEPTED = (
     "accepted-shapes",
-    "fun tmpHelper(): String = \"helper\"\n"
-    "\n"
-    "class TmpAcceptedShapes : GodotScript() {\n"
-    "    @Export var counter: Long = 0\n"
-    "\n"
-    "    fun kotlin_multi(\n"
-    "        first: Long,\n"
-    "        second: Long,\n"
-    "    ): Long = first + second\n"
-    "\n"
-    "    fun kotlin_lambda(seed: Long): String =\n"
-    "        listOf(1L, 2L).map { value -> value * seed }.joinToString(\",\") { text -> text.toString() }\n"
-    "\n"
-    "    private fun kotlin_hidden(): Long = ','.code.toLong()\n"
-    "\n"
-    "    fun kotlin_state(): String = \"counter=$counter helper=${tmpHelper()}\"\n"
-    "}\n",
+    [("tmp_accepted_shapes.kt",
+      "fun tmpHelper(): String = \"helper\"\n"
+      "\n"
+      "class TmpAcceptedShapes : GodotScript() {\n"
+      "    @Export var counter: Long = 0\n"
+      "\n"
+      "    fun kotlin_multi(\n"
+      "        first: Long,\n"
+      "        second: Long,\n"
+      "    ): Long = first + second\n"
+      "\n"
+      "    fun kotlin_lambda(seed: Long): String =\n"
+      "        listOf(1L, 2L).map { value -> value * seed }.joinToString(\",\") { text -> text.toString() }\n"
+      "\n"
+      "    private fun kotlin_hidden(): Long = ','.code.toLong()\n"
+      "\n"
+      "    fun kotlin_state(): String = \"counter=$counter helper=${tmpHelper()}\"\n"
+      "}\n")],
     "TmpAcceptedShapes(3 methods, 1 properties)",
+)
+
+# The chain control, and the only case here that writes a *legal* chain: an `open` root, and an inherited member the
+# subclass does not mention at all. The numbers are the assertion — 3 methods is the subclass's own two plus the
+# root's one, 2 properties is the subclass's own export plus the root's, and the "inherits" tail is what the
+# whole-file-set pass added to the report line. A merge that silently dropped an inherited entry, or one that merged
+# the root's `private` helper, fails on the count.
+CASE_ACCEPTED_CHAIN = (
+    "accepted-chain",
+    [("tmp_accepted_chain_root.kt",
+      "open class TmpAcceptedChainRoot : GodotScript() {\n"
+      "    @Export var seed: Long = 2\n"
+      "\n"
+      "    private fun tmpRootOnly(): Long = 0L\n"
+      "\n"
+      "    fun root_only(step: Long): Long = seed + step\n"
+      "}\n"),
+     ("tmp_accepted_chain_child.kt",
+      "class TmpAcceptedChainChild : TmpAcceptedChainRoot() {\n"
+      "    @Export var counter: Long = 0\n"
+      "\n"
+      "    fun kotlin_count(): Long = counter + root_only(1L)\n"
+      "\n"
+      "    fun kotlin_state(): String = \"counter=$counter seed=$seed\"\n"
+      "}\n")],
+    "TmpAcceptedChainChild(3 methods, 2 properties, inherits TmpAcceptedChainRoot)",
 )
 
 
@@ -469,35 +592,49 @@ def verify_generator():
     """Every declaration the subset refuses has to stop generation by name, at the line, and change nothing."""
     evidence = {}
     kept = generator_sources_digests()
-    for case, body, phrase in CASE_REFUSALS:
-        source = SCRIPT_SOURCES / ("tmp_" + case.replace("-", "_") + ".kt")
-        source.write_text(CASE_HEADER + body)
+    for spec in CASE_REFUSALS:
+        case, body, phrase = spec[0], spec[1], spec[2]
+        companions = spec[3] if len(spec) > 3 else []
+        paths = [SCRIPT_SOURCES / ("tmp_" + case.replace("-", "_") + ".kt")]
+        paths += [SCRIPT_SOURCES / name for name, _ in companions]
+        for path, text in zip(paths, [body] + [t for _, t in companions]):
+            path.write_text(CASE_HEADER + text)
+        names = "|".join(re.escape(p.name) for p in paths)
         try:
             code, output = run_generator(case)
-            reported = re.search(re.escape(source.name) + r":(\d+):[^\n]*" + re.escape(phrase), output, re.M)
+            reported = re.search(r"(?:" + names + r"):(\d+):[^\n]*" + re.escape(phrase), output, re.M)
             if code == 0 or reported is None:
                 raise RuntimeError(f"generator-{case}: exit {code}, "
-                                   f"no `{source.name}:<line>: … {phrase}` in {LOGS / ('generator-' + case + '.log')}")
+                                   f"no `<one of {names}>:…: … {phrase}` in "
+                                   f"{LOGS / ('generator-' + case + '.log')}")
             now = generator_sources_digests()
             if now != kept:
                 raise RuntimeError(f"generator-{case}: a refused declaration changed the deployed library or sources")
-            evidence[case] = {"line": int(reported.group(1)), "phrase": phrase, "exit": code}
-            print(f"generator-{case}: refused at {source.name}:{reported.group(1)}; deployed artifacts unchanged")
+            evidence[case] = {"file": reported.group(0).split(":")[0], "line": int(reported.group(1)),
+                              "phrase": phrase, "exit": code,
+                              "files": [p.name for p in paths]}
+            print(f"generator-{case}: refused at {reported.group(0).split(':')[0]}:{reported.group(1)}; "
+                  f"deployed artifacts unchanged")
         finally:
-            source.unlink()
-    # …and the positive control, on the same generator run, so the list above cannot be satisfied by a scanner that
+            for path in paths:
+                path.unlink()
+    # …and the positive controls, on the same generator run, so the list above cannot be satisfied by a scanner that
     # refuses everything.
-    source = SCRIPT_SOURCES / "tmp_accepted_shapes.kt"
-    source.write_text(CASE_HEADER + CASE_ACCEPTED[1])
-    try:
-        code, output = run_generator(CASE_ACCEPTED[0])
-        if code != 0 or CASE_ACCEPTED[2] not in output:
-            raise RuntimeError(f"generator-{CASE_ACCEPTED[0]}: exit {code}, expected a table carrying "
-                               f"{CASE_ACCEPTED[2]!r}; see {LOGS / 'generator-' + CASE_ACCEPTED[0] + '.log'}")
-        print("generator-" + CASE_ACCEPTED[0] + ": " +
-              re.search(r"generateScriptTables: .*", output).group(0))
-    finally:
-        source.unlink()
+    for accepted in (CASE_ACCEPTED, CASE_ACCEPTED_CHAIN):
+        case, expected = accepted[0], accepted[-1]
+        bodies = accepted[1] if isinstance(accepted[1], list) else [("tmp_" + case.replace("-", "_") + ".kt", accepted[1])]
+        paths = [SCRIPT_SOURCES / name for name, _ in bodies]
+        for path, (_, text) in zip(paths, bodies):
+            path.write_text(CASE_HEADER + text)
+        try:
+            code, output = run_generator(case)
+            if code != 0 or expected not in output:
+                raise RuntimeError(f"generator-{case}: exit {code}, expected a table carrying "
+                                   f"{expected!r}; see {LOGS / 'generator-' + case + '.log'}")
+            print("generator-" + case + ": " + re.search(r"generateScriptTables: .*", output).group(0))
+        finally:
+            for path in paths:
+                path.unlink()
     # One case then goes through the whole command a developer runs, because the generator refusing is only half
     # the claim: `deployDebugMacos` has to refuse too, and the library the editor already loaded has to survive it.
     case, body, phrase = CASE_REFUSALS[0]
@@ -603,6 +740,9 @@ def main():
         # a triple-quoted string and interpolation containing quotes has to compile, generate the table its source
         # declares, and answer the values that table promises.
         run_scene("syntax_probe", "syntax-probe", expected="SYNTAX_RESULT failures=0")
+        # #50 second half: three script classes in three files, one chain. The leaf's table has to carry the union,
+        # answer with the leaf's overrides, and keep the ancestor's private helper out of every list.
+        run_scene("chain_probe", "chain-probe", expected="CHAIN_RESULT failures=0")
         # #32: each of these is its own process, because the question is what the *shutdown* does with the
         # residue, and a crash in one shape of leak must not be reported as a clean exit for the others.
         for case, counts in LEAK_RESIDUE.items():

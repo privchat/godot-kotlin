@@ -740,9 +740,52 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 
 **实测（回归面）**：桌面 `dev.py check` 51→**52 个会话**全绿（`syntax-probe: passed` 在场，部署哈希 `ea0391c54ebc1ca4`）；其余场次的账本判据**逐格复核过没有漂移**（各驱动断的是绝对值，动了就红）：`boundary-probe` `obj_gone=0 name_fail=0 container_fail=1`、`member-probe` `obj_gone=0`、`object-list-probe`/`signal-args-probe` `obj_gone=2`、`array-probe` `container_fail=4`、`api-probe` `api_call_refused=0`、`export-probe` `prop_set_fail=10`，而 `syntax-probe` 全场零引擎 ERROR（本场**没有** `expected_errors` 白名单，任何一条意外打印都会红）；`syntax_probe` 走 `probe_result.finish` 进 `ios_simulator.py` 的 `PROBES` ⇒ **7→8 场完整探针通过**（第一场 iOS 就抓出这个尾态判据没接上：不走共享 finisher 就没有 `user://probe-result.json`，`probes` 只报 `got None`——桌面的"退出码 + 标记"在移动端不构成验收）。`dev.py verify-rebuild`（编辑器持着工程时改码重编译，`revision-original/changed/restored`）与 `dev.py verify-failure`（两类坏源码被拒、**已部署版本不变**）复跑通过；`compileKotlinAndroidNativeArm64`/`IosArm64`/`IosSimulatorArm64` 三目标 BUILD SUCCESSFUL ⇒ 新读者在四个目标同一份输入。
 
-**边界（尚未证明的）**：`[未验证]` **继承链**（B5b，矩阵 2.4）——`resolveBase` 今天只认 `GodotScript`/`Node2D`，跨文件合并继承成员、链上 arity 一起收都还没做，本批只把它钉成点名拒绝；`[未验证]` **默认参数与按 arity 的重载**（B5c，2.5/2.6）——运行时缺 `ScriptMethod.requiredCount`、`frame.hasArgument(i)`、`lookup(name, argcount)` 与新格 `arity_ambiguous`，且 `MethodInfoTable` 公布的 `default_argument_count` 目前固定 0，即"表里说没有默认值"是**谎报**而不是空值；`[未验证]` **多文件同一个类**（2.3）的结论；`[未验证]` **两个基类里哪一个是 interface**（同上，靠类型解析）；`[未验证]` `@Suppress`/`@Deprecated` 判为"惰性注解"跨**所有**形状都成立——理由只覆盖"注解不改声明的形状"，`@Suppress("UNCHECKED_CAST")` 与类型解析耦合时没验过；`[未验证]` **泛型方法/泛型类的实参**今天一律拒，"Kotlin 允许但表无法表达"的具体面（`reified`、协变逆变）没逐个测过；`[假设]` **token 级拒绝的行号一定落在作者看到的那一行**：`failAt(token, …)` 用的是被拒绝声明的 token，十六条各断了一行号，但一处"拒绝发生在正确的 token 上"（行对而列指错成员）没有独立判据；`[未验证]` Inspector 与编辑器 GUI 面**未因这一批改变**——参数列表换行不改变任何引擎可见元数据，但这一点是靠"逐字节对拍"证明的，不是靠鼠标点的。
+**边界（尚未证明的）**：`[未验证]` **继承链**（B5b，矩阵 2.4）——`resolveBase` 今天只认 `GodotScript`/`Node2D`，跨文件合并继承成员、链上 arity 一起收都还没做，本批只把它钉成点名拒绝（**这一条已被 §5vigintiduæ/#51 越过，保留在此只记录 B5a 当时的边界**；链上不同 arity 仍是拒绝，归 B5c）；`[未验证]` **默认参数与按 arity 的重载**（B5c，2.5/2.6）——运行时缺 `ScriptMethod.requiredCount`、`frame.hasArgument(i)`、`lookup(name, argcount)` 与新格 `arity_ambiguous`，且 `MethodInfoTable` 公布的 `default_argument_count` 目前固定 0，即"表里说没有默认值"是**谎报**而不是空值；`[未验证]` **多文件同一个类**（2.3）的结论；`[未验证]` **两个基类里哪一个是 interface**（同上，靠类型解析）；`[未验证]` `@Suppress`/`@Deprecated` 判为"惰性注解"跨**所有**形状都成立——理由只覆盖"注解不改声明的形状"，`@Suppress("UNCHECKED_CAST")` 与类型解析耦合时没验过；`[未验证]` **泛型方法/泛型类的实参**今天一律拒，"Kotlin 允许但表无法表达"的具体面（`reified`、协变逆变）没逐个测过；`[假设]` **token 级拒绝的行号一定落在作者看到的那一行**：`failAt(token, …)` 用的是被拒绝声明的 token，十六条各断了一行号，但一处"拒绝发生在正确的 token 上"（行对而列指错成员）没有独立判据；`[未验证]` Inspector 与编辑器 GUI 面**未因这一批改变**——参数列表换行不改变任何引擎可见元数据，但这一点是靠"逐字节对拍"证明的，不是靠鼠标点的。
 
-## 6. 尚未解决、且可能构成 §6.4 第三类的点
+## 5vigintiduæ. 脚本类之间可以继承：三趟全文件集扫描把父类成员并进子类的表 [已验证@B5b/#51 2026-11-03]
+
+**结论先行：`:generateScriptTables` 现在读的是**整个脚本源目录**，不是一份一份孤立文件。** `: GodotScript()` 与 `: Node2D()` 之外第一次出现第三种合法基类：**另一个脚本类**。`ChainBase` → `ChainMiddle` → `ChainChild` 三份文件，叶子拿到的是**并起来的表**：9 个方法、7 条属性、以及一条它自己从没写过的 `chain_pinged` 信号——因为引擎只读**一张摊平的表**（`get_script_method_list()` 分不清哪条是并进来的），而 Kotlin 作者已经在源码里用 `open`/`override` 回答了"谁替换谁"。**这仍然是声明级答案，不是类型解析**：合并只需要"每个类声明了什么、按名字谁覆盖谁"，而名字与 `override` 关键字都在文件里；需要类型解析才能回答的（接口与第二个基类、泛型实参、同名不同 arity 到底选哪个体）照旧点名拒绝。
+
+| 生成器的三趟 | 位置 | 回答什么 |
+|---|---|---|
+| 头一趟：只读**文件头** | [`parseScriptFile`](file:///Users/brian/projects/MMORPG/godot-kotlin/binding/script-tables.gradle.kts#L1265) → `FileShape`（:1251） | 类名、`modifiers`、导自谁、包名。成员体一律不解析，因为"这个类能不能进链"不该被它自己的方法签名卡住 |
+| 第二趟：定链 + 建表 | [`resolveChain`](file:///Users/brian/projects/MMORPG/godot-kotlin/binding/script-tables.gradle.kts#L1351) → `Chain(baseType, parent, ancestors)`（:1341），再 [`buildScript`](file:///Users/brian/projects/MMORPG/godot-kotlin/binding/script-tables.gradle.kts#L1779) | 沿 `index: Map<类名, FileShape>` 迭代走到引擎根；**引擎基类取自链根**（`GodotScript`→`Object`、`Node2D`→`Node2D`），于是"`Node`/`Node2D` 导出要求宿主是 Node 派生脚本类"这条规则自动从根流到叶子；每条声明由 `ownedBy`（:1940/:1946）钉上**拥有者、文件、行号、是否 `open`/`override`** |
+| 第三趟：合并 | [`mergeInherited`](file:///Users/brian/projects/MMORPG/godot-kotlin/binding/script-tables.gradle.kts#L1974) | 祖先的方法/属性/信号按**近者优先**并进子类的表，`stateMethod` 合并后重算，`@Signal` 同时进方法表与信号表（`signalNames` 去重） |
+
+**运行时一行没改**，这是这一批最重要的结构性事实：叶子的表里已经躺着 `ScriptMethod("base_only", …)` 与 `ScriptSignal("chain_pinged", …)`，调用照旧发 `state.user.<name>(args)`，而 Kotlin/Native 对 `user` 的动态调用**本身就是虚分发**。所以 `base_tagged()`——叶子从未提及、体在根里、体内调 `greet()`——在 `ChainChild` 节点上答 `tier=1/child`、在根节点上答 `tier=1/base`（`chain_probe` C 组）。祖先的 `private fun chain_secret()` 不在**任何**表里（私有成员在 `buildScript` 就被 `skipMember()` 跨 over），因此子类既不可能遮蔽它也不会经它到达：G 组在 `has_method`、`get_script_method_list()`、`Object.get_method_list()` 三处反向断它的缺席。**"没有运行时代码"不等于"没有代价"**：合并把检查全部推到构建期，所以每条拒绝都必须有负例，见下。
+
+**九条链上拒绝，每条都是跑过的负例**（`python3 dev.py verify-generator`，实测 `logs/development/generator-refusals.json` 26 键；链用例写**两份**文件，所以断言把措辞在**该用例写过的每一份文件**里找，行号取报告指向的那一份）：
+
+| 拒绝 | 为什么不能靠猜 | 实测（文件:行） |
+|---|---|---|
+| 父类既不是引擎基类也不是脚本源里的类 | 只能靠文件集里的类名表；猜一个基类等于猜整张表 | `tmp_chain_missing_base.kt:7` |
+| 父类没写 `open`（final） | Kotlin 也拒绝，但编译器报错点在后继阶段；这里的职责是把"哪一份文件的哪一行声明了 final"一起报出来 | `tmp_chain_final_base.kt:7` |
+| 链成环（A→B→A，两边都 `open`） | 迭代走链而不是递归，走到已在链里的类名即停；否则是 JVM 栈溢出而不是开发者可读的一行 | `tmp_chain_cycle_b.kt:7` |
+| 子类重声明父类的 `open` 成员却不写 `override` | 名字相同、签名相同 ⇒ 表里只能有一条，作者意图（替换 or 冲突）无法从形状判断 | `tmp_chain_shadow_no_override.kt:8` |
+| 子类对父类的 **final** 成员写 `override` | 与上一条是同一格的两面：写 `override` 而父类没 `open` 同样没有可替换的体 | `tmp_chain_override_final.kt:8` |
+| 同名不同签名（arity 不同的重载） | 分发表**按名字**键控，两个体只能有一个应答；这是矩阵 2.5/2.6 的运行前置（`requiredCount`/`hasArgument`/`lookup(name, argcount)`）尚未到位的诚实版本 | `tmp_chain_arity_clash.kt:8` |
+| 继承的 `@Export` 被改成不同形状（类型或 `val`/`var`） | 一条属性表项不能既是 `Long` 又是 `String`、既只读又可写；`usage/hint/class_name` 三格也就无从取谁的 | `tmp_chain_export_shape_clash.kt:8` |
+| 子类重复声明继承来的导出且无 `override` | 继承项**已经**在子类表里；再声明一次等于两份默认值、两个 Inspector 行 | `tmp_chain_export_no_override.kt:8` |
+| 子类 `override` 父类的 final 导出 | 与成员面同构，但代价是 Inspector 少一行而不是少一个方法 | `tmp_chain_export_override_final.kt:8` |
+| `abstract`/`sealed` 脚本类 | 生成的状态体要 `pkg.ClassName()` 实例化，正是这两个修饰符禁止的事；可继承的基类写成 `open class` + 真实体 | `tmp_abstract_script_class.kt:7` |
+
+正向控制同批跑两条（**没有正向控制，拒绝清单也能被"把每个新文件都拒掉"骗过**）：`TmpAcceptedShapes(3 methods, 1 properties)` 与 **`TmpAcceptedChainChild(3 methods, 2 properties, inherits TmpAcceptedChainRoot)`**——数字就是判据：3 方法是子类两个 + 根的一个，2 属性是子类导出 + 根导出，而根里那条 `private fun tmpRootOnly()` 没被并进来（并进来就是 4）。
+
+**顺带修掉一处潜伏 bug，它是继承的前置**：`render()` 此前对**每一条**属性生成 `user.<name> = <literal>`，于是 `@Export val` 在生成的 `init` 里给自己的 `val` 赋值 ⇒ 编译期 `Cannot assign to 'tag': it is immutable`。改成只对可写属性发（[:2282](file:///Users/brian/projects/MMORPG/godot-kotlin/binding/script-tables.gradle.kts#L2282)）。这条为什么属于本批：**只读导出只有被继承时才会暴露**——根上写 `@Export val tag`、叶子从不提它，而叶子的表里必须有它，`chain_probe` E 组逐格比对 `type/hint/hint_string/class_name/usage` 之后断"写它被拒"（`prop_set_ok=8`、`prop_set_fail=1`，判据取账本差值而非引擎措辞）。
+
+**两条教训记在这里，因为它们都不是生成器的错**：
+1. **`get()` 交回的 Variant 自带一条引用。** 生命周期判据不能从 GDScript 侧 `node.get("badge")` 读——第一版 `chain_probe` H 组因此报出 3/3 而不是 2/1。改成 Kotlin 侧读字段（新增 `fun badge_count(): Long = badge?.referenceCount ?: -1L`），并让驱动放掉自己的引用，实测 −1 → 2 → 1 → −1。这与 `signal_args_probe`/`object_list_probe` 早已付过的学费是同一笔。
+2. **`Object.set()` 在 GDScript 里取值即报错。** `var refused: bool = child_node.set("tag", …)` 触发 `SCRIPT ERROR: Trying to get a return value of a method that returns "void"`，函数在断言之前就中止——而 `failures` 仍是 0。绑定那边 `Object::set` 确实答 `false`，但这条拒绝只能由账本证明（`prop_set_fail` 差值 + 值没变），与 4.x `disconnect` 返回 void 是同一类驱动自身错误。
+
+**加源必须过老判据，这条当场红过一次**：`scene/phase1l.gd` 的 L-c 会挂载 `res://scripts/` 下**每一份** `.kt`，断"每份文件报出自己的类名"且**两个文件不得解析到同一个类**。链上三个类最初只有叶子带 `script=`，于是 `chain_base.kt` 与 `chain_middle.kt` 都答空 ⇒ 3 failures。修法是让链上每一层的 `kotlin_state()` 都以自己的 `script=ChainX` 开头再拼 `super` 的文本，于是叶子的快照是 `script=ChainChild script=ChainMiddle script=ChainBase tier=1 … greet=child … note=middle hits=0 extra=0`（三段都命名自己，`script=` 取第一次出现＝叶子）。顺带记一条**测量卫生**：`phase1l` 依赖 `GODOT_KOTLIN_MANUAL_LOADER=1`（`Entry.kt:90`），手工裸跑该场景会多出一个自动 loader，未注册路径的 `_load` 尝试从 1 次变 2 次，L-d 的 `load_unbound +1` 就假红——`dev.py` 里 `manual=True` 才是该场景的跑法。
+
+**判据顺序仍是"先对拍、再换形状"**：20 份既有脚本源在 HEAD 读者与新读者下产表 `diff -rq /tmp/b5b-tables-old /tmp/b5b-tables-new` ⇒ **IDENTICAL**（含 registry），此后才加入三份链源。风险不是新形状跑不通，而是**旧脚本在新生成器手里悄悄变表**。
+
+**实测（回归面）**：`dev.py check` 52→**53 个会话**全绿（新增 `chain-probe: passed`，部署哈希 `15dadbdd454dd87d`；`regression-1l: passed` 在场）；`chain_probe`（A–J）`CHAIN_RESULT failures=0`、全场**零**意外引擎 ERROR（本场无 `expected_errors` 白名单），账本 `arity_ok=2`、`prop_set_ok=8 prop_set_fail=1`、`props=allies:3,badge:4,tag:4,target:3,tier:6`、`sig_emits=2`、`hits=badge_count:7,base_only:4,base_tagged:2,chain_pinged:2,child_method:2,describe:4,kotlin_state:9,middle_only:2`，走 `probe_result.finish` ⇒ iOS `PROBES` 8→**9 场完整探针通过**（`ios-chain_probe: passed`，尾态 `instances_alive=0 script_refs_held=0 pending_release=0 owned_live=0 conn_live=0`，`owned_open=1==owned_released=1`）；`verify-generator` 25 条拒绝 + 2 条正向控制 + 1 条全流水线拒绝；`verify-rebuild`/`verify-failure` 复跑通过；`compileKotlinAndroidNativeArm64`/`IosArm64`/`IosSimulatorArm64` 三个交叉目标 BUILD SUCCESSFUL（JDK 17）。
+
+**边界（尚未证明的）**：`[未验证]` **继承导出的 GUI 面**——Inspector 是否把叶子节点的 `tier`/`target`/`badge` 行列出来、能不能编辑、`val tag` 在 Inspector 里是否只读，本批只证明了**属性通道**（脚本级与实例级列表逐格相等），没点过鼠标；`[未验证]` **继承导出经 `.tscn` 存盘重开**（B3 的存盘往返只覆盖 `ExportHolder` 自己的导出）；`[未验证]` **`get_base_script()` 语义**：链上的类仍答**引擎基类**（`ChainMiddle` 答 `Node2D`），因为表已摊平、运行时不沿链走——这与 GDScript/C# 的"脚本基类"不同，若编辑器要靠脚本链推导继承属性，这里是对不齐的第一现场；`[未验证]` **深链与菱形**：只验过三级线性链，`resolveChain` 的环检测在 4 层以上、以及"两份文件声明同一个类名"以外的重复形状没测；`[未验证]` **`super.` 调用图**：除这三个体外，"祖先体内调自己的私有辅助"这类形状没有独立用例；`[未验证]` **链上 arity 的另一半**——同名**同**签名的继承已实测（`base_only` 的 `get_argument_count()==1`），不同 arity 现在是拒绝而不是分发，真正的按 arity 分发归 B5c（矩阵 2.5/2.6）；`[未验证]` 移动端只跑到模拟器，真机与 Release 仍开；`[假设]` 合并顺序（先声明序、后继承序）就是 Connections 面板与 Inspector 的列出顺序——表顺序由 `mergeInherited` 的数组顺序决定并已实测其内容，但"编辑器按数组顺序显示"没在编辑器里验过；`[未验证]` **形状相同但提示不同的继承**：方法签名只比参数**类型**与返回类型（参数名不比，Kotlin 允许 `override` 改名，表发布赢家的拼法），属性形状只比**类型与 `val`/`var`**（`range`/hint 不比），所以子类带着自己的 `range` 写 `override` 就能盖掉祖先的提示，这是否等于 C# `[Export]` 的隐藏行为没验过，也没有用例断"祖先的 hint 消失"是想要的语义；`[未验证]` **声明层合并的天花板**——合并靠作者写的 `open`/`override` 而不是类型解析，因此"Kotlin 合法但表无法表达"的链形状（继承来的类型写成 typealias、带泛型实参）没有对应拒绝也没有对应用例。
+
+
 
 - **（M2-B 的第一道坎，spike 1 之后新确认）一个 `.kt` 路径怎么变成 `Script` 资源：GDExtension 侧目前没有通路。**
   `[已验证@4.8-beta2 快照 + 本地源码]` 三条依据：

@@ -147,6 +147,10 @@ PROBES = {
     # #50's source-side case is target-independent by design — the same generated table is compiled into every
     # target's dylib — so it runs here too rather than being asserted only on macOS.
     "syntax_probe": "SYNTAX_RESULT failures=0",
+    # The inheritance chain is the same claim one level up: three tables merged at build time, and a leaf whose
+    # flattened entries answer calls through the ARM64 simulator's dispatch. The cleanup ledger it closes with is
+    # what makes the inherited object exports (`target`, `allies`, `badge`) a mobile lifecycle assertion too.
+    "chain_probe": "CHAIN_RESULT failures=0",
 }
 
 
