@@ -1,0 +1,61 @@
+{
+  "crash_scene": "fault_probe",
+  "crash_mode": "4",
+  "crash_address": "0x0000000000001000",
+  "products": [
+    {
+      "variant": "debug",
+      "app": "binding/build/macos/KotlinPreview.app",
+      "binary": "godot-kotlin-phase1",
+      "deployment_uuid": "338F83FB-C65E-3B21-B269-41E0960C3ED1",
+      "dsym_uuid": "338F83FB-C65E-3B21-B269-41E0960C3ED1",
+      "other_variant_dsym_uuid": "C6EBB3D0-992E-36C5-B974-EA7C14C10307",
+      "report": "godot-kotlin-phase1-2026-11-03-230940.ips",
+      "exception": "KERN_INVALID_ADDRESS at 0x0000000000001000",
+      "signal": "SIGABRT",
+      "exit_signal": 6,
+      "crash_log": "logs/development/debug-product-crash.log",
+      "frames_in_library": 10,
+      "frames_named_by_the_os": 10,
+      "frames_with_source_line_in_the_report": 0,
+      "frames_named_by_the_dsym": 10,
+      "resolved_frames": [
+        "test.project.FaultProbe#kotlin_ping",
+        "test.project.FaultProbe.kotlin_crash",
+        "godot.binding.siCall"
+      ],
+      "resolved_source_lines": [
+        "(fault_probe.kt:37)",
+        "(fault_probe.kt:51)"
+      ],
+      "crash_frame": "kfun:test.project.FaultProbe#kotlin_ping(){}kotlin.String (in libgodot_kotlin_binding.dylib) (fault_probe.kt:37)",
+      "crash_frame_resolved_by_the_wrong_dsym": ""
+    },
+    {
+      "variant": "release",
+      "app": "binding/build/macos-release/KotlinPreview.app",
+      "binary": "godot-kotlin-phase1",
+      "deployment_uuid": "C6EBB3D0-992E-36C5-B974-EA7C14C10307",
+      "dsym_uuid": "C6EBB3D0-992E-36C5-B974-EA7C14C10307",
+      "other_variant_dsym_uuid": "338F83FB-C65E-3B21-B269-41E0960C3ED1",
+      "report": "godot-kotlin-phase1-2026-11-03-230941.ips",
+      "exception": "KERN_INVALID_ADDRESS at 0x0000000000001000",
+      "signal": "SIGSEGV",
+      "exit_signal": 11,
+      "crash_log": "logs/development/release-product-crash.log",
+      "frames_in_library": 3,
+      "frames_named_by_the_os": 3,
+      "frames_with_source_line_in_the_report": 0,
+      "frames_named_by_the_dsym": 3,
+      "resolved_frames": [
+        "test.project.FaultProbe#kotlin_ping",
+        "faultprobeScriptClass$$FUNCTION_REFERENCE_FOR$faultprobe_kotlin_ping"
+      ],
+      "resolved_source_lines": [
+        "(fault_probe.kt:37)"
+      ],
+      "crash_frame": "kfun:test.project.FaultProbe#kotlin_ping(){}kotlin.String (in libgodot_kotlin_binding.dylib) (fault_probe.kt:37)",
+      "crash_frame_resolved_by_the_wrong_dsym": ""
+    }
+  ]
+}

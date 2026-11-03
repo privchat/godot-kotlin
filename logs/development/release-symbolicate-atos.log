@@ -1,0 +1,4 @@
+kfun:test.project.FaultProbe#kotlin_ping(){}kotlin.String (in libgodot_kotlin_binding.dylib) (fault_probe.kt:37)
+kfun:godot.binding.faultprobeScriptClass$$FUNCTION_REFERENCE_FOR$faultprobe_kotlin_ping$1.$<bridge-DNNN>invoke(godot.binding.ScriptObject;godot.binding.ScriptCallFrame){}#internal (in libgodot_kotlin_binding.dylib) (faultprobe-script.generated.kt:98)
+_696f2e716f6465722e676f646f746b6f746c696e3a676f646f742d6b6f746c696e2d62696e64696e672f55736572732f627269616e2f70726f6a656374732f4d4d4f5250472f676f646f742d6b6f746c696e2f62696e64696e672f7372632f6e61746976654d61696e2f6b6f746c696e2f676f646f742f62696e64696e672f4b6f746c696e5363726970742e6b74_59_kncfun2 (in libgodot_kotlin_binding.dylib) + 5272
+DEVELOPMENT_EXIT_CODE=0

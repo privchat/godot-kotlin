@@ -1,0 +1,73 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] automatic Kotlin resource loader started
+FAULT_BEGIN mode=4 godot=4.8-beta2 (official)
+FAULT_CRASH_ARMED node=26206012815
+
+================================================================
+handle_crash: Program crashed with signal 11
+Engine version: Godot Engine v4.8.beta2.official (cafc17a192acf67903910a68aeb3c076c0907a4b)
+Dumping the backtrace. Please include this when reporting the bug to the project developer.
+Load address: 102694000
+
+[0] 1026a7208 (main+13208) - godot-kotlin-phase1 + 78344
+[1] 1949f6144 (libsystem_platform.dylib+4144) - _sigtramp + 56
+[2] 11414dbcc (libgodot_kotlin_binding.dylib+279bcc) - kfun:kotlinx.cinterop#<get-value>__at__kotlinx.cinterop.ByteVarOf<0:0>(){0Â§<kotlin.Byte>}0:0 + 124
+[3] 11406d438 (libgodot_kotlin_binding.dylib+199438) - kfun:test.project.FaultProbe.kotlin_crash#internal + 664
+[4] 11406d154 (libgodot_kotlin_binding.dylib+199154) - kfun:test.project.FaultProbe#kotlin_ping(){}kotlin.String + 456
+[5] 113f49fdc (libgodot_kotlin_binding.dylib+75fdc) - kfun:godot.binding.faultprobe_kotlin_ping#internal + 276
+[6] 113f4a658 (libgodot_kotlin_binding.dylib+76658) - kfun:godot.binding.faultprobeScriptClass$$FUNCTION_REFERENCE_FOR$faultprobe_kotlin_ping$1.invoke#internal + 108
+[7] 113f4a768 (libgodot_kotlin_binding.dylib+76768) - kfun:godot.binding.faultprobeScriptClass$$FUNCTION_REFERENCE_FOR$faultprobe_kotlin_ping$1.$<bridge-DNCC>invoke(godot.binding.ScriptObject;godot.binding.ScriptCallFrame){}#internal + 256
+[8] 114150bf0 (libgodot_kotlin_binding.dylib+27cbf0) - kfun:kotlin.Function2#invoke(1:0;1:1){}1:2 + 108
+[9] 113fce73c (libgodot_kotlin_binding.dylib+fa73c) - kfun:godot.binding.siCall#internal + 1536
+[10] 113fd78cc (libgodot_kotlin_binding.dylib+1038cc) - kfun:godot.binding.buildScriptInstanceInfo$siCall#internal + 176
+[11] 113fd79c4 (libgodot_kotlin_binding.dylib+1039c4) - _696f2e716f6465722e676f646f746b6f746c696e3a676f646f742d6b6f746c696e2d62696e64696e672f55736572732f627269616e2f70726f6a656374732f4d4d4f5250472f676f646f742d6b6f746c696e2f62696e64696e672f7372632f6e61746976654d61696e2f6b6f746c696e2f676f646f742f62696e64696e672f4b6f746c696e5363726970742e6b74_59_knbridge1 + 232
+[12] 105cd2da0 (main+363eda0) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[13] 105d084b8 (main+36744b8) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[14] 105d07cfc (main+3673cfc) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[15] 105d085d8 (main+36745d8) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[16] 1059e729c (main+335329c) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[17] 102d91278 (main+6fd278) - godot-kotlin-phase1 + 7328376
+[18] 102dfb294 (main+767294) - godot-kotlin-phase1 + 7762580
+[19] 105d084b8 (main+36744b8) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[20] 1059e729c (main+335329c) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[21] 102d91278 (main+6fd278) - godot-kotlin-phase1 + 7328376
+[22] 102dfb294 (main+767294) - godot-kotlin-phase1 + 7762580
+[23] 1042740d4 (main+1be00d4) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[24] 105d088e4 (main+36748e4) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[25] 1042762b4 (main+1be22b4) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[26] 10427a8fc (main+1be68fc) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[27] 10427b0c4 (main+1be70c4) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[28] 104290a80 (main+1bfca80) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[29] 104290668 (main+1bfc668) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[30] 102d91a2c (main+6fda2c) - godot-kotlin-phase1 + 7330348
+[31] 102dfb294 (main+767294) - godot-kotlin-phase1 + 7762580
+[32] 1042740d4 (main+1be00d4) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[33] 105d088e4 (main+36748e4) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[34] 1042762b4 (main+1be22b4) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[35] 10427626c (main+1be226c) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[36] 10427ace4 (main+1be6ce4) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[37] 1026a0454 (main+c454) - godot-kotlin-phase1 + 50260
+[38] 1029c9fb8 (main+335fb8) - godot-kotlin-phase1 + 3366840
+[39] 18f958d7c (dyld+31d7c) - start + 6652
+-- END OF C++ BACKTRACE --
+================================================================
+GDScript backtrace (most recent call first):
+    [0] _memory_fault (res://scene/fault_probe.gd:155)
+    [1] _ready (res://scene/fault_probe.gd:45)
+    [2] _ready (res://scene/simulator_acceptance.gd:13)
+-- END OF GDSCRIPT BACKTRACE --
+================================================================
+DEVELOPMENT_EXIT_CODE=-6

@@ -17,6 +17,7 @@ PROJECT = ROOT / "test-project"
 ENGINE = ROOT / "tools/Godot.app/Contents/MacOS/Godot"
 BUILT = BINDING / "build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib"
 DEPLOYED = PROJECT / "addons/godot-kotlin/bin/debug" / BUILT.name
+LIB_NAME = BUILT.name
 LOGS = ROOT / "logs/development"
 
 # #32: what each leak case leaves behind, counted by the engine itself on the way out —
@@ -1022,6 +1023,23 @@ def export_log_errors(output):
     return [line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:|^WARNING:", line)]
 
 
+PACKED_STATE_SUFFIXES = (".gd", ".tscn", ".tres", ".cfg", ".godot", ".gdextension")
+
+
+def project_state():
+    """A fingerprint of everything the export packs besides the extension library.
+
+    The cross-variant compares need the other product to describe *this* project, and the library hash alone does
+    not say that: editing a `.gd` scene driver changes both PCKs while leaving every library hash untouched, so
+    the first export of a fresh source state would accuse the variant flag of what the working tree did. Measured
+    exactly that way (397,348 → 397,668 → 397,524 B across three edits) before this fingerprint existed.
+    """
+    fold = hashlib.sha256()
+    for path in sorted(p for p in PROJECT.rglob("*") if p.is_file() and p.suffix in PACKED_STATE_SUFFIXES):
+        fold.update(str(path.relative_to(PROJECT)).encode() + b"\0" + path.read_bytes() + b"\0")
+    return fold.hexdigest()
+
+
 def export_macos(release=False):
     """Export one macOS variant and run the whole probe ledger inside the product.
 
@@ -1051,7 +1069,35 @@ def export_macos(release=False):
     # binaries do the same work — while being the wrong artifact. The two UUIDs are only comparable once both
     # variants have been built here, and the check is skipped, not silently weakened, when they have not.
     other = LOGS / ("deployment.json" if release else "deployment-release.json")
-    other_uuid = json.loads(other.read_text())[other_key] if other.exists() else None
+    other_deployment = json.loads(other.read_text()) if other.exists() else {}
+    other_uuid = other_deployment.get(other_key)
+    # The cross-variant compares below read the other variant's export summary, which only says something about
+    # *this* build if that product was exported from the library deployed now *and* from the project on disk now.
+    # Measured twice: after a `.kt` edit and after a `.gd` scene-driver edit, the stale side accused the variant
+    # flag of changing the PCK — a true statement about two different builds and a false one about the flag. A
+    # stale side therefore skips the cross-checks and says so — in the log line and in the summary — rather than
+    # weakening them silently. Run `export-macos` and `export-macos-release` back to back after touching a source
+    # to keep both sides live; the first of the pair reports a skip, the second runs the compares for real.
+    other_summary = LOGS / ("macos-export.json" if release else "macos-release-export.json")
+    other_record = json.loads(other_summary.read_text()) if other_summary.exists() else {}
+    other_shipped = other_deployment.get("dylib_sha256")
+    state = project_state()
+    cross_variant = "both variants exported from the current build and the current project"
+    if other_record:
+        stale = []
+        if other_record.get("deployed_dylib_sha256") != other_shipped:
+            stale.append(f"library {(other_record.get('deployed_dylib_sha256') or 'unrecorded')[:16]} against a "
+                         f"deployed {(other_shipped or 'unknown')[:16]}")
+        if other_record.get("project_state") != state:
+            stale.append(f"project {(other_record.get('project_state') or 'unrecorded')[:16]} against a current "
+                         f"{state[:16]}")
+        if stale:
+            cross_variant = ("skipped: " + ", ".join(stale)
+                             + " — re-export both variants after touching a source to keep the compare live")
+            print(f"NOTE: cross-variant checks {cross_variant}")
+            other_record = {}
+            # `other_uuid` stays: it comes from the other variant's current deployment manifest, so the "the product
+            # carries the wrong variant's library" compare is live even when that variant has not been re-exported.
 
     # The two macOS presets must differ in nothing but their name and output path: `include_filter`,
     # `exclude_filter` and `export_filter` decide the PCK, and a preset that drifts would make the release
@@ -1119,10 +1165,7 @@ def export_macos(release=False):
     if reported:
         raise RuntimeError(f"{preset!r} export printed {len(reported)} diagnostic(s), first: {reported[0]!r}")
 
-    binaries = sorted((app / "Contents/MacOS").iterdir())
-    if len(binaries) != 1:
-        raise RuntimeError(f"{app} holds {len(binaries)} executables, expected the one template binary")
-    binary = binaries[0]
+    binary = product_executable(app)
     arch = execute(["lipo", "-archs", str(binary)], tag + "-product-arch").strip()
     if arch != "arm64":
         raise RuntimeError(f"product binary is {arch!r}, the preset asks for arm64")
@@ -1218,8 +1261,6 @@ def export_macos(release=False):
     # Both variants pack the same project, so the PCK is the one artifact the variant flag must not touch: it
     # selects a template binary and a library entry, not a file list. Measured identical across the two — not just
     # the same length but the same SHA-256 (`0e4c4278…`), which is what a byte compare here really claims.
-    other_summary = LOGS / ("macos-export.json" if release else "macos-release-export.json")
-    other_record = json.loads(other_summary.read_text()) if other_summary.exists() else {}
     pck_sha256 = digest(pck)
     if other_record.get("pck_bytes") is not None and other_record["pck_bytes"] != pck.stat().st_size:
         raise RuntimeError(f"the {preset!r} PCK is {pck.stat().st_size} B but the other variant's is "
@@ -1237,6 +1278,7 @@ def export_macos(release=False):
         "app": str(app.relative_to(ROOT)),
         "binary": binary.name, "binary_arch": arch,
         "binary_bytes": binary.stat().st_size,
+        "project_state": state,
         "app_kb": app_kb, "pck_bytes": pck.stat().st_size, "pck_sha256": pck_sha256,
         "smoke_seconds": smoke_seconds,
         "deployed_dylib_sha256": deployment["dylib_sha256"],
@@ -1244,6 +1286,7 @@ def export_macos(release=False):
         "product_dylib_uuid": product_uuid.group(1),
         "other_variant_uuid": other_uuid,
         "other_variant_pck_sha256": other_record.get("pck_sha256"),
+        "cross_variant_checks": cross_variant,
         "packed_script_sources": packed_sources,
         "deployed_script_sources": len(shipped_sources),
         "engine_error_lines": error_counts,
@@ -1257,11 +1300,283 @@ def export_macos(release=False):
           f"{pck.stat().st_size} B, smoke {smoke_seconds}s -> {summary.relative_to(ROOT)}")
 
 
+def product_executable(app):
+    """The one template binary inside an exported `.app`; the preset architecture check runs elsewhere."""
+    binaries = sorted((app / "Contents/MacOS").iterdir())
+    if len(binaries) != 1:
+        raise RuntimeError(f"{app} holds {len(binaries)} executables, expected the one template binary")
+    return binaries[0]
+
+
+# --------------------------------------------------------------------------- B6d: crash symbolication
+#
+# A released product answers a crash with a function name and an offset, and the name is not the hard part.
+# Measured on both variants: macOS fills the report's `symbol` field from the shipped image and names every frame
+# of ours it has — 10 of 10 in the debug product, 3 of 3 in the release product, because Kotlin/Native keeps a
+# symbol table in the dylib even without `-g`. What the report does not have is a source location, and that is
+# what a released crash needs. The only thing that can supply it after the fact is the `.dSYM` the deploy tasks
+# copy beside each library: Kotlin/Native writes DWARF into the bundle rather than into the dylib, so the released
+# bytes carry addresses and the bundle carries their meaning. This pass walks that chain end to end on both
+# variants: crash the product, read the report, match the image UUID against what `build()` recorded, resolve the
+# offsets through the bundle whose UUID matches, and require the line to be the one this source file has now.
+#
+# How much the reporter gives up front is not stable, so nothing here leans on it. An earlier debug build
+# (library 6a68f292) produced a report that already carried `sourceLine` for 11 of its 13 frames; the build this
+# pass was written against carries none for either variant. Only the release side asserts the absence, because
+# release is where the `.dSYM` is the sole source of a line — and the wrong-variant control below is what shows
+# the UUID match, not luck, produced the answer.
+#
+# The crash itself is mode 4 of `fault_probe.kt`: it reads address 0x1000 through a pointer built from a
+# constant. A memory fault, not an exception — the `userBoundary` guards proven in M2-C turn thrown Kotlin
+# exceptions into refusals, and a refusal would produce no crash report at all.
+CRASH_SCENE = "fault_probe"
+CRASH_MODE = "4"  # kotlin_fault_mode() compares the first byte of GODOT_KOTLIN_FAULT; '4' is 52
+CRASH_ADDRESS = 0x1000
+CRASH_ADDRESS_TEXT = "0x0000000000001000"  # ReportCrash always pads the faulting address to 16 hex digits
+CRASH_SOURCE = PROJECT / "scripts/fault_probe.kt"
+# Two source lines the DWARF has to point at, found by text so the assertion follows an edit instead of freezing
+# a number: the call site inside `kotlin_ping`, and the read inside `kotlin_crash`.
+CRASH_CALL_SITE = "return kotlin_crash()"
+CRASH_READ = "return page[0L].toString()"
+# The frames the resolved chain must contain per variant. They differ because the optimiser does: release inlines
+# `kotlin_crash` into `kotlin_ping` (so the read has no frame of its own and its line is answered by the call
+# site) and dispatches through the generated bridge instead of `siCall`, which it folds into the C thunk.
+CRASH_FRAMES = {
+    "debug": ("test.project.FaultProbe#kotlin_ping", "test.project.FaultProbe.kotlin_crash", "godot.binding.siCall"),
+    "release": ("test.project.FaultProbe#kotlin_ping",
+                "faultprobeScriptClass$$FUNCTION_REFERENCE_FOR$faultprobe_kotlin_ping"),
+}
+DIAGNOSTIC_REPORTS = Path.home() / "Library/Logs/DiagnosticReports"
+REPORT_WAIT_SECONDS = 30
+
+
+def source_line(text, path=CRASH_SOURCE):
+    """The 1-based line a statement sits on in the deployed source, or None when the source stopped saying it."""
+    for number, line in enumerate(path.read_text().splitlines(), 1):
+        if text in line:
+            return number
+    return None
+
+
+def crash_report_image(doc, lib_name):
+    """The `usedImages` entry for our dylib, or None when the report never loaded it."""
+    for index, image in enumerate(doc.get("usedImages") or []):
+        if (image.get("name") or "") == lib_name:
+            return index, image
+    return None
+
+
+def read_crash_reports(seen, expected_uuid):
+    """Reports written since `seen` that carry our library under `expected_uuid`; the OS writes them late."""
+    for path in sorted(DIAGNOSTIC_REPORTS.glob("*.ips"), key=lambda item: item.stat().st_mtime):
+        if path in seen:
+            continue
+        try:
+            doc = json.loads(path.read_text().split("\n", 1)[1])
+        except (IndexError, ValueError):
+            continue
+        found = crash_report_image(doc, LIB_NAME)
+        if found is not None and (found[1].get("uuid") or "").upper() == expected_uuid:
+            yield path, doc, found
+
+
+def symbolicate_product(variant):
+    """Crash one exported product in a Kotlin frame and name that frame from the `.dSYM` whose UUID matches."""
+    release = variant == "release"
+    app = MACOS_RELEASE_APP if release else MACOS_APP
+    if not app.exists():
+        raise RuntimeError(f"{app} is not there yet: symbolication attributes a crash of the *product*, so run "
+                           f"`dev.py {'export-macos-release' if release else 'export-macos'}` first")
+    binary = product_executable(app)
+    manifest = LOGS / ("deployment-release.json" if release else "deployment.json")
+    if not manifest.exists():
+        raise RuntimeError(f"{manifest} is missing; run `dev.py {'build-release' if release else 'build'}` first")
+    deployment = json.loads(manifest.read_text())
+    expected_uuid = deployment["release_uuid" if release else "debug_uuid"]
+    # The product has to be the one this library went into; otherwise the report's UUID and the deployed .dSYM
+    # still match each other while the binary on disk answers for an older build of the same source file.
+    exported = json.loads((LOGS / ("macos-release-export.json" if release else "macos-export.json")).read_text())
+    if exported.get("deployed_dylib_sha256") != deployment["dylib_sha256"]:
+        raise RuntimeError(f"the {variant} product was exported from {exported.get('deployed_dylib_sha256')} but the "
+                           f"deployed library is {deployment['dylib_sha256']} — re-run "
+                           f"`dev.py {'export-macos-release' if release else 'export-macos'}`")
+    # The driver that arms the crash is packed GDScript, not the library, so a product exported before the current
+    # project state would run an old scene — and an old scene is how a missing marker line gets blamed on symbolics.
+    if exported.get("project_state") != project_state():
+        raise RuntimeError(f"the {variant} product packs a different project state "
+                           f"({(exported.get('project_state') or 'unrecorded')[:16]}) than the working tree "
+                           f"({project_state()[:16]}) — re-run "
+                           f"`dev.py {'export-macos-release' if release else 'export-macos'}`")
+    dsym = PROJECT / "addons/godot-kotlin/bin" / variant / (LIB_NAME + ".dSYM")
+    dwarf = dsym / "Contents/Resources/DWARF" / LIB_NAME
+    if not dwarf.exists():
+        raise RuntimeError(f"{dwarf} is missing: `build`/`build-release` deploy the DWARF beside the library, and "
+                           "without it a released crash stays a list of offsets")
+    dsym_uuid = re.search(r"UUID: ([0-9A-Fa-f-]+) \(arm64\)",
+                          execute(["dwarfdump", "--uuid", str(dwarf)], f"{variant}-symbolicate-dsym-uuid")).group(1).upper()
+    if dsym_uuid != expected_uuid:
+        raise RuntimeError(f"the {variant} .dSYM is {dsym_uuid} but the deployed {variant} library is "
+                           f"{expected_uuid}: the crash report could not be attributed to this build")
+
+    env = os.environ.copy()
+    for key in ("GODOT_KOTLIN_PROBE", "GODOT_KOTLIN_ACCEPTANCE_EXIT", "GODOT_KOTLIN_MANUAL_LOADER",
+                "GODOT_KOTLIN_EDITOR_PROBE", "GODOT_KOTLIN_LEAK", "GODOT_KOTLIN_FAULT"):
+        env.pop(key, None)
+    env["GODOT_KOTLIN_PROBE"] = CRASH_SCENE
+    env["GODOT_KOTLIN_FAULT"] = CRASH_MODE
+    # ReportCrash writes asynchronously, so the set of files before the run is the only reliable way to tell this
+    # crash's report from the hundreds already in the directory.
+    seen = set(DIAGNOSTIC_REPORTS.glob("*.ips"))
+    started = time.monotonic()
+    result = subprocess.run([str(binary), "--headless", "--quit-after", "6000"], cwd=ROOT, env=env, text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
+    log = LOGS / f"{variant}-product-crash.log"
+    log.write_text("\n".join(line.rstrip() for line in (result.stdout or "").splitlines())
+                   + f"\nDEVELOPMENT_EXIT_CODE={result.returncode}\n")
+    if result.returncode >= 0:
+        raise RuntimeError(f"the armed memory fault exited {result.returncode} instead of killing the product; "
+                           f"see {log}")
+    if "FAULT_CRASH_ARMED" not in result.stdout or "FAULT_CRASH_SURVIVED" in result.stdout:
+        raise RuntimeError(f"the crash was not reached through {CRASH_SCENE} mode {CRASH_MODE}: the driver printed "
+                           "no arming line, or printed the line after the call that should never return")
+
+    report = None
+    while report is None:
+        found = list(read_crash_reports(seen, expected_uuid))
+        if len(found) > 1:
+            raise RuntimeError(f"{len(found)} fresh reports carry the {variant} library; the run cannot say which "
+                               "crash it is attributing")
+        if found:
+            report = found[0]
+        elif time.monotonic() - started > REPORT_WAIT_SECONDS:
+            raise RuntimeError(f"no crash report naming {LIB_NAME} {expected_uuid} appeared within "
+                               f"{REPORT_WAIT_SECONDS}s; see {log}")
+        else:
+            time.sleep(0.5)
+    path, doc, (image_index, image) = report
+    if doc.get("procName") != binary.stem:
+        raise RuntimeError(f"{path.name} belongs to {doc.get('procName')!r}, not the product {binary.stem!r}")
+    exception = doc.get("exception") or {}
+    # Read the address as a number: whether ReportCrash pads it to sixteen digits is its formatting choice, not
+    # something the injected read should have to agree with.
+    faulted = re.search(r"at 0x([0-9a-fA-F]+)", exception.get("subtype") or "")
+    if exception.get("type") != "EXC_BAD_ACCESS" or not faulted or int(faulted.group(1), 16) != CRASH_ADDRESS:
+        raise RuntimeError(f"{path.name} reports {exception.get('type')} / {exception.get('subtype')}, expected "
+                           f"EXC_BAD_ACCESS at {CRASH_ADDRESS_TEXT} — that is not the injected read")
+
+    frames = list(thread_frames(doc, image_index))
+    if not frames:
+        raise RuntimeError(f"{path.name} blames no frame inside {LIB_NAME}; the product died somewhere else")
+    # Two different things the shipped image can tell the OS by itself. Names come free — 10 of 10 here and 3 of 3
+    # in release, because both dylibs keep a symbol table. Lines do not: this report has none, which is the whole
+    # reason the pass exists. On the variant that ships without debug info in the image the absence is asserted,
+    # because a release report that already carried a line would be resolving what it already knew.
+    named_by_os = sum(1 for frame in frames if frame.get("symbol"))
+    lined_by_os = sum(1 for frame in frames if frame.get("sourceLine"))
+    if release and lined_by_os:
+        raise RuntimeError(f"the release report already carries a source line for {lined_by_os} of its frames, so "
+                           "the .dSYM was not needed to attribute this crash and the pass proves nothing")
+    base = image["base"]
+    addresses = [hex(base + frame["imageOffset"]) for frame in frames]
+    resolved = execute(["atos", "-o", str(dwarf), "-arch", "arm64", "-l", hex(base), *addresses],
+                       f"{variant}-symbolicate-atos", timeout=120)
+    missing = [name for name in CRASH_FRAMES[variant] if name not in resolved]
+    if missing:
+        raise RuntimeError(f"the {variant} .dSYM resolved {len(addresses)} frames but not {missing}; see "
+                           f"logs/development/{variant}-symbolicate-atos.log")
+    # The name alone would survive a stale bundle, so the line is what is actually asserted: the DWARF has to
+    # answer with the line the deployed source has for that statement right now.
+    call_site = source_line(CRASH_CALL_SITE)
+    read_line = source_line(CRASH_READ)
+    if call_site is None or read_line is None:
+        raise RuntimeError(f"{CRASH_SOURCE} no longer says {CRASH_CALL_SITE!r} / {CRASH_READ!r}; the injected crash "
+                           "and the frame expectations are edited together or not at all")
+    expect = [f"(fault_probe.kt:{call_site})"] + ([f"(fault_probe.kt:{read_line})"] if variant == "debug" else [])
+    absent = [line for line in expect if line not in resolved]
+    if absent:
+        raise RuntimeError(f"the {variant} .dSYM named the chain but not the source lines {absent}; the deployed "
+                           f"source has {CRASH_CALL_SITE!r} on line {call_site} and {CRASH_READ!r} on line "
+                           f"{read_line} — see logs/development/{variant}-symbolicate-atos.log")
+    # The negative control: `atos` never checks the UUID it was handed, so the wrong bundle still answers with
+    # *some* name for the same offset. Measured, it answers with the wrong story: the release offsets resolved
+    # against the debug bundle name `ScriptCallFrame#returnObjectList`, an `exportholder` property closure and a
+    # `SignalArgs` lambda, and the debug offsets against the release bundle name `MainGCThread::PerformFullGC`.
+    # Neither says a word about `FaultProbe`, so the UUID match above is what makes the attribution true.
+    other_dsym = PROJECT / "addons/godot-kotlin/bin" / ("debug" if release else "release") / (LIB_NAME + ".dSYM")
+    other_dwarf = other_dsym / "Contents/Resources/DWARF" / LIB_NAME
+    other_uuid = None
+    wrong = ""
+    if other_dwarf.exists():
+        other_uuid = re.search(r"UUID: ([0-9A-Fa-f-]+) \(arm64\)",
+                               execute(["dwarfdump", "--uuid", str(other_dwarf)],
+                                       f"{variant}-symbolicate-other-dsym-uuid")).group(1).upper()
+        wrong = execute(["atos", "-o", str(other_dwarf), "-arch", "arm64", "-l", hex(base), *addresses],
+                        f"{variant}-symbolicate-wrong-dsym", timeout=120)
+        if all(name in wrong for name in CRASH_FRAMES[variant]) or any(line in wrong for line in expect):
+            raise RuntimeError(f"{other_dsym.name} resolved the same frames as the {variant} bundle even though its "
+                               f"UUID ({other_uuid}) is not the report's ({expected_uuid}) — the two .dSYM sets are "
+                               "not distinguishable by address, so this pass cannot claim to attribute a crash")
+    return {
+        "variant": variant,
+        "app": str(app.relative_to(ROOT)),
+        "binary": binary.name,
+        "deployment_uuid": expected_uuid,
+        "dsym_uuid": dsym_uuid,
+        "other_variant_dsym_uuid": other_uuid,
+        "report": path.name,
+        "exception": exception.get("subtype"),
+        "signal": exception.get("signal"),
+        "exit_signal": -result.returncode,
+        "crash_log": f"logs/development/{variant}-product-crash.log",
+        "frames_in_library": len(frames),
+        "frames_named_by_the_os": named_by_os,
+        "frames_with_source_line_in_the_report": lined_by_os,
+        "frames_named_by_the_dsym": sum(1 for line in resolved.splitlines() if "(in " in line),
+        "resolved_frames": CRASH_FRAMES[variant],
+        "resolved_source_lines": expect,
+        "crash_frame": next((line for line in resolved.splitlines() if CRASH_FRAMES[variant][0] in line), ""),
+        "crash_frame_resolved_by_the_wrong_dsym": next(
+            (line for line in wrong.splitlines() if CRASH_FRAMES[variant][0] in line), ""),
+    }
+
+
+def thread_frames(doc, image_index):
+    """The frames of the crashing thread that fall inside our library, innermost first."""
+    for thread in doc.get("threads") or []:
+        if thread.get("triggered"):
+            for frame in thread.get("frames") or []:
+                if frame.get("imageIndex") == image_index:
+                    yield frame
+
+
+def symbolicate():
+    """Attribute one real crash of each exported product back to Kotlin through its own `.dSYM`."""
+    evidence = [symbolicate_product("debug"), symbolicate_product("release")]
+    if evidence[0]["deployment_uuid"] == evidence[1]["deployment_uuid"]:
+        raise RuntimeError("both variants report the same library UUID, so the two .dSYM bundles cannot be told apart")
+    for item in evidence:
+        if item["crash_frame_resolved_by_the_wrong_dsym"]:
+            raise RuntimeError(f"the {item['other_variant_dsym_uuid']} bundle named {item['crash_frame'][:60]} for the "
+                               f"{item['variant']} product's own offset, so naming is not what separates the two")
+    if evidence[1]["frames_with_source_line_in_the_report"]:
+        raise RuntimeError(f"the release report carried a source line for "
+                           f"{evidence[1]['frames_with_source_line_in_the_report']} frames by itself, so the .dSYM was "
+                           "not the thing that attributed this crash")
+    summary = LOGS / "product-symbolication.json"
+    summary.write_text(json.dumps({"crash_scene": CRASH_SCENE, "crash_mode": CRASH_MODE,
+                                   "crash_address": CRASH_ADDRESS_TEXT, "products": evidence}, indent=2) + "\n")
+    for item in evidence:
+        print(f"{item['variant']} product: {item['frames_in_library']} frames in {LIB_NAME}, "
+              f"{item['frames_named_by_the_os']} named and {item['frames_with_source_line_in_the_report']} line-named "
+              f"by the shipped binary, {item['deployment_uuid']} -> {item['crash_frame'][:110]}")
+    print(f"crash reports and .dSYM attribution for both variants -> {summary.relative_to(ROOT)}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("build", "build-release", "run", "preview", "check", "verify-failure",
                                             "verify-rebuild", "verify-editor", "verify-generator", "export-macos",
-                                            "export-macos-release"))
+                                            "export-macos-release", "symbolicate"))
     args = parser.parse_args()
     # The debug variant first, always: the scenes run from the source project, and the source project — including
     # the reference smoke run inside an export — is the one the editor loads, which selects `macos.debug.arm64`.
@@ -1286,6 +1601,8 @@ def main():
     elif args.command == "export-macos-release":
         build(release=True)
         export_macos(release=True)
+    elif args.command == "symbolicate":
+        symbolicate()
     elif args.command == "check":
         run_scene("defect_probe", "defect-probe", expected="DEFECT_RESULT failures=0 cases=5")
         run_scene("ownership_smoke", "ownership-smoke", expected="OWNERSHIP_RESULT failures=0")

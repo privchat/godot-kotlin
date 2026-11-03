@@ -1,0 +1,11 @@
+__unnamed_3835 (in libgodot_kotlin_binding.dylib) + 28
+kotlin::gc::internal::MainGCThread<kotlin::gc::internal::CmsGCTraits>::PerformFullGC(long long) (in libgodot_kotlin_binding.dylib) + 10416
+kotlin::gc::internal::MainGCThread<kotlin::gc::internal::CmsGCTraits>::PerformFullGC(long long) (in libgodot_kotlin_binding.dylib) + 9676
+kfun:godot.binding.$init_global$generated-script-registry.kt#internal (in libgodot_kotlin_binding.dylib) (generated-script-registry.kt:64)
+kfun:godot.binding.$init_global$generated-script-registry.kt#internal (in libgodot_kotlin_binding.dylib) (generated-script-registry.kt:9)
+kfun:godot.binding.$init_global$generated-script-registry.kt#internal (in libgodot_kotlin_binding.dylib) (generated-script-registry.kt:9)
+kifacetable:test.project.SignalArgsStore.SignalArgsStore$kotlin_listen_refuse$id$1 (in libgodot_kotlin_binding.dylib) + 0
+kfun:godot.scripting.Godot#connect(godot.scripting.GodotObject;kotlin.String;godot.scripting.GodotScript;kotlin.Function1<kotlin.Long,kotlin.Unit>){}kotlin.Long (in libgodot_kotlin_binding.dylib) (Node.kt:268)
+kfun:test.project.ApiStore#api_resource_alone(){}kotlin.String (in libgodot_kotlin_binding.dylib) (api_store.kt:213)
+kfun:test.project.ApiStore#api_resource_alone(){}kotlin.String (in libgodot_kotlin_binding.dylib) (api_store.kt:214)
+DEVELOPMENT_EXIT_CODE=0

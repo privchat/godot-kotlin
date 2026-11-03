@@ -1,0 +1,4 @@
+kfun:godot.binding.ScriptCallFrame#returnObjectList(kotlin.collections.List<godot.scripting.GodotObject>){} (in libgodot_kotlin_binding.dylib) (KotlinScriptMethods.kt:1066)
+kfun:godot.binding.exportholderScriptClass$$FUNCTION_REFERENCE_FOR$exportholderPropBuddiesRead$40.$<bridge-NNC>invoke(godot.binding.ScriptObject){}godot.binding.PropValue?#internal (in libgodot_kotlin_binding.dylib) (exportholder-script.generated.kt:562)
+kfun:godot.scripting.SignalArgs.SignalArgs$objects$ids$1.$<bridge-NNC>invoke(kotlin.collections.List<godot.binding.CValue>){}kotlin.collections.List<kotlin.Long>?#internal (in libgodot_kotlin_binding.dylib) (SignalArgs.kt:0)
+DEVELOPMENT_EXIT_CODE=0

@@ -6,7 +6,8 @@ extends Node
 # unwinds out of a `staticCFunction` does not fail one call, it terminates the process. This driver arms one
 # fault per run through GODOT_KOTLIN_FAULT (1 = the constructor of res://scripts/fault_probe.kt throws,
 # 2 = its `kotlin_state` throws, 3 = a plain method throws) and checks that the run survives, the answer is
-# the guarded one, and the fault is attributed to the boundary that caught it.
+# the guarded one, and the fault is attributed to the boundary that caught it. Mode 4 is the odd one out: it
+# arms a memory fault instead of an exception, and the run is expected to end there (see F-g).
 #
 # Mode 2 deliberately hits two entries with one user method: `script.instance_state(id)` recomputes through
 # `snapshot()`, while `node.call("kotlin_state")` is the dispatched table entry. They are separate sites in the
@@ -40,6 +41,8 @@ func _ready() -> void:
 			_state_fault()
 		"3":
 			_method_fault()
+		"4":
+			_memory_fault()
 		_:
 			_baseline()
 
@@ -132,6 +135,25 @@ func _method_fault() -> void:
 	_check(_call(node, "kotlin_ping") == null, "F-e3", "a second fault on the same method was not guarded again")
 	_check(_value(probe.probe_state(), "boundary=") == 2.0, "F-e3",
 		"the repeat fault did not reach the funnel")
+
+# F-g: mode 4 does not throw — it faults. Nothing here is checked, because the process is not expected to
+# reach the end of the call: the point is that a released product dies inside a Kotlin frame whose address the
+# deployed `.dSYM` can name. `FAULT_CRASH_ARMED` is printed first so the report can be attributed to this call
+# rather than to something earlier in the run.
+func _memory_fault() -> void:
+	var script = _load(FAULT_PATH)
+	if script == null:
+		return
+	var node = Node2D.new()
+	nodes.append(node)
+	node.set_script(script)
+	add_child(node)
+	# stderr, not print(): this process is about to die from SIGSEGV, and a piped stdout is fully buffered, so a
+	# line written there would still be in the buffer when the signal lands. The release product proved this —
+	# debug's crash handler flushed on the way out, release's process just stopped.
+	printerr("FAULT_CRASH_ARMED node=", node.get_instance_id())
+	node.call("kotlin_ping")
+	printerr("FAULT_CRASH_SURVIVED")
 
 # F-f: with no switch set the class is ordinary, which is what every other driver — phase1l above all —
 # depends on: a fault-injection script that faulted by default would hide the boundary it tests.
