@@ -1,0 +1,86 @@
+{
+  "default-argument": {
+    "line": 8,
+    "phrase": "default argument values are outside the subset today",
+    "exit": 1
+  },
+  "overload": {
+    "line": 9,
+    "phrase": "`kotlin_add` is declared twice in `TmpOverload` (first on line 8)",
+    "exit": 1
+  },
+  "primary-constructor": {
+    "line": 7,
+    "phrase": "a script class takes no constructor parameters",
+    "exit": 1
+  },
+  "annotation-typo": {
+    "line": 8,
+    "phrase": "`@Exportt` is not one of the annotations this generator reads",
+    "exit": 1
+  },
+  "unknown-annotation": {
+    "line": 7,
+    "phrase": "`@Tool` is not one of the annotations this generator reads",
+    "exit": 1
+  },
+  "second-script-class": {
+    "line": 11,
+    "phrase": "a second script class in one file is outside the subset",
+    "exit": 1
+  },
+  "script-inheritance-chain": {
+    "line": 7,
+    "phrase": "derives from `TmpParent`, which is not a script base on this boundary today",
+    "exit": 1
+  },
+  "nested-container": {
+    "line": 8,
+    "phrase": "parameter `grid: List<List<Long>>` of `kotlin_rows` needs a supported type",
+    "exit": 1
+  },
+  "int-parameter": {
+    "line": 8,
+    "phrase": "parameter `n: Int` of `kotlin_count` needs a supported type",
+    "exit": 1
+  },
+  "varargs": {
+    "line": 8,
+    "phrase": "varargs are outside the subset (the engine passes a fixed arity)",
+    "exit": 1
+  },
+  "init-block": {
+    "line": 8,
+    "phrase": "an `init` block is outside the script subset",
+    "exit": 1
+  },
+  "companion-object": {
+    "line": 8,
+    "phrase": "a nested `object` inside a script class is outside the subset",
+    "exit": 1
+  },
+  "unclosed-comment": {
+    "line": 8,
+    "phrase": "a block comment is never closed",
+    "exit": 1
+  },
+  "interpolated-export-default": {
+    "line": 10,
+    "phrase": "must be a plain string literal, not interpolated text",
+    "exit": 1
+  },
+  "generic-class": {
+    "line": 7,
+    "phrase": "`TmpGenericClass` has type parameters",
+    "exit": 1
+  },
+  "generic-method": {
+    "line": 8,
+    "phrase": "a generic method is outside the script subset",
+    "exit": 1
+  },
+  "full-build-default-argument": {
+    "exit": 1,
+    "phrase": "default argument values are outside the subset today"
+  }
+}

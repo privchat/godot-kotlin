@@ -144,6 +144,9 @@ PROBES = {
     # here rather than assumed: the class-name, property, and refusal cases run against the ARM64 simulator's own
     # engine, and `validate_scene_output` re-checks this scene's API_STATS line against the coverage report.
     "api_probe": "API_RESULT failures=0",
+    # #50's source-side case is target-independent by design — the same generated table is compiled into every
+    # target's dylib — so it runs here too rather than being asserted only on macOS.
+    "syntax_probe": "SYNTAX_RESULT failures=0",
 }
 
 

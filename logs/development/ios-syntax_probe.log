@@ -1,0 +1,22 @@
+Godot Engine v4.8.beta2.custom_build - https://godotengine.org
+OpenGL API OpenGL ES 3.0 APPLE-24.0.2 - Compatibility - Using Device: Apple Inc. - Apple Software Renderer
+
+SYNTAX_BEGIN godot=4.8-beta2 (custom_build)
+SYNTAX_HEAD_STATE=script=SyntaxStore label=syntax ratio=1.5 emissions=0 secret=41 tag=top-level-helper
+SYNTAX_TAIL=created=3 freed=1 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=4 call=50 ref_inc=3 ref_dec=3 to_string=0 owner=0 script=3 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=12 table_miss=40 hits=kotlin_brace:1,kotlin_lambdas:3,kotlin_spanned:1,kotlin_spanned_signal:3,kotlin_state:1,kotlin_text:1,kotlin_try:2 miss_names=call:12,get:12,property_get_revert:5,has_method:2,set:2,get_signal_list:2,get_method_list:1,connect:1,disconnect:1 arg_reads=14 dispatch_error=38 instances_alive=1 err_invalid_method=38 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconne<…>
+SYNTAX_RESULT failures=0
+PROBE_CLEANUP scene=syntax_probe failures=0
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.custom_build
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] automatic Kotlin resource loader started
+2026-11-03 13:39:00.202 KotlinPreview[89343:5900187] Setting up an OpenGL ES 3.0 context.

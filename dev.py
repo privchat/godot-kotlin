@@ -77,6 +77,14 @@ def ensure_editor_import():
     print("Editor import complete: extension cache built")
 
 
+def java_env():
+    env = os.environ.copy()
+    fallback = Path("/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home")
+    if not env.get("JAVA_HOME") and fallback.exists():
+        env["JAVA_HOME"] = str(fallback)
+    return env
+
+
 def build():
     # Replacing an inode already mapped into Godot is not a reload strategy.
     if DEPLOYED.exists():
@@ -86,10 +94,7 @@ def build():
             raise RuntimeError("Godot is using the deployed library. Close that Godot process before deploying.")
         if busy.returncode not in (0, 1):
             raise RuntimeError("Could not check whether Godot is using the deployed library: " + busy.stderr)
-    env = os.environ.copy()
-    fallback = Path("/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home")
-    if not env.get("JAVA_HOME") and fallback.exists():
-        env["JAVA_HOME"] = str(fallback)
+    env = java_env()
     # The deployment task's source-copy dependency also waits for a successful link.
     execute([str(BINDING / "gradlew"), "-p", str(BINDING), "--console=plain", "deployDebugMacos"],
             "build", env=env, timeout=900)
@@ -129,7 +134,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         raise RuntimeError(f"{name}: missing success marker {expected!r}")
     failure = (r"failures=[1-9]\d*|"
                r"(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|DEFECT|"
-               r"REFCOUNT|CLOSURE|CALLABLE|STRESS|THREADREF|ARRAY|OBJLIST|BOUNDARY|MEMBER|LEAK|EXPORT|API)_FAIL|ERROR: automatic")
+               r"REFCOUNT|CLOSURE|CALLABLE|STRESS|THREADREF|ARRAY|OBJLIST|BOUNDARY|MEMBER|LEAK|EXPORT|API|SYNTAX)_FAIL|ERROR: automatic")
     if residue is None:
         failure = r"Leaked instance|leaked at exit|" + failure
     elif re.search(r"Leaked instance", output):
@@ -294,6 +299,228 @@ def verify_failed_build(*, type_error=False):
     build()
 
 
+# --- #50: the generator's refusal list, measured -----------------------------------------------------------
+
+SCRIPT_SOURCES = BINDING / "src/scripts/kotlin"
+
+# The imports every case file carries, whether it uses them or not: an unused import is a warning in Kotlin and a
+# refusal in this generator would be a bug in the wrong file.
+CASE_HEADER = (
+    "package test.project\n\n"
+    "import godot.scripting.Export\n"
+    "import godot.scripting.GodotScript\n"
+    "import godot.scripting.Signal\n\n"
+)
+
+# (case, file body, phrase the refusal has to carry).
+#
+# Each phrase is matched inside a single output line, so Gradle cannot satisfy it by accident and the line it names
+# is the line the developer has to edit. The phrases quote the rule, not the failure: `default argument values are
+# outside the subset` tells you what to change, "BUILD FAILED" does not.
+#
+# These are the declarations the mount contract cannot express today. Two of them — the inheritance chain and the
+# overload — are #50's own follow-ups, so their wording says so; the rest are permanent, and each one is the
+# engine's rule rather than a scanner's (an `Object`-typed export and a container of `StringName` are refused by
+# GDScript's parser too).
+CASE_REFUSALS = [
+    ("default-argument",
+     "class TmpDefaultArgument : GodotScript() {\n"
+     "    fun kotlin_default(x: Long = 1L): Long = x\n"
+     "}\n",
+     "default argument values are outside the subset today"),
+    ("overload",
+     "class TmpOverload : GodotScript() {\n"
+     "    fun kotlin_add(a: Long): Long = a\n"
+     "    fun kotlin_add(a: Long, b: Long): Long = a + b\n"
+     "}\n",
+     "`kotlin_add` is declared twice in `TmpOverload` (first on line 8)"),
+    ("primary-constructor",
+     "class TmpPrimaryConstructor(val hp: Long) : GodotScript()\n",
+     "a script class takes no constructor parameters"),
+    ("annotation-typo",
+     "class TmpAnnotationTypo : GodotScript() {\n"
+     "    @Exportt var lives: Long = 0\n"
+     "}\n",
+     "`@Exportt` is not one of the annotations this generator reads"),
+    ("unknown-annotation",
+     "@Tool\n"
+     "class TmpUnknownAnnotation : GodotScript() {\n"
+     "    fun kotlin_tool(): String = \"tool\"\n"
+     "}\n",
+     "`@Tool` is not one of the annotations this generator reads"),
+    ("second-script-class",
+     "class TmpFirst : GodotScript() {\n"
+     "    fun kotlin_one(): Long = 1L\n"
+     "}\n"
+     "\n"
+     "class TmpSecond : GodotScript() {\n"
+     "    fun kotlin_two(): Long = 2L\n"
+     "}\n",
+     "a second script class in one file is outside the subset"),
+    ("script-inheritance-chain",
+     "class TmpChain : TmpParent() {\n"
+     "    fun kotlin_child(): Long = 1L\n"
+     "}\n",
+     "derives from `TmpParent`, which is not a script base on this boundary today"),
+    ("nested-container",
+     "class TmpNestedContainer : GodotScript() {\n"
+     "    fun kotlin_rows(grid: List<List<Long>>): Long = 1L\n"
+     "}\n",
+     "parameter `grid: List<List<Long>>` of `kotlin_rows` needs a supported type"),
+    ("int-parameter",
+     "class TmpIntParameter : GodotScript() {\n"
+     "    fun kotlin_count(n: Int): Long = 1L\n"
+     "}\n",
+     "parameter `n: Int` of `kotlin_count` needs a supported type"),
+    ("varargs",
+     "class TmpVarargs : GodotScript() {\n"
+     "    fun kotlin_sum(vararg values: Long): Long = 1L\n"
+     "}\n",
+     "varargs are outside the subset (the engine passes a fixed arity)"),
+    ("init-block",
+     "class TmpInitBlock : GodotScript() {\n"
+     "    init {\n"
+     "        println(\"ready\")\n"
+     "    }\n"
+     "\n"
+     "    fun kotlin_after(): Long = 1L\n"
+     "}\n",
+     "an `init` block is outside the script subset"),
+    ("companion-object",
+     "class TmpCompanionObject : GodotScript() {\n"
+     "    companion object {\n"
+     "        val version: Long = 1L\n"
+     "    }\n"
+     "\n"
+     "    fun kotlin_version(): Long = 1L\n"
+     "}\n",
+     "a nested `object` inside a script class is outside the subset"),
+    ("unclosed-comment",
+     "class TmpUnclosedComment : GodotScript() {\n"
+     "    /* a comment that never ends\n"
+     "    fun kotlin_hidden(): Long = 1L\n"
+     "}\n",
+     "a block comment is never closed"),
+    ("interpolated-export-default",
+     "class TmpInterpolatedDefault : GodotScript() {\n"
+     "    private var seed: Long = 1L\n"
+     "\n"
+     "    @Export var tag: String = \"v$seed\"\n"
+     "}\n",
+     "must be a plain string literal, not interpolated text"),
+    ("generic-class",
+     "class TmpGenericClass<T> : GodotScript() {\n"
+     "    fun kotlin_any(): Long = 1L\n"
+     "}\n",
+     "`TmpGenericClass` has type parameters"),
+    ("generic-method",
+     "class TmpGenericMethod : GodotScript() {\n"
+     "    fun <T> kotlin_any(value: T): Long = 1L\n"
+     "}\n",
+     "a generic method is outside the script subset"),
+]
+
+# The control. The same generator, handed a file the subset *does* allow, has to answer with a table — otherwise
+# the sixteen refusals above are also what a generator that rejects every added file answers, which is exactly how
+# the `readExportRange` bug in this batch presented itself: three of nineteen files generated, nothing complained.
+CASE_ACCEPTED = (
+    "accepted-shapes",
+    "fun tmpHelper(): String = \"helper\"\n"
+    "\n"
+    "class TmpAcceptedShapes : GodotScript() {\n"
+    "    @Export var counter: Long = 0\n"
+    "\n"
+    "    fun kotlin_multi(\n"
+    "        first: Long,\n"
+    "        second: Long,\n"
+    "    ): Long = first + second\n"
+    "\n"
+    "    fun kotlin_lambda(seed: Long): String =\n"
+    "        listOf(1L, 2L).map { value -> value * seed }.joinToString(\",\") { text -> text.toString() }\n"
+    "\n"
+    "    private fun kotlin_hidden(): Long = ','.code.toLong()\n"
+    "\n"
+    "    fun kotlin_state(): String = \"counter=$counter helper=${tmpHelper()}\"\n"
+    "}\n",
+    "TmpAcceptedShapes(3 methods, 1 properties)",
+)
+
+
+def generator_sources_digests():
+    """The artifacts a developer's running editor uses: the deployed library and the deployed script sources."""
+    tracked = {str(DEPLOYED): digest(DEPLOYED)}
+    for path in (PROJECT / "scripts").glob("*.kt"):
+        tracked[str(path)] = digest(path)
+    return tracked
+
+
+def run_generator(name):
+    """`:generateScriptTables` alone, with its output kept whatever the answer is — the refusal is the evidence."""
+    command = [str(BINDING / "gradlew"), "-p", str(BINDING), "--offline", "--console=plain", "generateScriptTables"]
+    log = LOGS / ("generator-" + name + ".log")
+    LOGS.mkdir(parents=True, exist_ok=True)
+    result = subprocess.run(command, cwd=ROOT, env=java_env(), text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600)
+    log.write_text(result.stdout)
+    return result.returncode, result.stdout
+
+
+def verify_generator():
+    """Every declaration the subset refuses has to stop generation by name, at the line, and change nothing."""
+    evidence = {}
+    kept = generator_sources_digests()
+    for case, body, phrase in CASE_REFUSALS:
+        source = SCRIPT_SOURCES / ("tmp_" + case.replace("-", "_") + ".kt")
+        source.write_text(CASE_HEADER + body)
+        try:
+            code, output = run_generator(case)
+            reported = re.search(re.escape(source.name) + r":(\d+):[^\n]*" + re.escape(phrase), output, re.M)
+            if code == 0 or reported is None:
+                raise RuntimeError(f"generator-{case}: exit {code}, "
+                                   f"no `{source.name}:<line>: … {phrase}` in {LOGS / ('generator-' + case + '.log')}")
+            now = generator_sources_digests()
+            if now != kept:
+                raise RuntimeError(f"generator-{case}: a refused declaration changed the deployed library or sources")
+            evidence[case] = {"line": int(reported.group(1)), "phrase": phrase, "exit": code}
+            print(f"generator-{case}: refused at {source.name}:{reported.group(1)}; deployed artifacts unchanged")
+        finally:
+            source.unlink()
+    # …and the positive control, on the same generator run, so the list above cannot be satisfied by a scanner that
+    # refuses everything.
+    source = SCRIPT_SOURCES / "tmp_accepted_shapes.kt"
+    source.write_text(CASE_HEADER + CASE_ACCEPTED[1])
+    try:
+        code, output = run_generator(CASE_ACCEPTED[0])
+        if code != 0 or CASE_ACCEPTED[2] not in output:
+            raise RuntimeError(f"generator-{CASE_ACCEPTED[0]}: exit {code}, expected a table carrying "
+                               f"{CASE_ACCEPTED[2]!r}; see {LOGS / 'generator-' + CASE_ACCEPTED[0] + '.log'}")
+        print("generator-" + CASE_ACCEPTED[0] + ": " +
+              re.search(r"generateScriptTables: .*", output).group(0))
+    finally:
+        source.unlink()
+    # One case then goes through the whole command a developer runs, because the generator refusing is only half
+    # the claim: `deployDebugMacos` has to refuse too, and the library the editor already loaded has to survive it.
+    case, body, phrase = CASE_REFUSALS[0]
+    source = SCRIPT_SOURCES / ("tmp_" + case.replace("-", "_") + ".kt")
+    source.write_text(CASE_HEADER + body)
+    try:
+        result = subprocess.run([sys.executable, str(ROOT / "dev.py"), "build"], cwd=ROOT, env=java_env(),
+                                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=900)
+        (LOGS / "generator-full-build.log").write_text(result.stdout)
+        if result.returncode == 0 or not re.search(r"tmp_default_argument\.kt:\d+:", result.stdout):
+            raise RuntimeError("a refused script declaration still reached the deploy step, or the one-command build "
+                               "did not show the generator's file:line; see logs/development/generator-full-build.log")
+        now = generator_sources_digests()
+        if now != kept:
+            raise RuntimeError("A refused declaration changed the deployed library or Kotlin sources")
+        evidence["full-build-" + case] = {"exit": result.returncode, "phrase": phrase}
+        print("generator-full-build: deploy refused, library and sources byte-identical to the last good build")
+    finally:
+        source.unlink()
+    (LOGS / "generator-refusals.json").write_text(json.dumps(evidence, indent=2) + "\n")
+    build()
+
+
 def verify_rebuild():
     source = BINDING / "src/scripts/kotlin/player.kt"
     original = source.read_bytes()
@@ -335,7 +562,8 @@ def verify_editor():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("build", "run", "preview", "check", "verify-failure", "verify-rebuild", "verify-editor"))
+    parser.add_argument("command", choices=("build", "run", "preview", "check", "verify-failure", "verify-rebuild",
+                                            "verify-editor", "verify-generator"))
     args = parser.parse_args()
     build()
     if args.command == "run":
@@ -349,6 +577,8 @@ def main():
         verify_rebuild()
     elif args.command == "verify-editor":
         verify_editor()
+    elif args.command == "verify-generator":
+        verify_generator()
     elif args.command == "check":
         run_scene("defect_probe", "defect-probe", expected="DEFECT_RESULT failures=0 cases=5")
         run_scene("ownership_smoke", "ownership-smoke", expected="OWNERSHIP_RESULT failures=0")
@@ -369,6 +599,10 @@ def main():
         run_scene("threaded_load", "threaded-load", expected="THREADED_RESULT failures=0")
         run_scene("export_probe", "export-probe", expected="EXPORT_RESULT failures=0")
         run_scene("api_probe", "api-probe", expected="API_RESULT failures=0")
+        # #50: the source-side acceptance. A script written with multi-line signatures, lambdas, character literals,
+        # a triple-quoted string and interpolation containing quotes has to compile, generate the table its source
+        # declares, and answer the values that table promises.
+        run_scene("syntax_probe", "syntax-probe", expected="SYNTAX_RESULT failures=0")
         # #32: each of these is its own process, because the question is what the *shutdown* does with the
         # residue, and a crash in one shape of leak must not be reported as a clean exit for the others.
         for case, counts in LEAK_RESIDUE.items():

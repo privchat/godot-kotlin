@@ -58,4 +58,4 @@ PROBE_CLEANUP scene=signal_args_probe failures=0
 [godot-kotlin] Kotlin script Callable.gd_tricky failed: signal argument 0 is ARRAY, not INT
 [godot-kotlin] Kotlin script Callable.gd_deep failed: signal argument 0 is ARRAY, not ARRAY of INT
 [godot-kotlin] Kotlin script Callable.gd_gone failed: signal argument 0 is ARRAY, not ARRAY of Node2D
-2026-11-03 12:44:16.380 KotlinPreview[78629:5821090] Setting up an OpenGL ES 3.0 context.
+2026-11-03 13:38:46.432 KotlinPreview[89165:5899248] Setting up an OpenGL ES 3.0 context.

@@ -23,21 +23,40 @@
 //         table behind (spec §8 6.8 clause ①).
 //
 // Supported subset — anything outside it fails the build with a file:line message, never silently
-// (clause ⑥):
-//   * one script class per file: `class Name : GodotScript()` or `: Node2D()`, body opens on that line,
-//     file declares a package (the default package cannot be named from `godot.binding`).
-//   * exported properties: `@Export var|val name: Long|Double = <numeric literal>`, optionally
-//     `@Export(range = "min,max,step")`, either on one line or with the property on the next. `val` ⇒
-//     listed and readable, never writable. The initializer *is* the revert default. Boolean/String
-//     literal defaults are supported too; string interpolation in defaults is rejected.
+// (clause ⑥). #50 changed *how* the file is read (a token scanner and a declaration parser, in place of the
+// line-by-line text matcher), so the rules below are about **declarations and the mount contract**, not about
+// where a character sits on a line. What a line rule used to refuse for the shape's sake — a declaration spanning
+// lines, an inline lambda, `when` with braces, a quote inside interpolation, a character literal, a top-level
+// helper — is now simply parsed. What remains refused is what the engine cannot be told:
+//   * one script class per file: `class Name : GodotScript()` or `class Name : Node2D()`, with the body opening
+//     wherever Kotlin allows. The file declares a package (the default package cannot be named from
+//     `godot.binding`). A second script class in the file is refused because `res://scripts/<name>.kt` resolves
+//     to exactly one table through the path registry, so a loader could not choose which class to mount.
+//     A primary constructor carrying parameters, type parameters, a generic supertype and a `where` clause are
+//     refused: the engine constructs through `ScriptClass.newState(name, instanceId)` and dispatches by name, so
+//     it has nothing to supply for either.
+//   * exported properties: `@Export var|val name: T = <literal>`, optionally `@Export(range = "min,max,step")`.
+//     `val` ⇒ listed and readable, never writable. The initializer *is* the revert default, so it has to be
+//     nameable before a scene runs: an integer literal for engine INT, a decimal for engine FLOAT, `true`/`false`,
+//     a plain (non-interpolated) string. Interpolated text, `f`-suffixed floats, and any other expression are
+//     refused *at the declaration*, with the property named, rather than as a compile error inside generated code
+//     the author never wrote.
 //     #48 adds the two shapes a scene actually needs: a **reference** export (`Node?`, `Node2D?`, `RefCounted?` —
 //     nullable is required, `null` is the only value a script source can name for it, and a node export needs a
 //     `: Node2D()` class because a reference to a node means nothing outside a tree) and a **container** export
 //     (`List<…>` of Long/Double/Boolean/String/Node/Node2D/RefCounted, `Map<String, …>` of the same seven), whose
 //     only legal default is the empty `listOf()`/`mapOf()`. Both publish GDScript's own Inspector metadata —
 //     see [exportShape] for where every one of those numbers comes from.
-//   * plain fields (`var bumps = 0L`, `private var readyCount = 0`, no `@Export`) are accepted and
-//     ignored: they never cross the boundary, so only `@Export` properties are type-constrained.
+//   * plain fields (`var bumps = 0L`, `private var readyCount = 0`, no `@Export`) are accepted and ignored: they
+//     never cross the boundary, so only `@Export` properties are type-constrained. So are **private/internal/
+//     protected methods**, a **top-level function or property**, and an `import … as …` alias: they compile with
+//     the file, mount nothing, and their types are the compiler's business. A shared helper file with no script
+//     class in it is skipped rather than refused.
+//   * an annotation that is not `@Export` or `@Signal` is refused **by name**. `@Exportt var lives` compiles,
+//     mounts nothing, and surfaces as a property the Inspector never lists; a refusal costs one build instead.
+//     `@Suppress` and `@Deprecated` are the exemption — they say nothing the table would read. `@Tool`,
+//     `@GlobalClass` and `@Rpc` each ask the engine for something it does not do yet, so they stay refused until
+//     the feature exists rather than parsing as a no-op the author believes worked.
 //   * signals: `@Signal fun name(...)` with Unit return; metadata comes from its signature.
 //     The Kotlin body emits through `Node.emitSignal(::name, ...)`, a `KFunctionN` reference to the declaration
 //     itself, so the arity and every parameter type are checked by the compiler before the engine is reached
@@ -45,8 +64,9 @@
 //     Emission covers 0 through 4 arguments of Long / Double / Boolean / String / StringName / Node / Node2D /
 //     RefCounted / GodotObject;
 //     a wider signal or a container/Callable argument is refused at generation, see [signalArgumentTypes].
-//   * methods: `fun name(a: T, b: U): R` with a single-line signature; body is either `{` on its own
-//     line or on the signature line (skipped to the matching `}`), or `= expression` on one line.
+//   * methods: `fun name(a: T, b: U): R` with a body — `{ … }` or `= expression`. The signature may span any
+//     number of lines and the body may hold lambdas, `when`, nested blocks and interpolated text containing
+//     quotes: the parser skips a body as a token group, so nothing inside it moves the declaration boundary.
 //     T and R in Long / Double / Boolean / String / StringName / Node / Node2D / RefCounted / GodotObject /
 //     Callable / List<Long or Double or Boolean or String or Node or Node2D or RefCounted or GodotObject> /
 //     Map<String, one of those same eight element types>;
@@ -60,21 +80,32 @@
 //     widens into a Double list the way it widens into a Double parameter, nothing else converts, and an object
 //     element is checked by the same class test the scalar parameter uses (`isNode`/`isNode2D`/`isRefCounted`, or
 //     `ObjectDB` liveness alone for `GodotObject`, which promises no class).
-//     The comma inside `<…>` is what the bracket-aware parameter split exists for, and whitespace is
-//     normalised so `Map<String,Long>` is the same declared type as `Map<String, Long>`.
-//   * rejected: `Int`/`Float` at the boundary (engine INT is int64, engine FLOAT is double — accepting them
-//     would truncate silently), a container of `StringName` (the scalar name type has a writer, an element does
-//     not), nested containers (`List<List<Long>>` — an element would need its own element rule) and a container
-//     of `Callable` (same reason: `GodotContainers` deliberately reads only scalars and object ids), an
+//     The comma inside `<…>` and the whitespace around it are handled by reading the type from tokens
+//     ([readType]), which is what makes `Map<String,Long>`, `Map<String, Long>` and a `List<List<Long>>` each read
+//     as the type they are instead of as a cut fragment.
+//   * rejected at the boundary: `Int`/`Float` (engine INT is int64, engine FLOAT is double — accepting them would
+//     truncate silently), a container of `StringName` (the scalar name type has a writer, an element does not),
+//     nested containers (`List<List<Long>>` — an element would need its own element rule) and a container of
+//     `Callable` (same reason: `GodotContainers` deliberately reads only scalars and object ids), an
 //     `Object`-typed export in any shape (`GodotObject` promises no class for the Inspector to filter on, and
-//     GDScript's parser refuses the identical export), default
-//     parameter values, varargs, method-level generics, secondary
-//     constructors, `init` blocks, `companion object`, nested classes, top-level functions or properties,
-//     two braces on one line, multi-line signatures, a quote inside string interpolation, character literals.
+//     GDScript's parser refuses the identical export), `vararg`, a generic method, an extension function,
+//     a function-typed parameter, an `init` block, a secondary constructor, `companion object` and any nested
+//     declaration inside the script class.
+//   * refused by name, with the reason and the batch that closes it — these are the mount contract's open
+//     questions, not things a scanner can guess: **default parameter values** and **overloads of one name**
+//     (both are arity questions: which call reaches which parameter, and which table entry answers it), and a
+//     **script class deriving from another script class** (which members does the subclass inherit, and are they
+//     virtual? that needs the whole file set rather than one file). Each is #50's remaining half.
+//
+// What this analysis is *not* is a type checker: it answers declaration-level questions — the class, its supertype,
+// which members carry `@Export`/`@Signal`, what each signature says, how many parameters it takes. Anything needing
+// inference is refused rather than guessed, and a body is the compiler's responsibility because the same file is
+// compiled into this binary: an unresolvable call inside a body fails the build instead of reaching the engine.
 //
 // Every table entry is emitted as a **named function**, because the M2-F probe measured an inline lambda
 // to be a breakpoint dead zone: a `file:line` request inside one resolved to `$init_global` and stopped on
-// a comment line (spec §4, M2-F conclusion 2 → clause ⑦).
+// a comment line (spec §4, M2-F conclusion 2 → clause ⑦). The *script author* is free to use lambdas inside
+// bodies; the clause is about the generated table, which is the code the debugger steps through.
 // ---------------------------------------------------------------------------
 
 import java.io.File
@@ -196,42 +227,11 @@ val engineTypes = mapOf(
 )
 
 /**
- * A declared type as written in the source, mapped to the canonical spelling [engineTypes] is keyed by.
- *
- * `Map<String,Long>` and `Map<String, Long>` are the same Kotlin type, and the key here is a *string*, so the
- * whitespace inside the angle brackets has to be normalised before the lookup — otherwise one of the two
- * spellings silently becomes "outside the subset".
+ * The canonical spelling [engineTypes] is keyed by is now produced by the parser itself (`readType`), which builds
+ * `Map<String, Long>` from tokens: one `>` consumed per nesting level, a space after each comma, a qualified name
+ * reduced to its last segment. The two text helpers this replaces — a whitespace-collapsing `canonicalType` and a
+ * bracket-counting `splitParameters` — were both workarounds for reading a declaration without a scanner.
  */
-fun canonicalType(text: String): String {
-    val collapsed = text.trim().replace(Regex("""\s+"""), " ")
-    if (!collapsed.contains("<")) return collapsed
-    return collapsed.split(",").joinToString(", ") { it.trim() }
-}
-
-/**
- * A parameter list split at the commas that separate parameters, ignoring commas inside `<…>` or `(…)`.
- *
- * `Map<String, Long>` contains the separator character, so the previous naive `split(",")` cut one parameter in
- * two; the depth counter is what makes the four container spellings parseable at all.
- */
-fun splitParameters(text: String): List<String> {
-    val out = ArrayList<String>()
-    var depth = 0
-    var start = 0
-    for (index in text.indices) {
-        when (text[index]) {
-            '<', '(' -> depth++
-            '>', ')' -> depth--
-            ',' -> if (depth == 0) {
-                out.add(text.substring(start, index))
-                start = index + 1
-            }
-            else -> Unit
-        }
-    }
-    out.add(text.substring(start))
-    return out
-}
 
 val supportedBoundaryTypes =
     "Long, Double, Boolean, String, StringName, Node, Node2D, RefCounted, GodotObject, Callable, " +
@@ -421,8 +421,7 @@ tasks.register("generateScriptTables") {
         generatedScriptDir.mkdirs()
         val sources = scriptSourceDir.listFiles { file -> file.extension == "kt" }?.sortedBy { it.name } ?: emptyList()
         for (source in sources) {
-            val stripped = stripComments(source.readText(), source.name, report)
-            val script = parseFile(stripped, source.name, report)
+            val script = parseScriptSource(source.readText(), source.name, report)
             if (script != null) scripts.add(script)
         }
         report.raiseIfFailed()
@@ -469,379 +468,980 @@ class GeneratorReport {
     }
 }
 
-// --- text preparation ---------------------------------------------------------
+// --- source scanning ---------------------------------------------------------
 
 /**
- * Comments become spaces and line/column structure is preserved, so the line number a rule reports is the
- * line number the user sees. String contents are copied through untouched — the declaration parser has to
- * read literals like `range = "0.0,20.0,0.1"` — and `'x'` is rejected outright because a single quote would
- * desynchronise the scanner.
+ * The script source is **scanned into tokens and then parsed**, the way a compiler reads it, instead of being
+ * matched line by line. That is what lets a declaration span any number of lines, and a method body hold inline
+ * lambdas, `when`, nested blocks and interpolated text containing quotes, without any of it moving the parser's
+ * idea of where a member ends. It also retires the three helpers the line rules needed (`stripComments`,
+ * `maskStrings`, `splitParameters`): bracket-aware splitting and whitespace-normalised type spellings are now
+ * things the parser produces, not things a regex hopes for.
+ *
+ * What this analysis deliberately does **not** do is resolve types. It answers the questions the engine-facing
+ * table is built from — which class is declared, what it derives from, which members carry `@Export`/`@Signal`,
+ * what each signature says — and every one of those is a fact about a *declaration*. Anything that would need
+ * type inference to answer is refused by name, never guessed. Bodies are the compiler's business: the same file
+ * is compiled into this binary, so a call inside a body that does not resolve fails the build instead of quietly
+ * reaching the engine. That is why the refusal list below is about declarations, not about syntax.
  */
-fun stripComments(text: String, fileName: String, report: GeneratorReport): String {
-    val out = StringBuilder(text.length)
-    val stack = ArrayDeque(listOf("code"))
-    var index = 0
-    var line = 1
+enum class TokKind { ID, NUM, STR, PUNCT }
+
+/**
+ * One token: its text, the offset range it came from, and the 1-based line it sits on.
+ *
+ * The range is kept because the generator copies some tokens *verbatim* into the emitted table — a string default
+ * keeps its quotes and escapes that way — and the line is kept because a rule violation is reported at the line
+ * of the offending declaration, even when the declaration spans five of them.
+ *
+ * [plain] is a string-literal flag, false when the literal interpolates (`"bumps=$bumps"`). A default value has
+ * to be something the generated table can name at construction time, and an interpolated string is not.
+ */
+class Tok(val kind: TokKind, val text: String, val start: Int, val end: Int, val line: Int, val plain: Boolean = true)
+
+/** Two-character spellings lexed as one token, so `::name`, `->` and `..` do not read as two. */
+val operatorWords = setOf("::", "->", "?:", "!!", "==", "!=", "<=", ">=", "&&", "||", "+=", "-=", "*=", "/=", "%=", "..")
+
+/** Words that begin a member — the stop condition for skipping a body or an initializer. */
+val memberStartWords = setOf("fun", "val", "var", "class", "interface", "object", "typealias", "init", "constructor")
+
+/**
+ * Kotlin's modifier keywords.
+ *
+ * None of them is a hard keyword, so `val open = 1` is legal Kotlin and a naive reader would take `open` for a
+ * modifier. That is why a modifier is only consumed when a declaration word follows it, and why the cost of
+ * getting it wrong is a reported refusal rather than a table entry nobody declared.
+ */
+val modifierWords = setOf(
+    "public", "private", "protected", "internal", "open", "override", "final", "abstract", "sealed", "inner",
+    "data", "value", "inline", "noinline", "crossinline", "lateinit", "const", "suspend", "external", "expect",
+    "actual", "operator", "infix", "tailrec", "vararg", "reified", "enum", "annotation", "companion",
+)
+
+/**
+ * The annotations this generator reads. Anything else is refused rather than ignored — see [readAnnotations].
+ *
+ * [inertAnnotations] is the exception, and it is a narrow one: `@Suppress` and `@Deprecated` change nothing about
+ * a declaration's *shape*, so a table built without reading them is the same table built with. `@Tool`,
+ * `@GlobalClass` and `@Rpc` are not inert — each asks the engine for something — so they stay refused until the
+ * feature exists rather than parsing as a no-op the author believes worked.
+ */
+val knownAnnotations = setOf("Export", "Signal")
+val inertAnnotations = setOf("Suppress", "Deprecated")
+
+/** Just past the block comment starting at [from]; -1 when it never closes. Kotlin block comments nest. */
+fun skipBlockComment(text: String, from: Int): Int {
+    var index = from + 2
+    var depth = 1
     while (index < text.length) {
-        val character = text[index]
-        val next = if (index + 1 < text.length) text[index + 1] else ' '
-        if (character == '\n') line++
-        when (stack.last()) {
-            "line" -> {
-                if (character == '\n') {
-                    stack.removeLast()
-                    out.append('\n')
-                } else {
-                    out.append(if (character == '\t') '\t' else ' ')
-                }
-                index++
-            }
-            "block" -> {
-                if (character == '*' && next == '/') {
-                    stack.removeLast()
-                    out.append("  ")
-                    index += 2
-                } else {
-                    out.append(if (character == '\n') '\n' else ' ')
-                    index++
-                }
-            }
-            "string" -> {
-                when {
-                    character == '\\' -> {
-                        out.append("  ")
-                        index += 2
-                    }
-                    character == '$' && next == '{' -> {
-                        stack.addLast("interp")
-                        out.append("$")
-                        out.append("{")
-                        index += 2
-                    }
-                    character == '"' -> {
-                        stack.removeLast()
-                        out.append('"')
-                        index++
-                    }
-                    character == '\n' -> {
-                        report.add(fileName, line - 1, "unterminated string literal")
-                        stack.removeLast()
-                        out.append('\n')
-                        index++
-                    }
-                    else -> {
-                        out.append(character)
-                        index++
-                    }
-                }
-            }
-            "interp" -> {
-                when {
-                    character == '"' -> {
-                        report.add(
-                            fileName,
-                            line - 1,
-                            "a quote inside string interpolation is outside the subset (the declaration scanner " +
-                                "would lose track of braces)"
-                        )
-                        stack.addLast("string")
-                        out.append('"')
-                        index++
-                    }
-                    character == '{' -> {
-                        stack.addLast("interp")
-                        out.append('{')
-                        index++
-                    }
-                    character == '}' -> {
-                        if (stack.size > 1) stack.removeLast()
-                        out.append('}')
-                        index++
-                    }
-                    else -> {
-                        out.append(character)
-                        index++
-                    }
-                }
-            }
-            else -> {
-                if (character == '/' && next == '/') {
-                    stack.addLast("line")
-                    out.append("  ")
-                    index += 2
-                } else if (character == '/' && next == '*') {
-                    stack.addLast("block")
-                    out.append("  ")
-                    index += 2
-                } else {
-                    if (character == '"') stack.addLast("string")
-                    if (character == '\'') report.add(fileName, line - 1, "character literals are outside the subset")
-                    out.append(character)
-                    index++
-                }
-            }
-        }
-    }
-    if (stack.size > 1) report.addRaw("$fileName: unclosed comment or string at end of file\n")
-    return out.toString()
-}
-
-/**
- * The line with string literal *contents* blanked and every other character kept in place, so a brace
- * inside text cannot move the depth and an index found here still addresses the same character of the
- * original line. Same length as the input, by construction.
- */
-fun maskStrings(line: String): String {
-    val out = StringBuilder(line.length)
-    var inside = false
-    for (character in line) {
-        when {
-            inside && character == '"' -> {
-                inside = false
-                out.append('"')
-            }
-            inside -> out.append(' ')
-            character == '"' -> {
-                inside = true
-                out.append('"')
-            }
-            else -> out.append(character)
-        }
-    }
-    return out.toString()
-}
-
-// --- parsing ------------------------------------------------------------------
-
-fun parseFile(stripped: String, fileName: String, report: GeneratorReport): ParsedScript? {
-    var packageName: String? = null
-    var className: String? = null
-    // The engine class the script may attach to, which `_get_instance_base_type` answers and `_instance_create`
-    // enforces. `Object` is the permissive one, so a `: GodotScript()` class — the shape a Resource-hosted
-    // script needs — never blocks an owner, while `: Node2D()` refuses anything that is not a Node2D.
-    var baseType = "Object"
-    var depth = 0
-    var inClassBody = false
-    var bodySkipDepth: Int? = null
-    // A bare `@Export` and an `@Export` with an empty range both mean "no range", so the annotation cannot be
-    // carried as a nullable String: it needs its own flag for "an annotation is still waiting for its property".
-    var pendingExport = false
-    var pendingExportRange: String? = null
-    val methods = ArrayList<ParsedMethod>()
-    val properties = ArrayList<ParsedProperty>()
-    val signals = ArrayList<ParsedMethod>()
-
-    for ((number, raw) in stripped.split("\n").withIndex()) {
-        val line = raw.trim()
-        val body = maskStrings(line)
-        val opens = body.count { it == '{' }
-        val closes = body.count { it == '}' }
-
-        if (opens > 1 || closes > 1) {
-            report.add(fileName, number, "more than one brace on a line is outside the subset (one declaration per line)")
-        }
-
-        // Inside a method body: count braces, parse nothing.
-        if (bodySkipDepth != null) {
-            depth += opens - closes
-            if (depth <= bodySkipDepth) bodySkipDepth = null
-            continue
-        }
-        if (line.isEmpty()) {
-            continue
-        }
-
-        val atClassMember = inClassBody && depth == 1
-        when {
-            line.startsWith("package ") -> {
-                if (depth != 0) report.add(fileName, number, "a package declaration must be top level")
-                packageName = line.removePrefix("package ").trim()
-            }
-            line.startsWith("import ") -> Unit
-            line.startsWith("@Signal fun ") -> {
-                val signal = parseMethod(line.removePrefix("@Signal "), fileName, number, report)
-                if (signal != null) {
-                    if (signal.returnType != null) report.add(fileName, number, "a signal declaration must return Unit")
-                    if (signal.arguments.size > MAX_SIGNAL_ARGUMENTS) {
-                        report.add(
-                            fileName,
-                            number,
-                            "signal `${signal.name}` carries ${signal.arguments.size} arguments — `Node.emitSignal` is " +
-                                "spelled out to $MAX_SIGNAL_ARGUMENTS (KFunction0 through KFunction4), so a wider signal " +
-                                "is refused here rather than failing as a Kotlin overload error in the body",
-                        )
-                    }
-                    for (argument in signal.arguments) {
-                        if (argument.type !in signalArgumentTypes) {
-                            report.add(
-                                fileName,
-                                number,
-                                "signal argument `${argument.name}: ${argument.type}` of `${signal.name}` cannot be emitted — " +
-                                    "a signal argument is snapshotted into a Variant of its own, and the writers are the " +
-                                    "four scalars, the name and the object types ($supportedSignalTypes). A method parameter " +
-                                    "may carry more than a signal can.",
-                            )
-                        }
-                    }
-                    signals.add(signal)
-                    methods.add(signal)
-                }
-                if (opens - closes > 0) bodySkipDepth = 1
-            }
-            line.startsWith("@Signal") -> report.add(fileName, number, "use @Signal fun name(...) on one declaration line")
-            line.startsWith("class ") -> {
-                if (depth != 0) report.add(fileName, number, "a nested class is outside the subset")
-                val header = line.substringAfter("class ").substringBefore("{").trim()
-                val baseSuffix = listOf(" : GodotScript()", " : Node2D()").firstOrNull { header.endsWith(it) }
-                if (baseSuffix == null) {
-                    report.add(fileName, number, "a script class must derive from GodotScript or Node2D (got `$header`)")
-                } else if (className != null) {
-                    report.add(fileName, number, "a second script class in one file is outside the subset (one script per file)")
-                } else {
-                    className = header.removeSuffix(baseSuffix).trim()
-                    baseType = if (baseSuffix == " : Node2D()") "Node2D" else "Object"
-                    if (opens != 1 || closes != 0) {
-                        report.add(fileName, number, "the script class body must open with `{` on the declaration line")
-                    }
-                }
-            }
-            depth == 0 -> report.add(fileName, number, "top-level `$line` is outside the subset (only a package declaration, imports and one script class)")
-            !atClassMember && !line.startsWith("}") && !pendingExport ->
-                report.add(fileName, number, "a nested declaration at brace depth $depth is outside the subset")
-            pendingExport && (line.startsWith("var ") || line.startsWith("val ")) -> {
-                parseProperty(line, fileName, number, pendingExportRange, baseType, report)?.let { properties.add(it) }
-                pendingExport = false
-                pendingExportRange = null
-            }
-            pendingExport -> {
-                report.add(fileName, number, "@Export must be followed immediately by a `var` or `val` declaration")
-                pendingExport = false
-                pendingExportRange = null
-            }
-            line.startsWith("@Export") -> {
-                val end = annotationArgumentEnd(body)
-                if (end < 0) {
-                    report.add(fileName, number, "@Export's argument list is not closed on this line")
-                } else {
-                    // `end` indexes the masked line, which is the same length as the raw one, so it slices the
-                    // raw line and the range literal keeps its characters.
-                    val range = if (end == 0) null else parseExportRange(line.substring(0, end), fileName, number, report)
-                    val declaration = line.substring(if (end == 0) "@Export".length else end).trim()
-                    when {
-                        declaration.isEmpty() -> {
-                            pendingExport = true
-                            pendingExportRange = range
-                        }
-                        declaration.startsWith("var ") || declaration.startsWith("val ") ->
-                            parseProperty(declaration, fileName, number, range, baseType, report)?.let { properties.add(it) }
-                        else -> report.add(fileName, number, "@Export must annotate a `var` or `val` declaration")
-                    }
-                }
-            }
-            line.startsWith("fun ") || line.startsWith("override fun ") -> {
-                parseMethod(line.removePrefix("override "), fileName, number, report)?.let { methods.add(it) }
-                if (opens - closes > 0) bodySkipDepth = 1
-            }
-            isPlainField(line) -> Unit
-            line.startsWith("}") -> Unit
-            line.startsWith("//") -> Unit
-            else -> report.add(fileName, number, "`$line` is outside the script-class subset (methods and @Export properties only)")
-        }
-        depth += opens - closes
-        inClassBody = depth >= 1
-    }
-
-    if (className == null) {
-        // A file with no script class is a plain shared-data file: nothing to generate, nothing to reject
-        // beyond what the loop already reported.
-        return null
-    }
-    if (report.hasProblems()) return null
-    if (packageName == null) {
-        report.addRaw("$fileName: a script file must declare a package, so the generated table can name the class\n")
-        return null
-    }
-    val state = methods.firstOrNull { it.name == "kotlin_state" && it.arguments.isEmpty() && it.returnType == "String" }
-    return ParsedScript(fileName, packageName!!, className!!, baseType, methods, properties, state?.name, signals)
-}
-
-/**
- * A field that is not exported. Such a declaration never crosses the boundary, so the generator accepts it
- * and reads nothing from it — but it has to be *recognised*, or every `private var` in a script would be
- * reported as outside the subset.
- */
-fun isPlainField(line: String): Boolean =
-    line.matches(Regex("""((private|internal|protected|open|lateinit|const)\s+)*(var|val)\s+\S.*"""))
-
-/**
- * Index just past `@Export`'s own argument list in the *masked* line — 0 when the annotation is written bare,
- * -1 when the parenthesis never closes. Because `maskStrings` blanks string contents without changing the
- * length, the paren counted here is a real one and the index still slices the raw line.
- */
-fun annotationArgumentEnd(masked: String): Int {
-    if (!masked.startsWith("@Export(")) return 0
-    var depth = 0
-    for (index in "@Export".length until masked.length) {
-        when (masked[index]) {
-            '(' -> depth++
-            ')' -> {
-                depth--
-                if (depth == 0) return index + 1
-            }
-            else -> Unit
+        if (text.startsWith("/*", index)) {
+            depth++
+            index += 2
+        } else if (text.startsWith("*/", index)) {
+            depth--
+            index += 2
+            if (depth == 0) return index
+        } else {
+            index++
         }
     }
     return -1
 }
 
-/** The `range` text of an `@Export(argument list)` slice; empty when the argument list itself was empty. */
-fun parseExportRange(line: String, fileName: String, number: Int, report: GeneratorReport): String {
-    val arguments = line.substringAfter("(", "").substringBeforeLast(")", "").trim()
-    if (arguments.isEmpty()) return ""
-    if (!arguments.startsWith("range")) {
-        report.add(fileName, number, "@Export supports only `range = \"min,max,step\"` today")
-        return ""
+/**
+ * Just past the `}` closing the interpolation whose `${` opened just before [open].
+ *
+ * The nested context can itself hold strings, character literals, comments and further interpolations, and any of
+ * them can contain a `}` or a quote. Skipping it properly is what lets `"${if (ready) "a" else "b"}"` sit in a
+ * body without the scanner mistaking its quotes for the end of the literal — the case the line scanner refused.
+ */
+fun skipInterpolation(text: String, open: Int): Int {
+    var index = open
+    var depth = 1
+    while (index < text.length) {
+        val character = text[index]
+        when {
+            text.startsWith("//", index) -> {
+                val newline = text.indexOf('\n', index)
+                index = if (newline < 0) text.length else newline
+            }
+            text.startsWith("/*", index) -> {
+                val closed = skipBlockComment(text, index)
+                if (closed < 0) return -1
+                index = closed
+            }
+            text.startsWith("\"\"\"", index) -> {
+                val closed = scanStringLiteral(text, index, true)
+                if (closed.first < 0) return -1
+                index = closed.first
+            }
+            character == '"' -> {
+                val closed = scanStringLiteral(text, index, false)
+                if (closed.first < 0) return -1
+                index = closed.first
+            }
+            character == '\'' -> {
+                val closed = scanCharLiteral(text, index)
+                if (closed < 0) return -1
+                index = closed
+            }
+            character == '{' -> {
+                depth++
+                index++
+            }
+            character == '}' -> {
+                depth--
+                if (depth == 0) return index + 1
+                index++
+            }
+            else -> index++
+        }
     }
-    val value = arguments.substringAfter("=").trim()
-    if (!value.startsWith("\"") || !value.endsWith("\"") || value.length < 2) {
-        report.add(fileName, number, "@Export's range must be a string literal")
-        return ""
-    }
-    val text = value.substring(1, value.length - 1)
-    val parts = text.split(",")
-    if (parts.size != 3 || parts.any { it.toDoubleOrNull() == null }) {
-        report.add(fileName, number, "range \"$text\" is not three numbers \"min,max,step\"")
-    }
-    return text
+    return -1
 }
 
-fun parseProperty(
-    line: String,
-    fileName: String,
-    number: Int,
-    range: String?,
-    baseType: String,
-    report: GeneratorReport,
-): ParsedProperty? {
-    val writable = line.startsWith("var ")
-    val declaration = line.removePrefix("var ").removePrefix("val ").trim()
-    val name = declaration.substringBefore(":").trim()
-    if (!declaration.contains(":")) {
-        report.add(fileName, number, "exported property `$name` needs an explicit type (the engine table is typed)")
+/**
+ * Just past the string literal starting at [from], with the second half `false` when the literal interpolates.
+ *
+ * A single-quoted literal may not cross a newline. A triple-quoted one ends at the first `"""`, and a quote at
+ * the very end of its text is spelled with a fourth one (`"""a""""` is the text `a"`).
+ */
+fun scanStringLiteral(text: String, from: Int, triple: Boolean): Pair<Int, Boolean> {
+    var index = if (triple) from + 3 else from + 1
+    var plain = true
+    while (index < text.length) {
+        val character = text[index]
+        when {
+            character == '\\' -> index += 2
+            !triple && character == '\n' -> return Pair(-1, plain)
+            !triple && character == '"' -> return Pair(index + 1, plain)
+            triple && text.startsWith("\"\"\"", index) -> {
+                var close = index + 3
+                if (close < text.length && text[close] == '"') close++
+                return Pair(close, plain)
+            }
+            character == '$' -> {
+                val next = if (index + 1 < text.length) text[index + 1] else ' '
+                when {
+                    next == '{' -> {
+                        plain = false
+                        val closed = skipInterpolation(text, index + 2)
+                        if (closed < 0) return Pair(-1, plain)
+                        index = closed
+                    }
+                    next.isLetter() || next == '_' -> {
+                        plain = false
+                        index++
+                        while (index < text.length && (text[index].isLetterOrDigit() || text[index] == '_')) index++
+                    }
+                    else -> index++
+                }
+            }
+            else -> index++
+        }
+    }
+    return Pair(-1, plain)
+}
+
+/** Just past the character literal at [from]; -1 unless the shape is `'x'`, `'\n'` or `'\u0000'`. */
+fun scanCharLiteral(text: String, from: Int): Int {
+    var index = from + 1
+    if (index >= text.length) return -1
+    if (text[index] == '\\') {
+        index++
+        if (index >= text.length) return -1
+        if (text[index] == 'u') {
+            index += 5
+            return if (index < text.length && text[index] == '\'') index + 1 else -1
+        }
+        index++
+    } else {
+        index++
+    }
+    return if (index < text.length && text[index] == '\'') index + 1 else -1
+}
+
+/**
+ * Just past the numeric literal starting at [from].
+ *
+ * The two shapes a greedy scanner gets wrong are both handled: `1..5` must not take the range operator's first
+ * dot for a decimal point, and `1.toString()` must not read `.toString` as a fraction. A suffix belongs to the
+ * literal, so `3L` is one token.
+ */
+fun scanNumber(text: String, from: Int): Int {
+    var index = from
+    if (text[index] == '0' && index + 1 < text.length &&
+        (text[index + 1] == 'x' || text[index + 1] == 'X' || text[index + 1] == 'b' || text[index + 1] == 'B')) {
+        index += 2
+        while (index < text.length && (text[index].isLetterOrDigit() || text[index] == '_')) index++
+        return index
+    }
+    while (index < text.length && (text[index].isDigit() || text[index] == '_')) index++
+    if (index + 1 < text.length && text[index] == '.' && text[index + 1].isDigit()) {
+        index++
+        while (index < text.length && (text[index].isDigit() || text[index] == '_')) index++
+    }
+    if (index < text.length && (text[index] == 'e' || text[index] == 'E')) {
+        val signed = index + 2 < text.length && (text[index + 1] == '+' || text[index + 1] == '-') && text[index + 2].isDigit()
+        when {
+            signed -> index += 3
+            index + 1 < text.length && text[index + 1].isDigit() -> index += 2
+            else -> return index
+        }
+        while (index < text.length && (text[index].isDigit() || text[index] == '_')) index++
+    }
+    if (index < text.length && (text[index] == 'L' || text[index] == 'l' || text[index] == 'f' || text[index] == 'F')) index++
+    return index
+}
+
+/**
+ * The file as tokens. Comments and whitespace are gone, so no parser step has to skip them, and a line number is
+ * recovered from the offset — which is what lets a rule name the line the author sees for a declaration that
+ * spans several.
+ *
+ * A lexical failure abandons the file instead of carrying on: continuing with a desynchronised stream is how the
+ * line scanner once turned one unclosed comment into "no tasks registered at all".
+ */
+fun tokenize(text: String, fileName: String, report: GeneratorReport): List<Tok>? {
+    val lineStarts = ArrayList<Int>()
+    lineStarts.add(0)
+    for (index in text.indices) if (text[index] == '\n') lineStarts.add(index + 1)
+    fun lineOf(index: Int): Int {
+        var low = 0
+        var high = lineStarts.size - 1
+        while (low < high) {
+            val middle = (low + high + 1) / 2
+            if (lineStarts[middle] <= index) low = middle else high = middle - 1
+        }
+        return low + 1
+    }
+
+    val out = ArrayList<Tok>()
+    var index = 0
+    while (index < text.length) {
+        val character = text[index]
+        val line = lineOf(index)
+        fun emit(kind: TokKind, end: Int, tokenText: String = text.substring(index, end), plain: Boolean = true) {
+            out.add(Tok(kind, tokenText, index, end, line, plain))
+            index = end
+        }
+        when {
+            character.isWhitespace() -> index++
+            text.startsWith("//", index) -> {
+                val newline = text.indexOf('\n', index)
+                index = if (newline < 0) text.length else newline
+            }
+            text.startsWith("/*", index) -> {
+                val closed = skipBlockComment(text, index)
+                if (closed < 0) {
+                    report.add(fileName, line - 1, "a block comment is never closed")
+                    return null
+                }
+                index = closed
+            }
+            text.startsWith("\"\"\"", index) -> {
+                val closed = scanStringLiteral(text, index, true)
+                if (closed.first < 0) {
+                    report.add(fileName, line - 1, "a triple-quoted string is never closed")
+                    return null
+                }
+                emit(TokKind.STR, closed.first, plain = closed.second)
+            }
+            character == '"' -> {
+                val closed = scanStringLiteral(text, index, false)
+                if (closed.first < 0) {
+                    report.add(
+                        fileName,
+                        line - 1,
+                        "a string literal is never closed (text spanning lines needs a triple-quoted literal)",
+                    )
+                    return null
+                }
+                emit(TokKind.STR, closed.first, plain = closed.second)
+            }
+            character == '\'' -> {
+                val closed = scanCharLiteral(text, index)
+                if (closed < 0) {
+                    report.add(fileName, line - 1, "not a character literal")
+                    return null
+                }
+                emit(TokKind.STR, closed)
+            }
+            character.isDigit() -> {
+                val end = scanNumber(text, index)
+                emit(TokKind.NUM, end)
+            }
+            character == '`' -> {
+                val close = text.indexOf('`', index + 1)
+                if (close < 0) {
+                    report.add(fileName, line - 1, "a back-quoted name is never closed")
+                    return null
+                }
+                emit(TokKind.ID, close + 1, text.substring(index + 1, close))
+            }
+            character.isLetter() || character == '_' -> {
+                var end = index
+                while (end < text.length && (text[end].isLetterOrDigit() || text[end] == '_')) end++
+                emit(TokKind.ID, end)
+            }
+            else -> {
+                val two = if (index + 1 < text.length) text.substring(index, index + 2) else ""
+                if (two in operatorWords) emit(TokKind.PUNCT, index + 2) else emit(TokKind.PUNCT, index + 1)
+            }
+        }
+    }
+    return out
+}
+
+/** One `@Name(arguments)` in declaration position. The argument range is in token indices, empty when written bare. */
+class Annotation(val name: String, val argsStart: Int, val argsEnd: Int, val line: Int)
+
+/**
+ * The token cursor both the file pass and the member pass share. [end] bounds it so the member pass cannot
+ * wander out of the class body it was handed — a member list parsed past its braces would invent table entries
+ * for whatever came next.
+ */
+class Cursor(
+    val fileName: String,
+    val text: String,
+    val toks: List<Tok>,
+    val report: GeneratorReport,
+    var end: Int,
+) {
+    var pos = 0
+
+    /**
+     * Set by the first refusal this cursor records. It is per file rather than read back off
+     * [GeneratorReport.hasProblems], because that report spans the whole file set: a failure in `player.kt` would
+     * otherwise make the next file bail out of its own loop at its first annotation and report nothing about it.
+     */
+    var failed = false
+
+    val atEnd: Boolean get() = pos >= end
+
+    fun cur(): Tok = toks[pos]
+
+    fun at(offset: Int): Tok? = if (pos + offset in 0 until end) toks[pos + offset] else null
+
+    fun isWord(word: String): Boolean = pos < end && toks[pos].kind == TokKind.ID && toks[pos].text == word
+
+    fun isPunct(symbol: String): Boolean = pos < end && toks[pos].kind == TokKind.PUNCT && toks[pos].text == symbol
+
+    fun word(): String? = if (pos < end && toks[pos].kind == TokKind.ID) toks[pos].text else null
+
+    fun eatWord(word: String): Boolean {
+        if (!isWord(word)) return false
+        pos++
+        return true
+    }
+
+    fun eatPunct(symbol: String): Boolean {
+        if (!isPunct(symbol)) return false
+        pos++
+        return true
+    }
+
+    /**
+     * Refuse at the cursor. The line is the one the author sees for the declaration that triggered it, even when
+     * that declaration spans ten lines; a cursor already past its bound reports the last token rather than
+     * nothing, because a silent refusal is how a rule stops being a rule.
+     */
+    fun fail(message: String) {
+        failed = true
+        val token = toks[(pos.coerceAtMost(toks.size - 1)).coerceAtLeast(0)]
+        report.add(fileName, token.line - 1, message)
+    }
+
+    fun failAt(token: Tok, message: String) {
+        failed = true
+        report.add(fileName, token.line - 1, message)
+    }
+
+    /** The source a token came from, quotes and escapes included. */
+    fun slice(token: Tok): String = text.substring(token.start, token.end)
+
+    /** The source strictly between a pair of brackets — the group's own text, not the tokens inside it. */
+    fun between(open: Tok, close: Tok): String = text.substring(open.end, close.start)
+
+    /**
+     * True where a new member begins, or at the bound. A `;` is the caller's case; everything else that can end a
+     * member is either a declaration start or the closing brace of the body.
+     */
+    fun startsDeclaration(): Boolean {
+        if (atEnd) return true
+        val token = toks[pos]
+        if (token.kind == TokKind.PUNCT && token.text == "@") return true
+        if (token.kind != TokKind.ID) return false
+        if (token.text in memberStartWords) return true
+        if (token.text !in modifierWords) return false
+        // A modifier counts only when a declaration word follows it, so `val open = 1` is not read as
+        // `open` + a property named `= 1`.
+        var offset = 1
+        while (at(offset) != null && at(offset)!!.kind == TokKind.ID && at(offset)!!.text in modifierWords) offset++
+        val target = at(offset)
+        return target != null && target.kind == TokKind.ID && target.text in memberStartWords
+    }
+
+    /** Consumes the bracket group at the cursor. Angle brackets are not counted: `a < b` has no matching partner. */
+    fun skipGroup() {
+        var depth = 0
+        while (pos < end) {
+            val token = toks[pos]
+            if (token.kind == TokKind.PUNCT) {
+                when (token.text) {
+                    "{", "(", "[" -> depth++
+                    "}", ")", "]" -> depth--
+                    ";" -> if (depth == 0) {
+                        pos++
+                        return
+                    }
+                    else -> Unit
+                }
+            }
+            pos++
+            if (depth == 0) return
+        }
+    }
+
+    /** To the end of the current member: a `;`, the body's closing brace, or the next declaration. */
+    fun skipToMemberEnd() {
+        while (pos < end) {
+            val token = toks[pos]
+            if (token.kind == TokKind.PUNCT) {
+                when (token.text) {
+                    ";" -> {
+                        pos++
+                        return
+                    }
+                    "}" -> return
+                    "{", "(", "[" -> {
+                        skipGroup()
+                        continue
+                    }
+                    else -> Unit
+                }
+            }
+            if (startsDeclaration()) return
+            pos++
+        }
+    }
+
+    /** Skips a whole declaration the parser decided not to read: a helper, a nested type, a refused member. */
+    fun skipMember() {
+        while (!atEnd) {
+            val token = toks[pos]
+            if (token.kind == TokKind.PUNCT && (token.text == "{" || token.text == "(" || token.text == "[")) {
+                skipGroup()
+                continue
+            }
+            if (startsDeclaration()) return
+            pos++
+        }
+    }
+
+    /** Reads the group text of an annotation's argument list, bounded by the token indices it recorded. */
+    fun annotationArguments(annotation: Annotation): List<Tok> =
+        (annotation.argsStart until annotation.argsEnd).map { toks[it] }
+}
+
+/**
+ * Annotations in declaration position, including the use-site form (`@file:OptIn(…)`).
+ *
+ * An unknown annotation is refused rather than ignored, and the reason is its failure mode: `@Exportt var lives`
+ * compiles, mounts nothing, and surfaces as a property the Inspector never lists. A refusal names the annotation,
+ * so a typo costs one build instead of one debugging session. [inertAnnotations] is the one exemption: `@Suppress`
+ * and `@Deprecated` say nothing the table would read, so ignoring them is the correct answer, not a missing one.
+ */
+fun readAnnotations(c: Cursor): List<Annotation> {
+    val out = ArrayList<Annotation>()
+    while (c.isPunct("@")) {
+        val at = c.cur()
+        c.pos++
+        var targeted = false
+        if (c.word() != null && c.isPunct(":")) {
+            c.pos += 2
+            targeted = true
+        }
+        val name = c.word()
+        if (name == null) {
+            c.fail("a '@'${if (targeted) " use-site target" else ""} must be followed by an annotation name")
+            return out
+        }
+        c.pos++
+        var argsStart = c.pos
+        var argsEnd = c.pos
+        if (c.isPunct("(")) {
+            argsStart = c.pos + 1
+            c.skipGroup()
+            argsEnd = c.pos - 1
+        }
+        if (name !in knownAnnotations && name !in inertAnnotations) {
+            c.failAt(
+                at,
+                "`@$name` is not one of the annotations this generator reads (${knownAnnotations.joinToString()}) — " +
+                    "an unrecognised annotation is refused instead of ignored, because the likely cause is a typo " +
+                    "in `@Export` or `@Signal`, and the silent version is a member the engine never lists",
+            )
+        }
+        out.add(Annotation(name, argsStart, argsEnd, at.line))
+    }
+    return out
+}
+
+/** The modifier words in front of a member. Only consumed when a declaration word actually follows. */
+fun readModifiers(c: Cursor): List<String> {
+    val out = ArrayList<String>()
+    while (true) {
+        val token = c.at(0) ?: break
+        if (token.kind != TokKind.ID || token.text !in modifierWords) break
+        val next = c.at(1)
+        val declarationFollows = next != null && next.kind == TokKind.ID &&
+            (next.text in memberStartWords || next.text in modifierWords)
+        if (!declarationFollows) break
+        c.pos++
+        out.add(token.text)
+    }
+    return out
+}
+
+/** `a.b.c` as written; the empty string when the cursor is not on a name. */
+fun readQualifiedName(c: Cursor): String {
+    val parts = ArrayList<String>()
+    c.word()?.let {
+        parts.add(it)
+        c.pos++
+    }
+    while (c.isPunct(".") && c.at(1)?.kind == TokKind.ID) {
+        c.pos += 2
+        parts.add(c.toks[c.pos - 1].text)
+    }
+    return parts.joinToString(".")
+}
+
+/**
+ * A declared type as the canonical spelling the boundary table is keyed by.
+ *
+ * Built from tokens, so `Map<String,Long>`, `Map<String, Long>` and `Map< String , Long >` are one type and
+ * `List<List<Long>>` reads as the nested spelling it is instead of a comma-cut fragment. Each level consumes
+ * exactly one `>`, which is why `>>` is lexed as two tokens. A qualified spelling reduces to its last segment,
+ * because `kotlin.collections.List<Long>` is the same declared type.
+ */
+fun readType(c: Cursor): String? {
+    if (c.isPunct("(")) {
+        c.fail("a function type is outside the script subset — the boundary carries values, and a `(Long) -> Unit` " +
+            "parameter has no engine representation")
         return null
     }
-    // Kotlin has no `@export var x: Node2D` that could ever hold "nothing", so an object export is written
-    // `Node2D?` and read back through `?.instanceId ?: 0L`. Nothing else may be nullable: a `Long?` has no
-    // NIL-shaped value the Inspector could answer with, and a `List<Long>?` would have to choose between an
-    // empty array and a missing one.
-    val declared = canonicalType(declaration.substringAfter(":").substringBefore("=").trim())
-    val nullable = declared.endsWith("?")
-    val type = declared.removeSuffix("?")
-    val initializer = declaration.substringAfter("=", "").trim()
-    if (nullable && type !in objectExportTypes) {
+    val name = readQualifiedName(c)
+    if (name.isEmpty()) {
+        c.fail("a type name is expected here")
+        return null
+    }
+    var spelling = name.substringAfterLast(".")
+    if (c.isPunct("<")) {
+        c.pos++
+        val arguments = ArrayList<String>()
+        while (true) {
+            val argument = readType(c) ?: return null
+            arguments.add(argument)
+            if (c.eatPunct(",")) continue
+            break
+        }
+        if (!c.eatPunct(">")) {
+            c.fail("the type arguments of `$spelling` are not closed")
+            return null
+        }
+        spelling = "$spelling<${arguments.joinToString(", ")}>"
+    }
+    if (c.isPunct("?")) {
+        c.pos++
+        spelling = "$spelling?"
+    }
+    return spelling
+}
+
+/** One top-level `class` as the file pass saw it: the name, the declared supertypes, and where the body is. */
+class ClassShape(
+    val className: String,
+    /** The `class` keyword itself — the anchor every header-level message points at. */
+    val headerToken: Tok,
+    /** In declaration order. The empty list is `class Helper`, which is not a script class. */
+    val supertypes: List<SuperShape>,
+    val bodyStart: Int,
+    val bodyEnd: Int,
+)
+
+/** One entry of a `: A(), B()` list — the last name segment, plus the text it was invoked with. */
+class SuperShape(val name: String, val arguments: String, val line: Int)
+
+/**
+ * The class header: `Name(ctor) : Base(args), Other { body }`.
+ *
+ * A primary constructor is read and refused when it carries anything: the engine constructs a script instance
+ * through `ScriptClass.newState(name, instanceId)`, so a parameter nobody can fill is a class that compiles and
+ * never mounts.
+ */
+fun parseClassShape(c: Cursor): ClassShape? {
+    val classToken = c.cur()
+    if (!c.eatWord("class")) return null
+    val nameToken = c.cur()
+    val name = c.word()
+    if (name == null) {
+        c.fail("a class name is expected after `class`")
+        return null
+    }
+    c.pos++
+    if (c.isPunct("<")) {
+        c.failAt(nameToken, "`$name` has type parameters — the engine instantiates a script class and has no way " +
+            "to name a type argument")
+        return null
+    }
+    if (c.isPunct("(")) {
+        val open = c.cur()
+        c.skipGroup()
+        val arguments = c.between(open, c.toks[(c.pos - 1).coerceAtLeast(0)]).trim()
+        if (arguments.isNotEmpty()) {
+            c.failAt(nameToken, "`$name($arguments)` — a script class takes no constructor parameters; the engine " +
+                "constructs it through `newState(name, instanceId)` and per-instance state is assigned after")
+            return null
+        }
+    }
+    val supertypes = ArrayList<SuperShape>()
+    if (c.eatPunct(":")) {
+        while (true) {
+            val superName = readQualifiedName(c)
+            if (superName.isEmpty()) {
+                c.fail("a supertype name is expected after `:`")
+                return null
+            }
+            if (c.isPunct("<")) {
+                c.fail("a generic supertype is outside the script subset — `$superName` would need a type argument " +
+                    "the engine cannot supply")
+                return null
+            }
+            val open = if (c.isPunct("(")) c.cur() else null
+            var arguments = ""
+            if (open != null) {
+                c.skipGroup()
+                arguments = c.between(open, c.toks[(c.pos - 1).coerceAtLeast(0)]).trim()
+                if (arguments.isNotEmpty()) {
+                    c.failAt(open, "`$superName($arguments)` — a script base class is constructed by the engine " +
+                        "with no arguments")
+                    return null
+                }
+            }
+            supertypes.add(SuperShape(superName.substringAfterLast("."), arguments, (open ?: classToken).line))
+            if (c.eatPunct(",")) continue
+            break
+        }
+    }
+    if (c.isWord("where")) {
+        c.fail("a `where` clause is outside the script subset")
+        return null
+    }
+    var bodyStart = c.pos
+    var bodyEnd = c.pos
+    if (c.isPunct("{")) {
+        c.pos++
+        bodyStart = c.pos
+        var depth = 1
+        while (!c.atEnd && depth > 0) {
+            val token = c.cur()
+            if (token.kind == TokKind.PUNCT) {
+                when (token.text) {
+                    "{" -> depth++
+                    "}" -> depth--
+                    else -> Unit
+                }
+            }
+            if (depth > 0) c.pos++
+        }
+        if (depth != 0) {
+            c.failAt(classToken, "the body of `$name` is never closed")
+            return null
+        }
+        bodyEnd = c.pos
+        c.pos++
+    }
+    return ClassShape(name, classToken, supertypes, bodyStart, bodyEnd)
+}
+
+/**
+ * One script file: scanned, class header read, members parsed.
+ *
+ * Returns null for a file that declares no script class (shared data or helpers) and reports every rule it had to
+ * refuse at the line of the declaration that triggered it.
+ */
+fun parseScriptSource(text: String, fileName: String, report: GeneratorReport): ParsedScript? {
+    val tokens = tokenize(text, fileName, report) ?: return null
+    val file = Cursor(fileName, text, tokens, report, tokens.size)
+    var packageName: String? = null
+    val scriptClasses = ArrayList<ClassShape>()
+
+    while (!file.atEnd && !file.failed) {
+        val annotations = readAnnotations(file)
+        if (file.failed) return null
+        val modifiers = readModifiers(file)
+        if (file.atEnd) break
+        val keyword = file.word()
+        val token = file.cur()
+        when {
+            keyword == "package" -> {
+                file.pos++
+                packageName = readQualifiedName(file)
+            }
+            keyword == "import" -> {
+                file.pos++
+                while (!file.atEnd && !file.startsDeclaration() && !file.isPunct(";")) file.pos++
+                file.eatPunct(";")
+            }
+            keyword == "class" -> {
+                if ("annotation" in modifiers || "enum" in modifiers) {
+                    file.skipMember()
+                } else {
+                    scriptClasses.add(parseClassShape(file) ?: return null)
+                }
+            }
+            keyword == "interface" || keyword == "object" || keyword == "typealias" ||
+                keyword == "fun" || keyword == "val" || keyword == "var" -> {
+                // A top-level helper: compiled with the file, never mounted, so nothing reads it beyond
+                // recognising the declaration and stepping over it.
+                file.pos++
+                file.skipMember()
+            }
+            token.kind == TokKind.PUNCT -> {
+                file.fail("unexpected `${file.slice(token)}` at the top level of a script file")
+                return null
+            }
+            else -> {
+                file.fail("top-level `$keyword` is outside the subset (a package declaration, imports, helper " +
+                    "declarations and script classes)")
+                return null
+            }
+        }
+    }
+
+    if (scriptClasses.isEmpty()) return null
+    if (scriptClasses.size > 1) {
+        val extra = scriptClasses[1]
         report.add(
             fileName,
-            number,
+            extra.headerToken.line - 1,
+            "a second script class in one file is outside the subset: `res://scripts/$fileName` resolves to " +
+                "exactly one table through the path registry, so a loader could not choose which class to mount " +
+                "(this file declares ${scriptClasses.joinToString(", ") { it.className }})",
+        )
+        return null
+    }
+    val shape = scriptClasses[0]
+    if (packageName == null) {
+        report.addRaw("$fileName: a script file must declare a package, so the generated table can name the class\n")
+        return null
+    }
+    return buildScript(fileName, packageName, shape, text, tokens, report)
+}
+
+/**
+ * The base the engine is told about, from the declared supertype list.
+ *
+ * `GodotScript` answers `Object` — the permissive base, so a script can mount on a `Resource` too; `Node2D`
+ * answers `Node2D`, and `_instance_create` then refuses an owner that is not one. A chain through another script
+ * class is refused **by name** here: the question it raises is which members the subclass inherits, and that
+ * needs the whole file set rather than one file, which is #50's second half.
+ */
+fun resolveBase(shape: ClassShape, c: Cursor): String? {
+    if (shape.supertypes.isEmpty()) {
+        c.failAt(shape.headerToken, "`class ${shape.className}` has no supertype — a script class derives from " +
+            "GodotScript or Node2D")
+        return null
+    }
+    if (shape.supertypes.size > 1) {
+        c.failAt(
+            shape.headerToken,
+            "`${shape.className}` declares ${shape.supertypes.size} supertypes " +
+                "(${shape.supertypes.joinToString { it.name }}) — one of them is the engine base, and this parser " +
+                "cannot tell an interface from a second class without type resolution, so it refuses rather than " +
+                "picking one",
+        )
+        return null
+    }
+    val name = shape.supertypes[0].name
+    return when (name) {
+        "GodotScript" -> "Object"
+        "Node2D" -> "Node2D"
+        else -> {
+            c.failAt(
+                shape.headerToken,
+                "`${shape.className}` derives from `$name`, which is not a script base on this boundary today: " +
+                    "the engine base type is answered from `GodotScript` (any owner) or `Node2D`, and a chain " +
+                    "through another script class arrives with #50 — it asks which members the subclass inherits, " +
+                    "and that needs the whole file set rather than one file",
+            )
+            null
+        }
+    }
+}
+
+/** A method as the member pass read it, with the token the rules point at when they fire. */
+class MethodShape(val method: ParsedMethod, val nameToken: Tok)
+
+/**
+ * `fun name(a: T, b: U): R { … }` or `fun name(): R = expression`.
+ *
+ * The signature is read as tokens, so it may span any number of lines, and the body is skipped as a group — which
+ * is what lets an inline lambda, a `when` with braces, or interpolated text with quotes sit inside it without
+ * moving the parser.
+ */
+fun parseFunction(c: Cursor): MethodShape? {
+    val funToken = c.cur()
+    c.pos++
+    if (c.isPunct("<")) {
+        c.failAt(funToken, "a generic method is outside the script subset — the engine dispatches by name and has " +
+            "no way to name a type argument at the call")
+        return null
+    }
+    val nameToken = c.cur()
+    val name = c.word()
+    if (name == null) {
+        c.fail("a method name is expected after `fun`")
+        return null
+    }
+    c.pos++
+    if (c.isPunct(".")) {
+        c.failAt(nameToken, "`$name.` reads as an extension function — the engine dispatches on the instance, and " +
+            "a receiver would be a parameter the caller has no way to pass")
+        return null
+    }
+    if (!c.isPunct("(")) {
+        c.failAt(nameToken, "method `$name` needs a parameter list")
+        return null
+    }
+    c.pos++
+    val arguments = ArrayList<ParsedArgument>()
+    if (!c.isPunct(")")) {
+        while (true) {
+            // A trailing comma is legal Kotlin and the natural way to write a parameter list one-per-line, so the
+            // list ends here rather than expecting one more parameter.
+            if (c.isPunct(")")) break
+            if (c.isPunct("@")) {
+                c.fail("annotations on a parameter are outside the script subset")
+                return null
+            }
+            if (c.isWord("vararg")) {
+                c.fail("varargs are outside the subset (the engine passes a fixed arity)")
+                return null
+            }
+            val parameterName = c.word()
+            if (parameterName == null) {
+                c.fail("every parameter of `$name` needs a name and an explicit type")
+                return null
+            }
+            c.pos++
+            if (!c.eatPunct(":")) {
+                c.fail("parameter `$parameterName` of `$name` needs an explicit type (the engine table is typed)")
+                return null
+            }
+            val type = readType(c) ?: return null
+            if (c.isPunct("=")) {
+                // The default is read so the rest of the list still parses, then refused: honouring it is an
+                // arity question (which call reaches which parameter), and that is #50's third half.
+                c.pos++
+                while (!c.atEnd && !c.isPunct(",") && !c.isPunct(")")) {
+                    if (c.isPunct("{") || c.isPunct("(") || c.isPunct("[")) c.skipGroup() else c.pos++
+                }
+                c.fail(
+                    "default argument values are outside the subset today (`$parameterName` of `$name`) — the call " +
+                        "site may then pass fewer arguments than the table declares, which arrives with #50",
+                )
+                return null
+            }
+            if (!engineTypes.containsKey(type)) {
+                c.fail(
+                    "parameter `$parameterName: $type` of `$name` needs a supported type ($supportedBoundaryTypes)" +
+                        if (type.contains("<")) {
+                            " — a container carries either the four scalars or one declared object class, so " +
+                                "List<Callable>, List<List<Long>> and Map<String, List<Long>> are refused; a map's " +
+                                "keys are always text"
+                        } else "",
+                )
+                return null
+            }
+            arguments.add(ParsedArgument(parameterName, type))
+            if (c.eatPunct(",")) continue
+            break
+        }
+    }
+    if (!c.eatPunct(")")) {
+        c.fail("the parameter list of `$name` is not closed")
+        return null
+    }
+    var declaredReturn: String? = null
+    if (c.eatPunct(":")) {
+        declaredReturn = readType(c) ?: return null
+    }
+    var rejected = false
+    val returnType = when {
+        declaredReturn == null || declaredReturn.isEmpty() || declaredReturn == "Unit" -> null
+        declaredReturn == "Int" || declaredReturn == "Float" -> {
+            c.fail("`$name` returns $declaredReturn — engine INT is int64 and engine FLOAT is double, so declare " +
+                "Long or Double")
+            rejected = true
+            null
+        }
+        !engineTypes.containsKey(declaredReturn) -> {
+            c.fail("`$name` returns `$declaredReturn`, which is outside the subset ($supportedBoundaryTypes)")
+            rejected = true
+            null
+        }
+        else -> declaredReturn
+    }
+    if (rejected) return null
+    if (c.isPunct("{")) {
+        c.skipGroup()
+    } else if (c.isPunct("=")) {
+        c.pos++
+        c.skipToMemberEnd()
+    } else {
+        c.failAt(nameToken, "a script method needs a body — the engine calls it, so a member with nothing to run " +
+            "has no answer to give")
+        return null
+    }
+    return MethodShape(ParsedMethod(name, arguments, returnType), nameToken)
+}
+
+/**
+ * `@Export var name: T = literal`, with only the defaults the boundary can honour.
+ *
+ * A default is the revert value the Inspector's arrow restores, so it has to be nameable before any scene runs.
+ * Each shape is checked against the declared type *here* rather than left for the compiler: `@Export var lives:
+ * Long = 1.5` used to reach generated code as `IntValue(1.5)` and fail there, blaming a file the author never
+ * wrote.
+ */
+fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: Annotation): ParsedProperty? {
+    val keywordToken = c.cur()
+    c.pos++
+    val nameToken = c.cur()
+    val name = c.word()
+    if (name == null) {
+        c.fail("an exported property needs a name")
+        return null
+    }
+    c.pos++
+    if (!c.eatPunct(":")) {
+        c.failAt(nameToken, "exported property `$name` needs an explicit type (the engine table is typed)")
+        return null
+    }
+    val declared = readType(c) ?: return null
+    // An empty string means "no range"; the refusal case sets `c.failed`. Returning null for "no range" — which an
+    // earlier draft did — makes a bare `@Export` look like a failed parse, and the file then drops out of the
+    // registry without a message.
+    val range = readExportRange(c, export)
+    if (c.failed) return null
+    val nullable = declared.endsWith("?")
+    val type = declared.removeSuffix("?")
+    if (nullable && type !in objectExportTypes) {
+        c.failAt(
+            nameToken,
             "`@Export …: $declared` — only an object export (`Node?`, `Node2D?`, `RefCounted?`) may be nullable; " +
                 "a nullable scalar or container has no engine value that means \"absent\"",
         )
@@ -849,170 +1449,321 @@ fun parseProperty(
     }
     val engine = engineTypes[type]
     if (engine == null) {
-        report.add(
-            fileName,
-            number,
-            "`@Export …: $type` is outside the property subset — supported boundary types are $supportedBoundaryTypes, " +
-                "and engine INT is int64 while engine FLOAT is double, so Int/Float are rejected rather than widened"
+        c.failAt(
+            nameToken,
+            "`@Export …: $type` is outside the property subset — supported boundary types are " +
+                "$supportedBoundaryTypes, and engine INT is int64 while engine FLOAT is double, so Int/Float are " +
+                "rejected rather than widened",
         )
         return null
     }
     if (!engine.exportable) {
-        report.add(fileName, number, exportRefusal(type))
+        c.failAt(nameToken, exportRefusal(type))
         return null
     }
-    // The refusal GDScript makes at the same point, for the same reason: a node reference is only meaningful on
-    // a class the scene tree can hold (modules/gdscript/gdscript_parser.cpp:4869-4872, :4940-4943).
     val nodeElement = containerElementType(type).let { it == "Node" || it == "Node2D" }
     if ((type == "Node" || type == "Node2D" || nodeElement) && baseType != "Node2D") {
-        report.add(
-            fileName,
-            number,
+        c.failAt(
+            nameToken,
             "`@Export …: $declared` needs a `Node`-derived script class, and this one derives from GodotScript — " +
                 "GDScript refuses the same export",
         )
         return null
     }
     if (type in objectExportTypes && !nullable) {
-        report.add(
-            fileName,
-            number,
-            "object export `$name` must be declared `$type?` with `null` as its default — there is no literal " +
-                "node or resource an unrunning script could name",
+        c.failAt(
+            nameToken,
+            "object export `$name` must be declared `$type?` with `null` as its default — there is no literal node " +
+                "or resource an unrunning script could name",
         )
         return null
     }
-    if (initializer.isEmpty()) {
-        report.add(fileName, number, "exported property `$name` needs a literal initializer — that value is the revert default")
+    val literal = readExportLiteral(c, type, name) ?: return null
+    if (range.isNotEmpty() && type !in listOf("Long", "Double")) {
+        c.failAt(keywordToken, "range hints require a numeric property")
         return null
     }
-    // The revert default for the shapes that hold a reference is the *absent* one, and only it: a non-empty
-    // container default would have to name elements that do not exist yet at construction, and a node or
-    // resource default would have to name an id the loader rewrites on every instantiation.
-    val literalValid = when {
-        type in objectExportTypes -> initializer == "null"
-        type.startsWith("List<") -> initializer == "listOf()"
-        type.startsWith("Map<") -> initializer == "mapOf()"
-        type == "Boolean" -> initializer == "true" || initializer == "false"
-        type == "String" -> initializer.startsWith("\"") && initializer.endsWith("\"") && '$' !in initializer
-        else -> initializer.matches(Regex("""-?\d+(\.\d+)?"""))
-    }
-    if (!literalValid) {
-        report.add(
-            fileName,
-            number,
-            when {
-                type in objectExportTypes ->
-                    "exported default for `$name` must be `null`: a reference is set by the scene, never by the source"
-                type.startsWith("List<") || type.startsWith("Map<") ->
-                    "exported default for `$name` must be the empty `listOf()`/`mapOf()`: an element could not be named either"
-                else -> "exported default `$initializer` must be a literal of type $type (no interpolation)"
-            },
-        )
+    // The declaration has to be over: a `;`, the body's closing brace, or the author moving to the next line.
+    if (!c.eatPunct(";") && !c.atEnd && !c.isPunct("}") && c.cur().line == nameToken.line) {
+        c.fail("after the default of `$name` the declaration has to end (a `;`, the closing brace, or a new line)")
         return null
     }
-    if (range != null && type !in listOf("Long", "Double")) {
-        report.add(fileName, number, "range hints require a numeric property")
-        return null
-    }
-    return ParsedProperty(name, type, initializer, range?.takeIf { it.isNotEmpty() }, writable)
+    return ParsedProperty(name, type, literal, range.takeIf { it.isNotEmpty() }, writable)
 }
 
-fun parseMethod(line: String, fileName: String, number: Int, report: GeneratorReport): ParsedMethod? {
-    // The split has to be paren- and quote-aware. `substringBefore("{")` plus `removeSuffix("=")` — what an
-    // earlier draft did — reads `fun kotlin_state(): String = "speed=$speed"` as a method returning
-    // `String`, which is fine, but `fun ping(): String = "{"` and any expression body containing a brace or an
-    // `=` inside text broke it. `maskStrings` keeps the structure characters and blanks the contents, so the
-    // closing paren and the first structural `=` or `{` of the tail are found here and then used to slice the
-    // raw line, where the parameter names and the return type still live.
-    val masked = maskStrings(line)
-    val open = masked.indexOf('(')
-    if (open < 0) {
-        report.add(fileName, number, "method `$line` needs a parameter list on the signature line")
+/**
+ * The `range = "min,max,step"` of one `@Export`, read from the annotation's own token range.
+ *
+ * Empty text means "no range" — a bare `@Export` and `@Export()` both do. Anything else in that argument list is
+ * refused rather than dropped: an ignored hint is a slider the author thinks exists.
+ */
+fun readExportRange(c: Cursor, export: Annotation): String {
+    val arguments = c.annotationArguments(export)
+    if (arguments.isEmpty()) return ""
+    if (arguments.size != 3 || arguments[0].kind != TokKind.ID || arguments[0].text != "range" ||
+        !(arguments[1].kind == TokKind.PUNCT && arguments[1].text == "=") || arguments[2].kind != TokKind.STR
+    ) {
+        c.failAt(
+            c.toks[export.argsStart],
+            "@Export supports only `range = \"min,max,step\"` today (a hint the generator dropped would be an " +
+                "Inspector slider the author believes exists)",
+        )
+        return ""
+    }
+    val value = c.slice(arguments[2])
+    val text = value.substring(1, value.length - 1)
+    val parts = text.split(",")
+    if (parts.size != 3 || parts.any { it.toDoubleOrNull() == null }) {
+        c.failAt(arguments[2], "range \"$text\" is not three numbers \"min,max,step\"")
+    }
+    return text
+}
+
+/**
+ * The default value one exported property may carry, returned as the source text to emit.
+ *
+ * The closed set is what the table can name before a scene runs: an integer literal for engine INT, a decimal for
+ * engine FLOAT, `true`/`false`, a plain (non-interpolated) string, `null` for a reference, and the empty
+ * `listOf()`/`mapOf()` for a container.
+ */
+fun readExportLiteral(c: Cursor, type: String, name: String): String? {
+    if (!c.eatPunct("=")) {
+        c.fail("exported property `$name` needs a literal initializer — that value is the revert default")
         return null
     }
-    var depth = 0
-    var close = -1
-    for (index in open until masked.length) {
-        when (masked[index]) {
-            '(' -> depth++
-            ')' -> {
-                depth--
-                // The *first* time the list balances. Without the guard the scan keeps going and reports the last
-                // balanced paren on the line, so an expression body like `= queue.size.toLong()` is cut inside its
-                // own call and its `=` is read as a default argument value.
-                if (depth == 0 && close < 0) {
-                    close = index
+    val negative = c.isPunct("-")
+    if (negative) c.pos++
+    if (c.atEnd) {
+        c.fail("exported property `$name` needs a literal initializer")
+        return null
+    }
+    val token = c.cur()
+    val spelled = if (negative) "-${c.slice(token)}" else c.slice(token)
+    val result: String = when {
+        type in objectExportTypes -> {
+            if (negative || token.kind != TokKind.ID || token.text != "null") {
+                c.fail("exported default for `$name` must be `null`: a reference is set by the scene, never by the " +
+                    "source")
+                return null
+            }
+            c.pos++
+            spelled
+        }
+        type.startsWith("List<") || type.startsWith("Map<") -> {
+            val constructor = if (type.startsWith("List<")) "listOf" else "mapOf"
+            val open = c.at(1)
+            val close = c.at(2)
+            val empty = negative.not() && token.kind == TokKind.ID && token.text == constructor &&
+                open != null && open.kind == TokKind.PUNCT && open.text == "(" &&
+                close != null && close.kind == TokKind.PUNCT && close.text == ")"
+            if (!empty) {
+                c.fail("exported default for `$name` must be the empty `$constructor()`: an element could not be " +
+                    "named either — a reference is set by the scene, and a value does not exist yet at " +
+                    "construction")
+                return null
+            }
+            c.pos += 3
+            // The whole initializer is the emitted text, not the constructor's name: the generated table writes
+            // `user.slots = listOf()`, and a bare `listOf` is a function reference.
+            "$constructor()"
+        }
+        type == "Boolean" -> {
+            if (negative || token.kind != TokKind.ID || (token.text != "true" && token.text != "false")) {
+                c.fail("exported default `$spelled` for `$name` must be a literal of type Boolean")
+                return null
+            }
+            c.pos++
+            spelled
+        }
+        type == "String" -> {
+            if (negative || token.kind != TokKind.STR) {
+                c.fail("exported default `$spelled` for `$name` must be a literal of type String")
+                return null
+            }
+            if (!token.plain) {
+                c.fail("exported default for `$name` must be a plain string literal, not interpolated text — the " +
+                    "revert value is built when the table is, not when the scene runs")
+                return null
+            }
+            c.pos++
+            spelled
+        }
+        type == "Long" -> {
+            if (token.kind != TokKind.NUM || !isIntegerLiteral(spelled)) {
+                c.fail("exported default `$spelled` for `$name` must be an integer literal (engine INT is int64; a " +
+                    "decimal or an `f` suffix belongs to a Double)")
+                return null
+            }
+            c.pos++
+            spelled
+        }
+        else -> {
+            if (token.kind != TokKind.NUM || !isDoubleLiteral(spelled)) {
+                c.fail("exported default `$spelled` for `$name` must be a decimal literal (engine FLOAT is double; " +
+                    "a bare integer is an Int literal where a Double is expected)")
+                return null
+            }
+            c.pos++
+            spelled
+        }
+    }
+    return result
+}
+
+/** `42`, `-7`, `1_000`, `0x1f`, with an optional `L` — the shapes engine INT can be handed at construction. */
+fun isIntegerLiteral(text: String): Boolean {
+    val body = text.removeSuffix("L").removeSuffix("l")
+    if (body.isEmpty() || body.contains('.') || body.contains('e') || body.contains('E')) return false
+    if (body.startsWith("0x") || body.startsWith("0X") || body.startsWith("0b") || body.startsWith("0B")) {
+        return body.length > 2 && body.drop(2).all { it.isLetterOrDigit() || it == '_' }
+    }
+    return body.all { it.isDigit() || it == '_' }
+}
+
+/** A decimal with a fraction or an exponent — what a Kotlin `Double` parameter accepts. */
+fun isDoubleLiteral(text: String): Boolean {
+    val body = text.removePrefix("-")
+    if (body.endsWith("f") || body.endsWith("F")) return false
+    if (body.startsWith("0x") || body.startsWith("0X") || body.startsWith("0b") || body.startsWith("0B")) return false
+    if (body.contains('e') || body.contains('E')) return true
+    return body.contains('.') && body.all { it.isDigit() || it == '.' || it == '_' }
+}
+
+/**
+ * The members of one script class: every method, every `@Signal`, every exported property — and the refusal, by
+ * name, for the declaration shapes the mount contract cannot express.
+ */
+fun buildScript(
+    fileName: String,
+    packageName: String,
+    shape: ClassShape,
+    text: String,
+    tokens: List<Tok>,
+    report: GeneratorReport,
+): ParsedScript? {
+    val body = Cursor(fileName, text, tokens, report, shape.bodyEnd)
+    body.pos = shape.bodyStart
+    val baseType = resolveBase(shape, body) ?: return null
+    val methods = ArrayList<ParsedMethod>()
+    val signals = ArrayList<ParsedMethod>()
+    val properties = ArrayList<ParsedProperty>()
+    // Name → the token that declared it. The engine dispatches by name alone today, so a second declaration under
+    // a name already in the table is a body nothing can reach.
+    val declaredNames = HashMap<String, Tok>()
+
+    while (!body.atEnd && !body.failed) {
+        val annotations = readAnnotations(body)
+        if (body.failed) return null
+        val modifiers = readModifiers(body)
+        if (body.atEnd) {
+            body.failAt(tokens.last(), "a declaration keyword is expected after `${modifiers.joinToString(" ")}`")
+            return null
+        }
+        val keyword = body.word()
+        val visibility = modifiers.firstOrNull { it == "private" || it == "internal" || it == "protected" }
+        val export = annotations.firstOrNull { it.name == "Export" }
+        val signaled = annotations.any { it.name == "Signal" }
+        when {
+            keyword == "fun" -> {
+                if (export != null) {
+                    body.fail("@Export annotates a property, not a method")
+                    return null
                 }
+                if (visibility != null) {
+                    // A visibility-hidden helper: compiled with the class, never mounted, so its types are the
+                    // compiler's business and the parser only steps over it.
+                    body.pos++
+                    body.skipMember()
+                    continue
+                }
+                val parsed = parseFunction(body) ?: return null
+                val method = parsed.method
+                if (signaled) {
+                    if (method.returnType != null) {
+                        body.failAt(parsed.nameToken, "a signal declaration must return Unit")
+                        return null
+                    }
+                    if (method.arguments.size > MAX_SIGNAL_ARGUMENTS) {
+                        body.failAt(
+                            parsed.nameToken,
+                            "signal `${method.name}` carries ${method.arguments.size} arguments — " +
+                                "`Node.emitSignal` is spelled out to $MAX_SIGNAL_ARGUMENTS (KFunction0 through " +
+                                "KFunction4), so a wider signal is refused here rather than failing as a Kotlin " +
+                                "overload error in the body",
+                        )
+                        return null
+                    }
+                    for (argument in method.arguments) {
+                        if (argument.type !in signalArgumentTypes) {
+                            body.failAt(
+                                parsed.nameToken,
+                                "signal argument `${argument.name}: ${argument.type}` of `${method.name}` cannot be " +
+                                    "emitted — a signal argument is snapshotted into a Variant of its own, and the " +
+                                    "writers are the four scalars, the name and the object types " +
+                                    "($supportedSignalTypes). A method parameter may carry more than a signal can.",
+                            )
+                            return null
+                        }
+                    }
+                    signals.add(method)
+                }
+                val already = declaredNames.put(method.name, parsed.nameToken)
+                if (already != null) {
+                    body.failAt(
+                        parsed.nameToken,
+                        "`${method.name}` is declared twice in `${shape.className}` (first on line " +
+                            "${already.line}) — the call site carries an argument count but the dispatch table is " +
+                            "keyed by name, so the second body would never run. Overloads distinguished by arity " +
+                            "arrive with #50",
+                    )
+                    return null
+                }
+                methods.add(method)
             }
-            else -> Unit
-        }
-    }
-    if (close < 0) {
-        report.add(fileName, number, "a multi-line signature is outside the subset (one declaration per line)")
-        return null
-    }
-    val name = line.substring("fun ".length, open).trim()
-    val parametersMasked = masked.substring(open + 1, close)
-    val parameters = line.substring(open + 1, close)
-    val tailMasked = masked.substring(close + 1)
-    val bodyStart = listOf(tailMasked.indexOf('='), tailMasked.indexOf('{')).filter { it >= 0 }.minOrNull()
-        ?: tailMasked.length
-    val tail = line.substring(close + 1, close + 1 + bodyStart).trim()
-    val declaredReturn = if (tail.contains(":")) canonicalType(tail.substringAfter(":").trim()) else null
-    if (parametersMasked.contains("=")) {
-        report.add(fileName, number, "default argument values are outside the subset")
-        return null
-    }
-    if (name.isEmpty() || !Regex("""[A-Za-z_][A-Za-z0-9_]*""").matches(name)) {
-        report.add(fileName, number, "`$name` is not a plain method name (generics and receiver types are outside the subset)")
-        return null
-    }
-    val arguments = ArrayList<ParsedArgument>()
-    if (parameters.isNotBlank()) {
-        for (part in splitParameters(parameters)) {
-            val parameter = part.trim()
-            if (parameter.startsWith("vararg")) {
-                report.add(fileName, number, "varargs are outside the subset (the engine passes a fixed arity)")
+            keyword == "val" || keyword == "var" -> {
+                if (signaled) {
+                    body.fail("@Signal annotates a function, not a property")
+                    return null
+                }
+                if (export == null) {
+                    // A plain field never crosses the boundary, so only `@Export` properties are type-constrained.
+                    body.pos++
+                    body.skipMember()
+                    continue
+                }
+                if (visibility != null) {
+                    body.fail("an @Export property has to be public — the generated table writes it from outside " +
+                        "the class, which `$visibility` does not allow")
+                    return null
+                }
+                properties.add(parseExportProperty(body, keyword == "var", baseType, export) ?: return null)
+            }
+            keyword == "init" -> {
+                body.fail("an `init` block is outside the script subset: the engine constructs the instance and " +
+                    "then assigns every exported default, so code here would run before the scene has said " +
+                    "anything — put it in `_ready()`")
                 return null
             }
-            val type = canonicalType(parameter.substringAfter(":", "").trim())
-            val argumentName = parameter.substringBefore(":").trim()
-            if (argumentName.isEmpty() || !engineTypes.containsKey(type)) {
-                report.add(
-                    fileName,
-                    number,
-                    "parameter `${parameter.ifBlank { argumentName }}` of `$name` needs a name and a supported type " +
-                        "($supportedBoundaryTypes)" +
-                        if (type.contains("<")) {
-                            " — a container carries either the four scalars or one declared object class, so " +
-                                "List<Callable>, List<List<Long>> and Map<String, List<Long>> are refused; a map's " +
-                                "keys are always text"
-                        } else ""
-                )
+            keyword == "constructor" -> {
+                body.fail("a secondary constructor is outside the script subset — the engine constructs one " +
+                    "instance through `newState(name, instanceId)`")
                 return null
             }
-            arguments.add(ParsedArgument(argumentName, type))
+            keyword != null && keyword in setOf("class", "interface", "object", "typealias", "enum") -> {
+                body.fail("a nested `$keyword` inside a script class is outside the subset: only the class's own " +
+                    "members are mounted, so anything exported inside it would be invisible and anything the " +
+                    "engine called would have no owner")
+                return null
+            }
+            else -> {
+                body.fail("`$keyword` is outside the script-class subset (methods and @Export properties only)")
+                return null
+            }
         }
     }
-    val returnType = when {
-        declaredReturn == null || declaredReturn.isEmpty() -> null
-        declaredReturn == "Unit" -> null
-        declaredReturn == "Int" || declaredReturn == "Float" -> {
-            report.add(
-                fileName,
-                number,
-                "`$name` returns $declaredReturn — engine INT is int64 and engine FLOAT is double, so declare Long or Double"
-            )
-            return null
-        }
-        !engineTypes.containsKey(declaredReturn) -> {
-            report.add(fileName, number, "`$name` returns `$declaredReturn`, which is outside the subset ($supportedBoundaryTypes)")
-            return null
-        }
-        else -> declaredReturn
-    }
-    return ParsedMethod(name, arguments, returnType)
+
+    val state = methods.firstOrNull { it.name == "kotlin_state" && it.arguments.isEmpty() && it.returnType == "String" }
+    return ParsedScript(fileName, packageName, shape.className, baseType, methods, properties, state?.name, signals)
 }
 
 // --- rendering -----------------------------------------------------------------

@@ -57,16 +57,16 @@ C# 基线：Roslyn 语义分析 + source generator，支持任意 C# 语法；`p
 
 | 能力 | 触发动作 | C# 基线 | Kotlin 要求 | 状态 | 证据 / 缺口 |
 |---|---|---|---|---|---|
-| 2.1 声明来源 | 编译用户脚本 | Roslyn 语义 | 现逐行文本子集（`script-tables.gradle.kts`）；目标：编译器语义或等价源码分析 | 实现中 | README 已写明子集与拒绝项；无完整 Kotlin 语法 |
-| 2.2 每文件一行列约束 | `items.sortedBy { it.key }` | 无 | 每行至多一个花括号 ⇒ 无内联 lambda（README 记录） | 未开始 | 这是 2.1 的第一块绊脚石，须随语义分析一起消失 |
+| 2.1 声明来源 | 编译用户脚本 | Roslyn 语义 | **源码分析**：先分词、再按声明语法读（`script-tables.gradle.kts` 的 `tokenize`/`Cursor`/`parseScriptSource`/`buildScript`），逐行文本子集已退役；类型解析仍归 Kotlin 编译器（同一份 `.kt` 编进同一个二进制，体内不解析的调用＝编译失败而非生成期猜测） | 桌面验证 | `desktop:syntax_probe`（第 20 份源，表由它自己的声明生成）、`desktop:verify-generator`（16 条拒绝带 `文件:行:规则` ＋ 一条正向控制 ＋ 一条走完整 `dev.py build`）。**换读者的判据是先对拍**：19 份既有源在旧/新解析器下的表 `diff -rq` 到 IDENTICAL，之后才加新形状。**仍不是** Roslyn 全量语义：需要类型解析才能回答的问题一律点名拒绝（继承链、接口/第二个基类、泛型） |
+| 2.2 每文件一行列约束 | `items.sortedBy { it.key }` | 无 | "每行至多一个 `{` 或 `}`"、字符字面量整份文件被拒、插值含引号被拒、签名/注解必须单行——这四类**逐行规则**随旧读者一起消失 | 桌面验证 | `desktop:syntax_probe` C（`map/filter/sorted/joinToString` 三颗 seed 的整串文本比对）、D（`','` ＋ `"value=\"${secret}\""` ＋ 三引号串）、E（表达式体的值就是 `{`）、B（三行参数列表含尾随逗号）、F（`for` ＋ 一行 `try/catch` ＋ 顶层与 `private` 辅助调用）；表项本身仍生成**具名函数**（#17 的断点死区结论，与"用户能写 lambda"是两件事） |
 | 2.3 多文件一个类 / partial | `partial class` | 是 | 需等价（多文件贡献同一注册类）或明确不支持理由 | 未开始 | — |
-| 2.4 脚本继承链 | `class A : B() where B : Node2D` | 是 | 生成器现只认 `: GodotScript()` / `: Node2D()` 两种拼写 | 未开始 | `script-tables.gradle.kts:525` 的 `baseSuffix` 列表 |
-| 2.5 重载 | 同名不同参 | 是 | 引擎按名查找（`ScriptClass.lookup`），需决定拒绝或按 arity 分发 | 未开始 | — |
-| 2.6 默认参数 / vararg | `fun f(a: Long = 1)` | 是 | 现在生成期直接拒绝 | 未开始 | `parseMethod` 的两条 report |
-| 2.7 泛型 | 泛型方法/类 | 受限（`[Export]` 对泛型有约束） | 至少支持用户脚本不因此不可编译；边界类型仍封闭 | 未开始 | — |
+| 2.4 脚本继承链 | `class A : B() where B : Node2D` | 是 | 仍只认 `: GodotScript()` / `: Node2D()`；新解析器**按名字**拒绝其它基类并说明为什么（"子类继承哪些成员"需要整份文件集，不是单文件能答的） | 未开始 | `desktop:verify-generator:script-inheritance-chain`（`tmp_script_inheritance_chain.kt:7`）、`resolveBase`；继承合并 + 链上 arity 归 B5b |
+| 2.5 重载 | 同名不同参 | 是 | 本批先钉住**不静默**：同名两次声明在生成期拒绝并点名第一次的行（旧行为是两张同名表项、第二个体永不跑，因为 `ScriptClass.lookup` 只按名字）；按 arity 分发需要运行时补 `ScriptMethod.requiredCount`/`frame.hasArgument(i)`/`lookup(name, argcount)` 与新格 `arity_ambiguous` | 未开始 | `desktop:verify-generator:overload`（`tmp_overload.kt:9`，措辞含"first on line 8"）；归 B5c |
+| 2.6 默认参数 / vararg | `fun f(a: Long = 1)` | 是 | 两者都在生成期拒绝且带 `文件:行:规则`；默认参数还要 `MethodInfoTable` 公布真实的 `default_argument_count`（现固定 0）与调用侧补默认值，抄错即静默语义错误 | 未开始 | `desktop:verify-generator:default-argument`、`:varargs`；同批一条把默认参数经**完整 `dev.py build`** 再拒一次（`generator-full-build`）⇒ 部署步也停、已部署库逐字节不变；归 B5c |
+| 2.7 泛型 | 泛型方法/类 | 受限（`[Export]` 对泛型有约束） | 泛型类与泛型方法由解析器**按名字**拒绝（引擎按名分发，无法在调用处命名类型参数）；边界类型仍封闭 | 未开始 | `desktop:verify-generator:generic-class`、`:generic-method` |
 | 2.8 可空性与 null 语义 | 参数传 null | 引用类型可 null | 现对象参数 null ⇒ `INVALID_ARGUMENT` 拒绝；需与 C# 行为对齐或说明更严格 | 桌面验证(现状) | `desktop:refcount_probe` R-g；对齐结论待写 |
 | 2.9 属性访问器 | `public int X { get; set; }` | 是 | `@Export var` 已有；计算属性（getter/setter 体）未支持 | 实现中 | `desktop:editor-placeholder-check` |
-| 2.10 注解支持面 | `[Tool]`、`[GlobalClass]`、`[Icon]`、`[Rpc]` | 是 | `@Export`/`@Signal` 有；其余缺 | 实现中 | 见 3.x |
+| 2.10 注解支持面 | `[Tool]`、`[GlobalClass]`、`[Icon]`、`[Rpc]` | 是 | `@Export`/`@Signal` 有；其余缺，但**拼错的注解现在会点名拒绝**而不是被忽略（`@Exportt` 的静默版本是"Inspector 少一行"），`@Suppress`/`@Deprecated` 作为惰性注解放行 | 实现中 | `desktop:verify-generator:annotation-typo`、`:unknown-annotation`；见 3.9/3.10 |
 | 2.11 跨脚本调用 | `other as Enemy` / `GetNode<T>` | 是 | 生成的 `asPlayer()/asEnemy()` + `getNodeOrNull` 已实测 | 桌面验证 | `desktop:typed-node`、`desktop:regression-1i` |
 | 2.12 拒绝静默回退 | 未编译路径挂载 | 是 | 路径注册表精确匹配，miss 即失败 | 桌面验证 | `desktop:revision_probe`、`desktop:automatic_loader` |
 | 2.13 业务类真编入库 | 构建 | 是 | `src/scripts/kotlin` 进 `nativeMain` 源集，生成表调用同一声明 | 桌面验证 | 生成器头注 + 全部探针 |
@@ -95,9 +95,9 @@ C# 基线：新建/挂载 `.cs`、Inspector 对全部导出类型（标量、对
 
 | 能力 | 触发动作 | C# 基线 | Kotlin 要求 | 状态 | 证据 / 缺口 |
 |---|---|---|---|---|---|
-| 4.1 干净目录一键初始化 | clone → build → run | `dotnet build` + 编辑器 | `dev.py build/run/check` 一条命令；含首次扩展导入 | 桌面验证 | `dev.py check`（本机 50 场 @`4801105586574fb9`）；干净克隆复现待做（C-7） |
+| 4.1 干净目录一键初始化 | clone → build → run | `dotnet build` + 编辑器 | `dev.py build/run/check` 一条命令；含首次扩展导入 | 桌面验证 | `dev.py check`（本机 52 场 @`ea0391c54ebc1ca4`）；干净克隆复现待做（C-7） |
 | 4.2 增量构建 | 改一个脚本 | 是 | Gradle 增量 + 生成表 wipe/regen | 桌面验证 | `dev.py build` 两轮 |
-| 4.3 失败保留旧部署 | 编译错误 | 是 | 已实测 | 桌面验证 | `desktop:verify-failure` |
+| 4.3 失败保留旧部署 | 编译错误 | 是 | 已实测；**同一判据现在也覆盖生成期拒绝**：一条被挂载契约拒掉的声明同样让 `dev.py build` 停下，且已部署库与脚本逐字节不变 | 桌面验证 | `desktop:verify-failure`（编译器两类错误）、`desktop:verify-generator`（十六条拒绝 + 全流水线一条，`logs/development/generator-*.log`） |
 | 4.4 产物/源码/符号一致 | 部署校验 | 是 | 库 SHA-256、脚本字节、dSYM UUID | 桌面验证 | `dev.py build` 校验行 |
 | 4.5 编辑器打开时重编译 | 编辑器不关重跑 | 支持（需允许重载） | 目前拒绝覆盖被占用库；安全重编译流程未验收 | 未开始 | TODO C-6 |
 | 4.6 运行态换码 | 游戏运行中换码 | C# hot reload 有限制 | 逐项区分：重启 / 场景保留 / 运行态迁移 / 机器码换代；不以 `_reload` 存在当证据 | 未开始 | README 明确"每次运行是新进程" |
@@ -166,7 +166,7 @@ C# 基线：新建/挂载 `.cs`、Inspector 对全部导出类型（标量、对
 2. **B2 `siGet` 方法回退（3.8 前置 / 2.14）——已完成（2026-11-03，机器侧）**：`obj.method_name` 在 Kotlin 脚本对象上产出真实 `Callable`、`obj.signal_name` 产出真实 `Signal`（信号先于方法，与 `CSharpInstance::get` 逐字对齐），`get_method_argument_count` 由脚本表回答、未声明即 `not valid` 交回 ClassDB。跨帧有效、宿主死亡后由引擎拒绝、`set_script` 换装后既有句柄按名字解析、`Callable.bind` 与 `CONNECT_PERSIST` 一并实测。证据 `desktop:member_probe`（A–M，`failures=0`，49 场全绿，哈希 `81f9fc13259d40d1`）与 `ios:probes`（6 场）。**同批未闭合**：Connections 面板的**真实鼠标点击与保存到 `.tscn`**（#18，机器列表不等于 GUI）；bind 尾参进 `SignalArgs`（6.11 剩余一半）。
 3. **B3 对象与容器作 `@Export`（3.3/3.4）——已完成（2026-11-03，桌面机器侧）**：属性通道承载 `Node2D?`/`Node?`/`RefCounted?` 与容器（生成器接受 14 种 `List/Map` 拼法，本批实测 6 种），元数据与同场派生的十三个 GDScript 孪生 `@export` 四格逐字比对；`RefCounted` 值按"一层一条租约"持有，替换/置 null/换装/宿主销毁全部归还；非法类型写入由 `prop_set_fail` 差值证明"不丢旧值也不丢旧引用"；节点引用经**存盘→释放 `PackedScene`→销毁整个原场景→`load()`+`instantiate()`** 证明指向新场景节点；`CONNECT_PERSIST` 按此路径实测到重开后仍发射命中。证据 `desktop:export_probe`（b/d1/d2/e1–e6/f/g/h/j 八组，`EXPORT_RESULT failures=0`，50 场全绿，哈希 `4801105586574fb9`）。**同批未闭合**：Inspector 槽位拖放与数组/字典行编辑的 GUI 点击（3.3/3.4/3.8，#18）；`Callable`/`StringName` 作导出属性；外部 `.tres`/`PackedScene`/`Script` 导出类型；`export_probe` 进 iOS/真机/Release。
 4. **B4 API 自动生成地基（1.1/1.2/1.16）——已完成（2026-11-03，地基与双通道验收）**：`godot-api/4.8-beta2/extension_api.json` 成为唯一输入；`verifyEngineApi` 用 dump 校 **22 条手写三元组**（不符 = 配置期失败）、`generateEngineApi` 产出 **9 类 / 171 方法 / 90 属性**的 `godot.api` 面与 `logs/development/api-coverage.json`（逐类、逐原因），并被每个目标的 compile task 依赖。二进制自报 `API_STATS` 与报告逐格比对 ⇒ 表与产物不可能各说各话。验收为**双通道**（生成的 Kotlin 成员 vs 同一只对象的 GDScript 属性/方法），当场抓出并修好两处真缺陷，另由**复查记账**抓出第三处：`count("api_call_refused")` 记在一条**没有 default 的 `when`** 上，未登记的键名不报错、只是什么都不做 ⇒ 补成正式格并由 `L` 组断为 0，教训是**每个 `count()` 的键名都要有对应格**。原两处真缺陷（NIL 答案去取 Variant 转换函数 ⇒ 每次调用一条引擎 ERROR；"没有对象"与"对象已死"混记同一格 `obj_gone`，而这一格是 8 场已验收场景的判据）。证据 `desktop:api_probe`（A–L＋Bf/Fb，`API_RESULT failures=0`，**51 场全绿**，哈希 `34e092b7399cb608`）、`ios:probes:api_probe`（iOS 由 6 场增至 **7 场**）、三交叉目标 BUILD SUCCESSFUL。**任务书里"先落地一类真实资源/控件面（1.5/1.7/1.9 之一）"这一条未达成**：`AnimationPlayer`/`AudioStreamPlayer`/`ResourceLoader`/`FileAccess` 这些类本批没有 wrapper，1.5/1.7/1.9 保持未开始；`Control/Label/CanvasItem/Resource` 的类面已经可用，但那是 1.2 而不是那三行。**同批未闭合**：其余 1060 类、`Vector2/Color/Rect2/Transform2D/NodePath/Packed*/Variant` 类型族（= 262＋51 条具名跳过的主族）、方法签名里的枚举/`Error`、static 方法、`ptrcall` 快路径与调用开销数字。
-5. **B5 语义源码分析（2.1/2.2/2.4/2.5/2.6）**：去掉逐行子集（含每行一花括号禁令），支持继承链与内联 lambda。
+5. **B5 语义源码分析（2.1/2.2/2.4/2.5/2.6）——B5a 已完成（2026-11-03），剩 B5b/B5c**：**B5a [已验证@2026-11-03]** 逐行文本子集退役（2.1/2.2）——`tokenize` + `Cursor` 声明解析取代行匹配，`stripComments`/`maskStrings`/`splitParameters`/`canonicalType` 与"每行至多一个花括号"禁令一起删除；判据是**先对拍再换形状**：19 份既有脚本源在新旧解析器下产表 `diff -rq` IDENTICAL，之后才加第 20 份 `syntax_store.kt`（内联 lambda、返回 lambda 的 lambda、`when` 带花括号、字符/三引号/插值内引号、跨行签名与跨行注解、值是 `{` 的表达式体、顶层与 `private` 辅助声明——A–J 十组逐组比**值**）；拒绝项同时从"头注里的话"变成**跑过的负例**：`python3 dev.py verify-generator` 十六条各断退出码非 0、`文件:行: 措辞`、已部署产物逐字节不变，并有正向控制与一条走完整 `dev.py build` 的部署拒绝。桌面 **52 场全绿**、部署哈希 `ea0391c54ebc1ca4`、iOS **8 场完整探针通过**、三交叉目标 BUILD SUCCESSFUL。**剩**：**B5b** 脚本继承链（2.4，跨文件合并继承成员）；**B5c** 默认参数与按 arity 重载（2.5/2.6，需运行时 `requiredCount`/`hasArgument`/`lookup(name, argcount)`、新格 `arity_ambiguous` 与 `MethodInfoTable` 真实的 `default_argument_count`）与多文件同一个类（2.3）的结论。三项今天都是带 `文件:行` 的**显式拒绝**，不允许静默。
 6. **B6 发布（7.1/7.5/7.6/7.7/7.8）**：Android APK 运行、macOS 导出、Release 与去源码。
 7. **B7 调试与编辑器循环（5.2/5.5/4.5/4.6/3.9）**。
 8. **B8 C# 对照环境（矩阵 C# 列 [C#实测] 全部行）** — 缺 dotnet SDK 与 4.8-beta2 .NET 编辑器（下载），不阻塞 1–7。
