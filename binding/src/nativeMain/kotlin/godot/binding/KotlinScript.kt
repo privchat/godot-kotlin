@@ -53,6 +53,19 @@ internal object KotlinScriptType {
      */
     var unboundAnswers = 0L
         private set
+
+    /**
+     * A generated engine call this layer refused **before** reaching the engine, because one of the arguments the
+     * dump declares has no Variant spelling here.
+     *
+     * It is its own cell rather than a fold into `err_invalid_argument`: the engine never saw the call, so an
+     * engine-side error count would blame a call that never happened. Nothing in today's generated surface can
+     * raise it — every argument type the generator emits is writable — so `desktop:api_probe` asserts it at 0, and
+     * a non-zero value is the shape a future type family (`Vector2` as an argument is the candidate) takes when it
+     * is declared in the table but not implemented at the boundary.
+     */
+    var apiCallRefused = 0L
+        private set
     var bindOk = 0L
         private set
     var bindMisses = 0L
@@ -509,6 +522,7 @@ internal object KotlinScriptType {
             "created" -> classCreated++
             "freed" -> classFreed++
             "unbound" -> unboundAnswers++
+            "api_call_refused" -> apiCallRefused++
             "bind_ok" -> bindOk++
             "bind_miss" -> bindMisses++
         }
@@ -674,7 +688,7 @@ internal object KotlinScriptType {
             "sig_reads=$signalArgumentReads sig_arg_refused=$signalArgumentRefusals " +
             "script_methods=$scriptMethodListCalls script_methods_appended=$scriptMethodsAppended " +
             "null_instance=$nullInstanceCalls last_create_error=$lastInstanceCreateError " +
-            "unbound=$unboundAnswers bind_ok=$bindOk bind_miss=$bindMisses bind_miss_names=$bindMissReport"
+            "unbound=$unboundAnswers api_call_refused=$apiCallRefused bind_ok=$bindOk bind_miss=$bindMisses bind_miss_names=$bindMissReport"
     }
 }
 

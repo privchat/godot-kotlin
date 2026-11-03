@@ -1,0 +1,292 @@
+// Generated-API driver for scene/api_probe.gd (B4 — the table the pinned dump emitted has to run).
+//
+// Everything below is written against `godot.api`: the classes, properties and methods `:generateEngineApi` emitted
+// from `godot-api/4.8-beta2/extension_api.json`. The build-time half is already believed — `verifyEngineApi` says
+// the 22 hand-written triples match the dump and the generator reads that same file. The open question is whether a
+// *running* Godot answers those triples: whether `(Label, get_text, 201670096)` resolves to a real `MethodBind` on a
+// real Label, whether a `float` property comes back as a `Double` instead of a refusal, whether an enum-shaped
+// property crosses as the engine's own INT, and whether an answer this binding cannot name fails loudly.
+//
+// Each case parents what it creates under the script's own node and answers the values it read back; the driver then
+// reads the **same** properties through GDScript (`node.wait_time`, `node.text`). That split is the point: a Kotlin
+// write that never reached the engine would otherwise read back exactly what this side wrote, and only the engine's
+// own channel can say the `MethodBind` really ran.
+//
+//   * [api_stats] — what this binary claims its surface is, for `dev.py` to compare with
+//     `logs/development/api-coverage.json`. A dylib built from a different table than the report describes is the
+//     failure mode worth catching automatically.
+//   * [api_timer], [api_label], [api_control] — the three shapes a game writes: a `Double` property pair, a `String`
+//     pair plus enum-valued ones, and an inherited member reached through a subclass wrapper (`tooltip_text` is
+//     Control's, read here through a `Panel` and through a `Label`). `Timer.start(time_sec)` and
+//     `Control.has_theme_font_size_override(…)` are the generated *call* half, with the engine's own defaults
+//     transcribed into Kotlin parameters. [api_flags] is the same `Timer` bool group with nothing else touching the
+//     object, because the three bool getters (and the three setters) share one hash each in the dump.
+//   * [api_tree] — members generated onto the hand-written `Node` wrapper as extensions, plus the first generated
+//     member that answers an object (`get_parent`; a Variant holds no reference on a node, so the id is all the
+//     engine gives).
+//   * [api_resource] — `Resource`'s own properties on a reference this instance owns, returned to GDScript as a
+//     declared `RefCounted` so the driver reads `resource_name` from the engine side. `duplicate()` is not generated,
+//     and that refusal is why.
+//   * [api_object] — the `Object` members every wrapper inherits, including the argument the reserved-name rule had
+//     to rename (`is_class(class)` → `isClass(arg0)`).
+//   * [api_wrong_class], [api_dead_object], [api_stale_triple], [api_type_mismatch] — the four refusals: a generated
+//     `Label` member called on a Timer, a member read through an id whose object is gone, a hash the pinned engine
+//     has no bind for, and a reader whose declared type the engine did not answer. The first two are guards every
+//     generated call passes through; the last two are written by hand at the call site because the generator cannot
+//     emit a stale triple — which is the claim being tested.
+//
+// Ownership: every node is parented under this script's own node, so the scene owns it and the driver frees it; the
+// one reference counted object is released by [api_resource_release] before the tail ledger reads.
+//
+// One spelling difference worth stating, because a C# reader would not expect it: the members of a class the
+// generator does **not** own (`Node`, `Node2D`, `RefCounted`, `Object`) are emitted as Kotlin *extensions* on the
+// hand-written wrapper, and Kotlin reaches an extension declared in another package only through an import — hence
+// the `godot.api.*` line below. A generated class (`Label`, `Control`, `Timer`, `Resource`, `CanvasItem`) holds its
+// own members, so reaching one through a variable of that type needs nothing.
+package test.project
+
+import godot.api.*
+import godot.binding.EngineCall
+import godot.scripting.Godot
+import godot.scripting.Node2D
+import godot.scripting.RefCounted
+import godot.scripting.StringName
+
+class ApiStore : Node2D() {
+    var resourceHeld: RefCounted? = null
+
+    fun kotlin_state(): String = "script=ApiStore"
+
+    /** The generated table's own description of itself, from inside the running binary. */
+    fun api_stats(): String = engineApiStatsLine()
+
+    /** `Timer` — a `float` pair, three `bool` pairs, the enum-valued `process_callback`, and a generated call. */
+    fun api_timer(seconds: Double, one_shot: Boolean, callback: Long): String {
+        val timer = Godot.instantiate("Timer").asTimer()
+        timer.name = "ProbeTimer"
+        addChild(timer)
+        timer.waitTime = seconds
+        timer.oneShot = one_shot
+        timer.autostart = true
+        timer.processCallback = callback
+        // The three bools are read *before* the start/stop pair, because `Timer::stop()` writes
+        // `autostart = false` ([scene/main/timer.cpp:129-133](file:///Users/brian/projects/MMORPG/godot/scene/main/timer.cpp#L129)) —
+        // the engine's own rule, which the first api_probe run mistook for a channel disagreement. The post-`stop()`
+        // read is here for the same reason in the other direction: the driver's engine-side read happens after the
+        // stop, so the two channels only line up if Kotlin reads the same cleared flag.
+        val flags = " one_shot=" + timer.oneShot + " autostart=" + timer.autostart + " paused=" + timer.paused
+        timer.start(-1.0)
+        val answer = "wait=" + timer.waitTime + flags + " callback=" + timer.processCallback +
+            " stopped=" + timer.isStopped() + " left_positive=" + (timer.timeLeft > 0.0)
+        timer.stop()
+        return answer + " stopped_after=" + timer.isStopped() + " autostart_after_stop=" + timer.autostart
+    }
+
+    /**
+     * The three `bool` properties of one Timer, written and read back with nothing else touching the object, under a
+     * name the driver can reach.
+     *
+     * `is_one_shot`, `has_autostart` and `is_paused` share one hash in the dump (the hash covers the signature, and
+     * all three are `bool get()`), and their setters share another, so a bind that resolved by hash instead of by
+     * name would show up as a *pair* of properties agreeing. One call cannot catch every pair — three bools hold
+     * two distinct values at most — so the driver runs two complementary patterns and compares each against the
+     * engine's own property read. [api_timer] cannot answer this on its own: its `stop()` clears `autostart`
+     * through the engine's own rule, which is a change of value, not a wrong bind.
+     */
+    fun api_flags(one_shot: Boolean, autostart: Boolean, paused: Boolean, slot: Long): String {
+        val timer = Godot.instantiate("Timer").asTimer()
+        timer.name = "ProbeFlagTimer" + slot
+        addChild(timer)
+        timer.oneShot = one_shot
+        timer.autostart = autostart
+        timer.paused = paused
+        return "one_shot=" + timer.oneShot + " autostart=" + timer.autostart + " paused=" + timer.paused
+    }
+
+    /** `Label` — the property an over-broad name harvest used to delete, plus an INT/enum round trip. */
+    fun api_label(text: String, alignment: Long): String {
+        val label = Godot.instantiate("Label").asLabel()
+        label.name = "ProbeLabel"
+        addChild(label)
+        label.text = text
+        label.uppercase = false
+        label.horizontalAlignment = alignment
+        label.visibleRatio = 0.25
+        label.clipText = true
+        // Control's property, reached through a Label wrapper: the inheritance the generator emitted as a Kotlin
+        // class chain rather than as a second copy of the member.
+        label.tooltipText = "hover"
+        label.focusMode = 2L
+        return "text=" + label.text + " align=" + label.horizontalAlignment +
+            " ratio=" + label.visibleRatio + " clip=" + label.clipText +
+            " tip=" + label.tooltipText + " focus=" + label.focusMode +
+            " upper=" + label.uppercase + " class=" + label.className
+    }
+
+    /** `Control` members on a `Panel`, including the theme-override call group. */
+    fun api_control(filter: Long, cursor: Long): String {
+        val panel = Godot.instantiate("Panel").asControl()
+        panel.name = "ProbePanel"
+        addChild(panel)
+        panel.mouseFilter = filter
+        panel.mouseDefaultCursorShape = cursor
+        panel.clipContents = true
+        panel.tooltipText = "panel"
+        panel.addThemeFontSizeOverride(StringName("font_size"), 22L)
+        val answer = "filter=" + panel.mouseFilter + " cursor=" + panel.mouseDefaultCursorShape +
+            " clip=" + panel.clipContents + " tip=" + panel.tooltipText +
+            " rtl=" + panel.isLayoutRtl() + " font_size=" + panel.getThemeDefaultFontSize() +
+            " override=" + panel.getThemeFontSize(StringName("font_size"), StringName("")) +
+            " has=" + panel.hasThemeFontSizeOverride(StringName("font_size"))
+        panel.removeThemeFontSizeOverride(StringName("font_size"))
+        return answer + " after_remove=" + panel.hasThemeFontSizeOverride(StringName("font_size"))
+    }
+
+    /** The members generated onto the hand-written `Node` wrapper, and the object answer. */
+    fun api_tree(pattern: String): String {
+        val branch = Godot.instantiate("Node")
+        branch.name = "branch"
+        addChild(branch)
+        val leaf = Godot.instantiate("Node")
+        leaf.name = "leaf"
+        branch.addChild(leaf)
+        // `find_child`'s third engine default is `owned = true`, which skips a child with no owner
+        // ([scene/main/node.cpp:2014](file:///Users/brian/projects/MMORPG/godot/scene/main/node.cpp#L2014)), and a
+        // node built at runtime has none. Both calls are here because the transcribed default is the thing under
+        // test: the one-argument call has to behave like the engine's own one-argument call — which means answering
+        // *no object*, and reaching Kotlin as `null` rather than as a dead-object fault (`obj_gone`).
+        val byDefault = branch.findChild(pattern)
+        val found = branch.findChild(pattern, true, false)
+        val parent = leaf.getParent()
+        return "found=" + (found != null) + " named=" + found?.name +
+            " owned_default_found=" + (byDefault != null) +
+            " ancestor=" + isAncestorOf(leaf) + " children=" + branch.getChildCount() +
+            " index=" + leaf.getIndex() + " leaf_name=" + leaf.getName().text +
+            " parent_same=" + (parent != null && parent.instanceId == branch.instanceId) +
+            " path=" + leaf.path
+    }
+
+    /**
+     * `Resource` properties on a reference this instance owns, and the object goes back to GDScript as a declared
+     * `RefCounted` so the driver can read `resource_name` through the engine's own property channel.
+     */
+    fun api_resource(name: String): RefCounted {
+        val settings = Godot.instantiateRef("LabelSettings", this)
+        val resource = settings.asResource()
+        resource.resourceName = name
+        resource.resourceLocalToScene = true
+        resource.emitChanged()
+        resourceHeld = settings
+        return settings
+    }
+
+    /** What this side read, and the class the engine says it holds. */
+    fun api_resource_read(): String {
+        val held = resourceHeld ?: return "none"
+        val resource = held.asResource()
+        return "name=" + resource.resourceName + " path=" + resource.resourcePath +
+            " builtin=" + resource.isBuiltIn() + " local=" + resource.resourceLocalToScene +
+            " class=" + resource.className + " refs=" + held.referenceCount
+    }
+
+    /**
+     * The owned reference goes back while GDScript still holds one. [godot.scripting.RefCounted.release] answers
+     * whether *this call* destroyed the object, so `released=false alive=true` is the correct pair here: the script's
+     * reference is gone — the ledger's `refcount[ref_release=]` counts that — and the object stays because the
+     * driver holds the other one. [api_resource_alone] is the case with no outside holder.
+     */
+    fun api_resource_release(): String {
+        val held = resourceHeld ?: return "released=none"
+        resourceHeld = null
+        val id = held.instanceId
+        return "released=" + held.release() + " alive=" + Godot.isAlive(id)
+    }
+
+    /**
+     * The same release with no outside holder: this instance's owned reference is the last one, so the object dies
+     * on the call. Paired with [api_resource_release] this is what makes "release closed *my* reference" a proven
+     * statement instead of a counter the driver has to trust.
+     */
+    fun api_resource_alone(): String {
+        val settings = Godot.instantiateRef("LabelSettings", this)
+        val id = settings.instanceId
+        val before = "before=" + settings.referenceCount
+        return before + " released=" + settings.release() + " alive=" + Godot.isAlive(id)
+    }
+
+    /**
+     * The `Object` half every wrapper inherits, including the argument the reserved-name rule renamed.
+     *
+     * `get_method_argument_count` answers the *declared* arity, defaults included — 3 for `add_child(node,
+     * force_readable_name = false, internal = false)`, 2 for `get_child`, 1 for `get_child_count`. That is the
+     * number the generator's own optional-argument handling has to agree with, because it is why the Variant call
+     * path is used instead of `ptrcall`.
+     */
+    fun api_object(): String {
+        val node = Godot.instantiate("Node")
+        node.name = "ProbeObject"
+        addChild(node)
+        val answer = "class=" + node.getClass() + " id_matches=" + (node.getInstanceId() == node.instanceId) +
+            " has_free=" + node.hasMethod(StringName("free")) +
+            " is_node=" + node.isClass(StringName("Node")) +
+            " meta=" + node.hasMeta(StringName("nothing")) +
+            " args=" + node.getMethodArgumentCount(StringName("add_child")) +
+            " args_child=" + node.getMethodArgumentCount(StringName("get_child")) +
+            " args_count=" + node.getMethodArgumentCount(StringName("get_child_count")) +
+            " can_revert=" + node.propertyCanRevert(StringName("name"))
+        return answer + " is_control=" + node.isClass(StringName("Control"))
+    }
+
+    /** A generated `Label` member called on a Timer — the class check every generated call runs first. */
+    fun api_wrong_class(): String {
+        val timer = Godot.instantiate("Timer")
+        timer.name = "ProbeWrongTimer"
+        addChild(timer)
+        val mistyped = Label.wrap(timer.instanceId)
+        val refused = try {
+            "UNEXPECTED " + mistyped.text
+        } catch (failure: IllegalStateException) {
+            "ERROR " + failure.message
+        }
+        return refused + " nullable=" + timer.asLabelOrNull()
+    }
+
+    /** A generated member read through an id whose object is gone. */
+    fun api_dead_object(): String {
+        val label = Godot.instantiate("Label").asLabel()
+        label.text = "gone"
+        val id = label.instanceId
+        label.free()
+        return try {
+            "UNEXPECTED " + label.text
+        } catch (failure: IllegalStateException) {
+            "ERROR " + failure.message + " alive=" + Godot.isAlive(id)
+        }
+    }
+
+    /** The runtime half of what `verifyEngineApi` checks at build time: a hash with no bind behind it. */
+    fun api_stale_triple(): String {
+        val label = Godot.instantiate("Label").asLabel()
+        label.text = "stale"
+        val refused = try {
+            "UNEXPECTED " + EngineCall.string(label.instanceId, "Label", "get_text", 12345L)
+        } catch (failure: IllegalStateException) {
+            "ERROR " + failure.message
+        }
+        label.free()
+        return refused
+    }
+
+    /** A reader whose declared type the engine did not answer — the mismatch guard, not a coercion. */
+    fun api_type_mismatch(): String {
+        val timer = Godot.instantiate("Timer").asTimer()
+        timer.waitTime = 1.5
+        val refused = try {
+            "UNEXPECTED " + EngineCall.string(timer.instanceId, "Timer", "get_wait_time", 1740695150L)
+        } catch (failure: IllegalStateException) {
+            "ERROR " + failure.message
+        }
+        timer.free()
+        return refused
+    }
+}

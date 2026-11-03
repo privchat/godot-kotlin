@@ -140,6 +140,10 @@ PROBES = {
     "signal_args_probe": "ARGS_RESULT failures=0",
     "boundary_probe": "BOUNDARY_RESULT failures=0",
     "member_probe": "MEMBER_RESULT failures=0",
+    # B4's generated engine table is compiled into the same dylib on every target, so the API surface is asserted
+    # here rather than assumed: the class-name, property, and refusal cases run against the ARM64 simulator's own
+    # engine, and `validate_scene_output` re-checks this scene's API_STATS line against the coverage report.
+    "api_probe": "API_RESULT failures=0",
 }
 
 

@@ -4,11 +4,16 @@ FAILED: build: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/develo
 > Task :cinteropGodotMacosArm64 UP-TO-DATE
 > Task :downloadKotlinNativeDistribution UP-TO-DATE
 
+> Task :verifyEngineApi
+verifyEngineApi: 22 hand-written method hashes match the pinned 4.8-beta2 dump
+
+> Task :generateEngineApi UP-TO-DATE
+
 > Task :generateScriptTables
-generateScriptTables: 2 source file(s) → Enemy(8 methods, 2 properties), Player(20 methods, 4 properties)
+generateScriptTables: 19 source file(s) → ApiStore(16 methods, 0 properties), ArrayStore(18 methods, 1 properties), BoundaryStore(22 methods, 1 properties), CallableStore(14 methods, 1 properties), ClosureStore(10 methods, 1 properties), DefectProbeStore(12 methods, 0 properties), Enemy(8 methods, 2 properties), ExportHolder(18 methods, 13 properties), FaultProbe(3 methods, 1 properties), LeakStore(8 methods, 1 properties), MemberStore(8 methods, 1 properties), MemberStoreB(2 methods, 0 properties), ObjectListStore(19 methods, 1 properties), Player(37 methods, 4 properties), RefStore(13 methods, 1 properties), SignalArgsStore(25 methods, 1 properties), SignalStore(9 methods, 1 properties), StressStore(7 methods, 1 properties), ThreadRefStore(7 methods, 1 properties)
 
 > Task :compileKotlinMacosArm64 FAILED
-e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/scripts/kotlin/player.kt:72:33 Unresolved reference 'missingBuildVerificationSymbol'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/scripts/kotlin/player.kt:47:33 Unresolved reference 'missingBuildVerificationSymbol'.
 
 FAILURE: Build failed with an exception.
 
@@ -22,6 +27,6 @@ Execution failed for task ':compileKotlinMacosArm64' (registered in build file '
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
 > Get more help at https://help.gradle.org.
 
-BUILD FAILED in 854ms
-5 actionable tasks: 3 executed, 2 up-to-date
+BUILD FAILED in 1s
+7 actionable tasks: 4 executed, 3 up-to-date
 

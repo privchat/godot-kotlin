@@ -11,29 +11,29 @@ getpwuid_r did not find a match for uid 501
   "subsystem" : "io.godotkotlin.preview",
   "category" : "engine",
   "personaType" : -1,
-  "threadID" : 5444969,
+  "threadID" : 5820107,
   "launchPersonaType" : -1,
-  "senderImageUUID" : "29EB1DF2-E5CE-3F52-9532-D33684D3F680",
+  "senderImageUUID" : "39D7A59D-0A88-3124-8385-CD97147981CA",
   "launchPersonaID" : 4294967295,
   "backtrace" : {
     "frames" : [
       {
         "imageOffset" : 27934556,
-        "imageUUID" : "29EB1DF2-E5CE-3F52-9532-D33684D3F680"
+        "imageUUID" : "39D7A59D-0A88-3124-8385-CD97147981CA"
       }
     ]
   },
   "bootUUID" : "956F53D2-8DDB-40AC-A2D0-E7B8ABC21D06",
-  "processImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/F2FD8D58-27AB-4847-A3EB-C1B5CDDAF187\/KotlinPreview.app\/KotlinPreview",
-  "senderImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/F2FD8D58-27AB-4847-A3EB-C1B5CDDAF187\/KotlinPreview.app\/KotlinPreview",
+  "processImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/57CD80B5-7234-46E7-9ED7-FE842B1156ED\/KotlinPreview.app\/KotlinPreview",
+  "senderImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/57CD80B5-7234-46E7-9ED7-FE842B1156ED\/KotlinPreview.app\/KotlinPreview",
   "personaID" : 4294967295,
-  "timestamp" : "2026-11-03 06:10:24.072847+0800",
-  "machTimestamp" : 11599464881361,
+  "timestamp" : "2026-11-03 12:44:05.676368+0800",
+  "machTimestamp" : 12166382483397,
   "personaName" : "",
   "eventMessage" : "Godot Engine v4.8.beta2.custom_build - https:\/\/godotengine.org",
-  "processImageUUID" : "29EB1DF2-E5CE-3F52-9532-D33684D3F680",
-  "traceID" : 445481141915484420,
-  "processID" : 45104,
+  "processImageUUID" : "39D7A59D-0A88-3124-8385-CD97147981CA",
+  "traceID" : 446976288750698756,
+  "processID" : 78481,
   "senderProgramCounter" : 27934556,
   "parentActivityIdentifier" : 0
 },{
@@ -48,29 +48,29 @@ getpwuid_r did not find a match for uid 501
   "subsystem" : "io.godotkotlin.preview",
   "category" : "engine",
   "personaType" : -1,
-  "threadID" : 5444969,
+  "threadID" : 5820107,
   "launchPersonaType" : -1,
-  "senderImageUUID" : "29EB1DF2-E5CE-3F52-9532-D33684D3F680",
+  "senderImageUUID" : "39D7A59D-0A88-3124-8385-CD97147981CA",
   "launchPersonaID" : 4294967295,
   "backtrace" : {
     "frames" : [
       {
         "imageOffset" : 27934556,
-        "imageUUID" : "29EB1DF2-E5CE-3F52-9532-D33684D3F680"
+        "imageUUID" : "39D7A59D-0A88-3124-8385-CD97147981CA"
       }
     ]
   },
   "bootUUID" : "956F53D2-8DDB-40AC-A2D0-E7B8ABC21D06",
-  "processImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/F2FD8D58-27AB-4847-A3EB-C1B5CDDAF187\/KotlinPreview.app\/KotlinPreview",
-  "senderImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/F2FD8D58-27AB-4847-A3EB-C1B5CDDAF187\/KotlinPreview.app\/KotlinPreview",
+  "processImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/57CD80B5-7234-46E7-9ED7-FE842B1156ED\/KotlinPreview.app\/KotlinPreview",
+  "senderImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/57CD80B5-7234-46E7-9ED7-FE842B1156ED\/KotlinPreview.app\/KotlinPreview",
   "personaID" : 4294967295,
-  "timestamp" : "2026-11-03 06:10:24.304907+0800",
-  "machTimestamp" : 11599470450799,
+  "timestamp" : "2026-11-03 12:44:05.909243+0800",
+  "machTimestamp" : 12166388072383,
   "personaName" : "",
   "eventMessage" : "OpenGL API OpenGL ES 3.0 APPLE-24.0.2 - Compatibility - Using Device: Apple Inc. - Apple Software Renderer",
-  "processImageUUID" : "29EB1DF2-E5CE-3F52-9532-D33684D3F680",
-  "traceID" : 445481141915484420,
-  "processID" : 45104,
+  "processImageUUID" : "39D7A59D-0A88-3124-8385-CD97147981CA",
+  "traceID" : 446976288750698756,
+  "processID" : 78481,
   "senderProgramCounter" : 27934556,
   "parentActivityIdentifier" : 0
 },{
@@ -85,29 +85,29 @@ getpwuid_r did not find a match for uid 501
   "subsystem" : "io.godotkotlin.preview",
   "category" : "engine",
   "personaType" : -1,
-  "threadID" : 5444969,
+  "threadID" : 5820107,
   "launchPersonaType" : -1,
-  "senderImageUUID" : "29EB1DF2-E5CE-3F52-9532-D33684D3F680",
+  "senderImageUUID" : "39D7A59D-0A88-3124-8385-CD97147981CA",
   "launchPersonaID" : 4294967295,
   "backtrace" : {
     "frames" : [
       {
         "imageOffset" : 27934556,
-        "imageUUID" : "29EB1DF2-E5CE-3F52-9532-D33684D3F680"
+        "imageUUID" : "39D7A59D-0A88-3124-8385-CD97147981CA"
       }
     ]
   },
   "bootUUID" : "956F53D2-8DDB-40AC-A2D0-E7B8ABC21D06",
-  "processImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/F2FD8D58-27AB-4847-A3EB-C1B5CDDAF187\/KotlinPreview.app\/KotlinPreview",
-  "senderImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/F2FD8D58-27AB-4847-A3EB-C1B5CDDAF187\/KotlinPreview.app\/KotlinPreview",
+  "processImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/57CD80B5-7234-46E7-9ED7-FE842B1156ED\/KotlinPreview.app\/KotlinPreview",
+  "senderImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/57CD80B5-7234-46E7-9ED7-FE842B1156ED\/KotlinPreview.app\/KotlinPreview",
   "personaID" : 4294967295,
-  "timestamp" : "2026-11-03 06:10:24.375488+0800",
-  "machTimestamp" : 11599472144732,
+  "timestamp" : "2026-11-03 12:44:05.981520+0800",
+  "machTimestamp" : 12166389807031,
   "personaName" : "",
   "eventMessage" : "",
-  "processImageUUID" : "29EB1DF2-E5CE-3F52-9532-D33684D3F680",
-  "traceID" : 445481141915484420,
-  "processID" : 45104,
+  "processImageUUID" : "39D7A59D-0A88-3124-8385-CD97147981CA",
+  "traceID" : 446976288750698756,
+  "processID" : 78481,
   "senderProgramCounter" : 27934556,
   "parentActivityIdentifier" : 0
 },{
@@ -122,29 +122,29 @@ getpwuid_r did not find a match for uid 501
   "subsystem" : "io.godotkotlin.preview",
   "category" : "engine",
   "personaType" : -1,
-  "threadID" : 5444969,
+  "threadID" : 5820107,
   "launchPersonaType" : -1,
-  "senderImageUUID" : "29EB1DF2-E5CE-3F52-9532-D33684D3F680",
+  "senderImageUUID" : "39D7A59D-0A88-3124-8385-CD97147981CA",
   "launchPersonaID" : 4294967295,
   "backtrace" : {
     "frames" : [
       {
         "imageOffset" : 27934556,
-        "imageUUID" : "29EB1DF2-E5CE-3F52-9532-D33684D3F680"
+        "imageUUID" : "39D7A59D-0A88-3124-8385-CD97147981CA"
       }
     ]
   },
   "bootUUID" : "956F53D2-8DDB-40AC-A2D0-E7B8ABC21D06",
-  "processImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/F2FD8D58-27AB-4847-A3EB-C1B5CDDAF187\/KotlinPreview.app\/KotlinPreview",
-  "senderImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/F2FD8D58-27AB-4847-A3EB-C1B5CDDAF187\/KotlinPreview.app\/KotlinPreview",
+  "processImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/57CD80B5-7234-46E7-9ED7-FE842B1156ED\/KotlinPreview.app\/KotlinPreview",
+  "senderImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/57CD80B5-7234-46E7-9ED7-FE842B1156ED\/KotlinPreview.app\/KotlinPreview",
   "personaID" : 4294967295,
-  "timestamp" : "2026-11-03 06:10:24.940411+0800",
-  "machTimestamp" : 11599485702882,
+  "timestamp" : "2026-11-03 12:44:06.544074+0800",
+  "machTimestamp" : 12166403308325,
   "personaName" : "",
   "eventMessage" : "DEFECT_TAIL=created=2 freed=1 instance_create=5 instance_create_fail=0 base_refused=0 instance_free=5 notification=8 ready=0 last_notification=3 has_method=4 call=429 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=3 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=429 table_miss=0 hits=capture:3,escaped_owns:2,hold:5,release_escaped:5,try_callable_retain_stale:2,try_callable_stale:2,try_create_stale:3,try_retain_stale:2,try_unbound:1,try_wrong_factory:404 miss_names= arg_reads=417 dispatch_error=0 instances_alive=0 err_invalid_method=0 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=10 ref_take_fail=0 ref_release=11 ref_destroy=1 pending_release=0 ref_bind_fail=0] owned[owned_open=5 owned_released=1 owned_dropped_on_free=4 owned_gone=4 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 co<…>",
-  "processImageUUID" : "29EB1DF2-E5CE-3F52-9532-D33684D3F680",
-  "traceID" : 445481141915484420,
-  "processID" : 45104,
+  "processImageUUID" : "39D7A59D-0A88-3124-8385-CD97147981CA",
+  "traceID" : 446976288750698756,
+  "processID" : 78481,
   "senderProgramCounter" : 27934556,
   "parentActivityIdentifier" : 0
 },{
@@ -159,29 +159,29 @@ getpwuid_r did not find a match for uid 501
   "subsystem" : "io.godotkotlin.preview",
   "category" : "engine",
   "personaType" : -1,
-  "threadID" : 5444969,
+  "threadID" : 5820107,
   "launchPersonaType" : -1,
-  "senderImageUUID" : "29EB1DF2-E5CE-3F52-9532-D33684D3F680",
+  "senderImageUUID" : "39D7A59D-0A88-3124-8385-CD97147981CA",
   "launchPersonaID" : 4294967295,
   "backtrace" : {
     "frames" : [
       {
         "imageOffset" : 27934556,
-        "imageUUID" : "29EB1DF2-E5CE-3F52-9532-D33684D3F680"
+        "imageUUID" : "39D7A59D-0A88-3124-8385-CD97147981CA"
       }
     ]
   },
   "bootUUID" : "956F53D2-8DDB-40AC-A2D0-E7B8ABC21D06",
-  "processImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/F2FD8D58-27AB-4847-A3EB-C1B5CDDAF187\/KotlinPreview.app\/KotlinPreview",
-  "senderImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/F2FD8D58-27AB-4847-A3EB-C1B5CDDAF187\/KotlinPreview.app\/KotlinPreview",
+  "processImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/57CD80B5-7234-46E7-9ED7-FE842B1156ED\/KotlinPreview.app\/KotlinPreview",
+  "senderImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/57CD80B5-7234-46E7-9ED7-FE842B1156ED\/KotlinPreview.app\/KotlinPreview",
   "personaID" : 4294967295,
-  "timestamp" : "2026-11-03 06:10:24.940444+0800",
-  "machTimestamp" : 11599485703676,
+  "timestamp" : "2026-11-03 12:44:06.544120+0800",
+  "machTimestamp" : 12166403309432,
   "personaName" : "",
   "eventMessage" : "DEFECT_RESULT failures=0 cases=5 assertions=443",
-  "processImageUUID" : "29EB1DF2-E5CE-3F52-9532-D33684D3F680",
-  "traceID" : 445481141915484420,
-  "processID" : 45104,
+  "processImageUUID" : "39D7A59D-0A88-3124-8385-CD97147981CA",
+  "traceID" : 446976288750698756,
+  "processID" : 78481,
   "senderProgramCounter" : 27934556,
   "parentActivityIdentifier" : 0
 },{
@@ -196,29 +196,29 @@ getpwuid_r did not find a match for uid 501
   "subsystem" : "io.godotkotlin.preview",
   "category" : "engine",
   "personaType" : -1,
-  "threadID" : 5444969,
+  "threadID" : 5820107,
   "launchPersonaType" : -1,
-  "senderImageUUID" : "29EB1DF2-E5CE-3F52-9532-D33684D3F680",
+  "senderImageUUID" : "39D7A59D-0A88-3124-8385-CD97147981CA",
   "launchPersonaID" : 4294967295,
   "backtrace" : {
     "frames" : [
       {
         "imageOffset" : 27934556,
-        "imageUUID" : "29EB1DF2-E5CE-3F52-9532-D33684D3F680"
+        "imageUUID" : "39D7A59D-0A88-3124-8385-CD97147981CA"
       }
     ]
   },
   "bootUUID" : "956F53D2-8DDB-40AC-A2D0-E7B8ABC21D06",
-  "processImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/F2FD8D58-27AB-4847-A3EB-C1B5CDDAF187\/KotlinPreview.app\/KotlinPreview",
-  "senderImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/F2FD8D58-27AB-4847-A3EB-C1B5CDDAF187\/KotlinPreview.app\/KotlinPreview",
+  "processImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/57CD80B5-7234-46E7-9ED7-FE842B1156ED\/KotlinPreview.app\/KotlinPreview",
+  "senderImagePath" : "\/Users\/brian\/Library\/Developer\/CoreSimulator\/Devices\/DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F\/data\/Containers\/Bundle\/Application\/57CD80B5-7234-46E7-9ED7-FE842B1156ED\/KotlinPreview.app\/KotlinPreview",
   "personaID" : 4294967295,
-  "timestamp" : "2026-11-03 06:10:25.091506+0800",
-  "machTimestamp" : 11599489329164,
+  "timestamp" : "2026-11-03 12:44:06.695081+0800",
+  "machTimestamp" : 12166406932510,
   "personaName" : "",
   "eventMessage" : "PROBE_CLEANUP scene=defect_probe failures=0",
-  "processImageUUID" : "29EB1DF2-E5CE-3F52-9532-D33684D3F680",
-  "traceID" : 445481141915484420,
-  "processID" : 45104,
+  "processImageUUID" : "39D7A59D-0A88-3124-8385-CD97147981CA",
+  "traceID" : 446976288750698756,
+  "processID" : 78481,
   "senderProgramCounter" : 27934556,
   "parentActivityIdentifier" : 0
 }]

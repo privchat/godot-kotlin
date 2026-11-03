@@ -16,8 +16,18 @@ val libBaseName = "godot_kotlin_binding"
 // and why the read is textual).
 apply(from = "script-tables.gradle.kts")
 
+// B4 — the engine-facing API is generated from the pinned `godot-api/4.8-beta2/extension_api.json`, never from a
+// hand-written mirror table. `godot-api.gradle.kts` registers `verifyEngineApi` (the build fails when a
+// hand-written `("Class", "method", hash)` triple in `src/nativeMain` disagrees with the dump) and
+// `generateEngineApi` (the typed `godot.api` members, plus `logs/development/api-coverage.json`). It is a
+// separate script for the same reason as the one above: it needs no typed access to the Kotlin plugin.
+apply(from = "godot-api.gradle.kts")
+
 // The same path `script-tables.gradle.kts` declares as its output directory; keep the two in step.
 val generatedScriptDir = layout.buildDirectory.dir("generated/godotScripts").get().asFile
+
+// The same path `godot-api.gradle.kts` declares as its output directory; keep the two in step.
+val generatedApiDir = layout.buildDirectory.dir("generated/godotApi").get().asFile
 
 kotlin {
     // Phase 1: this is the only target required to build on the current host.
@@ -58,13 +68,17 @@ kotlin {
     sourceSets.named("nativeMain").configure {
         kotlin.srcDir(file("src/scripts/kotlin"))
         kotlin.srcDir(generatedScriptDir)
+        kotlin.srcDir(generatedApiDir)
     }
 
     // Generation precedes every Kotlin compilation, for every target, so a script that does not parse can
     // never leave this build deploying a dylib built from the previous table (§8 6.8 clause ④).
     nativeTargets.forEach { target ->
         target.compilations.configureEach {
-            compileTaskProvider.configure { dependsOn("generateScriptTables") }
+            compileTaskProvider.configure {
+                dependsOn("generateScriptTables")
+                dependsOn("generateEngineApi")
+            }
         }
     }
 

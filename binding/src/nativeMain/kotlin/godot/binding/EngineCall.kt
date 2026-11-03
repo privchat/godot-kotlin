@@ -1,0 +1,102 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
+package godot.binding
+
+import godot.scripting.StringName
+import kotlinx.cinterop.*
+
+/**
+ * The typed readers the generated engine table calls the engine through.
+ *
+ * Every one of them is the same three steps — build the arguments, call, read the answer back — and the whole
+ * reason they are hand-written instead of generated is that the *call* is the part with the sharp edges: the
+ * `MethodBind` is looked up by the (class, name, hash) triple the pinned `extension_api.json` reports, the
+ * arguments are Variants this frame owns, and the answer is a Variant the engine wrote into storage allocated
+ * here. The generated file only ever spells the triple and the argument list.
+ *
+ * Two decisions are worth stating because they shape what the generator is allowed to emit:
+  * the **Variant path**, not `ptrcall`. `MethodBind::ptrcall` reads exactly `get_argument_count()` slots and
+   * fills nothing, so a method with an optional argument would need the engine's default encoded in the
+   * generated body; the Variant path (`MethodBind::call`) takes an argument *count* and substitutes the
+   * defaults the engine itself declares. It also means every argument is a Variant, so the same [SArg]
+   * writers the signal channel uses serve here, and no builtin struct layout has to be assumed. The cost is
+   * one Variant per argument per call, which is what GDScript pays too.
+  * **one reader per declared return type, and a refusal when the engine answers something else.** The dump
+   * promises `float` for `Timer.get_wait_time`; a `NIL` or an `INT` arriving anyway is a binding bug or a wrong
+   * hash, and `[c]`-style silent coercion would hide both. `mismatch` names the call site, which is what makes
+   * a stale triple readable.
+ */
+internal object EngineCall {
+    /** One generated call site: the triple it was built from, for the message a refusal raises. */
+    private fun site(type: String, name: String) = "$type.$name"
+
+    /**
+     * Calls [name] on object [id] as class [type] and reads the answer as the snapshot the signal channel uses.
+     *
+     * A method declared to return a class answers [SArg.Object] with the id, and a declared `null` (or an object
+     * whose lifetime ended inside the call) answers [SArg.Nil] — the reader in
+     * [godot.binding.readSignalArgument] already makes that distinction, and the generated wrapper turns it into
+     * a nullable Kotlin wrapper or a refusal according to the dump's own nullability.
+     */
+    fun call(id: Long, type: String, name: String, hash: Long, vararg args: SArg): SArg =
+        NodeAccess.callGenerated(id, type, name, hash, args.toList())
+
+    /** A method the dump declares `void`: the call is the whole of the work. */
+    fun void(id: Long, type: String, name: String, hash: Long, vararg args: SArg) {
+        call(id, type, name, hash, *args)
+    }
+
+    fun boolean(id: Long, type: String, name: String, hash: Long, vararg args: SArg): Boolean =
+        when (val answer = call(id, type, name, hash, *args)) {
+            is SArg.Flag -> answer.value
+            else -> mismatch(type, name, "BOOL", answer)
+        }
+
+    fun long(id: Long, type: String, name: String, hash: Long, vararg args: SArg): Long =
+        when (val answer = call(id, type, name, hash, *args)) {
+            is SArg.Number -> answer.value
+            else -> mismatch(type, name, "INT", answer)
+        }
+
+    fun double(id: Long, type: String, name: String, hash: Long, vararg args: SArg): Double =
+        when (val answer = call(id, type, name, hash, *args)) {
+            // An INT widening to Double is the one exception, and it is the engine's own: a `real_t` property
+            // that is currently exactly integral comes back as INT from some getters.
+            is SArg.Number -> answer.value.toDouble()
+            is SArg.Decimal -> answer.value
+            else -> mismatch(type, name, "FLOAT", answer)
+        }
+
+    /** Text, tolerant of both spellings — the same reason [godot.binding.ScriptCallFrame.stringArg] is. */
+    fun string(id: Long, type: String, name: String, hash: Long, vararg args: SArg): String =
+        when (val answer = call(id, type, name, hash, *args)) {
+            is SArg.Text -> answer.value
+            is SArg.Name -> answer.value
+            else -> mismatch(type, name, "STRING", answer)
+        }
+
+    /** A name, and the one place a `String` answer is *not* accepted: the caller asked for the interned type. */
+    fun stringName(id: Long, type: String, name: String, hash: Long, vararg args: SArg): StringName =
+        when (val answer = call(id, type, name, hash, *args)) {
+            is SArg.Name -> StringName(answer.value)
+            else -> mismatch(type, name, "STRING_NAME", answer)
+        }
+
+    /** An object the dump promises is always there: `null` from the engine is a broken promise, so it raises. */
+    fun objectId(id: Long, type: String, name: String, hash: Long, vararg args: SArg): Long =
+        when (val answer = call(id, type, name, hash, *args)) {
+            is SArg.Object -> answer.instanceId
+            else -> mismatch(type, name, "OBJECT", answer)
+        }
+
+    /** An object the dump allows to be absent (`Node?`-shaped returns, `get_node_or_null`-shaped answers). */
+    fun objectIdOrNull(id: Long, type: String, name: String, hash: Long, vararg args: SArg): Long? =
+        when (val answer = call(id, type, name, hash, *args)) {
+            is SArg.Object -> answer.instanceId
+            is SArg.Nil -> null
+            else -> mismatch(type, name, "OBJECT", answer)
+        }
+
+    private fun mismatch(type: String, name: String, expected: String, answer: SArg): Nothing =
+        error("Generated API call ${site(type, name)} expected $expected but the engine answered ${answer.kind()}")
+}

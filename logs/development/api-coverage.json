@@ -1,0 +1,84 @@
+{
+  "dump": "godot-api/4.8-beta2/extension_api.json",
+  "apiVersion": "4.8-beta2",
+  "handWrittenHashesChecked": 22,
+  "classes": [
+    {
+      "name": "Object",
+      "wrapper": "GodotObject",
+      "wrapperKind": "extension",
+      "inherits": null,
+      "methods": { "total": 49, "generated": 24, "coveredByProperty": 0, "skipped": { "argument arguments: Array": 1, "argument callable: Callable": 2, "argument property_path: NodePath": 1, "argument script: Variant": 1, "argument value: Variant": 3, "reserved Kotlin name": 1, "return type Variant": 6, "return type enum::Error": 1, "return type typedarray::Dictionary": 5, "return type typedarray::StringName": 1, "vararg": 3 } },
+      "properties": { "total": 0, "generated": 0, "skipped": {} }
+    },
+    {
+      "name": "RefCounted",
+      "wrapper": "RefCounted",
+      "wrapperKind": "extension",
+      "inherits": "Object",
+      "methods": { "total": 4, "generated": 0, "coveredByProperty": 0, "skipped": { "manual reference counting belongs to the wrapper": 4 } },
+      "properties": { "total": 0, "generated": 0, "skipped": {} }
+    },
+    {
+      "name": "Resource",
+      "wrapper": "Resource",
+      "wrapperKind": "class",
+      "inherits": "RefCounted",
+      "methods": { "total": 26, "generated": 9, "coveredByProperty": 8, "skipped": { "return Resource is reference counted: the Variant path keeps no reference": 2, "return type RID": 1, "return type enum::Error": 1, "static (no receiver)": 1, "virtual (an override, not a call)": 4 } },
+      "properties": { "total": 4, "generated": 4, "skipped": {} }
+    },
+    {
+      "name": "Node",
+      "wrapper": "Node",
+      "wrapperKind": "extension",
+      "inherits": "Object",
+      "methods": { "total": 133, "generated": 62, "coveredByProperty": 24, "skipped": { "already on the hand-written wrapper": 6, "argument args: Array": 1, "argument config: Variant": 1, "argument internal: enum::Node.InternalMode": 1, "argument path: NodePath": 4, "argument value: Variant": 2, "return MultiplayerAPI has no wrapper yet": 1, "return SceneTree has no wrapper yet": 1, "return Tween has no wrapper yet": 1, "return Viewport has no wrapper yet": 1, "return Window has no wrapper yet": 2, "return type Array": 1, "return type NodePath": 2, "return type RID": 1, "return type Variant": 1, "return type typedarray::Node": 2, "return type typedarray::StringName": 1, "static (no receiver)": 2, "vararg": 4, "virtual (an override, not a call)": 12 } },
+      "properties": { "total": 14, "generated": 12, "skipped": { "already on the hand-written wrapper": 1, "type MultiplayerAPI has no wrapper yet": 1 } }
+    },
+    {
+      "name": "Node2D",
+      "wrapper": "Node2D",
+      "wrapperKind": "extension",
+      "inherits": "CanvasItem",
+      "methods": { "total": 33, "generated": 5, "coveredByProperty": 10, "skipped": { "argument offset: Vector2": 2, "argument point: Vector2": 2, "argument position: Vector2": 2, "argument ratio: Vector2": 1, "argument scale: Vector2": 2, "argument xform: Transform2D": 2, "return type Transform2D": 1, "return type Vector2": 6 } },
+      "properties": { "total": 12, "generated": 5, "skipped": { "already on the hand-written wrapper": 4, "type Transform2D": 2, "type Vector2": 1 } }
+    },
+    {
+      "name": "CanvasItem",
+      "wrapper": "CanvasItem",
+      "wrapperKind": "class",
+      "inherits": "Node",
+      "methods": { "total": 94, "generated": 14, "coveredByProperty": 26, "skipped": { "argument center: Vector2": 2, "argument font: Font has no wrapper yet": 6, "argument from: Vector2": 2, "argument material: Material has no wrapper yet": 1, "argument mesh: Mesh has no wrapper yet": 1, "argument modulate: Color": 1, "argument multimesh: MultiMesh": 1, "argument points: PackedVector2Array": 7, "argument position: Vector2": 3, "argument rect: Rect2": 1, "argument self_modulate: Color": 1, "argument style_box: StyleBox has no wrapper yet": 1, "argument texture: Texture2D has no wrapper yet": 5, "argument value: Variant": 1, "argument xform: Transform2D": 1, "return CanvasLayer has no wrapper yet": 1, "return InputEvent has no wrapper yet": 1, "return Material has no wrapper yet": 1, "return World2D has no wrapper yet": 1, "return type Color": 2, "return type RID": 2, "return type Rect2": 1, "return type Transform2D": 6, "return type Variant": 1, "return type Vector2": 3, "virtual (an override, not a call)": 1 } },
+      "properties": { "total": 16, "generated": 13, "skipped": { "type CanvasItemMaterial,ShaderMaterial": 1, "type Color": 2 } }
+    },
+    {
+      "name": "Control",
+      "wrapper": "Control",
+      "wrapperKind": "class",
+      "inherits": "CanvasItem",
+      "methods": { "total": 201, "generated": 49, "coveredByProperty": 54, "skipped": { "argument at_position: Vector2": 1, "argument audio: AudioStream has no wrapper yet": 1, "argument color: Color": 1, "argument data: Variant": 1, "argument drag_func: Callable": 1, "argument font: Font has no wrapper yet": 1, "argument next: NodePath": 1, "argument node_path: typedarray::NodePath": 4, "argument offset: Vector2": 2, "argument offset: enum::Side": 1, "argument pivot: Vector2": 2, "argument pivot_offset: Vector2": 1, "argument position: Vector2": 5, "argument preset: enum::Control.LayoutPreset": 3, "argument previous: NodePath": 1, "argument ratio: Vector2": 1, "argument scale: Vector2": 2, "argument side: enum::Side": 6, "argument size: Vector2": 3, "argument stream: AudioStream has no wrapper yet": 1, "argument stylebox: StyleBox has no wrapper yet": 1, "argument texture: Texture2D has no wrapper yet": 1, "argument theme: Theme has no wrapper yet": 1, "return AudioStream has no wrapper yet": 1, "return Font has no wrapper yet": 2, "return StyleBox has no wrapper yet": 1, "return Texture2D has no wrapper yet": 1, "return Theme has no wrapper yet": 1, "return type Color": 1, "return type NodePath": 3, "return type Rect2": 2, "return type Vector2": 23, "return type enum::Control.CursorShape": 1, "return type enum::Control.FocusMode": 1, "return type enum::Control.MouseFilter": 1, "return type typedarray::NodePath": 4, "virtual (an override, not a call)": 14 } },
+      "properties": { "total": 63, "generated": 27, "skipped": { "getter _get_anchors_layout_preset not found": 1, "getter _get_layout_mode not found": 1, "getter get_anchor returns float": 4, "getter get_offset returns float": 4, "getter get_shortcut_context returns Node": 1, "getter get_theme_type_variation returns StringName": 1, "type NodePath": 6, "type Theme has no wrapper yet": 1, "type Vector2": 13, "type typedarray::NodePath": 4 } }
+    },
+    {
+      "name": "Label",
+      "wrapper": "Label",
+      "wrapperKind": "class",
+      "inherits": "Control",
+      "methods": { "total": 56, "generated": 5, "coveredByProperty": 44, "skipped": { "argument args: Array": 1, "argument settings: LabelSettings has no wrapper yet": 1, "argument tab_stops: PackedFloat32Array": 1, "return LabelSettings has no wrapper yet": 1, "return type Array": 1, "return type PackedFloat32Array": 1, "return type Rect2": 1 } },
+      "properties": { "total": 25, "generated": 22, "skipped": { "type Array": 1, "type LabelSettings has no wrapper yet": 1, "type PackedFloat32Array": 1 } }
+    },
+    {
+      "name": "Timer",
+      "wrapper": "Timer",
+      "wrapperKind": "class",
+      "inherits": "Node",
+      "methods": { "total": 16, "generated": 3, "coveredByProperty": 13, "skipped": {} },
+      "properties": { "total": 7, "generated": 7, "skipped": {} }
+    }
+  ],
+  "totals": {
+    "classes": 9,
+    "methodsTotal": 612, "methodsGenerated": 171, "methodsCoveredByProperty": 179, "methodsSkipped": 262,
+    "propertiesTotal": 141, "propertiesGenerated": 90, "propertiesSkipped": 51
+  }
+}

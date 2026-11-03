@@ -129,7 +129,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         raise RuntimeError(f"{name}: missing success marker {expected!r}")
     failure = (r"failures=[1-9]\d*|"
                r"(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|DEFECT|"
-               r"REFCOUNT|CLOSURE|CALLABLE|STRESS|THREADREF|ARRAY|OBJLIST|BOUNDARY|MEMBER|LEAK|EXPORT)_FAIL|ERROR: automatic")
+               r"REFCOUNT|CLOSURE|CALLABLE|STRESS|THREADREF|ARRAY|OBJLIST|BOUNDARY|MEMBER|LEAK|EXPORT|API)_FAIL|ERROR: automatic")
     if residue is None:
         failure = r"Leaked instance|leaked at exit|" + failure
     elif re.search(r"Leaked instance", output):
@@ -193,6 +193,11 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # at the call boundary. It is issued deferred precisely so the driver survives the refusal, and the deferred
         # queue is what prints it; the `boundary_sites=` counter is the assertion that it happened.
         "export_probe": [r"Error calling deferred method: 'Node2D\(export_holder\.kt\)::kotlin_state': Method not found"],
+        # J asks for a hash this engine has no bind for, and the engine itself prints the miss before our reader turns
+        # it into "Missing Godot method". Nothing else may error: the first run of this case also carried 24
+        # `Getting Variant conversion function with invalid type` lines, which were this binding asking the engine for
+        # a NIL conversion function on every `void` return. The count below pins that case J's line is the only one.
+        "api_probe": [r"Method 'Label\.get_text' has changed and no compatibility fallback has been provided"],
     }
     for line in output.splitlines():
         if re.match(r"(?:SCRIPT )?ERROR:", line) and not any(re.search(pattern, line) for pattern in expected_errors.get(scene, [])):
@@ -201,6 +206,25 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         reported = len([line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:", line)])
         if reported != 5:
             raise RuntimeError(f"{name}: {reported} refusal lines, expected the five the cases ask for")
+    if scene == "api_probe":
+        # Case J's engine line is the only error this scene may print.
+        reported = len([line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:", line)])
+        if reported != 1:
+            raise RuntimeError(f"{name}: {reported} engine error lines, expected the one case J asks for")
+        # B4's cross-check: the running binary prints the surface its own generated table carries, and that line has
+        # to be the surface `:generateEngineApi` wrote into the coverage report. A dylib built from one table and
+        # tested against another is the failure this batch would rather not discover by reading two files.
+        reported = re.search(r"API_STATS=classes=(\d+) methods=(\d+) properties=(\d+) skipped=(\d+)", output)
+        if reported is None:
+            raise RuntimeError(f"{name}: the binary printed no API_STATS line")
+        totals = json.loads((LOGS / "api-coverage.json").read_text())["totals"]
+        expected_stats = (str(totals["classes"]), str(totals["methodsGenerated"]),
+                          str(totals["propertiesGenerated"]),
+                          str(totals["methodsSkipped"] + totals["propertiesSkipped"]))
+        if reported.groups() != expected_stats:
+            raise RuntimeError(f"{name}: the binary reports classes={reported.group(1)} methods={reported.group(2)} "
+                               f"properties={reported.group(3)} skipped={reported.group(4)} but api-coverage.json "
+                               f"says {' '.join(expected_stats)} — rebuild the dylib from the current table")
     if residue is not None:
         # The leak case is only worth running if the engine says out loud how much it is holding. Each count is
         # read from the shutdown report itself, and a case that reports nothing must report exactly nothing.
@@ -344,6 +368,7 @@ def main():
         run_scene("thread_ref", "thread-ref", expected="THREADREF_RESULT failures=0")
         run_scene("threaded_load", "threaded-load", expected="THREADED_RESULT failures=0")
         run_scene("export_probe", "export-probe", expected="EXPORT_RESULT failures=0")
+        run_scene("api_probe", "api-probe", expected="API_RESULT failures=0")
         # #32: each of these is its own process, because the question is what the *shutdown* does with the
         # residue, and a crash in one shape of leak must not be reported as a clean exit for the others.
         for case, counts in LEAK_RESIDUE.items():

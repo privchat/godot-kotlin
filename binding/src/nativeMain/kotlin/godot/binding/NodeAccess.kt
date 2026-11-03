@@ -363,6 +363,52 @@ internal object NodeAccess {
         } finally { text.destroy() }
     }
 
+    /**
+     * The generated engine table's one call entry: [name] on object [id], bound as class [type] with the compat
+     * hash [hash] that the pinned `extension_api.json` reports for that pair.
+     *
+     * The Variant path, for the reason [EngineCall] states: the engine substitutes the default values it declares
+     * for arguments this side leaves off, and every argument is a Variant, so no builtin struct layout is
+     * assumed. [objectOf] with the *declaring* class is the check that a `Label` wrapper really points at a
+     * Label — a wrapper is only an id, and a generated extension called on the wrong object has to fail here
+     * rather than hand a `Node2D` pointer to a `Label` method bind.
+     */
+    fun callGenerated(id: Long, type: String, name: String, hash: Long, values: List<SArg>): SArg = memScoped {
+        val invoke = requireNotNull(Gd.methodBindCall)
+        val built = ArrayList<VariantSlot>(values.size)
+        try {
+            for (value in values) {
+                val slot = value.build(this) ?: run {
+                    KotlinScriptType.count("api_call_refused")
+                    error("Godot could not call $type.$name: argument ${built.size} (${value.kind()}) cannot be written")
+                }
+                built.add(slot)
+            }
+            val args = if (built.isEmpty()) null else allocArray<GDExtensionConstVariantPtrVar>(built.size).also { array ->
+                for (index in built.indices) array[index.toLong()] = built[index].pointer
+            }
+            val result = VariantSlot.uninitialized(this)
+            val callError = alloc<GDExtensionCallError>()
+            try {
+                invoke.invoke(
+                    method(type, name, hash),
+                    objectOf(id, type),
+                    args,
+                    built.size.toLong(),
+                    result.pointer,
+                    callError.ptr,
+                )
+                check(callError.error == GDEXTENSION_CALL_OK) {
+                    "Godot could not call $type.$name on object $id (engine call error ${callError.error})"
+                }
+                // The borrows list is dropped unread: a generated return type is a scalar or an object, so a
+                // CALLABLE ticket can only appear here if the dump and the engine disagree about the signature,
+                // and `EngineCall`'s reader refuses that answer by name.
+                readSignalArgument(result.pointer, ArrayList())
+            } finally { result.destroy() }
+        } finally { for (slot in built) slot.destroy() }
+    }
+
     /** Counts an emission this layer will not report as a success, and raises the reason a driver reads back. */
     private fun refused(name: String, reason: String): Nothing {
         KotlinScriptType.count("sig_emit_refused")

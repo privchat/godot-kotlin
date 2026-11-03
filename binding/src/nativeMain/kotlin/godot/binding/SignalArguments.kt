@@ -340,10 +340,18 @@ internal fun readSignalArguments(args: CPointer<GDExtensionConstVariantPtrVar>?,
  * getter, which is the same division of labour the method-parameter channel has: the ledger says what broke, the
  * exception says what the script asked for.
  */
-private fun readSignalArgument(value: GDExtensionConstVariantPtr?, borrows: MutableList<Long>): SArg {
+internal fun readSignalArgument(value: GDExtensionConstVariantPtr?, borrows: MutableList<Long>): SArg {
     if (value == null) return SArg.Nil
     val type = variantTypeOf(value) ?: return SArg.Unsupported("UNKNOWN")
-    val fromVariant = Gd.variantToTypeConstructor?.invoke(type)
+    // Asked for only where a branch actually uses it. `variant_get_to_type_constructor` answers null *and prints an
+    // engine error* for NIL (`core/extension/gdextension_interface.cpp:728-730`), and NIL is what every `void`
+    // method returns through this reader — so fetching it for every type put an `ERROR:` line in the log for each
+    // generated call, which is noise a driver cannot tell apart from a real fault.
+    val fromVariant = when (type) {
+        GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_FLOAT, GDEXTENSION_VARIANT_TYPE_BOOL ->
+            Gd.variantToTypeConstructor?.invoke(type)
+        else -> null
+    }
     return when (type) {
         GDEXTENSION_VARIANT_TYPE_INT -> {
             if (fromVariant == null) SArg.Unsupported("INT") else memScoped {

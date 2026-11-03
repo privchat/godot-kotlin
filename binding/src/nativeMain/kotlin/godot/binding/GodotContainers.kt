@@ -113,12 +113,19 @@ internal sealed class CValue {
  * safe one, and why the pointer form is not.
  *
  * "Gone" is counted as `obj_gone`: a driver has to be able to tell a refusal that came from a freed object from
- * one that came from a wrong Variant type, and `container_fail` alone cannot say which.
+ * one that came from a wrong Variant type, and `container_fail` alone cannot say which. A **null** object is not
+ * counted, because that is a different question. `variant_get_object_instance_id` answers `ObjData::id`
+ * ([core/variant/variant.cpp:1549-1557](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L1549)),
+ * and that field survives the object's death — so a non-zero id that `ObjectDB` no longer resolves is a lifetime
+ * event, while 0 is an answer that never named an object. The second is what a `Node?`-shaped engine answer looks
+ * like, and `api_probe` case E pins that it reaches Kotlin as `null` without moving the cell: eight other scenes
+ * read `obj_gone` as their dead-object signal, and a routine "not found" would drown them.
  */
 internal fun liveObjectId(slot: GDExtensionConstVariantPtr?): Long? {
     val read = Gd.variantGetObjectInstanceId ?: return null
     val id = read.invoke(slot).toLong()
-    if (id == 0L || !NodeAccess.isAlive(id)) {
+    if (id == 0L) return null
+    if (!NodeAccess.isAlive(id)) {
         KotlinScriptType.count("obj_gone")
         return null
     }

@@ -12,12 +12,16 @@
 
 ## 当前批次
 
-**B4 — `extension_api.json` API 自动生成地基（矩阵 1.1/1.2/1.16）**：把 `NodeAccess`/`scripting/Node.kt` 的手写子集换成从引擎 API 生成的类型化类面，并给出覆盖率报告；先落地一类真实资源/控件面（1.5/1.7/1.9 之一）。
+**B5 — 语义源码分析（矩阵 2.1/2.2/2.4/2.5/2.6）**：去掉 `script-tables.gradle.kts` 的逐行文本子集（含"每行至多一个花括号"禁令），让内联 lambda、脚本继承链、多文件同类、默认参数与重载由真正的 Kotlin 源码分析回答；同时把生成器已知的其余拒绝项（嵌套容器、`List<StringName>`/`List<Callable>`）在该批一并给出结论。
 
-- 状态：**未开始**（B3 收口后立即开工）。
-- 前置事实：本机 `tools/Godot.app` 是可用的 4.8-beta2 编辑器，`extension_api.json` 需由它 dump（`--dump-extension-api`）；K/N 无反射枚举面（§4 第 6bis 项）⇒ 只能构建期生成。
+- 状态：**未开始**（B4 收口后立即开工）。
+- 前置事实：脚本子集的规则集中在 `binding/script-tables.gradle.kts`（签名类型封闭、函数体只数花括号不解析）；`godot-api.gradle.kts` 的 `handWrittenMemberNames`/`occupiedNames` 依赖同一份文本约定，改语义分析时两处一起看。
 
 ## 已完成批次
+
+**B4 — 引擎 API 由 pinned dump 生成（矩阵 1.1/1.2/1.16 + 1.12 的半个）[已验证@2026-11-03]**：`binding/godot-api.gradle.kts` 成为 `godot-api/4.8-beta2/extension_api.json`（1069 类）的唯一消费者——`verifyEngineApi` 用 dump 校 **22 条手写 `(class, name, hash)`**（不符 = 配置期失败），`generateEngineApi` 产出 `godot.api` 的 **9 类 / 171 方法 / 90 属性**（`RefCounted` 按规则贡献 0，其 4 条归手写包装的引用计数）与 `logs/development/api-coverage.json`（逐类 total/generated/coveredByProperty + **具名跳过原因**）；二者被**每个目标的每个 compile task** `dependsOn`。报告同时是判据：数字被编进二进制（`EngineApiStats`），`desktop:api_probe` 打印 `API_STATS`，`dev.py` 逐格比对 ⇒ 表与产物不能各说各话。**验收是双通道**（`api_store.kt` 15 方法 + `api_probe.gd` A–L/Bf/Fb：每组读完生成的 Kotlin 成员，立刻用 GDScript 自己的属性/方法读**同一只对象**并逐格相等），当场抓出**三处真缺陷**：① `readSignalArgument` 对 NIL 也去取 Variant 转换函数，而 `variant_get_to_type_constructor(NIL)` 既返回 null 又 `ERR_FAIL_V_MSG` ⇒ 每次生成的调用往日志塞一条 ERROR（实测 24 条），改成只在 INT/FLOAT/BOOL 三支取；② `liveObjectId` 把"答案 0（没有对象）"与"对象已死"都记进 `obj_gone`（`gdextension_variant_get_object_instance_id` 对非 OBJECT 返回 0），而这一格是 8 场**已验收**场景的判据 ⇒ 修在绑定、收紧语义，收口后 `object_list_probe`/`signal_args_probe` 的 `==2` 与另五场的 `==0` 一字未变；③ **第三处由复查记账抓出（不是运行时缺陷，是账本完整性缺陷）**：`NodeAccess.callGenerated` 里 `count("api_call_refused")` 记进了一张**不存在的格**——`KotlinScriptType.counted` 是没有 default 的 `when`，未登记的键名不报错、只是什么都不做 ⇒ 补字段＋分支＋`probeState()` 输出，`L` 组断它绝对值 0；教训是**每个 `count()` 的键名都要有对应格**，否则"判据长在账本上"会被悄悄破掉。另有**四条驱动期望被引擎事实驳回**并改成断引擎行为：`Timer::stop()` 清 `autostart`、`find_child` 默认 `owned=true` 跳过无 owner 的孩子、`Resource::is_built_in()` 对空 `path_cache` 为 true、`add_child` 声明 3 个参数。**兼容哈希共享不串名**是实测（`get_method_with_compatibility` 先按名字查、哈希只在同名候选里比较；`Bf` 两只 Timer × 两种布尔模式 × 三格双向比对）。调用面走 Variant 路径而非 `ptrcall`（`ptrcall` 不填默认值，抄 dump 的默认值进函数体＝静默语义错误）。驱动 `API_RESULT failures=0`、恰好 1 条被断言的引擎 ERROR（`J` 组过期三元组）、逐用例 `API_LEDGER … delta=0` 且尾态 `obj_gone=0 instances_alive=0 boundary=0 api_call_refused=0`。
+- **"表漂移 = 构建期失败"这条承诺本身有负例**：把 `NodeAccess.kt:484` 手写的 `Node2D.get_position` 哈希末位 +1 ⇒ `./gradlew verifyEngineApi` 退出 1 并逐条点名（`says 3341600328, the dump says 3341600327`），改回即 BUILD SUCCESSFUL。同批复跑 `dev.py verify-rebuild`（编辑器持着工程时改码重编译，original/changed/restored 三段通过、哈希回到 `34e092b7399cb608`）与 `dev.py verify-failure`（坏源码被拒且已部署版本不变）。
+- **同批未闭合（不得由机器数据顶替）**：任务书里"先落地一类真实资源/控件面（**1.5/1.7/1.9 之一**）"**没有达成**——`AnimationPlayer`/`AudioStreamPlayer`/`ResourceLoader`/`FileAccess` 本批无 wrapper，那三行保持未开始；其余 1060 类无成员面；`Vector2/Color/Rect2/Transform2D/NodePath/Packed*/Variant` 类型族跨界（262＋51 条具名跳过的主族）；方法签名里的枚举与 `Error`；static 方法；`ptrcall` 快路径与"生成的调用 vs GDScript 调用"的**开销数字**；`export_probe` 仍未进 iOS `PROBES`；真机与 Release。
 
 **B3 — 对象/容器作 `@Export`（矩阵 3.3/3.4 桌面机器侧）[已验证@2026-11-03]**：属性通道承载 `Node2D?`/`Node?`/`RefCounted?` 与容器拼法（生成器接受 14 种 = `List/Map` × 七个可导出类；本批实测 6 种：`queue`/`rates`/`allies`/`pack`/`buddies`/`styles`）；元数据与**同场派生的十三个 GDScript 孪生 `@export`** 逐格比对 `type/hint/hint_string/class_name`（唯一保留偏差：`RefCounted?` 报 `RefCounted`，GDScript 解析器只接受 `Resource`/`Node` 作导出类，已打印）。`PropertyRefs` 四条规矩（写前 `take`、静默拒绝 `giveBack`、`swap` 先新后旧、`releaseAll` 三路径归还）各有反例；拒绝由 `prop_set_fail` 差值证明而非引擎措辞。评审前置①–⑤全部实测：租约在调用方丢光引用后仍活、替换/置 null/换装/宿主销毁各归还、非法写入不丢旧值旧引用且连写同资源 8 次不逐次泄漏、**节点引用经存盘→释放 `PackedScene`→销毁原场景→`load()`+`instantiate()` 指向新场景节点**、容器元素与默认值/revert、`Script` 级与实例级列表逐格相等（占位/UndoRedo/运行态同一份契约）。**`CONNECT_PERSIST` 按评审要求实测到存盘重开**（f 组：重开后只剩带位那条、`hits` 5→8，未带位的 Helper 恒 0）。Kotlin 字段直写不经属性通道的后果作为**负例**断言下来（g 组 + `kotlin_style_refs_safe` 守卫）。驱动 `export_holder.kt` + `export_probe.gd` `EXPORT_RESULT failures=0`、`EXPORT_OK`、恰好 1 条被断言的引擎拒绝；机制、引擎事实表与未证明面见 docs/M2_SCRIPT_LANGUAGE_ABI.md §5novemdecies。同批修生成器 `parseMethod` 的右括号配平潜伏 bug，退役一次性量具 `tmp_shape.gd`/`.tscn`。
 - **同批未闭合（不得由机器数据顶替）**：Inspector 对象/资源槽位拖放与数组/字典行编辑的 GUI 点击、Connections 面板真实点击（#18）、编辑器 UndoRedo 对对象属性的点击级验收；`Callable`/`StringName`/枚举作导出属性；外部 `.tres`/`PackedScene`/`Script` 导出类型；`export_probe` 进 iOS `PROBES`/真机/Release。
@@ -29,20 +33,22 @@
 
 **B1 — 边界类型补全（矩阵 1.11/1.13）**：`StringName` 作声明类型（参数 + 返回 + 发射 + 元数据）、`GodotObject` 作声明类型（参数 + 返回 + 容器元素）、`List<GodotObject>`/`Map<String, GodotObject>`、类型化 `Array[Node2D]` 参数断言、`Godot.connect/connectArgs` target 由 `Node` 放宽到 `GodotObject`。驱动 `boundary_store.kt`（22 方法）+ `boundary_probe.gd`（A–O）`BOUNDARY_RESULT failures=0`、退出码 0、清理归零；机制见 docs/M2_SCRIPT_LANGUAGE_ABI.md §5septiesdecies。**同批遗留**：嵌套容器仍被生成器拒（归 1.10/1.11 尾项）。
 
-## 最新验收证据（2026-11-03，B3 收口）
+## 最新验收证据（2026-11-03，B4 收口）
 
-- 桌面：`JAVA_HOME=/opt/homebrew/opt/openjdk@17/... python3 dev.py check` ⇒ **50 个会话全绿**，部署哈希 `4801105586574fb9`（新增第 50 场 `export-probe`；`EXPORT_RESULT failures=0`、`EXPORT_OK`、恰好 1 条被断言的引擎拒绝）。
-- iOS：`python3 ios_simulator.py probes` ⇒ **6 场完整探针通过**（与 B2 同；`export_probe` **未**加入 `PROBES`，B3 的移动端面记 `[未验证]`）。
-- 交叉目标：`compileKotlinAndroidNativeArm64` / `compileKotlinIosArm64` / `compileKotlinIosSimulatorArm64` 全部 BUILD SUCCESSFUL（JDK 17）。
+- 桌面：`JAVA_HOME=/opt/homebrew/opt/openjdk@17/... python3 dev.py check` ⇒ **51 个会话全绿**，部署哈希 `34e092b7399cb608`（新增第 51 场 `api-probe`；`API_RESULT failures=0`、恰好 1 条被断言的引擎 ERROR、`API_STATS` 与 `logs/development/api-coverage.json` 逐格相符）。
+- iOS：`python3 ios_simulator.py probes` ⇒ **7 场完整探针通过**（`api_probe` 新进 `PROBES`；`export_probe` 仍未加入，B3 的移动端面继续记 `[未验证]`）。
+- 交叉目标：`compileKotlinAndroidNativeArm64` / `compileKotlinIosArm64` / `compileKotlinIosSimulatorArm64` 全部 BUILD SUCCESSFUL（JDK 17）⇒ 生成面在四个目标共用同一份 dump 输入。
+- 上一批（B3 收口）的数：50 场全绿、哈希 `4801105586574fb9`、iOS 6 场。
 
 ## 后续批次（顺序与理由见矩阵末尾）
 
-B4 `extension_api.json` API 自动生成地基 + 覆盖率报告 → B5 语义源码分析替代行文本子集 → B6 发布（Android APK / macOS 导出 / Release / 去源码 / 符号化）→ B7 调试与编辑器重编译循环（含 #18 GUI 点击与 #22 调试器协议）→ B8 C# 对照实测。
+B5 语义源码分析替代行文本子集 → B6 发布（Android APK / macOS 导出 / Release / 去源码 / 符号化）→ B7 调试与编辑器重编译循环（含 #18 GUI 点击与 #22 调试器协议）→ B8 C# 对照实测。**API 扩面**（其余 1060 类与 `Vector2/Color/Rect2/NodePath/Variant` 类型族）随矩阵 1.4/1.5/1.7/1.9 的缺口推进，可与 B5 并行；`api-coverage.json` 的具名跳过列表就是这份排序的输入。
 
 ## 最近提交
 
-- B3/#48 对象与容器作 `@Export` 批次（本批，见 TODO.md 2026-11-03 执行记录）
-- B2/#47 属性通道句柄与 arity 批次（见 TODO.md 2026-11-03 执行记录）
+- B4/#49 引擎 API 由 pinned dump 生成（本批，见 TODO.md 2026-11-03 执行记录与 docs/M2_SCRIPT_LANGUAGE_ABI.md §5viginties）
+- B3/#48 对象与容器作 `@Export` 批次（`9b413ae`）
+- B2/#47 属性通道句柄与 arity 批次（`39fbec2` + `e63f5e1`）
 - B1/#46 边界类型批次（`fea9b4b`）
 - `a1dfe4a` Track reference leases by script incarnation and verify full iOS probes（交接基线）
 
