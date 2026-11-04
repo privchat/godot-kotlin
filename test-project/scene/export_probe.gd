@@ -1555,6 +1555,60 @@ func _write_time() -> void:
 	_check(_delta(mark, after, "prop_container_release=") == 2.0, "w19",
 		"the two removals did not give their credentials back: %s" % after)
 
+	# w20 — the container a **fresh** instance is seeded with. The generated state constructor assigns every writable
+	# export its declared default, and it assigns it *through that property's own accessor*, so the seeding is a write
+	# like any other — and seeding the declared `listOf()` used to install a raw `ArrayList` over the owning container
+	# the source rewrite had already put in the field. Nothing owned the replacement, so the first change through the
+	# property took no credential and the element died at its caller's own `release()`.
+	# `logs/qoder-parity/c3-raw-site-attribution.log` attributes all 24 `prop_container_raw` counts of that run to this
+	# one line and to nothing else. The seed is an owning container now, and this window builds its own host so the
+	# seeding's own counters are inside the delta and `kotlin_seed_take` is the first thing that touches the field.
+	var seed_mark = _script_probe()
+	var seeded = Node2D.new()
+	seeded.name = "Seeded"
+	seeded.set_script(script_res)
+	add_child(seeded)
+	var seed_seen = _observe("w20", str(seeded.call("kotlin_seed_take")))
+	var seed_after = _script_probe()
+	var w20_id = _id(seed_seen, "id=")
+	_check(_text(seed_seen, "died=") == "false", "w20",
+		"the caller's own release was the element's last reference, so a change to the container a fresh instance was " +
+		"seeded with took no credential: %s" % seed_seen)
+	_check(_text(seed_seen, "alive=") == "true", "w20",
+		"the element added to the seeded container did not survive the method's return: %s" % seed_seen)
+	_check(_cell(seed_seen, "size=") == 1, "w20",
+		"the seeded container the property names does not hold the element: %s" % seed_seen)
+	_check(_cell(seed_seen, "refs=") == 1, "w20",
+		"the seeded container's credential is not the element's only remaining reference: %s" % seed_seen)
+	_check(is_instance_id_valid(w20_id), "w20", "the seeded element is no longer in ObjectDB: %s" % seed_seen)
+	_check(_delta(seed_mark, seed_after, "prop_container_take=") == 1.0, "w20",
+		"the add to the seeded container was not accounted as one take: %s" % seed_after)
+	# The seeding's own two cells, and the asymmetry between them is the mechanism rather than a loose end: each
+	# reference-bearing container export (`pack`, `styles`) is seeded through its accessor, so each seeded container
+	# gets this property's claim attached — while `prop_container_detach` stays put because the value the seed replaced
+	# was written to the field by the user class's own initializer and never went through the accessor, so it holds no
+	# claim for this property and `claims.detach` answers false (`ExportedRefs.reattach:87-93`).
+	_check(_delta(seed_mark, seed_after, "prop_container_attach=") == 2.0, "w20",
+		"the two seeded reference-bearing containers were not attached to their property: %s" % seed_after)
+	_check(_delta(seed_mark, seed_after, "prop_container_detach=") == 0.0, "w20",
+		"the seeding detached a claim the initializer's container never held: %s" % seed_after)
+	_check(_delta(seed_mark, seed_after, "prop_write_take=") == 0.0, "w20",
+		"the seed carried an element it should not have: an @Export container default has to be empty: %s" % seed_after)
+	_check(_delta(seed_mark, seed_after, "prop_container_raw=") == 0.0, "w20",
+		"the state constructor seeded a raw container behind a reference-bearing property: %s" % seed_after)
+	_check(_delta(seed_mark, seed_after, "prop_write_raw_refused=") == 0.0, "w20",
+		"the setter had to refuse the seed, so the state constructor still builds a raw container: %s" % seed_after)
+	_check(_delta(seed_mark, seed_after, "prop_settle_changed=") == 0.0, "w20",
+		"reading the property had to repair what the seeded container's change already owned: %s" % seed_after)
+	seed_mark = _script_probe()
+	seeded.call("kotlin_seed_clear")
+	seed_after = _script_probe()
+	_check(not is_instance_id_valid(w20_id), "w20", "clearing the seeded container kept the element's reference")
+	_check(_delta(seed_mark, seed_after, "prop_container_release=") == 1.0, "w20",
+		"the removal did not give the seeded element's credential back: %s" % seed_after)
+	seeded.free()
+	seeded = null
+
 	host.free()
 	host = null
 	var group_after = _script_probe()
@@ -1733,6 +1787,17 @@ func _ledgers() -> void:
 	_check(_value(after, "prop_write_detached=") == 0.0, "j", "a write was attributed to no incarnation")
 	_check(_value(after, "prop_container_unheld=") == 0.0, "j",
 		"a container gave back a credential no property held")
+	# Two cells that have to stay at zero **absolutely**, not only inside a window's delta: every channel that can reach
+	# a reference-bearing property — a script write, the engine's `set`, the state constructor's seeding and an
+	# engine-marshalled `List<RefCounted>`/`Map<String, RefCounted>` argument — builds an owning container, so a raw one
+	# arriving at all is the defect. `prop_container_raw` is the second line counting one that got installed anyway, and
+	# `prop_write_raw_refused` is the first line refusing it before anything is taken, assigned or detached; either
+	# moving means some channel still builds a container nothing owns. A cell that is not in the probe state at all reads
+	# as -1 here and fails the same way, which is the point: the counter is part of the contract.
+	_check(_value(after, "prop_container_raw=") == 0.0, "j",
+		"a raw container was installed behind a reference-bearing property: %s" % after)
+	_check(_value(after, "prop_write_raw_refused=") == 0.0, "j",
+		"the setter had to refuse a raw container, so a channel still builds one: %s" % after)
 	_check(_value(after, "ref_take_fail=") == 0.0, "j", "a reference call was refused")
 	_check(_value(after, "pending_release=") == 0.0, "j", "a deferred reference never drained")
 	_check(_value(after, "owned_live=") == _value(begin, "owned_live="), "j", "a property lease outlived its host")

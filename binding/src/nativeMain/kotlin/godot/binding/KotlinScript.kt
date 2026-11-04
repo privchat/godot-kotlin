@@ -346,6 +346,18 @@ internal object KotlinScriptType {
     var takeDeads = 0L
         private set
     /**
+     * 子项 C 三续 — a write refused at its own setter because the container it was handed is not one this binding
+     * owns, i.e. a raw `List`/`Map` behind a `RefCounted` export. [godot.binding.ExportedRefs.take] answers it before
+     * anything is taken, assigned or detached, so the field keeps its value, its tickets and its claim.
+     *
+     * Every channel that legitimately reaches a setter builds an owning container — the factory rewrite for script
+     * sources, `owningList` for the engine's `set`, `seedLiteral` for the state constructor's own seeding — so this
+     * cell is a defence line's silence and must stay 0; the generator's static refusals are what keeps it that way for
+     * the shapes it can read, and this is what keeps an unreadable one from dangling silently.
+     */
+    var writeRawRefusals = 0L
+        private set
+    /**
      * B3 — the engine's typed-container constructor refused the element rule this binding asked for, one cell for
      * `Array` and one for `Dictionary` because the two constructors have different argument lists and a driver
      * narrowing a failure to one of them should not have to read the ledger around it.
@@ -606,6 +618,7 @@ internal object KotlinScriptType {
             "prop_container_raw" -> containerRaws++
             "prop_container_unheld" -> containerUnheld++
             "prop_take_dead" -> takeDeads++
+            "prop_write_raw_refused" -> writeRawRefusals++
             "typed_array_fail" -> typedArrayFails++
             "typed_dict_fail" -> typedDictionaryFails++
             "sig_emits" -> signalEmits++
@@ -811,7 +824,7 @@ internal object KotlinScriptType {
             "prop_container_take=$containerTakes prop_container_release=$containerReleases " +
             "prop_container_attach=$containerAttaches prop_container_detach=$containerDetaches " +
             "prop_container_raw=$containerRaws prop_container_unheld=$containerUnheld " +
-            "prop_take_dead=$takeDeads " +
+            "prop_take_dead=$takeDeads prop_write_raw_refused=$writeRawRefusals " +
             "sig_emits=$signalEmits sig_emit_refused=$signalEmitRefused sig_emit_quiet=$signalEmitQuiet " +
             "sig_reads=$signalArgumentReads sig_arg_refused=$signalArgumentRefusals " +
             "script_methods=$scriptMethodListCalls script_methods_appended=$scriptMethodsAppended " +

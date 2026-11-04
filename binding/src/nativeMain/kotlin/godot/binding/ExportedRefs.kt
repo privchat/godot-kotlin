@@ -41,7 +41,8 @@ import godot.scripting.GodotScript
  *
  * Nothing here may throw: these calls sit between the engine's `Object::set` and a Kotlin field write, and 4.8 has
  * no exception channel on either side. A failure is therefore an answer plus a counter (`prop_lease_fail`,
- * `prop_write_detached`), never a throwable, and registration goes through [OwnedRefs.registerIdentity] rather than
+ * `prop_write_detached`, `prop_write_raw_refused`), never a throwable, and registration goes through
+ * [OwnedRefs.registerIdentity] rather than
  * the checked `register` for the same reason [PropertyRefs] gives.
  */
 internal object ExportedRefs {
@@ -68,11 +69,13 @@ internal object ExportedRefs {
      * **It never wraps and never copies.** The value the field is about to name is the value the author is holding, so
      * `pack === packAlias` stays true and `packAlias.add(x)` is a mutation of the very object the property names. What
      * makes that object an [OwnedContainer] is the build-time rewrite, which turns the covered factory spelling the
-     * author wrote into [OwnedContainers.listOf] — not anything done here at the moment of assignment. A value that is
-     * *not* an [OwnedContainer] is installed untouched and counted (`prop_container_raw`): [take] still covers the
-     * references it names now, and the generator refuses every script-side spelling that could produce a *mutable* one,
-     * so what reaches this cell is a read-only literal (`pack = listOf()`) — safe by construction, because nothing can
-     * add an element behind the property's back — and never a container whose mutations would go unowned.
+     * author wrote into [OwnedContainers.listOf] — not anything done here at the moment of assignment.
+     *
+     * A value that is *not* an [OwnedContainer] never reaches this cell: [take] runs first in the same accessor and
+     * answers null for one, which the accessor turns into `?: return`, so the field, its tickets and the previous
+     * container's claim are all still exactly what they were (`prop_write_raw_refused`). The `prop_container_raw`
+     * count below is therefore the second line, not the first — it is what would speak if a future accessor ever
+     * reordered the two, and the probe asserts it stays at zero absolutely rather than only inside a delta.
      *
      * Detaching [previous] is what makes the claim follow the property rather than the object: after `pack = listOf()`
      * the list `pack` used to name owes `pack` nothing, so a later `packAlias.add(x)` takes no reference and
@@ -116,18 +119,35 @@ internal object ExportedRefs {
      * not happen at all.
      *
      * Null is the refusal the accessor turns into `?: return`, so the field keeps its old value and the old tickets
-     * stay installed: nothing is unheld, and the write simply does not take effect. It answers null for a value that
-     * names an already-freed `RefCounted` ([godot.binding.ContainerRefs.namesFreed], counted `prop_take_dead`), which
-     * is the same rule the container path enforces by throwing — the difference is only the channel, because 4.8 gives
-     * `Object::set` no exception to carry it on.
+     * stay installed: nothing is unheld, and the write simply does not take effect. Two shapes answer it, and both are
+     * refused **before** anything is taken, assigned or detached:
+     *
+     *  * a container this layer does not own — a `List`/`Map` that is not an [OwnedContainer]
+     *    (`prop_write_raw_refused`). Its elements could be covered by tickets taken here, but the *changes* to it
+     *    could not: `pack.add(x)` through a raw container is a mutation nothing sees, so the element it puts in is
+     *    unheld from the moment it lands. Refusing is the only answer that does not involve copying, and copying is
+     *    forbidden because it would break `pack === packAlias`. Every channel that legitimately reaches a setter
+     *    builds an owning container — the script channel through the build-time factory rewrite, the engine channel
+     *    through `owningList`, and the state constructor's own seeding through `seedLiteral` — so in a shipped build
+     *    this counter stays at zero and is asserted at zero absolutely. What it is for is the shape no static pass can
+     *    see: a value that reached the field from somewhere this layer cannot prove, which must not be allowed to
+     *    dangle silently just because the proof was lexical.
+     *  * a value naming an already-freed `RefCounted` ([godot.binding.ContainerRefs.namesFreed], `prop_take_dead`),
+     *    the same rule the container path enforces by throwing — the difference is only the channel, because 4.8 gives
+     *    `Object::set` no exception to carry it on.
      *
      * An empty answer means "this write owns nothing", and the caller installs the field either way — a Kotlin
-     * assignment is not something this layer may refuse. The two shapes that produce one are counted separately:
+     * assignment of a scalar or of an owning container is not something this layer may refuse. The two shapes that
+     * produce one are counted separately:
      * a detached incarnation (`prop_write_detached`, no identity to attribute the lease to) and a reference the
      * engine would not give (`prop_lease_fail`, the object died before the take, which
      * `core/object/ref_counted.cpp:74-89` reports by returning false without touching the count).
      */
     fun take(owner: GodotScript, name: String, value: Any?): List<Long>? {
+        if ((value is List<*> || value is Map<*, *>) && value !is OwnedContainer) {
+            KotlinScriptType.count("prop_write_raw_refused")
+            return null
+        }
         if (ContainerRefs.namesFreed(value)) {
             KotlinScriptType.count("prop_take_dead")
             return null

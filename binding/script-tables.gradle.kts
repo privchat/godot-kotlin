@@ -1639,6 +1639,18 @@ fun expressionEnd(tokens: List<Tok>, from: Int): Int {
     var at = from
     while (at < tokens.size) {
         val token = tokens[at]
+        // A newline ends a statement unless what follows cannot start one. Kotlin reads a `.` at the head of a line as
+        // a continuation — `pack = mutableListOf<RefCounted>()\n    .toMutableList()` is one expression whose value is
+        // the suffix's answer — so stopping there would prove the first line and install the second one's.
+        //
+        // This is read *before* the bracket below is counted, so the depth is the one the token sits **in**: a group
+        // written across lines — `.also {\n    it.addAll(source)\n}` — closes with a `}` that is on a line of its own,
+        // and after the decrement the depth would read zero and end the expression one token early, inside the lambda.
+        // Every multiline braced write would then look like a tail nothing can account for and be refused, which is a
+        // rule against ordinary formatting rather than against an unproven value.
+        if (depth == 0 && at > from && token.line > tokens[at - 1].line && token.text != "." && token.text != "?.") {
+            return at
+        }
         if (token.kind == TokKind.PUNCT) {
             when (token.text) {
                 "(", "[", "{" -> depth++
@@ -1648,12 +1660,6 @@ fun expressionEnd(tokens: List<Tok>, from: Int): Int {
                 }
                 ",", ";" -> if (depth == 0) return at
             }
-        }
-        // A newline ends a statement unless what follows cannot start one. Kotlin reads a `.` at the head of a line as
-        // a continuation — `pack = mutableListOf<RefCounted>()\n    .toMutableList()` is one expression whose value is
-        // the suffix's answer — so stopping there would prove the first line and install the second one's.
-        if (depth == 0 && at > from && token.line > tokens[at - 1].line && token.text != "." && token.text != "?.") {
-            return at
         }
         at++
     }
@@ -1972,9 +1978,11 @@ class Provenance(
      *
      * Only [receiverReturningSuffixes] qualify, and only while this source set declares no function of its own under
      * either name — a member or extension `also` here would shadow the stdlib one, and then the answer is that body's,
-     * which is exactly the by-spelling assumption [resolveCall] exists to avoid.
+     * which is exactly the by-spelling assumption [resolveCall] exists to avoid. A suffix whose lambda can *leave*
+     * early does not answer its receiver either, which is [tailEscape]'s business.
      */
     private fun receiverReturningTail(fileName: String, at: Int, end: Int): Boolean {
+        if (tailEscape(fileName, at, end) != null) return false
         val tokens = files[fileName]?.tokens ?: return false
         var cursor = at
         while (cursor < end) {
@@ -1990,6 +1998,137 @@ class Provenance(
             cursor = close
         }
         return true
+    }
+
+    /**
+     * The first `return` in the tail from [at] to [end] that does **not** answer the receiver-returning suffix whose
+     * lambda holds it, as that token's index and the suffix it escapes — or null when the tail has no such `return`
+     * (which includes a tail this pass cannot read as suffixes at all; [receiverReturningTail] answers that separately).
+     *
+     * `also`/`apply` answer their receiver only when their lambda runs to the end. A **bare** `return` inside it is a
+     * *non-local* return out of the enclosing `fun` in standard Kotlin — that is why it compiles at all, since only an
+     * `inline` parameter accepts one — so
+     *
+     * ```
+     * fun escapedFactory(): List<RefCounted> {
+     *     return mutableListOf<RefCounted>().also { return rawFactory<RefCounted>() }
+     * }
+     * ```
+     *
+     * never hands out the container the creation pass made owning: the value that leaves is the lambda's raw one.
+     * Reading the receiver through such a suffix is a wrong accept, and it is one no amount of type reading catches,
+     * because the declared return type `List<RefCounted>` is satisfied by both values.
+     *
+     * A `return@also`/`return@apply`, or one labeled with a label the author wrote on *this* suffix's own lambda,
+     * answers the suffix and is let through. A label belonging to some outer lambda escapes exactly as a bare `return`
+     * does, and is refused rather than resolved: which function it leaves is a scope question this pass does not have
+     * to answer in order to know the receiver is not the value.
+     */
+    private fun tailEscape(fileName: String, at: Int, end: Int): Pair<Int, String>? {
+        val tokens = files[fileName]?.tokens ?: return null
+        var cursor = at
+        while (cursor < end) {
+            if (tokens[cursor].text != ".") return null
+            val name = cursor + 1
+            if (name >= end || tokens[name].kind != TokKind.ID) return null
+            val suffix = tokens[name].text
+            if (suffix !in receiverReturningSuffixes) return null
+            val open = name + 1
+            if (open >= end || (tokens[open].text != "(" && tokens[open].text != "{")) return null
+            val close = pastGroup(tokens, open)
+            if (close <= open + 1 || close > end) return null
+            // The suffix's own lambda: the trailing `{ … }`, or the one inside `also({ … })`. A suffix handed a
+            // callable reference instead — `also(::dump)` — has no lambda body here to escape from.
+            val brace = when {
+                tokens[open].text == "{" -> open
+                else -> (open + 1 until close).firstOrNull { tokens[it].text == "{" } ?: return null
+            }
+            val own =
+                if (brace >= 2 && tokens[brace - 1].text == "@" && tokens[brace - 2].kind == TokKind.ID) {
+                    tokens[brace - 2].text
+                } else {
+                    null
+                }
+            val allowed = if (own == null) setOf(suffix) else setOf(suffix, own)
+            val escaped = escapingReturn(fileName, tokens, brace, pastGroup(tokens, brace), allowed)
+            if (escaped >= 0) return escaped to suffix
+            cursor = close
+        }
+        return null
+    }
+
+    /**
+     * The index of a `return` inside the group `open…close` that leaves the lambda it sits in, or -1 when every
+     * `return` in there is one [allowed] names — the labels this lambda and the ones enclosing it answer to.
+     *
+     * A nested lambda widens [allowed] by its own label, so `also { xs.forEach { return@forEach } }` is still a lambda
+     * that runs to its end and still answers its receiver, while `also { return@someOuterLabel }` is not: which
+     * function that label belongs to is a scope question this pass does not have to answer in order to know the
+     * receiver is not the value. A lambda whose label this pass cannot read ([lambdaLabel] answers null) widens
+     * nothing, so a `return@…` in it is refused rather than assumed local.
+     */
+    private fun escapingReturn(fileName: String, tokens: List<Tok>, open: Int, close: Int, allowed: Set<String>): Int {
+        val last = close - 1
+        var at = open + 1
+        while (at < last) {
+            val token = tokens[at]
+            if (token.kind == TokKind.ID && token.text == "fun") {
+                // A nested function's `return`s answer *it*; the lambda still runs to its end.
+                val past = pastNestedFunction(fileName, tokens, at, last)
+                at = if (past > at) past else at + 1
+                continue
+            }
+            if (token.kind == TokKind.ID && token.text == "return" && at + 1 < last) {
+                if (tokens[at + 1].text != "@") return at
+                val label = if (at + 2 < tokens.size && tokens[at + 2].kind == TokKind.ID) tokens[at + 2].text else ""
+                if (label !in allowed) return at
+                at += 3
+                continue
+            }
+            if (token.text == "{") {
+                val inner = pastGroup(tokens, at)
+                val label = lambdaLabel(tokens, at)
+                val escaped = escapingReturn(fileName, tokens, at, inner, if (label == null) allowed else allowed + label)
+                if (escaped >= 0) return escaped
+                at = if (inner > at) inner else at + 1
+                continue
+            }
+            at++
+        }
+        return -1
+    }
+
+    /** The label the lambda whose `{` sits at [at] answers to, or null when this pass cannot read one. */
+    private fun lambdaLabel(tokens: List<Tok>, at: Int): String? = when {
+        at >= 2 && tokens[at - 1].text == "@" && tokens[at - 2].kind == TokKind.ID -> tokens[at - 2].text
+        at >= 1 && tokens[at - 1].kind == TokKind.ID -> tokens[at - 1].text
+        else -> null
+    }
+
+    /**
+     * Just past the nested function whose `fun` sits at [at], or [at] + 1 when what follows is not a shape this pass
+     * can read as one.
+     *
+     * A nested function's `return`s answer *it*, not whatever encloses it, so both [answersOf] and [escapingReturn]
+     * step over the whole of one — name, type arguments, parameters, return type and body — instead of reading its
+     * tokens as part of the enclosing scope.
+     */
+    private fun pastNestedFunction(fileName: String, tokens: List<Tok>, at: Int, limit: Int): Int {
+        val text = files[fileName]?.text ?: return at + 1
+        var next = at + 1
+        if (next < limit && tokens[next].kind == TokKind.ID) next++
+        if (next < limit && tokens[next].text == "<") next = pastAngleGroup(tokens, next)
+        if (next < limit && tokens[next].text == "(") next = pastGroup(tokens, next)
+        if (next < limit && tokens[next].text == ":") {
+            val read = readTypeAt(text, tokens, fileName, next + 1)
+            if (read != null) next = read.second
+        }
+        return when {
+            next >= limit -> next
+            tokens[next].text == "=" -> expressionEnd(tokens, next + 1)
+            tokens[next].text == "{" -> pastGroup(tokens, next)
+            else -> next
+        }
     }
 
     /**
@@ -2041,7 +2180,18 @@ class Provenance(
         )
     }
 
-    /** Every value [symbol]'s body answers: its expression body, or each `return` operand in it. */
+    /**
+     * Every value [symbol]'s body answers: its expression body, or each `return` operand in it — **including the ones
+     * inside a lambda**, which is where the control flow this pass has to read lives.
+     *
+     * A bare `return` inside a lambda is a *non-local* return out of the nearest enclosing `fun` in standard Kotlin
+     * (it only compiles because the lambda goes to an `inline` parameter), so it is one of this body's answers exactly
+     * like a top-level one: `return mutableListOf<RefCounted>().also { return rawFactory<RefCounted>() }` hands out the
+     * lambda's raw list, never the receiver. Reading only the outermost `return` and then skipping its whole operand
+     * expression — the shape this function used to have — is what let that through. `return@label` answers the lambda
+     * it is labeled with and is not recorded; [escapingReturn] is the pass that has to prove such a lambda still
+     * finishes, and a nested `fun`'s returns answer *it*, so [pastNestedFunction] steps over the whole of one.
+     */
     private fun answersOf(symbol: FunctionSymbol): List<Int> {
         val file = files[symbol.fileName] ?: return emptyList()
         val tokens = file.tokens
@@ -2052,29 +2202,12 @@ class Provenance(
         while (at < symbol.bodyEnd) {
             val token = tokens[at]
             if (token.kind == TokKind.ID && token.text == "fun") {
-                // A nested function's `return`s answer *it*, not the enclosing one.
-                val nested = at + 1
-                var next = if (nested < symbol.bodyEnd && tokens[nested].kind == TokKind.ID) nested + 1 else nested
-                if (next < symbol.bodyEnd && tokens[next].text == "<") next = pastAngleGroup(tokens, next)
-                if (next < symbol.bodyEnd && tokens[next].text == "(") next = pastGroup(tokens, next)
-                if (next < symbol.bodyEnd && tokens[next].text == ":") {
-                    val read = readTypeAt(file.text, tokens, symbol.fileName, next + 1)
-                    if (read != null) next = read.second
-                }
-                if (next < symbol.bodyEnd && tokens[next].text == "=") {
-                    at = expressionEnd(tokens, next + 1)
-                } else if (next < symbol.bodyEnd && tokens[next].text == "{") {
-                    at = pastGroup(tokens, next)
-                } else {
-                    at = next
-                }
+                val past = pastNestedFunction(symbol.fileName, tokens, at, symbol.bodyEnd)
+                at = if (past > at) past else at + 1
                 continue
             }
             if (token.kind == TokKind.ID && token.text == "return" && at + 1 < symbol.bodyEnd) {
-                // `return@label` answers the lambda, not the function.
                 if (tokens[at + 1].text != "@") found.add(at + 1)
-                at = expressionEnd(tokens, at + 1)
-                continue
             }
             at++
         }
@@ -2133,14 +2266,30 @@ class Provenance(
                 "owning only when every route into it (its initializer, every assignment, and every caller's argument " +
                 "where it is a parameter) is"
         }
-        if (primary > from && primary < end && !receiverReturningTail(fileName, primary, end)) {
-            val head = oneLine(file.text.substring(tokens[from].start, tokens[primary - 1].end))
-            val tail = oneLine(file.text.substring(tokens[primary].start, tokens[end - 1].end))
-            return "`$spelled` is not the expression it starts with: `$head` is followed by `$tail`, and an " +
-                "expression answers its **last** operation — `plus`/`minus` copy element by element into a fresh raw " +
-                "container and `filter`/`map`/`toMutableList` build one, so a container this pass made owning to the " +
-                "left of it is not the value that would be installed. Only " +
-                receiverReturningSuffixes.joinToString("/") + ", which answer their receiver, are read through"
+        if (primary > from && primary < end) {
+            val escape = tailEscape(fileName, primary, end)
+            if (escape != null) {
+                val (at, suffix) = escape
+                val head = oneLine(file.text.substring(tokens[from].start, tokens[primary - 1].end))
+                // `return@someLabel` is three tokens and carries no operand; a bare one's operand follows it.
+                val last =
+                    if (tokens[at + 1].text == "@") at + 2 else (expressionEnd(tokens, at + 1) - 1).coerceAtLeast(at)
+                val escaped = oneLine(file.text.substring(tokens[at].start, tokens[last.coerceAtMost(end - 1)].end))
+                return "`$spelled` is read through `.$suffix { … }`, but that suffix answers its receiver only when its " +
+                    "lambda runs to the end and `$escaped` inside it leaves the enclosing function — in standard " +
+                    "Kotlin a bare `return` in a lambda is a **non-local** return out of the nearest `fun`, and a " +
+                    "`return@label` naming a lambda outside this one escapes the same way. The value installed would " +
+                    "be that return's, not `$head`, so nothing here can prove it is a container this pass made owning"
+            }
+            if (!receiverReturningTail(fileName, primary, end)) {
+                val head = oneLine(file.text.substring(tokens[from].start, tokens[primary - 1].end))
+                val tail = oneLine(file.text.substring(tokens[primary].start, tokens[end - 1].end))
+                return "`$spelled` is not the expression it starts with: `$head` is followed by `$tail`, and an " +
+                    "expression answers its **last** operation — `plus`/`minus` copy element by element into a fresh " +
+                    "raw container and `filter`/`map`/`toMutableList` build one, so a container this pass made owning " +
+                    "to the left of it is not the value that would be installed. Only " +
+                    receiverReturningSuffixes.joinToString("/") + ", which answer their receiver, are read through"
+            }
         }
         val call = resolveAt(fileName, from)
         if (call == null) {
@@ -2166,14 +2315,30 @@ class Provenance(
                     "can say whether it owns its elements"
 
             CallBinding.SOURCE -> {
-                val answers = functionGroups["${call.owner}|${call.name}"].orEmpty()
-                    .mapNotNull { it.returns }.distinct()
+                val symbols = functionGroups["${call.owner}|${call.name}"].orEmpty()
+                val answers = symbols.mapNotNull { it.returns }.distinct()
+                // Which of the body's answers is the unproven one, read rather than guessed: a body that answers a raw
+                // container through a **non-local return** looks exactly like one that answers it directly, and the
+                // author has to be pointed at the value, not at the declared type.
+                val failed = symbols.flatMap { symbol ->
+                    answersOf(symbol).filterNot { owning(symbol.fileName, it) }.map { symbol.fileName to it }
+                }
+                val detail = failed.mapNotNull { (file, at) ->
+                    val toks = files[file]?.tokens ?: return@mapNotNull null
+                    if (at < 0 || at >= toks.size) return@mapNotNull null
+                    val last = (expressionEnd(toks, at) - 1).coerceAtLeast(at)
+                    "`" + oneLine(files[file]?.text?.substring(toks[at].start, toks[last].end).orEmpty()) +
+                        "` at $file:${toks[at].line}"
+                }.distinct()
                 "`${call.name}(…)` is a function this source set declares, and this pass could not prove every value " +
                     "its body answers is an owning container" +
                     (if (answers.isEmpty()) "" else " — its declared answer " +
                         "`" + answers.joinToString("/") + "` says nothing " +
                         "about the object behind it, because `fun wrapper(): List<RefCounted> = " +
-                        "rawFactory<RefCounted>()` declares a read-only answer and hands back a raw `ArrayList`")
+                        "rawFactory<RefCounted>()` declares a read-only answer and hands back a raw `ArrayList`") +
+                    (if (detail.isEmpty()) "" else ". The value it could not prove is " + detail.joinToString("; ") +
+                        " — a `return` inside a lambda is a **non-local** return out of the enclosing function in " +
+                        "standard Kotlin, so a body answers every one of them, not just its outermost")
             }
 
             CallBinding.STDLIB -> {
@@ -4354,6 +4519,32 @@ fun owningList(element: String, expression: String, map: Boolean = false): Strin
     }
 
 /**
+ * The default the generated state constructor seeds a property with: the declared literal, except for a
+ * reference-bearing **container**, which is seeded with an owning one.
+ *
+ * The seeding is an assignment to the user's property, so it runs that property's own accessor — and the accessor is
+ * exactly the channel [ExportedRefs.take] now refuses a raw container on. Seeding `listOf()` here would therefore be
+ * refused, and the field would keep the value the user class's own initializer gave it; before that refusal existed it
+ * was worse than a noise counter, because the seeding *replaced* the initializer's owning container (the source
+ * rewrite made it one) with a raw empty `ArrayList`, so a fresh instance's `pack` was a container nothing owned and
+ * the first `pack.add(x)` through the property took no credential. Measured, not assumed:
+ * `logs/qoder-parity/c3-raw-site-attribution.log` attributes every one of the 24 `prop_container_raw` counts of the
+ * green run to this line and nothing else. The refusal alone is not the remedy either: with `listOf()` refused the
+ * field keeps the value the user class's initializer assigned **directly to the field**, and that container therefore
+ * holds no claim for this property, so a later `add` still takes no credential
+ * (`logs/qoder-parity/c3-seed-defence-negative.log`). Both halves are load-bearing.
+ *
+ * The literal is not carried over for these because the head is what decides: an `@Export` container default has to be
+ * empty (the generator refuses any other object or container default), so `listOf()`/`emptyList()`/`mapOf()` all seed
+ * the same value and only the owning spelling of it is safe to install.
+ */
+fun seedLiteral(property: ParsedProperty): String = when {
+    !property.holdsReferences() || !property.type.contains("<") -> property.literal
+    property.type.startsWith("List<") -> "godot.binding.OwnedContainers.listOf()"
+    else -> "godot.binding.OwnedContainers.mapOf()"
+}
+
+/**
  * The revert value an export answers, i.e. what `property_get_revert` gives back and what the Inspector's
  * arrow restores.
  *
@@ -4421,7 +4612,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
     for (property in script.properties) {
         // A `val` already holds its default in the source, and the line below could not write it; the table only
         // re-assigns what the engine may assign.
-        if (property.writable) line("        user.${property.name} = ${property.literal}")
+        if (property.writable) line("        user.${property.name} = ${seedLiteral(property)}")
     }
     line("    }")
     if (script.stateMethod != null) {

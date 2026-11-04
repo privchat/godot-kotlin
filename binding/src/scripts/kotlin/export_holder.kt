@@ -692,6 +692,36 @@ class ExportHolder : Node2D() {
         return pack.size.toLong()
     }
 
+    /**
+     * w20 — the container a **fresh** instance is seeded with, changed through the generic helper.
+     *
+     * The generated state constructor assigns every writable export its declared default, and it assigns it through the
+     * property's own accessor, so the seeding *is* a write. Seeding the declared `listOf()` therefore installed a raw
+     * `ArrayList` over the owning container the source rewrite had already put in the field: nothing owned the
+     * replacement, the first change through the property took no credential, and the element died at its caller's own
+     * `release()`. Measured rather than assumed — `logs/qoder-parity/c3-raw-site-attribution.log` attributes every one
+     * of the 24 `prop_container_raw` counts of that run to this one seeding line and to nothing else.
+     *
+     * The seed is an owning container now (`seedLiteral` in `binding/script-tables.gradle.kts`), which is what makes the
+     * credential below taken at the change, on an instance that has done nothing else to [pack]. The driver therefore
+     * constructs its own host inside the measured window: this method has to be the first thing that touches the field.
+     */
+    fun kotlin_seed_take(): String {
+        val fresh = Godot.instantiateRef("Gradient", this)
+        val freshId = fresh.instanceId
+        tmpAppendGeneric(pack, fresh)
+        val died = fresh.release()
+        val alive = fresh.isAlive
+        return "id=$freshId died=$died alive=$alive size=${pack.size} " +
+            "refs=" + (if (alive) fresh.referenceCount else -1L)
+    }
+
+    /** w20's cleanup: give the credential back through the container the fresh instance was seeded with. */
+    fun kotlin_seed_clear(): Long {
+        tmpClearGeneric(pack)
+        return pack.size.toLong()
+    }
+
     fun kotlin_state(): String {
         return "id=$instanceId script=$scriptName hits=$hits calls=$calls label=$label count=$count ratio=$ratio " +
             "armed=$armed target=" + kotlin_target_id() + " anchor=" + kotlin_anchor_id() +
