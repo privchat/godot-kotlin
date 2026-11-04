@@ -1,0 +1,2 @@
+missing-dsym: RuntimeError: libgodot_kotlin_binding.dylib.dSYM is missing, so the link that just succeeded produced no symbols; publishing that library would leave the project holding a dylib nobody can symbolicate
+unwritable-script-copy: PermissionError: [Errno 13] Permission denied: '/Users/brian/projects/MMORPG/godot-kotlin/test-project/scripts/thread_ref_store.kt'

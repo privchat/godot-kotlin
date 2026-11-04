@@ -134,40 +134,145 @@ def mapped_inodes(pid, lib_name=LIB_NAME):
     return {inode for inode in inodes if inode is not None}
 
 
+def macho_uuid(path):
+    """The `LC_UUID` dwarfdump reports — the only link between a dylib and the dSYM that can symbolicate it.
+
+    A dSYM is a bundle, and dwarfdump only unwraps one when the path ends in `.dSYM`; a staged or backed-up copy is
+    named `…dSYM.staged`/`…dSYM.old`, so the UUID is read from the bundle's DWARF member instead of its directory.
+    """
+    path = Path(path)
+    if path.is_dir():
+        members = sorted((path / "Contents/Resources/DWARF").iterdir())
+        if len(members) != 1:
+            raise RuntimeError(f"{path.name} holds {len(members)} DWARF members, so it does not name one image")
+        path = members[0]
+    return subprocess.check_output(["/usr/bin/dwarfdump", "--uuid", str(path)], text=True).split()[1]
+
+
+def copy_fsync(source, target):
+    """Write `source`'s bytes to `target` and flush them to the volume before the rename that publishes them."""
+    with open(source, "rb") as reader, open(target, "wb") as writer:
+        shutil.copyfileobj(reader, writer)
+        writer.flush()
+        os.fsync(writer.fileno())
+
+
+SCRIPT_SOURCES = BINDING / "src/scripts/kotlin"
+SCRIPT_COPIES = PROJECT / "scripts"
+
+
+def deploy_state(deployed=DEPLOYED):
+    """Everything a failed deploy has to leave alone: library, symbols, script copies, manifest, temp siblings."""
+    dsym = Path(str(deployed) + ".dSYM")
+    scanned = (deployed.parent, SCRIPT_COPIES, BUILT.parent)
+    return {
+        "library": digest(deployed) if deployed.exists() else None,
+        "inode": deployed.stat().st_ino if deployed.exists() else None,
+        "lib_uuid": macho_uuid(deployed) if deployed.exists() else None,
+        "dsym": digest(dsym / "Contents/Info.plist") if dsym.exists() else None,
+        "dsym_uuid": macho_uuid(dsym) if dsym.exists() else None,
+        "scripts": {p.name: digest(p) for p in SCRIPT_COPIES.glob("*.kt")},
+        "manifest": digest(LOGS / "deployment.json") if (LOGS / "deployment.json").exists() else None,
+        "leftovers": sorted(p.name for directory in scanned if directory.exists() for p in directory.iterdir()
+                            if p.name.endswith((".staged", ".old"))),
+    }
+
+
 def staged_deploy(built=BUILT, deployed=DEPLOYED):
-    """Publish the freshly linked library at `deployed` without writing into the inode anyone has mapped.
+    """Publish library, symbols and script copies as one transaction, by rename, never into a mapped inode.
 
     `deployDebugMacos` is a Gradle `Copy`, so it opens the destination and rewrites its bytes. Measured on this
-    machine (`verify-editor-rebuild`, phase 5): with a live Godot holding that inode, the write is not refused,
+    machine (`verify-editor-rebuild`, phase 6): with a live Godot holding that inode, the write is not refused,
     the running process prints nothing — and the *next* process to map the path is killed by the page validator
     (`EXC_BAD_ACCESS`, `SIGKILL (Code Signature Invalid)`, `termination {namespace: CODESIGNING, indicator:
     Invalid Page}`). A copy to a sibling followed by `os.replace` publishes the same bytes through a new inode,
     which is the one thing a live process cannot observe. Returns (inode before, inode after).
+
+    The three parts are one unit because the loader reads all three: the `.kt` copies describe the classes the
+    dylib's permanent tables were compiled from, and the dSYM is what turns the dylib's UUID back into a file and
+    line. Publishing them one at a time is how a project ends up holding a library whose symbols belong to the
+    previous build — nothing prints, and the mistake is only noticed much later by `symbolicate`. So every part is
+    first copied to a `.staged` sibling and proved to be the build product, the destinations are then swapped over
+    with the old ones renamed to `.old`, and any failure after the first rename puts the `.old` bytes back.
     """
-    before = deployed.stat().st_ino if deployed.exists() else None
-    staging = deployed.with_name(deployed.name + ".staged")
-    with open(built, "rb") as source, open(staging, "wb") as target:
-        shutil.copyfileobj(source, target)
-        target.flush()
-        os.fsync(target.fileno())
-    os.replace(staging, deployed)
-    # The symbol bundle is not mapped by anything, so replacing the directory in place cannot poison it — but it
-    # has to travel with the library, or the UUID→dSYM chain the debugger and `symbolicate` depend on goes stale.
+    built_dsym = Path(str(built) + ".dSYM")
     dsym = Path(str(deployed) + ".dSYM")
-    if dsym.exists():
-        shutil.rmtree(dsym)
-    shutil.copytree(str(built) + ".dSYM", str(dsym))
+    staged_lib = deployed.with_name(deployed.name + ".staged")
+    staged_dsym = Path(str(dsym) + ".staged")
+    old_lib = deployed.with_name(deployed.name + ".old")
+    old_dsym = Path(str(dsym) + ".old")
+    if not built_dsym.exists():
+        raise RuntimeError(f"{built_dsym.name} is missing, so the link that just succeeded produced no symbols; "
+                           "publishing that library would leave the project holding a dylib nobody can symbolicate")
+    wanted = {p.name: p.read_bytes() for p in SCRIPT_SOURCES.glob("*.kt")}
+    try:
+        # Stage — nothing under the project has moved, so a failure here costs a rebuild and nothing else.
+        copy_fsync(built, staged_lib)
+        shutil.copytree(built_dsym, staged_dsym)
+        if digest(staged_lib) != digest(built):
+            raise RuntimeError("the staged library is not byte-for-byte the build output")
+        staged_uuid = macho_uuid(staged_lib)
+        if macho_uuid(staged_dsym) != staged_uuid:
+            raise RuntimeError("the staged dSYM does not carry the staged library's UUID, so the pair would not "
+                               "symbolicate")
+        before = deployed.stat().st_ino if deployed.exists() else None
+        previous = {p.name: p.read_bytes() for p in SCRIPT_COPIES.glob("*.kt")}
+        try:
+            # Publish — rename the destinations out of the way first, so no step ever writes into a mapped inode.
+            if deployed.exists():
+                os.replace(deployed, old_lib)
+            os.replace(staged_lib, deployed)
+            if dsym.exists():
+                os.rename(dsym, old_dsym)
+            os.rename(staged_dsym, dsym)
+            for name in sorted(wanted):
+                target = SCRIPT_COPIES / name
+                if not target.exists() or target.read_bytes() != wanted[name]:
+                    target.write_bytes(wanted[name])
+            for stale in sorted(set(previous) - set(wanted)):
+                (SCRIPT_COPIES / stale).unlink()
+        except BaseException:
+            # Roll back: the `.old` renames are the backup, and the script copies are put back byte for byte. A
+            # destination whose bytes already match is left alone, which is what lets this succeed when the file
+            # that failed the publish is itself untouched (a read-only copy, a full volume).
+            if deployed.exists():
+                deployed.unlink()
+            if old_lib.exists():
+                os.replace(old_lib, deployed)
+            if dsym.exists():
+                shutil.rmtree(dsym)
+            if old_dsym.exists():
+                os.rename(old_dsym, dsym)
+            for added in sorted(set(wanted) - set(previous)):
+                (SCRIPT_COPIES / added).unlink(missing_ok=True)
+            for name in sorted(previous):
+                target = SCRIPT_COPIES / name
+                if not target.exists() or target.read_bytes() != previous[name]:
+                    target.write_bytes(previous[name])
+            raise
+    finally:
+        for leftover in (staged_lib, old_lib):
+            leftover.unlink(missing_ok=True)
+        for tree in (staged_dsym, old_dsym):
+            if tree.exists():
+                shutil.rmtree(tree)
     return before, deployed.stat().st_ino
 
 
-def link_and_sources(name="build"):
-    """Compile the debug library and refresh the deployed `.kt` copies, leaving the deployed library alone.
+def link_debug(name="build", sources=True):
+    """Compile the debug library, and by default also refresh the deployed `.kt` copies.
 
-    These are the two tasks `deployDebugMacos` already depends on, so the staged path compiles byte-for-byte what
-    the Copy path compiles; only the publication of the result differs.
+    Both tasks are ones `deployDebugMacos` already depends on, so the staged path compiles byte-for-byte what the
+    Copy path compiles; only the publication of the result differs.
+
+    `sources=False` is the transactional shape. `deployScriptSources` is a Gradle `Copy`, so it publishes the `.kt`
+    set before the library it belongs to exists — and a library publish that then fails leaves the project holding
+    new sources against an old dylib, which the loader reads as one class list. `staged_deploy` publishes library,
+    symbols and sources as one unit, so it asks for the link alone.
     """
-    execute([str(BINDING / "gradlew"), "-p", str(BINDING), "--console=plain",
-             "linkDebugSharedMacosArm64", "deployScriptSources"], name, env=java_env(), timeout=900)
+    tasks = ["linkDebugSharedMacosArm64"] + (["deployScriptSources"] if sources else [])
+    execute([str(BINDING / "gradlew"), "-p", str(BINDING), "--console=plain", *tasks], name,
+            env=java_env(), timeout=900)
 
 
 def build(release=False, staged=False):
@@ -183,7 +288,9 @@ def build(release=False, staged=False):
     `staged` is the editor-open path: the library reaches the project through a rename instead of through the
     destination's bytes, so a running Godot keeps the image it loaded while the next one gets the new one. It is
     debug-only because the debug library is the only one a resident editor maps (`debug` is a feature of the
-    editor binary), and it is the only shape that does not need the developer to close the editor first.
+    editor binary), and it is the only shape that does not need the developer to close the editor first. It is
+    also a transaction over all three deployed parts — see [staged_deploy] — so a failure leaves the previous
+    library, dSYM and `.kt` set together rather than a mixture of two builds.
     """
     if staged and release:
         raise RuntimeError("Staged deployment covers the debug library, the one a resident editor maps; "
@@ -199,8 +306,8 @@ def build(release=False, staged=False):
                            "Close that Godot process before deploying, or use `dev.py build-staged`.")
     env = java_env()
     if staged:
-        # Link and source-copy only — neither touches the mapped destination.
-        link_and_sources()
+        # Link only — `staged_deploy` publishes the sources with the library, so nothing lands before it decides to.
+        link_debug(sources=False)
         staged_deploy(built, deployed)
     else:
         # The deployment task's source-copy dependency also waits for a successful link.
@@ -208,16 +315,13 @@ def build(release=False, staged=False):
                 "build-release" if release else "build", env=env, timeout=900)
     if digest(built) != digest(deployed):
         raise RuntimeError(f"Deployed {task} dylib differs from the build output")
-    sources = BINDING / "src/scripts/kotlin"
-    originals = {p.name: digest(p) for p in sources.glob("*.kt")}
-    copies = {p.name: digest(p) for p in (PROJECT / "scripts").glob("*.kt")}
+    originals = {p.name: digest(p) for p in SCRIPT_SOURCES.glob("*.kt")}
+    copies = {p.name: digest(p) for p in SCRIPT_COPIES.glob("*.kt")}
     if originals != copies:
         raise RuntimeError("Deployed Kotlin sources differ from build inputs")
-    uuid_tool = "/usr/bin/dwarfdump"
     dsym = Path(str(deployed) + ".dSYM")
-    lib_uuid = subprocess.check_output([uuid_tool, "--uuid", str(deployed)], text=True).split()[1]
-    sym_uuid = subprocess.check_output([uuid_tool, "--uuid", str(dsym)], text=True).split()[1]
-    if lib_uuid != sym_uuid:
+    lib_uuid = macho_uuid(deployed)
+    if macho_uuid(dsym) != lib_uuid:
         raise RuntimeError("dSYM UUID differs from the deployed dylib")
     manifest = {"dylib_sha256": digest(deployed), uuid_key: lib_uuid, "scripts": originals}
     (LOGS / manifest_name).write_text(json.dumps(manifest, indent=2) + "\n")
@@ -553,8 +657,6 @@ def verify_failed_build(*, type_error=False):
 
 
 # --- #50: the generator's refusal list, measured -----------------------------------------------------------
-
-SCRIPT_SOURCES = BINDING / "src/scripts/kotlin"
 
 # The imports every case file carries, whether it uses them or not: an unused import is a warning in Kotlin and a
 # refusal in this generator would be a bug in the wrong file.
@@ -2174,7 +2276,7 @@ def verify_editor_rebuild():
                                             f'fun kotlin_ping(): String = "{staged_ping}"\n\n'
                                             "    fun kotlin_late_method(): String = \"late-on-player\"", 1))
         late.write_text(LATE_PROBE_SOURCE)
-        link_and_sources("editor-rebuild-link")
+        link_debug("editor-rebuild-link")
         built_now, deployed_now = digest(BUILT), digest(DEPLOYED)
         evidence["phase3_link"] = {
             "built_changed": built_now != base["built_digest"],
@@ -2299,6 +2401,115 @@ def verify_editor_rebuild():
         build()
     print("Editor-open recompile: staged rename keeps the live process on its own image and publishes the new one; "
           "the in-place Copy poisons the path for the next process and is what the guard refuses")
+
+
+def verify_deploy_transaction():
+    """#66: a deploy that cannot finish has to leave the old library, symbols, sources and manifest behind.
+
+    The staged path publishes three things and the loader reads all three, so "the deploy failed" is only safe if
+    the failure leaves every one of them where it was — plus the manifest, which is the record of what the project
+    is supposed to be holding. Two real failures are produced here, and neither is a flag or a mock: the link's
+    dSYM is really renamed away, and a deployed script copy really is made unwritable after the library has already
+    been swapped. After each attempt the whole deployed state is compared against a digest of itself taken before
+    the attempt, inode included, and the temp siblings the transaction creates are checked to be gone.
+    """
+    evidence, refusals = {}, []
+    built_dsym = Path(str(BUILT) + ".dSYM")
+    aside = built_dsym.with_name(built_dsym.name + ".aside")
+    if aside.exists():
+        raise RuntimeError(f"{aside.name} is left over from an earlier interrupted run; remove it first")
+    base = deploy_state()
+    evidence["base"] = base
+    if base["leftovers"] or base["lib_uuid"] != base["dsym_uuid"] or base["library"] != digest(BUILT):
+        raise RuntimeError(f"verify-deploy-transaction needs a clean, in-sync deployment to start from: {base}")
+    sources = {p.name: p.read_bytes() for p in SCRIPT_SOURCES.glob("*.kt")}
+    names = sorted(sources)
+    first, last = names[0], names[-1]
+    locked = SCRIPT_COPIES / last
+    locked_mode = locked.stat().st_mode
+    if len(names) < 2:
+        raise RuntimeError("negative 2 needs two script copies: one that is written before the failure and one "
+                           "whose write fails")
+
+    def archive():
+        (LOGS / "deploy-transaction-evidence.json").write_text(json.dumps(evidence, indent=2, default=str) + "\n")
+        (LOGS / "deploy-transaction-negatives.log").write_text(
+            "".join(f"{name}: {message}\n" for name, message in refusals))
+
+    try:
+        # Positive control: the same call with nothing sabotaged publishes a new inode and changes no digest.
+        swapped = staged_deploy()
+        positive = deploy_state()
+        evidence["positive_control"] = {"inode_swap": swapped, "state": positive}
+        if swapped[0] == swapped[1]:
+            raise RuntimeError(f"the staged deploy did not move the path to a new inode: {swapped}")
+        if {k: v for k, v in positive.items() if k != "inode"} != {k: v for k, v in base.items() if k != "inode"}:
+            raise RuntimeError("a successful staged deploy changed something other than the deployed inode")
+
+        # Negative 1 — the build produced no symbols. Nothing under the project may move at all.
+        os.rename(built_dsym, aside)
+        try:
+            staged_deploy()
+        except Exception as failure:  # noqa: BLE001 — the refusal has to be recognised by what it says, not by its type
+            refusals.append(("missing-dsym", f"{type(failure).__name__}: {failure}"))
+        else:
+            raise RuntimeError("negative 1: a build with no dSYM was published instead of refused")
+        os.rename(aside, built_dsym)
+        evidence["negative_missing_dsym"] = {"refusal": refusals[-1][1], "state": deploy_state()}
+        if "produced no symbols" not in refusals[-1][1]:
+            raise RuntimeError("negative 1: a symbol-less build failed for some other reason than being refused: "
+                               + refusals[-1][1])
+        if evidence["negative_missing_dsym"]["state"] != positive:
+            raise RuntimeError("negative 1: refusing a build with no symbols still changed the deployed state — "
+                               f"{evidence['negative_missing_dsym']['state']} vs {positive}")
+
+        # Negative 2 — the publish fails halfway: two inputs differ from their copies, the library and dSYM are
+        # already swapped when the second copy turns out to be unwritable, and everything has to come back. The
+        # script copies are the last thing published, so a `PermissionError` naming one of them is itself the proof
+        # that both renames ran; the first copy's mtime is the proof that a real write landed before the failure,
+        # which is what makes the state comparison below a test of the rollback rather than of an early exit.
+        (SCRIPT_SOURCES / first).write_bytes(sources[first] + b"\n// deploy-transaction negative\n")
+        (SCRIPT_SOURCES / last).write_bytes(sources[last] + b"\n// deploy-transaction negative\n")
+        os.chmod(locked, 0o444)
+        first_copy = SCRIPT_COPIES / first
+        written_before = first_copy.stat().st_mtime_ns
+        try:
+            staged_deploy()
+        except Exception as failure:  # noqa: BLE001 — see negative 1
+            refusals.append(("unwritable-script-copy", f"{type(failure).__name__}: {failure}"))
+        else:
+            raise RuntimeError("negative 2: an unwritable script copy was published over instead of refused")
+        if last not in refusals[-1][1]:
+            raise RuntimeError("negative 2: the publish failed somewhere other than the unwritable copy, so the "
+                               "rollback below is not the one under test: " + refusals[-1][1])
+        evidence["negative_publish_failure"] = {"refusal": refusals[-1][1], "state": deploy_state(),
+                                                "copy_written_then_restored": first_copy.stat().st_mtime_ns > written_before,
+                                                "copy_digest_restored": digest(first_copy) == base["scripts"][first]}
+        if not evidence["negative_publish_failure"]["copy_written_then_restored"]:
+            raise RuntimeError("negative 2: the failure arrived before any script copy was written, so the rollback "
+                               "this negative exercised is not the one that has to put a half-published set back")
+        if evidence["negative_publish_failure"]["state"] != positive:
+            raise RuntimeError("negative 2: the rollback did not restore the state the publish started from — "
+                               f"{evidence['negative_publish_failure']['state']} vs {positive}")
+    finally:
+        os.chmod(locked, locked_mode)
+        for name, blob in sources.items():
+            if (SCRIPT_SOURCES / name).read_bytes() != blob:
+                (SCRIPT_SOURCES / name).write_bytes(blob)
+        if aside.exists():
+            if built_dsym.exists():
+                shutil.rmtree(aside)
+            else:
+                os.rename(aside, built_dsym)
+        archive()
+        build()
+    recovered = deploy_state()
+    evidence["recovery"] = recovered
+    archive()
+    if {k: v for k, v in recovered.items() if k != "inode"} != {k: v for k, v in base.items() if k != "inode"}:
+        raise RuntimeError(f"recovery did not return the deployment to the state this pass started from: {recovered}")
+    print("Deploy transaction: passed — a refused build with no symbols and a publish that fails after the swap "
+          "both leave library, dSYM, script copies, manifest and inode exactly as they were, with no temp siblings")
 
 
 def verify_editor():
@@ -3495,6 +3706,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("build", "build-staged", "build-release", "run", "preview", "check",
                                             "verify-failure", "verify-rebuild", "verify-editor-rebuild",
+                                            "verify-deploy-transaction",
                                             "verify-editor", "verify-generator", "export-macos",
                                             "export-macos-release", "symbolicate", "build-android",
                                             "export-android", "export-android-release"))
@@ -3520,6 +3732,8 @@ def main():
         verify_rebuild()
     elif args.command == "verify-editor-rebuild":
         verify_editor_rebuild()
+    elif args.command == "verify-deploy-transaction":
+        verify_deploy_transaction()
     elif args.command == "verify-editor":
         verify_editor()
     elif args.command == "verify-generator":

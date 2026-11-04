@@ -41,7 +41,7 @@
   </details>
 - [ ] 补export_probe的统一probe_result尾部，纳入iOS PROBES，执行同源全部断言、预期拒绝和清理；不可仅交叉编译。
 - [ ] 覆盖率报告增加**每个方法/属性**的声明类、签名、生成/属性覆盖/跳过状态及理由。分别核对输入数=各分类总数；API_STATS数字相同不能证明生成内容相同，追加输入/生成清单摘要校验。
-- [ ] 失败构建/错误API输入保留旧部署；负例修改必须恢复，源码/库/符号/注册表一致。**（#66，**下一条**：`dev.py:137-160` `staged_deploy` 今天先换 dylib 再删/拷 dSYM，任一步失败必须留下旧的一致部署，并补"缺 dSYM"与"拷贝失败"两条负例 + 恢复后逐格回原值 + 临时文件不留。）**
+- [x] 失败构建/错误API输入保留旧部署；负例修改必须恢复，源码/库/符号/注册表一致。**（#66 已闭合@2026-11-05，构建摘要仍 `3034d311023930a7`：`staged_deploy`（`dev.py:181-259`）改成一次事务——库、dSYM、27 份 `.kt` 副本先全部拷到 `.staged` 兄弟并自证（暂存库摘要＝构建产物、暂存 dSYM 的 UUID＝暂存库的 UUID），再逐个把目标 rename 成 `.old` 让位，任一步失败就把 `.old` 与内存里的旧字节按原样放回，`finally` 清掉全部 `.staged`/`.old`；`build(staged=True)` 因此只 link、不再让 Gradle 先拷源码（`link_debug(sources=False)`，`dev.py:262-276`），否则库发布失败会留下"新源码＋旧库"。两条负例都是真实输入而非开关：把构建产物的 dSYM 改名藏起来（旧代码在这里**先 `rmtree` 掉已部署 dSYM 再抛 `FileNotFoundError`**，库照发⇒部署态符号为空，`dsym`/`dsym_uuid` 双双变 `None`），以及把最后一个已部署 `.kt` 副本 chmod 0444、让发布在库与 dSYM 已换、第一份副本已写之后失败（旧代码根本不碰副本，照发不误，两份输入与副本不一致也不报）。新代码两条都拒绝，并逐格回到尝试前的值：库摘要/inode/UUID、dSYM 摘要/UUID、27 份副本摘要、`deployment.json` 摘要全部相同，`.staged`/`.old` 零残留；副本"写过又回滚"由 mtime 前进＋摘要回原值共同证明，不是靠提前退出蒙对。恢复后 `dev.py build` 重新校验通过。红绿证据 `logs/qoder-parity/p0-6-deploy-transaction-{before,after}.log`、`logs/development/deploy-transaction-{evidence.json,negatives.log}`；常设测量 `dev.py verify-deploy-transaction`。）**
 
 ## P1：标准 Kotlin 源码与可扩展绑定地基（接续B5）
 

@@ -1,0 +1,37 @@
+FAILED: negative 1: a symbol-less build failed for some other reason than being refused: FileNotFoundError: [Errno 2] No such file or directory: '/Users/brian/projects/MMORPG/godot-kotlin/binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib.dSYM'
+Build and deployment verified: 3034d311023930a7
+Build and deployment verified: 3034d311023930a7
+--- evidence recorded by the failed red run (deploy_state after the pre-#66 staged_deploy met a build with no dSYM) ---
+key                 base                 after_positive       after_missing_dsym
+library             3034d311023930a731bf 3034d311023930a731bf 3034d311023930a731bf
+inode               4129479              4129700              4129710
+lib_uuid            20AE21B5-62F3-3601-A 20AE21B5-62F3-3601-A 20AE21B5-62F3-3601-A
+dsym                8d45e7eabb2d45f158ca 8d45e7eabb2d45f158ca None
+dsym_uuid           20AE21B5-62F3-3601-A 20AE21B5-62F3-3601-A None
+manifest            9527428d09b987a16b62 9527428d09b987a16b62 9527428d09b987a16b62
+leftovers           []                   []                   []
+scripts_equal_base   True
+
+--- focused probe: the same sabotage of the script copies, against the pre-#66 staged_deploy ---
+{
+  "outcome": "published without refusal: inode swap (4129710, 4148616)",
+  "inputs_that_disagreed_with_their_deployed_copies_at_that_moment": [
+    "api_store.kt",
+    "thread_ref_store.kt"
+  ],
+  "inode": [
+    4129710,
+    4148616
+  ],
+  "library": [
+    "3034d311023930a7",
+    "3034d311023930a7"
+  ],
+  "dsym_uuid": [
+    "20AE21B5-62F3-3601-A0D0-3455DFC46201",
+    "20AE21B5-62F3-3601-A0D0-3455DFC46201"
+  ],
+  "leftovers": [],
+  "deployed_copies_that_changed": []
+}
+Build and deployment verified: 3034d311023930a7
