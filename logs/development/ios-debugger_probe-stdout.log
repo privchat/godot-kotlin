@@ -1,0 +1,14 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.custom_build
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] automatic Kotlin resource loader started
+[godot-kotlin] Kotlin script DebugStore.debug_throw failed: debug-boom

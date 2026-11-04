@@ -2,20 +2,33 @@ Initializing Godot plugin registry
 InitEngine with params: [++, --acceptance-exit, --probe=syntax_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
 Godot native layer initialization completed: true
 Setting up native layer with params: [++, --acceptance-exit, --probe=syntax_probe, --xr-mode, off, --fullscreen]
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{d4f9531} (0c446727-36ba-4550-acbe-034f57d2f9fd id=0x7f07002c)
+OnInitRenderView: GodotFragment{d4f9531} (7a729832-dee8-40d5-8abf-797f50fe42a3 id=0x7f07002c)
 Render view should be transparent: false
 WARNING: Property not found: 'xr/shaders/enabled'.
    at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{d4f9531} (0c446727-36ba-4550-acbe-034f57d2f9fd id=0x7f07002c)
-OnResume: GodotFragment{d4f9531} (0c446727-36ba-4550-acbe-034f57d2f9fd id=0x7f07002c)
+OnStart: GodotFragment{d4f9531} (7a729832-dee8-40d5-8abf-797f50fe42a3 id=0x7f07002c)
+OnResume: GodotFragment{d4f9531} (7a729832-dee8-40d5-8abf-797f50fe42a3 id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
 OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
 
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] automatic Kotlin resource loader started
 OnGodotSetupCompleted
 PROBE_REQUEST channel=argv scene=syntax_probe
 SYNTAX_BEGIN godot=4.8-beta2 (official)
@@ -25,4 +38,8 @@ SYNTAX_RESULT failures=0
 PROBE_REQUEST channel=argv scene=syntax_probe
 OnGodotMainLoopStarted
 PROBE_CLEANUP scene=syntax_probe failures=0
+[godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
+[godot-kotlin] script counters: created=4 freed=4 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=2 ready=0 last_notification=3 has_method=4 call=50 ref_inc=3 ref_dec=4 to_string=0 owner=0 script=3 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=12 table_miss=40 hits=kotlin_brace:1,kotlin_lambdas:3,kotlin_spanned:1,kotlin_spanned_signal:3,kotlin_state:1,kotlin_text:1,kotlin_try:2 miss_names=call:12,get:12,property_get_revert:5,has_method:2,set:2,get_signal_list:2,get_method_list:1,connect:1,disconnect:1 arg_reads=14 dispatch_error=38 instances_alive=0 err_invalid_method=38 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=3 ref_destroy=2 pending_release=0 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 co
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=9 thread_enter=0 thread_exit=0 name_calls=1 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] unregister_script_language returned 0
 OnGodotTerminating

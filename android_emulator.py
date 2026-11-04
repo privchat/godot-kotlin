@@ -11,9 +11,12 @@ What the Android runtime adds on top of the macOS/iOS shape, all of it measured 
 * The scene name has no channel except the APK. `GodotActivity.kt:120-146` drops the `command_line_params` intent
   extra for an exported (sanitized) activity, so `am start --es …` cannot reach an installed product; the exporter's
   `command_line/extra_args` → `assets/_cl_` → `++` user-args path is the only way in. That is why one APK is built
-  per scene instead of one APK launched twelve ways.
+  per scene instead of one APK launched thirteen ways.
 * Logcat carries the engine with two tags: `godot` for the engine's own prints and `Godot` for the Java lifecycle.
-  Both print at priority `E` even for `WARNING:` text, so the level letter is stripped and the message decides.
+  Both print at priority `E` even for `WARNING:` text, so the level letter is stripped and the message decides. A
+  third tag carries the binding's own diagnostics — Kotlin/Native names its console tag after the printing thread,
+  `Konan_main` — and `logcat()` fails, naming the tag, if any `[godot-kotlin]` line in an unfiltered read of the
+  same buffer is missing from the filtered capture.
 * The engine's `user://` is `/data/user/0/<package>/files/`, readable through `adb root`; the emulator image here is
   a `google_apis` build, where adbd will take root, so no `run-as` (which the *release* product would refuse, being
   non-debuggable) is needed.
@@ -45,6 +48,9 @@ FILES = f"/data/user/0/{dev.ANDROID_PACKAGE}/files"
 PROBE_RESULT = f"{FILES}/probe-result.json"
 SIM_RESULT = f"{FILES}/simulator-result.json"
 LOGCAT_LINE = re.compile(r"^\d\d-\d\d \d\d:\d\d:\d\d\.\d+\s+(\d+)\s+\d+\s+[VDIWEAF]\s+\S+\s*:\s?")
+# The same shape with the tag captured, for the lines the tag filter must not have dropped: group(1) is the tag,
+# group(2) the message from `[godot-kotlin]` onward, which is the part the filtered capture would have to carry.
+KONAN_LINE = re.compile(r"^\d\d-\d\d \d\d:\d\d:\d\d\.\d+\s+\d+\s+\d+\s+[VDIWEAF]\s+(\S+)\s*:\s?(.*\[godot-kotlin\].*)$")
 # Measured on the 2026-11-04 acceptance run: the two lines `PackedScene.pack()` of a node whose children belong to
 # another owner prints wherever it runs, and nothing else in an Android acceptance pass errors.
 ACCEPTANCE_ERROR_LINES = [r'ERROR: Condition "!is_ancestor_of\(p_node\)" is true\. Returning: false']
@@ -112,15 +118,28 @@ def install(serial, apk, name):
 
 
 def logcat(serial, name):
-    """The two engine tags plus the crash channels, with logcat's own column prefix stripped off each line.
+    """The engine tags plus the binding's own console tag and the crash channels, logcat's column prefix stripped.
 
     The level letter is dropped with the timestamp/pid columns because Android prints a `WARNING:` from the engine
     at `E` — keeping it would put a false severity in front of the text `dev.validate_scene_output` matches. The
     unstripped dump is archived beside the readable one, so a claim about a line's shape can always be checked
     against what `adb logcat` really printed.
+
+    `Konan_main` is not the engine's. The binding prints through Kotlin's `println`
+    (binding/src/nativeMain/kotlin/godot/binding/Marshalling.kt:269), which Kotlin/Native routes to Android's
+    console under a tag named after the printing thread, so without it the capture holds no `[godot-kotlin]` line
+    at all — measured across all 96 device captures archived before this was added, every one of them zero, while
+    the same buffer read without `-s` carried the line. `debugger_probe` is the first probe in `dev.PROBES` whose
+    assertions read one, and it failed on `0 throw diagnostics` against a run whose own `DEBUGGER_F state=` cell
+    carried the same text; see logs/qoder-parity/p0-8-android-logcat-dropped-kotlin-diagnostics.log.
     """
+    # Unfiltered first. It is the reference the tag list below is checked against, and reading it before the
+    # filtered dump means the filtered one can only be a superset in time — so a `[godot-kotlin]` line present here
+    # and absent there is a tag the filter does not name, not a line that arrived in between.
+    everything = subprocess.run([str(ADB), "-s", serial, "logcat", "-d", "-v", "threadtime"],
+                                capture_output=True, text=True, timeout=180).stdout
     raw = dev.execute([str(ADB), "-s", serial, "logcat", "-d", "-v", "threadtime", "-s",
-                       "godot:V", "Godot:V", "AndroidRuntime:E", "DEBUG:V", "tombstoned:V"],
+                       "godot:V", "Godot:V", "Konan_main:V", "AndroidRuntime:E", "DEBUG:V", "tombstoned:V"],
                       name + "-logcat", timeout=120)
     events = []
     for line in raw.splitlines():
@@ -130,8 +149,24 @@ def logcat(serial, name):
         elif not line.startswith("---------"):
             events.append((0, line))
     output = "\n".join(text for _, text in events) + "\n"
+    dropped = dropped_kotlin_tags(everything, output)
+    if dropped:
+        raise RuntimeError(f"{name}: the logcat filter dropped [godot-kotlin] line(s) carried by tag(s) {dropped} — "
+                           f"`logcat -s` matches tags exactly and Kotlin/Native names its console tag after the "
+                           f"printing thread, so name that tag too rather than let the binding's own diagnostics "
+                           f"disappear from the capture")
     write_log(name, output)
     return output, events
+
+
+def dropped_kotlin_tags(everything, output):
+    """The logcat tags carrying a `[godot-kotlin]` line the filtered capture does not have, sorted."""
+    dropped = set()
+    for line in everything.splitlines():
+        match = KONAN_LINE.match(line)
+        if match and match.group(2) not in output:
+            dropped.add(match.group(1))
+    return sorted(dropped)
 
 
 def pids_of(events, *needles):

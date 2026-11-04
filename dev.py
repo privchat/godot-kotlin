@@ -395,7 +395,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
                           r"Attempt to connect nonexistent signal 'no_such_signal'"],
         # D hands an INT where the table declares a `Callable`; K calls a handout whose owner already died, which
         # `Callable::callp` refuses before the function pointer (core/variant/callable.cpp:51-58). Both wordings
-        # are GDScript's `_get_call_error` (modules/gdscript/gdscript_vm.cpp:121-152).
+        # are GDScript's `_get_call_error` (modules/gdscript/gdscript_vm.cpp:122-154).
         "callable_probe": [r"Invalid type in function 'kotlin_fire \(via call\)'",
                            r"Attempt to call function '<CallableCustom> \(Callable\)' on a null instance"],
         # F asks a typed getter for the wrong shape and G1 emits zero arguments at a legacy closure. Each refusal is
@@ -444,12 +444,14 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # line (unlike `sourceless_probe`, whose loader failure adds a wrapper line); the `after` run passes
         # `error_lines=0`, which is what makes the pair a claim about the image rather than about the file.
         "editor_rebuild_probe": [r"Failed loading resource: res://scripts/late_probe\.kt"],
-        # B7b asks for two lines and no more. Case E's `push_error` is the only way to make the engine's own print
-        # path ask a language for its frames (`_err_print_error` → `ScriptServer::capture_script_backtraces(false)`,
-        # core/error/error_macros.cpp:126), so the error is the instrument, not an accident. Case F calls a method
-        # whose Kotlin body throws; `siCall` answers INVALID_METHOD for it and GDScript's `_get_call_error` words
-        # that as a nonexistent function (modules/gdscript/gdscript_vm.cpp:121-152) — the same wording fault_probe
-        # whitelists. The count below pins these two, so a third failure cannot ride along.
+        # B7b asks for two lines in a debug engine and no more. Case E's `push_error` is the only way to make the
+        # engine's own print path ask a language for its frames (`_err_print_error` →
+        # `ScriptServer::capture_script_backtraces(false)`, core/error/error_macros.cpp:126), so the error is the
+        # instrument, not an accident. Case F calls a method whose Kotlin body throws; `siCall` answers
+        # INVALID_METHOD for it and GDScript's `_get_call_error` words that as a nonexistent function
+        # (modules/gdscript/gdscript_vm.cpp:122-154) — the same wording fault_probe whitelists. That second line is
+        # debug-only, so a release template prints one; the per-variant count is pinned below and in
+        # `RELEASE_ERROR_LINES`, so a third failure cannot ride along in either.
         "debugger_probe": [r"debugger_probe: deliberate engine error inside a Kotlin frame",
                            r"Invalid call\. Nonexistent function 'debug_throw \(via call\)' in base 'Node \(debug_store\.kt\)'"],
     }
@@ -634,19 +636,70 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # B7b's developer-visible half. The driver's own assertions read `ScriptBacktrace` through GDScript, which
         # proves the answers; this proves the *engine* consumed them on the path a developer actually reads:
         # `Logger::log_error` prints `backtrace->format(3)` for every language and skips an empty one
-        # (core/io/logger.cpp:70-75), so the block below can only appear because `_debug_get_current_stack_info`
+        # (core/io/logger.cpp:72-76), so the block below can only appear because `_debug_get_current_stack_info`
         # answered a real frame while case E's `push_error` was being printed.
-        if reported != 2:
+        #
+        # The count is variant-aware here rather than pinned at two: a release template has no
+        # `GDScriptFunction::_get_call_error` (modules/gdscript/gdscript_vm.cpp:121-176, `#ifdef DEBUG_ENABLED`), so
+        # case F's `SCRIPT ERROR:` line is not compiled into it and `RELEASE_ERROR_LINES` carries the measured one.
+        # When `error_lines` was passed the generic branch above already made exactly this compare.
+        if error_lines is None and reported != 2:
             raise RuntimeError(f"{name}: {reported} engine error lines, expected the two cases E and F ask for")
-        declared = re.search(r"DEBUGGER_B frames=1 func=debug_capture file=res://scripts/debug_store\.kt line=(\d+) declared=(\d+)", output)
-        if declared is None or declared.group(1) != declared.group(2):
-            raise RuntimeError(f"{name}: the driver did not report a matching frame line and declaration line: {declared and declared.group(0)}")
+        # Which half of the line-number proof this run could make. The two cells must disagree: an export packs no
+        # `.kt` (B6b's subject) and the source project has one, so `packed == source_text` means one half is being
+        # reported as the other and everything below about "the product" or "the editor" is describing the wrong run.
+        source = re.search(r"^DEBUGGER_SOURCE packed=(\d) source_text=(\d)$", output, re.MULTILINE)
+        if source is None:
+            raise RuntimeError(f"{name}: the scene printed no DEBUGGER_SOURCE marker, so nothing says whether case B "
+                               f"could re-derive the declaration line or had to hand that to this validator")
+        packed, source_text = int(source.group(1)), int(source.group(2))
+        if packed == source_text:
+            raise RuntimeError(f"{name}: DEBUGGER_SOURCE packed={packed} source_text={source_text} — an export packs "
+                               f"no `.kt` and the source project has one, so the two cells must disagree")
+        frame = re.search(r"DEBUGGER_B frames=1 func=debug_capture file=res://scripts/debug_store\.kt "
+                          r"line=(\d+) declared=(-?\d+)", output)
+        if frame is None:
+            raise RuntimeError(f"{name}: the driver printed no case-B frame line")
+        if source_text:
+            if frame.group(1) != frame.group(2):
+                raise RuntimeError(f"{name}: the driver read `fun debug_capture(` back as line {frame.group(2)} and "
+                                   f"the frame reported {frame.group(1)}")
+        elif frame.group(2) != "-1":
+            raise RuntimeError(f"{name}: a sourceless run reported declared={frame.group(2)}, so the driver found "
+                               f"`.kt` text the export is not supposed to pack")
+        # The independent re-derivation, and in a product the only one. The frame's line comes out of the table the
+        # build generated; reading the declaration back out of the *build input* on the host is a different process,
+        # a different file and a different direction, so it also catches a library compiled from an older source —
+        # which the driver's own read cannot do in either half, since it reads the deployed copy.
+        host_capture = source_line("fun debug_capture(", SCRIPT_SOURCES / "debug_store.kt")
+        host_throw = source_line("fun debug_throw(", SCRIPT_SOURCES / "debug_store.kt")
+        if host_capture is None or host_throw is None:
+            raise RuntimeError(f"{SCRIPT_SOURCES / 'debug_store.kt'} no longer declares `fun debug_capture(` and "
+                               f"`fun debug_throw(`; the driver and this validator are edited with it or not at all")
+        if int(frame.group(1)) != host_capture:
+            raise RuntimeError(f"{name}: the running binary reported debug_capture on line {frame.group(1)} but "
+                               f"{SCRIPT_SOURCES / 'debug_store.kt'} declares it on {host_capture} — the table "
+                               f"compiled into this library was generated from a different source than the one on disk")
         printed = re.compile(r"^ {3}Kotlin backtrace \(most recent call first\):\n"
-                             r" {7}\[0\] debug_capture \(res://scripts/debug_store\.kt:" + declared.group(1) + r"\)$",
+                             r" {7}\[0\] debug_capture \(res://scripts/debug_store\.kt:" + frame.group(1) + r"\)$",
                              re.MULTILINE)
         if printed.search(output) is None:
             raise RuntimeError(f"{name}: the engine printed no Kotlin backtrace for the error raised inside a Kotlin frame; "
                                f"see {LOGS / (name + '.log')}")
+        # Case F's own marker, and the reason it is required rather than left to the driver's `failures=0`. The
+        # engine refuses the throwing call and GDScript's VM aborts the function that made it, so when that call sat
+        # inline among its assertions the case printed `failures=0` having run none of them — measured, in
+        # logs/qoder-parity/b7b-debugger-after.log, where the whole B7b pass has no `DEBUGGER_F` runtime line at
+        # all. The marker is what turns "no failure was reported" into "the assertions ran".
+        thrown_frame = re.search(r"^DEBUGGER_F frames=(\d+) line=(-?\d+) case_b_line=(-?\d+)$", output, re.MULTILINE)
+        if thrown_frame is None:
+            raise RuntimeError(f"{name}: case F printed no frame marker, which is what a run looks like when the "
+                               f"throwing call and its assertions share a GDScript function: the VM aborts that "
+                               f"function at the refused call and `failures=0` arrives with none of them having run")
+        if (thrown_frame.group(1), thrown_frame.group(2), thrown_frame.group(3)) != ("1", str(host_throw), str(host_capture)):
+            raise RuntimeError(f"{name}: case F reported frames={thrown_frame.group(1)} line={thrown_frame.group(2)} "
+                               f"case_b_line={thrown_frame.group(3)}, expected 1 and the {host_throw}/{host_capture} "
+                               f"that {SCRIPT_SOURCES / 'debug_store.kt'} declares")
         thrown = len(re.findall(r"\[godot-kotlin\] Kotlin script DebugStore\.debug_throw failed: debug-boom", output))
         if thrown != 1:
             raise RuntimeError(f"{name}: {thrown} throw diagnostics, expected the one case F asks for")
@@ -2993,14 +3046,21 @@ PROBES = {
     # this table only after `_finish` started calling `probe_result.finish`: before that it quit on its own and the
     # seven-cell ledger was never read, which is why the comment above used to name it as absent.
     "export_probe": "EXPORT_RESULT failures=0",
+    # B7b's debugger answers are a runtime claim about the language object, and the language object is the same
+    # generated dylib in a product as it is in the editor, so the frames, the locals, the members and the engine's
+    # own error-path consumption all belong here too. One assertion cannot travel: case B re-derives the frame's
+    # line from the `.kt` text and an export packs none, so the driver prints `DEBUGGER_SOURCE` to say which half it
+    # ran and `validate_scene_output` re-derives the line from the build input on the host instead — which is a
+    # *stronger* channel in one way, since it compares the compiled-in table against the source on disk now.
+    "debugger_probe": "DEBUGGER_RESULT failures=0",
 }
 
 # How many engine diagnostic lines the release product prints per probe scene, measured against
-# logs/development/macos-release-product-*.log. The numbers are lower than the debug product's (42 lines there,
-# 10 here) and the reason is the engine's own build configuration, not a change in what was refused: the
+# logs/development/macos-release-product-*.log. The numbers are lower than the debug product's (46 lines there,
+# 13 here) and the reason is the engine's own build configuration, not a change in what was refused: the
 # `SCRIPT ERROR:` call texts are produced by `GDScriptFunction::_get_call_error`, which exists only under
 # `#ifdef DEBUG_ENABLED` (modules/gdscript/gdscript_vm.cpp:121-176), so a release template refuses the same
-# arity, type and null-instance calls in silence — those 32 lines are the whole 42→10 difference. The plain
+# arity, type and null-instance calls in silence — those 33 lines are the whole 46→13 difference. The plain
 # runtime diagnostics that are not debug-gated stay and stay identical: signal emissions (`emit_signalp`),
 # `callv`, `Label.get_text` compatibility, the two loader lines of sourceless_probe, and `Signal::connect`'s
 # `ERR_FAIL_NULL_V` on a dead host (`core/variant/callable.cpp:543`, the member_probe line below).
@@ -3013,7 +3073,7 @@ PROBES = {
 # The refusal proof in a release product is therefore the scene's own ledger — `_check` cases, `failures=0`,
 # `PROBE_CLEANUP` and `probe-result.json` — and the text of every line that does print is still pinned by
 # `expected_errors` above, so this table is a count and never a whitelist of one.
-# Keyed per scene, and a scene missing from it fails the run: adding a tenth probe means measuring its
+# Keyed per scene, and a scene missing from it fails the run: adding a fourteenth probe means measuring its
 # release-side count rather than assuming the debug one carries over.
 RELEASE_ERROR_LINES = {
     "defect_probe": 0,
@@ -3039,6 +3099,16 @@ RELEASE_ERROR_LINES = {
     # not inside any `#ifdef DEBUG_ENABLED` (core/object/message_queue.cpp:206, :218-220), so this variant prints it
     # exactly as the debug one does. Its text is pinned by `expected_errors` above; this row is only the count.
     "export_probe": 1,
+    # Measured from logs/development/macos-release-product-debugger_probe.log, and the one line is case E's
+    # `push_error`. Case F's `SCRIPT ERROR: Invalid call. Nonexistent function 'debug_throw (via call)'` is absent
+    # from this variant and present in the debug one, because that wording is `GDScriptFunction::_get_call_error`'s
+    # and it exists only under `#ifdef DEBUG_ENABLED` (modules/gdscript/gdscript_vm.cpp:121-176). What does *not*
+    # differ is the engine's consumption of our frames: the `   Kotlin backtrace (most recent call first):` block
+    # under case E's error prints here exactly as it does in debug, since neither `ScriptServer::capture_script_
+    # backtraces` (core/object/script_language.cpp:565-582) nor `Logger::log_error`'s `format(3)` loop
+    # (core/io/logger.cpp:72-76) is debug-gated. The refusal proof in this variant is the driver's own case-F
+    # marker, which `validate_scene_output` requires and re-derives from the host source.
+    "debugger_probe": 1,
 }
 
 

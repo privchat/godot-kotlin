@@ -1,0 +1,112 @@
+# P0-8 red: the Android logcat filter never carried the binding's own diagnostics, and `debugger_probe` is the
+# first probe in `dev.PROBES` whose assertions read one.
+#
+# Captured 2026-11-05 on emulator-5554 (sdk_gphone64_arm64, Android 16/API 36), debug variant, pid 27326, during
+# `python3 android_emulator.py probes`. That run stopped here:
+#
+#   FAILED: android-device-debugger_probe: 0 throw diagnostics, expected the one case F asks for — this run's own
+#   capture (logs/development/android-device-debugger_probe.log) shows the Android debug product printed 2 engine
+#   error line(s).
+#
+# The scene itself was green. Read part 1 below: `DEBUGGER_RESULT failures=0`, `PROBE_CLEANUP … failures=0`, and
+# `DEBUGGER_F state=… script_error=Kotlin script DebugStore.debug_throw failed: debug-boom` — the driver's own
+# `_check` had already read the throw's text out of the language object. What `dev.validate_scene_output` counts is
+# the *developer-visible line* the boundary prints, and that line was in the buffer the whole time: part 2 is the
+# same process, same second, unfiltered.
+#
+# Why the filter missed it: `logcat -s` matches tags exactly, and the tags asked for were `godot`, `Godot`,
+# `AndroidRuntime`, `DEBUG`, `tombstoned`. The binding prints through Kotlin's `println`
+# (binding/src/nativeMain/kotlin/godot/binding/Marshalling.kt:269), which Kotlin/Native routes to Android's console
+# under a tag named after the printing thread — `Konan_main` here. So every `[godot-kotlin] …` line the extension
+# ever wrote on Android went into a tag nobody read: `cat logs/development/android*device*.log | grep -c
+# '\[godot-kotlin\]'` answers **0** across all 96 archived device captures, acceptance passes included. (The 17
+# matches in `logs/development/android-*probe-*.log` and `android-*export*.log` are the *host-side* Gradle output
+# of the per-scene APK exports, not device captures; the three in `android-*-device-without-library.log` are engine
+# error lines that merely contain the path substring `addons/godot-kotlin/…`.)
+#
+# The fix is to name the tag, and then to make the tag list check itself: `logcat()` now reads the unfiltered
+# buffer first and fails, naming the tag, if any `[godot-kotlin]` line in it is absent from the filtered capture.
+# A future diagnostic printed from a worker thread — which Kotlin/Native would tag `Konan_<that thread>` — then
+# fails loudly instead of disappearing, which is the same class of silent loss #71 (iOS truncation) and #72 (stale
+# Android library) were about.
+#
+# Not a whitelist widening and not a relaxation of `thrown != 1`: the count stays at exactly one, and the text it
+# counts is unchanged.
+#
+# --- part 1: the filtered capture dev.py judged, logs/development/android-device-debugger_probe.log -------------
+Initializing Godot plugin registry
+InitEngine with params: [++, --acceptance-exit, --probe=debugger_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+Godot native layer initialization completed: true
+Setting up native layer with params: [++, --acceptance-exit, --probe=debugger_probe, --xr-mode, off, --fullscreen]
+Godot native layer setup completed
+OnInitRenderView: GodotFragment{d4f9531} (0bccd79f-068d-4c7d-ae6a-84757627e2df id=0x7f07002c)
+Render view should be transparent: false
+WARNING: Property not found: 'xr/shaders/enabled'.
+   at: get_setting_with_override (core/config/project_settings.cpp:439)
+renderingDevice: opengl3 (ProjectSettings)
+			renderer: gl_compatibility (ProjectSettings)
+OnStart: GodotFragment{d4f9531} (0bccd79f-068d-4c7d-ae6a-84757627e2df id=0x7f07002c)
+OnResume: GodotFragment{d4f9531} (0bccd79f-068d-4c7d-ae6a-84757627e2df id=0x7f07002c)
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+WARNING: Failed to load cached shader, recompiling.
+   at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
+OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
+
+OnGodotSetupCompleted
+PROBE_REQUEST channel=argv scene=debugger_probe
+DEBUGGER_BEGIN godot=4.8-beta2 (official)
+DEBUGGER_SOURCE packed=1 source_text=0
+DEBUGGER_LANGUAGE index=1 class=KotlinScriptLanguage
+DEBUGGER_STATE_BASE=depth=0 key_error=0  script_error=
+DEBUGGER_A frames=0 empty=true globals=0 state=depth=0 key_error=0 current_stack_info=1 globals=1 script_error=
+DEBUGGER_B answer=fired=true note=borrowed times=3
+DEBUGGER_B frames=1 func=debug_capture file=res://scripts/debug_store.kt line=33 declared=-1
+DEBUGGER_B_FORMAT=Kotlin backtrace (most recent call first): |     [0] debug_capture (res://scripts/debug_store.kt:33)
+DEBUGGER_C answer=fired=true note=outer times=1
+DEBUGGER_C frames=2
+DEBUGGER_D worker_frames=0
+ERROR: debugger_probe: deliberate engine error inside a Kotlin frame
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] gd_error (res://scene/debugger_probe.gd:275)
+       [1] _case_error_path (res://scene/debugger_probe.gd:212)
+       [2] _ready (res://scene/debugger_probe.gd:85)
+       [3] _ready (res://scene/simulator_acceptance.gd:13)
+   Kotlin backtrace (most recent call first):
+       [0] debug_capture (res://scripts/debug_store.kt:33)
+DEBUGGER_E error_path_delta=1
+SCRIPT ERROR: Invalid call. Nonexistent function 'debug_throw (via call)' in base 'Node (debug_store.kt)'.
+   at: _throwing_call (res://scene/debugger_probe.gd:253)
+   GDScript backtrace (most recent call first):
+       [0] _throwing_call (res://scene/debugger_probe.gd:253)
+       [1] _case_throw (res://scene/debugger_probe.gd:234)
+       [2] _ready (res://scene/debugger_probe.gd:86)
+       [3] _ready (res://scene/simulator_acceptance.gd:13)
+DEBUGGER_F answer=<null>
+DEBUGGER_F state=depth=0 key_error=0 current_stack_info=9 globals=7 level_locals=6 level_members=6 script_error=Kotlin script DebugStore.debug_throw failed: debug-boom
+DEBUGGER_F frames=1 line=43 case_b_line=33
+DEBUGGER_RESULT failures=0
+PROBE_REQUEST channel=argv scene=debugger_probe
+OnGodotMainLoopStarted
+PROBE_CLEANUP scene=debugger_probe failures=0
+OnGodotTerminating
+
+# --- part 2: the same buffer with no `-s` filter, `[godot-kotlin]` lines only ------------------------------------
+11-05 07:05:44.461 27326 27326 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+11-05 07:05:45.707 27326 27355 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+11-05 07:05:45.709 27326 27355 I Konan_main: [godot-kotlin] registered NativeHello
+11-05 07:05:45.710 27326 27355 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
+11-05 07:05:45.711 27326 27355 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
+11-05 07:05:45.711 27326 27355 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
+11-05 07:05:45.713 27326 27355 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+11-05 07:05:45.715 27326 27355 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+11-05 07:05:45.716 27326 27355 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
+11-05 07:05:45.717 27326 27355 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+11-05 07:05:45.718 27326 27355 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+11-05 07:05:45.718 27326 27355 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+11-05 07:05:45.719 27326 27355 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
+11-05 07:05:45.860 27326 27355 I Konan_main: [godot-kotlin] Kotlin script DebugStore.debug_throw failed: debug-boom
+11-05 07:05:45.982 27326 27355 I Konan_main: [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
+11-05 07:05:45.982 27326 27355 I Konan_main: [godot-kotlin] script counters: created=2 freed=2 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=9 ready=1 last_notification=3 has_method=6 call=17 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=6 table_miss=17 hits=debug_capture:5,debug_throw:1 miss_names=call:6,set:2,_enter_tree:1,_ready:1,_exit_tree:1 arg_reads=17 dispatch_error=12 instances_alive=0 err_invalid_method=12 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=1 boundary_sites=DebugStore.debug_throw:1 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=3 ref_destroy=2 pending_release=0 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_
+11-05 07:05:45.982 27326 27355 I Konan_main: [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=9 thread_enter=1 thread_exit=1 name_calls=11 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+11-05 07:05:45.982 27326 27355 I Konan_main: [godot-kotlin] unregister_script_language returned 0

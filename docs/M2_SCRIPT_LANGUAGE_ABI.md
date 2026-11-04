@@ -946,7 +946,7 @@ _exists(path) == generatedScriptPaths.containsKey(path)
 
 ## 5septviginties. Android APK：一场一个签名包，命令行是唯一的入口，产品的身份只能是文件哈希 [已验证@B6e/#57 2026-11-04]
 
-**结论先行五条。** ① `.gdextension` 里 B6c 留下的两行悬空（`android.debug.arm64`/`android.release.arm64`）现在都有真产品跑过：两个变体各导出、各签名、各装上 arm64 模拟器、各在产品内跑完十一场同源探针（**[就地更正@#65]** 现为**十二场**、两变体共 24 场设备会话），每场 `failures=0`、`PROBE_CLEANUP … failures=0`、设备上的 `probe-result.json` 七格归零。② **打进包里的库必须当场对账**：Android 的 `.so` 两个变体都没有 `.note.gnu.build-id`（`objdump -h` 实测），macOS 那条 `LC_UUID` 三段相等的归因链在这里没有对应物，所以 `export_android()` 在导出前比对"部署目录里那份的 sha256"与 `deployment-android.json` 记录的那份，不等就拒绝——否则产品会带上一份没有任何构建验证过的库。③ **场景名只有一条通道**：`GodotActivity.kt:120-146` 为已导出（sanitized）的 Activity 剥掉 `command_line_params` intent extra，`am start --es GODOT_KOTLIN_PROBE=…` 到不了安装好的产品；能进去的只有导出器写进包里的 `assets/_cl_`。于是**一场一个 APK**（`--probe=<scene>` 打进预设的 `command_line/extra_args`），产品自己印 `PROBE_REQUEST channel=argv scene=…` 证明它读的是哪条通道。④ **负例的形状是"0 字节的占位文件 + 退出 0"**：`save_apk_so`（export_plugin.cpp:798-830）打不开文件时只印 `ERROR: Can't open file from path`，APK 里留一个**名字被破坏过的 0 字节条目**，导出成功。⑤ **本批最重要的测量纠错**：`RELEASE_ERROR_LINES` 里 `member_probe` 记的是 0，实测是 **1**——`Signal::connect` 的 `ERR_FAIL_NULL_V`（`core/variant/callable.cpp:543`）不看 `DEBUG_ENABLED`，release 引擎照印；旧值是**扫描器的产物**：判据把诊断锚在行首，而合并了 stdout/stderr 的管道没有行边界义务。
+**结论先行五条。** ① `.gdextension` 里 B6c 留下的两行悬空（`android.debug.arm64`/`android.release.arm64`）现在都有真产品跑过：两个变体各导出、各签名、各装上 arm64 模拟器、各在产品内跑完十一场同源探针（**[就地更正@#65/#60]** 现为**十三场**、两变体共 **26 场设备会话**），每场 `failures=0`、`PROBE_CLEANUP … failures=0`、设备上的 `probe-result.json` 七格归零。② **打进包里的库必须当场对账**：Android 的 `.so` 两个变体都没有 `.note.gnu.build-id`（`objdump -h` 实测），macOS 那条 `LC_UUID` 三段相等的归因链在这里没有对应物，所以 `export_android()` 在导出前比对"部署目录里那份的 sha256"与 `deployment-android.json` 记录的那份，不等就拒绝——否则产品会带上一份没有任何构建验证过的库。③ **场景名只有一条通道**：`GodotActivity.kt:120-146` 为已导出（sanitized）的 Activity 剥掉 `command_line_params` intent extra，`am start --es GODOT_KOTLIN_PROBE=…` 到不了安装好的产品；能进去的只有导出器写进包里的 `assets/_cl_`。于是**一场一个 APK**（`--probe=<scene>` 打进预设的 `command_line/extra_args`），产品自己印 `PROBE_REQUEST channel=argv scene=…` 证明它读的是哪条通道。④ **负例的形状是"0 字节的占位文件 + 退出 0"**：`save_apk_so`（export_plugin.cpp:798-830）打不开文件时只印 `ERROR: Can't open file from path`，APK 里留一个**名字被破坏过的 0 字节条目**，导出成功。⑤ **本批最重要的测量纠错**：`RELEASE_ERROR_LINES` 里 `member_probe` 记的是 0，实测是 **1**——`Signal::connect` 的 `ERR_FAIL_NULL_V`（`core/variant/callable.cpp:543`）不看 `DEBUG_ENABLED`，release 引擎照印；旧值是**扫描器的产物**：判据把诊断锚在行首，而合并了 stdout/stderr 的管道没有行边界义务。
 
 | 变体 | 库（sha256 / 字节 / DWARF） | APK 字节 | 签名者 | 包里的 `lib/arm64-v8a/…` | `assets/_cl_` 解码 | 工程资产折叠 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -963,10 +963,10 @@ _exists(path) == generatedScriptPaths.containsKey(path)
 
 **扫描器修正的 before/after 证据**（同批落下）：`engine_diagnostic_lines`/`export_log_errors` 以前要求标记在行首，现在从标记处截到下一个换行、**不要求行首**。全量重扫 `logs/development/*.log`（不含 `-logcat.log`，那是未剥前缀的原始件，两种扫法都是 0）只有一个文件的数字变了：`macos-release-product-member_probe.log` 0→1，那一条正是被粘在 `MEMBER_REFUSAL_STATE=…typed_dict_fail=0` 尾巴上的 `ERROR: Parameter "obj" is null.`。release 全场合计因此是 **42→10** 而不是 42→9；debug 侧一场未变（42），因为同一份文本在 debug 日志里本来就独占一行。判据未放宽：`expected_errors` 的内容白名单照旧逐条匹配，粘住的 span 与前缀完整的 span 文本相同，所以白名单不需要新增条目；`RELEASE_ERROR_LINES["member_probe"]` 从假设值改成两个产品各自量出来的 1。
 
-**设备与桌面的诊断表逐格相同**：Android debug 十一场是 `{defect 0, callable 2, object_list 6, signal_args 4, boundary 8, member 5, api 1, syntax 0, chain 0, arity 14, sourceless 2}`＝**42**，release 是 `{0, 0, 0, 4, 1, 1, 1, 0, 0, 1, 2}`＝**10**；`macos-export.json`/`macos-release-export.json` 的 `engine_error_lines` 与这两行**逐格相等**。这不是新判据，是同一张 `RELEASE_ERROR_LINES` 在第三个宿主（logcat，一行一条）上重量的结果——也正因为它在 logcat 上重量，才暴露了上面那条漏检。**[就地更正@#65 2026-11-05]** `export_probe` 进 `dev.PROBES` 后这张表变成 12 场：Android debug `{defect 0, callable 2, object_list 6, signal_args 4, boundary 8, member 5, api 2, syntax 0, chain 0, arity 14, sourceless 2, export 1}`＝**44**、release `{0, 0, 0, 4, 1, 1, 2, 0, 0, 1, 2, 1}`＝**12**；`macos-export.json`／`macos-release-export.json` 的 `engine_error_lines` 与这两行**逐格相等**（Python `==` 两次都 `True`），release 那 12 场又逐场等于 `dev.RELEASE_ERROR_LINES`（`==` `True`），所以不需要 `ANDROID_RELEASE_ERROR_LINES` 表。`api_probe` 那格由 1 变 **2** 是 M5 改走 `Object.call` 的直接后果（引擎多印一句拒绝文本），新增的 `export_probe` 那格 1 来自 `CallQueue::_call_function` 的 `ERR_PRINT`；三端常设测量见 §5octotriginties。
+**设备与桌面的诊断表逐格相同**：Android debug 十一场是 `{defect 0, callable 2, object_list 6, signal_args 4, boundary 8, member 5, api 1, syntax 0, chain 0, arity 14, sourceless 2}`＝**42**，release 是 `{0, 0, 0, 4, 1, 1, 1, 0, 0, 1, 2}`＝**10**；`macos-export.json`/`macos-release-export.json` 的 `engine_error_lines` 与这两行**逐格相等**。这不是新判据，是同一张 `RELEASE_ERROR_LINES` 在第三个宿主（logcat，一行一条）上重量的结果——也正因为它在 logcat 上重量，才暴露了上面那条漏检。**[就地更正@#65 2026-11-05]** `export_probe` 进 `dev.PROBES` 后这张表变成 12 场：Android debug `{defect 0, callable 2, object_list 6, signal_args 4, boundary 8, member 5, api 2, syntax 0, chain 0, arity 14, sourceless 2, export 1}`＝**44**、release `{0, 0, 0, 4, 1, 1, 2, 0, 0, 1, 2, 1}`＝**12**；`macos-export.json`／`macos-release-export.json` 的 `engine_error_lines` 与这两行**逐格相等**（Python `==` 两次都 `True`），release 那 12 场又逐场等于 `dev.RELEASE_ERROR_LINES`（`==` `True`），所以不需要 `ANDROID_RELEASE_ERROR_LINES` 表。`api_probe` 那格由 1 变 **2** 是 M5 改走 `Object.call` 的直接后果（引擎多印一句拒绝文本），新增的 `export_probe` 那格 1 来自 `CallQueue::_call_function` 的 `ERR_PRINT`；三端常设测量见 §5octotriginties。**[就地更正@#60 2026-11-05]** `debugger_probe` 进场后这张表变成 13 场：Android debug `{defect 0, callable 2, object_list 6, signal_args 4, boundary 8, member 5, api 2, syntax 0, chain 0, arity 14, sourceless 2, export 1, debugger 2}`＝**46**、release `{0, 0, 0, 4, 1, 1, 2, 0, 0, 1, 2, 1, 1}`＝**13**；`macos-export.json`／`macos-release-export.json` 的 `engine_error_lines` 与这两行仍**逐格相等**，release 那 13 场仍逐场等于 `dev.RELEASE_ERROR_LINES`，所以还是不需要 `ANDROID_RELEASE_ERROR_LINES` 表。`debugger_probe` 那格 **debug 2 / release 1**，差的正是 case F 的 `SCRIPT ERROR:`（`_get_call_error` 在 `#ifdef DEBUG_ENABLED` 里，`gdscript_vm.cpp:121-176`）；46→13 差的 33 行逐场归因仍是同一条。详见 §5novemtriginties。
 
 **成对重导出把交叉断言救回来**（同批收尾）：B6d 之后本批改过一份打包的 GDScript（`probe_result.gd` 的两通道场景选择器），于是 release 摘要里的 `cross_variant_checks` 变成了它自己设计出来的那种诚实状态——`skipped: project ba5688e0… against a current bd4c2a1c… — re-export both variants`，`other_variant_pck_sha256` 记 `None`：**PCK 字节相等这条断言那一次没有执行**，只是没有假装执行。按提示成对重跑 `dev.py export-macos` 与 `export-macos-release`（2026-11-04，都 exit 0，各 11 场 `passed`）后两侧都记 `both variants exported from the current build and the current project`，`project_state` 同为 `bd4c2a1c9f91…`，`pck_bytes`/`pck_sha256` 同为 **397,892 B / `540ea025a352…`**（比 B6d 那次的 397,524 B 大 368 B，就是那份 `.gdc` 变长了——库哈希两侧都没动，这正是 `project_state` 存在的理由）。
-**一键路径**：`dev.py build-android`（两个变体各链接、各部署、各读 ELF 自己的话 → `logs/development/deployment-android.json`）、`dev.py export-android` / `export-android-release`（导出 + 内容对账 + 负例 → `logs/development/android{,-release}-export.json`）、`python3 android_emulator.py check`（两变体各一次产品内游戏预览 + 一次缺库产品）/ `probes`（再加十一场 × 两变体）→ `logs/development/android-probes.json` 与逐场 `android{,-release}-device-<scene>.log`。
+**一键路径**：`dev.py build-android`（两个变体各链接、各部署、各读 ELF 自己的话 → `logs/development/deployment-android.json`）、`dev.py export-android` / `export-android-release`（导出 + 内容对账 + 负例 → `logs/development/android{,-release}-export.json`）、`python3 android_emulator.py check`（两变体各一次产品内游戏预览 + 一次缺库产品）/ `probes`（再加十一场 × 两变体；**[就地更正@#65/#60]** 现为**十三场** × 两变体＝26 场设备会话）→ `logs/development/android-probes.json` 与逐场 `android{,-release}-device-<scene>.log`。
 
 **边界（尚未证明的）**：`[未验证]` **Android 的崩溃符号化**：`.so` 无 build-id、release 无 DWARF，`/data/tombstones/` + `ndk-stack`/`llvm-symbolizer` 这条链最多只能解到函数名，`file.kt:行` 需要 debug 变体的 DWARF 或另行留存；本批一条崩溃都没制造。`[未验证]` **真机**：全部数字来自本机 arm64 模拟器（`google_apis` API 36，软件渲染 `-gpu swiftshader_indirect`），GPU 路径、`armv7`/`x86_64` ABI 与其他厂商 ROM 的 logcat 行为未测。`[未验证]` **正式签名与上架**：release 变体用的是一把一次性本地测试键（`tools/keystores/release-test.keystore`，不入库），它证明的是发布模板这条通路能打包/能装/能跑，签名身份与 Play 的 AAB 流程属于发布方。`[未验证]` **gradle 构建（`gradle_build/use_gradle_build=true`）**：本批走的是引擎自带的 APK 模板路径，与 C# 工作流对照时那条通路要重开。`[未验证]` **`export_probe` 与 `stress_probe` 在 Android 产品内**：iOS 同样没跑过这两场（见 7.3 的缺项）。`[未验证]` **多点/手势交互**：帧与焦点是证据，不是"玩家能玩"；触摸注入没有做进判据。`[假设]` **`--background_color`/`--fullscreen` 这类引擎生成参数以后不会换顺序**：摘要把它们逐字钉死，顺序变了会红——这是刻意的，红的时候需要重新测量而不是改判据。
 
@@ -976,7 +976,7 @@ _exists(path) == generatedScriptPaths.containsKey(path)
 
 **before/after**（`logs/qoder-parity/b7b-debugger-{before,after}.log`）：改之前同一个问题问旧库，`probe_debug_state` 这个方法根本不存在（`has_method` 假），引擎打 `Required virtual method …_debug_get_globals must be overridden`，Kotlin 那一份 `ScriptBacktrace` 是 `empty=true frames=0 format=''`，而同一次捕获里 GDScript 答 `frames=2`。改之后整场运行**没有任何一条 `Required virtual method`**，六个用例全绿。
 
-**判据为什么长在 `ScriptBacktrace` 上，不长在我们自己的计数器上**：`ScriptServer::capture_script_backtraces`（[script_language.cpp:565-582](file:///Users/brian/projects/MMORPG/godot/core/object/script_language.cpp#L565)）**不受任何 debug 门控**，在调用线程上、`languages_mutex` 之下逐语言各造一个 `ScriptBacktrace`，并由 `Engine.capture_script_backtraces(include_variables)` 暴露成 `ScriptBacktrace[]`（[core_bind.cpp:2061](file:///Users/brian/projects/MMORPG/godot/core/core_bind.cpp#L2061)、绑定在 [:2158](file:///Users/brian/projects/MMORPG/godot/core/core_bind.cpp#L2158)）。驱动读的是**引擎用我们的答案造出来的对象**的 `get_frame_count`/`get_frame_function`/`get_frame_file`/`get_frame_line`/`get_local_variable_*`/`get_member_variable_*`/`get_global_variable_*`/`format`，所以"通过"不等于"我们的注册表自己同意自己"。计数器只用在一处：用例 E 在 `push_error` 前后取 `current_stack_info=` 的**增量**（`error_path_delta=1`），证明是**引擎**在错误打印路径上要了这份栈——`error_macros.cpp:126` 把 `capture_script_backtraces(false)` 交给 `OS::print_error`，`Logger::log_error` 逐语言只在 `!is_empty()` 时打 `format(3)`（[logger.cpp:69-75](file:///Users/brian/projects/MMORPG/godot/core/io/logger.cpp#L69)）⇒ 日志里那块 `   Kotlin backtrace (most recent call first):\n       [0] debug_capture (res://scripts/debug_store.kt:33)` 只能是我们的答案被消费的结果。dev.py 把这块文本**按驱动自己报出的 `declared` 行号**钉死，两头都不能漂。
+**判据为什么长在 `ScriptBacktrace` 上，不长在我们自己的计数器上**：`ScriptServer::capture_script_backtraces`（[script_language.cpp:565-582](file:///Users/brian/projects/MMORPG/godot/core/object/script_language.cpp#L565)）**不受任何 debug 门控**，在调用线程上、`languages_mutex` 之下逐语言各造一个 `ScriptBacktrace`，并由 `Engine.capture_script_backtraces(include_variables)` 暴露成 `ScriptBacktrace[]`（[core_bind.cpp:2061](file:///Users/brian/projects/MMORPG/godot/core/core_bind.cpp#L2061)、绑定在 [:2158](file:///Users/brian/projects/MMORPG/godot/core/core_bind.cpp#L2158)）。驱动读的是**引擎用我们的答案造出来的对象**的 `get_frame_count`/`get_frame_function`/`get_frame_file`/`get_frame_line`/`get_local_variable_*`/`get_member_variable_*`/`get_global_variable_*`/`format`，所以"通过"不等于"我们的注册表自己同意自己"。计数器只用在一处：用例 E 在 `push_error` 前后取 `current_stack_info=` 的**增量**（`error_path_delta=1`），证明是**引擎**在错误打印路径上要了这份栈——`error_macros.cpp:126` 把 `capture_script_backtraces(false)` 交给 `OS::print_error`，`Logger::log_error` 逐语言只在 `!is_empty()` 时打 `format(3)`（[logger.cpp:72-76](file:///Users/brian/projects/MMORPG/godot/core/io/logger.cpp#L69)）⇒ 日志里那块 `   Kotlin backtrace (most recent call first):\n       [0] debug_capture (res://scripts/debug_store.kt:33)` 只能是我们的答案被消费的结果。dev.py 把这块文本**按驱动自己报出的 `declared` 行号**钉死，两头都不能漂。
 
 **行号是从文件里读的，不是写死的**：驱动用 `FileAccess.get_file_as_string` 打开 `.kt`，找 `fun debug_capture(` 所在行，再要求 `get_frame_line(0)` 等于它。这条设计当场自证了一次：为了补语料契约（见下）在 `debug_capture` 上面插了一个方法，报告里的行号从 24 变成 33，**驱动一行没改**。写死数字的话这次就会假红，而假红的修法通常是把数字改对——那就是把判据喂给实现。
 
@@ -995,7 +995,9 @@ _exists(path) == generatedScriptPaths.containsKey(path)
 
 **实测数字**：`dev.py check` **56 场全绿、exit 0**，部署摘要 `84c65f435b6840a8`；`debugger_probe` 逐格 `A frames=0 empty=true globals=0 key_error=0` / `B frames=1 func=debug_capture file=res://scripts/debug_store.kt line=33 declared=33` / `C frames=2` / `D worker_frames=0` / `E error_path_delta=1` / `F depth=0` + 抛出文本，尾巴 `thread_enter=1 thread_exit=1`（用例 D 那条 Thread 被引擎登记并由 `_thread_exit` 归还）、`boundary=1 boundary_sites=DebugStore.debug_throw:1`、`instances_alive=0 pending_release=0 script_refs_held=0`。这一场**不进 `dev.PROBES`**（与 `phase1*`/`editor_rebuild_probe`/`revision_probe` 同列），因为它驱动的是桌面编辑器侧的语言对象，不是产物内的分派器。
 
-**边界（尚未证明的）**：`[未验证]` **断点命中**——不可达，见上；要证明它需要引擎侧改动或另一条通路。`[未验证]` **编辑器 GUI 里的调试会话**（在编辑器里点行号槽设断点、看变量面板、单步）：本批全部在 headless 下由 GDScript 驱动，属于 #18 同一条鼠标面。`[未验证]` **远程调试器的线上往返**：`remote_debugger.cpp` 的形状约束是按读码满足的，没有真的连过一个编辑器前端。`[未验证]` **`_profiling_*` 五个虚方法**：注册了、引擎没要过（本场计数器为 0），所以只证明"不再打 `Required virtual method`"，不证明 profiler 数据正确。`[未验证]` **`_get_member_line` 的真行号**：现在答的是能自圆其说的值，不是源码行，属于下一批。`[未验证]` **`debug_parse_stack_level_expression` 的复合表达式**：只支持裸标识符，`a.b`/`f(x)` 交回空串。`[未验证]` **产物内（macOS/iOS/Android）**：这场没进 PROBES，产物里的调试协议一次都没跑过。
+> **`[纠错@#60 2026-11-05]` 上面这一段里的 `F depth=0` 引的是注释，不是运行输出。** 用例 F 当时把断言写在**做出那次被拒绝调用的同一个 GDScript 函数**里，而 GDScript VM 在引擎拒绝之后**中止当前函数**、控制权回到调用者继续（`_ready` 因此照样走到 `_finish()` 并印 `DEBUGGER_RESULT failures=0`）⇒ 那些断言从来没执行过，归档的 `b7b-debugger-after.log` 里根本没有运行期的 `DEBUGGER_F` 行。同一句里"这一场不进 `dev.PROBES`"也已被 #60 推翻：它现在进 `dev.PROBES`，在三端六个产物里各跑过一次。详见 §5novemtriginties。
+
+**边界（尚未证明的）**：`[未验证]` **断点命中**——不可达，见上；要证明它需要引擎侧改动或另一条通路。`[未验证]` **编辑器 GUI 里的调试会话**（在编辑器里点行号槽设断点、看变量面板、单步）：本批全部在 headless 下由 GDScript 驱动，属于 #18 同一条鼠标面。`[未验证]` **远程调试器的线上往返**：`remote_debugger.cpp` 的形状约束是按读码满足的，没有真的连过一个编辑器前端。`[未验证]` **`_profiling_*` 五个虚方法**：注册了、引擎没要过（本场计数器为 0），所以只证明"不再打 `Required virtual method`"，不证明 profiler 数据正确。`[未验证]` **`_get_member_line` 的真行号**：现在答的是能自圆其说的值，不是源码行，属于下一批。`[未验证]` **`debug_parse_stack_level_expression` 的复合表达式**：只支持裸标识符，`a.b`/`f(x)` 交回空串。**`[已更正@#60]` 产物内（macOS/iOS/Android）**：原文写"这场没进 PROBES，产物里的调试协议一次都没跑过"——现在它进 `dev.PROBES`，六个产物（macOS debug/release、iOS 模拟器、Android debug/release）里各跑过一次并全绿，见 §5novemtriginties；仍**未**验证的是编辑器 GUI 调试会话与远程往返那半。
 
 ## 5novemviginties. Variant 槽的构造状态：三个引擎 proc 无条件 placement-construct，"没崩"不是判据，复用槽要重新武装 [已验证@P0-1 2026-11-04]
 
@@ -1735,3 +1737,127 @@ Android **24 场设备会话**（12 场 × 两个变体，`emulator-5554`／Andr
 - `declaredArgs` 是**调用点上的一个字面量**，它证明的是"这个调用点传的个数等于生成器当时从 dump 读到的个数"。若有人手改生成产物里的这个数，守卫会照着改后的数判——那是 `manifest.generated` 与 `verifyEngineApi` 的 22 条手写三元组在管的面，不是这一格。
 - 发布模板 strip 过，`atos` 只答偏移；本节的帧归因是**源码级**的（`binder_common.h:201` 那条下标算式），不是符号级的。要在 release 产物上拿到符号名，需要一份带符号的模板，本轮没有。
 
+
+## 5novemtriginties. #60：`debugger_probe` 进产物——以及过程中查出的两条比它严重的缺陷（VM 在坏调用处中止当前函数；Android 捕获看不见绑定自己的标签）[已验证@2026-11-05]
+
+这一批的交付物只有一句话：把 B7b 那场桌面探针放进 `dev.PROBES`，让它在 macOS/iOS/Android 的 Debug 与 Release 产物里各跑一次。做完之后账是 6 份产物内捕获、26 场 Android 设备会话、13 场 iOS、56 场桌面。**但它值得单列一节的原因是过程中量出来的两件事——两件都比"再加一场探针"严重，而且都不是靠读码能发现的。**
+
+### P0-7：GDScript VM 在引擎拒绝一次调用之后**中止当前函数**，写在其后的断言全是死码
+
+`debugger_probe` 的 case F 要让一个 Kotlin 方法抛出，然后断言"抛出之后帧栈已经清空、`_debug_get_error` 答的正是这句文本"。B7b 把这些断言写在**做出那次调用的同一个 GDScript 函数里**：
+
+```gdscript
+func _case_throw() -> void:
+	var answer = store.call("debug_throw", gd_throwing, "boom")   # 引擎拒绝它
+	print("DEBUGGER_F answer=", str(answer))                      # ← 从来没印过
+	_check(_value(state_after, "depth=") == 0.0, "F", ...)        # ← 从来没跑过
+```
+
+链是这样接上的：`Object.call` → 我们的 `siCall` 答 `INVALID_METHOD` → GDScript 用 `GDScriptFunction::_get_call_error`（[modules/gdscript/gdscript_vm.cpp:122-154](file:///Users/brian/projects/MMORPG/godot/modules/gdscript/gdscript_vm.cpp#L122)，整段在 `#ifdef DEBUG_ENABLED` 里，`:121`–`:176`）把它措辞成 `Invalid call. Nonexistent function 'debug_throw (via call)'` → **VM 中止 `_case_throw`，控制权回到 `_ready`，`_ready` 继续往下走**。日志里的证据是这三行的组合：
+
+```
+SCRIPT ERROR: Invalid call. Nonexistent function 'debug_throw (via call)' in base 'Node (debug_store.kt)'.
+          at: _case_throw (res://scene/debugger_probe.gd:228)
+          GDScript backtrace (most recent call first):
+              [0] _case_throw (res://scene/debugger_probe.gd:228)
+              [1] _ready (res://scene/debugger_probe.gd:86)
+...
+DEBUGGER_RESULT failures=0
+```
+
+回溯只有两帧、`at:` 指的是 `_case_throw` 自己、而 `_ready` 之后照样走到 `_finish()` 并印 `failures=0`。**所以场景是绿的，而 case F 的断言一条都没执行过。** 归档的 `logs/qoder-parity/b7b-debugger-after.log` 里同样没有运行期的 `DEBUGGER_F` 行（只有文件头 `:39` 提到过这个标记），这说明它不是某一次偶发，而是**整个里程碑期间都是这个形状**；§5octoviginties 里那句 `F depth=0` 引的是注释而不是输出，已就地加了纠错块。
+
+修法不是"多打一行日志"，是把形状改对：
+
+```gdscript
+func _case_throw() -> void:
+	var answer = _throwing_call()          # 被拒绝的调用单独一层
+	print("DEBUGGER_F answer=", str(answer))
+	...                                    # 断言留在上一层，于是真的会跑
+
+func _throwing_call():
+	return store.call("debug_throw", gd_throwing, "boom")
+```
+
+并加了三条**只有跑起来才有值**的检查：`throw_frames == 1`（抛出点自己看得见一帧）、`throw_line > 0`、以及 `throw_line != frame_line_b`——最后这条是 case B 单独证明不了的东西：**帧的行号是"每方法一个"而不是"整张表一个常量"**，因为它拿的是 case F 那个*第二个*方法的行去和 case B 的行比。三端实测都是 `DEBUGGER_F frames=1 line=43 case_b_line=33`。
+
+`dev.py` 现在**要求**这条标记存在，并且逐格等于宿主从构建输入 `binding/src/scripts/kotlin/debug_store.kt` 重推的 `fun debug_throw(`／`fun debug_capture(` 两行。红：`logs/qoder-parity/p0-7-debugger-case-f-dead-assertions.log` 里存着修前那次真跑，并附了"dev.py 现在拒绝这份归档日志"的复现命令。
+
+**一般化**：任何 GDScript 驱动，只要在一串断言中间做了一次引擎会拒绝的调用，那次调用之后的断言就都是死码，而场景仍然报绿。这一条不是 `debugger_probe` 的私事，是所有负例驱动的公共陷阱；`fault_probe` 之所以没踩到，是因为它的白名单本来就预期那句措辞、且断言分布在别的函数里。
+
+### P0-8：Android 的 logcat 过滤器从来没有携带绑定自己的标签
+
+`debugger_probe` 进产物之后第一次跑 Android，门禁红在：
+
+```
+FAILED: android-device-debugger_probe: 0 throw diagnostics, expected the one case F asks for
+```
+
+case F 要数的那条 `[godot-kotlin] Kotlin script DebugStore.debug_throw failed: debug-boom` 是**绑定自己**打的。绑定走 Kotlin 的 `println`（`binding/src/nativeMain/kotlin/godot/binding/Marshalling.kt:269`），而 Kotlin/Native 在 Android 上把它送到一个以**打印线程名**命名的标签下——`Konan_main`，既不是 `godot` 也不是 `Godot`。`android_emulator.logcat()` 的过滤器是 `-s godot:V Godot:V AndroidRuntime:E DEBUG:V tombstoned:V`，于是这条从来没进过任何一份捕获。
+
+量下来的规模：**96 份已归档的设备捕获里，`[godot-kotlin]` 行数为 0**。（不带方括号的 `godot-kotlin` 会误中两类东西——`android-*probe-*.log`／`android-*export*.log` 里各 17 条是**宿主侧** Gradle 输出，`android-*-device-without-library.log` 里各 3 条是引擎错误行里含 `addons/godot-kotlin/` 这个路径子串——所以计数必须带方括号，红档里把这三类分开记了。）
+
+修法有两半，第二半才是重点：
+
+1. 过滤器加 `Konan_main:V`；
+2. 加一条**自 policing** 的 `dropped_kotlin_tags()`：`logcat()` 先抓一份**不带过滤器**的同缓冲区参照件，再抓过滤件，然后逐行比对——参照件里任何一条含 `[godot-kotlin]` 的行只要不在过滤件里，就以它所在的标签名当场失败。
+
+第 2 半的存在理由：第 1 半修的是"这一次这个标签"，而真正的缺陷是**过滤器可以静默地丢掉一整类输出，而门禁只会以"某个计数是 0"的形式间接报出来，看起来像产品缺陷**。有了这条，下一次换个标签（换线程名、换 Kotlin/Native 版本）会直接点名是哪个标签被丢了。
+
+**没有放宽 `thrown != 1` 那条计数**——共享判据只重新推导，不放松。缓冲区轮转也不构成风险：`run_scene` 每次启动前都 `logcat -c`（`android_emulator.py:237`），所以每次读到的只有本场的行；参照件在过滤件**之前**抓，时间上过滤件只可能是超集。红：`logs/qoder-parity/p0-8-android-logcat-dropped-kotlin-diagnostics.log`（同一份缓冲区的过滤件与那 18 条被丢的行并排存着，含 `11-05 07:05:45.860 27326 27355 I Konan_main: [godot-kotlin] Kotlin script DebugStore.debug_throw failed: debug-boom`）。
+
+### 进产物之后，那条行号证明**弱一档**，并且被点名成弱一档
+
+case B 断言"帧 0 报出的行号等于 `fun debug_capture(` 在 `.kt` 里的声明行"。这条在桌面成立是因为驱动**自己回读了那份 `.kt` 文本**（`_declared_line`）。它进了产物就不成立了，理由不是工程上的将就，而是 B6b 的主题本身：**导出不打包 `.kt`**，所以产物里的 `_declared_line` 只能答 `-1`。而帧的行号来自构建期生成的表（`ScriptDebugStack.kt:63`，`val line: Int get() = method.line`）——**产物内没有任何独立通道能重推它**。
+
+两条路：写死一个数字（第一次移动那个方法就冻结了期望值，而且证明不了任何东西），或者把两半分开并各自钉住。选了后者，形状沿用 `sourceless_probe.gd:58-70`：
+
+- 场内印 `DEBUGGER_SOURCE packed=<0|1> source_text=<0|1>`，并且**两条 `_check` 让每一半漂进另一半时都失败**（源工程必须有文本、产物必须没有）；
+- `dev.py` 要求这条标记存在，**拒绝 `packed == source_text`**，拒绝"无源却报出 `declared != -1`"；
+- 真正的重推发生在**宿主侧、对构建输入**（`source_line("fun debug_capture(", SCRIPT_SOURCES / "debug_store.kt")`），要求*运行中二进制报出的行*等于它。
+
+最后一条是这一批里唯一能抓到"库是更早的源码编出来的"的检查——驱动读部署副本抓不到，因为一份旧库配一份旧副本是自洽的（与 §5octotriginties 的 Android 旧库缺陷同一形状，那边是 sha256 自洽，这边是行号自洽）。
+
+**产物自己证明的东西因此更弱，并且被明写成更弱**：只有"每方法一个行号而不是一个常量"，由 case F 的第二个方法供给（`line=43` vs `case_b_line=33`）。
+
+### 引擎诊断行数：debug 2 / release 1，差的那条正是 `_get_call_error`
+
+`debugger_probe` 在 debug 产物里印两条引擎诊断（case E 的 `push_error` ＋ case F 的 `SCRIPT ERROR:`），在 release 产物里只印一条（case E）。原因就是 P0-7 那条链的措辞函数整段在 `#ifdef DEBUG_ENABLED` 里。全场合计因此从 44→12 变成 **46→13**，差的 33 行逐场归因仍是同一条（`RELEASE_ERROR_LINES` 的引子注释里那两个数字与"33 行"都当场更新了）。
+
+**但引擎消费我们帧的那条路不看调试开关**——这一点必须分开说，否则很容易误推成"release 里栈也没了"：
+
+- `ScriptServer::capture_script_backtraces`（[core/object/script_language.cpp:565-582](file:///Users/brian/projects/MMORPG/godot/core/object/script_language.cpp#L565)）
+- `_err_print_error` 对它的调用（[core/error/error_macros.cpp:126](file:///Users/brian/projects/MMORPG/godot/core/error/error_macros.cpp#L126)，`capture_script_backtraces(false)`）
+- `Logger::log_error` 的 backtrace 循环（[core/io/logger.cpp:72-76](file:///Users/brian/projects/MMORPG/godot/core/io/logger.cpp#L72)，只在 `!is_empty()` 时打 `format(3)`）
+
+三处都没有 `DEBUG_ENABLED` 守卫 ⇒ `   Kotlin backtrace (most recent call first):\n       [0] debug_capture (res://scripts/debug_store.kt:33)` 在 release 产物里连缩进照印，macOS/iOS/Android 各一份实测。`ScriptBacktrace` 的构造在 `core/object/script_backtrace.cpp:77-112`，`format()` 在 `:177-198`（`format(3)` ⇒ 头 3 空格、帧 3+4=7 空格）。
+
+### 常设测量（本轮全部实跑，非推断）
+
+| 面 | 命令 | 结果 |
+|---|---|---|
+| 桌面 | `dev.py check` | exit 0，**56 场**通过，部署 `81db55dfefdc530a`；`debugger-probe.log:43-45` 三行 `DEBUGGER_F`，`DEBUGGER_SOURCE packed=0 source_text=1`，`line=33 declared=33` |
+| macOS debug 产物 | `dev.py export-macos` | 13 场，`engine_error_lines_total=46`，`debugger_probe=2`，app 79,090 KB，冒烟 1.04 s，PCK 440,776 B／`b4f25a4517132095…`，`project_state 2c64352d5827ec43`，`cross_variant_checks=skipped: project 6161180d… against a current 2c64352d…` |
+| macOS release 产物 | `dev.py export-macos-release` | 13 场，总 13，`debugger_probe=1`，app 73,715 KB，冒烟 1.01 s，PCK 字节与 sha **与 debug 完全相同**，`cross_variant_checks=both variants exported from the current build and the current project` |
+| iOS 模拟器 | `ios_simulator.py probes` | exit 0，**13 场**，PCK 440,824 B，模拟器库 `ed7a5486ef9a2a13`；`ios-debugger_probe.log:6/11/22-23/25/33/36` |
+| Android 两变体 | `android_emulator.py probes` | exit 0，`android device ledger: 26 scene sessions`；debug 46／release 13，与 macOS **逐格相同**；APK debug 39,609,450 B（`.so` 11,741,888 B／`kfun:` 6656）、release 31,990,411 B（`.so` 5,713,248 B／`kfun:` 2161），191 条工程资产两变体折叠相同 |
+
+iOS 那条还顺带自证了 P0-7 的修法在**另一个宿主**上同样成立：统一日志里的措辞是 `SCRIPT ERROR: res://scene/debugger_probe.gd:253:_throwing_call(): Invalid call. …`——`_throwing_call` 声明在 `:252`、`:253` 是它里面那次 `store.call`，引擎点名的是**这一层**，所以被中止的是它，而断言所在的 `_case_throw`（`:228`）活着。
+
+`cross_variant_checks` 这两行是"成对重导出"这条账被真读到的地方：先跑的那条记 `skipped`（工程已经动过），后跑的那条记 `both variants…`。只跑一个变体永远拿不到第二句。
+
+### 负例
+
+- **归档的修前日志被拒**：`p0-7-…log` 里存着修前那次真跑，并附复现命令说明 `dev.py` 现在拒绝它（缺 `DEBUGGER_F` 标记）。
+- **18 格篡改电池，跨两半，全部被拒，无一格坏接受**：`logs/qoder-parity/p0-60-debugger-validator-tamper.log`。A 组打桌面 `debugger-probe.log`（`error_lines=None`），B 组打 `macos-release-product-debugger_probe.log`（`error_lines=1`）；18/18 适用格被拒，2 格 n/a（形状上不适用于该半）。文件尾附了可复跑的脚本。
+- **P0-8 的红是门禁自己报出来的**，不是事后构造的：第一次 Android 跑就红在 `0 throw diagnostics`，debug 那遍跑到第 12 场失败，release 那遍根本没起来。
+
+### 留下的边界（明写）
+
+- `[未验证]` 5.1 断点命中与 5.2 单步：从 GDExtension 够不着，需要引擎侧改动。
+- `[未验证]` 编辑器 GUI 里的调试会话（点行号槽、看变量面板、单步）与远程调试器的线上往返：归 #18 同一条鼠标面；`remote_debugger.cpp:507-518` 的形状约束是按读码满足的，没连过真前端。
+- `[未验证]` `_profiling_*` 五个虚方法的真实数据：注册了、引擎没要过（计数器 0）。
+- `[未验证]` `_get_member_line` 的真源码行；`[未验证]` `debug_parse_stack_level_expression` 的复合表达式（只认裸标识符）。
+- **`stress_probe` 仍不在 `dev.PROBES` 里**，所以它一次也没在产物内跑过。
+- Windows/Linux（7.10）、iOS release 模板与真机（7.3/7.4）、Android 崩溃符号化未做。
+- `[故意推迟]` `KotlinScript.kt:1634` 注释里的 `gdscript_vm.cpp:121-152` 应为 `:122-154`。改它会动绑定源码 ⇒ Gradle 判定链接输入过期 ⇒ 重链接换 dylib 字节 ⇒ 部署哈希、PCK 哈希与本轮三端全部产物证据一起失效；按节奏要求折进下一次真的要改绑定源码的批次。同一处引用在 `dev.py`、README、矩阵、TODO、STATUS、ABI、SPEC_V2 里已当场改对。

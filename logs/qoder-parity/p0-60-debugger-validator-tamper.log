@@ -1,0 +1,94 @@
+# #60 negative: every debugger_probe cell the new validator reads, tampered with, and every tamper rejected.
+#
+# The house rule for a new assertion is that it has to be shown to fail. Each case below takes a log that really
+# passed, changes one cell, and hands the result back to `dev.validate_scene_output`. 18 of 18 applicable
+# tamper cases are rejected and nothing is accepted; the two `n/a` rows are the cells that only exist in one half
+# (`declared=33` in the source half, `declared=-1` in the sourceless one), which is itself the point of the split.
+#
+# Battery A runs the desktop `dev.py check` log with `error_lines=None`, so the count is pinned at the two lines
+# cases E and F ask for. Battery B runs the release product log with `error_lines=RELEASE_ERROR_LINES[...] = 1`,
+# because a release template has no `GDScriptFunction::_get_call_error` and case F's `SCRIPT ERROR:` is not
+# compiled into it.
+#
+# The two cells that carry #60's own claim:
+#   * "frame line moved off the host source" — the validator re-derives `fun debug_capture(`'s line out of
+#     binding/src/scripts/kotlin/debug_store.kt on the host and requires the *running binary* to have reported it.
+#     In a product this is the only independent channel there is: the frame's line comes out of the build-time
+#     table (ScriptDebugStack.kt:63, `val line: Int get() = method.line`), so nothing inside the product can
+#     re-derive it, and the driver's own `_declared_line` reads a `.kt` the export does not pack.
+#   * "the two DEBUGGER_SOURCE cells agreeing" — `packed` is `OS.has_feature("template")` and `source_text` is
+#     whether `FileAccess.get_file_as_string(STORE_PATH)` answered anything. They must disagree, so the strong
+#     desktop proof and the weaker product proof cannot be reported as each other.
+#
+# Reproduce with the script at the foot of this file.
+#
+====================================================================================================
+A. the source half — logs/development/debugger-probe.log (desktop `dev.py check`, error_lines=None so the count is pinned at 2)
+====================================================================================================
+baseline: baseline: passed
+accepted
+  rejected                          frame line moved off the host source
+      -> tamper: the running binary reported debug_capture on line 34 but /Users/brian/projects/MMORPG/godot-kotlin/binding/src/scripts/kotlin/debug_store.kt declares it on 33 — the table compiled into this library was generated from a different source than the one on disk
+  rejected                          `declared` out of step with the frame
+      -> tamper: the driver read `fun debug_capture(` back as line 34 and the frame reported 33
+  n/a (this log has no such cell)   sourceless run claims a declaration line
+  rejected                          the two DEBUGGER_SOURCE cells agreeing
+      -> tamper: DEBUGGER_SOURCE packed=0 source_text=0 — an export packs no `.kt` and the source project has one, so the two cells must disagree
+  rejected                          DEBUGGER_SOURCE marker removed
+      -> tamper: the scene printed no DEBUGGER_SOURCE marker, so nothing says whether case B could re-derive the declaration line or had to hand that to this validator
+  rejected                          the engine's Kotlin backtrace block deleted
+      -> tamper: the engine printed no Kotlin backtrace for the error raised inside a Kotlin frame; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/tamper.log
+  rejected                          case F's frame marker removed
+      -> tamper: case F printed no frame marker, which is what a run looks like when the throwing call and its assertions share a GDScript function: the VM aborts that function at the refused call and `failures=0` arrives with none of them having run
+  rejected                          case F's throw line made a constant
+      -> tamper: case F reported frames=1 line=33 case_b_line=33, expected 1 and the 43/33 that /Users/brian/projects/MMORPG/godot-kotlin/binding/src/scripts/kotlin/debug_store.kt declares
+  rejected                          case F's frame count wrong
+      -> tamper: case F reported frames=2 line=43 case_b_line=33, expected 1 and the 43/33 that /Users/brian/projects/MMORPG/godot-kotlin/binding/src/scripts/kotlin/debug_store.kt declares
+  rejected                          a third engine error line added
+      -> tamper: unexpected engine error: ERROR: something nobody asked for
+  rejected 9/9 applicable tamper cases
+
+====================================================================================================
+B. the sourceless half — logs/development/macos-release-product-debugger_probe.log (release product, error_lines=1)
+====================================================================================================
+baseline: baseline: passed
+accepted
+  rejected                          frame line moved off the host source
+      -> tamper: the running binary reported debug_capture on line 31 but /Users/brian/projects/MMORPG/godot-kotlin/binding/src/scripts/kotlin/debug_store.kt declares it on 33 — the table compiled into this library was generated from a different source than the one on disk
+  n/a (this log has no such cell)   `declared` out of step with the frame
+  rejected                          sourceless run claims a declaration line
+      -> tamper: a sourceless run reported declared=33, so the driver found `.kt` text the export is not supposed to pack
+  rejected                          the two DEBUGGER_SOURCE cells agreeing
+      -> tamper: DEBUGGER_SOURCE packed=1 source_text=1 — an export packs no `.kt` and the source project has one, so the two cells must disagree
+  rejected                          DEBUGGER_SOURCE marker removed
+      -> tamper: the scene printed no DEBUGGER_SOURCE marker, so nothing says whether case B could re-derive the declaration line or had to hand that to this validator
+  rejected                          the engine's Kotlin backtrace block deleted
+      -> tamper: the engine printed no Kotlin backtrace for the error raised inside a Kotlin frame; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/tamper.log
+  rejected                          case F's frame marker removed
+      -> tamper: case F printed no frame marker, which is what a run looks like when the throwing call and its assertions share a GDScript function: the VM aborts that function at the refused call and `failures=0` arrives with none of them having run
+  rejected                          case F's throw line made a constant
+      -> tamper: case F reported frames=1 line=33 case_b_line=33, expected 1 and the 43/33 that /Users/brian/projects/MMORPG/godot-kotlin/binding/src/scripts/kotlin/debug_store.kt declares
+  rejected                          case F's frame count wrong
+      -> tamper: case F reported frames=2 line=43 case_b_line=33, expected 1 and the 43/33 that /Users/brian/projects/MMORPG/godot-kotlin/binding/src/scripts/kotlin/debug_store.kt declares
+  rejected                          a third engine error line added
+      -> tamper: unexpected engine error: ERROR: something nobody asked for
+  rejected 9/9 applicable tamper cases
+
+
+# --- the script that produced the above -------------------------------------------------------------
+# python3 - <<'PY'
+# import dev, re
+# good = (dev.LOGS / "macos-release-product-debugger_probe.log").read_text()   # or "debugger-probe.log"
+# want = dev.RELEASE_ERROR_LINES["debugger_probe"]                              # or None for the desktop log
+# for label, text in {
+#     "frame line moved off the host source": good.replace("line=33 declared=-1", "line=31 declared=-1"),
+#     "the two DEBUGGER_SOURCE cells agreeing": good.replace("packed=1 source_text=0", "packed=1 source_text=1"),
+#     "case F's frame marker removed": re.sub(r"DEBUGGER_F frames=\d+ line=-?\d+ case_b_line=-?\d+\n", "", good),
+# }.items():
+#     try:
+#         dev.validate_scene_output("debugger_probe", "tamper", text,
+#                                   expected="DEBUGGER_RESULT failures=0", error_lines=want)
+#         print("ACCEPTED — BAD", label)
+#     except RuntimeError as e:
+#         print("rejected", label, "->", e)
+# PY

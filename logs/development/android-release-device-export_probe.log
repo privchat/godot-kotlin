@@ -2,20 +2,33 @@ Initializing Godot plugin registry
 InitEngine with params: [++, --acceptance-exit, --probe=export_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
 Godot native layer initialization completed: true
 Setting up native layer with params: [++, --acceptance-exit, --probe=export_probe, --xr-mode, off, --fullscreen]
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{124fd4a} (dd238157-95ab-4922-903f-cfcd49425482 id=0x7f07002c)
+OnInitRenderView: GodotFragment{124fd4a} (be73078c-4314-4815-952b-8340af4cf9a0 id=0x7f07002c)
 Render view should be transparent: false
 WARNING: Property not found: 'xr/shaders/enabled'.
    at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{124fd4a} (dd238157-95ab-4922-903f-cfcd49425482 id=0x7f07002c)
-OnResume: GodotFragment{124fd4a} (dd238157-95ab-4922-903f-cfcd49425482 id=0x7f07002c)
+OnStart: GodotFragment{124fd4a} (be73078c-4314-4815-952b-8340af4cf9a0 id=0x7f07002c)
+OnResume: GodotFragment{124fd4a} (be73078c-4314-4815-952b-8340af4cf9a0 id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
 OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
 
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] automatic Kotlin resource loader started
 OnGodotSetupCompleted
 PROBE_REQUEST channel=argv scene=export_probe
 EXPORT_BEGIN godot=4.8-beta2 (official)
@@ -32,7 +45,7 @@ EXPORT_SAVED_TEXT<<<
 
 [sub_resource type="LabelSettings" id="LabelSettings_ylotf"]
 
-[node name="Bag" type="Node2D" unique_id=418637738 node_paths=PackedStringArray("target", "anchor", "allies", "buddies")]
+[node name="Bag" type="Node2D" unique_id=684262857 node_paths=PackedStringArray("target", "anchor", "allies", "buddies")]
 script = ExtResource("1")
 label = "saved"
 count = 21
@@ -66,6 +79,7 @@ EXPORT_OBSERVE w2-clear id=-9223372007360428639 before=1 alive=false after=-1 fi
 EXPORT_OBSERVE w3-list id=-9223372007226210911 created=1 added=2 died=false heldAlive=true held=1 dead=true
 EXPORT_OBSERVE w3-map id=-9223372007175879263 created=1 added=2 died=false heldAlive=true held=1 dead=true
 EXPORT_OBSERVE w4 id=-9223372007125547615 died=false before=true after=false field=0
+[godot-kotlin] Kotlin script ExportHolder.kotlin_write_then_fail failed: deliberate throw after a write
 ERROR: Error calling deferred method: 'Node2D(export_holder.kt)::kotlin_write_then_fail': Method not found.
    at: _call_function (core/object/message_queue.cpp:220)
 EXPORT_OBSERVE w6-remount id=-9223372006924221022 created=1 died=false alive=true refs=1 prev=0 prevAlive=false
@@ -92,4 +106,8 @@ EXPORT_RESULT failures=0
 EXPORT_OK
 PROBE_REQUEST channel=argv scene=export_probe
 PROBE_CLEANUP scene=export_probe failures=0
+[godot-kotlin] automatic Kotlin resource loader stopped: created=2 freed=2
+[godot-kotlin] script counters: created=138 freed=138 instance_create=13 instance_create_fail=0 base_refused=0 instance_free=13 notification=111 ready=6 last_notification=3 has_method=40 call=489 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=96 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=126 table_miss=399 hits=kotlin_alias_add_dead:1,kotlin_alias_identity:1,kotlin_allies_text:3,kotlin_anchor_id:1,kotlin_buddies_text:3,kotlin_clear_style:2,kotlin_connect_clear_style:2,kotlin_expression_also_add:1,kotlin_expression_also_clear:1,kotlin_generic_alias_add:1,kotlin_hit:4,kotlin_hold_style_direct:1,kotlin_keep_style_direct:1,kotlin_pack_add:1,kotlin_pack_begin:8,kotlin_pack_remove_last:7,kotlin_pack_text:6,kotlin_queue_size:3,kotlin_queue_sum:3,kotlin_rates_size:2,kotlin_rates_sum:2,kotlin_seed_clear:1,kotlin_seed_take:1,kotlin_set_pack:2,kotlin_set_styles:2,kotlin_state:20,kotlin_style_id:3,kotlin_style_refs_safe:3,kotlin_styles_begin:6,kotlin_styles_put:1,kotlin_styles_remove:4,kot
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=27 thread_enter=0 thread_exit=0 name_calls=2 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] unregister_script_language returned 0
 OnGodotTerminating
