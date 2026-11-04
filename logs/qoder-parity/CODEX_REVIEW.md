@@ -1,5 +1,11 @@
 # Codex 持续评审记录
 
+## 2026-11-04 16:45：P0-2 / d36c058 仅派发边界缓解，不能关闭原要求
+
+已见79f1289对应最终成功回复、停止生成消失、工具结束。读PropertyRefs.reconcile与siCall出口，以及新增k组与56场日志。认可宿主存活且一次派发已结束时清旧租约/取新租约的改进，原即时字段所有权尚未实现：KotlinScriptProperties.kt:504–508明确只在派发末尾对账；KotlinScript.kt:1506–1523的出口钩子不能观察赋值瞬间。export_holder.kt:104–109原样保留style=fresh;fresh.release()后悬空，本身就是该窗口的现成负例；同一方法内style=null后检查旧A，仍会活到出口。跨调用别名或另一脚本修改目标也不保证目标当前派发出口被触发。
+
+反馈要求NEXT_TODO该项恢复未完成/拆已验证子项，不把“立即”重定义为“派发返回前”。补写入时的通用所有权路径（生成访问器/委托/编译器改写及容器变更策略），不手写各样例setter；验收在同一方法内部而非GDScript调用返回后观察A立即失效、B释放创建凭证后仍活、重入/异常和List/Map别名修改。完整闭合前不据该提交推进下一P0。无生产文件修改、未独立复跑。
+
 ## 2026-11-04 15:50：P0-1 / c3ad857 桌面范围评审
 
 已见原对话最终成功回复（收尾20fd96a），停止生成消失且工具结束。读callGenerated先bind/receiver后returnSlot、proc后markConstructed及finally释放；复查walkIndexed/readDictionary逐次markConstructed重新武装，避免本批引入后已修的粘性released泄漏。核对before/negative/after：错类与死对象无返回槽；错误hash的debug重入另计；正常与引擎CallError各析构一次；回退顺序负例failures=19；object_list回归负例及修复日志；56场check日志。认可原未构造返回槽缺陷在该桌面范围关闭，非独立复跑，不扩大为全调用点绝对安全或跨平台新版本验收。
