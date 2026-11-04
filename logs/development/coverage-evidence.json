@@ -1,0 +1,43 @@
+{
+  "baseline": {
+    "classes": 9,
+    "membersListed": 753,
+    "methodsTotal": 612,
+    "methodsGenerated": 171,
+    "methodsCoveredByProperty": 179,
+    "methodsSkipped": 262,
+    "propertiesTotal": 141,
+    "propertiesGenerated": 90,
+    "propertiesSkipped": 51,
+    "input": "628128686cd08d72246b425570c5aec4f5ed1d5b3ea0a2b54cd30915883b4f5d",
+    "generated": "62d080317a85654c91752a426b267c9fa4658fb915c815a03fb6fa7e1b98aa7d",
+    "distinctSkipReasons": 102
+  },
+  "negatives": [
+    {
+      "step": "edited-source",
+      "problem": "the generated sources on disk digest to dc2d305c0631a1e8cf07ac976d29a69f337d3598c6c24caadf82883ef2ad464c but the report recorded 62d080317a85654c91752a426b267c9fa4658fb915c815a03fb6fa7e1b98aa7d"
+    },
+    {
+      "step": "inflated-total",
+      "problem": "totals.methodsGenerated is 172 but the per-class summaries add to 171"
+    },
+    {
+      "step": "dropped-member",
+      "problem": "the classes list 752 member(s) but totals.membersListed says 753"
+    },
+    {
+      "step": "malformed",
+      "problem": "verify-coverage/malformed: logs/development/api-coverage.json is not valid JSON (Expecting ':' delimiter: line 10 column 13 (char 919))"
+    },
+    {
+      "step": "unlisted-member",
+      "problem": "the report lists 168 generated method(s) but this build emitted 171; emitted and not listed: fun Timer.isStopped(): Boolean, fun Timer.start(timeSec: Double = -1.0), fun Timer.stop()"
+    }
+  ],
+  "recovered": {
+    "input": "628128686cd08d72246b425570c5aec4f5ed1d5b3ea0a2b54cd30915883b4f5d",
+    "generated": "62d080317a85654c91752a426b267c9fa4658fb915c815a03fb6fa7e1b98aa7d"
+  },
+  "product": "API_STATS=classes=9 methods=171 properties=90 skipped=313 manifest=62d080317a85654c"
+}

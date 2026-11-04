@@ -1617,3 +1617,45 @@ open class Leaf   : Middle()      { override fun kotlin_layer(): Long = 3L }   /
 - 这条判定读的仍是**声明头上的修饰符**，不是全量类型解析：一个成员可替换与否，若取决于生成器看不到的类型（例如基类在脚本链之外的普通 Kotlin 类里），本轮不回答——脚本链只沿脚本类走（`resolveChain`），链外基类的成员本来就不进表。
 - `expect`/`actual`、`abstract` 成员、以及"子类把 `var` 收窄成 `val`"这三类形状沿用既有拒绝（属性形状不同那条在 `mergeInherited` 里另有报文），本轮没有为它们加样例。
 - `[未验证]` 产物侧（macOS/iOS/Android）未随本批重跑，与 #65/#60 一起收。
+
+## 5septentriginties. P0-4/#64：覆盖率报告从"四个数字"改成"逐成员清单"，并带输入/生成两条摘要 [已验证@2026-11-05]
+
+**病根**：`api-coverage.json` 原先按类只记 `total/generated/coveredByProperty/skipped{原因→条数}`，于是那份"清单"其实是四个数字。而验收通路比的也正是数字：二进制自报 `API_STATS=classes=9 methods=171 properties=90 skipped=313`，`dev.py` 逐格与 JSON 相等即通过。**四个计数相等证明不了两个面是同一个面**——生成器完全可以把 `Timer.start` emit 成别的签名、或者干脆漏掉一个成员而多生成一个别的，只要总数凑上就一路绿。这条缺口是任务书点名的（"API_STATS数字相同不能证明生成内容相同"）。
+
+**修法分三半，都在 `binding/godot-api.gradle.kts`**：
+
+1. **逐成员清单**。`MemberReport(kind, engineName, signature, status, reason, kotlin)`，状态只有 `generated` / `coveredByProperty` / `skipped`；`buildModel` 的两个循环每走一条成员就 `members.add(...)` 一次，包括每一条跳过（带具名原因）与每一条被属性覆盖的访问器（带"是哪个属性的 accessor"）。当前 **753 条**（612 方法 + 141 属性），类级与 `totals` 的数字**全部改成这份清单的汇总**，不再是并行维护的第二套计数。
+2. **构建内对账 `reconcile`**。`generateEngineApi` 在写报告之前重新推导：每个类的清单按状态分组必须等于该类公布的数字、`totals` 必须等于各类之和、`membersListed` 必须等于清单长度；再把**报告里登记为 generated 的 Kotlin 拼写**与**这一趟真正 emit 出来的那一批**按**多重集**比对（`kotlinSignatureOf` 同时喂报告和 emitter，所以两侧是同一个函数的两次调用，不是两份手写规则）。不符就抛，报文以 `the coverage report does not describe this build:` 开头逐条点名，**报告一个字节都不写**。
+3. **两条摘要**。`manifest.input` = 对 dump 里每个声明成员一行**规范文本**取 SHA-256（类内排序、类按 `apiClasses` 顺序；规范行里包含每一个能决定跳过的字段：参数类型/名字/默认值、返回类型、compat hash、`const/deprecated/editor/static/vararg/virtual` 六个旗标、属性的 getter/setter 名）。`manifest.generated` = 对每个产出 `.kt` 的 `"<文件名>\t<该文件字节的 SHA-256>\n"` 取 SHA-256，**除 `engine-api-stats.kt`**——它自己携带这条摘要，不能把自己装进去。后者被编进二进制的 `EngineApiStats.MANIFEST`，`engineApiStatsLine()` 因此多出 ` manifest=` 一段：**产物在自报它是从哪份源码建出来的**。当前 `input 628128686cd08d72…`、`generated 62d080317a85654c…`。
+
+**验收 `dev.py verify-coverage`（新子命令）用自己的第二套实现**：`coverage_input_manifest` 用 Python 独立读一遍 `extension_api.json` 并按同一条规则重算输入摘要，`coverage_generated_manifest` 独立重算生成摘要——规则在两侧各写一次，任何一侧漏看一个字段就会对不上，这正是"两份实现比一份实现自证强"的地方。`coverage_problems` 再把报告的每个数字从它自己的清单里重推一遍，并对每条 generated 成员断言**它登记的那一行 Kotlin 拼写真的在产出的 `.kt` 里**（扩展成员带 receiver 逐字比；生成类的成员写在类体内，去掉 receiver 再比）。
+
+**五条负例，全是真实输入而不是开关**：
+
+| 负例 | 输入 | 抓住它的判据 |
+| --- | --- | --- |
+| `edited-source` | 给 `engine-timer.kt` 追加一行注释 | `manifest.generated` 变成 `dc2d305c0631a1e8…`；**四个 API_STATS 计数一动不动**，所以能抓住它的只有摘要 |
+| `inflated-total` | `totals.methodsGenerated += 1` | "totals.methodsGenerated is 172 but the per-class summaries add to 171" |
+| `dropped-member` | 从 Timer 的清单里 `pop()` 一条成员 | "the classes list 752 member(s) but totals.membersListed says 753"（另有点名 Timer 的类级不符） |
+| `malformed` | 把报告改成非 JSON | 明确报文而不是 traceback |
+| `unlisted-member` | splice 生成器：`if (className != "Timer") members.add(…)`，即**emit 了却不登记** | **构建**失败（不是本命令失败）："the report lists 168 generated method(s) but this build emitted 171; emitted and not listed: fun Timer.isStopped(): Boolean, fun Timer.start(timeSec: …" |
+
+第五条是这一批的主判据：它正是"数字凑得上、内容不是同一批"那台戏法，而它现在在**生成器自己那一趟**就失败。`finally` 把三个文件逐字节放回并断 `godot-api.gradle.kts` 的 sha256，再 `build()` 断两条摘要回到基线；最后跑 `api_probe`，断产物打印的 `manifest=` 与报告记录的相等（`API_STATS=classes=9 methods=171 properties=90 skipped=313 manifest=62d080317a85654c`）。证据 `logs/development/coverage-{evidence.json,negatives.log}`、`logs/development/coverage-generator-negative.log`。
+
+**这台 harness 第一次跑就抓出我自己写的两个缺陷（如实记）**：
+
+1. `manifest.rule` 那段散文我是按 Kotlin 的多行字符串拼接写的，`append` 把**源码里的 `+` 和换行**一起写进了 JSON ⇒ 报告根本不是合法 JSON（`Expecting ',' delimiter: line 8`）。修法是把它变成一个真正的 Kotlin 值再经 `jsonString` 输出；并且**给它补了一条常设负例**（`malformed`），因为"报告不是 JSON"这件事原先只会以 traceback 的形式出现。
+2. `coverage_problems` 无条件地把 receiver 从拼写里剥掉再找，而**扩展成员本来就带 receiver 写**（`fun GodotObject.canTranslateMessages(): Boolean` 逐字在 `engine-object.kt` 里）⇒ 基线当场红 24 条。修法是按 `wrapperKind` 分支：`extension` 逐字比，`class` 去 receiver 比。
+
+两个缺陷都是**验收代码自己的**，而它们被这条通路当场抓出来，正说明它不是摆设。
+
+**部署摘要这一轮变了**：`3034d311023930a7` → **`2affffbef79f83b3`**。原因正是本批的目的——`MANIFEST` 被编进二进制，所以 dylib 的字节必然随生成摘要变。这与前几轮"只改生成器判定、部署摘要不动"相反，是**期望中的变化**。
+
+**常设测量**：`dev.py check` exit 0、**56 场**全绿、部署摘要 `2affffbef79f83b3`（`api_probe` 那场现在连 `manifest=` 一起逐格比）；`verify-generator` **81 行**输出、`generator-refusals.json` **123 格**、生产计数一字未动（`ExportHolder(54 methods, 13 properties)`），首尾两次摘要都是 `2affffbef79f83b3`。753 条清单里 **102 种不同的具名跳过原因**（`coverage-evidence.json` 的 `distinctSkipReasons`）。日志 `logs/qoder-parity/p0-4-coverage-after.log`（绿例全程）、`p0-4-coverage-harness-defects.log`（上面两个自抓缺陷的原始失败输出）、`p0-4-check.log`（56 场）。
+
+**留下的边界（明写）**：
+
+- 清单覆盖的是 **`apiClasses` 那 9 个类**，不是 dump 的 1069 类；其余 1060 类连"被跳过"都没进清单（它们整类不在面上）。`manifest.input` 因此只对这 9 类的声明成员取摘要——它证明的是"报告与它声明覆盖的那部分 dump 一致"，不是"报告覆盖了整个 dump"。
+- `kotlin` 拼写与产出文件的比对是**子串**判定：它证明"报告点名的那行声明确实在文件里"，不证明"文件里没有多出别的声明"。后者由 `manifest.generated` 兜（任何多出的字节都改摘要），但两条判据的强度不同，不要混着说。
+- `reconcile` 的多重集比对只看**拼写**，不看函数体：一个成员拼写不变而体内的 hash/`EngineCall` 种类被改坏，这条通路不回答（那是 `verifyEngineApi` 的 22 条手写三元组与 `api_probe` 的双通道在管）。
+- `[未验证]` 产物侧（macOS/iOS/Android）未随本批重跑，与 #65/#60 一起收；`manifest=` 目前只在桌面 debug 产物上被观测到。

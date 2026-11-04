@@ -1,0 +1,24 @@
+
+> Task :verifyEngineApi
+verifyEngineApi: 22 hand-written method hashes match the pinned 4.8-beta2 dump
+
+> Task :generateEngineApi FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateEngineApi' (registered in script 'godot-api.gradle.kts').
+> the coverage report does not describe this build:
+    - Timer: the member list carries 13 method(s), the summary says methodsTotal=16
+    - Timer: 0 generated method(s) listed, summary says 3
+    - Timer: methodsTotal=16 is not generated(0) + coveredByProperty(13) + skipped(0)
+    - the report lists 168 generated method(s) but this build emitted 171; emitted and not listed: fun Timer.isStopped(): Boolean, fun Timer.start(timeSec: Double = -1.0), fun Timer.stop()
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 1s
+2 actionable tasks: 2 executed

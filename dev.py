@@ -556,17 +556,21 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # to be the surface `:generateEngineApi` wrote into the coverage report. A dylib built from one table and
         # tested against another is the failure this batch would rather not discover by reading two files. It runs in
         # every variant: the table is compiled in, so the release dylib is a second target for the same claim.
-        stats = re.search(r"API_STATS=classes=(\d+) methods=(\d+) properties=(\d+) skipped=(\d+)", output)
+        stats = re.search(r"API_STATS=classes=(\d+) methods=(\d+) properties=(\d+) skipped=(\d+)"
+                          r" manifest=([0-9a-f]{16})", output)
         if stats is None:
             raise RuntimeError(f"{name}: the binary printed no API_STATS line")
-        totals = json.loads((LOGS / "api-coverage.json").read_text())["totals"]
+        report = json.loads((LOGS / "api-coverage.json").read_text())
+        totals = report["totals"]
         expected_stats = (str(totals["classes"]), str(totals["methodsGenerated"]),
                           str(totals["propertiesGenerated"]),
-                          str(totals["methodsSkipped"] + totals["propertiesSkipped"]))
+                          str(totals["methodsSkipped"] + totals["propertiesSkipped"]),
+                          report["manifest"]["generated"][:16])
         if stats.groups() != expected_stats:
             raise RuntimeError(f"{name}: the binary reports classes={stats.group(1)} methods={stats.group(2)} "
-                               f"properties={stats.group(3)} skipped={stats.group(4)} but api-coverage.json "
-                               f"says {' '.join(expected_stats)} — rebuild the dylib from the current table")
+                               f"properties={stats.group(3)} skipped={stats.group(4)} manifest={stats.group(5)} "
+                               f"but api-coverage.json says {' '.join(expected_stats)} — rebuild the dylib from the "
+                               f"current table")
     if residue is not None:
         # The leak case is only worth running if the engine says out loud how much it is holding. Each count is
         # read from the shutdown report itself, and a case that reports nothing must report exactly nothing.
@@ -2133,6 +2137,287 @@ def verify_generator():
         source.unlink()
     (LOGS / "generator-refusals.json").write_text(json.dumps(evidence, indent=2) + "\n")
     build()
+
+
+GENERATED_API = BINDING / "build/generated/godotApi"
+COVERAGE_REPORT = LOGS / "api-coverage.json"
+
+
+def coverage_input_manifest(report):
+    """The generator's input digest, rebuilt from the pinned dump by **this file's** reader.
+
+    Two implementations of one rule is the point: `godot-api.gradle.kts` digests its own read of
+    `extension_api.json`, and this digests a fresh read of the same file, so a report written against a different
+    dump — or a generator that quietly stopped looking at a field the rule names — fails here rather than
+    agreeing with itself. The rule is one canonical line per declared member of every class the report lists,
+    sorted inside its class, classes in report order; every field that can decide a skip is in the line.
+    """
+    dump = json.loads((ROOT / report["dump"]).read_text())
+    by_name = {entry["name"]: entry for entry in dump["classes"]}
+    text = []
+    for entry in report["classes"]:
+        engine = by_name[entry["name"]]
+        lines = []
+        for method in engine.get("methods", []):
+            if "name" not in method:
+                continue
+            arguments = ", ".join(
+                argument["type"] + " " + argument.get("name", "?")
+                + (f" = {argument['default_value']}" if argument.get("default_value") is not None else "")
+                for argument in method.get("arguments", []))
+            answered = (method.get("return_value") or {}).get("type") or "void"
+            flags = [label for label, key in (("const", "is_const"), ("deprecated", "deprecated"),
+                                              ("editor", "is_editor"), ("static", "is_static"),
+                                              ("vararg", "is_vararg"), ("virtual", "is_virtual")) if method.get(key)]
+            lines.append(f"method {entry['name']}.{method['name']}({arguments}): {answered} "
+                         f"#{int(method['hash'])}" + (f" [{','.join(flags)}]" if flags else ""))
+        for property in engine.get("properties", []):
+            if "." in property["name"]:
+                # A dotted name is a script-declared member of a registered GDScript class, not a ClassDB
+                # property; the generator's reader drops it, so this one has to as well.
+                continue
+            lines.append(f"property {entry['name']}.{property['name']}: {property['type']} "
+                         f"get={property.get('getter') or '-'} set={property.get('setter') or '-'}")
+        text += [line + "\n" for line in sorted(lines)]
+    return hashlib.sha256("".join(text).encode()).hexdigest()
+
+
+def coverage_generated_manifest(directory=GENERATED_API):
+    """The generated half: every emitted `.kt` but the stats file, which carries the digest and cannot be in it."""
+    files = sorted(path for path in directory.iterdir() if path.suffix == ".kt" and path.name != "engine-api-stats.kt")
+    if not files:
+        raise RuntimeError(f"{directory} holds no generated sources, so there is nothing to digest")
+    return hashlib.sha256("".join(
+        f"{path.name}\t{hashlib.sha256(path.read_bytes()).hexdigest()}\n" for path in files).encode()).hexdigest()
+
+
+def coverage_problems(report):
+    """Re-derive every count in the report from its own member list, and every spelling from the emitted bytes."""
+    problems = []
+    totals = report["totals"]
+    listed = sum(len(entry["members"]) for entry in report["classes"])
+    if listed != totals.get("membersListed"):
+        problems.append(f"the classes list {listed} member(s) but totals.membersListed says {totals.get('membersListed')}")
+    for field, kind, key in (("methodsTotal", "methods", "total"),
+                             ("methodsGenerated", "methods", "generated"),
+                             ("methodsCoveredByProperty", "methods", "coveredByProperty"),
+                             ("methodsSkipped", "methods", "skipped"),
+                             ("propertiesTotal", "properties", "total"),
+                             ("propertiesGenerated", "properties", "generated"),
+                             ("propertiesSkipped", "properties", "skipped")):
+        # `skipped` is the reason → count map, not a number, so it is the one key that has to be added up twice.
+        value = sum(sum(entry[kind][key].values()) if key == "skipped" else entry[kind][key]
+                    for entry in report["classes"])
+        if totals[field] != value:
+            problems.append(f"totals.{field} is {totals[field]} but the per-class summaries add to {value}")
+    for entry in report["classes"]:
+        members = entry["members"]
+        for kind, key in (("method", "methods"), ("property", "properties")):
+            own = [member for member in members if member["kind"] == kind]
+            summary = entry[key]
+            by_status = {}
+            for member in own:
+                by_status[member["status"]] = by_status.get(member["status"], 0) + 1
+            if len(own) != summary["total"]:
+                problems.append(f"{entry['name']}: {len(own)} {kind}(s) listed, the summary says total={summary['total']}")
+            if by_status.get("generated", 0) != summary["generated"]:
+                problems.append(f"{entry['name']}: {by_status.get('generated', 0)} generated {kind}(s) listed, "
+                                f"the summary says {summary['generated']}")
+            reasons = {}
+            for member in own:
+                if member["status"] == "skipped":
+                    reasons[member["reason"]] = reasons.get(member["reason"], 0) + 1
+            if reasons != summary["skipped"]:
+                problems.append(f"{entry['name']}: {kind} skip reasons listed {reasons}, the summary says {summary['skipped']}")
+            covered = by_status.get("coveredByProperty", 0)
+            if kind == "method":
+                if covered != summary["coveredByProperty"]:
+                    problems.append(f"{entry['name']}: {covered} method(s) listed as covered by a property, "
+                                    f"the summary says {summary['coveredByProperty']}")
+                if summary["total"] != summary["generated"] + covered + sum(summary["skipped"].values()):
+                    problems.append(f"{entry['name']}: methodsTotal={summary['total']} is not generated + "
+                                    f"coveredByProperty + skipped")
+            else:
+                if summary["total"] != summary["generated"] + sum(summary["skipped"].values()):
+                    problems.append(f"{entry['name']}: propertiesTotal={summary['total']} is not generated + skipped")
+                if covered:
+                    problems.append(f"{entry['name']}: {covered} propert(y|ies) listed as coveredByProperty, "
+                                    f"which only a method can be")
+        emitted = (GENERATED_API / f"engine-{entry['name'].lower()}.kt").read_text()
+        for member in members:
+            if member["status"] == "generated":
+                if not member["kotlin"]:
+                    problems.append(f"{entry['name']}.{member['name']}: listed as generated with no Kotlin spelling")
+                    continue
+                if member["reason"]:
+                    problems.append(f"{entry['name']}.{member['name']}: generated but carries a reason")
+                # An extension member is written with its receiver; a member of a generated class is written
+                # inside the class body, without one. Either way what has to be true is that the declaration the
+                # report names is the declaration the emitter wrote.
+                declaration = member["kotlin"]
+                if entry["wrapperKind"] == "class":
+                    head, rest = declaration.split(" ", 1)
+                    declaration = head + " " + rest.split(".", 1)[1]
+                if declaration not in emitted:
+                    problems.append(f"{entry['name']}.{member['name']}: the report claims `{member['kotlin']}` but "
+                                    f"engine-{entry['name'].lower()}.kt does not contain `{declaration}`")
+            else:
+                if member["kotlin"]:
+                    problems.append(f"{entry['name']}.{member['name']}: {member['status']} but carries a Kotlin spelling")
+                if member["status"] == "skipped" and not member["reason"]:
+                    problems.append(f"{entry['name']}.{member['name']}: skipped with no named reason")
+    return problems
+
+
+def verify_coverage():
+    """The coverage report has to name every member, add up, and describe the sources actually on disk."""
+    evidence = {}
+    log = []
+
+    def measured(step):
+        try:
+            report = json.loads(COVERAGE_REPORT.read_text())
+        except json.JSONDecodeError as failure:
+            raise RuntimeError(f"verify-coverage/{step}: {COVERAGE_REPORT.relative_to(ROOT)} is not valid JSON "
+                               f"({failure})") from None
+        problems = coverage_problems(report)
+        wanted_input = coverage_input_manifest(report)
+        wanted_generated = coverage_generated_manifest()
+        if wanted_input != report["manifest"]["input"]:
+            problems.append(f"the dump on disk digests to {wanted_input} but the report recorded "
+                            f"{report['manifest']['input']}")
+        if wanted_generated != report["manifest"]["generated"]:
+            problems.append(f"the generated sources on disk digest to {wanted_generated} but the report recorded "
+                            f"{report['manifest']['generated']}")
+        return report, problems
+
+    def require(step, problems):
+        if problems:
+            raise RuntimeError(f"verify-coverage/{step}: " + "; ".join(problems[:4]))
+        print(f"verify-coverage/{step}: report, dump and generated sources agree")
+
+    report, problems = measured("baseline")
+    require("baseline", problems)
+    members = sum(len(entry["members"]) for entry in report["classes"])
+    evidence["baseline"] = {
+        "classes": report["totals"]["classes"], "membersListed": members,
+        "methodsTotal": report["totals"]["methodsTotal"], "methodsGenerated": report["totals"]["methodsGenerated"],
+        "methodsCoveredByProperty": report["totals"]["methodsCoveredByProperty"],
+        "methodsSkipped": report["totals"]["methodsSkipped"],
+        "propertiesTotal": report["totals"]["propertiesTotal"],
+        "propertiesGenerated": report["totals"]["propertiesGenerated"],
+        "propertiesSkipped": report["totals"]["propertiesSkipped"],
+        "input": report["manifest"]["input"], "generated": report["manifest"]["generated"],
+        "distinctSkipReasons": len({member["reason"] for entry in report["classes"] for member in entry["members"]
+                                    if member["status"] == "skipped"}),
+    }
+    print(f"verify-coverage: {members} member(s) listed one by one across {report['totals']['classes']} classes "
+          f"(input {report['manifest']['input'][:16]}, generated {report['manifest']['generated'][:16]})")
+
+    report_bytes = COVERAGE_REPORT.read_bytes()
+    timer = GENERATED_API / "engine-timer.kt"
+    timer_bytes = timer.read_bytes()
+    tables = BINDING / "godot-api.gradle.kts"
+    tables_bytes = tables.read_bytes()
+    tables_hash = hashlib.sha256(tables_bytes).hexdigest()
+    negatives = []
+    try:
+        # 1. A generated source that no longer matches what was emitted. The four API_STATS counts are untouched by
+        #    this edit, which is exactly why the digest is the check and not the counts.
+        timer.write_text(timer_bytes.decode() + "// verify-coverage negative\n")
+        _, problems = measured("edited-source")
+        if not any("generated sources on disk digest to" in problem for problem in problems):
+            raise RuntimeError(f"verify-coverage/edited-source: appending a comment to {timer.name} was not caught: "
+                               f"{problems}")
+        negatives.append(("edited-source", problems[0]))
+        timer.write_bytes(timer_bytes)
+        require("edited-source restored", measured("restore")[1])
+
+        # 2. A summary number that no longer matches the member list beside it.
+        edited = json.loads(report_bytes)
+        edited["totals"]["methodsGenerated"] += 1
+        COVERAGE_REPORT.write_text(json.dumps(edited, indent=2) + "\n")
+        _, problems = measured("inflated-total")
+        if not any("totals.methodsGenerated" in problem for problem in problems):
+            raise RuntimeError(f"verify-coverage/inflated-total: +1 on totals.methodsGenerated was not caught: {problems}")
+        negatives.append(("inflated-total", problems[0]))
+        COVERAGE_REPORT.write_bytes(report_bytes)
+
+        # 3. A member dropped from the list, leaving the summary describing something the list no longer contains.
+        edited = json.loads(report_bytes)
+        dropped = next(entry for entry in edited["classes"] if entry["name"] == "Timer")["members"].pop()
+        COVERAGE_REPORT.write_text(json.dumps(edited, indent=2) + "\n")
+        _, problems = measured("dropped-member")
+        if not any("Timer" in problem for problem in problems):
+            raise RuntimeError(f"verify-coverage/dropped-member: dropping {dropped['name']} was not caught: {problems}")
+        negatives.append(("dropped-member", problems[0]))
+        COVERAGE_REPORT.write_bytes(report_bytes)
+
+        # 4. A report that is not JSON at all — the shape the emitter itself produced on the first run of this
+        #    harness, when a prose field was written with Kotlin's `+` still in it.
+        COVERAGE_REPORT.write_text(report_bytes.decode().replace('"classes"', '"classes" +', 1))
+        try:
+            measured("malformed")
+        except RuntimeError as failure:
+            negatives.append(("malformed", str(failure)))
+        else:
+            raise RuntimeError("verify-coverage/malformed: a report that is not valid JSON was read without complaint")
+        COVERAGE_REPORT.write_bytes(report_bytes)
+
+        # 5. A report the generator itself wrote inconsistently: one class emits a member and does not list it. This
+        #    is the in-build half of the claim, so it has to fail the build rather than this command.
+        spliced = tables_bytes.decode().replace(
+            "            methodsGenerated++\n            members.add(\n"
+            "                MemberReport(\"method\", method.name, signature, \"generated\", null, "
+            "kotlinSignatureOf(generated)),\n            )",
+            "            methodsGenerated++\n            if (className != \"Timer\") members.add(\n"
+            "                MemberReport(\"method\", method.name, signature, \"generated\", null, "
+            "kotlinSignatureOf(generated)),\n            )", 1)
+        if spliced == tables_bytes.decode():
+            raise RuntimeError("verify-coverage/unlisted-member: the splice point moved, so the negative did not run")
+        tables.write_text(spliced)
+        result = subprocess.run([str(BINDING / "gradlew"), "-p", str(BINDING), "--offline", "--console=plain",
+                                 "generateEngineApi"], cwd=ROOT, env=java_env(), text=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600)
+        (LOGS / "coverage-generator-negative.log").write_text(result.stdout)
+        if result.returncode == 0 or "does not describe this build" not in result.stdout:
+            raise RuntimeError("verify-coverage/unlisted-member: a generator that emits a member and does not list "
+                               "it still wrote its report; see logs/development/coverage-generator-negative.log")
+        named = re.search(r"  - (the report lists \d+ generated method\(s\)[^\n]*)", result.stdout)
+        negatives.append(("unlisted-member", named.group(1) if named else result.stdout.strip().splitlines()[-1]))
+    finally:
+        tables.write_bytes(tables_bytes)
+        timer.write_bytes(timer_bytes)
+        COVERAGE_REPORT.write_bytes(report_bytes)
+        if hashlib.sha256(tables.read_bytes()).hexdigest() != tables_hash:
+            raise RuntimeError("verify-coverage: godot-api.gradle.kts did not come back byte for byte")
+    for step, problem in negatives:
+        log.append(f"{step}: {problem}")
+        print(f"verify-coverage/{step}: caught — {problem[:150]}")
+    (LOGS / "coverage-negatives.log").write_text("\n".join(log) + "\n")
+
+    # The generator splice rewrote build/generated, so put the tree back before anything else reads it.
+    build()
+    report, problems = measured("recovered")
+    require("recovered", problems)
+    recovered = {"input": report["manifest"]["input"], "generated": report["manifest"]["generated"]}
+    if recovered != {"input": evidence["baseline"]["input"], "generated": evidence["baseline"]["generated"]}:
+        raise RuntimeError(f"verify-coverage: recovery did not return the manifest to {evidence['baseline']} "
+                           f"but to {recovered}")
+    evidence["negatives"] = [{"step": step, "problem": problem} for step, problem in negatives]
+    evidence["recovered"] = recovered
+
+    # …and the product half: the running binary states the digest of the sources it was built from, which
+    # `validate_scene_output` compares with the report field by field, `manifest=` included.
+    run_scene("api_probe", "coverage-api-probe", expected="API_RESULT failures=0")
+    printed = re.search(r"API_STATS=classes=(\d+) methods=(\d+) properties=(\d+) skipped=(\d+) manifest=([0-9a-f]{16})",
+                        (LOGS / "coverage-api-probe.log").read_text())
+    if printed is None or printed.group(5) != report["manifest"]["generated"][:16]:
+        raise RuntimeError(f"verify-coverage: the product printed {printed and printed.group(0)} but the report "
+                           f"records manifest {report['manifest']['generated'][:16]}")
+    evidence["product"] = printed.group(0)
+    print(f"verify-coverage/product: the binary states {printed.group(0)}")
+    (LOGS / "coverage-evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
 
 
 def verify_rebuild():
@@ -3796,7 +4081,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("build", "build-staged", "build-release", "run", "preview", "check",
                                             "verify-failure", "verify-rebuild", "verify-editor-rebuild",
-                                            "verify-deploy-transaction",
+                                            "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
                                             "export-macos-release", "symbolicate", "build-android",
                                             "export-android", "export-android-release"))
@@ -3824,6 +4109,8 @@ def main():
         verify_editor_rebuild()
     elif args.command == "verify-deploy-transaction":
         verify_deploy_transaction()
+    elif args.command == "verify-coverage":
+        verify_coverage()
     elif args.command == "verify-editor":
         verify_editor()
     elif args.command == "verify-generator":

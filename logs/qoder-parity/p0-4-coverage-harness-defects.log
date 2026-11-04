@@ -1,0 +1,22 @@
+# 本 harness 头两次运行：被它自己抓出的两个缺陷（#64，2026-11-05）
+
+## 第一次：manifest.rule 把 Kotlin 的字符串拼接写进了 JSON ⇒ 报告不是合法 JSON
+Build and deployment verified: 2affffbef79f83b3
+Traceback (most recent call last):
+  File "/Users/brian/projects/MMORPG/godot-kotlin/dev.py", line 4195, in <module>
+    main()
+  File "/Users/brian/projects/MMORPG/godot-kotlin/dev.py", line 4108, in main
+    verify_coverage()
+  File "/Users/brian/projects/MMORPG/godot-kotlin/dev.py", line 2294, in verify_coverage
+    report, problems = measured("baseline")
+  File "/Users/brian/projects/MMORPG/godot-kotlin/dev.py", line 2278, in measured
+    problems = coverage_problems(report)
+  File "/Users/brian/projects/MMORPG/godot-kotlin/dev.py", line 2208, in coverage_problems
+    value = sum(entry[kind][key] for entry in report["classes"])
+TypeError: unsupported operand type(s) for +: 'int' and 'dict'
+EXIT=1
+
+## 第二次：coverage_problems 无条件剥 receiver，而扩展成员本来就带 receiver 写 ⇒ 基线红 24 条（只印前四条）
+FAILED: verify-coverage/baseline: Object.can_translate_messages: the report claims `fun GodotObject.canTranslateMessages(): Boolean` but engine-object.kt does not contain `fun canTranslateMessages(): Boolean`; Object.cancel_free: the report claims `fun GodotObject.cancelFree()` but engine-object.kt does not contain `fun cancelFree()`; Object.get_class: the report claims `fun GodotObject.getClass(): String` but engine-object.kt does not contain `fun getClass(): String`; Object.get_instance_id: the report claims `fun GodotObject.getInstanceId(): Long` but engine-object.kt does not contain `fun getInstanceId(): Long`
+Build and deployment verified: 2affffbef79f83b3
+EXIT=1

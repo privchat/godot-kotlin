@@ -22,6 +22,15 @@
 //         numbers the generated table carries into the binary (`godot.api.EngineApiStats`, printed as
 //         `API_STATS` and compared with that file by `dev.py`).
 //
+// The report lists **every member one by one** (`classes[].members[]`: declaring class, the dump's own signature,
+// `generated`/`coveredByProperty`/`skipped`, the named reason, and the Kotlin declaration a generated one got),
+// and the counts beside it are a summary of that list rather than a second tally: [reconcile] re-derives each
+// per-class number, each per-reason map and both grand totals from the members, and separately requires the set of
+// Kotlin spellings the report lists to equal the set this build emitted — because four equal counts do not prove
+// two surfaces are the same surface. [ApiManifest] is the same idea against the inputs: the SHA-256 of the dump's
+// own member lines and of the emitted sources, the second one compiled into `EngineApiStats.MANIFEST` so a running
+// product states which sources it was built from, and `dev.py verify-coverage` rebuilds both with its own reader.
+//
 // Parsing uses Groovy's `JsonSlurper`, which Gradle itself ships. This build runs `--offline` on a machine
 // with no repository access, so adding a JSON dependency is not an option, and hand-rolling a parser for a
 // 7 MB file is a bug farm. If Gradle ever drops Groovy from its classpath, `parseEngineApi` fails loudly at the
@@ -351,6 +360,24 @@ class GenProperty(
     val setter: Pair<String, ApiMethod>?,
 )
 
+/**
+ * One engine member as the report states it: what the dump declared, what this build did with it, and why.
+ *
+ * The class-level counts are a summary of this list, never a separate tally — [reconcile] re-derives them from
+ * the members and fails the build when they disagree, so "the report says 171" and "the report lists 171
+ * generated methods" cannot come apart. `reason` is non-null exactly for a `skipped` member (the named refusal)
+ * and for a `coveredByProperty` one (which property's accessor pair it is); `kotlin` is non-null exactly for a
+ * `generated` one, and spells the member with its receiver so one line names the class it landed on.
+ */
+class MemberReport(
+    val kind: String,
+    val engineName: String,
+    val signature: String,
+    val status: String,
+    val reason: String?,
+    val kotlin: String?,
+)
+
 class ClassReport(
     val name: String,
     val wrapper: String,
@@ -363,6 +390,7 @@ class ClassReport(
     val propertiesTotal: Int,
     val propertiesGenerated: Int,
     val propertiesSkipped: Map<String, Int>,
+    val members: List<MemberReport>,
 )
 
 class GenerationResult(
@@ -521,6 +549,46 @@ fun generatedMethod(receiver: String, declaring: String, method: ApiMethod, kotl
  * hand-written name, an unsupported type) both methods stay candidates, so a refusal here never takes the last
  * route to the engine's value away.
  */
+/**
+ * The dump's own spelling of one method, and the rule both this build and `dev.py verify-coverage` digest.
+ *
+ * Every field that can decide a skip is in the line — the argument types and defaults, the return type, the
+ * compatibility hash, and the flags (`methodShapeBlocker` reads each of them) — so two dumps that differ in
+ * anything the generator looks at differ here too. The line is sorted per class and the classes follow
+ * [apiClasses], which is what makes the digest reproducible in a second implementation.
+ */
+fun signatureOf(className: String, method: ApiMethod): String {
+    val flags = listOfNotNull(
+        "const".takeIf { method.isConst },
+        "deprecated".takeIf { method.deprecated.isNotEmpty() },
+        "editor".takeIf { method.isEditor },
+        "static".takeIf { method.isStatic },
+        "vararg".takeIf { method.isVararg },
+        "virtual".takeIf { method.isVirtual },
+    )
+    return "method $className.${method.name}(" +
+        method.arguments.joinToString(", ") { it.type + " " + it.name + (it.default?.let { d -> " = $d" } ?: "") } +
+        "): " + (method.returnType ?: "void") + " #" + method.hash +
+        (if (flags.isEmpty()) "" else " [" + flags.joinToString(",") + "]")
+}
+
+/** The same for one declared property: its type and the accessor pair behind it. */
+fun signatureOf(className: String, property: ApiProperty): String =
+    "property $className.${property.name}: ${property.type}" +
+        " get=${property.getter ?: "-"} set=${property.setter ?: "-"}"
+
+/** The Kotlin declaration a generated method really got, spelled with its receiver. */
+fun kotlinSignatureOf(member: GenMethod): String {
+    val returnType = kotlinResultType(member.returnType ?: "")
+    return "fun ${member.receiver}.${member.kotlinName}(${member.parameters.joinToString(", ")})" +
+        (if (returnType == null) "" else ": $returnType")
+}
+
+/** The Kotlin declaration a generated property really got: `val`/`var` is the dump's own accessor pair. */
+fun kotlinSignatureOf(property: GenProperty): String =
+    (if (property.setter == null) "val " else "var ") + property.receiver + "." + property.kotlinName +
+        ": " + kotlinResultType(property.engineType)
+
 fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<String>>): GenerationResult {
     val methods = ArrayList<GenMethod>()
     val properties = ArrayList<GenProperty>()
@@ -530,12 +598,19 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
         val engine = api[className] ?: error("the pinned dump has no class $className")
         val receiver = handWrittenWrappers[className] ?: className
         val occupied = occupiedNames(api, handWrittenMembers, className)
-        val coveredAccessors = HashSet<String>()
+        // Accessor name → the property it belongs to, so a method the property covers can say which one.
+        val coveredAccessors = LinkedHashMap<String, String>()
         val propertySkips = LinkedHashMap<String, Int>()
+        val members = ArrayList<MemberReport>()
         var propertiesGenerated = 0
 
         for (property in engine.properties.sortedBy { it.name }) {
             val kotlinName = camelCase(property.name)
+            val signature = signatureOf(className, property)
+            fun skipped(reason: String) {
+                propertySkips.merge(reason, 1, Int::plus)
+                members.add(MemberReport("property", property.name, signature, "skipped", reason, null))
+            }
             val blocker = when {
                 property.getter == null -> "no getter"
                 kotlinName in reservedKotlinNames -> "reserved Kotlin name"
@@ -551,46 +626,57 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                 else -> "type ${property.type}"
             }
             if (blocker != null) {
-                propertySkips[blocker] = (propertySkips[blocker] ?: 0) + 1
+                skipped(blocker)
                 continue
             }
             val getter = resolveMethod(api, className, property.getter!!)
             if (getter == null) {
-                propertySkips.merge("getter ${property.getter} not found", 1, Int::plus)
+                skipped("getter ${property.getter} not found")
                 continue
             }
             if (!getterFits(property.type, getter.second)) {
-                propertySkips.merge("getter ${property.getter} returns ${getter.second.returnType}", 1, Int::plus)
+                skipped("getter ${property.getter} returns ${getter.second.returnType}")
                 continue
             }
             var setter: Pair<String, ApiMethod>? = null
             if (property.setter != null) {
                 val found = resolveMethod(api, className, property.setter)
                 if (found == null) {
-                    propertySkips.merge("setter ${property.setter} not found", 1, Int::plus)
+                    skipped("setter ${property.setter} not found")
                     continue
                 }
                 if (!setterFits(property.type, found.second)) {
-                    propertySkips.merge(
+                    skipped(
                         "setter ${property.setter} takes ${found.second.arguments.firstOrNull()?.type ?: "nothing"}",
-                        1, Int::plus,
                     )
                     continue
                 }
                 setter = found
-                coveredAccessors.add(property.setter)
+                coveredAccessors[property.setter] = property.name
             }
-            properties.add(GenProperty(receiver, kotlinName, property.type, getter, setter))
-            coveredAccessors.add(property.getter)
+            val generated = GenProperty(receiver, kotlinName, property.type, getter, setter)
+            properties.add(generated)
+            coveredAccessors[property.getter] = property.name
             propertiesGenerated++
+            members.add(
+                MemberReport("property", property.name, signature, "generated", null, kotlinSignatureOf(generated)),
+            )
         }
 
         val methodSkips = LinkedHashMap<String, Int>()
         var methodsGenerated = 0
         var coveredByProperty = 0
         for (method in engine.methods.sortedBy { it.name }) {
-            if (method.name in coveredAccessors) {
+            val signature = signatureOf(className, method)
+            val covering = coveredAccessors[method.name]
+            if (covering != null) {
                 coveredByProperty++
+                members.add(
+                    MemberReport(
+                        "method", method.name, signature, "coveredByProperty",
+                        "accessor of the generated property `$covering`", null,
+                    ),
+                )
                 continue
             }
             val blocker = methodShapeBlocker(api, method)
@@ -605,10 +691,15 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
             }
             if (reason != null) {
                 methodSkips[reason] = (methodSkips[reason] ?: 0) + 1
+                members.add(MemberReport("method", method.name, signature, "skipped", reason, null))
                 continue
             }
-            methods.add(generatedMethod(receiver, className, method, kotlinName))
+            val generated = generatedMethod(receiver, className, method, kotlinName)
+            methods.add(generated)
             methodsGenerated++
+            members.add(
+                MemberReport("method", method.name, signature, "generated", null, kotlinSignatureOf(generated)),
+            )
         }
 
         reports.add(
@@ -616,12 +707,149 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                 className, receiver,
                 if (className in handWrittenWrappers) "extension" else "class",
                 engine.inherits, engine.methods.size, methodsGenerated, coveredByProperty, methodSkips,
-                engine.properties.size, propertiesGenerated, propertySkips,
+                engine.properties.size, propertiesGenerated, propertySkips, members,
             ),
         )
     }
     return GenerationResult(methods, properties, reports)
 }
+
+// --- the report is a claim about *this* build, so it is checked against it -----------------------------
+
+/**
+ * Re-derive every number in the report from the member list, and every generated member from what was emitted.
+ *
+ * Two independent failure modes are worth a build stop rather than a smaller report:
+ *  * a **tally that drifted** from the list it summarises — the counts, the per-reason maps and the grand totals
+ *    are all recomputed from [ClassReport.members], and each must equal the field beside it;
+ *  * a **report about a different build** — the multiset of `kotlin` spellings the report claims were generated
+ *    must equal the multiset the emitter actually produced, name for name. Counting alone cannot show this: two
+ *    builds that each generate 171 methods and skip 262 would print the same `API_STATS` line while carrying
+ *    different members, which is exactly why the spelling set is compared and not the size.
+ *
+ * Returns the problems, empty when the report describes this build.
+ */
+fun reconcile(result: GenerationResult): List<String> {
+    val problems = ArrayList<String>()
+    val emittedMethods = result.methods.map { kotlinSignatureOf(it) }.sorted()
+    val emittedProperties = result.properties.map { kotlinSignatureOf(it) }.sorted()
+    val reportedMethods = ArrayList<String>()
+    val reportedProperties = ArrayList<String>()
+    for (report in result.reports) {
+        val methodMembers = report.members.filter { it.kind == "method" }
+        val propertyMembers = report.members.filter { it.kind == "property" }
+        if (methodMembers.size != report.methodsTotal) {
+            problems += "${report.name}: the member list carries ${methodMembers.size} method(s), the summary says " +
+                "methodsTotal=${report.methodsTotal}"
+        }
+        if (propertyMembers.size != report.propertiesTotal) {
+            problems += "${report.name}: the member list carries ${propertyMembers.size} propert(y|ies), the " +
+                "summary says propertiesTotal=${report.propertiesTotal}"
+        }
+        val generated = methodMembers.count { it.status == "generated" }
+        val covered = methodMembers.count { it.status == "coveredByProperty" }
+        val skips = methodMembers.filter { it.status == "skipped" }.groupingBy { it.reason!! }.eachCount()
+        if (generated != report.methodsGenerated) {
+            problems += "${report.name}: ${generated} generated method(s) listed, summary says ${report.methodsGenerated}"
+        }
+        if (covered != report.methodsCoveredByProperty) {
+            problems += "${report.name}: $covered method(s) listed as covered by a property, summary says " +
+                report.methodsCoveredByProperty
+        }
+        if (skips != report.methodsSkipped) {
+            problems += "${report.name}: method skip reasons listed $skips, summary says ${report.methodsSkipped}"
+        }
+        if (report.methodsTotal != generated + covered + skips.values.sum()) {
+            problems += "${report.name}: methodsTotal=${report.methodsTotal} is not generated($generated) + " +
+                "coveredByProperty($covered) + skipped(${skips.values.sum()})"
+        }
+        val propertiesGenerated = propertyMembers.count { it.status == "generated" }
+        val propertySkips = propertyMembers.filter { it.status == "skipped" }.groupingBy { it.reason!! }.eachCount()
+        if (propertiesGenerated != report.propertiesGenerated) {
+            problems += "${report.name}: ${propertiesGenerated} generated propert(y|ies) listed, summary says " +
+                report.propertiesGenerated
+        }
+        if (propertySkips != report.propertiesSkipped) {
+            problems += "${report.name}: property skip reasons listed $propertySkips, summary says " +
+                report.propertiesSkipped
+        }
+        if (report.propertiesTotal != propertiesGenerated + propertySkips.values.sum()) {
+            problems += "${report.name}: propertiesTotal=${report.propertiesTotal} is not " +
+                "generated($propertiesGenerated) + skipped(${propertySkips.values.sum()})"
+        }
+        if (propertyMembers.any { it.status == "coveredByProperty" }) {
+            problems += "${report.name}: a property is listed as coveredByProperty, which only a method can be"
+        }
+        for (member in report.members) {
+            when (member.status) {
+                "generated" -> {
+                    if (member.kotlin == null) {
+                        problems += "${report.name}.${member.engineName}: listed as generated with no Kotlin spelling"
+                    } else if (member.kind == "method") reportedMethods += member.kotlin else reportedProperties += member.kotlin
+                }
+                "skipped" -> if (member.reason.isNullOrEmpty()) {
+                    problems += "${report.name}.${member.engineName}: skipped with no named reason"
+                }
+                "coveredByProperty" -> if (member.reason.isNullOrEmpty()) {
+                    problems += "${report.name}.${member.engineName}: covered by a property that is not named"
+                }
+                else -> problems += "${report.name}.${member.engineName}: status `${member.status}` is not one of " +
+                    "generated / coveredByProperty / skipped"
+            }
+        }
+    }
+    if (reportedMethods.sorted() != emittedMethods) {
+        val missing = emittedMethods.filter { it !in reportedMethods }
+        val extra = reportedMethods.filter { it !in emittedMethods }
+        problems += "the report lists ${reportedMethods.size} generated method(s) but this build emitted " +
+            "${emittedMethods.size}" +
+            (if (missing.isEmpty()) "" else "; emitted and not listed: " + missing.take(4).joinToString()) +
+            (if (extra.isEmpty()) "" else "; listed and not emitted: " + extra.take(4).joinToString())
+    }
+    if (reportedProperties.sorted() != emittedProperties) {
+        val missing = emittedProperties.filter { it !in reportedProperties }
+        val extra = reportedProperties.filter { it !in emittedProperties }
+        problems += "the report lists ${reportedProperties.size} generated propert(y|ies) but this build emitted " +
+            "${emittedProperties.size}" +
+            (if (missing.isEmpty()) "" else "; emitted and not listed: " + missing.take(4).joinToString()) +
+            (if (extra.isEmpty()) "" else "; listed and not emitted: " + extra.take(4).joinToString())
+    }
+    return problems
+}
+
+/**
+ * The input half of the manifest: one canonical line per declared member of every class in [apiClasses], sorted
+ * inside its class, classes in [apiClasses] order.
+ *
+ * `dev.py verify-coverage` rebuilds this text from `extension_api.json` with its own reader and requires the same
+ * digest, so "the report was written against a different dump" is a failure rather than a coincidence of totals.
+ */
+fun inputManifest(api: Map<String, ApiClass>): String = buildString {
+    for (className in apiClasses) {
+        val engine = api[className] ?: error("the pinned dump has no class $className")
+        for (line in (engine.methods.map { signatureOf(className, it) } +
+            engine.properties.map { signatureOf(className, it) }).sorted()) {
+            append(line).append('\n')
+        }
+    }
+}
+
+fun sha256Hex(bytes: ByteArray): String =
+    java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+/** The generated half: every emitted `.kt` except the stats file, which carries this digest and so cannot be in it. */
+fun generatedManifest(outDir: File): String =
+    outDir.listFiles { file -> file.name.endsWith(".kt") && file.name != "engine-api-stats.kt" }
+        ?.sortedBy { it.name }
+        ?.joinToString("") { it.name + "\t" + sha256Hex(it.readBytes()) + "\n" }
+        ?: error("$outDir holds no generated sources")
+
+/**
+ * The two digests the report, the binary and `dev.py` all have to agree on. [generated] is compiled into
+ * `EngineApiStats.MANIFEST`, so a running product states which generated sources it was built from — the four
+ * `API_STATS` counts can be equal across two different surfaces, and this cannot.
+ */
+class ApiManifest(val input: String, val generated: String)
 
 // --- emission -----------------------------------------------------------------------------------------
 
@@ -689,7 +917,7 @@ fun renderProperty(property: GenProperty, extension: Boolean): String {
     }
 }
 
-fun emit(result: GenerationResult, api: Map<String, ApiClass>, outDir: File) {
+fun emit(result: GenerationResult, api: Map<String, ApiClass>, outDir: File): ApiManifest {
     outDir.deleteRecursively()
     outDir.mkdirs()
     val imports = "package godot.api\n\n" +
@@ -726,7 +954,11 @@ fun emit(result: GenerationResult, api: Map<String, ApiClass>, outDir: File) {
         }
         File(outDir, "engine-${className.lowercase()}.kt").writeText(text)
     }
-    File(outDir, "engine-api-stats.kt").writeText(renderStats(result.reports))
+    // The member files are all on disk now, so their digest is the one the stats file gets compiled with: a
+    // member added, removed or re-spelled moves `EngineApiStats.MANIFEST`, and the running product prints it.
+    val manifest = ApiManifest(sha256Hex(inputManifest(api).toByteArray()), sha256Hex(generatedManifest(outDir).toByteArray()))
+    File(outDir, "engine-api-stats.kt").writeText(renderStats(result.reports, manifest))
+    return manifest
 }
 
 fun nearestWrappedAncestor(api: Map<String, ApiClass>, engineClass: String): String {
@@ -739,7 +971,7 @@ fun nearestWrappedAncestor(api: Map<String, ApiClass>, engineClass: String): Str
     error("$engineClass has no wrapped ancestor to inherit from")
 }
 
-fun renderStats(reports: List<ClassReport>): String {
+fun renderStats(reports: List<ClassReport>, manifest: ApiManifest): String {
     val totals = reports.fold(intArrayOf(0, 0, 0, 0)) { sum, report ->
         intArrayOf(
             sum[0] + report.methodsGenerated, sum[1] + report.methodsSkipped.values.sum(),
@@ -756,6 +988,10 @@ fun renderStats(reports: List<ClassReport>): String {
         append(" * `logs/development/api-coverage.json` is the long form, written by the same pass that emitted these numbers.\n")
         append(" * `desktop:api_probe` prints [engineApiStatsLine] and `dev.py` compares it with that report, so a binary that\n")
         append(" * claims a different surface than the build recorded is caught by the regression rather than by reading.\n")
+        append(" *\n")
+        append(" * [MANIFEST] is why the four counts are not the whole claim: two surfaces can each generate 171 methods and\n")
+        append(" * skip 262 and still carry different members, so the binary also states the digest of the generated sources it\n")
+        append(" * was built from, and `dev.py` requires the report, the sources on disk and this constant to name one build.\n")
         append(" */\n")
         append("object EngineApiStats {\n")
         append("    const val API_VERSION: String = \"").append(apiVersion).append("\"\n")
@@ -764,13 +1000,16 @@ fun renderStats(reports: List<ClassReport>): String {
         append("    const val METHODS_SKIPPED: Int = ").append(totals[1]).append('\n')
         append("    const val PROPERTIES_GENERATED: Int = ").append(totals[2]).append('\n')
         append("    const val PROPERTIES_SKIPPED: Int = ").append(totals[3]).append('\n')
+        append("    /** SHA-256 over every generated `.kt` but this one, as `:generateEngineApi` wrote them. */\n")
+        append("    const val MANIFEST: String = \"").append(manifest.generated).append("\"\n")
         append("}\n\n")
         append("/** The one line `desktop:api_probe` prints, and `dev.py` compares with the coverage report. */\n")
         append("fun engineApiStatsLine(): String =\n")
         append("    \"classes=\" + EngineApiStats.CLASSES +\n")
         append("    \" methods=\" + EngineApiStats.METHODS_GENERATED +\n")
         append("    \" properties=\" + EngineApiStats.PROPERTIES_GENERATED +\n")
-        append("    \" skipped=\" + (EngineApiStats.METHODS_SKIPPED + EngineApiStats.PROPERTIES_SKIPPED)\n\n")
+        append("    \" skipped=\" + (EngineApiStats.METHODS_SKIPPED + EngineApiStats.PROPERTIES_SKIPPED) +\n")
+        append("    \" manifest=\" + EngineApiStats.MANIFEST.take(16)\n\n")
         for (name in generatedWrappers) {
             append("/** The runtime downcast for a generated wrapper: the engine's own class test, not a declared type. */\n")
             append("fun GodotObject.as").append(name).append("OrNull(): ").append(name).append("? =\n")
@@ -783,25 +1022,47 @@ fun renderStats(reports: List<ClassReport>): String {
 
 // --- the report ---------------------------------------------------------------------------------------
 
-fun renderCoverageJson(reports: List<ClassReport>, claims: Int): String = buildString {
+fun renderCoverageJson(reports: List<ClassReport>, claims: Int, manifest: ApiManifest): String = buildString {
     append("{\n")
     append("  \"dump\": \"godot-api/$apiVersion/extension_api.json\",\n")
     append("  \"apiVersion\": \"$apiVersion\",\n")
     append("  \"handWrittenHashesChecked\": $claims,\n")
+    append("  \"manifest\": {\n")
+    append("    \"input\": ").append(jsonString(manifest.input)).append(",\n")
+    append("    \"generated\": ").append(jsonString(manifest.generated)).append(",\n")
+    val rule = "input = SHA-256 over one canonical line per declared member of every class in apiClasses " +
+        "(sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted " +
+        ".kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming " +
+        "the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the " +
+        "sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the " +
+        "binary, so api_probe's manifest= field is the product stating which sources it was built from."
+    append("    \"rule\": ").append(jsonString(rule)).append("\n")
+    append("  },\n")
     append("  \"classes\": [\n")
     reports.forEachIndexed { index, report ->
         append("    {\n")
-        append("      \"name\": \"").append(report.name).append("\",\n")
-        append("      \"wrapper\": \"").append(report.wrapper).append("\",\n")
-        append("      \"wrapperKind\": \"").append(report.wrapperKind).append("\",\n")
-        append("      \"inherits\": ").append(report.inherits?.let { "\"$it\"" } ?: "null").append(",\n")
+        append("      \"name\": ").append(jsonString(report.name)).append(",\n")
+        append("      \"wrapper\": ").append(jsonString(report.wrapper)).append(",\n")
+        append("      \"wrapperKind\": ").append(jsonString(report.wrapperKind)).append(",\n")
+        append("      \"inherits\": ").append(report.inherits?.let { jsonString(it) } ?: "null").append(",\n")
         append("      \"methods\": { \"total\": ").append(report.methodsTotal)
         append(", \"generated\": ").append(report.methodsGenerated)
         append(", \"coveredByProperty\": ").append(report.methodsCoveredByProperty)
         append(", \"skipped\": ").append(jsonCounts(report.methodsSkipped)).append(" },\n")
         append("      \"properties\": { \"total\": ").append(report.propertiesTotal)
         append(", \"generated\": ").append(report.propertiesGenerated)
-        append(", \"skipped\": ").append(jsonCounts(report.propertiesSkipped)).append(" }\n")
+        append(", \"skipped\": ").append(jsonCounts(report.propertiesSkipped)).append(" },\n")
+        append("      \"members\": [\n")
+        report.members.forEachIndexed { memberIndex, member ->
+            append("        { \"kind\": ").append(jsonString(member.kind))
+            append(", \"name\": ").append(jsonString(member.engineName))
+            append(", \"status\": ").append(jsonString(member.status))
+            append(", \"signature\": ").append(jsonString(member.signature))
+            append(", \"reason\": ").append(member.reason?.let { jsonString(it) } ?: "null")
+            append(", \"kotlin\": ").append(member.kotlin?.let { jsonString(it) } ?: "null")
+            append(" }").append(if (memberIndex == report.members.lastIndex) "" else ",").append('\n')
+        }
+        append("      ]\n")
         append("    }").append(if (index == reports.lastIndex) "" else ",").append('\n')
     }
     append("  ],\n")
@@ -815,6 +1076,7 @@ fun renderCoverageJson(reports: List<ClassReport>, claims: Int): String = buildS
     }
     append("  \"totals\": {\n")
     append("    \"classes\": ").append(reports.size).append(",\n")
+    append("    \"membersListed\": ").append(reports.sumOf { it.members.size }).append(",\n")
     append("    \"methodsTotal\": ").append(totals[0]).append(", \"methodsGenerated\": ").append(totals[1])
     append(", \"methodsCoveredByProperty\": ").append(totals[2]).append(", \"methodsSkipped\": ").append(totals[3]).append(",\n")
     append("    \"propertiesTotal\": ").append(totals[4]).append(", \"propertiesGenerated\": ").append(totals[5])
@@ -822,6 +1084,15 @@ fun renderCoverageJson(reports: List<ClassReport>, claims: Int): String = buildS
     append("  }\n")
     append("}\n")
 }
+
+/**
+ * One JSON string. The report carries engine type names, refusal reasons and emitted Kotlin declarations — the
+ * last of which contain `"` (a transcribed default like `"hero"`) — so escaping is not optional. This build has
+ * no JSON writer on its classpath (`--offline`, no repository), hence the hand-rolled one.
+ */
+fun jsonString(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"")
+        .replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t") + "\""
 
 /**
  * Reason → count. A reason names the offending engine type, so it is escaped here rather than pulled from a
@@ -875,10 +1146,17 @@ tasks.register("generateEngineApi") {
     doLast {
         val api = parseEngineApi(apiDump)
         val result = buildModel(api, handWrittenMemberNames(scriptingDir))
-        emit(result, api, generatedApiDir)
+        val manifest = emit(result, api, generatedApiDir)
+        val problems = reconcile(result)
+        if (problems.isNotEmpty()) {
+            throw org.gradle.api.GradleException(
+                "the coverage report does not describe this build:\n" +
+                    problems.joinToString("\n") { "  - $it" },
+            )
+        }
         val claims = mirroredHashes(file("src/nativeMain/kotlin"))
         coverageReport.parentFile.mkdirs()
-        coverageReport.writeText(renderCoverageJson(result.reports, claims.size))
+        coverageReport.writeText(renderCoverageJson(result.reports, claims.size, manifest))
         val totals = result.reports.fold(intArrayOf(0, 0, 0, 0)) { sum, report ->
             intArrayOf(
                 sum[0] + report.methodsGenerated, sum[1] + report.methodsSkipped.values.sum(),
@@ -889,6 +1167,11 @@ tasks.register("generateEngineApi") {
             "generateEngineApi: ${result.reports.size} classes, ${result.methods.size} methods and " +
                 "${result.properties.size} properties emitted; ${totals[1]} methods and ${totals[3]} properties " +
                 "skipped with reasons in ${coverageReport.name}",
+        )
+        logger.lifecycle(
+            "generateEngineApi: ${result.reports.sumOf { it.members.size }} member(s) listed one by one " +
+                "(input ${manifest.input.take(16)}, generated ${manifest.generated.take(16)}); the report's counts " +
+                "were re-derived from that list and from the emitted sources",
         )
     }
 }

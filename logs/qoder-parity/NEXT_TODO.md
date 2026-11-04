@@ -7,7 +7,7 @@
 ## 执行节奏调整（用户 2026-11-05 明确要求加速）
 
 - 按完整交付批次连续实施，不再每个微小子项最终回复后等待 Codex 发下一条；每个编号可独立本地提交，阶段内自动接续。
-- 当前批次一并完成 #66 部署事务（**已闭合@2026-11-05**）、#63 Kotlin override 默认开放语义（**已闭合@2026-11-05**）、#64 逐成员覆盖与摘要（**进行中**）；随后接续 #65/#60 共同探针及新版桌面/移动 Debug/Release 产品回归，再沿 P1→P5 原清单推进。
+- 当前批次一并完成 #66 部署事务（**已闭合@2026-11-05**）、#63 Kotlin override 默认开放语义（**已闭合@2026-11-05**）、#64 逐成员覆盖与摘要（**已闭合@2026-11-05**，部署摘要 `2affffbef79f83b3`）；**下一批＝#65/#60**：`export_probe` 进共同 `PROBES`、新版公共运行时在 macOS/iOS/Android 的 Debug/Release 实际产物与相关探针回归（带新摘要、成功标记/退出/清理），以及 #60 的成对重导出记账与 `debugger_probe` 进产物；随后再沿 P1→P5 原清单推进。
 - 每个阶段大里程碑或真实阻塞给最终回复。可靠性缺陷先闭合；已准确拒绝的不支持形状、过拒、证据未覆盖、逐站点计数归因记回 TODO，不因这些边界重复重开已修项。
 - 保留关键红绿与相关回归；不为每个小改动反复写长篇历史、重复全量构建。公共运行时变更仍完成必要平台验收，不把加速变成删要求。
 
@@ -40,7 +40,7 @@
 
   </details>
 - [ ] 补export_probe的统一probe_result尾部，纳入iOS PROBES，执行同源全部断言、预期拒绝和清理；不可仅交叉编译。
-- [ ] 覆盖率报告增加**每个方法/属性**的声明类、签名、生成/属性覆盖/跳过状态及理由。分别核对输入数=各分类总数；API_STATS数字相同不能证明生成内容相同，追加输入/生成清单摘要校验。
+- [x] 覆盖率报告增加**每个方法/属性**的声明类、签名、生成/属性覆盖/跳过状态及理由。分别核对输入数=各分类总数；API_STATS数字相同不能证明生成内容相同，追加输入/生成清单摘要校验。**（#64 已闭合@2026-11-05，部署摘要 `3034d311023930a7` → `2affffbef79f83b3`，变化原因就是本项目的：`manifest.generated` 被编进二进制的 `EngineApiStats.MANIFEST`）：`api-coverage.json` 现在逐成员列 **753 条**（`kind/name/status/signature/reason/kotlin`），类级与 `totals` 全部是这份清单的汇总；构建内 `reconcile` 重推每个数字并把登记为 generated 的拼写与真正 emit 的那一批按**多重集**比对（两侧共用 `kotlinSignatureOf`），不符即 `the coverage report does not describe this build:` 且不写报告；两条摘要 `manifest.input`（dump 每个声明成员一行规范文本）与 `manifest.generated`（每个产出 `.kt`，除自携摘要的 `engine-api-stats.kt`）。`dev.py verify-coverage` 用**自己的第二套 Python 实现**重算两条摘要，五条负例全被抓：改产出源（四个计数不动、只有摘要变）、`totals` 加一、删一条成员、报告改成非 JSON、生成器"emit 却不登记"⇒ **构建**失败（`the report lists 168 generated method(s) but this build emitted 171`）；`finally` 逐字节恢复并断 sha256、`build()` 后摘要回基线、`api_probe` 打印的 `manifest=62d080317a85654c` 与报告相等。harness 头两次运行抓出的是我自己写的两个缺陷（`manifest.rule` 把 Kotlin 的 `+` 写进 JSON ⇒ 报告非法；`coverage_problems` 无条件剥 receiver ⇒ 扩展成员基线红 24 条），都已修并把"报告非法 JSON"补成常设负例。`dev.py check` exit 0、56 场全绿。**边界记回**：清单只覆盖 `apiClasses` 那 9 类，其余 1060 类整类不在面上；拼写比对是子串判定，"文件里没有多出别的声明"由 `manifest.generated` 兜（两条判据强度不同）；`reconcile` 只看拼写不看函数体；产物侧未随本批重跑，`manifest=` 只在桌面 debug 产物上观测到，与 #65/#60 一起收。证据 `logs/development/coverage-{evidence.json,negatives.log}`、`coverage-generator-negative.log`、`logs/qoder-parity/p0-4-coverage-{after,harness-defects}.log`、`p0-4-check.log`；机制见 docs/M2_SCRIPT_LANGUAGE_ABI.md §5septentriginties。）**
 - [x] 失败构建/错误API输入保留旧部署；负例修改必须恢复，源码/库/符号/注册表一致。**（#66 已闭合@2026-11-05，构建摘要仍 `3034d311023930a7`：`staged_deploy`（`dev.py:181-259`）改成一次事务——库、dSYM、27 份 `.kt` 副本先全部拷到 `.staged` 兄弟并自证（暂存库摘要＝构建产物、暂存 dSYM 的 UUID＝暂存库的 UUID），再逐个把目标 rename 成 `.old` 让位，任一步失败就把 `.old` 与内存里的旧字节按原样放回，`finally` 清掉全部 `.staged`/`.old`；`build(staged=True)` 因此只 link、不再让 Gradle 先拷源码（`link_debug(sources=False)`，`dev.py:262-276`），否则库发布失败会留下"新源码＋旧库"。两条负例都是真实输入而非开关：把构建产物的 dSYM 改名藏起来（旧代码在这里**先 `rmtree` 掉已部署 dSYM 再抛 `FileNotFoundError`**，库照发⇒部署态符号为空，`dsym`/`dsym_uuid` 双双变 `None`），以及把最后一个已部署 `.kt` 副本 chmod 0444、让发布在库与 dSYM 已换、第一份副本已写之后失败（旧代码根本不碰副本，照发不误，两份输入与副本不一致也不报）。新代码两条都拒绝，并逐格回到尝试前的值：库摘要/inode/UUID、dSYM 摘要/UUID、27 份副本摘要、`deployment.json` 摘要全部相同，`.staged`/`.old` 零残留；副本"写过又回滚"由 mtime 前进＋摘要回原值共同证明，不是靠提前退出蒙对。恢复后 `dev.py build` 重新校验通过。红绿证据 `logs/qoder-parity/p0-6-deploy-transaction-{before,after}.log`、`logs/development/deploy-transaction-{evidence.json,negatives.log}`；常设测量 `dev.py verify-deploy-transaction`。）**
 
 ## P1：标准 Kotlin 源码与可扩展绑定地基（接续B5）
