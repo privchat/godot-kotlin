@@ -1,5 +1,11 @@
 # Codex 持续评审记录
 
+## 2026-11-04 22:10：eb73de1 / bf08f1b 独立临时副本复现只读工厂误判
+
+整轮成功最终回复已见、停止生成消失、工具结束。临时副本/private/tmp/codex-kotlin-review-2yeq2bni仅运行generateScriptTables，未改生产。原generic工厂直接赋值被正确拒绝；改成object Fake { fun listOf(): List<RefCounted> = rawFactory<RefCounted>() } 后pack=Fake.listOf()却生成成功(exit0)，编译副本0个owning factory，rawFactory<T>()=mutableListOf<T>()和appendRaw<T>(xs,value)里的MutableList<T>操作原样保留。classifyWrite约1270把任何限定名的listOf/readOnlyBuilders当安全标准工厂，不查真实调用绑定。run中pack=Fake.listOf();appendRaw(pack,fresh);fresh.release();return fresh.isAlive没有任何新增后属性读取，原始容器无claim钩子，仍是原危险窗口。此处独立证明的是生成器错误放行及未改写副本，未编译/执行整只native库；要求Qoder补端到端红绿。
+
+输入/生成副本/成功日志已存logs/qoder-parity/codex-c-qualified-readonly-{input.kt,generated.kt,.log}（实际日志名codex-c-qualified-readonly.log）。此反例表明只读接口类型不是对象不可变的证明，接受函数返回List/Map也不能仅凭返回类型排除可变原始来源；需正确符号/来源证明或保守拒绝危险绑定。已修普通scalar/factory案例不重做。
+
 ## 2026-11-04 20:15：67a5a7f 已覆盖工厂子集，C仍是可触发可靠性缺口
 
 已见392522c最终成功回复、停止生成消失且工具结束。认可已改写工厂的容器变更/视图和detach子集及日志，原不读属性窗口在这些工厂上有正例。C保持未完成是正确口径，但不能把仍可接受的危险输入留着推进#66：factoryEdits:615跳过点前缀，kotlin.collections.mutableListOf及import alias/::工厂/外部返回值可得到原始容器；rebind:82–103包一层共享backing只保证读写数据可见，不使原始别名变更调用wrapper hooks，不能声称对象身份保留。直接rawAlias.add(fresh);fresh.release仍可在getter前死亡。要求C先可靠处理或拒绝危险绑定并保留旧字段/票据，补原始别名实际负例。
