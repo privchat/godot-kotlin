@@ -1,0 +1,99 @@
+# 子项 C 三续（评审 da3cdf2 / 848fff3 交回）改前红例 — 端到端，树 HEAD=848fff3（生产文件回退到改前，脚手架只在两处）
+# 日期 2026-11-05（本机 macOS arm64，openjdk 17 LTS：/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home）
+# 平台指纹（红例真跑那一次的原样首两行）：
+#   Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+#   [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+# 基线摘要：改前树（848fff3）＝ 5a48f4cc9beaae6b 的**改前**形态；红例脚手架构建 ＝ 6882a490ccbac3a2。
+# 评审在独立临时副本的证据原样入库：logs/qoder-parity/codex-c-nonlocal-return-input.kt / -generated.kt / codex-c-nonlocal-return.log。
+
+回退方式（逐字命令，改后三份文件从 /tmp/c3-fixed 原样放回，见 c3-nonlocal-return-after.log §5）：
+    git show 848fff3:binding/script-tables.gradle.kts                                > binding/script-tables.gradle.kts
+    git show 848fff3:binding/src/nativeMain/kotlin/godot/binding/ExportedRefs.kt      > …/ExportedRefs.kt
+    git show 848fff3:binding/src/nativeMain/kotlin/godot/binding/KotlinScript.kt      > …/KotlinScript.kt
+
+脚手架（两处，改后全部剥离）：
+  binding/src/scripts/kotlin/export_holder.kt   ← 临时加 2 个顶层 helper + kotlin_nonlocal_dangle()/kotlin_nonlocal_clear()
+  test-project/scene/export_probe.gd            ← 临时加 w21 九条契约断言
+永久保留的 w20（kotlin_seed_take/kotlin_seed_clear + 探针窗口）在红例里**也**跑了，因为它是这一轮量出来的第二个洞。
+
+临时加进 export_holder.kt 的原文（逐字，评审输入的形状）：
+
+    private fun <T> tmpEscapedFactory(): MutableList<T> = mutableListOf<T>()
+
+    private fun tmpEscapedPack(): List<RefCounted> {
+        return mutableListOf<RefCounted>().also { return tmpEscapedFactory<RefCounted>() }
+    }
+
+    fun kotlin_nonlocal_dangle(): String {
+        pack = tmpEscapedPack()
+        val fresh = Godot.instantiateRef("Gradient", this)
+        val freshId = fresh.instanceId
+        tmpAppendGeneric(pack, fresh)
+        val died = fresh.release()
+        val alive = fresh.isAlive
+        return "id=$freshId died=$died alive=$alive size=${pack.size} " +
+            "refs=" + (if (alive) fresh.referenceCount else -1L)
+    }
+
+## 1. 生成器（`:generateScriptTables`，退出码 0）——放行了，而且只改写了外层工厂
+
+    generateScriptTables: 27 source file(s) → … ExportHolder(52 methods, 13 properties) …
+    generateScriptTables: 2 source file(s) carry 4 ownership accessor(s) and 5 carry 22 owning-container factory call(s) in godotScriptSources/
+
+22 比绿例的 21 多的那一次改写，就是 `tmpEscapedPack` 里**永远交不出去**的外层 `mutableListOf`。
+编译副本 binding/build/generated/godotScriptSources/export_holder.kt（原样三行，行号＝部署副本行号）：
+
+    729:        pack = tmpEscapedPack()
+    777:private fun <T> tmpEscapedFactory(): MutableList<T> = mutableListOf<T>()
+    780:    return godot.binding.OwnedContainers.listOf<RefCounted>().also { return tmpEscapedFactory<RefCounted>() }
+
+与评审独立副本 logs/qoder-parity/codex-c-nonlocal-return-generated.kt 逐字同形：外层被改写成持有容器，
+泛型 `tmpEscapedFactory` 的 `mutableListOf<T>()` 原样保留，而**标准 Kotlin 里 inline `also` 中的裸 `return`
+是从 `tmpEscapedPack` 非局部返回**，所以真正交出去的是那个原始 `ArrayList`。`python3 dev.py build` 退出码 0，
+摘要 6882a490ccbac3a2，部署照常。
+
+## 2. 运行期（`export_probe`，退出码 1，`EXPORT_RESULT failures=14`）
+
+w21 的观察原样（**不读属性**，方法内部自己看）：
+
+    EXPORT_OBSERVE w21 id=-9223372005045172733 died=true alive=false size=1 refs=-1
+
+七条断言红（`died=false`/`alive=true`/`refs=1`/`is_instance_id_valid`/`prop_container_take` 增量 1.0/
+`prop_container_raw` 增量 0.0/清空后 `prop_container_release` 增量 1.0）。即：调用方自己的 `release()`
+就是那个元素的最后一条引用 ⇒ 非局部返回交出的容器**一张票都没取**，属性里留着一个 ObjectDB 已经没有的 id。
+
+## 3. 同一轮量出来的第二个洞：状态构造器的**播种**
+
+w20 的窗口在一台**新建**宿主上调 `kotlin_seed_take`（生成状态构造器给每个可写导出赋它的声明默认值，
+而这条赋值走的是该属性自己的访问器）。改前它播的是声明字面量 `listOf()`：
+
+    101:[godot-kotlin] Kotlin script ExportHolder.kotlin_seed_take failed: class kotlin.collections.EmptyList cannot be cast to class kotlin.collections.MutableList
+    102:SCRIPT ERROR: Invalid call. Nonexistent function 'kotlin_seed_take (via call)' in base 'Node2D (export_holder.kt)'.
+
+比"没有凭证"更硬：`listOf()` 答的是 `kotlin.collections.EmptyList`，它**不是** `MutableList`，
+所以 `(xs as MutableList<T>)` 直接 ClassCastException —— 播种把源码改写已经装进字段的持有容器**换成了
+一个既不可变又没人拥有的对象**，任何经属性容器的变更路线当场抛。异常把 `_write_time` 打断在 w20 之前，
+于是 `host.free()`/`seeded.free()` 都没跑到，剩下四条是这一次打断的连带红（如实归类，不当独立缺陷）：
+
+    EXPORT_FAIL j: a property lease outlived its host
+    EXPORT_FAIL j: the owned ledger does not close …（owned_open 107 ≠ owned_released 91 + owned_dropped_on_free 15）
+    EXPORT_FAIL j: a callable outlived its scene
+    EXPORT_FAIL j: a script reference outlived the driver
+    EXPORT_FAIL j: the instances this scene made are still alive（instances_alive=2）
+
+另外两条绝对断言红：
+
+    EXPORT_FAIL j: a raw container was installed behind a reference-bearing property（prop_container_raw=27）
+    EXPORT_FAIL j: the setter had to refuse a raw container, so a channel still builds one（改前**没有这一格**，_value 答 -1）
+
+`prop_container_raw=27` 的分摊：24（`c3-raw-site-attribution.log` 已逐站点归因到播种那一行）
+＋1（w21 非局部返回装进去的原始 `ArrayList`）＋2（w20 新建宿主自己的 pack/styles 播种）。
+尾态其余：`prop_container_take=25 release=26 attach=39 detach=30 prop_write_take=48 prop_take_dead=2
+prop_settle_changed=0 prop_reconcile_take=0 created=137 freed=135 owned_live=1 instances_alive=2`。
+
+## 4. 这轮红例证明了什么
+
+  ① 评审的反例在生产树上端到端复现（不只是生成器副本）：错误放行 → 编译副本只改外层 → 运行期悬空 id。
+  ② 播种是**同一个洞的另一条通道**，而且改前的表现是抛异常而不是静默悬空；两条都由本轮闭合。
+  ③ 改前没有"原始容器在绑定前被可靠拒绝"的防线（`prop_write_raw_refused` 这一格不存在），
+     评审要求的"先拒绝再 take/改字段/拆旧 claim"在改前无从谈起。

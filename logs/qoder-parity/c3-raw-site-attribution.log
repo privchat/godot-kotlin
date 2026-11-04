@@ -1,0 +1,29 @@
+# 子项 C 三续 — `prop_container_raw` 逐站点归因（临时插桩测量，插桩随后剥离）
+#
+# 为什么要测：评审要求在生成 setter / 统一绑定入口加原始引用容器拒绝防线，而拒绝会改变今天绿跑里的
+# `prop_container_raw=24`；在不知道这些是什么之前就改口径，只能靠放宽断言保绿，那是被明令禁止的。
+#
+# 插桩（临时，已剥离）：
+#   * KotlinScriptType.rawSites / noteRawSite / rawText()，probeState() 里多打一个 `raw_sites=` 字段
+#     （沿用 boundarySites / boundaryText() 的既有做法）
+#   * ExportedRefs.reattach 在计 prop_container_raw 的同时记站点：通道（siSet 前后置的临时 engineChannel 旗标）
+#     + 脚本类 + 属性名 + list/map + 元素数/其中 RefCounted 数 + Throwable().getStackTrace() 的 kfun 符号
+#   * 插桩态构建摘要（非正例值）：854a6e158ffd8590 → 31b8d85e30ba77c4；export_probe 仍 failures=0
+#
+# 结论：24 次 = 12 次 ExportHolder.pack(list) + 12 次 ExportHolder.styles(map)，全部 size=0 / refs=0，
+# 调用栈只有一个来源：生成的状态类构造器按声明默认值逐属性播种（ExportHolderState.init 里的
+# `user.pack = listOf()` / `user.styles = mapOf()`，script-tables.gradle.kts:4583），经属性自己的 setter 装进字段。
+# 脚本源码里每一次 pack=/styles= 赋值都已被改写成持有容器（export_holder.kt:460/609/667 的编译副本可逐行对），
+# 引擎通道走 owningList → OwnedContainers.listOfElements/mapOfEntries；两条都不是这些计数的来源。
+#
+# 这暴露出一个此前没被测到的真洞：状态类播种把用户类初始化器（源码改写已把它变成 OwnedContainers.listOf()）
+# 装好的持有容器**换成原始空容器**，于是实例刚构造完时 `pack` 就是一个没人持有的 ArrayList，
+# 此后任何经属性读到的 `pack.add(x)` 都不取凭证——getter 的 settle 只能对齐已命名的元素，管不住后来的变更。
+# 修法：播种也造成持有容器（seedLiteral），并在 ExportedRefs.take 里先拒绝原始容器、再动字段/票据/claim。
+#
+# 原始测量（probeState 的 raw_sites 字段，逐字节；`key:count` 形式，count=12）：
+#   kotlin:ExportHolder.pack:list:0/0|kotlin.Throwable#<init>>godot.binding.ExportedRefs#reattach>test.project.ExportHolder#<set-pack>>godot.binding.ExportHolderState#<init>>godot.binding.exportholderState#internal + 231 >godot.binding.exportholderScriptClass$$FUNCTION_REFERENCE_FOR$exportholderSt:12
+#   kotlin:ExportHolder.styles:map:0/0|kotlin.Throwable#<init>>godot.binding.ExportedRefs#reattach>test.project.ExportHolder#<set-styles>>godot.binding.ExportHolderState#<init>>godot.binding.exportholderState#internal + 231 >godot.binding.exportholderScriptClass$$FUNCTION_REFERENCE_FOR$exportholder:12
+#
+# prop_container_raw 总量：24（EXPORT_PROBE_END 那一行）
+# 测量日期：2026-11-05；平台：macOS arm64，godot 4.8-beta2 (official)，openjdk 17 LTS

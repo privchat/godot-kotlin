@@ -1,0 +1,48 @@
+# 子项 C 三续 防线负例 — 只把播种改回原始字面量（seedLiteral 一处），运行期拒绝防线开着
+# 日期 2026-11-05（本机 macOS arm64，openjdk 17 LTS）
+# 平台指纹（真跑那一次的原样首两行）：
+#   Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+#   [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+# 树状态：生产三份文件＝本轮修好的版本，w21 脚手架已剥离，w20 永久保留；**唯一**的临时改动是
+#         binding/script-tables.gradle.kts 的 seedLiteral 加了一行 `true -> property.literal`（播种回声明字面量）。
+# 命令：python3 dev.py build（退出码 0，摘要 91de916b318577f6）→ export_probe（退出码 1，EXPORT_RESULT failures=9）
+# 绿例摘要（同一份树、seedLiteral 恢复后）＝ 3034d311023930a7，见 c3-nonlocal-return-after.log。
+
+## 1. 生成的两行，逐字（binding/build/generated/…）
+
+    godotScriptSources/export_holder.kt:35
+        @Export var pack: List<RefCounted> = godot.binding.OwnedContainers.listOf(); get() = …settle…; set(value) { val leases = …take… ?: return; … }
+    godotScripts/exportholder-script.generated.kt:38
+        user.pack = listOf()          ← 播种回原始字面量（kotlin.collections.EmptyList，既不是持有容器也不是 MutableList）
+
+## 2. 防线**确实**拦住了：原始容器一个都没装进去
+
+    EXPORT_PROBE_END: prop_container_raw=0        （绿例也是 0；红例改前是 27）
+    EXPORT_PROBE_END: prop_write_raw_refused=26   （绿例 0；13 次实例构造 × pack/styles 两个承引用容器导出）
+
+也就是说 `ExportedRefs.take` 在 take/改字段/拆旧 claim **之前**答 null、访问器 `?: return`，字段保住了
+用户类初始化器那个已被改写的持有容器（`OwnedContainers.listOf()`），旧票据与旧身份一样没动。
+
+## 3. 但 w20 仍然红 —— 这一条是本轮量出来的、比预期更硬的结论
+
+    EXPORT_OBSERVE w20 id=-9223372005028395510 died=true alive=false size=1 refs=-1
+
+九条断言红（八条 w20 + 一条绝对 `j`）。原因是**归属**，不是原始容器：
+初始化器直接赋字段、从不经过访问器，所以那个持有容器**没有挂上本属性的 claim**
+（`prop_container_attach` 段内增量 0，尾态 39 对绿例 65，差的 26 恰好就是被拒的 26 次播种）；
+而 `OwnedContainers` 对未挂载的容器是纯委托、零记账（矩阵 6.14 明写），于是
+`tmpAppendGeneric(pack, fresh)` 那一次 add **一张票都不取**（`prop_container_take` 尾态 25 对绿例 26，
+差的正是 w20 这一个元素），调用方自己的 `release()` 就是最后一条引用 ⇒ 悬空 id。
+
+**结论（写进文档的那一句）**：运行期拒绝防线能保证"原始容器装不进去、字段/票据/身份不动"，
+但**不能**替代播种自己造持有容器——被拒之后字段留下来的是一个没人挂载的持有容器，变更时所有权照样不发生。
+两半都必须有：`seedLiteral` 让播种经访问器装上 claim（正解），`take` 的拒绝让任何其它通道造出的原始容器
+在绑定之前失败（防线，且它的格子必须长期为 0）。
+
+`prop_container_detach` 尾态 29 对绿例 39（差 10）：同一次拒绝的下游后果（没挂上的 claim 后续也无从摘），
+但**逐站点分摊 `[未验证]`**，本轮没有拿两版 dylib 对跑。
+
+## 4. 恢复
+
+seedLiteral 的临时一行删掉、重建、摘要**逐字节回到 3034d311023930a7**，`export_probe` 回到 `failures=0`
+（见 c3-nonlocal-return-after.log §5）。

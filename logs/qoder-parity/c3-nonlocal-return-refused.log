@@ -1,0 +1,23 @@
+# 子项 C 三续（评审 da3cdf2 / 848fff3 交回）绿例第一步 — 同一份脚手架，改后生成器在**危险绑定之前**拒绝
+# 日期 2026-11-05（本机 macOS arm64，openjdk 17 LTS）
+# 树状态：三份生产文件已从 /tmp/c3-fixed 原样放回（＝本轮修好的版本），w21 脚手架**故意保留**，
+#         所以这一次 `python3 dev.py build` 必须失败，而且必须失败在赋值那一行。
+# 命令：python3 dev.py build   →   退出码 1
+#
+# 拒绝定位（原样，单行）：
+#   * What went wrong:
+#   Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+#   > script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+#   export_holder.kt:729: `tmpEscapedPack(…)` is a function this source set declares, and this pass could not prove every value its body answers is an owning container — its declared answer `List<RefCounted>` says nothing about the object behind it, because `fun wrapper(): List<RefCounted> = rawFactory<RefCounted>()` declares a read-only answer and hands back a raw `ArrayList`. The value it could not prove is `mutableListOf<RefCounted>().also { return tmpEscapedFactory<RefCounted>() }` at export_holder.kt:780; `tmpEscapedFactory<RefCounted>()` at export_holder.kt:780 — a `return` inside a lambda is a **non-local** return out of the enclosing function in standard Kotlin, so a body answers every one of them, not just its outermost, so installing it behind `pack` would leave a container whose elements nothing takes or gives back a reference for. Build the value with mutableListOf/arrayListOf/mutableMapOf/linkedMapOf/hashMapOf or listOf/emptyList/mapOf/emptyMap, which the rewrite turns into an owning container, or copy into one — `mutableListOf<RefCounted>().also { it.addAll(source) }` is standard Kotlin and is owning.
+#   BUILD FAILED in 603ms
+#
+# 行号是可核对的：`binding/src/scripts/kotlin/export_holder.kt:729`、编译副本
+# `binding/build/generated/godotScriptSources/export_holder.kt:729`、以及**已部署**副本
+# `test-project/scripts/export_holder.kt:729` 三处同一行都是 `        pack = tmpEscapedPack()`
+# （改写不增删行，所以部署源码、调试器与拒绝报文共用一套行号）。
+# 报文点名了那个证明不了的值：`tmpEscapedFactory<RefCounted>()` at export_holder.kt:780 —— 也就是裸 `return`
+# 真正交出去的原始列表，而不是被改写成持有容器的外层 `mutableListOf`。
+#
+# 部署物逐字节未变（拒绝发生在任何写入之前）：
+#   deployed dylib before: 6882a490ccbac3a2   deployed dylib after : 6882a490ccbac3a2
+#   generator_sources_digests() before == after → True（已部署 dylib + test-project/scripts/*.kt 全部同摘要）
