@@ -349,7 +349,7 @@ class ApiStore : Node2D() {
     }
 
     private fun delta(before: LongArray, after: LongArray, first: Int, last: Int): String {
-        val cells = ArrayList<String>(last - first + 1)
+        val cells = mutableListOf<String>()
         for (index in first..last) cells.add((after[index] - before[index]).toString())
         return cells.joinToString("/")
     }

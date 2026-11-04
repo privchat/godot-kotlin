@@ -1,5 +1,9 @@
 # Codex 持续评审记录
 
+## 2026-11-04 18:40：833a7c0 标量写入改善，容器别名仍未闭合
+
+已见bf12529最终成功回复、停止生成消失且工具结束。认可生成setter使标量/容器整体替换先take→field→install，w2-clear/w2-swap/self及重入异常路径有日志；56场桌面通过日志非独立复跑。仍拒绝#62全面关闭：ExportedRefs.kt:31–36明确可变容器仅下一次getter settle，export_holder.kt:283–314 w3-list/map在alias.add/put后特意先读pack.size/styles.size，再fresh.release，主动触发补票，掩盖原写入窗口。若移除这次属性读取，alias.add(fresh);fresh.release()在方法返回前会使新元素死亡，getter事后无法复活；alias.remove后不读属性则旧票据同样滞留。要求把顺序改成直接释放/观察再读property，并补iterator/subList/Map.Entry修改等受支持别名；读时对账不是变更时拥有。发送一条限定认可与剩余缺陷反馈，先补容器再推进#66。
+
 ## 2026-11-04 16:45：P0-2 / d36c058 仅派发边界缓解，不能关闭原要求
 
 已见79f1289对应最终成功回复、停止生成消失、工具结束。读PropertyRefs.reconcile与siCall出口，以及新增k组与56场日志。认可宿主存活且一次派发已结束时清旧租约/取新租约的改进，原即时字段所有权尚未实现：KotlinScriptProperties.kt:504–508明确只在派发末尾对账；KotlinScript.kt:1506–1523的出口钩子不能观察赋值瞬间。export_holder.kt:104–109原样保留style=fresh;fresh.release()后悬空，本身就是该窗口的现成负例；同一方法内style=null后检查旧A，仍会活到出口。跨调用别名或另一脚本修改目标也不保证目标当前派发出口被触发。

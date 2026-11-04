@@ -503,9 +503,14 @@ fun ParsedProperty.holdsReferences(): Boolean =
  * of the write: take the new credential, install the field, hand the old credential back.
  *
  * Emitted fully qualified and with no import, because the rewrite appends to a declaration and may not touch the
- * file's import block without moving every line under it. A container also gets a getter: its elements can change
- * without the property being assigned (`packAlias.add(x)` mutates the list the field already names), so the read is
- * the only place left that can notice. `godot.binding.ExportedRefs` documents both halves and the granularity.
+ * file's import block without moving every line under it.
+ *
+ * A **container** gets two things a scalar does not. A getter, because [godot.binding.ExportedRefs.settle] is the
+ * defence line behind the container's own hooks. And [godot.binding.ExportedRefs.rebind] in the setter, which answers
+ * the value the field is about to name: an owning container with this property's claim attached to it, so that every
+ * later mutation of it — including one through an alias the author kept, `packAlias.add(x)` — takes or gives back the
+ * element's credential inside the mutating call rather than at the next read. `previous` is passed so the claim can be
+ * detached from the value the property stopped naming.
  *
  * The semicolons are not style. Kotlin's grammar puts the accessors after the initializer with no separator, which
  * only parses when a newline ends the initializer expression — and this rewrite may not add a line. Without them
@@ -515,34 +520,134 @@ fun ParsedProperty.holdsReferences(): Boolean =
 fun ownershipAccessors(property: ParsedProperty): String {
     val name = property.name
     val refs = "godot.binding.ExportedRefs"
-    val getter =
-        if (property.type.contains("<")) "; get() = $refs.settle(this, \"$name\", field)" else ""
-    val setter =
-        "; set(value) { val leases = $refs.take(this, \"$name\", value); field = value; " +
+    if (!property.type.contains("<")) {
+        return "; set(value) { val leases = $refs.take(this, \"$name\", value); field = value; " +
             "$refs.install(this, \"$name\", leases) }"
-    return getter + setter
+    }
+    return "; get() = $refs.settle(this, \"$name\", field)" +
+        "; set(value) { val previous = field; val adopted = $refs.rebind(this, \"$name\", previous, value); " +
+        "val leases = $refs.take(this, \"$name\", adopted); field = adopted; " +
+        "$refs.install(this, \"$name\", leases) }"
 }
 
 /**
- * The compiled copy of one script source: [text] with [ownershipAccessors] inserted after the default literal of
- * every reference-bearing export.
+ * The mutable-container factories the compiled copy builds an **owning** container from, so that the object a script
+ * keeps an alias of is the same object an exported property names — `packAlias = mutableListOf(); pack = packAlias;
+ * packAlias.add(x)` then takes x's reference inside `add`, which is the only place that can.
  *
- * **Insertion only, never replacement, and never a line of its own.** That is the whole constraint this file is
- * built around, and it is not cosmetic: the deployed source under `res://scripts/` stays the author's bytes, so the
- * copy that is compiled and the copy the editor shows have to agree on every line number. Three consumers read
- * those numbers and none of them would survive a shift — `dev.py verify-symbolication` asserts
- * `(fault_probe.kt:{call_site})` in `atos` output against a call site it finds by text in the *deployed* file,
- * `dev.py verify-failed-build` asserts `player\.kt:\d+:\d+` in a compiler diagnostic, and the debugger's frame line
- * comes from a table parsed off the original. Appending to the last line of a declaration moves no line at all, so
- * the two copies differ only in columns.
+ * Replacing the spelling rather than wrapping at the setter is what makes the alias shape work at all: a wrapper
+ * installed *beside* the author's list cannot see a mutation made through it. Nothing is copied and no identity
+ * changes — [godot.binding.OwnedContainers.listOf] answers a real `MutableList` over the same storage — and an
+ * unattached container does no bookkeeping, so the rewrite is free for every ordinary list in every script.
  */
-fun rewriteSources(text: String, properties: List<ParsedProperty>): String {
+val coveredMutableFactories = linkedMapOf(
+    "mutableListOf" to "godot.binding.OwnedContainers.listOf",
+    "arrayListOf" to "godot.binding.OwnedContainers.listOf",
+    "mutableMapOf" to "godot.binding.OwnedContainers.mapOf",
+    "linkedMapOf" to "godot.binding.OwnedContainers.mapOf",
+    "hashMapOf" to "godot.binding.OwnedContainers.mapOf",
+)
+
+/**
+ * Mutable `List`/`Map` spellings the rewrite does **not** cover, refused as a build failure rather than left to
+ * become a silent hole.
+ *
+ * The refusal is what makes [coveredMutableFactories] a predicate instead of a hope: an author who reaches for
+ * `toMutableList()` gets a named line and a named remedy, and a binary is never produced in which some mutable
+ * container backing an exported property takes no reference for its elements. Two families are deliberately absent.
+ * A `MutableSet` cannot back a reference-bearing export at all — [objectExportTypes] closes the spellings at `List`
+ * and `Map`, so the type system is already the guarantee. And the read-only builders (`listOf`, `mapOf`, `buildList`,
+ * `buildMap`) cannot be mutated by anyone, alias or not, so there is nothing to own.
+ */
+val refusedMutableFactories = setOf(
+    "toMutableList", "toMutableMap",
+    "ArrayList", "LinkedList", "ArrayDeque", "HashMap", "LinkedHashMap",
+    "MutableList", "MutableMap",
+)
+
+/** One change to the compiled copy: the text from [start] to `start + remove` becomes [insert]. */
+class SourceEdit(val start: Int, val remove: Int, val insert: String)
+
+/**
+ * Whether the identifier at [index] is a construction — a call, or a constructor with its type arguments — rather
+ * than the same name in a type, cast or declaration position. `MutableList<RefCounted>` after a `:` is a type and
+ * owes nothing; `MutableList<RefCounted>()` is the stdlib factory and is refused.
+ */
+fun isConstruction(tokens: List<Tok>, index: Int): Boolean {
+    var next = index + 1
+    if (next < tokens.size && tokens[next].text == "<") {
+        var depth = 0
+        while (next < tokens.size) {
+            when (tokens[next].text) {
+                "<" -> depth++
+                ">" -> {
+                    depth--
+                    if (depth == 0) {
+                        next++
+                        break
+                    }
+                }
+            }
+            next++
+        }
+    }
+    return next < tokens.size && tokens[next].text == "("
+}
+
+/**
+ * The factory edits and refusals for one file's tokens.
+ *
+ * A covered spelling preceded by `.` is left alone: `something.mutableListOf(…)` is a member of `something`, not the
+ * stdlib factory, and rewriting it would change what the expression means. A refused spelling preceded by `.` is
+ * *not* left alone, because `.toMutableList()` is exactly the stdlib extension the refusal is about.
+ */
+fun factoryEdits(tokens: List<Tok>, fileName: String, report: GeneratorReport): List<SourceEdit> {
+    val edits = ArrayList<SourceEdit>()
+    for (index in tokens.indices) {
+        val token = tokens[index]
+        if (token.kind != TokKind.ID) continue
+        val covered = coveredMutableFactories[token.text]
+        if (covered == null && token.text !in refusedMutableFactories) continue
+        val previous = if (index > 0) tokens[index - 1] else null
+        if (previous != null && (previous.text == "fun" || previous.text == "::")) continue
+        if (!isConstruction(tokens, index)) continue
+        if (covered != null) {
+            if (previous != null && previous.text == ".") continue
+            edits.add(SourceEdit(token.start, token.text.length, covered))
+            continue
+        }
+        report.add(
+            fileName,
+            token.line - 1,
+            "`${token.text}` builds a mutable List/Map the ownership rewrite does not cover, so a container an " +
+                "exported property names could be changed through an alias with nothing to take or give back the " +
+                "element's reference — the dangling window `godot.binding.OwnedContainers` exists to close. Use one " +
+                "of " + coveredMutableFactories.keys.joinToString("/") + ", which rewriteSources turns into an " +
+                "owning container, or extend coveredMutableFactories and OwnedContainers together."
+        )
+    }
+    return edits
+}
+
+/**
+ * The compiled copy of one script source: [text] with [edits] applied.
+ *
+ * **No edit may add or remove a line.** That is the whole constraint this file is built around, and it is not
+ * cosmetic: the deployed source under `res://scripts/` stays the author's bytes, so the copy that is compiled and the
+ * copy the editor shows have to agree on every line number. Three consumers read those numbers and none of them would
+ * survive a shift — `dev.py verify-symbolication` asserts `(fault_probe.kt:{call_site})` in `atos` output against a
+ * call site it finds by text in the *deployed* file, `dev.py verify-failed-build` asserts `player\.kt:\d+:\d+` in a
+ * compiler diagnostic, and the debugger's frame line comes from a table parsed off the original. An accessor is
+ * appended to a declaration's last line and a factory is replaced by a longer spelling of itself, so the two copies
+ * differ only in columns; the caller asserts the line count as a build failure rather than trusting this comment.
+ */
+fun rewriteSources(text: String, edits: List<SourceEdit>): String {
     val builder = StringBuilder(text)
     var shift = 0
-    for (property in properties.sortedBy { it.declarationEnd }) {
-        val suffix = ownershipAccessors(property)
-        builder.insert(property.declarationEnd + shift, suffix)
-        shift += suffix.length
+    for (edit in edits.sortedBy { it.start }) {
+        val from = edit.start + shift
+        builder.replace(from, from + edit.remove, edit.insert)
+        shift += edit.insert.length - edit.remove
     }
     return builder.toString()
 }
@@ -651,23 +756,39 @@ tasks.register("generateScriptTables") {
                 }
             }
         }
-        var ownedFiles = 0
+        var accessorFiles = 0
         var ownedProperties = 0
+        var factoryFiles = 0
+        var ownedFactories = 0
+        val compiled = LinkedHashMap<File, String>()
         for (source in sources) {
             val text = source.readText()
+            val edits = ArrayList<SourceEdit>()
+            val factories = factoryEdits(tokenize(text, source.name, report) ?: emptyList(), source.name, report)
+            edits.addAll(factories)
             val owned = ownership[source.name]
-            val compiled = if (owned == null) text else rewriteSources(text, owned)
-            if (compiled != text) {
-                ownedFiles++
-                ownedProperties += owned!!.size
+            if (owned != null) {
+                ownedProperties += owned.size
+                for (property in owned) {
+                    edits.add(SourceEdit(property.declarationEnd, 0, ownershipAccessors(property)))
+                }
+            }
+            val rewritten = rewriteSources(text, edits)
+            if (owned != null) accessorFiles++
+            if (factories.isNotEmpty()) factoryFiles++
+            ownedFactories += factories.size
+            if (rewritten != text) {
                 // The invariant the whole rewrite rests on, asserted where a violation would be a build failure
                 // rather than a debugger whose line numbers quietly moved.
-                check(compiled.count { it == '\n' } == text.count { it == '\n' }) {
+                check(rewritten.count { it == '\n' } == text.count { it == '\n' }) {
                     "rewriting ${source.name} changed its line count"
                 }
             }
-            File(rewrittenScriptDir, source.name).writeText(compiled)
+            compiled[source] = rewritten
         }
+        // Raised before anything is written, so a refused spelling cannot leave a half-rewritten tree behind.
+        report.raiseIfFailed()
+        for ((source, rewritten) in compiled) File(rewrittenScriptDir, source.name).writeText(rewritten)
         logger.lifecycle(
             "generateScriptTables: " + sources.size + " source file(s) → " +
                 scripts.joinToString {
@@ -676,8 +797,8 @@ tasks.register("generateScriptTables") {
                 }
         )
         logger.lifecycle(
-            "generateScriptTables: $ownedFiles source file(s) carry $ownedProperties ownership accessor(s) " +
-                "in ${rewrittenScriptDir.name}/"
+            "generateScriptTables: $accessorFiles source file(s) carry $ownedProperties ownership accessor(s) and " +
+                "$factoryFiles carry $ownedFactories owning-container factory call(s) in ${rewrittenScriptDir.name}/"
         )
     }
 }

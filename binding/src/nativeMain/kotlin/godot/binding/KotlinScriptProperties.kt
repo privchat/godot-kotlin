@@ -512,17 +512,62 @@ internal object PropertyRefs {
     }
 
     /**
+     * Add one ticket a container hook took, to the property the mutated container is attached to.
+     *
+     * The single-element half of [swap]: an owning container changes one element at a time
+     * ([godot.binding.ContainerRefs.take] inside `add`/`put`/`set`/`setValue`), and the ticket it took belongs in the
+     * same table `releaseAll` drains when the host dies and [align] diffs at a boundary, so the three cannot disagree
+     * about what the property holds.
+     */
+    fun addLease(state: ScriptObject, name: String, ticket: Long) {
+        withBindingLock { state.propertyLeases.getOrPut(name) { ArrayList() }.add(ticket) }
+    }
+
+    /**
+     * Claim exactly one of this property's tickets for [id] and answer it, or null when it holds none.
+     *
+     * The release half of [addLease], for a container that just stopped naming an element. Matched by handle id and
+     * removing one occurrence, because a container may name the same resource twice and owes it two references — the
+     * first removal gives back one and leaves the other holding. The id lookup runs under the lock through
+     * [OwnedRefs.handleIdOfUnderLock]; the `unreference` itself is the caller's and runs after this returns.
+     */
+    fun removeLease(state: ScriptObject, name: String, id: Long): Long? = withBindingLock {
+        val held = state.propertyLeases[name] ?: return@withBindingLock null
+        val index = held.indexOfFirst { OwnedRefs.handleIdOfUnderLock(it) == id }
+        if (index < 0) {
+            null
+        } else {
+            val ticket = held.removeAt(index)
+            if (held.isEmpty()) state.propertyLeases.remove(name)
+            ticket
+        }
+    }
+
+    /**
+     * Drop one ticket from the table **without** releasing it — the rollback half of a mutation the backing
+     * collection refused, where the caller gives the reference back itself so the two steps cannot be separated by a
+     * reentrant dispatch.
+     */
+    fun dropLease(state: ScriptObject, name: String, ticket: Long) {
+        withBindingLock {
+            val held = state.propertyLeases[name] ?: return@withBindingLock
+            if (held.remove(ticket) && held.isEmpty()) state.propertyLeases.remove(name)
+        }
+    }
+
+    /**
      * Put [state]'s leases back in agreement with what its fields name *now*, for the properties that can hold a
      * reference at all.
      *
-     * **This is a defence line, not the ownership rule.** The rule is write-time and lives in
-     * [godot.binding.ExportedRefs]: the accessors the generator appends to every reference-bearing `@Export var`
-     * take the new credential, install the field, and hand the old credential back at the instant of the
-     * assignment, and a container property additionally settles on every read. What is left for this pass is the
-     * one thing no accessor can see — a **mutable alias** changed underneath a container the field still names
-     * (`packAlias.add(x)`), where nothing is assigned and so nothing is intercepted. Running at the end of every
-     * dispatch into user code bounds that window by the call rather than by the host's lifetime, which is what
-     * [godot.binding.OwnedRefs.releaseAll] at `siFree` used to be the only answer for.
+     * **This is a defence line, not the ownership rule.** The rule is change-time and lives in
+     * [godot.binding.ExportedRefs] and [godot.binding.OwnedContainers]: the accessors the generator appends to every
+     * reference-bearing `@Export var` take the new credential, install the field, and hand the old credential back at
+     * the instant of the assignment, and a container export additionally names an [godot.binding.OwnedContainer] whose
+     * every mutation — including a mutation through an alias the author kept, `packAlias.add(x)` — takes or gives back
+     * the element's credential inside that call. What is left for this pass is a container the binding could not hook,
+     * which is a spelling the generator refuses to compile rather than a reachable shape in script sources. Running at
+     * the end of every dispatch into user code bounds even that by the call rather than by the host's lifetime, which
+     * is what [godot.binding.OwnedRefs.releaseAll] at `siFree` used to be the only answer for.
      *
      * The read goes through the **same generated accessor** `siGet` uses, so this pass cannot disagree with the
      * engine's own view of what the property holds; on a property whose accessor the write path already settled

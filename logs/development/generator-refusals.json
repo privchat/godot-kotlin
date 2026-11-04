@@ -342,6 +342,24 @@
       "tmp_generic_method.kt"
     ]
   },
+  "refused-mutable-factory-extension": {
+    "file": "tmp_refused_mutable_factory_extension.kt",
+    "line": 8,
+    "phrase": "builds a mutable List/Map the ownership rewrite does not cover",
+    "exit": 1,
+    "files": [
+      "tmp_refused_mutable_factory_extension.kt"
+    ]
+  },
+  "refused-mutable-factory-constructor": {
+    "file": "tmp_refused_mutable_factory_constructor.kt",
+    "line": 8,
+    "phrase": "builds a mutable List/Map the ownership rewrite does not cover",
+    "exit": 1,
+    "files": [
+      "tmp_refused_mutable_factory_constructor.kt"
+    ]
+  },
   "full-build-default-not-trailing": {
     "exit": 1,
     "phrase": "is required after a defaulted one"

@@ -643,7 +643,9 @@ func _scene_roundtrip() -> void:
 # also carries the Variant that read it, which is the reason `_refs()` goes through the script's own field instead.
 # The `prop_write_*` cells name the direction the write-time ledger moved and the `prop_reconcile_*` cells the
 # boundary pass's, so a case that passes for the wrong reason — the defence line doing the work the accessor owes, a
-# re-take instead of a kept ticket — fails on its own line.
+# re-take instead of a kept ticket — fails on its own line. The `prop_container_*` cells are the third direction: a
+# credential the *container* took or gave back at the instant its elements changed, which is the only thing that can
+# own a mutation made through a reference the script kept to the backing list or map.
 #
 # The two-frame waits are the *argument wrapper's* reference draining: a `RefCounted` handed to a Kotlin method
 # arrives as a wrapper holding one, released by the deferred construction-reference hook on a later frame. The lease
@@ -766,10 +768,21 @@ func _kotlin_ownership() -> void:
 		"emptying the map did not return both leases: %s" % after)
 
 	# k5 — the harder half: the field keeps naming the *same* container object and the elements change underneath it,
-	# through a reference the script retained. Nothing is assigned, so no setter can run; what owns the change is the
-	# container getter's settle, which each method below reaches by reading the property back before it answers.
+	# through a reference the script retained. Nothing is assigned, so no setter can run — and nothing is read back
+	# either, because each method below answers from the alias rather than from the property — so what owns the change is
+	# the container itself: `godot.binding.OwnedContainers`, which the build-time rewrite puts in place of `mutableListOf`
+	# and `mutableMapOf` in the compiled copy of the script. The cells are therefore `prop_container_*`, and both defence
+	# lines (the getter's settle and the dispatch boundary's reconcile) must have nothing left to repair.
+	mark = _script_probe()
 	host.call("kotlin_pack_begin")
 	host.call("kotlin_styles_begin")
+	after = _script_probe()
+	_check(_delta(mark, after, "prop_container_attach=") == 2.0, "k5",
+		"installing the two aliases did not attach one claim each: %s" % after)
+	_check(_delta(mark, after, "prop_container_wrap=") == 0.0, "k5",
+		"the container the property names is not the object the script holds, so an alias could bypass it: %s" % after)
+	_check(_delta(mark, after, "prop_container_take=") == 0.0, "k5",
+		"an empty container took a reference: %s" % after)
 	var g1 = LabelSettings.new()
 	var g1_id = g1.get_instance_id()
 	var g2 = Gradient.new()
@@ -778,12 +791,14 @@ func _kotlin_ownership() -> void:
 	host.call("kotlin_pack_add", g1)
 	host.call("kotlin_styles_put", "k0", g2)
 	after = _script_probe()
-	_check(_delta(mark, after, "prop_reconcile_take=") == 2.0, "k5",
-		"an element added through a retained alias took no reference: %s" % after)
-	_check(_delta(mark, after, "prop_reconcile_drop=") == 0.0, "k5",
-		"an add returned a lease it should have kept: %s" % after)
-	_check(_delta(mark, after, "prop_settle_changed=") == 2.0, "k5",
-		"the two getter settles were not accounted: %s" % after)
+	_check(_delta(mark, after, "prop_container_take=") == 2.0, "k5",
+		"an element added through a retained alias took no reference at the change: %s" % after)
+	_check(_delta(mark, after, "prop_container_release=") == 0.0, "k5",
+		"an add returned a credential it should have kept: %s" % after)
+	_check(_delta(mark, after, "prop_reconcile_take=") == 0.0 and _delta(mark, after, "prop_reconcile_drop=") == 0.0,
+		"k5", "the boundary pass had to repair what the container already owned: %s" % after)
+	_check(_delta(mark, after, "prop_settle_changed=") == 0.0, "k5",
+		"a container read found the credentials out of agreement with the elements: %s" % after)
 	_check(_delta(mark, after, "prop_write_take=") == 0.0 and _delta(mark, after, "prop_write_release=") == 0.0,
 		"k5", "an alias mutation was counted as an assignment: %s" % after)
 	g1 = null
@@ -800,11 +815,15 @@ func _kotlin_ownership() -> void:
 	after = _script_probe()
 	_check(not is_instance_id_valid(g1_id), "k5", "removing through the list alias kept the reference")
 	_check(not is_instance_id_valid(g2_id), "k5", "removing through the map alias kept the reference")
-	_check(_delta(mark, after, "prop_reconcile_drop=") == 2.0, "k5",
-		"the two removals through retained aliases were not accounted: %s" % after)
-	_check(_delta(mark, after, "prop_reconcile_take=") == 0.0, "k5", "a removal took a reference: %s" % after)
-	_check(_delta(mark, after, "prop_settle_changed=") == 2.0, "k5",
-		"the two removal settles were not accounted: %s" % after)
+	_check(_delta(mark, after, "prop_container_release=") == 2.0, "k5",
+		"the two removals through retained aliases were not accounted at the change: %s" % after)
+	_check(_delta(mark, after, "prop_container_take=") == 0.0, "k5", "a removal took a reference: %s" % after)
+	_check(_delta(mark, after, "prop_reconcile_drop=") == 0.0 and _delta(mark, after, "prop_reconcile_take=") == 0.0,
+		"k5", "the boundary pass had to repair what the container already owned: %s" % after)
+	_check(_delta(mark, after, "prop_settle_changed=") == 0.0, "k5",
+		"a container read found the credentials out of agreement with the elements: %s" % after)
+	_check(_delta(mark, after, "prop_container_unheld=") == 0.0, "k5",
+		"a removal gave back a credential the property never held: %s" % after)
 
 	# k6 — the second entry point into user code. A signal handler is not a `siCall`, so its write has to be owned by
 	# the same accessor and not by something that only runs on the method channel's way out.
@@ -952,29 +971,37 @@ func _write_time() -> void:
 	_check(_text(seen, "alive=") == "false", "w2", "clearing the field did not give B's lease back: %s" % seen)
 	_check(not is_instance_id_valid(b_id), "w2", "B survived its own clear")
 
-	# w3 — the mutable-alias cycle end to end inside one call: add through the retained alias so no setter runs, let
-	# the container getter settle it, drop the creation credential, then remove through the alias and settle again.
-	# The element is born and dies between the two, and the driver never holds it at all.
+	# w3 — the mutable-alias cycle end to end inside one call, with **no read of the exported property anywhere in it**:
+	# both methods answer from the alias, which is the same storage the property names. The element is born and dies
+	# between the two without the method ever returning, so the only thing that can hold it across the middle is the
+	# container taking a reference of its own inside `add`. The previous shape of this case read `pack.size` after each
+	# mutation, which made the *getter* settle the credentials and topped up the reference the case then measured — an
+	# ordering the case could not fail on, and the reason this rewrite exists.
 	host.call("kotlin_pack_begin")
 	host.call("kotlin_styles_begin")
 	mark = _script_probe()
 	seen = _observe("w3-list", str(host.call("kotlin_write_pack_cycle")))
 	after = _script_probe()
 	var p_id = _id(seen, "id=")
-	_check(_cell(seen, "settled=") == 1, "w3", "the getter did not see the aliased add: %s" % seen)
+	_check(_cell(seen, "created=") == 1, "w3", "the creation credential was not one reference: %s" % seen)
 	_check(_cell(seen, "added=") == 2, "w3",
-		"the settle did not take a reference of its own for the aliased element: %s" % seen)
+		"the aliased add did not take a reference of its own at the change: %s" % seen)
+	_check(_text(seen, "died=") == "false", "w3",
+		"giving the creation credential back killed an element the container was holding: %s" % seen)
 	_check(_text(seen, "heldAlive=") == "true", "w3",
-		"the element died when its creation credential went, with a lease installed: %s" % seen)
-	_check(_cell(seen, "held=") == 1, "w3", "the lease was not the single holder: %s" % seen)
-	_check(_cell(seen, "removed=") == 0, "w3", "the aliased removal did not empty the list: %s" % seen)
+		"the element died when its creation credential went, with the container holding it: %s" % seen)
+	_check(_cell(seen, "held=") == 1, "w3", "the container was not the single holder: %s" % seen)
 	_check(_text(seen, "dead=") == "true", "w3",
 		"the element survived the removal that stopped naming it: %s" % seen)
 	_check(not is_instance_id_valid(p_id), "w3", "the element came back between the method and the driver")
-	_check(_delta(mark, after, "prop_settle_changed=") == 2.0, "w3",
-		"the two settles were not accounted: %s" % after)
-	_check(_delta(mark, after, "prop_reconcile_take=") == 1.0 and _delta(mark, after, "prop_reconcile_drop=") == 1.0,
-		"w3", "the settle did not move one lease in each direction: %s" % after)
+	_check(_delta(mark, after, "prop_container_take=") == 1.0, "w3",
+		"the aliased add was not accounted as one change-time take: %s" % after)
+	_check(_delta(mark, after, "prop_container_release=") == 1.0, "w3",
+		"the aliased removal was not accounted as one change-time release: %s" % after)
+	_check(_delta(mark, after, "prop_settle_changed=") == 0.0, "w3",
+		"a container read had to repair what the change already owned: %s" % after)
+	_check(_delta(mark, after, "prop_reconcile_take=") == 0.0 and _delta(mark, after, "prop_reconcile_drop=") == 0.0,
+		"w3", "the boundary pass had to repair what the change already owned: %s" % after)
 	_check(_value(after, "owned_live=") == _value(mark, "owned_live="), "w3",
 		"the list alias cycle left a lease behind: %s" % after)
 
@@ -983,14 +1010,18 @@ func _write_time() -> void:
 	after = _script_probe()
 	var m_id = _id(seen, "id=")
 	_check(_cell(seen, "added=") == 2, "w3",
-		"the map settle did not take a reference of its own for the aliased value: %s" % seen)
+		"the aliased put did not take a reference of its own at the change: %s" % seen)
 	_check(_text(seen, "heldAlive=") == "true", "w3",
-		"the value died when its creation credential went, with a lease installed: %s" % seen)
+		"the value died when its creation credential went, with the container holding it: %s" % seen)
 	_check(_text(seen, "dead=") == "true", "w3",
 		"the value survived the removal that stopped naming it: %s" % seen)
 	_check(not is_instance_id_valid(m_id), "w3", "the map value came back between the method and the driver")
-	_check(_delta(mark, after, "prop_settle_changed=") == 2.0, "w3",
-		"the two map settles were not accounted: %s" % after)
+	_check(_delta(mark, after, "prop_container_take=") == 1.0, "w3",
+		"the aliased put was not accounted as one change-time take: %s" % after)
+	_check(_delta(mark, after, "prop_container_release=") == 1.0, "w3",
+		"the aliased removal was not accounted as one change-time release: %s" % after)
+	_check(_delta(mark, after, "prop_settle_changed=") == 0.0, "w3",
+		"a container read had to repair what the change already owned: %s" % after)
 	_check(_value(after, "owned_live=") == _value(mark, "owned_live="), "w3",
 		"the map alias cycle left a lease behind: %s" % after)
 
@@ -1069,6 +1100,252 @@ func _write_time() -> void:
 	doomed = null
 	_check(not is_instance_id_valid(d_id), "w6", "the host died and kept the lease its Kotlin write took")
 
+	# w7 — the ordering the reviewer named: add through the alias, give the creation credential back, and **return**.
+	# Nothing else in the process holds the resource, so if the container did not take a reference at the `add` the element
+	# is already dead before the method ends, and no later read of the property can bring it back. The driver then waits
+	# two frames and asks ObjectDB, which is the only question that survives the return.
+	host.call("kotlin_pack_begin")
+	host.call("kotlin_styles_begin")
+	mark = _script_probe()
+	seen = _observe("w7-list", str(host.call("kotlin_write_alias_keep")))
+	after = _script_probe()
+	var k_id = _id(seen, "id=")
+	_check(_cell(seen, "created=") == 1, "w7", "the creation credential was not one reference: %s" % seen)
+	_check(_cell(seen, "added=") == 2, "w7", "the aliased add did not take a reference at the change: %s" % seen)
+	_check(_text(seen, "died=") == "false", "w7",
+		"giving the creation credential back killed the element the container holds: %s" % seen)
+	_check(_text(seen, "alive=") == "true", "w7",
+		"the element was already dead inside the method that added it: %s" % seen)
+	_check(is_instance_id_valid(k_id), "w7", "the element did not survive the method's return")
+	_check(_delta(mark, after, "prop_container_take=") == 1.0, "w7", "the aliased add was not accounted: %s" % after)
+	_check(_delta(mark, after, "prop_container_release=") == 0.0, "w7", "the add gave a credential back: %s" % after)
+	_check(_delta(mark, after, "prop_settle_changed=") == 0.0, "w7",
+		"a container read had to repair what the change already owned: %s" % after)
+	_check(_delta(mark, after, "prop_reconcile_take=") == 0.0 and _delta(mark, after, "prop_reconcile_drop=") == 0.0,
+		"w7", "the boundary pass had to repair what the change already owned: %s" % after)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(is_instance_id_valid(k_id), "w7",
+		"the element added through the alias did not survive two frames with the driver holding nothing")
+
+	mark = _script_probe()
+	seen = _observe("w7-map", str(host.call("kotlin_write_alias_keep_map")))
+	after = _script_probe()
+	var k2_id = _id(seen, "id=")
+	_check(_cell(seen, "added=") == 2, "w7", "the aliased put did not take a reference at the change: %s" % seen)
+	_check(_text(seen, "died=") == "false", "w7",
+		"giving the creation credential back killed the value the container holds: %s" % seen)
+	_check(_text(seen, "alive=") == "true", "w7",
+		"the value was already dead inside the method that put it: %s" % seen)
+	_check(is_instance_id_valid(k2_id), "w7", "the value did not survive the method's return")
+	_check(_delta(mark, after, "prop_container_take=") == 1.0, "w7", "the aliased put was not accounted: %s" % after)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(is_instance_id_valid(k2_id), "w7",
+		"the value put through the alias did not survive two frames with the driver holding nothing")
+	# Both are still in their containers, so the group tail's `owned_live` balance depends on the two credentials being
+	# given back — and giving them back through the aliases is the next measurement, not a cleanup step.
+	mark = _script_probe()
+	host.call("kotlin_pack_remove_last")
+	host.call("kotlin_styles_remove", "k")
+	after = _script_probe()
+	_check(not is_instance_id_valid(k_id), "w7", "removing through the list alias kept the reference")
+	_check(not is_instance_id_valid(k2_id), "w7", "removing through the map alias kept the reference")
+	_check(_delta(mark, after, "prop_container_release=") == 2.0, "w7",
+		"the two removals through retained aliases were not accounted: %s" % after)
+	_check(_delta(mark, after, "prop_container_take=") == 0.0, "w7", "a removal took a reference: %s" % after)
+
+	# w8 — `iterator().remove()`, the mutation the interface reaches without going through the list. The view shares its
+	# parent's claims rather than getting its own, so the credential comes back at the removal.
+	host.call("kotlin_pack_begin")
+	mark = _script_probe()
+	seen = _observe("w8", str(host.call("kotlin_write_alias_iterator")))
+	after = _script_probe()
+	var i_id = _id(seen, "id=")
+	_check(_text(seen, "held=") == "true", "w8",
+		"the element was not held after the add that preceded the iteration: %s" % seen)
+	_check(_text(seen, "dead=") == "true", "w8",
+		"an iterator removal kept the credential for the element it retired: %s" % seen)
+	_check(not is_instance_id_valid(i_id), "w8", "the element came back between the method and the driver")
+	_check(_delta(mark, after, "prop_container_take=") == 1.0, "w8", "the aliased add was not accounted: %s" % after)
+	_check(_delta(mark, after, "prop_container_release=") == 1.0, "w8",
+		"the iterator removal was not accounted: %s" % after)
+	_check(_delta(mark, after, "prop_settle_changed=") == 0.0, "w8",
+		"a container read had to repair what the iterator already owned: %s" % after)
+	_check(_delta(mark, after, "prop_container_unheld=") == 0.0, "w8",
+		"the iterator removal gave back a credential the property never held: %s" % after)
+
+	# w9 — `subList(…).clear()`: a view of the list over the same storage and the same claims.
+	host.call("kotlin_pack_begin")
+	mark = _script_probe()
+	seen = _observe("w9", str(host.call("kotlin_write_alias_sublist")))
+	after = _script_probe()
+	var s_id = _id(seen, "id=")
+	_check(_text(seen, "held=") == "true", "w9", "the element was not held after the add: %s" % seen)
+	_check(_text(seen, "dead=") == "true", "w9",
+		"clearing a sublist kept the credential for the element it retired: %s" % seen)
+	_check(not is_instance_id_valid(s_id), "w9", "the element came back between the method and the driver")
+	_check(_delta(mark, after, "prop_container_take=") == 1.0, "w9", "the aliased add was not accounted: %s" % after)
+	_check(_delta(mark, after, "prop_container_release=") == 1.0, "w9",
+		"the sublist clear was not accounted: %s" % after)
+	_check(_delta(mark, after, "prop_settle_changed=") == 0.0, "w9",
+		"a container read had to repair what the sublist already owned: %s" % after)
+
+	# w10 — `MutableEntry.setValue`, the one mutation `entries` exposes, and the ordering test on the map side: the new
+	# value's credential is taken before the old one is given back, so a map holding only the old resource cannot spend a
+	# moment with it unheld.
+	host.call("kotlin_styles_begin")
+	mark = _script_probe()
+	seen = _observe("w10", str(host.call("kotlin_write_alias_entry")))
+	after = _script_probe()
+	var e_first = _id(seen, "first=")
+	var e_second = _id(seen, "second=")
+	_check(_text(seen, "firstHeld=") == "true", "w10",
+		"the map did not hold the value whose creation credential went: %s" % seen)
+	_check(_text(seen, "firstDead=") == "true", "w10",
+		"`setValue` kept the credential for the value it replaced: %s" % seen)
+	_check(_text(seen, "secondAlive=") == "true", "w10",
+		"`setValue` gave the new value's credential back before taking it: %s" % seen)
+	_check(_cell(seen, "secondBefore=") == 2, "w10",
+		"the new value was not held by both the caller and the map at the change: %s" % seen)
+	_check(_text(seen, "secondDied=") == "false", "w10",
+		"the map's credential did not survive the caller's: %s" % seen)
+	_check(_text(seen, "secondHeld=") == "true", "w10",
+		"the map stopped holding the value `setValue` installed: %s" % seen)
+	_check(_text(seen, "secondDead=") == "true", "w10",
+		"removing the entry kept the credential for the value it retired: %s" % seen)
+	_check(not is_instance_id_valid(e_first) and not is_instance_id_valid(e_second), "w10",
+		"a value came back between the method and the driver")
+	_check(_delta(mark, after, "prop_container_take=") == 2.0, "w10",
+		"the put and the `setValue` were not accounted as two takes: %s" % after)
+	_check(_delta(mark, after, "prop_container_release=") == 2.0, "w10",
+		"the replaced value and the removed entry were not accounted: %s" % after)
+	_check(_delta(mark, after, "prop_settle_changed=") == 0.0, "w10",
+		"a container read had to repair what the entry already owned: %s" % after)
+	_check(_delta(mark, after, "prop_lease_fail=") == 0.0, "w10",
+		"a take was refused on a live resource: %s" % after)
+
+	# w11 — the three map views as mutating surfaces: `putAll` takes a credential per incoming value and gives one back per
+	# value it replaced, `keys.remove` gives back the mapping's value, `values.remove` gives back one occurrence.
+	host.call("kotlin_styles_begin")
+	mark = _script_probe()
+	seen = _observe("w11", str(host.call("kotlin_write_alias_views")))
+	after = _script_probe()
+	var v_first = _id(seen, "first=")
+	var v_second = _id(seen, "second=")
+	_check(_text(seen, "bothHeld=") == "true", "w11",
+		"`putAll` did not hold both values once their creation credentials went: %s" % seen)
+	_check(_text(seen, "firstDead=") == "true", "w11",
+		"removing a key kept the credential for the value it held: %s" % seen)
+	_check(_text(seen, "secondAlive=") == "true", "w11",
+		"removing one key gave back a credential another mapping owed: %s" % seen)
+	_check(_text(seen, "secondDead=") == "true", "w11",
+		"removing through `values` kept the credential for the element it retired: %s" % seen)
+	_check(not is_instance_id_valid(v_first) and not is_instance_id_valid(v_second), "w11",
+		"a value came back between the method and the driver")
+	_check(_delta(mark, after, "prop_container_take=") == 2.0, "w11",
+		"`putAll` was not accounted as one take per value: %s" % after)
+	_check(_delta(mark, after, "prop_container_release=") == 2.0, "w11",
+		"the two removals through the views were not accounted: %s" % after)
+	_check(_delta(mark, after, "prop_settle_changed=") == 0.0, "w11",
+		"a container read had to repair what the views already owned: %s" % after)
+	_check(_delta(mark, after, "prop_container_unheld=") == 0.0, "w11",
+		"a view gave back a credential the property never held: %s" % after)
+
+	# w12 — the bulk list mutations. `set` is the ordering test on the list side, `addAll` owes one credential per element
+	# of the incoming collection, and `clear` owes every credential the list still held, at the clear.
+	host.call("kotlin_pack_begin")
+	mark = _script_probe()
+	seen = _observe("w12", str(host.call("kotlin_write_alias_bulk")))
+	after = _script_probe()
+	_check(_text(seen, "oneHeld=") == "true", "w12",
+		"the list did not hold the element whose creation credential went: %s" % seen)
+	_check(_text(seen, "oneDead=") == "true", "w12", "`set` kept the credential for the element it replaced: %s" % seen)
+	_check(_text(seen, "twoHeld=") == "true", "w12", "`set` did not leave the incoming element held: %s" % seen)
+	_check(_text(seen, "threeHeld=") == "true", "w12",
+		"`addAll` did not take a credential for the element of the incoming collection: %s" % seen)
+	_check(_text(seen, "twoDead=") == "true", "w12", "`clear` kept a credential: %s" % seen)
+	_check(_text(seen, "threeDead=") == "true", "w12", "`clear` kept a credential: %s" % seen)
+	_check(_delta(mark, after, "prop_container_take=") == 3.0, "w12",
+		"the add, the set and the addAll were not accounted as three takes: %s" % after)
+	_check(_delta(mark, after, "prop_container_release=") == 3.0, "w12",
+		"the replaced element and the two the clear retired were not accounted: %s" % after)
+	_check(_delta(mark, after, "prop_settle_changed=") == 0.0, "w12",
+		"a container read had to repair what the bulk mutations already owned: %s" % after)
+	_check(_delta(mark, after, "prop_lease_fail=") == 0.0, "w12",
+		"a take was refused on a live resource: %s" % after)
+
+	# w10b/w12b — a mutation that installs the element the container *already* holds, with the container the only holder.
+	# This is what makes the take-then-give-back order inside a mutation load-bearing rather than a convention: the count
+	# goes 1→2 inside the take and back 2→1 inside the give-back, so the element never reaches zero. A give-then-take order
+	# takes it 1→0, the element dies under the mutation, and the take that follows is a `prop_lease_fail` on an id ObjectDB
+	# has already retired — the container twin of w2b.
+	host.call("kotlin_pack_begin")
+	host.call("kotlin_styles_begin")
+	mark = _script_probe()
+	seen = _observe("w12b", str(host.call("kotlin_write_alias_self_set")))
+	after = _script_probe()
+	var q_id = _id(seen, "id=")
+	_check(_cell(seen, "before=") == 1, "w12b", "the container was not the single holder before the set: %s" % seen)
+	_check(_text(seen, "alive=") == "true", "w12b",
+		"setting a slot to the element it already held dropped it to zero between the give-back and the take: %s" % seen)
+	_check(_cell(seen, "refs=") == 1, "w12b",
+		"setting a slot to the element it already held left more than the one credential: %s" % seen)
+	_check(is_instance_id_valid(q_id), "w12b", "the element did not survive the method's return")
+	_check(_delta(mark, after, "prop_container_take=") == 2.0, "w12b",
+		"the add and the self-set were not accounted as two takes: %s" % after)
+	_check(_delta(mark, after, "prop_container_release=") == 1.0, "w12b",
+		"the self-set was not accounted as one give-back: %s" % after)
+	_check(_delta(mark, after, "prop_lease_fail=") == 0.0, "w12b",
+		"a take was refused on a live resource: %s" % after)
+	_check(_delta(mark, after, "prop_container_unheld=") == 0.0, "w12b",
+		"the self-set gave back a credential the property never held: %s" % after)
+	host.call("kotlin_pack_remove_last")
+	_check(not is_instance_id_valid(q_id), "w12b", "removing through the alias kept the reference")
+
+	mark = _script_probe()
+	seen = _observe("w10b", str(host.call("kotlin_write_alias_self_entry")))
+	after = _script_probe()
+	var q2_id = _id(seen, "id=")
+	_check(_cell(seen, "before=") == 1, "w10b", "the map was not the single holder before the setValue: %s" % seen)
+	_check(_text(seen, "alive=") == "true", "w10b",
+		"setting an entry to the value it already held dropped it to zero between the give-back and the take: %s" % seen)
+	_check(_cell(seen, "refs=") == 1, "w10b",
+		"setting an entry to the value it already held left more than the one credential: %s" % seen)
+	_check(is_instance_id_valid(q2_id), "w10b", "the value did not survive the method's return")
+	_check(_delta(mark, after, "prop_container_take=") == 2.0, "w10b",
+		"the put and the self-setValue were not accounted as two takes: %s" % after)
+	_check(_delta(mark, after, "prop_container_release=") == 1.0, "w10b",
+		"the self-setValue was not accounted as one give-back: %s" % after)
+	_check(_delta(mark, after, "prop_lease_fail=") == 0.0, "w10b",
+		"a take was refused on a live resource: %s" % after)
+	host.call("kotlin_styles_remove", "s")
+	_check(not is_instance_id_valid(q2_id), "w10b", "removing through the alias kept the reference")
+
+	# w13 — the other half of the claim. `pack = listOf()` replaces the field with a read-only list, which detaches this
+	# property's claim from the alias the method still holds, so the `add` that follows takes no credential and the
+	# resource dies at `release()` — the correct answer, because nothing in the object graph names it any more. Without the
+	# detach the alias would keep taking references for a property that no longer contains them, and nothing could reclaim
+	# them until the instance died.
+	host.call("kotlin_pack_begin")
+	mark = _script_probe()
+	seen = _observe("w13", str(host.call("kotlin_write_alias_detach")))
+	after = _script_probe()
+	var x_id = _id(seen, "id=")
+	_check(_cell(seen, "added=") == 1, "w13",
+		"a container the property stopped naming still took a reference for an element: %s" % seen)
+	_check(_text(seen, "died=") == "true", "w13",
+		"the detached container held a reference nothing could reclaim: %s" % seen)
+	_check(_text(seen, "dead=") == "true", "w13",
+		"the element survived its own release with nothing naming it: %s" % seen)
+	_check(not is_instance_id_valid(x_id), "w13", "the element came back between the method and the driver")
+	_check(_delta(mark, after, "prop_container_detach=") == 1.0, "w13",
+		"replacing the field with a read-only list did not detach the alias: %s" % after)
+	_check(_delta(mark, after, "prop_container_take=") == 0.0, "w13",
+		"the detached container took a credential: %s" % after)
+	_check(_delta(mark, after, "prop_container_attach=") == 1.0, "w13",
+		"the restore at the end of the method did not re-attach the fresh alias: %s" % after)
+
 	host.free()
 	host = null
 	var group_after = _script_probe()
@@ -1080,6 +1357,13 @@ func _write_time() -> void:
 		"a settle could not take a reference it owed: %s" % group_after)
 	_check(_delta(group_mark, group_after, "prop_write_detached=") == 0.0, "w6",
 		"a write was attributed to no incarnation: %s" % group_after)
+	# The two defence lines are allowed to exist and are not allowed to have work to do: over the whole group a container
+	# read must never find the credentials out of agreement with the elements, and a container must never give back one no
+	# property held. Either cell moving means ownership is still happening at the read rather than at the change.
+	_check(_delta(group_mark, group_after, "prop_settle_changed=") == 0.0, "w14",
+		"a container read had to repair what a change already owned: %s" % group_after)
+	_check(_delta(group_mark, group_after, "prop_container_unheld=") == 0.0, "w14",
+		"a container gave back a credential no property held: %s" % group_after)
 
 # --- the Kotlin-side field write, which is not the export channel ------------------------------------------
 #
@@ -1238,6 +1522,8 @@ func _ledgers() -> void:
 	_check(_value(after, "prop_reconcile_fail=") == 0.0, "j", "a reconcile could not take a reference it owed")
 	_check(_value(after, "prop_reconcile_skip=") == 0.0, "j", "a reference-bearing property had no accessor")
 	_check(_value(after, "prop_write_detached=") == 0.0, "j", "a write was attributed to no incarnation")
+	_check(_value(after, "prop_container_unheld=") == 0.0, "j",
+		"a container gave back a credential no property held")
 	_check(_value(after, "ref_take_fail=") == 0.0, "j", "a reference call was refused")
 	_check(_value(after, "pending_release=") == 0.0, "j", "a deferred reference never drained")
 	_check(_value(after, "owned_live=") == _value(begin, "owned_live="), "j", "a property lease outlived its host")

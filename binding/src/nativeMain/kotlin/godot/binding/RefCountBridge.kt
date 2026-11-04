@@ -273,7 +273,14 @@ internal object OwnedRefs {
      * would drop a resource to zero between the two halves. Reading the id costs one lock acquisition per ticket and
      * makes the diff exact instead.
      */
-    fun handleIdOf(ticket: Long): Long? = withBindingLock { leases[ticket]?.handleId }
+    fun handleIdOf(ticket: Long): Long? = withBindingLock { handleIdOfUnderLock(ticket) }
+
+    /**
+     * [handleIdOf] for a caller that already holds [BindingLock] — [PropertyRefs.removeLease], which has to match a
+     * ticket against an id *inside* the locked region that also edits the lease list. The mutex is not recursive, so
+     * composing the two the other way round is the deadlock [BindingLock]'s second rule names.
+     */
+    fun handleIdOfUnderLock(ticket: Long): Long? = leases[ticket]?.handleId
 
     /** Claim exactly this lease once, then return its reference outside the lock (engine calls may reenter). */
     fun release(ticket: Long): Boolean {

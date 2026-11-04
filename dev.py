@@ -852,6 +852,21 @@ CASE_REFUSALS = [
      "    fun <T> kotlin_any(value: T): Long = 1L\n"
      "}\n",
      "a generic method is outside the script subset"),
+    # The ownership rewrite covers five mutable-container factory spellings and refuses the rest. A container an
+    # exported property names has to be an owning container: a raw one can be changed through an alias the author
+    # kept (`packAlias.add(x)`) with nothing to take or give back the element's reference, and no wrapper installed
+    # beside that alias can see the change. Two families, because `factoryEdits` has two branches: an extension
+    # function (refused even after a `.`) and a constructor with its type arguments.
+    ("refused-mutable-factory-extension",
+     "class TmpRefusedMutableFactoryExtension : GodotScript() {\n"
+     "    fun kotlin_any(): Long = listOf(1L).toMutableList().size.toLong()\n"
+     "}\n",
+     "builds a mutable List/Map the ownership rewrite does not cover"),
+    ("refused-mutable-factory-constructor",
+     "class TmpRefusedMutableFactoryConstructor : GodotScript() {\n"
+     "    fun kotlin_any(): Long = ArrayList<String>(4).size.toLong()\n"
+     "}\n",
+     "builds a mutable List/Map the ownership rewrite does not cover"),
 ]
 
 # The control. The same generator, handed a file the subset *does* allow, has to answer with a table — otherwise

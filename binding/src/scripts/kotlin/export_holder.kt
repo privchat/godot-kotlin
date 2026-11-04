@@ -121,10 +121,14 @@ class ExportHolder : Node2D() {
     //
     // Every method below is an ordinary field write — the same statement a game would write. The accessor the
     // generator appends to the declaration makes it owned *at the write*, so the reference comes back the moment the
-    // field stops naming it and not when the dispatch unwinds; `PropertyRefs.reconcile` at the boundary is the
-    // defence line behind that, and the only thing left for it is a mutable alias changed between two accesses.
-    // `export_probe.gd` case group k measures it, and the *liveness* of the resource rather than its reference count
-    // read from GDScript, because that count also carries the Variant which read it.
+    // field stops naming it and not when the dispatch unwinds. A container element changed through a retained alias
+    // runs no accessor at all, and that half is owned inside the container itself — `godot.binding.OwnedContainers`,
+    // which the build-time rewrite puts in place of the mutable factory spellings — which is what the w7-w13 methods
+    // below measure. `PropertyRefs.reconcile` at the dispatch boundary and `ExportedRefs.settle` on a container read
+    // are the two defence lines behind both, and on a source the generator compiled they should have nothing to
+    // repair: both counters staying at zero is the assertion that says so.
+    // `export_probe.gd` case groups k and w measure it, and the *liveness* of the resource rather than its reference
+    // count read from GDScript, because that count also carries the Variant which read it.
 
     /** The old value's id, so the driver can name what was replaced without a second call. */
     fun kotlin_clear_style(): Long {
@@ -153,42 +157,44 @@ class ExportHolder : Node2D() {
     }
 
     // The mutable-alias path, which is the harder half: the field keeps naming the *same* list object across calls
-    // and the elements change underneath it, so no setter ever runs. The container's own getter settles the tickets
-    // against what the value names now, which is why each method below reads the property back — that read is what
-    // owns the change, and the dispatch-boundary pass is only the net behind it.
+    // and the elements change underneath it, so no setter ever runs. Ownership of that change lives in the container
+    // itself — `godot.binding.OwnedContainers`, which the build-time rewrite puts in place of `mutableListOf` /
+    // `mutableMapOf` — so nothing below reads the exported property. What these methods return comes from the alias,
+    // which is the same storage the property names; reading the property back would only hide whether the mutation or
+    // the read did the work.
     private var packAlias: MutableList<RefCounted> = mutableListOf()
     private var stylesAlias: MutableMap<String, RefCounted> = mutableMapOf()
 
     fun kotlin_pack_begin(): Long {
         packAlias = mutableListOf()
         pack = packAlias
-        return pack.size.toLong()
+        return packAlias.size.toLong()
     }
 
     fun kotlin_pack_add(other: RefCounted): Long {
         packAlias.add(other)
-        return pack.size.toLong()
+        return packAlias.size.toLong()
     }
 
     fun kotlin_pack_remove_last(): Long {
         if (packAlias.isNotEmpty()) packAlias.removeAt(packAlias.size - 1)
-        return pack.size.toLong()
+        return packAlias.size.toLong()
     }
 
     fun kotlin_styles_begin(): Long {
         stylesAlias = mutableMapOf()
         styles = stylesAlias
-        return styles.size.toLong()
+        return stylesAlias.size.toLong()
     }
 
     fun kotlin_styles_put(key: String, other: RefCounted): Long {
         stylesAlias[key] = other
-        return styles.size.toLong()
+        return stylesAlias.size.toLong()
     }
 
     fun kotlin_styles_remove(key: String): Long {
         stylesAlias.remove(key)
-        return styles.size.toLong()
+        return stylesAlias.size.toLong()
     }
 
     /**
@@ -276,39 +282,189 @@ class ExportHolder : Node2D() {
     }
 
     /**
-     * w3 — the mutable-alias cycle end to end inside one call: add through the retained alias (no setter runs), read
-     * the property so its getter settles, drop the creation credential, then remove through the alias and settle
-     * again. The resource is born and dies between the two, without the method ever returning.
+     * w3 — the mutable-alias cycle end to end inside one call, with **no read of the exported property anywhere**:
+     * add through the retained alias (no setter runs, no getter runs), look at the resource, give the creation
+     * credential back, look again, then remove through the alias and look a third time. The resource is born and dies
+     * between the two without the method ever returning, and the only thing that can hold it across the middle is the
+     * container taking its own reference inside `add`.
+     *
+     * The previous shape of this method read `pack.size` after each mutation, which made the *getter* settle the
+     * tickets and so topped up the reference the test then measured — a legal ordering it could not fail on. This one
+     * cannot pass unless ownership is taken at the change.
      */
     fun kotlin_write_pack_cycle(): String {
         val fresh = Godot.instantiateRef("Gradient", this)
         val id = fresh.instanceId
+        val created = fresh.referenceCount
         packAlias.add(fresh)
-        val settled = pack.size
         val added = fresh.referenceCount
         val died = fresh.release()
         val heldAlive = fresh.isAlive
         val held = if (heldAlive) fresh.referenceCount else -1L
         packAlias.removeAt(packAlias.size - 1)
-        val removed = pack.size
-        return "id=$id settled=$settled added=$added died=$died heldAlive=$heldAlive held=$held " +
-            "removed=$removed dead=" + !fresh.isAlive
+        return "id=$id created=$created added=$added died=$died heldAlive=$heldAlive held=$held " +
+            "dead=" + !fresh.isAlive
     }
 
     /** w3's map twin: the keys are strings and owe nothing, the values are the whole question. */
     fun kotlin_write_styles_cycle(): String {
         val fresh = Godot.instantiateRef("Gradient", this)
         val id = fresh.instanceId
+        val created = fresh.referenceCount
         stylesAlias["w"] = fresh
-        val settled = styles.size
         val added = fresh.referenceCount
         val died = fresh.release()
         val heldAlive = fresh.isAlive
         val held = if (heldAlive) fresh.referenceCount else -1L
         stylesAlias.remove("w")
-        val removed = styles.size
-        return "id=$id settled=$settled added=$added died=$died heldAlive=$heldAlive held=$held " +
-            "removed=$removed dead=" + !fresh.isAlive
+        return "id=$id created=$created added=$added died=$died heldAlive=$heldAlive held=$held " +
+            "dead=" + !fresh.isAlive
+    }
+
+    /**
+     * w7 — the case the reviewer named: add through the alias, give the creation credential back, and **return**.
+     * Nothing else in the process holds the resource, so if the container did not take a reference at the `add` the
+     * element is already dead when the method ends and no later read of the property can bring it back. The driver
+     * waits two frames and asks ObjectDB, which is the only question that matters.
+     */
+    fun kotlin_write_alias_keep(): String {
+        val fresh = Godot.instantiateRef("Gradient", this)
+        val id = fresh.instanceId
+        val created = fresh.referenceCount
+        packAlias.add(fresh)
+        val added = fresh.referenceCount
+        val died = fresh.release()
+        return "id=$id created=$created added=$added died=$died alive=" + fresh.isAlive
+    }
+
+    /** w7's map twin, same ordering, same reason. */
+    fun kotlin_write_alias_keep_map(): String {
+        val fresh = Godot.instantiateRef("Gradient", this)
+        val id = fresh.instanceId
+        val created = fresh.referenceCount
+        stylesAlias["k"] = fresh
+        val added = fresh.referenceCount
+        val died = fresh.release()
+        return "id=$id created=$created added=$added died=$died alive=" + fresh.isAlive
+    }
+
+    /**
+     * w8 — `iterator().remove()`, the mutation the interface reaches without going through the list. The view shares
+     * the parent's claims, so the credential comes back at the removal and not at some later read.
+     */
+    fun kotlin_write_alias_iterator(): String {
+        val fresh = Godot.instantiateRef("Gradient", this)
+        val id = fresh.instanceId
+        packAlias.add(fresh)
+        val died = fresh.release()
+        val held = fresh.isAlive
+        val iterator = packAlias.iterator()
+        while (iterator.hasNext()) {
+            if (iterator.next().instanceId == id) iterator.remove()
+        }
+        return "id=$id died=$died held=$held dead=" + !fresh.isAlive
+    }
+
+    /** w9 — `subList(…).clear()`: a view of a view, over the same storage and the same claims. */
+    fun kotlin_write_alias_sublist(): String {
+        val fresh = Godot.instantiateRef("Gradient", this)
+        val id = fresh.instanceId
+        packAlias.add(fresh)
+        val died = fresh.release()
+        val held = fresh.isAlive
+        packAlias.subList(0, packAlias.size).clear()
+        return "id=$id died=$died held=$held dead=" + !fresh.isAlive
+    }
+
+    /**
+     * w10 — `MutableEntry.setValue`, the one mutation `entries` exposes. It is also the ordering test on the map side:
+     * the new value's credential is taken before the old one is given back, so `setValue` over a map that holds only
+     * the old resource cannot spend a moment with it unheld.
+     */
+    fun kotlin_write_alias_entry(): String {
+        val first = Godot.instantiateRef("Gradient", this)
+        val second = Godot.instantiateRef("Gradient", this)
+        val firstId = first.instanceId
+        val secondId = second.instanceId
+        stylesAlias["e"] = first
+        val firstDied = first.release()
+        val firstHeld = first.isAlive
+        for (entry in stylesAlias.entries) entry.setValue(second)
+        val firstDead = !first.isAlive
+        val secondAlive = second.isAlive
+        val secondBefore = if (secondAlive) second.referenceCount else -1L
+        val secondDied = second.release()
+        val secondHeld = second.isAlive
+        stylesAlias.remove("e")
+        return "first=$firstId second=$secondId firstDied=$firstDied firstHeld=$firstHeld firstDead=$firstDead " +
+            "secondAlive=$secondAlive secondBefore=$secondBefore secondDied=$secondDied secondHeld=$secondHeld " +
+            "secondDead=" + !second.isAlive
+    }
+
+    /**
+     * w11 — the three map views as mutating surfaces: `putAll` takes a credential per incoming value and gives one
+     * back per value it replaced, `keys.remove` gives back the mapping's value, `values.remove` gives back one
+     * occurrence of the element.
+     */
+    fun kotlin_write_alias_views(): String {
+        val first = Godot.instantiateRef("Gradient", this)
+        val second = Godot.instantiateRef("Gradient", this)
+        val firstId = first.instanceId
+        val secondId = second.instanceId
+        stylesAlias.putAll(mapOf("x" to first, "y" to second))
+        val firstDied = first.release()
+        val secondDied = second.release()
+        val bothHeld = first.isAlive && second.isAlive
+        stylesAlias.keys.remove("x")
+        val firstDead = !first.isAlive
+        val secondAlive = second.isAlive
+        stylesAlias.values.remove(second)
+        return "first=$firstId second=$secondId firstDied=$firstDied secondDied=$secondDied bothHeld=$bothHeld " +
+            "firstDead=$firstDead secondAlive=$secondAlive secondDead=" + !second.isAlive
+    }
+
+    /**
+     * w12 — the bulk list mutations: `set` (take-then-give-back over the slot), `addAll` (one credential per element
+     * of the incoming collection) and `clear` (every credential the list still owed, at the clear).
+     */
+    fun kotlin_write_alias_bulk(): String {
+        val one = Godot.instantiateRef("Gradient", this)
+        val two = Godot.instantiateRef("Gradient", this)
+        val three = Godot.instantiateRef("Gradient", this)
+        val oneId = one.instanceId
+        packAlias.add(one)
+        val oneDied = one.release()
+        val oneHeld = one.isAlive
+        packAlias.set(0, two)
+        val oneDead = !one.isAlive
+        val twoDied = two.release()
+        val twoHeld = two.isAlive
+        packAlias.addAll(listOf(three))
+        val threeDied = three.release()
+        val threeHeld = three.isAlive
+        packAlias.clear()
+        return "one=$oneId oneDied=$oneDied oneHeld=$oneHeld oneDead=$oneDead twoDied=$twoDied twoHeld=$twoHeld " +
+            "threeDied=$threeDied threeHeld=$threeHeld twoDead=" + !two.isAlive + " threeDead=" + !three.isAlive
+    }
+
+    /**
+     * w13 — the other half of the claim: a container the property has *stopped* naming is inert again. `pack = listOf()`
+     * replaces the field with a read-only list, which detaches this property's claim from the alias the method still
+     * holds, so the `add` that follows takes no credential and the resource dies at `release()` — the correct answer,
+     * because nothing in the object graph names it any more. Without the detach the alias would keep holding
+     * references for a property that no longer contains them, which is a leak nothing reclaims until the instance dies.
+     */
+    fun kotlin_write_alias_detach(): String {
+        val fresh = Godot.instantiateRef("Gradient", this)
+        val id = fresh.instanceId
+        pack = listOf()
+        packAlias.add(fresh)
+        val added = fresh.referenceCount
+        val died = fresh.release()
+        val dead = !fresh.isAlive
+        packAlias = mutableListOf()
+        pack = packAlias
+        return "id=$id added=$added died=$died dead=$dead"
     }
 
     /**
@@ -340,6 +496,35 @@ class ExportHolder : Node2D() {
         error("deliberate throw after a write")
     }
 
+    /**
+     * w12b — `set` over a slot with the resource that is *already* in it, with the container the only holder. This is
+     * what makes the order inside a mutation load-bearing rather than a convention: take-then-give-back takes the count
+     * 1→2 and back 2→1, so the element never reaches zero; give-then-take takes it 1→0, the element dies, and the take
+     * that follows is a `prop_lease_fail` on an id ObjectDB has already retired. The map's `setValue` has the same shape
+     * for the same reason, which is why w10b below is its twin.
+     */
+    fun kotlin_write_alias_self_set(): String {
+        val fresh = Godot.instantiateRef("Gradient", this)
+        val id = fresh.instanceId
+        packAlias.add(fresh)
+        val died = fresh.release()
+        val before = fresh.referenceCount
+        packAlias.set(0, fresh)
+        val alive = fresh.isAlive
+        return "id=$id died=$died before=$before alive=$alive refs=" + (if (alive) fresh.referenceCount else -1L)
+    }
+
+    /** w12b's map twin: `entry.setValue` over the value the entry already holds. */
+    fun kotlin_write_alias_self_entry(): String {
+        val fresh = Godot.instantiateRef("Gradient", this)
+        val id = fresh.instanceId
+        stylesAlias["s"] = fresh
+        val died = fresh.release()
+        val before = fresh.referenceCount
+        for (entry in stylesAlias.entries) entry.setValue(fresh)
+        val alive = fresh.isAlive
+        return "id=$id died=$died before=$before alive=$alive refs=" + (if (alive) fresh.referenceCount else -1L)
+    }
     fun kotlin_state(): String {
         return "id=$instanceId script=$scriptName hits=$hits calls=$calls label=$label count=$count ratio=$ratio " +
             "armed=$armed target=" + kotlin_target_id() + " anchor=" + kotlin_anchor_id() +

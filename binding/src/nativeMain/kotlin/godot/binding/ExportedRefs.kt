@@ -29,13 +29,15 @@ import godot.scripting.GodotScript
  * channel refuses never reaches the assignment at all (the refusal happens in `readPropertyValue` or in the
  * generated write, both before it) — which is why `siSet` has no rollback of its own.
  *
- * **Containers additionally settle on every read.** A `List<RefCounted>` field can be changed without being
- * assigned — `packAlias.add(x)` mutates the list the field already names, and no accessor runs. [settle] is the
- * getter's half: it diffs the tickets against the ids the value names *now*, so an alias mutation is picked up at
- * the next read of the property by anyone, rather than at the next dispatch boundary. That is the sharpest
- * granularity Kotlin offers without a compiler plugin, and it is stated as a boundary rather than hidden:
- * between the mutation and the next read, the property holds tickets for the old element set.
- * [PropertyRefs.reconcile] at the end of every dispatch into user code is the defence line behind both.
+ * **Containers own their elements, and the container the property names is the author's own object.** A
+ * `List<RefCounted>` field can be changed without being assigned — `packAlias.add(x)` mutates the list the field
+ * already names, and no accessor runs — so the setter alone is not enough and a read is too late. [rebind] is the
+ * container setter's extra step: it installs the value as an [OwnedContainer] whose every mutation takes or gives
+ * back a credential *inside the mutating call* ([godot.binding.OwnedContainers]), and it attaches the property's
+ * claim to the object the author is still holding, which is why the build-time rewrite also turns the author's own
+ * `mutableListOf()` into such a container rather than only wrapping whatever reaches the setter. [settle] on the
+ * getter and [PropertyRefs.reconcile] at the end of every dispatch into user code stay as defence lines behind it;
+ * neither is what owns an element any more.
  *
  * Nothing here may throw: these calls sit between the engine's `Object::set` and a Kotlin field write, and 4.8 has
  * no exception channel on either side. A failure is therefore an answer plus a counter (`prop_lease_fail`,
@@ -50,12 +52,54 @@ internal object ExportedRefs {
      * re-scripted (the registry now answers a *different* state for that owner id) and one whose instance was
      * already freed. Taking a reference on behalf of either would be a leak that nothing reclaims —
      * [OwnedRefs.releaseAll] drains by the identity of the state that dies, and a detached incarnation is not it.
+     * [godot.binding.ContainerRefs] asks the same question for a container mutation, which is why this is not
+     * private: a claim whose owner has been re-scripted must take nothing, for the same reason a write must not.
      */
-    private fun stateOf(owner: GodotScript): ScriptObject? {
+    fun stateOf(owner: GodotScript): ScriptObject? {
         val ownerId = owner.instanceId
         if (ownerId == 0L) return null
         val state = KotlinScriptType.instanceState(ownerId) ?: return null
         return if (state.scriptUser === owner) state else null
+    }
+
+    /**
+     * The container setter's first step: answer the value the field is about to name, with this property's claim
+     * attached to it and its claim detached from [previous].
+     *
+     * Three shapes reach it. A container this layer already owns is attached in place — the property and the author's
+     * own variable end up naming the *same object*, which is the whole point: `packAlias.add(x)` is then a mutation of
+     * an [OwnedContainer] and is owned inside the call. Anything else that is a mutable `List`/`Map` is wrapped over
+     * its own storage, so an alias of it still sees every change and nothing is copied (`prop_container_wrap`). A
+     * value that is not a mutable container at all is installed untouched; it can still hold references, and [take]
+     * covers them, but nothing can add one behind the property's back.
+     *
+     * Detaching [previous] is what makes the claim follow the property rather than the object: after `pack = listOf()`
+     * the list `pack` used to name owes `pack` nothing, so a later `packAlias.add(x)` takes no reference and
+     * `fresh.release()` is allowed to be the end of that resource. Skipping it when `previous === value` is what makes
+     * `pack = pack` harmless.
+     */
+    @Suppress("UNCHECKED_CAST")
+    fun <T> rebind(owner: GodotScript, name: String, previous: T?, value: T): T {
+        val claim = ContainerClaim(owner, name)
+        if (previous !== value) {
+            val from = previous as? OwnedContainer
+            if (from != null && from.claims.detach(claim)) KotlinScriptType.count("prop_container_detach")
+        }
+        val existing = value as? OwnedContainer
+        if (existing != null) {
+            if (existing.claims.attach(claim)) KotlinScriptType.count("prop_container_attach")
+            return value
+        }
+        val claims = ContainerClaims()
+        val wrapped: OwnedContainer = when (value) {
+            is List<*> -> (value as? MutableList<Any?>)?.let { OwnedList(it, claims) }
+            is Map<*, *> -> (value as? MutableMap<Any?, Any?>)?.let { OwnedMap(it, claims) }
+            else -> null
+        } ?: return value
+        wrapped.claims.attach(claim)
+        KotlinScriptType.count("prop_container_attach")
+        KotlinScriptType.count("prop_container_wrap")
+        return wrapped as T
     }
 
     /** The reference-counted ids a Kotlin value names — one per occurrence, none for a node or a scalar. */
@@ -133,13 +177,14 @@ internal object ExportedRefs {
     }
 
     /**
-     * The getter's half for a container export: settle the tickets against what the value names now, then answer
-     * the value untouched.
+     * The getter's defence line for a container export: settle the tickets against what the value names now, then
+     * answer the value untouched.
      *
-     * This is what makes a mutable alias — `packAlias.add(x)`, `stylesAlias[k] = v` — owned without a setter
-     * running: the field still names the same container object, so the only place the change can be noticed is a
-     * read. [PropertyRefs.align] is the diff, shared with the dispatch-boundary pass, and it is a no-op when the
-     * tickets already match, which is the normal case once a write has gone through [take] and [install].
+     * **This is not what owns an element any more** — [rebind] and the [OwnedContainer] it installs do that inside the
+     * mutating call, so on a container the rewrite produced this is a no-op and `prop_settle_changed` stays at zero.
+     * What is left for it is a container the binding did not create and therefore could not hook: a mutable list
+     * reached by a spelling the generator refuses to compile, or one handed in from outside script sources. It stays
+     * because a read is still better than the dispatch boundary, and [PropertyRefs.align] is the diff both share.
      */
     fun <T> settle(owner: GodotScript, name: String, value: T): T {
         val named = namedIds(value)

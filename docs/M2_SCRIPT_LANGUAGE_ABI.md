@@ -1169,4 +1169,96 @@ EXPORT_OBSERVE w6-doomed  id=-9223372006202800639 created=1 died=false alive=tru
 
 **最终实测**：`python3 dev.py check` **exit 0、56 场全绿**（`logs/qoder-parity/p0-2-write-time-check.log`），`export_probe` `EXPORT_RESULT failures=0`（`p0-2-write-time-after.log`，含 9 条 `EXPORT_OBSERVE`）；尾态 `prop_write_take=47 prop_write_release=33 prop_write_detached=0 prop_settle_changed=8 prop_reconcile_take=4 prop_reconcile_drop=4 prop_reconcile_fail=0 prop_reconcile_skip=0 prop_lease_fail=0 prop_get_dead=1 owned_live=0 instances_alive=0 boundary=1`，`owned` 账闭合（`owned_open = owned_released + owned_dropped_on_free`，`owned_gone=0`）。ABI 指纹 `ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float`、`godot=4.8-beta2 (official)`、`DEVELOPMENT_EXIT_CODE=0`。**产物侧未重跑**（macOS/iOS/Android 指纹落后于工作树），与 #60/#65 一起收。
 
-**留下的边界（明写，不用防线冒充契约）**：可变别名从改动到**下一次任何人读该属性**之间，票据对应旧元素集；再没有下一次读时由派发出口对账、最后由 `siFree` 的 `releaseAll` 兜底。生成器只改写它认识的声明拼写——封闭集之外的新拼法出现时，`check(行数)` 与 k5 的 `prop_settle_changed` 会先红，而派发出口对账仍是那之后的防线。
+**留下的边界（明写，不用防线冒充契约）**：可变别名从改动到**下一次任何人读该属性**之间，票据对应旧元素集；再没有下一次读时由派发出口对账、最后由 `siFree` 的 `releaseAll` 兜底。生成器只改写它认识的声明拼写——封闭集之外的新拼法出现时，`check(行数)` 与 k5 的 `prop_settle_changed` 会先红，而派发出口对账仍是那之后的防线。**（这一条容器边界已被 §5duotriginties 关闭；标量侧的 new-before-old 与两条通道共用一份访问器仍然成立。）**
+
+## 5duotriginties. 变更时所有权：容器不能在"下一次读"才对齐——工厂拼写改写让作者手里那个对象**本身**就是持有者 [已验证@P0-2 容器子项 2026-11-04]
+
+§5untriginties 把标量与**整体赋值**关闭在赋值那一瞬，但给容器留了一条读时对齐（`settle` 挂 getter），并把它明写为边界。评审拒绝了这个边界，理由同样是可观察的：
+
+- 原 w3-list/w3-map 在 `alias.add(fresh)` 之后**特意读了一次** `pack.size`/`styles.size`，那一次读触发 settle，然后才 `fresh.release()`——测试自己把票补上了。
+- 合法顺序 `alias.add(fresh); fresh.release(); 查 isAlive` 全程不读属性 ⇒ 资源在方法**返回之前**就死，而 getter 之后不可能复活它；`alias.remove` 之后不读，旧元素票据同样滞留。
+- 于是"settle 只拥有别名这一个形状"的负例只证明 getter 钩子生效，**不证明变更时所有权**。
+
+**为什么装在字段旁边的包装器不够（不可能性论证）。** 被改动的对象是作者自己造的那一个，作者手里留着它的裸引用：`packAlias = mutableListOf(); pack = packAlias; packAlias.add(fresh)`。Kotlin 层只有三条路：**(a)** 让作者手里那个对象**本身**成为持有者——构建期改写工厂拼写；**(b)** 把内容复制进绑定自己的存储——评审明令禁止（静默复制破坏别名语义，`pack === packAlias` 不再成立）；**(c)** 读时对齐——被拒绝的那条。所以机制是 (a)。这也正是 C#/引擎自己的形状：`Array<Resource>` 里**装着就是持有**，元素寿命跟随 containment，而不是跟随一张另外记的票据表。
+
+**改写谓词：五个覆盖拼写 + 九个拒绝拼写。**
+
+- `coveredMutableFactories`（`binding/script-tables.gradle.kts:543`）：`mutableListOf`/`arrayListOf` → `godot.binding.OwnedContainers.listOf`，`mutableMapOf`/`linkedMapOf`/`hashMapOf` → `…mapOf`。
+- `factoryEdits`（`:604`）是**同行替换**，所以零行号漂移由 §5untriginties 那条 `check(改写副本行数 == 原文行数)`（`:783`）一并守着；它跳过前面是 `.`/`fun`/`::` 的拼写（`x.mutableListOf` 不是构造），跳过非构造（`isConstruction` 先跳过一个配平的 `<…>` 组再要求 `(`，于是 `MutableList<RefCounted>` 作类型不欠任何东西）。
+- `refusedMutableFactories`（`:562`）：`toMutableList`/`toMutableMap`/`ArrayList`/`LinkedList`/`ArrayDeque`/`HashMap`/`LinkedHashMap`/`MutableList`/`MutableMap` ⇒ **构建失败**，报文点名 `文件:行` 并给出补救（换成覆盖拼写，或同时扩 `coveredMutableFactories` 与 `OwnedContainers`）。`report.raiseIfFailed()`（`:790`）在任何写入（`:791`）**之前**跑，且两个输出目录在 `:687-690` 已清空 ⇒ 一次拒绝留下**零份**生成源码，不可能编译或部署一棵半改写的树（fail-closed）。
+- 拒绝是真的跑出来的：树里原本有四处 `ArrayList<String>(capacity)`（`api_store.kt:352`、`object_list_store.kt:95/120/145`）在第一批构建就被点名。修法是**照报文换拼写**，不是把 `ArrayList` 加进覆盖集——单个 vararg `listOf(Int)` 重载会把 `mutableListOf(4)` 从"装着 4 的列表"静默变成"容量 4"，而分开的重载名（`listFrom()`/`listFrom(Int)`/`listFrom(Collection)`）对四处草稿站点是范围蔓延。
+- `MutableSet` 两边都不在：`objectExportTypes = setOf("Node","Node2D","RefCounted")`（`:383`）把导出拼写封在 `List`/`Map`，类型系统已经 barred 一个 set 去背引用属性。只读构造（`listOf`/`mapOf`/`buildList`/`buildMap`）谁都不能改，无物可持有。
+- **这条拒绝现在是一条常设测量，不是一次性负例**：`dev.py` 的 `CASE_REFUSALS` 加了两个族（`refused-mutable-factory-extension` 用 `listOf(1L).toMutableList()`，`refused-mutable-factory-constructor` 用 `ArrayList<String>(4)`，对应 `factoryEdits` 的两个分支），`python3 dev.py verify-generator` 现共 **39 条拒绝 + 5 条正向控制 + 1 次全流水线拒绝**，两条新案例都实测 `exit 1`、点名 `tmp_….kt:8`、措辞 `builds a mutable List/Map the ownership rewrite does not cover`、且**已部署的 dylib 与 `test-project/scripts/*.kt` 逐字节不变**；同一次运行的收尾 `build()` 摘要仍是 `547260d8e79eea42`（`p0-2-container-verify-generator.log`、`logs/development/generator-refusals.json` 40 格）。
+
+**实测改写量**：29 处工厂调用、分布在 8 个文件（`api_store`/`array_store`/`export_holder`/`leak_store`/`object_list_store`/`ref_store`/`signal_args_store`/`thread_ref_store`）；所有权访问器仍是 2 个文件 4 个属性（`chain_base.badge`，`export_holder.style`/`pack`/`styles`）。生成日志为此多一行：`generateScriptTables: N source file(s) carry M ownership accessor(s) and K carry L owning-container factory call(s) in godotScriptSources/`。
+
+**容器 setter 因此换成 `rebind`**（`ExportedRefs.kt:82`；访问器文本见 `ownershipAccessors`，`script-tables.gradle.kts:520`）：
+
+```kotlin
+; get() = ExportedRefs.settle(this, "pack", field)
+; set(value) { val previous = field; val adopted = ExportedRefs.rebind(this, "pack", previous, value);
+               val leases = ExportedRefs.take(this, "pack", adopted); field = adopted;
+               ExportedRefs.install(this, "pack", leases) }
+```
+
+`rebind` 回答"字段即将指名的那个值"，并把本属性的 claim 挂上去、从 `previous` 上摘下来。三种形状：已是 `OwnedContainer` 的**就地挂**（属性与作者自己的变量指名**同一个对象**，这正是重点：`packAlias.add(x)` 从此是一次被持有的变更）；其它可变 `List`/`Map` **在它自己的存储上包一层**（别名仍看得见每次改动，什么都不复制，计 `prop_container_wrap`）；根本不是可变容器的值**原样装入**（仍可能持引用，`take` 覆盖，但没人能背着属性往里加）。摘 `previous` 让 claim 跟着属性而不是跟着对象：`pack = listOf()` 之后，`pack` 原先指名的那个列表不再欠 `pack` 任何东西。`previous === value` 时跳过，是 `pack = pack` 无害的原因。
+
+`settle`（`ExportedRefs.kt:189`）**降级为容器自己钩子之后的防线**，不再是契约。
+
+**运行侧 `godot.binding.OwnedContainers.kt`（新文件，643 行）**：`OwnedList`/`OwnedMap` 委托到作者自己的存储（`MutableList<E> by backing`），每一个能被接口够到的变更都走 **take → mutate → give back**，与属性 setter 同一个顺序、同一个理由：进来的元素的凭证在容器指名它**之前**就存在，出去的元素的凭证只在容器**不再**指名它之后才归还，所以两端都不曾无持有，`set(index, sameResource)` 不可能掉到零。被 backing 拒绝的变更先 `giveBack` 已取到的票、再**重抛集合自己的异常**（吞掉它会把 `UnsupportedOperationException` 变成静默 no-op）。
+
+- **视图共享父容器的 claims**：`subList(…)`、`iterator()`/`listIterator()`、`entries`/`keys`/`values` 都答同一批属性，所以 `subList(…).clear()`、`iterator().remove()`、`entries` 的 `setValue`、`keys.remove`、`values.remove` 由同一条规则持有。`MutableList.sort()` 在 stdlib 里就是用 `listIterator().set()` 实现的，于是排序也被覆盖。
+- **`ContainerClaims` 是写时复制**：`snapshot()` 无锁读、写在 `BindingLock` 下。承重原因是 `BindingLock` **不可重入**，而容器可以在 WorkerThreadPool 线程上被改（`.kt` 加载会到用户代码），所以一次变更依据的快照取一次、不会在它脚下变。挂两次是 no-op（`pack = packAlias` 跑两遍不许让属性欠元素两条引用），摘下答"是否真摘掉了什么"，于是 `prop_container_attach`/`prop_container_detach` 数的是真转移。
+- **未挂载的容器什么都不做**：claim 表在属性装入之前是空的，所以同一个改写后的工厂服务每一个脚本里的每一个普通列表（交给边界调用的 `arrayListOf(1L,2L,3L)`、`var held = mutableListOf<RefCounted>()` 读了就还）——纯委托、零记账。挂载才是打开记账的开关。
+- **每 claim 一条凭证**：两个属性指名同一个资源就欠它两条，与 `ExportedRefs.take` 对整值写的规则、与引擎容器的形状都一致。`give` 按 **handle id** 找票而不是按位置（一个容器可以把同一个资源指名两次，删掉任一个只还一条）；找不到票计 `prop_container_unheld` 而不是忽略——那意味着容器指名了属性从未持有的东西。
+- `equals`/`hashCode`/`toString` **逐个写明**：Kotlin 的 `by` 委托不覆盖从 `Any` 继承的三个成员，而一个按身份比较的列表会改变 `pack == listOf(a, b)` 的答案。
+- 这里**任何东西都不许抛**：容器变更夹在用户代码与引擎一次 `unreference` 之间，失败一律是"一个答案 + 一格计数"（`prop_lease_fail`/`prop_write_detached`/`prop_container_unheld`）。
+
+**六格新账本**（每格都要在字段、`counted()`、`probeState()` 三处登记，`counted()` 是没有 default 的 `when`）：`prop_container_take`/`prop_container_release`/`prop_container_attach`/`prop_container_detach`/`prop_container_wrap`/`prop_container_unheld`。
+
+**已知静默路径（明写）**：元素在 take 之前就已经死时，`ContainerRefs.refCountedId` 先问 `NodeAccess.isRefCounted(id)`（即 `isClass(id,"RefCounted")`），对死 id 答 false，于是**在 `RefCountBridge.pointerOf` 之前**返回 null、不计数、`prop_lease_fail` 保持 0。抓住它的是 take/release 的**算术**断言，不是某一格计数。
+
+**验收：w 组重排 + 七组新用例，全部在同一个 Kotlin 方法内部、不插任何属性读取。** 别名方法改为返回 `packAlias.size`/`stylesAlias.size`（不再读导出属性）；w3 变成 `add → release 创建凭证 → 查存活 → remove → 查死`，全程不读属性。正例构建 `547260d8e79eea42`，`EXPORT_RESULT failures=0`、退出码 0、全场恰好 1 条白名单 ERROR，18 条 `EXPORT_OBSERVE`：
+
+```
+w3-list  id=… created=1 added=2 died=false heldAlive=true held=1 dead=true
+w3-map   id=… created=1 added=2 died=false heldAlive=true held=1 dead=true
+w7-list  id=… created=1 added=2 died=false alive=true      ← 评审点名的正例
+w7-map   id=… created=1 added=2 died=false alive=true
+w8       id=… died=false held=true  dead=true               ← iterator().remove()
+w9       id=… died=false held=true  dead=true               ← subList(0,size).clear()
+w10      first=… second=… firstDied=false firstHeld=true firstDead=true secondAlive=true
+         secondBefore=2 secondDied=false secondHeld=true secondDead=true   ← Map.Entry.setValue
+w11      first=… second=… firstDied=false secondDied=false bothHeld=true firstDead=true
+         secondAlive=true secondDead=true                   ← putAll / keys.remove / values.remove
+w12      one=… oneDied=false oneHeld=true oneDead=true twoDied=false twoHeld=true
+         threeDied=false threeHeld=true twoDead=true threeDead=true   ← add / set(0,·) / addAll / clear
+w12b     id=… died=false before=1 alive=true refs=1         ← 自重赋值不掉零（list）
+w10b     id=… died=false before=1 alive=true refs=1         ← 自重赋值不掉零（entry）
+w13      id=… added=1 died=true dead=true                   ← 脱离属性后不再持有
+```
+
+**w7 就是评审要的那一条**：`alias.add(fresh)` → `fresh.release()` 放掉创建凭证 → 元素 `alive=true`，并且**跨两帧**仍活、经导出通道读回同一个 id；`alias.remove`/`clear` 之后直接观察旧 id **立即失效**（`dead=true`），不读任何属性。w13 是脱离的一半：`pack = listOf()` 之后 `packAlias.add(fresh)` 不取票（`added=1 died=true dead=true`），随后恢复属性。
+
+**尾态账本**：`prop_container_take=19 prop_container_release=19`（**恰好闭合**）、`prop_container_attach=31 prop_container_detach=21 prop_container_wrap=16 prop_container_unheld=0`，而三条防线一格都没动：`prop_settle_changed=0`、`prop_reconcile_take=0`、`prop_reconcile_drop=0`、`prop_reconcile_fail=0`、`prop_reconcile_skip=0`、`prop_lease_fail=0`、`prop_write_detached=0`。`prop_get_dead=1`（只可能是那个被 `free()` 的节点导出）、`owned_live=0`、`instances_alive=0`、`conn_live=0`、`script_refs_held=0`，`owned` 账闭合（`owned_open=89 = owned_released=74 + owned_dropped_on_free=15`，`owned_gone=0`）。`prop_settle_changed=0` 是这一批**最要紧的一格**：读时对齐已经无事可做，所有权确实搬到了变更时。
+
+**k 组改向**：k5 的别名段改认 `prop_container_take/release/attach/detach`，并在 begin 阶段断 `prop_container_wrap` 的**增量为 0**——语义是"属性指名的就是作者手里那一个对象，没有被复制、没有被换掉"。
+
+**六份负例**（都是真跑出来的，日志头记录脚手架原文、构建摘要、退出码与决定性观察行）：
+
+1. **N4 工厂改写关掉**（`p0-2-container-negative-factory.log`）：`failures=51`，红的**只有**容器别名用例，且 `prop_container_wrap == 0` 那条断言也一起红。
+2. **N5 工厂改写开着、容器钩子变 no-op**（`…-negative-hooks.log`）：`failures=50`，而 `wrap == 0` **保持绿**——把两半隔离开；同时 `prop_settle_changed`/`prop_reconcile_*` 开始有数，证明防线最终会接住，但那不是契约。
+3. **N6 摘掉 detach**（`…-negative-detach.log`）：`failures=5`，**全部**是 w13，观察从"脱离后不持有"翻成泄漏。
+4. **N7 拒绝拼写**（`…-negative-refusal.log`）：在 `export_holder.kt` 里放一个 `toMutableList()` ⇒ **构建失败**，报文 `export_holder.kt:501` 点名行号（生成器报的行号是 1-based 且正确：`tokenize` 的 `lineOf` 给 1-based，`GeneratorReport.add` 打 `number + 1`，调用方传 `token.line - 1`——已按真实行号核对），且**一份生成源码都不留**。
+5. **N8 容器顺序反过来（先还旧再取新）**（`…-negative-order.log`，构建 `f2f3adf9636b3c13`）：`failures=8`，**恰好** w12b×4 + w10b×4，观察从 `before=1 alive=true refs=1` 翻成 `before=1 alive=false refs=-1`。这是 take→mutate→give-back 的承重证明。附带诊断：N8 之下那次"对象已死之后的 take"是**静默跳过**的（`prop_lease_fail` 仍为 0），原因就是上面那条 `isRefCounted(死 id) == false` 的路径——所以抓住 N8 的是存活格与算术格，不是失败计数格。
+6. **N1 重测：摘掉生成的访问器**（`…-negative-accessors.log`，构建 `e0b52d43dc601a04`）：`failures=44`，`prop_container_attach=0 prop_container_take=0` ⇒ **挂载只可能来自生成的访问器**，作者手里那个 `mutableListOf()` 本身不会自动安全。但这一份**不是干净隔离**，不拿它当主证：访问器摘掉之后整张脚本表连带退化，方法在跑到一半时变成 `Nonexistent function 'kotlin_state (via call)'`、`instances_alive=4`、w 组的 `EXPORT_OBSERVE` 一条都没打出来。容器机制的隔离由 N4/N5/N6/N8 承担。
+
+**N2 重测（诚实上报）**：把容器 getter 的 settle 摘掉，现在是**退出码 0、`failures=0`**（`p0-2-container-negative-settle.log`），而上一轮同样的脚手架是 `failures=10`。这不是"负例没了"，而是**所有权从读时搬到了变更时**的直接测量：评审允许"保留 getter/dispatch 对账作为防线"，防线被摘掉而契约仍全绿，正是防线已不承重的定义。
+
+**摘要等值约定照旧成立**：剥掉 N8 脚手架重建，部署摘要**逐字节回到 `547260d8e79eea42`**；剥掉 N1 脚手架重建，同样回到 `547260d8e79eea42` ⇒ 脚手架没有留在货里。`python3 dev.py check` **exit 0、56 场全绿**（`logs/qoder-parity/p0-2-container-check.log`），`python3 dev.py verify-generator` 的 39 条拒绝与 `generator-full-build`（`deploy refused, library and sources byte-identical to the last good build`）在同一摘要下全部照旧。
+
+**留下的边界（明写）**：
+- **不是**覆盖拼写造出来的可变容器（例如作者自己写的一个 `MutableList` 实现类、或从引擎侧交进来的可变列表）走 `rebind` 的"包一层"分支，别名语义与身份都保留；但 Kotlin/Native 的 `is MutableList` 运行期答案不可靠，所以那里是 `as? MutableList` **失败即原样装入**——这一支只有防线覆盖，没有变更时钩子。`prop_container_wrap` 数的是走通的那一支。
+- 死元素在 take 时被静默跳过（上面那条 `refCountedId` 路径），靠算术断言抓。
+- `[未验证]` 产物侧（macOS/iOS/Android）未随本批重跑，与 #65/#60 一起收。
+- Inspector 里数组/字典行编辑的**鼠标**路径仍未 GUI 实测（#18），与 3.3/3.4/3.8 同一条边界。
