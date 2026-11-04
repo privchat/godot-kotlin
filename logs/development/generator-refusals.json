@@ -246,6 +246,18 @@
       "tmp_chain_final_member.kt"
     ]
   },
+  "chain-override-final-implicit": {
+    "file": "tmp_chain_override_final_implicit.kt",
+    "line": 8,
+    "phrase": "is marked `final override`, which closes the chain",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_chain_override_final_implicit.kt",
+      "tmp_chain_implicit_middle.kt",
+      "tmp_chain_implicit_root.kt"
+    ]
+  },
   "chain-export-shape-clash": {
     "file": "tmp_chain_export_shape_clash.kt",
     "line": 8,
@@ -277,6 +289,18 @@
     "files": [
       "tmp_chain_export_override_final.kt",
       "tmp_chain_export_final_root.kt"
+    ]
+  },
+  "chain-export-final-implicit": {
+    "file": "tmp_chain_export_final_implicit.kt",
+    "line": 8,
+    "phrase": "is marked `final override`, which closes the chain",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_chain_export_final_implicit.kt",
+      "tmp_chain_export_implicit_middle.kt",
+      "tmp_chain_export_implicit_root.kt"
     ]
   },
   "abstract-script-class": {

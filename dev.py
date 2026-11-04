@@ -867,6 +867,24 @@ CASE_REFUSALS = [
        "open class TmpChainFinalMember : GodotScript() {\n"
        "    fun kotlin_locked(): Long = 1L\n"
        "}\n")]),
+    # #63: the other half of the same rule. An `override` is open *implicitly*, so the layer that closes a chain is
+    # the one that says `final override` — and the refusal has to name that spelling rather than "is not `open`",
+    # because the member the leaf is looking at does carry `override`. Three files, because "which layer closed it?"
+    # is not a question one file can answer: the root is `open`, the middle closes, the leaf tries anyway.
+    ("chain-override-final-implicit",
+     "class TmpChainOverrideFinalImplicit : TmpChainImplicitMiddle() {\n"
+     "    override fun kotlin_layer(): Long = 3L\n"
+     "}\n",
+     "is marked `final override`, which closes the chain",
+     [("tmp_chain_implicit_middle.kt",
+       "open class TmpChainImplicitMiddle : TmpChainImplicitRoot() {\n"
+       "    final override fun kotlin_layer(): Long = 2L\n"
+       "}\n"),
+      ("tmp_chain_implicit_root.kt",
+       "open class TmpChainImplicitRoot : GodotScript() {\n"
+       "    open fun kotlin_layer(): Long = 1L\n"
+       "}\n")],
+     1),
     # The property channel is keyed by name too, and its entry carries a type and a `val`/`var` — so a subclass that
     # re-declares an inherited export with a different shape is not "narrowing" it, it is two entries under one name.
     ("chain-export-shape-clash",
@@ -898,6 +916,22 @@ CASE_REFUSALS = [
        "open class TmpChainExportFinalRoot : GodotScript() {\n"
        "    @Export var seed: Long = 1\n"
        "}\n")]),
+    # The exported-property channel answers the same question with the same rule, so it gets its own three-layer case:
+    # a `final override var` in the middle is what closes it, and the leaf's `@Export override var` is the attempt.
+    ("chain-export-final-implicit",
+     "class TmpChainExportFinalImplicit : TmpChainExportImplicitMiddle() {\n"
+     "    @Export override var depth: Long = 3\n"
+     "}\n",
+     "is marked `final override`, which closes the chain",
+     [("tmp_chain_export_implicit_middle.kt",
+       "open class TmpChainExportImplicitMiddle : TmpChainExportImplicitRoot() {\n"
+       "    @Export final override var depth: Long = 2\n"
+       "}\n"),
+      ("tmp_chain_export_implicit_root.kt",
+       "open class TmpChainExportImplicitRoot : GodotScript() {\n"
+       "    @Export open var depth: Long = 1\n"
+       "}\n")],
+     1),
     ("abstract-script-class",
      "abstract class TmpAbstractScriptClass : GodotScript() {\n"
      "    fun kotlin_one(): Long = 1L\n"
@@ -1545,6 +1579,62 @@ CASE_ACCEPTED_INHERITED = (
 )
 
 
+# #63's positive control, and the only three-layer chain here: Kotlin re-opens the member an `override` replaces, so
+# one `open` at the root is enough for `override` → `override` below it, and a generator that read only the `open`
+# modifier would refuse the third layer. Each layer also declares a member of its own, so the leaf's count is the sum
+# the merge has to reach — its own two plus one inherited from each layer above — and a merge that dropped an
+# ancestor, or kept the overridden name twice, gets a different number. `depth` is the same claim on the exported
+# channel: overridden twice, and it arrives in the leaf's table once.
+CASE_ACCEPTED_IMPLICIT_OPEN = (
+    "accepted-implicit-open",
+    [("tmp_accepted_implicit_root.kt",
+      "open class TmpAcceptedImplicitRoot : GodotScript() {\n"
+      "    @Export open var depth: Long = 1\n"
+      "\n"
+      "    open fun kotlin_layer(): Long = 1L\n"
+      "\n"
+      "    fun root_only(): Long = 10L\n"
+      "}\n"),
+     ("tmp_accepted_implicit_middle.kt",
+      "open class TmpAcceptedImplicitMiddle : TmpAcceptedImplicitRoot() {\n"
+      "    @Export override var depth: Long = 2\n"
+      "\n"
+      "    override fun kotlin_layer(): Long = 2L\n"
+      "\n"
+      "    fun middle_only(): Long = 20L\n"
+      "}\n"),
+     ("tmp_accepted_implicit_leaf.kt",
+      "class TmpAcceptedImplicitLeaf : TmpAcceptedImplicitMiddle() {\n"
+      "    @Export override var depth: Long = 3\n"
+      "\n"
+      "    override fun kotlin_layer(): Long = 3L\n"
+      "\n"
+      "    fun kotlin_state(): String = \"depth=$depth layer=${kotlin_layer()}\"\n"
+      "}\n")],
+    "TmpAcceptedImplicitLeaf(4 methods, 1 properties, inherits TmpAcceptedImplicitMiddle → TmpAcceptedImplicitRoot)",
+)
+
+# The other direction of the same rule: `final override` is *legal* Kotlin — it is how an author closes a chain — so
+# the layer that carries it has to be mounted rather than refused. A `final` field that made the generator refuse
+# every `final override` would satisfy both negatives above and fail here.
+CASE_ACCEPTED_FINAL_OVERRIDE = (
+    "accepted-final-override",
+    [("tmp_accepted_final_root.kt",
+      "open class TmpAcceptedFinalRoot : GodotScript() {\n"
+      "    @Export open var depth: Long = 1\n"
+      "\n"
+      "    open fun kotlin_layer(): Long = 1L\n"
+      "}\n"),
+     ("tmp_accepted_final_middle.kt",
+      "open class TmpAcceptedFinalMiddle : TmpAcceptedFinalRoot() {\n"
+      "    @Export final override var depth: Long = 2\n"
+      "\n"
+      "    final override fun kotlin_layer(): Long = 2L\n"
+      "}\n")],
+    "TmpAcceptedFinalMiddle(1 methods, 1 properties, inherits TmpAcceptedFinalRoot)",
+)
+
+
 # The shape B5b refused and B5c honours: one inherited name, two entries, and disjoint windows *because* the base
 # defaults its second parameter. The root answers 1..2, the leaf 3..3, so no count reaches both bodies — the same
 # arithmetic `chain-overload-windows-overlap` refuses from the other side, and a rule that refused every cross-file
@@ -1969,7 +2059,7 @@ def verify_generator():
     # …and the positive controls, on the same generator run, so the list above cannot be satisfied by a scanner that
     # refuses everything.
     for accepted in (CASE_ACCEPTED, CASE_ACCEPTED_CHAIN, CASE_ACCEPTED_DEFAULTS, CASE_ACCEPTED_INHERITED,
-                        CASE_ACCEPTED_CHAIN_WINDOWS):
+                        CASE_ACCEPTED_CHAIN_WINDOWS, CASE_ACCEPTED_IMPLICIT_OPEN, CASE_ACCEPTED_FINAL_OVERRIDE):
         case, expected = accepted[0], accepted[-1]
         bodies = accepted[1] if isinstance(accepted[1], list) else [("tmp_" + case.replace("-", "_") + ".kt", accepted[1])]
         paths = [SCRIPT_SOURCES / name for name, _ in bodies]

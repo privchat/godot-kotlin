@@ -1,0 +1,19 @@
+# #63 override implicit openness / final override -- before generator
+# script-tables.gradle.kts sha256 = e8d5f280bdabfa8c294a00c5af4a2c0c60149d7ea17178d989ae10c9f641db4d
+# pre-fix splice applied: True
+
+case chain-override-final-implicit: exit 1; phrase 'is marked `final override`, which closes the chain' MISSING; refusal lines in own files = ['8'] (expected 1); deployed artifacts unchanged; verdict FAIL
+    tmp_chain_override_final_implicit.kt:8: `TmpChainOverrideFinalImplicit.kotlin_layer` is marked `override` but `TmpChainImplicitMiddle.kotlin_layer` (declared at tmp_chain_implicit_middle.kt:8) is not `open`, so there is nothing to override
+
+case chain-export-final-implicit: exit 1; phrase 'is marked `final override`, which closes the chain' MISSING; refusal lines in own files = ['8'] (expected 1); deployed artifacts unchanged; verdict FAIL
+    tmp_chain_export_final_implicit.kt:8: `TmpChainExportFinalImplicit.depth` is marked `override` but `TmpChainExportImplicitMiddle.depth` (declared at tmp_chain_export_implicit_middle.kt:8) is not `open`
+
+case accepted-implicit-open: exit 1; expected table 'TmpAcceptedImplicitLeaf(4 methods, 1 properties, inherits TmpAcceptedImplicitMiddle → TmpAcceptedImplicitRoot)' MISSING; verdict FAIL
+    tmp_accepted_implicit_leaf.kt:10: `TmpAcceptedImplicitLeaf.kotlin_layer` is marked `override` but `TmpAcceptedImplicitMiddle.kotlin_layer` (declared at tmp_accepted_implicit_middle.kt:10) is not `open`, so there is nothing to override
+    tmp_accepted_implicit_leaf.kt:8: `TmpAcceptedImplicitLeaf.depth` is marked `override` but `TmpAcceptedImplicitMiddle.depth` (declared at tmp_accepted_implicit_middle.kt:8) is not `open`
+
+case accepted-final-override: exit 0; expected table 'TmpAcceptedFinalMiddle(1 methods, 1 properties, inherits TmpAcceptedFinalRoot)' FOUND; verdict PASS
+    generateScriptTables: 29 source file(s) → ApiStore(19 methods, 0 properties), ArityBase(5 methods, 1 properties), ArityChild(8 methods, 2 properties, inherits ArityBase), ArityStore(14 methods, 1 properties), ArrayStore(18 methods, 1 properties), BoundaryStore(22 methods, 1 properties), CallableStore(14 methods, 1 properties), ChainBase(6 methods, 5 properties), ChainChild(9 methods, 7 properties, inherits ChainMiddle → ChainBase), ChainMiddle(8 methods, 6 properties, inherits ChainBase), ClosureStore(10 methods, 1 properties), DebugStore(3 methods, 2 properties), DefectProbeStore(12 methods, 0 properties), Enemy(8 methods, 2 properties), ExportHolder(54 methods, 13 properties), FaultProbe(3 methods, 1 properties), LeakStore(8 methods, 1 properties), MemberStore(8 methods, 1 properties), MemberStoreB(2 methods, 0 properties), ObjectListStore(19 methods, 1 properties), Player(37 methods, 4 properties), RefStore(13 methods, 1 properties), SignalArgsStore(25 methods, 1 properties), SignalStore(9 methods, 1 properties), StressStore(7 methods, 1 properties), SyntaxStore(7 methods, 3 properties), ThreadRefStore(7 methods, 1 properties), TmpAcceptedFinalMiddle(1 methods, 1 properties, inherits TmpAcceptedFinalRoot), TmpAcceptedFinalRoot(1 methods, 1 properties)
+
+# restored script-tables.gradle.kts sha256 = db0664cb2695ced6eb6a30b6e16fd4d5b2e5e3d334b9f237127e22611c0e4fa0 (matches db0664cb2695ced6eb6a30b6e16fd4d5b2e5e3d334b9f237127e22611c0e4fa0: True)
+# before: 1/4 case(s) passed

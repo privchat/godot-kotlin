@@ -97,7 +97,10 @@
 //     overlap** across the chain or inside one class (two entries answering the same argument count — disjoint
 //     windows are the legal inherited overload and both entries are kept; an exported property that differs in
 //     type or in `val`-vs-`var` is refused the same way it always was); a leaf that re-declares an
-//     inherited name without `override`, or uses `override` on a final base member; and an `override` that
+//     inherited name without `override`, or uses `override` on a base member that cannot be replaced — which is
+//     **not** the same as "is not marked `open`": Kotlin leaves an `override` open implicitly, so a three-layer
+//     chain carries one `open` at the root and `override` on both layers below it, and only `final override`
+//     closes the chain again ([overridable]); and an `override` that
 //     **restates** an inherited default. The restatement is refused and the ancestor's literal is copied onto the
 //     leaf's entry ([carryInheritedDefaults]) — Kotlin's own rule is that an override does not declare defaults, and
 //     the leaf's table is the only one a call reads, so a caller that stops early has to be answered with the value
@@ -289,6 +292,8 @@ class ParsedMethod(
     val returnType: String?,
     val open: Boolean = false,
     val overrides: Boolean = false,
+    /** The `final` modifier, which only matters on an `override` — see [overridable]. */
+    val final: Boolean = false,
     val owner: String = "",
     val fileName: String = "",
     val line: Int = 0,
@@ -475,6 +480,8 @@ class ParsedProperty(
     val writable: Boolean,
     val open: Boolean = false,
     val overrides: Boolean = false,
+    /** The `final` modifier, which only matters on an `override` — see [overridable]. */
+    val final: Boolean = false,
     val owner: String = "",
     val fileName: String = "",
     val line: Int = 0,
@@ -4047,6 +4054,7 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     parsed.nameToken.line,
                     open = "open" in modifiers,
                     overrides = "override" in modifiers,
+                    final = "final" in modifiers,
                 )
                 if (signaled) {
                     if (method.returnType != null) {
@@ -4132,6 +4140,7 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         keywordToken.line,
                         open = "open" in modifiers,
                         overrides = "override" in modifiers,
+                        final = "final" in modifiers,
                     )
                 )
             }
@@ -4168,15 +4177,35 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
 
 /** The declaring class, file and line written onto a member, so a clash message can point at the base too. */
 fun ParsedMethod.ownedBy(
-    owner: String, fileName: String, line: Int, open: Boolean, overrides: Boolean,
+    owner: String, fileName: String, line: Int, open: Boolean, overrides: Boolean, final: Boolean,
 ): ParsedMethod =
-    ParsedMethod(name, arguments, returnType, open, overrides, owner, fileName, line)
+    ParsedMethod(name, arguments, returnType, open, overrides, final, owner, fileName, line)
 
 /** The same for an exported property. */
 fun ParsedProperty.ownedBy(
-    owner: String, fileName: String, line: Int, open: Boolean, overrides: Boolean,
+    owner: String, fileName: String, line: Int, open: Boolean, overrides: Boolean, final: Boolean,
 ): ParsedProperty =
-    ParsedProperty(name, type, literal, range, writable, open, overrides, owner, fileName, line, declarationEnd)
+    ParsedProperty(name, type, literal, range, writable, open, overrides, final, owner, fileName, line, declarationEnd)
+
+/**
+ * Whether a subclass may replace this method — Kotlin's rule, not a guess about the class hierarchy.
+ *
+ * `open` is the spelling an author writes on a *first* declaration. An `override` is open **implicitly**: Kotlin
+ * re-opens the member it replaces unless the author writes `final override` to close the chain again, so a
+ * three-layer chain (`open fun f` → `override fun f` → `override fun f`) is legal with only one `open` in it, and
+ * reading only the `open` modifier would refuse the third layer. `final` on a non-override is a no-op in Kotlin
+ * (a plain member is final already), so it decides nothing here.
+ */
+fun overridable(method: ParsedMethod): Boolean = method.open || (method.overrides && !method.final)
+
+/** The same for an exported property, whose `override` is implicitly open by the identical rule. */
+fun overridable(property: ParsedProperty): Boolean = property.open || (property.overrides && !property.final)
+
+/** How a clash message has to name a member [overridable] just said no to. */
+fun finalityOf(open: Boolean, overrides: Boolean, final: Boolean): String = when {
+    overrides && final -> "is marked `final override`, which closes the chain"
+    else -> "is not `open`"
+}
 
 /**
  * One script class as the engine sees it: its own declarations plus everything its chain makes reachable.
@@ -4190,8 +4219,9 @@ fun ParsedProperty.ownedBy(
  * A name two classes both declare is not merged silently. Four shapes need a decision, and each is refused rather
  * than guessed, because the difference is visible in the engine's behaviour, not only in Kotlin's:
  *  * the same signature in both, where the subclass did not write `override`, or wrote it over a base member that
- *    is not `open` — the base cannot be replaced at all, and a table that silently took the leaf's body would be
- *    answering a question the compiler refused to ask;
+ *    cannot be replaced ([overridable]: not `open`, and not an `override` Kotlin leaves open implicitly) — the
+ *    base cannot be replaced at all, and a table that silently took the leaf's body would be answering a question
+ *    the compiler refused to ask;
  *  * a re-declaration (with or without `override`) of a **final** base member — a `var` replaced by a `val`, or a
  *    signal whose parameter types moved, is the same class of mistake;
  *  * two same-name members whose **arity windows overlap** — `f(a)` in the base and `f(a, b = 1)` in the subclass
@@ -4246,13 +4276,14 @@ fun mergeInherited(script: ParsedScript, ancestors: List<ParsedScript>, report: 
                 if (candidate.name in ancestorSignals && signalNames.add(candidate.name)) signals.add(candidate)
                 continue
             }
-            if (existing.overrides && !candidate.open) {
+            if (existing.overrides && !overridable(candidate)) {
                 report.add(
                     script.fileName,
                     existing.line - 1,
                     "`${script.className}.${existing.name}` is marked `override` but " +
                         "`${ancestor.className}.${candidate.name}` (declared at ${candidate.fileName}:${candidate.line}) " +
-                        "is not `open`, so there is nothing to override",
+                        "${finalityOf(candidate.open, candidate.overrides, candidate.final)}, so there is nothing " +
+                        "to override",
                 )
                 failed = true
                 continue
@@ -4265,7 +4296,11 @@ fun mergeInherited(script: ParsedScript, ancestors: List<ParsedScript>, report: 
                         "`${ancestor.className}.${candidate.name}` (declared at ${candidate.fileName}:${candidate.line}) " +
                         "without `override` — " +
                         (if (candidate.open) "the base member is `open`, so say `override` to replace it"
-                        else "the base member is final, so it cannot be replaced; rename one of them"),
+                        else if (overridable(candidate)) "the base member is itself an `override`, which Kotlin " +
+                            "leaves open, so say `override` to replace it"
+                        else "the base member " +
+                            "${finalityOf(candidate.open, candidate.overrides, candidate.final)}, so it cannot be " +
+                            "replaced; rename one of them"),
                 )
                 failed = true
                 continue
@@ -4314,13 +4349,13 @@ fun mergeInherited(script: ParsedScript, ancestors: List<ParsedScript>, report: 
                 failed = true
                 continue
             }
-            if (existing.overrides && !candidate.open) {
+            if (existing.overrides && !overridable(candidate)) {
                 report.add(
                     script.fileName,
                     existing.line - 1,
                     "`${script.className}.${existing.name}` is marked `override` but " +
                         "`${ancestor.className}.${candidate.name}` (declared at ${candidate.fileName}:${candidate.line}) " +
-                        "is not `open`",
+                        finalityOf(candidate.open, candidate.overrides, candidate.final),
                 )
                 failed = true
                 continue
@@ -4372,7 +4407,8 @@ fun carryInheritedDefaults(leaf: ParsedMethod, ancestor: ParsedMethod): ParsedMe
         if (inherited == null) argument else ParsedArgument(argument.name, argument.type, inherited)
     }
     return ParsedMethod(
-        leaf.name, arguments, leaf.returnType, leaf.open, leaf.overrides, leaf.owner, leaf.fileName, leaf.line,
+        leaf.name, arguments, leaf.returnType, leaf.open, leaf.overrides, leaf.final, leaf.owner, leaf.fileName,
+        leaf.line,
     )
 }
 

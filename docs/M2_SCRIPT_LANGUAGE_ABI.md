@@ -1562,3 +1562,58 @@ instances_alive=0 created=137 freed=135   （进程退出那一行 freed=137）
 - 防线负例里 `detach` 29 对 39（差 10）的**逐站点**分摊 `[未验证]`：本轮没有拿两版 dylib 对跑。
 - `[未验证]` 产物侧（macOS/iOS/Android）未随本批重跑，与 #65/#60 一起收。
 - Inspector 里数组/字典行编辑的**鼠标**路径仍未 GUI 实测（#18）。
+
+## 5sextriginties. P1-3/#63：`override` 是**隐式开放**的——三层继承链与 `final override` 的收口 [已验证@2026-11-05]
+
+### 病根
+
+`mergeInherited`（`binding/script-tables.gradle.kts`）判断"祖先那个成员能不能被子类换掉"时只读 `open` 修饰符：
+
+```kotlin
+if (existing.overrides && !candidate.open) { …"is not `open`, so there is nothing to override"… }
+```
+
+这不是 Kotlin 的规则。Kotlin 里 `open` 是作者写在**首次声明**上的拼法；一个 `override` **自己就是开放的**——编译器把它替换掉的那个成员重新打开，除非作者写 `final override` 把链再关上。于是三层链
+
+```kotlin
+open class Root : GodotScript()   { open fun kotlin_layer(): Long = 1L }
+open class Middle : Root()        { override fun kotlin_layer(): Long = 2L }   // 没有 open，仍然开放
+open class Leaf   : Middle()      { override fun kotlin_layer(): Long = 3L }   // 合法
+```
+
+在 Kotlin 里完全合法（整条链只有一个 `open`），而生成器拒掉第三层，报文还说"nothing to override"——把一条**能编译、能虚分发**的声明说成不存在的成员。反面同样错：`final override` 真正关掉了链，第四层该被拒，而旧报文只能说"not `open`"，指不出作者写的那个 `final`。
+
+### 修法
+
+三个纯函数把"能不能被换掉"与"怎么点名"分开，`ParsedMethod`/`ParsedProperty` 各多带一个 `final` 字段（两个成员解析点都传 `final = "final" in modifiers`，`ownedBy`/`carryInheritedDefaults` 原样转发，所以合并出来的表项不会把它丢掉）：
+
+- `overridable(m) = m.open || (m.overrides && !m.final)`（属性同一条）——**Kotlin 的规则，不是对类层次的猜测**；
+- `finalityOf(open, overrides, final)`：`overrides && final` → "is marked `final override`, which closes the chain"，否则 → "is not `open`"；
+- `mergeInherited` 的两处判定（方法 `:4279`、导出属性 `:4352`）改成 `!overridable(candidate)`，两处报文改用 `finalityOf`。
+
+`!existing.overrides` 那条"重声明却没写 `override`"的分支从两句话变三句：基类成员是 `open`（"say `override` to replace it"）、基类成员**自己是个 `override`**（"is itself an `override`, which Kotlin leaves open, so say `override`"）、或真的关着（`finalityOf`＋"rename one of them"）。三种情况引擎侧行为不同，所以不能共用一句措辞。
+
+`final` 写在**非** `override` 的成员上在 Kotlin 里是空操作（普通成员本来就 final），因此 `overridable` 不看它——这条不是省事，是语义：一个 `final fun f()` 的首次声明与 `fun f()` 的可替换性完全相同，都靠"没有 `open`"被拒。
+
+### 红绿
+
+同一套四例在**改前/改后**两版生成器上各跑一遍（改前版由 `/tmp/red63.py` 把上面三处就地拼回旧形状，跑完按 sha256 断逐字节还原）：
+
+| 案例 | 形状 | 改前 | 改后 |
+| --- | --- | --- | --- |
+| `accepted-implicit-open` | 三层：`open` → `override` → `override`，方法与 `@Export var` 各一条 | **exit 1**，两条 "is not `open`" | exit 0，`TmpAcceptedImplicitLeaf(4 methods, 1 properties, inherits TmpAcceptedImplicitMiddle → TmpAcceptedImplicitRoot)` |
+| `chain-override-final-implicit` | 第四层去覆盖一个 `final override` 方法 | exit 1 但报文是 "is not `open`"（**指不出 `final`**） | exit 1，`tmp_chain_override_final_implicit.kt:8` "is marked `final override`, which closes the chain"，`own_lines=1` |
+| `chain-export-final-implicit` | 同上，`@Export var depth` | 同上 | 同上（`:8`，`own_lines=1`） |
+| `accepted-final-override` | 中层写 `final override`，本身要被**放行** | exit 0（这条改前就对） | exit 0，`TmpAcceptedFinalMiddle(1 methods, 1 properties, inherits TmpAcceptedFinalRoot)` |
+
+第四例是**防过修**的正向控制：把判定从 `candidate.open` 换成 `overridable(candidate)` 之后，`final override` 那一层自己仍然进表（它覆盖的是一个 `open` 的根成员），只有**再下一层**被拒。两条拒绝都另带 `own_lines=1`，即案例文件里的普通辅助声明一行都没被顺手拒掉。日志 `logs/qoder-parity/p1-3-override-implicit-{before,after}.log`（改前 1/4 通过、改后 4/4，两份都记录 `script-tables.gradle.kts` 的 sha256 与还原后逐字节相同）。
+
+### 常设测量
+
+`verify-generator`：拒绝 64→**66** 条、表格正向控制 5→**7** 条、改写正向控制仍 5 条（56 行编译副本断言）、全流水线拒绝 1 条 ⇒ **81 行**输出，`generator-refusals.json` **123 格**。生产计数一字未动（27 份源 / 4 个所有权访问器 / 21 处拥有容器工厂），首尾两次 `Build and deployment verified: 3034d311023930a7`。`dev.py check` exit 0、**56 场**全绿、部署摘要仍是 `3034d311023930a7`（本轮只改生成器的判定与措辞，不改任何运行时字节）。
+
+### 留下的边界（明写）
+
+- 这条判定读的仍是**声明头上的修饰符**，不是全量类型解析：一个成员可替换与否，若取决于生成器看不到的类型（例如基类在脚本链之外的普通 Kotlin 类里），本轮不回答——脚本链只沿脚本类走（`resolveChain`），链外基类的成员本来就不进表。
+- `expect`/`actual`、`abstract` 成员、以及"子类把 `var` 收窄成 `val`"这三类形状沿用既有拒绝（属性形状不同那条在 `mergeInherited` 里另有报文），本轮没有为它们加样例。
+- `[未验证]` 产物侧（macOS/iOS/Android）未随本批重跑，与 #65/#60 一起收。
