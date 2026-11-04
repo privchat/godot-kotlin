@@ -648,6 +648,50 @@ class ExportHolder : Node2D() {
             " mapRefs=" + (if (mapAlive) second.referenceCount else -1L)
     }
 
+    /**
+     * w19 — the value installed is the value of the **whole** right-hand side, and the suffix it carries here is one of
+     * the two that answer their receiver.
+     *
+     * This round's wrong-accept was `pack = mutableListOf<RefCounted>() + tmpRawTail<RefCounted>()`: the call the
+     * expression starts with *is* an owning container, and `plus` copies its elements into a fresh raw one, so the
+     * element added afterwards had nothing to take its reference and died at the caller's own `release()`. Proving the
+     * first call proved nothing about the value installed, and that write is refused at its line now
+     * (`refused-expression-tail-plus`). The shape here is the one the refusal's own remedy names, written the way an
+     * author writes it — the suffix on a continuation line, which Kotlin reads as the same expression. `.also` answers
+     * its receiver, so the object installed is the object the rewrite made owning: `first` gets its lease at the
+     * install, and `second` — added through [tmpAppendGeneric] *after* the install — gets its at the change.
+     */
+    fun kotlin_expression_also_add(): String {
+        val first = Godot.instantiateRef("Gradient", this)
+        val firstId = first.instanceId
+        pack = mutableListOf<RefCounted>()
+            .also { it.add(first) }
+        val firstDied = first.release()
+        val second = Godot.instantiateRef("Gradient", this)
+        val secondId = second.instanceId
+        tmpAppendGeneric(pack, second)
+        val secondDied = second.release()
+        val alive = first.isAlive
+        val secondAlive = second.isAlive
+        return "id=$firstId secondId=$secondId died=$firstDied secondDied=$secondDied alive=$alive " +
+            "secondAlive=$secondAlive size=${pack.size} " +
+            "refs=" + (if (alive) first.referenceCount else -1L) +
+            " secondRefs=" + (if (secondAlive) second.referenceCount else -1L)
+    }
+
+    /**
+     * w19's cleanup: give the two credentials back through the container the property names.
+     *
+     * [kotlin_pack_remove_last] removes through [packAlias], which is w13/w18's retained alias — w19 installs a
+     * container nobody else holds a `var` for, so the removal goes through [tmpClearGeneric] instead. That helper is
+     * ordinary Kotlin the ownership pass does not touch, and it reaches the hooks for the reason w18 rests on: the
+     * object is an `OwnedList`, which *is* a `MutableList`.
+     */
+    fun kotlin_expression_also_clear(): Long {
+        tmpClearGeneric(pack)
+        return pack.size.toLong()
+    }
+
     fun kotlin_state(): String {
         return "id=$instanceId script=$scriptName hits=$hits calls=$calls label=$label count=$count ratio=$ratio " +
             "armed=$armed target=" + kotlin_target_id() + " anchor=" + kotlin_anchor_id() +
@@ -673,4 +717,8 @@ private fun <T> tmpAppendGeneric(xs: List<T>, value: T) {
 
 private fun <K, V> tmpPutGeneric(xs: Map<K, V>, key: K, value: V) {
     (xs as MutableMap<K, V>)[key] = value
+}
+
+private fun <T> tmpClearGeneric(xs: List<T>) {
+    (xs as MutableList<T>).clear()
 }

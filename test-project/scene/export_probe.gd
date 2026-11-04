@@ -1504,6 +1504,57 @@ func _write_time() -> void:
 	_check(_delta(mark, after, "prop_container_release=") == 2.0, "w18",
 		"the two removals did not give their credentials back: %s" % after)
 
+	# w19 — the whole expression, not the call it starts with. `pack = mutableListOf<RefCounted>() +
+	# tmpRawTail<RefCounted>()` was accepted on its first call, and `plus` answered a fresh raw copy: the element added
+	# afterwards took no credential and died at the caller's own `release()` (`alive=false`, `prop_container_take`
+	# unmoved, `prop_container_raw` +1 — the red this round archived in
+	# `logs/qoder-parity/c3-expression-tail-before.log`). Every write whose value is an operation is refused at its line
+	# now, and the refusals are measured in `dev.py` (`refused-expression-tail-*`). What is *accepted* is the shape the
+	# refusal's own remedy names — `.also { }`, which answers its receiver, written on a continuation line so the
+	# expression crosses a newline. This is its runtime half: the object installed is the object the rewrite made owning,
+	# so `first` is leased at the install and `second`, added through the generic helper afterwards, at the change.
+	mark = _script_probe()
+	seen = _observe("w19", str(host.call("kotlin_expression_also_add")))
+	after = _script_probe()
+	var w19_id = _id(seen, "id=")
+	var w19_second_id = _id(seen, "secondId=")
+	_check(_text(seen, "died=") == "false", "w19",
+		"the caller's own release was the first element's last reference, so the install leased nothing: %s" % seen)
+	_check(_text(seen, "secondDied=") == "false", "w19",
+		"the caller's own release was the second element's last reference, so the add took no credential: %s" % seen)
+	_check(_text(seen, "alive=") == "true", "w19",
+		"the element the expression installed did not survive the method's return: %s" % seen)
+	_check(_text(seen, "secondAlive=") == "true", "w19",
+		"the element added after the install did not survive the method's return: %s" % seen)
+	_check(_cell(seen, "size=") == 2, "w19",
+		"the container the expression answered is not the one the property names: %s" % seen)
+	_check(_cell(seen, "refs=") == 1, "w19",
+		"the install's lease is not the first element's only remaining reference: %s" % seen)
+	_check(_cell(seen, "secondRefs=") == 1, "w19",
+		"the container's credential is not the second element's only remaining reference: %s" % seen)
+	_check(is_instance_id_valid(w19_id), "w19", "the first element is no longer in ObjectDB: %s" % seen)
+	_check(is_instance_id_valid(w19_second_id), "w19", "the second element is no longer in ObjectDB: %s" % seen)
+	_check(_delta(mark, after, "prop_write_take=") == 1.0, "w19",
+		"the install did not lease the element the expression carried: %s" % after)
+	_check(_delta(mark, after, "prop_container_take=") == 1.0, "w19",
+		"the add through the installed container was not accounted as one take: %s" % after)
+	_check(_delta(mark, after, "prop_container_raw=") == 0.0, "w19",
+		"an expression suffix installed a raw container behind a property: %s" % after)
+	_check(_delta(mark, after, "prop_container_attach=") == 1.0, "w19",
+		"the container the expression answered was not attached: %s" % after)
+	_check(_delta(mark, after, "prop_container_detach=") == 1.0, "w19",
+		"the value the property stopped naming was not detached: %s" % after)
+	_check(_delta(mark, after, "prop_settle_changed=") == 0.0, "w19",
+		"reading the property had to repair what the install and the add already owned: %s" % after)
+	mark = _script_probe()
+	host.call("kotlin_expression_also_clear")
+	after = _script_probe()
+	_check(not is_instance_id_valid(w19_id), "w19", "removing through the property kept the first element's reference")
+	_check(not is_instance_id_valid(w19_second_id), "w19",
+		"removing through the property kept the second element's reference")
+	_check(_delta(mark, after, "prop_container_release=") == 2.0, "w19",
+		"the two removals did not give their credentials back: %s" % after)
+
 	host.free()
 	host = null
 	var group_after = _script_probe()

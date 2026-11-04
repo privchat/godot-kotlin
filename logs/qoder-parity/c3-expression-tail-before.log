@@ -1,0 +1,107 @@
+# 子项 C 再续（评审 38aa40c 交回）改前红例 — 端到端，树 HEAD=0eb04c3（生产文件一字未改）
+# 日期 2026-11-05（本机 macOS arm64，openjdk 17 LTS：/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home）
+# 平台指纹（红例真跑那一次的原样首行）：
+#   Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+#   [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+# 基线摘要：改前树（38aa40c）＝ 38604b3994a206fd；红例脚手架构建 ＝ 0792696031b56d99。
+# 评审在独立临时副本的证据原样入库：logs/qoder-parity/codex-c-expression-tail-input.kt / -generated.kt / codex-c-expression-tail.log。
+
+脚手架（三处，改后全部剥离；剥离与重建见 c3-expression-tail-after.log §6）：
+  binding/src/scripts/kotlin/tmp_c3_review.kt      ← 评审输入原文，只把 package/import 换成本源集的 test.project
+  binding/src/scripts/kotlin/export_holder.kt      ← 临时加 2 个顶层 helper + kotlin_expression_tail()
+  test-project/scene/export_probe.gd               ← 临时加 w19 五条契约断言
+
+临时加进 export_holder.kt 的原文（逐字）：
+
+    fun kotlin_expression_tail(): String {
+        pack = mutableListOf<RefCounted>() + tmpRawTail<RefCounted>()
+        val fresh = Godot.instantiateRef("Gradient", this)
+        val freshId = fresh.instanceId
+        tmpAppendTail(pack, fresh)
+        val died = fresh.release()
+        return "id=$freshId died=$died alive=${fresh.isAlive} size=${pack.size}"
+    }
+
+    private fun <T> tmpRawTail(): MutableList<T> = mutableListOf<T>()
+    private fun <T> tmpAppendTail(xs: List<T>, value: T) { (xs as MutableList<T>).add(value) }
+
+## 1. 生成器（`:generateScriptTables`，退出码 0）——放行了，而且把左操作数改写成了持有容器
+
+评审副本的生成结果（logs/qoder-parity/codex-c-expression-tail-generated.kt:10，原样）：
+
+    pack = godot.binding.OwnedContainers.listOf<RefCounted>() + rawFactory<RefCounted>()
+
+本机树上同一份脚手架的编译副本与作者原文的全部差别（`diff`，只有两行；helper 两处逐字未动）：
+
+    11c11
+    <  @Export var pack: List<RefCounted> = listOf()
+    ---
+    >  @Export var pack: List<RefCounted> = godot.binding.OwnedContainers.listOf(); get() = …settle…; set(value) { …take…reattach…field = value…install… }
+    14c14
+    <    pack = mutableListOf<RefCounted>() + rawFactory<RefCounted>()
+    ---
+    >    pack = godot.binding.OwnedContainers.listOf<RefCounted>() + rawFactory<RefCounted>()
+
+即：创建遍改写了**首调用**，赋值面（`Provenance.owning` 的 `:1887–1889`）只凭 `call.head in ownedCalls` 就接受，
+整个右侧表达式没人核验。标准 Kotlin 的 `plus` 把元素逐个复制进一个**新的原始 List**，装进属性的是那个副本。
+
+改前同一棵树上的 `python3 dev.py verify-generator` **exit 0**，53 条拒绝 + 5 条表格正向控制 + 3 条改写正向控制全过，
+表格里 `ExportHolder(50 methods, 13 properties)`（49 + 脚手架那一个）——脚手架那一行没有被任何一条案例抓住。
+
+## 2. 一键构建（`python3 dev.py build`，退出码 0）
+
+    Build and deployment verified: 0792696031b56d99
+
+部署副本里那一行（`test-project/scripts/export_holder.kt`，行号＝真实 1-based 文件行）：
+
+    651:    fun kotlin_expression_tail(): String {
+    652:        pack = mutableListOf<RefCounted>() + tmpRawTail<RefCounted>()
+    655:        tmpAppendTail(pack, fresh)
+    687:private fun <T> tmpRawTail(): MutableList<T> = mutableListOf<T>()
+    689:private fun <T> tmpAppendTail(xs: List<T>, value: T) {
+
+## 3. 真跑（`Godot --headless res://scene/export_probe.tscn`，退出码 1，`EXPORT_RESULT failures=5`）
+
+观察行与五条失败（原样；五条**全部**是 w19，一条都不在别处）：
+
+    EXPORT_OBSERVE w19 id=-9223372005145836022 died=true alive=false size=1
+    EXPORT_FAIL w19: the element added after an expression tail did not survive the method's return: id=-9223372005145836022 died=true alive=false size=1
+    EXPORT_FAIL w19: the caller's own release was the element's last reference, so the add took no credential: id=-9223372005145836022 died=true alive=false size=1
+    EXPORT_FAIL w19: the element an expression tail left unowned is no longer in ObjectDB: id=-9223372005145836022 died=true alive=false size=1
+    EXPORT_FAIL w19: the add into the raw copy took no reference: …
+    EXPORT_FAIL w19: an expression tail installed a raw container behind a property: …
+    EXPORT_RESULT failures=5
+
+尾态账本（原样摘录）：
+
+    prop_write_take=47 prop_write_release=33 prop_write_detached=0 prop_settle_changed=0
+    prop_container_take=24 prop_container_release=24 prop_container_attach=38 prop_container_detach=29
+    prop_container_raw=25 prop_container_unheld=0 prop_take_dead=2
+    owned[owned_open=102 owned_released=87 owned_dropped_on_free=15 owned_gone=0 owned_live=0]
+
+归因（逐格）：`prop_container_take` 在 w19 这一段**一格没动**（24＝基线 24），因为 `tmpAppendTail` 拿到的是 `plus`
+交出的原始 `ArrayList`，不是 `OwnedList`，钩子根本不在那个对象上；`prop_container_raw` 由基线 24 变 **25**，正是这一次
+写入装进去的原始容器；三条防线仍然一格未动（`prop_settle_changed=0`、`prop_reconcile_*=0`、`prop_lease_fail=0`、
+`prop_write_detached=0`）⇒ 现有防线**接不住**这条，与评审的判断一致。
+
+## 4. 改前的形状真值表（同一份临时脚本 `tmp_c3_shapes.kt`，13 个写入形状＝9 负 + 4 正；改前只有 1 条拒绝）
+
+    tmp_c3_shapes.kt:18: `toMutableList` here builds a mutable container of `RefCounted`, which the ownership rewrite cannot turn into an owning container …
+    BUILD FAILED in 529ms
+
+即 9 个负例形状里**只有同行直写的 `.toMutableList()`（:18，创建遍的 `refusedMutableFactories` 规则）被拒**，其余 8 个错误放行：
+:16 `+ rawFactory<…>()`、:17 `- listOf<…>()`、:19 `.filter { true }`、:20 `mergedWith`（中缀）、:22 换行续写 `.toMutableList()`、
+:27 `+` 在行尾的续行、:31 经局部变量、:32 经 helper 函数体。4 个正例形状（同行 `.also`、换行 `.apply`、经局部变量的持有容器、
+经 helper 的持有容器）改前改后都放行——它们本来就该放行。这份临时脚本已随脚手架删除；它的 13 个形状由改后 9 条拒绝报文
+**逐字复述**（每条报文都带被引的 `head` 与 `tail` 原文），见 c3-expression-tail-after.log §3，并且同样的 9 个形状已变成
+`dev.py` 的 6 条常设拒绝案例（`refused-expression-tail-{plus,minus,newline,infix,local,helper}`）+ 1 条常设改写正向控制
+（`accepted-expression-tail`），不再是一次性负例。
+
+**换行那一条（:22）是评审没有点名、本轮自查发现的第二个洞**：`expressionEnd` 过去在深度零的换行处截断表达式，于是
+`pack = mutableListOf<RefCounted>()` 与下一行的 `.toMutableList()` 被读成两句；而 Kotlin 把行首的 `.` 读作续行，这是**一个**
+表达式，其值是后缀的答案。截断之后 `enclosingEquals` 也找不到 `=`，连名字规则都不会触发。
+
+## 5. 红例结论
+
+改前：生成器 exit 0（并给出错误改写）→ `dev.py build` exit 0（`0792696031b56d99`）→ `export_probe` exit 1、`failures=5`（全 w19）。
+"生成成功"在这一轮再次不等于运行正确；缺陷在真跑里可观察，且现有防线一格都没动。

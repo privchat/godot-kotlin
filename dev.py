@@ -1096,6 +1096,131 @@ CASE_REFUSALS = [
      "}\n",
      "is both a stdlib container builder and a function this source set declares",
      [], 2),
+    # The whole right-hand side, not the call it starts with. `mutableListOf<RefCounted>()` here *is* a container this
+    # pass made owning, and a rule that stopped at the first call accepted the write — but stdlib `plus` copies element
+    # by element into a fresh raw `ArrayList`, so what got installed behind `pack` was that copy, and the element added
+    # afterwards through the generic helper got no ticket at its change. This is the review's own repro
+    # (38aa40c / `logs/qoder-parity/codex-c-expression-tail-*.kt`), with the append and the release that made the
+    # missing ticket visible. One line: the two generic helpers stay legal, and so does every ordinary use of `+`.
+    ("refused-expression-tail-plus",
+     "import godot.scripting.Godot\n"
+     "import godot.scripting.RefCounted\n"
+     "\n"
+     "private fun <T> tmpRawTail(): MutableList<T> = mutableListOf<T>()\n"
+     "\n"
+     "private fun <T> tmpAppendTail(xs: List<T>, value: T) {\n"
+     "    (xs as MutableList<T>).add(value)\n"
+     "}\n"
+     "\n"
+     "class TmpRefusedExpressionTailPlus : GodotScript() {\n"
+     "    @Export var pack: List<RefCounted> = listOf()\n"
+     "\n"
+     "    fun kotlin_any(): Long {\n"
+     "        pack = mutableListOf<RefCounted>() + tmpRawTail<RefCounted>()\n"
+     "        val fresh = Godot.instantiateRef(\"Gradient\", this)\n"
+     "        tmpAppendTail(pack, fresh)\n"
+     "        fresh.release()\n"
+     "        return if (fresh.isAlive) 1L else 0L\n"
+     "    }\n"
+     "}\n",
+     "is not the expression it starts with",
+     [], 1),
+    # `minus` is the same operation with the other spelling: it answers a fresh raw container, and the left operand
+    # being owning says nothing about it.
+    ("refused-expression-tail-minus",
+     "import godot.scripting.RefCounted\n"
+     "\n"
+     "private fun <T> tmpRawTail(): MutableList<T> = mutableListOf<T>()\n"
+     "\n"
+     "class TmpRefusedExpressionTailMinus : GodotScript() {\n"
+     "    @Export var pack: List<RefCounted> = listOf()\n"
+     "\n"
+     "    fun kotlin_any(): Long {\n"
+     "        pack = mutableListOf<RefCounted>() - tmpRawTail<RefCounted>()\n"
+     "        return pack.size.toLong()\n"
+     "    }\n"
+     "}\n",
+     "is not the expression it starts with",
+     [], 1),
+    # A newline does not end a statement when the next line starts with a `.`, so this is *one* expression whose value
+    # is the suffix's answer — a fresh raw copy. `expressionEnd` used to stop at the line break, which proved the first
+    # line and installed the second one's value; the same-line spelling of this suffix was already refused, and its
+    # message and line are unchanged by the fix (`refused-view-of-alias` and the creation pass still own it).
+    ("refused-expression-tail-newline",
+     "import godot.scripting.RefCounted\n"
+     "\n"
+     "class TmpRefusedExpressionTailNewline : GodotScript() {\n"
+     "    @Export var pack: List<RefCounted> = listOf()\n"
+     "\n"
+     "    fun kotlin_any(): Long {\n"
+     "        pack = mutableListOf<RefCounted>()\n"
+     "            .toMutableList()\n"
+     "        return pack.size.toLong()\n"
+     "    }\n"
+     "}\n",
+     "is not the expression it starts with",
+     [], 1),
+    # An infix call is a tail too: `a mergedWith b` is `a.mergedWith(b)`, and what it answers is the helper's own raw
+    # container. The infix *declaration* stays legal — it is ordinary non-exported Kotlin.
+    ("refused-expression-tail-infix",
+     "import godot.scripting.RefCounted\n"
+     "\n"
+     "private infix fun <T> MutableList<T>.tmpMergedWith(other: List<T>): MutableList<T> {\n"
+     "    val merged = mutableListOf<T>()\n"
+     "    merged.addAll(this)\n"
+     "    merged.addAll(other)\n"
+     "    return merged\n"
+     "}\n"
+     "\n"
+     "private fun <T> tmpRawTail(): MutableList<T> = mutableListOf<T>()\n"
+     "\n"
+     "class TmpRefusedExpressionTailInfix : GodotScript() {\n"
+     "    @Export var pack: List<RefCounted> = listOf()\n"
+     "\n"
+     "    fun kotlin_any(): Long {\n"
+     "        pack = mutableListOf<RefCounted>() tmpMergedWith tmpRawTail<RefCounted>()\n"
+     "        return pack.size.toLong()\n"
+     "    }\n"
+     "}\n",
+     "is not the expression it starts with",
+     [], 1),
+    # Propagation through a local: the name is refused because the route into it is not owning. The variable fixpoint
+    # inherits the whole-expression rule, so it cannot be reached by moving the tail one statement up.
+    ("refused-expression-tail-local",
+     "import godot.scripting.RefCounted\n"
+     "\n"
+     "private fun <T> tmpRawTail(): MutableList<T> = mutableListOf<T>()\n"
+     "\n"
+     "class TmpRefusedExpressionTailLocal : GodotScript() {\n"
+     "    @Export var pack: List<RefCounted> = listOf()\n"
+     "\n"
+     "    fun kotlin_any(): Long {\n"
+     "        val staged = mutableListOf<RefCounted>() + tmpRawTail<RefCounted>()\n"
+     "        pack = staged\n"
+     "        return pack.size.toLong()\n"
+     "    }\n"
+     "}\n",
+     "is a name whose value this pass cannot trace to a container it made owning",
+     [], 1),
+    # Propagation through a function: a helper whose body answers a tailed expression is not owning, whatever it
+    # declares. The helper's *declaration* stays legal.
+    ("refused-expression-tail-helper",
+     "import godot.scripting.RefCounted\n"
+     "\n"
+     "private fun <T> tmpRawTail(): MutableList<T> = mutableListOf<T>()\n"
+     "\n"
+     "private fun tmpTailedSource(): List<RefCounted> = mutableListOf<RefCounted>() + tmpRawTail<RefCounted>()\n"
+     "\n"
+     "class TmpRefusedExpressionTailHelper : GodotScript() {\n"
+     "    @Export var pack: List<RefCounted> = listOf()\n"
+     "\n"
+     "    fun kotlin_any(): Long {\n"
+     "        pack = tmpTailedSource()\n"
+     "        return pack.size.toLong()\n"
+     "    }\n"
+     "}\n",
+     "declared answer `List<RefCounted>` says nothing about the object behind it",
+     [], 1),
 ]
 
 # The control. The same generator, handed a file the subset *does* allow, has to answer with a table — otherwise
@@ -1420,6 +1545,83 @@ CASE_REWRITE_POSITIVES = [
       ("pack = stdListOf()", "godot.binding.OwnedContainers.listOf()", "stdListOf"),
       ("fun listOf(): List<RefCounted> = tmpRawShadow<RefCounted>()", None, "OwnedContainers"),
       ("private fun <T> tmpRawShadow(): MutableList<T>", None, "OwnedContainers")],
+    ),
+    # The control for the six `refused-expression-tail-*` cases: the remedy those refusals print is itself standard
+    # Kotlin and has to be accepted, on one line, continued onto the next line, in `apply` as well as `also`, behind a
+    # local name and behind a helper's body — because `also`/`apply` answer their receiver, so the container this pass
+    # made owning *is* the value installed. `kotlin_plain` is the other half of "not globally disabled": `+`,
+    # `toMutableList()` and an infix call in code that writes no export are untouched.
+    ("accepted-expression-tail",
+     [("tmp_accepted_expression_tail.kt",
+       "import godot.scripting.Godot\n"
+       "import godot.scripting.GodotScript\n"
+       "import godot.scripting.RefCounted\n"
+       "\n"
+       "private fun <T> tmpAppendTail(xs: List<T>, value: T) {\n"
+       "    (xs as MutableList<T>).add(value)\n"
+       "}\n"
+       "\n"
+       "private infix fun <T> MutableList<T>.tmpMergedWith(other: List<T>): MutableList<T> = mutableListOf<T>()\n"
+       "\n"
+       "private fun tmpTailedRemedy(host: GodotScript): List<RefCounted> =\n"
+       "    mutableListOf<RefCounted>().also { tmpAppendTail(it, Godot.instantiateRef(\"Gradient\", host)) }\n"
+       "\n"
+       "class TmpAcceptedExpressionTail : GodotScript() {\n"
+       "    @Export var pack: List<RefCounted> = listOf()\n"
+       "\n"
+       "    fun kotlin_suffix(): Long {\n"
+       "        pack = mutableListOf<RefCounted>().also { tmpAppendTail(it, Godot.instantiateRef(\"Gradient\", this)) }\n"
+       "        return pack.size.toLong()\n"
+       "    }\n"
+       "\n"
+       "    fun kotlin_suffix_newline(): Long {\n"
+       "        pack = arrayListOf<RefCounted>()\n"
+       "            .also { tmpAppendTail(it, Godot.instantiateRef(\"Gradient\", this)) }\n"
+       "        return pack.size.toLong()\n"
+       "    }\n"
+       "\n"
+       "    fun kotlin_apply_newline(): Long {\n"
+       "        pack = kotlin.collections.mutableListOf<RefCounted>()\n"
+       "            .apply { tmpAppendTail(this, Godot.instantiateRef(\"Gradient\", this@TmpAcceptedExpressionTail)) }\n"
+       "        return pack.size.toLong()\n"
+       "    }\n"
+       "\n"
+       "    fun kotlin_helper(): Long {\n"
+       "        pack = tmpTailedRemedy(this)\n"
+       "        return pack.size.toLong()\n"
+       "    }\n"
+       "\n"
+       "    fun kotlin_local(): Long {\n"
+       "        val staged = mutableListOf<RefCounted>().also { tmpAppendTail(it, Godot.instantiateRef(\"Gradient\", this)) }\n"
+       "        pack = staged\n"
+       "        return pack.size.toLong()\n"
+       "    }\n"
+       "\n"
+       "    fun kotlin_plain(): Long {\n"
+       "        val numbers = listOf(1L) + listOf(2L)\n"
+       "        val text = listOf(1L).toMutableList()\n"
+       "        val merged = mutableListOf(1L) tmpMergedWith listOf(2L)\n"
+       "        return (numbers.size + text.size + merged.size).toLong()\n"
+       "    }\n"
+       "}\n")],
+     "TmpAcceptedExpressionTail(6 methods, 1 properties)",
+     [("pack = mutableListOf<RefCounted>().also { tmpAppendTail(it,",
+       "godot.binding.OwnedContainers.listOf<RefCounted>()", None),
+      ("pack = arrayListOf<RefCounted>()", "godot.binding.OwnedContainers.listOf<RefCounted>()", None),
+      ("pack = kotlin.collections.mutableListOf<RefCounted>()",
+       "godot.binding.OwnedContainers.listOf<RefCounted>()", None),
+      ("private fun tmpTailedRemedy(host: GodotScript): List<RefCounted> =", None, "OwnedContainers"),
+      ("    mutableListOf<RefCounted>().also { tmpAppendTail(it, Godot.instantiateRef(\"Gradient\", host)) }",
+       "godot.binding.OwnedContainers.listOf<RefCounted>()", None),
+      ("val staged = mutableListOf<RefCounted>().also { tmpAppendTail(it,",
+       "godot.binding.OwnedContainers.listOf<RefCounted>()", None),
+      ("pack = staged", None, "OwnedContainers"),
+      ("pack = tmpTailedRemedy(this)", None, "OwnedContainers"),
+      ("(xs as MutableList<T>).add(value)", None, "OwnedContainers"),
+      ("private infix fun <T> MutableList<T>.tmpMergedWith(other: List<T>)", None, "OwnedContainers"),
+      ("val numbers = listOf(1L) + listOf(2L)", None, "OwnedContainers"),
+      ("val text = listOf(1L).toMutableList()", None, "OwnedContainers"),
+      ("val merged = mutableListOf(1L) tmpMergedWith listOf(2L)", None, "OwnedContainers")],
     ),
 ]
 

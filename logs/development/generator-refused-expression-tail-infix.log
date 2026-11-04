@@ -1,0 +1,18 @@
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  tmp_refused_expression_tail_infix.kt:22: `mutableListOf<RefCounted>() tmpMergedWith tmpRawTail<RefCounted>()` is not the expression it starts with: `mutableListOf<RefCounted>()` is followed by `tmpMergedWith tmpRawTail<RefCounted>()`, and an expression answers its **last** operation — `plus`/`minus` copy element by element into a fresh raw container and `filter`/`map`/`toMutableList` build one, so a container this pass made owning to the left of it is not the value that would be installed. Only also/apply, which answer their receiver, are read through, so installing it behind `pack` would leave a container whose elements nothing takes or gives back a reference for. Build the value with mutableListOf/arrayListOf/mutableMapOf/linkedMapOf/hashMapOf or listOf/emptyList/mapOf/emptyMap, which the rewrite turns into an owning container, or copy into one — `mutableListOf<RefCounted>().also { it.addAll(source) }` is standard Kotlin and is owning.
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 575ms
+1 actionable task: 1 executed

@@ -622,6 +622,20 @@ val ownedReadOnlyFactories = linkedMapOf(
 )
 
 /**
+ * The suffixes an owning expression may carry and stay the same object: `also` and `apply` each answer their receiver.
+ *
+ * Everything else that can follow a container answers a **different** one — `plus`/`minus` copy element by element into
+ * a fresh raw list, `filter`/`map`/`sorted`/`toMutableList` build one, `subList`/`entries` answer a view — so an
+ * expression that carries one of those is not the container this pass made owning, whatever its first call was. These
+ * two are read through because they are the only spellings whose answer *is* the receiver, which is what lets the
+ * remedy Rule II prints (`mutableListOf<RefCounted>().also { it.addAll(source) }`) be a remedy rather than a refusal.
+ *
+ * A spelling is not a binding: [Provenance.receiverReturningTail] refuses to read through either name when this source
+ * set declares a function of its own under it, because then the answer is that body's.
+ */
+val receiverReturningSuffixes = setOf("also", "apply")
+
+/**
  * The owning construction a factory spelling is rewritten into, or null when there is none — which is the whole of
  * [refusedMutableFactories], and every builder outside the two tables above.
  */
@@ -1609,12 +1623,20 @@ fun argumentTypesOf(file: FileAnalysis, fileName: String, index: OwnershipIndex)
     return found
 }
 
+/**
+ * The source text of an expression with its whitespace runs collapsed, for quoting inside a refusal.
+ *
+ * A refusal is printed as `file:line: message` and read back one line at a time, so an expression Kotlin continues
+ * onto a following line — `mutableListOf<RefCounted>()\n    .also { … }` — has to be quoted without the newline it was
+ * written with.
+ */
+fun oneLine(text: String): String = text.trim().split(Regex("\\s+")).joinToString(" ")
+
 /** The exclusive end of the expression starting at [from]: a statement boundary at depth zero. */
 fun expressionEnd(tokens: List<Tok>, from: Int): Int {
     if (from >= tokens.size) return from
     var depth = 0
     var at = from
-    val line = tokens[from].line
     while (at < tokens.size) {
         val token = tokens[at]
         if (token.kind == TokKind.PUNCT) {
@@ -1627,7 +1649,12 @@ fun expressionEnd(tokens: List<Tok>, from: Int): Int {
                 ",", ";" -> if (depth == 0) return at
             }
         }
-        if (depth == 0 && token.line > line) return at
+        // A newline ends a statement unless what follows cannot start one. Kotlin reads a `.` at the head of a line as
+        // a continuation — `pack = mutableListOf<RefCounted>()\n    .toMutableList()` is one expression whose value is
+        // the suffix's answer — so stopping there would prove the first line and install the second one's.
+        if (depth == 0 && at > from && token.line > tokens[at - 1].line && token.text != "." && token.text != "?.") {
+            return at
+        }
         at++
     }
     return tokens.size
@@ -1872,11 +1899,19 @@ class Provenance(
         if (from < 0 || from >= tokens.size) return false
         visiting.add(key)
         try {
-            val end = expressionEnd(tokens, from)
-            if (end <= from) return false
+            val primary = primaryEnd(fileName, from)
+            if (primary <= from) return false
+            val end = effectiveEnd(fileName, expressionEnd(tokens, from), primary)
+            if (primary > end) return false
             val first = tokens[from]
             if (first.kind != TokKind.ID) return false
-            if (end - from == 1) {
+            // What gets installed is the value of the **whole** expression, and an expression answers its last
+            // operation. `mutableListOf<RefCounted>() + rawFactory<RefCounted>()` starts with a container this pass
+            // made owning and answers `plus`'s fresh raw copy, so proving the call it starts with proves nothing about
+            // the value behind the export. Either the primary is the whole expression, or everything after it answers
+            // the primary itself.
+            if (primary != end && !receiverReturningTail(fileName, primary, end)) return false
+            if (primary - from == 1) {
                 val key = resolvedKey(fileName, from, first.text)
                 if (key != null) return key == assume || key in owningNames
                 // No enclosing scope declares it: a property inherited from a base class in another file, or a
@@ -1890,6 +1925,71 @@ class Provenance(
         } finally {
             visiting.remove(key)
         }
+    }
+
+    /**
+     * Just past the *primary* the expression at [from] starts with — the whole of its first call, or the single name it
+     * is — or -1 when [from] does not start a primary this pass can read.
+     *
+     * The primary is what [resolveAt] attributes, so the two have to agree on the extent: `TmpFake.listOf()` is one
+     * primary whose head is the qualifier, and `xs.filter { … }` is the primary `xs` followed by a suffix this pass
+     * cannot attribute at all.
+     */
+    private fun primaryEnd(fileName: String, from: Int): Int {
+        val tokens = files[fileName]?.tokens ?: return -1
+        if (from >= tokens.size || tokens[from].kind != TokKind.ID) return -1
+        // Not a call: a bare name, or the head of a dotted access. Either way the primary is the one token, and what
+        // follows it is a tail [receiverReturningTail] has to account for.
+        val name = calleeNameAt(tokens, from) ?: return from + 1
+        val open = callParen(tokens, name)
+        if (open < 0) return -1
+        val close = pastGroup(tokens, open)
+        return if (close <= open + 1) -1 else close
+    }
+
+    /**
+     * [end] extended past a boundary that fell inside the primary's own type arguments.
+     *
+     * `styles = kotlin.collections.mutableMapOf<String, RefCounted>()` carries a comma at bracket depth zero, which is
+     * where [expressionEnd] reads a statement boundary — except that this one is between `<` and `>`, so the boundary
+     * lands in the middle of the call and the primary does not fit inside it. The primary is authoritative about its own
+     * extent, and what follows it is re-read from there: the same shape with `+ tmpRawTail<…>()` after the call still
+     * has a tail, and is still refused.
+     */
+    private fun effectiveEnd(fileName: String, end: Int, primary: Int): Int {
+        val tokens = files[fileName]?.tokens ?: return end
+        var limit = end
+        while (limit < primary && limit + 1 < tokens.size) {
+            val next = expressionEnd(tokens, limit + 1)
+            if (next <= limit) break
+            limit = next
+        }
+        return limit
+    }
+
+    /**
+     * Whether every token from [at] to [end] is a suffix that answers its receiver, so the primary is still the value.
+     *
+     * Only [receiverReturningSuffixes] qualify, and only while this source set declares no function of its own under
+     * either name — a member or extension `also` here would shadow the stdlib one, and then the answer is that body's,
+     * which is exactly the by-spelling assumption [resolveCall] exists to avoid.
+     */
+    private fun receiverReturningTail(fileName: String, at: Int, end: Int): Boolean {
+        val tokens = files[fileName]?.tokens ?: return false
+        var cursor = at
+        while (cursor < end) {
+            if (tokens[cursor].text != ".") return false
+            val name = cursor + 1
+            if (name >= end || tokens[name].kind != TokKind.ID) return false
+            if (tokens[name].text !in receiverReturningSuffixes) return false
+            if (index.functions[tokens[name].text] != null) return false
+            val open = name + 1
+            if (open >= end || (tokens[open].text != "(" && tokens[open].text != "{")) return false
+            val close = pastGroup(tokens, open)
+            if (close <= open + 1 || close > end) return false
+            cursor = close
+        }
+        return true
     }
 
     /**
@@ -2020,8 +2120,10 @@ class Provenance(
         val file = files[fileName] ?: return "this pass cannot read the file it is in"
         val tokens = file.tokens
         if (from < 0 || from >= tokens.size) return "this pass cannot read the expression"
-        val end = expressionEnd(tokens, from)
-        val spelled = file.text.substring(tokens[from].start, tokens[(end - 1).coerceAtLeast(from)].end)
+        val rawEnd = expressionEnd(tokens, from)
+        val primary = primaryEnd(fileName, from)
+        val end = if (primary > from) effectiveEnd(fileName, rawEnd, primary) else rawEnd
+        val spelled = oneLine(file.text.substring(tokens[from].start, tokens[(end - 1).coerceAtLeast(from)].end))
         val first = tokens[from]
         if (first.kind != TokKind.ID) {
             return "`$spelled` is not an expression this pass can attribute to a container it made owning"
@@ -2030,6 +2132,15 @@ class Provenance(
             return "`$spelled` is a name whose value this pass cannot trace to a container it made owning — a name is " +
                 "owning only when every route into it (its initializer, every assignment, and every caller's argument " +
                 "where it is a parameter) is"
+        }
+        if (primary > from && primary < end && !receiverReturningTail(fileName, primary, end)) {
+            val head = oneLine(file.text.substring(tokens[from].start, tokens[primary - 1].end))
+            val tail = oneLine(file.text.substring(tokens[primary].start, tokens[end - 1].end))
+            return "`$spelled` is not the expression it starts with: `$head` is followed by `$tail`, and an " +
+                "expression answers its **last** operation — `plus`/`minus` copy element by element into a fresh raw " +
+                "container and `filter`/`map`/`toMutableList` build one, so a container this pass made owning to the " +
+                "left of it is not the value that would be installed. Only " +
+                receiverReturningSuffixes.joinToString("/") + ", which answer their receiver, are read through"
         }
         val call = resolveAt(fileName, from)
         if (call == null) {
