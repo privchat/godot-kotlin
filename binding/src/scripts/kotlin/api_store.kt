@@ -34,9 +34,10 @@
 //     has no bind for, and a reader whose declared type the engine did not answer. The first two are guards every
 //     generated call passes through; the last two are written by hand at the call site because the generator cannot
 //     emit a stale triple — which is the claim being tested.
-//   * [slot_read], [slot_stale_hash], [slot_engine_refused] — the same refusals stripped to one generated call each,
-//     so the driver can measure the Variant return slot around them. Those four cases above create, name and parent
-//     nodes as they go; a slot delta taken around them would be the sum of everything they touched.
+//   * [slot_read], [slot_stale_hash], [slot_engine_refused], [slot_arity_refused] — the same refusals stripped to
+//     one generated call each, so the driver can measure the Variant return slot around them. Those four cases
+//     above create, name and parent nodes as they go; a slot delta taken around them would be the sum of
+//     everything they touched.
 //
 // Ownership: every node is parented under this script's own node, so the scene owns it and the driver frees it; the
 // one reference counted object is released by [api_resource_release] before the tail ledger reads.
@@ -50,6 +51,7 @@ package test.project
 
 import godot.api.*
 import godot.binding.EngineCall
+import godot.binding.SArg
 import godot.binding.SlotLedger
 import godot.scripting.Godot
 import godot.scripting.Node2D
@@ -273,7 +275,7 @@ class ApiStore : Node2D() {
         val label = Godot.instantiate("Label").asLabel()
         label.text = "stale"
         val refused = try {
-            "UNEXPECTED " + EngineCall.string(label.instanceId, "Label", "get_text", 12345L)
+            "UNEXPECTED " + EngineCall.string(label.instanceId, "Label", "get_text", 12345L, 0)
         } catch (failure: IllegalStateException) {
             "ERROR " + failure.message
         }
@@ -286,7 +288,7 @@ class ApiStore : Node2D() {
         val timer = Godot.instantiate("Timer").asTimer()
         timer.waitTime = 1.5
         val refused = try {
-            "UNEXPECTED " + EngineCall.string(timer.instanceId, "Timer", "get_wait_time", 1740695150L)
+            "UNEXPECTED " + EngineCall.string(timer.instanceId, "Timer", "get_wait_time", 1740695150L, 0)
         } catch (failure: IllegalStateException) {
             "ERROR " + failure.message
         }
@@ -320,23 +322,44 @@ class ApiStore : Node2D() {
      *    backtrace (core/error/error_macros.cpp:126), and this binding's own `debug_*` virtuals then carve nine
      *    slots on the way to the answer. All nine are constructed and released and none is a return slot — pinning
      *    that nine would have made [slot_stale_hash] a measurement of the diagnostic path.
-     *  * [slot_engine_refused] separates "the proc ran" from "the call succeeded": `Label.set_text` with no argument
-     *    is a bind the engine finds and an arity it rejects, so the slot holds the NIL `mb->call` returned and owes
-     *    its release like any answer.
+     *  * [slot_engine_refused] separates "the proc ran" from "the call succeeded": `Object.call` naming a method the
+     *    receiver does not have is a bind the engine finds, an arity it accepts and a name `Object::callp` answers
+     *    with `CALL_ERROR_INVALID_METHOD` (core/object/object.cpp:902-906), so the slot holds the NIL `mb->call`
+     *    returned and owes its release like any answer. This used to be `Label.set_text` with no argument, which
+     *    only *looks* like the same case: the engine's arity check is inside `#ifdef DEBUG_ENABLED`
+     *    (core/variant/binder_common.h:177-183, :188-194), so on a release template that call was not refused at all
+     *    and the product died in the engine instead. [slot_arity_refused] keeps the under-arity shape as its own
+     *    case, answered by this binding's guard rather than the engine's, identically in both variants.
      */
     fun slot_read(target: Long): String = measured {
-        attempt { EngineCall.string(target, "Label", "get_text", 201670096L) }
+        attempt { EngineCall.string(target, "Label", "get_text", 201670096L, 0) }
     }
 
     /** The same read through a hash the pinned engine has no bind for. */
     fun slot_stale_hash(target: Long): String = measured {
-        attempt { EngineCall.string(target, "Label", "get_text", 12345L) }
+        attempt { EngineCall.string(target, "Label", "get_text", 12345L, 0) }
     }
 
-    /** A bind that resolves and an arity the engine rejects, so the refusal comes back *in* the call error. */
+    /**
+     * A bind that resolves, an arity the call site does not match, and a refusal the engine answers in *both*
+     * variants: `Object.call` is vararg, its own `_call_bind` checks `p_argcount < 1` outside any debug guard
+     * (core/object/object.cpp:696-701), and the name it is handed has no member behind it.
+     */
     fun slot_engine_refused(target: Long): String = measured {
         attempt {
-            EngineCall.void(target, "Label", "set_text", 83702148L)
+            EngineCall.void(target, "Object", "call", 3400424181L, 1, SArg.Name("no_such_method"))
+            "VOID_OK"
+        }
+    }
+
+    /**
+     * The shape that killed the release product: `Label.set_text` declares one argument and this call site passes
+     * none. The refusal is this binding's own arity guard, which fires before anything is carved, so the driver
+     * asserts `ret=0/0` and one `api_call_arity_refused` rather than a crash the stripped template cannot name.
+     */
+    fun slot_arity_refused(target: Long): String = measured {
+        attempt {
+            EngineCall.void(target, "Label", "set_text", 83702148L, 1)
             "VOID_OK"
         }
     }

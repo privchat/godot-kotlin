@@ -12,7 +12,7 @@ import kotlinx.cinterop.*
  * reason they are hand-written instead of generated is that the *call* is the part with the sharp edges: the
  * `MethodBind` is looked up by the (class, name, hash) triple the pinned `extension_api.json` reports, the
  * arguments are Variants this frame owns, and the answer is a Variant the engine wrote into storage allocated
- * here. The generated file only ever spells the triple and the argument list.
+ * here. The generated file only ever spells the triple, the declared argument count and the argument list.
  *
  * Two decisions are worth stating because they shape what the generator is allowed to emit:
   * the **Variant path**, not `ptrcall`. `MethodBind::ptrcall` reads exactly `get_argument_count()` slots and
@@ -33,33 +33,39 @@ internal object EngineCall {
     /**
      * Calls [name] on object [id] as class [type] and reads the answer as the snapshot the signal channel uses.
      *
+     * [declaredArgs] is the argument count the pinned dump declares for that bind, and it is a parameter rather
+     * than a lookup because the generated call site is the only place that knows it: `:generateEngineApi` emits it
+     * from `ApiMethod.arguments.size`, so a wrapper cannot state a count its own argument list contradicts without
+     * the emitter changing too. `NodeAccess.callGenerated` refuses a mismatch before it carves anything, which is
+     * the guard the engine does not provide outside DEBUG.
+     *
      * A method declared to return a class answers [SArg.Object] with the id, and a declared `null` (or an object
      * whose lifetime ended inside the call) answers [SArg.Nil] — the reader in
      * [godot.binding.readSignalArgument] already makes that distinction, and the generated wrapper turns it into
      * a nullable Kotlin wrapper or a refusal according to the dump's own nullability.
      */
-    fun call(id: Long, type: String, name: String, hash: Long, vararg args: SArg): SArg =
-        NodeAccess.callGenerated(id, type, name, hash, args.toList())
+    fun call(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): SArg =
+        NodeAccess.callGenerated(id, type, name, hash, declaredArgs, args.toList())
 
     /** A method the dump declares `void`: the call is the whole of the work. */
-    fun void(id: Long, type: String, name: String, hash: Long, vararg args: SArg) {
-        call(id, type, name, hash, *args)
+    fun void(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg) {
+        call(id, type, name, hash, declaredArgs, *args)
     }
 
-    fun boolean(id: Long, type: String, name: String, hash: Long, vararg args: SArg): Boolean =
-        when (val answer = call(id, type, name, hash, *args)) {
+    fun boolean(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Boolean =
+        when (val answer = call(id, type, name, hash, declaredArgs, *args)) {
             is SArg.Flag -> answer.value
             else -> mismatch(type, name, "BOOL", answer)
         }
 
-    fun long(id: Long, type: String, name: String, hash: Long, vararg args: SArg): Long =
-        when (val answer = call(id, type, name, hash, *args)) {
+    fun long(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Long =
+        when (val answer = call(id, type, name, hash, declaredArgs, *args)) {
             is SArg.Number -> answer.value
             else -> mismatch(type, name, "INT", answer)
         }
 
-    fun double(id: Long, type: String, name: String, hash: Long, vararg args: SArg): Double =
-        when (val answer = call(id, type, name, hash, *args)) {
+    fun double(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Double =
+        when (val answer = call(id, type, name, hash, declaredArgs, *args)) {
             // An INT widening to Double is the one exception, and it is the engine's own: a `real_t` property
             // that is currently exactly integral comes back as INT from some getters.
             is SArg.Number -> answer.value.toDouble()
@@ -68,30 +74,44 @@ internal object EngineCall {
         }
 
     /** Text, tolerant of both spellings — the same reason [godot.binding.ScriptCallFrame.stringArg] is. */
-    fun string(id: Long, type: String, name: String, hash: Long, vararg args: SArg): String =
-        when (val answer = call(id, type, name, hash, *args)) {
+    fun string(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): String =
+        when (val answer = call(id, type, name, hash, declaredArgs, *args)) {
             is SArg.Text -> answer.value
             is SArg.Name -> answer.value
             else -> mismatch(type, name, "STRING", answer)
         }
 
     /** A name, and the one place a `String` answer is *not* accepted: the caller asked for the interned type. */
-    fun stringName(id: Long, type: String, name: String, hash: Long, vararg args: SArg): StringName =
-        when (val answer = call(id, type, name, hash, *args)) {
+    fun stringName(
+        id: Long,
+        type: String,
+        name: String,
+        hash: Long,
+        declaredArgs: Int,
+        vararg args: SArg,
+    ): StringName =
+        when (val answer = call(id, type, name, hash, declaredArgs, *args)) {
             is SArg.Name -> StringName(answer.value)
             else -> mismatch(type, name, "STRING_NAME", answer)
         }
 
     /** An object the dump promises is always there: `null` from the engine is a broken promise, so it raises. */
-    fun objectId(id: Long, type: String, name: String, hash: Long, vararg args: SArg): Long =
-        when (val answer = call(id, type, name, hash, *args)) {
+    fun objectId(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Long =
+        when (val answer = call(id, type, name, hash, declaredArgs, *args)) {
             is SArg.Object -> answer.instanceId
             else -> mismatch(type, name, "OBJECT", answer)
         }
 
     /** An object the dump allows to be absent (`Node?`-shaped returns, `get_node_or_null`-shaped answers). */
-    fun objectIdOrNull(id: Long, type: String, name: String, hash: Long, vararg args: SArg): Long? =
-        when (val answer = call(id, type, name, hash, *args)) {
+    fun objectIdOrNull(
+        id: Long,
+        type: String,
+        name: String,
+        hash: Long,
+        declaredArgs: Int,
+        vararg args: SArg,
+    ): Long? =
+        when (val answer = call(id, type, name, hash, declaredArgs, *args)) {
             is SArg.Object -> answer.instanceId
             is SArg.Nil -> null
             else -> mismatch(type, name, "OBJECT", answer)

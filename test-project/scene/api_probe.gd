@@ -383,29 +383,49 @@ func _ready() -> void:
 		"a wrong hash did not fail the bind lookup: %s" % m4.answer)
 	_check(m4.ret == 0.0, "M", "a stale-hash refusal carved %s return slots" % m4.ret)
 
-	# M5 — the engine's own refusal. `Label.set_text` called with no argument is a bind the engine finds and an
-	# arity it rejects, so the proc *ran*: the slot holds the NIL `mb->call` returned and owes its release exactly
-	# like a real answer. This is the case that separates "the proc ran" from "the call succeeded".
+	# M5 — the engine's own refusal. `Object.call` naming a method the receiver does not have is a bind the engine
+	# finds, an arity it accepts and an answer it refuses: `Object::callp` sets `CALL_ERROR_INVALID_METHOD` and
+	# returns a NIL (core/object/object.cpp:902-906), outside any `DEBUG_ENABLED` guard, so the proc *ran* in both
+	# variants and the slot holds the NIL `mb->call` returned, owing its release exactly like a real answer. This is
+	# the case that separates "the proc ran" from "the call succeeded". Three slots and not one, measured: the
+	# method name is a `StringName` argument, which `variantWriteStringName` builds through a String Variant
+	# intermediate (two slots, the intermediate destroyed inside the writer), plus the return slot.
 	var m5 := _slot_call("M5", str(store.call("slot_engine_refused", slotLabel.get_instance_id())))
 	_check(m5.answer.contains("engine call error"), "M",
-		"an arity the engine rejects did not come back as a call error: %s" % m5.answer)
-	_check(m5.carved == 1.0 and m5.released == 1.0, "M",
-		"a call the engine refused carved %s slots and released %s, expected one of each"
+		"a name the engine has no member for did not come back as a call error: %s" % m5.answer)
+	_check(m5.carved == 3.0 and m5.released == 3.0, "M",
+		"a call the engine refused carved %s slots and released %s, expected the name's two and the return"
 			% [m5.carved, m5.released])
 	_check(m5.ret == 1.0, "M", "a call the engine refused carved %s return slots, expected 1" % m5.ret)
 
-	# The process-wide cross-check on the five brackets above. Every slot carved anywhere between M0 and M6 — the two
-	# return slots, the nine the stale-hash diagnostic spent, plus whatever the dispatch path itself costs — was
-	# released inside the same window. This is what stops a `slots=` suffix that reports 1/1/0/0 while the call
-	# actually leaked: the suffix is taken inside Kotlin, so only a bracket over the whole block can see a slot the
-	# suffix itself forgot to count.
-	var slotsAfter := _slots("M6")
+	# M6 — the refusal this binding owes, because the engine does not. `Label.set_text` declares one argument and
+	# this call site passes none, which is the shape that used to reach the engine: its TOO_FEW_ARGUMENTS check is
+	# inside `#ifdef DEBUG_ENABLED` (core/variant/binder_common.h:188-194), so a debug engine answered `engine call
+	# error 4` while the release template indexed an empty default-argument vector at -1 and trapped
+	# (logs/qoder-parity/p0-5-release-arity-before.log). The guard now runs before anything is carved, so the
+	# assertion is the same one M2 and M3 make, plus the counter that names *which* guard answered.
+	var m6 := _slot_call("M6", str(store.call("slot_arity_refused", slotLabel.get_instance_id())))
+	_check(m6.answer.contains("declares 1 argument"), "M", "the arity guard did not refuse: %s" % m6.answer)
+	_check(m6.carved == 0.0 and m6.ret == 0.0, "M",
+		"an arity refusal carved %s slots, %s of them return slots" % [m6.carved, m6.ret])
+	# `_value` answers -1.0 for a key it cannot find, so this also fails against a binary built before the cell
+	# existed rather than passing on a guard that is not there.
+	var m6State := _probe()
+	_check(_value(m6State, "api_call_arity_refused=") == 1.0, "M",
+		"the arity guard did not account for its one refusal: %s" % m6State)
+
+	# The process-wide cross-check on the six brackets above. Every slot carved anywhere between M0 and M7 — the two
+	# calls that reached the proc, the nine the stale-hash diagnostic spent, plus whatever the dispatch path itself
+	# costs — was released inside the same window. This is what stops a `slots=` suffix that reports 1/1/0/0 while the
+	# call actually leaked: the suffix is taken inside Kotlin, so only a bracket over the whole block can see a slot
+	# the suffix itself forgot to count.
+	var slotsAfter := _slots("M7")
 	_check(slotsAfter.alloc - slotsBefore.alloc == slotsAfter.destroyed - slotsBefore.destroyed, "M",
 		"the measured block carved %s slots and released %s" % [slotsAfter.alloc - slotsBefore.alloc,
 			slotsAfter.destroyed - slotsBefore.destroyed])
-	_check(slotsAfter.alloc - slotsBefore.alloc >= 11.0, "M",
-		("the five measured calls carved %s slots between them, fewer than the two that answered plus the nine " +
-			"the stale-hash diagnostic spent") % (slotsAfter.alloc - slotsBefore.alloc))
+	_check(slotsAfter.alloc - slotsBefore.alloc >= 13.0, "M",
+		("the six measured calls carved %s slots between them, fewer than the four the two calls that reached the " +
+			"proc spent plus the nine the stale-hash diagnostic spent") % (slotsAfter.alloc - slotsBefore.alloc))
 	_check(_ledger("M"), "M", "a measured slot case escaped to the boundary")
 
 	# L: give everything back and read the ledger at rest.

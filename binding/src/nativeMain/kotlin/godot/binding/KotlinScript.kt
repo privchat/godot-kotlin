@@ -66,6 +66,28 @@ internal object KotlinScriptType {
      */
     var apiCallRefused = 0L
         private set
+
+    /**
+     * A generated engine call this layer refused **before** reaching the engine, because the argument count the
+     * call site passed is not the argument count the pinned dump declares for that bind.
+     *
+     * It is its own cell rather than a fold into [apiCallRefused] because the two answer different questions: that
+     * one says an argument has no Variant spelling, this one says the call site and the bind disagree about how
+     * many arguments there are. The engine cannot be left to answer it. `MethodBind::call` reaches
+     * `call_with_variant_args_dv`, whose TOO_MANY_ARGUMENTS and TOO_FEW_ARGUMENTS guards are both inside
+     * `#ifdef DEBUG_ENABLED` (core/variant/binder_common.h:177-183 and :188-194), so on a release template an
+     * under-arity call is not refused at all: `missing > dvs` goes unchecked and :201 indexes the bind's empty
+     * default-argument vector at `-1`. Measured, not argued — the release macOS product died there with
+     * `EXC_BREAKPOINT/SIGTRAP` on the `Label.set_text`-with-no-argument shape while the debug engine answered
+     * `engine call error 4` (logs/qoder-parity/p0-5-release-arity-before.log and the archived frame chain in
+     * p0-5-release-arity-before-crash.txt). The template is stripped, so frames 0-3 there carry offsets only; the
+     * four dylib frames below them name `slot_engine_refused` → `EngineCall.void` → `callGenerated`.
+     *
+     * `desktop:api_probe` M6 pins this cell at exactly 1, the one deliberate under-arity call, so a guard that
+     * stops firing is a red rather than a silent return of the crash.
+     */
+    var apiCallArityRefused = 0L
+        private set
     var bindOk = 0L
         private set
     var bindMisses = 0L
@@ -639,6 +661,7 @@ internal object KotlinScriptType {
             "freed" -> classFreed++
             "unbound" -> unboundAnswers++
             "api_call_refused" -> apiCallRefused++
+            "api_call_arity_refused" -> apiCallArityRefused++
             "bind_ok" -> bindOk++
             "bind_miss" -> bindMisses++
         }
@@ -829,7 +852,8 @@ internal object KotlinScriptType {
             "sig_reads=$signalArgumentReads sig_arg_refused=$signalArgumentRefusals " +
             "script_methods=$scriptMethodListCalls script_methods_appended=$scriptMethodsAppended " +
             "null_instance=$nullInstanceCalls last_create_error=$lastInstanceCreateError " +
-            "unbound=$unboundAnswers api_call_refused=$apiCallRefused bind_ok=$bindOk bind_miss=$bindMisses bind_miss_names=$bindMissReport"
+            "unbound=$unboundAnswers api_call_refused=$apiCallRefused api_call_arity_refused=$apiCallArityRefused " +
+            "bind_ok=$bindOk bind_miss=$bindMisses bind_miss_names=$bindMissReport"
     }
 }
 

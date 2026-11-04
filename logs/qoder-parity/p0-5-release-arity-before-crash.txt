@@ -1,0 +1,20 @@
+# crash attribution: godot-kotlin-phase1-2026-11-05-043535.ips
+exception: {"codes": "0x0000000000000001, 0x0000000104fc0d60", "rawCodes": [1, 4378594656], "type": "EXC_BREAKPOINT", "signal": "SIGTRAP"}
+termination: {"flags": 0, "code": 5, "namespace": "SIGNAL", "indicator": "Trace/BPT trap: 5", "byProc": "exc handler", "byPid": 30620}
+faultingThread: 0
+  frame  0 godot-kotlin-phase1          +0x484d60  (no symbol; stripped template)
+  frame  1 godot-kotlin-phase1          +0x47195c  (no symbol; stripped template)
+  frame  2 godot-kotlin-phase1          +0x4715f4  (no symbol; stripped template)
+  frame  3 godot-kotlin-phase1          +0x343ad20  (no symbol; stripped template)
+  frame  4 libgodot_kotlin_binding.dylib +0x14617c  <inlined-lambda>
+  frame  5 libgodot_kotlin_binding.dylib +0x14617c  kfun:kotlinx.cinterop#memScoped(kotlin.Function1<kotlinx.cinterop.MemScope,0:0>){0§<kotlin.Any?>}0:0
+  frame  6 libgodot_kotlin_binding.dylib +0x14617c  kfun:godot.binding.NodeAccess#callGenerated(kotlin.Long;kotlin.String;kotlin.String;kotlin.Long;kotlin.collections.List<godot.binding.SArg>){}godot.binding.SArg
+  frame  7 libgodot_kotlin_binding.dylib +0xfe65c  kfun:godot.binding.EngineCall#call(kotlin.Long;kotlin.String;kotlin.String;kotlin.Long;kotlin.Array<out|godot.binding.SArg>...){}godot.binding.SArg
+  frame  8 libgodot_kotlin_binding.dylib +0xfe65c  kfun:godot.binding.EngineCall#void(kotlin.Long;kotlin.String;kotlin.String;kotlin.Long;kotlin.Array<out|godot.binding.SArg>...){}
+  frame  9 libgodot_kotlin_binding.dylib +0x3e9b8  kfun:test.project.ApiStore.ApiStore$slot_engine_refused$1.ApiStore$slot_engine_refused$1$invoke$1.invoke#internal
+  frame 10 libgodot_kotlin_binding.dylib +0x3e9b8  kfun:test.project.ApiStore.attempt#internal
+  frame 11 libgodot_kotlin_binding.dylib +0x3e220  kfun:test.project.ApiStore.ApiStore$slot_engine_refused$1.invoke#internal
+  frame 12 libgodot_kotlin_binding.dylib +0x3e220  kfun:test.project.ApiStore.measured#internal
+  frame 13 libgodot_kotlin_binding.dylib +0x80d64  kfun:test.project.ApiStore#slot_engine_refused(kotlin.Long){}kotlin.String
+image godot-kotlin-phase1 base=0x104b3c000 uuid=4c4c446b-5555-3144-a103-add9da0cb362 path=/Users/USER/*/KotlinPreview.app/Contents/MacOS/godot-kotlin-phase1
+image libgodot_kotlin_binding.dylib base=0x116478000 uuid=94959e32-40bc-3434-9b38-6ec7ff989ffc path=/Users/USER/*/KotlinPreview.app/Contents/Frameworks/libgodot_kotlin_binding.dylib

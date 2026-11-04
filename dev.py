@@ -499,22 +499,25 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         ledger = re.findall(
             rf"^API_SLOTS (M\d+) alloc=({number}) destroyed=({number}) skipped=({number}) "
             rf"repeat=({number}) ret=({number}) ret_unconstructed=({number})$", output, re.MULTILINE)
-        if [found[0] for found in ledger] != ["M0", "M6"]:
-            raise RuntimeError(f"{name}: the slot ledger printed {[found[0] for found in ledger]}, expected M0 and M6")
+        if [found[0] for found in ledger] != ["M0", "M7"]:
+            raise RuntimeError(f"{name}: the slot ledger printed {[found[0] for found in ledger]}, expected M0 and M7")
         if any(float(found[3]) or float(found[4]) or float(found[6]) for found in ledger):
             raise RuntimeError(f"{name}: a Variant slot was released unconstructed or twice: {ledger}")
         calls = re.findall(
             rf"^API_SLOT_CALL (M\d) slots=(\d+)/(\d+)/(\d+)/(\d+) ret=(\d+)/(\d+) answer=(.*)$",
             output, re.MULTILINE)
-        if [found[0] for found in calls] != ["M1", "M2", "M3", "M4", "M5"]:
-            raise RuntimeError(f"{name}: the measured calls printed {[found[0] for found in calls]}, expected M1..M5")
+        if [found[0] for found in calls] != ["M1", "M2", "M3", "M4", "M5", "M6"]:
+            raise RuntimeError(f"{name}: the measured calls printed {[found[0] for found in calls]}, expected M1..M6")
         # M1 is the positive and M5 the engine's own refusal; both reach `object_method_bind_call`, which
         # placement-constructs its return unconditionally (core/extension/gdextension_interface.cpp:1341), so each
-        # owes exactly one carve and one release. M2 (wrong class), M3 (dead receiver) and M4 (stale hash) are
-        # refused by `objectOf`/`method`, both of which now resolve before the slot exists, so no return slot is
-        # carved at all. "It did not crash" is not the evidence and cannot be: a NIL Variant is four zero bytes on a
-        # single-precision build, a `memScoped` frame usually leaves zeros, and `variant_destroy` over zeros destroys
-        # a NIL and prints nothing — so the old order was invisible rather than merely survivable.
+        # owes exactly one carve and one release of the *return* slot. M5's three total slots are its own argument:
+        # a `StringName` is written through a String Variant intermediate (two slots, the intermediate destroyed
+        # inside the writer) plus the return. M2 (wrong class), M3 (dead receiver), M4 (stale hash) and M6 (arity)
+        # are refused by `objectOf`/`method`/`callGenerated`'s own guard, all of which resolve before the slot
+        # exists, so no return slot is carved at all. "It did not crash" is not the evidence and cannot be: a NIL
+        # Variant is four zero bytes on a single-precision build, a `memScoped` frame usually leaves zeros, and
+        # `variant_destroy` over zeros destroys a NIL and prints nothing — so the old order was invisible rather
+        # than merely survivable.
         #
         # `ret` is what carries that, not `slots`: a stale hash makes the engine `ERR_PRINT`, `_err_print_error` asks
         # every registered language for its backtrace (core/error/error_macros.cpp:126), and this binding's own
@@ -531,7 +534,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
                                    f"generated call that answered {answer!r}")
         returns = {found[0]: int(found[5]) for found in calls}
         carved_by_case = {found[0]: int(found[1]) for found in calls}
-        expected = {"M1": (1, 1), "M2": (0, 0), "M3": (0, 0), "M5": (1, 1)}
+        expected = {"M1": (1, 1), "M2": (0, 0), "M3": (0, 0), "M5": (3, 1), "M6": (0, 0)}
         for case, (want_carved, want_returned) in expected.items():
             if returns[case] != want_returned or carved_by_case[case] != want_carved:
                 raise RuntimeError(f"{name}: {case} carved {carved_by_case[case]} slots and {returns[case]} return "
@@ -539,16 +542,32 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         if returns["M4"] != 0:
             raise RuntimeError(f"{name}: M4 carved {returns['M4']} return slots — a stale-hash refusal reached "
                                f"`object_method_bind_call`")
+        # M6 is the case the engine cannot answer: `MethodBind::call` reaches `call_with_variant_args_dv`, whose
+        # TOO_MANY/TOO_FEW guards are inside `#ifdef DEBUG_ENABLED` (core/variant/binder_common.h:177-183,
+        # :188-194), so on a release template an under-arity bind call indexes the bind's empty default-argument
+        # vector at -1 (:201) instead of refusing. Measured, not argued: the release macOS product died there with
+        # EXC_BREAKPOINT/SIGTRAP (logs/qoder-parity/p0-5-release-arity-before.log). The counter is what says the
+        # refusal came from this binding rather than from the engine or from nothing at all.
+        tail = re.search(r"^API_TAIL_STATE=(.*)$", output, re.MULTILINE)
+        if tail is None:
+            raise RuntimeError(f"{name}: the scene printed no API_TAIL_STATE line")
+        arity = re.search(r"api_call_arity_refused=(\d+)", tail.group(1))
+        if arity is None:
+            raise RuntimeError(f"{name}: the running binary reports no api_call_arity_refused cell: {tail.group(1)}")
+        if int(arity.group(1)) != 1:
+            raise RuntimeError(f"{name}: the arity guard accounted for {arity.group(1)} refusals, expected the one "
+                               f"M6 deliberately makes")
         # The bracket over the whole block, which is the only place a slot the per-call suffix forgot to count can
-        # still be seen: everything carved between M0 and M6 — the two return slots, the nine the stale-hash
-        # diagnostic spent, plus whatever the dispatch path costs — was released inside the same window.
+        # still be seen: everything carved between M0 and M7 — the four slots the two calls that reached the proc
+        # spent, the nine the stale-hash diagnostic spent, plus whatever the dispatch path costs — was released
+        # inside the same window.
         before, after = ledger
         carved_total = float(after[1]) - float(before[1])
         released_total = float(after[2]) - float(before[2])
-        if carved_total != released_total or carved_total < 11:
+        if carved_total != released_total or carved_total < 13:
             raise RuntimeError(f"{name}: the measured block carved {carved_total} slots and released "
-                               f"{released_total}, expected the same number and at least the two that answered "
-                               f"plus the nine the stale-hash diagnostic spent")
+                               f"{released_total}, expected the same number and at least the four the two calls "
+                               f"that reached the proc spent plus the nine the stale-hash diagnostic spent")
         if float(after[5]) - float(before[5]) != 2:
             raise RuntimeError(f"{name}: the measured block carved {float(after[5]) - float(before[5])} return "
                                f"slots, expected the two generated calls that reached the proc")
@@ -2994,7 +3013,13 @@ RELEASE_ERROR_LINES = {
     "signal_args_probe": 4,
     "boundary_probe": 1,
     "member_probe": 1,
-    "api_probe": 1,
+    # Two, and it was 1 until this round: the row was measured in B6c/#55, when case J was the only place that asked
+    # the engine for a stale `Label.get_text` hash. P0-1/#61 added M4 (`slot_stale_hash`), which asks for the same
+    # one, and the debug-side check above was updated to 2 at that time while this row was not — no release export
+    # of api_probe completed in between, because the one attempted this round died at M5 before the count was read.
+    # Re-measured from logs/development/macos-release-product-api_probe.log: two `ERROR: Method 'Label.get_text' has
+    # changed…` lines, the same two cases the debug side requires, and this variant prints no others.
+    "api_probe": 2,
     "syntax_probe": 0,
     "chain_probe": 0,
     "arity_probe": 1,

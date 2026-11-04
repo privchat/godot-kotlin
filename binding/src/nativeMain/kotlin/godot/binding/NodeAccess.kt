@@ -419,7 +419,26 @@ internal object NodeAccess {
      * (logs/qoder-parity/p0-1-slot-before.log). `slot_return_carved` is the cell that names that shape, and it is
      * why the driver asserts a refusal carved *no* return slot rather than only that it released none.
      */
-    fun callGenerated(id: Long, type: String, name: String, hash: Long, values: List<SArg>): SArg = memScoped {
+    fun callGenerated(
+        id: Long,
+        type: String,
+        name: String,
+        hash: Long,
+        declaredArgs: Int,
+        values: List<SArg>,
+    ): SArg = memScoped {
+        // Our own arity guard, because the engine's is debug-only: `call_with_variant_args_dv` checks
+        // TOO_MANY/TOO_FEW inside `#ifdef DEBUG_ENABLED` (core/variant/binder_common.h:177-183, :188-194), so on a
+        // release template an under-arity call indexes the bind's empty default-argument vector at -1 (:201) and
+        // traps instead of answering. It runs before anything is carved, so a refusal here costs no slot at all —
+        // `desktop:api_probe` M6 pins both `ret=0/0` and one `api_call_arity_refused`.
+        if (values.size != declaredArgs) {
+            KotlinScriptType.count("api_call_arity_refused")
+            error(
+                "Godot method $type.$name declares $declaredArgs argument(s) but this call site passed " +
+                    "${values.size}; the engine's own arity check is DEBUG-only, so the call is refused here"
+            )
+        }
         val invoke = requireNotNull(Gd.methodBindCall)
         val built = ArrayList<VariantSlot>(values.size)
         try {
