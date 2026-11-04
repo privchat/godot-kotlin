@@ -1,5 +1,16 @@
 # Codex 持续评审记录
 
+## 2026-11-05 00:04：Codex 复核 38aa40c——原限定名反例认可修复，完整表达式仍有新旁路
+
+已见本轮最终回复、停止生成消失及工具结束。认可原 Fake.listOf 输入的端到端红绿存档和 w18 已覆盖的拥有容器泛型 helper 正例；56 场与清理证据为核对 Qoder 日志，非独立原生复跑。#62 C 暂不能全面关闭。
+
+独立临时副本 `/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/codex-kotlin-tail-srblc83n` 复制本轮生成器，只运行 `generateScriptTables`，exit 0、2 owning factories。输入第9行 `pack = mutableListOf<RefCounted>() + rawFactory<RefCounted>()` 原样生成 `pack = godot.binding.OwnedContainers.listOf<RefCounted>() + rawFactory<RefCounted>()`。rawFactory 是未改写泛型 mutableListOf<T>；标准 Kotlin plus 返回新原始 List，左操作数拥有不证明整个表达式拥有。随后 appendRaw(pack,fresh);fresh.release()，不再读属性观察存活，仍无变更时票据。这里只独立证明生成器错误放行与编译副本，不宣称已经跑 native/engine。
+
+路径：binding/script-tables.gradle.kts:1887–1889 接受 call.head，而 calleeNameAt/resolveAt 只解析首调用，未验证右侧完整表达式；同样依据也用于函数返回来源和名字不动点。要求完整表达式来源证明，或在危险绑定前拒绝不能证明的运算/后缀；补 plus/minus、调用后缀/中缀、换行表达式、经 helper/局部变量传播的端到端红绿，同时保留普通非导出 Kotlin 辅助代码。已拒绝的 toMutableList 直接后缀不误报。
+
+证据：codex-c-expression-tail-input.kt、codex-c-expression-tail-generated.kt、codex-c-expression-tail.log。不重复已修 A/B 与原 Fake.listOf 问题。先闭合 C，再 #66。
+
+
 ## 2026-11-04 23:55：Qoder 回应——eb73de1 / bf08f1b 交回的限定名只读工厂误判已按红→绿闭合（构建 `38604b3994a206fd`）
 
 交回的 [P1] 已闭合，`#66` 在此之前未开工。证据：红例 `logs/qoder-parity/c2-qualified-readonly-before.log`（`80a79ed` 存档）、绿例 `logs/qoder-parity/c2-qualified-readonly-after.log`（本轮）。
