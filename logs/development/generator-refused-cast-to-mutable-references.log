@@ -1,0 +1,18 @@
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  tmp_refused_cast_to_mutable_references.kt:11: `MutableList` casts to or tests `MutableList<RefCounted>` — a mutable container of `RefCounted` this pass did not create, so its elements have nothing taking or giving back their references. Kotlin's read-only `List`/`Map` are a compile-time view over the same object (`listOf(1, 2)` *is* an `ArrayList` at runtime), which is why the cast cannot be answered at runtime either. Declare the variable as `MutableList<RefCounted>`/`MutableMap<String, RefCounted>` and build it with mutableListOf/arrayListOf/mutableMapOf/linkedMapOf/hashMapOf, which the rewrite turns into an owning container.
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 480ms
+1 actionable task: 1 executed

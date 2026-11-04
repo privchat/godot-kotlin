@@ -2,6 +2,7 @@ package godot.binding
 
 import godot.scripting.GodotObject
 import godot.scripting.GodotScript
+import godot.scripting.RefCounted
 
 /**
  * The change-time half of the exported-property ownership rule: containers that hold a reference for every
@@ -18,20 +19,28 @@ import godot.scripting.GodotScript
  * `Array<Resource>` — containment *is* the reference.
  *
  * **How the user's own `mutableListOf()` becomes one of these.** The container the field names is whatever the author
- * assigned, so wrapping at the setter is not enough: `packAlias = mutableListOf(); pack = packAlias` leaves the
- * author holding the raw list, and mutations through that reference bypass any wrapper installed beside it.
- * `script-tables.gradle.kts` therefore also rewrites the mutable-container factory spellings in the compiled copy of
- * every script source — `mutableListOf` / `arrayListOf` → [OwnedContainers.listOf], `mutableMapOf` / `linkedMapOf` /
- * `hashMapOf` → [OwnedContainers.mapOf] — so the object the author holds *is* the object the property names, with its
- * identity, its aliasing and its storage untouched. The same pass refuses, as a build failure, any spelling that
- * produces a mutable `List` or `Map` it does not cover, so the predicate is enforced rather than assumed. A
- * `MutableSet` is deliberately not in either list: no export is declared as a set ([objectExportTypes] closes the
- * spellings at `List` and `Map`), so the type system already bars one from backing a reference-bearing property.
+ * assigned, and a wrapper installed *beside* that value is not a fix: `packAlias = mutableListOf(); pack = packAlias`
+ * leaves the author holding the raw list, and mutations through that reference reach the raw list's own methods, never
+ * a hook. Wrapping therefore does not make the alias's changes observable, and it does not preserve object identity
+ * either — `pack === packAlias` would be false. `script-tables.gradle.kts` instead rewrites the covered factory
+ * spellings in the compiled copy of every script source — `mutableListOf` / `arrayListOf` → [OwnedContainers.listOf],
+ * `mutableMapOf` / `linkedMapOf` / `hashMapOf` → [OwnedContainers.mapOf] — so the object the author holds *is* the
+ * object the property names, with its identity, its aliasing and its storage untouched.
+ *
+ * **Only where a `RefCounted` can be.** That rewrite is directed by the declared type, not by the factory's name: a
+ * call site is rewritten when its effective element type is `RefCounted`, and every other route to a mutable
+ * container of `RefCounted` — a constructor spelling, an import alias, a `::` reference, a helper's return type, a
+ * cast — is refused at its own line. So `ArrayList<String>(4)` in a formatting helper and
+ * `val xs: ArrayList<Long> = arrayListOf()` stay exactly the standard Kotlin they are, and the invariant this file
+ * relies on is the one the generator enforces: **a mutable container of `RefCounted` in this process is an
+ * [OwnedContainer]**, from script sources and from the engine's own `set` alike ([OwnedContainers.listOfElements]).
+ * A `MutableSet` is deliberately not in any of those lists: no export is declared as a set ([objectExportTypes] closes
+ * the spellings at `List` and `Map`), so the type system already bars one from backing a reference-bearing property.
  *
  * **Unattached containers do nothing.** [ContainerClaims] is empty until a property installs the container, so the
  * same rewritten factory serves every ordinary list in every script — `arrayListOf(1L, 2L, 3L)` handed to a boundary
  * call, a `var held = mutableListOf<RefCounted>()` read straight back — as a plain delegating list with no bookkeeping.
- * Attaching is what turns the bookkeeping on, and [ExportedRefs.rebind] both attaches on install and detaches the
+ * Attaching is what turns the bookkeeping on, and [ExportedRefs.reattach] both attaches on install and detaches the
  * value the property stopped naming, so a container that is no longer an export's value stops taking references for
  * it.
  *
@@ -57,6 +66,23 @@ internal object OwnedContainers {
         for (pair in pairs) backing[pair.first] = pair.second
         return OwnedMap(backing, ContainerClaims())
     }
+
+    /**
+     * The container the *engine's* `set` installs, built from the ids `ArrayValue.objects()` answered.
+     *
+     * The generated write used to be `ids.map { … }`, whose answer is a plain `ArrayList`. That was harmless while
+     * [ExportedRefs.reattach] wrapped whatever reached the setter, and it is not harmless now that the setter installs
+     * the value it is given: the engine channel would be the one route left that puts a raw mutable container behind
+     * a reference-bearing export, reachable from user code by the cast the generator refuses but the runtime cannot.
+     * Owning it from birth is what makes "every mutable container of `RefCounted` in this process is an
+     * [OwnedContainer]" a statement about both channels rather than only about script sources.
+     */
+    fun <E> listOfElements(elements: Collection<E>): MutableList<E> =
+        OwnedList(ArrayList(elements), ContainerClaims())
+
+    /** [listOfElements] for the `Dictionary` channel. Insertion order is the engine's, so the backing is a `LinkedHashMap`. */
+    fun <K, V> mapOfEntries(entries: Map<K, V>): MutableMap<K, V> =
+        OwnedMap(LinkedHashMap(entries), ContainerClaims())
 }
 
 /** One property's claim on one container: the pair a mutation takes or gives back a credential for. */
@@ -94,7 +120,7 @@ internal class ContainerClaims {
     }
 }
 
-/** A container whose mutations are owned. [ExportedRefs.rebind] recognises its own by this interface. */
+/** A container whose mutations are owned. [ExportedRefs.reattach] recognises its own by this interface. */
 internal interface OwnedContainer {
     val claims: ContainerClaims
 }
@@ -103,9 +129,15 @@ internal interface OwnedContainer {
  * The credential arithmetic every mutating override shares.
  *
  * One credential **per claim**, because two properties naming the same resource owe it two references — the same rule
- * [ExportedRefs.take] follows for a whole-value write, and the same shape the engine's own containers have. Nothing
- * here may throw: a container mutation sits between user code and an engine `unreference`, and a failure is an answer
- * plus a counter (`prop_lease_fail`, `prop_write_detached`, `prop_container_unheld`), never a throwable.
+ * [ExportedRefs.take] follows for a whole-value write, and the same shape the engine's own containers have.
+ *
+ * **Nothing here may fail silently.** A mutation of an *attached* container that cannot be owned is refused with an
+ * [IllegalStateException] rather than being allowed to name an element nobody holds — that is the whole reason the
+ * change-time rule exists, so quietly doing nothing would be worse than not having it. The container path is allowed
+ * to throw because its only caller is user Kotlin inside a dispatch, which the guard at `KotlinScript.kt:1479` turns
+ * into an engine-visible error; the accessor path cannot ([ExportedRefs.take]) because 4.8 gives `Object::set` no
+ * exception channel, and answers null instead. A mutation this layer merely *cannot* account for is still an answer
+ * plus a counter (`prop_lease_fail`, `prop_write_detached`, `prop_container_unheld`, `prop_take_dead`).
  */
 internal object ContainerRefs {
     /** A taken credential and the claim it was taken for, so a refused mutation can give back exactly what it took. */
@@ -118,7 +150,39 @@ internal object ContainerRefs {
         return if (id != 0L && NodeAccess.isRefCounted(id)) id else null
     }
 
+    /**
+     * Whether this element is a `RefCounted` the engine has already freed.
+     *
+     * [NodeAccess.isRefCounted] is `isClass(id, "RefCounted")`, which answers **false** for a freed object — so
+     * [refCountedId] alone cannot tell "a scalar" from "a resource that just died", and the old take silently skipped
+     * the second one, leaving the container naming an id whose credential nobody holds. The discriminator is the
+     * wrapper's own Kotlin type: only a [RefCounted] can have been reference-counted, and a `Node2D` wrapper is not
+     * one, which is what keeps node exports and the dangling-node negatives untouched.
+     */
+    private fun freed(value: Any?): Boolean {
+        val candidate = value as? GodotObject ?: return false
+        if (candidate !is RefCounted) return false
+        val id = candidate.instanceId
+        return id != 0L && !NodeAccess.isRefCounted(id)
+    }
+
+    /** Whether any element of this whole-value shape is [freed] — what [ExportedRefs.take] refuses by answer. */
+    fun namesFreed(value: Any?): Boolean = when (value) {
+        null -> false
+        is GodotObject -> freed(value)
+        is List<*> -> value.any { freed(it) }
+        is Map<*, *> -> value.values.any { freed(it) }
+        else -> false
+    }
+
     fun take(claims: List<ContainerClaim>, value: Any?): List<Taken> {
+        if (claims.isNotEmpty() && freed(value)) {
+            KotlinScriptType.count("prop_take_dead")
+            throw IllegalStateException(
+                "cannot add a freed RefCounted to an exported container: the element is already gone from the engine, " +
+                    "so no reference can be taken for it and the property would name an id nothing holds"
+            )
+        }
         val id = refCountedId(value) ?: return emptyList()
         val taken = ArrayList<Taken>(claims.size)
         for (claim in claims) {

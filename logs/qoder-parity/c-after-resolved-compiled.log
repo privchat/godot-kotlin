@@ -1,0 +1,35 @@
+=== after-proof: new type-directed generator on the same routes ===
+exit=0; the compiled copy it produced (line count preserved, 32 lines):
+
+     1	package test.project
+     2	
+     3	import godot.scripting.Export
+     4	import godot.scripting.GodotScript
+     5	import godot.scripting.RefCounted
+     6	import kotlin.collections.mutableListOf as mkList
+     7	import kotlin.collections.mutableMapOf as mkMap
+     8	
+     9	fun tmpReadOnlyRefs(): List<RefCounted> = listOf()
+    10	
+    11	class TmpAfterResolved : GodotScript() {
+    12	    @Export var pack: List<RefCounted> = listOf(); get() = godot.binding.ExportedRefs.settle(this, "pack", field); set(value) { val leases = godot.binding.ExportedRefs.take(this, "pack", value) ?: return; godot.binding.ExportedRefs.reattach(this, "pack", field, value); field = value; godot.binding.ExportedRefs.install(this, "pack", leases) }
+    13	
+    14	    private var qualifiedAlias: MutableList<RefCounted> = godot.binding.OwnedContainers.listOf()
+    15	    private var importAlias: MutableList<RefCounted> = godot.binding.OwnedContainers.listOf()
+    16	    private var importMapAlias: MutableMap<String, RefCounted> = godot.binding.OwnedContainers.mapOf()
+    17	    private var explicitList: ArrayList<Long> = arrayListOf()
+    18	    private var explicitMap: HashMap<String, Long> = HashMap(4)
+    19	    private var cells: ArrayList<String> = ArrayList(2)
+    20	    private var readOnly: List<RefCounted> = tmpReadOnlyRefs()
+    21	
+    22	    fun kotlin_route(seed: Long): Long {
+    23	        val raw: MutableList<RefCounted> = godot.binding.OwnedContainers.listOf()
+    24	        pack = raw
+    25	        val plain = ArrayList<String>(4)
+    26	        plain.add(seed.toString())
+    27	        return raw.size.toLong() + qualifiedAlias.size + importAlias.size + importMapAlias.size +
+    28	            explicitList.size + explicitMap.size + cells.size + readOnly.size + plain.size
+    29	    }
+    30	
+    31	    fun kotlin_state(): String = "ok"
+    32	}

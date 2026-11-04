@@ -1,0 +1,29 @@
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  export_holder.kt:165: `mutableListOf` is both the stdlib mutable-container factory and a function this source set declares, so a call site cannot be attributed to one of them (and here it would build a `MutableList<RefCounted>`). Rename your own function, or write `kotlin.collections.mutableListOf` to mean the stdlib one — the qualified spelling is resolved and rewritten.
+  export_holder.kt:169: `mutableListOf` is both the stdlib mutable-container factory and a function this source set declares, so a call site cannot be attributed to one of them (and here it would build a `MutableList<RefCounted>`). Rename your own function, or write `kotlin.collections.mutableListOf` to mean the stdlib one — the qualified spelling is resolved and rewritten.
+  export_holder.kt:465: `mutableListOf` is both the stdlib mutable-container factory and a function this source set declares, so a call site cannot be attributed to one of them (and here it would build a `MutableList<RefCounted>`). Rename your own function, or write `kotlin.collections.mutableListOf` to mean the stdlib one — the qualified spelling is resolved and rewritten.
+  export_holder.kt:540: `mutableListOf` is both the stdlib mutable-container factory and a function this source set declares, so a call site cannot be attributed to one of them (and here it would build a `MutableList<RefCounted>`). Rename your own function, or write `kotlin.collections.mutableListOf` to mean the stdlib one — the qualified spelling is resolved and rewritten.
+  export_holder.kt:569: `mutableListOf` is both the stdlib mutable-container factory and a function this source set declares, so a call site cannot be attributed to one of them (and here it would build a `MutableList<RefCounted>`). Rename your own function, or write `kotlin.collections.mutableListOf` to mean the stdlib one — the qualified spelling is resolved and rewritten.
+  export_holder.kt:599: `mutableListOf` is both the stdlib mutable-container factory and a function this source set declares, so a call site cannot be attributed to one of them (and here it would build a `MutableList<RefCounted>`). Rename your own function, or write `kotlin.collections.mutableListOf` to mean the stdlib one — the qualified spelling is resolved and rewritten.
+  export_holder.kt:165: the variable `packAlias: MutableList<RefCounted>` is a mutable container of `RefCounted` that nothing owns: its elements would have no reference taken when it is added to and none given back when it is removed from, which is the dangling window `godot.binding.OwnedContainers` exists to close. Declare the value as `MutableList<RefCounted>`/`MutableMap<String, RefCounted>` built with mutableListOf/arrayListOf/mutableMapOf/linkedMapOf/hashMapOf, which the rewrite turns into an owning container whose every mutation takes and gives back the element's reference, or declare it read-only (`List<RefCounted>`/`Map<String, RefCounted>`) if nothing needs to change it afterwards.
+  leak_store.kt:37: `mutableListOf` is both the stdlib mutable-container factory and a function this source set declares, so a call site cannot be attributed to one of them. Rename your own function, or write `kotlin.collections.mutableListOf` to mean the stdlib one — the qualified spelling is resolved and rewritten.
+  object_list_store.kt:36: `mutableListOf` is both the stdlib mutable-container factory and a function this source set declares, so a call site cannot be attributed to one of them. Rename your own function, or write `kotlin.collections.mutableListOf` to mean the stdlib one — the qualified spelling is resolved and rewritten.
+  ref_store.kt:18: `mutableListOf` is both the stdlib mutable-container factory and a function this source set declares, so a call site cannot be attributed to one of them. Rename your own function, or write `kotlin.collections.mutableListOf` to mean the stdlib one — the qualified spelling is resolved and rewritten.
+  thread_ref_store.kt:23: `mutableListOf` is both the stdlib mutable-container factory and a function this source set declares, so a call site cannot be attributed to one of them. Rename your own function, or write `kotlin.collections.mutableListOf` to mean the stdlib one — the qualified spelling is resolved and rewritten.
+  tmp_refused_same_named_factory.kt:13: `mutableListOf` is both the stdlib mutable-container factory and a function this source set declares, so a call site cannot be attributed to one of them (and here it would build a `List<RefCounted>`). Rename your own function, or write `kotlin.collections.mutableListOf` to mean the stdlib one — the qualified spelling is resolved and rewritten.
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 487ms
+1 actionable task: 1 executed

@@ -92,7 +92,7 @@ class ObjectListStore : GodotScript() {
     fun kotlin_node_map(values: Map<String, Node>): String {
         calls = calls + 1L
         lastSize = values.size.toLong()
-        val keys = mutableListOf<String>()
+        val keys = ArrayList<String>(values.size)
         for (entry in values) {
             keys.add(entry.key)
         }
@@ -117,7 +117,7 @@ class ObjectListStore : GodotScript() {
     fun kotlin_node2d_map(values: Map<String, Node2D>): String {
         calls = calls + 1L
         lastSize = values.size.toLong()
-        val keys = mutableListOf<String>()
+        val keys = ArrayList<String>(values.size)
         for (entry in values) {
             keys.add(entry.key)
         }
@@ -142,7 +142,7 @@ class ObjectListStore : GodotScript() {
     fun kotlin_ref_map(values: Map<String, RefCounted>): String {
         calls = calls + 1L
         lastSize = values.size.toLong()
-        val keys = mutableListOf<String>()
+        val keys = ArrayList<String>(values.size)
         for (entry in values) {
             keys.add(entry.key)
         }

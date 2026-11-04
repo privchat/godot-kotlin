@@ -1,0 +1,31 @@
+=== before-proof: committed generator (392522c) on the four bypass routes ===
+exit=0 (see c-before-bypass-generate.log); the compiled copy it produced:
+
+     1	package test.project
+     2	
+     3	import godot.scripting.Export
+     4	import godot.scripting.GodotScript
+     5	import godot.scripting.RefCounted
+     6	import kotlin.collections.mutableListOf as mkList
+     7	import kotlin.collections.mutableMapOf as mkMap
+     8	
+     9	fun tmpRawRefs(): MutableList<RefCounted> = kotlin.collections.mutableListOf()
+    10	
+    11	class TmpBeforeBypass : GodotScript() {
+    12	    @Export var pack: List<RefCounted> = listOf(); get() = godot.binding.ExportedRefs.settle(this, "pack", field); set(value) { val previous = field; val adopted = godot.binding.ExportedRefs.rebind(this, "pack", previous, value); val leases = godot.binding.ExportedRefs.take(this, "pack", adopted); field = adopted; godot.binding.ExportedRefs.install(this, "pack", leases) }
+    13	
+    14	    private var qualifiedAlias: MutableList<RefCounted> = kotlin.collections.mutableListOf()
+    15	    private var importAlias: MutableList<RefCounted> = mkList()
+    16	    private var importMapAlias: MutableMap<String, RefCounted> = mkMap()
+    17	    private var referenced: MutableList<RefCounted> = ::mutableListOf.invoke()
+    18	    private var external: MutableList<RefCounted> = tmpRawRefs()
+    19	
+    20	    fun kotlin_route(which: Long): Long {
+    21	        val raw = tmpRawRefs()
+    22	        pack = raw
+    23	        return raw.size.toLong()
+    24	    }
+    25	
+    26	    fun kotlin_state(): String = "routes=" + qualifiedAlias.size + importAlias.size + importMapAlias.size +
+    27	        referenced.size + external.size + which
+    28	}

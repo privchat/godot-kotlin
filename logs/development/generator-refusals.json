@@ -4,6 +4,7 @@
     "line": 8,
     "phrase": "is required after a defaulted one",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_default_not_trailing.kt"
     ]
@@ -13,6 +14,7 @@
     "line": 8,
     "phrase": "names an object",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_default_object_type.kt"
     ]
@@ -22,6 +24,7 @@
     "line": 8,
     "phrase": "names a container",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_default_container_type.kt"
     ]
@@ -31,6 +34,7 @@
     "line": 8,
     "phrase": "has no literal form at all",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_default_stringname_type.kt"
     ]
@@ -40,6 +44,7 @@
     "line": 8,
     "phrase": "is only part of an expression",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_default_expression.kt"
     ]
@@ -49,6 +54,7 @@
     "line": 8,
     "phrase": "is interpolated text",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_default_interpolated.kt"
     ]
@@ -58,6 +64,7 @@
     "line": 8,
     "phrase": "must be `true` or `false`",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_default_wrong_literal.kt"
     ]
@@ -67,6 +74,7 @@
     "line": 8,
     "phrase": "must be a decimal literal",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_default_int_as_double.kt"
     ]
@@ -76,6 +84,7 @@
     "line": 8,
     "phrase": "signal `kotlin_pinged` declares a default argument",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_default_on_signal.kt"
     ]
@@ -85,6 +94,7 @@
     "line": 9,
     "phrase": "`kotlin_win` is declared twice in",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_overload_windows_overlap.kt"
     ]
@@ -94,6 +104,7 @@
     "line": 9,
     "phrase": "a call with 1 argument(s) reaches both",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_overload_same_arity.kt"
     ]
@@ -103,6 +114,7 @@
     "line": 9,
     "phrase": "the two signatures are the same, which Kotlin itself refuses",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_overload_identical_signature.kt"
     ]
@@ -112,6 +124,7 @@
     "line": 8,
     "phrase": "a call with 1 argument(s) reaches both",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_chain_overload_windows_overlap.kt",
       "tmp_chain_overlap_root.kt"
@@ -122,6 +135,7 @@
     "line": 8,
     "phrase": "declares a default argument on top of",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_override_restates_default.kt",
       "tmp_override_default_root.kt"
@@ -132,6 +146,7 @@
     "line": 7,
     "phrase": "is declared here and in",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_class_name_collision.kt",
       "tmp_class_name_collision_b.kt"
@@ -142,6 +157,7 @@
     "line": 7,
     "phrase": "a script class takes no constructor parameters",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_primary_constructor.kt"
     ]
@@ -151,6 +167,7 @@
     "line": 8,
     "phrase": "`@Exportt` is not one of the annotations this generator reads",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_annotation_typo.kt"
     ]
@@ -160,6 +177,7 @@
     "line": 7,
     "phrase": "`@Tool` is not one of the annotations this generator reads",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_unknown_annotation.kt"
     ]
@@ -169,6 +187,7 @@
     "line": 11,
     "phrase": "a second script class in one file is outside the subset",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_second_script_class.kt"
     ]
@@ -178,6 +197,7 @@
     "line": 7,
     "phrase": "which is neither an engine base (GodotScript, Node2D) nor a script class in",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_chain_missing_base.kt"
     ]
@@ -187,6 +207,7 @@
     "line": 7,
     "phrase": "which is not `open`",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_chain_final_base.kt",
       "tmp_chain_final_root.kt"
@@ -197,6 +218,7 @@
     "line": 7,
     "phrase": "which leads back to a class already in this chain",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_chain_cycle.kt",
       "tmp_chain_cycle_b.kt"
@@ -207,6 +229,7 @@
     "line": 8,
     "phrase": "re-declares `TmpChainShadowRoot.kotlin_shared`",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_chain_shadow_no_override.kt",
       "tmp_chain_shadow_root.kt"
@@ -217,6 +240,7 @@
     "line": 8,
     "phrase": "is marked `override` but `TmpChainFinalMember.kotlin_locked`",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_chain_override_final.kt",
       "tmp_chain_final_member.kt"
@@ -227,6 +251,7 @@
     "line": 8,
     "phrase": "share a name with different shapes",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_chain_export_shape_clash.kt",
       "tmp_chain_export_shape_root.kt"
@@ -237,6 +262,7 @@
     "line": 8,
     "phrase": "re-declares the exported property",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_chain_export_no_override.kt",
       "tmp_chain_export_dup_root.kt"
@@ -247,6 +273,7 @@
     "line": 8,
     "phrase": "is marked `override` but `TmpChainExportFinalRoot.seed`",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_chain_export_override_final.kt",
       "tmp_chain_export_final_root.kt"
@@ -257,6 +284,7 @@
     "line": 7,
     "phrase": "cannot be mounted",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_abstract_script_class.kt"
     ]
@@ -266,6 +294,7 @@
     "line": 8,
     "phrase": "parameter `grid: List<List<Long>>` of `kotlin_rows` needs a supported type",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_nested_container.kt"
     ]
@@ -275,6 +304,7 @@
     "line": 8,
     "phrase": "parameter `n: Int` of `kotlin_count` needs a supported type",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_int_parameter.kt"
     ]
@@ -284,6 +314,7 @@
     "line": 8,
     "phrase": "varargs are outside the subset (the engine passes a fixed arity)",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_varargs.kt"
     ]
@@ -293,6 +324,7 @@
     "line": 8,
     "phrase": "an `init` block is outside the script subset",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_init_block.kt"
     ]
@@ -302,6 +334,7 @@
     "line": 8,
     "phrase": "a nested `object` inside a script class is outside the subset",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_companion_object.kt"
     ]
@@ -311,6 +344,7 @@
     "line": 8,
     "phrase": "a block comment is never closed",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_unclosed_comment.kt"
     ]
@@ -320,6 +354,7 @@
     "line": 10,
     "phrase": "must be a plain string literal, not interpolated text",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_interpolated_export_default.kt"
     ]
@@ -329,6 +364,7 @@
     "line": 7,
     "phrase": "`TmpGenericClass` has type parameters",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_generic_class.kt"
     ]
@@ -338,27 +374,188 @@
     "line": 8,
     "phrase": "a generic method is outside the script subset",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_generic_method.kt"
     ]
   },
+  "refused-factory-callable-reference": {
+    "file": "tmp_refused_factory_callable_reference.kt",
+    "line": 9,
+    "phrase": "is a reference to a mutable-container factory",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_refused_factory_callable_reference.kt"
+    ]
+  },
   "refused-mutable-factory-extension": {
     "file": "tmp_refused_mutable_factory_extension.kt",
-    "line": 8,
-    "phrase": "builds a mutable List/Map the ownership rewrite does not cover",
+    "line": 9,
+    "phrase": "builds a mutable container of `RefCounted`",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_refused_mutable_factory_extension.kt"
     ]
   },
   "refused-mutable-factory-constructor": {
     "file": "tmp_refused_mutable_factory_constructor.kt",
-    "line": 8,
-    "phrase": "builds a mutable List/Map the ownership rewrite does not cover",
+    "line": 9,
+    "phrase": "builds a mutable container of `RefCounted`",
     "exit": 1,
+    "own_refusal_lines": null,
     "files": [
       "tmp_refused_mutable_factory_constructor.kt"
     ]
+  },
+  "refused-raw-list-constructor": {
+    "file": "tmp_refused_raw_list_constructor.kt",
+    "line": 9,
+    "phrase": "builds a mutable container of `RefCounted`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_refused_raw_list_constructor.kt"
+    ]
+  },
+  "refused-concrete-declared-head": {
+    "file": "tmp_refused_concrete_declared_head.kt",
+    "line": 9,
+    "phrase": "the owning replacement answers",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_refused_concrete_declared_head.kt"
+    ]
+  },
+  "refused-widened-factory": {
+    "file": "tmp_refused_widened_factory.kt",
+    "line": 9,
+    "phrase": "which does not name a container at all",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_refused_widened_factory.kt"
+    ]
+  },
+  "refused-external-mutable-return": {
+    "file": "tmp_refused_external_mutable_return.kt",
+    "line": 7,
+    "phrase": "the return type `tmpExternal: MutableList<RefCounted>` is a mutable container of",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_refused_external_mutable_return.kt"
+    ]
+  },
+  "refused-same-named-factory": {
+    "file": "tmp_refused_same_named_factory.kt",
+    "line": 13,
+    "phrase": "is both the stdlib mutable-container factory and a function this source set",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_same_named_factory.kt"
+    ]
+  },
+  "refused-view-of-alias": {
+    "file": "tmp_refused_view_of_alias.kt",
+    "line": 12,
+    "phrase": "is not one of the shapes this pass can prove",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_refused_view_of_alias.kt"
+    ]
+  },
+  "refused-untyped-name": {
+    "file": "tmp_refused_untyped_name.kt",
+    "line": 15,
+    "phrase": "has no declared type this pass can read",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_refused_untyped_name.kt"
+    ]
+  },
+  "refused-cast-to-mutable-references": {
+    "file": "tmp_refused_cast_to_mutable_references.kt",
+    "line": 11,
+    "phrase": "casts to or tests",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_refused_cast_to_mutable_references.kt"
+    ]
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-18": {
+    "marker": "@Export var pack",
+    "compiled": "@Export var pack: List<RefCounted> = listOf(); get() = godot.binding.ExportedRefs.settle(this, \"pack\", field); set(value) { val leases = godot.binding.ExportedRefs.take(this, \"pack\", value) ?: return; godot.binding.ExportedRefs.reattach(this, \"pack\", field, value); field = value; godot.binding.ExportedRefs.install(this, \"pack\", leases) }"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-22": {
+    "marker": "private var alias =",
+    "compiled": "private var alias = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-24": {
+    "marker": "private var tableAlias",
+    "compiled": "private var tableAlias: MutableMap<String, RefCounted> = godot.binding.OwnedContainers.mapOf()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-27": {
+    "marker": "pack = kotlin.collections.mutableListOf",
+    "compiled": "pack = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-28": {
+    "marker": "styles = kotlin.collections.mutableMapOf",
+    "compiled": "styles = godot.binding.OwnedContainers.mapOf<String, RefCounted>()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-33": {
+    "marker": "pack = makeList",
+    "compiled": "pack = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-39": {
+    "marker": "pack = alias",
+    "compiled": "pack = alias"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-44": {
+    "marker": "pack = tmpReadOnly()",
+    "compiled": "pack = tmpReadOnly()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-45": {
+    "marker": "val maker = ::tmpReadOnly",
+    "compiled": "val maker = ::tmpReadOnly"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-13": {
+    "marker": "fun tmpNumbers(): ArrayList<Long> = arrayListOf()",
+    "compiled": "fun tmpNumbers(): ArrayList<Long> = arrayListOf()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-15": {
+    "marker": "fun tmpTable(): HashMap<String, Long> = HashMap(4)",
+    "compiled": "fun tmpTable(): HashMap<String, Long> = HashMap(4)"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-50": {
+    "marker": "val numbers: ArrayList<Long> = arrayListOf()",
+    "compiled": "val numbers: ArrayList<Long> = arrayListOf()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-51": {
+    "marker": "val names = ArrayList<String>(4)",
+    "compiled": "val names = ArrayList<String>(4)"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-52": {
+    "marker": "val counts: HashMap<String, Long> = HashMap(4)",
+    "compiled": "val counts: HashMap<String, Long> = HashMap(4)"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-53": {
+    "marker": "val more: MutableList<Long> = mutableListOf()",
+    "compiled": "val more: MutableList<Long> = mutableListOf()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-54": {
+    "marker": "val text = listOf(1L).toMutableList()",
+    "compiled": "val text = listOf(1L).toMutableList()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-55": {
+    "marker": "val cells: MutableMap<String, Long> = mutableMapOf()",
+    "compiled": "val cells: MutableMap<String, Long> = mutableMapOf()"
   },
   "full-build-default-not-trailing": {
     "exit": 1,

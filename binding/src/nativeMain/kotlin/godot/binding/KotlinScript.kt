@@ -318,15 +318,18 @@ internal object KotlinScriptType {
         private set
     /**
      * P0-2 container half — the **change-time** ownership cells, one per thing [godot.binding.ContainerRefs] and
-     * [godot.binding.ExportedRefs.rebind] do.
+     * [godot.binding.ExportedRefs.reattach] do.
      *
      * `take`/`release` are the element credentials a container mutation took and gave back *inside the mutating
      * call*, which is the only thing that separates change-time ownership from the read-time settle above: both end
      * with the same tickets, and only these fire before the method returns. `attach`/`detach` are the property claims
      * a container gained and lost, so a driver can assert that a list the property stopped naming stopped owing it
-     * references. `wrap` is a value the property was assigned that was not already an owning container — every engine
-     * `set` and every immutable literal lands there — and `unheld` is a removal that found no ticket for the element,
-     * which is a defect outside the detached-incarnation path and must stay 0.
+     * references. `raw` is a container the property was assigned that this layer does **not** own — a value it did not
+     * create and therefore could not hook — so its delta is 0 across any step whose value came from a covered factory
+     * or from the engine's own `set`, and nonzero only for a read-only literal such as `pack = listOf()`, which is safe
+     * by construction and is not what this cell defends. `unheld` is a removal that found no ticket for the element,
+     * which is a defect outside the detached-incarnation path and must stay 0, and `take_dead` is a mutation or a write
+     * refused because the element was an already-freed `RefCounted`.
      */
     var containerTakes = 0L
         private set
@@ -336,9 +339,11 @@ internal object KotlinScriptType {
         private set
     var containerDetaches = 0L
         private set
-    var containerWraps = 0L
+    var containerRaws = 0L
         private set
     var containerUnheld = 0L
+        private set
+    var takeDeads = 0L
         private set
     /**
      * B3 — the engine's typed-container constructor refused the element rule this binding asked for, one cell for
@@ -598,8 +603,9 @@ internal object KotlinScriptType {
             "prop_container_release" -> containerReleases++
             "prop_container_attach" -> containerAttaches++
             "prop_container_detach" -> containerDetaches++
-            "prop_container_wrap" -> containerWraps++
+            "prop_container_raw" -> containerRaws++
             "prop_container_unheld" -> containerUnheld++
+            "prop_take_dead" -> takeDeads++
             "typed_array_fail" -> typedArrayFails++
             "typed_dict_fail" -> typedDictionaryFails++
             "sig_emits" -> signalEmits++
@@ -804,7 +810,8 @@ internal object KotlinScriptType {
             "prop_write_detached=$propertyWriteDetached prop_settle_changed=$propertySettleChanges " +
             "prop_container_take=$containerTakes prop_container_release=$containerReleases " +
             "prop_container_attach=$containerAttaches prop_container_detach=$containerDetaches " +
-            "prop_container_wrap=$containerWraps prop_container_unheld=$containerUnheld " +
+            "prop_container_raw=$containerRaws prop_container_unheld=$containerUnheld " +
+            "prop_take_dead=$takeDeads " +
             "sig_emits=$signalEmits sig_emit_refused=$signalEmitRefused sig_emit_quiet=$signalEmitQuiet " +
             "sig_reads=$signalArgumentReads sig_arg_refused=$signalArgumentRefusals " +
             "script_methods=$scriptMethodListCalls script_methods_appended=$scriptMethodsAppended " +

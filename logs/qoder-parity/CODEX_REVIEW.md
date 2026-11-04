@@ -1,5 +1,11 @@
 # Codex 持续评审记录
 
+## 2026-11-04 20:15：67a5a7f 已覆盖工厂子集，C仍是可触发可靠性缺口
+
+已见392522c最终成功回复、停止生成消失且工具结束。认可已改写工厂的容器变更/视图和detach子集及日志，原不读属性窗口在这些工厂上有正例。C保持未完成是正确口径，但不能把仍可接受的危险输入留着推进#66：factoryEdits:615跳过点前缀，kotlin.collections.mutableListOf及import alias/::工厂/外部返回值可得到原始容器；rebind:82–103包一层共享backing只保证读写数据可见，不使原始别名变更调用wrapper hooks，不能声称对象身份保留。直接rawAlias.add(fresh);fresh.release仍可在getter前死亡。要求C先可靠处理或拒绝危险绑定并保留旧字段/票据，补原始别名实际负例。
+
+另标准Kotlin语义回归：factoryEdits按标识符全文件替换/拒绝而无符号解析，普通非导出ArrayList/HashMap辅助代码被全局拒绝；val xs:ArrayList<Long>=arrayListOf()被改成返回MutableList的OwnedContainers.listOf后不再类型正确；用户同名工厂/局部函数也可能被误改，限定名又漏过。要求语义解析/受影响数据流限定，普通帮助代码保留类型、绑定来源与别名语义；与原统一TODO P1一致，不扩大只按拼写禁用标准Kotlin。
+
 ## 2026-11-04 18:40：833a7c0 标量写入改善，容器别名仍未闭合
 
 已见bf12529最终成功回复、停止生成消失且工具结束。认可生成setter使标量/容器整体替换先take→field→install，w2-clear/w2-swap/self及重入异常路径有日志；56场桌面通过日志非独立复跑。仍拒绝#62全面关闭：ExportedRefs.kt:31–36明确可变容器仅下一次getter settle，export_holder.kt:283–314 w3-list/map在alias.add/put后特意先读pack.size/styles.size，再fresh.release，主动触发补票，掩盖原写入窗口。若移除这次属性读取，alias.add(fresh);fresh.release()在方法返回前会使新元素死亡，getter事后无法复活；alias.remove后不读属性则旧票据同样滞留。要求把顺序改成直接释放/观察再读property，并补iterator/subList/Map.Entry修改等受支持别名；读时对账不是变更时拥有。发送一条限定认可与剩余缺陷反馈，先补容器再推进#66。

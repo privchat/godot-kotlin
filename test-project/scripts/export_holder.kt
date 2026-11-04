@@ -525,6 +525,95 @@ class ExportHolder : Node2D() {
         val alive = fresh.isAlive
         return "id=$id died=$died before=$before alive=$alive refs=" + (if (alive) fresh.referenceCount else -1L)
     }
+
+    /**
+     * w15 — **object identity across the write**, which is the assertion that decides whether the property and the
+     * author's own variable name one container or two.
+     *
+     * A wrapper installed *beside* the author's list fails all three of these while still passing every ledger count:
+     * the wrapper delegates to the same storage, so the contents agree and the reference arithmetic agrees, and only
+     * `===` can tell that `packAlias.add(x)` is now mutating something the property is not. That is why this method
+     * exists rather than another counter. `again` is the second `pack = packAlias`, which must not detach and
+     * re-attach into a different object either.
+     */
+    fun kotlin_alias_identity(): String {
+        packAlias = mutableListOf()
+        pack = packAlias
+        stylesAlias = mutableMapOf()
+        styles = stylesAlias
+        val listSame = pack === packAlias
+        val mapSame = styles === stylesAlias
+        pack = packAlias
+        val againSame = pack === packAlias
+        val fresh = Godot.instantiateRef("Gradient", this)
+        val freshId = fresh.instanceId
+        packAlias.add(fresh)
+        val throughAlias = pack.size.toLong()
+        val died = fresh.release()
+        val alive = fresh.isAlive
+        return "id=$freshId listSame=$listSame mapSame=$mapSame againSame=$againSame throughAlias=$throughAlias " +
+            "died=$died alive=$alive"
+    }
+
+    /**
+     * w16 — a container mutation whose element is an **already-freed** `RefCounted`.
+     *
+     * `NodeAccess.isRefCounted(id)` is `isClass(id, "RefCounted")`, which answers false for a freed object, so the
+     * element type is the only thing that can tell "a scalar" from "a resource that just died" — and the old take
+     * answered null for both, adding the dead id with no credential and no counter. The refusal is an exception here
+     * because the only caller is user Kotlin inside a dispatch, which `userBoundary` turns into an engine-visible
+     * error; the accessor path cannot throw (4.8 gives `Object::set` no exception channel) and answers instead, which
+     * is w17. Both have to leave the state they found: size, the live element and its credential.
+     */
+    fun kotlin_alias_add_dead(): String {
+        packAlias = mutableListOf()
+        pack = packAlias
+        val live = Godot.instantiateRef("Gradient", this)
+        val liveId = live.instanceId
+        packAlias.add(live)
+        val liveDied = live.release()
+        val dead = Godot.instantiateRef("Gradient", this)
+        val deadId = dead.instanceId
+        val deadDied = dead.release()
+        val refused = try {
+            packAlias.add(dead)
+            "no"
+        } catch (expected: IllegalStateException) {
+            "yes"
+        }
+        val size = packAlias.size.toLong()
+        val liveAlive = live.isAlive
+        return "deadId=$deadId liveId=$liveId deadDied=$deadDied liveDied=$liveDied refused=$refused size=$size " +
+            "liveAlive=$liveAlive liveRefs=" + (if (liveAlive) live.referenceCount else -1L)
+    }
+
+    /**
+     * w17 — the same refusal on the **accessor** channel, where the answer is a null from `take` and the setter
+     * returns before touching anything.
+     *
+     * This is the "refuse before the dangerous binding happens" half: the field keeps the value it had, the previous
+     * tickets stay installed, and the previous container keeps its claim — so the live element is still held and still
+     * alive afterwards. Nothing is installed and then repaired by a later read.
+     */
+    fun kotlin_write_dead_value(): String {
+        packAlias = mutableListOf()
+        pack = packAlias
+        val live = Godot.instantiateRef("Gradient", this)
+        val liveId = live.instanceId
+        packAlias.add(live)
+        val liveDied = live.release()
+        val before = pack.size.toLong()
+        val dead = Godot.instantiateRef("Gradient", this)
+        val deadId = dead.instanceId
+        val deadDied = dead.release()
+        pack = listOf(dead)
+        val after = pack.size.toLong()
+        val same = pack === packAlias
+        val liveAlive = live.isAlive
+        return "deadId=$deadId liveId=$liveId deadDied=$deadDied liveDied=$liveDied before=$before after=$after " +
+            "same=$same liveAlive=$liveAlive liveRefs=" + (if (liveAlive) live.referenceCount else -1L)
+    }
+
     fun kotlin_state(): String {
         return "id=$instanceId script=$scriptName hits=$hits calls=$calls label=$label count=$count ratio=$ratio " +
             "armed=$armed target=" + kotlin_target_id() + " anchor=" + kotlin_anchor_id() +

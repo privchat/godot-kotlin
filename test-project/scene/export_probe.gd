@@ -779,7 +779,7 @@ func _kotlin_ownership() -> void:
 	after = _script_probe()
 	_check(_delta(mark, after, "prop_container_attach=") == 2.0, "k5",
 		"installing the two aliases did not attach one claim each: %s" % after)
-	_check(_delta(mark, after, "prop_container_wrap=") == 0.0, "k5",
+	_check(_delta(mark, after, "prop_container_raw=") == 0.0, "k5",
 		"the container the property names is not the object the script holds, so an alias could bypass it: %s" % after)
 	_check(_delta(mark, after, "prop_container_take=") == 0.0, "k5",
 		"an empty container took a reference: %s" % after)
@@ -1345,6 +1345,102 @@ func _write_time() -> void:
 		"the detached container took a credential: %s" % after)
 	_check(_delta(mark, after, "prop_container_attach=") == 1.0, "w13",
 		"the restore at the end of the method did not re-attach the fresh alias: %s" % after)
+
+	# w15 — object identity, which is the assertion that separates "the property names the author's container" from "the
+	# property names a wrapper over the author's storage". A wrapper passes every ledger cell in this group: it delegates
+	# to the same list, so the contents agree and the reference arithmetic agrees. Only `===` can tell that a mutation
+	# through the retained alias is now mutating something the property is not, which is why this case reads the identity
+	# rather than another counter.
+	mark = _script_probe()
+	seen = _observe("w15", str(host.call("kotlin_alias_identity")))
+	after = _script_probe()
+	var w15_id = _id(seen, "id=")
+	_check(_text(seen, "listSame=") == "true", "w15",
+		"the list the property names is not the object the script holds: %s" % seen)
+	_check(_text(seen, "mapSame=") == "true", "w15",
+		"the map the property names is not the object the script holds: %s" % seen)
+	_check(_text(seen, "againSame=") == "true", "w15",
+		"re-assigning the same container replaced it with a different object: %s" % seen)
+	_check(_cell(seen, "throughAlias=") == 1, "w15",
+		"an element added through the alias is not in the property: %s" % seen)
+	_check(_text(seen, "alive=") == "true", "w15",
+		"the element did not survive its own release while the container named it: %s" % seen)
+	_check(_delta(mark, after, "prop_container_raw=") == 0.0, "w15",
+		"a covered factory did not produce the container the property installed: %s" % after)
+	_check(_delta(mark, after, "prop_container_attach=") == 2.0, "w15",
+		"the two aliases were not attached once each, so the second `pack = packAlias` attached twice: %s" % after)
+	_check(_delta(mark, after, "prop_container_detach=") == 2.0, "w15",
+		"the two values the properties stopped naming were not detached: %s" % after)
+	_check(_delta(mark, after, "prop_container_take=") == 1.0, "w15",
+		"the add through the alias was not accounted as one take: %s" % after)
+	_check(_delta(mark, after, "prop_settle_changed=") == 0.0, "w15",
+		"reading the property had to repair what the change already owned: %s" % after)
+	_check(is_instance_id_valid(w15_id), "w15",
+		"the element the property and the alias both name did not survive the method's return: %s" % seen)
+	mark = _script_probe()
+	host.call("kotlin_pack_remove_last")
+	after = _script_probe()
+	_check(not is_instance_id_valid(w15_id), "w15", "removing through the alias kept the reference")
+	_check(_delta(mark, after, "prop_container_release=") == 1.0, "w15",
+		"removing through the alias did not give the credential back: %s" % after)
+
+	# w16/w17 — a freed `RefCounted` as an element. `NodeAccess.isRefCounted(id)` is `isClass(id, "RefCounted")`, which
+	# answers false for a freed object, so the element's Kotlin type is the only thing that can tell "a scalar" from "a
+	# resource that just died"; the old take answered null for both and added the dead id with no credential and no
+	# counter. w16 is the container channel, which refuses by throwing (its only caller is user Kotlin inside a
+	# dispatch); w17 is the accessor channel, which refuses by answering null, because 4.8 gives `Object::set` no
+	# exception to carry it on. Both have to leave the state they found.
+	mark = _script_probe()
+	seen = _observe("w16", str(host.call("kotlin_alias_add_dead")))
+	after = _script_probe()
+	var w16_dead = _id(seen, "deadId=")
+	var w16_live = _id(seen, "liveId=")
+	_check(_text(seen, "deadDied=") == "true", "w16", "the second resource did not die at its own release: %s" % seen)
+	_check(not is_instance_id_valid(w16_dead), "w16", "the freed resource is still in ObjectDB: %s" % seen)
+	_check(_text(seen, "refused=") == "yes", "w16",
+		"adding a freed RefCounted to an exported container was silently skipped instead of refused: %s" % seen)
+	_check(_cell(seen, "size=") == 1, "w16",
+		"the refused add changed the container: %s" % seen)
+	_check(_text(seen, "liveAlive=") == "true", "w16",
+		"the refused add dropped the element the container already held: %s" % seen)
+	_check(_cell(seen, "liveRefs=") == 1, "w16",
+		"the refused add changed the live element's credential count: %s" % seen)
+	_check(_delta(mark, after, "prop_take_dead=") == 1.0, "w16",
+		"the refusal was not counted: %s" % after)
+	_check(_delta(mark, after, "prop_container_take=") == 1.0, "w16",
+		"the live add was not accounted, or the dead one was: %s" % after)
+	_check(_delta(mark, after, "prop_lease_fail=") == 0.0, "w16",
+		"the refusal went out as a failed lease rather than as a dead element: %s" % after)
+	_check(_delta(mark, after, "prop_container_unheld=") == 0.0, "w16",
+		"the refusal left a credential no property held: %s" % after)
+	host.call("kotlin_pack_remove_last")
+	_check(not is_instance_id_valid(w16_live), "w16", "removing through the alias kept the live element's reference")
+
+	mark = _script_probe()
+	seen = _observe("w17", str(host.call("kotlin_write_dead_value")))
+	after = _script_probe()
+	var w17_dead = _id(seen, "deadId=")
+	var w17_live = _id(seen, "liveId=")
+	_check(_text(seen, "deadDied=") == "true", "w17", "the second resource did not die at its own release: %s" % seen)
+	_check(not is_instance_id_valid(w17_dead), "w17", "the freed resource is still in ObjectDB: %s" % seen)
+	_check(_cell(seen, "before=") == 1 and _cell(seen, "after=") == 1, "w17",
+		"the refused write changed the field: %s" % seen)
+	_check(_text(seen, "same=") == "true", "w17",
+		"the refused write replaced the container the script holds: %s" % seen)
+	_check(_text(seen, "liveAlive=") == "true", "w17",
+		"the refused write dropped the element the field already named: %s" % seen)
+	_check(_cell(seen, "liveRefs=") == 1, "w17",
+		"the refused write changed the live element's credential count: %s" % seen)
+	_check(_delta(mark, after, "prop_take_dead=") == 1.0, "w17",
+		"the accessor's refusal was not counted: %s" % after)
+	_check(_delta(mark, after, "prop_write_release=") == 0.0, "w17",
+		"the refused write gave back the field's old credentials: %s" % after)
+	_check(_delta(mark, after, "prop_container_detach=") == 1.0, "w17",
+		"the refused write detached the container it left installed: %s" % after)
+	_check(_delta(mark, after, "prop_settle_changed=") == 0.0, "w17",
+		"the read after the refusal had to repair the field: %s" % after)
+	host.call("kotlin_pack_remove_last")
+	_check(not is_instance_id_valid(w17_live), "w17", "removing through the alias kept the live element's reference")
 
 	host.free()
 	host = null
