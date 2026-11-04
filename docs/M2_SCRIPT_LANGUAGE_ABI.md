@@ -1454,3 +1454,111 @@ owned[owned_open=105 owned_released=90 owned_dropped_on_free=15 owned_gone=0 own
 - 跨文件顶层名与继承来的属性仍走 `everyKeyOwning` 的保守一侧；作者自己实现的一个 `MutableList` 类若声明类型不是 `RefCounted` 可变容器，Rule I 无从拒绝（只有防线覆盖）。
 - `[未验证]` 产物侧（macOS/iOS/Android）未随本批重跑，与 #65/#60 一起收。
 - Inspector 里数组/字典行编辑的**鼠标**路径仍未 GUI 实测（#18）。
+
+## 5quinquatriginties. 子项 C 三续：inline 后缀里的裸 `return` 是**非局部**返回——控制流来源证明，外加原始容器在绑定前被拒 [已验证@P0-2 子项 C 三续 2026-11-05]
+
+评审 `da3cdf2 / 848fff3` 在独立临时副本 `/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/codex-kotlin-nonlocal-tgcayx8r` 里只跑 `generateScriptTables`（exit 0、自报 2 owning factories，未跑 native/engine），复现出第五条错误放行。输入/生成副本/日志已入库（`logs/qoder-parity/codex-c-nonlocal-return-{input.kt,generated.kt,.log}`）：
+
+```kotlin
+fun <T> rawFactory(): MutableList<T> = mutableListOf<T>()
+
+fun escapedFactory(): List<RefCounted> {
+    return mutableListOf<RefCounted>().also { return rawFactory<RefCounted>() }
+}
+
+fun kotlin_nonlocal_dangle(): String {
+    pack = escapedFactory()
+    val fresh = Godot.instantiateRef("Gradient", this)
+    appendRaw(pack, fresh)
+    fresh.release()
+    return if (fresh.isAlive) "alive" else "dangling"   // dangling
+}
+```
+
+生成副本只把**外层**工厂改成 `godot.binding.OwnedContainers.listOf<RefCounted>()`，泛型 `rawFactory` 原样保留。而标准 Kotlin 里，传给 **inline** 函数（`also`/`apply`）的 lambda 中一个**裸** `return` 是从**外层函数**返回的：`escapedFactory` 交出去的是 `rawFactory` 那个原始 `ArrayList`，被改写的那个持有容器**从来没有离开过这个函数体**。上一轮的判据"一个表达式答的是它最后一个运算"在这里是对的、却不够：这一条不是后缀答什么的问题，而是**这个体答几个值**的问题。
+
+### 病根两处（评审定位，都改了）
+
+**① `answersOf`（评审定位 `script-tables.gradle.kts:2073-2076`）**：改前它遇到函数体最外层的 `return` 就把整个被返回的表达式**跳过**，于是 lambda 里那个真正决定返回值的 `return` 从没有人看过。改后它记录体内**每一条无标签 `return`** 的表达式（含 lambda 内的），`return@label` 仍算 lambda 局部，嵌套 `fun` 的体由共用的 `pastNestedFunction` 整段跨过（那是另一个函数的体，不是这个函数的答案）。`answersOwning` 因此在里面那个原始答案上失败 ⇒ 不动点永远不会把这个 helper 标成持有 ⇒ 写入那一行被拒。
+
+**② `receiverReturningTail`**：改前它确认了后缀的名字是 `also`/`apply`，却没有确认这个后缀**会正常返回它的接收者**。lambda 能提前离开时它就不返回。改后第一句是 `if (tailEscape(fileName, at, end) != null) return false`；`tailEscape → escapingReturn → lambdaLabel` 的允许标签集合＝{后缀名, 该 lambda 上的显式标签}，并按每一层嵌套 lambda 自己的标签逐层放宽；裸 `return` 与**外层** lambda 的标签都算逃逸。
+
+`explain` 因此有两句新报文：写入行那一支说"这个后缀只有在它的 lambda 跑到结尾时才答它的接收者，而 `$escaped` 在其中离开了外层函数"；SOURCE 那一支**逐个点名**证明不了的答案，并把道理说出来——"a `return` inside a lambda is a **non-local** return out of the enclosing function in standard Kotlin, so a body answers every one of them, not just its outermost"。
+
+### 运行期防线：原始容器在 take 之前被拒（评审定位 `ExportedRefs.kt:82-94`）
+
+评审要求"在危险绑定前可靠拒绝"之外，还要求"在生成 setter/统一绑定入口增加原始引用容器拒绝防线，先验证再 take/改字段/拆旧 claim，失败保留旧字段/票据/身份；不能静默复制破坏别名"。`ExportedRefs.take` 现在对承引用属性上的 `List`/`Map` **先**判它是不是 `OwnedContainer`：不是就计新格 `prop_write_raw_refused` 并答 `null`，生成的访问器 `?: return` ⇒ 字段、旧票据、旧 claim、旧身份**一样不动**，而且**不做复制**（`pack === packAlias` 照旧成立）。这一格是长期为 0 的防线格：`export_probe` 的 `_ledgers()` 新增两条**绝对**断言（`prop_container_raw==0`、`prop_write_raw_refused==0`），缺格读 -1 会**故意**失败。
+
+### 本轮量出来的第二个洞：状态构造器的**播种**
+
+生成的状态构造器给每个可写导出赋它的声明默认值，而这条赋值走该属性**自己的访问器**。改前它播的是声明字面量 `listOf()`，而 `listOf()` 答的是 `kotlin.collections.EmptyList`——它既不是持有容器，**也不是 `MutableList`**：
+
+```
+[godot-kotlin] Kotlin script ExportHolder.kotlin_seed_take failed: class kotlin.collections.EmptyList cannot be cast to class kotlin.collections.MutableList
+SCRIPT ERROR: Invalid call. Nonexistent function 'kotlin_seed_take (via call)' in base 'Node2D (export_holder.kt)'.
+```
+
+比"没有凭证"更硬：播种把源码改写已经装进字段的持有容器**换成了一个既不可变又没人拥有的对象**，任何经属性容器的变更路线当场抛。`seedLiteral`（`:4538`，用于 `:4612`）现在对承引用容器播 `OwnedContainers.listOf()/mapOf()`——字面量本身不保留，因为决定权在**头**上：`@Export` 容器默认值必须为空（生成器拒绝任何别的对象/容器默认值），所以 `listOf()`/`emptyList()`/`mapOf()` 播的是同一个值，只有它的持有拼写可以装。`c3-raw-site-attribution.log` 把绿例里 24 次 `prop_container_raw` **逐站点**归因到这一行、别无其它。
+
+**而"只有防线不够"是量出来的、比预期更硬的结论**（`c3-seed-defence-negative.log`，构建 `91de916b318577f6`）：我预期只开拒绝、把播种改回字面量也能保住 w20。实测不是——原始容器确实一个都装不进去（`prop_container_raw=0`、`prop_write_raw_refused=26`＝13 次构造 × pack/styles），字段也确实保住了初始化器那个已被改写的持有容器，**但 w20 仍红**（`died=true alive=false size=1 refs=-1`，`failures=9`）。原因是**归属**：用户类的初始化器是**直接赋字段**、从不经过访问器，所以那个容器**没有本属性的 claim**；而 `OwnedContainers` 对未挂载的容器是纯委托、零记账（§5duotriginties），于是一次 `add` **一张票都不取**（`attach` 39 对绿例 65，差的 26 恰好＝被拒的 26 次播种；`container_take` 25 对 26，差的正是 w20 那一个元素）。
+
+⇒ **两半都承重**：`seedLiteral` 让播种经访问器装上 claim（正解），`take` 的拒绝让任何其它通道造出的原始容器在绑定之前失败（防线）。防线不能替代正解，正解也不能替代防线。
+
+### 端到端红绿（同一份评审输入）
+
+- **红**（`c3-nonlocal-return-before.log`，树的生产文件回退到 `848fff3`、脚手架只在两处）：生成器 exit 0 且自报 **22** owning factories（比绿例的 21 多的那一次，就是永远交不出去的外层工厂改写），编译副本 `:780` 逐字是 `return godot.binding.OwnedContainers.listOf<RefCounted>().also { return tmpEscapedFactory<RefCounted>() }`；`build` exit 0（`6882a490ccbac3a2`）；`export_probe` **exit 1 / `failures=14`**，观察行 `EXPORT_OBSERVE w21 … died=true alive=false size=1 refs=-1` ⇒ 调用方自己的 `release()` 就是那个元素的最后一条引用，属性里留着一个 ObjectDB 已经没有的 id。
+- **绿第一步**（`c3-nonlocal-return-refused.log`）：同一份脚手架下 `python3 dev.py build` **exit 1**，拒绝定位 `export_holder.kt:729` ＝ `pack = tmpEscapedPack()` 那一行；行号三处可核对（作者原文 / 编译副本 / **已部署**副本 `test-project/scripts/export_holder.kt` 同一行，因为改写不增删行）；报文点名 `tmpEscapedFactory<RefCounted>()` at `:780`，也就是裸 `return` 真正交出去的那个原始列表，**不是**被改写的外层工厂。拒绝发生在任何写入之前 ⇒ 部署 dylib 与全部 `test-project/scripts/*.kt` 前后同摘要。
+- **绿**（`c3-nonlocal-return-after.log`，脚手架全部剥离、`seedLiteral` 恢复）：`Build and deployment verified: 3034d311023930a7`，`export-probe: passed`。
+
+### 永久正例 w20：在一台**新建**宿主上量播种
+
+`kotlin_seed_take` / `kotlin_seed_clear`（`ExportHolder` 52 → **54 methods**）。窗口自己 `Node2D.new()` + `set_script` + `add_child`，**不读属性**，方法内部自己看：
+
+```
+EXPORT_OBSERVE w20 id=-9223372005028395510 died=false alive=true size=1 refs=1
+```
+
+段内增量（全部由断言量出）：`prop_container_take` +1.0（经播种装上的容器在变更时取票）、`prop_container_attach` **+2.0**（新建宿主自己的 pack/styles 两次播种经访问器挂 claim）、`prop_container_detach` **+0.0**、`prop_write_take` +0.0、`prop_container_raw` **+0.0**、`prop_write_raw_refused` **+0.0**、`prop_settle_changed` +0.0；清空后 id 失效且 `prop_container_release` +1.0。
+
+`attach` +2 / `detach` +0 这个不对称**是归属，不是漏账**，如实记：`ExportedRefs.reattach:87-93` 只在 `from.claims.detach(claim)` 为真时计 detach，而用户类初始化器直接赋字段装进去的那一次没有 claim 可摘。
+
+### 本轮自己找到并修掉的另一个缺陷（评审未点名）
+
+两条本应放行的对照样例被误拒（`accepted-return-at-nested`、`accepted-nested-fun-return`），用 `/tmp/probe-cases2.py` 追到多行 lambda 块，根因在 `expressionEnd`：**深度为零的换行**判断写在括号深度**自减之后**，所以一个在自己那行收尾的 `}` 会把表达式截短一个 token ⇒ 每一条跨行的 `.also { … }` 写入都被当成"is not the expression it starts with"拒绝。修法是把该判断挪到 PUNCT 处理**之前**（深度取该 token **所处**的那一层）。修完 `multiline-plain` 放行，生产计数不变（27 sources / 4 accessors / 21 owning factories）。这与上一轮的 `effectiveEnd` 是同一族问题的另一面：那次是类型实参里的逗号，这次是自己那行收尾的括号。
+
+### 常设测量（评审要的对照）
+
+`verify-generator` 拒绝 59→**64** 条，新增五条，每条另带 `own_lines=1`（案例文件里的普通辅助代码一行都没被拒）：
+
+| 案例 | 形状 | 拒绝行 |
+| --- | --- | --- |
+| `refused-nonlocal-return-also` | 评审输入逐字形状（`also { return rawFactory<…>() }`） | `:19` |
+| `refused-nonlocal-return-apply` | 换一个答接收者的后缀 | `:19` |
+| `refused-nonlocal-return-label` | `return@tmpEscapedLabel`，标签指向**外层函数** | `:19` |
+| `refused-nonlocal-return-outer-label` | 嵌套 `forEach { return@outer … }` | `:21` |
+| `refused-nonlocal-return-at-write` | 逃逸发生在**写入那一行**的后缀里（报文换一句话） | `:13` |
+
+改写正向控制 4→**5** 条，新增 `accepted-nonlocal-return-local`（`TmpAcceptedNonlocalReturnLocal(4 methods, 1 properties)`，**10 行**编译副本断言，先断"行数与作者原文相等"）：`return@also`（lambda 局部，放行）、嵌套 `return@forEach`（放行）、嵌套 `fun` 里的裸 `return`（是那个 `fun` 的局部返回，放行）、跨行 `also { }` 块（放行），以及**没被改写的普通辅助代码**（`xs.forEach { return 0 }`、`fun counted(): Int { return 1 }`、`private fun <T> tmpFillLocal…`）。全量 **64 拒绝 + 5 表格正向 + 5 改写正向（56 行编译副本断言）+ 1 全流水线拒绝**，`generator-refusals.json` **121 格**，77 行，首尾两次摘要都是 `3034d311023930a7`（部署物在整个 harness 期间逐字节未变）。
+
+### 验收与账本
+
+`export_probe` `EXPORT_RESULT failures=0`、exit 0、**25** 条 `EXPORT_OBSERVE`、`DEVELOPMENT_EXIT_CODE=0`，`Build and deployment verified: 3034d311023930a7`。尾态：
+
+```
+prop_write_take=48 prop_write_release=33 prop_write_detached=0 prop_settle_changed=0
+prop_container_take=26 prop_container_release=27 prop_container_attach=65 prop_container_detach=39
+prop_container_raw=0 prop_container_unheld=0 prop_take_dead=2 prop_get_dead=1 prop_write_raw_refused=0
+prop_reconcile_take=0 prop_reconcile_drop=0 prop_reconcile_fail=0 prop_reconcile_skip=0 prop_lease_fail=0
+owned[owned_open=107 owned_released=92 owned_dropped_on_free=15 owned_gone=0 owned_live=0]
+instances_alive=0 created=137 freed=135   （进程退出那一行 freed=137）
+```
+
+与上一轮绿例 `f691d2646b73b6eb`（write_take=48、container take=25 release=26 attach=39 detach=29 **raw=24**、owned 105=90+15、created/freed=133）的差额逐项归因：`attach` 39→65（**+26**＝13 次实例构造 × pack/styles 两个承引用容器导出的播种，改后每次播种都经访问器挂 claim）、`detach` 29→39（+10，播种挂上的 claim 后续被正常摘掉）、`take` 25→26 与 `release` 26→27（各 +1＝w20 那一个元素）、`created/freed` 133→137（w20 那台新建宿主与它窗口里造的实例；**逐站点分摊 `[未验证]`**）。**`prop_container_raw` 24→0 是本轮最大的一处改善**：播种不再装原始容器，防线格 `prop_write_raw_refused` 保持 0 ⇒ 没有别的通道在造原始容器。`owned` 账闭合（107=92+15，`owned_gone=0 owned_live=0`），三条防线一格未动。剥离脚手架、恢复 `seedLiteral` 后重建，摘要**逐字节回到 `3034d311023930a7`**。
+
+### 留下的边界（明写）
+
+- **过拒**：一个自己写的、名字撞上 `receiverReturningSuffixes` 又真会非局部返回的后缀会被拒；这是"证明不了就拒绝"的方向，不是漏放行。
+- 以运算符结尾的续行仍按 `expressionEnd` 的换行规则读边界，本轮没有为它加样例（沿用上一轮的边界）。
+- 防线负例里 `detach` 29 对 39（差 10）的**逐站点**分摊 `[未验证]`：本轮没有拿两版 dylib 对跑。
+- `[未验证]` 产物侧（macOS/iOS/Android）未随本批重跑，与 #65/#60 一起收。
+- Inspector 里数组/字典行编辑的**鼠标**路径仍未 GUI 实测（#18）。
