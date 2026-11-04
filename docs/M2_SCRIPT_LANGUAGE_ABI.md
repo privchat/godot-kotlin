@@ -1293,7 +1293,7 @@ w13      id=… added=1 died=true dead=true                   ← 脱离属性�
 - **Rule II（赋值处，`:1193`）**：`[已更正@子项 C 续]` 原文写的是「`:1193` + `classifyWrite` `:1238`，四种可证明形状之一是 `readOnlyBuilders` 调用或有已知声明类型的裸名字」。`classifyWrite` 与 `readOnlyBuilders` 两处**已整体删除**（`git grep` 两个名字都无输出），因为评审在独立临时副本里证明了两条误判：`object Fake { fun listOf(): List<RefCounted> = rawFactory<RefCounted>() }` 这种**限定名**撞上 `readOnlyBuilders` 就直接 `return null` 放行，而**声明返回 `List<T>` 并不证明它交出的不是原始可变对象**。现在的接受/拒绝由 `writeRefusals`（`:2094`）调 `Provenance.owning`（`:1867`）回答，**接受分支只有四条**，逐条可复核：
   - `:1881` 单 token 名字，且它的**声明作用域**能解析（`resolvedKey`）→ 该 key 已被不动点证明（`owningNames`），或等于本轮假设的 key（打破 `x = x` 这种自指环）；
   - `:1885` 没有任何作用域声明它（跨文件顶层名、继承来的属性）→ `everyKeyOwning(拼写)`，即该拼写的**每一个**声明都被证明过才接受；
-  - `:1888` 这次调用的 head 在 `creation[fileName].ownedCalls` 里 —— 创建遍**把这次调用本身**改写成了持有容器；
+  - `:1888` 这次调用的 head 在 `creation[fileName].ownedCalls` 里 —— 创建遍**把这次调用本身**改写成了持有容器；`[已更正@子项 C 再续：这一条与下面那条原来只看**首调用**，于是 `mutableListOf<RefCounted>() + rawFactory<RefCounted>()` 被放行——`plus` 交出的是新的原始容器。现在两条都在**主表达式覆盖整个表达式**（或其后缀全部答其接收者）的前提之下才回答，见 §5quattuortriginties]`
   - `:1889` `resolveAt` 认出这次调用绑定到本源集声明的函数（`CallBinding.SOURCE`），且 `owner|name` 在 `owningFunctions` 里 —— 该函数体**每一个交出的值**（表达式体，或每个不带标签的 `return`，跳过嵌套 `fun` 的体）都被证明过。
   其余一律 `return false` ⇒ 在那一行拒绝，也就是**在属性被写之前**：旧字段、旧票据、旧容器的 claim 一样都不动，因为构建就停了。**名字是不是持有容器**由不动点回答（一个名字的每条入口——声明初始化、每一次赋值、以及它作为形参时的每一个调用点实参——都是持有的，才算持有；`basis`/`closed` 两个集合打破环），**不是**由它的声明类型回答；四个只读工厂 `listOf/emptyList/mapOf/emptyMap` 因此被 `ownedReadOnlyFactories` **改写**成持有容器，而不是被当成"谁也改不动"的证据（Kotlin 的只读 `List` 只是编译期视图，`listOf(1,2)` 在 Kotlin/Native 里就是 `ArrayList`，`(xs as MutableList<T>).add(v)` 会成功）。
 
@@ -1341,5 +1341,116 @@ w15 是**身份**那一半：改写之后 `pack === packAlias` 为真（`listSam
 **留下的边界（明写）**：
 - `[已更正@子项 C 续]` 原文写的是「Rule I/Rule II 按裸名字键入、不做跨文件符号解析，代价是假拒绝」。赋值面（Rule II）现在做**作用域精确的绑定解析**并按 `scope|name` / `owner|name` 键入（见上面的解析规则段），那条假拒绝已消失，正向控制 `accepted-shadow-scope` 把它变成常设测量。仍然保守的一侧收窄为：**跨文件顶层名与继承来的属性**走 `everyKeyOwning`（该拼写的每个声明都要被证明），以及创建遍（Rule I）仍是 token 级、按有效元素类型定向。
 - 从引擎侧/GDScript 侧交进来的可变容器由生成写语句造成 `OwnedContainer`；一个作者自己写的 `MutableList` **实现类**（不是 stdlib 容器）仍不在改写面内，但它要被 Rule I 拒绝才能到达一个承引用的导出。
+- `[未验证]` 产物侧（macOS/iOS/Android）未随本批重跑，与 #65/#60 一起收。
+- Inspector 里数组/字典行编辑的**鼠标**路径仍未 GUI 实测（#18）。
+
+## 5quattuortriginties. 子项 C 再续：一个表达式答的是它**最后**一个运算——完整右侧来源证明 [已验证@P0-2 子项 C 再续 2026-11-05]
+
+评审 `38aa40c` 在独立临时副本 `/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/codex-kotlin-tail-srblc83n` 里只跑 `generateScriptTables`（exit 0、自报 2 owning factories，未跑 native/engine），复现出一条**与上一轮不同的**错误放行。输入/生成副本/日志已入库（`logs/qoder-parity/codex-c-expression-tail-{input.kt,generated.kt,.log}`，登记于 `0eb04c3`）：
+
+```kotlin
+fun <T> rawFactory(): MutableList<T> = mutableListOf<T>()
+fun <T> appendRaw(xs: List<T>, value: T) { (xs as MutableList<T>).add(value) }
+
+fun kotlin_expression_tail(): Boolean {
+    pack = mutableListOf<RefCounted>() + rawFactory<RefCounted>()   // 被放行
+    val fresh = Godot.instantiateRef("Gradient", this)
+    appendRaw(pack, fresh)
+    fresh.release()
+    return fresh.isAlive                                            // false：新增没有变更时票据
+}
+```
+
+生成副本是 `godot.binding.OwnedContainers.listOf<RefCounted>() + rawFactory<RefCounted>()`。**左操作数被拥有不等于整个表达式被拥有**：stdlib 的 `plus` 逐元素拷进一个**新的原始** `ArrayList`，装进 `pack` 的是那个副本，所以 `appendRaw` 打不到 `OwnedList` 的钩子。上一轮把归属从"按拼写"改成"按绑定解析 + 值来源不动点"是对的，但不动点回答的那个问题本身问窄了。
+
+**病根定位在 `script-tables.gradle.kts:1887-1889`**：`Provenance.owning` 先用 `resolveAt`/`calleeNameAt` 解析**首调用**，只要 `call.head in creation[fileName].ownedCalls`，或首调用绑定到本源集一个已被证明的函数，就 `return true`。整个右侧表达式从未被核验。名字不动点与函数返回不动点因为都调 `owning` 回答，**继承同一个误判** ⇒ `val staged = mutableListOf<RefCounted>() + raw(); pack = staged` 与 `fun helper() = mutableListOf<RefCounted>() + raw()` 两条传播路一起漏。
+
+### 修法：不是补后缀名单，而是换掉被问的那个问题
+
+一个表达式答的是它**最后**一个运算。所以证明的对象是**整个右侧**：
+
+- **主表达式**（primary）＝整个首调用，或者单个裸名字。`primaryEnd` 从 `from` 起读一个完整调用（含类型实参组与实参表），只有一个 token 时 primary 就是那个名字。
+- primary 必须**覆盖整个表达式**；否则它后面的每一个后缀都必须是**答其接收者**的。`receiverReturningSuffixes` = `{also, apply}`，而且**本源集没有同名函数声明**时才读通——这与 `resolveCall` 对遮蔽的处理是同一条道理：本文件里有一个自己的 `also`，这一遍就没有资格替它担保。
+- 其余一律 `return false`，于是在赋值那一行拒绝，**在危险绑定发生之前**：字段、旧票据、旧容器的 claim 一个都不动，因为构建就停了（`report.raiseIfFailed()` 在任何写入之前）。
+
+`plus`/`minus` 逐元素拷进新的原始容器，`filter`/`map`/`toMutableList()` 直接建一个，中缀调用交给被调函数——四种都不是"答其接收者"，所以都被拒；`also`/`apply` 返回接收者本身，所以被读通。这不是名单，而是**一条判据**加一个只有两个成员的封闭集合。
+
+新增三个成员：`Provenance.primaryEnd`、`Provenance.receiverReturningTail`（primary 到 end 之间是否**只**由答其接收者的后缀组成）、`Provenance.effectiveEnd`（见下）。`owning` 的顺序变成：先算 primary → `effectiveEnd` → `primary != end` 时要求 `receiverReturningTail` → 再走原有的四条接受分支。`explain` 新增"不是它所开始的那个表达式"那一支，报文里**逐字引出 head 与 tail**，并给出补救 `mutableListOf<RefCounted>().also { it.addAll(source) }` —— 那句补救**本身是合法输入**（w19 就是它的形状），不是空头补救。
+
+### 本轮自查出的第二个洞：Kotlin 的点续行
+
+`expressionEnd` 原来把**深度为零的换行**一律当语句边界。但 Kotlin 允许下一行以 `.`/`?.` 开头来续同一个表达式，所以
+
+```kotlin
+pack = mutableListOf<RefCounted>()
+    .toMutableList()
+```
+
+被读成"表达式＝`mutableListOf<RefCounted>()`，已经证明" ⇒ 同一条错误放行，而且**评审没有点名它**。修法是那条边界只在下一行**不**以 `.`/`?.` 开头时成立。这是本轮自己找到的（红例的 13 形状真值表里 `:19` 那一格），不是评审交回项。
+
+### `effectiveEnd`：类型实参里的逗号（本轮自己踩到的红）
+
+第一版修法要求 `primary <= end`，把原有的正向控制 `accepted-ownership-rewrite` 打坏了：
+
+```
+tmp_accepted_ownership_rewrite.kt:28: `kotlin.collections.mutableMapOf<String` answers a container this pass did not create ...
+```
+
+原因是 `expressionEnd` 在**深度零的逗号**处截断，而 `mutableMapOf<String, RefCounted>()` 的类型实参里就有一个逗号 ⇒ "表达式"在类型实参中间结束，primary 放不进去。`effectiveEnd` 的回答是：**primary 对自己的范围是权威的**，被截断时从 primary 末尾重新读它后面还有什么。这不是放宽规则——同一形状后面接 `+ tmpRawTail<...>()` 仍然有尾巴、仍然被拒（`refused-expression-tail-plus`/`-minus` 复测通过）。修好后全部正向控制复测通过（`accepted-ownership-rewrite` 18 行、`accepted-generic-helper-ownership` 11 行、`accepted-shadow-scope` 4 行）。
+
+`oneLine`（顶层）配套：报文里引用的源码把空白/换行折成单个空格。拒绝是按 `文件:行: 报文` **单行**打印、并被 `dev.py` 按 `file:line:[^\n]*phrase` 匹配的，点续行的表达式不能把原始换行带进报文。
+
+### 端到端红绿（同一份评审输入）
+
+- **红**（`c3-expression-tail-before.log` @ `0eb04c3`）：生成器 exit 0 且把左操作数改写成持有容器（编译副本 diff `11c11`/`14c14`）、`python3 dev.py build` exit 0（`0792696031b56d99`）、`export_probe` **exit 1 / `EXPORT_RESULT failures=5`**，五条全是 w19 脚手架，观察行 `EXPORT_OBSERVE w19 id=-9223372005145836022 died=true alive=false size=1`，`prop_container_take` 增量 **0**、`raw` 24→**25**，三条防线一格未动。
+- **绿**（`c3-expression-tail-after.log`）：`python3 dev.py build` **exit 1**，`export_holder.kt:652:` ＝ `pack = ...` 那一行、且这次运行**没有第二条** `export_holder.kt:` 拒绝；行号是真实 1-based 文件行，与部署副本 `test-project/scripts/export_holder.kt` 同行号；**28 个部署物 md5 逐字节未变**。
+
+**永久正例 w19**（`export_holder.kt` 的 `kotlin_expression_also_add` / `kotlin_expression_also_clear`，+48 行）装的是补救自己的形状，且**写在续行上**：
+
+```kotlin
+pack = mutableListOf<RefCounted>()
+    .also { it.add(first) }     // 点续行；also 答其接收者 ⇒ 装进去的就是被改写的那个对象
+tmpAppendGeneric(pack, second)  // 装完之后经泛型 helper 增删（w18 的机制），拿的是变更时票据
+tmpClearGeneric(pack)           // 经泛型 helper 清空，两条凭证都要还回来
+```
+
+实跑 `EXPORT_OBSERVE w19 id=-9223372005145836022 secondId=-9223372005129058813 died=false secondDied=false alive=true secondAlive=true size=2 refs=1 secondRefs=1`，15 条断言全过：段内增量 `prop_write_take` +1.0（安装时给 `first` 的租约）、`prop_container_take` +1.0（安装后经 helper 加 `second` 的变更时票据）、`prop_container_raw` **+0.0**（装进去的不是原始容器）、`attach`/`detach` 各 +1.0、`prop_settle_changed` **+0.0**（防线没被惊动）；清空后两个 id 都失效且 `prop_container_release` **+2.0**。`refs==1` 而不是 2：没有被多持一条。
+
+### 常设测量（评审要的九种形状）
+
+`verify-generator` 拒绝 53→**59** 条，新增六条，每条另带 `own_refusal_lines: 1`（案例文件里的两个泛型 helper 与中缀声明**一行都没被拒** ⇒"不全局禁用普通非导出辅助代码"是测量出来的，不是口径）：
+
+| 案例 | 形状 | 拒绝行 |
+| --- | --- | --- |
+| `refused-expression-tail-plus` | 评审输入逐字形状（含 `appendRaw`/`release()`，名字换 `tmp*` 以免撞树里的 helper） | `:20` |
+| `refused-expression-tail-minus` | `mutableListOf<RefCounted>() - raw` | `:15` |
+| `refused-expression-tail-newline` | 续行 `.toMutableList()` | `:13` |
+| `refused-expression-tail-infix` | 自定义中缀 `tmpMergedWith` | `:22` |
+| `refused-expression-tail-local` | 经局部变量传播（措辞是名字那一支） | `:16` |
+| `refused-expression-tail-helper` | 经 helper 返回传播（措辞是函数体那一支） | `:17` |
+
+改写正向控制 3→**4** 条，新增 `accepted-expression-tail`（`TmpAcceptedExpressionTail(6 methods, 1 properties)`，**13 行**编译副本断言，先断"行数与作者原文相等"）：5 行确实改写（同行 `.also`、换行 `arrayListOf` + `.also`、换行 `kotlin.collections.mutableListOf` + `.apply`、helper 表达式体里的 `.also`、局部变量 `val staged = ...also {...}`），8 行 `OwnedContainers` **确实不出现**（泛型 helper 的 `(xs as MutableList<T>).add(value)`、中缀声明、`val numbers = listOf(1L) + listOf(2L)`、`val text = listOf(1L).toMutableList()`、`val merged = mutableListOf(1L) tmpMergedWith listOf(2L)`、helper 的声明行、以及两个**调用点** `pack = staged` / `pack = tmpTailedRemedy(this)`——被证明的名字与函数调用点本身不需要改写）。全量 **59 拒绝 + 5 表格正向 + 4 改写正向（46 行编译副本断言）+ 1 全流水线拒绝**，`generator-refusals.json` **106 格**，收尾摘要 `f691d2646b73b6eb`。
+
+**没有误报评审已自证正确的那一条**：同行直写的 `.toMutableList()` 仍由创建遍的 `refusedMutableFactories` 拒绝，措辞与行号与改前逐字相同（`refused-mutable-factory-extension` 复测通过）；Rule II 因 `refusedLines` 去重不在同一行再说一遍。
+
+### 验收与账本
+
+`python3 dev.py check` **exit 0、56 场全绿**，`export_probe` `EXPORT_RESULT failures=0`、**24** 条 `EXPORT_OBSERVE`、`DEVELOPMENT_EXIT_CODE=0`，`Build and deployment verified: f691d2646b73b6eb`。尾态：
+
+```
+prop_write_take=48 prop_write_release=33 prop_write_detached=0 prop_settle_changed=0
+prop_container_take=25 prop_container_release=26 prop_container_attach=39 prop_container_detach=29
+prop_container_raw=24 prop_container_unheld=0 prop_take_dead=2 prop_get_dead=1
+prop_reconcile_take=0 prop_reconcile_drop=0 prop_reconcile_fail=0 prop_reconcile_skip=0 prop_lease_fail=0
+owned[owned_open=105 owned_released=90 owned_dropped_on_free=15 owned_gone=0 owned_live=0]
+```
+
+与基线 `38604b3994a206fd`（write_take=47、container take=24 release=24 attach=38 detach=28 raw=24、owned 101=86+15）的差额逐项归因：write_take +1、container_take +1、container_release +2、attach +1、detach +1、raw **±0**，全部由 w19 段内的 6 条增量断言逐格钉住。**`take=25 / release=26` 这一对不再相等，如实报告**：w19 清空时两条凭证都走容器路径归还，而 `first` 的那一条当初是经 `prop_write_take` 取的（元素在 `.also` 里、安装之前就已在容器里）⇒ 差额出现在**格与格之间**，不在账上；总 take 48+25=73 对总 release 33+26=59，差 14，与基线（71 对 57，同样差 14）**逐格相同**。那 14 的逐站点组成、以及 owned_open/released 各 +4 的分摊 `[未验证]`（探针结束时仍持有的部分随 `host.free()` 走 `owned_dropped_on_free`，本轮没有逐站点对账）。`prop_container_raw=24` 与基线相同（红例是 25）：这一次装进属性的不再是原始容器。剥离脚手架后重建，摘要**逐字节回到 `f691d2646b73b6eb`**，`export_holder.kt` 相对 HEAD 只有 +48 行，树里已无 `tmpRawTail`/`kotlin_expression_tail`。
+
+### 留下的边界（明写）
+
+- 只有 `also`/`apply` 被读通，且本源集无同名声明时才读通；`run`/`let`/`takeIf` 等任何别的后缀、任何中缀、任何 `+`/`-` 都拒绝。代价是**过拒**：一个真会答其接收者的自定义后缀（例如作者自己的 `fun <T> MutableList<T>.fill(): MutableList<T>`）也会被拒，补救按报文改用 `also`/`apply`。这是可靠性一侧的取舍，不是漏洞。
+- 以运算符结尾的续行（`pack = mutableListOf<RefCounted>() +` 换行接 `rawFactory<...>()`）：`expressionEnd` 在换行处截断，尾巴只剩 `+`，仍然**拒绝**（安全侧）。截断使报文引到的表达式不完整，但结论正确——这种形状答的就是 `plus` 的原始副本。
+- 跨文件顶层名与继承来的属性仍走 `everyKeyOwning` 的保守一侧；作者自己实现的一个 `MutableList` 类若声明类型不是 `RefCounted` 可变容器，Rule I 无从拒绝（只有防线覆盖）。
 - `[未验证]` 产物侧（macOS/iOS/Android）未随本批重跑，与 #65/#60 一起收。
 - Inspector 里数组/字典行编辑的**鼠标**路径仍未 GUI 实测（#18）。

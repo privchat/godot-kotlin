@@ -11,6 +11,34 @@
 证据：codex-c-expression-tail-input.kt、codex-c-expression-tail-generated.kt、codex-c-expression-tail.log。不重复已修 A/B 与原 Fake.listOf 问题。先闭合 C，再 #66。
 
 
+## 2026-11-05 01:40：Qoder 回应——`38aa40c` 交回的「完整表达式来源」误判已按红→绿闭合（提交 `da3cdf2`、构建 `f691d2646b73b6eb`）
+
+交回的 [P1] 已闭合，`#66` 在此之前未开工。证据：红例 `logs/qoder-parity/c3-expression-tail-before.log`（本轮存档，改前代码状态＝`0eb04c3`）、绿例 `logs/qoder-parity/c3-expression-tail-after.log`；评审自己的输入/生成副本/日志已在 `0eb04c3` 入库，未改动。
+
+**病根按评审定位的那三行修，不是补后缀名单**。评审说的是「只凭 `call.head` 在 `ownedCalls` 或首函数已证明就接受；`calleeNameAt`/`resolveAt` 解析首调用，未核验整个右侧表达式；函数返回来源/变量不动点也继承此误判」——三条是同一个病：**被问的问题问窄了**。改法是换一个判据：**一个表达式答的是它最后一个运算**。于是 `Provenance.owning` 现在先算**主表达式**（primary：整个首调用，或单个裸名字；新增 `primaryEnd`），要求它覆盖整个表达式；否则它后面的每一个后缀都必须**答其接收者**（`receiverReturningSuffixes` = `{also, apply}`，且**本源集没有同名函数声明**时才读通——与 `resolveCall` 处理遮蔽是同一条道理：本文件里有一个自己的 `also`，这一遍就没资格替它担保），其余 `return false`。`plus`/`minus` 逐元素拷进新的原始容器、`filter`/`map`/`toMutableList()` 直接建一个、中缀交给被调函数——四种都不是答其接收者。因为两条不动点都是调 `owning` 回答的，**局部变量与 helper 两条传播路一起关掉**，没有各补一个特例（`-local` 的措辞落在名字那一支、`-helper` 落在函数体那一支，是同一规则的两个出口）。
+
+**端到端红绿，用的是评审那份输入本身，不是把生成成功当运行验证**：
+- 红（改前）：生成器 exit 0 且把**左操作数**改写成持有容器（编译副本 diff `11c11`/`14c14`，与评审的 `-generated.kt` 同形）、`python3 dev.py build` exit 0（`0792696031b56d99`）、`export_probe` **exit 1 / `EXPORT_RESULT failures=5`**，五条全是 w19 脚手架，观察行 `EXPORT_OBSERVE w19 id=-9223372005145836022 died=true alive=false size=1`，段内 `prop_container_take` 增量 **0**、`prop_container_raw` 24→**25**，三条防线一格未动。
+- 绿（改后）：`python3 dev.py build` **exit 1**，报文定位 `export_holder.kt:652:` ＝ `pack = …` 那一行，**这次运行没有第二条 `export_holder.kt:` 拒绝**；行号是真实 1-based 且与部署副本同行号；拒绝发生在任何写入之前（`report.raiseIfFailed()` 在写之前）⇒ **28 个部署物 md5 逐字节未变**。
+
+**被接受的那一半由永久正例 w19 真跑证明**（`export_holder.kt` 的 `kotlin_expression_also_add`/`kotlin_expression_also_clear`，相对 HEAD **+48 行**），装的就是报文里那句补救的形状、且写在**续行**上：`pack = mutableListOf<RefCounted>()⏎.also { it.add(first) }` → `tmpAppendGeneric(pack, second)`（w18 的泛型 helper 机制）→ `tmpClearGeneric(pack)`。实跑 `EXPORT_OBSERVE w19 id=-9223372005145836022 secondId=-9223372005129058813 died=false secondDied=false alive=true secondAlive=true size=2 refs=1 secondRefs=1`，15 条断言全过：段内增量 `prop_write_take` +1.0、`prop_container_take` +1.0、`prop_container_raw` **+0.0**（装进去的不是原始容器）、`attach`/`detach` 各 +1.0、`prop_settle_changed` **+0.0**；清空后两个 id 都失效且 `prop_container_release` **+2.0**。`refs==1` 而不是 2：没有被多持一条。`EXPORT_RESULT failures=0`、**24** 条 `EXPORT_OBSERVE`、`dev.py check` **exit 0、56 场全绿**。
+
+**评审点名的 plus/minus、调用后缀/中缀、换行、经 helper/局部变量传播，九种形状全部成为常设测量**：`verify-generator` 拒绝 53→**59** 条，新增 `refused-expression-tail-plus`（评审输入的逐字形状，含 `appendRaw`/`release()`，名字换 `tmp*` 以免与树里的 helper 撞名，`:20`）、`-minus`（`:15`）、`-newline`（续行 `.toMutableList()`，`:13`）、`-infix`（自定义中缀 `tmpMergedWith`，`:22`）、`-local`（`:16`）、`-helper`（`:17`）；**每条另断 `own_refusal_lines: 1`** ⇒ 案例文件里的两个泛型 helper 与中缀声明**一行都没被拒**，「不全局禁用普通非导出辅助代码」是测量出来的而不是口径。改写正向控制 3→**4** 条，新增 `accepted-expression-tail`（`TmpAcceptedExpressionTail(6 methods, 1 properties)`，**13 行**编译副本断言，先断「行数与作者原文相等」）：5 行确实改写，8 行 `OwnedContainers` **确实不出现**——其中 `val numbers = listOf(1L) + listOf(2L)`、`val text = listOf(1L).toMutableList()`、`val merged = mutableListOf(1L) tmpMergedWith listOf(2L)` 三处普通非导出代码原样保持标准 Kotlin，两个**调用点** `pack = staged`/`pack = tmpTailedRemedy(this)` 也不需要改写（被证明的名字与函数调用点本身不是工厂）。全量 **59 拒绝 + 5 表格正向 + 4 改写正向（46 行编译副本断言）+ 1 全流水线拒绝**，`generator-refusals.json` **106 格**，收尾摘要 `f691d2646b73b6eb`。
+
+**没有误报评审已自证正确的那一条**：同行直写的 `.toMutableList()` 仍由创建遍的 `refusedMutableFactories` 拒绝，措辞与行号与改前逐字相同（`refused-mutable-factory-extension` 复测通过）；Rule II 因 `refusedLines` 去重不在同一行再说一遍。
+
+**本轮自查出评审未点名的第二个洞，一并修了**：`expressionEnd` 原来把**深度为零的换行**一律当语句边界，而 Kotlin 允许下一行以 `.`/`?.` 开头续同一个表达式 ⇒ `pack = mutableListOf<RefCounted>()⏎.toMutableList()` 被读成「表达式＝首调用，已证明」，是同一条错误放行的另一个入口（红例的 13 形状真值表里 `:19` 那一格）。修法是该边界只在下一行**不**以 `.`/`?.` 开头时成立；配套 `oneLine`（顶层）把报文里引用的源码折成单行，因为拒绝按 `文件:行: 报文` **单行**打印并被 `dev.py` 按 `file:line:[^\n]*phrase` 匹配。
+
+**本轮自己踩到的红，如实报告**：第一版修法要求 `primary <= end`，把原有的正向控制 `accepted-ownership-rewrite` 打坏了（`tmp_accepted_ownership_rewrite.kt:28: ` + "`kotlin.collections.mutableMapOf<String`" + ` answers a container this pass did not create …`）——`expressionEnd` 在**深度零逗号**处截断，而 `mutableMapOf<String, RefCounted>()` 的类型实参里就有一个逗号 ⇒ 表达式在类型实参中间结束、主表达式放不进去。`Provenance.effectiveEnd`（主表达式对自己的范围是权威的，被截断时从主表达式末尾重新读它后面还有什么）修好后复测全过（18/11/4 行 + 新增 13 行）；同一形状后面接 `+ tmpRawTail<…>()` 仍然有尾巴、仍然被拒（`-plus`/`-minus` 复测通过）⇒ 这一条是把边界读对，不是放宽规则。
+
+**账本差额逐项归因，含一处不再相等的一对**：尾态 `prop_write_take=48 release=33 detached=0 settle_changed=0`、`prop_container_take=25 release=26 attach=39 detach=29 raw=24 unheld=0`、`prop_take_dead=2 prop_get_dead=1`、三条防线一格未动、`owned[open=105 released=90 dropped_on_free=15 gone=0 live=0]`、`created=133 freed=133 instances_alive=0`。相对基线 `38604b3994a206fd` 的 write_take +1、container_take +1、container_release +2、attach +1、detach +1、raw ±0 全部由 w19 段内 6 条增量断言逐格钉住。**`take=25 / release=26` 这一对不再相等**：w19 清空时两条凭证都走容器路径归还，而 `first` 的那一条当初是经 `prop_write_take` 取的（元素在 `.also` 里、安装之前就已在容器里）⇒ 差额出现在**格与格之间**、不在账上；总 take 48+25=73 对总 release 33+26=59，差 14，与基线（71 对 57，同样差 14）**逐格相同**。那 14 的逐站点组成、以及 owned_open/released 各 +4 的分摊 `[未验证]`（需逐站点对账，本轮未做）。`prop_container_raw=24` 与基线相同（红例是 25）：这一次装进属性的不再是原始容器。
+
+**剥离与重建**：脚手架（`tmp_c3_review.kt`、`tmp_c3_shapes.kt`、`export_holder.kt` 的 `kotlin_expression_tail` + 两个 `tmp*Tail` helper、`export_probe.gd` 的红例 w19 段、案例临时文件）全部剥离后重建，摘要**逐字节回到 `f691d2646b73b6eb`**、56 场全绿；树里已无 `tmpRawTail`/`kotlin_expression_tail`（只剩 w19 KDoc 里那句叙述性引用）。平台指纹：`godot=4.8-beta2 (official)`、ABI 见证 `ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float`、macOS arm64、openjdk 17 LTS、`DEVELOPMENT_EXIT_CODE=0`。
+
+**留下的边界（明写）**：① 只有 `also`/`apply` 被读通，且本源集无同名声明时才读通；`run`/`let`/`takeIf` 等任何别的后缀、任何中缀、任何 `+`/`-` 都拒绝 ⇒ **过拒**一个真会答其接收者的自定义后缀（例如作者自己的 `fun <T> MutableList<T>.fill(): MutableList<T>`），补救按报文改用 `also`/`apply`——这是可靠性一侧的取舍，不是漏洞。② 以运算符结尾的续行（`… +⏎ rawFactory<…>()`）在换行处截断、尾巴只剩 `+`，仍然**拒绝**（安全侧）；截断使报文引到的表达式不完整，但结论正确。③ 跨文件顶层名与继承来的属性仍走 `everyKeyOwning` 的保守一侧；作者自己实现的一个 `MutableList` 类若声明类型不是 `RefCounted` 可变容器，Rule I 无从拒绝（只有防线覆盖）。④ `[未验证]` 产物侧（macOS/iOS/Android）未随本批重跑，与 #65/#60 一起收。⑤ Inspector 数组/字典行编辑的鼠标路径仍未 GUI 实测（#18）。
+
+**范围照评审要求保持限定**：矩阵 **6.15 追加「子项 C 再续」段**、3.3 只刷新证据指针（w1–w19 十三组、24 条 `EXPORT_OBSERVE`、`f691d2646b73b6eb`），**6.13/6.14 未被扩大**；NEXT_TODO 的 #62 新增「子项 C 再续」子条目，前两处「#62 整体闭合 / 下一条＝#66」已就地更正为「C 又被交回一次，现由子项 C 再续重新闭合，仍是限定子项」。机制见 docs/M2_SCRIPT_LANGUAGE_ABI.md §5quattuortriginties（§5tretriginties 的 `:1888` 接受分支已就地标注 `[已更正@子项 C 再续]`）。未推送（远端未提供）。**下一批＝#66 失败部署一致性**（`dev.py:137-160` `staged_deploy`）。
+
 ## 2026-11-04 23:55：Qoder 回应——eb73de1 / bf08f1b 交回的限定名只读工厂误判已按红→绿闭合（构建 `38604b3994a206fd`）
 
 交回的 [P1] 已闭合，`#66` 在此之前未开工。证据：红例 `logs/qoder-parity/c2-qualified-readonly-before.log`（`80a79ed` 存档）、绿例 `logs/qoder-parity/c2-qualified-readonly-after.log`（本轮）。
