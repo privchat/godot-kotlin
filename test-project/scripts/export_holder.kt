@@ -614,6 +614,40 @@ class ExportHolder : Node2D() {
             "same=$same liveAlive=$liveAlive liveRefs=" + (if (liveAlive) live.referenceCount else -1L)
     }
 
+    /**
+     * w18 — a **generic** helper mutates the container the property names.
+     *
+     * The positive control for the qualified-name hole: [tmpAppendGeneric] and [tmpPutGeneric] are ordinary Kotlin the
+     * ownership pass neither rewrites nor refuses, because their element type is `T` and nothing at their declaration
+     * says a `RefCounted` is involved. They still take the credential, for the reason the whole design rests on: an
+     * `OwnedList` *is* a `MutableList`, so `xs as MutableList<T>` reaches the hooks instead of escaping them. What the
+     * pass does refuse is a generic helper that *creates* the container — `fun <T> raw(): MutableList<T> =
+     * mutableListOf<T>()` answers a raw `ArrayList`, and the same cast then mutates it with nothing owning the change
+     * (`dev.py`'s `refused-generic-helper-answer` and `refused-qualified-own-listof` are that refusal, measured).
+     */
+    fun kotlin_generic_alias_add(): String {
+        packAlias = mutableListOf()
+        pack = packAlias
+        stylesAlias = mutableMapOf()
+        styles = stylesAlias
+        val fresh = Godot.instantiateRef("Gradient", this)
+        val freshId = fresh.instanceId
+        tmpAppendGeneric(pack, fresh)
+        val died = fresh.release()
+        val second = Godot.instantiateRef("Gradient", this)
+        val secondId = second.instanceId
+        tmpPutGeneric(styles, "generic", second)
+        val secondDied = second.release()
+        val listSame = pack === packAlias
+        val mapSame = styles === stylesAlias
+        val alive = fresh.isAlive
+        val mapAlive = second.isAlive
+        return "id=$freshId mapId=$secondId died=$died mapDied=$secondDied listSame=$listSame mapSame=$mapSame " +
+            "size=${pack.size} mapSize=${styles.size} alive=$alive mapAlive=$mapAlive " +
+            "refs=" + (if (alive) fresh.referenceCount else -1L) +
+            " mapRefs=" + (if (mapAlive) second.referenceCount else -1L)
+    }
+
     fun kotlin_state(): String {
         return "id=$instanceId script=$scriptName hits=$hits calls=$calls label=$label count=$count ratio=$ratio " +
             "armed=$armed target=" + kotlin_target_id() + " anchor=" + kotlin_anchor_id() +
@@ -623,4 +657,20 @@ class ExportHolder : Node2D() {
             " allies=" + kotlin_allies_text() + " pack=" + kotlin_pack_text() +
             " buddies=" + kotlin_buddies_text() + " styles=" + kotlin_styles_text()
     }
+}
+
+/**
+ * The generic helpers `kotlin_generic_alias_add` (w18) mutates through.
+ *
+ * Their element type is `T`, so the ownership pass can neither rewrite them nor refuse them, and it does neither: a
+ * generic helper is ordinary Kotlin and stays legal. What makes them safe anyway is that the container handed to them
+ * is an `OwnedList`/`OwnedMap`, which *is* a `MutableList`/`MutableMap` — so `as MutableList<T>` reaches the hooks that
+ * take and give back the element's reference rather than escaping them.
+ */
+private fun <T> tmpAppendGeneric(xs: List<T>, value: T) {
+    (xs as MutableList<T>).add(value)
+}
+
+private fun <K, V> tmpPutGeneric(xs: Map<K, V>, key: K, value: V) {
+    (xs as MutableMap<K, V>)[key] = value
 }

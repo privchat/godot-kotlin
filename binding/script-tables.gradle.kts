@@ -568,7 +568,7 @@ val mapHeads = setOf("Map", "MutableMap")
 
 /** Which family a covered factory belongs to, so `arrayListOf` is not measured against [mapHeads]. */
 fun factoryHeads(factory: String): Set<String> =
-    if (coveredMutableFactories.getValue(factory).endsWith("listOf")) listHeads else mapHeads
+    if ((ownedReplacement(factory) ?: "").endsWith("listOf")) listHeads else mapHeads
 
 /** The package every factory below lives in — what makes `kotlin.collections.mutableListOf` resolvable by name. */
 val factoryPackage = "kotlin.collections"
@@ -583,7 +583,8 @@ val factoryPackage = "kotlin.collections"
  *
  * Two families are deliberately absent from every list here. A `MutableSet` cannot back a reference-bearing export
  * at all — [objectExportTypes] closes the spellings at `List` and `Map`, so the type system is already the
- * guarantee. And the read-only builders ([readOnlyBuilders]) cannot be mutated by anyone, alias or not.
+ * guarantee. And the four read-only factories ([ownedReadOnlyFactories]) are not refused because they are rewritten:
+ * the object behind them becomes an owning container at the call site.
  */
 val refusedMutableFactories = setOf(
     "toMutableList", "toMutableMap",
@@ -592,24 +593,40 @@ val refusedMutableFactories = setOf(
 )
 
 /**
- * The builders whose answer nobody else can hold a mutable alias of: either a fresh collection or a read-only one.
+ * The read-only builders whose answer this pass **makes** an owning container, by rewriting the call exactly the way
+ * it rewrites [coveredMutableFactories].
  *
- * This is the accepted right-hand side of a write to a reference-bearing container export, and the reason it is a
- * closed list rather than "anything that type-checks" is that the generator reads tokens, not types: an expression
- * it cannot classify it refuses, at the line, rather than installing a container whose mutations nothing owns.
- * Every name here answers a statically **read-only** `List`/`Map`, which is what makes it safe: Rule I already
- * refuses to let such a value be named as a mutable container of `RefCounted`, so no alias of it can mutate.
- * `toCollection` is *not* here — it answers its destination, which is whatever the caller passed in. Neither are
- * `subList` and `asReversed`: a view shares the parent's storage, so a view of a raw list is exactly the alias
- * [godot.binding.OwnedContainers] exists to prevent.
+ * A statically read-only type is not evidence that the object is immutable. `listOf(1, 2)` *is* an `ArrayList` at
+ * runtime — Kotlin's `List` is a compile-time view over the same object — so `fun <T> append(xs: List<T>, v: T) =
+ * (xs as MutableList<T>).add(v)` succeeds on it and nothing owns that add. Accepting these four on their *type* was
+ * the hole: a container installed behind a `RefCounted` export has to be an owning one whatever anybody later casts
+ * it to, so the rewrite makes it one at the point it is created.
+ *
+ * Each replacement answers `MutableList`/`MutableMap` with the same elements, which stands in for every read-only
+ * head these four can be used as (`List`, `Collection`, `Iterable`, `Map`) and for the vararg arity: `listOf()` and
+ * `listOf(a, b)` are both `OwnedContainers.listOf(…)`, and `emptyMap<String, RefCounted>()` keeps its type
+ * arguments. **Which of the four a call site means is a binding question, not a spelling question** — see
+ * [resolveCall]: `Fake.listOf()` in a source set that declares `object Fake { fun listOf() … }` is that member, and
+ * only the stdlib binding is rewritten.
+ *
+ * Every other read-only builder (`toList`, `filter`, `map`, `sorted`, `plus`, `buildList`, …) answers a **fresh raw
+ * container this pass did not create**, so nothing can say whether the object it hands back owns its elements. Those
+ * are not refused everywhere — ordinary non-export Kotlin is untouched — but a write of one to a reference-bearing
+ * container export is refused at the line, with the remedy that keeps it standard Kotlin.
  */
-val readOnlyBuilders = setOf(
-    "listOf", "mapOf", "emptyList", "emptyMap", "buildList", "buildMap",
-    "toList", "toMap", "mapValues", "mapKeys",
-    "filter", "filterNot", "map", "mapNotNull", "flatMap", "flatten",
-    "sorted", "sortedBy", "sortedByDescending", "sortedDescending", "reversed",
-    "distinct", "distinctBy", "take", "takeWhile", "drop", "dropWhile", "plus", "associateWith",
+val ownedReadOnlyFactories = linkedMapOf(
+    "listOf" to "godot.binding.OwnedContainers.listOf",
+    "emptyList" to "godot.binding.OwnedContainers.listOf",
+    "mapOf" to "godot.binding.OwnedContainers.mapOf",
+    "emptyMap" to "godot.binding.OwnedContainers.mapOf",
 )
+
+/**
+ * The owning construction a factory spelling is rewritten into, or null when there is none — which is the whole of
+ * [refusedMutableFactories], and every builder outside the two tables above.
+ */
+fun ownedReplacement(factory: String): String? =
+    coveredMutableFactories[factory] ?: ownedReadOnlyFactories[factory]
 
 /** The declared spellings that name a *mutable* container. */
 val mutableContainerNames =
@@ -907,52 +924,242 @@ fun scanFunctionHead(
 }
 
 /**
+ * One `fun` the ownership pass can read a **body** for.
+ *
+ * The body is the point. Whether a call answers an owning container is a question about the values the callee
+ * actually produces, not about the type it declares: `fun wrapper(): List<RefCounted> = rawFactory<RefCounted>()`
+ * declares a read-only answer and hands back a raw `ArrayList`, and the declared type is the only thing a
+ * signature-level rule had to go on. [bodyStart]/[bodyEnd] are what let [Provenance] read the answer instead.
+ */
+class FunctionSymbol(
+    val fileName: String,
+    val name: String,
+    /** The `class`/`object` this function is a member of, or "" when no classifier encloses it. */
+    val scope: String,
+    val parameterNames: List<String>,
+    val parameterTypes: List<String>,
+    /** The declared answer, or null when the head carries no `: Type`. */
+    val returns: String?,
+    /** The first token of the body, or -1 for a bodyless declaration. */
+    val bodyStart: Int,
+    /** The exclusive end of the body, or -1. */
+    val bodyEnd: Int,
+    /** True when the body is `= <expression>`, so [bodyStart] *is* the single value the function answers. */
+    val expressionBody: Boolean,
+)
+
+/** One file's function symbols, plus the innermost `class`/`object` each token sits in ("" for none). */
+class FunctionScan(val functions: List<FunctionSymbol>, val scopeAt: List<String>)
+
+/**
+ * The `class`/`object`/`interface` and `fun` declarations in one file, with a brace-depth scope stack.
+ *
+ * The scope stack is what separates a **member** from a **top-level** declaration, and the two are not
+ * interchangeable: `object Fake { fun listOf(): List<RefCounted> = rawFactory<RefCounted>() }` makes `Fake.listOf()`
+ * a call the pass cannot own, and makes an unqualified `listOf()` *inside `Fake`* that same call — but it says
+ * nothing about the unqualified `listOf()` two declarations above it, which is still the stdlib one. A shadow rule
+ * that cannot tell those apart has to refuse both, and refusing `@Export var pack: List<RefCounted> = listOf()`
+ * because somebody else declared a member of the same name is the over-refusal this scan exists to avoid.
+ *
+ * A `fun` declared inside a *block* (a local function) is recorded against its nearest enclosing classifier, which
+ * over-refuses within that classifier and nowhere else — sound, and local functions are rare enough that the
+ * precision is not worth a second index.
+ */
+fun scanFunctions(text: String, tokens: List<Tok>, fileName: String): FunctionScan {
+    val functions = ArrayList<FunctionSymbol>()
+    val scopeAt = ArrayList<String>(tokens.size)
+    val scopes = ArrayList<String>()
+    var pending: String? = null
+    var index = 0
+    while (index < tokens.size) {
+        val token = tokens[index]
+        val scope = scopes.lastOrNull { it.isNotEmpty() } ?: ""
+        if (token.kind == TokKind.ID && token.text == "fun") {
+            readFunctionSymbol(text, tokens, fileName, index, scope)?.let { functions.add(it) }
+        }
+        scopeAt.add(scope)
+        when {
+            token.kind == TokKind.ID &&
+                (token.text == "class" || token.text == "object" || token.text == "interface") -> {
+                val name = tokens.getOrNull(index + 1)
+                if (name != null && name.kind == TokKind.ID) pending = name.text
+            }
+
+            token.kind == TokKind.PUNCT && token.text == "{" -> {
+                scopes.add(pending ?: "")
+                pending = null
+            }
+
+            token.kind == TokKind.PUNCT && token.text == "}" ->
+                if (scopes.isNotEmpty()) scopes.removeAt(scopes.size - 1)
+        }
+        index++
+    }
+    return FunctionScan(functions, scopeAt)
+}
+
+/** The `fun` head at [index]: its parameters, its declared answer, and the token range of its body. */
+fun readFunctionSymbol(
+    text: String,
+    tokens: List<Tok>,
+    fileName: String,
+    index: Int,
+    scope: String,
+): FunctionSymbol? {
+    // `fun <T> rawFactory(): MutableList<T>` puts its type parameters between the keyword and the name, and a generic
+    // helper is exactly the shape the ownership pass has to read a body for — skipping it would leave the pass unable
+    // to say what `rawFactory<RefCounted>()` answers, and unable to resolve a call to it at all.
+    var nameAt = index + 1
+    if (nameAt < tokens.size && tokens[nameAt].text == "<") nameAt = pastAngleGroup(tokens, nameAt)
+    val name = tokens.getOrNull(nameAt)
+    if (name == null || name.kind != TokKind.ID) return null
+    var next = nameAt + 1
+    if (next < tokens.size && tokens[next].text == "<") next = pastAngleGroup(tokens, next)
+    if (next >= tokens.size || tokens[next].text != "(") return null
+    val close = pastGroup(tokens, next)
+    val parameterNames = ArrayList<String>()
+    val parameterTypes = ArrayList<String>()
+    var at = next + 1
+    while (at < close - 1) {
+        val parameter = tokens[at]
+        if (parameter.kind == TokKind.ID && tokens[at + 1].text == ":") {
+            val read = readTypeAt(text, tokens, fileName, at + 2)
+            if (read != null) {
+                parameterNames.add(parameter.text)
+                parameterTypes.add(read.first)
+                at = read.second
+                continue
+            }
+        }
+        at++
+    }
+    var returns: String? = null
+    if (close < tokens.size && tokens[close].text == ":") {
+        val read = readTypeAt(text, tokens, fileName, close + 1)
+        if (read != null) returns = read.first
+        next = read?.second ?: close
+    } else {
+        next = close
+    }
+    var bodyStart = -1
+    var bodyEnd = -1
+    var expressionBody = false
+    if (next < tokens.size && tokens[next].text == "{") {
+        bodyStart = next + 1
+        bodyEnd = (pastGroup(tokens, next) - 1).coerceAtLeast(bodyStart)
+    } else if (next < tokens.size && tokens[next].text == "=") {
+        bodyStart = next + 1
+        bodyEnd = expressionEnd(tokens, bodyStart)
+        expressionBody = true
+    }
+    return FunctionSymbol(
+        fileName, name.text, scope, parameterNames, parameterTypes, returns, bodyStart, bodyEnd, expressionBody,
+    )
+}
+
+/**
  * What the ownership pass knows about the whole source set before it walks any one file.
  *
- * Both maps are keyed by a bare name, which is all a token-level pass can key by. That is sound in the direction
- * this pass needs: a name with several declarations keeps every return type, so [ownershipEdits] refuses a call it
- * cannot attribute rather than picking one overload, and a collision with a factory name is refused only where the
- * effective type says the collision could cost a reference.
+ * [functions] keeps **every** declaration under a name, so [Provenance] requires all of them to answer an owning
+ * container rather than picking one overload. Attribution, though, is by **scope**: a name in [topLevelFunctions] is
+ * declared by a top-level `fun`, which is in scope at every unqualified call site in the package, and `members[C]`
+ * lists what `C` and its ancestors declare, which is all a qualified `C.f()` or an unqualified `f()` inside `C` can
+ * mean. Keying attribution by the bare name instead is the bug this index exists to prevent: `object Fake { fun
+ * listOf(): List<RefCounted> = rawFactory<RefCounted>() }` would then decide every `listOf()` in the source set, in
+ * both directions — refusing the stdlib call in another file, and *accepting* one of its own as though the rewrite had
+ * covered it.
+ *
+ * The two shadow sets are the factory-name half of the same scope rule, kept apart because they answer a different
+ * question: not "what does this call mean" but "could this call mean a function the author wrote, under a name the
+ * rewrite otherwise owns".
  */
 class OwnershipIndex(
     val returns: Map<String, List<String>>,
-    val shadows: Set<String>,
-)
+    val topLevelShadows: Set<String>,
+    val memberShadows: Map<String, Set<String>>,
+    /** Names declared by a top-level `fun` — in scope at every unqualified call site in the package. */
+    val topLevelFunctions: Set<String>,
+    /** Classifier → the names its own `fun`s declare. */
+    val members: Map<String, Set<String>>,
+    /** Classifier → its ancestors, nearest first, so an inherited member is in scope too. */
+    val ancestors: Map<String, List<String>>,
+    /** Every `fun` in the source set, keyed by bare name. */
+    val functions: Map<String, List<FunctionSymbol>>,
+    /** The same, keyed by file, so a body's token range can be read against its own file's tokens. */
+    val functionsByFile: Map<String, List<FunctionSymbol>>,
+    /** The innermost `class`/`object` each token of each file sits in, keyed by file name. */
+    val scopeAt: Map<String, List<String>>,
+    /** Every `class`/`object`/`interface` name the source set declares — what makes a qualifier resolvable. */
+    val classifiers: Set<String>,
+) {
+    /** Whether an unqualified call to [name] at [at] in [fileName] could bind to a function this source set declares. */
+    fun shadowed(fileName: String, name: String, at: Int): Boolean {
+        if (name in topLevelShadows) return true
+        return declares(scopeAt[fileName]?.getOrNull(at) ?: "", name, memberShadows)
+    }
 
-fun buildOwnershipIndex(sources: List<File>): OwnershipIndex {
+    /** Whether [scope] or one of its ancestors declares a member [name], against one of the two member maps. */
+    private fun declares(scope: String, name: String, table: Map<String, Set<String>>): Boolean {
+        if (scope.isEmpty()) return false
+        if (name in table[scope].orEmpty()) return true
+        return ancestors[scope].orEmpty().any { name in table[it].orEmpty() }
+    }
+
+    /** Whether a qualified `C.name(…)`, or a `this.name(…)` inside [scope], binds to a member this pass can read. */
+    fun declaresMember(scope: String, name: String): Boolean = declares(scope, name, members)
+}
+
+fun buildOwnershipIndex(sources: List<File>, ancestors: Map<String, List<String>>): OwnershipIndex {
     val returns = HashMap<String, MutableList<String>>()
-    val shadows = HashSet<String>()
-    val factoryNames = coveredMutableFactories.keys + refusedMutableFactories
+    val topLevelShadows = HashSet<String>()
+    val memberShadows = HashMap<String, MutableSet<String>>()
+    val topLevelFunctions = HashSet<String>()
+    val members = HashMap<String, MutableSet<String>>()
+    val functions = HashMap<String, MutableList<FunctionSymbol>>()
+    val functionsByFile = LinkedHashMap<String, List<FunctionSymbol>>()
+    val scopeAt = HashMap<String, List<String>>()
+    val classifiers = HashSet<String>()
+    val factoryNames = coveredMutableFactories.keys + refusedMutableFactories + ownedReadOnlyFactories.keys
     for (source in sources) {
         val text = source.readText()
         val tokens = tokenize(text, source.name, GeneratorReport()) ?: continue
+        val scan = scanFunctions(text, tokens, source.name)
+        scopeAt[source.name] = scan.scopeAt
+        functionsByFile[source.name] = scan.functions
         var index = 0
         while (index < tokens.size) {
             val token = tokens[index]
-            if (token.kind != TokKind.ID || token.text != "fun") {
+            if (token.kind != TokKind.ID ||
+                (token.text != "class" && token.text != "object" && token.text != "interface")
+            ) {
                 index++
                 continue
             }
             val name = tokens.getOrNull(index + 1)
-            if (name == null || name.kind != TokKind.ID) {
-                index++
-                continue
+            if (name != null && name.kind == TokKind.ID) classifiers.add(name.text)
+            index++
+        }
+        for (symbol in scan.functions) {
+            functions.getOrPut(symbol.name) { ArrayList() }.add(symbol)
+            if (symbol.returns != null) returns.getOrPut(symbol.name) { ArrayList() }.add(symbol.returns)
+            if (symbol.scope.isEmpty()) {
+                topLevelFunctions.add(symbol.name)
+            } else {
+                members.getOrPut(symbol.scope) { HashSet() }.add(symbol.name)
             }
-            if (name.text in factoryNames) shadows.add(name.text)
-            var next = index + 2
-            if (next < tokens.size && tokens[next].text == "<") next = pastAngleGroup(tokens, next)
-            if (next < tokens.size && tokens[next].text == "(") next = pastGroup(tokens, next)
-            if (next < tokens.size && tokens[next].text == ":") {
-                val read = readTypeAt(text, tokens, source.name, next + 1)
-                if (read != null) {
-                    returns.getOrPut(name.text) { ArrayList() }.add(read.first)
-                    next = read.second
+            if (symbol.name in factoryNames) {
+                if (symbol.scope.isEmpty()) {
+                    topLevelShadows.add(symbol.name)
+                } else {
+                    memberShadows.getOrPut(symbol.scope) { HashSet() }.add(symbol.name)
                 }
             }
-            index = next
         }
     }
-    return OwnershipIndex(returns, shadows)
+    return OwnershipIndex(
+        returns, topLevelShadows, memberShadows, topLevelFunctions, members, ancestors, functions, functionsByFile,
+        scopeAt, classifiers,
+    )
 }
 
 /** The element type an explicit `<…>` at [at] names — the last type argument, qualified names reduced. */
@@ -965,41 +1172,200 @@ fun explicitElementType(text: String, tokens: List<Tok>, at: Int): String? {
     return if (last.isEmpty()) null else last.substringAfterLast(".").removeSuffix("?")
 }
 
+/** What one file gives the ownership pass: its text, tokens, declarations and functions. */
+class FileAnalysis(
+    val text: String,
+    val tokens: List<Tok>,
+    val names: NameIndex,
+    val functions: List<FunctionSymbol>,
+)
+
+/** What the creation pass decided about one file: the edits, and the sites it made owning. */
+class CreationPass(
+    val edits: List<SourceEdit>,
+    /** Token index of the *head* of every call this pass rewrote into an owning construction. */
+    val ownedCalls: Set<Int>,
+    /** `=` token index of every declaration or assignment whose right-hand side it rewrote. */
+    val ownedEquals: Set<Int>,
+    /** Token index of an argument's first token → the callee's declared parameter type. */
+    val argumentTypes: Map<Int, String>,
+    /**
+     * Zero-based lines this pass already refused.
+     *
+     * [writeRefusals] reads it so one line is not reported twice: `pack = Fake.listOf()` is refused here because the
+     * call cannot be attributed to a binding, and Rule II would refuse the same line again because the value is not
+     * proven. The first message is the one that names what to change.
+     */
+    val refusedLines: Set<Int>,
+)
+
 /**
- * The ownership pass for one script source: the edits that make a `RefCounted`-bearing mutable container an owning
- * one, and the refusals that stop a build where one could exist without being owned.
+ * Where a call spelling actually binds.
  *
- * **What it reads, and why that is enough.** Three rules, each answered from a declaration rather than from
- * inference:
- *
- *  * *Creation.* A covered factory call whose effective type is [holdsMutableReferences] is rewritten to
- *    [godot.binding.OwnedContainers]; a spelling in [refusedMutableFactories] at the same effective type is refused.
- *    The effective type is the call's own `<…>` argument, else the annotation on the declaration or assignment the
- *    call initialises — so `mutableListOf<Long>()`, `ArrayList<String>(4)` and `val xs: ArrayList<Long> =
- *    arrayListOf()` are all left exactly as the author wrote them, with their types and their call binding.
- *  * *Declaration.* Every `val`/`var`, parameter or function return whose declared type is a mutable container of
- *    `RefCounted` has to be created by such a rewritten call ([scanNames] collects them, the loop below enforces
- *    them). This is what closes `import … as mk`, `::mutableListOf` and a helper returning a raw list: the value
- *    has no other way to come into existence in a script source.
- *  * *Assignment.* Every write to a reference-bearing container export — [guarded] — has to name something the two
- *    rules above already own, or a builder in [readOnlyBuilders] whose answer nobody else can hold. Anything else
- *    is refused at the line, which is the "accurately refuse before the dangerous binding" half: the field, its
- *    tickets and the previous container's claim are never touched, because the build stops.
- *
- * A qualified `kotlin.collections.mutableListOf<RefCounted>()` resolves to the stdlib factory and is rewritten; any
- * other qualifier (`something.mutableListOf(…)`) is a member of `something` and is left alone, because rewriting it
- * would change what the expression means. A name this source set declares a function under is ambiguous, and is
- * refused only where the effective type says the ambiguity could cost a reference.
+ * This is the question the pass used to skip. `listOf` is a *name*, not a function: `object Fake { fun listOf():
+ * List<RefCounted> = rawFactory<RefCounted>() }` puts a second `listOf` in the same file, and `pack = Fake.listOf()`
+ * binds to that one — a raw `ArrayList` behind a read-only type. Reading the spelling and not the binding is what let
+ * it through, so every acceptance below goes through [resolveCall] first.
  */
-fun ownershipEdits(
-    text: String,
-    tokens: List<Tok>,
+enum class CallBinding {
+    /** `kotlin.collections` — a name this pass can rewrite, because it knows what the answer is. */
+    STDLIB,
+
+    /** A `fun` this source set declares, whose *body* is what has to be read. */
+    SOURCE,
+
+    /** Both a stdlib builder and a declaration of this source set could be meant, so neither can be assumed. */
+    AMBIGUOUS,
+
+    /** Something outside this source set: a member of an unknown receiver, an import of another package. */
+    UNRESOLVED,
+}
+
+/** The head token and the dotted qualifier of the call whose name token is at [at], or null when it is not a call. */
+fun callHead(tokens: List<Tok>, at: Int): Pair<Int, String>? {
+    if (!isConstruction(tokens, at)) return null
+    var head = at
+    val qualifier = ArrayList<String>()
+    while (head - 2 >= 0 && tokens[head - 1].text == "." && tokens[head - 2].kind == TokKind.ID) {
+        head -= 2
+        qualifier.add(0, tokens[head].text)
+    }
+    return head to qualifier.joinToString(".")
+}
+
+/** The `(` of the call whose name token is at [at], or -1. */
+fun callParen(tokens: List<Tok>, at: Int): Int {
+    var next = at + 1
+    if (next < tokens.size && tokens[next].text == "<") next = pastAngleGroup(tokens, next)
+    return if (next < tokens.size && tokens[next].text == "(") next else -1
+}
+
+/**
+ * The token index of the **name** of the call an expression starting at [from] is, or null when it is not a call.
+ *
+ * [callHead] reads a call from its name backwards, so an expression that starts at its qualifier —
+ * `TmpFakeQualified.listOf()` — has to have its name found first: a run of `ID (. ID)*` followed by an optional
+ * `<…>` and a `(`. Without this the pass cannot resolve a qualified call at all, which is how `Fake.listOf()` came to
+ * be accepted on its spelling instead of on its binding.
+ */
+fun calleeNameAt(tokens: List<Tok>, from: Int): Int? {
+    if (from < 0 || from >= tokens.size || tokens[from].kind != TokKind.ID) return null
+    var at = from
+    while (at + 2 < tokens.size && tokens[at + 1].text == "." && tokens[at + 2].kind == TokKind.ID) at += 2
+    return if (callParen(tokens, at) >= 0) at else null
+}
+
+/**
+ * Which of the four [CallBinding]s a call site means.
+ *
+ * Kotlin's own order, as far as a token pass can read it: an `import … as x` decides `x(…)`; a qualifier decides a
+ * member call, and only `kotlin.collections` (or an alias of it) is the stdlib; an unqualified name that this source
+ * set declares a **top-level** `fun` under is ambiguous, because a same-package declaration and a default import are
+ * both in scope; and an unqualified name declared only as a *member* of some classifier is ambiguous exactly inside
+ * that classifier, which is what keeps `object Fake { fun listOf() … }` from poisoning the `listOf()` two
+ * declarations above it.
+ */
+fun resolveCall(
     fileName: String,
-    guarded: Set<String>,
+    names: NameIndex,
+    index: OwnershipIndex,
+    name: String,
+    qualifier: String,
+    at: Int,
+): CallBinding {
+    val builders = coveredMutableFactories.keys + refusedMutableFactories + ownedReadOnlyFactories.keys
+    val aliased = names.aliases[name]
+    if (qualifier.isEmpty()) {
+        if (aliased != null) {
+            val target = aliased.substringAfterLast(".")
+            return if (aliased == "$factoryPackage.$target" && target in builders) {
+                CallBinding.STDLIB
+            } else {
+                CallBinding.UNRESOLVED
+            }
+        }
+        if (index.shadowed(fileName, name, at)) return CallBinding.AMBIGUOUS
+        // Only a **top-level** `fun` is in scope at an unqualified call site. A member of some other classifier is
+        // not, and counting it anyway is what let one file's `object Fake { fun listOf() }` decide the `listOf()` in
+        // every other file.
+        return if (name in index.topLevelFunctions) CallBinding.SOURCE else CallBinding.STDLIB
+    }
+    if (qualifier == factoryPackage) return CallBinding.STDLIB
+    val first = qualifier.substringBefore(".")
+    names.aliases[first]?.let { return if (it == factoryPackage) CallBinding.STDLIB else CallBinding.UNRESOLVED }
+    // A qualified call binds to a member this pass can read a body for, or it does not bind to anything it can
+    // attribute: `Child.f()` where `f` is inherited from a base outside the source set is the second case, and
+    // guessing is how a raw container gets installed behind an export.
+    val scope = if (first == "this" || first == "super") {
+        index.scopeAt[fileName]?.getOrNull(at) ?: ""
+    } else {
+        first
+    }
+    if (first == "this" || first == "super" || first in index.classifiers) {
+        return if (index.declaresMember(scope, name)) CallBinding.SOURCE else CallBinding.UNRESOLVED
+    }
+    return CallBinding.UNRESOLVED
+}
+
+/** The first token index of each argument of the call whose `(` is at [open]. */
+fun argumentSpans(tokens: List<Tok>, open: Int): List<Int> {
+    val close = pastGroup(tokens, open)
+    val args = ArrayList<Int>()
+    if (open + 1 >= close || tokens[open + 1].text == ")") return args
+    args.add(open + 1)
+    var depth = 0
+    var angles = 0
+    var at = open + 1
+    while (at < close - 1) {
+        val token = tokens[at]
+        if (token.kind == TokKind.PUNCT) {
+            when (token.text) {
+                "(", "[", "{" -> depth++
+                ")", "]", "}" -> depth--
+                // A comma inside a type-argument list separates type arguments, not call arguments.
+                "<" -> if (tokens[at - 1].kind == TokKind.ID) angles++
+                ">" -> if (angles > 0) angles--
+                "," -> if (depth == 0 && angles == 0) args.add(at + 1)
+            }
+        }
+        at++
+    }
+    return args
+}
+
+/**
+ * The creation pass for one script source: every edit that makes a `RefCounted`-bearing container an **owning** one
+ * at the point it comes into existence, and every refusal that stops a build where one could exist without being
+ * owned.
+ *
+ * **What it reads, and why that is enough.** Three rules, each answered from a declaration or a resolved binding
+ * rather than from inference:
+ *
+ *  * *Creation.* A covered factory call, or a stdlib read-only factory call, whose effective type names a
+ *    `RefCounted` element is rewritten to [godot.binding.OwnedContainers]; a spelling in [refusedMutableFactories] at
+ *    the same effective type is refused. The effective type is the call's own `<…>` argument, else the annotation on
+ *    the declaration or assignment the call initialises, else the declared parameter type at a call site that passes
+ *    it, else the declared answer of the function whose body it is — so `mutableListOf<Long>()`,
+ *    `ArrayList<String>(4)` and `val xs: ArrayList<Long> = arrayListOf()` are all left exactly as the author wrote
+ *    them, with their types and their call binding.
+ *  * *Binding.* Only a call [resolveCall] answers [CallBinding.STDLIB] for is rewritten. `Fake.listOf()` in a source
+ *    set that declares `object Fake { fun listOf() … }` is that member and is left alone — rewriting it would change
+ *    what the expression means, and accepting it would be the hole this pass exists to close.
+ *  * *Declaration.* Every `val`/`var`, parameter or function return whose declared type is a mutable container of
+ *    `RefCounted` has to be created by such a rewritten call ([scanNames] collects them, Rule I below enforces them).
+ *
+ * Writes to a reference-bearing container export are **not** decided here: whether a value is owning is a question
+ * about more than one file, so [Provenance] answers it for the whole source set and [writeRefusals] reports it.
+ */
+fun creationEdits(
+    file: FileAnalysis,
+    fileName: String,
     index: OwnershipIndex,
     report: GeneratorReport,
-): List<SourceEdit> {
-    val names = scanNames(text, tokens, fileName, report)
+): CreationPass {
+    val text = file.text
+    val tokens = file.tokens
+    val names = file.names
     // Assignment targets: `pack = …` inherits `pack`'s declared type, which is how `pack = mutableListOf()` knows
     // what it is building. A named argument (`foo(x = …)`) is not one — its type is the callee's, not `x`'s.
     for (at in tokens.indices) {
@@ -1011,6 +1377,7 @@ fun ownershipEdits(
         val type = names.types[target.text] ?: continue
         names.equalsType.putIfAbsent(at, type)
     }
+    val argumentTypes = argumentTypesOf(file, fileName, index)
 
     /**
      * The `=` a call at [at] initialises, or -1: the nearest one outward, stopping at any expression boundary.
@@ -1045,11 +1412,32 @@ fun ownershipEdits(
         return -1
     }
 
-    /** The declared type a call at [at] is being used as: its own type argument, else its target's annotation. */
+    /** The innermost function whose body contains [at], or null. */
+    fun enclosingFunction(at: Int): FunctionSymbol? =
+        file.functions.filter { it.bodyStart in 0..at && at < it.bodyEnd }.minByOrNull { it.bodyEnd - it.bodyStart }
+
+    /**
+     * The declared type a call at [at] is being used as.
+     *
+     * Four sources, nearest first: the call's own `<…>` argument; the annotation on the declaration or assignment it
+     * initialises; the callee's declared parameter type when the call *is* an argument (`kotlin_set_pack(listOf(x))`
+     * has no annotation of its own, and without this the argument would be unattributable and the call site refused);
+     * and the declared answer of the function whose body it is, when the call is that body or a `return` operand —
+     * `fun wrapper(): List<RefCounted> = listOf()` carries its type on the head, not on the call.
+     */
     fun effectiveType(at: Int): Pair<String?, String?> {
         val element = explicitElementType(text, tokens, at)
         val equals = enclosingEquals(at)
-        val declared = if (equals >= 0) names.equalsType[equals] else null
+        var declared = if (equals >= 0) names.equalsType[equals] else null
+        if (declared == null) declared = argumentTypes[at]
+        if (declared == null) {
+            val enclosing = enclosingFunction(at)
+            if (enclosing != null && enclosing.returns != null) {
+                val answers = (enclosing.expressionBody && at == enclosing.bodyStart) ||
+                    (tokens.getOrNull(at - 1)?.text == "return")
+                if (answers) declared = enclosing.returns
+            }
+        }
         return (declared?.let { declaredHead(it) }) to (element ?: declared?.let {
             if (it.contains("<")) declaredElementType(it).removeSuffix("?") else null
         })
@@ -1058,12 +1446,19 @@ fun ownershipEdits(
     val edits = ArrayList<SourceEdit>()
     val ownedCalls = HashSet<Int>()
     val ownedEquals = HashSet<Int>()
+    val refusedLines = HashSet<Int>()
+
+    /** Report a refusal and remember its line, so Rule II does not report the same line a second time. */
+    fun refuse(line: Int, message: String) {
+        refusedLines.add(line)
+        report.add(fileName, line, message)
+    }
 
     fun refuseRemedy(): String =
         "Declare the value as `MutableList<RefCounted>`/`MutableMap<String, RefCounted>` built with " +
-            coveredMutableFactories.keys.joinToString("/") + ", which the rewrite turns into an owning container " +
-            "whose every mutation takes and gives back the element's reference, or declare it read-only " +
-            "(`List<RefCounted>`/`Map<String, RefCounted>`) if nothing needs to change it afterwards."
+            coveredMutableFactories.keys.joinToString("/") + ", or as `List<RefCounted>`/`Map<String, RefCounted>` " +
+            "built with " + ownedReadOnlyFactories.keys.joinToString("/") + " — both are rewritten into an owning " +
+            "container whose every mutation takes and gives back the element's reference."
 
     for (at in tokens.indices) {
         val token = tokens[at]
@@ -1072,18 +1467,19 @@ fun ownershipEdits(
         val factory = when {
             token.text in coveredMutableFactories -> token.text
             token.text in refusedMutableFactories -> token.text
-            aliased != null && (aliased in coveredMutableFactories || aliased in refusedMutableFactories) -> aliased
+            token.text in ownedReadOnlyFactories -> token.text
+            aliased != null && (aliased in coveredMutableFactories || aliased in refusedMutableFactories ||
+                aliased in ownedReadOnlyFactories) -> aliased
             else -> null
         } ?: continue
 
         // `::mutableListOf` hands out a builder the rewrite cannot follow: whatever invokes it later produces a raw
         // container, and the invocation is not a spelling this pass can see.
         if (at > 0 && tokens[at - 1].text == "::") {
-            report.add(
-                fileName,
+            refuse(
                 token.line - 1,
-                "`::${token.text}` is a reference to a mutable-container factory, so the container it builds is " +
-                    "made at an invocation this pass cannot resolve. " + refuseRemedy(),
+                "`::${token.text}` is a reference to a container factory, so the container it builds is made at an " +
+                    "invocation this pass cannot resolve. " + refuseRemedy(),
             )
             continue
         }
@@ -1093,41 +1489,36 @@ fun ownershipEdits(
         // container. Without this the annotation itself would read as a refused construction.
         if (!isConstruction(tokens, at)) continue
 
-        var head = at
-        val qualifier = ArrayList<String>()
-        while (head - 2 >= 0 && tokens[head - 1].text == "." && tokens[head - 2].kind == TokKind.ID) {
-            head -= 2
-            qualifier.add(0, tokens[head].text)
-        }
-        val qualifiedBy = qualifier.joinToString(".")
+        val head = callHead(tokens, at) ?: continue
+        val qualifiedBy = head.second
         if (qualifiedBy.isNotEmpty() && qualifiedBy != factoryPackage) {
             // A member or extension of `qualifiedBy`, not the stdlib factory. Rewriting it would change what the
-            // expression means, and refusing it would refuse ordinary Kotlin — the declaration and assignment rules
-            // are what catch one of these if it can reach a reference-bearing export.
+            // expression means, and refusing it here would refuse ordinary Kotlin — [Provenance] is what catches one
+            // of these if it can reach a reference-bearing export.
             continue
         }
-        if (token.text in index.shadows && qualifiedBy.isEmpty()) {
+        val binding = resolveCall(fileName, names, index, token.text, qualifiedBy, at)
+        if (binding == CallBinding.AMBIGUOUS) {
             val (head0, element0) = effectiveType(at)
             if (element0 == "RefCounted") {
-                report.add(
-                    fileName,
+                refuse(
                     token.line - 1,
-                    "`${token.text}` is both the stdlib mutable-container factory and a function this source set " +
-                        "declares, so a call site cannot be attributed to one of them" +
+                    "`${token.text}` is both a stdlib container builder and a function this source set declares" +
                         (if (head0 != null) " (and here it would build a `$head0<RefCounted>`)" else "") +
-                        ". Rename your own function, or write `$factoryPackage.${token.text}` to mean the stdlib " +
-                        "one — the qualified spelling is resolved and rewritten.",
+                        ", so a call site cannot be attributed to one of them. Rename your own function, or write " +
+                        "`$factoryPackage.${factory}` to mean the stdlib one — the qualified spelling is resolved " +
+                        "and rewritten.",
                 )
             }
             continue
         }
+        if (binding != CallBinding.STDLIB) continue
 
         val (declaredHeadName, element) = effectiveType(at)
         if (element != "RefCounted") continue
-        val covered = coveredMutableFactories[factory]
+        val covered = ownedReplacement(factory)
         if (covered == null) {
-            report.add(
-                fileName,
+            refuse(
                 token.line - 1,
                 "`${token.text}` here builds a mutable container of `RefCounted`, which the ownership rewrite cannot " +
                     "turn into an owning container — an alias of it could add or remove an element with nothing to " +
@@ -1141,28 +1532,28 @@ fun ownershipEdits(
             // the replacement cannot stand in for (`val ys: ArrayList<RefCounted> = arrayListOf()`) is the standard-
             // Kotlin regression this pass must not cause. A declared type that is not a container at all
             // (`val source: Any = mutableListOf<RefCounted>()`) is a value the pass loses track of the moment it is
-            // widened, so nothing downstream can be told whether the object it names owns its elements.
+            // widened, so nothing downstream can be told whether the object it holds owns its elements.
             val why = if (declaredHeadName in mutableContainerNames) {
                 "builds a `$declaredHeadName<…RefCounted…>`, and the owning replacement answers " +
                     "${heads.joinToString("/")} — rewriting the call would break the declared type, which is " +
                     "exactly the standard-Kotlin regression this pass must not cause."
             } else {
-                "builds a mutable container of `RefCounted` that is then widened to `$declaredHeadName`, which does " +
+                "builds a container of `RefCounted` that is then widened to `$declaredHeadName`, which does " +
                     "not name a container at all, so nothing downstream can be told whether the object it holds owns " +
                     "its elements."
             }
-            report.add(fileName, token.line - 1, "`${token.text}` here $why " + refuseRemedy())
+            refuse(token.line - 1, "`${token.text}` here $why " + refuseRemedy())
             continue
         }
-        edits.add(SourceEdit(tokens[head].start, tokens[at].end - tokens[head].start, covered))
-        ownedCalls.add(head)
+        edits.add(SourceEdit(tokens[head.first].start, tokens[at].end - tokens[head.first].start, covered))
+        ownedCalls.add(head.first)
         val equals = enclosingEquals(at)
         if (equals >= 0) {
             ownedEquals.add(equals)
             // `private var alias = mutableListOf<RefCounted>()` carries its type in the call, not in an annotation, so
-            // without this the declaration would be untyped as far as Rule II is concerned and `pack = alias` refused —
-            // a false positive on the exact shape the rewrite owns. The family is the factory's, and the element is the
-            // one this branch was taken for.
+            // without this the declaration would be untyped as far as [Provenance] is concerned and `pack = alias`
+            // refused — a false positive on the exact shape the rewrite owns. The family is the factory's, and the
+            // element is the one this branch was taken for.
             val declared = names.declarations.firstOrNull { it.equalsIndex == equals }
             if (declared != null && declared.type == null) {
                 val inferred = if (factoryHeads(factory) == listHeads) {
@@ -1180,8 +1571,7 @@ fun ownershipEdits(
     for (declaration in names.declarations) {
         if (!holdsMutableReferences(declaration.type)) continue
         if (declaration.equalsIndex >= 0 && declaration.equalsIndex in ownedEquals) continue
-        report.add(
-            fileName,
+        refuse(
             declaration.token.line - 1,
             "the ${declaration.kind} `${declaration.name}: ${declaration.type}` is a mutable container of " +
                 "`RefCounted` that nothing owns: its elements would have no reference taken when it is added to and " +
@@ -1189,17 +1579,34 @@ fun ownershipEdits(
                 "`godot.binding.OwnedContainers` exists to close. " + refuseRemedy(),
         )
     }
+    return CreationPass(edits, ownedCalls, ownedEquals, argumentTypes, refusedLines)
+}
 
-    // Rule II — every write to a reference-bearing container export names something the two rules above already own.
+/**
+ * The declared parameter type behind each argument position of each call to a function this source set declares.
+ *
+ * An argument has no annotation of its own, so without this `kotlin_set_pack(listOf(gradient))` would be
+ * unattributable: the pass could neither rewrite the `listOf` nor prove the value owning, and a legal call would be
+ * refused. Where several declarations share the name they have to agree on the type at that position, because a
+ * token pass cannot pick an overload.
+ */
+fun argumentTypesOf(file: FileAnalysis, fileName: String, index: OwnershipIndex): Map<Int, String> {
+    val found = HashMap<Int, String>()
+    val tokens = file.tokens
     for (at in tokens.indices) {
-        if (tokens[at].kind != TokKind.PUNCT || tokens[at].text != "=") continue
-        val target = tokens.getOrNull(at - 1) ?: continue
-        if (target.kind != TokKind.ID || target.text !in guarded) continue
-        val verdict = classifyWrite(text, tokens, at + 1, fileName, names, index, ownedCalls)
-        if (verdict == null) continue
-        report.add(fileName, tokens[at].line - 1, verdict)
+        val token = tokens[at]
+        if (token.kind != TokKind.ID) continue
+        val head = callHead(tokens, at) ?: continue
+        if (resolveCall(fileName, file.names, index, token.text, head.second, at) != CallBinding.SOURCE) continue
+        val symbols = index.functions[token.text] ?: continue
+        val open = callParen(tokens, at)
+        if (open < 0) continue
+        for ((position, argument) in argumentSpans(tokens, open).withIndex()) {
+            val types = symbols.mapNotNull { it.parameterTypes.getOrNull(position) }.distinct()
+            if (types.size == 1) found[argument] = types[0]
+        }
     }
-    return edits
+    return found
 }
 
 /** The exclusive end of the expression starting at [from]: a statement boundary at depth zero. */
@@ -1227,71 +1634,505 @@ fun expressionEnd(tokens: List<Tok>, from: Int): Int {
 }
 
 /**
- * Why a write to a reference-bearing container export is refused, or null when the right-hand side is something the
- * creation and declaration rules already own.
+ * Which expressions in the source set this pass can **prove** answer an owning container of `RefCounted`.
  *
- * The accepted shapes are four: a call this pass rewrote, a [readOnlyBuilders] call, a bare name whose declared type
- * is known, and a call to a script function whose return type is never a mutable container of `RefCounted`. Anything
- * else is an expression this token-level pass cannot attribute — and an unattributed right-hand side is exactly the
- * hole the pass exists to close, so it is refused at the line rather than installed.
+ * The proof is a fixpoint over two mutually recursive facts, and it is the answer to "resolve the real value source
+ * rather than the declared type":
+ *
+ *  * a *name* is owning when every write to it — its declaration initializer, every assignment, and every caller's
+ *    argument where it is a parameter — is an owning expression;
+ *  * a *function* is owning when every value its body answers is an owning expression.
+ *
+ * `fun <T> rawFactory(): MutableList<T> = mutableListOf<T>()` is not owning: its element type is `T`, not
+ * `RefCounted`, so the creation pass never rewrites it and the object it answers is a raw `ArrayList`. Therefore
+ * `object Fake { fun listOf(): List<RefCounted> = rawFactory<RefCounted>() }` is not owning either — its declared
+ * `List<RefCounted>` answer says nothing about the object behind it — and therefore `pack = Fake.listOf()` is refused
+ * at the line rather than installed. A **generic helper stays legal**: it is ordinary Kotlin the pass does not touch,
+ * and `pack = mutableListOf<RefCounted>()` handed to `fun <T> append(xs: List<T>, v: T)` still goes through
+ * [godot.binding.OwnedContainers]' hooks, because the object is an `OwnedList` and `as MutableList` reaches them.
+ *
+ * Both facts only ever grow, so the iteration is monotone and stops. A name written `x = x` needs the cycle broken:
+ * [owningNames] requires at least one write proven *without* assuming the name, and every write proven *with* it.
+ *
+ * A name is keyed by the **scope that declares it** ([scopeChain]), never by its spelling: `items` is the
+ * `List<RefCounted>` parameter of `kotlin_set_pack` in `export_holder.kt` and a `List<Long>` parameter of eighteen
+ * unrelated functions in `array_store.kt`, and joining those two into one fact refuses a real export write for a
+ * reason that has nothing to do with it. Where no enclosing scope declares the name — a property inherited from a base
+ * class in another file, a top-level `val` read from a second file — [everyKeyOwning] requires every declaration of
+ * that spelling to be proven, which is the conservative answer.
  */
-fun classifyWrite(
-    text: String,
-    tokens: List<Tok>,
-    from: Int,
-    fileName: String,
-    names: NameIndex,
-    index: OwnershipIndex,
-    ownedCalls: Set<Int>,
-): String? {
-    val end = expressionEnd(tokens, from)
-    val first = tokens.getOrNull(from) ?: return null
-    if (first.kind != TokKind.ID) {
-        return "`${text.substring(first.start, tokens[end - 1].end)}` is not an expression this pass can attribute " +
-            "to an owning container, so the property could end up naming a mutable list or map whose elements " +
-            "nothing holds."
-    }
-    var head = from
-    val qualifier = ArrayList<String>()
-    while (head + 2 < end && tokens[head + 1].text == "." && tokens[head + 2].kind == TokKind.ID) {
-        qualifier.add(tokens[head].text)
-        head += 2
-    }
-    val lastName = tokens[head].text
-    val qualifiedBy = qualifier.joinToString(".")
-    if (head in ownedCalls) return null
-    if (qualifiedBy == factoryPackage || qualifiedBy.isEmpty()) {
-        val aliased = names.aliases[lastName]?.substringAfterLast(".")
-        val resolved = if (lastName in coveredMutableFactories) lastName else aliased
-        if (resolved != null && resolved in coveredMutableFactories && isConstruction(tokens, head)) return null
-    }
-    if ((qualifiedBy.isEmpty() || head != from) && lastName in readOnlyBuilders && isConstruction(tokens, head)) {
-        return null
-    }
-    if (head == from && end - from == 1) {
-        val type = names.types[lastName]
-        if (type != null) return null
-        return "`$lastName` has no declared type this pass can read, so it cannot tell whether the container it " +
-            "names is an owning one. Annotate it — `val $lastName: MutableList<RefCounted> = " +
-            coveredMutableFactories.keys.first() + "()` builds one — or assign a " +
-            readOnlyBuilders.joinToString("/") + " call."
-    }
-    if (head == from && isConstruction(tokens, head)) {
-        val returns = index.returns[lastName]
-        if (returns != null) {
-            if (returns.any { holdsMutableReferences(it) }) {
-                return "`$lastName()` is declared to answer ${returns.joinToString("/")} — a mutable container of " +
-                    "`RefCounted` this pass cannot own at the call site. Declare its return type read-only " +
-                    "(`List<RefCounted>`/`Map<String, RefCounted>`); the object behind it stays the owning container " +
-                    "the rewrite made."
+class Provenance(
+    private val files: Map<String, FileAnalysis>,
+    private val creation: Map<String, CreationPass>,
+    private val index: OwnershipIndex,
+    /** Method names the engine can dispatch, whose container parameters the binding itself marshals. */
+    private val engineMethods: Set<String>,
+) {
+    /** One route by which a bare name gets a value. */
+    private class Write(
+        val fileName: String,
+        /** The token the value starts at, or -1 for a declaration with no initializer. */
+        val from: Int,
+        /** `+=`/`-=`: the value is `plus`/`minus`'s answer, a fresh raw container nobody created here. */
+        val compound: Boolean,
+        /** The function this write is a parameter of, or null for a variable. */
+        val parameter: FunctionSymbol?,
+        val position: Int,
+    )
+
+    /** `owner|name` → the declarations of that function. An owner is the classifier, or "" for a top-level `fun`. */
+    private val functionGroups = HashMap<String, MutableList<FunctionSymbol>>()
+    private val owningFunctions = HashSet<String>()
+    private val owningNames = HashSet<String>()
+    private val visiting = HashSet<String>()
+    /** Scope key → every route into that name. The key is the scope, not the spelling; see [scopeChain]. */
+    private val writes = HashMap<String, MutableList<Write>>()
+    private val callSites = HashMap<String, MutableList<Pair<String, Int>>>()
+    private val tokenPositions = HashMap<String, HashMap<Tok, Int>>()
+    /** The `=` tokens that belong to a declaration in a file, so an assignment scan does not count them twice. */
+    private val declarationEquals = HashMap<String, HashSet<Int>>()
+
+    init {
+        for (symbols in index.functions.values) {
+            for (symbol in symbols) {
+                functionGroups.getOrPut("${symbol.scope}|${symbol.name}") { ArrayList() }.add(symbol)
             }
-            return null
+        }
+        collect()
+        var changed = true
+        var rounds = 0
+        while (changed && rounds <= writes.size + functionGroups.size) {
+            changed = false
+            rounds++
+            for ((name, routes) in writes) {
+                if (name in owningNames) continue
+                // A name with no route this pass can read has no proof; a name whose only route is itself has none
+                // either, which is what `basis` separates from `closed`.
+                val basis = routes.any { routeOwning(it, null) }
+                val closed = routes.isNotEmpty() && routes.all { routeOwning(it, name) }
+                if (basis && closed) {
+                    owningNames.add(name)
+                    changed = true
+                }
+            }
+            for ((key, symbols) in functionGroups) {
+                if (key in owningFunctions) continue
+                if (symbols.all { answersOwning(it) }) {
+                    owningFunctions.add(key)
+                    changed = true
+                }
+            }
         }
     }
-    return "`${text.substring(first.start, tokens[end - 1].end)}` is not one of the shapes this pass can prove " +
-        "owns its elements: a rewritten " + coveredMutableFactories.keys.joinToString("/") + " call, a " +
-        readOnlyBuilders.joinToString("/") + " call, a name with a declared type, or a call to a script function " +
-        "that never answers a mutable container of `RefCounted`."
+
+    /** The token index [token] sits at, so a declaration's scope is read where it is declared. */
+    private fun positionOf(fileName: String, token: Tok): Int =
+        tokenPositions.getOrPut(fileName) {
+            val positions = HashMap<Tok, Int>()
+            files[fileName]?.tokens?.forEachIndexed { at, it -> positions[it] = at }
+            positions
+        }[token] ?: -1
+
+    /**
+     * The scopes enclosing token [at], innermost first: every function body it sits in, then its classifier.
+     *
+     * A name is keyed by the scope that declares it rather than by its spelling, because `items` is a
+     * `List<RefCounted>` parameter of `kotlin_set_pack` in `export_holder.kt` and a `List<Long>` parameter of
+     * eighteen unrelated functions in `array_store.kt`. Keyed by spelling, those eighteen decide what the first one
+     * may be assigned, and a real export write is refused for a reason that has nothing to do with it.
+     */
+    private fun scopeChain(fileName: String, at: Int): List<String> {
+        if (at < 0) return emptyList()
+        val file = files[fileName] ?: return emptyList()
+        val enclosing = ArrayList<Pair<Int, String>>()
+        file.functions.forEachIndexed { position, symbol ->
+            if (symbol.bodyStart >= 0 && at >= symbol.bodyStart && at < symbol.bodyEnd) {
+                enclosing.add(symbol.bodyStart to "$fileName#$position")
+            }
+        }
+        // A nested function's body starts inside its enclosing one's, so the largest start is the innermost body.
+        enclosing.sortByDescending { it.first }
+        val chain = ArrayList<String>(enclosing.size + 1)
+        enclosing.forEach { chain.add(it.second) }
+        chain.add("$fileName#${index.scopeAt[fileName]?.getOrNull(at) ?: ""}")
+        return chain
+    }
+
+    /** The key a declaration at [at] is registered under: the innermost scope the declaration sits in. */
+    private fun declaringKey(fileName: String, at: Int, name: String): String =
+        "${scopeChain(fileName, at).firstOrNull() ?: ""}|$name"
+
+    /**
+     * The key a *use* of [name] at token [at] resolves to, or null when no enclosing scope declares it.
+     *
+     * Null does not mean unowned: a property inherited from a base class in another file is written here and declared
+     * there, and [everyKeyOwning] answers for that case instead.
+     */
+    private fun resolvedKey(fileName: String, at: Int, name: String): String? =
+        scopeChain(fileName, at).firstOrNull { "$it|$name" in writes }?.let { "$it|$name" }
+
+    /** Whether every scope in the source set that declares [name] is proven — the answer for a name declared elsewhere. */
+    private fun everyKeyOwning(name: String): Boolean {
+        val keys = writes.keys.filter { it.substringAfterLast('|') == name }
+        return keys.isNotEmpty() && keys.all { it in owningNames }
+    }
+
+    /**
+     * Every route by which a name gets a value, and every call site of every function this source set declares.
+     *
+     * Declarations and parameters are registered first so an assignment anywhere in the source set resolves to the
+     * key of the name it writes — `pack = listOf()` inside a member function is a route into the *property* `pack`,
+     * not into a separate name that happens to share its spelling and its file.
+     */
+    private fun collect() {
+        for ((fileName, file) in files) {
+            for (declaration in file.names.declarations) {
+                if (declaration.kind != "variable") continue
+                val at = positionOf(fileName, declaration.token)
+                val key = declaringKey(fileName, at, declaration.name)
+                if (declaration.equalsIndex < 0) {
+                    writes.getOrPut(key) { ArrayList() }.add(Write(fileName, -1, false, null, 0))
+                    continue
+                }
+                writes.getOrPut(key) { ArrayList() }.add(Write(fileName, declaration.initializerIndex, false, null, 0))
+            }
+            file.functions.forEachIndexed { position, symbol ->
+                val key = "$fileName#$position"
+                symbol.parameterNames.forEachIndexed { index, name ->
+                    writes.getOrPut("$key|$name") { ArrayList() }.add(Write(fileName, -1, false, symbol, index))
+                }
+            }
+        }
+        for ((fileName, file) in files) {
+            val tokens = file.tokens
+            for (at in tokens.indices) {
+                val token = tokens[at]
+                if (token.kind != TokKind.PUNCT) continue
+                val target = tokens.getOrNull(at - 1)
+                if (target == null || target.kind != TokKind.ID) continue
+                val before = tokens.getOrNull(at - 2)
+                val namedArgument = before != null && (before.text == "(" || before.text == ",")
+                when (token.text) {
+                    "=" -> {
+                        if (namedArgument || at in declarationEqualsOf(fileName)) continue
+                        val key = resolvedKey(fileName, at - 1, target.text) ?: declaringKey(fileName, at - 1, target.text)
+                        writes.getOrPut(key) { ArrayList() }.add(Write(fileName, at + 1, false, null, 0))
+                    }
+
+                    "+=", "-=" ->
+                        if (!namedArgument) {
+                            val key = resolvedKey(fileName, at - 1, target.text)
+                                ?: declaringKey(fileName, at - 1, target.text)
+                            writes.getOrPut(key) { ArrayList() }.add(Write(fileName, -1, true, null, 0))
+                        }
+                }
+            }
+            for (at in tokens.indices) {
+                val token = tokens[at]
+                if (token.kind != TokKind.ID) continue
+                // A declaration's own head is not a call: `fun kotlin_set_pack(items: List<RefCounted>)` has a paren
+                // group that would otherwise read as an argument list this function is called with.
+                if (tokens.getOrNull(at - 1)?.text == "fun") continue
+                // Only the *start* of the expression: `Fake.listOf()` would otherwise also record at `listOf`.
+                if (tokens.getOrNull(at - 1)?.text == ".") continue
+                val call = resolveAt(fileName, at) ?: continue
+                if (call.binding != CallBinding.SOURCE) continue
+                callSites.getOrPut("${call.owner}|${call.name}") { ArrayList() }.add(fileName to call.open)
+            }
+        }
+    }
+
+    private fun declarationEqualsOf(fileName: String): HashSet<Int> = declarationEquals.getOrPut(fileName) {
+        val equals = HashSet<Int>()
+        files[fileName]?.names?.declarations?.forEach { if (it.equalsIndex >= 0) equals.add(it.equalsIndex) }
+        equals
+    }
+
+    private fun routeOwning(write: Write, assume: String?): Boolean = when {
+        write.compound -> false
+        write.parameter != null -> parameterOwning(write.parameter, write.position, assume)
+        assume != null && write.from >= 0 && isSelfReference(write.fileName, write.from, assume) -> true
+        else -> owning(write.fileName, write.from, assume)
+    }
+
+    /** Whether the expression at [from] is exactly the name [assume] — the `x = x` route a fixpoint has to break. */
+    private fun isSelfReference(fileName: String, from: Int, assume: String): Boolean {
+        val tokens = files[fileName]?.tokens ?: return false
+        if (from < 0 || from >= tokens.size || tokens[from].kind != TokKind.ID) return false
+        if (expressionEnd(tokens, from) - from != 1) return false
+        return resolvedKey(fileName, from, tokens[from].text) == assume
+    }
+
+    /** Whether the expression starting at [from] in [fileName] is one this pass can prove answers an owning container. */
+    fun owning(fileName: String, from: Int, assume: String? = null): Boolean {
+        val key = "$fileName#$from"
+        if (key in visiting) return false
+        val file = files[fileName] ?: return false
+        val tokens = file.tokens
+        if (from < 0 || from >= tokens.size) return false
+        visiting.add(key)
+        try {
+            val end = expressionEnd(tokens, from)
+            if (end <= from) return false
+            val first = tokens[from]
+            if (first.kind != TokKind.ID) return false
+            if (end - from == 1) {
+                val key = resolvedKey(fileName, from, first.text)
+                if (key != null) return key == assume || key in owningNames
+                // No enclosing scope declares it: a property inherited from a base class in another file, or a
+                // top-level name used from a second file. Only every declaration of that spelling can answer for it.
+                if (assume != null && assume.substringAfterLast('|') == first.text) return true
+                return everyKeyOwning(first.text)
+            }
+            val call = resolveAt(fileName, from) ?: return false
+            if (call.head in (creation[fileName]?.ownedCalls ?: emptySet())) return true
+            return call.binding == CallBinding.SOURCE && "${call.owner}|${call.name}" in owningFunctions
+        } finally {
+            visiting.remove(key)
+        }
+    }
+
+    /**
+     * A call this pass can attribute: where its head starts, the name it calls, whose member it is, the binding that
+     * name has, and the `(` its arguments start after.
+     */
+    private class ResolvedCall(
+        val head: Int,
+        val name: String,
+        /** The classifier the callee is a member of, or "" for a top-level `fun`. */
+        val owner: String,
+        val binding: CallBinding,
+        val open: Int,
+    )
+
+    /**
+     * The call an expression starting at [from] is, or null when it is not one this pass can attribute.
+     *
+     * The expression may start at its qualifier, so the name is found first ([calleeNameAt]) and read backwards from
+     * there ([callHead]). A call whose receiver is a *value* — `alias.subList(0, alias.size)` — is left null on
+     * purpose: what it answers is the receiver's business, and no binding of the name says anything about it. That is
+     * kept apart from a qualified call on a classifier, `Fake.listOf()`, whose callee this source set declares and
+     * whose body the fixpoint can read.
+     */
+    private fun resolveAt(fileName: String, from: Int): ResolvedCall? {
+        val file = files[fileName] ?: return null
+        val tokens = file.tokens
+        val name = calleeNameAt(tokens, from) ?: return null
+        val head = callHead(tokens, name) ?: return null
+        val qualifier = head.second
+        val first = qualifier.substringBefore(".")
+        val attributable = qualifier.isEmpty() || qualifier == factoryPackage || first == "this" || first == "super" ||
+            first in index.classifiers || file.names.aliases.containsKey(first)
+        if (!attributable) return null
+        val open = callParen(tokens, name)
+        // An unqualified SOURCE call is a top-level `fun`; a member of the enclosing classifier would have been
+        // ambiguous, and [resolveCall] answers that before this point.
+        val owner = when {
+            qualifier.isEmpty() || qualifier == factoryPackage -> ""
+            first == "this" || first == "super" -> index.scopeAt[fileName]?.getOrNull(name) ?: ""
+            else -> first
+        }
+        return ResolvedCall(
+            head.first,
+            tokens[name].text,
+            owner,
+            resolveCall(fileName, file.names, index, tokens[name].text, qualifier, name),
+            open,
+        )
+    }
+
+    /** Every value [symbol]'s body answers: its expression body, or each `return` operand in it. */
+    private fun answersOf(symbol: FunctionSymbol): List<Int> {
+        val file = files[symbol.fileName] ?: return emptyList()
+        val tokens = file.tokens
+        if (symbol.bodyStart < 0 || symbol.bodyEnd <= symbol.bodyStart) return emptyList()
+        if (symbol.expressionBody) return listOf(symbol.bodyStart)
+        val found = ArrayList<Int>()
+        var at = symbol.bodyStart
+        while (at < symbol.bodyEnd) {
+            val token = tokens[at]
+            if (token.kind == TokKind.ID && token.text == "fun") {
+                // A nested function's `return`s answer *it*, not the enclosing one.
+                val nested = at + 1
+                var next = if (nested < symbol.bodyEnd && tokens[nested].kind == TokKind.ID) nested + 1 else nested
+                if (next < symbol.bodyEnd && tokens[next].text == "<") next = pastAngleGroup(tokens, next)
+                if (next < symbol.bodyEnd && tokens[next].text == "(") next = pastGroup(tokens, next)
+                if (next < symbol.bodyEnd && tokens[next].text == ":") {
+                    val read = readTypeAt(file.text, tokens, symbol.fileName, next + 1)
+                    if (read != null) next = read.second
+                }
+                if (next < symbol.bodyEnd && tokens[next].text == "=") {
+                    at = expressionEnd(tokens, next + 1)
+                } else if (next < symbol.bodyEnd && tokens[next].text == "{") {
+                    at = pastGroup(tokens, next)
+                } else {
+                    at = next
+                }
+                continue
+            }
+            if (token.kind == TokKind.ID && token.text == "return" && at + 1 < symbol.bodyEnd) {
+                // `return@label` answers the lambda, not the function.
+                if (tokens[at + 1].text != "@") found.add(at + 1)
+                at = expressionEnd(tokens, at + 1)
+                continue
+            }
+            at++
+        }
+        return found
+    }
+
+    private fun answersOwning(symbol: FunctionSymbol): Boolean {
+        val answers = answersOf(symbol)
+        return answers.isNotEmpty() && answers.all { owning(symbol.fileName, it) }
+    }
+
+    /**
+     * Whether a parameter can only ever be handed an owning container.
+     *
+     * Two sources, and both have to be closed. The engine marshals a declared `List<RefCounted>`/`Map<String,
+     * RefCounted>` argument itself — `KotlinScriptMethods.refCountedListArg` builds an owning container rather than
+     * the `ArrayList` `map { … }` used to answer — so a method the engine can dispatch has one source already proven.
+     * Every call site inside the source set is the other, and each argument is an expression [owning] has to accept.
+     * A **mutable** declared head is not this rule's business: Rule I already refuses the declaration.
+     */
+    private fun parameterOwning(symbol: FunctionSymbol, position: Int, assume: String?): Boolean {
+        val type = symbol.parameterTypes.getOrNull(position) ?: return false
+        if (!type.contains("<")) return false
+        if (declaredHead(type) in mutableContainerNames) return false
+        if (declaredElementType(type).removeSuffix("?") != "RefCounted") return false
+        val sites = callSites["${symbol.scope}|${symbol.name}"] ?: emptyList()
+        val fromEngine = symbol.name in engineMethods
+        if (!fromEngine && sites.isEmpty()) return false
+        return sites.all { (fileName, open) ->
+            val tokens = files[fileName]?.tokens ?: return@all false
+            val argument = argumentSpans(tokens, open).getOrNull(position) ?: return@all false
+            owning(fileName, argument, assume)
+        }
+    }
+
+    /**
+     * Why the expression starting at [from] is not proven, for the message that refuses a write of it.
+     *
+     * The reason is read rather than guessed: which of the four bindings the spelling has, and — for a function this
+     * source set declares — what its body answers.
+     */
+    fun explain(fileName: String, from: Int): String {
+        val file = files[fileName] ?: return "this pass cannot read the file it is in"
+        val tokens = file.tokens
+        if (from < 0 || from >= tokens.size) return "this pass cannot read the expression"
+        val end = expressionEnd(tokens, from)
+        val spelled = file.text.substring(tokens[from].start, tokens[(end - 1).coerceAtLeast(from)].end)
+        val first = tokens[from]
+        if (first.kind != TokKind.ID) {
+            return "`$spelled` is not an expression this pass can attribute to a container it made owning"
+        }
+        if (end - from == 1) {
+            return "`$spelled` is a name whose value this pass cannot trace to a container it made owning — a name is " +
+                "owning only when every route into it (its initializer, every assignment, and every caller's argument " +
+                "where it is a parameter) is"
+        }
+        val call = resolveAt(fileName, from)
+        if (call == null) {
+            // A call on a *value* — `alias.subList(0, alias.size)` — has no binding this pass can read: what it answers
+            // is the receiver's business. A view shares the parent's storage and a copy answers a fresh one, and
+            // neither is a container this pass created.
+            val calls = (from until end).any { tokens[it].kind == TokKind.PUNCT && tokens[it].text == "(" }
+            return if (calls) {
+                "`$spelled` is a call on a receiver this pass did not create, so the container it answers came into " +
+                    "existence somewhere else — a view such as `subList`/`filter`/`map` shares the receiver's storage " +
+                    "and a copy answers a fresh raw one, and nothing here can say which of the two it is"
+            } else {
+                "`$spelled` is not a construction this pass can attribute to a container it made owning"
+            }
+        }
+        return when (call.binding) {
+            CallBinding.AMBIGUOUS ->
+                "`$spelled` is both a stdlib container builder and a function this source set declares, so the call " +
+                    "cannot be attributed to one of them"
+
+            CallBinding.UNRESOLVED ->
+                "`$spelled` binds outside this source set, so the container it answers was not made here and nothing " +
+                    "can say whether it owns its elements"
+
+            CallBinding.SOURCE -> {
+                val answers = functionGroups["${call.owner}|${call.name}"].orEmpty()
+                    .mapNotNull { it.returns }.distinct()
+                "`${call.name}(…)` is a function this source set declares, and this pass could not prove every value " +
+                    "its body answers is an owning container" +
+                    (if (answers.isEmpty()) "" else " — its declared answer " +
+                        "`" + answers.joinToString("/") + "` says nothing " +
+                        "about the object behind it, because `fun wrapper(): List<RefCounted> = " +
+                        "rawFactory<RefCounted>()` declares a read-only answer and hands back a raw `ArrayList`")
+            }
+
+            CallBinding.STDLIB -> {
+                val builders = coveredMutableFactories.keys + refusedMutableFactories + ownedReadOnlyFactories.keys
+                if (call.name !in builders) {
+                    "`${call.name}(…)` binds to a function whose body this pass cannot read at that call site — a " +
+                        "local `fun`, or a member of a classifier that is not in scope there — so the container it " +
+                        "answers was not made here and nothing can say whether it owns its elements"
+                } else {
+                    "`$spelled` answers a container this pass did not create: a stdlib builder other than " +
+                        ownedReadOnlyFactories.keys.joinToString("/") + " hands back a fresh raw one, and Kotlin's " +
+                        "read-only `List`/`Map` are a compile-time view over the same object, so `(it as " +
+                        "MutableList<T>).add(…)` succeeds on it with nothing owning that add"
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Rule II — every write to a reference-bearing container export names something [Provenance] can prove is an owning
+ * container.
+ *
+ * A refusal is reported at the line of the write, i.e. **before** the dangerous binding: the field, its tickets and
+ * the previous container's claim are never touched, because [GeneratorReport.raiseIfFailed] stops the build before
+ * anything is written. A compound assignment is refused outright — `pack += x` rebinds the export to `plus`'s answer,
+ * a fresh raw container, and the value it is built from is not a token this pass can read.
+ */
+fun writeRefusals(
+    file: FileAnalysis,
+    fileName: String,
+    guarded: Set<String>,
+    provenance: Provenance,
+    refusedLines: Set<Int>,
+    report: GeneratorReport,
+) {
+    val tokens = file.tokens
+    val remedy = "Build the value with " + coveredMutableFactories.keys.joinToString("/") + " or " +
+        ownedReadOnlyFactories.keys.joinToString("/") + ", which the rewrite turns into an owning container, or copy " +
+        "into one — `mutableListOf<RefCounted>().also { it.addAll(source) }` is standard Kotlin and is owning."
+    for (at in tokens.indices) {
+        val token = tokens[at]
+        if (token.kind != TokKind.PUNCT) continue
+        val target = tokens.getOrNull(at - 1) ?: continue
+        if (target.kind != TokKind.ID || target.text !in guarded) continue
+        val before = tokens.getOrNull(at - 2)
+        if (before != null && (before.text == "(" || before.text == ",")) continue
+        // The creation pass already refused this line — an ambiguous spelling, a factory reference, a construction it
+        // cannot rewrite. Its message names the binding to change; a second line for the same `=` would only repeat it.
+        if (token.line - 1 in refusedLines) continue
+        when (token.text) {
+            "=" -> {
+                if (provenance.owning(fileName, at + 1)) continue
+                report.add(
+                    fileName,
+                    token.line - 1,
+                    "${provenance.explain(fileName, at + 1)}, so installing it behind `${target.text}` would leave a " +
+                        "container whose elements nothing takes or gives back a reference for. $remedy",
+                )
+            }
+
+            "+=", "-=" -> report.add(
+                fileName,
+                token.line - 1,
+                "`${target.text} ${token.text} …` rebinds a reference-bearing container export to the answer of " +
+                    "`plus`/`minus` — a fresh raw container this pass did not create, whose elements nothing owns. " +
+                    remedy,
+            )
+        }
+    }
 }
 
 /**
@@ -1431,21 +2272,50 @@ tasks.register("generateScriptTables") {
                 }
             }
         }
-        val ownershipIndex = buildOwnershipIndex(sources)
+        val ownershipIndex = buildOwnershipIndex(
+            sources,
+            scripts.associate { script -> script.className to script.chain },
+        )
+        // Phase one reads every file, because whether a value owns its elements is a question about the function that
+        // produced it and the caller that handed it over — not about the line it is written on.
+        val analysed = LinkedHashMap<String, FileAnalysis>()
+        for (source in sources) {
+            val text = source.readText()
+            val tokens = tokenize(text, source.name, report) ?: emptyList()
+            analysed[source.name] = FileAnalysis(
+                text,
+                tokens,
+                scanNames(text, tokens, source.name, report),
+                scanFunctions(text, tokens, source.name).functions,
+            )
+        }
+        // Phase two creates the owning containers and refuses the spellings that cannot become one.
+        val creation = LinkedHashMap<String, CreationPass>()
+        for ((fileName, file) in analysed) {
+            creation[fileName] = creationEdits(file, fileName, ownershipIndex, report)
+        }
+        // Phase three proves the rest: every method the engine can dispatch marshals its own arguments, so a
+        // `List<RefCounted>` parameter of one of them arrives as an owning container rather than as the `ArrayList`
+        // `map { … }` used to answer.
+        val engineMethods = scripts.flatMap { script ->
+            script.methods.map { it.name } + script.signals.map { it.name }
+        }.toSet()
+        val provenance = Provenance(analysed, creation, ownershipIndex, engineMethods)
         var accessorFiles = 0
         var ownedProperties = 0
         var factoryFiles = 0
         var ownedFactories = 0
         val compiled = LinkedHashMap<File, String>()
         for (source in sources) {
-            val text = source.readText()
+            val text = analysed.getValue(source.name).text
             val edits = ArrayList<SourceEdit>()
-            val factories = ownershipEdits(
-                text,
-                tokenize(text, source.name, report) ?: emptyList(),
+            val factories = creation.getValue(source.name).edits
+            writeRefusals(
+                analysed.getValue(source.name),
                 source.name,
                 guarded[source.name] ?: emptySet(),
-                ownershipIndex,
+                provenance,
+                creation.getValue(source.name).refusedLines,
                 report,
             )
             edits.addAll(factories)

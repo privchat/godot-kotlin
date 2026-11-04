@@ -1322,11 +1322,14 @@ func _write_time() -> void:
 	host.call("kotlin_styles_remove", "s")
 	_check(not is_instance_id_valid(q2_id), "w10b", "removing through the alias kept the reference")
 
-	# w13 — the other half of the claim. `pack = listOf()` replaces the field with a read-only list, which detaches this
-	# property's claim from the alias the method still holds, so the `add` that follows takes no credential and the
-	# resource dies at `release()` — the correct answer, because nothing in the object graph names it any more. Without the
-	# detach the alias would keep taking references for a property that no longer contains them, and nothing could reclaim
-	# them until the instance died.
+	# w13 — the other half of the claim. `pack = listOf()` replaces the field with a list nobody else can hold, which
+	# detaches this property's claim from the alias the method still holds, so the `add` that follows takes no credential
+	# and the resource dies at `release()` — the correct answer, because nothing in the object graph names it any more.
+	# Without the detach the alias would keep taking references for a property that no longer contains them, and nothing
+	# could reclaim them until the instance died. The detach and the attach are two each, not one: the read-only *type*
+	# `List` says nothing about the object behind it (`(pack as MutableList).add(…)` reaches it), so the interim value is
+	# an owning container too — installed and attached on the way in, detached on the way out when the restore replaces
+	# it. That is also why this method's `prop_container_raw` delta is now zero where it used to be one.
 	host.call("kotlin_pack_begin")
 	mark = _script_probe()
 	seen = _observe("w13", str(host.call("kotlin_write_alias_detach")))
@@ -1339,12 +1342,14 @@ func _write_time() -> void:
 	_check(_text(seen, "dead=") == "true", "w13",
 		"the element survived its own release with nothing naming it: %s" % seen)
 	_check(not is_instance_id_valid(x_id), "w13", "the element came back between the method and the driver")
-	_check(_delta(mark, after, "prop_container_detach=") == 1.0, "w13",
-		"replacing the field with a read-only list did not detach the alias: %s" % after)
+	_check(_delta(mark, after, "prop_container_detach=") == 2.0, "w13",
+		"replacing the field did not detach both the alias and the interim container: %s" % after)
 	_check(_delta(mark, after, "prop_container_take=") == 0.0, "w13",
 		"the detached container took a credential: %s" % after)
-	_check(_delta(mark, after, "prop_container_attach=") == 1.0, "w13",
-		"the restore at the end of the method did not re-attach the fresh alias: %s" % after)
+	_check(_delta(mark, after, "prop_container_attach=") == 2.0, "w13",
+		"the interim container and the restore were not attached once each: %s" % after)
+	_check(_delta(mark, after, "prop_container_raw=") == 0.0, "w13",
+		"a read-only factory installed a raw container behind the property: %s" % after)
 
 	# w15 — object identity, which is the assertion that separates "the property names the author's container" from "the
 	# property names a wrapper over the author's storage". A wrapper passes every ledger cell in this group: it delegates
@@ -1441,6 +1446,63 @@ func _write_time() -> void:
 		"the read after the refusal had to repair the field: %s" % after)
 	host.call("kotlin_pack_remove_last")
 	_check(not is_instance_id_valid(w17_live), "w17", "removing through the alias kept the live element's reference")
+
+	# w18 — a **generic** helper mutates the container the property names. `tmpAppendGeneric`/`tmpPutGeneric` declare
+	# `List<T>` and `Map<K, V>`, so no `RefCounted` appears at their declaration and the ownership pass leaves them
+	# alone — a generic helper is ordinary Kotlin and must stay legal. They take the credential anyway, because the
+	# object handed to them is an `OwnedList`/`OwnedMap`, which *is* a `MutableList`/`MutableMap`, so `as MutableList<T>`
+	# reaches the hooks instead of escaping them. This is the control for the qualified-name hole: refusing a generic
+	# helper that *creates* a raw container must not cost the author the generic helper that mutates an owning one.
+	mark = _script_probe()
+	seen = _observe("w18", str(host.call("kotlin_generic_alias_add")))
+	after = _script_probe()
+	var w18_id = _id(seen, "id=")
+	var w18_map_id = _id(seen, "mapId=")
+	# `died=false` is the assertion, not a weak one: the caller's own `release()` did *not* drop the element, because the
+	# generic helper's mutation already took the container's credential. Had `as MutableList<T>` escaped the hooks, the
+	# release would have been the last reference — `died=true` with a dangling id left in the property.
+	_check(_text(seen, "died=") == "false", "w18",
+		"the element died at the caller's release, so the add through a generic helper took no credential: %s" % seen)
+	_check(_text(seen, "alive=") == "true", "w18",
+		"an add through a generic helper did not keep the element alive: %s" % seen)
+	_check(_text(seen, "mapDied=") == "false", "w18",
+		"the map element died at the caller's release, so the put through a generic helper took no credential: %s" % seen)
+	_check(_text(seen, "mapAlive=") == "true", "w18",
+		"a put through a generic helper did not keep the element alive: %s" % seen)
+	_check(_text(seen, "listSame=") == "true", "w18",
+		"the property does not name the object the generic helper mutated: %s" % seen)
+	_check(_text(seen, "mapSame=") == "true", "w18",
+		"the map property does not name the object the generic helper mutated: %s" % seen)
+	_check(_cell(seen, "size=") == 1, "w18",
+		"the element the generic helper added is not in the property: %s" % seen)
+	_check(_cell(seen, "mapSize=") == 1, "w18",
+		"the entry the generic helper put is not in the property: %s" % seen)
+	_check(_cell(seen, "refs=") == 1, "w18",
+		"the container's credential is not the element's only remaining reference: %s" % seen)
+	_check(_cell(seen, "mapRefs=") == 1, "w18",
+		"the container's credential is not the map element's only remaining reference: %s" % seen)
+	_check(_delta(mark, after, "prop_container_take=") == 2.0, "w18",
+		"the two mutations through a generic helper were not accounted as one take each: %s" % after)
+	_check(_delta(mark, after, "prop_container_raw=") == 0.0, "w18",
+		"a generic helper installed a raw container behind a property: %s" % after)
+	_check(_delta(mark, after, "prop_container_attach=") == 2.0, "w18",
+		"the two aliases were not attached once each: %s" % after)
+	_check(_delta(mark, after, "prop_container_detach=") == 2.0, "w18",
+		"the two values the properties stopped naming were not detached: %s" % after)
+	_check(_delta(mark, after, "prop_settle_changed=") == 0.0, "w18",
+		"reading the property had to repair what the generic helper's mutation already owned: %s" % after)
+	_check(is_instance_id_valid(w18_id), "w18",
+		"the element a generic helper added did not survive the method's return: %s" % seen)
+	_check(is_instance_id_valid(w18_map_id), "w18",
+		"the element a generic helper put did not survive the method's return: %s" % seen)
+	mark = _script_probe()
+	host.call("kotlin_pack_remove_last")
+	host.call("kotlin_styles_remove", "generic")
+	after = _script_probe()
+	_check(not is_instance_id_valid(w18_id), "w18", "removing through the alias kept the reference")
+	_check(not is_instance_id_valid(w18_map_id), "w18", "removing the entry through the alias kept the reference")
+	_check(_delta(mark, after, "prop_container_release=") == 2.0, "w18",
+		"the two removals did not give their credentials back: %s" % after)
 
 	host.free()
 	host = null

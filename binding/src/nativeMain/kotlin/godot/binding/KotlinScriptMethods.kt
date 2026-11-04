@@ -748,11 +748,17 @@ internal class ScriptCallFrame(
     /**
      * A declared `List<RefCounted>` parameter. A `Resource` passes: `is_ref_counted` is true for it, as it is for
      * [refCountedArg]'s scalar form, so the test is the class family, not the exact class.
+     *
+     * The answer is an **owning** container, not the `ArrayList` `map { … }` produces. A script method's parameter is
+     * one of the two routes by which a container reaches a `RefCounted` export — `pack = items` installs whatever this
+     * hands over — and a read-only `List` type says nothing about the object behind it, so `(items as MutableList<T>)
+     * .add(…)` would mutate a container whose elements nothing holds. [OwnedContainers.listOfElements] is the same
+     * build the property channel uses, where the generated setter wraps its value the same way.
      */
     fun refCountedListArg(index: Int): List<RefCounted>? =
-        arrayElements(index)?.let { ContainerRules.memberIds(it) { id -> NodeAccess.isRefCounted(id) } }?.map { id ->
-            RefCounted.wrap(id)
-        }
+        arrayElements(index)
+            ?.let { ContainerRules.memberIds(it) { id -> NodeAccess.isRefCounted(id) } }
+            ?.let { ids -> OwnedContainers.listOfElements(ids.map { id -> RefCounted.wrap(id) }) }
 
     /** A declared `Map<String, Node>` parameter. */
     fun nodeMapArg(index: Int): Map<String, Node>? =
@@ -764,10 +770,13 @@ internal class ScriptCallFrame(
         dictionaryPairs(index)?.let { ContainerRules.memberValues(it) { id -> NodeAccess.isNode2D(id) } }
             ?.mapValues { entry -> Node2D().also { wrapped -> wrapped.instanceId = entry.value } }
 
-    /** A declared `Map<String, RefCounted>` parameter. */
+    /** A declared `Map<String, RefCounted>` parameter — [refCountedListArg]'s ownership rule on the map family. */
     fun refCountedMapArg(index: Int): Map<String, RefCounted>? =
-        dictionaryPairs(index)?.let { ContainerRules.memberValues(it) { id -> NodeAccess.isRefCounted(id) } }
-            ?.mapValues { entry -> RefCounted.wrap(entry.value) }
+        dictionaryPairs(index)
+            ?.let { ContainerRules.memberValues(it) { id -> NodeAccess.isRefCounted(id) } }
+            ?.let { values ->
+                OwnedContainers.mapOfEntries(values.mapValues { entry -> RefCounted.wrap(entry.value) })
+            }
 
     /**
      * A declared `List<GodotObject>` parameter — the object container with **no class test**.

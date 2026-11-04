@@ -1,0 +1,18 @@
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  tmp_refused_generic_helper_answer.kt:13: `tmpMake(…)` is a function this source set declares, and this pass could not prove every value its body answers is an owning container — its declared answer `MutableList<T>` says nothing about the object behind it, because `fun wrapper(): List<RefCounted> = rawFactory<RefCounted>()` declares a read-only answer and hands back a raw `ArrayList`, so installing it behind `pack` would leave a container whose elements nothing takes or gives back a reference for. Build the value with mutableListOf/arrayListOf/mutableMapOf/linkedMapOf/hashMapOf or listOf/emptyList/mapOf/emptyMap, which the rewrite turns into an owning container, or copy into one — `mutableListOf<RefCounted>().also { it.addAll(source) }` is standard Kotlin and is owning.
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 500ms
+1 actionable task: 1 executed

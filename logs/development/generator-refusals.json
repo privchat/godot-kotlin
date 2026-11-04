@@ -382,7 +382,7 @@
   "refused-factory-callable-reference": {
     "file": "tmp_refused_factory_callable_reference.kt",
     "line": 9,
-    "phrase": "is a reference to a mutable-container factory",
+    "phrase": "is a reference to a container factory",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [
@@ -452,7 +452,7 @@
   "refused-same-named-factory": {
     "file": "tmp_refused_same_named_factory.kt",
     "line": 13,
-    "phrase": "is both the stdlib mutable-container factory and a function this source set",
+    "phrase": "is both a stdlib container builder and a function this source set declares",
     "exit": 1,
     "own_refusal_lines": 1,
     "files": [
@@ -462,21 +462,21 @@
   "refused-view-of-alias": {
     "file": "tmp_refused_view_of_alias.kt",
     "line": 12,
-    "phrase": "is not one of the shapes this pass can prove",
+    "phrase": "is a call on a receiver this pass did not create",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [
       "tmp_refused_view_of_alias.kt"
     ]
   },
-  "refused-untyped-name": {
-    "file": "tmp_refused_untyped_name.kt",
-    "line": 15,
-    "phrase": "has no declared type this pass can read",
+  "refused-name-with-raw-route": {
+    "file": "tmp_refused_name_with_raw_route.kt",
+    "line": 16,
+    "phrase": "is a name whose value this pass cannot trace to a container it made owning",
     "exit": 1,
-    "own_refusal_lines": null,
+    "own_refusal_lines": 1,
     "files": [
-      "tmp_refused_untyped_name.kt"
+      "tmp_refused_name_with_raw_route.kt"
     ]
   },
   "refused-cast-to-mutable-references": {
@@ -489,9 +489,59 @@
       "tmp_refused_cast_to_mutable_references.kt"
     ]
   },
+  "refused-qualified-own-listof": {
+    "file": "tmp_refused_qualified_own_listof.kt",
+    "line": 21,
+    "phrase": "could not prove every value its body answers is an owning container",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_qualified_own_listof.kt"
+    ]
+  },
+  "refused-qualified-own-mapof": {
+    "file": "tmp_refused_qualified_own_mapof.kt",
+    "line": 17,
+    "phrase": "could not prove every value its body answers is an owning container",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_qualified_own_mapof.kt"
+    ]
+  },
+  "refused-readonly-return-wrapper": {
+    "file": "tmp_refused_readonly_return_wrapper.kt",
+    "line": 15,
+    "phrase": "declared answer `List<RefCounted>` says nothing about the object behind it",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_readonly_return_wrapper.kt"
+    ]
+  },
+  "refused-generic-helper-answer": {
+    "file": "tmp_refused_generic_helper_answer.kt",
+    "line": 13,
+    "phrase": "could not prove every value its body answers is an owning container",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_generic_helper_answer.kt"
+    ]
+  },
+  "refused-member-shadow-factory": {
+    "file": "tmp_refused_member_shadow_factory.kt",
+    "line": 10,
+    "phrase": "is both a stdlib container builder and a function this source set declares",
+    "exit": 1,
+    "own_refusal_lines": 2,
+    "files": [
+      "tmp_refused_member_shadow_factory.kt"
+    ]
+  },
   "rewrite-tmp_accepted_ownership_rewrite.kt-18": {
     "marker": "@Export var pack",
-    "compiled": "@Export var pack: List<RefCounted> = listOf(); get() = godot.binding.ExportedRefs.settle(this, \"pack\", field); set(value) { val leases = godot.binding.ExportedRefs.take(this, \"pack\", value) ?: return; godot.binding.ExportedRefs.reattach(this, \"pack\", field, value); field = value; godot.binding.ExportedRefs.install(this, \"pack\", leases) }"
+    "compiled": "@Export var pack: List<RefCounted> = godot.binding.OwnedContainers.listOf(); get() = godot.binding.ExportedRefs.settle(this, \"pack\", field); set(value) { val leases = godot.binding.ExportedRefs.take(this, \"pack\", value) ?: return; godot.binding.ExportedRefs.reattach(this, \"pack\", field, value); field = value; godot.binding.ExportedRefs.install(this, \"pack\", leases) }"
   },
   "rewrite-tmp_accepted_ownership_rewrite.kt-22": {
     "marker": "private var alias =",
@@ -556,6 +606,70 @@
   "rewrite-tmp_accepted_ownership_rewrite.kt-55": {
     "marker": "val cells: MutableMap<String, Long> = mutableMapOf()",
     "compiled": "val cells: MutableMap<String, Long> = mutableMapOf()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-11": {
+    "marker": "fun tmpReadOnly(): List<RefCounted> = listOf()",
+    "compiled": "fun tmpReadOnly(): List<RefCounted> = godot.binding.OwnedContainers.listOf()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-9": {
+    "marker": "private fun <T> tmpAppendRaw(xs: List<T>, value: T)",
+    "compiled": "private fun <T> tmpAppendRaw(xs: List<T>, value: T) {"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-10": {
+    "marker": "(xs as MutableList<T>).add(value)",
+    "compiled": "(xs as MutableList<T>).add(value)"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-13": {
+    "marker": "private fun <T> tmpRawFactory(): MutableList<T>",
+    "compiled": "private fun <T> tmpRawFactory(): MutableList<T> = mutableListOf<T>()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-45": {
+    "marker": "fun kotlin_raw_helper(): Long = tmpRawFactory<RefCounted>()",
+    "compiled": "fun kotlin_raw_helper(): Long = tmpRawFactory<RefCounted>().size.toLong()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-16": {
+    "marker": "fun listOf(): List<RefCounted> = kotlin.collections.listOf",
+    "compiled": "fun listOf(): List<RefCounted> = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-18": {
+    "marker": "fun mapOf(): Map<String, RefCounted> = kotlin.collections.mapOf",
+    "compiled": "fun mapOf(): Map<String, RefCounted> = godot.binding.OwnedContainers.mapOf<String, RefCounted>()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-21": {
+    "marker": "val tmpTopLevel: List<RefCounted> = listOf()",
+    "compiled": "val tmpTopLevel: List<RefCounted> = godot.binding.OwnedContainers.listOf()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-29": {
+    "marker": "pack = mutableListOf<RefCounted>()",
+    "compiled": "pack = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-35": {
+    "marker": "pack = TmpOwnedFake.listOf()",
+    "compiled": "pack = TmpOwnedFake.listOf()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-36": {
+    "marker": "styles = TmpOwnedFake.mapOf()",
+    "compiled": "styles = TmpOwnedFake.mapOf()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-41": {
+    "marker": "pack = tmpTopLevel",
+    "compiled": "pack = tmpTopLevel"
+  },
+  "rewrite-tmp_accepted_shadow_scope.kt-17": {
+    "marker": "@Export var pack: List<RefCounted> = listOf()",
+    "compiled": "@Export var pack: List<RefCounted> = godot.binding.OwnedContainers.listOf(); get() = godot.binding.ExportedRefs.settle(this, \"pack\", field); set(value) { val leases = godot.binding.ExportedRefs.take(this, \"pack\", value) ?: return; godot.binding.ExportedRefs.reattach(this, \"pack\", field, value); field = value; godot.binding.ExportedRefs.install(this, \"pack\", leases) }"
+  },
+  "rewrite-tmp_accepted_shadow_scope.kt-20": {
+    "marker": "pack = stdListOf()",
+    "compiled": "pack = godot.binding.OwnedContainers.listOf()"
+  },
+  "rewrite-tmp_accepted_shadow_scope.kt-13": {
+    "marker": "fun listOf(): List<RefCounted> = tmpRawShadow<RefCounted>()",
+    "compiled": "fun listOf(): List<RefCounted> = tmpRawShadow<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_shadow_scope.kt-10": {
+    "marker": "private fun <T> tmpRawShadow(): MutableList<T>",
+    "compiled": "private fun <T> tmpRawShadow(): MutableList<T> = mutableListOf<T>()"
   },
   "full-build-default-not-trailing": {
     "exit": 1,

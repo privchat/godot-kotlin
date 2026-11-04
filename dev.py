@@ -878,7 +878,7 @@ CASE_REFUSALS = [
      "        return maker.toString().length.toLong()\n"
      "    }\n"
      "}\n",
-     "is a reference to a mutable-container factory"),
+     "is a reference to a container factory"),
     # The two families the covered spellings cannot stand in for, each carrying a `RefCounted` so the refusal is about
     # ownership and not about the spelling: an extension function and a raw constructor under a mutable annotation.
     ("refused-mutable-factory-extension",
@@ -949,7 +949,7 @@ CASE_REFUSALS = [
      "        return mutableListOf()\n"
      "    }\n"
      "}\n",
-     "is both the stdlib mutable-container factory and a function this source set",
+     "is both a stdlib container builder and a function this source set declares",
      [], 1),
     # A view shares the parent's storage, so a view of an owning list written to an export is a raw alias of it.
     ("refused-view-of-alias",
@@ -962,23 +962,26 @@ CASE_REFUSALS = [
      "        return alias.size.toLong()\n"
      "    }\n"
      "}\n",
-     "is not one of the shapes this pass can prove"),
-    # A name whose type the pass cannot read — an initializer that is itself a call, so there is no annotation and no
-    # rewritten factory to infer one from.
-    ("refused-untyped-name",
-     "fun tmpReadOnly(): List<RefCounted> = listOf()\n"
+     "is a call on a receiver this pass did not create"),
+    # A name is owning only when *every* route into it is, so one assignment from a generic helper that answers a raw
+    # container unproves the name — including the route that was fine. `pending`'s initializer is a rewritten
+    # `listOf()`; that is not enough, and the refusal is on the export write, not on the assignment beside it.
+    ("refused-name-with-raw-route",
+     "private fun <T> tmpRawRoute(): MutableList<T> = mutableListOf<T>()\n"
      "\n"
-     "val tmpUntyped = tmpReadOnly()\n"
-     "\n"
-     "class TmpRefusedUntypedName : GodotScript() {\n"
+     "class TmpRefusedNameWithRawRoute : GodotScript() {\n"
      "    @Export var pack: List<RefCounted> = listOf()\n"
      "\n"
+     "    private var pending: List<RefCounted> = listOf()\n"
+     "\n"
      "    fun kotlin_any(): Long {\n"
-     "        pack = tmpUntyped\n"
-     "        return 0L\n"
+     "        pending = tmpRawRoute<RefCounted>()\n"
+     "        pack = pending\n"
+     "        return pack.size.toLong()\n"
      "    }\n"
      "}\n",
-     "has no declared type this pass can read"),
+     "is a name whose value this pass cannot trace to a container it made owning",
+     [], 1),
     # A cast cannot be answered at runtime either: Kotlin's read-only `List` is a compile-time view over the same
     # object, so `listOf(1, 2) as MutableList<Int>` succeeds on a value nobody can mutate through.
     ("refused-cast-to-mutable-references",
@@ -991,6 +994,108 @@ CASE_REFUSALS = [
      "    }\n"
      "}\n",
      "casts to or tests"),
+    # --- the qualified-name hole the eb73de1/bf08f1b review reproduced on an unmodified tree -----------------------------
+    #
+    # A qualified call used to be accepted on its spelling: `readOnlyBuilders` answered "read-only builder" for *any*
+    # `Something.listOf()`, so a function of the author's own that happens to be named `listOf` installed a raw
+    # `ArrayList` behind an export, and the generic helper that built it was left untouched in the compiled copy. A
+    # read-only static type is not evidence — Kotlin/Native's `listOf(1, 2)` *is* an `ArrayList`, so
+    # `(xs as MutableList<T>).add(v)` reaches the very object the type said nobody could mutate. What decides now is
+    # the binding and the value's provenance, and the count is the other half of the claim: the generic helper, the
+    # object that wraps it and the declaration beside the write are all ordinary Kotlin and stay unrefused.
+    ("refused-qualified-own-listof",
+     "private fun <T> tmpRawFactory(): MutableList<T> = mutableListOf<T>()\n"
+     "\n"
+     "private fun <T> tmpAppendRaw(xs: List<T>, value: T) {\n"
+     "    (xs as MutableList<T>).add(value)\n"
+     "}\n"
+     "\n"
+     "private object TmpFakeQualified {\n"
+     "    fun listOf(): List<RefCounted> = tmpRawFactory<RefCounted>()\n"
+     "}\n"
+     "\n"
+     "class TmpRefusedQualifiedOwnListOf : GodotScript() {\n"
+     "    @Export var pack: List<RefCounted> = listOf()\n"
+     "\n"
+     "    fun kotlin_any(): Long {\n"
+     "        pack = TmpFakeQualified.listOf()\n"
+     "        tmpAppendRaw(pack, pack.first())\n"
+     "        return pack.size.toLong()\n"
+     "    }\n"
+     "}\n",
+     "could not prove every value its body answers is an owning container",
+     [], 1),
+    ("refused-qualified-own-mapof",
+     "private fun <K, V> tmpRawTable(): MutableMap<K, V> = mutableMapOf<K, V>()\n"
+     "\n"
+     "private object TmpFakeTables {\n"
+     "    fun mapOf(): Map<String, RefCounted> = tmpRawTable<String, RefCounted>()\n"
+     "}\n"
+     "\n"
+     "class TmpRefusedQualifiedOwnMapOf : GodotScript() {\n"
+     "    @Export var styles: Map<String, RefCounted> = mapOf()\n"
+     "\n"
+     "    fun kotlin_any(): Long {\n"
+     "        styles = TmpFakeTables.mapOf()\n"
+     "        return styles.size.toLong()\n"
+     "    }\n"
+     "}\n",
+     "could not prove every value its body answers is an owning container",
+     [], 1),
+    # The same hole unqualified: a plain function that *declares* a read-only answer and hands back what a generic
+    # helper made. The declared answer is what a signature-level rule had to go on, and it says nothing.
+    ("refused-readonly-return-wrapper",
+     "private fun <T> tmpRawWrapper(): MutableList<T> = mutableListOf<T>()\n"
+     "\n"
+     "private fun tmpWrapper(): List<RefCounted> = tmpRawWrapper<RefCounted>()\n"
+     "\n"
+     "class TmpRefusedReadOnlyReturnWrapper : GodotScript() {\n"
+     "    @Export var pack: List<RefCounted> = listOf()\n"
+     "\n"
+     "    fun kotlin_any(): Long {\n"
+     "        pack = tmpWrapper()\n"
+     "        return pack.size.toLong()\n"
+     "    }\n"
+     "}\n",
+     "declared answer `List<RefCounted>` says nothing about the object behind it",
+     [], 1),
+    # A generic helper that *creates* the container. Generic helpers stay legal — `CASE_REWRITE_POSITIVES` asserts the
+    # mutating kind is left untouched in the compiled copy — but one whose body answers a raw container cannot be
+    # installed behind an export, whatever its `<…>` argument is at the call site.
+    ("refused-generic-helper-answer",
+     "private fun <T> tmpMake(): MutableList<T> = mutableListOf<T>()\n"
+     "\n"
+     "class TmpRefusedGenericHelperAnswer : GodotScript() {\n"
+     "    @Export var pack: List<RefCounted> = listOf()\n"
+     "\n"
+     "    fun kotlin_any(): Long {\n"
+     "        pack = tmpMake<RefCounted>()\n"
+     "        return pack.size.toLong()\n"
+     "    }\n"
+     "}\n",
+     "could not prove every value its body answers is an owning container",
+     [], 1),
+    # Scope shadowing: a member named `listOf` makes every unqualified `listOf()` *inside that class* the member's,
+    # which is what Kotlin does and what the pass has to follow — so both the property's own initializer and the write
+    # are ambiguous, and both are refused with the two remedies (rename, or the qualified spelling, which is resolved
+    # and rewritten). Exactly two lines: the generic helper above the class and the member itself stay legal. The
+    # control is `CASE_REWRITE_POSITIVES`, where the same member exists and the call *outside* its scope is still the
+    # stdlib one.
+    ("refused-member-shadow-factory",
+     "private fun <T> tmpRawShadow(): MutableList<T> = mutableListOf<T>()\n"
+     "\n"
+     "class TmpRefusedMemberShadowFactory : GodotScript() {\n"
+     "    @Export var pack: List<RefCounted> = listOf()\n"
+     "\n"
+     "    private fun listOf(): List<RefCounted> = tmpRawShadow<RefCounted>()\n"
+     "\n"
+     "    fun kotlin_any(): Long {\n"
+     "        pack = listOf()\n"
+     "        return pack.size.toLong()\n"
+     "    }\n"
+     "}\n",
+     "is both a stdlib container builder and a function this source set declares",
+     [], 2),
 ]
 
 # The control. The same generator, handed a file the subset *does* allow, has to answer with a table — otherwise
@@ -1138,8 +1243,8 @@ CASE_ACCEPTED_CHAIN_WINDOWS = (
 # everything fails here rather than passing quietly.
 GENERATED_SOURCES = BINDING / "build/generated/godotScriptSources"
 
-CASE_REWRITE_POSITIVES = (
-    "accepted-ownership-rewrite",
+CASE_REWRITE_POSITIVES = [
+    ("accepted-ownership-rewrite",
     [("tmp_accepted_ownership_rewrite.kt",
       "import godot.scripting.RefCounted\n"
       "import kotlin.collections.mutableListOf as makeList\n"
@@ -1216,8 +1321,107 @@ CASE_REWRITE_POSITIVES = (
      ("val counts: HashMap<String, Long> = HashMap(4)", None, "OwnedContainers"),
      ("val more: MutableList<Long> = mutableListOf()", None, "OwnedContainers"),
      ("val text = listOf(1L).toMutableList()", None, "OwnedContainers"),
-     ("val cells: MutableMap<String, Long> = mutableMapOf()", None, "OwnedContainers")],
-)
+     ("val cells: MutableMap<String, Long> = mutableMapOf()", None, "OwnedContainers"),
+     ("fun tmpReadOnly(): List<RefCounted> = listOf()",
+      "godot.binding.OwnedContainers.listOf()", "= listOf()")],
+    ),
+    # The other half of the qualified-name hole: what a *correct* program looks like, on the same pass. A generic
+    # helper stays ordinary Kotlin whether it mutates (`(xs as MutableList<T>).add(v)` reaches the hooks because an
+    # `OwnedList` *is* a `MutableList`) or creates with an element type of `T`; a same-named member is followed where
+    # Kotlin follows it and left alone where it does not; and a qualified call is accepted only when the callee's body
+    # answers something this pass created — `TmpOwnedFake.listOf()` spells the stdlib factory out, so it is rewritten
+    # and proven, and the call site that installs it is not touched.
+    ("accepted-generic-helper-ownership",
+     [("tmp_accepted_generic_helper_ownership.kt",
+       "import godot.scripting.RefCounted\n"
+       "\n"
+       "private fun <T> tmpAppendRaw(xs: List<T>, value: T) {\n"
+       "    (xs as MutableList<T>).add(value)\n"
+       "}\n"
+       "\n"
+       "private fun <T> tmpRawFactory(): MutableList<T> = mutableListOf<T>()\n"
+       "\n"
+       "private object TmpOwnedFake {\n"
+       "    fun listOf(): List<RefCounted> = kotlin.collections.listOf<RefCounted>()\n"
+       "\n"
+       "    fun mapOf(): Map<String, RefCounted> = kotlin.collections.mapOf<String, RefCounted>()\n"
+       "}\n"
+       "\n"
+       "val tmpTopLevel: List<RefCounted> = listOf()\n"
+       "\n"
+       "class TmpAcceptedGenericHelperOwnership : GodotScript() {\n"
+       "    @Export var pack: List<RefCounted> = listOf()\n"
+       "\n"
+       "    @Export var styles: Map<String, RefCounted> = mapOf()\n"
+       "\n"
+       "    fun kotlin_helper(): Long {\n"
+       "        pack = mutableListOf<RefCounted>()\n"
+       "        if (tmpTopLevel.isNotEmpty()) tmpAppendRaw(pack, tmpTopLevel.first())\n"
+       "        return pack.size.toLong()\n"
+       "    }\n"
+       "\n"
+       "    fun kotlin_qualified_owned(): Long {\n"
+       "        pack = TmpOwnedFake.listOf()\n"
+       "        styles = TmpOwnedFake.mapOf()\n"
+       "        return (pack.size + styles.size).toLong()\n"
+       "    }\n"
+       "\n"
+       "    fun kotlin_top_level_name(): Long {\n"
+       "        pack = tmpTopLevel\n"
+       "        return pack.size.toLong()\n"
+       "    }\n"
+       "\n"
+       "    fun kotlin_raw_helper(): Long = tmpRawFactory<RefCounted>().size.toLong()\n"
+       "}\n")],
+     "TmpAcceptedGenericHelperOwnership(4 methods, 2 properties)",
+     [("private fun <T> tmpAppendRaw(xs: List<T>, value: T)", None, "OwnedContainers"),
+      ("(xs as MutableList<T>).add(value)", None, "OwnedContainers"),
+      ("private fun <T> tmpRawFactory(): MutableList<T>", None, "OwnedContainers"),
+      ("fun kotlin_raw_helper(): Long = tmpRawFactory<RefCounted>()", None, "OwnedContainers"),
+      ("fun listOf(): List<RefCounted> = kotlin.collections.listOf",
+       "godot.binding.OwnedContainers.listOf<RefCounted>()", None),
+      ("fun mapOf(): Map<String, RefCounted> = kotlin.collections.mapOf",
+       "godot.binding.OwnedContainers.mapOf<String, RefCounted>()", None),
+      ("val tmpTopLevel: List<RefCounted> = listOf()",
+       "godot.binding.OwnedContainers.listOf()", "= listOf()"),
+      ("pack = mutableListOf<RefCounted>()", "godot.binding.OwnedContainers.listOf<RefCounted>()", None),
+      ("pack = TmpOwnedFake.listOf()", None, "OwnedContainers"),
+      ("styles = TmpOwnedFake.mapOf()", None, "OwnedContainers"),
+      ("pack = tmpTopLevel", None, "OwnedContainers")],
+    ),
+    # Scope shadowing, positive: a member named `listOf` in *another* classifier says nothing about the unqualified
+    # `listOf()` here, and an `import … as` decides the alias. This is the control for
+    # `refused-member-shadow-factory` and for the by-name whole-file refusal the review called a standard-Kotlin
+    # regression — the shadow rule has to fire inside the shadowing scope and nowhere else.
+    ("accepted-shadow-scope",
+     [("tmp_accepted_shadow_scope.kt",
+       "import godot.scripting.RefCounted\n"
+       "import kotlin.collections.listOf as stdListOf\n"
+       "\n"
+       "private fun <T> tmpRawShadow(): MutableList<T> = mutableListOf<T>()\n"
+       "\n"
+       "private object TmpShadowScope {\n"
+       "    fun listOf(): List<RefCounted> = tmpRawShadow<RefCounted>()\n"
+       "}\n"
+       "\n"
+       "class TmpAcceptedShadowScope : GodotScript() {\n"
+       "    @Export var pack: List<RefCounted> = listOf()\n"
+       "\n"
+       "    fun kotlin_aliased_stdlib(): Long {\n"
+       "        pack = stdListOf()\n"
+       "        return pack.size.toLong()\n"
+       "    }\n"
+       "\n"
+       "    fun kotlin_state(): String = \"pack=${pack.size}\"\n"
+       "}\n")],
+     "TmpAcceptedShadowScope(2 methods, 1 properties)",
+     [("@Export var pack: List<RefCounted> = listOf()",
+       "godot.binding.OwnedContainers.listOf()", "= listOf()"),
+      ("pack = stdListOf()", "godot.binding.OwnedContainers.listOf()", "stdListOf"),
+      ("fun listOf(): List<RefCounted> = tmpRawShadow<RefCounted>()", None, "OwnedContainers"),
+      ("private fun <T> tmpRawShadow(): MutableList<T>", None, "OwnedContainers")],
+    ),
+]
 
 
 def generator_sources_digests():
@@ -1298,41 +1502,41 @@ def verify_generator():
     # The rewrite's own control, which the table summary cannot express: it reads the compiled copy line by line against
     # the bytes that were written, so "rewrote the qualified spelling and the alias" and "left `ArrayList<String>(4)`
     # alone" are both assertions about a real artifact rather than about an exit code.
-    case, bodies, expected, lines = CASE_REWRITE_POSITIVES
-    paths = [SCRIPT_SOURCES / name for name, _ in bodies]
-    for path, (_, text) in zip(paths, bodies):
-        path.write_text(CASE_HEADER + text)
-    try:
-        code, output = run_generator(case)
-        if code != 0 or expected not in output:
-            raise RuntimeError(f"generator-{case}: exit {code}, expected a table carrying {expected!r}; "
-                               f"see {LOGS / ('generator-' + case + '.log')}")
+    for case, bodies, expected, lines in CASE_REWRITE_POSITIVES:
+        paths = [SCRIPT_SOURCES / name for name, _ in bodies]
         for path, (_, text) in zip(paths, bodies):
-            compiled = GENERATED_SOURCES / path.name
-            if not compiled.exists():
-                raise RuntimeError(f"generator-{case}: {compiled} was not written, so the rewrite cannot be read")
-            original = (CASE_HEADER + text).splitlines()
-            rewritten = compiled.read_text().splitlines()
-            if len(original) != len(rewritten):
-                raise RuntimeError(f"generator-{case}: the compiled copy is {len(rewritten)} lines against the "
-                                   f"author's {len(original)}, which breaks every line number the deployed source "
-                                   f"and the debugger agree on")
-            for marker, must, must_not in lines:
-                hits = [index for index, line in enumerate(original) if marker in line]
-                if len(hits) != 1:
-                    raise RuntimeError(f"generator-{case}: {marker!r} identifies {len(hits)} lines of {path.name}, "
-                                       f"not exactly one, so it cannot carry an assertion")
-                index = hits[0]
-                line = rewritten[index]
-                if (must is not None and must not in line) or (must_not is not None and must_not in line):
-                    raise RuntimeError(f"generator-{case}: {path.name}:{index + 1} compiled to `{line.strip()}`, "
-                                       f"which does not carry {must!r}" + (f" and/or carries {must_not!r}"
-                                                                          if must_not is not None else ""))
-                evidence[f"rewrite-{path.name}-{index + 1}"] = {"marker": marker, "compiled": line.strip()}
-        print(f"generator-{case}: {expected}; {len(lines)} compiled line(s) asserted against the author's bytes")
-    finally:
-        for path in paths:
-            path.unlink()
+            path.write_text(CASE_HEADER + text)
+        try:
+            code, output = run_generator(case)
+            if code != 0 or expected not in output:
+                raise RuntimeError(f"generator-{case}: exit {code}, expected a table carrying {expected!r}; "
+                                   f"see {LOGS / ('generator-' + case + '.log')}")
+            for path, (_, text) in zip(paths, bodies):
+                compiled = GENERATED_SOURCES / path.name
+                if not compiled.exists():
+                    raise RuntimeError(f"generator-{case}: {compiled} was not written, so the rewrite cannot be read")
+                original = (CASE_HEADER + text).splitlines()
+                rewritten = compiled.read_text().splitlines()
+                if len(original) != len(rewritten):
+                    raise RuntimeError(f"generator-{case}: the compiled copy is {len(rewritten)} lines against the "
+                                       f"author's {len(original)}, which breaks every line number the deployed source "
+                                       f"and the debugger agree on")
+                for marker, must, must_not in lines:
+                    hits = [index for index, line in enumerate(original) if marker in line]
+                    if len(hits) != 1:
+                        raise RuntimeError(f"generator-{case}: {marker!r} identifies {len(hits)} lines of {path.name}, "
+                                           f"not exactly one, so it cannot carry an assertion")
+                    index = hits[0]
+                    line = rewritten[index]
+                    if (must is not None and must not in line) or (must_not is not None and must_not in line):
+                        raise RuntimeError(f"generator-{case}: {path.name}:{index + 1} compiled to `{line.strip()}`, "
+                                           f"which does not carry {must!r}" + (f" and/or carries {must_not!r}"
+                                                                              if must_not is not None else ""))
+                    evidence[f"rewrite-{path.name}-{index + 1}"] = {"marker": marker, "compiled": line.strip()}
+            print(f"generator-{case}: {expected}; {len(lines)} compiled line(s) asserted against the author's bytes")
+        finally:
+            for path in paths:
+                path.unlink()
     # One case then goes through the whole command a developer runs, because the generator refusing is only half
     # the claim: `deployDebugMacos` has to refuse too, and the library the editor already loaded has to survive it.
     case, body, phrase = CASE_REFUSALS[0]

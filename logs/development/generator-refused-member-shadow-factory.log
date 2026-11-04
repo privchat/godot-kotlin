@@ -1,0 +1,19 @@
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  tmp_refused_member_shadow_factory.kt:10: `listOf` is both a stdlib container builder and a function this source set declares (and here it would build a `List<RefCounted>`), so a call site cannot be attributed to one of them. Rename your own function, or write `kotlin.collections.listOf` to mean the stdlib one — the qualified spelling is resolved and rewritten.
+  tmp_refused_member_shadow_factory.kt:15: `listOf` is both a stdlib container builder and a function this source set declares (and here it would build a `List<RefCounted>`), so a call site cannot be attributed to one of them. Rename your own function, or write `kotlin.collections.listOf` to mean the stdlib one — the qualified spelling is resolved and rewritten.
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 507ms
+1 actionable task: 1 executed

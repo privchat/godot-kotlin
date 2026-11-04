@@ -5,8 +5,8 @@ FAILURE: Build failed with an exception.
 * What went wrong:
 Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
 > script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
-  tmp_refused_mutable_factory_constructor.kt:9: `HashMap` here builds a mutable container of `RefCounted`, which the ownership rewrite cannot turn into an owning container — an alias of it could add or remove an element with nothing to take or give back that element's reference. Declare the value as `MutableList<RefCounted>`/`MutableMap<String, RefCounted>` built with mutableListOf/arrayListOf/mutableMapOf/linkedMapOf/hashMapOf, which the rewrite turns into an owning container whose every mutation takes and gives back the element's reference, or declare it read-only (`List<RefCounted>`/`Map<String, RefCounted>`) if nothing needs to change it afterwards.
-  tmp_refused_mutable_factory_constructor.kt:9: the variable `cells: MutableMap<String, RefCounted>` is a mutable container of `RefCounted` that nothing owns: its elements would have no reference taken when it is added to and none given back when it is removed from, which is the dangling window `godot.binding.OwnedContainers` exists to close. Declare the value as `MutableList<RefCounted>`/`MutableMap<String, RefCounted>` built with mutableListOf/arrayListOf/mutableMapOf/linkedMapOf/hashMapOf, which the rewrite turns into an owning container whose every mutation takes and gives back the element's reference, or declare it read-only (`List<RefCounted>`/`Map<String, RefCounted>`) if nothing needs to change it afterwards.
+  tmp_refused_mutable_factory_constructor.kt:9: `HashMap` here builds a mutable container of `RefCounted`, which the ownership rewrite cannot turn into an owning container — an alias of it could add or remove an element with nothing to take or give back that element's reference. Declare the value as `MutableList<RefCounted>`/`MutableMap<String, RefCounted>` built with mutableListOf/arrayListOf/mutableMapOf/linkedMapOf/hashMapOf, or as `List<RefCounted>`/`Map<String, RefCounted>` built with listOf/emptyList/mapOf/emptyMap — both are rewritten into an owning container whose every mutation takes and gives back the element's reference.
+  tmp_refused_mutable_factory_constructor.kt:9: the variable `cells: MutableMap<String, RefCounted>` is a mutable container of `RefCounted` that nothing owns: its elements would have no reference taken when it is added to and none given back when it is removed from, which is the dangling window `godot.binding.OwnedContainers` exists to close. Declare the value as `MutableList<RefCounted>`/`MutableMap<String, RefCounted>` built with mutableListOf/arrayListOf/mutableMapOf/linkedMapOf/hashMapOf, or as `List<RefCounted>`/`Map<String, RefCounted>` built with listOf/emptyList/mapOf/emptyMap — both are rewritten into an owning container whose every mutation takes and gives back the element's reference.
 
 
 * Try:
@@ -15,5 +15,5 @@ Execution failed for task ':generateScriptTables' (registered in script 'script-
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
 > Get more help at https://help.gradle.org.
 
-BUILD FAILED in 493ms
+BUILD FAILED in 529ms
 1 actionable task: 1 executed

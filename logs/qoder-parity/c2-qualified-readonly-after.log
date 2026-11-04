@@ -1,0 +1,368 @@
+# 子项 C 续（评审 eb73de1/bf08f1b 交回）——改后绿例：同一份评审输入的端到端拒绝 + 永久正例实跑
+# 日期 2026-11-04（本机 macOS arm64，Godot 4.8-beta2，openjdk 17 LTS）
+# 红例（改前）已存档：logs/qoder-parity/c2-qualified-readonly-before.log @ 80a79ed —— 生成器 exit 0、build exit 0、
+#   export_probe failures=3（全 w18 脚手架）、prop_container_raw=30、剥离后摘要回到 775411e653b3af2e。
+# 本文件是同一输入的绿例：生成器在赋值那一行拒绝，部署一个字节都没动。
+# 生产文件在采集完毕后已剥离脚手架，md5 与采集前逐字节相同（见 §4/§5）。
+
+===============================================================================
+§1 重新装入评审输入（只装在 binding/src/scripts/kotlin/export_holder.kt，作者源文件）
+===============================================================================
+$ diff -u <采集前的 export_holder.kt> <装入脚手架后的 export_holder.kt>
+--- /tmp/export_holder.kt.orig	2026-11-04 23:37:55
++++ binding/src/scripts/kotlin/export_holder.kt	2026-11-04 23:40:17
+@@ -648,6 +648,19 @@
+             " mapRefs=" + (if (mapAlive) second.referenceCount else -1L)
+     }
+ 
++    /**
++     * c2red — the reviewer's input, re-staged verbatim for the green half of the red/green pair: a **qualified**
++     * read-only factory whose body is a generic raw factory, mutated through a generic helper.
++     */
++    fun kotlin_qualified_raw(): String {
++        pack = TmpFake.listOf()
++        val fresh = Godot.instantiateRef("Gradient", this)
++        val freshId = fresh.instanceId
++        tmpAppendRaw(pack, fresh)
++        val died = fresh.release()
++        return "id=$freshId died=$died alive=${fresh.isAlive} size=${pack.size}"
++    }
++
+     fun kotlin_state(): String {
+         return "id=$instanceId script=$scriptName hits=$hits calls=$calls label=$label count=$count ratio=$ratio " +
+             "armed=$armed target=" + kotlin_target_id() + " anchor=" + kotlin_anchor_id() +
+@@ -674,3 +687,13 @@
+ private fun <K, V> tmpPutGeneric(xs: Map<K, V>, key: K, value: V) {
+     (xs as MutableMap<K, V>)[key] = value
+ }
++
++private fun <T> tmpRawFactory(): MutableList<T> = mutableListOf<T>()
++
++private fun <T> tmpAppendRaw(xs: List<T>, value: T) {
++    (xs as MutableList<T>).add(value)
++}
++
++private object TmpFake {
++    fun listOf(): List<RefCounted> = tmpRawFactory<RefCounted>()
++}
+
+===============================================================================
+§2 python3 dev.py build —— exit 1，拒绝发生在危险绑定之前
+===============================================================================
+$ python3 dev.py build
+FAILED: build: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/build.log
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cinteropGodotMacosArm64 UP-TO-DATE
+> Task :downloadKotlinNativeDistribution UP-TO-DATE
+
+> Task :verifyEngineApi
+verifyEngineApi: 22 hand-written method hashes match the pinned 4.8-beta2 dump
+
+> Task :generateEngineApi UP-TO-DATE
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  export_holder.kt:656: `listOf(…)` is a function this source set declares, and this pass could not prove every value its body answers is an owning container — its declared answer `List<RefCounted>` says nothing about the object behind it, because `fun wrapper(): List<RefCounted> = rawFactory<RefCounted>()` declares a read-only answer and hands back a raw `ArrayList`, so installing it behind `pack` would leave a container whose elements nothing takes or gives back a reference for. Build the value with mutableListOf/arrayListOf/mutableMapOf/linkedMapOf/hashMapOf or listOf/emptyList/mapOf/emptyMap, which the rewrite turns into an owning container, or copy into one — `mutableListOf<RefCounted>().also { it.addAll(source) }` is standard Kotlin and is owning.
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 627ms
+6 actionable tasks: 3 executed, 3 up-to-date
+
+BUILD_EXIT=1
+
+===============================================================================
+§3 拒绝定位：export_holder.kt:656 = 脚手架里 'pack = TmpFake.listOf()' 那一行（唯一一行）
+===============================================================================
+18:  export_holder.kt:656: `listOf(…)` is a function this source set declares, and this pass could not prove every value its body answers is an owning container — its declared answer `List<RefCounted>` says nothing about the object behind it, because `fun wrapper(): List<RefCounted> = rawFactory<RefCounted>()` declares a read-only answer and hands back a raw `ArrayList`, so installing it behind `pack` would leave a container whose elements nothing takes or gives back a reference for. Build the value with mutableListOf/arrayListOf/mutableMapOf/linkedMapOf/hashMapOf or listOf/emptyList/mapOf/emptyMap, which the rewrite turns into an owning container, or copy into one — `mutableListOf<RefCounted>().also { it.addAll(source) }` is standard Kotlin and is owning.
+（脚手架装入后 grep 到的行号，供对账）
+655:    fun kotlin_qualified_raw(): String {
+656:        pack = TmpFake.listOf()
+691:private fun <T> tmpRawFactory(): MutableList<T> = mutableListOf<T>()
+693:private fun <T> tmpAppendRaw(xs: List<T>, value: T) {
+697:private object TmpFake {
+698:    fun listOf(): List<RefCounted> = tmpRawFactory<RefCounted>()
+
+===============================================================================
+§4 部署物一个字节都没动（29 个文件：test-project/scripts/*.kt + debug dylib + export_probe.gd）
+===============================================================================
+$ md5 test-project/scripts/*.kt binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib test-project/scene/export_probe.gd
+--- 装入前 ---
+MD5 (test-project/scripts/api_store.kt) = d583c9a3b10ab6666d9fbb8af0500a1a
+MD5 (test-project/scripts/arity_base.kt) = b800ea9918bbb8e46cce22396a47a8e3
+MD5 (test-project/scripts/arity_child.kt) = 48ea76805f86daede938cd2c311587a5
+MD5 (test-project/scripts/arity_store.kt) = 4f2fc2190ef337874178759a85c48698
+MD5 (test-project/scripts/array_store.kt) = 45227058770fb61611995ca9b035eac7
+MD5 (test-project/scripts/boundary_store.kt) = d8a72e795f32150e19b89ff1b4c9acc3
+MD5 (test-project/scripts/callable_store.kt) = f24b241b15ead2ba1bd1e86179b2bb2d
+MD5 (test-project/scripts/chain_base.kt) = fc5c684f6e15945f1f5821c728807821
+MD5 (test-project/scripts/chain_child.kt) = 56f66d5078c75b4c9d80b4b8b6128412
+MD5 (test-project/scripts/chain_middle.kt) = 2e490e69e1d2a2c7d050d91adf48b0ba
+MD5 (test-project/scripts/closure_store.kt) = f698d35d9535074aad8cda53b8477ec8
+MD5 (test-project/scripts/debug_store.kt) = c9e17cc3f364a33324c800ca86a98c36
+MD5 (test-project/scripts/defect_probe_store.kt) = f06365f2c189c59a6a3cfc835921335a
+MD5 (test-project/scripts/enemy.kt) = 810658c7e99502360aaab71e4d55aa98
+MD5 (test-project/scripts/export_holder.kt) = c7df87b22e1c48fb081bef17a5b00697
+MD5 (test-project/scripts/fault_probe.kt) = cb686d92153f8d471d69f5abd3a810da
+MD5 (test-project/scripts/leak_store.kt) = 056d26afc4f7e6aa7ae8ae2349e33789
+MD5 (test-project/scripts/member_store.kt) = 5bc7b9e81c5d8d75ea09843981c4a19a
+MD5 (test-project/scripts/member_store_b.kt) = 4ffbec88a24509de73125fa3e92522f5
+MD5 (test-project/scripts/object_list_store.kt) = 8172f97f0084c3ee6b09514978775aa4
+MD5 (test-project/scripts/player.kt) = fdd69c5488aa08215180b9ff38c6ff85
+MD5 (test-project/scripts/ref_store.kt) = e7af19f5067290c3e2f138d4d0e70975
+MD5 (test-project/scripts/signal_args_store.kt) = 1e6d158f04eb6920dd4ea947a1bec5cd
+MD5 (test-project/scripts/signal_store.kt) = 9352a76583053948e0916f64c0c5ee12
+MD5 (test-project/scripts/stress_store.kt) = 224841bfb70c75aaa243afe101b4d829
+MD5 (test-project/scripts/syntax_store.kt) = a7d3d0c96b01ddaf09ec053db03afdc7
+MD5 (test-project/scripts/thread_ref_store.kt) = fe8f8ef987b355454934ed5822cee884
+MD5 (binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib) = 1172710a4e31bfece4802f5ed7288a8d
+MD5 (test-project/scene/export_probe.gd) = 65be7c8de015554098b997a695c28946
+--- build exit 1 之后 ---
+MD5 (test-project/scripts/api_store.kt) = d583c9a3b10ab6666d9fbb8af0500a1a
+MD5 (test-project/scripts/arity_base.kt) = b800ea9918bbb8e46cce22396a47a8e3
+MD5 (test-project/scripts/arity_child.kt) = 48ea76805f86daede938cd2c311587a5
+MD5 (test-project/scripts/arity_store.kt) = 4f2fc2190ef337874178759a85c48698
+MD5 (test-project/scripts/array_store.kt) = 45227058770fb61611995ca9b035eac7
+MD5 (test-project/scripts/boundary_store.kt) = d8a72e795f32150e19b89ff1b4c9acc3
+MD5 (test-project/scripts/callable_store.kt) = f24b241b15ead2ba1bd1e86179b2bb2d
+MD5 (test-project/scripts/chain_base.kt) = fc5c684f6e15945f1f5821c728807821
+MD5 (test-project/scripts/chain_child.kt) = 56f66d5078c75b4c9d80b4b8b6128412
+MD5 (test-project/scripts/chain_middle.kt) = 2e490e69e1d2a2c7d050d91adf48b0ba
+MD5 (test-project/scripts/closure_store.kt) = f698d35d9535074aad8cda53b8477ec8
+MD5 (test-project/scripts/debug_store.kt) = c9e17cc3f364a33324c800ca86a98c36
+MD5 (test-project/scripts/defect_probe_store.kt) = f06365f2c189c59a6a3cfc835921335a
+MD5 (test-project/scripts/enemy.kt) = 810658c7e99502360aaab71e4d55aa98
+MD5 (test-project/scripts/export_holder.kt) = c7df87b22e1c48fb081bef17a5b00697
+MD5 (test-project/scripts/fault_probe.kt) = cb686d92153f8d471d69f5abd3a810da
+MD5 (test-project/scripts/leak_store.kt) = 056d26afc4f7e6aa7ae8ae2349e33789
+MD5 (test-project/scripts/member_store.kt) = 5bc7b9e81c5d8d75ea09843981c4a19a
+MD5 (test-project/scripts/member_store_b.kt) = 4ffbec88a24509de73125fa3e92522f5
+MD5 (test-project/scripts/object_list_store.kt) = 8172f97f0084c3ee6b09514978775aa4
+MD5 (test-project/scripts/player.kt) = fdd69c5488aa08215180b9ff38c6ff85
+MD5 (test-project/scripts/ref_store.kt) = e7af19f5067290c3e2f138d4d0e70975
+MD5 (test-project/scripts/signal_args_store.kt) = 1e6d158f04eb6920dd4ea947a1bec5cd
+MD5 (test-project/scripts/signal_store.kt) = 9352a76583053948e0916f64c0c5ee12
+MD5 (test-project/scripts/stress_store.kt) = 224841bfb70c75aaa243afe101b4d829
+MD5 (test-project/scripts/syntax_store.kt) = a7d3d0c96b01ddaf09ec053db03afdc7
+MD5 (test-project/scripts/thread_ref_store.kt) = fe8f8ef987b355454934ed5822cee884
+MD5 (binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib) = 1172710a4e31bfece4802f5ed7288a8d
+MD5 (test-project/scene/export_probe.gd) = 65be7c8de015554098b997a695c28946
+$ diff /tmp/green-before.md5 /tmp/green-after.md5 && echo DEPLOYED_ARTIFACTS_BYTE_IDENTICAL
+DEPLOYED_ARTIFACTS_BYTE_IDENTICAL (29 files)
+
+===============================================================================
+§5 剥离脚手架 → md5 回到采集前，重建摘要逐字节回到 38604b3994a206fd
+===============================================================================
+$ cp <采集前副本> binding/src/scripts/kotlin/export_holder.kt && md5 -q binding/src/scripts/kotlin/export_holder.kt
+c7df87b22e1c48fb081bef17a5b00697   # 与 §1 采集前相同
+$ python3 dev.py build
+Build and deployment verified: 38604b3994a206fd
+
+===============================================================================
+§6 永久正例 w18（泛型 helper 变更）实跑：EXPORT_RESULT failures=0
+===============================================================================
+$ ./tools/Godot.app/Contents/MacOS/Godot --headless --path test-project --quit-after 600 res://scene/export_probe.tscn
+exit=0
+87:EXPORT_OBSERVE w13 id=-9223372005514934781 added=1 died=true dead=true
+88:EXPORT_OBSERVE w15 id=-9223372005464603133 listSame=true mapSame=true againSame=true throughAlias=1 died=false alive=true
+89:EXPORT_OBSERVE w16 deadId=-9223372005363939830 liveId=-9223372005380717053 deadDied=true liveDied=false refused=yes size=1 liveAlive=true liveRefs=1
+90:EXPORT_OBSERVE w17 deadId=-9223372005296830966 liveId=-9223372005313608189 deadDied=true liveDied=false before=1 after=1 same=true liveAlive=true liveRefs=1
+91:EXPORT_OBSERVE w18 id=-9223372005246499325 mapId=-9223372005229722102 died=false mapDied=false listSame=true mapSame=true size=1 mapSize=1 alive=true mapAlive=true refs=1 mapRefs=1
+94:EXPORT_RESULT failures=0
+--- 尾态账本（23 条 EXPORT_OBSERVE，比上一轮多一条＝w18）---
+prop_container_take=24 prop_container_release=24 prop_container_attach=38 prop_container_detach=28 prop_container_raw=24 prop_container_unheld=0 prop_take_dead=2
+prop_write_take=47 prop_write_release=33 prop_write_detached=0 prop_settle_changed=0
+prop_reconcile_take=0 prop_reconcile_drop=0 prop_reconcile_fail=0 prop_reconcile_skip=0
+prop_lease_fail=0
+owned[owned_open=101 owned_released=86 owned_dropped_on_free=15 owned_gone=0 owned_live=0]
+instances_alive=0 conn_live=0 script_refs_held=0 boundary=1
+# 与上一轮基线（775411e653b3af2e：take=22 release=22 attach=31 detach=21 raw=29）的差额，逐项归因，不含糊：
+#   take/release +2 = w18 的两次泛型 helper 变更（一次 add、一次 put），且恰好闭合（take==release）。
+#   attach/detach +7/+7，其中 +3/+3 已验证：w18 的两个别名（w18 自己断 attach 增量 2.0 / detach 增量 2.0），
+#     加 w13 的中途只读容器现在也是持有容器（w13 的断言从 1.0/1.0 变成 2.0/2.0，两条都实跑通过）。
+#     [未验证] 剩下的 +4/+4 来自同类站点（以前装原始容器、现在装持有容器，每处多一对 attach/detach），
+#     本轮没有逐站点对账。
+#   raw 29 → 24（-5）＝**改善，如实报告**。已验证的两条代码级原因：①作者源里对引用容器导出的只读工厂写
+#     （`export_holder.kt:460` `pack = listOf()`、`:609` `pack = listOf(dead)`，grep 全源集只有这两处）现在被改写成
+#     `OwnedContainers.listOf`，装进去的不再是原始容器；②引擎派发进来的 `List<RefCounted>`/`Map<String,RefCounted>`
+#     实参（`refCountedListArg`/`refCountedMapArg`）现在直接构建持有容器，不再把原始 `ArrayList`/`LinkedHashMap`
+#     交给随后写进属性的名字。
+#     [未验证] 这 -5 的**逐站点分摊**本轮没有单独测量（要拿上一轮 dylib 对跑才能给出每站点的数），所以这里只报总数
+#     与两条机制原因，不编造分摊数字。剩下的 24 的组成同样 [未验证]；k5/w15/w18 断的都是**范围内增量为 0**，
+#     这一格本轮三处全过。
+#   owned_open 97 → 101（+4）、owned_released 82 → 86（+4）、owned_dropped_on_free=15 不变、owned_gone=0、owned_live=0：
+#     账仍然闭合（101 = 86 + 15）。
+#   三条防线一格未动：prop_settle_changed=0、prop_reconcile_*=0、prop_lease_fail=0、prop_write_detached=0。
+
+===============================================================================
+§7 python3 dev.py check —— exit 0，56 场全绿
+===============================================================================
+$ python3 dev.py check; echo exit=$?
+defect-probe: passed
+ownership-smoke: passed
+preview-smoke: passed
+typed-node: passed
+creation-smoke: passed
+array-probe: passed
+object-list-probe: passed
+boundary-probe: passed
+member-probe: passed
+refcount-probe: passed
+closure-probe: passed
+callable-probe: passed
+signal-probe: passed
+signal-args-probe: passed
+stress-probe: passed
+thread-ref: passed
+threaded-load: passed
+export-probe: passed
+api-probe: passed
+syntax-probe: passed
+chain-probe: passed
+arity-probe: passed
+sourceless-probe: passed
+debugger-probe: passed
+leak-none: passed
+leak-plain: passed
+leak-kotlin: passed
+leak-instance: passed
+leak-reference: passed
+leak-closure: passed
+fault-probe-baseline: passed
+fault-probe-1: passed
+fault-probe-2: passed
+fault-probe-3: passed
+automatic-loader-1: passed
+automatic-loader-2: passed
+automatic-loader-3: passed
+automatic-loader-4: passed
+automatic-loader-5: passed
+automatic-loader-6: passed
+regression-Main: passed
+regression-1b: passed
+regression-1c: passed
+regression-1d: passed
+regression-1e: passed
+regression-1f: passed
+regression-1g: passed
+regression-1h: passed
+regression-1i: passed
+regression-1j: passed
+regression-1k: passed
+regression-1l: passed
+editor-1: passed
+editor-2: passed
+editor-3: passed
+Editor placeholders: passed
+exit=0
+
+===============================================================================
+§8 python3 dev.py verify-generator —— exit 0：53 条拒绝（每条另断部署物未变）+ 3 条改写正向控制（33 行编译副本断言）+ 5 条表正向
+===============================================================================
+generator-refused-factory-callable-reference: refused at tmp_refused_factory_callable_reference.kt:9; deployed artifacts unchanged
+generator-refused-mutable-factory-extension: refused at tmp_refused_mutable_factory_extension.kt:9; deployed artifacts unchanged
+generator-refused-mutable-factory-constructor: refused at tmp_refused_mutable_factory_constructor.kt:9; deployed artifacts unchanged
+generator-refused-raw-list-constructor: refused at tmp_refused_raw_list_constructor.kt:9; deployed artifacts unchanged
+generator-refused-concrete-declared-head: refused at tmp_refused_concrete_declared_head.kt:9; deployed artifacts unchanged
+generator-refused-widened-factory: refused at tmp_refused_widened_factory.kt:9; deployed artifacts unchanged
+generator-refused-external-mutable-return: refused at tmp_refused_external_mutable_return.kt:7; deployed artifacts unchanged
+generator-refused-same-named-factory: refused at tmp_refused_same_named_factory.kt:13; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-refused-view-of-alias: refused at tmp_refused_view_of_alias.kt:12; deployed artifacts unchanged
+generator-refused-name-with-raw-route: refused at tmp_refused_name_with_raw_route.kt:16; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-refused-cast-to-mutable-references: refused at tmp_refused_cast_to_mutable_references.kt:11; deployed artifacts unchanged
+generator-refused-qualified-own-listof: refused at tmp_refused_qualified_own_listof.kt:21; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-refused-qualified-own-mapof: refused at tmp_refused_qualified_own_mapof.kt:17; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-refused-readonly-return-wrapper: refused at tmp_refused_readonly_return_wrapper.kt:15; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-refused-generic-helper-answer: refused at tmp_refused_generic_helper_answer.kt:13; deployed artifacts unchanged; exactly 1 refusal line(s) in its own file(s)
+generator-refused-member-shadow-factory: refused at tmp_refused_member_shadow_factory.kt:10; deployed artifacts unchanged; exactly 2 refusal line(s) in its own file(s)
+generator-accepted-ownership-rewrite: TmpAcceptedOwnershipRewrite(6 methods, 2 properties); 18 compiled line(s) asserted against the author's bytes
+generator-accepted-generic-helper-ownership: TmpAcceptedGenericHelperOwnership(4 methods, 2 properties); 11 compiled line(s) asserted against the author's bytes
+generator-accepted-shadow-scope: TmpAcceptedShadowScope(2 methods, 1 properties); 4 compiled line(s) asserted against the author's bytes
+--- 计数 ---
+refusals(deployed artifacts unchanged) = 53
+rewrite positives = 3
+Build and deployment verified: 38604b3994a206fd
+generator-full-build: deploy refused, library and sources byte-identical to the last good build
+Build and deployment verified: 38604b3994a206fd
+
+===============================================================================
+§9 修法与评审点逐条对账（引用实际函数/行号，不用推断）
+===============================================================================
+评审点 1「classifyWrite 约 1270 行对任意限定名的 readOnlyBuilders 直接 return null」
+  [已验证] `classifyWrite` 与 `readOnlyBuilders` 两张表**已整体删除**，不是打补丁：
+    $ git grep -n "classifyWrite\|readOnlyBuilders" -- binding/script-tables.gradle.kts   → 无输出
+  赋值面的接受/拒绝现在由 `writeRefusals`（binding/script-tables.gradle.kts:2094）调 `Provenance.owning`
+  （:1867）回答，接受分支**只有四条**，逐条列在这里供复核：
+    :1881 单 token 名字，且它的**声明作用域**能解析 → 该 key 在 `owningNames` 里（或等于本轮假设的 key）；
+    :1884/:1885 没有作用域声明它（跨文件顶层名/继承来的属性）→ `everyKeyOwning(拼写)`，即该拼写的**每一个**
+          声明都被证明过才接受；
+    :1888 这次调用的 head 在 `creation[fileName].ownedCalls` 里 —— 即创建遍**把这次调用本身改写成了持有容器**；
+    :1889 `resolveAt` 认出这次调用绑定到本源集声明的函数（`CallBinding.SOURCE`），且 `"owner|name"` 在
+          `owningFunctions` 里 —— 该函数体**每一个交出的值**都被证明过是持有容器。
+  其余一律 `return false` → 在赋值那一行拒绝。没有"按拼写"的接受分支了。
+
+评审点 2「不能凭 List/Map 只读接口类型推断对象不可变」
+  [已验证] 四个只读工厂现在被**改写**而不是被信任：`ownedReadOnlyFactories`（listOf/emptyList → `OwnedContainers.listOf`，
+  mapOf/emptyMap → `OwnedContainers.mapOf`），`ownedReplacement(factory) = coveredMutableFactories[factory] ?: ownedReadOnlyFactories[factory]`。
+  直接物证：编译副本 binding/build/generated/godotScriptSources/export_holder.kt:460 是
+  `pack = godot.binding.OwnedContainers.listOf()`（作者源里写的是 `pack = listOf()`），运行期表现为 w13 的
+  attach/detach 增量各从 1.0 变成 2.0、`prop_container_raw` 增量 0.0（本轮实跑通过）。
+
+评审点 3「不能凭函数返回 List<T> 推断它不可能返回原始可变对象」
+  [已验证] 拒绝措辞就是这么写的，并且**声明类型不再作为接受依据**：`refused-readonly-return-wrapper` 的措辞是
+  "declared answer `List<RefCounted>` says nothing about the object behind it"。§2 里对评审输入的拒绝原文同样点名
+  `fun wrapper(): List<RefCounted> = rawFactory<RefCounted>()` 这个形状。函数是否交出持有容器由 `owningFunctions`
+  的不动点回答（函数体每一个 `return`／表达式体逐个证明），不是由返回类型回答。
+
+评审点 4「补自定义限定 listOf/mapOf、普通只读返回包装、泛型 helper、别名/作用域遮蔽的正负例」
+  负例（新增，各自另断"只拒绝自己文件里的 N 行"）：
+    generator-refused-qualified-own-listof   （评审输入的**逐字形状**：tmpRawFactory / tmpAppendRaw / TmpFakeQualified.listOf，own_lines=1）
+    generator-refused-qualified-own-mapof    （同一形状的 Map 版，own_lines=1）
+    generator-refused-readonly-return-wrapper（普通只读返回包装，own_lines=1）
+    generator-refused-generic-helper-answer  （泛型 helper 交出原始容器，own_lines=1）
+    generator-refused-member-shadow-factory  （类内同名成员遮蔽 listOf，own_lines=2：初始化与写都是真歧义）
+    generator-refused-name-with-raw-route    （取代原 refused-untyped-name：名字有一条原始路线就拒，own_lines=1）
+  正例（改写正向控制，断的是**编译副本**逐行内容 + `len(原文)==len(副本)`）：
+    generator-accepted-ownership-rewrite         18 行（含新增：`fun tmpReadOnly(): List<RefCounted> = listOf()` 的
+                                                 函数体被改写成 `godot.binding.OwnedContainers.listOf()`，而 `= listOf()`
+                                                 这个**声明面拼写**不许被动）
+    generator-accepted-generic-helper-ownership  11 行（泛型 mutating/creating helper **原样不动**；`TmpOwnedFake.listOf()`/
+                                                 `mapOf()` 的函数体被改写；调用点不被改写；顶层名被改写）
+    generator-accepted-shadow-scope               4 行（**不在作用域内**的成员 `listOf` 不污染本类自己的 `listOf()`；
+                                                 `import kotlin.collections.listOf as stdListOf` 被改写）
+  运行期正例（永久，不是脚手架）：w18 `kotlin_generic_alias_add` —— 泛型 helper `tmpAppendGeneric`/`tmpPutGeneric`
+  声明面只有 `T`/`K,V`，所有权既不改写也不拒绝它们；它们照样拿到凭证，因为交给它们的对象是 `OwnedList`/`OwnedMap`，
+  而这两个**就是** `MutableList`/`MutableMap`，`as MutableList<T>` 打到钩子上而不是绕过去。实跑结果见 §6：
+  `died=false mapDied=false`（调用方自己 release 打不死它＝容器在变更那一刻已经拿了凭证）、`alive=true mapAlive=true`、
+  `listSame=true mapSame=true`（属性指的就是 helper 改的那个对象，身份断言不是计数）、`size=1 mapSize=1`、
+  `refs=1 mapRefs=1`、take 增量 2.0、raw 增量 0.0、attach/detach 增量各 2.0、`prop_settle_changed` 增量 0.0；
+  返回后两个 id 都仍有效；随后 `kotlin_pack_remove_last` + `kotlin_styles_remove("generic")` 让两个 id 都失效、
+  `prop_container_release` 增量 2.0。
+
+评审点 5「同时保留普通非导出 Kotlin 代码，不全局禁用泛型辅助函数」
+  [已验证] 泛型 helper 一条不改（上面 11 行正向控制的 must_not 断言）；`refused-same-named-factory` 仍**恰好 1 行**，
+  `refused-member-shadow-factory` 恰好 2 行，53 条拒绝每条都另断 `deployed artifacts unchanged`。
+  另外，`readFunctionSymbol` 现在跳过类型参数组（原来把 `<` 当成函数名返回 null，导致 `tmpMake<RefCounted>()`
+  被误认成 stdlib）——这是"泛型 helper 可见"的前提，不是放宽。
+
+评审点 6「引擎通道」
+  [已验证] `refCountedListArg`/`refCountedMapArg`（binding/src/nativeMain/kotlin/godot/binding/KotlinScriptMethods.kt）
+  现在用 `OwnedContainers.listOfElements`/`mapOfEntries` 构建持有容器，不再把原始 `ArrayList`/`LinkedHashMap`
+  交给 `List<RefCounted>`/`Map<String,RefCounted>` 形参。§6 的 raw 29→24 有这一条的贡献（分摊数未验证，见 §6 注）。
+
+留下的边界（明写，不含糊）：
+  ① 这一遍读的是本源集的 token 与声明；跨源集/跨模块、以及作者自己实现的一个 `MutableList` 类（声明类型不是
+     `RefCounted` 可变容器）仍不在视野里 —— 前者由 `everyKeyOwning` 保守处理（要求该拼写的每个声明都被证明），
+     后者无从拒绝。
+  ② 接收者是**值**的调用（`alias.subList(…)`）`resolveAt` 直接答 null，即拒绝，不猜。
+  ③ `[未验证]` 产物侧（macOS/iOS/Android）新版本仍待 #65/#60 实跑；Inspector 数组/字典行编辑的鼠标路径仍待 #18。

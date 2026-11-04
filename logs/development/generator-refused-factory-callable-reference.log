@@ -5,7 +5,7 @@ FAILURE: Build failed with an exception.
 * What went wrong:
 Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
 > script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
-  tmp_refused_factory_callable_reference.kt:9: `::mutableListOf` is a reference to a mutable-container factory, so the container it builds is made at an invocation this pass cannot resolve. Declare the value as `MutableList<RefCounted>`/`MutableMap<String, RefCounted>` built with mutableListOf/arrayListOf/mutableMapOf/linkedMapOf/hashMapOf, which the rewrite turns into an owning container whose every mutation takes and gives back the element's reference, or declare it read-only (`List<RefCounted>`/`Map<String, RefCounted>`) if nothing needs to change it afterwards.
+  tmp_refused_factory_callable_reference.kt:9: `::mutableListOf` is a reference to a container factory, so the container it builds is made at an invocation this pass cannot resolve. Declare the value as `MutableList<RefCounted>`/`MutableMap<String, RefCounted>` built with mutableListOf/arrayListOf/mutableMapOf/linkedMapOf/hashMapOf, or as `List<RefCounted>`/`Map<String, RefCounted>` built with listOf/emptyList/mapOf/emptyMap — both are rewritten into an owning container whose every mutation takes and gives back the element's reference.
 
 
 * Try:
@@ -14,5 +14,5 @@ Execution failed for task ':generateScriptTables' (registered in script 'script-
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
 > Get more help at https://help.gradle.org.
 
-BUILD FAILED in 503ms
+BUILD FAILED in 501ms
 1 actionable task: 1 executed

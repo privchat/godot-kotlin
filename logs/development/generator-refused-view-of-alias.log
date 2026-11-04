@@ -5,7 +5,7 @@ FAILURE: Build failed with an exception.
 * What went wrong:
 Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
 > script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
-  tmp_refused_view_of_alias.kt:12: `alias.subList(0, alias.size)` is not one of the shapes this pass can prove owns its elements: a rewritten mutableListOf/arrayListOf/mutableMapOf/linkedMapOf/hashMapOf call, a listOf/mapOf/emptyList/emptyMap/buildList/buildMap/toList/toMap/mapValues/mapKeys/filter/filterNot/map/mapNotNull/flatMap/flatten/sorted/sortedBy/sortedByDescending/sortedDescending/reversed/distinct/distinctBy/take/takeWhile/drop/dropWhile/plus/associateWith call, a name with a declared type, or a call to a script function that never answers a mutable container of `RefCounted`.
+  tmp_refused_view_of_alias.kt:12: `alias.subList(0, alias.size)` is a call on a receiver this pass did not create, so the container it answers came into existence somewhere else — a view such as `subList`/`filter`/`map` shares the receiver's storage and a copy answers a fresh raw one, and nothing here can say which of the two it is, so installing it behind `pack` would leave a container whose elements nothing takes or gives back a reference for. Build the value with mutableListOf/arrayListOf/mutableMapOf/linkedMapOf/hashMapOf or listOf/emptyList/mapOf/emptyMap, which the rewrite turns into an owning container, or copy into one — `mutableListOf<RefCounted>().also { it.addAll(source) }` is standard Kotlin and is owning.
 
 
 * Try:
@@ -14,5 +14,5 @@ Execution failed for task ':generateScriptTables' (registered in script 'script-
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
 > Get more help at https://help.gradle.org.
 
-BUILD FAILED in 485ms
+BUILD FAILED in 505ms
 1 actionable task: 1 executed
