@@ -5,7 +5,7 @@ FAILURE: Build failed with an exception.
 * What went wrong:
 Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
 > script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
-  tmp_refused_readonly_return_wrapper.kt:15: `tmpWrapper(…)` is a function this source set declares, and this pass could not prove every value its body answers is an owning container — its declared answer `List<RefCounted>` says nothing about the object behind it, because `fun wrapper(): List<RefCounted> = rawFactory<RefCounted>()` declares a read-only answer and hands back a raw `ArrayList`, so installing it behind `pack` would leave a container whose elements nothing takes or gives back a reference for. Build the value with mutableListOf/arrayListOf/mutableMapOf/linkedMapOf/hashMapOf or listOf/emptyList/mapOf/emptyMap, which the rewrite turns into an owning container, or copy into one — `mutableListOf<RefCounted>().also { it.addAll(source) }` is standard Kotlin and is owning.
+  tmp_refused_readonly_return_wrapper.kt:15: `tmpWrapper(…)` is a function this source set declares, and this pass could not prove every value its body answers is an owning container — its declared answer `List<RefCounted>` says nothing about the object behind it, because `fun wrapper(): List<RefCounted> = rawFactory<RefCounted>()` declares a read-only answer and hands back a raw `ArrayList`. The value it could not prove is `tmpRawWrapper<RefCounted>()` at tmp_refused_readonly_return_wrapper.kt:9 — a `return` inside a lambda is a **non-local** return out of the enclosing function in standard Kotlin, so a body answers every one of them, not just its outermost, so installing it behind `pack` would leave a container whose elements nothing takes or gives back a reference for. Build the value with mutableListOf/arrayListOf/mutableMapOf/linkedMapOf/hashMapOf or listOf/emptyList/mapOf/emptyMap, which the rewrite turns into an owning container, or copy into one — `mutableListOf<RefCounted>().also { it.addAll(source) }` is standard Kotlin and is owning.
 
 
 * Try:
@@ -14,5 +14,5 @@ Execution failed for task ':generateScriptTables' (registered in script 'script-
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
 > Get more help at https://help.gradle.org.
 
-BUILD FAILED in 560ms
+BUILD FAILED in 549ms
 1 actionable task: 1 executed

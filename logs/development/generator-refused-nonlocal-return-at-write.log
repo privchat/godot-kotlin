@@ -1,0 +1,18 @@
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  tmp_refused_nonlocal_return_at_write.kt:13: `mutableListOf<RefCounted>().also { return pack.size.toLong() }` is read through `.also { … }`, but that suffix answers its receiver only when its lambda runs to the end and `return pack.size.toLong()` inside it leaves the enclosing function — in standard Kotlin a bare `return` in a lambda is a **non-local** return out of the nearest `fun`, and a `return@label` naming a lambda outside this one escapes the same way. The value installed would be that return's, not `mutableListOf<RefCounted>()`, so nothing here can prove it is a container this pass made owning, so installing it behind `pack` would leave a container whose elements nothing takes or gives back a reference for. Build the value with mutableListOf/arrayListOf/mutableMapOf/linkedMapOf/hashMapOf or listOf/emptyList/mapOf/emptyMap, which the rewrite turns into an owning container, or copy into one — `mutableListOf<RefCounted>().also { it.addAll(source) }` is standard Kotlin and is owning.
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 536ms
+1 actionable task: 1 executed

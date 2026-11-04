@@ -1221,6 +1221,120 @@ CASE_REFUSALS = [
      "}\n",
      "declared answer `List<RefCounted>` says nothing about the object behind it",
      [], 1),
+    # --- control flow: a `return` inside a lambda is a **non-local** return out of the enclosing `fun` ------------------
+    #
+    # `also`/`apply` answer their receiver only while their lambda runs to the end, and only an `inline` parameter
+    # accepts a bare `return` at all — which is why the shape below compiles and why no type reading catches it: the
+    # declared answer `List<RefCounted>` is satisfied by the receiver *and* by the raw list the lambda returns, and the
+    # value that actually leaves is the second one. This is the review's own repro (da3cdf2 /
+    # `logs/qoder-parity/codex-c-nonlocal-return-input.kt`): the creation pass rewrote the outer `mutableListOf` and
+    # installed the helper's answer, which was `tmpRawFactory`'s untouched `ArrayList`, so the element appended through
+    # the generic helper took no credential and died with its caller's `release()`.
+    #
+    # The refusal lands on the write, at the write's own line, before anything is bound. The helper's *declaration*
+    # stays legal — `tmpRawFactory` and `tmpEscapedAlso` are ordinary non-exported Kotlin, and only installing one of
+    # them behind an export is what cannot be proven.
+    ("refused-nonlocal-return-also",
+     "import godot.scripting.RefCounted\n"
+     "\n"
+     "private fun <T> tmpRawFactory(): MutableList<T> = mutableListOf<T>()\n"
+     "\n"
+     "private fun tmpEscapedAlso(): List<RefCounted> {\n"
+     "    return mutableListOf<RefCounted>().also { return tmpRawFactory<RefCounted>() }\n"
+     "}\n"
+     "\n"
+     "class TmpRefusedNonlocalReturnAlso : GodotScript() {\n"
+     "    @Export var pack: List<RefCounted> = listOf()\n"
+     "\n"
+     "    fun kotlin_any(): Long {\n"
+     "        pack = tmpEscapedAlso()\n"
+     "        return pack.size.toLong()\n"
+     "    }\n"
+     "}\n",
+     "could not prove every value its body answers is an owning container",
+     [], 1),
+    # `apply` is the same suffix with the other receiver spelling, so it escapes the same way.
+    ("refused-nonlocal-return-apply",
+     "import godot.scripting.RefCounted\n"
+     "\n"
+     "private fun <T> tmpRawFactory(): MutableList<T> = mutableListOf<T>()\n"
+     "\n"
+     "private fun tmpEscapedApply(): List<RefCounted> {\n"
+     "    return mutableListOf<RefCounted>().apply { return tmpRawFactory<RefCounted>() }\n"
+     "}\n"
+     "\n"
+     "class TmpRefusedNonlocalReturnApply : GodotScript() {\n"
+     "    @Export var pack: List<RefCounted> = listOf()\n"
+     "\n"
+     "    fun kotlin_any(): Long {\n"
+     "        pack = tmpEscapedApply()\n"
+     "        return pack.size.toLong()\n"
+     "    }\n"
+     "}\n",
+     "could not prove every value its body answers is an owning container",
+     [], 1),
+    # An explicit label naming the enclosing function is just as non-local as a bare `return`, and is the spelling a
+    # reader is *most* likely to believe is local.
+    ("refused-nonlocal-return-label",
+     "import godot.scripting.RefCounted\n"
+     "\n"
+     "private fun <T> tmpRawFactory(): MutableList<T> = mutableListOf<T>()\n"
+     "\n"
+     "private fun tmpEscapedLabel(): List<RefCounted> {\n"
+     "    return mutableListOf<RefCounted>().also { return@tmpEscapedLabel tmpRawFactory<RefCounted>() }\n"
+     "}\n"
+     "\n"
+     "class TmpRefusedNonlocalReturnLabel : GodotScript() {\n"
+     "    @Export var pack: List<RefCounted> = listOf()\n"
+     "\n"
+     "    fun kotlin_any(): Long {\n"
+     "        pack = tmpEscapedLabel()\n"
+     "        return pack.size.toLong()\n"
+     "    }\n"
+     "}\n",
+     "could not prove every value its body answers is an owning container",
+     [], 1),
+    # A label written on an **outer** lambda, returned to from a nested one. Which function a label belongs to is a
+    # scope question this pass does not have to answer in order to know the receiver is not the value that leaves, so
+    # it refuses rather than resolves.
+    ("refused-nonlocal-return-outer-label",
+     "import godot.scripting.RefCounted\n"
+     "\n"
+     "private fun <T> tmpRawFactory(): MutableList<T> = mutableListOf<T>()\n"
+     "\n"
+     "private fun tmpEscapedOuter(): List<RefCounted> {\n"
+     "    return mutableListOf<RefCounted>().also outer@{\n"
+     "        listOf(1).forEach { return@outer tmpRawFactory<RefCounted>() }\n"
+     "    }\n"
+     "}\n"
+     "\n"
+     "class TmpRefusedNonlocalReturnOuterLabel : GodotScript() {\n"
+     "    @Export var pack: List<RefCounted> = listOf()\n"
+     "\n"
+     "    fun kotlin_any(): Long {\n"
+     "        pack = tmpEscapedOuter()\n"
+     "        return pack.size.toLong()\n"
+     "    }\n"
+     "}\n",
+     "could not prove every value its body answers is an owning container",
+     [], 1),
+    # The same escape spelled at the write itself. Nothing is installed here — the `return` leaves `kotlin_any` before
+    # the assignment completes — but the suffix's answer is no longer provably its receiver, so the tail rule that let
+    # `.also { … }` through in the first place has to say so at the line rather than rewrite a factory whose value
+    # never arrives.
+    ("refused-nonlocal-return-at-write",
+     "import godot.scripting.RefCounted\n"
+     "\n"
+     "class TmpRefusedNonlocalReturnAtWrite : GodotScript() {\n"
+     "    @Export var pack: List<RefCounted> = listOf()\n"
+     "\n"
+     "    fun kotlin_any(): Long {\n"
+     "        pack = mutableListOf<RefCounted>().also { return pack.size.toLong() }\n"
+     "        return 0L\n"
+     "    }\n"
+     "}\n",
+     "answers its receiver only when its lambda runs to the end",
+     [], 1),
 ]
 
 # The control. The same generator, handed a file the subset *does* allow, has to answer with a table — otherwise
@@ -1622,6 +1736,73 @@ CASE_REWRITE_POSITIVES = [
       ("val numbers = listOf(1L) + listOf(2L)", None, "OwnedContainers"),
       ("val text = listOf(1L).toMutableList()", None, "OwnedContainers"),
       ("val merged = mutableListOf(1L) tmpMergedWith listOf(2L)", None, "OwnedContainers")],
+    ),
+    # The control for the five `refused-nonlocal-return-*` cases: a `return` that *is* local to the lambda it sits in
+    # leaves the suffix answering its receiver, so the write is proven and the factory still gets rewritten. Four
+    # spellings of "local" — `return@also`, a nested lambda's own `return@forEach`, a nested `fun`'s bare `return`, and
+    # a plain helper whose `forEach` returns out of the helper and not out of the caller — plus the ordinary
+    # multi-line block, which is how this remedy is usually written and which `expressionEnd` used to cut off at the
+    # closing brace's own line, refusing every one of them for their formatting rather than for their value.
+    ("accepted-nonlocal-return-local",
+     [("tmp_accepted_nonlocal_return_local.kt",
+       "import godot.scripting.Godot\n"
+       "import godot.scripting.GodotScript\n"
+       "import godot.scripting.RefCounted\n"
+       "\n"
+       "private fun <T> tmpFillLocal(xs: MutableList<T>, value: T): Int {\n"
+       "    xs.forEach { return 0 }\n"
+       "    xs.add(value)\n"
+       "    return xs.size\n"
+       "}\n"
+       "\n"
+       "class TmpAcceptedNonlocalReturnLocal : GodotScript() {\n"
+       "    @Export var pack: List<RefCounted> = listOf()\n"
+       "\n"
+       "    fun kotlin_labelled_local(): Long {\n"
+       "        pack = mutableListOf<RefCounted>().also { if (pack.isEmpty()) return@also }\n"
+       "        return pack.size.toLong()\n"
+       "    }\n"
+       "\n"
+       "    fun kotlin_nested_label(): Long {\n"
+       "        pack = mutableListOf<RefCounted>().also { xs ->\n"
+       "            listOf(1, 2).forEach { if (it == 1) return@forEach }\n"
+       "            tmpFillLocal(xs, Godot.instantiateRef(\"Gradient\", this))\n"
+       "        }\n"
+       "        return pack.size.toLong()\n"
+       "    }\n"
+       "\n"
+       "    fun kotlin_nested_function(): Long {\n"
+       "        pack = arrayListOf<RefCounted>().also {\n"
+       "            fun counted(): Int { return 1 }\n"
+       "            tmpFillLocal(it, Godot.instantiateRef(\"Gradient\", this))\n"
+       "            counted()\n"
+       "        }\n"
+       "        return pack.size.toLong()\n"
+       "    }\n"
+       "\n"
+       "    fun kotlin_helper_local_return(): Long {\n"
+       "        val staged = mutableListOf<RefCounted>()\n"
+       "        tmpFillLocal(staged, Godot.instantiateRef(\"Gradient\", this))\n"
+       "        pack = staged\n"
+       "        return pack.size.toLong()\n"
+       "    }\n"
+       "}\n")],
+     "TmpAcceptedNonlocalReturnLocal(4 methods, 1 properties)",
+     [("@Export var pack: List<RefCounted> = listOf()",
+       "godot.binding.OwnedContainers.listOf()", "= listOf()"),
+      ("pack = mutableListOf<RefCounted>().also { if (pack.isEmpty()) return@also }",
+       "godot.binding.OwnedContainers.listOf<RefCounted>()", "= mutableListOf<"),
+      ("pack = mutableListOf<RefCounted>().also { xs ->",
+       "godot.binding.OwnedContainers.listOf<RefCounted>()", "= mutableListOf<"),
+      ("pack = arrayListOf<RefCounted>().also {",
+       "godot.binding.OwnedContainers.listOf<RefCounted>()", "= arrayListOf<"),
+      ("val staged = mutableListOf<RefCounted>()",
+       "godot.binding.OwnedContainers.listOf<RefCounted>()", "= mutableListOf<"),
+      ("pack = staged", None, "OwnedContainers"),
+      ("private fun <T> tmpFillLocal(xs: MutableList<T>, value: T): Int {", None, "OwnedContainers"),
+      ("xs.forEach { return 0 }", None, "OwnedContainers"),
+      ("listOf(1, 2).forEach { if (it == 1) return@forEach }", None, "OwnedContainers"),
+      ("fun counted(): Int { return 1 }", None, "OwnedContainers")],
     ),
 ]
 
