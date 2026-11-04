@@ -142,10 +142,11 @@
 
 ## 后续批次（顺序与理由见矩阵末尾）
 
-B5 语义源码分析（a/b/c 三批）**已全部完成** → B6 发布：macOS 导出（**B6a 已完成**）→ 去源码（**B6b 已完成**，矩阵 7.7）→ Release（**B6c 已完成**，矩阵 7.6）→ 符号化（**B6d 已完成**，矩阵 7.8）→ Android APK（**B6e 已完成**，矩阵 7.5，含 #20 ⇒ **B6 整串闭合**）→ **B7 调试与编辑器重编译循环（当前批次**，含 #18 GUI 点击与 #22 调试器协议**）** → B8 C# 对照实测。**API 扩面**（其余 1060 类与 `Vector2/Color/Rect2/NodePath/Variant` 类型族）随矩阵 1.4/1.5/1.7/1.9 的缺口推进，可与 B7 并行；`api-coverage.json` 的具名跳过列表就是这份排序的输入。移动端剩余的 `[未验证]` 面（Android 真机与符号化、iOS release 模板与真机、触摸交互）需要外部条件（设备/签名/GPU），按规矩只阻塞对应行，不阻塞 B7。
+B5 语义源码分析（a/b/c 三批）**已全部完成** → B6 发布：macOS 导出（**B6a 已完成**）→ 去源码（**B6b 已完成**，矩阵 7.7）→ Release（**B6c 已完成**，矩阵 7.6）→ 符号化（**B6d 已完成**，矩阵 7.8）→ Android APK（**B6e 已完成**，矩阵 7.5，含 #20 ⇒ **B6 整串闭合**）→ B7 调试与编辑器循环：**B7a 已完成**（矩阵 4.5 桌面验证、4.6 四格分开且结论是不发货）→ **B7b 当前批次 = #22 Godot 内置调试器协议（`debug_*` 虚方法 + EditorAdapter 转发）与 #18 的鼠标面（Connections 面板真实点击、Inspector 槽位拖放/数组行编辑、编辑器窗口里的"重建"外观路径）** → B8 C# 对照实测。**API 扩面**（其余 1060 类与 `Vector2/Color/Rect2/NodePath/Variant` 类型族）随矩阵 1.4/1.5/1.7/1.9 的缺口推进，可与 B7b 并行；`api-coverage.json` 的具名跳过列表就是这份排序的输入。移动端剩余的 `[未验证]` 面（Android 真机与崩溃符号化、iOS release 模板与真机、触摸交互）需要外部条件（设备/签名/GPU），按规矩只阻塞对应行，不阻塞 B7b。
 
 ## 最近提交
 
+- B7a/#58 编辑器保持打开时的重编译（矩阵 4.5，4.6 分开记；连带修 `project_state()` 的 `.godot/` 指纹污染）：`b07d991`，见 TODO.md 的 A2 条目与 2026-11-04 两条执行记录、README 的 `build`/`build-staged`/`verify-editor-rebuild` 三条与"编辑器可以一直开着"那段、`logs/development/editor-rebuild-evidence.json`、`mapped_write_spike.py` → `logs/development/mapped-inplace-write.json`
 - B6e/#57 Android APK 产物与运行验收（矩阵 7.5，含 #20；B6 整串闭合）：`a3215d7`，见 TODO.md 的 B 段条目与 2026-11-04 执行记录、docs/M2_SCRIPT_LANGUAGE_ABI.md §5septviginties、README"Android 模拟器/设备"
 - B6d/#56 发布产物崩溃符号化与 UUID 归因链（矩阵 7.8）：`6c780b3`，见 TODO.md 2026-11-03 执行记录与 docs/M2_SCRIPT_LANGUAGE_ABI.md §5vigintisex
 - B6c/#55 Release 变体构建与打包验收（矩阵 7.6）：`19bffd0`，见 TODO.md 2026-11-03 执行记录与 docs/M2_SCRIPT_LANGUAGE_ABI.md §5vigintiquinque
