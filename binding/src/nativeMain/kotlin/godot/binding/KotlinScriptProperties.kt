@@ -74,7 +74,26 @@ internal class ScriptProperty(
     val className: String = "",
     val elementBuiltin: Long = 0,
     val elementClass: String = "",
-)
+) {
+    /**
+     * Whether this property's *declared* type can name a `RefCounted`, which is the only thing that can owe a
+     * reference — and therefore the only thing [godot.binding.PropertyRefs.reconcile] has to read back.
+     *
+     * The declared spelling decides it because the set of exportable object spellings is closed: the generator
+     * recognises exactly `Node`, `Node2D` and `RefCounted` as object export types
+     * ([binding/script-tables.gradle.kts:377](file:///Users/brian/projects/MMORPG/godot-kotlin/binding/script-tables.gradle.kts#L377)
+     * `objectExportTypes`), and writes the one it saw into [className] for a reference or [elementClass] for a
+     * container element. `Node` and `Node2D` have no reference count, so a property that declares neither
+     * `RefCounted` nor a `RefCounted` element can never hold a lease, and a class whose exports are all nodes or
+     * scalars reconciles nothing at all.
+     *
+     * This is a *prefilter*, not the rule: [godot.binding.PropertyRefs]'s id filter still asks the engine
+     * (`NodeAccess.isRefCounted`) before it takes anything, so a wrapper whose declared type says `RefCounted` but
+     * whose object is already gone costs no reference here either.
+     */
+    val holdsReferences: Boolean
+        get() = className == "RefCounted" || elementClass == "RefCounted"
+}
 
 /** The value side of the boundary. `type` is what the engine's `Variant` will report. */
 internal sealed class PropValue(val type: GDExtensionVariantType) {
@@ -384,6 +403,15 @@ private fun readDictionaryProperty(
  * Plain `Node`s appear nowhere in this because they have no reference count to take: a node property is an
  * *ownership* question that the scene file answers (criterion ③ saves a `NodePath` and the loader resolves it into
  * the new scene), not a refcount one.
+ *
+ * **There are two ways a field changes, and only one of them is a `set` call.** Steps 1-4 above run on the engine's
+ * channel. The other one is the user's own Kotlin — `style = other`, `style = null`, `pack = listOf(a, b)` inside a
+ * method body — which is an ordinary field write that no callback announces, because the field lives in the user's
+ * class and this binding has no compiler plugin to rewrite its accessors. [reconcile] is the answer for that path:
+ * it runs at the *end of every dispatch into user code* and puts the leases back in agreement with what the fields
+ * now name, using the same [take]-and-release machinery the engine channel uses. One ownership rule, two entry
+ * points, and no per-property hand-written setter — which is also why it is a diff rather than a "release all, take
+ * all": a resource that survives the call keeps its existing ticket and never spends a moment unheld.
  */
 internal object PropertyRefs {
     /** The reference-counted ids inside [value] — one per element for a container, none for a node or a scalar. */
@@ -446,6 +474,100 @@ internal object PropertyRefs {
         // `unreference` is an engine call that can free the object and reenter the language, so the release runs
         // after the lock is gone — the rule [godot.binding.OwnedRefs.releaseAll] follows for the same reason.
         previous?.forEach { OwnedRefs.release(it) }
+    }
+
+    /**
+     * Put [state]'s leases back in agreement with what its fields name *now*, for the properties that can hold a
+     * reference at all.
+     *
+     * This is the Kotlin-side write path's half of the ownership rule. A field write inside a method body reaches no
+     * callback, so the leases this object took on the engine's behalf go stale the moment the user assigns:
+     * `style = null` leaves a reference held on a resource the property no longer names, and `style = other` leaves
+     * the *old* one held while the new one is held by nobody but the caller's local. Both were only ever corrected by
+     * [godot.binding.OwnedRefs.releaseAll] when the instance died, which is a leak for the whole life of the host and
+     * a use-after-free window for the replacement.
+     *
+     * The diff, per property:
+     *  1. read the field back through the **same generated accessor** `siGet` uses, so the two channels cannot
+     *     disagree about what the property holds — nothing here re-implements a read;
+     *  2. [refCountedIds] turns that value into the multiset of live reference-counted ids it names (a multiset,
+     *     because a container may name one resource twice and [take] owes it two references, exactly as the engine
+     *     channel does);
+     *  3. match the tickets already held against that multiset by their handle id: a ticket whose id is still named
+     *     is **kept**, so a resource that survives the call is never released and re-taken and never spends a moment
+     *     unheld — the same guarantee [swap]'s new-before-old order buys on the engine channel;
+     *  4. take a fresh reference for every name left unmatched, then release every ticket left unmatched.
+     *
+     * Take-before-release is what makes step 4 safe even when the counts shrink: the kept ticket already covers a
+     * still-named id, so releasing the surplus cannot drop a live resource to zero.
+     *
+     * Granularity, stated plainly because it is the one thing this shape cannot do better: the agreement is restored
+     * at the **end of the dispatch**, not at the instant of the assignment. There is no compiler plugin here, and the
+     * field belongs to the user's class, so "immediately" means "before control returns to the engine" — bounded by
+     * the call, not by the host's lifetime. A write made through an alias that outlives the call is picked up by the
+     * next one.
+     *
+     * Runs outside [BindingLock] and makes engine calls ([NodeAccess.isRefCounted], `RefCounted.reference`,
+     * `unreference` through [OwnedRefs.release]), which is why the map edits are the only locked regions and the
+     * releases happen after them. Nothing here may throw out to a C boundary; the caller wraps it in
+     * [godot.binding.userBoundary].
+     */
+    fun reconcile(state: ScriptObject, properties: List<ScriptProperty>) {
+        if (properties.isEmpty()) return
+        val owner = state.scriptUser ?: return
+        val identity = owner.referenceIdentity
+        for (property in properties) {
+            val name = property.name
+            val current = property.read(state)
+            if (current == null) {
+                // No generated accessor answers null for the three reference shapes, so this is a table this build
+                // did not produce — counted rather than silently skipped, because a silent skip is a lease that
+                // never comes back.
+                KotlinScriptType.count("prop_reconcile_skip")
+                continue
+            }
+            val named = HashMap<Long, Int>()
+            for (id in refCountedIds(current)) named[id] = (named[id] ?: 0) + 1
+            val held = withBindingLock { state.propertyLeases[name]?.toList() } ?: emptyList()
+            if (held.isEmpty() && named.isEmpty()) continue
+            val keep = ArrayList<Long>(held.size)
+            val drop = ArrayList<Long>()
+            for (ticket in held) {
+                val id = OwnedRefs.handleIdOf(ticket)
+                val left = if (id == null) 0 else named[id] ?: 0
+                if (id != null && left > 0) {
+                    named[id] = left - 1
+                    keep.add(ticket)
+                } else {
+                    drop.add(ticket)
+                    KotlinScriptType.count("prop_reconcile_drop")
+                }
+            }
+            val fresh = ArrayList<Long>()
+            for (id in named.keys) {
+                val wanted = named[id] ?: 0
+                for (repeat in 0 until wanted) {
+                    val pointer = RefCountBridge.pointerOf(id)
+                    if (pointer == null || !RefCountBridge.reference(pointer)) {
+                        // The field names an object that is gone or a `reference` the engine refused. There is no
+                        // lease to install and nothing to roll back — the tickets already taken this round stay,
+                        // because they belong to names the property does still hold.
+                        KotlinScriptType.count("prop_reconcile_fail")
+                        continue
+                    }
+                    fresh.add(OwnedRefs.registerIdentity(identity, id))
+                    KotlinScriptType.count("prop_reconcile_take")
+                }
+            }
+            if (fresh.isEmpty() && drop.isEmpty()) continue
+            withBindingLock {
+                val installed = keep.size + fresh.size
+                if (installed == 0) state.propertyLeases.remove(name)
+                else state.propertyLeases[name] = (keep + fresh).toMutableList()
+            }
+            // After the lock, for the reason [swap] gives: `unreference` can free the resource and reenter.
+            drop.forEach { OwnedRefs.release(it) }
+        }
     }
 }
 /**

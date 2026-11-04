@@ -1,5 +1,11 @@
 # Codex 持续评审记录
 
+## 2026-11-04 15:50：P0-1 / c3ad857 桌面范围评审
+
+已见原对话最终成功回复（收尾20fd96a），停止生成消失且工具结束。读callGenerated先bind/receiver后returnSlot、proc后markConstructed及finally释放；复查walkIndexed/readDictionary逐次markConstructed重新武装，避免本批引入后已修的粘性released泄漏。核对before/negative/after：错类与死对象无返回槽；错误hash的debug重入另计；正常与引擎CallError各析构一次；回退顺序负例failures=19；object_list回归负例及修复日志；56场check日志。认可原未构造返回槽缺陷在该桌面范围关闭，非独立复跑，不扩大为全调用点绝对安全或跨平台新版本验收。
+
+下一条继续#62导出资源Kotlin直写所有权：即时归还A，换B后释放调用方凭证仍跨帧有效，清null归还B，List/Map替换和可变别名路径，随后构建失败一致性、override语义、逐成员清单与跨平台探针依统一清单。旧平台指纹保持待更新；不重复发送整份清单。
+
 ## 2026-11-04 14:20：整轮结束，统一清单与评审正式送达
 
 原可见任务B7b最终回复已见（6092e0d、收尾0d69977），停止生成消失、工具均结束。通过cua_repl真实paste发送一条汇总，已确认消息进入原对话且停止生成重新出现；未排队、未插话。NEXT_TODO正式交接，要求完整读取并按现有证据去重同步TODO/矩阵/STATUS，先P0修复后按统一路线持续推进。

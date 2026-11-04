@@ -1034,6 +1034,45 @@ M2/M3 的 `0/0/0/0 ret=0/0` 就是评审要的"**未构造槽不析构**"，M1/M
 3. **复用槽的回归（本批自己踩到的红，也是最有价值的一条）**：`released` 一开始写成**粘性**的，于是 `walkIndexed`（`GodotContainers.kt`）那个被循环复用的元素槽在第一次 `destroy()` 之后再也释放不了任何东西 ⇒ `object_list_probe` `failures=5`、`slot_destroy_repeat=20→21`、`Gradient:3`（多一条活引用）、`2 ObjectDB instances were leaked at exit`（`p0-1-slot-objlist-regression.log`）。定位靠一次临时的 `traceRepeat()` 栈打印（**已在提交前删除**），六条栈全指向同一处：`walkIndexed` ← `ScriptCallFrame.arrayElements` ← `nodeListArg` ← 生成的 `objectliststore_kotlin_ids`。修法是让复用合法：`markConstructed()` **重新武装**槽（`released = false`），两个复用点（`walkIndexed` 的元素槽、`readDictionary` 的值槽）改用 `raw` + 每次 proc 之后标记。修完 `Gradient:2`、`released=2 left=0`、`ref_destroy=4`（与 HEAD 基线逐格相同）、`failures=0`、无泄漏。**普遍含义写进账本 KDoc**：`slot_alloc` 与 `slot_destroyed` **互不封顶**——前者按存储块数，后者按释放次数，一个被复用的槽一次分配、N 次释放，所以跑过容器遍历的进程 `slot_destroyed > slot_alloc` 是对的；任何拿这两格相等的断言都必须先说清它排除的是哪一种。
 
 **最终实测**：构建 `80fc259ec5190dbf`，`python3 dev.py check` **exit 0、56 场全绿**（`p0-1-slot-check.log`）；`api_probe` `API_RESULT failures=0` 且 M 五格如上（`p0-1-slot-after.log`）；`object_list_probe` `OBJLIST_RESULT failures=0`、`OBJLIST_REFS=size=2 refs=LabelSettings:2,Gradient:2`、`OBJLIST_RELEASED=released=2 left=0`、六格 `slot_destroy_skipped=0 slot_destroy_repeat=0 slot_return_unconstructed=0`（`p0-1-slot-objlist-after.log`）。**产物侧未重跑**（macOS/iOS/Android 的库与 `project_state` 指纹落后于工作树），与 #60 那条成对重导出的账一起收。
+## 5triginties. 导出字段有两条改写通道，所有权只有一套：Kotlin 侧的普通字段写在派发出口对账 [已验证@P0-2 2026-11-04]
+
+§5novemdecies 让属性通道第一次承载引用，并定下"一层一条租约"的规则；但那条规则当时只有**一个**执行点：`siSet`。而字段有两条改写通道，第二条根本不经过任何回调。
+
+**缺陷（改前实测）**：`@Export var style: RefCounted? = null` 是用户类里的一个普通 Kotlin 字段。`style = null` / `style = other` / `pack = listOf(a, b)` 写的是那个字段本身，引擎的 `Object::set` 不在路径上，`siSet` 收不到任何通知。于是 `PropertyRefs` 在引擎 `set` 时取的租约就此**过期**：字段已不再指名 A，而租约还持着 A 的一条引用。唯一纠正它的地方是 `siFree` 里的 `OwnedRefs.releaseAll`——也就是宿主的整个生命周期。这正是评审判据点名要拒的答案："不能以宿主死亡最终归零或 isAlive 守卫代替所有权修复"。反方向同理：Kotlin 侧赋进去的 B **没有**任何租约，只有调用方局部变量那一条引用，局部一走 B 就死，而字段还指着它——一个 use-after-free 窗口。
+
+**为什么不能靠生成访问器/委托/编译器改写**：字段属于**用户的类**。生成器产出的是 `ExportHolderState`，它持 `val user = ExportHolder()` 并通过 `user.style` 读写；要拦截赋值就得改写用户类里的访问器，那需要 Kotlin 编译器插件，本项目没有。逐样例手写 setter 更不行——评审明确要求"不用逐样例手工 setter 冒充通用实现"。
+
+**采用的形状：在每次进入用户代码的派发出口做一次对账。** `PropertyRefs.reconcile(state, properties)`：
+
+1. 用**生成器已经产出的同一个 `read` 访问器**读回字段——就是 `siGet` 用的那个 lambda。两条通道因此不可能对"属性现在持有什么"各说各话，没有任何第二份读实现。
+2. `refCountedIds` 把读回的值化成**活着的引用计数 id 的多重集**（多重集，因为容器可以把同一个资源指名两次，而引擎通道的 `take` 就是按出现次数逐条取的）。
+3. 把已持票据**按 handle id 与多重集匹配**：仍被指名的票据**保留**（`OwnedRefs.handleIdOf` 是为此新加的读，一张票据只是个不透明数字，没有它就只剩"全放全取"一种做法，而那会让资源在两步之间少一条引用）；
+4. 给未匹配上的名字取新引用，然后释放未匹配上的票据。**先取后放**，与 `swap` 的 new-before-old 同一条纪律。
+
+**要不要读回由声明拼写决定**，不需要改生成器：可导出的对象拼写是**封闭集** `{Node, Node2D, RefCounted}`（`binding/script-tables.gradle.kts:377` `objectExportTypes`），生成器把它看见的那一个写进 `className`（标量引用）或 `elementClass`（容器元素）。所以 `ScriptProperty.holdsReferences = className == "RefCounted" || elementClass == "RefCounted"` 是**完备**的判定，`Node`/`Node2D` 没有引用计数可言。没有资源导出的类拿到空列表，整条对账跳过（`ScriptClass.refBearingProperties` 每类算一次）。这只是**预筛**：真正取引用前 `refCountedIds` 仍向引擎问一遍 `NodeAccess.isRefCounted`，所以声明是 `RefCounted` 而对象已死的情形一样不取。
+
+**两个入口都挂了**，因为用户代码有两条路进来：
+
+- `siCall` —— 方法体。挂在 `frame.endCall()` **之后**：释放租约可能把资源降到 0，其析构可能重入本语言，而重入的派发不能看见本帧还活着的 `Callable` 借用。体抛出时**也**对账（`ranUserBody` 在 `userBoundary` 之外置位）：写了字段再抛的体留下的正是同一条过期租约，而 `userBoundary` 已经把异常接住了，这里是唯一能回滚的地方。arity 拒绝与名字未命中不跑——没有用户代码跑过，无账可对。
+- `CallableBridge.invokeHandler` —— 闭包。信号处理器**不是** `siCall`，所以只挂前者的话，闭包里的改写要等到下一次方法调用碰巧到来才被收回。连接只带 owner id，故走 `KotlinScriptType.reconcilePropertyLeases(ownerId)`：类由**实例自己的 `scriptName`** 解析（与 `declaresSignal` 同一个问法），换过脚本的宿主对的是它实际携带的那张表。
+
+**粒度必须写明，不能含糊**：一致性在**派发结束时**恢复，不在赋值那一瞬。没有编译器插件、字段属于用户类，所以"立即"的含义是"回到引擎之前"——由**调用**界定，而不是由宿主寿命界定。跨调用留存的别名（`private var packAlias: MutableList<…>`，字段始终指名同一个容器对象）其改动由下一次派发收回；再没有下一次派发时由 `siFree` 的 `releaseAll` 兜底。这不是"宿主死亡归零"的旧答案：k1–k6 的每一格都在**宿主存活**期间测。
+
+**四格账本**（`KotlinScriptType.count`，未登记的键名会静默什么都不做——§5viginties 那条教训）：`prop_reconcile_take` / `prop_reconcile_drop` / `prop_reconcile_fail`（字段指名的资源取不到引用）/ `prop_reconcile_skip`（引用型属性没有访问器可读回）。后两格**必须为 0**，`_ledgers()` 把它们钉成进程级不变量：任一格非 0 都是一条**静默地永远不还**的租约。
+
+**判据为什么取存活而不是引用计数**：从 GDScript 读 `get_reference_count()` 会把读它的那个 Variant 也算进去（`_refs()` 因此绕道脚本自己的字段），而 k 组要测的是"调用方那一条放掉之后还剩谁"。所以每一格都先把 GDScript 侧引用降到只剩租约，再断 `is_instance_id_valid` 的真假——资源**当场死**就是租约当场还了，宿主全程活着。
+
+**三份负例**（都是真跑出来的，不是"没崩"）：
+
+1. **两个钩子都关**（`p0-2-ownership-before.log`，变异构建 `7dec5acd6792e3ff`）＝改前状态：`failures=31`，k1 3 格 / k2 7 格 / k3 5 格 / k4 5 格 / k5 3 格全红，`j` 组 5 格（含 `owned_live` 不归零、owned 账不平），g 组 3 格（本批按修复改过的两格＋新增的 `prop_reconcile_take` 一格）。**k6 一格未执行**：k5 留下的死包装器使 `kotlin_pack_text` 读 `item.referenceCount` 时在边界内抛出被拒（`SCRIPT ERROR: Invalid call. Nonexistent function 'kotlin_pack_text (via call)'`），GDScript 就地中止函数。这不是判据变弱，而是额外一条证据——**缺租约两个用例之后会变成一次硬调用失败**。
+2. **只关闭包钩子**（`p0-2-closure-negative.log`，`ad3c3654a4bbe193`）：`failures=2`，**只有 k6 红**，k1–k5 与 g 全绿 ⇒ 两个入口互相独立，方法通道的对账盖不住闭包通道。
+3. **把对账改成"全放全取"**（`p0-2-retake-negative.log`，`7804bfe526729e0d`）：`failures=7`——k5 的 take/drop 计数 4 格、k6 的"未改写字段"2 格、g 的 take 1 格，而**所有存活断言全绿**。这条负例的意义是双向的：变异**不泄漏、只 churn**，所以它证明的是那几格计数判据**承重**（一条"全放全取"的实现能骗过所有存活断言），同时也说明票据保持是可单独测量的性质，不是存活断言的副产品。
+
+**g 组随修复改变的两格，改的是期望而不是判据**：`kotlin_keep_style_direct` 之后 `refs` 由 1 变 2、`owned_live` 由 +1 变 +2。原因正是本条：属性现在为 Kotlin 侧的写取了**自己的一条**引用，与引擎 `set` 同形（GDScript `var a = LabelSettings.new(); obj.set("style", a)` 也是 2）。两条引用都在 `siFree` 由同一个 owner 身份归还，`holder.free()` 之后 `owned_live` 仍回到组起点。
+
+**g 组记录的另一方向缺口原样保留、未宣称修好**：`kotlin_hold_style_direct`（Kotlin 侧 `instantiateRef` 之后自己 `release()` 掉创建引用）仍留下悬空包装器——对账跑到时该 id 已死，`isRefCounted` 过滤掉它，故**不取租约**，`prop_get_dead` / `boundary` 那几格断言逐字未动。这是"借用赋值"的另一个方向，属 §5novemdecies 记录的既有边界。
+
+**最终实测**：构建 `f0a382cca0ee13d7`（恢复实现后与首次绿run同哈希），`python3 dev.py check` **exit 0、56 场全绿**（`p0-2-check.log`），`export_probe` `EXPORT_RESULT failures=0`（`p0-2-ownership-after.log`）；尾态 `prop_reconcile_take=8 prop_reconcile_drop=12 prop_reconcile_fail=0 prop_reconcile_skip=0`、`owned_open=42 = owned_released 29 + owned_dropped_on_free 13`、`owned_live=0`、`owned_gone=0`。**产物侧未重跑**（macOS/iOS/Android 指纹落后于工作树），与 #60/#65 一起收。
 
 - 旧登记按 owner ObjectID + resource ObjectID 匹配，不能区别同一节点 set_script 后的新旧脚本，也不能区分同一资源的多条持有引用。现由 OwnedRefs 产生唯一 ticket；每个 Kotlin GodotScript 有独立 referenceIdentity。生成的 ScriptObject.scriptUser 暴露实际用户对象，登记在 BindingLock 内核对 instanceStates[id].scriptUser === owner。检查与登记之间若宿主失效，登记失败并归还刚取得的引用。siFree 按旧脚本身份移除该实例全部 ticket，显式 release 只原子认领一个 ticket；引擎 unreference 在锁外执行，避免重入死锁。
 - 包装器 ownsReference 从 ticket 登记表读取，不保留宿主回收后仍为 true 的过期布尔值。release 不按 owner/resource 猜测哪条引用属于自己。公开 Callable 宿主入口也拒绝已卸载或已被替换的 Kotlin 用户对象。

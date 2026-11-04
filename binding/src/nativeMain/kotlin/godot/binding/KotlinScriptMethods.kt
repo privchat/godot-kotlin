@@ -226,6 +226,16 @@ internal class ScriptClass(
     /** The engine-facing mirror of [properties]; built on first use because it allocates outside the heap. */
     private val propertyInfo: PropertyInfoTable by lazy { PropertyInfoTable(properties) }
 
+    /**
+     * The subset of [properties] whose declared type can name a `RefCounted`, which is the set
+     * [godot.binding.PropertyRefs.reconcile] reads back after a dispatch into user code.
+     *
+     * Computed once per class rather than per call, because the answer comes from the table and never changes: a
+     * class with no resource export carries an empty list and its calls skip the reconcile entirely. See
+     * [godot.binding.ScriptProperty.holdsReferences] for why the declared spelling is enough to decide it.
+     */
+    val refBearingProperties: List<ScriptProperty> = properties.filter { it.holdsReferences }
+
     /** The engine-facing mirror of [methods]; same lazy discipline, and the same permanent-storage contract. */
     private val methodInfo: MethodInfoTable by lazy { MethodInfoTable(methods) }
 

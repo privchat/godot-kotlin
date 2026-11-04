@@ -713,13 +713,19 @@ internal object CallableBridge {
         return false
     }
 
-    private fun invokeHandler(connection: Connection, values: List<SArg>): Boolean =
+    private fun invokeHandler(connection: Connection, values: List<SArg>): Boolean {
         // The last guard is the exception boundary: a closure that throws reaches a C function pointer, and an
         // exception unwinding out of one ends the process. §5quater's funnel is the same funnel here.
-        userBoundary("Callable.${connection.signal}", false) {
+        val ran = userBoundary("Callable.${connection.signal}", false) {
             connection.handler(SignalArgs(values))
             true
         }
+        // P0-2 — a closure is the second entry point into user code, and a field it assigns goes stale exactly like
+        // one a method body assigns: no callback announces either. `siCall` reconciles on its own way out; this is the
+        // same rule here, reached by owner id because a connection carries no `ScriptInstanceData`.
+        KotlinScriptType.reconcilePropertyLeases(connection.ownerId)
+        return ran
+    }
 
 }
 

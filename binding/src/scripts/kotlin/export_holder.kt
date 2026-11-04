@@ -116,6 +116,89 @@ class ExportHolder : Node2D() {
         return id
     }
 
+    // --- P0-2: the Kotlin-side write path, which reaches no `set()` callback ------------------------------------
+    //
+    // Every method below is an ordinary field write — the same statement a game would write — and none of them
+    // announces itself to the engine. `PropertyRefs.reconcile` runs when the dispatch that contains them returns,
+    // which is what makes the property's reference come back at the end of the call instead of at the death of the
+    // host. `export_probe.gd` case group k measures that, and the *liveness* of the resource rather than its
+    // reference count, because a count read from GDScript also carries the Variant that read it.
+
+    /** The old value's id, so the driver can name what was replaced without a second call. */
+    fun kotlin_clear_style(): Long {
+        val previous = style?.instanceId ?: 0L
+        style = null
+        return previous
+    }
+
+    fun kotlin_swap_style(other: RefCounted): Long {
+        val previous = style?.instanceId ?: 0L
+        style = other
+        return previous
+    }
+
+    /** Whole-container replacement: the list the field names after this is a different list object. */
+    fun kotlin_set_pack(items: List<RefCounted>): Long {
+        val previous = pack.size.toLong()
+        pack = items
+        return previous
+    }
+
+    fun kotlin_set_styles(values: Map<String, RefCounted>): Long {
+        val previous = styles.size.toLong()
+        styles = values
+        return previous
+    }
+
+    // The mutable-alias path, which is the harder half: the field keeps naming the *same* list object across calls
+    // and the elements change underneath it. Nothing about the field is reassigned, so the only thing that can
+    // notice is a read-back at the dispatch boundary.
+    private var packAlias: MutableList<RefCounted> = mutableListOf()
+    private var stylesAlias: MutableMap<String, RefCounted> = mutableMapOf()
+
+    fun kotlin_pack_begin(): Long {
+        packAlias = mutableListOf()
+        pack = packAlias
+        return pack.size.toLong()
+    }
+
+    fun kotlin_pack_add(other: RefCounted): Long {
+        packAlias.add(other)
+        return pack.size.toLong()
+    }
+
+    fun kotlin_pack_remove_last(): Long {
+        if (packAlias.isNotEmpty()) packAlias.removeAt(packAlias.size - 1)
+        return pack.size.toLong()
+    }
+
+    fun kotlin_styles_begin(): Long {
+        stylesAlias = mutableMapOf()
+        styles = stylesAlias
+        return styles.size.toLong()
+    }
+
+    fun kotlin_styles_put(key: String, other: RefCounted): Long {
+        stylesAlias[key] = other
+        return styles.size.toLong()
+    }
+
+    fun kotlin_styles_remove(key: String): Long {
+        stylesAlias.remove(key)
+        return styles.size.toLong()
+    }
+
+    /**
+     * A closure that clears the field, connected to this instance's own `joined` signal.
+     *
+     * The second entry point into user code: a signal handler is not a `siCall`, so if the reconcile only ran there
+     * a closure's write would stay unowned until the next method call happened to arrive.
+     */
+    fun kotlin_connect_clear_style(): Long =
+        Godot.connect(this, "joined", this) { amount ->
+            if (amount > 0L) style = null
+        }
+
     // The sanctioned guard: a wrapper can ask whether its id is still addressable before reading through it, so a
     // field left pointing at a dead object answers instead of raising through the call boundary.
     fun kotlin_style_refs_safe(): Long {

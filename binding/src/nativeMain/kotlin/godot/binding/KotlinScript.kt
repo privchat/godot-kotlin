@@ -278,6 +278,26 @@ internal object KotlinScriptType {
     var propLeaseFails = 0L
         private set
     /**
+     * P0-2 — the Kotlin-side write path's ownership cells, one per thing [godot.binding.PropertyRefs.reconcile] can
+     * do at a dispatch boundary.
+     *
+     * They exist because the fix is invisible in every other number: a lease that is not given back looks exactly
+     * like a lease that is still correctly held (`owned_live` stays positive, the resource stays alive, nothing
+     * crashes), and the only way a driver can tell "the field stopped naming it and the reference came back" from
+     * "the host died and took everything with it" is a counter that fires at the moment of the return. `take` and
+     * `drop` are the two directions, `fail` is a name the property could not be given a reference for, and `skip` is
+     * a table that produced no accessor — which must stay 0, because a skipped property is a lease that never comes
+     * back.
+     */
+    var propertyReconcileTakes = 0L
+        private set
+    var propertyReconcileDrops = 0L
+        private set
+    var propertyReconcileFails = 0L
+        private set
+    var propertyReconcileSkips = 0L
+        private set
+    /**
      * B3 — the engine's typed-container constructor refused the element rule this binding asked for, one cell for
      * `Array` and one for `Dictionary` because the two constructors have different argument lists and a driver
      * narrowing a failure to one of them should not have to read the ledger around it.
@@ -523,6 +543,10 @@ internal object KotlinScriptType {
             "obj_gone" -> objectGone++
             "prop_get_dead" -> propGetDead++
             "prop_lease_fail" -> propLeaseFails++
+            "prop_reconcile_take" -> propertyReconcileTakes++
+            "prop_reconcile_drop" -> propertyReconcileDrops++
+            "prop_reconcile_fail" -> propertyReconcileFails++
+            "prop_reconcile_skip" -> propertyReconcileSkips++
             "typed_array_fail" -> typedArrayFails++
             "typed_dict_fail" -> typedDictionaryFails++
             "sig_emits" -> signalEmits++
@@ -583,6 +607,21 @@ internal object KotlinScriptType {
      */
     fun declaresSignal(ownerId: Long, signal: String): Boolean =
         instanceState(ownerId)?.let { generatedScriptClasses[it.scriptName]?.declaresSignal(signal) } == true
+
+    /**
+     * Put the leases of [ownerId]'s exported properties back in agreement with what its Kotlin fields name, from an
+     * entry point that has only the owner id — the closure channel, which reaches user code without going through
+     * [siCall] and therefore has no `ScriptInstanceData` to read the class off.
+     *
+     * Resolving the class through the *instance's* `scriptName` rather than through the connection is what keeps this
+     * honest after a re-script: [declaresSignal] asks the same question the same way, so a host whose script was
+     * swapped reconciles against the table it actually carries.
+     */
+    fun reconcilePropertyLeases(ownerId: Long) {
+        val state = instanceState(ownerId) ?: return
+        val scriptClass = generatedScriptClasses[state.scriptName] ?: return
+        PropertyRefs.reconcile(state, scriptClass.refBearingProperties)
+    }
 
     /**
      * Dispatch counts per method name, so the driver can tell *which* table entries the engine itself
@@ -706,6 +745,8 @@ internal object KotlinScriptType {
             "name_fail=$nameFails " +
             "obj_gone=$objectGone typed_array_fail=$typedArrayFails typed_dict_fail=$typedDictionaryFails " +
             "prop_get_dead=$propGetDead prop_lease_fail=$propLeaseFails " +
+            "prop_reconcile_take=$propertyReconcileTakes prop_reconcile_drop=$propertyReconcileDrops " +
+            "prop_reconcile_fail=$propertyReconcileFails prop_reconcile_skip=$propertyReconcileSkips " +
             "sig_emits=$signalEmits sig_emit_refused=$signalEmitRefused sig_emit_quiet=$signalEmitQuiet " +
             "sig_reads=$signalArgumentReads sig_arg_refused=$signalArgumentRefusals " +
             "script_methods=$scriptMethodListCalls script_methods_appended=$scriptMethodsAppended " +
@@ -1407,6 +1448,9 @@ private fun siCall(
         return
     }
     val frame = ScriptCallFrame(arguments, argumentCount, rReturn, rError)
+    // Set only on the path that actually ran a body: an arity refusal and a name miss execute no user code, so
+    // there is nothing for the reconcile at the bottom to agree with and running it would only cost reads.
+    var ranUserBody = false
     // The name alone does not pick a body any more: a class may hold two entries under one name as long as no call
     // count reaches both, so the window is part of the lookup and a miss against the window is an arity answer,
     // not "no such method".
@@ -1439,6 +1483,9 @@ private fun siCall(
             } finally {
                 ScriptDebugStack.pop()
             }
+            // On the throwing path too: a body that wrote a field and then raised left the same stale lease behind,
+            // and [userBoundary] has already caught it, so this is the only place the rollback can happen.
+            ranUserBody = true
             if (!completed) invalidMethod(rReturn, rError)
         }
         // GDScript's own two numbers (gdscript_vm.cpp:526-534): the minimum a defaulted method accepts, and the
@@ -1459,6 +1506,22 @@ private fun siCall(
     // The caller's argument Variants die with this frame, so a `Callable` argument that was never retained has
     // nowhere left to point. Every path above has already answered; this one does the bookkeeping.
     frame.endCall()
+    // P0-2 — the ownership half of the bookkeeping, and the reason a Kotlin field write is not a leak.
+    //
+    // A field the body assigned reaches no callback: `style = other` is an ordinary write into the user's own class,
+    // which this binding has no compiler plugin to instrument. So the leases [PropertyRefs] took on the engine's
+    // behalf go stale the moment the body does it, and until now the only thing that corrected them was
+    // [OwnedRefs.releaseAll] in `siFree` — the host's whole lifetime, which is exactly the "eventually zeroes out
+    // when the host dies" answer the acceptance criterion rejects. Reconciling here means the reference comes back
+    // before control returns to the engine, through the same take-and-release machinery `siSet` uses.
+    //
+    // After `endCall` deliberately: releasing a lease can drop a resource to zero, its destructor can reenter this
+    // language, and a reentrant dispatch must not find this frame's `Callable` borrows still live.
+    if (ranUserBody) {
+        userBoundary("${instance.scriptClass.name}.property-reconcile", Unit) {
+            PropertyRefs.reconcile(instance.state, instance.scriptClass.refBearingProperties)
+        }
+    }
 }
 
 /**

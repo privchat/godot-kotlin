@@ -265,6 +265,16 @@ internal object OwnedRefs {
 
     fun isRegistered(ticket: Long): Boolean = withBindingLock { leases.containsKey(ticket) }
 
+    /**
+     * The object a ticket was taken on, or null once the ticket is gone.
+     *
+     * [PropertyRefs.reconcile] matches the tickets a property holds against the ids its field names *now*, and a
+     * ticket is an opaque number: without this the diff could only be "release everything, take everything", which
+     * would drop a resource to zero between the two halves. Reading the id costs one lock acquisition per ticket and
+     * makes the diff exact instead.
+     */
+    fun handleIdOf(ticket: Long): Long? = withBindingLock { leases[ticket]?.handleId }
+
     /** Claim exactly this lease once, then return its reference outside the lock (engine calls may reenter). */
     fun release(ticket: Long): Boolean {
         val lease = withBindingLock {
