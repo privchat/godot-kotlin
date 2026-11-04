@@ -227,6 +227,7 @@ B5 语义源码分析（a/b/c 三批）**已全部完成** → B6 发布：macOS
 
 ## 最近提交
 
+- P0-2/#62 导出字段直写的**写入时**所有权（评审交回 `d36c058` 后重做；矩阵 6.13/3.3 改闭合；ABI 新增 §5untriginties、§5triginties 降级为防线）：`833a7c0`，见 TODO.md 2026-11-04 执行记录、`logs/qoder-parity/p0-2-write-time-{check,after}.log` 与三份 `…-negative-{setter,settle,order}.log`。部署摘要 `6e01d184ef51b33f`（脚手架剥离后曾逐字节回到 `4ae9c90f7a4daa8e`，其后只有注释里的行号引用修正），`dev.py check` 56 场 exit 0。**未推送（远端未提供）**；产物侧（macOS/iOS/Android）未随本批重跑，与 #60 的成对重导出、#65 的"`export_probe` 进共同 `PROBES`"合并收。
 - P0-2/#62 Kotlin 侧直写导出字段的所有权对账（评审清单第二条；矩阵新增 6.13；ABI §5triginties）：`d36c058`，见 TODO.md 2026-11-04 执行记录、`logs/qoder-parity/p0-2-{ownership-before,closure-negative,retake-negative,ownership-after,check}.log`。**未推送（远端未提供）**；产物侧（macOS/iOS/Android）未随本批重跑，与 #60 的成对重导出、#65 的"`export_probe` 进共同 `PROBES`"合并收。
 - P0-1/#61 Variant 槽只在真的构造过之后才释放（评审清单第一条；矩阵新增 6.12；连带修掉 `walkIndexed`/`readDictionary` 复用槽被粘性 `released` 卡死的回归）：`c3ad857`，见 TODO.md 2026-11-04 执行记录、docs/M2_SCRIPT_LANGUAGE_ABI.md §5novemviginties、`logs/qoder-parity/p0-1-slot-{before,negative,after,check,objlist-regression,objlist-after}.log`。**未推送（远端未提供）**；产物侧（macOS/iOS/Android）未随本批重跑，与 #60 的成对重导出合并收。
 - B7b/#22 内置调试器协议的机器侧（矩阵 5.3/5.4/5.5 与 5.6/5.7 的一半；5.1 断点与 5.2 单步判为从 GDExtension 不可达；连带更正 ABI §3bis 的标量 EncodeT）：`6092e0d`，见 TODO.md 的 C 段四条与 2026-11-04 执行记录、docs/M2_SCRIPT_LANGUAGE_ABI.md §5octoviginties、README `check` 那条里的 `debugger_probe`、`logs/qoder-parity/b7b-debugger-{before,negative-frame-order,after}.log` 与 `b7b-corpus-negative.log`
