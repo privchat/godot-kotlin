@@ -89,7 +89,88 @@ def java_env():
     return env
 
 
-def build(release=False):
+LSOF = None
+
+
+def lsof():
+    global LSOF
+    if LSOF is None:
+        LSOF = shutil.which("lsof") or "/usr/sbin/lsof"
+    return LSOF
+
+
+def library_holders(path):
+    """Every pid holding `path` open or mapped — the set an in-place rewrite of a dylib would poison.
+
+    `lsof -t` exits 1 with no output when nothing holds the file, so only any other status is a real failure:
+    a lookup that silently returned nothing would read as "safe to write" on a machine where lsof is broken.
+    """
+    busy = subprocess.run([lsof(), "-t", str(path)], text=True, capture_output=True)
+    if busy.returncode not in (0, 1):
+        raise RuntimeError("Could not check whether Godot is using the deployed library: " + busy.stderr)
+    return [int(pid) for pid in busy.stdout.split()]
+
+
+def mapped_inodes(pid, lib_name=LIB_NAME):
+    """Every inode `pid` holds under `lib_name`, read from `lsof -p PID -Fn -F i`.
+
+    The name lsof prints comes from the vnode, so it does not follow a rename: the only field that says which
+    generation a running process actually mapped is the inode. Records are split on their `f` (descriptor) line
+    because `i` and `n` do not arrive in a documented order.
+    """
+    listing = subprocess.run([lsof(), "-p", str(pid), "-Fn", "-F", "i"], text=True, capture_output=True)
+    inodes, record = set(), {}
+    for line in listing.stdout.splitlines():
+        if line.startswith("f"):
+            if lib_name in record.get("n", ""):
+                inodes.add(record.get("i"))
+            record = {}
+        elif line.startswith("i") and line[1:].isdigit():
+            record["i"] = int(line[1:])
+        elif line.startswith("n"):
+            record["n"] = line[1:]
+    if lib_name in record.get("n", ""):
+        inodes.add(record.get("i"))
+    return {inode for inode in inodes if inode is not None}
+
+
+def staged_deploy(built=BUILT, deployed=DEPLOYED):
+    """Publish the freshly linked library at `deployed` without writing into the inode anyone has mapped.
+
+    `deployDebugMacos` is a Gradle `Copy`, so it opens the destination and rewrites its bytes. Measured on this
+    machine (`verify-editor-rebuild`, phase 5): with a live Godot holding that inode, the write is not refused,
+    the running process prints nothing — and the *next* process to map the path is killed by the page validator
+    (`EXC_BAD_ACCESS`, `SIGKILL (Code Signature Invalid)`, `termination {namespace: CODESIGNING, indicator:
+    Invalid Page}`). A copy to a sibling followed by `os.replace` publishes the same bytes through a new inode,
+    which is the one thing a live process cannot observe. Returns (inode before, inode after).
+    """
+    before = deployed.stat().st_ino if deployed.exists() else None
+    staging = deployed.with_name(deployed.name + ".staged")
+    with open(built, "rb") as source, open(staging, "wb") as target:
+        shutil.copyfileobj(source, target)
+        target.flush()
+        os.fsync(target.fileno())
+    os.replace(staging, deployed)
+    # The symbol bundle is not mapped by anything, so replacing the directory in place cannot poison it — but it
+    # has to travel with the library, or the UUID→dSYM chain the debugger and `symbolicate` depend on goes stale.
+    dsym = Path(str(deployed) + ".dSYM")
+    if dsym.exists():
+        shutil.rmtree(dsym)
+    shutil.copytree(str(built) + ".dSYM", str(dsym))
+    return before, deployed.stat().st_ino
+
+
+def link_and_sources(name="build"):
+    """Compile the debug library and refresh the deployed `.kt` copies, leaving the deployed library alone.
+
+    These are the two tasks `deployDebugMacos` already depends on, so the staged path compiles byte-for-byte what
+    the Copy path compiles; only the publication of the result differs.
+    """
+    execute([str(BINDING / "gradlew"), "-p", str(BINDING), "--console=plain",
+             "linkDebugSharedMacosArm64", "deployScriptSources"], name, env=java_env(), timeout=900)
+
+
+def build(release=False, staged=False):
     """Compile and deploy one variant, then prove the project loads exactly what Gradle produced.
 
     The two variants are not two names for one file: `.gdextension` carries `macos.debug.arm64` and
@@ -98,24 +179,33 @@ def build(release=False):
     so a debug product and a release product load different bytes. Each variant therefore gets its own
     deployment manifest — `debug_uuid` / `release_uuid` — and the export pass compares its product against
     the one for its own variant.
+
+    `staged` is the editor-open path: the library reaches the project through a rename instead of through the
+    destination's bytes, so a running Godot keeps the image it loaded while the next one gets the new one. It is
+    debug-only because the debug library is the only one a resident editor maps (`debug` is a feature of the
+    editor binary), and it is the only shape that does not need the developer to close the editor first.
     """
+    if staged and release:
+        raise RuntimeError("Staged deployment covers the debug library, the one a resident editor maps; "
+                           "a release deploy has no live mapper to work around")
     task = "deployReleaseMacos" if release else "deployDebugMacos"
     built = RELEASE_BUILT if release else BUILT
     deployed = RELEASE_DEPLOYED if release else DEPLOYED
     uuid_key = "release_uuid" if release else "debug_uuid"
     manifest_name = "deployment-release.json" if release else "deployment.json"
-    # Replacing an inode already mapped into Godot is not a reload strategy.
-    if deployed.exists():
-        lsof = shutil.which("lsof") or "/usr/sbin/lsof"
-        busy = subprocess.run([lsof, "-t", str(deployed)], text=True, capture_output=True)
-        if busy.stdout.strip():
-            raise RuntimeError("Godot is using the deployed library. Close that Godot process before deploying.")
-        if busy.returncode not in (0, 1):
-            raise RuntimeError("Could not check whether Godot is using the deployed library: " + busy.stderr)
+    holders = library_holders(deployed) if deployed.exists() else []
+    if holders and not staged:
+        raise RuntimeError(f"Godot (pid {' '.join(map(str, holders))}) is using the deployed library. "
+                           "Close that Godot process before deploying, or use `dev.py build-staged`.")
     env = java_env()
-    # The deployment task's source-copy dependency also waits for a successful link.
-    execute([str(BINDING / "gradlew"), "-p", str(BINDING), "--console=plain", task],
-            "build-release" if release else "build", env=env, timeout=900)
+    if staged:
+        # Link and source-copy only — neither touches the mapped destination.
+        link_and_sources()
+        staged_deploy(built, deployed)
+    else:
+        # The deployment task's source-copy dependency also waits for a successful link.
+        execute([str(BINDING / "gradlew"), "-p", str(BINDING), "--console=plain", task],
+                "build-release" if release else "build", env=env, timeout=900)
     if digest(built) != digest(deployed):
         raise RuntimeError(f"Deployed {task} dylib differs from the build output")
     sources = BINDING / "src/scripts/kotlin"
@@ -139,15 +229,17 @@ def build(release=False):
         ensure_editor_import()
 
 
-def run_scene(scene, name, *, manual=False, expected=None, extra_env=None, residue=None):
+def run_scene(scene, name, *, manual=False, expected=None, extra_env=None, residue=None, error_lines=None,
+              quit_after=600):
     env = os.environ.copy()
     env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
     env.update(extra_env or {})
     if manual:
         env["GODOT_KOTLIN_MANUAL_LOADER"] = "1"
-    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT), "--quit-after", "600",
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT), "--quit-after", str(quit_after),
                       "res://scene/" + scene + ".tscn"], name, env=env, timeout=60)
-    validate_scene_output(scene, name, output, expected=expected, extra_env=extra_env, residue=residue)
+    validate_scene_output(scene, name, output, expected=expected, extra_env=extra_env, residue=residue,
+                          error_lines=error_lines)
 
 
 def validate_scene_output(scene, name, output, *, expected=None, extra_env=None, residue=None, error_lines=None):
@@ -155,7 +247,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         raise RuntimeError(f"{name}: missing success marker {expected!r}")
     failure = (r"failures=[1-9]\d*|"
                r"(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|DEFECT|"
-               r"REFCOUNT|CLOSURE|CALLABLE|STRESS|THREADREF|ARRAY|OBJLIST|BOUNDARY|MEMBER|LEAK|EXPORT|API|SYNTAX|SOURCELESS)_FAIL|ERROR: automatic")
+               r"REFCOUNT|CLOSURE|CALLABLE|STRESS|THREADREF|ARRAY|OBJLIST|BOUNDARY|MEMBER|LEAK|EXPORT|API|SYNTAX|SOURCELESS|REBUILD)_FAIL|ERROR: automatic")
     if residue is None:
         failure = r"Leaked instance|leaked at exit|" + failure
     elif re.search(r"Leaked instance", output):
@@ -239,6 +331,11 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # lines, so a third failure elsewhere cannot hide behind them.
         "sourceless_probe": [r"Failed loading resource: res://scripts/no_such_script\.kt",
                              r"Error loading resource: 'res://scripts/no_such_script\.kt'"],
+        # B7a's mixed state: the `.kt` is on disk but the mapped image's registry never recorded it, so the load is
+        # refused and the engine prints that refusal once. The `before` run passes `error_lines=1` for exactly this
+        # line (unlike `sourceless_probe`, whose loader failure adds a wrapper line); the `after` run passes
+        # `error_lines=0`, which is what makes the pair a claim about the image rather than about the file.
+        "editor_rebuild_probe": [r"Failed loading resource: res://scripts/late_probe\.kt"],
     }
     # Both scans below go through `engine_diagnostic_lines`, so a diagnostic the merged stdout/stderr pipe glued to
     # the tail of another line is counted here exactly where the release table counted it.
@@ -904,6 +1001,336 @@ def verify_rebuild():
     print("Changed user code executed in a fresh Godot process; original source/deployment restored")
 
 
+# --------------------------------------------------------------------------- B7a: rebuilding with the editor open
+#
+# `verify-rebuild` above answers "does a recompile change what the *next* Godot process runs?" and it can only
+# answer that by starting processes one at a time — every run there has no editor open. Matrix 4.5 asks the other
+# question: what does a developer who leaves the editor open actually get? Measured on this machine, the pipeline
+# has two shapes with opposite outcomes, so this pass proves both and ships the one that is safe:
+#
+#  * the in-place shape. `deployDebugMacos` is a Gradle `Copy`: it opens the destination and rewrites its bytes.
+#    Nothing refuses that write while a Godot process maps the file — no `ETXTBSY`, same inode, exit 0, and the
+#    running editor prints nothing. What the write leaves behind is a path the *next* process cannot map: dyld
+#    dies in the page validator (`EXC_BAD_ACCESS` / `SIGKILL (Code Signature Invalid)` /
+#    `termination {namespace: "CODESIGNING", indicator: "Invalid Page"}`) before any script runs. That is the
+#    hazard `build()`'s `lsof` guard protects, and phase 5 reproduces it rather than asserting it.
+#  * the staged shape. Link, copy the sources, then publish the library through `os.replace`: the running editor
+#    keeps the inode it mapped, the path gets a new one, and the next process answers the new code.
+#
+# Between them sits the mixed state the developer lives through while the rename happens: the `.kt` on disk is
+# the new generation and the machine code in every live process is the old one. Nothing migrates — the new method
+# stays unreachable, the new script path stays on disk yet unresolvable (B6b: `_exists` answers from the registry
+# compiled into the binary), and the live instance keeps counting on its own fields. The driver that says so with
+# its own samples is `scene/editor_rebuild_probe.gd`; 运行态迁移 and 机器码换代 are separate cells in 4.6 because
+# this pass shows that neither happens.
+
+LATE_PROBE_SOURCE = """// B7a's second-generation script. `dev.py verify-editor-rebuild` writes this file, deploys it, and removes it
+// again: it exists to be the thing the *old* mapped image has no registry entry for while the new one has.
+package test.project
+
+import godot.scripting.Node2D
+
+class LateProbe : Node2D() {
+    fun kotlin_late_ping(): String = "late-from-late-probe"
+
+    fun kotlin_state(): String = "script=LateProbe"
+}
+"""
+
+
+def resident_editor(name, *, timeout=120):
+    """Start a headless editor that stays open, and wait until it has the deployed library mapped.
+
+    This is the process a developer leaves running; `--headless` only takes away the window, not the mapping. The
+    wait is on the inode rather than on `lsof -t <path>` because the file the editor maps is what the later phases
+    reason about, and the path is a name that can be swapped out from under it.
+    """
+    log = LOGS / (name + ".log")
+    LOGS.mkdir(parents=True, exist_ok=True)
+    handle = log.open("w")
+    process = subprocess.Popen([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT)],
+                               cwd=str(ROOT), stdout=handle, stderr=subprocess.STDOUT, env=os.environ.copy())
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if process.poll() is not None:
+            handle.close()
+            raise RuntimeError(f"{name}: the editor exited with {process.returncode} before mapping the library; "
+                               f"see {log}")
+        if DEPLOYED.stat().st_ino in mapped_inodes(process.pid):
+            return process, handle, log
+        time.sleep(0.5)
+    process.kill()
+    handle.close()
+    raise RuntimeError(f"{name}: no editor mapped {DEPLOYED} within {timeout} s; see {log}")
+
+
+def close_editor(live):
+    """Terminate a resident editor and say how many lines and how many errors it left behind."""
+    process, handle, log = live
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+    handle.close()
+    text = log.read_text()
+    return {"pid": process.pid, "exit": process.returncode, "lines": len(text.splitlines()),
+            "error_lines": sum(1 for line in text.splitlines() if DIAGNOSTIC_MARKER.search(line)),
+            "library_complaints": [line for line in text.splitlines() if LIB_NAME in line][:4]}
+
+
+def run_scene_live(scene, name, *, env, at_ready, timeout=180, quit_after=1200):
+    """Run `scene` in a live Godot process and call `at_ready` while that process is still ticking.
+
+    The handoff is a file, not the child's stdout: Godot's `print` goes through a stream that is fully buffered
+    whenever stdout is not a terminal, so reading the pipe would deliver the first sample only after the process
+    had already exited — the mid-run deploy would then land after the run and prove nothing. The scene writes
+    `GODOT_KOTLIN_REBUILD_READY` itself, and its output goes to a log file rather than a pipe, which also removes
+    the other classic failure here: mixing `readline()` with `communicate()` on one pipe discards whatever the
+    child had already buffered, which made an earlier measurement of this shape report exit 0 with no child
+    output at all. `--quit-after` is lifted above the scene's own frame budget so `probe_result.finish`'s closing
+    frames are not what ends the run.
+    """
+    ready = LOGS / (name + "-ready.flag")
+    if ready.exists():
+        ready.unlink()
+    log = LOGS / (name + ".log")
+    env = dict(env)
+    env["GODOT_KOTLIN_REBUILD_READY"] = str(ready)
+    LOGS.mkdir(parents=True, exist_ok=True)
+    handle = log.open("w")
+    process = subprocess.Popen([str(ENGINE), "--headless", "--path", str(PROJECT), "--quit-after", str(quit_after),
+                                "res://scene/" + scene + ".tscn"], cwd=str(ROOT), env=env,
+                               stdout=handle, stderr=subprocess.STDOUT)
+    try:
+        deadline = time.time() + timeout
+        while not ready.exists():
+            if process.poll() is not None:
+                raise RuntimeError(f"{name}: exited with {process.returncode} before taking its first sample; "
+                                   f"see {log}")
+            if time.time() > deadline:
+                raise RuntimeError(f"{name}: no first sample within {timeout} s; see {log}")
+            time.sleep(0.05)
+        at_ready()
+        still_running = process.poll() is None
+        code = process.wait(timeout=timeout)
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+        handle.close()
+    if ready.exists():
+        ready.unlink()
+    output = log.read_text()
+    log.write_text(output + f"DEVELOPMENT_EXIT_CODE={code}\n")
+    return code, output, still_running
+
+
+def codesign_reports(pids):
+    """The OS reports for the processes in `pids` that were killed over a page they could not validate.
+
+    This death is not a Kotlin fault and never lists our dylib in `usedImages`: dyld is killed while it is still
+    mapping the file, so `read_crash_reports`' UUID filter cannot see it. The match is on the pid the report
+    records, not on file dates — measured here: ReportCrash wrote this pass's report and left the previous one
+    with the *same* mtime, so "written since the kill" would have handed back last pass's death as evidence.
+    """
+    for path in sorted(DIAGNOSTIC_REPORTS.glob("*.ips"), key=lambda item: item.stat().st_mtime):
+        try:
+            doc = json.loads(path.read_text().split("\n", 1)[1])
+        except (IndexError, ValueError):
+            continue
+        if doc.get("pid") not in pids:
+            continue
+        exception = doc.get("exception") or {}
+        termination = doc.get("termination") or {}
+        if termination.get("namespace") == "CODESIGNING" or "Code Signature" in (exception.get("signal") or ""):
+            yield {"report": str(path), "pid": doc.get("pid"), "exception": exception,
+                   "termination": termination,
+                   "region": (doc.get("vmRegionInfo") or "").splitlines()[:4]}
+
+
+def wait_codesign_report(pids, seconds=None):
+    """The codesigning report for one of `pids`, or None — the OS writes these up to half a minute late."""
+    deadline = time.time() + (REPORT_WAIT_SECONDS if seconds is None else seconds)
+    while time.time() < deadline:
+        found = list(codesign_reports(pids))
+        if found:
+            return found[0]
+        time.sleep(1)
+    return None
+
+
+def verify_editor_rebuild():
+    """Matrix 4.5 (and the 4.6 cells): measure both deploy shapes with a real editor open, ship the safe one."""
+    source = BINDING / "src/scripts/kotlin/player.kt"
+    late = BINDING / "src/scripts/kotlin/late_probe.kt"
+    original = source.read_text()
+    staged_ping, hazard_ping = "pong-staged-deploy", "pong-hazard-image"
+    insertion = 'fun kotlin_ping(): String = "pong"'
+    if insertion not in original or late.exists():
+        raise RuntimeError("verify-editor-rebuild expects the untouched player.kt and no late_probe.kt")
+    live, evidence = [], {}
+    base = {"deployed_digest": digest(DEPLOYED), "deployed_inode": DEPLOYED.stat().st_ino,
+            "built_digest": digest(BUILT)}
+
+    def keep(entry):
+        live.append(entry)
+        return entry
+
+    try:
+        # Phase 1 — the baseline, so every later claim has a "before" to be measured against.
+        run_scene("revision_probe", "rebuild-editor-baseline", expected="REVISION_RESULT failures=0",
+                  extra_env={"GODOT_KOTLIN_EXPECT_PING": "pong"})
+        evidence["phase1_baseline"] = base
+
+        # Phase 2 — a resident editor, and the guard is now true: `build()` refuses, and refusing changes nothing.
+        editor_a = keep(resident_editor("editor-rebuild-a"))
+        evidence["phase2_editor"] = {"pid": editor_a[0].pid, "inode_mapped": sorted(mapped_inodes(editor_a[0].pid))}
+        refused = None
+        try:
+            build()
+        except RuntimeError as failure:
+            refused = str(failure)
+        if refused is None or "build-staged" not in refused:
+            raise RuntimeError("phase 2: `dev.py build` deployed over a live mapper instead of refusing: " + str(refused))
+        if digest(DEPLOYED) != base["deployed_digest"] or DEPLOYED.stat().st_ino != base["deployed_inode"]:
+            raise RuntimeError("phase 2: the refusal still changed the deployed library")
+        evidence["phase2_guard_refused"] = refused
+
+        # Phase 3 — the safe recompile: new sources and a new image, published by rename, with the editor open.
+        source.write_text(original.replace(insertion,
+                                            f'fun kotlin_ping(): String = "{staged_ping}"\n\n'
+                                            "    fun kotlin_late_method(): String = \"late-on-player\"", 1))
+        late.write_text(LATE_PROBE_SOURCE)
+        link_and_sources("editor-rebuild-link")
+        built_now, deployed_now = digest(BUILT), digest(DEPLOYED)
+        evidence["phase3_link"] = {
+            "built_changed": built_now != base["built_digest"],
+            "deployed_untouched": deployed_now == base["deployed_digest"],
+            "inode_untouched": DEPLOYED.stat().st_ino == base["deployed_inode"],
+            "late_source_deployed": (PROJECT / "scripts/late_probe.kt").exists()}
+        if not all(evidence["phase3_link"].values()):
+            raise RuntimeError(f"phase 3: linking with the editor open gave {evidence['phase3_link']}")
+
+        # Phase 4 — the mixed state, live: the driver starts on the old image, the library is swapped while it
+        # ticks, and it reports whether anything inside it moved.
+        env = os.environ.copy()
+        env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+        env.update({"GODOT_KOTLIN_PROBE": "editor_rebuild_probe", "GODOT_KOTLIN_REBUILD_STATE": "before",
+                    "GODOT_KOTLIN_EXPECT_PING": "pong"})
+        swap = {}
+        code, output, ticking = run_scene_live(
+            "editor_rebuild_probe", "editor-rebuild-mixed", env=env,
+            at_ready=lambda: swap.update(dict(zip(("before", "after"), staged_deploy()))))
+        validate_scene_output("editor_rebuild_probe", "editor-rebuild-mixed", output,
+                              expected="REBUILD_RESULT failures=0", extra_env=env, error_lines=1)
+        if code != 0:
+            raise RuntimeError(f"phase 4: the live mixed-state run exited {code}; see {LOGS / 'editor-rebuild-mixed.log'}")
+        if not ticking:
+            raise RuntimeError("phase 4: the driver process had already exited when the staged deploy ran, so the "
+                               "swap was not a mid-run swap")
+        samples = re.findall(r"REBUILD_SAMPLE (\S+) frame=\d+ (ping=\S+ late_method=\S+ late_disk=\S+ late_registered=\S+) bumps=(\d+)", output)
+        cells = {sample[1] for sample in samples}
+        bumps = [int(sample[2]) for sample in samples]
+        if len(samples) < 15 or len(cells) != 1:
+            raise RuntimeError(f"phase 4: {len(samples)} samples covering {len(cells)} distinct cells; the live "
+                               "process was expected to answer one way throughout")
+        if bumps != list(range(bumps[0], bumps[0] + len(bumps))):
+            raise RuntimeError(f"phase 4: the live instance's counter is not one per sample: {bumps}")
+        if swap["before"] != base["deployed_inode"] or swap["after"] == swap["before"]:
+            raise RuntimeError(f"phase 4: the staged deploy did not move the path to a new inode: {swap}")
+        if editor_a[0].poll() is not None:
+            raise RuntimeError("phase 4: the resident editor exited when the deployed library was replaced")
+        if base["deployed_inode"] not in mapped_inodes(editor_a[0].pid):
+            raise RuntimeError("phase 4: the resident editor is no longer holding the inode it mapped")
+        evidence["phase4_mixed_state"] = {
+            "samples": len(samples), "distinct_cells": cells.pop(), "first_frame": samples[0][0],
+            "last_frame": samples[-1][0], "bump_span": [bumps[0], bumps[-1]], "inode_swap": swap,
+            "deploy_landed_while_ticking": ticking,
+            "editor_pid_still_mapping_old_inode": base["deployed_inode"]}
+
+        # Phase 5 — a fresh process on the new image answers every one of those the other way.
+        run_scene("editor_rebuild_probe", "editor-rebuild-after", expected="REBUILD_RESULT failures=0",
+                  extra_env={"GODOT_KOTLIN_PROBE": "editor_rebuild_probe", "GODOT_KOTLIN_REBUILD_STATE": "after",
+                             "GODOT_KOTLIN_EXPECT_PING": staged_ping}, error_lines=0, quit_after=1200)
+        evidence["phase5_after_rename"] = {"deployed_digest": digest(DEPLOYED), "built_digest": digest(BUILT),
+                                            "identity": digest(DEPLOYED) == digest(BUILT)}
+        if not evidence["phase5_after_rename"]["identity"]:
+            raise RuntimeError("phase 5: the deployed library is not what Gradle built")
+        evidence["phase5_editor_closed"] = close_editor(live.pop(0))
+
+        # Phase 6 — the hazard, reproduced on the project's own task rather than asserted: an editor maps the
+        # path as it now stands, `deployDebugMacos` rewrites it in place, and the next process dies for it.
+        editor_b = keep(resident_editor("editor-rebuild-b"))
+        mapped_inode = DEPLOYED.stat().st_ino
+        staged_digest = digest(DEPLOYED)
+        source.write_text(original.replace(insertion, f'fun kotlin_ping(): String = "{hazard_ping}"', 1))
+        execute([str(BINDING / "gradlew"), "-p", str(BINDING), "--console=plain", "deployDebugMacos"],
+                "editor-rebuild-hazard-deploy", env=java_env(), timeout=900)
+        hazard_digest = digest(DEPLOYED)
+        evidence["phase6_inplace_deploy"] = {
+            "editor_pid": editor_b[0].pid, "inode_before": mapped_inode, "inode_after": DEPLOYED.stat().st_ino,
+            "digest_before": staged_digest[:16], "digest_after": digest(DEPLOYED)[:16],
+            "editor_alive": editor_b[0].poll() is None}
+        if not evidence["phase6_inplace_deploy"]["editor_alive"] or DEPLOYED.stat().st_ino != mapped_inode \
+                or digest(DEPLOYED) == staged_digest:
+            raise RuntimeError(f"phase 6: the in-place deploy was not the shape documented: "
+                               f"{evidence['phase6_inplace_deploy']}")
+
+        probe_env = os.environ.copy()
+        probe_env["GODOT_KOTLIN_EXPECT_PING"] = hazard_ping
+        probe_env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+        handle = (LOGS / "editor-rebuild-hazard-probe.log").open("w")
+        probe = subprocess.Popen([str(ENGINE), "--headless", "--path", str(PROJECT), "--quit-after", "600",
+                                  "res://scene/revision_probe.tscn"], cwd=str(ROOT), env=probe_env,
+                                 stdout=handle, stderr=subprocess.STDOUT)
+        killed = probe.wait(timeout=120)
+        handle.close()
+        (LOGS / "editor-rebuild-hazard-probe.log").write_text(
+            (LOGS / "editor-rebuild-hazard-probe.log").read_text() + f"DEVELOPMENT_EXIT_CODE={killed}\n")
+        report = wait_codesign_report({probe.pid}) if killed != 0 else None
+        if killed >= 0 or report is None:
+            raise RuntimeError("phase 6: the in-place deploy did not poison the path — the fresh probe exited "
+                               f"{killed} and the report for pid {probe.pid} is {report}; the guard's premise "
+                               "needs re-measuring before this pass keeps claiming it")
+        evidence["phase6_codesign_kill"] = {"pid": probe.pid, "exit": killed, "report": report}
+
+        # Recovery, which is also the contrast: the same in-place write with nobody mapping the file. It has to be
+        # a write Gradle actually performs — `deployDebugMacos` is up-to-date-checked, so asking it to put the very
+        # bytes that are already on disk back there leaves the poisoned inode poisoned (measured: the next process
+        # still died with `Invalid Page`). Restoring the baseline source is what makes the rewrite happen, and the
+        # rewrite is in place, on the same inode, which is what says the poison was never permanent.
+        evidence["phase6_hazard_editor_closed"] = close_editor(live.pop(0))
+        late.unlink()
+        source.write_text(original)
+        build()
+        if DEPLOYED.stat().st_ino != mapped_inode or digest(DEPLOYED) == hazard_digest:
+            raise RuntimeError("phase 6: recovery was not an in-place rewrite of the poisoned inode: "
+                               f"inode {DEPLOYED.stat().st_ino} vs {mapped_inode}, "
+                               f"digest {digest(DEPLOYED)[:16]} vs hazard {hazard_digest[:16]}")
+        run_scene("revision_probe", "editor-rebuild-recovered", expected="REVISION_RESULT failures=0",
+                  extra_env={"GODOT_KOTLIN_EXPECT_PING": "pong"})
+        evidence["phase6_recovery"] = {"deployed_inode": DEPLOYED.stat().st_ino,
+                                       "deployed_digest": digest(DEPLOYED)[:16], "fresh_probe_exit": 0}
+    finally:
+        for entry in live:
+            evidence.setdefault("editors_closed", []).append(close_editor(entry))
+        if late.exists():
+            late.unlink()
+        if source.read_text() != original:
+            source.write_text(original)
+        if not DEPLOYED.exists() or digest(DEPLOYED) != digest(BUILT):
+            # The up-to-date check above is also the trap in this `finally`: a deploy that Gradle skips cannot
+            # repair a poisoned inode, so drop the file and make the Copy write it again.
+            DEPLOYED.unlink(missing_ok=True)
+        (LOGS / "editor-rebuild-evidence.json").write_text(json.dumps(evidence, indent=2, default=str) + "\n")
+        build()
+    print("Editor-open recompile: staged rename keeps the live process on its own image and publishes the new one; "
+          "the in-place Copy poisons the path for the next process and is what the guard refuses")
+
+
 def verify_editor():
     env = os.environ.copy()
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "1"
@@ -1069,9 +1496,20 @@ def project_state():
     not say that: editing a `.gd` scene driver changes both PCKs while leaving every library hash untouched, so
     the first export of a fresh source state would accuse the variant flag of what the working tree did. Measured
     exactly that way (397,348 → 397,668 → 397,524 B across three edits) before this fingerprint existed.
+
+    `.godot/` is excluded because it is not packed and it is rewritten by every editor invocation. Measured both
+    ways: the exported PCK holds zero `res://.godot/` entries (strings over the 403,532 B package), while a single
+    `export-macos` + `export-macos-release` pair wrote `.godot/editor/project_metadata.cfg`,
+    `.godot/extension_list.cfg` and a new `.godot/editor/export-…-editor_rebuild_probe.scn-folding-….cfg` — so the
+    fingerprint had already moved by the time the second variant compared against the first, and both sides
+    reported `cross_variant_checks = skipped`. The guard then protected nothing in precisely the case it exists
+    for (a source state no other export has described). Excluding the cache keeps the compare live without
+    weakening it: a packed `.gd` still moves the fingerprint, an editor that merely opens the project does not.
     """
+    cache = PROJECT / ".godot"
     fold = hashlib.sha256()
-    for path in sorted(p for p in PROJECT.rglob("*") if p.is_file() and p.suffix in PACKED_STATE_SUFFIXES):
+    for path in sorted(p for p in PROJECT.rglob("*") if p.is_file() and p.suffix in PACKED_STATE_SUFFIXES
+                       and cache not in p.parents):
         fold.update(str(path.relative_to(PROJECT)).encode() + b"\0" + path.read_bytes() + b"\0")
     return fold.hexdigest()
 
@@ -2085,11 +2523,17 @@ def export_android(release=False, probe=None, apk=None, summary_name=None, negat
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("build", "build-release", "run", "preview", "check", "verify-failure",
-                                            "verify-rebuild", "verify-editor", "verify-generator", "export-macos",
+    parser.add_argument("command", choices=("build", "build-staged", "build-release", "run", "preview", "check",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild",
+                                            "verify-editor", "verify-generator", "export-macos",
                                             "export-macos-release", "symbolicate", "build-android",
                                             "export-android", "export-android-release"))
     args = parser.parse_args()
+    if args.command == "build-staged":
+        # The editor-open path: publish the new library through a rename so a resident Godot keeps the image it
+        # mapped. It does the same two Gradle tasks the Copy task does and then moves the result into place.
+        build(staged=True)
+        return
     # The debug variant first, always: the scenes run from the source project, and the source project — including
     # the reference smoke run inside an export — is the one the editor loads, which selects `macos.debug.arm64`.
     build()
@@ -2104,6 +2548,8 @@ def main():
         verify_failed_build(type_error=True)
     elif args.command == "verify-rebuild":
         verify_rebuild()
+    elif args.command == "verify-editor-rebuild":
+        verify_editor_rebuild()
     elif args.command == "verify-editor":
         verify_editor()
     elif args.command == "verify-generator":

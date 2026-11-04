@@ -1,0 +1,98 @@
+{
+  "phase1_baseline": {
+    "deployed_digest": "ed0cb5eee225d1da2bc9c1b78a04f77210d943172907ba2babdfafb32df08f2b",
+    "deployed_inode": 3209226,
+    "built_digest": "ed0cb5eee225d1da2bc9c1b78a04f77210d943172907ba2babdfafb32df08f2b"
+  },
+  "phase2_editor": {
+    "pid": 35355,
+    "inode_mapped": [
+      3209226
+    ]
+  },
+  "phase2_guard_refused": "Godot (pid 35355) is using the deployed library. Close that Godot process before deploying, or use `dev.py build-staged`.",
+  "phase3_link": {
+    "built_changed": true,
+    "deployed_untouched": true,
+    "inode_untouched": true,
+    "late_source_deployed": true
+  },
+  "phase4_mixed_state": {
+    "samples": 21,
+    "distinct_cells": "ping=pong late_method=false late_disk=true late_registered=false",
+    "first_frame": "ready",
+    "last_frame": "frame",
+    "bump_span": [
+      1,
+      21
+    ],
+    "inode_swap": {
+      "before": 3209226,
+      "after": 3211190
+    },
+    "deploy_landed_while_ticking": true,
+    "editor_pid_still_mapping_old_inode": 3209226
+  },
+  "phase5_after_rename": {
+    "deployed_digest": "9c75ed34f5b6caa48377dd8cf5d0175a732a76f57ef7e9ce1c14b86d199561c4",
+    "built_digest": "9c75ed34f5b6caa48377dd8cf5d0175a732a76f57ef7e9ce1c14b86d199561c4",
+    "identity": true
+  },
+  "phase5_editor_closed": {
+    "pid": 35355,
+    "exit": -15,
+    "lines": 33,
+    "error_lines": 0,
+    "library_complaints": []
+  },
+  "phase6_inplace_deploy": {
+    "editor_pid": 35432,
+    "inode_before": 3211190,
+    "inode_after": 3211190,
+    "digest_before": "9c75ed34f5b6caa4",
+    "digest_after": "e99f18124720c9e1",
+    "editor_alive": true
+  },
+  "phase6_codesign_kill": {
+    "pid": 35446,
+    "exit": -9,
+    "report": {
+      "report": "/Users/brian/Library/Logs/DiagnosticReports/Godot-2026-11-04-115255.ips",
+      "pid": 35446,
+      "exception": {
+        "codes": "0x0000000000000032, 0x0000000119800000",
+        "rawCodes": [
+          50,
+          4722786304
+        ],
+        "type": "EXC_BAD_ACCESS",
+        "signal": "SIGKILL (Code Signature Invalid)",
+        "subtype": "UNKNOWN_0x32 at 0x0000000119800000"
+      },
+      "termination": {
+        "flags": 0,
+        "code": 2,
+        "namespace": "CODESIGNING",
+        "indicator": "Invalid Page"
+      },
+      "region": [
+        "0x119800000 is in 0x119800000-0x119ee0000;  bytes after start: 0  bytes before end: 7208959",
+        "      REGION TYPE                    START - END         [ VSIZE] PRT/MAX SHRMOD  REGION DETAIL",
+        "      Dispatch Continuations      111800000-119800000    [128.0M] rw-/rwx SM=PRV  ",
+        "--->  mapped file                 119800000-119ee0000    [ 7040K] r--/rwx SM=COW  Object_id=9336c55b"
+      ]
+    }
+  },
+  "phase6_hazard_editor_closed": {
+    "pid": 35432,
+    "exit": -15,
+    "lines": 33,
+    "error_lines": 0,
+    "library_complaints": []
+  },
+  "phase6_recovery": {
+    "deployed_inode": 3211190,
+    "deployed_digest": "ed0cb5eee225d1da",
+    "fresh_probe_exit": 0
+  }
+}

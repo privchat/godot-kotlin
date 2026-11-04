@@ -1,0 +1,7 @@
+CALL_EARLY warm=ONE-ORIGINAL warm_page=0x102d14000
+CALL_PROLOGUE cold=TWO-ORIGINAL cold_page=0x102d18000
+EVICT cold=page=0x102d18000 rc=0 errno=0
+ARMED=before-write
+TOUCHING=cold
+CALL_AFTER cold=TWO-ORIGINAL
+DONE

@@ -1,0 +1,212 @@
+{
+  "page_size": 16384,
+  "note": "two processes: this script writes the mapped image, the app reads what it next touches",
+  "symbol_gap_bytes": 32796,
+  "symbols": {
+    "cold": 33684,
+    "filler": 900,
+    "sled": 912,
+    "warm": 888
+  },
+  "inplace-write-never-called": {
+    "mode": "natural",
+    "exit": 0,
+    "signal": null,
+    "inode_unchanged": true,
+    "digest_changed": true,
+    "bytes_after": 66440,
+    "payload": {
+      "kind": "substitute",
+      "file_offset": 50098,
+      "bytes_changed": 8
+    },
+    "pages": {
+      "warm": "0x10287c000"
+    },
+    "evict_line": "",
+    "lines": {
+      "CALL_EARLY": "CALL_EARLY warm=ONE-ORIGINAL warm_page=0x10287c000",
+      "CALL_PROLOGUE": "",
+      "EVICT": "",
+      "TOUCHING": "TOUCHING=warm-and-cold",
+      "CALL_AFTER": "CALL_AFTER warm=ONE-ORIGINAL cold=TWO-ORIGINAL",
+      "DONE": "DONE"
+    },
+    "second_process": {
+      "exit": -9,
+      "signal": "SIGKILL",
+      "line": "",
+      "complaint": ""
+    }
+  },
+  "inplace-write-resident": {
+    "mode": "resident",
+    "exit": 0,
+    "signal": null,
+    "inode_unchanged": true,
+    "digest_changed": true,
+    "bytes_after": 66440,
+    "payload": {
+      "kind": "substitute",
+      "file_offset": 50098,
+      "bytes_changed": 8
+    },
+    "pages": {
+      "warm": "0x104954000",
+      "cold": "0x104958000"
+    },
+    "evict_line": "",
+    "lines": {
+      "CALL_EARLY": "CALL_EARLY warm=ONE-ORIGINAL warm_page=0x104954000",
+      "CALL_PROLOGUE": "CALL_PROLOGUE cold=TWO-ORIGINAL cold_page=0x104958000",
+      "EVICT": "",
+      "TOUCHING": "TOUCHING=cold",
+      "CALL_AFTER": "CALL_AFTER cold=TWO-ORIGINAL",
+      "DONE": "DONE"
+    },
+    "second_process": {
+      "exit": -9,
+      "signal": "SIGKILL",
+      "line": "",
+      "complaint": ""
+    }
+  },
+  "inplace-write-after-eviction": {
+    "mode": "evict-cold",
+    "exit": 0,
+    "signal": null,
+    "inode_unchanged": true,
+    "digest_changed": true,
+    "bytes_after": 66440,
+    "payload": {
+      "kind": "substitute",
+      "file_offset": 50098,
+      "bytes_changed": 8
+    },
+    "pages": {
+      "warm": "0x104548000",
+      "cold": "0x10454c000"
+    },
+    "evict_line": "EVICT cold=page=0x10454c000 rc=0 errno=0",
+    "lines": {
+      "CALL_EARLY": "CALL_EARLY warm=ONE-ORIGINAL warm_page=0x104548000",
+      "CALL_PROLOGUE": "CALL_PROLOGUE cold=TWO-ORIGINAL cold_page=0x10454c000",
+      "EVICT": "EVICT cold=page=0x10454c000 rc=0 errno=0",
+      "TOUCHING": "TOUCHING=cold",
+      "CALL_AFTER": "CALL_AFTER cold=TWO-ORIGINAL",
+      "DONE": "DONE"
+    },
+    "second_process": {
+      "exit": -9,
+      "signal": "SIGKILL",
+      "line": "",
+      "complaint": ""
+    }
+  },
+  "truncate-while-mapped": {
+    "mode": "evict-cold",
+    "exit": 0,
+    "signal": null,
+    "inode_unchanged": true,
+    "digest_changed": true,
+    "bytes_after": 0,
+    "payload": null,
+    "pages": {
+      "warm": "0x104e4c000",
+      "cold": "0x104e50000"
+    },
+    "evict_line": "EVICT cold=page=0x104e50000 rc=0 errno=0",
+    "lines": {
+      "CALL_EARLY": "CALL_EARLY warm=ONE-ORIGINAL warm_page=0x104e4c000",
+      "CALL_PROLOGUE": "CALL_PROLOGUE cold=TWO-ORIGINAL cold_page=0x104e50000",
+      "EVICT": "EVICT cold=page=0x104e50000 rc=0 errno=0",
+      "TOUCHING": "TOUCHING=cold",
+      "CALL_AFTER": "CALL_AFTER cold=TWO-ORIGINAL",
+      "DONE": "DONE"
+    },
+    "second_process": {
+      "exit": -6,
+      "signal": "SIGABRT",
+      "line": "",
+      "complaint": "dyld[13842]: Library not loaded: /Users/brian/projects/MMORPG/godot-kotlin/tools/spikes/mapped-inplace-write/libmappedhazard.dylib"
+    }
+  },
+  "interrupted-copy": {
+    "mode": "evict-cold",
+    "exit": 0,
+    "signal": null,
+    "inode_unchanged": true,
+    "digest_changed": true,
+    "bytes_after": 66440,
+    "payload": {
+      "kind": "partial-swap",
+      "swap_bytes": 66440,
+      "original_bytes": 66440,
+      "written_prefix_bytes": 26576
+    },
+    "pages": {
+      "warm": "0x102d14000",
+      "cold": "0x102d18000"
+    },
+    "evict_line": "EVICT cold=page=0x102d18000 rc=0 errno=0",
+    "lines": {
+      "CALL_EARLY": "CALL_EARLY warm=ONE-ORIGINAL warm_page=0x102d14000",
+      "CALL_PROLOGUE": "CALL_PROLOGUE cold=TWO-ORIGINAL cold_page=0x102d18000",
+      "EVICT": "EVICT cold=page=0x102d18000 rc=0 errno=0",
+      "TOUCHING": "TOUCHING=cold",
+      "CALL_AFTER": "CALL_AFTER cold=TWO-ORIGINAL",
+      "DONE": "DONE"
+    },
+    "second_process": {
+      "exit": -9,
+      "signal": "SIGKILL",
+      "line": "",
+      "complaint": ""
+    }
+  },
+  "complete-signed-swap": {
+    "mode": "evict-cold",
+    "exit": 0,
+    "signal": null,
+    "inode_unchanged": true,
+    "digest_changed": true,
+    "bytes_after": 66440,
+    "payload": {
+      "kind": "full-swap",
+      "swap_bytes": 66440,
+      "original_bytes": 66440
+    },
+    "pages": {
+      "warm": "0x10055c000",
+      "cold": "0x100560000"
+    },
+    "evict_line": "EVICT cold=page=0x100560000 rc=0 errno=0",
+    "lines": {
+      "CALL_EARLY": "CALL_EARLY warm=ONE-ORIGINAL warm_page=0x10055c000",
+      "CALL_PROLOGUE": "CALL_PROLOGUE cold=TWO-ORIGINAL cold_page=0x100560000",
+      "EVICT": "EVICT cold=page=0x100560000 rc=0 errno=0",
+      "TOUCHING": "TOUCHING=cold",
+      "CALL_AFTER": "CALL_AFTER cold=TWO-ORIGINAL",
+      "DONE": "DONE"
+    },
+    "second_process": {
+      "exit": 0,
+      "signal": null,
+      "line": "CALL_AFTER warm=ONE-ORIGINAL cold=TWO-REPLACED",
+      "complaint": ""
+    }
+  },
+  "checks": {
+    "every in-place write was accepted (same inode, changed bytes)": true,
+    "a never-called function is not an unloaded page": true,
+    "resident pages keep the bytes the process already loaded": true,
+    "the two literals land on different pages": true,
+    "the eviction actually happened": true,
+    "the mapped process kept its own image even after its page was dropped": true,
+    "bytes that break the image's own signature kill the next process, not the running one": true,
+    "a truncated image does not disturb the process that mapped it": true,
+    "and a truncated image cannot be mapped by the next process": true,
+    "an interrupted copy leaves a file the next process cannot use": true,
+    "a complete signed swap runs in the next process and not in the running one": true
+  }
+}

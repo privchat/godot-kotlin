@@ -15,3 +15,7 @@ test-project/addons/godot-kotlin/bin/
 
 # macOS noise.
 .DS_Store
+
+# Transient hand-off flag a scene writes to tell the harness it took its first sample; a failed
+# `verify-editor-rebuild` run is the only thing that leaves one behind.
+logs/development/*-ready.flag

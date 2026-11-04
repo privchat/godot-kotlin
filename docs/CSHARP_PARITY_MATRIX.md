@@ -99,8 +99,8 @@ C# 基线：新建/挂载 `.cs`、Inspector 对全部导出类型（标量、对
 | 4.2 增量构建 | 改一个脚本 | 是 | Gradle 增量 + 生成表 wipe/regen | 桌面验证 | `dev.py build` 两轮 |
 | 4.3 失败保留旧部署 | 编译错误 | 是 | 已实测；**同一判据现在也覆盖生成期拒绝**：一条被挂载契约拒掉的声明同样让 `dev.py build` 停下，且已部署库与脚本逐字节不变 | 桌面验证 | `desktop:verify-failure`（编译器两类错误）、`desktop:verify-generator`（二十五条拒绝 + 两条正向控制 + 全流水线一条，`logs/development/generator-*.log`） |
 | 4.4 产物/源码/符号一致 | 部署校验 | 是 | 库 SHA-256、脚本字节、dSYM UUID | 桌面验证 | `dev.py build` 校验行 |
-| 4.5 编辑器打开时重编译 | 编辑器不关重跑 | 支持（需允许重载） | 目前拒绝覆盖被占用库；安全重编译流程未验收 | 未开始 | TODO C-6 |
-| 4.6 运行态换码 | 游戏运行中换码 | C# hot reload 有限制 | 逐项区分：重启 / 场景保留 / 运行态迁移 / 机器码换代；不以 `_reload` 存在当证据 | 未开始 | README 明确"每次运行是新进程" |
+| 4.5 编辑器打开时重编译 | 编辑器不关重跑 | 支持（需允许重载） | 两种部署形状分开实测并只发安全的那条：`build-staged` 走 link + 脚本源 + `os.replace`（新 inode 上路径、旧 inode 上进程），`build` 就地覆盖仍拒绝并点名 pid。拒绝的理由不是"写会被拒绝"——实测写入从不失败、编辑器一条诊断也不打——而是写完后的路径会让**下一个**映射它的进程被 `CODESIGNING / Invalid Page` SIGKILL；该负例在工程自己的 `deployDebugMacos` 上复现，并按 pid 对上 `.ips`，恢复（杀掉映射者后同一条就地写）也量到 | 桌面验证 | `desktop:verify-editor-rebuild` 六阶段 `logs/development/editor-rebuild-evidence.json`；机制单测 `mapped_write_spike.py` → `logs/development/mapped-inplace-write.json`；未验：GUI 编辑器窗口里点"重建"按钮的外观路径 |
+| 4.6 运行态换码 | 游戏运行中换码 | C# hot reload 有限制 | 四格分开，结论是**这条能力不发**：重启=新进程拿新映像（已验）；场景保留=没有场景被搬过去，编辑器只是继续跑它自己那份映像（已验，它映射的旧 inode 在替换后仍归它）；运行态迁移=活进程 600 帧里 21 格采样只允许一种答案（`ping` 不变、新方法不可达、实例自己计数照加）；机器码换代=不发生。都不以 `_reload` 存在当证据 | 桌面验证 | `desktop:verify-editor-rebuild` 阶段④⑤；`editor-rebuild-mixed.log` 的逐帧采样 |
 
 ## 5. 调试
 

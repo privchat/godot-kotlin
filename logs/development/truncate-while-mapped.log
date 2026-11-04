@@ -1,0 +1,10 @@
+CALL_EARLY warm=ONE-ORIGINAL warm_page=0x104e4c000
+CALL_PROLOGUE cold=TWO-ORIGINAL cold_page=0x104e50000
+EVICT cold=page=0x104e50000 rc=0 errno=0
+ARMED=before-write
+TOUCHING=cold
+CALL_AFTER cold=TWO-ORIGINAL
+DONE
+SECOND-PROCESS dyld[13842]: Library not loaded: /Users/brian/projects/MMORPG/godot-kotlin/tools/spikes/mapped-inplace-write/libmappedhazard.dylib
+SECOND-PROCESS   Referenced from: <F7926191-985E-3CD0-B05B-13ADC15BAB88> /Users/brian/projects/MMORPG/godot-kotlin/tools/spikes/mapped-inplace-write/hazard_app
+SECOND-PROCESS   Reason: tried: '/Users/brian/projects/MMORPG/godot-kotlin/tools/spikes/mapped-inplace-write/libmappedhazard.dylib' (), '/System/Volumes/Preboot/Cryptexes/OS/Users/brian/projects/MMORPG/godot-kotlin/tools/spikes/mapped-inplace-write/libmappedhazard.dylib' (no such file), '/Users/brian/projects/MMORPG/godot-kotlin/tools/spikes/mapped-inplace-write/libmappedhazard.dylib' ()

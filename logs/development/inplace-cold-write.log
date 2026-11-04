@@ -1,0 +1,4 @@
+CALL_EARLY warm=ONE-ORIGINAL
+SIGNAL=/Users/brian/projects/MMORPG/godot-kotlin/tools/spikes/mapped-inplace-write/write.flag
+CALL_AFTER warm=ONE-ORIGINAL cold=TWO-ORIGINAL
+DONE
