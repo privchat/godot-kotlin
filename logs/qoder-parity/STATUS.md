@@ -164,6 +164,7 @@ B5 语义源码分析（a/b/c 三批）**已全部完成** → B6 发布：macOS
 
 ## 最近提交
 
+- B7b/#22 内置调试器协议的机器侧（矩阵 5.3/5.4/5.5 与 5.6/5.7 的一半；5.1 断点与 5.2 单步判为从 GDExtension 不可达；连带更正 ABI §3bis 的标量 EncodeT）：`6092e0d`，见 TODO.md 的 C 段四条与 2026-11-04 执行记录、docs/M2_SCRIPT_LANGUAGE_ABI.md §5octoviginties、README `check` 那条里的 `debugger_probe`、`logs/qoder-parity/b7b-debugger-{before,negative-frame-order,after}.log` 与 `b7b-corpus-negative.log`
 - B7a/#58 编辑器保持打开时的重编译（矩阵 4.5，4.6 分开记；连带修 `project_state()` 的 `.godot/` 指纹污染）：`b07d991`，见 TODO.md 的 A2 条目与 2026-11-04 两条执行记录、README 的 `build`/`build-staged`/`verify-editor-rebuild` 三条与"编辑器可以一直开着"那段、`logs/development/editor-rebuild-evidence.json`、`mapped_write_spike.py` → `logs/development/mapped-inplace-write.json`
 - B6e/#57 Android APK 产物与运行验收（矩阵 7.5，含 #20；B6 整串闭合）：`a3215d7`，见 TODO.md 的 B 段条目与 2026-11-04 执行记录、docs/M2_SCRIPT_LANGUAGE_ABI.md §5septviginties、README"Android 模拟器/设备"
 - B6d/#56 发布产物崩溃符号化与 UUID 归因链（矩阵 7.8）：`6c780b3`，见 TODO.md 2026-11-03 执行记录与 docs/M2_SCRIPT_LANGUAGE_ABI.md §5vigintisex
