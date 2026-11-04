@@ -1,0 +1,86 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] automatic Kotlin resource loader started
+EXPORT_BEGIN godot=4.8-beta2 (official)
+EXPORT_SAVED_TEXT<<<
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/export_holder.kt" id="1_eumue"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_pgh70"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_efxt5"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_ylotf"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_66fk7"]
+
+[node name="Bag" type="Node2D" unique_id=255157440 node_paths=PackedStringArray("target", "anchor", "allies", "buddies")]
+script = ExtResource("1_eumue")
+label = "saved"
+count = 21
+ratio = 0.25
+armed = false
+target = NodePath("A")
+anchor = NodePath("B")
+style = SubResource("LabelSettings_pgh70")
+queue = Array[int]([7, 8])
+rates = Dictionary[String, float]({
+"x": 1.5
+})
+allies = [NodePath("A"), NodePath("C")]
+pack = Array[RefCounted]([SubResource("LabelSettings_efxt5"), SubResource("LabelSettings_ylotf")])
+buddies = {
+"lead": NodePath("A"),
+"rear": NodePath("C")
+}
+styles = Dictionary[String, RefCounted]({
+"k": SubResource("LabelSettings_66fk7")
+})
+
+[node name="A" type="Node2D" parent="." unique_id=1310174660]
+
+[node name="B" type="Node2D" parent="." unique_id=671129890]
+
+[node name="C" type="Node2D" parent="." unique_id=268430662]
+
+[node name="Helper" type="Node2D" parent="." unique_id=1446967824]
+script = ExtResource("1_eumue")
+
+[connection signal="joined" from="." to="." method="kotlin_hit"]
+
+EXPORT_SAVED_TEXT>>>
+EXPORT_REOPENED_STATE=id=29158802943 script=ExportHolder hits=0 calls=0 label=saved count=21 ratio=0.25 armed=false target=29175580167 anchor=29192357382 style=-9223372007830190587 refs=2 queue=2:15 rates=1:1.5 allies=29175580167-29209134600 pack=-9223372007813413372/2--9223372007796636159/2 buddies=lead:29175580167-rear:29209134600 styles=k:-9223372007779858944/2
+EXPORT_OBSERVE w1 id=-9223372006773225980 before=1 alive=false after=-1 field=0
+EXPORT_OBSERVE w2 id=-9223372006689339904 created=1 died=false alive=true refs=1 prev=-9223372006722894332 prevAlive=false
+EXPORT_OBSERVE w2-self id=-9223372006689339904 before=1 alive=true refs=1
+EXPORT_OBSERVE w2-clear id=-9223372006689339904 before=1 alive=false after=-1 field=0
+EXPORT_OBSERVE w3-list id=-9223372006555122176 settled=1 added=2 died=false heldAlive=true held=1 removed=0 dead=true
+EXPORT_OBSERVE w3-map id=-9223372006504790528 settled=1 added=2 died=false heldAlive=true held=1 removed=0 dead=true
+EXPORT_OBSERVE w4 id=-9223372006454458880 died=false before=true after=false field=0
+[godot-kotlin] Kotlin script ExportHolder.kotlin_write_then_fail failed: deliberate throw after a write
+ERROR: Error calling deferred method: 'Node2D(export_holder.kt)::kotlin_write_then_fail': Method not found.
+   at: _call_function (core/object/message_queue.cpp:220)
+EXPORT_OBSERVE w6-remount id=-9223372006253132287 created=1 died=false alive=true refs=1 prev=0 prevAlive=false
+EXPORT_OBSERVE w6-doomed id=-9223372006202800639 created=1 died=false alive=true refs=1 prev=0 prevAlive=false
+EXPORT_PROBE_BEGIN=created=1 freed=0 instance_create=0 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=0 table_miss=0 hits= miss_names= arg_reads=0 dispatch_error=0 instances_alive=0 err_invalid_method=0 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=0 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=0 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_handout_live=0 conn_slot_bad=0 cb_held=0 cb_held_drops=0 cb_hold_fail=0 cb_held_live=0 cb_borrowed=0 cb_invoke=0 cb_invoke_fail=0 cb_stale=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 method_get_ok=0 method_get_fail=0 signal_get_ok=0 signal_get_fail=0 arity_ok=0 arity_miss=0 arity_ambiguous=0 defaults_applied=0 variant_longs=3 slot_alloc=66 slot_destroyed=66 slot_destroy_skipped=0 slot_destroy_repeat=0 slot_return_carved=0 slot_return_unconstructed=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 name_fail=0 obj_gone=0 typed_array_fail=0 typed_dict_fail=0 prop_get_dead=0 prop_lease_fail=0 prop_reconcile_take=0 prop_reconcile_drop=0 prop_reconcile_fail=0 prop_reconcile_skip=0 prop_write_take=0 prop_write_release=0 prop_write_detached=0 prop_settle_changed=0 sig_emits=0 sig_emit_refused=0 sig_emit_quiet=0 sig_reads=0 sig_arg_refused=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=-1 unbound=0 api_call_refused=0 bind_ok=0 bind_miss=0 bind_miss_names=
+EXPORT_PROBE_END=created=93 freed=91 instance_create=12 instance_create_fail=0 base_refused=0 instance_free=12 notification=99 ready=5 last_notification=3 has_method=34 call=412 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=129 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=89 table_miss=353 hits=kotlin_allies_text:3,kotlin_anchor_id:1,kotlin_buddies_text:3,kotlin_clear_style:2,kotlin_connect_clear_style:2,kotlin_hit:4,kotlin_hold_style_direct:1,kotlin_keep_style_direct:1,kotlin_pack_add:1,kotlin_pack_begin:2,kotlin_pack_remove_last:1,kotlin_pack_text:6,kotlin_queue_size:3,kotlin_queue_sum:3,kotlin_rates_size:2,kotlin_rates_sum:2,kotlin_set_pack:2,kotlin_set_styles:2,kotlin_state:20,kotlin_style_id:3,kotlin_style_refs_safe:3,kotlin_styles_begin:2,kotlin_styles_put:1,kotlin_styles_remove:1,kotlin_styles_text:4,kotlin_swap_style:1,kotlin_target_id:3,kotlin_write_clear_observed:2,kotlin_write_nested:1,kotlin_write_pack_cycle:1,kotlin_write_self_assign:1,kotlin_write_styles_cycle:1,kotlin_write_swap_observed:3,kotlin_write_then_fail:1 miss_names=call:84,set:80,get:51,get_property_list:31,property_can_revert:13,property_get_revert:12,get_node:8,add_child:6,_enter_tree:5,_ready:5,emit_signal:5,_exit_tree:5,_top_level_raise_self:4,_draw:3,set_script:2,connect:2,get_instance_id:2,is_connected:2,get_signal_list:1,get_signal_connection_list:1,call_deferred:1 arg_reads=13 dispatch_error=324 instances_alive=0 err_invalid_method=324 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=1 boundary_sites=ExportHolder.kotlin_write_then_fail:1 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=72 ref_take_fail=0 ref_release=73 ref_destroy=36 pending_release=0 ref_bind_fail=0] owned[owned_open=60 owned_released=45 owned_dropped_on_free=15 owned_gone=0 owned_live=0] conn[conn_created=2 conn_open=2 conn_disconnected=0 conn_dropped_on_free=2 conn_refused_connect=0 conn_live=0 conn_calls=3 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=2 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_handout_live=0 conn_slot_bad=0 cb_held=0 cb_held_drops=0 cb_hold_fail=0 cb_held_live=0 cb_borrowed=0 cb_invoke=0 cb_invoke_fail=0 cb_stale=0] ref_empty=0 ref_hit=0 prop_set=94 prop_get=141 prop_list=33 prop_free=33 prop_type=0 prop_validate=1716 can_revert=13 get_revert=12 prop_miss=59 prop_set_ok=83 prop_set_fail=10 prop_get_ok=83 prop_get_fail=0 method_get_ok=0 method_get_fail=0 signal_get_ok=0 signal_get_fail=0 arity_ok=0 arity_miss=0 arity_ambiguous=0 defaults_applied=0 variant_longs=3 slot_alloc=62832 slot_destroyed=62884 slot_destroy_skipped=0 slot_destroy_repeat=0 slot_return_carved=0 slot_return_unconstructed=0 props=allies:11,anchor:6,armed:6,buddies:11,count:10,label:9,pack:12,queue:11,rates:10,ratio:7,style:51,styles:11,target:11 method_list=0 method_free=0 signal_list=4 signal_appended=4 has_signal=4 has_signal_true=4 container_fail=0 name_fail=0 obj_gone=0 typed_array_fail=0 typed_dict_fail=0 prop_get_dead=1 prop_lease_fail=0 prop_reconcile_take=4 prop_reconcile_drop=4 prop_reconcile_fail=0 prop_reconcile_skip=0 prop_write_take=47 prop_write_release=33 prop_write_detached=0 prop_settle_changed=8 sig_emits=1 sig_emit_refused=0 sig_emit_quiet=0 sig_reads=0 sig_arg_refused=0 script_methods=1 script_methods_appended=36 null_instance=0 last_create_error=0 unbound=0 api_call_refused=0 bind_ok=1 bind_miss=0 bind_miss_names=
+EXPORT_RESULT failures=0
+EXPORT_OK
+[godot-kotlin] automatic Kotlin resource loader stopped: created=2 freed=2
+[godot-kotlin] script counters: created=93 freed=93 instance_create=12 instance_create_fail=0 base_refused=0 instance_free=12 notification=99 ready=5 last_notification=3 has_method=34 call=412 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=129 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=89 table_miss=353 hits=kotlin_allies_text:3,kotlin_anchor_id:1,kotlin_buddies_text:3,kotlin_clear_style:2,kotlin_connect_clear_style:2,kotlin_hit:4,kotlin_hold_style_direct:1,kotlin_keep_style_direct:1,kotlin_pack_add:1,kotlin_pack_begin:2,kotlin_pack_remove_last:1,kotlin_pack_text:6,kotlin_queue_size:3,kotlin_queue_sum:3,kotlin_rates_size:2,kotlin_rates_sum:2,kotlin_set_pack:2,kotlin_set_styles:2,kotlin_state:20,kotlin_style_id:3,kotlin_style_refs_safe:3,kotlin_styles_begin:2,kotlin_styles_put:1,kotlin_styles_remove:1,kotlin_styles_text:4,kotlin_swap_style:1,kotlin_target_id:3,kotlin_write_clear_observed:2,kotlin_write_nested:1,kotlin_write_pack_cycle:1,kotlin_write_self_assign:1,kotlin_write_styles_cycle:1,kotlin_write_swap_observed:3,kotlin_write_then_fail:1 miss_names=call:84,set:80,get:51,get_property_list:31,property_can_revert:13,property_get_revert:12,get_node:8,add_child:6,_enter_tree:5,_ready:5,emit_signal:5,_exit_tree:5,_top_level_raise_self:4,_draw:3,set_script:2,connect:2,get_instance_id:2,is_connected:2,get_signal_list:1,get_signal_connection_list:1,call_deferred:1 arg_reads=13 dispatch_error=324 instances_alive=0 err_invalid_method=324 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=1 boundary_sites=ExportHolder.kotlin_write_then_fail:1 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=72 ref_take_fail=0 ref_release=74 ref_destroy=37 pending_release=0 ref_bind_fail=0] owned[owned_open=60 owned_released=45 owned_dropped_on_free=15 owned_gone=0 owned_live=0] conn[conn_created=2 conn_open=2 conn_disconnected=0 conn_dropped_on_free=2 conn_refused_connect=0 conn_live=0 conn_calls=3 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=2 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_handout_live=0 conn_slot_bad=0 cb_held=0 cb_held_drops=0 cb_hold_fail=0 cb_held_live=0 cb_borrowed=0 cb_invoke=0 cb_invoke_fail=0 cb_stale=0] ref_empty=0 ref_hit=0 prop_set=94 prop_get=141 prop_list=33 prop_free=33 prop_type=0 prop_validate=1716 can_revert=13 get_revert=12 prop_miss=59 prop_set_ok=83 prop_set_fail=10 prop_get_ok=83 prop_get_fail=0 method_get_ok=0 method_get_fail=0 signal_get_ok=0 signal_get_fail=0 arity_ok=0 arity_miss=0 arity_ambiguous=0 defaults_applied=0 variant_longs=3 slot_alloc=62847 slot_destroyed=62899 slot_destroy_skipped=0 slot_destroy_repeat=0 slot_return_carved=0 slot_return_unconstructed=0 props=allies:11,anchor:6,armed:6,buddies:11,count:10,label:9,pack:12,queue:11,rates:10,ratio:7,style:51,styles:11,target:11 method_list=0 method_free=0 signal_list=4 signal_appended=4 has_signal=4 has_signal_true=4 container_fail=0 name_fail=0 obj_gone=0 typed_array_fail=0 typed_dict_fail=0 prop_get_dead=1 prop_lease_fail=0 prop_reconcile_take=4 prop_reconcile_drop=4 prop_reconcile_fail=0 prop_reconcile_skip=0 prop_write_take=47 prop_write_release=33 prop_write_detached=0 prop_settle_changed=8 sig_emits=1 sig_emit_refused=0 sig_emit_quiet=0 sig_reads=0 sig_arg_refused=0 script_methods=1 script_methods_appended=36 null_instance=0 last_create_error=0 unbound=0 api_call_refused=0 bind_ok=1 bind_miss=0 bind_miss_names=
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=14 thread_enter=0 thread_exit=0 name_calls=2 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] unregister_script_language returned 0
+DEVELOPMENT_EXIT_CODE=0

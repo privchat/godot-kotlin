@@ -135,6 +135,12 @@ val scriptSourceDir = file("src/scripts/kotlin")
 val generatedScriptDir = layout.buildDirectory.dir("generated/godotScripts").get().asFile
 
 /**
+ * The **compiled** copy of [scriptSourceDir], which is what `nativeMain` points at instead of the author's
+ * directory — see [rewriteSources] for what differs and why the difference is invisible to every line number.
+ */
+val rewrittenScriptDir = layout.buildDirectory.dir("generated/godotScriptSources").get().asFile
+
+/**
  * The `res://` directory `:deployScriptSources` copies the script sources into, with the trailing slash.
  *
  * The path registry below is keyed on exactly this, because the path a `ResourceFormatLoader` is handed is
@@ -472,7 +478,74 @@ class ParsedProperty(
     val owner: String = "",
     val fileName: String = "",
     val line: Int = 0,
+    /**
+     * The character offset just past this declaration's default literal — the point [rewriteSources] inserts the
+     * ownership accessors at. `-1` for a property that came from a merge rather than from a file this build read.
+     */
+    val declarationEnd: Int = -1,
 )
+
+/**
+ * Whether this declaration's *type* can hold a reference the property has to own.
+ *
+ * The answer drives the source rewrite, so it has to be complete rather than convenient, and it is: the spellings
+ * an `@Export` may carry are a closed set ([objectExportTypes] plus the containers [exportShape] builds from it),
+ * and only `RefCounted` has a reference count. A `Node`/`Node2D` export is an ownership question the scene file
+ * answers, not a refcount one, so it is deliberately absent here. Read-only properties are absent too — a `val`
+ * cannot be assigned, and the generator refuses any object or container default that is not empty, so there is
+ * nothing for it to own.
+ */
+fun ParsedProperty.holdsReferences(): Boolean =
+    writable && (type == "RefCounted" || containerElementType(type) == "RefCounted")
+
+/**
+ * The accessors appended to one reference-bearing export declaration, spelling out the ownership rule at the point
+ * of the write: take the new credential, install the field, hand the old credential back.
+ *
+ * Emitted fully qualified and with no import, because the rewrite appends to a declaration and may not touch the
+ * file's import block without moving every line under it. A container also gets a getter: its elements can change
+ * without the property being assigned (`packAlias.add(x)` mutates the list the field already names), so the read is
+ * the only place left that can notice. `godot.binding.ExportedRefs` documents both halves and the granularity.
+ *
+ * The semicolons are not style. Kotlin's grammar puts the accessors after the initializer with no separator, which
+ * only parses when a newline ends the initializer expression — and this rewrite may not add a line. Without them
+ * `= null set(value) { … }` reads `set` as an infix call on `null`, which is the compiler error that decided the
+ * spelling (`'infix' modifier is required`, then a cascade of unresolved `value`/`field`).
+ */
+fun ownershipAccessors(property: ParsedProperty): String {
+    val name = property.name
+    val refs = "godot.binding.ExportedRefs"
+    val getter =
+        if (property.type.contains("<")) "; get() = $refs.settle(this, \"$name\", field)" else ""
+    val setter =
+        "; set(value) { val leases = $refs.take(this, \"$name\", value); field = value; " +
+            "$refs.install(this, \"$name\", leases) }"
+    return getter + setter
+}
+
+/**
+ * The compiled copy of one script source: [text] with [ownershipAccessors] inserted after the default literal of
+ * every reference-bearing export.
+ *
+ * **Insertion only, never replacement, and never a line of its own.** That is the whole constraint this file is
+ * built around, and it is not cosmetic: the deployed source under `res://scripts/` stays the author's bytes, so the
+ * copy that is compiled and the copy the editor shows have to agree on every line number. Three consumers read
+ * those numbers and none of them would survive a shift — `dev.py verify-symbolication` asserts
+ * `(fault_probe.kt:{call_site})` in `atos` output against a call site it finds by text in the *deployed* file,
+ * `dev.py verify-failed-build` asserts `player\.kt:\d+:\d+` in a compiler diagnostic, and the debugger's frame line
+ * comes from a table parsed off the original. Appending to the last line of a declaration moves no line at all, so
+ * the two copies differ only in columns.
+ */
+fun rewriteSources(text: String, properties: List<ParsedProperty>): String {
+    val builder = StringBuilder(text)
+    var shift = 0
+    for (property in properties.sortedBy { it.declarationEnd }) {
+        val suffix = ownershipAccessors(property)
+        builder.insert(property.declarationEnd + shift, suffix)
+        shift += suffix.length
+    }
+    return builder.toString()
+}
 
 /**
  * One script class as the merge leaves it, ready to render.
@@ -502,11 +575,14 @@ tasks.register("generateScriptTables") {
     inputs.files(fileTree(scriptSourceDir).matching { include("*.kt") })
     inputs.file(file("script-tables.gradle.kts")).withPropertyName("generator").optional()
     outputs.dir(generatedScriptDir)
+    outputs.dir(rewrittenScriptDir)
 
     doLast {
         val report = GeneratorReport()
         if (generatedScriptDir.exists()) generatedScriptDir.deleteRecursively()
         generatedScriptDir.mkdirs()
+        if (rewrittenScriptDir.exists()) rewrittenScriptDir.deleteRecursively()
+        rewrittenScriptDir.mkdirs()
         val sources = scriptSourceDir.listFiles { file -> file.extension == "kt" }?.sortedBy { it.name } ?: emptyList()
 
         // Pass 1 — headers only. A chain cannot be answered file by file: `class Child : Base()` says nothing
@@ -563,12 +639,45 @@ tasks.register("generateScriptTables") {
                 .writeText(render(script, engineTypes, scriptResRoot))
         }
         File(generatedScriptDir, "generated-script-registry.kt").writeText(renderRegistry(scripts, scriptResRoot))
+
+        // The compiled copy of every source, so `nativeMain` never points at the author's directory. Only the
+        // reference-bearing exports a *file itself* declares are rewritten — `declared`, not the merged tables in
+        // `scripts`, because an inherited member's declaration lives in the ancestor's file and is rewritten there.
+        val ownership = HashMap<String, MutableList<ParsedProperty>>()
+        for ((_, script) in declared) {
+            for (property in script.properties) {
+                if (property.holdsReferences() && property.declarationEnd >= 0) {
+                    ownership.getOrPut(script.fileName) { ArrayList() }.add(property)
+                }
+            }
+        }
+        var ownedFiles = 0
+        var ownedProperties = 0
+        for (source in sources) {
+            val text = source.readText()
+            val owned = ownership[source.name]
+            val compiled = if (owned == null) text else rewriteSources(text, owned)
+            if (compiled != text) {
+                ownedFiles++
+                ownedProperties += owned!!.size
+                // The invariant the whole rewrite rests on, asserted where a violation would be a build failure
+                // rather than a debugger whose line numbers quietly moved.
+                check(compiled.count { it == '\n' } == text.count { it == '\n' }) {
+                    "rewriting ${source.name} changed its line count"
+                }
+            }
+            File(rewrittenScriptDir, source.name).writeText(compiled)
+        }
         logger.lifecycle(
             "generateScriptTables: " + sources.size + " source file(s) → " +
                 scripts.joinToString {
                     "${it.className}(${it.methods.size} methods, ${it.properties.size} properties" +
                         (if (it.parent == null) ")" else ", inherits ${it.chain.joinToString(" → ")})")
                 }
+        )
+        logger.lifecycle(
+            "generateScriptTables: $ownedFiles source file(s) carry $ownedProperties ownership accessor(s) " +
+                "in ${rewrittenScriptDir.name}/"
         )
     }
 }
@@ -1768,6 +1877,10 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
         return null
     }
     val literal = readExportLiteral(c, type, name) ?: return null
+    // The offset the ownership accessors get inserted at: just past the default literal, before the `;`/`}`/newline
+    // that ends the declaration. Inserting rather than replacing is what keeps every line number in the file — see
+    // [rewriteSources].
+    val declarationEnd = c.toks[c.pos - 1].end
     if (range.isNotEmpty() && type !in listOf("Long", "Double")) {
         c.failAt(keywordToken, "range hints require a numeric property")
         return null
@@ -1777,7 +1890,7 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
         c.fail("after the default of `$name` the declaration has to end (a `;`, the closing brace, or a new line)")
         return null
     }
-    return ParsedProperty(name, type, literal, range.takeIf { it.isNotEmpty() }, writable)
+    return ParsedProperty(name, type, literal, range.takeIf { it.isNotEmpty() }, writable, declarationEnd = declarationEnd)
 }
 
 /**
@@ -2113,7 +2226,7 @@ fun ParsedMethod.ownedBy(
 fun ParsedProperty.ownedBy(
     owner: String, fileName: String, line: Int, open: Boolean, overrides: Boolean,
 ): ParsedProperty =
-    ParsedProperty(name, type, literal, range, writable, open, overrides, owner, fileName, line)
+    ParsedProperty(name, type, literal, range, writable, open, overrides, owner, fileName, line, declarationEnd)
 
 /**
  * One script class as the engine sees it: its own declarations plus everything its chain makes reachable.

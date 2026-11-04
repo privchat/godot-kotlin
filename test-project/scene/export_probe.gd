@@ -107,10 +107,12 @@ func _ready() -> void:
 	_containers()
 	_editor_contract()
 	_scene_roundtrip()
-	# P0-2 owns its own host and awaits frames for the argument wrappers to drain, so it is awaited like `_direct_field`.
+	# P0-2 owns its own host and awaits frames for the argument wrappers to drain, so it is awaited like `_write_time`.
 	await _kotlin_ownership()
-	# `_direct_field` awaits a frame to observe a deferred call, so it has to be awaited here rather than fired and
-	# forgotten; the ledgers are read after it finishes.
+	# The write-time group awaits a frame to observe a deferred call that raises, so it is awaited too.
+	await _write_time()
+	# `_direct_field` no longer awaits anything itself; it stays awaited so the group order — and therefore the ledger
+	# reading below — cannot drift if a case is added back to it.
 	await _direct_field()
 	# The deferred construction-reference hook drains on a later frame, so the ledgers have to be read after one
 	# more process frame or a reference released this frame still looks live.
@@ -625,7 +627,7 @@ func _scene_roundtrip() -> void:
 	_check(_cell(reopened.call("kotlin_state"), "hits=") == 8, "f", "the connection stopped after one emission")
 	reopened.free()
 
-# --- P0-2: the Kotlin-side field write, which no `set()` callback announces ----------------------------------
+# --- P0-2: the Kotlin-side field write --------------------------------------------------------------------------
 #
 # The g group above measures what a Kotlin-side write costs the *reader*. This one measures what it costs the
 # *owner*, and the shape of every case is the same three steps: let the engine's `set` install a reference the
@@ -633,10 +635,15 @@ func _scene_roundtrip() -> void:
 # alive, then change the field from Kotlin and assert the resource **dies there** — with the host alive throughout,
 # because "the ledger zeroes out when the host dies" is precisely the answer this group exists to reject.
 #
+# What a driver can see from here is only the *after*: `call()` has already returned. That is enough to reject the
+# host-lifetime answer and to pin the ledger, and it is not enough to tell a write-time lease from one taken when the
+# dispatch unwound — which is what the w group below is for, whose methods do the looking themselves.
+#
 # Liveness is read through `is_instance_id_valid` rather than through a reference count: a count read from GDScript
 # also carries the Variant that read it, which is the reason `_refs()` goes through the script's own field instead.
-# The `prop_reconcile_*` cells name the direction the ledger moved, so a case that passes for the wrong reason —
-# a re-take instead of a kept ticket, a drop that never happened — fails on its own line.
+# The `prop_write_*` cells name the direction the write-time ledger moved and the `prop_reconcile_*` cells the
+# boundary pass's, so a case that passes for the wrong reason — the defence line doing the work the accessor owes, a
+# re-take instead of a kept ticket — fails on its own line.
 #
 # The two-frame waits are the *argument wrapper's* reference draining: a `RefCounted` handed to a Kotlin method
 # arrives as a wrapper holding one, released by the deferred construction-reference hook on a later frame. The lease
@@ -660,9 +667,11 @@ func _kotlin_ownership() -> void:
 	var after = _script_probe()
 	_check(not is_instance_id_valid(a_id), "k1",
 		"a Kotlin-side clear left the property's reference on a resource the field no longer names")
-	_check(_delta(mark, after, "prop_reconcile_drop=") == 1.0, "k1",
+	_check(_delta(mark, after, "prop_write_release=") == 1.0, "k1",
 		"the clear was not accounted as one returned lease: %s" % after)
-	_check(_delta(mark, after, "prop_reconcile_take=") == 0.0, "k1", "clearing to null took a reference: %s" % after)
+	_check(_delta(mark, after, "prop_write_take=") == 0.0, "k1", "clearing to null took a reference: %s" % after)
+	_check(_delta(mark, after, "prop_reconcile_drop=") == 0.0 and _delta(mark, after, "prop_reconcile_take=") == 0.0,
+		"k1", "the boundary pass had to repair what the write-time accessor already did: %s" % after)
 	_check(_value(after, "owned_live=") == _value(mark, "owned_live=") - 1.0, "k1",
 		"the owned ledger still counts the lease the field gave back: %s" % after)
 
@@ -680,8 +689,10 @@ func _kotlin_ownership() -> void:
 	after = _script_probe()
 	_check(replaced == a2_id, "k2", "the swap did not report the id it replaced: %s" % str(replaced))
 	_check(not is_instance_id_valid(a2_id), "k2", "the replaced resource was still held after the call returned")
-	_check(_delta(mark, after, "prop_reconcile_take=") == 1.0, "k2", "B was not given a lease of its own: %s" % after)
-	_check(_delta(mark, after, "prop_reconcile_drop=") == 1.0, "k2", "A's lease was not returned: %s" % after)
+	_check(_delta(mark, after, "prop_write_take=") == 1.0, "k2", "B was not given a lease of its own: %s" % after)
+	_check(_delta(mark, after, "prop_write_release=") == 1.0, "k2", "A's lease was not returned: %s" % after)
+	_check(_delta(mark, after, "prop_reconcile_take=") == 0.0 and _delta(mark, after, "prop_reconcile_drop=") == 0.0,
+		"k2", "the boundary pass had to repair what the write-time accessor already did: %s" % after)
 	b = null
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -695,7 +706,7 @@ func _kotlin_ownership() -> void:
 	host.call("kotlin_clear_style")
 	after = _script_probe()
 	_check(not is_instance_id_valid(b_id), "k2", "clearing the field did not give B's lease back")
-	_check(_delta(mark, after, "prop_reconcile_drop=") == 1.0, "k2", "the clear was not accounted: %s" % after)
+	_check(_delta(mark, after, "prop_write_release=") == 1.0, "k2", "the clear was not accounted: %s" % after)
 
 	# k3 — the whole `List<RefCounted>` replaced from Kotlin, including one resource named twice, which owes two
 	# references exactly as the engine channel's `take` does.
@@ -710,9 +721,11 @@ func _kotlin_ownership() -> void:
 	host.call("kotlin_set_pack", [p2, p2])
 	after = _script_probe()
 	_check(not is_instance_id_valid(p1_id), "k3", "replacing the list from Kotlin kept the old element's reference")
-	_check(_delta(mark, after, "prop_reconcile_drop=") == 1.0, "k3", "the old element's lease was not returned: %s" % after)
-	_check(_delta(mark, after, "prop_reconcile_take=") == 2.0, "k3",
+	_check(_delta(mark, after, "prop_write_release=") == 1.0, "k3", "the old element's lease was not returned: %s" % after)
+	_check(_delta(mark, after, "prop_write_take=") == 2.0, "k3",
 		"a list naming one resource twice did not take one reference per naming: %s" % after)
+	_check(_delta(mark, after, "prop_reconcile_take=") == 0.0 and _delta(mark, after, "prop_reconcile_drop=") == 0.0,
+		"k3", "the boundary pass had to repair what the write-time accessor already did: %s" % after)
 	p2 = null
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -721,9 +734,9 @@ func _kotlin_ownership() -> void:
 	host.call("kotlin_set_pack", [])
 	after = _script_probe()
 	_check(not is_instance_id_valid(p2_id), "k3", "emptying the list from Kotlin kept its references")
-	_check(_delta(mark, after, "prop_reconcile_drop=") == 2.0, "k3",
+	_check(_delta(mark, after, "prop_write_release=") == 2.0, "k3",
 		"emptying the list did not return both leases: %s" % after)
-	_check(_delta(mark, after, "prop_reconcile_take=") == 0.0, "k3", "emptying the list took a reference: %s" % after)
+	_check(_delta(mark, after, "prop_write_take=") == 0.0, "k3", "emptying the list took a reference: %s" % after)
 
 	# k4 — the whole `Map<String, RefCounted>` replaced from Kotlin: same arithmetic over the values, and the keys
 	# are strings, which owe nothing.
@@ -738,8 +751,8 @@ func _kotlin_ownership() -> void:
 	host.call("kotlin_set_styles", {"k1": m2, "k2": m2})
 	after = _script_probe()
 	_check(not is_instance_id_valid(m1_id), "k4", "replacing the map from Kotlin kept the old value's reference")
-	_check(_delta(mark, after, "prop_reconcile_drop=") == 1.0, "k4", "the old value's lease was not returned: %s" % after)
-	_check(_delta(mark, after, "prop_reconcile_take=") == 2.0, "k4",
+	_check(_delta(mark, after, "prop_write_release=") == 1.0, "k4", "the old value's lease was not returned: %s" % after)
+	_check(_delta(mark, after, "prop_write_take=") == 2.0, "k4",
 		"a map naming one resource under two keys did not take one reference per naming: %s" % after)
 	m2 = null
 	await get_tree().process_frame
@@ -749,12 +762,12 @@ func _kotlin_ownership() -> void:
 	host.call("kotlin_set_styles", {})
 	after = _script_probe()
 	_check(not is_instance_id_valid(m2_id), "k4", "emptying the map from Kotlin kept its references")
-	_check(_delta(mark, after, "prop_reconcile_drop=") == 2.0, "k4",
+	_check(_delta(mark, after, "prop_write_release=") == 2.0, "k4",
 		"emptying the map did not return both leases: %s" % after)
 
 	# k5 — the harder half: the field keeps naming the *same* container object and the elements change underneath it,
-	# through a reference the script retained. Nothing is reassigned, so no write channel could ever announce it and
-	# only a read-back at the dispatch boundary can.
+	# through a reference the script retained. Nothing is assigned, so no setter can run; what owns the change is the
+	# container getter's settle, which each method below reaches by reading the property back before it answers.
 	host.call("kotlin_pack_begin")
 	host.call("kotlin_styles_begin")
 	var g1 = LabelSettings.new()
@@ -769,6 +782,10 @@ func _kotlin_ownership() -> void:
 		"an element added through a retained alias took no reference: %s" % after)
 	_check(_delta(mark, after, "prop_reconcile_drop=") == 0.0, "k5",
 		"an add returned a lease it should have kept: %s" % after)
+	_check(_delta(mark, after, "prop_settle_changed=") == 2.0, "k5",
+		"the two getter settles were not accounted: %s" % after)
+	_check(_delta(mark, after, "prop_write_take=") == 0.0 and _delta(mark, after, "prop_write_release=") == 0.0,
+		"k5", "an alias mutation was counted as an assignment: %s" % after)
 	g1 = null
 	g2 = null
 	await get_tree().process_frame
@@ -786,9 +803,11 @@ func _kotlin_ownership() -> void:
 	_check(_delta(mark, after, "prop_reconcile_drop=") == 2.0, "k5",
 		"the two removals through retained aliases were not accounted: %s" % after)
 	_check(_delta(mark, after, "prop_reconcile_take=") == 0.0, "k5", "a removal took a reference: %s" % after)
+	_check(_delta(mark, after, "prop_settle_changed=") == 2.0, "k5",
+		"the two removal settles were not accounted: %s" % after)
 
-	# k6 — the second entry point into user code. A signal handler is not a `siCall`, so a write it makes has to be
-	# reconciled on the callable channel's own way out, or it waits for the next method call to happen to arrive.
+	# k6 — the second entry point into user code. A signal handler is not a `siCall`, so its write has to be owned by
+	# the same accessor and not by something that only runs on the method channel's way out.
 	var c1 = LabelSettings.new()
 	var c1_id = c1.get_instance_id()
 	host.set("style", c1)
@@ -800,8 +819,10 @@ func _kotlin_ownership() -> void:
 	after = _script_probe()
 	_check(not is_instance_id_valid(c1_id), "k6",
 		"a closure that cleared the field left the lease behind until some later method call")
-	_check(_delta(mark, after, "prop_reconcile_drop=") == 1.0, "k6",
+	_check(_delta(mark, after, "prop_write_release=") == 1.0, "k6",
 		"the closure's write was not accounted: %s" % after)
+	_check(_delta(mark, after, "prop_reconcile_drop=") == 0.0, "k6",
+		"the closure's write waited for the boundary pass: %s" % after)
 
 	# The other half of the same rule: a handler that does *not* write must keep the ticket it already holds. A
 	# release-everything-and-take-again reconcile would pass the cases above and fail this one, and it would also
@@ -829,54 +850,313 @@ func _kotlin_ownership() -> void:
 		"a reference-bearing property had no accessor to read back: %s" % group_after)
 	host = null
 
+# --- P0-2 write-time ownership: the observation happens inside the Kotlin method that writes -------------------
+#
+# The k group can only look after `call()` has answered, which is enough to reject "the host's lifetime is the
+# answer" and not enough to reject "the lease is taken when the dispatch unwinds" — the two are indistinguishable
+# from out here. Every method in this group therefore does the looking itself, between the assignment and the return,
+# and hands the observation back as one line of space-separated cells that the same `_value`/`_text`/`_cell` helpers
+# read. Reference counts are trustworthy in that text and not in a GDScript read: `referenceCount` is a ptrcall on
+# the id and takes no reference of its own, while `get()` puts the resource in a Variant that holds one.
+
+func _write_time() -> void:
+	var group_mark = _script_probe()
+	var host = Node2D.new()
+	host.name = "WriteTime"
+	host.set_script(script_res)
+	add_child(host)
+
+	# w1 — the engine's `set` holds A, the caller drops it, and the Kotlin clear kills A *inside the method*: the
+	# count before the write is 1, so the property was the only holder, and the resource is already gone by the time
+	# the next statement in the same body looks at it.
+	var a = LabelSettings.new()
+	var a_id = a.get_instance_id()
+	host.set("style", a)
+	a = null
+	_check(is_instance_id_valid(a_id), "w1", "the engine channel did not hold A on its own")
+	var mark = _script_probe()
+	var seen = _observe("w1", str(host.call("kotlin_write_clear_observed")))
+	var after = _script_probe()
+	_check(_id(seen, "id=") == a_id, "w1", "the method observed a different resource: %s" % seen)
+	_check(_cell(seen, "before=") == 1, "w1",
+		"the property was not the single holder before the write: %s" % seen)
+	_check(_text(seen, "alive=") == "false", "w1",
+		"A was still alive after the field stopped naming it, inside the same method: %s" % seen)
+	_check(_cell(seen, "after=") == -1, "w1", "a dead resource still answered a count: %s" % seen)
+	_check(_id(seen, "field=") == 0, "w1", "the field was not null after the write: %s" % seen)
+	_check(not is_instance_id_valid(a_id), "w1", "A came back between the method and the driver")
+	_check(_delta(mark, after, "prop_write_release=") == 1.0, "w1",
+		"the clear was not accounted as one write-time release: %s" % after)
+	_check(_delta(mark, after, "prop_write_take=") == 0.0, "w1", "clearing to null took a reference: %s" % after)
+	_check(_delta(mark, after, "prop_reconcile_take=") == 0.0 and _delta(mark, after, "prop_reconcile_drop=") == 0.0,
+		"w1", "the boundary pass had to repair what the write-time accessor already did: %s" % after)
+	_check(_value(after, "owned_live=") == _value(mark, "owned_live=") - 1.0, "w1",
+		"the owned ledger still counts the lease the field gave back: %s" % after)
+
+	# w2 — replace the field with a resource the method created, give the *creation* credential back there, and then
+	# use the field: B is held by the property alone from inside the method, and it is still held after the return and
+	# across frames, with nothing outside the property naming it.
+	var displaced = LabelSettings.new()
+	var displaced_id = displaced.get_instance_id()
+	host.set("style", displaced)
+	displaced = null
+	_check(is_instance_id_valid(displaced_id), "w2", "the engine channel did not hold the value about to be replaced")
+	mark = _script_probe()
+	seen = _observe("w2", str(host.call("kotlin_write_swap_observed")))
+	after = _script_probe()
+	var b_id = _id(seen, "id=")
+	_check(_cell(seen, "created=") == 1, "w2", "the creation credential was not one reference: %s" % seen)
+	_check(_text(seen, "died=") == "false", "w2",
+		"giving the creation credential back killed a resource the property had just taken: %s" % seen)
+	_check(_text(seen, "alive=") == "true", "w2",
+		"B died inside the write that was supposed to own it: %s" % seen)
+	_check(_cell(seen, "refs=") == 1, "w2",
+		"once the creation credential went, the property was not the single holder: %s" % seen)
+	_check(_id(seen, "prev=") == displaced_id, "w2", "the method replaced a different resource: %s" % seen)
+	_check(_text(seen, "prevAlive=") == "false", "w2",
+		"the replaced resource survived the write that displaced it: %s" % seen)
+	_check(not is_instance_id_valid(displaced_id), "w2", "the old value came back between the method and the driver")
+	_check(is_instance_id_valid(b_id), "w2", "B did not survive the return to the driver")
+	_check(_delta(mark, after, "prop_write_take=") == 1.0, "w2", "the write did not take B's lease: %s" % after)
+	_check(_delta(mark, after, "prop_write_release=") == 1.0, "w2",
+		"the write did not return the lease it replaced: %s" % after)
+	_check(_value(after, "owned_live=") == _value(mark, "owned_live="), "w2",
+		"the creation credential and the old lease did not both come back: %s" % after)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(is_instance_id_valid(b_id), "w2", "B did not survive two frames on the property's lease alone")
+	_check(host.get("style") != null and host.get("style").get_instance_id() == b_id, "w2",
+		"B is not what the export channel reads back")
+	# w2b — re-assign the field to the resource it already names, with the property the only holder. The count goes
+	# 1→2 inside the take and back 2→1 inside the install, so the resource never reaches zero; a release-then-take
+	# order kills it here, and the take that follows is a `prop_lease_fail` on an id ObjectDB has retired.
+	mark = _script_probe()
+	seen = _observe("w2-self", str(host.call("kotlin_write_self_assign")))
+	after = _script_probe()
+	_check(_id(seen, "id=") == b_id, "w2", "the self-assignment observed a different resource: %s" % seen)
+	_check(_cell(seen, "before=") == 1, "w2", "the property was not the single holder: %s" % seen)
+	_check(_text(seen, "alive=") == "true", "w2",
+		"re-assigning the same resource dropped it to zero between the release and the take: %s" % seen)
+	_check(_cell(seen, "refs=") == 1, "w2",
+		"re-assigning the same resource left more than the one lease: %s" % seen)
+	_check(_delta(mark, after, "prop_write_take=") == 1.0, "w2", "the self-assignment took no lease: %s" % after)
+	_check(_delta(mark, after, "prop_write_release=") == 1.0, "w2",
+		"the self-assignment did not return the lease it replaced: %s" % after)
+	_check(_delta(mark, after, "prop_lease_fail=") == 0.0, "w2",
+		"the self-assignment refused a reference on a live resource: %s" % after)
+	_check(_value(after, "owned_live=") == _value(mark, "owned_live="), "w2",
+		"the self-assignment changed how many leases the property holds: %s" % after)
+
+	seen = _observe("w2-clear", str(host.call("kotlin_write_clear_observed")))
+	_check(_id(seen, "id=") == b_id, "w2", "the clear observed a different resource: %s" % seen)
+	_check(_text(seen, "alive=") == "false", "w2", "clearing the field did not give B's lease back: %s" % seen)
+	_check(not is_instance_id_valid(b_id), "w2", "B survived its own clear")
+
+	# w3 — the mutable-alias cycle end to end inside one call: add through the retained alias so no setter runs, let
+	# the container getter settle it, drop the creation credential, then remove through the alias and settle again.
+	# The element is born and dies between the two, and the driver never holds it at all.
+	host.call("kotlin_pack_begin")
+	host.call("kotlin_styles_begin")
+	mark = _script_probe()
+	seen = _observe("w3-list", str(host.call("kotlin_write_pack_cycle")))
+	after = _script_probe()
+	var p_id = _id(seen, "id=")
+	_check(_cell(seen, "settled=") == 1, "w3", "the getter did not see the aliased add: %s" % seen)
+	_check(_cell(seen, "added=") == 2, "w3",
+		"the settle did not take a reference of its own for the aliased element: %s" % seen)
+	_check(_text(seen, "heldAlive=") == "true", "w3",
+		"the element died when its creation credential went, with a lease installed: %s" % seen)
+	_check(_cell(seen, "held=") == 1, "w3", "the lease was not the single holder: %s" % seen)
+	_check(_cell(seen, "removed=") == 0, "w3", "the aliased removal did not empty the list: %s" % seen)
+	_check(_text(seen, "dead=") == "true", "w3",
+		"the element survived the removal that stopped naming it: %s" % seen)
+	_check(not is_instance_id_valid(p_id), "w3", "the element came back between the method and the driver")
+	_check(_delta(mark, after, "prop_settle_changed=") == 2.0, "w3",
+		"the two settles were not accounted: %s" % after)
+	_check(_delta(mark, after, "prop_reconcile_take=") == 1.0 and _delta(mark, after, "prop_reconcile_drop=") == 1.0,
+		"w3", "the settle did not move one lease in each direction: %s" % after)
+	_check(_value(after, "owned_live=") == _value(mark, "owned_live="), "w3",
+		"the list alias cycle left a lease behind: %s" % after)
+
+	mark = _script_probe()
+	seen = _observe("w3-map", str(host.call("kotlin_write_styles_cycle")))
+	after = _script_probe()
+	var m_id = _id(seen, "id=")
+	_check(_cell(seen, "added=") == 2, "w3",
+		"the map settle did not take a reference of its own for the aliased value: %s" % seen)
+	_check(_text(seen, "heldAlive=") == "true", "w3",
+		"the value died when its creation credential went, with a lease installed: %s" % seen)
+	_check(_text(seen, "dead=") == "true", "w3",
+		"the value survived the removal that stopped naming it: %s" % seen)
+	_check(not is_instance_id_valid(m_id), "w3", "the map value came back between the method and the driver")
+	_check(_delta(mark, after, "prop_settle_changed=") == 2.0, "w3",
+		"the two map settles were not accounted: %s" % after)
+	_check(_value(after, "owned_live=") == _value(mark, "owned_live="), "w3",
+		"the map alias cycle left a lease behind: %s" % after)
+
+	# w4 — a nested dispatch that writes. `joined` runs the closure k6 connected, which clears the field from inside
+	# this method's own frame, so the inner write releases the lease the outer write took and the outer frame sees
+	# that when it looks again instead of trusting what it installed.
+	host.call("kotlin_connect_clear_style")
+	mark = _script_probe()
+	seen = _observe("w4", str(host.call("kotlin_write_nested")))
+	after = _script_probe()
+	var n_id = _id(seen, "id=")
+	_check(_text(seen, "before=") == "true", "w4", "the outer write did not own the resource it installed: %s" % seen)
+	_check(_text(seen, "after=") == "false", "w4",
+		"the nested clear did not release the outer write's lease before the outer frame looked again: %s" % seen)
+	_check(_id(seen, "field=") == 0, "w4", "the outer frame still saw a value after the nested clear: %s" % seen)
+	_check(not is_instance_id_valid(n_id), "w4", "the nested write left the resource alive")
+	_check(_delta(mark, after, "prop_write_take=") == 1.0, "w4",
+		"the nesting was accounted as more than one write: %s" % after)
+	_check(_delta(mark, after, "prop_write_release=") == 1.0, "w4",
+		"the nested clear was not accounted: %s" % after)
+	_check(_delta(mark, after, "prop_reconcile_take=") == 0.0 and _delta(mark, after, "prop_reconcile_drop=") == 0.0,
+		"w4", "a boundary pass had to repair what two write-time accessors already did: %s" % after)
+	_check(_value(after, "owned_live=") == _value(mark, "owned_live="), "w4",
+		"the nested write left a lease behind: %s" % after)
+
+	# w5 — the throwing path: the write is complete and the creation credential already given back when the body
+	# raises, so the unwind out of user code must not lose the lease. Deferred, because the refusal this asks for is
+	# reported by the engine and a GDScript error would abort the driver that has to keep measuring.
+	mark = _script_probe()
+	host.call_deferred("kotlin_write_then_fail")
+	await get_tree().process_frame
+	after = _script_probe()
+	_check(_delta(mark, after, "boundary=") == 1.0, "w5", "the throw was not caught at the boundary: %s" % after)
+	_check(_text(after, "boundary_sites=").contains("kotlin_write_then_fail"), "w5",
+		"the refusal is not attributed to the method that raised: %s" % _text(after, "boundary_sites="))
+	_check(_delta(mark, after, "prop_write_take=") == 1.0, "w5",
+		"the write before the throw took no lease: %s" % after)
+	_check(_delta(mark, after, "prop_write_release=") == 0.0, "w5",
+		"the unwind released the lease the write had installed: %s" % after)
+	var survived = host.get("style")
+	var survived_id = 0
+	if survived != null:
+		survived_id = survived.get_instance_id()
+	survived = null
+	_check(survived_id != 0 and is_instance_id_valid(survived_id), "w5",
+		"the resource the throwing method wrote did not survive the unwind")
+	mark = _script_probe()
+	host.set("style", null)
+	after = _script_probe()
+	_check(not is_instance_id_valid(survived_id), "w5", "clearing after the throw did not give the lease back")
+	_check(_delta(mark, after, "prop_write_release=") == 1.0, "w5",
+		"the engine channel's clear was not accounted: %s" % after)
+
+	# w6 — a lease the *Kotlin* write took is given back by re-scripting the host and by the host's death, exactly
+	# like one the engine channel took: the ticket belongs to the incarnation, not to the field.
+	var remount = Node2D.new()
+	remount.set_script(script_res)
+	mark = _script_probe()
+	seen = _observe("w6-remount", str(remount.call("kotlin_write_swap_observed")))
+	after = _script_probe()
+	var r_id = _id(seen, "id=")
+	_check(_text(seen, "alive=") == "true", "w6", "the re-mounted host's write did not own its value: %s" % seen)
+	_check(_delta(mark, after, "prop_write_detached=") == 0.0, "w6",
+		"a mounted incarnation was answered as a detached one: %s" % after)
+	remount.set_script(null)
+	_check(not is_instance_id_valid(r_id), "w6", "re-scripting kept the lease the Kotlin write took")
+	remount.free()
+	remount = null
+
+	var doomed = Node2D.new()
+	doomed.set_script(script_res)
+	seen = _observe("w6-doomed", str(doomed.call("kotlin_write_swap_observed")))
+	var d_id = _id(seen, "id=")
+	_check(_text(seen, "alive=") == "true", "w6", "the doomed host's write did not own its value: %s" % seen)
+	doomed.free()
+	doomed = null
+	_check(not is_instance_id_valid(d_id), "w6", "the host died and kept the lease its Kotlin write took")
+
+	host.free()
+	host = null
+	var group_after = _script_probe()
+	_check(_value(group_after, "owned_live=") == _value(group_mark, "owned_live="), "w6",
+		"the group left a lease behind: %s" % group_after)
+	_check(_delta(group_mark, group_after, "prop_lease_fail=") == 0.0, "w6",
+		"a write could not take a reference it owed: %s" % group_after)
+	_check(_delta(group_mark, group_after, "prop_reconcile_fail=") == 0.0, "w6",
+		"a settle could not take a reference it owed: %s" % group_after)
+	_check(_delta(group_mark, group_after, "prop_write_detached=") == 0.0, "w6",
+		"a write was attributed to no incarnation: %s" % group_after)
+
 # --- the Kotlin-side field write, which is not the export channel ------------------------------------------
+#
+# g1 was this suite's dangling-wrapper negative: `style = fresh` reached no callback, `fresh.release()` took the only
+# reference away, and the field was left naming an id ObjectDB no longer had — a stale export read (`prop_get_dead`), a
+# Kotlin read that raised at the boundary, and a `set("style", null)` to heal it. Write-time ownership removes the
+# dangling state rather than guarding it, so the case is a positive now and the guard moves to g2, which has one
+# honest subject left: a **Node** export. A node has no reference count, so nothing can hold it, and freeing it from
+# the driver leaves the field naming a dead id exactly the way the old g1 did — the engine nulls its own freed Object
+# properties, and `prop_get_dead` is this binding doing the same.
 
 func _direct_field() -> void:
 	var before = _script_probe()
-	var lost_id = holder.call("kotlin_hold_style_direct")
-	_check(not is_instance_id_valid(lost_id), "g",
-		"a direct field write held the resource, which no lease asked it to do")
 	var mark = _script_probe()
-	var got = holder.get("style")
+	var held_id = holder.call("kotlin_hold_style_direct")
 	var after = _script_probe()
-	_check(got == null, "g", "the field still names an id ObjectDB no longer has")
-	_check(_delta(mark, after, "prop_get_dead=") == 1.0, "g",
-		"reading the stale field did not report prop_get_dead: %s" % after)
-	# The Kotlin field still names the dead id, so a script method that reads through that wrapper raises inside the
-	# call boundary rather than answering. The refusal is issued deferred on purpose: a GDScript runtime error aborts
-	# the function that raises it, and this driver has to keep going, so the proof comes from the counters a frame
-	# later instead of a return value.
-	var poisoned_mark = _script_probe()
-	holder.call_deferred("kotlin_state")
-	await get_tree().process_frame
-	var poisoned_after = _script_probe()
-	_check(_delta(poisoned_mark, poisoned_after, "boundary=") == 1.0, "g",
-		"the read through the dangling wrapper was not refused: %s" % poisoned_after)
-	_check(_text(poisoned_after, "boundary_sites=").contains("kotlin_state"), "g",
-		"the refusal is not attributed to the method that read it: %s" % _text(poisoned_after, "boundary_sites="))
-	_check(_delta(poisoned_mark, poisoned_after, "prop_get_dead=") == 0.0, "g",
-		"a Kotlin-side field read was counted as an export read: %s" % poisoned_after)
-	_check(holder.get("label") == "checked", "g", "the host itself stopped answering reads")
-
-	# The same question through the guard the script API offers, which answers instead of raising.
-	_check(holder.call("kotlin_style_refs_safe") == 0, "g",
-		"isAlive did not report the dangling wrapper: %s" % str(holder.call("kotlin_style_refs_safe")))
-
-	# Healing it takes the supported channel: writing null through `set()` replaces the wrapper, and the same method
-	# answers again. `Object.set()` is void in 4.x, so the proof is the read back, not a return value.
-	holder.set("style", null)
+	_check(is_instance_id_valid(held_id), "g",
+		"the Kotlin-side write did not hold the resource whose creation credential it released")
+	_check(_refs(holder) == 1, "g",
+		"the property's own lease is not the single reference left: refs=%d" % _refs(holder))
+	_check(holder.get("style") != null and holder.get("style").get_instance_id() == held_id, "g",
+		"the export channel does not read back what the Kotlin write installed")
+	_check(_delta(mark, after, "prop_write_take=") == 1.0, "g",
+		"the Kotlin-side write did not take a lease of its own: %s" % after)
+	_check(_delta(mark, after, "prop_write_detached=") == 0.0, "g",
+		"a mounted host's write was answered as a detached one: %s" % after)
+	_check(_delta(mark, after, "prop_reconcile_take=") == 0.0, "g",
+		"the boundary pass took a lease the write-time accessor had already taken: %s" % after)
 	var state = str(holder.call("kotlin_state"))
+	_check(state.contains("style=%d refs=1" % held_id), "g",
+		"the field does not read back as a held resource inside Kotlin: %s" % state)
+	_check(holder.call("kotlin_style_refs_safe") == 1, "g",
+		"the isAlive guard did not report a held resource: %s" % str(holder.call("kotlin_style_refs_safe")))
+	mark = _script_probe()
+	holder.set("style", null)
+	after = _script_probe()
+	_check(not is_instance_id_valid(held_id), "g", "clearing through the engine channel did not give the lease back")
+	_check(_delta(mark, after, "prop_write_release=") == 1.0, "g",
+		"the engine channel's clear was not accounted as a write-time release: %s" % after)
+	state = str(holder.call("kotlin_state"))
 	_check(state.contains("style=0 refs=-1"), "g", "the field is not back at its null default: %s" % state)
-	_check(holder.get("style") == null, "g", "the export channel still answers for the healed field")
 	_check(holder.call("kotlin_style_refs_safe") == -1, "g", "a null field does not answer -1")
+	_check(_value(after, "owned_live=") == _value(before, "owned_live="), "g",
+		"the direct write left a lease behind: %s" % after)
+
+	# g2 — the read-side guard's remaining subject. The refusal is issued through a plain `get()` here rather than a
+	# deferred call: `prop_get_dead` *answers* NIL instead of raising, which is what keeps an Inspector refresh of a
+	# freed reference from becoming an error, so the driver survives it and reads the counters directly.
+	var victim = Node2D.new()
+	var victim_id = victim.get_instance_id()
+	holder.set("target", victim)
+	_check(holder.call("kotlin_target_id") == victim_id, "g", "the node export did not reach the field")
+	victim.free()
+	victim = null
+	mark = _script_probe()
+	var got = holder.get("target")
+	after = _script_probe()
+	_check(got == null, "g", "the freed node still reads back as an object")
+	_check(_delta(mark, after, "prop_get_dead=") == 1.0, "g",
+		"reading the stale node field did not report prop_get_dead: %s" % after)
+	_check(_delta(mark, after, "prop_get_fail=") == 0.0, "g",
+		"a freed reference was reported as a failed read instead of a null one: %s" % after)
+	_check(holder.get("label") == "checked", "g", "the host itself stopped answering reads")
+	state = str(holder.call("kotlin_state"))
+	_check(state.contains("target=%d" % victim_id), "g",
+		"the Kotlin field does not still name the freed node: %s" % state)
+	holder.set("target", null)
+	_check(holder.call("kotlin_target_id") == 0, "g", "the healed node field does not answer 0")
+	_check(holder.get("target") == null, "g", "the export channel still answers for the healed node field")
 
 	# The same write, but with the host-owned creation reference kept: the resource outlives the local and dies with
 	# the host. `Godot.instantiateRef(name, owner)` already registers that one reference, so nothing is retained here.
 	#
-	# P0-2 changed two numbers in this block, and both changes *are* the fix. Before it, the field write was invisible
-	# to the ownership ledger, so the creation reference was the only one left (count 1, `owned_live` +1) and the
-	# property held a borrowed pointer. Now the reconcile at the end of the dispatch gives the property a reference of
-	# its own, exactly as `set()` would have: count 2, `owned_live` +2. The host still gives both back when it dies.
+	# Two references and `owned_live` +2 — the creation credential and the property's own lease — which is what the
+	# write-time accessor produces at the instant of the assignment rather than at the end of the dispatch; the
+	# `prop_reconcile_take` cell below is the assertion that the boundary pass had nothing left to do. The host still
+	# gives both back when it dies.
 	var kept_mark = _script_probe()
 	var kept_id = holder.call("kotlin_keep_style_direct")
 	_check(is_instance_id_valid(kept_id), "g", "the script-side reference did not hold")
@@ -887,8 +1167,10 @@ func _direct_field() -> void:
 	var kept_after = _script_probe()
 	_check(_value(kept_after, "owned_live=") == _value(kept_mark, "owned_live=") + 2.0, "g",
 		"the creation reference and the property lease are not both in the owned ledger: %s" % kept_after)
-	_check(_delta(kept_mark, kept_after, "prop_reconcile_take=") == 1.0, "g",
-		"the Kotlin-side write did not reconcile a lease: %s" % kept_after)
+	_check(_delta(kept_mark, kept_after, "prop_write_take=") == 1.0, "g",
+		"the Kotlin-side write did not take a lease at the write: %s" % kept_after)
+	_check(_delta(kept_mark, kept_after, "prop_reconcile_take=") == 0.0, "g",
+		"the boundary pass re-took a lease the accessor already held: %s" % kept_after)
 	holder.free()
 	_check(not is_instance_id_valid(kept_id), "g",
 		"the host died and left the reference its script retained")
@@ -949,11 +1231,13 @@ func _ledgers() -> void:
 	_check(_value(after, "typed_array_fail=") == 0.0, "j", "a typed array constructor was refused")
 	_check(_value(after, "typed_dict_fail=") == 0.0, "j", "a typed dictionary constructor was refused")
 	_check(_value(after, "prop_lease_fail=") == 0.0, "j", "a property lease was refused mid-write")
-	# P0-2's two process-wide invariants. `fail` means a field named a `RefCounted` the reconcile could not take a
-	# reference on, and `skip` means a reference-bearing property had no accessor to read back — either one is a
-	# lease that silently never comes back, which is the failure mode this whole group exists to close.
+	# P0-2's process-wide invariants. `prop_reconcile_fail` means a field named a `RefCounted` the boundary pass could
+	# not take a reference on, `prop_reconcile_skip` that a reference-bearing property had no accessor to read back,
+	# and `prop_write_detached` that a write was answered by no incarnation — each one is a lease that silently never
+	# comes back, which is the failure mode this whole group exists to close.
 	_check(_value(after, "prop_reconcile_fail=") == 0.0, "j", "a reconcile could not take a reference it owed")
 	_check(_value(after, "prop_reconcile_skip=") == 0.0, "j", "a reference-bearing property had no accessor")
+	_check(_value(after, "prop_write_detached=") == 0.0, "j", "a write was attributed to no incarnation")
 	_check(_value(after, "ref_take_fail=") == 0.0, "j", "a reference call was refused")
 	_check(_value(after, "pending_release=") == 0.0, "j", "a deferred reference never drained")
 	_check(_value(after, "owned_live=") == _value(begin, "owned_live="), "j", "a property lease outlived its host")
@@ -969,8 +1253,11 @@ func _ledgers() -> void:
 	_check(_value(after, "script_refs_held=") == _value(begin, "script_refs_held="), "j",
 		"a script reference outlived the driver")
 	_check(_value(after, "instances_alive=") == 0.0, "j", "the instances this scene made are still alive")
+	# Exactly one dead read, and it is g2's freed **node**: a `RefCounted` export can no longer produce one, because
+	# the write-time accessor holds the resource for as long as the field names it. A second one means a field was
+	# left naming something nothing held.
 	_check(_value(after, "prop_get_dead=") == _value(begin, "prop_get_dead=") + 1.0, "j",
-		"the stale field read was not the only dead read")
+		"the freed node export was not the only dead read")
 	var consumed = str(_text(after, "props="))
 	for pair in PAIRS:
 		_check(consumed.contains(pair[0] + ":"), "j",
@@ -1021,6 +1308,21 @@ func _text(state: String, key: String) -> String:
 
 func _cell(state: String, key: String) -> int:
 	return int(_value(state, key))
+
+# An instance id is 64 bits and negative for a resource, so it must not travel through `_value`: that parses a float,
+# which rounds the low bits away, and `is_instance_id_valid` is then handed an id ObjectDB never issued — which the
+# engine reports for itself (`slot >= slot_max`, core/object/object.h:920) on top of failing the case.
+# The w group's evidence: the observation a Kotlin method made *inside itself*, printed verbatim so the archived log
+# carries the numbers the assertions were derived from rather than only their pass/fail.
+func _observe(tag: String, text: String) -> String:
+	print("EXPORT_OBSERVE ", tag, " ", text)
+	return text
+
+func _id(state: String, key: String) -> int:
+	var index := state.find(key)
+	if index < 0:
+		return 0
+	return int(state.substr(index + key.length()).split(" ")[0])
 
 # The reference count read through the script's own field, not through a GDScript `get()`. Reading a RefCounted out
 # of a property puts it in a Variant, and a Variant holding a RefCounted owns a reference of its own, so

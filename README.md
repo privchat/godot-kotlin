@@ -51,6 +51,8 @@ python3 android_emulator.py probes
 
 编辑 `binding/src/scripts/kotlin` 中的 Kotlin 文件，部署后的 `test-project/scripts` 是副本，不要在副本修改业务代码。路径注册表由生成器产生，文件名不必等于类名；未编译路径加载失败，不回退到其他脚本。当前只支持该目录顶层文件。
 
+**编译用的不是这个目录**：`generateScriptTables` 另出一份**改写副本**到 `binding/build/generated/godotScriptSources/`，`nativeMain` 编译的是副本。改写只做一件事——给承载引用的 `@Export var`（声明类型是 `RefCounted` 或元素是 `RefCounted` 的容器）追加所有权访问器，于是 `style = other` 这条普通 Kotlin 字段写在**赋值那一瞬**先取新凭证→装字段→再还旧凭证，与引擎的 `Object::set` 共用同一份逻辑（机制见 docs/M2_SCRIPT_LANGUAGE_ABI.md §5untriginties）。改写**只向声明所在的最后一行追加**，任务内 `check(副本行数 == 原文行数)` 把任何行号漂移变成构建失败——调试器声明表、编译错误报告与崩溃符号化读的都是这批行号。所以：**改业务代码仍然只改 `binding/src/scripts/kotlin`**，`build/generated/` 是构建产物（不入库、可随时删）；加载器拿到的是作者原字节，引擎那张表也从原文解析，三者在每一个行号上一致。当前 27 个脚本文件里有 2 个、共 4 个属性会被改写。
+
 ```kotlin
 package game
 

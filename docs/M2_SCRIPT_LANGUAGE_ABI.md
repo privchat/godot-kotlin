@@ -673,7 +673,7 @@ call_virtual_with_data(instance, &sn, userdata, (GDExtensionConstTypePtr*)argptr
 
 **驱动** `binding/src/scripts/kotlin/export_holder.kt`（13 只 `@Export`、`@Signal fun joined`、`kotlin_hit`、一组 `kotlin_*` 读回方法，含 `kotlin_style_refs_safe` 这条 `isAlive` 守卫）＋ `test-project/scene/export_probe.gd`（同一份 13 只 GDScript 孪生 `@export`；b/d1/d2/e/f/g/h/j 八组）实测 `EXPORT_RESULT failures=0`、`EXPORT_OK`、退出码 0，全场**恰好 1 条**引擎 ERROR（`g` 组那条故意触发的跨界拒绝，经 `call_deferred` 发出以便驱动活到下一帧），进 `dev.py` 的 `expected_errors["export_probe"]`。要点逐组：**b** 五格元数据双向钉死，只留一条**明写的**偏差：`RefCounted?` 报 `RefCounted`，而 GDScript 的解析器只接受 `Resource`/`Node` 作导出类，所以孪生只能写 `Resource`（三格：`style`/`pack`/`styles`）；**c** 十三格 `can_revert` 全 true，标量回默认，`target`/`style` 回 `null`，`allies`/`buddies` 回**类型化空容器**（不是空 Array——`property_get_revert` 读到的容器类型就是保存与 instantiate 依赖的那个）；**d1** 释放调用方最后一条引用后资源仍活（`refs=1`），替换→旧死、置 null→死、宿主 `free()`→死、换装→死并且新实例读到 null；**d2** 类写错两种方向、Variant 类型写错、INT 无损升 FLOAT 接受、同资源连写 8 次不逐次泄漏；**e1–e6** 容器元素级拒绝（`Array` 里塞 `LabelSettings`、`Map` 值塞资源）各自保留旧值、空容器、INT 进 FLOAT 图、类型化读回 `get_typed_*`、`pack`/`styles` 的替换清理；**f** 上面那张表的完整往返，含 `target = NodePath("A")`、`allies = [NodePath("A"), NodePath("C")]`、`pack = Array[RefCounted]([SubResource(…), SubResource(…)])` 这些**从引擎写出的文本**里读出的形状（打印在 `EXPORT_SAVED_TEXT` 标记之间，不进判据但留证据）；**h** `Script` 级列表与实例级列表逐格相等，方法/信号列表描述 `kotlin_hit` 与 `joined(amount: INT)`；**j** 尾态 `owned_live=0 instances_alive=0 pending_release=0 conn_live=0 script_refs_held=0`、`prop_get_fail=0 container_fail=0 typed_array_fail=0 typed_dict_fail=0 prop_lease_fail=0`、`prop_get_dead` 恰好 +1，`props=` 十三格全部点名（每张表都真的被消费过）。
 
-**Kotlin 侧字段写入的诚实边界（g 组，作为负例写进判据而不是藏起来）**：`style = fresh` 是一条 Kotlin 字段赋值，**不经 `set()`**，因此一条租约都不取。实测三件事：① 局部引用一放，引擎对象立刻死，属性通道读回 NIL 并且 `prop_get_dead` +1；② 字段里留下的是一条**悬垂包装器**，任何读它的方法（`kotlin_state`）在跨界处抛 `Godot object … is no longer alive` 并被记进 `boundary`/`boundary_sites`，而同宿主的标量读仍然正常——问题在字段，不在这只实例；③ 用受支持的通道 heals 它：`set("style", null)` 之后同一个方法重新答话。守卫是 `RefCounted.isAlive`（继承自 `GodotObject`），`kotlin_style_refs_safe` 就是它的用法；`Godot.instantiateRef(name, this)` 已经登记**一条属主拥有的**引用，所以字段写这条引用就够（`owned_live` +1，宿主死时交回），不需要再 `retainFor`——第一版做了 `instantiateRef` + `retainFor`，实测 `owned_live` +2，正是那条双记账负例抓出来的。
+**Kotlin 侧字段写入的诚实边界（g 组，作为负例写进判据而不是藏起来）**〔**历史形状，已被 §5untriginties 关闭：本段描述的悬垂包装器不再出现，g1 现为正例；原样留档以说明当时为什么这么记**〕：`style = fresh` 是一条 Kotlin 字段赋值，**不经 `set()`**，因此一条租约都不取。实测三件事：① 局部引用一放，引擎对象立刻死，属性通道读回 NIL 并且 `prop_get_dead` +1；② 字段里留下的是一条**悬垂包装器**，任何读它的方法（`kotlin_state`）在跨界处抛 `Godot object … is no longer alive` 并被记进 `boundary`/`boundary_sites`，而同宿主的标量读仍然正常——问题在字段，不在这只实例；③ 用受支持的通道 heals 它：`set("style", null)` 之后同一个方法重新答话。守卫是 `RefCounted.isAlive`（继承自 `GodotObject`），`kotlin_style_refs_safe` 就是它的用法；`Godot.instantiateRef(name, this)` 已经登记**一条属主拥有的**引用，所以字段写这条引用就够（`owned_live` +1，宿主死时交回），不需要再 `retainFor`——第一版做了 `instantiateRef` + `retainFor`，实测 `owned_live` +2，正是那条双记账负例抓出来的。**①②③ 三步的因都在"赋值不取租约"**：写入时访问器把 `take` 放到 `field = value` 之前，三步一次消失，`prop_get_dead` 也因此只可能来自 `Node`/`Node2D` 导出（无引用计数，什么都保不住它），j 组那条 `prop_get_dead == begin + 1` 的不变量改由一个**被释放的 `Node2D`**（赋给 `target`）来满足，见 g2。
 
 **测量陷阱（每条都改成了判据）**：`add_child` 不等于 `owner`；`PackedScene` 自己持有 sub-resource；**GDScript 读回一只 RefCounted 会把引用装进 Variant**，所以 `obj.get("style").get_reference_count()` 恒多算 1，场里改用 `kotlin_state` 的 `refs=`（借用不计数）；4.8-beta2 的属性列表键是 `class_name` 而不是 `class`（读错不是失败而是**整段静默跳过**，b 组第一版就这样绿了）；`RefCounted` 没有 `free()`；`_check(cond, case, detail)` 的 detail 急切求值；`Object.set()` 在 4.x 返回 void，`var x = node.set(...)` 会报"想取 void 方法的返回值"；跨界抛错在 GDScript 里**中止当前函数**，所以那条负例走 `call_deferred` 由下一帧的账本读回。
 
@@ -1034,7 +1034,9 @@ M2/M3 的 `0/0/0/0 ret=0/0` 就是评审要的"**未构造槽不析构**"，M1/M
 3. **复用槽的回归（本批自己踩到的红，也是最有价值的一条）**：`released` 一开始写成**粘性**的，于是 `walkIndexed`（`GodotContainers.kt`）那个被循环复用的元素槽在第一次 `destroy()` 之后再也释放不了任何东西 ⇒ `object_list_probe` `failures=5`、`slot_destroy_repeat=20→21`、`Gradient:3`（多一条活引用）、`2 ObjectDB instances were leaked at exit`（`p0-1-slot-objlist-regression.log`）。定位靠一次临时的 `traceRepeat()` 栈打印（**已在提交前删除**），六条栈全指向同一处：`walkIndexed` ← `ScriptCallFrame.arrayElements` ← `nodeListArg` ← 生成的 `objectliststore_kotlin_ids`。修法是让复用合法：`markConstructed()` **重新武装**槽（`released = false`），两个复用点（`walkIndexed` 的元素槽、`readDictionary` 的值槽）改用 `raw` + 每次 proc 之后标记。修完 `Gradient:2`、`released=2 left=0`、`ref_destroy=4`（与 HEAD 基线逐格相同）、`failures=0`、无泄漏。**普遍含义写进账本 KDoc**：`slot_alloc` 与 `slot_destroyed` **互不封顶**——前者按存储块数，后者按释放次数，一个被复用的槽一次分配、N 次释放，所以跑过容器遍历的进程 `slot_destroyed > slot_alloc` 是对的；任何拿这两格相等的断言都必须先说清它排除的是哪一种。
 
 **最终实测**：构建 `80fc259ec5190dbf`，`python3 dev.py check` **exit 0、56 场全绿**（`p0-1-slot-check.log`）；`api_probe` `API_RESULT failures=0` 且 M 五格如上（`p0-1-slot-after.log`）；`object_list_probe` `OBJLIST_RESULT failures=0`、`OBJLIST_REFS=size=2 refs=LabelSettings:2,Gradient:2`、`OBJLIST_RELEASED=released=2 left=0`、六格 `slot_destroy_skipped=0 slot_destroy_repeat=0 slot_return_unconstructed=0`（`p0-1-slot-objlist-after.log`）。**产物侧未重跑**（macOS/iOS/Android 的库与 `project_state` 指纹落后于工作树），与 #60 那条成对重导出的账一起收。
-## 5triginties. 导出字段有两条改写通道，所有权只有一套：Kotlin 侧的普通字段写在派发出口对账 [已验证@P0-2 2026-11-04]
+## 5triginties. 派发出口对账：写入时所有权（§5untriginties）落地之后，这一趟降级为防线 [已验证@P0-2 2026-11-04；粒度已被 §5untriginties 取代]
+
+> **本节现在的地位**：写入时契约（赋值那一瞬 take→install→release）由 §5untriginties 的生成访问器实现并验收，两条写通道都走它。本节描述的派发出口对账**保留为防线**，它剩下的唯一正当对象是"两次属性访问之间被改动的可变别名"以及任何将来出现的、生成器没有改写到的声明拼写。本节原文里"一致性在派发结束时恢复，不在赋值那一瞬"那句**粒度声明已被推翻**——评审拒绝了把"立即"重定义为"回到引擎之前"，理由与实测见 §5untriginties。
 
 §5novemdecies 让属性通道第一次承载引用，并定下"一层一条租约"的规则；但那条规则当时只有**一个**执行点：`siSet`。而字段有两条改写通道，第二条根本不经过任何回调。
 
@@ -1049,14 +1051,14 @@ M2/M3 的 `0/0/0/0 ret=0/0` 就是评审要的"**未构造槽不析构**"，M1/M
 3. 把已持票据**按 handle id 与多重集匹配**：仍被指名的票据**保留**（`OwnedRefs.handleIdOf` 是为此新加的读，一张票据只是个不透明数字，没有它就只剩"全放全取"一种做法，而那会让资源在两步之间少一条引用）；
 4. 给未匹配上的名字取新引用，然后释放未匹配上的票据。**先取后放**，与 `swap` 的 new-before-old 同一条纪律。
 
-**要不要读回由声明拼写决定**，不需要改生成器：可导出的对象拼写是**封闭集** `{Node, Node2D, RefCounted}`（`binding/script-tables.gradle.kts:377` `objectExportTypes`），生成器把它看见的那一个写进 `className`（标量引用）或 `elementClass`（容器元素）。所以 `ScriptProperty.holdsReferences = className == "RefCounted" || elementClass == "RefCounted"` 是**完备**的判定，`Node`/`Node2D` 没有引用计数可言。没有资源导出的类拿到空列表，整条对账跳过（`ScriptClass.refBearingProperties` 每类算一次）。这只是**预筛**：真正取引用前 `refCountedIds` 仍向引擎问一遍 `NodeAccess.isRefCounted`，所以声明是 `RefCounted` 而对象已死的情形一样不取。
+**要不要读回由声明拼写决定**，不需要改生成器：可导出的对象拼写是**封闭集** `{Node, Node2D, RefCounted}`（`binding/script-tables.gradle.kts:383` `objectExportTypes`），生成器把它看见的那一个写进 `className`（标量引用）或 `elementClass`（容器元素）。所以 `ScriptProperty.holdsReferences = className == "RefCounted" || elementClass == "RefCounted"` 是**完备**的判定，`Node`/`Node2D` 没有引用计数可言。没有资源导出的类拿到空列表，整条对账跳过（`ScriptClass.refBearingProperties` 每类算一次）。这只是**预筛**：真正取引用前 `refCountedIds` 仍向引擎问一遍 `NodeAccess.isRefCounted`，所以声明是 `RefCounted` 而对象已死的情形一样不取。
 
 **两个入口都挂了**，因为用户代码有两条路进来：
 
 - `siCall` —— 方法体。挂在 `frame.endCall()` **之后**：释放租约可能把资源降到 0，其析构可能重入本语言，而重入的派发不能看见本帧还活着的 `Callable` 借用。体抛出时**也**对账（`ranUserBody` 在 `userBoundary` 之外置位）：写了字段再抛的体留下的正是同一条过期租约，而 `userBoundary` 已经把异常接住了，这里是唯一能回滚的地方。arity 拒绝与名字未命中不跑——没有用户代码跑过，无账可对。
 - `CallableBridge.invokeHandler` —— 闭包。信号处理器**不是** `siCall`，所以只挂前者的话，闭包里的改写要等到下一次方法调用碰巧到来才被收回。连接只带 owner id，故走 `KotlinScriptType.reconcilePropertyLeases(ownerId)`：类由**实例自己的 `scriptName`** 解析（与 `declaresSignal` 同一个问法），换过脚本的宿主对的是它实际携带的那张表。
 
-**粒度必须写明，不能含糊**：一致性在**派发结束时**恢复，不在赋值那一瞬。没有编译器插件、字段属于用户类，所以"立即"的含义是"回到引擎之前"——由**调用**界定，而不是由宿主寿命界定。跨调用留存的别名（`private var packAlias: MutableList<…>`，字段始终指名同一个容器对象）其改动由下一次派发收回；再没有下一次派发时由 `siFree` 的 `releaseAll` 兜底。这不是"宿主死亡归零"的旧答案：k1–k6 的每一格都在**宿主存活**期间测。
+**粒度必须写明，不能含糊**（**已被 §5untriginties 推翻，原样留档**）：一致性在**派发结束时**恢复，不在赋值那一瞬。没有编译器插件、字段属于用户类，所以"立即"的含义是"回到引擎之前"——由**调用**界定，而不是由宿主寿命界定。跨调用留存的别名（`private var packAlias: MutableList<…>`，字段始终指名同一个容器对象）其改动由下一次派发收回；再没有下一次派发时由 `siFree` 的 `releaseAll` 兜底。这不是"宿主死亡归零"的旧答案：k1–k6 的每一格都在**宿主存活**期间测。——评审不接受这个粒度：它把"立即"重定义成了"回到引擎之前"，而窗口是真实可观察的（见 §5untriginties 的三条触发）。别名那半句仍然成立，但现在是 getter 上的 `settle` 在**下一次读**时收回，不是下一次派发。
 
 **四格账本**（`KotlinScriptType.count`，未登记的键名会静默什么都不做——§5viginties 那条教训）：`prop_reconcile_take` / `prop_reconcile_drop` / `prop_reconcile_fail`（字段指名的资源取不到引用）/ `prop_reconcile_skip`（引用型属性没有访问器可读回）。后两格**必须为 0**，`_ledgers()` 把它们钉成进程级不变量：任一格非 0 都是一条**静默地永远不还**的租约。
 
@@ -1070,7 +1072,7 @@ M2/M3 的 `0/0/0/0 ret=0/0` 就是评审要的"**未构造槽不析构**"，M1/M
 
 **g 组随修复改变的两格，改的是期望而不是判据**：`kotlin_keep_style_direct` 之后 `refs` 由 1 变 2、`owned_live` 由 +1 变 +2。原因正是本条：属性现在为 Kotlin 侧的写取了**自己的一条**引用，与引擎 `set` 同形（GDScript `var a = LabelSettings.new(); obj.set("style", a)` 也是 2）。两条引用都在 `siFree` 由同一个 owner 身份归还，`holder.free()` 之后 `owned_live` 仍回到组起点。
 
-**g 组记录的另一方向缺口原样保留、未宣称修好**：`kotlin_hold_style_direct`（Kotlin 侧 `instantiateRef` 之后自己 `release()` 掉创建引用）仍留下悬空包装器——对账跑到时该 id 已死，`isRefCounted` 过滤掉它，故**不取租约**，`prop_get_dead` / `boundary` 那几格断言逐字未动。这是"借用赋值"的另一个方向，属 §5novemdecies 记录的既有边界。
+**g 组记录的另一方向缺口——已由 §5untriginties 关闭，`kotlin_hold_style_direct` 从悬空负例变成正例**：该用例是 Kotlin 侧 `instantiateRef` 之后自己 `release()` 掉创建引用。在派发出口对账的形状下它仍留下悬空包装器（对账跑到时该 id 已死，`isRefCounted` 过滤掉它，故不取租约），当时按"原样保留、未宣称修好"记录，属 §5novemdecies 的既有边界。评审指出这恰好证明**新凭证取得晚于一次合法的创建凭证释放**：`style = fresh; fresh.release()` 里 `release()` 是完全合法的，而字段此刻已指名 B，属性却还没有自己的引用。写入时访问器把顺序倒过来——`take` 在 `field = value` **之前**跑——所以 `fresh.release()` 放掉的是调用方那一条，属性那一条已在手，字段里的 B 存活。实测见 §5untriginties 的 g1。
 
 **最终实测**：构建 `f0a382cca0ee13d7`（恢复实现后与首次绿run同哈希），`python3 dev.py check` **exit 0、56 场全绿**（`p0-2-check.log`），`export_probe` `EXPORT_RESULT failures=0`（`p0-2-ownership-after.log`）；尾态 `prop_reconcile_take=8 prop_reconcile_drop=12 prop_reconcile_fail=0 prop_reconcile_skip=0`、`owned_open=42 = owned_released 29 + owned_dropped_on_free 13`、`owned_live=0`、`owned_gone=0`。**产物侧未重跑**（macOS/iOS/Android 指纹落后于工作树），与 #60/#65 一起收。
 
@@ -1079,3 +1081,92 @@ M2/M3 的 `0/0/0/0 ret=0/0` 就是评审要的"**未构造槽不析构**"，M1/M
 - classdb object_destroy 是直接 memdelete，不是 unreference。withInstantiated 的返回 Variant 仍持有 RefCounted 时，异常分支必须让 Variant 析构归还该引用；只对不受 Variant 管理的普通对象执行显式销毁。反例包含 instantiateRef(Node/Node2D) 及 instantiate(Resource/RefCounted)，预热后各循环 100 次，对比孤儿节点集合和引擎对象数。
 - defect_probe 的旧版本既未接入回归，又把 KotlinScript 资源当节点，子函数提前报错后仍打印 failures=0。已彻底重写，使用实际挂载的 DefectProbeStore 用户类；5 组 443 条断言，整场任何中止都缺少成功标记。桌面回归现为 47 场。
 - iOS 的 OsLogLogger 把脚本输出写入 Apple 统一日志；不能把空 stdout 当作通过，也不能用之前的结果 JSON。新 probes 入口按每次启动 PID 获取日志，并使用四个独立应用进程执行桌面原始断言（没有模拟器跳过分支）。ProbeResult 等调用栈退出后释放当前场景，等待八帧排空队列，再核对实例、引用和 Callable 的七条零值账本及 conn_created == conn_engine_freed。JSON、原始成功标记与非预期错误检查同时成立才通过。终止残余 UIKit 进程不算引擎 shutdown 验证；真机、Release 与系统终止路径仍待验收。
+
+## 5untriginties. 写入时所有权：构建期**保行**源码改写把 take→install→release 装进用户自己的字段，两条写通道从此共用一份逻辑 [已验证@P0-2 2026-11-04]
+
+§5triginties 把一致性放在派发出口。评审拒绝了这个粒度，理由是可观察的：契约是**赋值那一瞬**先取新凭证→装字段→还旧凭证，而"回到引擎之前"把窗口留在了方法体内部。三条现成触发，全部必须在**同一个 Kotlin 方法内部**看到：
+
+1. `style = fresh; fresh.release()`——`release()` 放掉创建凭证是完全合法的，字段此刻已指名 B，而属性还没有自己的引用 ⇒ 悬空。把 g 组保留为缺口恰好证明**新凭证取得晚于一次合法的创建凭证释放**。
+2. 引擎 `set` 唯一持 A，同一方法内 `style = null` 后立刻查 A 的存活/计数 ⇒ A 仍被旧票据持有到方法出口。k1 只在 GDScript 调用**返回后**观察，漏掉这个窗口。
+3. 外部可变别名（`packAlias.add(x)`）或另一个脚本改目标字段 ⇒ 不保证目标实例的派发出口会跑。
+
+**为什么这次能用生成访问器（上一节说不能）**：上一节的论断是"改写用户类里的访问器需要 Kotlin 编译器插件，本项目没有"。前半句对，后半句的推论不对——**不需要编译器插件，构建期改写源码就够了**。字段属于用户的类这一点没有变，变的是拦截发生的时刻：不在编译期插桩，而在编译**之前**改文本。
+
+**机制：`generateScriptTables` 除引擎侧表外另出一份改写副本。**
+
+- 输出到 `binding/build/generated/godotScriptSources/`；`binding/build.gradle.kts` 的 `sourceSets.named("nativeMain")` 用 `kotlin.srcDir(rewrittenScriptDir)` 取代原来的 `src/scripts/kotlin`，所以**编译器看见的是副本**。
+- `deployScriptSources` **仍部署作者的原字节**，引擎侧那张表也**仍从原文解析**。加载器拿到的是作者的文件，编译器拿到的是改写副本，两者在每一个行号上一致。
+- 改写是**只追加、且只追加到声明所在的最后一行**：
+
+  ```
+  @Export var style: RefCounted? = null; set(value) { val leases = ExportedRefs.take(this, "style", value); field = value; ExportedRefs.install(this, "style", leases) }
+  @Export var pack: List<RefCounted?> = emptyList(); get() = ExportedRefs.settle(this, "pack", field); set(value) { … }
+  ```
+
+  ⇒ **零行号漂移**。这是承重的，不是整洁癖：`dev.py:2066` 断言 `atos` 输出里出现 `(fault_probe.kt:{call_site})`、`dev.py:543` 断言 `player\.kt:\d+:\d+`，两处都按 basename + 行号取；调试器的声明表、编译错误报告、符号化全读同一批行号。任务里因此有一条 `check(改写副本行数 == 原文行数)`，任何漂移直接变成**构建失败**而不是静默的证据腐坏。
+- 行内初始化式（或 getter）之后必须补 `;`，否则 `set` / `get` 被 Kotlin 解析成中缀调用。这是本批踩到的第一个红：不加 `;` 时 `compileKotlinMacosArm64` 解析失败。
+- `ParsedProperty` 因此新增 `declarationEnd`（分词器给出的声明末 token 的 `end` 偏移），`rewriteSources` 按 `declarationEnd` 排序后带 `shift` 逐个 `insert`。
+
+**改写谓词是完备的，因为可导出对象拼写是封闭集。** `objectExportTypes = setOf("Node", "Node2D", "RefCounted")`（`binding/script-tables.gradle.kts:383`），于是
+
+```
+holdsReferences() = writable && (type == "RefCounted" || containerElementType(type) == "RefCounted")
+```
+
+覆盖了全部会承载引用的声明：`Node`/`Node2D` 没有引用计数，标量与 `String`/`StringName` 不是对象。实测**27 个脚本文件里只有 2 个被改写、共 4 个属性**（`chain_base.kt` 的 `badge`，`export_holder.kt` 的 `style`/`pack`/`styles`），四份文件行数逐一未变。生成日志为此加了一行：`generateScriptTables: N source file(s) carry M ownership accessor(s) in godotScriptSources/`。
+
+**容器额外在每次读时 settle。** `List`/`Map` 字段可以在**不发生赋值**的情况下改变内容——`packAlias.add(x)` 改的就是字段已经指名的那个容器对象，没有任何 setter 会跑。所以容器的 getter 也改写：`; get() = ExportedRefs.settle(this, name, field)`，它把票据与值**此刻**指名的 id 多重集对齐。这是无编译器插件时 Kotlin 能给的最细粒度，且**写明为边界而不是藏起来**：从别名改动到下一次任何人读这个属性之间，票据对应的是旧元素集。标量只加 setter（没有别名可改）。
+
+**运行侧 `godot.binding.ExportedRefs`**（新文件；`PropertyRefs.take`/`giveBack` 已删）：
+
+- `take(owner, name, value)`：`refCountedIds` 化出活着的引用计数 id（逐个 occurrence，`[B, B]` 取两条，与引擎通道逐条一致）→ 每个 `RefCountBridge.reference` + `OwnedRefs.registerIdentity`，计 `prop_write_take`。两种空答分别计数：`prop_write_detached`（incarnation 不是当前挂载的那一个）与 `prop_lease_fail`（对象在 take 之前就死了，`core/object/ref_counted.cpp:74-89` 以返回 false 报告且不动计数）；后者已取到的票据当场全部归还。
+- `install(owner, name, fresh)`：`PropertyRefs.swap(state, name, fresh)`，返回值是**被替换掉的票据数**，逐个计 `prop_write_release`。`swap` 在 `BindingLock` **内**改表、**放锁之后**才 release——`unreference` 可能把资源降到 0、其析构可能重入本语言，而重入的派发不能看见半成品表。
+- `settle(owner, name, value)`：`PropertyRefs.align`（按 handle id 的多重集 diff：keep/drop/fresh），有变化计 `prop_settle_changed`，然后**原样返回**值。
+- `stateOf(owner)` 用**引用相等** `state.scriptUser === owner` 判定：它拒掉被重新挂过脚本的宿主（注册表此时对该 owner id 答另一个 state）和已被释放的实例。替这两者取引用是一条**谁都收不回**的租约——`OwnedRefs.releaseAll` 按"死掉的那个 state 的身份"排空，脱落的 incarnation 不是它。
+- 这里**任何东西都不许抛**：这些调用夹在引擎的 `Object::set` 与一次 Kotlin 字段写之间，4.8 两侧都没有异常通道。失败一律是"一个答案 + 一格计数"。
+
+**顺序就是设计**：new-before-old。它同时买到了两件事——`style = style` 不会把唯一引用掉到零（N3 就是反着做的负例），以及被替换进来的资源在整个交换过程中始终有引用。
+
+**引擎通道不需要回滚。** `siSet` 里原先私有的 take/rollback 整段删除，改为完全委托生成访问器：它的两处拒绝（`readPropertyValue` 解析 Variant、生成 `property.write` 落字段）都发生在**赋值之前**，所以没有"已经装上又要拆下来"的形状。两条通道共用一份逻辑 ⇒ 不可能漂移；N1 实测确认了这一点（把 setter 摘掉时**引擎侧的 d1/d2/e5 也一起红**）。
+
+**重入不需要额外守卫。** `align`/`swap` 都在 `BindingLock` 下改 `propertyLeases`、放锁后才 release；票据通过 `leases.remove` **只被认领一次**，所以析构重入回来时那张票据已不在表里。
+
+**四格新账本**（`KotlinScriptType.count`；`counted()` 是一个没有 default 的 `when`，所以每格都要在字段、`counted()`、`probeState()` 三处登记）：`prop_write_take` / `prop_write_release` / `prop_write_detached` / `prop_settle_changed`。
+
+**验收全部在同一个 Kotlin 方法内部观察**，`export_probe` 新增 **w 组**，观察文本由 `_observe(tag, text)` 打成 `EXPORT_OBSERVE <tag> …` 行存档；`_id(state, key)` 是新加的读法——GDScript 的 `_cell`/`_value` 经 `float` 解析，扛不住 64 位负 instance id（第一版就是这么红的：4 条引擎 ERROR `Condition "slot >= slot_max" is true … core/object/object.h:920`，因为 `is_instance_id_valid` 收到了 ObjectDB 从未发过的 id），改用 `int(String)`（`String.to_int()`，64 位）。
+
+正例构建 `6e01d184ef51b33f`，`EXPORT_RESULT failures=0`、退出码 0、全场恰好 1 条白名单 ERROR：
+
+```
+EXPORT_OBSERVE w1        id=-9223372006773225980 before=1 alive=false after=-1 field=0
+EXPORT_OBSERVE w2        id=-9223372006689339904 created=1 died=false alive=true refs=1 prev=-9223372006722894332 prevAlive=false
+EXPORT_OBSERVE w2-self   id=-9223372006689339904 before=1 alive=true refs=1
+EXPORT_OBSERVE w2-clear  id=-9223372006689339904 before=1 alive=false after=-1 field=0
+EXPORT_OBSERVE w3-list   id=-9223372006555122176 settled=1 added=2 died=false heldAlive=true held=1 removed=0 dead=true
+EXPORT_OBSERVE w3-map    id=-9223372006504790528 settled=1 added=2 died=false heldAlive=true held=1 removed=0 dead=true
+EXPORT_OBSERVE w4        id=-9223372006454458880 died=false before=true after=false field=0
+EXPORT_OBSERVE w6-remount id=-9223372006253132287 created=1 died=false alive=true refs=1 prev=0 prevAlive=false
+EXPORT_OBSERVE w6-doomed  id=-9223372006202800639 created=1 died=false alive=true refs=1 prev=0 prevAlive=false
+```
+
+逐条对应的判据：**w1** 触发 2——引擎 set 唯一持 A，方法内清 null，A **当场** `alive=false`、属性通道读回 `after=-1`、字段 `field=0`；**w2** 触发 1——方法内建 B、`style = fresh`、`fresh.release()`，字段里的 B 仍 `alive=true refs=1`，再**跨两帧**存活，并经导出通道读回同一个 id；**w2-self** 自重赋值不掉零（N3 的红点）；**w3-list / w3-map** 触发 3——别名在一次调用内 add 再 remove，getter 的 settle 当场收齐，`held=1`、`died=false`；**w4** 嵌套派发：本帧内被 `joined(7L)` 连上的闭包把字段清掉，`before=true after=false field=0`；**w5** 写后故意 `error(...)`，经 `userBoundary` 展开票据仍在（`boundary_sites=ExportHolder.kotlin_write_then_fail:1`）；**w6** `set_script(null)` 换装与宿主死亡两条路票据全部匹配，`prop_write_detached` 全程 0。
+
+`release()` 那一格叫 **`died=`** 而不叫 `released=`：`RefCounted.release()` → `OwnedRefs.release(ticket)` → `RefCountBridge.release(pointer)` 返回的是 `unreference()` 自己的答案，即"对象是否**死在这里**"，不是"凭证是否交回"。`false` 且字段仍活才是成功形状。
+
+`RefCounted.referenceCount` 从 **Kotlin** 读是安全的（按 id 的 ptrcall，不取引用），从 **GDScript** 读不安全（读它的那个 Variant 会持一条）——所以 w 组的方法内计数可信，而 `_refs()` 在 GDScript 里仍绕道 `kotlin_state`。
+
+**k 组判据整体改向**：k1/k2/k3/k4/k6 现在断 `prop_write_take`/`prop_write_release`，并附 `prop_reconcile_take == 0 && prop_reconcile_drop == 0`——语义是"边界那一趟**不得不去修**写入时访问器已经做过的事"。k5 反过来**只**认 `prop_reconcile_take/drop`（settle 的 `align` 计这两格）加上 `prop_settle_changed == 2`、`prop_write_take == 0 && prop_write_release == 0`——语义是"一次别名改动**没有**被当成一次赋值"。
+
+**g 组重写**：**g1**（原悬空负例）现为正例——`is_instance_id_valid(held_id)`、`_refs(holder) == 1`、导出通道读回一致、`prop_write_take == 1`、`prop_write_detached == 0`、`prop_reconcile_take == 0`、`kotlin_state` 含 `style=<id> refs=1`、`kotlin_style_refs_safe == 1`，随后 `set("style", null)` 让它死并 `prop_write_release == 1`。**g2** 是新的悬空负例，主体从 `RefCounted` 换成一个赋给 `target` 的 `Node2D`：`victim.free()` → `holder.get("target") == null`、`prop_get_dead == 1`、`prop_get_fail == 0`、`kotlin_state` 仍点名那个死 id，`set("target", null)` 治愈。换主体是**诚实保住**不变量的做法而不是删判据：写入时所有权之下 `prop_get_dead` 只可能来自 `Node` 导出（无引用计数，没有任何东西能保它），j 组那条 `prop_get_dead == begin + 1` 因此照旧成立。**g3**（保留创建凭证那条）加断 `prop_write_take == 1` 且 `prop_reconcile_take == 0`。
+
+**三份负例**（都是真跑出来的；每份日志头记录了脚手架原文、构建摘要、退出码与决定性观察行）：
+
+1. **N1 摘掉生成的 setter**（`p0-2-write-time-negative-setter.log`，构建 `b6b083abf666e272`）＝上一轮的出货形状：`failures=39`。价值在于**引擎侧的 d1/d2/e5 也一起红**——两条通道确实统一在同一个访问器上，不是各修一半。
+2. **N2 摘掉容器 getter 的 settle**（`p0-2-write-time-negative-settle.log`，`23b774c1d51c5e6b`）：`failures=10`，**只有** w3-list/w3-map 8 格 + k5 2 格，全部标量用例保持绿 ⇒ 隔离成立。方法内 `added=1 died=true heldAlive=false` 对正例的 `added=2 died=false heldAlive=true`——正是触发 3 那个"别名加进来的元素在字段指名它之前就被释放"的窗口，而且是在方法**内部**看到的。
+3. **N3 改成先还旧再取新**（`p0-2-write-time-negative-order.log`，`e9deb076dc09b80c`）：`failures=13`，含 `w2-self before=1 alive=false refs=-1`（正例是 `alive=true refs=1`）与 `prop_lease_fail=1`，以及 j 组三格（`prop_lease_fail`/`script_refs_held`/`instances_alive`）。第一版只红 4 格（全是计数格、没有存活格），因为调用方侧的 Variant 把死亡掩盖了；补上 `kotlin_write_self_assign` / w2b 之后才让这条负例长出承重判据。
+
+剥掉 N3 脚手架重建，部署摘要**逐字节回到当时的正例值 `4ae9c90f7a4daa8e`（此后为修正三处**注释里**的过期行号引用，摘要变为 `6e01d184ef51b33f`；两个摘要之间只有注释差异，`EXPORT_OBSERVE` 九行与全部账本格逐字节相同，56 场在两者下都 `CHECK_EXIT=0`）** ⇒ 脚手架没有留在货里。
+
+**最终实测**：`python3 dev.py check` **exit 0、56 场全绿**（`logs/qoder-parity/p0-2-write-time-check.log`），`export_probe` `EXPORT_RESULT failures=0`（`p0-2-write-time-after.log`，含 9 条 `EXPORT_OBSERVE`）；尾态 `prop_write_take=47 prop_write_release=33 prop_write_detached=0 prop_settle_changed=8 prop_reconcile_take=4 prop_reconcile_drop=4 prop_reconcile_fail=0 prop_reconcile_skip=0 prop_lease_fail=0 prop_get_dead=1 owned_live=0 instances_alive=0 boundary=1`，`owned` 账闭合（`owned_open = owned_released + owned_dropped_on_free`，`owned_gone=0`）。ABI 指纹 `ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float`、`godot=4.8-beta2 (official)`、`DEVELOPMENT_EXIT_CODE=0`。**产物侧未重跑**（macOS/iOS/Android 指纹落后于工作树），与 #60/#65 一起收。
+
+**留下的边界（明写，不用防线冒充契约）**：可变别名从改动到**下一次任何人读该属性**之间，票据对应旧元素集；再没有下一次读时由派发出口对账、最后由 `siFree` 的 `releaseAll` 兜底。生成器只改写它认识的声明拼写——封闭集之外的新拼法出现时，`check(行数)` 与 k5 的 `prop_settle_changed` 会先红，而派发出口对账仍是那之后的防线。

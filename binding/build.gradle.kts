@@ -26,6 +26,9 @@ apply(from = "godot-api.gradle.kts")
 // The same path `script-tables.gradle.kts` declares as its output directory; keep the two in step.
 val generatedScriptDir = layout.buildDirectory.dir("generated/godotScripts").get().asFile
 
+// The same path `script-tables.gradle.kts` declares as its *rewritten-source* output directory; keep in step.
+val rewrittenScriptDir = layout.buildDirectory.dir("generated/godotScriptSources").get().asFile
+
 // The same path `godot-api.gradle.kts` declares as its output directory; keep the two in step.
 val generatedApiDir = layout.buildDirectory.dir("generated/godotApi").get().asFile
 
@@ -66,7 +69,11 @@ kotlin {
 
     // Add script sources and generated tables to the nativeMain source set
     sourceSets.named("nativeMain").configure {
-        kotlin.srcDir(file("src/scripts/kotlin"))
+        // Not `src/scripts/kotlin` itself: the generator compiles a **line-preserving** copy of it in which every
+        // reference-bearing `@Export var` carries the ownership accessors `godot.binding.ExportedRefs` documents.
+        // The author's bytes are still what the table is parsed from and what `deployScriptSources` deploys, and the
+        // rewrite only appends to a declaration's last line, so the two agree on every line number.
+        kotlin.srcDir(rewrittenScriptDir)
         kotlin.srcDir(generatedScriptDir)
         kotlin.srcDir(generatedApiDir)
     }
@@ -184,8 +191,11 @@ tasks.register<Copy>("deployReleaseAndroid") {
 /**
  * The loader-side copy of the script sources. `KotlinFormatLoader` reads the `.kt` files under
  * `res://scripts/` off disk, and
- * the editor's breakpoint UI walks that same path — so the bytes the loader sees must be the bytes the
- * compiler just built. Uses `Copy` (not `Sync`) to avoid deleting the `.gd` and `.uid` files that live
+ * the editor's breakpoint UI walks that same path — so the bytes the loader sees must be the bytes the author
+ * wrote. What the *compiler* sees is the generator's line-preserving copy under
+ * `build/generated/godotScriptSources` — ownership accessors appended to reference-bearing exports, nothing moved —
+ * so the two agree on every line number while only the deployed one is a source a developer reads or edits.
+ * Uses `Copy` (not `Sync`) to avoid deleting the `.gd` and `.uid` files that live
  * alongside the scripts in `test-project/scripts/`.
  *
  * `Copy` alone still leaves the other half of the drift: rename or delete a source and the old file stays

@@ -298,6 +298,25 @@ internal object KotlinScriptType {
     var propertyReconcileSkips = 0L
         private set
     /**
+     * P0-2 — the **write-time** ownership cells, one per thing [godot.binding.ExportedRefs] does when a generated
+     * accessor runs.
+     *
+     * They exist because the write path and the dispatch-boundary pass produce the same end state, and a driver has
+     * to be able to say which one produced it: `take`/`release` are the tickets a write took for the new value and
+     * gave back for the old one, `detached` is a write by an incarnation that is not the mounted one (whose lease
+     * nothing could ever reclaim, so it is deliberately not taken), and `settle_changed` is a container **read** that
+     * found the tickets out of agreement with the elements — which is the mutable-alias case, and the only thing that
+     * should ever make it non-zero once writes are owned.
+     */
+    var propertyWriteTakes = 0L
+        private set
+    var propertyWriteReleases = 0L
+        private set
+    var propertyWriteDetached = 0L
+        private set
+    var propertySettleChanges = 0L
+        private set
+    /**
      * B3 — the engine's typed-container constructor refused the element rule this binding asked for, one cell for
      * `Array` and one for `Dictionary` because the two constructors have different argument lists and a driver
      * narrowing a failure to one of them should not have to read the ledger around it.
@@ -547,6 +566,10 @@ internal object KotlinScriptType {
             "prop_reconcile_drop" -> propertyReconcileDrops++
             "prop_reconcile_fail" -> propertyReconcileFails++
             "prop_reconcile_skip" -> propertyReconcileSkips++
+            "prop_write_take" -> propertyWriteTakes++
+            "prop_write_release" -> propertyWriteReleases++
+            "prop_write_detached" -> propertyWriteDetached++
+            "prop_settle_changed" -> propertySettleChanges++
             "typed_array_fail" -> typedArrayFails++
             "typed_dict_fail" -> typedDictionaryFails++
             "sig_emits" -> signalEmits++
@@ -747,6 +770,8 @@ internal object KotlinScriptType {
             "prop_get_dead=$propGetDead prop_lease_fail=$propLeaseFails " +
             "prop_reconcile_take=$propertyReconcileTakes prop_reconcile_drop=$propertyReconcileDrops " +
             "prop_reconcile_fail=$propertyReconcileFails prop_reconcile_skip=$propertyReconcileSkips " +
+            "prop_write_take=$propertyWriteTakes prop_write_release=$propertyWriteReleases " +
+            "prop_write_detached=$propertyWriteDetached prop_settle_changed=$propertySettleChanges " +
             "sig_emits=$signalEmits sig_emit_refused=$signalEmitRefused sig_emit_quiet=$signalEmitQuiet " +
             "sig_reads=$signalArgumentReads sig_arg_refused=$signalArgumentRefusals " +
             "script_methods=$scriptMethodListCalls script_methods_appended=$scriptMethodsAppended " +
@@ -1506,14 +1531,15 @@ private fun siCall(
     // The caller's argument Variants die with this frame, so a `Callable` argument that was never retained has
     // nowhere left to point. Every path above has already answered; this one does the bookkeeping.
     frame.endCall()
-    // P0-2 — the ownership half of the bookkeeping, and the reason a Kotlin field write is not a leak.
+    // P0-2 — the defence line behind write-time ownership, and the reason a Kotlin field write is not a leak.
     //
-    // A field the body assigned reaches no callback: `style = other` is an ordinary write into the user's own class,
-    // which this binding has no compiler plugin to instrument. So the leases [PropertyRefs] took on the engine's
-    // behalf go stale the moment the body does it, and until now the only thing that corrected them was
-    // [OwnedRefs.releaseAll] in `siFree` — the host's whole lifetime, which is exactly the "eventually zeroes out
-    // when the host dies" answer the acceptance criterion rejects. Reconciling here means the reference comes back
-    // before control returns to the engine, through the same take-and-release machinery `siSet` uses.
+    // The rule itself is [godot.binding.ExportedRefs]: the accessor the generator appends to every reference-bearing
+    // `@Export var` takes the new credential, installs the field and hands the old credential back at the instant of
+    // the assignment, and a container property settles on every read as well. What is left for this pass is the one
+    // shape no accessor can intercept — a mutable alias changed underneath a container between two accesses of it —
+    // plus anything a future declaration spells in a way the generator did not rewrite. Running it here bounds both
+    // by the call rather than by the host's lifetime, which is what [OwnedRefs.releaseAll] in `siFree` used to be the
+    // only answer for; on a property the accessors already settled it is a no-op, because the tickets match.
     //
     // After `endCall` deliberately: releasing a lease can drop a resource to zero, its destructor can reenter this
     // language, and a reentrant dispatch must not find this frame's `Callable` borrows still live.
@@ -1553,8 +1579,8 @@ private fun invalidMethod(rReturn: GDExtensionVariantPtr?, rError: CPointer<GDEx
  * `prop_miss`, never as `prop_set_fail`; the latter means the caller handed a Variant this property does not
  * accept. [godot.binding.readPropertyValue] decides what is acceptable: the declared type for a scalar — with only
  * lossless INT -> FLOAT conversion allowed — the declared engine class for an object, and the declared element rule
- * for a container. A refusal also costs no references: [godot.binding.PropertyRefs.take] runs after the read, and
- * anything it took before a failed write is handed straight back.
+ * for a container. A refusal also costs no references: the lease the property owes is taken by the property's own
+ * generated accessor, which a refused write never reaches.
  */
 private fun siSet(
     data: GDExtensionScriptInstanceDataPtr?,
@@ -1577,20 +1603,14 @@ private fun siSet(
         KotlinScriptType.count("prop_set_fail")
         return 0.toUByte()
     }
-    // References are taken before the write and the replaced ones given back after it, so a property never spends a
-    // moment without the reference it is supposed to hold, and a write that refuses costs nothing at all. The order
-    // and its consequences are [godot.binding.PropertyRefs]'s subject.
-    val leases = PropertyRefs.take(instance.state, incoming)
-    if (leases == null) {
-        KotlinScriptType.count("prop_set_fail")
-        return 0.toUByte()
-    }
+    // The generated write assigns the user's property, and that property's own accessor — the one the generator
+    // appends to every reference-bearing `@Export var` — takes the new lease, installs the field and gives the
+    // replaced lease back. So this channel needs no lease bookkeeping of its own, and a refusal costs nothing
+    // because both refusals above happen *before* the assignment. [godot.binding.ExportedRefs] is the rule.
     if (!property.write(instance.state, incoming)) {
-        PropertyRefs.giveBack(leases)
         KotlinScriptType.count("prop_set_fail")
         return 0.toUByte()
     }
-    PropertyRefs.swap(instance.state, property.name, leases)
     KotlinScriptType.count("prop_set_ok")
     KotlinScriptType.notePropName(property.name)
     return 1.toUByte()

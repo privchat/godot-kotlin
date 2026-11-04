@@ -310,7 +310,10 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # G leaves a Kotlin field pointing at a dead object and then reads through it, which is the documented raise
         # at the call boundary. It is issued deferred precisely so the driver survives the refusal, and the deferred
         # queue is what prints it; the `boundary_sites=` counter is the assertion that it happened.
-        "export_probe": [r"Error calling deferred method: 'Node2D\(export_holder\.kt\)::kotlin_state': Method not found"],
+        # w5 asks a Kotlin method to throw after it has written an exported field: the boundary catches it, answers
+        # INVALID_METHOD, and the engine reports the deferred call it could not complete. The lease the write took has
+        # to survive that unwind, which is what the case measures.
+        "export_probe": [r"Error calling deferred method: 'Node2D\(export_holder\.kt\)::kotlin_write_then_fail': Method not found"],
         # J asks for a hash this engine has no bind for, and the engine itself prints the miss before our reader turns
         # it into "Missing Godot method". M4 asks for the same stale triple with nothing else in the call, so the
         # miss prints twice — once per lookup. Nothing else may error: the first run of this case also carried 24

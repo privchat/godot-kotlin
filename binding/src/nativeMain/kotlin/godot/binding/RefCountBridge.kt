@@ -99,7 +99,7 @@ internal object RefCountBridge {
 
     /**
      * Takes one reference. False when the object is already dead — `reference()` reports that by returning
-     * false without touching the count (core/object/ref_counted.cpp:74-88), which is why the caller has to
+     * false without touching the count (core/object/ref_counted.cpp:74-89), which is why the caller has to
      * roll back instead of carrying a dangling pointer.
      */
     fun reference(objectPtr: GDExtensionObjectPtr?): Boolean {
