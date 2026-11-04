@@ -1382,7 +1382,11 @@ internal inline fun <R> userBoundary(site: String, onFailure: R, block: () -> R)
         // `message` alone is not enough: measured, `"ctor-boom".toLong()` reaches the guard with a null
         // message, so a fault would otherwise be reported as "failed: null". `toString()` cannot be used
         // instead — the drivers match the message text itself.
-        report("Kotlin script $site failed: ${failure.message ?: failure::class.simpleName ?: "unknown"}")
+        val reason = failure.message ?: failure::class.simpleName ?: "unknown"
+        // B7b — the same text `_debug_get_error` answers with, so the editor's debugger and the log line cannot
+        // name two different failures for one throw.
+        KotlinLanguage.noteScriptError("Kotlin script $site failed: $reason")
+        report("Kotlin script $site failed: $reason")
         onFailure
     }
 
@@ -1412,9 +1416,27 @@ private fun siCall(
             }
             KotlinScriptType.count("table_hits")
             KotlinScriptType.noteHit(answer.method.name)
-            val completed = userBoundary("${instance.scriptClass.name}.${answer.method.name}", false) {
-                answer.method.invoke(instance.state, frame)
-                true
+            // B7b — the frame goes on this thread's debug stack for exactly as long as the body runs, so a
+            // backtrace taken from *inside* it (an engine error this call triggered, or a callback it invoked
+            // that asked) names this declaration instead of nothing. The `finally` is the whole point of the
+            // shape: a body that throws is caught by [userBoundary] one level down, and a frame left behind by
+            // an exception would make every later capture on this thread report a call that already returned.
+            ScriptDebugStack.push(
+                ScriptStackFrame(
+                    method = answer.method,
+                    state = instance.state,
+                    scriptClass = instance.scriptClass,
+                    arguments = arguments,
+                    supplied = frame.argumentCount.toInt(),
+                ),
+            )
+            val completed = try {
+                userBoundary("${instance.scriptClass.name}.${answer.method.name}", false) {
+                    answer.method.invoke(instance.state, frame)
+                    true
+                }
+            } finally {
+                ScriptDebugStack.pop()
             }
             if (!completed) invalidMethod(rReturn, rError)
         }

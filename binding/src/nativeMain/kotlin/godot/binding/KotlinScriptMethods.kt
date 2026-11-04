@@ -51,6 +51,16 @@ internal class ScriptMethod(
     val requiredCount: Int = arguments.size,
     /** The trailing defaults, one per defaulted parameter, in declaration order. */
     val defaults: List<PropValue> = emptyList(),
+    /**
+     * Where this entry is declared, as the `res://` path and 1-based line the engine's debugger reports.
+     *
+     * Both come from the generator, which read them off the declaration token — an inherited entry carries the
+     * ancestor's file and line, because that is the body the call runs. They exist because the compiled binary's
+     * own debug info can only name the *generated* table entry, so a frame recovered by unwinding would point at
+     * `build/generated/godotScripts/…` instead of the author's `.kt`. See [godot.binding.ScriptDebugStack].
+     */
+    val sourcePath: String = "",
+    val line: Int = 0,
     val invoke: (ScriptObject, ScriptCallFrame) -> Unit,
 ) {
     /** Derived from the declaration, so the arity check and the published list can never disagree. */

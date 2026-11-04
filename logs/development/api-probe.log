@@ -43,6 +43,8 @@ ERROR: Method 'Label.get_text' has changed and no compatibility fallback has bee
    at: gdextension_classdb_get_method_bind (core/extension/gdextension_interface.cpp:1650)
    GDScript backtrace (most recent call first):
        [0] _ready (res://scene/api_probe.gd:284)
+   Kotlin backtrace (most recent call first):
+       [0] api_stale_triple (res://scripts/api_store.kt:268)
 API_STALE_TRIPLE=ERROR Missing Godot method Label.get_text
 API_LEDGER J obj_gone=0.0 delta=0.0 boundary=0.0
 API_TYPE_MISMATCH=ERROR Generated API call Timer.get_wait_time expected STRING but the engine answered FLOAT

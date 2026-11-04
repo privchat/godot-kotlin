@@ -18,6 +18,8 @@ ERROR: Cannot get class 'NoSuchKotlinClass'.
    at: _instantiate_internal (core/object/class_db.cpp:575)
    GDScript backtrace (most recent call first):
        [0] _ready (res://scene/creation_smoke.gd:95)
+   Kotlin backtrace (most recent call first):
+       [0] kotlin_spawn_refused (res://scripts/player.kt:159)
 SCRIPT ERROR: Invalid type in function 'kotlin_take_node (via call)' in base 'Node2D (player.kt)'. The Object-derived class of argument 2 (Node) is not a subclass of the expected argument class.
           at: _call1 (res://scene/creation_smoke.gd:221)
           GDScript backtrace (most recent call first):

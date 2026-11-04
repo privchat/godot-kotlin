@@ -75,6 +75,24 @@ internal sealed class CValue {
     class Flag(val value: Boolean) : CValue()
 
     /**
+     * An engine Variant this binding can see but does not own, copied.
+     *
+     * B7b's `_debug_get_stack_level_locals` reports the *caller's* argument Variants, which live in the engine's
+     * own argument array for the duration of one call. [variantCopyInto] takes an independent reference, so the
+     * dictionary this ends up in can be handed to the engine and destroyed without touching that array.
+     */
+    class Copy(val source: GDExtensionConstVariantPtr?) : CValue()
+
+    /**
+     * The current value of an `@Export` property, written by the property channel's own [PropValue.writeInto].
+     *
+     * Going through that one writer is the point: `_debug_get_stack_level_members` and the Inspector then cannot
+     * disagree about what a property's value *is*, which is the same single-implementation rule the element
+     * scalars below follow.
+     */
+    class Prop(val value: PropValue) : CValue()
+
+    /**
      * An engine object, carried as its instance id.
      *
      * The id is the value on both sides of this class: reading an element answers the id without dereferencing
@@ -161,6 +179,14 @@ internal fun CValue.build(mem: MemScope): VariantSlot? = when (this) {
     is CValue.Flag -> {
         val slot = VariantSlot.uninitialized(mem)
         if (variantWriteBool(slot.pointer, value)) slot else null
+    }
+    is CValue.Copy -> {
+        val slot = VariantSlot.uninitialized(mem)
+        if (variantCopyInto(slot, source)) slot else null
+    }
+    is CValue.Prop -> {
+        val slot = VariantSlot.uninitialized(mem)
+        if (value.writeInto(slot.pointer)) slot else null
     }
     is CValue.Instance -> {
         val pointer = NodeAccess.pointerOrNull(value)
@@ -457,6 +483,56 @@ internal fun fillDictionaryArray(arraySlot: GDExtensionTypePtr?, values: List<CV
         }
         array.destroy()
         return appended
+    }
+}
+
+/**
+ * Writes the `{namesKey: [...], "values": [...]}` shape the three variable virtuals of
+ * `ScriptLanguageExtension` answer with, into the engine's own `Dictionary` return slot.
+ *
+ * The shape is the consumer's, not ours: `debug_get_stack_level_locals` reads `ret["locals"]` as a
+ * `PackedStringArray` and `ret["values"]` as an `Array`
+ * ([core/object/script_language_extension.h:596-614](file:///Users/brian/projects/MMORPG/godot/core/object/script_language_extension.h#L596)),
+ * `_members` reads `"members"` (:616-634) and `_globals` reads `"globals"` (:643-661). An `Array` of Strings
+ * converts elementwise into the `PackedStringArray` the engine assigns it to
+ * ([core/variant/variant.cpp:2209-2215](file:///Users/brian/projects/MMORPG/godot/core/variant/variant.cpp#L2209)),
+ * so no packed-array writer is needed — 4.8 exports none.
+ *
+ * Two invariants the engine enforces on the result, both of which the caller has to hold:
+ *  * the name list and the value list are the same length. `RemoteDebugger`'s `get_stack_frame_vars` handler
+ *    asserts it ([core/debugger/remote_debugger.cpp:507-518](file:///Users/brian/projects/MMORPG/godot/core/debugger/remote_debugger.cpp#L507))
+ *    with `ERR_FAIL_COND`, i.e. a mismatch drops the whole variable list mid-stop. Taking one list of *pairs*
+ *    is what makes a mismatch unrepresentable here rather than merely checked;
+ *  * a dictionary with *no* keys means "no information" (`if (ret.is_empty()) return;`), which is why an
+ *    answer of zero variables still writes both keys — the engine then reads two empty arrays rather than
+ *    concluding the virtual never ran.
+ *
+ * Reaching the slot is the same trick [fillDictionaryArray] documents for `Array`: `PtrToArg<Dictionary>::EncodeT`
+ * **is** `Dictionary` ([core/variant/method_ptrcall.h:217](file:///Users/brian/projects/MMORPG/godot/core/variant/method_ptrcall.h#L217))
+ * and the codegen hands over the address of a live, default-constructed one
+ * ([core/object/gdvirtual.gen.h:424](file:///Users/brian/projects/MMORPG/godot-kotlin/tools/godot-simulator-source/core/object/gdvirtual.gen.h#L424)),
+ * so `get_variant_from_type_constructor(DICTIONARY)` over it yields a Variant sharing that dictionary — and in
+ * Godot 4 a `Dictionary` write through one handle is visible through the other, because it is a reference, not
+ * a copy-on-write value.
+ */
+internal fun fillVariableDictionary(
+    slot: GDExtensionTypePtr?,
+    namesKey: String,
+    variables: List<Pair<String, CValue>>,
+): Boolean {
+    if (slot == null) return false
+    val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_DICTIONARY) ?: return false
+    memScoped {
+        val dictionary = VariantSlot.uninitialized(this)
+        toVariant.invoke(dictionary.pointer, slot)
+        val namesSlot = CValue.Items(variables.map { CValue.Text(it.first) }).build(this)
+        val valuesSlot = CValue.Items(variables.map { it.second }).build(this)
+        val written = namesSlot != null && valuesSlot != null &&
+            dictAssign(dictionary, namesKey, namesSlot) && dictAssign(dictionary, "values", valuesSlot)
+        namesSlot?.destroy()
+        valuesSlot?.destroy()
+        dictionary.destroy()
+        return written
     }
 }
 

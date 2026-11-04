@@ -55,6 +55,25 @@ internal object KotlinLanguage {
     var nullInstanceCalls = 0L
         private set
 
+    /**
+     * The text `_debug_get_error` answers with: the last Kotlin body that threw across
+     * [godot.binding.userBoundary], set there so the debugger and the log line name one failure.
+     *
+     * GDScript clears its own `_debug_error` when a `debug()` stop ends
+     * ([modules/gdscript/gdscript_editor.cpp:320-334](file:///Users/brian/projects/MMORPG/godot/modules/gdscript/gdscript_editor.cpp#L320));
+     * this language never stops (see [ScriptDebugStack]'s header for why), so the field is a *record* of the
+     * most recent failure rather than the reason for a current break, and it is not cleared.
+     */
+    var lastScriptError: String = ""
+        private set
+
+    fun noteScriptError(message: String) {
+        withBindingLock { lastScriptError = message }
+    }
+
+    /** The locked read of [lastScriptError]: a worker thread may be writing it while the debugger reads it. */
+    fun scriptError(): String = withBindingLock { lastScriptError }
+
     fun probeState(instance: LanguageInstance?): String = withBindingLock {
         val alt = instance?.alternate == true
         "name=${LanguageInstance.nameOf(alt)} type=${LanguageInstance.typeOf(alt)} " +
@@ -88,7 +107,6 @@ internal object KotlinLanguage {
                 NativeVirtual("_supports_builtin_mode", staticCFunction(::gdVirtualReturnFalse)),
                 NativeVirtual("_can_inherit_from_file", staticCFunction(::gdVirtualReturnFalse)),
                 NativeVirtual("_overrides_external_editor", staticCFunction(::gdVirtualReturnFalse)),
-                NativeVirtual("_debug_get_current_stack_info", staticCFunction(::gdVirtualNoOp)),
                 // Both halves of the global-class pair are required virtuals, and the editor's filesystem
                 // scan asks `_handles_global_class_type` for every registered language as soon as a new
                 // script file appears in res:// — measured (logs/spike4-editor-import.log, the first run
@@ -96,6 +114,31 @@ internal object KotlinLanguage {
                 // without the `Required virtual method … must be overridden` error line.
                 NativeVirtual("_handles_global_class_type", staticCFunction(::gdVirtualReturnFalse)),
                 NativeVirtual("_get_global_class_name", staticCFunction(::gdVirtualNoOp)),
+                // B7b — every debug and profiling virtual `ScriptLanguageExtension` declares is REQUIRED
+                // (each `EXBIND*` in core/object/script_language_extension.h expands to a `GDVIRTUAL*_REQUIRED`,
+                // tools/godot-simulator-source/core/extension/ext_wrappers.gen.h:30-38), so an unregistered one
+                // prints "Required virtual method KotlinScriptLanguage::_… must be overridden before calling."
+                // (tools/godot-simulator-source/core/object/gdvirtual.gen.h:19-25) the first time the engine asks.
+                // Measured before this batch: one such line per `Engine.capture_script_backtraces(true)`.
+                NativeVirtual("_debug_get_error", staticCFunction(::gdVirtualDebugGetError)),
+                NativeVirtual("_debug_get_stack_level_count", staticCFunction(::gdVirtualDebugStackCount)),
+                NativeVirtual("_debug_get_stack_level_line", staticCFunction(::gdVirtualDebugStackLine)),
+                NativeVirtual("_debug_get_stack_level_function", staticCFunction(::gdVirtualDebugStackFunction)),
+                NativeVirtual("_debug_get_stack_level_source", staticCFunction(::gdVirtualDebugStackSource)),
+                NativeVirtual("_debug_get_stack_level_locals", staticCFunction(::gdVirtualDebugStackLocals)),
+                NativeVirtual("_debug_get_stack_level_members", staticCFunction(::gdVirtualDebugStackMembers)),
+                NativeVirtual("_debug_get_stack_level_instance", staticCFunction(::gdVirtualDebugStackInstance)),
+                NativeVirtual("_debug_get_globals", staticCFunction(::gdVirtualDebugGlobals)),
+                NativeVirtual("_debug_parse_stack_level_expression", staticCFunction(::gdVirtualDebugParseExpression)),
+                NativeVirtual("_debug_get_current_stack_info", staticCFunction(::gdVirtualDebugCurrentStackInfo)),
+                // Profiling is registered but collects nothing: `_profiling_get_*_data` answer 0 entries, which
+                // is the "no data" shape the editor's Profiler draws as an empty list. Real per-function timing
+                // is a separate slice (matrix 5.x), not part of the debugger protocol.
+                NativeVirtual("_profiling_start", staticCFunction(::gdVirtualNoOp)),
+                NativeVirtual("_profiling_stop", staticCFunction(::gdVirtualNoOp)),
+                NativeVirtual("_profiling_set_save_native_calls", staticCFunction(::gdVirtualNoOp)),
+                NativeVirtual("_profiling_get_accumulated_data", staticCFunction(::gdVirtualReturnZero)),
+                NativeVirtual("_profiling_get_frame_data", staticCFunction(::gdVirtualReturnZero)),
             ),
         ) ?: run {
             report("language class registration failed")
@@ -361,6 +404,9 @@ private fun gdVirtualThreadExit(
     rRet: GDExtensionTypePtr?,
 ) {
     KotlinLanguage.countThreadExit()
+    // The engine's own announcement that this thread is done with scripts, so it is also the point to release
+    // the debug frame stack it was carrying — see ScriptDebugStack.dropThread.
+    ScriptDebugStack.dropThread()
 }
 
 internal fun gdVirtualReturnFalse(
@@ -372,18 +418,210 @@ internal fun gdVirtualReturnFalse(
 }
 
 /**
- * Writes nothing. The engine's caller declares the return as
- * `PtrToArg<m_ret>::EncodeT ret;` inside `GDVIRTUAL0R_REQUIRED`-generated code, and every EncodeT is
- * either a scalar zero-initialized by `ZeroInitializer` or a default-constructed engine object
- * (core/variant/type_info.h:284-290), so leaving the slot untouched yields NIL/0/false/empty — the
- * "no information" answer an unimplemented debug virtual should give. Without a callback at all the
- * same call instead logs "Required virtual method ... must be overridden" (core/object/gdvirtual.gen.h:23).
+ * Writes nothing — and that is only a correct answer for the virtuals whose return slot the engine
+ * **constructs** before the call.
+ *
+ * The codegen declares the slot as `PtrToArg<m_ret>::EncodeT ret;` with no initializer
+ * ([core/object/gdvirtual.gen.h:424](file:///Users/brian/projects/MMORPG/godot-kotlin/tools/godot-simulator-source/core/object/gdvirtual.gen.h#L424))
+ * and copies it out with `r_ret = (m_ret)ret;`. For an object EncodeT — `Dictionary` for
+ * `_get_global_class_name`, `Array` for a `TypedArray<Dictionary>` return
+ * ([core/variant/method_ptrcall.h:217-219](file:///Users/brian/projects/MMORPG/godot/core/variant/method_ptrcall.h#L217),
+ * [:402-406](file:///Users/brian/projects/MMORPG/godot/core/variant/method_ptrcall.h#L402)) — that is a
+ * default-constructed empty container, so leaving it alone yields the "no information" answer. For a **scalar**
+ * EncodeT it is uninitialised stack memory: the `ZeroInitializer` the wrapper applies
+ * ([core/extension/ext_wrappers.gen.h:33](file:///Users/brian/projects/MMORPG/godot-kotlin/tools/godot-simulator-source/core/extension/ext_wrappers.gen.h#L33))
+ * initialises the wrapper's own `m_ret`, not this slot. Every scalar-returning virtual below therefore writes
+ * its slot explicitly ([gdVirtualReturnZero], [writeIntSlot], [writeBoolSlot]) and this callback is registered
+ * only for `void` and object returns.
  */
 internal fun gdVirtualNoOp(
     instance: GDExtensionClassInstancePtr?,
     args: CPointer<GDExtensionConstTypePtrVar>?,
     rRet: GDExtensionTypePtr?,
 ) {
+}
+
+/**
+ * Answers `0` into an integer return slot: `_profiling_get_{accumulated,frame}_data` return a *count of entries
+ * written*, so 0 is "this language collected nothing" rather than an absence of answer.
+ */
+internal fun gdVirtualReturnZero(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    writeIntSlot(rRet, 0L)
+}
+
+/**
+ * One `int` argument of a virtual, as the ptrcall ABI holds it: `PtrToArg<int32_t>` is
+ * `PtrToArgConvert<int32_t, int64_t>`, so the slot is eight bytes
+ * ([core/variant/method_ptrcall.h:160](file:///Users/brian/projects/MMORPG/godot/core/variant/method_ptrcall.h#L160),
+ * encoded per argument at
+ * [core/object/gdvirtual.gen.h:2296-2299](file:///Users/brian/projects/MMORPG/godot-kotlin/tools/godot-simulator-source/core/object/gdvirtual.gen.h#L2296)).
+ */
+private fun intArg(args: CPointer<GDExtensionConstTypePtrVar>?, index: Int): Long? =
+    args?.get(index.toLong())?.reinterpret<LongVar>()?.pointed?.value
+
+// --- B7b: the debug virtuals ------------------------------------------------------------
+
+/**
+ * The eleven `_debug_*` answers, one callback each.
+ *
+ * They are thin on purpose: every one of them is a *question about the thread that is asking*, and the answers
+ * live in [ScriptDebugStack] so that the same stack serves `Engine.capture_script_backtraces`, the error-print
+ * path and a debugger stop without a second implementation that could drift. Level 0 is the innermost frame.
+ *
+ * Each callback counts itself, because "the engine called into Kotlin" is the claim under test and an absence of
+ * error lines is not evidence of it — a registered no-op is also silent.
+ */
+private fun gdVirtualDebugGetError(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    ScriptDebugStack.count("get_error")
+    writeStringSlot(rRet, KotlinLanguage.scriptError())
+}
+
+private fun gdVirtualDebugStackCount(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    ScriptDebugStack.count("level_count")
+    writeIntSlot(rRet, ScriptDebugStack.depth().toLong())
+}
+
+private fun gdVirtualDebugStackLine(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    ScriptDebugStack.count("level_line")
+    val level = intArg(args, 0) ?: return writeIntSlot(rRet, -1L)
+    writeIntSlot(rRet, (ScriptDebugStack.frameAt(level.toInt())?.line ?: -1).toLong())
+}
+
+private fun gdVirtualDebugStackFunction(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    ScriptDebugStack.count("level_function")
+    val level = intArg(args, 0)
+    writeStringSlot(rRet, if (level == null) "" else ScriptDebugStack.frameAt(level.toInt())?.function ?: "")
+}
+
+private fun gdVirtualDebugStackSource(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    ScriptDebugStack.count("level_source")
+    val level = intArg(args, 0)
+    writeStringSlot(rRet, if (level == null) "" else ScriptDebugStack.frameAt(level.toInt())?.source ?: "")
+}
+
+private fun gdVirtualDebugStackLocals(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    ScriptDebugStack.count("level_locals")
+    val level = intArg(args, 0) ?: 0L
+    val frame = ScriptDebugStack.frameAt(level.toInt())
+    fillVariableDictionary(rRet, "locals", frame?.locals() ?: emptyList())
+}
+
+private fun gdVirtualDebugStackMembers(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    ScriptDebugStack.count("level_members")
+    val level = intArg(args, 0) ?: 0L
+    val frame = ScriptDebugStack.frameAt(level.toInt())
+    fillVariableDictionary(rRet, "members", frame?.members() ?: emptyList())
+}
+
+/**
+ * `_debug_get_stack_level_instance` answers a null `ScriptInstance *`.
+ *
+ * `PtrToArg<GDExtensionPtr<T>>::EncodeT` is `T *`
+ * ([core/variant/native_ptr.h:104-108](file:///Users/brian/projects/MMORPG/godot/core/variant/native_ptr.h#L104)),
+ * so the return slot is eight uninitialised bytes and is written explicitly rather than left to
+ * [gdVirtualNoOp]. Both consumers null-check before using it
+ * ([core/debugger/remote_debugger.cpp:507](file:///Users/brian/projects/MMORPG/godot/core/debugger/remote_debugger.cpp#L507),
+ * [:608-611](file:///Users/brian/projects/MMORPG/godot/core/debugger/remote_debugger.cpp#L608)), so null costs
+ * the "self" row of the variables view and the expression evaluator's base object — nothing dereferences it.
+ * Answering a *real* pointer is not available to this side of the boundary: `_instance_create` hands the engine
+ * a `GDExtensionScriptInstanceDataPtr` of our own and never sees the `ScriptInstanceExtension` object that wraps
+ * it, and a guessed pointer would be read as an `Object *` by `get_owner()`. C# answers null as well
+ * ([modules/mono/csharp_script.h:595-607](file:///Users/brian/projects/MMORPG/godot/modules/mono/csharp_script.h#L595)).
+ */
+private fun gdVirtualDebugStackInstance(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    ScriptDebugStack.count("level_instance")
+    rRet?.reinterpret<LongVar>()?.pointed?.value = 0L
+}
+
+/**
+ * `_debug_get_globals` answers two empty arrays: a Kotlin script has no language-level globals, and the shape is
+ * still written so the engine reads an answer rather than the `ret.is_empty()` "no information" branch
+ * ([core/object/script_language_extension.h:643-661](file:///Users/brian/projects/MMORPG/godot/core/object/script_language_extension.h#L643)).
+ */
+private fun gdVirtualDebugGlobals(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    ScriptDebugStack.count("globals")
+    fillVariableDictionary(rRet, "globals", emptyList())
+}
+
+private fun gdVirtualDebugParseExpression(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    ScriptDebugStack.count("parse_expression")
+    val level = intArg(args, 0) ?: 0L
+    val expression = stringFromSlot(args?.get(1)) ?: ""
+    writeStringSlot(rRet, ScriptDebugStack.frameAt(level.toInt())?.expressionValue(expression) ?: "")
+}
+
+/**
+ * `_debug_get_current_stack_info` — the one answer `ScriptBacktrace` cannot do without, and the only one that
+ * runs on every engine error print.
+ *
+ * Each element must be a Dictionary holding `file`, `func` and `line`; a missing key drops that frame with an
+ * `ERR_CONTINUE` ([core/object/script_language_extension.h:666-684](file:///Users/brian/projects/MMORPG/godot/core/object/script_language_extension.h#L666)).
+ * `file` is the `res://` path, because that is what the editor loads to show the frame
+ * ([editor/debugger/editor_debugger_node.cpp:187-207](file:///Users/brian/projects/MMORPG/godot/editor/debugger/editor_debugger_node.cpp#L187)).
+ */
+private fun gdVirtualDebugCurrentStackInfo(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    ScriptDebugStack.count("current_stack_info")
+    val depth = ScriptDebugStack.depth()
+    val frames = (0 until depth).mapNotNull { level ->
+        val frame = ScriptDebugStack.frameAt(level) ?: return@mapNotNull null
+        CValue.Entries(
+            listOf(
+                "file" to CValue.Text(frame.source),
+                "func" to CValue.Text(frame.function),
+                "line" to CValue.Number(frame.line.toLong()),
+            ),
+        ) as CValue
+    }
+    val appended = fillDictionaryArray(rRet, frames)
+    if (appended != frames.size) ScriptDebugStack.count("stack_info_short")
 }
 
 private fun callError(
@@ -423,6 +661,13 @@ private fun registerProbeMethods(handle: NativeClassHandle) {
         call = staticCFunction(::gdProbeDuplicateCall),
         ptrcall = staticCFunction(::gdProbeDuplicatePtrCall),
     )
+    registerNativeMethod(
+        handle,
+        "probe_debug_state",
+        returnType = GDEXTENSION_VARIANT_TYPE_STRING,
+        call = staticCFunction(::gdProbeDebugCall),
+        ptrcall = staticCFunction(::gdProbeDebugPtrCall),
+    )
 }
 
 private fun gdProbeStateCall(
@@ -456,6 +701,48 @@ private fun stateOf(instance: GDExtensionClassInstancePtr?): String {
     val language = languageInstance(instance)
     if (language == null) KotlinLanguage.countNullInstance()
     return KotlinLanguage.probeState(language)
+}
+
+/**
+ * `KotlinScriptLanguage.probe_debug_state()` — the debug channel's own counters.
+ *
+ * The driver reads this from GDScript, where the frame stack of the calling thread is necessarily empty, so
+ * `depth` is the *negative* half of the evidence: it proves a capture never answers with another thread's or
+ * another call's frames. The positive half is the counters — how many times the engine asked each virtual —
+ * which survive the error that triggered the capture, plus the backtrace the engine itself printed.
+ *
+ * `script_error=` carries the text `_debug_get_error` would answer with, appended last because it is the one
+ * field that contains spaces. Its engine-side consumer is unreachable from here — only the two debuggers read it,
+ * and both read it at a *break* ([core/debugger/local_debugger.cpp:136](file:///Users/brian/projects/MMORPG/godot/core/debugger/local_debugger.cpp#L136),
+ * [core/debugger/remote_debugger.cpp:423](file:///Users/brian/projects/MMORPG/godot/core/debugger/remote_debugger.cpp#L423)),
+ * which needs the language itself to call `ScriptDebugger::debug()`. What is assertable is that a body which threw
+ * recorded the throw, and that is what this field is for.
+ */
+private fun debugProbeState(): String = ScriptDebugStack.probeState() + " script_error=" + KotlinLanguage.scriptError()
+
+private fun gdProbeDebugCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    argumentCount: GDExtensionInt,
+    rReturn: GDExtensionVariantPtr?,
+    rError: CPointer<GDExtensionCallError>?,
+) {
+    ok(rError)
+    if (argumentCount != 0L) {
+        callError(rError, GDEXTENSION_CALL_ERROR_TOO_MANY_ARGUMENTS, 0, 0)
+        return
+    }
+    variantWriteString(rReturn, debugProbeState())
+}
+
+private fun gdProbeDebugPtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rReturn: GDExtensionTypePtr?,
+) {
+    writeStringSlot(rReturn, debugProbeState())
 }
 
 private fun gdProbeSwitchCall(

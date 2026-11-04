@@ -247,7 +247,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         raise RuntimeError(f"{name}: missing success marker {expected!r}")
     failure = (r"failures=[1-9]\d*|"
                r"(?:PHASE\w+|AUTOMATIC_LOADER|CREATION\w+|OWNERSHIP|TYPED_NODE|PREVIEW|THREADED|FAULT|DEFECT|"
-               r"REFCOUNT|CLOSURE|CALLABLE|STRESS|THREADREF|ARRAY|OBJLIST|BOUNDARY|MEMBER|LEAK|EXPORT|API|SYNTAX|SOURCELESS|REBUILD)_FAIL|ERROR: automatic")
+               r"REFCOUNT|CLOSURE|CALLABLE|STRESS|THREADREF|ARRAY|OBJLIST|BOUNDARY|MEMBER|LEAK|EXPORT|API|SYNTAX|SOURCELESS|REBUILD|DEBUGGER)_FAIL|ERROR: automatic")
     if residue is None:
         failure = r"Leaked instance|leaked at exit|" + failure
     elif re.search(r"Leaked instance", output):
@@ -336,6 +336,14 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # line (unlike `sourceless_probe`, whose loader failure adds a wrapper line); the `after` run passes
         # `error_lines=0`, which is what makes the pair a claim about the image rather than about the file.
         "editor_rebuild_probe": [r"Failed loading resource: res://scripts/late_probe\.kt"],
+        # B7b asks for two lines and no more. Case E's `push_error` is the only way to make the engine's own print
+        # path ask a language for its frames (`_err_print_error` → `ScriptServer::capture_script_backtraces(false)`,
+        # core/error/error_macros.cpp:126), so the error is the instrument, not an accident. Case F calls a method
+        # whose Kotlin body throws; `siCall` answers INVALID_METHOD for it and GDScript's `_get_call_error` words
+        # that as a nonexistent function (modules/gdscript/gdscript_vm.cpp:121-152) — the same wording fault_probe
+        # whitelists. The count below pins these two, so a third failure cannot ride along.
+        "debugger_probe": [r"debugger_probe: deliberate engine error inside a Kotlin frame",
+                           r"Invalid call\. Nonexistent function 'debug_throw \(via call\)' in base 'Node \(debug_store\.kt\)'"],
     }
     # Both scans below go through `engine_diagnostic_lines`, so a diagnostic the merged stdout/stderr pipe glued to
     # the tail of another line is counted here exactly where the release table counted it.
@@ -421,6 +429,26 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         reported = len(re.findall(r"\[godot-kotlin\] Kotlin script Callable\.\S+ failed: ", output))
         if reported != 1:
             raise RuntimeError(f"{name}: {reported} closure fault diagnostics, expected 1")
+    if scene == "debugger_probe":
+        # B7b's developer-visible half. The driver's own assertions read `ScriptBacktrace` through GDScript, which
+        # proves the answers; this proves the *engine* consumed them on the path a developer actually reads:
+        # `Logger::log_error` prints `backtrace->format(3)` for every language and skips an empty one
+        # (core/io/logger.cpp:70-75), so the block below can only appear because `_debug_get_current_stack_info`
+        # answered a real frame while case E's `push_error` was being printed.
+        if reported != 2:
+            raise RuntimeError(f"{name}: {reported} engine error lines, expected the two cases E and F ask for")
+        declared = re.search(r"DEBUGGER_B frames=1 func=debug_capture file=res://scripts/debug_store\.kt line=(\d+) declared=(\d+)", output)
+        if declared is None or declared.group(1) != declared.group(2):
+            raise RuntimeError(f"{name}: the driver did not report a matching frame line and declaration line: {declared and declared.group(0)}")
+        printed = re.compile(r"^ {3}Kotlin backtrace \(most recent call first\):\n"
+                             r" {7}\[0\] debug_capture \(res://scripts/debug_store\.kt:" + declared.group(1) + r"\)$",
+                             re.MULTILINE)
+        if printed.search(output) is None:
+            raise RuntimeError(f"{name}: the engine printed no Kotlin backtrace for the error raised inside a Kotlin frame; "
+                               f"see {LOGS / (name + '.log')}")
+        thrown = len(re.findall(r"\[godot-kotlin\] Kotlin script DebugStore\.debug_throw failed: debug-boom", output))
+        if thrown != 1:
+            raise RuntimeError(f"{name}: {thrown} throw diagnostics, expected the one case F asks for")
     print(name + ": passed")
 
 
@@ -2603,6 +2631,11 @@ def main():
         # B6b: `_exists` answers from the compiled registry, so the same scene has to read the same way on a project
         # whose `.kt` are on disk and on a package whose are not. A2 asserts that difference from inside the process.
         run_scene("sourceless_probe", "sourceless-probe", expected="SOURCELESS_RESULT failures=0")
+        # B7b: the debugger protocol. Six cases — an empty stack, one frame with truthful `file:line` plus its
+        # locals and members, a re-entrant pair in the right order, a worker thread that must see none of the main
+        # thread's frames, the engine's own error-print path, and a body that throws. `validate_scene_output` adds
+        # the half the driver cannot see: the Kotlin backtrace the engine printed under case E's error line.
+        run_scene("debugger_probe", "debugger-probe", expected="DEBUGGER_RESULT failures=0")
         # #32: each of these is its own process, because the question is what the *shutdown* does with the
         # residue, and a crash in one shape of leak must not be reported as a clean exit for the others.
         for case, counts in LEAK_RESIDUE.items():

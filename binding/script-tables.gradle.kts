@@ -560,7 +560,7 @@ tasks.register("generateScriptTables") {
 
         for (script in scripts) {
             File(generatedScriptDir, "${script.className.lowercase()}-script.generated.kt")
-                .writeText(render(script, engineTypes))
+                .writeText(render(script, engineTypes, scriptResRoot))
         }
         File(generatedScriptDir, "generated-script-registry.kt").writeText(renderRegistry(scripts, scriptResRoot))
         logger.lifecycle(
@@ -2455,7 +2455,7 @@ fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape:
  * re-implements script behaviour (clause ③: the hand-written mirror carried a second copy of
  * `bumps += amount`, and it drifted once).
  */
-fun render(script: ParsedScript, types: Map<String, EngineType>): String {
+fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: String): String {
     val holder = "${script.className}State"
     val instance = script.className.lowercase()
     val out = StringBuilder()
@@ -2606,6 +2606,13 @@ fun render(script: ParsedScript, types: Map<String, EngineType>): String {
     for (method in script.methods) {
         line("        ScriptMethod(")
         line("            name = \"${method.name}\",")
+        // B7b — the declaration site, which is the only `file:line` a debugger can report for a Kotlin frame.
+        // The binary's own debug info names the *generated table entry* (`callablestore_kotlin_fire` in
+        // build/generated/…), not the author's declaration, so a frame read from the stack unwinder would point
+        // at a file the author never wrote. An inherited entry keeps the ancestor's file and line, because that
+        // is where the body the call actually runs is declared.
+        line("            sourcePath = \"$scriptResRoot${method.fileName}\",")
+        line("            line = ${method.line},")
         if (method.arguments.isEmpty()) {
             line("            arguments = emptyList(),")
         } else {

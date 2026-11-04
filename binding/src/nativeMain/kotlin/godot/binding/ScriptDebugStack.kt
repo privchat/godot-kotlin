@@ -1,0 +1,197 @@
+@file:OptIn(ExperimentalForeignApi::class)
+
+package godot.binding
+
+import godot.gdext.*
+import kotlinx.cinterop.*
+import platform.posix.*
+
+/**
+ * B7b — the Kotlin half of Godot's script debugger: what this language can answer about a running call.
+ *
+ * **What is reachable, and what is not.** Every debug hook 4.8 gives an extension language is a *question about
+ * the current stack* — `_debug_get_current_stack_info`, `_debug_get_stack_level_{count,line,function,source,
+ * locals,members,instance}`, `_debug_get_globals`, `_debug_parse_stack_level_expression`
+ * ([core/object/script_language_extension.h:590-684](file:///Users/brian/projects/MMORPG/godot/core/object/script_language_extension.h#L590)).
+ * The **stop** half is not in that list at all: a breakpoint only halts because the *language* notices the line and
+ * calls `ScriptDebugger::debug()` itself (GDScript does it in
+ * [modules/gdscript/gdscript_vm.cpp:3908-3936](file:///Users/brian/projects/MMORPG/godot/modules/gdscript/gdscript_vm.cpp#L3908)),
+ * and both `ScriptDebugger` and `EngineDebugger` are plain C++ classes, not `Object`s
+ * ([core/debugger/script_debugger.h:44](file:///Users/brian/projects/MMORPG/godot/core/debugger/script_debugger.h#L44),
+ * [core/debugger/engine_debugger.h:43](file:///Users/brian/projects/MMORPG/godot/core/debugger/engine_debugger.h#L43)),
+ * so no GDExtension proc and no `ClassDB` method reaches them. `gdextension_interface.json` has zero debug
+ * entries. A `.kt` line breakpoint therefore can never hit, and this file is the honest substitute: truthful
+ * frames, which land in every engine error line, in the crash handlers, and in the editor's Errors panel.
+ *
+ * **Who reads it.** `ScriptBacktrace(ScriptLanguage*, bool)` calls `_debug_get_current_stack_info` once, then
+ * `_debug_get_globals`, then `_debug_get_stack_level_locals` and `_members` per frame
+ * ([core/object/script_backtrace.cpp:76-113](file:///Users/brian/projects/MMORPG/godot/core/object/script_backtrace.cpp#L76)).
+ * That constructor runs on every engine error print
+ * ([core/error/error_macros.cpp:126](file:///Users/brian/projects/MMORPG/godot/core/error/error_macros.cpp#L126) →
+ * [core/io/logger.cpp:71-75](file:///Users/brian/projects/MMORPG/godot/core/io/logger.cpp#L71)), in the crash
+ * handlers, and from script through `Engine.capture_script_backtraces(include_variables)`. Level 0 is the
+ * **innermost** frame — GDScript walks `_call_stack` from the top
+ * ([modules/gdscript/gdscript.cpp:2884-2893](file:///Users/brian/projects/MMORPG/godot/modules/gdscript/gdscript.cpp#L2884))
+ * and `format()` prints "most recent call first"
+ * ([core/object/script_backtrace.cpp:187](file:///Users/brian/projects/MMORPG/godot/core/object/script_backtrace.cpp#L187)).
+ *
+ * C# in 4.8 answers only the frame triple and leaves locals/members/globals/expression as empty stubs
+ * ([modules/mono/csharp_script.h:595-607](file:///Users/brian/projects/MMORPG/godot/modules/mono/csharp_script.h#L595)),
+ * so this file is ahead of the parity baseline on the variables and behind it on nothing.
+ */
+
+/**
+ * One engine→Kotlin call currently running on *this* thread.
+ *
+ * [arguments] and [supplied] are the caller's own argument array and its length, borrowed for exactly as long as
+ * the frame is on the stack: [godot.binding.siCall] pops in a `finally`, so the array is alive for every read a
+ * debugger can make, and no read can outlive it. That is the same borrow contract
+ * [godot.binding.ScriptCallFrame]'s `borrowIds` relies on, and it is why a local costs nothing to report — the
+ * alternative, copying every argument Variant on every script call, would tax the 50k-call dispatch benchmark
+ * for information only a stopped debugger ever asks for.
+ */
+internal class ScriptStackFrame(
+    val method: ScriptMethod,
+    val state: ScriptObject,
+    val scriptClass: ScriptClass,
+    private val arguments: CPointer<GDExtensionConstVariantPtrVar>?,
+    private val supplied: Int,
+) {
+    /** The `res://` path the editor loads to show this frame — `ResourceLoader::load(file)` in the frame click. */
+    val source: String get() = method.sourcePath
+    val function: String get() = method.name
+    val line: Int get() = method.line
+
+    /**
+     * The parameters this call actually supplied, in declaration order, as aligned name/value pairs.
+     *
+     * Bounded by [supplied] rather than by the declaration's width because a defaulted parameter the caller
+     * omitted has **no** Variant behind it: reading `arguments[i]` past the count would be reading unowned
+     * memory, which is the same bound every typed reader in [ScriptCallFrame] applies. A parameter whose Variant
+     * cannot be read still keeps its name, answered as NIL, because the engine asserts that the two lists it
+     * receives are the same length (see [fillVariableDictionary]).
+     */
+    fun locals(): List<Pair<String, CValue>> =
+        method.arguments.take(supplied).mapIndexed { index, argument ->
+            val slot = arguments?.get(index.toLong())
+            argument.name to if (slot == null) CValue.Nil else CValue.Copy(slot)
+        }
+
+    /** The instance's `@Export` values, read through the property channel's own readers. */
+    fun members(): List<Pair<String, CValue>> =
+        scriptClass.properties.map { property ->
+            property.name to (property.read(state)?.let { CValue.Prop(it) } ?: CValue.Nil)
+        }
+
+    /**
+     * `_debug_parse_stack_level_expression` for the one expression shape this binding can answer honestly: a bare
+     * parameter or property name. Anything else — a call, an index, an operator — answers null, because
+     * evaluating it would mean running Kotlin source this binding never parsed.
+     *
+     * The consumer is the terminal debugger
+     * ([core/debugger/local_debugger.cpp:222](file:///Users/brian/projects/MMORPG/godot/core/debugger/local_debugger.cpp#L222));
+     * the remote path builds its own `Expression` out of the locals and members above instead
+     * ([core/debugger/remote_debugger.cpp:598-612](file:///Users/brian/projects/MMORPG/godot/core/debugger/remote_debugger.cpp#L598)).
+     */
+    fun expressionValue(expression: String): String? {
+        val name = expression.trim()
+        if (name.isEmpty() || name.any { !it.isLetterOrDigit() && it != '_' }) return null
+        val localIndex = method.arguments.take(supplied).indexOfFirst { it.name == name }
+        if (localIndex >= 0) return variantText(arguments?.get(localIndex.toLong()))
+        val property = scriptClass.properties.firstOrNull { it.name == name } ?: return null
+        val value = property.read(state) ?: return null
+        return memScoped {
+            val slot = VariantSlot.uninitialized(this)
+            val written = value.writeInto(slot.pointer)
+            val text = if (written) variantText(slot.pointer) else null
+            if (written) slot.destroy()
+            text
+        }
+    }
+}
+
+/**
+ * The per-thread frame stack.
+ *
+ * Per-thread because the engine asks on the thread whose stack it wants: `ScriptServer::capture_script_backtraces`
+ * constructs one `ScriptBacktrace` per language on the calling thread
+ * ([core/object/script_language.cpp:565-583](file:///Users/brian/projects/MMORPG/godot/core/object/script_language.cpp#L565)),
+ * and a breakpoint stop services its own peer connection inside the blocking loop on the stopped thread
+ * ([core/debugger/remote_debugger.cpp:396-444](file:///Users/brian/projects/MMORPG/godot/core/debugger/remote_debugger.cpp#L396)).
+ * A single shared stack would answer a worker thread's capture with the main thread's frames — and this project
+ * already measured that `ResourceLoader.load_threaded_request` runs script loads on WorkerThreadPool threads
+ * (see [BindingLock]), so that is a real shape, not a hypothetical one.
+ *
+ * The stack itself therefore needs **no** lock: `pthread_getspecific` is the isolation. Only [answers], which the
+ * main thread reads through `probe_debug_state` while a worker may be writing it, goes through [BindingLock] —
+ * and never around an engine call, per that lock's first rule.
+ */
+internal object ScriptDebugStack {
+    private class ThreadStack {
+        val frames = ArrayList<ScriptStackFrame>()
+    }
+
+    private val keyStorage: pthread_key_tVar = nativeHeap.alloc()
+    private val keyError = pthread_key_create(keyStorage.ptr, null)
+    private val key: pthread_key_t get() = keyStorage.value
+
+    /** Which debug virtuals the engine actually called, and how often. Read by `probe_debug_state`. */
+    private val answers = HashMap<String, Long>()
+
+    private fun stack(create: Boolean): ThreadStack? {
+        if (keyError != 0) return null
+        val existing = pthread_getspecific(key)
+        if (existing != null) return existing.asStableRef<ThreadStack>().get()
+        if (!create) return null
+        val fresh = ThreadStack()
+        val reference = StableRef.create(fresh)
+        if (pthread_setspecific(key, reference.asCPointer()) != 0) {
+            reference.dispose()
+            return null
+        }
+        return fresh
+    }
+
+    fun push(frame: ScriptStackFrame) {
+        stack(create = true)?.frames?.add(frame)
+    }
+
+    fun pop() {
+        val current = stack(create = false) ?: return
+        if (current.frames.isNotEmpty()) current.frames.removeAt(current.frames.size - 1)
+    }
+
+    /**
+     * Releases this thread's stack. Called from `_thread_exit`, which `ScriptServer::thread_finish()` runs on the
+     * worker itself ([core/object/worker_thread_pool.cpp:75](file:///Users/brian/projects/MMORPG/godot/core/object/worker_thread_pool.cpp#L75)),
+     * so the `pthread_getspecific` here can only ever see the calling thread's own reference — disposing another
+     * thread's is not expressible. A thread the engine never announced (a user `Thread` running a script) keeps
+     * its empty list for the process lifetime, which is one small object per thread and no dangling pointer.
+     */
+    fun dropThread() {
+        if (keyError != 0) return
+        val existing = pthread_getspecific(key) ?: return
+        val reference = existing.asStableRef<ThreadStack>()
+        reference.get().frames.clear()
+        pthread_setspecific(key, null)
+        reference.dispose()
+    }
+
+    fun depth(): Int = stack(create = false)?.frames?.size ?: 0
+
+    /** Level 0 is the innermost frame, matching GDScript's `_get_stack_level`. */
+    fun frameAt(level: Int): ScriptStackFrame? {
+        val frames = stack(create = false)?.frames ?: return null
+        if (level < 0) return null
+        return frames.getOrNull(frames.size - 1 - level)
+    }
+
+    fun count(name: String) {
+        withBindingLock { answers[name] = (answers[name] ?: 0L) + 1L }
+    }
+
+    fun probeState(): String = withBindingLock {
+        val counted = answers.keys.sorted().joinToString(" ") { name -> "$name=${answers[name]}" }
+        "depth=${stack(create = false)?.frames?.size ?: 0} key_error=$keyError $counted"
+    }
+}
