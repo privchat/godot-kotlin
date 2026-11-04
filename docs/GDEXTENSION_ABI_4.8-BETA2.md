@@ -225,11 +225,11 @@ initialized via the ptr-constructor, never by zeroing memory.
 ```
 Proc names `get_godot_version` (`:796`) and `get_godot_version2` (`:807`).
 
-## 9. Compatibility note for 4.7.2
+## 9. Historical ABI comparison with 4.7.2 (unsupported)
 
 Header diff against [`godot-api/4.7.2-stable/gdextension_interface.h`](file:///Users/brian/projects/MMORPG/godot-api/4.7.2-stable/gdextension_interface.h)
 is 12 lines, one real change: `GDExtensionInterfaceObjectSetScriptInstance` takes `GDExtensionScriptInstancePtr`
 instead of `...DataPtr`. 4.7.2's newest creation struct is `GDExtensionClassCreationInfo5` (= `...4`), so
 `classdb_register_extension_class6` and `GDExtensionClassCreateInstance3` **do not exist in 4.7.2** and the
-binding must negotiate the class-registration version at runtime rather than assume one shape.
-This is a Phase 3 item, tracked separately.
+binding built for this 4.8 baseline cannot be treated as compatible with 4.7.2.
+Per the user decision on 2026-11-05, 4.7.2 support is out of scope: do not add registration fallbacks or a separate old-version cinterop path. This comparison is historical evidence, not a Phase 3 compatibility task. Future engine upgrades advance the pinned baseline after validation.

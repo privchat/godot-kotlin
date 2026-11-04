@@ -2,7 +2,7 @@
 
 状态：**现行方案**（取代 `GODOT_KOTLIN_NATIVE_FORK_BUILD_SPEC_V1.md`）
 作者日期：2026-10-31
-目标引擎：Godot 4.8-beta2（`cafc17a19`，MIT），向下兼容 4.7.2 列入 M3
+目标引擎：Godot 4.8-beta2（`cafc17a19`，MIT）。**2026-11-05 用户决策：仅面向新版本向前升级，不支持 4.7.2，不维护旧版兼容分支或 ABI 回退；升级基线须同步头文件/API dump/导出模板并通过 Debug/Release 与目标平台回归。未验证的新版本不自动声明兼容。**
 度量口径：本文所有数字均为本机实测或官方源码行号，标注 `[已验证]`；推断标注 `[假设]`；未查证标注 `[未验证]`。
 
 ### 2026-11-02 开发预览推进记录
@@ -42,7 +42,7 @@
 
 **macOS 开发预览的完成标准**：新项目可从模板写两个真实 Kotlin 脚本，调用必要 Godot API，可靠构建运行，场景属性保存恢复且 GUI 信号可用；经过上述生命周期门槛，已知调试限制写入使用说明。交付一个会移动的 Node2D、UI 按钮、信号回调和两个脚本的示例项目，以及复现构建步骤。原生库热替换与完整 API 覆盖不作为预览版的前置，但不得据此标为 C# 全面能力对等。
 
-**C# 工作流对标门槛**：M2-A…G 逐项验收；Kotlin 语义生成逐步使用语义分析机制替代当前行文本解析子集；覆盖脚本继承、信号/Callable、常用容器/资源、工具脚本、错误诊断及真实移动端发布。C# 参考环境独立推进，不阻塞上述任务。已有本地改动经回归后形成可追溯提交；远端地址由用户提供，不擅自猜测或推送。
+**C# 工作流对标门槛**：M2-A…G 逐项验收；Kotlin 语义生成逐步使用语义分析机制替代当前行文本解析子集；覆盖脚本继承、信号/Callable、常用容器/资源、工具脚本、错误诊断及真实移动端发布。C# 参考环境独立推进，不阻塞上述任务。已有本地改动经回归后形成可追溯提交；远端由用户指定为 `git@github.com:privchat/godot-kotlin.git`；2026-11-05 已授权将 `main` 推送到该仓库，推送结果以实际远端分支核对为准。
 
 **整体判断（2026-11-01 起采用，替代此前"已成立/接近完成"类措辞）**：**最小 Godot 脚本集成已成立；正在验证真实 Kotlin 开发流程，尚未完成生产可用性判断。** "已成立"的部分只有 M1/M1B/M2-A 派发层与 M2-B 的属性/方法/信号通路（§4 各行按项标注实测边界）；M2 §4 七项流程里 M2-C/D/E/G 尚未开始，M2-F 刚完成探针（见 §4 的 M2-F 结论块）。任何"能跑 8 个方法/2 个属性/1 个信号"的计数只证明**可追溯**，不证明成熟。
 
@@ -172,7 +172,7 @@ Godot 4.8-beta2（官方发行版，未修改）
 3. `[已验证]` `PROPERTY_USAGE_DEFAULT = 6`（4.x 里 STORAGE=1<<1、EDITOR=1<<2），不是 3.x 的 9。
 4. `[已验证]` 4.8 没有 `string_del` / `variant_new_string`；析构 String 要走 `variant_get_ptr_destructor`。
 5. `[已验证]` `staticCFunction` 只接受未绑定、无捕获的函数 → 所有引擎回调必须是顶层函数。
-6. `[已验证]` 4.7.2 → 4.8 的 12 行头文件差异里，`GDExtensionInterfaceObjectSetScriptInstance` 从 `...DataPtr` 改成 `...ScriptInstancePtr`。在 M1（纯类注册）无关，**在 M2（ScriptInstance）直接相关**，proc 名相同但 typedef 变了，cinterop 需按版本分别生成。
+6. `[已验证]` 4.7.2 → 4.8 的 12 行头文件差异里，`GDExtensionInterfaceObjectSetScriptInstance` 从 `...DataPtr` 改成 `...ScriptInstancePtr`。在 M1（纯类注册）无关，**在 M2（ScriptInstance）直接相关**，proc 名相同但 typedef 变了。此为历史差异证据；现行策略只按当前目标版本生成 cinterop，不增加 4.7.2 兼容实现。
 7. `[已验证]` `string_name_new_with_latin1_chars` 的 `p_is_static=true` 让 StringName **直接复用**传入缓冲区而不拷贝，并要求该缓冲区存活到整个应用结束、且禁止调用析构（头文件 :1978-1983，原文 "can easily introduce undefined behavior... In case of doubt, set it to false"）。绑定早期传的是 `memScoped` 临时缓冲 + `1u`，属于文档级 UB；现已改为 `0u`（引擎拷贝），释放走 `variant_get_ptr_destructor(VARIANT_TYPE_STRING_NAME)`——4.8 **没有** `string_name_destroy` proc（grep 全头文件只有 3 个 `string_name_new_*`）。
 8. `[已验证]` `GDExtensionPropertyInfo.hint_string` 是 **`GDExtensionStringPtr`（Godot String）**，而 `class_name` 才是 `GDExtensionStringNamePtr`（头文件 :208-217）。两个类型都是不透明指针，cinterop 拦不住混用；早期代码把 StringName 地址填进 `hint_string`，已在四处调用点（`ClassRegistration` ×2、`NativeHello`、`Phase1B` 属性表）统一改为进程级常驻的空 `String`。
 9. `[已验证]` **类的"editor/runtime 分类"取决于注册时机，不取决于我们传的 flag**：在 `initialize` 回调之外注册，tools 构建会把类打成 `API_EDITOR_EXTENSION`，游戏里 `new()` 直接失败（详见 §4 M1B 的 B7）。
@@ -385,7 +385,7 @@ Godot 4.8-beta2（官方发行版，未修改）
 
 - 编辑器：模板生成（`make_template`）、补全（`complete_code`/`lookup_code`）、global class 列表（`get_global_class_name` → "New Class" 对话框能看到 Kotlin 类）。
 - 导出：macOS / Android `.so` / iOS `.a`。iOS 走 apple_embedded 路径，`[已验证]` 引擎导出器自己生成 `register_dynamic_symbol` 垫片并加 `-Wl,-U,_game_library_init`（`editor/export/gdextension_export_plugin.h:145-163`），所以 Kotlin 侧只需保证 `@CName` 符号名一致。
-- 4.7.2 兼容：注册时按运行时探测选择 `classdb_register_extension_class6`（4.8）/ `4`（4.7.2），`GDExtensionInterfaceObjectSetScriptInstance` 的 typedef 差异按版本分别 cinterop。
+- 版本升级：只维护当前新版本基线的注册接口与 cinterop；不实现 4.7.2 的注册接口探测、旧 typedef 分支或回退。升级引擎后重生成绑定并验证 Debug/Release 与目标平台产物。
 - 真机：Android 设备 + iPhone 各跑通一个含 Kotlin 脚本的最小场景。
 
 ### M4 —（可选，需触发条件）引擎内 `modules/kotlin`
@@ -547,4 +547,4 @@ M2 的每一项卡住时，必须先归类再决定手段——**这一条是为
 7. M1B 遗留的测量缺陷：`gc_heap_bytes` 批间复读。若 M2 需要逐批堆趋势，改为读 `GC.lastGCInfo.epoch` 前后差，或在每批后强制 `collect_garbage()`
 8. K/N 二进制体积：release link + strip 后重新量一次（当前 debug 2,377,968 B = md5 `2a2106f9…`，M2-B 收尾后实测，不是发布数据；spike 6 另测得"把一个反射探针编进主 compilation"要 +151,952 B，见 §4 spike 6 结论第 4 条——归因未测，自动生成器铺开引用前必须先量这一条）
 9. 本地引擎源码在 `../godot`（`4.7-stable-3417-g95c0fa5fe8`）。查机制可以用，但**每次引用都要重新区分"这份 checkout 的写法"和"4.8-beta2 的实测行为"**，不要混为一谈
-10. 远端仓库：用户未提供，**不猜测地址、不声称已推送**
+10. 远端仓库：`git@github.com:privchat/godot-kotlin.git`（2026-11-05 用户指定并授权推送 `main`）；只有实际推送并核对远端提交后才能声称已备份。

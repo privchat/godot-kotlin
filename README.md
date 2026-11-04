@@ -2,6 +2,12 @@
 
 Kotlin/Native + GDExtension，固定 Godot 4.8-beta2。当前是可执行的集成预览，不是已经与 C# 全面对等的发布版。整体任务和验收门槛见 [TODO.md](TODO.md)。
 
+## 引擎版本策略
+
+仅面向新版本向前推进，不支持 Godot 4.7.2，也不维护旧版兼容分支或旧 ABI 回退。当前可复现基线仍固定为 Godot 4.8-beta2（`cafc17a19`），扩展最低版本为 4.8。
+
+后续升级到新的 Godot 发行版本时，同步更新引擎、导出模板、GDExtension 头文件与 API dump，并完成 Debug/Release 和目标平台回归后再提升基线；不承诺未经验证的新版本自动兼容。版本升级不要求保留对旧基线的兼容支持。
+
 ## 当前可执行流程
 
 在本目录执行（macOS Apple Silicon，完整 Xcode、Python 3、JDK 17+）：
