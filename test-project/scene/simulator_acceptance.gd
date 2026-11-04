@@ -7,7 +7,7 @@ func _on_damage(amount: int) -> void:
 	damage = amount
 
 func _ready() -> void:
-	var requested := OS.get_environment("GODOT_KOTLIN_PROBE")
+	var requested := preload("res://scene/probe_result.gd").requested()
 	# Any probe scene the runner names, so a new desktop probe is measurable on iOS without editing this list.
 	if requested.ends_with("_probe") and ResourceLoader.exists("res://scene/" + requested + ".tscn"):
 		add_child(load("res://scene/" + requested + ".tscn").instantiate())

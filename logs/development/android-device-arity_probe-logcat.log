@@ -1,0 +1,146 @@
+--------- beginning of main
+11-04 09:30:28.900 14655 14655 V Godot   : Initializing Godot plugin registry
+11-04 09:30:28.905 14655 14655 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=arity_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+11-04 09:30:28.935 14655 14655 V Godot   : Godot native layer initialization completed: true
+11-04 09:30:28.935 14655 14655 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=arity_probe, --xr-mode, off, --fullscreen]
+11-04 09:30:28.984 14655 14655 V Godot   : Godot native layer setup completed
+11-04 09:30:28.984 14655 14655 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (7986d097-1c83-48dd-95d8-e56166d2fd49 id=0x7f07002c)
+11-04 09:30:29.004 14655 14655 D Godot   : Render view should be transparent: false
+11-04 09:30:29.007 14655 14655 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
+11-04 09:30:29.007 14655 14655 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
+11-04 09:30:29.007 14655 14655 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+11-04 09:30:29.007 14655 14655 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+11-04 09:30:29.053 14655 14655 V Godot   : OnStart: GodotFragment{d4f9531} (7986d097-1c83-48dd-95d8-e56166d2fd49 id=0x7f07002c)
+11-04 09:30:29.072 14655 14655 V Godot   : OnResume: GodotFragment{d4f9531} (7986d097-1c83-48dd-95d8-e56166d2fd49 id=0x7f07002c)
+11-04 09:30:29.139 14655 14689 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+11-04 09:30:29.308 14655 14689 E godot   : WARNING: Failed to load cached shader, recompiling.
+11-04 09:30:29.308 14655 14689 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
+11-04 09:30:30.238 14655 14689 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
+11-04 09:30:30.246 14655 14689 I godot   :
+11-04 09:30:30.409 14655 14689 V Godot   : OnGodotSetupCompleted
+11-04 09:30:30.410 14655 14689 I godot   : PROBE_REQUEST channel=argv scene=arity_probe
+11-04 09:30:30.418 14655 14689 I godot   : ARITY_BEGIN godot=4.8-beta2 (official)
+11-04 09:30:30.434 14655 14689 I godot   : ARITY_ROOT_STATE=script=ArityBase seeds=0 sum=8 all=3/base/quiet omitted=11
+11-04 09:30:30.434 14655 14689 I godot   : ARITY_CHILD_STATE=script=ArityChild script=ArityBase seeds=0 sum=9 all=3/base/quiet omitted=13 leaves=0 pair=pair/base/0 pair1=pair/child/1/4 win=win/2 call=102
+11-04 09:30:30.435 14655 14689 I godot   : ARITY_HEAD=created=4 freed=0 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=0 notification=21 ready=3 last_notification=13 has_method=18 call=10 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=2 table_miss=26 hits=kotlin_state:2 miss_names=_enter_tree:3,_ready:3,call:2 arg_reads=0 dispatch_error=8 instances_alive=3 err_invalid_method=8 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=3 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=3 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0
+11-04 09:30:30.471 14655 14689 I godot   : ARITY_AFTER_CALLS=created=5 freed=1 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=0 notification=21 ready=3 last_notification=13 has_method=18 call=82 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=38 table_miss=62 hits=arity_default_sum:2,arity_float:3,arity_greet:3,arity_let_sum:3,arity_mixed:3,arity_negative:4,arity_plain:1,arity_window:3,base_all_defaults:3,base_omitted:2,base_pair:3,base_sum:3,child_call:1,child_win:2,kotlin_state:2 miss_names=call:38,_enter_tree:3,_ready:3 arg_reads=44 dispatch_error=44 instances_alive=3 err_invalid_method=44 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=3 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=3 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 co
+11-04 09:30:30.503 14655 14689 I godot   : ARITY_OVER_COUNT=0 ambiguous=1.0
+11-04 09:30:30.508 14655 14689 E godot   : SCRIPT ERROR: Invalid call to function 'arity_default_sum (via call)' in base 'Node2D (arity_store.kt)'. Expected 1 argument(s).
+11-04 09:30:30.508 14655 14689 E godot   :    at: <anonymous lambda> (res://scene/arity_probe.gd:432)
+11-04 09:30:30.508 14655 14689 E godot   :    GDScript backtrace (most recent call first):
+11-04 09:30:30.508 14655 14689 E godot   :        [0] <anonymous lambda> (res://scene/arity_probe.gd:432)
+11-04 09:30:30.508 14655 14689 E godot   :        [1] _refuse (res://scene/arity_probe.gd:459)
+11-04 09:30:30.508 14655 14689 E godot   :        [2] _refusals (res://scene/arity_probe.gd:432)
+11-04 09:30:30.508 14655 14689 E godot   :        [3] _ready (res://scene/arity_probe.gd:121)
+11-04 09:30:30.508 14655 14689 E godot   :        [4] _ready (res://scene/simulator_acceptance.gd:13)
+11-04 09:30:30.511 14655 14689 E godot   : SCRIPT ERROR: Invalid call to function 'arity_mixed (via call)' in base 'Node2D (arity_store.kt)'. Expected 1 argument(s).
+11-04 09:30:30.511 14655 14689 E godot   :    at: <anonymous lambda> (res://scene/arity_probe.gd:433)
+11-04 09:30:30.511 14655 14689 E godot   :    GDScript backtrace (most recent call first):
+11-04 09:30:30.511 14655 14689 E godot   :        [0] <anonymous lambda> (res://scene/arity_probe.gd:433)
+11-04 09:30:30.511 14655 14689 E godot   :        [1] _refuse (res://scene/arity_probe.gd:459)
+11-04 09:30:30.511 14655 14689 E godot   :        [2] _refusals (res://scene/arity_probe.gd:433)
+11-04 09:30:30.511 14655 14689 E godot   :        [3] _ready (res://scene/arity_probe.gd:121)
+11-04 09:30:30.511 14655 14689 E godot   :        [4] _ready (res://scene/simulator_acceptance.gd:13)
+11-04 09:30:30.513 14655 14689 E godot   : SCRIPT ERROR: Invalid call to function 'arity_plain (via call)' in base 'Node2D (arity_store.kt)'. Expected 1 argument(s).
+11-04 09:30:30.513 14655 14689 E godot   :    at: <anonymous lambda> (res://scene/arity_probe.gd:434)
+11-04 09:30:30.513 14655 14689 E godot   :    GDScript backtrace (most recent call first):
+11-04 09:30:30.513 14655 14689 E godot   :        [0] <anonymous lambda> (res://scene/arity_probe.gd:434)
+11-04 09:30:30.513 14655 14689 E godot   :        [1] _refuse (res://scene/arity_probe.gd:459)
+11-04 09:30:30.513 14655 14689 E godot   :        [2] _refusals (res://scene/arity_probe.gd:434)
+11-04 09:30:30.513 14655 14689 E godot   :        [3] _ready (res://scene/arity_probe.gd:121)
+11-04 09:30:30.513 14655 14689 E godot   :        [4] _ready (res://scene/simulator_acceptance.gd:13)
+11-04 09:30:30.515 14655 14689 E godot   : SCRIPT ERROR: Invalid call to function 'arity_greet (via call)' in base 'Node2D (arity_store.kt)'. Expected 2 argument(s).
+11-04 09:30:30.515 14655 14689 E godot   :    at: <anonymous lambda> (res://scene/arity_probe.gd:435)
+11-04 09:30:30.515 14655 14689 E godot   :    GDScript backtrace (most recent call first):
+11-04 09:30:30.515 14655 14689 E godot   :        [0] <anonymous lambda> (res://scene/arity_probe.gd:435)
+11-04 09:30:30.515 14655 14689 E godot   :        [1] _refuse (res://scene/arity_probe.gd:459)
+11-04 09:30:30.515 14655 14689 E godot   :        [2] _refusals (res://scene/arity_probe.gd:435)
+11-04 09:30:30.515 14655 14689 E godot   :        [3] _ready (res://scene/arity_probe.gd:121)
+11-04 09:30:30.515 14655 14689 E godot   :        [4] _ready (res://scene/simulator_acceptance.gd:13)
+11-04 09:30:30.517 14655 14689 E godot   : SCRIPT ERROR: Invalid call to function 'arity_over (via call)' in base 'Node2D (arity_store.kt)'. Expected 2 argument(s).
+11-04 09:30:30.517 14655 14689 E godot   :    at: <anonymous lambda> (res://scene/arity_probe.gd:436)
+11-04 09:30:30.517 14655 14689 E godot   :    GDScript backtrace (most recent call first):
+11-04 09:30:30.517 14655 14689 E godot   :        [0] <anonymous lambda> (res://scene/arity_probe.gd:436)
+11-04 09:30:30.517 14655 14689 E godot   :        [1] _refuse (res://scene/arity_probe.gd:459)
+11-04 09:30:30.517 14655 14689 E godot   :        [2] _refusals (res://scene/arity_probe.gd:436)
+11-04 09:30:30.517 14655 14689 E godot   :        [3] _ready (res://scene/arity_probe.gd:121)
+11-04 09:30:30.517 14655 14689 E godot   :        [4] _ready (res://scene/simulator_acceptance.gd:13)
+11-04 09:30:30.520 14655 14689 E godot   : SCRIPT ERROR: Invalid call to function 'arity_window (via call)' in base 'Node2D (arity_store.kt)'. Expected 2 argument(s).
+11-04 09:30:30.520 14655 14689 E godot   :    at: <anonymous lambda> (res://scene/arity_probe.gd:437)
+11-04 09:30:30.520 14655 14689 E godot   :    GDScript backtrace (most recent call first):
+11-04 09:30:30.520 14655 14689 E godot   :        [0] <anonymous lambda> (res://scene/arity_probe.gd:437)
+11-04 09:30:30.520 14655 14689 E godot   :        [1] _refuse (res://scene/arity_probe.gd:459)
+11-04 09:30:30.520 14655 14689 E godot   :        [2] _refusals (res://scene/arity_probe.gd:437)
+11-04 09:30:30.520 14655 14689 E godot   :        [3] _ready (res://scene/arity_probe.gd:121)
+11-04 09:30:30.520 14655 14689 E godot   :        [4] _ready (res://scene/simulator_acceptance.gd:13)
+11-04 09:30:30.522 14655 14689 E godot   : SCRIPT ERROR: Invalid call to function 'arity_plain (via call)' in base 'Node2D (arity_store.kt)'. Expected 1 argument(s).
+11-04 09:30:30.522 14655 14689 E godot   :    at: <anonymous lambda> (res://scene/arity_probe.gd:438)
+11-04 09:30:30.522 14655 14689 E godot   :    GDScript backtrace (most recent call first):
+11-04 09:30:30.522 14655 14689 E godot   :        [0] <anonymous lambda> (res://scene/arity_probe.gd:438)
+11-04 09:30:30.522 14655 14689 E godot   :        [1] _refuse (res://scene/arity_probe.gd:459)
+11-04 09:30:30.522 14655 14689 E godot   :        [2] _refusals (res://scene/arity_probe.gd:438)
+11-04 09:30:30.522 14655 14689 E godot   :        [3] _ready (res://scene/arity_probe.gd:121)
+11-04 09:30:30.522 14655 14689 E godot   :        [4] _ready (res://scene/simulator_acceptance.gd:13)
+11-04 09:30:30.523 14655 14689 E godot   : SCRIPT ERROR: Invalid call to function 'arity_mixed' in base 'Node2D (arity_store.kt)'. Expected 1 argument(s).
+11-04 09:30:30.523 14655 14689 E godot   :    at: <anonymous lambda> (res://scene/arity_probe.gd:443)
+11-04 09:30:30.524 14655 14689 E godot   :    GDScript backtrace (most recent call first):
+11-04 09:30:30.524 14655 14689 E godot   :        [0] <anonymous lambda> (res://scene/arity_probe.gd:443)
+11-04 09:30:30.524 14655 14689 E godot   :        [1] _refuse (res://scene/arity_probe.gd:459)
+11-04 09:30:30.524 14655 14689 E godot   :        [2] _refusals (res://scene/arity_probe.gd:443)
+11-04 09:30:30.524 14655 14689 E godot   :        [3] _ready (res://scene/arity_probe.gd:121)
+11-04 09:30:30.524 14655 14689 E godot   :        [4] _ready (res://scene/simulator_acceptance.gd:13)
+11-04 09:30:30.525 14655 14689 E godot   : SCRIPT ERROR: Invalid call to function 'arity_plain' in base 'Node2D (arity_store.kt)'. Expected 1 argument(s).
+11-04 09:30:30.525 14655 14689 E godot   :    at: <anonymous lambda> (res://scene/arity_probe.gd:444)
+11-04 09:30:30.525 14655 14689 E godot   :    GDScript backtrace (most recent call first):
+11-04 09:30:30.525 14655 14689 E godot   :        [0] <anonymous lambda> (res://scene/arity_probe.gd:444)
+11-04 09:30:30.525 14655 14689 E godot   :        [1] _refuse (res://scene/arity_probe.gd:459)
+11-04 09:30:30.525 14655 14689 E godot   :        [2] _refusals (res://scene/arity_probe.gd:444)
+11-04 09:30:30.525 14655 14689 E godot   :        [3] _ready (res://scene/arity_probe.gd:121)
+11-04 09:30:30.525 14655 14689 E godot   :        [4] _ready (res://scene/simulator_acceptance.gd:13)
+11-04 09:30:30.527 14655 14689 E godot   : SCRIPT ERROR: Invalid call to function 'Node2D(arity_store.kt)::arity_greet (Callable)'. Expected 2 argument(s).
+11-04 09:30:30.527 14655 14689 E godot   :    at: <anonymous lambda> (res://scene/arity_probe.gd:445)
+11-04 09:30:30.527 14655 14689 E godot   :    GDScript backtrace (most recent call first):
+11-04 09:30:30.527 14655 14689 E godot   :        [0] <anonymous lambda> (res://scene/arity_probe.gd:445)
+11-04 09:30:30.527 14655 14689 E godot   :        [1] _refuse (res://scene/arity_probe.gd:459)
+11-04 09:30:30.527 14655 14689 E godot   :        [2] _refusals (res://scene/arity_probe.gd:445)
+11-04 09:30:30.527 14655 14689 E godot   :        [3] _ready (res://scene/arity_probe.gd:121)
+11-04 09:30:30.527 14655 14689 E godot   :        [4] _ready (res://scene/simulator_acceptance.gd:13)
+11-04 09:30:30.529 14655 14689 E godot   : ERROR: Error calling method from 'callv': 'Node2D(arity_store.kt)::arity_plain': Method expected 1 argument(s), but called with 2.
+11-04 09:30:30.529 14655 14689 E godot   :    at: callv (core/object/object.cpp:846)
+11-04 09:30:30.529 14655 14689 E godot   :    GDScript backtrace (most recent call first):
+11-04 09:30:30.529 14655 14689 E godot   :        [0] <anonymous lambda> (res://scene/arity_probe.gd:449)
+11-04 09:30:30.529 14655 14689 E godot   :        [1] _refuse (res://scene/arity_probe.gd:459)
+11-04 09:30:30.529 14655 14689 E godot   :        [2] _refusals (res://scene/arity_probe.gd:449)
+11-04 09:30:30.529 14655 14689 E godot   :        [3] _ready (res://scene/arity_probe.gd:121)
+11-04 09:30:30.529 14655 14689 E godot   :        [4] _ready (res://scene/simulator_acceptance.gd:13)
+11-04 09:30:30.532 14655 14689 E godot   : SCRIPT ERROR: Invalid type in function 'arity_nil_probe (via call)' in base 'Node2D (arity_store.kt)'. Cannot convert argument 3 from Nil to int.
+11-04 09:30:30.532 14655 14689 E godot   :    at: <anonymous lambda> (res://scene/arity_probe.gd:480)
+11-04 09:30:30.532 14655 14689 E godot   :    GDScript backtrace (most recent call first):
+11-04 09:30:30.532 14655 14689 E godot   :        [0] <anonymous lambda> (res://scene/arity_probe.gd:480)
+11-04 09:30:30.532 14655 14689 E godot   :        [1] _refuse_value (res://scene/arity_probe.gd:494)
+11-04 09:30:30.532 14655 14689 E godot   :        [2] _nil_and_wrong_type (res://scene/arity_probe.gd:480)
+11-04 09:30:30.532 14655 14689 E godot   :        [3] _ready (res://scene/arity_probe.gd:122)
+11-04 09:30:30.532 14655 14689 E godot   :        [4] _ready (res://scene/simulator_acceptance.gd:13)
+11-04 09:30:30.534 14655 14689 E godot   : SCRIPT ERROR: Invalid type in function 'arity_default_sum (via call)' in base 'Node2D (arity_store.kt)'. Cannot convert argument 3 from String to int.
+11-04 09:30:30.534 14655 14689 E godot   :    at: <anonymous lambda> (res://scene/arity_probe.gd:483)
+11-04 09:30:30.534 14655 14689 E godot   :    GDScript backtrace (most recent call first):
+11-04 09:30:30.534 14655 14689 E godot   :        [0] <anonymous lambda> (res://scene/arity_probe.gd:483)
+11-04 09:30:30.534 14655 14689 E godot   :        [1] _refuse_value (res://scene/arity_probe.gd:494)
+11-04 09:30:30.534 14655 14689 E godot   :        [2] _nil_and_wrong_type (res://scene/arity_probe.gd:483)
+11-04 09:30:30.534 14655 14689 E godot   :        [3] _ready (res://scene/arity_probe.gd:122)
+11-04 09:30:30.534 14655 14689 E godot   :        [4] _ready (res://scene/simulator_acceptance.gd:13)
+11-04 09:30:30.535 14655 14689 E godot   : SCRIPT ERROR: Invalid type in function 'arity_nil_probe' in base 'Node2D (arity_store.kt)'. Cannot convert argument 2 from Nil to int.
+11-04 09:30:30.535 14655 14689 E godot   :    at: <anonymous lambda> (res://scene/arity_probe.gd:487)
+11-04 09:30:30.535 14655 14689 E godot   :    GDScript backtrace (most recent call first):
+11-04 09:30:30.535 14655 14689 E godot   :        [0] <anonymous lambda> (res://scene/arity_probe.gd:487)
+11-04 09:30:30.535 14655 14689 E godot   :        [1] _refuse_value (res://scene/arity_probe.gd:494)
+11-04 09:30:30.535 14655 14689 E godot   :        [2] _nil_and_wrong_type (res://scene/arity_probe.gd:487)
+11-04 09:30:30.535 14655 14689 E godot   :        [3] _ready (res://scene/arity_probe.gd:122)
+11-04 09:30:30.535 14655 14689 E godot   :        [4] _ready (res://scene/simulator_acceptance.gd:13)
+11-04 09:30:30.537 14655 14689 I godot   : ARITY_TAIL=created=40 freed=36 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=0 notification=21 ready=3 last_notification=13 has_method=20 call=117 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=14 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=48 table_miss=76 hits=arity_default_sum:5,arity_float:3,arity_greet:3,arity_let_sum:3,arity_mixed:3,arity_negative:4,arity_nil_probe:2,arity_over:5,arity_plain:1,arity_window:3,base_all_defaults:3,base_omitted:2,base_pair:3,base_sum:3,child_call:1,child_win:2,kotlin_state:2 miss_names=call:50,_enter_tree:3,_ready:3,get_method_list:1,callv:1 arg_reads=54 dispatch_error=72 instances_alive=3 err_invalid_method=58 err_invalid_argument=3 err_too_few=4 err_too_many=7 boundary=0 boundary_sites= script_refs_held=3 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=3 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_fr
+11-04 09:30:30.537 14655 14689 I godot   : ARITY_RESULT failures=0
+11-04 09:30:30.537 14655 14689 I godot   : PROBE_REQUEST channel=argv scene=arity_probe
+11-04 09:30:30.538 14655 14689 V Godot   : OnGodotMainLoopStarted
+11-04 09:30:30.662 14655 14689 I godot   : PROBE_CLEANUP scene=arity_probe failures=0
+11-04 09:30:30.685 14655 14689 V Godot   : OnGodotTerminating
+DEVELOPMENT_EXIT_CODE=0

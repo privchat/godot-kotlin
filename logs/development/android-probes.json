@@ -1,0 +1,783 @@
+{
+  "device": "emulator-5554",
+  "package": "io.godotkotlin.preview",
+  "activity": "io.godotkotlin.preview/com.godot.game.GodotAppLauncher",
+  "android": {
+    "acceptance": {
+      "result": {
+        "arm64": true,
+        "failures": 0,
+        "platform": "Android"
+      },
+      "engine_error_lines": [
+        "ERROR: Condition \"!is_ancestor_of(p_node)\" is true. Returning: false",
+        "ERROR: Condition \"!is_ancestor_of(p_node)\" is true. Returning: false"
+      ],
+      "apk": "binding/build/android/gui/KotlinPreview.apk",
+      "reinstalled_for_new_key": true,
+      "frame_with_system_ui": {
+        "screenshot": "logs/development/android-device-acceptance-with-system-ui.png",
+        "screenshot_bytes": 53014,
+        "screenshot_pixels": "2400x1080",
+        "window_focus": "Window{b0a6642 u0 io.godotkotlin.preview/com.godot.game.GodotAppLauncher}"
+      },
+      "immersive_confirmation_tapped": false,
+      "frame": {
+        "screenshot": "logs/development/android-device-acceptance.png",
+        "screenshot_bytes": 53014,
+        "screenshot_pixels": "2400x1080",
+        "window_focus": "Window{b0a6642 u0 io.godotkotlin.preview/com.godot.game.GodotAppLauncher}"
+      },
+      "frame_after_force_stop_refused": {
+        "screenshot": "logs/development/android-device-acceptance-after-force-stop.png",
+        "window_focus": "Window{42ebc7a u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}"
+      }
+    },
+    "negative": {
+      "apk": "binding/build/android-broken/debug.apk",
+      "entry_dir": "bin/debug",
+      "library_named_in_log": "bin/debug/libNOT_BUILT_kotlin_binding.so",
+      "engine_error_lines": [
+        "ERROR: Can't open dynamic library: addons/godot-kotlin/bin/debug/libNOT_BUILT_kotlin_binding.so. Error: dlopen failed: file offset for the library \"libNOT_BUILT_kotlin_binding.so\" >= file size: 0 >= 0.",
+        "ERROR: Can't open GDExtension dynamic library: 'res://addons/godot-kotlin/godot_kotlin.gdextension'.",
+        "ERROR: Error loading extension: 'res://addons/godot-kotlin/godot_kotlin.gdextension'.",
+        "SCRIPT ERROR: Parse Error: Identifier \"KotlinScript\" not declared in the current scope.",
+        "SCRIPT ERROR: Compile Error: Failed to compile depended scripts.",
+        "ERROR: Failed to load script \"res://scene/simulator_acceptance.gd\" with error \"Compilation failed\".",
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'requested' in base 'GDScript'."
+      ],
+      "simulator_fail_checks": [],
+      "markers_absent": [
+        "PROBE_REQUEST",
+        "PROBE_CLEANUP",
+        "SIMULATOR_RESULT",
+        "failures=0"
+      ],
+      "result_files_absent": [
+        "/data/user/0/io.godotkotlin.preview/files/probe-result.json",
+        "/data/user/0/io.godotkotlin.preview/files/simulator-result.json"
+      ],
+      "log": "logs/development/android-device-without-library.log"
+    },
+    "scenes": [
+      {
+        "scene": "defect_probe",
+        "variant": "debug",
+        "seconds": 2.27,
+        "pid": 13876,
+        "apk": "binding/build/android/probes/defect_probe.apk",
+        "apk_sha256": "f81a60197c068b2aa11b53df2d05364b4ba3da483390cc74164f2e776d9f3394",
+        "engine_error_lines": 0,
+        "expected_error_lines": null,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "defect_probe"
+        },
+        "log": "logs/development/android-device-defect_probe.log"
+      },
+      {
+        "scene": "callable_probe",
+        "variant": "debug",
+        "seconds": 2.24,
+        "pid": 13983,
+        "apk": "binding/build/android/probes/callable_probe.apk",
+        "apk_sha256": "f719bd26033c8fd89f94995383491e4e1eb0d62d445c7224fcdab9555cb5ab79",
+        "engine_error_lines": 2,
+        "expected_error_lines": null,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "callable_probe"
+        },
+        "log": "logs/development/android-device-callable_probe.log"
+      },
+      {
+        "scene": "object_list_probe",
+        "variant": "debug",
+        "seconds": 2.27,
+        "pid": 14072,
+        "apk": "binding/build/android/probes/object_list_probe.apk",
+        "apk_sha256": "1e5ca1972c89bafcb00e8e6ee608098566ec75c581cd6fc2c0e8c43b528adf1b",
+        "engine_error_lines": 6,
+        "expected_error_lines": null,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "object_list_probe"
+        },
+        "log": "logs/development/android-device-object_list_probe.log"
+      },
+      {
+        "scene": "signal_args_probe",
+        "variant": "debug",
+        "seconds": 2.81,
+        "pid": 14163,
+        "apk": "binding/build/android/probes/signal_args_probe.apk",
+        "apk_sha256": "1110f1376638455d0bfe2b6db6791f94d00a627188518f263868930dc3f8807e",
+        "engine_error_lines": 4,
+        "expected_error_lines": null,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "signal_args_probe"
+        },
+        "log": "logs/development/android-device-signal_args_probe.log"
+      },
+      {
+        "scene": "boundary_probe",
+        "variant": "debug",
+        "seconds": 2.29,
+        "pid": 14246,
+        "apk": "binding/build/android/probes/boundary_probe.apk",
+        "apk_sha256": "27bcb403be0b6057b2fb0b0cbfa85bdbc1585147a30f610f9241ab7c6d661eda",
+        "engine_error_lines": 8,
+        "expected_error_lines": null,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "boundary_probe"
+        },
+        "log": "logs/development/android-device-boundary_probe.log"
+      },
+      {
+        "scene": "member_probe",
+        "variant": "debug",
+        "seconds": 2.27,
+        "pid": 14335,
+        "apk": "binding/build/android/probes/member_probe.apk",
+        "apk_sha256": "d5338fa8f239da734ea4e771237a7139446b3953b1a09673b26023f032fc242c",
+        "engine_error_lines": 5,
+        "expected_error_lines": null,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "member_probe"
+        },
+        "log": "logs/development/android-device-member_probe.log"
+      },
+      {
+        "scene": "api_probe",
+        "variant": "debug",
+        "seconds": 2.29,
+        "pid": 14416,
+        "apk": "binding/build/android/probes/api_probe.apk",
+        "apk_sha256": "bc277ffbcb4448488a2f3fcc002a1ff09bb1eb213b1eaa0bc174b169b827f830",
+        "engine_error_lines": 1,
+        "expected_error_lines": null,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "api_probe"
+        },
+        "log": "logs/development/android-device-api_probe.log"
+      },
+      {
+        "scene": "syntax_probe",
+        "variant": "debug",
+        "seconds": 2.28,
+        "pid": 14494,
+        "apk": "binding/build/android/probes/syntax_probe.apk",
+        "apk_sha256": "037ad2dd23d9721665370f8099055385fbe661c69221dc10fa10fdeef9ae228e",
+        "engine_error_lines": 0,
+        "expected_error_lines": null,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "syntax_probe"
+        },
+        "log": "logs/development/android-device-syntax_probe.log"
+      },
+      {
+        "scene": "chain_probe",
+        "variant": "debug",
+        "seconds": 2.27,
+        "pid": 14574,
+        "apk": "binding/build/android/probes/chain_probe.apk",
+        "apk_sha256": "6cb1f8d887e3eaa0cd0b8b56d0daf52b37c7f4f95404e17940842dba63714f0f",
+        "engine_error_lines": 0,
+        "expected_error_lines": null,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "chain_probe"
+        },
+        "log": "logs/development/android-device-chain_probe.log"
+      },
+      {
+        "scene": "arity_probe",
+        "variant": "debug",
+        "seconds": 2.32,
+        "pid": 14655,
+        "apk": "binding/build/android/probes/arity_probe.apk",
+        "apk_sha256": "9a8b51d5d493e238df6e4d9c02755932efc5d12161d0d812485b16febafa7850",
+        "engine_error_lines": 14,
+        "expected_error_lines": null,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "arity_probe"
+        },
+        "log": "logs/development/android-device-arity_probe.log"
+      },
+      {
+        "scene": "sourceless_probe",
+        "variant": "debug",
+        "seconds": 2.27,
+        "pid": 14743,
+        "apk": "binding/build/android/probes/sourceless_probe.apk",
+        "apk_sha256": "0e014e70701cc426d6ad1f383f6dbbdcab9d469528bfcff59e8b22641cc50d9e",
+        "engine_error_lines": 2,
+        "expected_error_lines": null,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "sourceless_probe"
+        },
+        "log": "logs/development/android-device-sourceless_probe.log"
+      }
+    ],
+    "engine_error_lines": {
+      "defect_probe": 0,
+      "callable_probe": 2,
+      "object_list_probe": 6,
+      "signal_args_probe": 4,
+      "boundary_probe": 8,
+      "member_probe": 5,
+      "api_probe": 1,
+      "syntax_probe": 0,
+      "chain_probe": 0,
+      "arity_probe": 14,
+      "sourceless_probe": 2
+    }
+  },
+  "android-release": {
+    "acceptance": {
+      "result": {
+        "arm64": true,
+        "failures": 0,
+        "platform": "Android"
+      },
+      "engine_error_lines": [
+        "ERROR: Condition \"!is_ancestor_of(p_node)\" is true. Returning: false",
+        "ERROR: Condition \"!is_ancestor_of(p_node)\" is true. Returning: false"
+      ],
+      "apk": "binding/build/android-release/gui/KotlinPreview.apk",
+      "reinstalled_for_new_key": true,
+      "frame_with_system_ui": {
+        "screenshot": "logs/development/android-release-device-acceptance-with-system-ui.png",
+        "screenshot_bytes": 53014,
+        "screenshot_pixels": "2400x1080",
+        "window_focus": "Window{ed63921 u0 io.godotkotlin.preview/com.godot.game.GodotAppLauncher}"
+      },
+      "immersive_confirmation_tapped": false,
+      "frame": {
+        "screenshot": "logs/development/android-release-device-acceptance.png",
+        "screenshot_bytes": 53014,
+        "screenshot_pixels": "2400x1080",
+        "window_focus": "Window{ed63921 u0 io.godotkotlin.preview/com.godot.game.GodotAppLauncher}"
+      },
+      "frame_after_force_stop_refused": {
+        "screenshot": "logs/development/android-release-device-acceptance-after-force-stop.png",
+        "window_focus": "Window{42ebc7a u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}"
+      }
+    },
+    "negative": {
+      "apk": "binding/build/android-broken/release.apk",
+      "entry_dir": "bin/release",
+      "library_named_in_log": "bin/release/libNOT_BUILT_kotlin_binding.so",
+      "engine_error_lines": [
+        "ERROR: Can't open dynamic library: addons/godot-kotlin/bin/release/libNOT_BUILT_kotlin_binding.so. Error: dlopen failed: file offset for the library \"libNOT_BUILT_kotlin_binding.so\" >= file size: 0 >= 0.",
+        "ERROR: Can't open GDExtension dynamic library: 'res://addons/godot-kotlin/godot_kotlin.gdextension'.",
+        "ERROR: Error loading extension: 'res://addons/godot-kotlin/godot_kotlin.gdextension'.",
+        "SCRIPT ERROR: Parse Error: Identifier \"KotlinScript\" not declared in the current scope.",
+        "SCRIPT ERROR: Compile Error: Failed to compile depended scripts.",
+        "ERROR: Failed to load script \"res://scene/simulator_acceptance.gd\" with error \"Compilation failed\".",
+        "ERROR: No loader found for resource: res://scripts/player.kt (expected type: Script)",
+        "ERROR: No loader found for resource: res://scripts/enemy.kt (expected type: Script)",
+        "ERROR: Can't load dependency: 'res://scripts/player.kt'.",
+        "ERROR: Error when trying to parse Variant.",
+        "ERROR: Error when trying to parse Variant.",
+        "ERROR: Failed loading resource: res://.godot/exported/133200997/export-b42d849655d85a597c162b47bfa75752-preview.scn.",
+        "ERROR: Required object \"p_child\" is null.",
+        "ERROR: No loader found for resource: res://scripts/enemy.kt (expected type: unknown)"
+      ],
+      "simulator_fail_checks": [
+        "Player dispatch",
+        "Enemy dispatch",
+        "named path Kotlin-to-Kotlin call",
+        "missing node path",
+        "native path type check",
+        "Kotlin source signal emission",
+        "typed Kotlin-to-Kotlin call",
+        "exported scalar properties"
+      ],
+      "markers_absent": [
+        "PROBE_REQUEST",
+        "PROBE_CLEANUP",
+        "SIMULATOR_RESULT",
+        "failures=0"
+      ],
+      "result_files_absent": [
+        "/data/user/0/io.godotkotlin.preview/files/probe-result.json",
+        "/data/user/0/io.godotkotlin.preview/files/simulator-result.json"
+      ],
+      "log": "logs/development/android-release-device-without-library.log"
+    },
+    "scenes": [
+      {
+        "scene": "defect_probe",
+        "variant": "release",
+        "seconds": 2.26,
+        "pid": 15112,
+        "apk": "binding/build/android-release/probes/defect_probe.apk",
+        "apk_sha256": "bdf7d7e70e7da9ca1b8ffbf896308877c74af6dbae493343c9d327deb7282926",
+        "engine_error_lines": 0,
+        "expected_error_lines": 0,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "defect_probe"
+        },
+        "log": "logs/development/android-release-device-defect_probe.log"
+      },
+      {
+        "scene": "callable_probe",
+        "variant": "release",
+        "seconds": 1.74,
+        "pid": 15222,
+        "apk": "binding/build/android-release/probes/callable_probe.apk",
+        "apk_sha256": "0c3d4f0d4ff1fb3c0db425766f6654e3e23723998acc751dcfb9310e85691f9c",
+        "engine_error_lines": 0,
+        "expected_error_lines": 0,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "callable_probe"
+        },
+        "log": "logs/development/android-release-device-callable_probe.log"
+      },
+      {
+        "scene": "object_list_probe",
+        "variant": "release",
+        "seconds": 1.74,
+        "pid": 15300,
+        "apk": "binding/build/android-release/probes/object_list_probe.apk",
+        "apk_sha256": "d5ce426e443669f763370f98cda4e97e9a4d37306ad5b14e55eaf2db28df99c8",
+        "engine_error_lines": 0,
+        "expected_error_lines": 0,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "object_list_probe"
+        },
+        "log": "logs/development/android-release-device-object_list_probe.log"
+      },
+      {
+        "scene": "signal_args_probe",
+        "variant": "release",
+        "seconds": 2.28,
+        "pid": 15389,
+        "apk": "binding/build/android-release/probes/signal_args_probe.apk",
+        "apk_sha256": "d87203477fd55bbcd8f043173bb20f2bf9fba893026bc982a83a44d49b9298af",
+        "engine_error_lines": 4,
+        "expected_error_lines": 4,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "signal_args_probe"
+        },
+        "log": "logs/development/android-release-device-signal_args_probe.log"
+      },
+      {
+        "scene": "boundary_probe",
+        "variant": "release",
+        "seconds": 1.73,
+        "pid": 15472,
+        "apk": "binding/build/android-release/probes/boundary_probe.apk",
+        "apk_sha256": "1907e810dfeaea854dea21d2888a299f41709d5423da3e24b5c84c62698082c4",
+        "engine_error_lines": 1,
+        "expected_error_lines": 1,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "boundary_probe"
+        },
+        "log": "logs/development/android-release-device-boundary_probe.log"
+      },
+      {
+        "scene": "member_probe",
+        "variant": "release",
+        "seconds": 2.27,
+        "pid": 15552,
+        "apk": "binding/build/android-release/probes/member_probe.apk",
+        "apk_sha256": "99d3e70fc555563c194791517b0971472461ddb42488bbf483fbc9c3eadf165a",
+        "engine_error_lines": 1,
+        "expected_error_lines": 1,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "member_probe"
+        },
+        "log": "logs/development/android-release-device-member_probe.log"
+      },
+      {
+        "scene": "api_probe",
+        "variant": "release",
+        "seconds": 1.75,
+        "pid": 15639,
+        "apk": "binding/build/android-release/probes/api_probe.apk",
+        "apk_sha256": "04540ed7947eacff73acdaf24b432a93ef461601cd97fab4821f0f431ccbb474",
+        "engine_error_lines": 1,
+        "expected_error_lines": 1,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "api_probe"
+        },
+        "log": "logs/development/android-release-device-api_probe.log"
+      },
+      {
+        "scene": "syntax_probe",
+        "variant": "release",
+        "seconds": 1.75,
+        "pid": 15716,
+        "apk": "binding/build/android-release/probes/syntax_probe.apk",
+        "apk_sha256": "39fbfdcfebc2f68c0b4681574220240a710c640aadc079dd9f3b61a4f2821eea",
+        "engine_error_lines": 0,
+        "expected_error_lines": 0,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "syntax_probe"
+        },
+        "log": "logs/development/android-release-device-syntax_probe.log"
+      },
+      {
+        "scene": "chain_probe",
+        "variant": "release",
+        "seconds": 1.75,
+        "pid": 15793,
+        "apk": "binding/build/android-release/probes/chain_probe.apk",
+        "apk_sha256": "8ce7218180a78775913c9bbbc5d8d031dba8bc1dfac1697071f27b4ee0ecd2d3",
+        "engine_error_lines": 0,
+        "expected_error_lines": 0,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "chain_probe"
+        },
+        "log": "logs/development/android-release-device-chain_probe.log"
+      },
+      {
+        "scene": "arity_probe",
+        "variant": "release",
+        "seconds": 1.74,
+        "pid": 15873,
+        "apk": "binding/build/android-release/probes/arity_probe.apk",
+        "apk_sha256": "4f1b6f374a0b1f810e3e7dee2bc1a5d73753f88ed1bf735e1ecb3a2b0579c3d9",
+        "engine_error_lines": 1,
+        "expected_error_lines": 1,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "arity_probe"
+        },
+        "log": "logs/development/android-release-device-arity_probe.log"
+      },
+      {
+        "scene": "sourceless_probe",
+        "variant": "release",
+        "seconds": 2.28,
+        "pid": 15952,
+        "apk": "binding/build/android-release/probes/sourceless_probe.apk",
+        "apk_sha256": "c00a1349401c44a2dc64265a21d87101840f13ab62f0dfdbda931ee0d8cc03f7",
+        "engine_error_lines": 2,
+        "expected_error_lines": 2,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "sourceless_probe"
+        },
+        "log": "logs/development/android-release-device-sourceless_probe.log"
+      }
+    ],
+    "engine_error_lines": {
+      "defect_probe": 0,
+      "callable_probe": 0,
+      "object_list_probe": 0,
+      "signal_args_probe": 4,
+      "boundary_probe": 1,
+      "member_probe": 1,
+      "api_probe": 1,
+      "syntax_probe": 0,
+      "chain_probe": 0,
+      "arity_probe": 1,
+      "sourceless_probe": 2
+    }
+  }
+}

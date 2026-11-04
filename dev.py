@@ -7,9 +7,11 @@ import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import time
+import zipfile
 
 ROOT = Path(__file__).resolve().parent
 BINDING = ROOT / "binding"
@@ -238,10 +240,13 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         "sourceless_probe": [r"Failed loading resource: res://scripts/no_such_script\.kt",
                              r"Error loading resource: 'res://scripts/no_such_script\.kt'"],
     }
-    for line in output.splitlines():
-        if re.match(r"(?:SCRIPT )?ERROR:", line) and not any(re.search(pattern, line) for pattern in expected_errors.get(scene, [])):
+    # Both scans below go through `engine_diagnostic_lines`, so a diagnostic the merged stdout/stderr pipe glued to
+    # the tail of another line is counted here exactly where the release table counted it.
+    reported = engine_diagnostic_lines(output)
+    for line in reported:
+        if not any(re.search(pattern, line) for pattern in expected_errors.get(scene, [])):
             raise RuntimeError(f"{name}: unexpected engine error: {line}")
-    reported = len([line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:", line)])
+    reported = len(reported)
     if error_lines is not None:
         # A variant whose engine prints less gets the count it really has, and only that: `RELEASE_ERROR_LINES`
         # measures the release template scene by scene, because the debug-only `SCRIPT ERROR:` call texts
@@ -981,13 +986,19 @@ PROBES = {
 
 # How many engine diagnostic lines the release product prints per probe scene, measured against
 # logs/development/macos-release-product-*.log. The numbers are lower than the debug product's (42 lines there,
-# 9 here) and the reason is the engine's own build configuration, not a change in what was refused: the
+# 10 here) and the reason is the engine's own build configuration, not a change in what was refused: the
 # `SCRIPT ERROR:` call texts are produced by `GDScriptFunction::_get_call_error`, which exists only under
 # `#ifdef DEBUG_ENABLED` (modules/gdscript/gdscript_vm.cpp:121-176), so a release template refuses the same
-# arity, type and null-instance calls in silence — all 32 of those lines and one debug-gated core check
-# (`Parameter "obj" is null.` in member_probe) are what the 42→9 difference is made of. The plain runtime
-# diagnostics that are not debug-gated stay and stay identical: signal emissions (`emit_signalp`), `callv`,
-# `Label.get_text` compatibility, and the two loader lines of sourceless_probe.
+# arity, type and null-instance calls in silence — those 32 lines are the whole 42→10 difference. The plain
+# runtime diagnostics that are not debug-gated stay and stay identical: signal emissions (`emit_signalp`),
+# `callv`, `Label.get_text` compatibility, the two loader lines of sourceless_probe, and `Signal::connect`'s
+# `ERR_FAIL_NULL_V` on a dead host (`core/variant/callable.cpp:543`, the member_probe line below).
+# That last row was 0 until B6e and 0 was wrong twice over: the line was attributed to a debug-gated check it is
+# not, and the scanner that measured it was anchored to line starts, which the merged stdout/stderr pipe does not
+# guarantee. `Parameter "obj" is null.` sat at the tail of a ledger line in the archived release log, and the
+# Android release product — where logcat gives every engine line its own entry — printed it and failed the
+# compare. Fixed the scanner, re-measured both variants: one row moves (member_probe 0→1) and nothing else in
+# logs/development does, which is the before/after proof of the correction.
 # The refusal proof in a release product is therefore the scene's own ledger — `_check` cases, `failures=0`,
 # `PROBE_CLEANUP` and `probe-result.json` — and the text of every line that does print is still pinned by
 # `expected_errors` above, so this table is a count and never a whitelist of one.
@@ -999,7 +1010,7 @@ RELEASE_ERROR_LINES = {
     "object_list_probe": 0,
     "signal_args_probe": 4,
     "boundary_probe": 1,
-    "member_probe": 0,
+    "member_probe": 1,
     "api_probe": 1,
     "syntax_probe": 0,
     "chain_probe": 0,
@@ -1014,13 +1025,38 @@ def project_user_dir():
     return Path.home() / "Library/Application Support/Godot/app_userdata" / name
 
 
+# `execute` merges the product's stderr into its stdout (`stderr=subprocess.STDOUT`), and a pipe has no line
+# discipline: when stdout's buffer ends mid-line, the engine's ERROR text lands at the *end* of the previous line
+# instead of at the start of its own. Measured in `logs/development/macos-release-product-member_probe.log`, where
+# `...typed_dict_fail=0ERROR: Parameter "obj" is null.` sat inside a ledger line, so a line-anchored scan of that
+# file found 0 diagnostics while the Android release product — where logcat keeps one entry per line — printed the
+# same refusal as its own line and found 1. A line can therefore start a diagnostic anywhere the marker appears.
+DIAGNOSTIC_MARKER = re.compile(r"(?:SCRIPT )?ERROR:")
+WARNING_MARKER = re.compile(r"WARNING:")
+
+
+def diagnostic_spans(output, *markers):
+    """Every engine diagnostic in the text, each truncated at the next newline, in the order they appear.
+
+    A span starts at the marker wherever it occurs, so the two halves of a glued pair read as two diagnostics
+    rather than one; the slice stops at the newline, so a ledger key that merely contains lowercase `error`
+    contributes nothing.
+    """
+    found = []
+    for marker in markers:
+        for match in marker.finditer(output):
+            end = output.find("\n", match.start())
+            found.append((match.start(), output[match.start():len(output) if end < 0 else end]))
+    return [span for _, span in sorted(found)]
+
+
 def engine_diagnostic_lines(output):
-    return [line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:", line)]
+    return diagnostic_spans(output, DIAGNOSTIC_MARKER)
 
 
 def export_log_errors(output):
     """Everything the exporter says that a green exit code does not cover."""
-    return [line for line in output.splitlines() if re.match(r"(?:SCRIPT )?ERROR:|^WARNING:", line)]
+    return diagnostic_spans(output, DIAGNOSTIC_MARKER, WARNING_MARKER)
 
 
 PACKED_STATE_SUFFIXES = (".gd", ".tscn", ".tres", ".cfg", ".godot", ".gdextension")
@@ -1572,11 +1608,487 @@ def symbolicate():
     print(f"crash reports and .dSYM attribution for both variants -> {summary.relative_to(ROOT)}")
 
 
+# B6e — Android: the first non-macOS target that has to *run*, not just link.
+#
+# The exporter decides the destination path, not us: `EditorExportPlatformAndroid::save_apk_so`
+# (platform/android/export/export_plugin.cpp:798-830) requires a `lib*` filename, matches each `.gdextension` tag
+# against the preset's enabled ABIs (`ABI("arm64-v8a", "arm64")`, ibid:703) and stores the bytes uncompressed at
+# `lib/<abi>/<file>`. That is why the manifest row is `android.debug.arm64` and the packed entry is
+# `lib/arm64-v8a/libgodot_kotlin_binding.so`.
+ANDROID_SO = "libgodot_kotlin_binding.so"
+ANDROID_ABI_DIR = "lib/arm64-v8a"
+ANDROID_PACKAGE = "io.godotkotlin.preview"
+ANDROID_ACTIVITY = ANDROID_PACKAGE + "/com.godot.game.GodotAppLauncher"
+ANDROID_PRESET = "Android Debug"
+ANDROID_RELEASE_PRESET = "Android Release"
+ANDROID_APK = BINDING / "build/android/KotlinPreview.apk"
+ANDROID_RELEASE_APK = BINDING / "build/android-release/KotlinPreview.apk"
+ANDROID_BROKEN_APK = BINDING / "build/android-broken"  # directory; one APK per variant, see android_broken_apk()
+ANDROID_DEBUG_BUILT = BINDING / "build/bin/androidNativeArm64/debugShared" / ANDROID_SO
+ANDROID_RELEASE_BUILT = BINDING / "build/bin/androidNativeArm64/releaseShared" / ANDROID_SO
+ANDROID_DEPLOYED = PROJECT / "addons/godot-kotlin/bin/debug" / ANDROID_SO
+ANDROID_RELEASE_DEPLOYED = PROJECT / "addons/godot-kotlin/bin/release" / ANDROID_SO
+# `export/android/android_sdk_path` in the user's editor settings names the Godot data directory, so that is where
+# the exporter looks — and the real tree lives behind a symlink at a space-free path, because the Android
+# command-line tools' own launcher scripts build a JVM classpath from `dirname $0` resolved with `pwd -P`, and an
+# unquoted `…/Application Support/…` becomes `ClassNotFoundException: Support.Godot.android-sdk…`. Both names have
+# to keep pointing at one directory; `android_toolchain()` refuses the run when they drift apart.
+GODOT_DATA = Path.home() / "Library/Application Support/Godot"
+ANDROID_SDK = GODOT_DATA / "android-sdk"
+ANDROID_SDK_REAL = ROOT / "tools/android-sdk"
+ANDROID_JDK = GODOT_DATA / "java-sdk-17"
+ANDROID_DEBUG_KEYSTORE = GODOT_DATA / "keystores/debug.keystore"
+# The release variant cannot be exported without a release keystore: `sign_apk` takes the preset rows or the
+# `GODOT_ANDROID_KEYSTORE_RELEASE_*` env trio (export_plugin.h:50-52) and returns `ERR_FILE_CANT_OPEN` with
+# "Could not find release keystore, unable to export." when neither names a readable file
+# (export_plugin.cpp:3101-3118). The preset rows stay empty so that no signing identity is committed; the env trio
+# points at a throwaway local test key instead. That makes the *release template* path packable and runnable on
+# this machine — it is not a release signing story, which still belongs to whoever ships the app (README).
+ANDROID_RELEASE_KEYSTORE = ROOT / "tools/keystores/release-test.keystore"
+ANDROID_RELEASE_KEY_ALIAS = "gdk-release-test"
+# This literal guards nothing: the keystore is created on demand by `android_release_keystore()` under the
+# gitignored `tools/`, protects no user data, and never leaves this machine. It is not a signing identity — if it
+# ever needs to be one, it belongs in the environment, not in this file.
+ANDROID_RELEASE_KEYSTORE_PASS = "gdktest-release"
+# `AndroidSDKManager::ANDROID_SDK_PACKAGES` (editor/export/android_sdk_manager.cpp:53-59) is exactly the list
+# `_is_android_sdk_setup` walks before an export is allowed to start (ibid:713-723); naming the missing one here
+# beats reading it out of a refused export.
+ANDROID_SDK_PACKAGES = ("platform-tools", "build-tools/36.1.0", "platforms/android-36", "cmdline-tools/latest")
+# What the exporter appends after the preset's own `command_line/extra_args` — `--xr_mode_regular`/`--xr-mode off`
+# from the XR mode, `--fullscreen` from `screen/immersive_mode`, `--background_color #000000` from the preset color
+# (export_plugin.cpp:3011-3057). Pinned because it is the price of the only channel an exported APK can carry a
+# scene name through: the generated flags land *after* the user args, and `++` (main.cpp:2044) is what keeps them
+# on the user side of the separator instead of being parsed as engine options.
+ANDROID_GENERATED_CL_PARAMS = ["--xr_mode_regular", "--xr-mode", "off", "--fullscreen",
+                               "--background_color", "#000000"]
+# `assets/` entries that are not project content, so the cross-variant fold excludes them: the command line the
+# export writes, and the two DEX baseline-profile files measured inside the official `android_release.apk` template
+# (the debug template ships neither). Anything else under `assets/` is the project's own packed file.
+ANDROID_NON_PROJECT_ASSETS = ("assets/_cl_", "assets/dexopt/")
+
+
+def android_toolchain():
+    """Check the external pieces by name, then hand back the `apksigner` this build can run."""
+    if ANDROID_SDK.is_symlink() is False or ANDROID_SDK.resolve() != ANDROID_SDK_REAL.resolve():
+        raise RuntimeError(f"{ANDROID_SDK} must be a symlink to {ANDROID_SDK_REAL}: the exporter reads the first "
+                           "path from the editor settings and the command-line tools only work from the second")
+    missing = [package for package in ANDROID_SDK_PACKAGES if not (ANDROID_SDK_REAL / package).is_dir()]
+    for path, why in ((ANDROID_JDK / "bin/java", "the Java the SDK tools run on"),
+                      (ANDROID_DEBUG_KEYSTORE, "the debug keystore the debug export signs with")):
+        if not path.exists():
+            missing.append(f"{path} ({why})")
+    apksigner = ANDROID_SDK_REAL / ANDROID_SDK_PACKAGES[1] / "apksigner"
+    if not apksigner.exists():
+        missing.append(f"{apksigner} (apksigner, which signs and verifies the APK)")
+    if missing:
+        raise RuntimeError("Android toolchain is incomplete: " + ", ".join(missing)
+                           + " — see README for the provisioning paths; nothing here edits the user's editor settings")
+    return apksigner
+
+
+def android_so_facts(path, name):
+    """What the ELF itself says: architecture, DWARF, the entry symbol, and how much Kotlin survived linking.
+
+    There is no `.note.gnu.build-id` in either variant (measured with `objdump -h`), so unlike the macOS chain —
+    where `LC_UUID` ties a product to its build and a crash report to its `.dSYM` — file sha256 is the only identity
+    an Android library can carry. The debug one keeps `.debug_info`/`.debug_line`; the release one keeps neither,
+    which is the recorded gap in B6d's note, not a mistake in this batch.
+    """
+    header = execute(["/usr/bin/objdump", "-f", str(path)], name + "-format")
+    arch = re.search(r"file format (\S+)", header)
+    sections = re.findall(r"^\s*\d+\s+(\S+)", execute(["/usr/bin/objdump", "-h", str(path)], name + "-sections"),
+                          re.MULTILINE)
+    dynsym = execute(["/usr/bin/objdump", "-T", str(path)], name + "-dynsym")
+    symtab = execute(["/usr/bin/objdump", "-t", str(path)], name + "-symtab")
+    entry = re.search(r"^[ >]*\S*\s+\S+\s+\S+\s+\S+\s+\S+\s+game_library_init$", dynsym, re.MULTILINE)
+    return {
+        "path": str(path.relative_to(ROOT)),
+        "sha256": digest(path),
+        "bytes": path.stat().st_size,
+        "file_format": arch.group(1) if arch else None,
+        "sections": sections,
+        "has_debug_info": ".debug_info" in sections,
+        "has_build_id": ".note.gnu.build-id" in sections,
+        "kfun_symbols": len(re.findall(r"\bkfun:", symtab)),
+        "entry_symbol_in_dynsym": entry is not None,
+    }
+
+
+def build_android():
+    """Deploy both Android variants and record the identity each one can carry into a product."""
+    execute([str(BINDING / "gradlew"), "-p", str(BINDING), "--console=plain",
+             "deployDebugAndroid", "deployReleaseAndroid"], "build-android", env=java_env(), timeout=1800)
+    facts = {}
+    for variant, built, deployed in (("debug", ANDROID_DEBUG_BUILT, ANDROID_DEPLOYED),
+                                     ("release", ANDROID_RELEASE_BUILT, ANDROID_RELEASE_DEPLOYED)):
+        if digest(built) != digest(deployed):
+            raise RuntimeError(f"the deployed Android {variant} library differs from the one Gradle linked")
+        facts[variant] = android_so_facts(deployed, "android-" + variant)
+        item = facts[variant]
+        if item["file_format"] != "elf64-littleaarch64":
+            raise RuntimeError(f"the Android {variant} library is {item['file_format']}, not an arm64 ELF "
+                               "the emulator's arm64-v8a image can load")
+        if not item["entry_symbol_in_dynsym"]:
+            raise RuntimeError(f"the Android {variant} library does not export `game_library_init` in .dynsym, "
+                               "so the engine's dlopen + dlsym would find nothing")
+        if item["has_build_id"]:
+            raise RuntimeError("measured without a build-id note; the identity story below assumes sha256 is all "
+                               "there is — if this changed, the attribution chain should use the note instead")
+    want_dwarf = {"debug": True, "release": False}
+    for variant, expected in want_dwarf.items():
+        if facts[variant]["has_debug_info"] != expected:
+            raise RuntimeError(f"the Android {variant} library's DWARF presence is "
+                               f"{facts[variant]['has_debug_info']}, expected {expected}: which variant can be "
+                               "symbolicated at all is decided here, so it is asserted rather than assumed")
+    (LOGS / "deployment-android.json").write_text(json.dumps({
+        "library": ANDROID_SO, "abi_dir": ANDROID_ABI_DIR,
+        "sdk_path_read_by_exporter": str(ANDROID_SDK), "sdk_path_used_here": str(ANDROID_SDK_REAL),
+        "variants": facts}, indent=2) + "\n")
+    print("Android deployment verified:",
+          ", ".join(f"{variant} {facts[variant]['sha256'][:16]} ({facts[variant]['bytes']:,} B, "
+                    f"{facts[variant]['kfun_symbols']} kfun, DWARF={facts[variant]['has_debug_info']})"
+                    for variant in ("debug", "release")))
+
+
+def apk_entries(apk):
+    """The APK as the device will see it: entry names with their storage, plus the command line baked into it."""
+    with zipfile.ZipFile(apk) as archive:
+        entries = {info.filename: {"compress_type": info.compress_type, "bytes": info.file_size,
+                                   "crc": info.CRC} for info in archive.infolist()}
+        raw = archive.read("assets/_cl_")
+        so_bytes = archive.read(f"{ANDROID_ABI_DIR}/{ANDROID_SO}") if f"{ANDROID_ABI_DIR}/{ANDROID_SO}" in entries else None
+    count = struct.unpack("<I", raw[:4])[0]
+    position, params = 4, []
+    for _ in range(count):
+        length = struct.unpack("<I", raw[position:position + 4])[0]
+        position += 4 + length
+        params.append(raw[position - length:position].decode())
+    if position != len(raw):
+        raise RuntimeError(f"{apk} holds {len(raw) - position} trailing byte(s) after {count} command-line params")
+    return entries, params, so_bytes
+
+
+def apk_assets_digest(apk):
+    """The project files the APK ships, folded into one hash — the Android stand-in for the macOS PCK compare.
+
+    Android packs the project as loose `assets/…` entries instead of one `.pck`, so the fold has to say which of
+    those entries are project content:
+
+    * `assets/_cl_` is the command line the export itself writes (and carries a probe name), so it is compared
+      separately rather than folded in.
+    * `assets/dexopt/baseline.prof` and `.profm` are measured to come from the release *template*, not from us:
+      `android_release.apk` already ships exactly those two entries and `android_debug.apk` ships neither, so
+      leaving them in the fold would compare the template's Java layer and call it a project difference.
+
+    Everything outside `assets/` is the Java/native layer — `classes*.dex` (13 in the debug template, 1 in the
+    release one), `AndroidManifest.xml` (the `debuggable` flag), `META-INF/*` (the two signers alias differently)
+    and `lib/arm64-v8a/libgodot_android.so` (the engine binary, a different build per variant). Those are exactly
+    what the variant flag is allowed to change, which is why the macOS compare could hash one file and this one
+    has to name the subset.
+    """
+    entries, _, _ = apk_entries(apk)
+    project_assets = sorted(name for name in entries
+                            if name.startswith("assets/") and not name.startswith(ANDROID_NON_PROJECT_ASSETS))
+    if "assets/project.binary" not in project_assets:
+        raise RuntimeError("the project-asset fold holds no project.binary, so a cross-variant hash of it would be "
+                           "comparing an empty set")
+    fold = hashlib.sha256()
+    for name in project_assets:
+        fold.update(name.encode() + b"\0" + str(entries[name]["bytes"]).encode()
+                    + b"\0" + str(entries[name]["crc"]).encode() + b"\0")
+    return fold.hexdigest(), len(project_assets)
+
+
+def set_extra_args(preset, value):
+    """Write one preset's `command_line/extra_args` and hand back the whole previous file text to restore."""
+    path = PROJECT / "export_presets.cfg"
+    original = path.read_text()
+    header = re.search(r"^\[preset\.(\d+)\]\n\nname=\"" + re.escape(preset) + r"\"\n", original, re.MULTILINE)
+    if header is None:
+        raise RuntimeError(f"export_presets.cfg has no preset named {preset!r}")
+    marker = "[preset." + header.group(1) + ".options]"
+    if marker not in original:
+        raise RuntimeError(f"{preset!r} has no {marker} section to write into")
+    start = original.index(marker)
+    end = original.find("\n[preset.", start + 1)
+    end = len(original) if end < 0 else end
+    block = original[start:end]
+    line = re.compile(r"^command_line/extra_args=.*$", re.MULTILINE)
+    if len(line.findall(block)) != 1:
+        raise RuntimeError(f"{preset!r} does not carry exactly one command_line/extra_args row")
+    path.write_text(original[:start] + line.sub('command_line/extra_args="' + value + '"', block) + original[end:])
+    return original
+
+
+def android_release_keystore():
+    """Create the throwaway local test key the release template needs, with the same recipe as the debug one."""
+    keytool = ANDROID_JDK / "bin/keytool"
+    if ANDROID_RELEASE_KEYSTORE.exists():
+        return
+    ANDROID_RELEASE_KEYSTORE.parent.mkdir(parents=True, exist_ok=True)
+    execute([str(keytool), "-genkey", "-keystore", str(ANDROID_RELEASE_KEYSTORE),
+             "-storepass", ANDROID_RELEASE_KEYSTORE_PASS, "-alias", ANDROID_RELEASE_KEY_ALIAS,
+             "-keypass", ANDROID_RELEASE_KEYSTORE_PASS, "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000",
+             "-dname", "cn=Godot Kotlin test release, ou=Godot Kotlin, o=local, c=NL"],
+            "android-release-keystore")
+
+
+def apk_signer_identity(apksigner, apk, name):
+    # `apksigner` is a shell launcher that looks for `java` on `PATH`, and on this machine there is no system
+    # runtime — the JDK the SDK tools use is the one Godot's editor settings name (`java-sdk-17`). Godot's own
+    # export run finds it through that setting, so only this direct call has to say it out loud.
+    env = java_env()
+    env["JAVA_HOME"] = str(ANDROID_JDK.resolve())
+    env["PATH"] = env["JAVA_HOME"] + "/bin:" + env.get("PATH", "")
+    report = execute([str(apksigner), "verify", "--print-certs", str(apk)], name, env=env)
+    # Measured against logs/development/android-signed.log: apksigner 36.1.0 prints
+    # `Signer #1 certificate SHA-256 digest: c676…`, which is neither of the `Certificate #0 …fingerprint` forms
+    # other releases of the tool use. Both shapes are accepted and the line that matched is recorded, so a future
+    # SDK that changes the wording fails the run with the report still in hand rather than silently matching nothing.
+    fingerprints = re.findall(r"(Signer #\d+ certificate SHA-256 digest|Certificate #\d+ SHA-256 fingerprint|"
+                              r"SHA-256 fingerprint of file.*?): ([0-9a-f]{64})", report)
+    if not fingerprints:
+        raise RuntimeError(f"apksigner printed no certificate fingerprint; see {LOGS / (name + '.log')}")
+    dn = re.search(r"Signer #\d+ certificate DN: (.+)", report)
+    return fingerprints[0][1], (dn.group(1).strip() if dn else "DN line not printed")
+
+
+def android_broken_apk(release):
+    """The negative product of one variant, kept on disk so `android_emulator.py` can install it.
+
+    Per variant because both full exports write here, and the device has to know which library name each one is
+    missing: the debug product points at `bin/debug/…`, the release one at `bin/release/…`.
+    """
+    return ANDROID_BROKEN_APK / ("release.apk" if release else "debug.apk")
+
+
+def export_android(release=False, probe=None, apk=None, summary_name=None, negative=True, acceptance_exit=True):
+    """Export one Android variant and assert what the APK really contains.
+
+    The shape follows `export_macos`: a negative pass while a broken product costs nothing to overwrite, then the
+    real export, then the content compares. What does not carry over is identity — an Android `.so` has no build-id
+    and no `.ips`-style crash channel, so the product is pinned to its build by the sha256 of the bytes packed into
+    `lib/arm64-v8a/`, and the scene ledger runs on the device (`android_emulator.py`), not here.
+
+    `negative=False` is for the per-scene exports `android_emulator.py` runs eleven times: the broken APK they would
+    rewrite is the same artifact each time, so re-exporting it would cost seconds and prove nothing the first run
+    did not. The full pass still runs for the variant products.
+
+    `acceptance_exit=False` leaves the driver running after it prints its verdict — the shape the GUI screenshot
+    pass needs, since a product that quits itself has no frame to capture.
+    """
+    preset = ANDROID_RELEASE_PRESET if release else ANDROID_PRESET
+    # Absolute because the record reads the product back from this path, and `str(broken_apk.absolute())`
+    # is what the engine's positional argument needs; `resolve()` would fold away a symlinked build directory.
+    product = Path(apk).absolute() if apk else (ANDROID_RELEASE_APK if release else ANDROID_APK)
+    broken_apk = android_broken_apk(release)
+    template = TEMPLATE_DIR / ("android_release.apk" if release else "android_debug.apk")
+    if not template.exists():
+        raise RuntimeError(f"Android template missing at {template}; it comes out of the same official TPZ as the "
+                           "iOS and macOS ones — see logs/development/ios-template-source.json")
+    apksigner = android_toolchain()
+    entry_dir = "bin/release" if release else "bin/debug"
+    deployed = ANDROID_RELEASE_DEPLOYED if release else ANDROID_DEPLOYED
+    deployment = json.loads((LOGS / "deployment-android.json").read_text())["variants"]
+    # The product must pack the library `build_android()` recorded, not merely the file that happens to sit in the
+    # entry directory — an Android `.so` has no build-id to recover the link with after the fact.
+    variant = "release" if release else "debug"
+    if digest(deployed) != deployment[variant]["sha256"]:
+        raise RuntimeError(f"the deployed {entry_dir} library hashes {digest(deployed)[:16]} but "
+                           "logs/development/deployment-android.json recorded "
+                           f"{deployment[variant]['sha256'][:16]}: run build-android first, or this product would "
+                           "ship a library no build was verified against")
+    variant_flag = "--export-release" if release else "--export-debug"
+    tag = "android-release" if release else "android"
+    cl_params = (["++", "--acceptance-exit"] if acceptance_exit else ["++"]) + \
+        ([f"--probe={probe}"] if probe else [])
+    extra_args = " ".join(cl_params)
+    env = os.environ.copy()
+    if release:
+        android_release_keystore()
+        env["GODOT_ANDROID_KEYSTORE_RELEASE_PATH"] = str(ANDROID_RELEASE_KEYSTORE)
+        env["GODOT_ANDROID_KEYSTORE_RELEASE_USER"] = ANDROID_RELEASE_KEY_ALIAS
+        env["GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD"] = ANDROID_RELEASE_KEYSTORE_PASS
+
+    # The two Android presets must differ in nothing but name and output path, or "the release package carries no
+    # source" would be a property of one file rather than of the variant. `extra_args` is written per export below,
+    # so the compare runs against the committed text before any mutation.
+    text = (PROJECT / "export_presets.cfg").read_text()
+    sections = re.split(r"^\[(preset\.\d+(?:\.options)?)\]\s*\n", text, flags=re.MULTILINE)[1:]
+    docs = {name: dict(line.split("=", 1) for line in block.strip().splitlines() if "=" in line)
+            for name, block in zip(sections[::2], sections[1::2])}
+    pairs = [(name, doc) for name, doc in docs.items()
+             if not name.endswith(".options") and doc.get("platform") == '"Android"']
+    if len(pairs) != 2:
+        raise RuntimeError(f"expected the two Android presets, found {[doc.get('name') for _, doc in pairs]}")
+    by_name = {doc.get("name"): doc for _, doc in pairs}
+    debug_doc = by_name.get(f'"{ANDROID_PRESET}"')
+    release_doc = by_name.get(f'"{ANDROID_RELEASE_PRESET}"')
+    if debug_doc is None or release_doc is None:
+        raise RuntimeError(f"the Android presets are named {sorted(by_name)}, expected {ANDROID_PRESET!r} and "
+                           f"{ANDROID_RELEASE_PRESET!r}")
+    drift = sorted(key for key in set(debug_doc) | set(release_doc)
+                   if key not in {"name", "export_path"} and debug_doc.get(key) != release_doc.get(key))
+    if drift:
+        raise RuntimeError("the Android presets differ outside name/export_path: "
+                           + ", ".join(f"{key}: {debug_doc.get(key)!r} vs {release_doc.get(key)!r}" for key in drift))
+
+    # Negative pass: with the manifest row pointing at a library that is not on disk, `save_apk_so` reads the file
+    # through `FileAccess::get_file_as_bytes` (which prints "Can't open file from path" and hands back an empty
+    # array), stores that empty array under the sabotaged name and returns OK — so the export exits 0 and only the
+    # log and the entry list say what happened. That is the same class of negative B6c recorded for macOS, and the
+    # APK is kept for `android_emulator.py` to run: the device log is the only place this one can be seen whole.
+    manifest = PROJECT / "addons/godot-kotlin/godot_kotlin.gdextension"
+    original_manifest = manifest.read_bytes()
+    sabotaged = original_manifest.replace(f"{entry_dir}/{ANDROID_SO}".encode(),
+                                          f"{entry_dir}/libNOT_BUILT_kotlin_binding.so".encode())
+    if sabotaged == original_manifest:
+        raise RuntimeError("the negative pass cannot point the manifest at a library that is not there")
+    broken_log = LOGS / (tag + "-export-without-library.log")
+    if negative:
+        try:
+            manifest.write_bytes(sabotaged)
+            if broken_apk.exists():
+                broken_apk.unlink()
+            broken_apk.parent.mkdir(parents=True, exist_ok=True)
+            broken = execute([str(ENGINE), "--headless", "--path", str(PROJECT), variant_flag, preset,
+                              str(broken_apk.absolute())], tag + "-export-without-library",
+                             env=env, timeout=900)
+            if not any("Can't open file from path" in line and entry_dir in line and "libNOT_BUILT" in line
+                       for line in export_log_errors(broken)):
+                raise RuntimeError(f"the sabotaged {preset!r} export produced no diagnostic naming "
+                                   f"{entry_dir}/libNOT_BUILT…, so the exporter would have packed a project whose "
+                                   "extension it never read")
+            broken_entries, _, _ = apk_entries(broken_apk)
+            if f"{ANDROID_ABI_DIR}/{ANDROID_SO}" in broken_entries:
+                raise RuntimeError("the sabotaged export shipped a library the manifest never named")
+            empty = broken_entries.get(f"{ANDROID_ABI_DIR}/libNOT_BUILT_kotlin_binding.so")
+            if empty is None or empty["bytes"] != 0:
+                raise RuntimeError(f"the sabotaged export does not hold the 0-byte {ANDROID_ABI_DIR}/libNOT_BUILT… "
+                                   f"entry the engine writes when the read fails: {empty}")
+            print(f"{tag} export negative pass: exit 0, the packed library is a 0-byte stand-in and the log names it "
+                  f"-> {broken_log.relative_to(ROOT)}")
+        finally:
+            manifest.write_bytes(original_manifest)
+    elif not broken_apk.exists():
+        raise RuntimeError(f"{broken_apk.relative_to(ROOT)} is missing, so this run would record a negative "
+                           "artifact that does not exist — run the variant export (negative=True) first")
+
+    if product.exists():
+        product.unlink()  # An APK from an earlier build must not be able to satisfy this one's assertions.
+    product.parent.mkdir(parents=True, exist_ok=True)
+    committed = set_extra_args(preset, extra_args)
+    try:
+        output = execute([str(ENGINE), "--headless", "--path", str(PROJECT), variant_flag, preset,
+                          str(product.absolute())], tag + ("-probe-" + probe if probe else "-export"),
+                         env=env, timeout=900)
+    finally:
+        (PROJECT / "export_presets.cfg").write_text(committed)
+    reported = export_log_errors(output)
+    if reported:
+        raise RuntimeError(f"{preset!r} export printed {len(reported)} diagnostic(s), first: {reported[0]!r}")
+
+    entries, params, packed_so = apk_entries(product)
+    if params != cl_params + ANDROID_GENERATED_CL_PARAMS:
+        raise RuntimeError(f"assets/_cl_ decoded to {params}, expected {extra_args!r} followed by the engine's own "
+                           f"{ANDROID_GENERATED_CL_PARAMS}")
+    if ANDROID_ABI_DIR + "/" + ANDROID_SO not in entries:
+        raise RuntimeError(f"no {ANDROID_ABI_DIR}/{ANDROID_SO} in the APK: the variant flag did not select "
+                           f"{entry_dir}, or the manifest row names another file")
+    packed = entries[f"{ANDROID_ABI_DIR}/{ANDROID_SO}"]
+    if packed["bytes"] != deployed.stat().st_size or hashlib.sha256(packed_so).hexdigest() != digest(deployed):
+        raise RuntimeError(f"the packed library is {packed['bytes']} B / {hashlib.sha256(packed_so).hexdigest()[:16]}"
+                           f" but the deployed {entry_dir} one is {deployed.stat().st_size} B / "
+                           f"{digest(deployed)[:16]}: the product does not carry the library this build verified")
+    if packed["compress_type"] != 0:
+        raise RuntimeError("the library is compressed in the APK; `save_apk_so` stores it with Z_NO_COMPRESSION so "
+                           "the linker can map it straight out of the archive")
+    if f"{ANDROID_ABI_DIR}/libgodot_android.so" not in entries:
+        raise RuntimeError("the template's own engine library is gone — the extension must be added next to it, "
+                           "not in place of it")
+    if "assets/project.binary" not in entries:
+        raise RuntimeError("the APK holds no project.binary, so the product is not a packed project")
+    if not [name for name in entries if name.endswith(".gdc")]:
+        raise RuntimeError("no compiled GDScript in the APK, so the scene driver this run depends on was not packed")
+    shipped_sources = sorted(path.name for path in (PROJECT / "scripts").glob("*.kt"))
+    packed_sources = sorted(name for name in entries if name.endswith(".kt"))
+    if packed_sources:
+        raise RuntimeError(f"the APK still stores {len(packed_sources)} Kotlin source(s), first {packed_sources[0]}")
+    if not shipped_sources:
+        raise RuntimeError("the project deployed no .kt at all, so an empty source scan would prove nothing")
+    fingerprint, signer_dn = apk_signer_identity(apksigner, product,
+                                                 tag + ("-probe-" + probe if probe else "") + "-signed")
+
+    other_name = "android-export.json" if release else "android-release-export.json"
+    other_summary = LOGS / other_name
+    other = json.loads(other_summary.read_text()) if other_summary.exists() else {}
+    state = project_state()
+    cross = "both variants exported from the current build and the current project"
+    if other:
+        stale = []
+        if other.get("project_state") != state:
+            stale.append(f"project {other.get('project_state', 'unrecorded')[:16]} against a current {state[:16]}")
+        if other.get("deployed_so_sha256") != deployment["release" if not release else "debug"]["sha256"]:
+            stale.append("its library deployment is no longer the deployed one")
+        if stale:
+            cross = "skipped: " + ", ".join(stale) + " — re-export both variants after touching a source"
+            print(f"NOTE: Android cross-variant checks {cross}")
+            other = {}
+    assets_digest, asset_count = apk_assets_digest(product)
+    if other.get("assets_sha256") is not None and other["assets_sha256"] != assets_digest:
+        raise RuntimeError(f"the {preset!r} project assets hash {assets_digest[:16]} but the other variant's is "
+                           f"{other['assets_sha256'][:16]}: the variant flag selects a template and a library entry, "
+                           "not a different file list")
+    if other.get("signer_fingerprint") == fingerprint:
+        raise RuntimeError("both variants signed with the same key, so the release export silently fell back to the "
+                           "debug keystore")
+
+    record = {
+        "preset": preset,
+        "template_apk_sha256": digest(template),
+        "template_tpz_sha256": json.loads((LOGS / "ios-template-source.json").read_text())["sha256"],
+        "apk": str(product.relative_to(ROOT)),
+        "apk_bytes": product.stat().st_size,
+        "apk_sha256": digest(product),
+        "project_state": state,
+        "probe": probe,
+        "extra_args": extra_args,
+        "acceptance_exit": acceptance_exit,
+        "command_line_params": params,
+        "deployed_so_sha256": digest(deployed),
+        "packed_so_bytes": packed["bytes"],
+        "packed_so_sha256": hashlib.sha256(packed_so).hexdigest(),
+        "library_is_build_id_free": True,
+        "assets_sha256": assets_digest,
+        "asset_entries": asset_count,
+        "packed_script_sources": packed_sources,
+        "deployed_script_sources": len(shipped_sources),
+        "signer_fingerprint": fingerprint,
+        "signer_dn": signer_dn,
+        "other_variant_signer_fingerprint": other.get("signer_fingerprint"),
+        "other_variant_assets_sha256": other.get("assets_sha256"),
+        "cross_variant_checks": cross,
+        "negative_apk": str(broken_apk.relative_to(ROOT)),
+        "negative_pass_ran": negative,
+        "export_without_library_log": f"logs/development/{tag}-export-without-library.log",
+    }
+    summary = LOGS / (summary_name or (tag + ("-probe-" + probe if probe else "-export") + ".json"))
+    summary.write_text(json.dumps(record, indent=2) + "\n")
+    if probe is None:
+        print(f"android {'release' if release else 'debug'} product: {product.name} {record['apk_bytes']:,} B packs "
+              f"{ANDROID_ABI_DIR}/{ANDROID_SO} at {record['packed_so_bytes']:,} B (sha "
+              f"{record['packed_so_sha256'][:16]}, stored uncompressed), {asset_count} asset entries, no "
+              f"{len(shipped_sources)}-file Kotlin source set, signed with {fingerprint[:16]} -> "
+              f"{summary.relative_to(ROOT)}")
+    return record
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("build", "build-release", "run", "preview", "check", "verify-failure",
                                             "verify-rebuild", "verify-editor", "verify-generator", "export-macos",
-                                            "export-macos-release", "symbolicate"))
+                                            "export-macos-release", "symbolicate", "build-android",
+                                            "export-android", "export-android-release"))
     args = parser.parse_args()
     # The debug variant first, always: the scenes run from the source project, and the source project — including
     # the reference smoke run inside an export — is the one the editor loads, which selects `macos.debug.arm64`.
@@ -1603,6 +2115,14 @@ def main():
         export_macos(release=True)
     elif args.command == "symbolicate":
         symbolicate()
+    elif args.command == "build-android":
+        build_android()
+    elif args.command == "export-android":
+        build_android()
+        export_android()
+    elif args.command == "export-android-release":
+        build_android()
+        export_android(release=True)
     elif args.command == "check":
         run_scene("defect_probe", "defect-probe", expected="DEFECT_RESULT failures=0 cases=5")
         run_scene("ownership_smoke", "ownership-smoke", expected="OWNERSHIP_RESULT failures=0")

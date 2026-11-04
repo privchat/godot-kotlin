@@ -1,0 +1,129 @@
+{
+  "device": "emulator-5554",
+  "package": "io.godotkotlin.preview",
+  "activity": "io.godotkotlin.preview/com.godot.game.GodotAppLauncher",
+  "android": {
+    "acceptance": {
+      "result": {
+        "arm64": true,
+        "failures": 0,
+        "platform": "Android"
+      },
+      "engine_error_lines": [
+        "ERROR: Condition \"!is_ancestor_of(p_node)\" is true. Returning: false",
+        "ERROR: Condition \"!is_ancestor_of(p_node)\" is true. Returning: false"
+      ],
+      "apk": "binding/build/android/gui/KotlinPreview.apk",
+      "reinstalled_for_new_key": true,
+      "frame_with_system_ui": {
+        "screenshot": "logs/development/android-device-acceptance-with-system-ui.png",
+        "screenshot_bytes": 53014,
+        "screenshot_pixels": "2400x1080",
+        "window_focus": "Window{f7a3636 u0 io.godotkotlin.preview/com.godot.game.GodotAppLauncher}"
+      },
+      "immersive_confirmation_tapped": false,
+      "frame": {
+        "screenshot": "logs/development/android-device-acceptance.png",
+        "screenshot_bytes": 53014,
+        "screenshot_pixels": "2400x1080",
+        "window_focus": "Window{f7a3636 u0 io.godotkotlin.preview/com.godot.game.GodotAppLauncher}"
+      }
+    },
+    "negative": {
+      "apk": "binding/build/android-broken/debug.apk",
+      "entry_dir": "bin/debug",
+      "library_named_in_log": "bin/debug/libNOT_BUILT_kotlin_binding.so",
+      "engine_error_lines": [
+        "ERROR: Can't open dynamic library: addons/godot-kotlin/bin/debug/libNOT_BUILT_kotlin_binding.so. Error: dlopen failed: file offset for the library \"libNOT_BUILT_kotlin_binding.so\" >= file size: 0 >= 0.",
+        "ERROR: Can't open GDExtension dynamic library: 'res://addons/godot-kotlin/godot_kotlin.gdextension'.",
+        "ERROR: Error loading extension: 'res://addons/godot-kotlin/godot_kotlin.gdextension'.",
+        "SCRIPT ERROR: Parse Error: Identifier \"KotlinScript\" not declared in the current scope.",
+        "SCRIPT ERROR: Compile Error: Failed to compile depended scripts.",
+        "ERROR: Failed to load script \"res://scene/simulator_acceptance.gd\" with error \"Compilation failed\".",
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'requested' in base 'GDScript'."
+      ],
+      "simulator_fail_checks": [],
+      "markers_absent": [
+        "PROBE_REQUEST",
+        "PROBE_CLEANUP",
+        "SIMULATOR_RESULT",
+        "failures=0"
+      ],
+      "result_files_absent": [
+        "/data/user/0/io.godotkotlin.preview/files/probe-result.json",
+        "/data/user/0/io.godotkotlin.preview/files/simulator-result.json"
+      ],
+      "log": "logs/development/android-device-without-library.log"
+    }
+  },
+  "android-release": {
+    "acceptance": {
+      "result": {
+        "arm64": true,
+        "failures": 0,
+        "platform": "Android"
+      },
+      "engine_error_lines": [
+        "ERROR: Condition \"!is_ancestor_of(p_node)\" is true. Returning: false",
+        "ERROR: Condition \"!is_ancestor_of(p_node)\" is true. Returning: false"
+      ],
+      "apk": "binding/build/android-release/gui/KotlinPreview.apk",
+      "reinstalled_for_new_key": true,
+      "frame_with_system_ui": {
+        "screenshot": "logs/development/android-release-device-acceptance-with-system-ui.png",
+        "screenshot_bytes": 53014,
+        "screenshot_pixels": "2400x1080",
+        "window_focus": "Window{6d8414 u0 io.godotkotlin.preview/com.godot.game.GodotAppLauncher}"
+      },
+      "immersive_confirmation_tapped": false,
+      "frame": {
+        "screenshot": "logs/development/android-release-device-acceptance.png",
+        "screenshot_bytes": 53014,
+        "screenshot_pixels": "2400x1080",
+        "window_focus": "Window{6d8414 u0 io.godotkotlin.preview/com.godot.game.GodotAppLauncher}"
+      }
+    },
+    "negative": {
+      "apk": "binding/build/android-broken/release.apk",
+      "entry_dir": "bin/release",
+      "library_named_in_log": "bin/release/libNOT_BUILT_kotlin_binding.so",
+      "engine_error_lines": [
+        "ERROR: Can't open dynamic library: addons/godot-kotlin/bin/release/libNOT_BUILT_kotlin_binding.so. Error: dlopen failed: file offset for the library \"libNOT_BUILT_kotlin_binding.so\" >= file size: 0 >= 0.",
+        "ERROR: Can't open GDExtension dynamic library: 'res://addons/godot-kotlin/godot_kotlin.gdextension'.",
+        "ERROR: Error loading extension: 'res://addons/godot-kotlin/godot_kotlin.gdextension'.",
+        "SCRIPT ERROR: Parse Error: Identifier \"KotlinScript\" not declared in the current scope.",
+        "SCRIPT ERROR: Compile Error: Failed to compile depended scripts.",
+        "ERROR: Failed to load script \"res://scene/simulator_acceptance.gd\" with error \"Compilation failed\".",
+        "ERROR: No loader found for resource: res://scripts/player.kt (expected type: Script)",
+        "ERROR: No loader found for resource: res://scripts/enemy.kt (expected type: Script)",
+        "ERROR: Can't load dependency: 'res://scripts/player.kt'.",
+        "ERROR: Error when trying to parse Variant.",
+        "ERROR: Error when trying to parse Variant.",
+        "ERROR: Failed loading resource: res://.godot/exported/133200997/export-b42d849655d85a597c162b47bfa75752-preview.scn.",
+        "ERROR: Required object \"p_child\" is null.",
+        "ERROR: No loader found for resource: res://scripts/enemy.kt (expected type: unknown)"
+      ],
+      "simulator_fail_checks": [
+        "Player dispatch",
+        "Enemy dispatch",
+        "named path Kotlin-to-Kotlin call",
+        "missing node path",
+        "native path type check",
+        "Kotlin source signal emission",
+        "typed Kotlin-to-Kotlin call",
+        "exported scalar properties"
+      ],
+      "markers_absent": [
+        "PROBE_REQUEST",
+        "PROBE_CLEANUP",
+        "SIMULATOR_RESULT",
+        "failures=0"
+      ],
+      "result_files_absent": [
+        "/data/user/0/io.godotkotlin.preview/files/probe-result.json",
+        "/data/user/0/io.godotkotlin.preview/files/simulator-result.json"
+      ],
+      "log": "logs/development/android-release-device-without-library.log"
+    }
+  }
+}

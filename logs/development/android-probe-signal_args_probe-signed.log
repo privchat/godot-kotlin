@@ -1,0 +1,5 @@
+Signer #1 certificate DN: CN=Godot, OU=Godot Engine, O=Stichting Godot, C=NL
+Signer #1 certificate SHA-256 digest: c676c046953d90ff421226d1dc193244697d705405095b177c8e0d6f181ce8c5
+Signer #1 certificate SHA-1 digest: 34fbdbe80d3c8c891e9e183633550a7b1b2a303f
+Signer #1 certificate MD5 digest: f8f2b8355f7c72bf07e629902bc5ddae
+DEVELOPMENT_EXIT_CODE=0

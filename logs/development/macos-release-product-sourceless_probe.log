@@ -21,10 +21,12 @@ ERROR: Error loading resource: 'res://scripts/no_such_script.kt'.
 [godot-kotlin] unregister_script_language returned 0
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 
+PROBE_REQUEST channel=env scene=sourceless_probe
 SOURCELESS_EXISTS player=true enemy=true absent=false
 SOURCELESS_PACKED=1 FILE_PRESENT=0 REGISTRY=1
 SOURCELESS_DISPATCH player=pong enemy=enemy attacks for 15
 SOURCELESS_ABSENT=<Object#null> load_unbound=0->1
 SOURCELESS_RESULT failures=0 assertions=19
+PROBE_REQUEST channel=env scene=sourceless_probe
 PROBE_CLEANUP scene=sourceless_probe failures=0
 DEVELOPMENT_EXIT_CODE=0

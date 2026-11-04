@@ -147,6 +147,41 @@ tasks.register<Copy>("deployReleaseMacos") {
 }
 
 /**
+ * The Android pair, for the two `[libraries]` rows the macOS batches left dangling.
+ *
+ * Unlike macOS there is no `.dSYM` to carry: Kotlin/Native puts DWARF *inside* the ELF when the variant asks for
+ * it. Measured on the pair this task deploys — the debug `.so` carries `.debug_info`/`.debug_line` (10,859,592 B,
+ * 6,005 `kfun:` symbols) and the release one carries only `.symtab` (5,229,952 B, 1,904 `kfun:`), so on Android a
+ * released product attributes a crash frame to a function name and not to a `file.kt:line`. Neither has a
+ * `.note.gnu.build-id`, so library identity here travels as the file's own sha256, not as a UUID.
+ *
+ * The filename and the directory are decided by the exporter, not here: `EditorExportPlatformAndroid::save_apk_so`
+ * (platform/android/export/export_plugin.cpp:798-828) refuses anything that does not begin with `lib` and copies
+ * the selected entry to `lib/<abi>/<file>` inside the APK, with `<abi>` taken from the tag in the manifest —
+ * `android.debug.arm64` matches `ABI("arm64-v8a", "arm64")` on its arch half. So `lib$libBaseName.so` is the only
+ * name that can ship, and the row must point at it before the export runs.
+ */
+tasks.register<Copy>("deployDebugAndroid") {
+    group = "godot-kotlin"
+    description = "Copies the Android debug .so into test-project/addons/godot-kotlin/bin/debug"
+    dependsOn("linkDebugSharedAndroidNativeArm64", "deployScriptSources")
+    from(layout.buildDirectory.dir("bin/androidNativeArm64/debugShared")) {
+        include("lib$libBaseName.so")
+    }
+    into(layout.projectDirectory.dir("../test-project/addons/godot-kotlin/bin/debug"))
+}
+
+tasks.register<Copy>("deployReleaseAndroid") {
+    group = "godot-kotlin"
+    description = "Copies the Android release .so into test-project/addons/godot-kotlin/bin/release"
+    dependsOn("linkReleaseSharedAndroidNativeArm64", "deployScriptSources")
+    from(layout.buildDirectory.dir("bin/androidNativeArm64/releaseShared")) {
+        include("lib$libBaseName.so")
+    }
+    into(layout.projectDirectory.dir("../test-project/addons/godot-kotlin/bin/release"))
+}
+
+/**
  * The loader-side copy of the script sources. `KotlinFormatLoader` reads the `.kt` files under
  * `res://scripts/` off disk, and
  * the editor's breakpoint UI walks that same path — so the bytes the loader sees must be the bytes the

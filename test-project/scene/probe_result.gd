@@ -1,9 +1,27 @@
 extends RefCounted
 
+# The runner names the scene to execute through one of two channels. Environment works wherever the harness can
+# start the process (desktop product, iOS simulator via SIMCTL_CHILD_*). It cannot work in an exported Android
+# APK: `OS.get_environment` is POSIX getenv there, and neither `am start` nor the packaged app's own process can
+# set it — so Android carries the name in the engine command line instead (`command_line/extra_args` in the
+# preset becomes `assets/_cl_`, platform/android/export/export_plugin.cpp:3001-3075, which GodotActivity reads
+# back at startup). Both channels are recorded in the log so a product run proves which one answered.
+static func requested() -> String:
+	var from_env := OS.get_environment("GODOT_KOTLIN_PROBE")
+	if from_env != "":
+		print("PROBE_REQUEST channel=env scene=", from_env)
+		return from_env
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--probe="):
+			var from_arg := argument.substr("--probe=".length())
+			print("PROBE_REQUEST channel=argv scene=", from_arg)
+			return from_arg
+	return ""
+
 # All assertions are shared. On iOS, explicitly close the scene before collecting the final ledger:
 # SceneTree.quit does not terminate UIKit and simctl termination is not an engine cleanup assertion.
 static func finish(tree: SceneTree, scene: String, failures: int) -> void:
-	if OS.get_environment("GODOT_KOTLIN_PROBE") != scene:
+	if requested() != scene:
 		tree.quit(1 if failures > 0 else 0)
 		return
 	# Let the original _ready/_finish frames unwind so their local Callables and Resources are gone.

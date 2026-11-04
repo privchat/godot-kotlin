@@ -1,0 +1,54 @@
+Initializing Godot plugin registry
+InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+Godot native layer initialization completed: true
+Setting up native layer with params: [--xr-mode, off, --fullscreen]
+ERROR: Can't open dynamic library: addons/godot-kotlin/bin/release/libNOT_BUILT_kotlin_binding.so. Error: dlopen failed: file offset for the library "libNOT_BUILT_kotlin_binding.so" >= file size: 0 >= 0.
+   at: open_dynamic_library (platform/android/os_android.cpp:264)
+ERROR: Can't open GDExtension dynamic library: 'res://addons/godot-kotlin/godot_kotlin.gdextension'.
+   at: open_library (core/extension/gdextension.cpp:809)
+ERROR: Error loading extension: 'res://addons/godot-kotlin/godot_kotlin.gdextension'.
+   at: load_extensions (core/extension/gdextension_manager.cpp:339)
+Godot native layer setup completed
+OnInitRenderView: GodotFragment{124fd4a} (84951fa2-444f-4f69-ba1c-f70be058c1ae id=0x7f07002c)
+Render view should be transparent: false
+renderingDevice: opengl3 (ProjectSettings)
+			renderer: gl_compatibility (ProjectSettings)
+OnStart: GodotFragment{124fd4a} (84951fa2-444f-4f69-ba1c-f70be058c1ae id=0x7f07002c)
+OnResume: GodotFragment{124fd4a} (84951fa2-444f-4f69-ba1c-f70be058c1ae id=0x7f07002c)
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+WARNING: Failed to load cached shader, recompiling.
+   at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
+OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
+
+SCRIPT ERROR: Parse Error: Identifier "KotlinScript" not declared in the current scope.
+   at: GDScript::reload (res://scene/probe_result.gd:33)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+   at: GDScript::reload (res://scene/simulator_acceptance.gd:0)
+ERROR: Failed to load script "res://scene/simulator_acceptance.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
+OnGodotSetupCompleted
+ERROR: No loader found for resource: res://scripts/player.kt (expected type: Script)
+   at: _load (core/io/resource_loader.cpp:332)
+ERROR: No loader found for resource: res://scripts/enemy.kt (expected type: Script)
+   at: _load (core/io/resource_loader.cpp:332)
+ERROR: Can't load dependency: 'res://scripts/player.kt'.
+   at: parse_variant (core/io/resource_format_binary.cpp:441)
+ERROR: Error when trying to parse Variant.
+   at: parse_variant (core/io/resource_format_binary.cpp:485)
+ERROR: Error when trying to parse Variant.
+   at: parse_variant (core/io/resource_format_binary.cpp:472)
+ERROR: Failed loading resource: res://.godot/exported/133200997/export-b42d849655d85a597c162b47bfa75752-preview.scn.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Required object "p_child" is null.
+   at: add_child (scene/main/node.cpp:1715)
+SIMULATOR_FAIL: Player dispatch
+SIMULATOR_FAIL: Enemy dispatch
+SIMULATOR_FAIL: named path Kotlin-to-Kotlin call
+SIMULATOR_FAIL: missing node path
+SIMULATOR_FAIL: native path type check
+SIMULATOR_FAIL: Kotlin source signal emission
+ERROR: No loader found for resource: res://scripts/enemy.kt (expected type: unknown)
+   at: _load (core/io/resource_loader.cpp:332)
+SIMULATOR_FAIL: typed Kotlin-to-Kotlin call
+SIMULATOR_FAIL: exported scalar properties
+OnGodotMainLoopStarted

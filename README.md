@@ -19,6 +19,11 @@ python3 dev.py verify-generator
 python3 dev.py export-macos
 python3 dev.py export-macos-release
 python3 dev.py symbolicate
+python3 dev.py build-android
+python3 dev.py export-android
+python3 dev.py export-android-release
+python3 android_emulator.py check
+python3 android_emulator.py probes
 ```
 
 - `build`：源码生成、编译链接、成功后部署；校验库 SHA-256、脚本字节与集合、dSYM UUID。
@@ -33,6 +38,8 @@ python3 dev.py symbolicate
 - `export-macos`：用官方导出模板导出 `binding/build/macos/KotlinPreview.app`，**并在产物里跑验收**：先做一次负例（临时把 `.gdextension` 指向不存在的库——导出照样退出 0，只有日志说得出真相，finally 还原并断逐字节相同），再断导出日志零诊断、`Contents/Frameworks` 里有 dylib、其 `LC_UUID` 等于 `deployment.json` 里那条、`codesign --verify --deep --strict` 通过且带 `disable-library-validation`、PCK **不收任何 `.kt` 源**（`include_filter` 已清空，导出断言随之反转：`Storing File:` 里见到一份 `scripts/*.kt` 就失败，同时要求工程里确实部署着 26 份 `.kt`，否则"扫出 0 份"什么也没证明；包里只剩 `.gdc`/`.gd.remap`，路径字符串仍在、源码文本不在）与 `project.binary`；然后以产物自己的二进制跑游戏预览（与源码工程同一场景**逐行比对引擎诊断**，不手写白名单）和 iOS 同一份十一场探针清单，每场要 `failures=0`、`PROBE_CLEANUP … failures=0` 与 `probe-result.json` 七项清理账本归零。汇总在 `logs/development/macos-export.json`（含模板 zip 与官方 TPZ 的 SHA-256、包体与 PCK 字节、预览秒数、`packed_script_sources`/`deployed_script_sources`、逐场 `engine_error_lines`）。它验的是打包进程，不验双击打开的窗口外观。
 - `export-macos-release`：同一套断言搬到 `--export-release` 与 `macOS Release` 预设上，产物是 `binding/build/macos-release/KotlinPreview.app`。两个变体由两条不同的选择链决定，命令把它们都钉住：**打包侧**读 `EditorExportPlatform::get_features`（`--export-release` 给出 `template`+`release`+`template_release`，`gdextension_export_plugin.h:130-143` 消费），**运行侧**读 `OS::has_feature` + `find_extension_library` 的最长标签匹配（`gdextension_library_loader.cpp:83-115`），所以 `.gdextension` 里 `[libraries]` 的 debug 与 release 两行必须同时在磁盘上，各由 `build`/`build-release` 部署。除 `export-macos` 的全部内容外，还断：产物 dylib 的 `LC_UUID` 等于 `deployment-release.json.release_uuid`、**且不等于** debug 那条（release 打包拿错库就是这条在报错）、PCK 与 debug 产物**逐字节相同**（`--export-release` 只换原生库，不该改动打包器）、`export_presets.cfg` 里两个 macOS 预设除 `name`/`export_path` 外逐键一致（差异只允许是预设名与输出路径，按 `name` 值配对，不按节号）。负例的形状随变体不同：release 的断言键在**拷贝步**的 `Can't open file:`／`Failed to open …`，并断 `Contents/Frameworks` 是空的——debug 那边是编辑器自己 `dlopen` 的 `Can't open dynamic library`，两边都退出 0。探针清单与 debug 完全同一份，但**引擎诊断行数口径变了**：`GDScriptFunction::_get_call_error`（`gdscript_vm.cpp:121-176`）整段在 `#ifdef DEBUG_ENABLED` 里，release 模板不生成 arity/类型/空实例的 `SCRIPT ERROR:` 文本，而 `error_macros.h` 的 `ERR_FAIL_*` 不看调试开关，所以 loader 的行照旧——全场合计 debug 42 行、release 9 行，`RELEASE_ERROR_LINES` 逐场写死，新场景没有测量值就 KeyError。拒绝本身仍由每场自己的账本证明，不靠引擎文本。汇总在 `logs/development/macos-release-export.json`（另含 `other_variant_uuid`/`other_variant_pck_sha256` 两条交叉值、逐场 `engine_error_lines`）。实测：release 二进制 70,231,072 B（debug 72,615,104 B）、app 73,240 KB（debug 78,417 KB）、PCK 两边同为 397,348 B 且 SHA-256 相同、产物预览 0.82 s、十一场 `failures=0` 与清理账本全零。它同样不验双击打开的窗口外观，也不验 Gatekeeper 公证。
 - `symbolicate`：把两个已导出的 `.app` 各自崩一次，再用**按 UUID 对上的** `.dSYM` 把帧偏移解回 Kotlin 源码行。崩溃输入是 `fault_probe.kt` 的模式 4——读地址 `0x1000`（`0x1000L.toCPointer<ByteVar>()` 再取第 0 字节），**故意不用异常**：M2-C 证过的 `userBoundary` 会把抛出到 C 边界的 Kotlin 异常变成拒绝，拒绝不产生崩溃报告。debug 产物退出 `-6`（Godot `handle_crash` 打印后 abort）、release 产物退出 `-11`（直接 SIGSEGV）。归因链要求三段 UUID 相等：`~/Library/Logs/DiagnosticReports/*.ips` 里 `usedImages[].uuid` ＝ `deployment{,-release}.json` 记的库 UUID ＝ `dwarfdump --uuid` 读部署目录里那份 DWARF；ReportCrash 异步落盘，所以跑前先快照目录、跑后只认新出现且带该 UUID 的那一份，出现两份就拒绝归因。然后 `atos -o <DWARF> -arch arm64 -l <base>` 解 `base + imageOffset`。**判据长在行号而不是函数名**：随包镜像自己就把每一帧点了名（实测 debug 10/10、release 3/3，Kotlin/Native 不带 `-g` 也保留符号表），报告里缺的是源码行（两变体各 0 条 `sourceLine`）；行号也不写死——运行时从部署出去的 `.kt` 里按文本找 `return kotlin_crash()` 与 `return page[0L].toString()` 当前落在第几行，再要求 DWARF 答同一个数（名字能穿过一次改动不变，行会变）。两个变体的必现帧清单不同是优化器决定的：release 把 `kotlin_crash` 内联进了 `kotlin_ping`、把 `siCall` 折进 C thunk，所以 debug 要求三条（含 `godot.binding.siCall`）、release 要求两条（含生成的 `faultprobeScriptClass$$FUNCTION_REFERENCE_FOR$…`）。**负例**：`atos` 不校验递进去的 UUID，拿错变体的 DWARF 解同一批地址照样给答案，但给的是 `MainGCThread::PerformFullGC`／`ScriptCallFrame#returnObjectList` 一类的错误故事，不含 `FaultProbe` 一个字；两条库 UUID 相同则整场失败。汇总在 `logs/development/product-symbolication.json`，逐变体另留 `-product-crash.log` 与 `-symbolicate-{dsym-uuid,other-dsym-uuid,atos,wrong-dsym}.log`。`[未验证]` 别人机器上崩的报告（需要发布流程留存并配对 `.dSYM`）、iOS 真机与 Android 的符号化（模拟器崩溃不走 macOS `.ips`）、公证/正式签名后的产物。
+- `build-android`：把 `androidNativeArm64` 的 debug 与 release 两个变体各链接一次、各部署一次到 `addons/godot-kotlin/bin/{debug,release}/libgodot_kotlin_binding.so`，并读 ELF 自己的话（架构、`.debug_info` 有无、`game_library_init` 符号、`kfun:` 条数）写进 `logs/development/deployment-android.json`。Android 的两个 `.so` **都没有 `.note.gnu.build-id`**（`objdump -h` 实测），所以 macOS 那条 `LC_UUID` 归因链在这里只能换成文件 SHA-256。
+- `export-android` / `export-android-release`：`build-android` 之后用官方 `android_debug.apk` / `android_release.apk` 模板导出 `binding/build/{android,android-release}/KotlinPreview.apk`，断"打进包里的 `.so` 就是刚才 `build-android` 记录的那一份"（哈希不等当场拒绝——Android 侧没有 build-id 可事后找回），再断命令行通道、双变体交叉一致、签名者身份与**导出负例**。工具链缺件、签名与"命令行只能走 `assets/_cl_`"的三条原因见下面的 Android 章节。
 
 命令执行时应关闭正在使用部署库的 Godot。检测到库被进程占用会拒绝部署。当前没有原生库热替换：每次运行是新 Godot 进程；编辑器保持打开时的改码重编译由 `verify-rebuild` 验收（见上），它验的是新进程执行新代码并把部署物恢复到原哈希，不验正在运行的编辑器进程换库。
 
@@ -125,7 +132,7 @@ Kotlin 闭包可以直接连到引擎信号：`Godot.connect(target, "kotlin_dam
 
 源码调试的现有支持：Godot 加载库内的断点、调用栈、部分基元值。需匹配 dSYM，并满足引擎允许调试 attach 的条件；对象字段展开尚有限制。详见 SPEC_V2 的 M2-F 记录。
 
-Android/iOS 构建与真机验收分开记录。生成 ARM64 库不代表 APK/IPA 已能运行；Android 的 APK、iOS 真机的设备/签名、以及这两条链上的**崩溃符号化**都仍未验收（macOS 两个变体的导出、产物内验收与崩溃归因已实测，见上面的 `export-macos`、`export-macos-release`、`symbolicate`）。
+Android/iOS 构建与真机验收分开记录。生成 ARM64 库不代表 APK/IPA 已能运行；Android 的两个变体 APK 已在 arm64 模拟器上完成打包、安装与产品内验收（见下面的 Android 章节），iOS 真机的设备/签名仍未验收。**崩溃符号化**：macOS 两个变体已实测（`symbolicate`），Android 只有"按名字解"的输入（`.so` 无 build-id、release 无 DWARF），iOS 真机待验。
 
 ## iOS 模拟器
 
@@ -155,3 +162,58 @@ PYTHONPATH="$PWD/tools/python-build" GODOT_VERSION_STATUS=beta2 \
 `iOS Simulator` 预设中的 `SIMULATOR` 只是导出器要求的非空 Team 字段占位，Xcode 构建显式关闭签名并清空 Team；不会访问开发者账号。此预设只用于开发验收，包含开发期 Kotlin 源文件，不是发布配置。
 
 `probes` 以十一个独立 iOS 进程运行桌面同一份十一场探针的断言：`defect_probe`、`callable_probe`、`object_list_probe`、`signal_args_probe`、`boundary_probe`、`member_probe`、`api_probe`、`syntax_probe`、`chain_probe`、`arity_probe`、`sourceless_probe`（场景按 `GODOT_KOTLIN_PROBE` 的后缀分发，不再维护写死的白名单；`export_probe` 不调 `probe_result.finish`，因此仍在名单外，其移动端面记 `[未验证]`）。模拟器装的同样是**导出产物**（`KotlinPreview.app/KotlinPreview.pck`，`Storing File:` 里只有 `.gdc`/`.gd.remap`，包字节里没有 `package game` 这行源码），所以 `SOURCELESS_EXISTS player=true` 在 iOS 上也是注册表独自答出来的，不是磁盘上那份文件蒙对的。按本次启动的 PID 读取 Apple 统一日志，要求原始成功标记、无非预期错误，以及应用生成的新结果 JSON 同时成立。每场结束先让调用帧返回，再释放场景、排空待释放队列；实例、持有引用和 Callable 登记必须归零，Callable 创建与实际释放计数相等。最后由 Simulator 结束剩余 UIKit 进程；这验证场景级清理，不等于验证 iOS 系统终止时的完整引擎 shutdown。证据保存在 `logs/development/ios-probes.json` 和各场日志。
+
+## Android 模拟器/设备
+
+本机已验证 Android 16（API 36）/ `google_apis` arm64-v8a / 无窗口软件渲染，无需开发者账号或正式签名：
+
+```sh
+python3 android_emulator.py check    # 两个变体各一次：游戏预览跑在产品里 + 缺库的负例产品
+python3 android_emulator.py probes   # check 的全部，再加十一场探针 × 两个变体
+```
+
+### 工具链放在哪里，为什么
+
+`android_toolchain()` 只按名字检查外部件，缺哪个就点名哪个（清单来自引擎自己的 `AndroidSDKManager::ANDROID_SDK_PACKAGES`，`editor/export/android_sdk_manager.cpp:53-59`，即 `_is_android_sdk_setup` 在允许导出前逐条走的那四件：`platform-tools`、`build-tools/36.1.0`、`platforms/android-36`、`cmdline-tools/latest`）。它不修改用户编辑器设置。
+
+```sh
+export ANDROID_HOME=$PWD/tools/android-sdk ANDROID_AVD_HOME=$PWD/tools/android-avd
+"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" \
+  "build-tools;36.1.0" "platforms;android-36" "cmdline-tools/latest" \
+  "system-images;android-36;google_apis;arm64-v8a"
+"$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n kotlin-arm64 \
+  -k "system-images;android-36;google_apis;arm64-v8a" -d pixel_8
+"$ANDROID_HOME/emulator/emulator" -avd kotlin-arm64 -no-window -no-audio -no-boot-anim \
+  -no-snapshot -gpu swiftshader_indirect
+```
+
+SDK 实体必须住在**没有空格**的路径 `tools/android-sdk`，而 Godot 的导出器读的是编辑器设置里的 `export/android/android_sdk_path`，默认落在 `~/Library/Application Support/Godot/android-sdk`。两边靠一条符号链接指向同一目录，`android_toolchain()` 在两者漂移时拒绝运行。这不是洁癖：Android 命令行工具自己的 launcher 用 `dirname $0`（`pwd -P` 解析）拼 JVM classpath，路径里的空格会把 `…/Application Support/Godot/android-sdk` 拆成 `ClassNotFoundException: Support.Godot.android-sdk…`。同理需要两条链接与一个键：`~/Library/Application Support/Godot/java-sdk-17` → 本机 openjdk@17（本项目只用 17 LTS），`~/Library/Application Support/Godot/keystores/debug.keystore`（debug 导出签名用）。整个 `tools/` 不入库。
+
+### 发布签名：本仓库测的是通路，不是身份
+
+`sign_apk` 要么读预设里的 keystore 行，要么读 `GODOT_ANDROID_KEYSTORE_RELEASE_{PATH,USER,PASSWORD}` 三件套（`platform/android/export/export_plugin.h:50-52`），两边都没有就是 `Could not find release keystore, unable to export.` 加 `ERR_FILE_CANT_OPEN`（export_plugin.cpp:3101-3118）。预设行留空（不提交任何签名身份），导出命令用 `tools/keystores/release-test.keystore`（别名 `gdk-release-test`）这把一次性本地键走 env 三件套。它证明的是**发布模板这条通路**能打包、能装、能跑，正式签名与上架属于发布方，不在本项目的验收里。两变体的签名者因此必须不同并且各自被记录：debug 是模板自带的 `CN=Godot, OU=Godot Engine, O=Stichting Godot`，release 是本地测试键。装到不同签名键上会 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`，脚本先卸载再装并在记录里标 `reinstalled_for_new_key`——卸载连带清掉 `files/`，正好保证读到的 JSON 是这一次启动写的。
+
+### 打进包里的库：只有哈希能对账
+
+`save_apk_so`（export_plugin.cpp:798-830）要求文件名以 `lib` 开头，把 `.gdextension` 的 `arm64` 标签对预设启用的 ABI（`ABI("arm64-v8a", "arm64")`，ibid:703）匹配，用 `FileAccess::get_file_as_bytes` 读字节、**不压缩**存成 `lib/arm64-v8a/libgodot_kotlin_binding.so`。macOS 那条 `LC_UUID` 归因链在这里没有对应物：**两个变体的 `.so` 都没有 `.note.gnu.build-id`**（`objdump -h` 实测），所以产品↔构建只能靠文件 SHA-256，`export_android()` 因此在打包前拒绝"部署目录里那份不等于 `build-android` 记录的那份"。debug `.so` 10,859,592 B（带 `.debug_info`/`.debug_line`，`kfun:` 6005 条）、release 5,229,952 B（两者皆无，`kfun:` 1904 条）——这也是 B6d 的符号化链在 Android 上只能降级成"按名字解"的实测原因。
+
+### 场景名的唯一通道，所以一场一个 APK
+
+`GodotActivity.kt:120-146` 会为已导出（sanitized）的 Activity 剥掉 `command_line_params` intent extra，`am start --es …` 到不了安装好的产品。能进去的只有导出器写进包里的 `assets/_cl_`：`get_command_line_flags`（export_plugin.cpp:3001-3075）把预设的 `command_line/extra_args` 与引擎自己生成的旗标（`--xr_mode_regular --xr-mode off --fullscreen --background_color #000000`，来自 XR 模式/沉浸模式/背景色设置）一起写进去，`++` 是 `main.cpp:2044` 的 "adding_user_args"，它把后面的 token 留在 `OS.get_cmdline_user_args()` 一侧而不是当引擎选项解析。导出摘要逐字断 `command_line_params` 等于"我们写的 + 引擎生成的"，产品侧断 `PROBE_REQUEST channel=argv scene=<本场>`——证明它确实从包里的命令行读到了场景名。**因此十一场各导一个 APK**（`--probe=<scene>` 打进 `assets/_cl_`），而不是一个 APK 启动十一次。
+
+### 运行验收的判据
+
+与 macOS 同形：产品自己加载扩展并跑账，不在桌面工程里代跑。`am start` 对坏产品也返回成功，所以判据不看启动命令的退出码，而是三样同时成立——logcat（`-v threadtime -s godot:V Godot:V AndroidRuntime:E DEBUG:V tombstoned:V`，原始件另存 `-logcat.log`）里有 `PROBE_REQUEST channel=argv`、本场 `<MARKER> failures=0`、`PROBE_CLEANUP … failures=0` 三行**来自同一个 PID**；`/data/user/0/io.godotkotlin.preview/files/probe-result.json`（引擎的 `user://`，经 `adb root` 读）与期望 dict 逐格相等（`platform "Android"`、`arm64 true`、七格清理账本全 0、`callables_balanced true`）；无非预期引擎诊断。release 场用与 macOS release 同一张 `RELEASE_ERROR_LINES`（同为非 DEBUG 引擎）；实测不同就在 dev.py 里记一张 `ANDROID_RELEASE_ERROR_LINES` 并说明原因，不放宽计数、不扩白名单。
+
+`check` 另跑一次游戏预览：GUI 那次用的是**不带 `--acceptance-exit`** 的 APK（`simulator_acceptance.gd` 只在该旗标或 `failures>0` 时退出，窗口要留着），判据是 `SIMULATOR_RESULT failures=0` + 新写的 `simulator-result.json` + 恰好两条 `is_editable_instance` 诊断 + **一张真实 framebuffer**（按 PNG 的 IHDR 宽高判定，不用字节数——2400×1080 的静止画面 PNG 只有 53 KB，用体积阈值会把真帧判成失败）+ 焦点窗口名指向 `io.godotkotlin.preview/com.godot.game.GodotAppLauncher`。首次进沉浸模式系统会弹"Viewing full screen / Got it"确认窗，脚本用 uiautomator dump 找到按钮坐标点掉后再拍干净帧，两张都留档（`-with-system-ui.png` 与 `-acceptance.png`）。焦点这条判据**在同一次验收里自带负例**：拍完判决帧、`am force-stop` 之后再抓一张，同一套 `screencap`/`dumpsys` 必须交回一张**被拒绝**的帧（实测 2026-11-04 焦点是 `com.google.android.apps.nexuslauncher/…NexusLauncherActivity`）。这一步不是装饰——"焦点指向产品"如果不会被反过来验一次，就无法证伪，一场拍到桌面的运行也能绿。判据因此是无条件的一条：判决帧的焦点必须含 `io.godotkotlin.preview`，停止后的帧必须不含。
+
+### 实测数字（2026-11-04，`emulator-5554` / Android 16 API 36 / arm64-v8a / swiftshader_indirect）
+
+- **22 场设备会话**（11 场探针 × 两个变体）全绿，加两个变体各一次游戏预览验收与各一次缺库负例：`logs/development/android-probes.json`（`android-check.json` 是只跑验收与负例的那一半）。
+- 引擎诊断逐场行数与 macOS **同表**：debug `{defect 0, callable 2, object_list 6, signal_args 4, boundary 8, member 5, api 1, syntax 0, chain 0, arity 14, sourceless 2}` 合计 **42**，release `{defect 0, callable 0, object_list 0, signal_args 4, boundary 1, member 1, api 1, syntax 0, chain 0, arity 1, sourceless 2}` 合计 **10**；`logs/development/macos{-release,}-export.json` 的 `engine_error_lines` 逐格相同。这两列是本轮把扫描器从"锚在行首"改成"从标记截到换行"之后重量得到的（见 `docs/M2_SCRIPT_LANGUAGE_ABI.md` §5septviginties 的纠错段）。
+- APK：debug **38,682,970 B**（打包 `.so` 10,859,592 B，sha256 `f0b711b971ed4c3e…`）、release **31,465,339 B**（`.so` 5,229,952 B，`5332deb9f75fca0d…`），183 条工程资产在两变体折叠相同。
+- 每场 `seconds`（`am start` → 设备写出 `probe-result.json`，不含安装）：debug 2.25–2.79 s，release 1.73–2.29 s；桌面产物同一方向（debug 1.2 s / release 1.04 s）。这是"含引擎启动与整场断言"的口径，不是感知启动时间。
+- 帧：两变体各一张 2400×1080、约 53 KB 的真实 framebuffer，焦点各为 `Window{… io.godotkotlin.preview/com.godot.game.GodotAppLauncher}`。
+
+负例两层都有：导出侧（manifest 指向不存在的库 → 退出 0、包里是一个 0 字节且名字被破坏过的文件、日志点名它）与设备侧（装上它，等 20 s，断引擎亲口说 `Can't open dynamic library: addons/godot-kotlin/<entry_dir>/libNOT_BUILT_kotlin_binding.so`、加载器解释这个占位文件 `dlopen failed`、扩展管理器报 `Error loading extension: 'res://addons/godot-kotlin/godot_kotlin.gdextension'`，并且**任何一条通过行都不许出现**、两个结果文件都不许存在）。注意"负例不是崩溃"：坏产品照样坐着打印，`am start` 成功；debug 的驱动到不了 `_ready`，release 的驱动会跑 `_ready` 并逐条失败（实测 8 条 `SIMULATOR_FAIL`），那是失败报告而不是判决，所以它不在禁止清单里，被禁止的是**通过**的行长与结果文件。
+

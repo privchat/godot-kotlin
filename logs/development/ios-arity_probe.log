@@ -1,6 +1,7 @@
 Godot Engine v4.8.beta2.custom_build - https://godotengine.org
 OpenGL API OpenGL ES 3.0 APPLE-24.0.2 - Compatibility - Using Device: Apple Inc. - Apple Software Renderer
 
+PROBE_REQUEST channel=env scene=arity_probe
 ARITY_BEGIN godot=4.8-beta2 (custom_build)
 ARITY_ROOT_STATE=script=ArityBase seeds=0 sum=8 all=3/base/quiet omitted=11
 ARITY_CHILD_STATE=script=ArityChild script=ArityBase seeds=0 sum=9 all=3/base/quiet omitted=13 leaves=0 pair=pair/base/0 pair1=pair/child/1/4 win=win/2 call=102
@@ -107,6 +108,7 @@ SCRIPT ERROR: res://scene/arity_probe.gd:487:<anonymous lambda>(): Invalid type 
               [4] _ready (res://scene/simulator_acceptance.gd:13)
 ARITY_TAIL=created=40 freed=36 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=0 notification=21 ready=3 last_notification=13 has_method=20 call=117 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=14 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=48 table_miss=76 hits=arity_default_sum:5,arity_float:3,arity_greet:3,arity_let_sum:3,arity_mixed:3,arity_negative:4,arity_nil_probe:2,arity_over:5,arity_plain:1,arity_window:3,base_all_defaults:3,base_omitted:2,base_pair:3,base_sum:3,child_call:1,child_win:2,kotlin_state:2 miss_names=call:50,_enter_tree:3,_ready:3,get_method_list:1,callv:1 arg_reads=54 dispatch_error=72 instances_alive=3 err_invalid_method=58 err_invalid_argument=3 err_too_few=4 err_too_many=7 boundary=0 boundary_sites= script_refs_held=3 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=3 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropp<…>
 ARITY_RESULT failures=0
+PROBE_REQUEST channel=env scene=arity_probe
 PROBE_CLEANUP scene=arity_probe failures=0
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.custom_build
 [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
@@ -121,4 +123,4 @@ PROBE_CLEANUP scene=arity_probe failures=0
 [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
 [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
 [godot-kotlin] automatic Kotlin resource loader started
-2026-11-03 23:19:03.299 KotlinPreview[96273:6600533] Setting up an OpenGL ES 3.0 context.
+2026-11-04 09:34:24.518 KotlinPreview[765:7628511] Setting up an OpenGL ES 3.0 context.
