@@ -896,6 +896,8 @@ _exists(path) == generatedScriptPaths.containsKey(path)
 | Debug 产品（`--export-debug`） | 72,615,104 B | 78,417 KB | 397,348 B `0e4c4278…` | 0.97 s | 全绿 | **42** |
 | Release 产品（`--export-release`） | 70,231,072 B | 73,240 KB | 397,348 B **同一个 sha256** | 0.82 s | 全绿 | **9** |
 
+**[就地更正@#65 2026-11-05]** 上表是 B6c 当时的测量，保留不改；本轮 `export_probe` 进 `dev.PROBES`、公共运行时重链接后同一张账变成 **12 场**：Debug 产品包体 `79,088 KB`（模板可执行仍 72,615,104 B ＋ dylib 7,845,936 B）、Release `73,714 KB`（模板可执行仍 70,231,072 B ＋ dylib 4,707,872 B），PCK 两侧同为 **439,464 B / `f4e92b64bb6cf0e7…`**（逐字节相同），冒烟 Debug `1.17 s`／Release `1.13 s`，引擎行数 **44 → 12**。常设测量与三端复跑见 §5octotriginties。
+
 **PCK 逐字节相同是本批评据之一**：变体旗标选的是"跑什么"（模板二进制）和"加载哪份扩展"（Frameworks 里的 dylib），不该伸手进打包。两条断言都进 `export_macos`：与另一变体的 `pck_bytes` 相同、`pck_sha256` 相同（另一份摘要没记录时只比长度，不做沉默降级）。
 
 **负例的形状变了**（实测，别照抄 debug 的说法）。把 manifest 的 `bin/release/…dylib` 指向不存在的名字再导出：退出码仍是 0，但打印的是拷贝步骤的 `LipO: Can't open file: "…bin/release/libNOT_BUILT_kotlin_binding.dylib"`、`MachO: Can't open file: …`、`Failed to open …`，**没有** debug 变体那句 `Can't open dynamic library`——因为编辑器自己加载的是 debug 那一行，它这批次根本没被要求 dlopen 这个文件。于是负例判据换成"某条诊断同时含 `Can't open`、这一变体的目录名、`libNOT_BUILT`"，两变体共用，并要求 `Contents/Frameworks` 里空空如也。
@@ -944,7 +946,7 @@ _exists(path) == generatedScriptPaths.containsKey(path)
 
 ## 5septviginties. Android APK：一场一个签名包，命令行是唯一的入口，产品的身份只能是文件哈希 [已验证@B6e/#57 2026-11-04]
 
-**结论先行五条。** ① `.gdextension` 里 B6c 留下的两行悬空（`android.debug.arm64`/`android.release.arm64`）现在都有真产品跑过：两个变体各导出、各签名、各装上 arm64 模拟器、各在产品内跑完十一场同源探针，每场 `failures=0`、`PROBE_CLEANUP … failures=0`、设备上的 `probe-result.json` 七格归零。② **打进包里的库必须当场对账**：Android 的 `.so` 两个变体都没有 `.note.gnu.build-id`（`objdump -h` 实测），macOS 那条 `LC_UUID` 三段相等的归因链在这里没有对应物，所以 `export_android()` 在导出前比对"部署目录里那份的 sha256"与 `deployment-android.json` 记录的那份，不等就拒绝——否则产品会带上一份没有任何构建验证过的库。③ **场景名只有一条通道**：`GodotActivity.kt:120-146` 为已导出（sanitized）的 Activity 剥掉 `command_line_params` intent extra，`am start --es GODOT_KOTLIN_PROBE=…` 到不了安装好的产品；能进去的只有导出器写进包里的 `assets/_cl_`。于是**一场一个 APK**（`--probe=<scene>` 打进预设的 `command_line/extra_args`），产品自己印 `PROBE_REQUEST channel=argv scene=…` 证明它读的是哪条通道。④ **负例的形状是"0 字节的占位文件 + 退出 0"**：`save_apk_so`（export_plugin.cpp:798-830）打不开文件时只印 `ERROR: Can't open file from path`，APK 里留一个**名字被破坏过的 0 字节条目**，导出成功。⑤ **本批最重要的测量纠错**：`RELEASE_ERROR_LINES` 里 `member_probe` 记的是 0，实测是 **1**——`Signal::connect` 的 `ERR_FAIL_NULL_V`（`core/variant/callable.cpp:543`）不看 `DEBUG_ENABLED`，release 引擎照印；旧值是**扫描器的产物**：判据把诊断锚在行首，而合并了 stdout/stderr 的管道没有行边界义务。
+**结论先行五条。** ① `.gdextension` 里 B6c 留下的两行悬空（`android.debug.arm64`/`android.release.arm64`）现在都有真产品跑过：两个变体各导出、各签名、各装上 arm64 模拟器、各在产品内跑完十一场同源探针（**[就地更正@#65]** 现为**十二场**、两变体共 24 场设备会话），每场 `failures=0`、`PROBE_CLEANUP … failures=0`、设备上的 `probe-result.json` 七格归零。② **打进包里的库必须当场对账**：Android 的 `.so` 两个变体都没有 `.note.gnu.build-id`（`objdump -h` 实测），macOS 那条 `LC_UUID` 三段相等的归因链在这里没有对应物，所以 `export_android()` 在导出前比对"部署目录里那份的 sha256"与 `deployment-android.json` 记录的那份，不等就拒绝——否则产品会带上一份没有任何构建验证过的库。③ **场景名只有一条通道**：`GodotActivity.kt:120-146` 为已导出（sanitized）的 Activity 剥掉 `command_line_params` intent extra，`am start --es GODOT_KOTLIN_PROBE=…` 到不了安装好的产品；能进去的只有导出器写进包里的 `assets/_cl_`。于是**一场一个 APK**（`--probe=<scene>` 打进预设的 `command_line/extra_args`），产品自己印 `PROBE_REQUEST channel=argv scene=…` 证明它读的是哪条通道。④ **负例的形状是"0 字节的占位文件 + 退出 0"**：`save_apk_so`（export_plugin.cpp:798-830）打不开文件时只印 `ERROR: Can't open file from path`，APK 里留一个**名字被破坏过的 0 字节条目**，导出成功。⑤ **本批最重要的测量纠错**：`RELEASE_ERROR_LINES` 里 `member_probe` 记的是 0，实测是 **1**——`Signal::connect` 的 `ERR_FAIL_NULL_V`（`core/variant/callable.cpp:543`）不看 `DEBUG_ENABLED`，release 引擎照印；旧值是**扫描器的产物**：判据把诊断锚在行首，而合并了 stdout/stderr 的管道没有行边界义务。
 
 | 变体 | 库（sha256 / 字节 / DWARF） | APK 字节 | 签名者 | 包里的 `lib/arm64-v8a/…` | `assets/_cl_` 解码 | 工程资产折叠 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -961,7 +963,7 @@ _exists(path) == generatedScriptPaths.containsKey(path)
 
 **扫描器修正的 before/after 证据**（同批落下）：`engine_diagnostic_lines`/`export_log_errors` 以前要求标记在行首，现在从标记处截到下一个换行、**不要求行首**。全量重扫 `logs/development/*.log`（不含 `-logcat.log`，那是未剥前缀的原始件，两种扫法都是 0）只有一个文件的数字变了：`macos-release-product-member_probe.log` 0→1，那一条正是被粘在 `MEMBER_REFUSAL_STATE=…typed_dict_fail=0` 尾巴上的 `ERROR: Parameter "obj" is null.`。release 全场合计因此是 **42→10** 而不是 42→9；debug 侧一场未变（42），因为同一份文本在 debug 日志里本来就独占一行。判据未放宽：`expected_errors` 的内容白名单照旧逐条匹配，粘住的 span 与前缀完整的 span 文本相同，所以白名单不需要新增条目；`RELEASE_ERROR_LINES["member_probe"]` 从假设值改成两个产品各自量出来的 1。
 
-**设备与桌面的诊断表逐格相同**：Android debug 十一场是 `{defect 0, callable 2, object_list 6, signal_args 4, boundary 8, member 5, api 1, syntax 0, chain 0, arity 14, sourceless 2}`＝**42**，release 是 `{0, 0, 0, 4, 1, 1, 1, 0, 0, 1, 2}`＝**10**；`macos-export.json`/`macos-release-export.json` 的 `engine_error_lines` 与这两行**逐格相等**。这不是新判据，是同一张 `RELEASE_ERROR_LINES` 在第三个宿主（logcat，一行一条）上重量的结果——也正因为它在 logcat 上重量，才暴露了上面那条漏检。
+**设备与桌面的诊断表逐格相同**：Android debug 十一场是 `{defect 0, callable 2, object_list 6, signal_args 4, boundary 8, member 5, api 1, syntax 0, chain 0, arity 14, sourceless 2}`＝**42**，release 是 `{0, 0, 0, 4, 1, 1, 1, 0, 0, 1, 2}`＝**10**；`macos-export.json`/`macos-release-export.json` 的 `engine_error_lines` 与这两行**逐格相等**。这不是新判据，是同一张 `RELEASE_ERROR_LINES` 在第三个宿主（logcat，一行一条）上重量的结果——也正因为它在 logcat 上重量，才暴露了上面那条漏检。**[就地更正@#65 2026-11-05]** `export_probe` 进 `dev.PROBES` 后这张表变成 12 场：Android debug `{defect 0, callable 2, object_list 6, signal_args 4, boundary 8, member 5, api 2, syntax 0, chain 0, arity 14, sourceless 2, export 1}`＝**44**、release `{0, 0, 0, 4, 1, 1, 2, 0, 0, 1, 2, 1}`＝**12**；`macos-export.json`／`macos-release-export.json` 的 `engine_error_lines` 与这两行**逐格相等**（Python `==` 两次都 `True`），release 那 12 场又逐场等于 `dev.RELEASE_ERROR_LINES`（`==` `True`），所以不需要 `ANDROID_RELEASE_ERROR_LINES` 表。`api_probe` 那格由 1 变 **2** 是 M5 改走 `Object.call` 的直接后果（引擎多印一句拒绝文本），新增的 `export_probe` 那格 1 来自 `CallQueue::_call_function` 的 `ERR_PRINT`；三端常设测量见 §5octotriginties。
 
 **成对重导出把交叉断言救回来**（同批收尾）：B6d 之后本批改过一份打包的 GDScript（`probe_result.gd` 的两通道场景选择器），于是 release 摘要里的 `cross_variant_checks` 变成了它自己设计出来的那种诚实状态——`skipped: project ba5688e0… against a current bd4c2a1c… — re-export both variants`，`other_variant_pck_sha256` 记 `None`：**PCK 字节相等这条断言那一次没有执行**，只是没有假装执行。按提示成对重跑 `dev.py export-macos` 与 `export-macos-release`（2026-11-04，都 exit 0，各 11 场 `passed`）后两侧都记 `both variants exported from the current build and the current project`，`project_state` 同为 `bd4c2a1c9f91…`，`pck_bytes`/`pck_sha256` 同为 **397,892 B / `540ea025a352…`**（比 B6d 那次的 397,524 B 大 368 B，就是那份 `.gdc` 变长了——库哈希两侧都没动，这正是 `project_state` 存在的理由）。
 **一键路径**：`dev.py build-android`（两个变体各链接、各部署、各读 ELF 自己的话 → `logs/development/deployment-android.json`）、`dev.py export-android` / `export-android-release`（导出 + 内容对账 + 负例 → `logs/development/android{,-release}-export.json`）、`python3 android_emulator.py check`（两变体各一次产品内游戏预览 + 一次缺库产品）/ `probes`（再加十一场 × 两变体）→ `logs/development/android-probes.json` 与逐场 `android{,-release}-device-<scene>.log`。
@@ -1027,13 +1029,15 @@ _exists(path) == generatedScriptPaths.containsKey(path)
 
 M2/M3 的 `0/0/0/0 ret=0/0` 就是评审要的"**未构造槽不析构**"，M1/M5 的 `1/1 … ret=1/0` 就是"**正常/引擎拒绝槽恰好析构一次**"；`_slot_call` 对每一次调用另断 `skipped == 0`、`repeat == 0`、`ret_unconstructed == 0` 且 `carved == released`，M0→M6 括号再断总量相等且 `>= 11`（两次应答 + 九次诊断）。`dev.py` 侧把 M 的七个 `API_SLOTS` 格与五个 `API_SLOT_CALL` 格逐条钉死（`expected = {"M1": (1,1), "M2": (0,0), "M3": (0,0), "M5": (1,1)}`、`returns["M4"] == 0`），数字用 `\d+(?:\.\d+)?` 读——Godot 4 的 `print()` 把整值浮点印成 `2899.0`。
 
+**[已更正@#65/P0-5 2026-11-05]** 上表 M5 那一行与这一段里的三个数字**已被重切，不是被推翻**：本节当时用 `Label.set_text` 少参数去要一次"引擎自己拒绝"，而 P0-5 查出 release 模板下那条路根本不是拒绝而是 UB（引擎的 arity 检查在 `#ifdef DEBUG_ENABLED` 里，见 §5octotriginties），于是①M5 换成一条**不受 DEBUG 门控**的引擎拒绝（`Object.call` 的 vararg 绑定，`object.cpp:696-708`），实测 `slots=3/3/0/0 ret=1/0`、答案 `(engine call error 1)`——3 而不是 1，因为 `SArg.Name` 经 `variantWriteStringName` 的 String 中间体（`SignalArguments.kt:224-234`）花掉两个槽，加返回槽一个；②新增 **M6** 钉绑定自己的 arity 守卫，实测 `slots=0/0/0/0 ret=0/0`、答案 `declares 1 argument(s) but this call site passed 0`，另加一格 `api_call_arity_refused=1`（`API_ARITY_REFUSED=1`）；③括号改名 M0→M7、下限由 `>= 11` 改 `>= 13`，`dev.py` 的 `expected` 里 `"M5": (1,1)` 改 **`(3,1)`**（这对数是 `(雕出的槽, 雕出的返回槽)`，不是 `(雕出, 释放)`；`slots=3/3/0/0 ret=1/0` 里"释放"那一格由上面那条 `carved != released` 的独立断言管）并加 `"M6": (0,0)`。六个测量调用与 `slot_alloc`/`slot_destroyed` 的括号对账本身一字未动。
+
 **三个负例都跑出来了**：
 
 1. **改前重建**（`p0-1-slot-before.log`，`5dba03f923f372d1`）：`failures=3`，而 `slot_destroy_skipped`/`slot_destroy_repeat` **全是 0**、引擎一句话都不说 ⇒ 释放侧的格子抓不到这个缺陷，只有 carve 计数抓得到。
 2. **顺序错、跟踪对**（`p0-1-slot-negative.log`，变异构建 `695e51513927ff7f`）：把 `returnSlot` 的雕法挪回 `method()`/`objectOf()` 之前 ⇒ `failures=19`、`slot_return_unconstructed` 非 0、退出码 1。这是同一句话的另一半：**先雕后验**会被 `ret_unconstructed` 点名。
 3. **复用槽的回归（本批自己踩到的红，也是最有价值的一条）**：`released` 一开始写成**粘性**的，于是 `walkIndexed`（`GodotContainers.kt`）那个被循环复用的元素槽在第一次 `destroy()` 之后再也释放不了任何东西 ⇒ `object_list_probe` `failures=5`、`slot_destroy_repeat=20→21`、`Gradient:3`（多一条活引用）、`2 ObjectDB instances were leaked at exit`（`p0-1-slot-objlist-regression.log`）。定位靠一次临时的 `traceRepeat()` 栈打印（**已在提交前删除**），六条栈全指向同一处：`walkIndexed` ← `ScriptCallFrame.arrayElements` ← `nodeListArg` ← 生成的 `objectliststore_kotlin_ids`。修法是让复用合法：`markConstructed()` **重新武装**槽（`released = false`），两个复用点（`walkIndexed` 的元素槽、`readDictionary` 的值槽）改用 `raw` + 每次 proc 之后标记。修完 `Gradient:2`、`released=2 left=0`、`ref_destroy=4`（与 HEAD 基线逐格相同）、`failures=0`、无泄漏。**普遍含义写进账本 KDoc**：`slot_alloc` 与 `slot_destroyed` **互不封顶**——前者按存储块数，后者按释放次数，一个被复用的槽一次分配、N 次释放，所以跑过容器遍历的进程 `slot_destroyed > slot_alloc` 是对的；任何拿这两格相等的断言都必须先说清它排除的是哪一种。
 
-**最终实测**：构建 `80fc259ec5190dbf`，`python3 dev.py check` **exit 0、56 场全绿**（`p0-1-slot-check.log`）；`api_probe` `API_RESULT failures=0` 且 M 五格如上（`p0-1-slot-after.log`）；`object_list_probe` `OBJLIST_RESULT failures=0`、`OBJLIST_REFS=size=2 refs=LabelSettings:2,Gradient:2`、`OBJLIST_RELEASED=released=2 left=0`、六格 `slot_destroy_skipped=0 slot_destroy_repeat=0 slot_return_unconstructed=0`（`p0-1-slot-objlist-after.log`）。**产物侧未重跑**（macOS/iOS/Android 的库与 `project_state` 指纹落后于工作树），与 #60 那条成对重导出的账一起收。
+**最终实测**：构建 `80fc259ec5190dbf`，`python3 dev.py check` **exit 0、56 场全绿**（`p0-1-slot-check.log`）；`api_probe` `API_RESULT failures=0` 且 M 五格如上（`p0-1-slot-after.log`）；`object_list_probe` `OBJLIST_RESULT failures=0`、`OBJLIST_REFS=size=2 refs=LabelSettings:2,Gradient:2`、`OBJLIST_RELEASED=released=2 left=0`、六格 `slot_destroy_skipped=0 slot_destroy_repeat=0 slot_return_unconstructed=0`（`p0-1-slot-objlist-after.log`）。**产物侧未重跑**（macOS/iOS/Android 的库与 `project_state` 指纹落后于工作树），与 #60 那条成对重导出的账一起收。**[已更正@#65]** 产物侧已在 #65 随新公共运行时重跑：macOS 两个变体各 12 场、iOS 模拟器 12 场全部 `failures=0`、七项清理账本归零，六格槽账本在两端产物里都被观测到；Android 见 §5octotriginties 的常设测量。
 ## 5triginties. 派发出口对账：写入时所有权（§5untriginties）落地之后，这一趟降级为防线 [已验证@P0-2 2026-11-04；粒度已被 §5untriginties 取代]
 
 > **本节现在的地位**：写入时契约（赋值那一瞬 take→install→release）由 §5untriginties 的生成访问器实现并验收，两条写通道都走它。本节描述的派发出口对账**保留为防线**，它剩下的唯一正当对象是"两次属性访问之间被改动的可变别名"以及任何将来出现的、生成器没有改写到的声明拼写。本节原文里"一致性在派发结束时恢复，不在赋值那一瞬"那句**粒度声明已被推翻**——评审拒绝了把"立即"重定义为"回到引擎之前"，理由与实测见 §5untriginties。
@@ -1658,4 +1662,76 @@ open class Leaf   : Middle()      { override fun kotlin_layer(): Long = 3L }   /
 - 清单覆盖的是 **`apiClasses` 那 9 个类**，不是 dump 的 1069 类；其余 1060 类连"被跳过"都没进清单（它们整类不在面上）。`manifest.input` 因此只对这 9 类的声明成员取摘要——它证明的是"报告与它声明覆盖的那部分 dump 一致"，不是"报告覆盖了整个 dump"。
 - `kotlin` 拼写与产出文件的比对是**子串**判定：它证明"报告点名的那行声明确实在文件里"，不证明"文件里没有多出别的声明"。后者由 `manifest.generated` 兜（任何多出的字节都改摘要），但两条判据的强度不同，不要混着说。
 - `reconcile` 的多重集比对只看**拼写**，不看函数体：一个成员拼写不变而体内的 hash/`EngineCall` 种类被改坏，这条通路不回答（那是 `verifyEngineApi` 的 22 条手写三元组与 `api_probe` 的双通道在管）。
-- `[未验证]` 产物侧（macOS/iOS/Android）未随本批重跑，与 #65/#60 一起收；`manifest=` 目前只在桌面 debug 产物上被观测到。
+- `[已更正@#65]` 产物侧（macOS/iOS/Android）已在 #65 随新公共运行时重跑：macOS 两个变体各 12 场、iOS 模拟器 12 场全部通过，`manifest=` 因此在 release 产物与模拟器上也各被观测到一次（`logs/development/macos-release-product-api_probe.log`、`ios-api_probe.log`）；Android 见 §5octotriginties 的常设测量。
+
+## 5octotriginties. P0-5：release 模板下欠参 bind 调用不是"被拒绝"而是 UB —— 守卫搬到绑定自己这一层 [已验证@2026-11-05]
+
+### 病根：一次只在 release 产物上出现的崩溃
+
+本轮第一次把 `api_probe` 放进 release macOS 产物跑，进程死在 M5，`EXC_BREAKPOINT/SIGTRAP`。证据 `logs/qoder-parity/p0-5-release-arity-before.log`（那次运行的完整输出）与 `p0-5-release-arity-before-crash.txt`（从 `.ips` 抽出的异常/终止原因、14 帧、两个映像基址与 UUID）。**发布模板是 strip 过的**（70,231,072 B），`atos` 只答偏移不答符号名，所以归因是**读引擎源码**做出来的，不是靠帧名猜的——这条比符号名更硬：
+
+`MethodBind::call`（`core/object/method_bind_common.h:78-88`，`:83`/`:85` 两个分支都落到同一个函数）调 `call_with_variant_args_dv`（`core/variant/binder_common.h:176-206`），而那两道 arity 守卫**都在 `#ifdef DEBUG_ENABLED` 里面**：
+
+```cpp
+#ifdef DEBUG_ENABLED
+	if ((size_t)p_argcount > sizeof...(P)) { r_error.error = …TOO_MANY_ARGUMENTS; … return; }   // :177-183
+#endif
+	int32_t missing = (int32_t)sizeof...(P) - (int32_t)p_argcount;                              // :185
+	int32_t dvs = p_default_values.size();                                                      // :187
+#ifdef DEBUG_ENABLED
+	if (missing > dvs) { r_error.error = …TOO_FEW_ARGUMENTS; … return; }                        // :188-194
+#endif
+	…
+		args[i] = &p_default_values[i - p_argcount + (dvs - missing)];                          // :201
+```
+
+`Label.set_text` 声明 1 个参数、调用点给 0 个 ⇒ `sizeof...(P)=1`、`p_argcount=0`、`dvs=0`、`missing=1`，release 模板上 `missing > dvs` **没人检查**，`:201` 就对那个空的默认参数 `Vector<Variant>` 取下标 `-1`。debug 引擎走的是另一条路：`CALL_ERROR_TOO_FEW_ARGUMENTS`（`=4`，`core/variant/callable.h:56-69`，`TOO_FEW` 在 `:62`）。类型校验同样只在 debug 侧（`call_with_variant_args_helper`，`binder_common.h:53-63`：`DEBUG_ENABLED` 下用 `VariantCasterAndValidate<P>::cast(p_args, Is, r_error)`，否则是裸的 `VariantCaster<P>::cast(*p_args[Is])`）。
+
+**这不是引擎的 bug 要找上游，而是本绑定把自己的调用点建在了一个 debug-only 的检查上**：`binding/build.gradle.kts:71-78` 把 `rewrittenScriptDir`/`generatedScriptDir`/`generatedApiDir` 一起并进 `nativeMain`，所以**每一份用户 `.kt` 脚本都与 `internal object EngineCall` 同模块**，作者手写一个欠参调用是完全合法的 Kotlin，编译通过、debug 下"被拒绝"、release 下 UB。
+
+### 修法：守卫是静态的，长在调用点上
+
+- `godot-api.gradle.kts`：`GenMethod` 多带一个 `declaredArgs`（`:348-349`，值就是 dump 自己的 `method.arguments.size`，`:544`），`triple()`（`:875-876`）把它作为**字面量**发在 hash 旁边；方法用 `member.declaredArgs`（`:902`），属性读用 `getter.second.arguments.size`（`:921`）、写用 `accessor.second.arguments.size`（`:930`）。
+- `EngineCall` 九个入口都在 `vararg args: SArg` **之前**多一个 `declaredArgs: Int`（`:47`/`:51`/`:55`/`:61`/`:67`/`:77` …），所以少传一个数是**编译错误**，生成器不可能忘记发它。
+- `NodeAccess.callGenerated`（`:422`，形参 `:427`）在**任何东西被 carved 之前**比较 `values.size != declaredArgs`（`:435`），不等就 `count("api_call_arity_refused")`（`:436`）并 `error(…)`（`:438`）⇒ 这条拒绝**一个槽都不花**。
+- `KotlinScript` 新增独立计数格 `apiCallArityRefused`（`:89`，`counted()` 分支 `:664`，进 `probeState()` 尾部 `:855`）。它**不折进** `apiCallRefused`：那一格回答"引擎那边没答上来"，这一格回答"我们自己在到引擎之前拦下了"，两者混在一起就分不清一次拒绝是谁做的。
+
+**守卫在生成面上不会误触发**（已验证，不是论证）：覆盖率报告里 7 条成员以 `vararg` 为由被跳过，所以没有任何生成调用点是变参的；`generatedMethod` 按 `method.arguments` 逐项加一个形参与一个写入器，生成体**总是把声明的每个参数都传下去**（`fun start(timeSec: Double = -1.0) = EngineCall.void(instanceId, "Timer", "start", 1392008558L, 1, SArg.Decimal(timeSec))`），引擎因此从不需要替它补默认值；`getterFits` 要求 `accessor.arguments.isEmpty()`、`setterFits` 要求恰好 1 个（`:529`）。**多给**参数是良性的（release 忽略多余的，debug 答 `TOO_MANY_ARGUMENTS`），所以只有**少给**是 UB，守卫也就只需要一个相等判断。
+
+### 红绿：把一个崩溃换成两条被断言的行为，而不是删掉那份覆盖
+
+原来的 M5 用的是 `Label.set_text` 少给参数——它想测的是"proc 跑了但调用失败"，而在 release 上它测到的是崩溃。两条现在分开：
+
+- **M5 保留"proc 跑了但调用失败"**，改用一个**两个变体都会拒绝**的调用：`Object.call`（dump：`is_vararg: true`、`hash 3400424181`、一个声明参数 `method: StringName`、返回 Variant）。它的 bind `Object::_call_bind` 在**任何 debug 守卫之外**检查 `p_argcount < 1` 与 0 号参数类型（`core/object/object.cpp:696-708`），而 `Object::callp`（`:902-906`）对一个不存在的成员名置 `CALL_ERROR_INVALID_METHOD`（`=1`），同样不受 debug 门控 ⇒ 交给它一个查不到的名字，两个变体都答同一个错误。（`Object.callv` **不能**当这个用例：`object.cpp:845-847` 只做本地 `ERR_FAIL_V_MSG`，不把 `ce` 传回 bind 的 `r_error`。）`gdextension_object_method_bind_call`（`core/extension/gdextension_interface.cpp:1335-1348`）**无条件** placement-construct `r_return`（`:1341`），所以一次调用出错仍然欠恰好一次释放——这就是 M5 断 `ret=1/0` 的理由。
+  M5 的 `carved` 实测是 **3 不是 2**：`SArg.Name` 由 `variantWriteStringName` 经一个 String Variant 中转写出（`SignalArguments.kt:224-234`），中转自己花 2 个槽（在写入器内部析构），加返回槽 1 个。
+- **M6 保留欠参那个形状**，但由**本绑定**的守卫回答（`api_store.kt:360` 的 `slot_arity_refused`，驱动 `api_probe.gd:401-421`）：`slots=0/0/0/0 ret=0/0`，报文 `Godot method Label.set_text declares 1 argument(s) but this call site passed 0; the engine's own arity check is DEBUG-only, so the call is refused here`，并且 `api_call_arity_refused=1`。
+
+`dev.py` 的 `api_probe` 校验块按规矩**整块重推导**而不是放宽（`:502` 账本名 `M0`/`M7`、`:537` `expected = {"M1": (1,1), "M2": (0,0), "M3": (0,0), "M5": (3,1), "M6": (0,0)}`、窗口下限 11→13＝M1 的 1 + M5 的 3 + M4 那 9 个诊断槽），并新增一条**独立于场景自己 `_check`** 的复核：读 `API_ARITY_REFUSED=` 那条短标记，必须恰好是 1（`:557-562`）。
+
+### 本轮自己踩到的第二个红：iOS 统一日志会截断长消息
+
+那条复核第一版是从 `API_TAIL_STATE=` 里正则取 `api_call_arity_refused=`，桌面与 macOS 产物都绿，**iOS 模拟器上却报 "the running binary reports no api_call_arity_refused cell"**——而那个二进制明明有这一格（同一行的 `hits=` 里就有 `slot_arity_refused:1`）。原因是 Apple 统一日志**按消息长度截断**，`logs/development/ios-api_probe.log` 里的 `<…>` 就是通道自己的标记，而这一格正好在那条约三千字符行的**尾部**，从来没送达。修法是让场景把它另打在一条短行上（`api_probe.gd:415-421`，`int()` 是因为 `_value` 对没有的键答 `-1.0`，那个 `-1` 必须作为**拒绝**送到校验器而不是让整行不匹配），校验器改读短行。**这条通路在模拟器上是被观测到的**：`ios-api_probe.log:54` 就是 `API_ARITY_REFUSED=1`。三条负例各自按自己的理由失败（`logs/qoder-parity/p0-5-arity-marker-negative.log`）：截断前那份 iOS 日志 → `printed no API_ARITY_REFUSED marker`；把标记改成 `-1`（＝没有这一格的二进制）→ `accounted for -1 refusals`；改成 `2`（守卫多触发了一次）→ `accounted for 2 refusals`。
+
+### `RELEASE_ERROR_LINES` 的两行是量出来的，不是抄来的
+
+那张表是**实测计数**，缺键即 `KeyError`（设计如此），行的**文本**另由 `expected_errors` 逐字钉住。本轮动了两行：
+
+- `api_probe` 由 1 改 **2**：该行是 B6c/#55 量的，当时只有 case J 问引擎要一个过期的 `Label.get_text` 哈希；P0-1/#61 加的 M4（`slot_stale_hash`）问的是同一个，debug 侧当时改成 2 而这一行没改，**中间没有一次 release 导出 `api_probe` 跑完**（本轮那次死在 M5 之前）。按 `logs/development/macos-release-product-api_probe.log` 重新量得 2，都是 `ERROR: Method 'Label.get_text' has changed…`，与 debug 侧要求的是同两条，此变体不打别的。
+- `export_probe` 新进表，值为 **1**：`Error calling deferred method: 'Node2D(export_holder.kt)::kotlin_write_then_fail': Method not found.`——case w5 故意让引擎去调一个会抛出的延迟方法，`CallQueue` 报这次拒绝用的 `ERR_PRINT` 不在任何 `#ifdef DEBUG_ENABLED` 里（`core/object/message_queue.cpp:218-220`），所以 release 与 debug 打的是同一句。
+
+### 常设测量
+
+`dev.py check` exit 0、**56 场**全绿；桌面 `api_probe` `API_RESULT failures=0`、`API_ARITY_REFUSED=1`、窗口 `M0 alloc=3001 → M7 alloc=3704`（703 个槽，`carved == released`，`ret` 84→86 恰好是两次真的到了 proc 的调用）。macOS **两个变体成对重导出**后各跑 12 场探针：debug 产物 `EXIT=0`（模板可执行 72,615,104 B、77 MB、PCK 439,464 B、smoke 1.17s、部署摘要 `81db55dfefdc530a`），release 产物 `EXIT=0`（模板可执行 70,231,072 B、71 MB、PCK 逐字节同为 439,464 B、smoke 1.13s、部署摘要 `5a9606f0286acf10`），两者都报 "no 27-file Kotlin source set in it"；成对跑完第二次时 `cross_variant_checks` 是 `both variants exported from the current build and the current project`（第一次按既有规矩报 skip，因为另一侧当时还是旧库）。**两个产物里 M5/M6 都是被观测到的**：`macos-product-api_probe.log:66-68` 与 `macos-release-product-api_probe.log:64-66` 各印 `M5 slots=3/3/0/0 ret=1/0 …(engine call error 1)`、`M6 slots=0/0/0/0 ret=0/0 … declares 1 argument(s) but this call site passed 0`、`API_ARITY_REFUSED=1`，release 产物**没有崩**——这正是本轮要换掉的那个 `EXC_BREAKPOINT`。iOS 模拟器 **12 场**完整会话通过（`ios-probes.json`，模拟器库 `ed7a5486ef9a2a13`、PCK 439,512 B，`export_probe` 首次进这份名单，`ios-api_probe.log:53-54` 同一对 M6/短标记）。
+
+Android **24 场设备会话**（12 场 × 两个变体，`emulator-5554`／Android 16 API 36／`google_apis`／arm64-v8a／`swiftshader_indirect`）`python3 android_emulator.py probes` exit 0（`logs/development/android-probes.json`）：库 debug `19c478fc7bb33da0`（11,741,888 B、6656 kfun、DWARF=True）、release `46828bbc00d311e2`（5,713,248 B、2161 kfun、DWARF=False），APK 39,609,450 B／31,990,411 B、各 191 个 asset 条目、都"no 27-file Kotlin source set"；两个变体各带一次抓到帧的游戏预览与一次 0 字节库负例。**`export_probe` 与带 M 块的 `api_probe` 都是第一次在 Android 产品里跑**，`API_ARITY_REFUSED=1` 在设备上也各被观测到一次。
+
+**引擎诊断行数在两个平台上逐场相同，这不是巧合而是被断言的**：Android release 的十二格与 `dev.RELEASE_ERROR_LINES` **逐场相等**（`{defect 0, callable 0, object_list 0, signal_args 4, boundary 1, member 1, api 2, syntax 0, chain 0, arity 1, sourceless 2, export 1}`），所以 `android_emulator.py:257-259` 要求的那张 `ANDROID_RELEASE_ERROR_LINES` 表**这一轮不需要建**——"release 模板少打的那些行"是模板的属性，不是 macOS 的属性；Android debug 的十二格也与 macOS debug 的十二格**逐场相等**（`{… callable 2, object_list 6, boundary 8, member 5, arity 14 …}`），两份字典在 Python 里 `==` 为真。
+
+**本轮在 Android 上先踩到的红（如实记，它改的是驱动器而不是判据）**：第一次 `probes` 打进去的 `.so` 是 **P0-1 之前**链接的（sha `f0b711b971ed4c3e`、10,859,592 B、6005 kfun，对上现在的 6656），设备答 `SCRIPT ERROR: Invalid call. Nonexistent function 'slot_read (via call)'` 与 `API_SLOTS M0 alloc=-1.0 …`，`probe-result.json` 180s 内没出现。病根是 `android_emulator.prepare()` **只导出不构建**，而 `ios_simulator.build()` 是先 `dev.build()` 再链接的；`export_android` 那道"部署库摘要 == `deployment-android.json` 记录的摘要"（`dev.py:3931-3935`）抓不到它，因为**一份旧库和一份旧记录彼此完全一致**。修法是把构建搬进 `prepare()`（`android_emulator.py:178-179`，与 iOS 同形），并把 `run_scene()` 的 `logcat` 挪进 `finally`（`:214`）——原来它在 `wait_for_file()` 之后，于是一次超时的失败会拿**前一天那个文件**的行数去描述本次产品（那次报文说"1 engine error line"，本次产品其实打了 4 条）；`scenes()` 的白名单建议也改成只在计数比较本身失败时才附（`:254-259`）。红例存档 `logs/qoder-parity/p0-5-android-stale-library.log`。
+
+### 留下的边界（明写）
+
+- 守卫比的是**个数**，不是类型：release 模板上 `VariantCaster<P>::cast` 不做校验（`binder_common.h:53-63`），所以一个**个数对、类型错**的手写调用点在 release 上仍然是引擎那条无校验的转换路径。生成面上这不会发生（写入器按声明类型逐个发出），但手写调用点在这一格上仍只有 debug 侧的回答。
+- `declaredArgs` 是**调用点上的一个字面量**，它证明的是"这个调用点传的个数等于生成器当时从 dump 读到的个数"。若有人手改生成产物里的这个数，守卫会照着改后的数判——那是 `manifest.generated` 与 `verifyEngineApi` 的 22 条手写三元组在管的面，不是这一格。
+- 发布模板 strip 过，`atos` 只答偏移；本节的帧归因是**源码级**的（`binder_common.h:201` 那条下标算式），不是符号级的。要在 release 产物上拿到符号名，需要一份带符号的模板，本轮没有。
+

@@ -1,0 +1,38 @@
+# P0-5/#65: the Android product packed a library no current build produced
+# Captured 2026-11-05 on emulator-5554 (sdk_gphone64_arm64, Android 16 / API 36), before android_emulator.py
+# prepare() was made to build. This is the red that the fix answers; it is not a whitelist entry.
+
+## What ran
+$ python3 android_emulator.py probes        # -> /tmp/p0-5-android-probes.out
+android-device-defect_probe: passed on device (2.81s, pid 20547)
+android-device-callable_probe: passed on device (2.9s, pid 20664)
+android-device-object_list_probe: passed on device (2.79s, pid 20753)
+android-device-signal_args_probe: passed on device (2.82s, pid 20837)
+android-device-boundary_probe: passed on device (2.26s, pid 20922)
+android-device-member_probe: passed on device (2.29s, pid 21011)
+FAILED: android-device-api_probe: /data/user/0/io.godotkotlin.preview/files/probe-result.json never appeared on the device within 180s
+ANDROID_EXIT=1
+
+## Why the report misled: the count came from the previous day's file
+The wrapper appended "this scene printed 1 engine error line(s)". logs/development/android-device-api_probe.log
+was dated Nov 4 09:30 and held 1 line, because logcat() ran *after* wait_for_file() and so was never reached.
+This run's product actually printed 4 (below). run_scene() now captures logcat in its finally.
+
+## The library identity
+APK packed  lib/arm64-v8a/libgodot_kotlin_binding.so sha f0b711b971ed4c3e, 10,859,592 B
+deployment-android.json (debug) recorded the same sha f0b711b971ed4c3e..., 6005 kfun symbols
+-> export_android's compare passed: a stale library and a stale record agree perfectly.
+After `python3 dev.py build-android`: debug 19c478fc7bb33da0 (11,741,888 B, 6656 kfun), release 46828bbc00d311e2 (5,713,248 B, 2161 kfun)
+-> 6005 vs 6656 kfun: the packed image predates P0-1 (#61) entirely, which is why the slot ledger is absent.
+
+## The device's own answer (adb logcat -d -v time, pid 22757, 2026-11-05 05:39)
+11-05 05:39:39.506 I/godot   (22757): PROBE_REQUEST channel=argv scene=api_probe
+11-05 05:39:39.554 I/godot   (22757): API_STALE_TRIPLE=ERROR Missing Godot method Label.get_text
+11-05 05:39:39.557 I/godot   (22757): API_FAIL M0: the running binary reports no Variant-slot ledger: created=17 freed=15 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=17 ready=1 last_notification=24 has_method=6 call=45 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=17 table_miss=34 
+11-05 05:39:39.557 I/godot   (22757): API_SLOTS M0 alloc=-1.0 destroyed=-1.0 skipped=-1.0 repeat=-1.0 ret=-1.0 ret_unconstructed=-1.0
+11-05 05:39:39.559 E/godot   (22757): SCRIPT ERROR: Invalid call. Nonexistent function 'slot_read (via call)' in base 'Node2D (api_store.kt)'.
+
+## Same run, previous day's log for contrast (logs/development/android-device-api_probe.log, Nov 4)
+API_SLOTS lines: 0    API_FAIL lines: 0    API_RESULT failures=0
+-> a scene whose slot cases silently did not exist yet still reported failures=0; only the new M block, which
+   calls slot_read, could see that the image was old.

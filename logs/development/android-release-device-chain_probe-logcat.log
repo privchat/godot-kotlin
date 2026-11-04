@@ -1,32 +1,32 @@
 --------- beginning of main
-11-04 09:32:50.610 15793 15793 V Godot   : Initializing Godot plugin registry
-11-04 09:32:50.613 15793 15793 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=chain_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
-11-04 09:32:50.626 15793 15793 V Godot   : Godot native layer initialization completed: true
-11-04 09:32:50.626 15793 15793 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=chain_probe, --xr-mode, off, --fullscreen]
-11-04 09:32:50.662 15793 15793 V Godot   : Godot native layer setup completed
-11-04 09:32:50.663 15793 15793 V Godot   : OnInitRenderView: GodotFragment{124fd4a} (86deae0a-9f69-4a3d-a9cf-b17267244e17 id=0x7f07002c)
-11-04 09:32:50.667 15793 15793 D Godot   : Render view should be transparent: false
-11-04 09:32:50.667 15793 15793 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
-11-04 09:32:50.667 15793 15793 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
-11-04 09:32:50.667 15793 15793 D Godot   : renderingDevice: opengl3 (ProjectSettings)
-11-04 09:32:50.667 15793 15793 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
-11-04 09:32:50.671 15793 15793 V Godot   : OnStart: GodotFragment{124fd4a} (86deae0a-9f69-4a3d-a9cf-b17267244e17 id=0x7f07002c)
-11-04 09:32:50.671 15793 15793 V Godot   : OnResume: GodotFragment{124fd4a} (86deae0a-9f69-4a3d-a9cf-b17267244e17 id=0x7f07002c)
-11-04 09:32:50.712 15793 15818 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
-11-04 09:32:50.841 15793 15818 E godot   : WARNING: Failed to load cached shader, recompiling.
-11-04 09:32:50.841 15793 15818 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
-11-04 09:32:51.742 15793 15818 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
-11-04 09:32:51.749 15793 15818 I godot   :
-11-04 09:32:51.877 15793 15818 V Godot   : OnGodotSetupCompleted
-11-04 09:32:51.878 15793 15818 I godot   : PROBE_REQUEST channel=argv scene=chain_probe
-11-04 09:32:51.881 15793 15818 I godot   : CHAIN_BEGIN godot=4.8-beta2 (official)
-11-04 09:32:51.884 15793 15818 I godot   : CHAIN_SNAPSHOT base=script=ChainBase tier=1 tag=base-tag greet=base allies=0 target=nil secret=secret
-11-04 09:32:51.884 15793 15818 I godot   : CHAIN_SNAPSHOT middle=script=ChainMiddle script=ChainBase tier=1 tag=base-tag greet=middle allies=0 target=nil secret=secret note=middle hits=0
-11-04 09:32:51.884 15793 15818 I godot   : CHAIN_SNAPSHOT child=script=ChainChild script=ChainMiddle script=ChainBase tier=1 tag=base-tag greet=child allies=0 target=nil secret=secret note=middle hits=0 extra=0
-11-04 09:32:51.911 15793 15818 I godot   : CHAIN_TAIL=created=9 freed=5 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=0 notification=21 ready=3 last_notification=13 has_method=32 call=117 ref_inc=0 ref_dec=0 to_string=3 owner=0 script=3 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=32 table_miss=107 hits=badge_count:7,base_only:4,base_tagged:2,chain_pinged:2,child_method:2,describe:4,kotlin_state:9,middle_only:2 miss_names=call:32,has_method:12,get:12,set:9,get_instance_id:4,_enter_tree:3,_ready:3,property_get_revert:3,get_method_list:3,get_signal_list:2,connect:1,disconnect:1 arg_reads=12 dispatch_error=85 instances_alive=3 err_invalid_method=85 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=3 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=4 ref_take_fail=0 ref_release=1 ref_destroy=1 pending_release=3 ref_bind_fail=0] owned[owned_open=1 owned_released=1 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_cre
-11-04 09:32:51.911 15793 15818 I godot   : CHAIN_RESULT failures=0
-11-04 09:32:51.911 15793 15818 I godot   : PROBE_REQUEST channel=argv scene=chain_probe
-11-04 09:32:51.912 15793 15818 V Godot   : OnGodotMainLoopStarted
-11-04 09:32:52.028 15793 15818 I godot   : PROBE_CLEANUP scene=chain_probe failures=0
-11-04 09:32:52.046 15793 15818 V Godot   : OnGodotTerminating
+11-05 05:51:40.503 25218 25218 V Godot   : Initializing Godot plugin registry
+11-05 05:51:40.506 25218 25218 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=chain_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+11-05 05:51:40.522 25218 25218 V Godot   : Godot native layer initialization completed: true
+11-05 05:51:40.522 25218 25218 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=chain_probe, --xr-mode, off, --fullscreen]
+11-05 05:51:40.559 25218 25218 V Godot   : Godot native layer setup completed
+11-05 05:51:40.559 25218 25218 V Godot   : OnInitRenderView: GodotFragment{124fd4a} (2bfc8f91-14ae-494e-92af-5e85106db8bb id=0x7f07002c)
+11-05 05:51:40.571 25218 25218 D Godot   : Render view should be transparent: false
+11-05 05:51:40.572 25218 25218 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
+11-05 05:51:40.572 25218 25218 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
+11-05 05:51:40.572 25218 25218 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+11-05 05:51:40.572 25218 25218 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+11-05 05:51:40.585 25218 25218 V Godot   : OnStart: GodotFragment{124fd4a} (2bfc8f91-14ae-494e-92af-5e85106db8bb id=0x7f07002c)
+11-05 05:51:40.586 25218 25218 V Godot   : OnResume: GodotFragment{124fd4a} (2bfc8f91-14ae-494e-92af-5e85106db8bb id=0x7f07002c)
+11-05 05:51:40.690 25218 25244 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+11-05 05:51:40.937 25218 25244 E godot   : WARNING: Failed to load cached shader, recompiling.
+11-05 05:51:40.937 25218 25244 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
+11-05 05:51:41.682 25218 25244 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
+11-05 05:51:41.689 25218 25244 I godot   :
+11-05 05:51:41.810 25218 25244 V Godot   : OnGodotSetupCompleted
+11-05 05:51:41.811 25218 25244 I godot   : PROBE_REQUEST channel=argv scene=chain_probe
+11-05 05:51:41.815 25218 25244 I godot   : CHAIN_BEGIN godot=4.8-beta2 (official)
+11-05 05:51:41.818 25218 25244 I godot   : CHAIN_SNAPSHOT base=script=ChainBase tier=1 tag=base-tag greet=base allies=0 target=nil secret=secret
+11-05 05:51:41.818 25218 25244 I godot   : CHAIN_SNAPSHOT middle=script=ChainMiddle script=ChainBase tier=1 tag=base-tag greet=middle allies=0 target=nil secret=secret note=middle hits=0
+11-05 05:51:41.818 25218 25244 I godot   : CHAIN_SNAPSHOT child=script=ChainChild script=ChainMiddle script=ChainBase tier=1 tag=base-tag greet=child allies=0 target=nil secret=secret note=middle hits=0 extra=0
+11-05 05:51:41.844 25218 25244 I godot   : CHAIN_TAIL=created=9 freed=5 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=0 notification=21 ready=3 last_notification=13 has_method=32 call=117 ref_inc=0 ref_dec=0 to_string=3 owner=0 script=3 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=32 table_miss=107 hits=badge_count:7,base_only:4,base_tagged:2,chain_pinged:2,child_method:2,describe:4,kotlin_state:9,middle_only:2 miss_names=call:32,has_method:12,get:12,set:9,get_instance_id:4,_enter_tree:3,_ready:3,property_get_revert:3,get_method_list:3,get_signal_list:2,connect:1,disconnect:1 arg_reads=12 dispatch_error=85 instances_alive=3 err_invalid_method=85 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=3 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=4 ref_take_fail=0 ref_release=1 ref_destroy=1 pending_release=3 ref_bind_fail=0] owned[owned_open=1 owned_released=1 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_cre
+11-05 05:51:41.844 25218 25244 I godot   : CHAIN_RESULT failures=0
+11-05 05:51:41.844 25218 25244 I godot   : PROBE_REQUEST channel=argv scene=chain_probe
+11-05 05:51:41.844 25218 25244 V Godot   : OnGodotMainLoopStarted
+11-05 05:51:41.959 25218 25244 I godot   : PROBE_CLEANUP scene=chain_probe failures=0
+11-05 05:51:41.980 25218 25244 V Godot   : OnGodotTerminating
 DEVELOPMENT_EXIT_CODE=0

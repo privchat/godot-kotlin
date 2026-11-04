@@ -3,15 +3,17 @@ InitEngine with params: [++, --xr_mode_regular, --xr-mode, off, --fullscreen, --
 Godot native layer initialization completed: true
 Setting up native layer with params: [++, --xr-mode, off, --fullscreen]
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{d4f9531} (00e6b779-8448-4452-a083-68db6b1e6bcf id=0x7f07002c)
+OnInitRenderView: GodotFragment{d4f9531} (70300e0c-0729-4719-9e18-a4ed11f8e79a id=0x7f07002c)
 Render view should be transparent: false
 WARNING: Property not found: 'xr/shaders/enabled'.
    at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{d4f9531} (00e6b779-8448-4452-a083-68db6b1e6bcf id=0x7f07002c)
-OnResume: GodotFragment{d4f9531} (00e6b779-8448-4452-a083-68db6b1e6bcf id=0x7f07002c)
+OnStart: GodotFragment{d4f9531} (70300e0c-0729-4719-9e18-a4ed11f8e79a id=0x7f07002c)
+OnResume: GodotFragment{d4f9531} (70300e0c-0729-4719-9e18-a4ed11f8e79a id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+WARNING: Failed to load cached shader, recompiling.
+   at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
 OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
 
 OnGodotSetupCompleted

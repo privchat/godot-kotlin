@@ -1,0 +1,5 @@
+PASS the iOS log captured before the marker existed -> red-the iOS log : the scene printed no API_ARITY_REFUSED marker, so the running binary's arity counter was never read independently of its own `_check
+PASS a binary without the cell, which answers -1 -> red-a binary wit: the arity guard accounted for -1 refusals, expected the one M6 deliberately makes
+PASS a guard that fired twice -> red-a guard that: the arity guard accounted for 2 refusals, expected the one M6 deliberately makes
+green-desktop: passed
+PASS the current desktop log still validates green

@@ -7,19 +7,19 @@
   "binary": "godot-kotlin-phase1",
   "binary_arch": "arm64",
   "binary_bytes": 70231072,
-  "project_state": "8a5b619137b635e2819ba99849c06c911d7f38b1dd219c48cf1b0233d856bdd0",
-  "app_kb": 73246,
-  "pck_bytes": 403532,
-  "pck_sha256": "c9a3cc26ee0859af7bb3fc36b955c148fdceb39ae1d7edf6ab642c8759cd9abe",
-  "smoke_seconds": 0.8,
-  "deployed_dylib_sha256": "7814a4a0385a836fd825846fe856b1db08ebc0603be085530dd73abdc32ec28a",
-  "product_dylib_sha256": "9245ad7e0ea400222287a37561f9ece85a17d7499a275735bac03fb3d9b7f3e0",
-  "product_dylib_uuid": "C6EBB3D0-992E-36C5-B974-EA7C14C10307",
-  "other_variant_uuid": "338F83FB-C65E-3B21-B269-41E0960C3ED1",
-  "other_variant_pck_sha256": "c9a3cc26ee0859af7bb3fc36b955c148fdceb39ae1d7edf6ab642c8759cd9abe",
+  "project_state": "6161180d31d48125f6c3a774e91fa5b5e86ec84782647d786f6ec3a4284472fa",
+  "app_kb": 73714,
+  "pck_bytes": 439464,
+  "pck_sha256": "f4e92b64bb6cf0e7e4fe146408ac5fd3e0a3d82fbfb210f597760616b923a614",
+  "smoke_seconds": 1.13,
+  "deployed_dylib_sha256": "5a9606f0286acf1050fabad29d8fd5c5dedf1491064f1d5d7f75a33cdf29f6e4",
+  "product_dylib_sha256": "31c5d6103639b0af1789b9d3c241fd9e50f86413c884e1797a524a556f171776",
+  "product_dylib_uuid": "9EBEBA33-67B7-3536-BFA6-B48C0E022C6E",
+  "other_variant_uuid": "B4C67B99-D9BB-3546-ADF8-8357272E967F",
+  "other_variant_pck_sha256": "f4e92b64bb6cf0e7e4fe146408ac5fd3e0a3d82fbfb210f597760616b923a614",
   "cross_variant_checks": "both variants exported from the current build and the current project",
   "packed_script_sources": [],
-  "deployed_script_sources": 26,
+  "deployed_script_sources": 27,
   "engine_error_lines": {
     "defect_probe": 0,
     "callable_probe": 0,
@@ -27,13 +27,14 @@
     "signal_args_probe": 4,
     "boundary_probe": 1,
     "member_probe": 1,
-    "api_probe": 1,
+    "api_probe": 2,
     "syntax_probe": 0,
     "chain_probe": 0,
     "arity_probe": 1,
-    "sourceless_probe": 2
+    "sourceless_probe": 2,
+    "export_probe": 1
   },
-  "engine_error_lines_total": 10,
+  "engine_error_lines_total": 12,
   "scenes": [
     "defect_probe",
     "callable_probe",
@@ -45,7 +46,8 @@
     "syntax_probe",
     "chain_probe",
     "arity_probe",
-    "sourceless_probe"
+    "sourceless_probe",
+    "export_probe"
   ],
   "results": [
     {
@@ -223,6 +225,22 @@
       "failures": 0,
       "platform": "macOS",
       "scene": "sourceless_probe"
+    },
+    {
+      "arm64": true,
+      "callables_balanced": true,
+      "cleanup": {
+        "cb_held_live": 0,
+        "conn_handout_live": 0,
+        "conn_live": 0,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      },
+      "failures": 0,
+      "platform": "macOS",
+      "scene": "export_probe"
     }
   ]
 }

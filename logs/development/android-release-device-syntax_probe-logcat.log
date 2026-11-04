@@ -1,30 +1,30 @@
 --------- beginning of main
-11-04 09:32:48.106 15716 15716 V Godot   : Initializing Godot plugin registry
-11-04 09:32:48.109 15716 15716 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=syntax_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
-11-04 09:32:48.120 15716 15716 V Godot   : Godot native layer initialization completed: true
-11-04 09:32:48.120 15716 15716 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=syntax_probe, --xr-mode, off, --fullscreen]
-11-04 09:32:48.140 15716 15716 V Godot   : Godot native layer setup completed
-11-04 09:32:48.140 15716 15716 V Godot   : OnInitRenderView: GodotFragment{124fd4a} (326ede40-52fe-4fe8-9146-6e9e4b9da3c4 id=0x7f07002c)
-11-04 09:32:48.147 15716 15716 D Godot   : Render view should be transparent: false
-11-04 09:32:48.150 15716 15716 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
-11-04 09:32:48.150 15716 15716 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
-11-04 09:32:48.150 15716 15716 D Godot   : renderingDevice: opengl3 (ProjectSettings)
-11-04 09:32:48.150 15716 15716 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
-11-04 09:32:48.163 15716 15716 V Godot   : OnStart: GodotFragment{124fd4a} (326ede40-52fe-4fe8-9146-6e9e4b9da3c4 id=0x7f07002c)
-11-04 09:32:48.164 15716 15716 V Godot   : OnResume: GodotFragment{124fd4a} (326ede40-52fe-4fe8-9146-6e9e4b9da3c4 id=0x7f07002c)
-11-04 09:32:48.189 15716 15741 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
-11-04 09:32:48.329 15716 15741 E godot   : WARNING: Failed to load cached shader, recompiling.
-11-04 09:32:48.329 15716 15741 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
-11-04 09:32:49.238 15716 15741 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
-11-04 09:32:49.245 15716 15741 I godot   :
-11-04 09:32:49.364 15716 15741 V Godot   : OnGodotSetupCompleted
-11-04 09:32:49.365 15716 15741 I godot   : PROBE_REQUEST channel=argv scene=syntax_probe
-11-04 09:32:49.368 15716 15741 I godot   : SYNTAX_BEGIN godot=4.8-beta2 (official)
-11-04 09:32:49.369 15716 15741 I godot   : SYNTAX_HEAD_STATE=script=SyntaxStore label=syntax ratio=1.5 emissions=0 secret=41 tag=top-level-helper
-11-04 09:32:49.375 15716 15741 I godot   : SYNTAX_TAIL=created=3 freed=1 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=4 call=50 ref_inc=3 ref_dec=3 to_string=0 owner=0 script=3 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=12 table_miss=40 hits=kotlin_brace:1,kotlin_lambdas:3,kotlin_spanned:1,kotlin_spanned_signal:3,kotlin_state:1,kotlin_text:1,kotlin_try:2 miss_names=call:12,get:12,property_get_revert:5,has_method:2,set:2,get_signal_list:2,get_method_list:1,connect:1,disconnect:1 arg_reads=14 dispatch_error=38 instances_alive=1 err_invalid_method=38 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 c
-11-04 09:32:49.375 15716 15741 I godot   : SYNTAX_RESULT failures=0
-11-04 09:32:49.375 15716 15741 I godot   : PROBE_REQUEST channel=argv scene=syntax_probe
-11-04 09:32:49.375 15716 15741 V Godot   : OnGodotMainLoopStarted
-11-04 09:32:49.495 15716 15741 I godot   : PROBE_CLEANUP scene=syntax_probe failures=0
-11-04 09:32:49.515 15716 15741 V Godot   : OnGodotTerminating
+11-05 05:51:37.900 25140 25140 V Godot   : Initializing Godot plugin registry
+11-05 05:51:37.902 25140 25140 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=syntax_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+11-05 05:51:37.911 25140 25140 V Godot   : Godot native layer initialization completed: true
+11-05 05:51:37.911 25140 25140 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=syntax_probe, --xr-mode, off, --fullscreen]
+11-05 05:51:37.940 25140 25140 V Godot   : Godot native layer setup completed
+11-05 05:51:37.940 25140 25140 V Godot   : OnInitRenderView: GodotFragment{124fd4a} (c1fc9671-50db-4d09-8fea-5b7fcc1f890e id=0x7f07002c)
+11-05 05:51:37.945 25140 25140 D Godot   : Render view should be transparent: false
+11-05 05:51:37.945 25140 25140 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
+11-05 05:51:37.945 25140 25140 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
+11-05 05:51:37.945 25140 25140 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+11-05 05:51:37.945 25140 25140 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+11-05 05:51:37.951 25140 25140 V Godot   : OnStart: GodotFragment{124fd4a} (c1fc9671-50db-4d09-8fea-5b7fcc1f890e id=0x7f07002c)
+11-05 05:51:37.951 25140 25140 V Godot   : OnResume: GodotFragment{124fd4a} (c1fc9671-50db-4d09-8fea-5b7fcc1f890e id=0x7f07002c)
+11-05 05:51:37.992 25140 25165 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+11-05 05:51:38.211 25140 25165 E godot   : WARNING: Failed to load cached shader, recompiling.
+11-05 05:51:38.211 25140 25165 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
+11-05 05:51:39.027 25140 25165 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
+11-05 05:51:39.035 25140 25165 I godot   :
+11-05 05:51:39.152 25140 25165 V Godot   : OnGodotSetupCompleted
+11-05 05:51:39.152 25140 25165 I godot   : PROBE_REQUEST channel=argv scene=syntax_probe
+11-05 05:51:39.155 25140 25165 I godot   : SYNTAX_BEGIN godot=4.8-beta2 (official)
+11-05 05:51:39.156 25140 25165 I godot   : SYNTAX_HEAD_STATE=script=SyntaxStore label=syntax ratio=1.5 emissions=0 secret=41 tag=top-level-helper
+11-05 05:51:39.162 25140 25165 I godot   : SYNTAX_TAIL=created=3 freed=1 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=4 call=50 ref_inc=3 ref_dec=3 to_string=0 owner=0 script=3 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=12 table_miss=40 hits=kotlin_brace:1,kotlin_lambdas:3,kotlin_spanned:1,kotlin_spanned_signal:3,kotlin_state:1,kotlin_text:1,kotlin_try:2 miss_names=call:12,get:12,property_get_revert:5,has_method:2,set:2,get_signal_list:2,get_method_list:1,connect:1,disconnect:1 arg_reads=14 dispatch_error=38 instances_alive=1 err_invalid_method=38 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 c
+11-05 05:51:39.162 25140 25165 I godot   : SYNTAX_RESULT failures=0
+11-05 05:51:39.162 25140 25165 I godot   : PROBE_REQUEST channel=argv scene=syntax_probe
+11-05 05:51:39.162 25140 25165 V Godot   : OnGodotMainLoopStarted
+11-05 05:51:39.276 25140 25165 I godot   : PROBE_CLEANUP scene=syntax_probe failures=0
+11-05 05:51:39.295 25140 25165 V Godot   : OnGodotTerminating
 DEVELOPMENT_EXIT_CODE=0

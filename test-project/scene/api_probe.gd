@@ -413,6 +413,12 @@ func _ready() -> void:
 	var m6State := _probe()
 	_check(_value(m6State, "api_call_arity_refused=") == 1.0, "M",
 		"the arity guard did not account for its one refusal: %s" % m6State)
+	# The same cell on its own short line, because `dev.py` reads it a second time independently of `_check` and the
+	# iOS unified log truncates a message as long as `API_TAIL_STATE` mid-line — the `<…>` in
+	# logs/development/ios-api_probe.log is the channel's own marker, and this cell sits near the end of that line, so
+	# on the simulator it never arrived at all. `int()` because `_value` answers -1.0 for a key the running binary
+	# does not have, and that -1 must reach the validator as a refusal rather than as a missing line.
+	print("API_ARITY_REFUSED=", int(_value(m6State, "api_call_arity_refused=")))
 
 	# The process-wide cross-check on the six brackets above. Every slot carved anywhere between M0 and M7 — the two
 	# calls that reached the proc, the nine the stale-hash diagnostic spent, plus whatever the dispatch path itself

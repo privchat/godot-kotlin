@@ -548,12 +548,16 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # vector at -1 (:201) instead of refusing. Measured, not argued: the release macOS product died there with
         # EXC_BREAKPOINT/SIGTRAP (logs/qoder-parity/p0-5-release-arity-before.log). The counter is what says the
         # refusal came from this binding rather than from the engine or from nothing at all.
-        tail = re.search(r"^API_TAIL_STATE=(.*)$", output, re.MULTILINE)
-        if tail is None:
-            raise RuntimeError(f"{name}: the scene printed no API_TAIL_STATE line")
-        arity = re.search(r"api_call_arity_refused=(\d+)", tail.group(1))
+        #
+        # Read from the scene's own short marker rather than out of `API_TAIL_STATE`, because the iOS unified log
+        # truncates a message that long mid-line (the `<…>` in logs/development/ios-api_probe.log is the channel's
+        # marker) and this cell sits near the end of it: on the simulator the first version of this check reported
+        # "no api_call_arity_refused cell" against a binary that had one. `-?` so a binary built before the cell
+        # existed answers -1 here and fails, instead of the line simply not matching.
+        arity = re.search(r"^API_ARITY_REFUSED=(-?\d+)$", output, re.MULTILINE)
         if arity is None:
-            raise RuntimeError(f"{name}: the running binary reports no api_call_arity_refused cell: {tail.group(1)}")
+            raise RuntimeError(f"{name}: the scene printed no API_ARITY_REFUSED marker, so the running binary's "
+                               f"arity counter was never read independently of its own `_check`")
         if int(arity.group(1)) != 1:
             raise RuntimeError(f"{name}: the arity guard accounted for {arity.group(1)} refusals, expected the one "
                                f"M6 deliberately makes")
@@ -2954,8 +2958,8 @@ CLEANUP_CELLS = ("instances_alive", "script_refs_held", "pending_release", "owne
 # The scenes that need nothing but an engine process: each is its own run, terminates itself, and
 # closes with the seven-cell cleanup ledger that `probe_result.finish` writes to `user://`. Used by
 # both second targets — the iOS simulator and the exported macOS app — so a scene cannot be accepted
-# on one and silently missing on the other. `export_probe` is absent because it does not call
-# `probe_result.finish`, and the `phase1*` regressions because they drive the editor-side loader.
+# on one and silently missing on the other. The `phase1*` regressions are absent because they drive
+# the editor-side loader.
 PROBES = {
     "defect_probe": "DEFECT_RESULT failures=0 cases=5",
     "callable_probe": "CALLABLE_RESULT failures=0",
@@ -2984,6 +2988,11 @@ PROBES = {
     # source project prints `PACKED=0 FILE_PRESENT=1`, the product and the simulator print `PACKED=1 FILE_PRESENT=0`,
     # and in both the registry answer is 1 — which is the claim, since the second row still loads and dispatches.
     "sourceless_probe": "SOURCELESS_RESULT failures=0",
+    # B3's export surface is a build-time claim (the generated accessors, the ownership rewrites and the seed
+    # literal are all compiled into the same dylib on every target), so it belongs in the products too. It joined
+    # this table only after `_finish` started calling `probe_result.finish`: before that it quit on its own and the
+    # seven-cell ledger was never read, which is why the comment above used to name it as absent.
+    "export_probe": "EXPORT_RESULT failures=0",
 }
 
 # How many engine diagnostic lines the release product prints per probe scene, measured against
@@ -3024,6 +3033,12 @@ RELEASE_ERROR_LINES = {
     "chain_probe": 0,
     "arity_probe": 1,
     "sourceless_probe": 2,
+    # Measured, not carried over from the debug side: one line, `Error calling deferred method:
+    # 'Node2D(export_holder.kt)::kotlin_write_then_fail': Method not found.` — case w5 asks the engine to call a
+    # deferred method that raises, and `CallQueue::_call_function` reports the refusal with an `ERR_PRINT` that is
+    # not inside any `#ifdef DEBUG_ENABLED` (core/object/message_queue.cpp:206, :218-220), so this variant prints it
+    # exactly as the debug one does. Its text is pinned by `expected_errors` above; this row is only the count.
+    "export_probe": 1,
 }
 
 
@@ -3102,7 +3117,7 @@ def export_macos(release=False):
     `release=True` the release template (`--export-release`, features `template` + `release` + `template_release`);
     the pair comes from `EditorExportPlatform::get_features` (editor_export_platform.cpp:756-794) and is what makes
     the same `.gdextension` resolve to two different libraries. Everything else — the preset's filters, the PCK
-    content, the 11 scenes, the cleanup ledger — has to come out identical, which is the claim this function
+    content, the 12 scenes, the cleanup ledger — has to come out identical, which is the claim this function
     re-means for the second variant rather than assumes.
     """
     preset = MACOS_RELEASE_PRESET if release else MACOS_PRESET
@@ -3889,9 +3904,9 @@ def export_android(release=False, probe=None, apk=None, summary_name=None, negat
     and no `.ips`-style crash channel, so the product is pinned to its build by the sha256 of the bytes packed into
     `lib/arm64-v8a/`, and the scene ledger runs on the device (`android_emulator.py`), not here.
 
-    `negative=False` is for the per-scene exports `android_emulator.py` runs eleven times: the broken APK they would
-    rewrite is the same artifact each time, so re-exporting it would cost seconds and prove nothing the first run
-    did not. The full pass still runs for the variant products.
+    `negative=False` is for the per-scene exports `android_emulator.py` runs once per `PROBES` entry: the broken
+    APK they would rewrite is the same artifact each time, so re-exporting it would cost seconds and prove nothing
+    the first run did not. The full pass still runs for the variant products.
 
     `acceptance_exit=False` leaves the driver running after it prints its verdict — the shape the GUI screenshot
     pass needs, since a product that quits itself has no frame to capture.

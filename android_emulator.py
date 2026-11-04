@@ -11,7 +11,7 @@ What the Android runtime adds on top of the macOS/iOS shape, all of it measured 
 * The scene name has no channel except the APK. `GodotActivity.kt:120-146` drops the `command_line_params` intent
   extra for an exported (sanitized) activity, so `am start --es …` cannot reach an installed product; the exporter's
   `command_line/extra_args` → `assets/_cl_` → `++` user-args path is the only way in. That is why one APK is built
-  per scene instead of one APK launched eleven ways.
+  per scene instead of one APK launched twelve ways.
 * Logcat carries the engine with two tags: `godot` for the engine's own prints and `Godot` for the Java lifecycle.
   Both print at priority `E` even for `WARNING:` text, so the level letter is stripped and the message decides.
 * The engine's `user://` is `/data/user/0/<package>/files/`, readable through `adb root`; the emulator image here is
@@ -164,9 +164,19 @@ def prepare(release, with_probes):
 
     The variant product export is the full one — it re-runs the negative pass and writes the product summary — so
     the broken APK `negative()` installs is this build's, not one left over from an earlier run.
+
+    The build is part of preparing, exactly as `ios_simulator.build()` does it, because nothing downstream can tell
+    a product that packs this build's library from one that packs an older one. An Android `.so` has no build-id, so
+    the product is pinned by sha256 alone — and `export_android`'s compare of that sha256 against
+    `deployment-android.json` cannot catch staleness either, since a library and a record left over from the same
+    earlier build agree perfectly. Measured rather than argued: on 2026-11-05 this ran against a library linked
+    before P0-1 and the device answered `SCRIPT ERROR: Invalid call. Nonexistent function 'slot_read (via call)'`,
+    6005 kfun symbols against the current 6656 (logs/qoder-parity/p0-5-android-stale-library.log).
     """
     tag = "android-release" if release else "android"
     root = dev.BINDING / f"build/{'android-release' if release else 'android'}"
+    dev.build()
+    dev.build_android()
     dev.export_android(release=release)
     gui = root / "gui/KotlinPreview.apk"
     gui.parent.mkdir(parents=True, exist_ok=True)
@@ -197,7 +207,11 @@ def run_scene(serial, apk, scene, marker, name, release):
         result = json.loads(raw)
     finally:
         adb_run(serial, "shell", "am", "force-stop", dev.ANDROID_PACKAGE)
-    output, events = logcat(serial, name)
+        # Read even when the wait above raised. `scenes()` reports the engine-error-line count of the failure out of
+        # logs/development/<name>.log, so a run that never reached this line would be described by whatever the
+        # previous run of the same scene left there — which on 2026-11-05 reported "1 engine error line" for a
+        # product that had printed four, from a file dated the day before.
+        output, events = logcat(serial, name)
     seconds = round(time.monotonic() - started, 2)
     if f"PROBE_REQUEST channel=argv scene={scene}" not in output:
         raise RuntimeError(f"{name}: the product never read its scene name from the packed command line; "
@@ -227,7 +241,7 @@ def run_scene(serial, apk, scene, marker, name, release):
 
 
 def scenes(serial, release, apks):
-    """Eleven scenes on the device for one variant, with the error-line counts kept as measured."""
+    """Every scene in `dev.PROBES` on the device for one variant, with the error-line counts kept as measured."""
     tag = "android-release" if release else "android"
     rows = []
     for scene, marker in dev.PROBES.items():
@@ -237,10 +251,15 @@ def scenes(serial, release, apks):
         except RuntimeError as failure:
             log = dev.LOGS / (name + ".log")
             printed = len(dev.engine_diagnostic_lines(log.read_text())) if log.exists() else -1
-            raise RuntimeError(f"{failure} — this scene printed {printed} engine error line(s) on the Android "
-                               f"{'release' if release else 'debug'} product. If that is the template's own count "
-                               "rather than a fault, record it in an ANDROID_RELEASE_ERROR_LINES table in dev.py "
-                               "and say why; do not widen a whitelist or drop the count.")
+            # The count travels *beside* the failure, not as its explanation: the advice about recording a variant
+            # difference applies only when the compare itself is what failed, and reading it as the cause of, say, a
+            # missing result file sends the reader after the wrong thing.
+            advice = (" If that is the template's own count rather than a fault, record it in an "
+                      "ANDROID_RELEASE_ERROR_LINES table in dev.py and say why; do not widen a whitelist or drop "
+                      "the count.") if "engine error line" in str(failure) else ""
+            raise RuntimeError(f"{failure} — this run's own capture (logs/development/{name}.log) shows the Android "
+                               f"{'release' if release else 'debug'} product printed {printed} engine error "
+                               f"line(s).{advice}")
     return {"scenes": rows,
             "engine_error_lines": {row["scene"]: row["engine_error_lines"] for row in rows}}
 

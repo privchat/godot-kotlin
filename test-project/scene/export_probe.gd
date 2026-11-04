@@ -1830,7 +1830,11 @@ func _finish() -> void:
 	print("EXPORT_RESULT failures=", failures)
 	if failures == 0:
 		print("EXPORT_OK")
-	get_tree().quit(1 if failures > 0 else 0)
+	# The shared tail, so this scene can run in the products and the simulator like every other probe: it frees the
+	# scene, waits for the locals to unwind, then reads the seven-cell cleanup ledger and writes probe-result.json.
+	# The loader is unregistered above it because a format loader outliving the scene is this scene's own residue,
+	# not something the shared tail knows about.
+	preload("res://scene/probe_result.gd").finish(get_tree(), "export_probe", failures)
 
 # --- helpers -----------------------------------------------------------------------------------------------
 

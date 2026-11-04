@@ -14,19 +14,19 @@
         "ERROR: Condition \"!is_ancestor_of(p_node)\" is true. Returning: false"
       ],
       "apk": "binding/build/android/gui/KotlinPreview.apk",
-      "reinstalled_for_new_key": true,
+      "reinstalled_for_new_key": false,
       "frame_with_system_ui": {
         "screenshot": "logs/development/android-device-acceptance-with-system-ui.png",
         "screenshot_bytes": 53014,
         "screenshot_pixels": "2400x1080",
-        "window_focus": "Window{b0a6642 u0 io.godotkotlin.preview/com.godot.game.GodotAppLauncher}"
+        "window_focus": "Window{41d77e u0 io.godotkotlin.preview/com.godot.game.GodotAppLauncher}"
       },
       "immersive_confirmation_tapped": false,
       "frame": {
         "screenshot": "logs/development/android-device-acceptance.png",
         "screenshot_bytes": 53014,
         "screenshot_pixels": "2400x1080",
-        "window_focus": "Window{b0a6642 u0 io.godotkotlin.preview/com.godot.game.GodotAppLauncher}"
+        "window_focus": "Window{41d77e u0 io.godotkotlin.preview/com.godot.game.GodotAppLauncher}"
       },
       "frame_after_force_stop_refused": {
         "screenshot": "logs/development/android-device-acceptance-after-force-stop.png",
@@ -63,10 +63,10 @@
       {
         "scene": "defect_probe",
         "variant": "debug",
-        "seconds": 2.27,
-        "pid": 13876,
+        "seconds": 2.86,
+        "pid": 23110,
         "apk": "binding/build/android/probes/defect_probe.apk",
-        "apk_sha256": "f81a60197c068b2aa11b53df2d05364b4ba3da483390cc74164f2e776d9f3394",
+        "apk_sha256": "64148c25d6143bdf162bad584d28ae310a8d178e50aed2d481a7def617a1d8e7",
         "engine_error_lines": 0,
         "expected_error_lines": null,
         "reinstalled_for_new_key": false,
@@ -91,10 +91,10 @@
       {
         "scene": "callable_probe",
         "variant": "debug",
-        "seconds": 2.24,
-        "pid": 13983,
+        "seconds": 2.29,
+        "pid": 23222,
         "apk": "binding/build/android/probes/callable_probe.apk",
-        "apk_sha256": "f719bd26033c8fd89f94995383491e4e1eb0d62d445c7224fcdab9555cb5ab79",
+        "apk_sha256": "dede229ecd27da15cd0d85589c9f4314c70272944600d9616077769d81830fba",
         "engine_error_lines": 2,
         "expected_error_lines": null,
         "reinstalled_for_new_key": false,
@@ -119,10 +119,10 @@
       {
         "scene": "object_list_probe",
         "variant": "debug",
-        "seconds": 2.27,
-        "pid": 14072,
+        "seconds": 2.3,
+        "pid": 23304,
         "apk": "binding/build/android/probes/object_list_probe.apk",
-        "apk_sha256": "1e5ca1972c89bafcb00e8e6ee608098566ec75c581cd6fc2c0e8c43b528adf1b",
+        "apk_sha256": "bd3af6384b164171980cf0c281e36f976197c0fe4936c8d79fa4413d886118c0",
         "engine_error_lines": 6,
         "expected_error_lines": null,
         "reinstalled_for_new_key": false,
@@ -147,10 +147,10 @@
       {
         "scene": "signal_args_probe",
         "variant": "debug",
-        "seconds": 2.81,
-        "pid": 14163,
+        "seconds": 2.91,
+        "pid": 23390,
         "apk": "binding/build/android/probes/signal_args_probe.apk",
-        "apk_sha256": "1110f1376638455d0bfe2b6db6791f94d00a627188518f263868930dc3f8807e",
+        "apk_sha256": "134fc9b595fc0db0fca00aa4cace332303c3fd317f7be2c008a1366680d231fb",
         "engine_error_lines": 4,
         "expected_error_lines": null,
         "reinstalled_for_new_key": false,
@@ -175,10 +175,10 @@
       {
         "scene": "boundary_probe",
         "variant": "debug",
-        "seconds": 2.29,
-        "pid": 14246,
+        "seconds": 3.49,
+        "pid": 23482,
         "apk": "binding/build/android/probes/boundary_probe.apk",
-        "apk_sha256": "27bcb403be0b6057b2fb0b0cbfa85bdbc1585147a30f610f9241ab7c6d661eda",
+        "apk_sha256": "04738c8e1693bbd1b717ae280a6c84a5f42ab533b73e9df3fd13fe01d6bdca9b",
         "engine_error_lines": 8,
         "expected_error_lines": null,
         "reinstalled_for_new_key": false,
@@ -203,10 +203,10 @@
       {
         "scene": "member_probe",
         "variant": "debug",
-        "seconds": 2.27,
-        "pid": 14335,
+        "seconds": 3.59,
+        "pid": 23570,
         "apk": "binding/build/android/probes/member_probe.apk",
-        "apk_sha256": "d5338fa8f239da734ea4e771237a7139446b3953b1a09673b26023f032fc242c",
+        "apk_sha256": "65884f25db56daecf0c56c59a067f895d82caae12ef74117b057c4e8a9cb443a",
         "engine_error_lines": 5,
         "expected_error_lines": null,
         "reinstalled_for_new_key": false,
@@ -231,11 +231,11 @@
       {
         "scene": "api_probe",
         "variant": "debug",
-        "seconds": 2.29,
-        "pid": 14416,
+        "seconds": 3.57,
+        "pid": 23654,
         "apk": "binding/build/android/probes/api_probe.apk",
-        "apk_sha256": "bc277ffbcb4448488a2f3fcc002a1ff09bb1eb213b1eaa0bc174b169b827f830",
-        "engine_error_lines": 1,
+        "apk_sha256": "dca435f23a211f9ad7f82345fca074d52a600145333ff43e7526aaebc53c77ae",
+        "engine_error_lines": 2,
         "expected_error_lines": null,
         "reinstalled_for_new_key": false,
         "result": {
@@ -259,10 +259,10 @@
       {
         "scene": "syntax_probe",
         "variant": "debug",
-        "seconds": 2.28,
-        "pid": 14494,
+        "seconds": 2.31,
+        "pid": 23763,
         "apk": "binding/build/android/probes/syntax_probe.apk",
-        "apk_sha256": "037ad2dd23d9721665370f8099055385fbe661c69221dc10fa10fdeef9ae228e",
+        "apk_sha256": "48d7565c2c5d32387218d57861156057df9142a59d42e5dd7bd07305ff35a5f4",
         "engine_error_lines": 0,
         "expected_error_lines": null,
         "reinstalled_for_new_key": false,
@@ -287,10 +287,10 @@
       {
         "scene": "chain_probe",
         "variant": "debug",
-        "seconds": 2.27,
-        "pid": 14574,
+        "seconds": 3.53,
+        "pid": 23846,
         "apk": "binding/build/android/probes/chain_probe.apk",
-        "apk_sha256": "6cb1f8d887e3eaa0cd0b8b56d0daf52b37c7f4f95404e17940842dba63714f0f",
+        "apk_sha256": "1370ab8f9ec74e22a650190e3af571e7b788a00cb94af800e9f349d3dcb163a8",
         "engine_error_lines": 0,
         "expected_error_lines": null,
         "reinstalled_for_new_key": false,
@@ -315,10 +315,10 @@
       {
         "scene": "arity_probe",
         "variant": "debug",
-        "seconds": 2.32,
-        "pid": 14655,
+        "seconds": 3.59,
+        "pid": 23941,
         "apk": "binding/build/android/probes/arity_probe.apk",
-        "apk_sha256": "9a8b51d5d493e238df6e4d9c02755932efc5d12161d0d812485b16febafa7850",
+        "apk_sha256": "a271795ee254fa3d49cf0eef224405932183de4c0e5e254e07890132071f90f5",
         "engine_error_lines": 14,
         "expected_error_lines": null,
         "reinstalled_for_new_key": false,
@@ -343,10 +343,10 @@
       {
         "scene": "sourceless_probe",
         "variant": "debug",
-        "seconds": 2.27,
-        "pid": 14743,
+        "seconds": 2.94,
+        "pid": 24026,
         "apk": "binding/build/android/probes/sourceless_probe.apk",
-        "apk_sha256": "0e014e70701cc426d6ad1f383f6dbbdcab9d469528bfcff59e8b22641cc50d9e",
+        "apk_sha256": "b1d39a8d6b40bdb38bf296dca3b1d4806594d32c5c3440c8b7f6036dfa538a51",
         "engine_error_lines": 2,
         "expected_error_lines": null,
         "reinstalled_for_new_key": false,
@@ -367,6 +367,34 @@
           "scene": "sourceless_probe"
         },
         "log": "logs/development/android-device-sourceless_probe.log"
+      },
+      {
+        "scene": "export_probe",
+        "variant": "debug",
+        "seconds": 5.19,
+        "pid": 24121,
+        "apk": "binding/build/android/probes/export_probe.apk",
+        "apk_sha256": "1b4c9594c059004e7ba5644db6c093d7d9bf56d8fbf6646d4668f0d7d322709b",
+        "engine_error_lines": 1,
+        "expected_error_lines": null,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "export_probe"
+        },
+        "log": "logs/development/android-device-export_probe.log"
       }
     ],
     "engine_error_lines": {
@@ -376,11 +404,12 @@
       "signal_args_probe": 4,
       "boundary_probe": 8,
       "member_probe": 5,
-      "api_probe": 1,
+      "api_probe": 2,
       "syntax_probe": 0,
       "chain_probe": 0,
       "arity_probe": 14,
-      "sourceless_probe": 2
+      "sourceless_probe": 2,
+      "export_probe": 1
     }
   },
   "android-release": {
@@ -400,14 +429,14 @@
         "screenshot": "logs/development/android-release-device-acceptance-with-system-ui.png",
         "screenshot_bytes": 53014,
         "screenshot_pixels": "2400x1080",
-        "window_focus": "Window{ed63921 u0 io.godotkotlin.preview/com.godot.game.GodotAppLauncher}"
+        "window_focus": "Window{45b4801 u0 io.godotkotlin.preview/com.godot.game.GodotAppLauncher}"
       },
       "immersive_confirmation_tapped": false,
       "frame": {
         "screenshot": "logs/development/android-release-device-acceptance.png",
         "screenshot_bytes": 53014,
         "screenshot_pixels": "2400x1080",
-        "window_focus": "Window{ed63921 u0 io.godotkotlin.preview/com.godot.game.GodotAppLauncher}"
+        "window_focus": "Window{45b4801 u0 io.godotkotlin.preview/com.godot.game.GodotAppLauncher}"
       },
       "frame_after_force_stop_refused": {
         "screenshot": "logs/development/android-release-device-acceptance-after-force-stop.png",
@@ -460,10 +489,10 @@
       {
         "scene": "defect_probe",
         "variant": "release",
-        "seconds": 2.26,
-        "pid": 15112,
+        "seconds": 2.33,
+        "pid": 24534,
         "apk": "binding/build/android-release/probes/defect_probe.apk",
-        "apk_sha256": "bdf7d7e70e7da9ca1b8ffbf896308877c74af6dbae493343c9d327deb7282926",
+        "apk_sha256": "49a168ba7d465f4c55c2d0f74fb1a8085f19d5882cbd4b2d421ba7aeb2a84ad9",
         "engine_error_lines": 0,
         "expected_error_lines": 0,
         "reinstalled_for_new_key": false,
@@ -488,10 +517,10 @@
       {
         "scene": "callable_probe",
         "variant": "release",
-        "seconds": 1.74,
-        "pid": 15222,
+        "seconds": 2.26,
+        "pid": 24636,
         "apk": "binding/build/android-release/probes/callable_probe.apk",
-        "apk_sha256": "0c3d4f0d4ff1fb3c0db425766f6654e3e23723998acc751dcfb9310e85691f9c",
+        "apk_sha256": "a18a3c20308263d8189ec21e4ef55aa252b5c6a88152471375de4a3f4997ecc9",
         "engine_error_lines": 0,
         "expected_error_lines": 0,
         "reinstalled_for_new_key": false,
@@ -516,10 +545,10 @@
       {
         "scene": "object_list_probe",
         "variant": "release",
-        "seconds": 1.74,
-        "pid": 15300,
+        "seconds": 1.76,
+        "pid": 24728,
         "apk": "binding/build/android-release/probes/object_list_probe.apk",
-        "apk_sha256": "d5ce426e443669f763370f98cda4e97e9a4d37306ad5b14e55eaf2db28df99c8",
+        "apk_sha256": "bc6090e90dc475d416739d30fc922868545a051345423b6d9c70fa63cbf84c52",
         "engine_error_lines": 0,
         "expected_error_lines": 0,
         "reinstalled_for_new_key": false,
@@ -544,10 +573,10 @@
       {
         "scene": "signal_args_probe",
         "variant": "release",
-        "seconds": 2.28,
-        "pid": 15389,
+        "seconds": 2.29,
+        "pid": 24816,
         "apk": "binding/build/android-release/probes/signal_args_probe.apk",
-        "apk_sha256": "d87203477fd55bbcd8f043173bb20f2bf9fba893026bc982a83a44d49b9298af",
+        "apk_sha256": "9d98f9e0f959704cca7b09f7fd19febdea2b9c03242aae8bd7de84840144e7af",
         "engine_error_lines": 4,
         "expected_error_lines": 4,
         "reinstalled_for_new_key": false,
@@ -572,10 +601,10 @@
       {
         "scene": "boundary_probe",
         "variant": "release",
-        "seconds": 1.73,
-        "pid": 15472,
+        "seconds": 1.75,
+        "pid": 24900,
         "apk": "binding/build/android-release/probes/boundary_probe.apk",
-        "apk_sha256": "1907e810dfeaea854dea21d2888a299f41709d5423da3e24b5c84c62698082c4",
+        "apk_sha256": "2739dd41b9d921c485f143fc340d62090de60188cf4251290b1b77859b6a593e",
         "engine_error_lines": 1,
         "expected_error_lines": 1,
         "reinstalled_for_new_key": false,
@@ -600,10 +629,10 @@
       {
         "scene": "member_probe",
         "variant": "release",
-        "seconds": 2.27,
-        "pid": 15552,
+        "seconds": 2.29,
+        "pid": 24977,
         "apk": "binding/build/android-release/probes/member_probe.apk",
-        "apk_sha256": "99d3e70fc555563c194791517b0971472461ddb42488bbf483fbc9c3eadf165a",
+        "apk_sha256": "49aba39b9c8955e4358677c8900e8f6c0edabe924c35d6b8ea1253a6aed32a76",
         "engine_error_lines": 1,
         "expected_error_lines": 1,
         "reinstalled_for_new_key": false,
@@ -628,12 +657,12 @@
       {
         "scene": "api_probe",
         "variant": "release",
-        "seconds": 1.75,
-        "pid": 15639,
+        "seconds": 1.71,
+        "pid": 25063,
         "apk": "binding/build/android-release/probes/api_probe.apk",
-        "apk_sha256": "04540ed7947eacff73acdaf24b432a93ef461601cd97fab4821f0f431ccbb474",
-        "engine_error_lines": 1,
-        "expected_error_lines": 1,
+        "apk_sha256": "7efa4966cac6d4f8ce4487c423c7dafa2afb5eb33340da7778c51cc26cef8098",
+        "engine_error_lines": 2,
+        "expected_error_lines": 2,
         "reinstalled_for_new_key": false,
         "result": {
           "arm64": true,
@@ -656,10 +685,10 @@
       {
         "scene": "syntax_probe",
         "variant": "release",
-        "seconds": 1.75,
-        "pid": 15716,
+        "seconds": 1.74,
+        "pid": 25140,
         "apk": "binding/build/android-release/probes/syntax_probe.apk",
-        "apk_sha256": "39fbfdcfebc2f68c0b4681574220240a710c640aadc079dd9f3b61a4f2821eea",
+        "apk_sha256": "a8c5258fbffdfeb71749198c004e47be9ea0d1a2c792f503737cd0f221277510",
         "engine_error_lines": 0,
         "expected_error_lines": 0,
         "reinstalled_for_new_key": false,
@@ -684,10 +713,10 @@
       {
         "scene": "chain_probe",
         "variant": "release",
-        "seconds": 1.75,
-        "pid": 15793,
+        "seconds": 2.29,
+        "pid": 25218,
         "apk": "binding/build/android-release/probes/chain_probe.apk",
-        "apk_sha256": "8ce7218180a78775913c9bbbc5d8d031dba8bc1dfac1697071f27b4ee0ecd2d3",
+        "apk_sha256": "9333d9ee05d2cb7351fe26e5ed4cc31b925d4ca1260d1beac7abfd4945e20936",
         "engine_error_lines": 0,
         "expected_error_lines": 0,
         "reinstalled_for_new_key": false,
@@ -712,10 +741,10 @@
       {
         "scene": "arity_probe",
         "variant": "release",
-        "seconds": 1.74,
-        "pid": 15873,
+        "seconds": 1.73,
+        "pid": 25298,
         "apk": "binding/build/android-release/probes/arity_probe.apk",
-        "apk_sha256": "4f1b6f374a0b1f810e3e7dee2bc1a5d73753f88ed1bf735e1ecb3a2b0579c3d9",
+        "apk_sha256": "010af9ab11cc55349f7b81f4aa317d4bffe7fd49df13544ffb95bd6140114332",
         "engine_error_lines": 1,
         "expected_error_lines": 1,
         "reinstalled_for_new_key": false,
@@ -740,10 +769,10 @@
       {
         "scene": "sourceless_probe",
         "variant": "release",
-        "seconds": 2.28,
-        "pid": 15952,
+        "seconds": 2.27,
+        "pid": 25375,
         "apk": "binding/build/android-release/probes/sourceless_probe.apk",
-        "apk_sha256": "c00a1349401c44a2dc64265a21d87101840f13ab62f0dfdbda931ee0d8cc03f7",
+        "apk_sha256": "c548719b843f18a8498d81f310e6a474990876b32fa0551ef73790c11318a386",
         "engine_error_lines": 2,
         "expected_error_lines": 2,
         "reinstalled_for_new_key": false,
@@ -764,6 +793,34 @@
           "scene": "sourceless_probe"
         },
         "log": "logs/development/android-release-device-sourceless_probe.log"
+      },
+      {
+        "scene": "export_probe",
+        "variant": "release",
+        "seconds": 2.26,
+        "pid": 25462,
+        "apk": "binding/build/android-release/probes/export_probe.apk",
+        "apk_sha256": "fa66a668baa750d1716ac50e86811d743e502fd08d76fd6a8355f06308b93e89",
+        "engine_error_lines": 1,
+        "expected_error_lines": 1,
+        "reinstalled_for_new_key": false,
+        "result": {
+          "arm64": true,
+          "callables_balanced": true,
+          "cleanup": {
+            "cb_held_live": 0,
+            "conn_handout_live": 0,
+            "conn_live": 0,
+            "instances_alive": 0,
+            "owned_live": 0,
+            "pending_release": 0,
+            "script_refs_held": 0
+          },
+          "failures": 0,
+          "platform": "Android",
+          "scene": "export_probe"
+        },
+        "log": "logs/development/android-release-device-export_probe.log"
       }
     ],
     "engine_error_lines": {
@@ -773,11 +830,12 @@
       "signal_args_probe": 4,
       "boundary_probe": 1,
       "member_probe": 1,
-      "api_probe": 1,
+      "api_probe": 2,
       "syntax_probe": 0,
       "chain_probe": 0,
       "arity_probe": 1,
-      "sourceless_probe": 2
+      "sourceless_probe": 2,
+      "export_probe": 1
     }
   }
 }
