@@ -65,10 +65,15 @@ internal object NodeAccess {
     /** Calls a zero-argument bound method through the Variant path and renders its answer as text. */
     private fun callText(id: Long, type: String, name: String, hash: Long): String = memScoped {
         val invoke = requireNotNull(Gd.methodBindCall)
-        val result = VariantSlot.uninitialized(this)
+        // Resolved before the slot exists: both can throw, and a throw after the allocation would leave the
+        // `finally` releasing 32 bytes no engine proc ever constructed. See [callGenerated] for the rule.
+        val bind = method(type, name, hash)
+        val receiver = objectOf(id, type)
+        val result = VariantSlot.raw(this)
         val callError = alloc<GDExtensionCallError>()
         try {
-            invoke.invoke(method(type, name, hash), objectOf(id, type), null, 0, result.pointer, callError.ptr)
+            invoke.invoke(bind, receiver, null, 0, result.pointer, callError.ptr)
+            result.markConstructed()
             check(callError.error == GDEXTENSION_CALL_OK) { "Godot could not call $type.$name" }
             variantText(result.pointer) ?: error("Godot returned no text for $type.$name")
         } finally { result.destroy() }
@@ -81,15 +86,22 @@ internal object NodeAccess {
      * core/variant/variant_construct.cpp:178.
      */
     private fun stringNameVariant(mem: MemScope, text: String): VariantSlot = with(mem) {
-        val source = VariantSlot.uninitialized(this)
+        val source = VariantSlot.raw(this)
         check(variantWriteString(source.pointer, text)) { "Cannot encode $text" }
-        val result = VariantSlot.uninitialized(this)
+        source.markConstructed()
+        val result = VariantSlot.raw(this)
+        val construct = requireNotNull(Gd.variantConstruct)
         val callError = alloc<GDExtensionCallError>()
         val args = allocArray<GDExtensionConstVariantPtrVar>(1).also { it[0] = source.pointer }
-        requireNotNull(Gd.variantConstruct)
-            .invoke(GDEXTENSION_VARIANT_TYPE_STRING_NAME, result.pointer, args, 1, callError.ptr)
+        construct.invoke(GDEXTENSION_VARIANT_TYPE_STRING_NAME, result.pointer, args, 1, callError.ptr)
+        result.markConstructed()
         source.destroy()
-        check(callError.error == GDEXTENSION_CALL_OK) { "Cannot build a StringName from $text" }
+        if (callError.error != GDEXTENSION_CALL_OK) {
+            // The proc placement-constructs a NIL before it matches, so a refused name still has to be released;
+            // the caller never sees this slot, so nothing else will.
+            result.destroy()
+            error("Cannot build a StringName from $text")
+        }
         result
     }
 
@@ -112,11 +124,15 @@ internal object NodeAccess {
             ?: error("The ClassDB singleton is not available")
         val invoke = requireNotNull(Gd.methodBindCall)
         val nameVariant = stringNameVariant(this, className)
-        val result = VariantSlot.uninitialized(this)
+        // Both resolved before the return slot is carved — see [callGenerated] for why the order matters.
+        val bind = method("ClassDB", "instantiate", 2760726917L)
+        val args = argsOf(this, nameVariant.pointer)
+        val result = VariantSlot.raw(this)
         val callError = alloc<GDExtensionCallError>()
         var createdObject: GDExtensionObjectPtr? = null
         try {
-            invoke.invoke(method("ClassDB", "instantiate", 2760726917L), singleton, argsOf(this, nameVariant.pointer), 1, result.pointer, callError.ptr)
+            invoke.invoke(bind, singleton, args, 1, result.pointer, callError.ptr)
+            result.markConstructed()
             check(callError.error == GDEXTENSION_CALL_OK) { "Godot could not instantiate $className" }
             check(requireNotNull(Gd.variantGetType).invoke(result.pointer) == GDEXTENSION_VARIANT_TYPE_OBJECT) {
                 "$className is not an instantiable class"
@@ -246,11 +262,14 @@ internal object NodeAccess {
     fun setName(id: Long, value: String) = memScoped {
         val invoke = requireNotNull(Gd.methodBindCall)
         val nameVariant = stringNameVariant(this, value)
-        val result = VariantSlot.uninitialized(this)
+        val bind = method("Node", "set_name", 3304788590L)
+        val receiver = objectOf(id, "Node")
+        val result = VariantSlot.raw(this)
         val callError = alloc<GDExtensionCallError>()
         try {
             val args = allocArray<GDExtensionConstVariantPtrVar>(1).also { it[0] = nameVariant.pointer }
-            invoke.invoke(method("Node", "set_name", 3304788590L), objectOf(id, "Node"), args, 1, result.pointer, callError.ptr)
+            invoke.invoke(bind, receiver, args, 1, result.pointer, callError.ptr)
+            result.markConstructed()
             check(callError.error == GDEXTENSION_CALL_OK) { "Godot could not rename node $id to $value" }
         } finally {
             result.destroy()
@@ -337,19 +356,23 @@ internal object NodeAccess {
         val invoke = requireNotNull(Gd.methodBindCall)
         val toObject = requireNotNull(Gd.variantToTypeConstructor)
             .invoke(GDEXTENSION_VARIANT_TYPE_OBJECT) ?: error("Object Variant reader unavailable")
-        val text = VariantSlot.uninitialized(this)
+        val resolver = method("Node", "get_node_or_null", 2734337346L)
+        val text = VariantSlot.raw(this)
         check(variantWriteString(text.pointer, path))
+        text.markConstructed()
         try {
             val args = allocArray<GDExtensionConstVariantPtrVar>(1)
             args[0] = text.pointer
-            val nodePath = VariantSlot.uninitialized(this)
+            val nodePath = VariantSlot.raw(this)
             val callError = alloc<GDExtensionCallError>()
             construct.invoke(GDEXTENSION_VARIANT_TYPE_NODE_PATH, nodePath.pointer, args, 1, callError.ptr)
+            nodePath.markConstructed()
             try {
                 check(callError.error == GDEXTENSION_CALL_OK) { "Cannot construct NodePath: $path" }
                 args[0] = nodePath.pointer
-                val result = VariantSlot.uninitialized(this)
-                invoke.invoke(method("Node", "get_node_or_null", 2734337346L), obj, args, 1, result.pointer, callError.ptr)
+                val result = VariantSlot.raw(this)
+                invoke.invoke(resolver, obj, args, 1, result.pointer, callError.ptr)
+                result.markConstructed()
                 try {
                     check(callError.error == GDEXTENSION_CALL_OK) { "Cannot resolve NodePath: $path" }
                     val type = requireNotNull(Gd.variantGetType).invoke(result.pointer)
@@ -372,6 +395,29 @@ internal object NodeAccess {
      * assumed. [objectOf] with the *declaring* class is the check that a `Label` wrapper really points at a
      * Label — a wrapper is only an id, and a generated extension called on the wrong object has to fail here
      * rather than hand a `Node2D` pointer to a `Label` method bind.
+     *
+     * **The bind and the receiver are resolved before the return slot is carved.** `object_method_bind_call` takes
+     * a `GDExtensionUninitializedVariantPtr r_return` and placement-constructs into it *unconditionally* —
+     * `memnew_placement(r_return, Variant(mb->call(o, args, p_arg_count, error)))`
+     * ([core/extension/gdextension_interface.cpp:1335-1348](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L1335)),
+     * so once the proc returns the slot holds a live Variant on every path including a call error, and exactly one
+     * release is owed. Before the proc runs it holds whatever this stack frame left there. The wrong hash, the
+     * wrong class and the dead receiver are all answers from [method] and [objectOf], i.e. *before* the proc, so
+     * evaluating them inside the argument list — as this function did — put a throw between the allocation and the
+     * construction, and the `finally` below released 32 unconstructed bytes. The slot is now
+     * [VariantSlot.returnSlot] and only becomes releasable when [VariantSlot.markConstructed] records that the proc
+     * ran, so a future edit that reintroduces the order costs one counted `slot_return_unconstructed` instead of an
+     * unreadable crash.
+     *
+     * That counter is separate from the process-wide `slot_destroy_skipped` for two measured reasons. A stale-hash
+     * refusal makes the engine `ERR_PRINT`, `_err_print_error` asks every language for its backtrace
+     * (core/error/error_macros.cpp:126), and this binding's `debug_*` virtuals carve nine slots of their own on the
+     * way — so a driver that could only read the process-wide total could not say anything about *this* slot. And
+     * the release-side cells do not fire on their own: with the old order *and* the old "the next statement
+     * constructs it" promise, `slot_alloc == slot_destroyed`, both refusal cells stay 0 and the engine prints
+     * nothing, because `variant_destroy` over the zeros a `memScoped` frame leaves destroys a NIL
+     * (logs/qoder-parity/p0-1-slot-before.log). `slot_return_carved` is the cell that names that shape, and it is
+     * why the driver asserts a refusal carved *no* return slot rather than only that it released none.
      */
     fun callGenerated(id: Long, type: String, name: String, hash: Long, values: List<SArg>): SArg = memScoped {
         val invoke = requireNotNull(Gd.methodBindCall)
@@ -387,17 +433,13 @@ internal object NodeAccess {
             val args = if (built.isEmpty()) null else allocArray<GDExtensionConstVariantPtrVar>(built.size).also { array ->
                 for (index in built.indices) array[index.toLong()] = built[index].pointer
             }
-            val result = VariantSlot.uninitialized(this)
+            val bind = method(type, name, hash)
+            val receiver = objectOf(id, type)
+            val result = VariantSlot.returnSlot(this)
             val callError = alloc<GDExtensionCallError>()
             try {
-                invoke.invoke(
-                    method(type, name, hash),
-                    objectOf(id, type),
-                    args,
-                    built.size.toLong(),
-                    result.pointer,
-                    callError.ptr,
-                )
+                invoke.invoke(bind, receiver, args, built.size.toLong(), result.pointer, callError.ptr)
+                result.markConstructed()
                 check(callError.error == GDEXTENSION_CALL_OK) {
                     "Godot could not call $type.$name on object $id (engine call error ${callError.error})"
                 }
@@ -427,8 +469,9 @@ internal object NodeAccess {
      */
     fun emitSignal(id: Long, name: String, values: List<SArg>) = memScoped {
         val invoke = requireNotNull(Gd.methodBindCall)
-        val signal = VariantSlot.uninitialized(this)
+        val signal = VariantSlot.raw(this)
         check(variantWriteString(signal.pointer, name))
+        signal.markConstructed()
         val arguments = ArrayList<VariantSlot>(values.size)
         try {
             for (value in values) {
@@ -441,20 +484,16 @@ internal object NodeAccess {
             val args = allocArray<GDExtensionConstVariantPtrVar>(values.size + 1)
             args[0] = signal.pointer
             for (index in arguments.indices) args[(index + 1).toLong()] = arguments[index].pointer
-            val result = VariantSlot.uninitialized(this)
+            val bind = method("Object", "emit_signal", 4047867050L)
+            // Not `objectOf(id, "Node")`: `emit_signalp` is an `Object` method and a script attached to a
+            // `Resource` emits the same way a node does, so the cast would be the binding inventing a
+            // restriction the engine does not have.
+            val receiver = objectOf(id)
+            val result = VariantSlot.raw(this)
             val error = alloc<GDExtensionCallError>()
             try {
-                invoke.invoke(
-                    method("Object", "emit_signal", 4047867050L),
-                    // Not `objectOf(id, "Node")`: `emit_signalp` is an `Object` method and a script attached to a
-                    // `Resource` emits the same way a node does, so the cast would be the binding inventing a
-                    // restriction the engine does not have.
-                    objectOf(id),
-                    args,
-                    (values.size + 1).toLong(),
-                    result.pointer,
-                    error.ptr,
-                )
+                invoke.invoke(bind, receiver, args, (values.size + 1).toLong(), result.pointer, error.ptr)
+                result.markConstructed()
                 try {
                     check(error.error == GDEXTENSION_CALL_OK) { "Godot could not emit signal $name" }
                     when (variantReadInt(result.pointer)) {

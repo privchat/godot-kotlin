@@ -734,7 +734,9 @@ internal fun containerElement(slot: VariantSlot): CValue? = when (variantTypeOf(
  * every call ([core/extension/gdextension_interface.cpp:440-448](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L440)),
  * including the out-of-range one, where it answers a constructed **NIL**
  * ([core/variant/variant_setget.cpp:1160-1175](file:///Users/brian/projects/MMORPG/godot/core/variant/variant_setget.cpp#L1160)),
- * so each reading has to be destroyed before the next is written. `valid` and `oob` are both consulted
+ * so each reading has to be destroyed before the next is written, and the slot re-armed for it — [VariantSlot.raw]
+ * plus one [VariantSlot.markConstructed] per iteration is the accounting that says so, and reading N elements this
+ * way owes N releases, not one. `valid` and `oob` are both consulted
  * because a type without an indexed getter sets `valid=false, oob=false` — an ARRAY argument that turned out
  * to be something else must end the walk instead of running to the allocation limit.
  *
@@ -743,7 +745,7 @@ internal fun containerElement(slot: VariantSlot): CValue? = when (variantTypeOf(
  */
 internal fun walkIndexed(mem: MemScope, self: GDExtensionConstVariantPtr?): List<CValue>? {
     val getIndexed = Gd.variantGetIndexed ?: return null
-    val element = VariantSlot.uninitialized(mem)
+    val element = VariantSlot.raw(mem)
     val valid = mem.alloc<UByteVar>()
     val oob = mem.alloc<UByteVar>()
     val out = ArrayList<CValue>()
@@ -751,6 +753,7 @@ internal fun walkIndexed(mem: MemScope, self: GDExtensionConstVariantPtr?): List
         valid.value = 0.toUByte()
         oob.value = 0.toUByte()
         getIndexed.invoke(self, out.size.toLong(), element.pointer, valid.ptr, oob.ptr)
+        element.markConstructed()
         val ended = oob.value != 0.toUByte() || valid.value == 0.toUByte()
         val value = if (ended) null else containerElement(element)
         element.destroy()
@@ -793,7 +796,7 @@ internal fun readDictionary(self: GDExtensionConstVariantPtr?): List<Pair<CValue
     val walked = walkIndexed(this, keys.pointer)
     keys.destroy()
     if (walked == null) return null
-    val value = VariantSlot.uninitialized(this)
+    val value = VariantSlot.raw(this)
     val valid = alloc<UByteVar>()
     val out = ArrayList<Pair<CValue, CValue>>(walked.size)
     for (key in walked) {
@@ -808,7 +811,11 @@ internal fun readDictionary(self: GDExtensionConstVariantPtr?): List<Pair<CValue
             return null
         }
         valid.value = 0.toUByte()
+        // One slot, one release per key: `variant_get_keyed` placement-constructs into it unconditionally
+        // (core/extension/gdextension_interface.cpp:431-438), so the re-arm below is what keeps the second and
+        // later values from being read as an already-released slot.
         getKeyed.invoke(self, keySlot.pointer, value.pointer, valid.ptr)
+        value.markConstructed()
         val held = if (valid.value != 0.toUByte()) containerElement(value) else null
         value.destroy()
         keySlot.destroy()

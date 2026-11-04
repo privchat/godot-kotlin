@@ -34,6 +34,9 @@
 //     has no bind for, and a reader whose declared type the engine did not answer. The first two are guards every
 //     generated call passes through; the last two are written by hand at the call site because the generator cannot
 //     emit a stale triple — which is the claim being tested.
+//   * [slot_read], [slot_stale_hash], [slot_engine_refused] — the same refusals stripped to one generated call each,
+//     so the driver can measure the Variant return slot around them. Those four cases above create, name and parent
+//     nodes as they go; a slot delta taken around them would be the sum of everything they touched.
 //
 // Ownership: every node is parented under this script's own node, so the scene owns it and the driver frees it; the
 // one reference counted object is released by [api_resource_release] before the tail ledger reads.
@@ -47,6 +50,7 @@ package test.project
 
 import godot.api.*
 import godot.binding.EngineCall
+import godot.binding.SlotLedger
 import godot.scripting.Godot
 import godot.scripting.Node2D
 import godot.scripting.RefCounted
@@ -288,5 +292,73 @@ class ApiStore : Node2D() {
         }
         timer.free()
         return refused
+    }
+
+    /**
+     * One generated call and nothing else, with the slot accounting taken *around that call from inside Kotlin* —
+     * which is the only place it can be taken. A GDScript `store.call("slot_read", id)` costs on the order of a
+     * hundred slots in the dispatch path (the argument read, the string answer, the `Callable` hop) before
+     * `callGenerated` carves its one return slot, so a delta bracketed from the driver measures the boundary rather
+     * than the thing under test. [measured] therefore appends `slots=carved/released/skipped/repeated` for every
+     * slot the wrapped call touched and `ret=carved/unconstructed` for the generated return slot alone, and the
+     * driver asserts on those suffixes.
+     *
+     * What the driver measures, and why these three are the right three:
+     *  * [slot_read] on a real `Label` is the positive — `object_method_bind_call` placement-constructs its return
+     *    unconditionally (`memnew_placement(r_return, Variant(mb->call(…)))`,
+     *    core/extension/gdextension_interface.cpp:1341), so one slot is carved and exactly one release is owed.
+     *  * [slot_read] on a `Timer`'s id, on a freed id, and [slot_stale_hash] are the three refusals that answer
+     *    *before* the proc runs — `objectOf` and `method` are the guards, and both are now resolved before the slot
+     *    exists. The assertion is that no *return* slot is carved at all, not merely that nothing crashed:
+     *    `variant_destroy` over 32 bytes nothing constructed reads back as NIL whenever those bytes happen to be
+     *    zero, which is what a `memScoped` frame usually leaves, so the old order was invisible rather than merely
+     *    survivable — measured, not argued: with the old order restored, `slot_alloc == slot_destroyed`, both
+     *    release cells stay 0 and the engine prints nothing
+     *    (logs/qoder-parity/p0-1-slot-before.log). `ret=carved/unconstructed` is that assertion, and it has to be
+     *    its own pair of counters because the process-wide total cannot carry it: asking the engine for a hash it
+     *    does not have makes the engine `ERR_PRINT`, `_err_print_error` asks every registered language for its
+     *    backtrace (core/error/error_macros.cpp:126), and this binding's own `debug_*` virtuals then carve nine
+     *    slots on the way to the answer. All nine are constructed and released and none is a return slot — pinning
+     *    that nine would have made [slot_stale_hash] a measurement of the diagnostic path.
+     *  * [slot_engine_refused] separates "the proc ran" from "the call succeeded": `Label.set_text` with no argument
+     *    is a bind the engine finds and an arity it rejects, so the slot holds the NIL `mb->call` returned and owes
+     *    its release like any answer.
+     */
+    fun slot_read(target: Long): String = measured {
+        attempt { EngineCall.string(target, "Label", "get_text", 201670096L) }
+    }
+
+    /** The same read through a hash the pinned engine has no bind for. */
+    fun slot_stale_hash(target: Long): String = measured {
+        attempt { EngineCall.string(target, "Label", "get_text", 12345L) }
+    }
+
+    /** A bind that resolves and an arity the engine rejects, so the refusal comes back *in* the call error. */
+    fun slot_engine_refused(target: Long): String = measured {
+        attempt {
+            EngineCall.void(target, "Label", "set_text", 83702148L)
+            "VOID_OK"
+        }
+    }
+
+    private fun measured(block: () -> String): String {
+        val before = SlotLedger.reading()
+        val answer = block()
+        val after = SlotLedger.reading()
+        return answer + " slots=" + delta(before, after, 0, 3) + " ret=" + delta(before, after, 4, 5)
+    }
+
+    private fun delta(before: LongArray, after: LongArray, first: Int, last: Int): String {
+        val cells = ArrayList<String>(last - first + 1)
+        for (index in first..last) cells.add((after[index] - before[index]).toString())
+        return cells.joinToString("/")
+    }
+
+    private fun attempt(block: () -> String): String {
+        return try {
+            block()
+        } catch (failure: IllegalStateException) {
+            "ERROR " + failure.message
+        }
     }
 }

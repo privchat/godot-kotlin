@@ -995,6 +995,46 @@ _exists(path) == generatedScriptPaths.containsKey(path)
 
 **边界（尚未证明的）**：`[未验证]` **断点命中**——不可达，见上；要证明它需要引擎侧改动或另一条通路。`[未验证]` **编辑器 GUI 里的调试会话**（在编辑器里点行号槽设断点、看变量面板、单步）：本批全部在 headless 下由 GDScript 驱动，属于 #18 同一条鼠标面。`[未验证]` **远程调试器的线上往返**：`remote_debugger.cpp` 的形状约束是按读码满足的，没有真的连过一个编辑器前端。`[未验证]` **`_profiling_*` 五个虚方法**：注册了、引擎没要过（本场计数器为 0），所以只证明"不再打 `Required virtual method`"，不证明 profiler 数据正确。`[未验证]` **`_get_member_line` 的真行号**：现在答的是能自圆其说的值，不是源码行，属于下一批。`[未验证]` **`debug_parse_stack_level_expression` 的复合表达式**：只支持裸标识符，`a.b`/`f(x)` 交回空串。`[未验证]` **产物内（macOS/iOS/Android）**：这场没进 PROBES，产物里的调试协议一次都没跑过。
 
+## 5novemviginties. Variant 槽的构造状态：三个引擎 proc 无条件 placement-construct，"没崩"不是判据，复用槽要重新武装 [已验证@P0-1 2026-11-04]
+
+**缺陷的形状（评审 P0-1）**：`NodeAccess.callGenerated` 先申请一块未构造的 32 字节，再在 `try` 里解析 `method(type, name, hash)` 与 `objectOf(id, type)`——两者都能抛（哈希不在 dump 里、类不认识、对象已死、cast 失败），而 `finally { result.destroy() }` 无条件把那块内存交给 `variant_destroy`。评审的判据要求是原话："**错误hash/错误class/死receiver重复负例要证明未构造槽不析构，正常/引擎拒绝槽恰好析构一次，不能只凭未崩。**"
+
+**为什么"没崩"在这里恒真**（这一条是本批最贵的测量）：单精度构建下 NIL Variant 是四个零字节，而 `memScoped` 帧留下的通常就是零 ⇒ `variant_destroy` 读回一个 NIL、析构它、什么都不打。**改前那一版跑完 56 场全绿、退出码 0、引擎一条诊断都没有**（`logs/qoder-parity/p0-1-slot-before.log`，构建 `5dba03f923f372d1`）。唯一能命名这个形状的是"**carve**"计数：一次拒绝居然雕出了一个返回槽。所以返回槽必须是**自己的一对计数器**，不能钉进程级总数。
+
+**三条引擎事实（都读了 pinned 源码，不是推理）**：
+
+| proc | 行 | 事实 | 后果 |
+|---|---|---|---|
+| `object_method_bind_call` | [gdextension_interface.cpp:1335-1348](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L1335)（`:1341`） | `memnew_placement(r_return, Variant(mb->call(o, args, p_arg_count, error)))`，`r_return` 是 `GDExtensionUninitializedVariantPtr`，**无条件** | proc 返回之后槽里必有活 Variant，**包括 `CallError` 非 OK 的那条路** ⇒ 恰好欠一次释放；proc 之前欠零次 |
+| `variant_construct` | [:837-849](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L837)（`:838`） | `memnew_placement(r_base, Variant);` **在匹配之前** | 类型不匹配被拒也留下一个构造好的 NIL，仍要释放 |
+| `variant_get_keyed` / `variant_get_indexed` | [:431-438](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L431)（`:436`）/ [:440-448](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L440)（`:445`） | 两个都收 `GDExtensionUninitializedVariantPtr r_ret` 并**无条件** placement-construct；越界那次答的是构造好的 NIL（`variant_setget.cpp:1160-1175`） | 一个被**循环复用**的槽每次迭代都是一次新构造 ⇒ N 个元素欠 N 次释放，不是一次 |
+
+**实现**：`VariantSlot` 带两个字段（`constructed` / `released`），四个工厂把承诺写进类型——`uninitialized`/`permanent`＝"下一句就是无条件构造的 proc"，`raw`＝"不承诺，欠一次 `markConstructed()`"，`returnSlot`＝`raw` 但单独记账（`NodeAccess.callGenerated` 是唯一调用者）。`callGenerated` 的顺序改成**先 `built` 参数 → 再 `method()` → 再 `objectOf()` → 最后才雕返回槽**，proc 回来立刻 `markConstructed()`；同类调用点一并审计（`NodeAccess` 六处、`SignalArguments` 两处、`Marshalling` 三处都从 `uninitialized` 换成 `raw` + 显式标记）。账本从两格长到六格：`slot_alloc` / `slot_destroyed` / `slot_destroy_skipped` / `slot_destroy_repeat` / `slot_return_carved` / `slot_return_unconstructed`，计数器用 `kotlin.concurrent.AtomicLong` 而不是 `BindingLock`——`destroy()` 要调 `variant_destroy`，而锁的第一条规矩是**锁内不得触达引擎**（`BindingLock.kt:29-33`），且 `ResourceFormatLoader::_load` 在 worker 线程上也会雕槽。
+
+**测量窗口必须在 Kotlin 里，不能在驱动里**：GDScript 一句 `store.call("slot_read", id)` 在到达 `callGenerated` 那一个返回槽之前，派发路径自己就要花掉约 110 个槽。所以 `api_store.kt` 新增 `measured { }`（`SlotLedger.reading()` 前后取差），驱动只读它交回来的 `slots=a/b/c/d ret=e/f`。
+
+**引擎的诊断路径会重入本层**（本批第二条只有实测才知道的事实）：向 `classdb_get_method_bind` 问一个 pinned 引擎没有的哈希，引擎在 `gdextension_classdb_get_method_bind`（[:1650](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L1650)）`ERR_PRINT`；`_err_print_error` → `ScriptServer::capture_script_backtraces(false)`（`core/error/error_macros.cpp:126`）向**每一个已注册语言**要栈 ⇒ B7b 那 11 个 `debug_*` 虚方法在同一个测量窗口里雕出 **9 个**槽。九个都构造并释放、都不是返回槽——这正是 M4（过期哈希）只钉 `ret=0/0` 而不钉 `slots` 的理由，也是"返回槽必须单独一对计数器"的第二个理由。
+
+**驱动 `api_probe.gd` 用例 M（五次测量调用 + 一个 M0→M6 括号）**：
+
+| 用例 | 调用 | `slots=carved/released/skipped/repeat` | `ret=carved/unconstructed` | 答案 |
+|---|---|---|---|---|
+| M1 | `Label.get_text`（正常） | `1/1/0/0` | `1/0` | `slot` |
+| M2 | 错类（Timer 当 Label） | `0/0/0/0` | `0/0` | `ERROR … is not a Label` |
+| M3 | 死 receiver | `0/0/0/0` | `0/0` | `ERROR … is no longer alive` |
+| M4 | 过期哈希 | `9/9/0/0` | `0/0` | `ERROR Missing Godot method Label.get_text` |
+| M5 | 引擎拒绝调用（`set_text` 少参数，`CallError=4`） | `1/1/0/0` | `1/0` | `ERROR …(engine call error 4)` |
+
+M2/M3 的 `0/0/0/0 ret=0/0` 就是评审要的"**未构造槽不析构**"，M1/M5 的 `1/1 … ret=1/0` 就是"**正常/引擎拒绝槽恰好析构一次**"；`_slot_call` 对每一次调用另断 `skipped == 0`、`repeat == 0`、`ret_unconstructed == 0` 且 `carved == released`，M0→M6 括号再断总量相等且 `>= 11`（两次应答 + 九次诊断）。`dev.py` 侧把 M 的七个 `API_SLOTS` 格与五个 `API_SLOT_CALL` 格逐条钉死（`expected = {"M1": (1,1), "M2": (0,0), "M3": (0,0), "M5": (1,1)}`、`returns["M4"] == 0`），数字用 `\d+(?:\.\d+)?` 读——Godot 4 的 `print()` 把整值浮点印成 `2899.0`。
+
+**三个负例都跑出来了**：
+
+1. **改前重建**（`p0-1-slot-before.log`，`5dba03f923f372d1`）：`failures=3`，而 `slot_destroy_skipped`/`slot_destroy_repeat` **全是 0**、引擎一句话都不说 ⇒ 释放侧的格子抓不到这个缺陷，只有 carve 计数抓得到。
+2. **顺序错、跟踪对**（`p0-1-slot-negative.log`，变异构建 `695e51513927ff7f`）：把 `returnSlot` 的雕法挪回 `method()`/`objectOf()` 之前 ⇒ `failures=19`、`slot_return_unconstructed` 非 0、退出码 1。这是同一句话的另一半：**先雕后验**会被 `ret_unconstructed` 点名。
+3. **复用槽的回归（本批自己踩到的红，也是最有价值的一条）**：`released` 一开始写成**粘性**的，于是 `walkIndexed`（`GodotContainers.kt`）那个被循环复用的元素槽在第一次 `destroy()` 之后再也释放不了任何东西 ⇒ `object_list_probe` `failures=5`、`slot_destroy_repeat=20→21`、`Gradient:3`（多一条活引用）、`2 ObjectDB instances were leaked at exit`（`p0-1-slot-objlist-regression.log`）。定位靠一次临时的 `traceRepeat()` 栈打印（**已在提交前删除**），六条栈全指向同一处：`walkIndexed` ← `ScriptCallFrame.arrayElements` ← `nodeListArg` ← 生成的 `objectliststore_kotlin_ids`。修法是让复用合法：`markConstructed()` **重新武装**槽（`released = false`），两个复用点（`walkIndexed` 的元素槽、`readDictionary` 的值槽）改用 `raw` + 每次 proc 之后标记。修完 `Gradient:2`、`released=2 left=0`、`ref_destroy=4`（与 HEAD 基线逐格相同）、`failures=0`、无泄漏。**普遍含义写进账本 KDoc**：`slot_alloc` 与 `slot_destroyed` **互不封顶**——前者按存储块数，后者按释放次数，一个被复用的槽一次分配、N 次释放，所以跑过容器遍历的进程 `slot_destroyed > slot_alloc` 是对的；任何拿这两格相等的断言都必须先说清它排除的是哪一种。
+
+**最终实测**：构建 `80fc259ec5190dbf`，`python3 dev.py check` **exit 0、56 场全绿**（`p0-1-slot-check.log`）；`api_probe` `API_RESULT failures=0` 且 M 五格如上（`p0-1-slot-after.log`）；`object_list_probe` `OBJLIST_RESULT failures=0`、`OBJLIST_REFS=size=2 refs=LabelSettings:2,Gradient:2`、`OBJLIST_RELEASED=released=2 left=0`、六格 `slot_destroy_skipped=0 slot_destroy_repeat=0 slot_return_unconstructed=0`（`p0-1-slot-objlist-after.log`）。**产物侧未重跑**（macOS/iOS/Android 的库与 `project_state` 指纹落后于工作树），与 #60 那条成对重导出的账一起收。
+
 - 旧登记按 owner ObjectID + resource ObjectID 匹配，不能区别同一节点 set_script 后的新旧脚本，也不能区分同一资源的多条持有引用。现由 OwnedRefs 产生唯一 ticket；每个 Kotlin GodotScript 有独立 referenceIdentity。生成的 ScriptObject.scriptUser 暴露实际用户对象，登记在 BindingLock 内核对 instanceStates[id].scriptUser === owner。检查与登记之间若宿主失效，登记失败并归还刚取得的引用。siFree 按旧脚本身份移除该实例全部 ticket，显式 release 只原子认领一个 ticket；引擎 unreference 在锁外执行，避免重入死锁。
 - 包装器 ownsReference 从 ticket 登记表读取，不保留宿主回收后仍为 true 的过期布尔值。release 不按 owner/resource 猜测哪条引用属于自己。公开 Callable 宿主入口也拒绝已卸载或已被替换的 Kotlin 用户对象。
 - classdb object_destroy 是直接 memdelete，不是 unreference。withInstantiated 的返回 Variant 仍持有 RefCounted 时，异常分支必须让 Variant 析构归还该引用；只对不受 Variant 管理的普通对象执行显式销毁。反例包含 instantiateRef(Node/Node2D) 及 instantiate(Resource/RefCounted)，预热后各循环 100 次，对比孤儿节点集合和引擎对象数。

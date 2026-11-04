@@ -226,8 +226,12 @@ internal fun SArg.build(mem: MemScope): VariantSlot? = when (this) {
         // why not `cachedStringName`, which would mangle any name outside Latin-1. A refused constructor leaves
         // the slot a well-formed NIL (the proc default-constructs before matching), so the caller's rollback
         // destroys nothing extra and the emission is refused by the null answer, counted `name_fail`.
-        val slot = VariantSlot.uninitialized(mem)
-        if (variantWriteStringName(slot.pointer, value)) slot else {
+        //
+        // `raw` rather than `uninitialized` because that guarantee only holds once the proc has been reached:
+        // [variantWriteStringName] also answers false from its two early returns, where nothing wrote this slot at
+        // all, and the `destroy()` below must not release it.
+        val slot = VariantSlot.raw(mem)
+        if (variantWriteStringName(slot, value)) slot else {
             KotlinScriptType.count("name_fail")
             slot.destroy()
             null
@@ -291,7 +295,9 @@ internal fun SArg.build(mem: MemScope): VariantSlot? = when (this) {
             val source = CallableBridge.incomingSource(wrapper.incomingId)
             if (source == null) null
             else {
-                val slot = VariantSlot.uninitialized(mem)
+                // `raw`: [variantCopyInto] answers false without touching the slot when `variant_new_copy` is
+                // missing, and the rollback below must not release storage nothing constructed.
+                val slot = VariantSlot.raw(mem)
                 if (variantCopyInto(slot, source)) slot else {
                     slot.destroy()
                     null

@@ -698,6 +698,7 @@ internal object KotlinScriptType {
             "signal_get_ok=$signalGetOk signal_get_fail=$signalGetFail " +
             "arity_ok=$arityOk arity_miss=$arityMiss arity_ambiguous=$arityAmbiguous " +
             "defaults_applied=$defaultsApplied variant_longs=$engineVariantLongs " +
+            "${SlotLedger.state()} " +
             "props=${propNamesText()} " +
             "method_list=$methodListCalls method_free=$methodFreeCalls " +
             "signal_list=$signalListCalls signal_appended=$signalAppended " +

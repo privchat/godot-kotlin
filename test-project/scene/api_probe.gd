@@ -39,12 +39,25 @@ extends Node
 #    whose object is gone, a hash this engine has no bind for, and a reader whose declared type the engine did not
 #    answer. All four raise inside Kotlin and are caught *inside* the script, so `boundary=` has to stay 0 — a
 #    refusal that escaped to the boundary would mean the guard is not the one we wrote.
+#  * **M** measures what a return slot costs, one generated call at a time. The positive and the engine's own
+#    refusal each carve exactly one return slot and release exactly one; the wrong class, the dead receiver and the
+#    stale hash are all refused *before* `object_method_bind_call` runs, so they carve none at all.
+#    `slot_return_carved` is the cell that moves if a refusal ever carves a return slot again and
+#    `slot_return_unconstructed` the one that moves if it then releases it; both are counted over return slots
+#    alone, because the stale hash makes the engine print an error, and printing an error asks every language for
+#    its backtrace — nine slots of this binding's own `debug_*` work, none of them a return slot.
 #  * **L** gives everything back and reads the ledger at rest.
 #
 # Every case ends with `API_LEDGER <case> obj_gone= delta= boundary=`. `delta=` is what makes a counter that moved
 # attributable to the case that moved it, and here the honest expectation is that it never moves: reading a member
 # through a dead id is refused by the liveness guard *before* the engine is called, so no return Variant is ever read
 # and no object answer can name something that has died.
+#
+# Every measurement in M prints two kinds of marker — `API_SLOTS <case> alloc= destroyed= skipped= repeat= ret=
+# ret_unconstructed=` for the process-wide ledger and `API_SLOT_CALL <case> slots=carved/released/skipped/repeated
+# ret=carved/unconstructed answer=` for each single generated call — and `dev.py` re-derives the arithmetic instead
+# of trusting this file: the markers are what make the case load-bearing, because a driver that never reached them
+# would still print `failures=0`.
 
 const STORE_PATH := "res://scripts/api_store.kt"
 
@@ -298,9 +311,106 @@ func _ready() -> void:
 
 	_check(_ledger("K"), "K", "the type-mismatch refusal escaped to the boundary")
 
+	# M: what a return slot costs, measured one generated call at a time.
+	#
+	# `object_method_bind_call` placement-constructs its return unconditionally —
+	# `memnew_placement(r_return, Variant(mb->call(o, args, p_arg_count, error)))`,
+	# core/extension/gdextension_interface.cpp:1341 — so a call the engine *answers*, including one it refuses in
+	# its own call error, owes exactly one release; and a call this binding refuses before the proc runs owes none,
+	# because nothing was ever constructed. Those are different facts and need different measurements, which is why
+	# the `slot_*` trio in api_store.kt exists beside H/I/J above: those cases create, name and parent nodes as they
+	# go, so a delta taken around them is the sum of everything they touched.
+	#
+	# The bracket itself has to be taken *inside* Kotlin, by `api_store.kt`'s `measured`. One `store.call(...)` from
+	# here spends on the order of a hundred slots in the dispatch path — the argument read, the string answer, the
+	# `Callable` hop — before `callGenerated` carves its single return slot, so a delta measured from GDScript
+	# describes the boundary and not the thing under test. What this file asserts is therefore the `slots=` and
+	# `ret=` suffixes each measured call reports for itself, plus a process-wide bracket over the whole block to
+	# catch a suffix that under-reports.
+	#
+	# "It did not crash" is not the assertion, and cannot be: on a single-precision build a NIL Variant is four zero
+	# bytes, `memScoped` frames usually leave zeros, and `variant_destroy` over zeros destroys a NIL and prints
+	# nothing. The old order — return slot carved first, `method()`/`objectOf()` evaluated inside the argument list,
+	# `finally { result.destroy() }` unconditional — was therefore invisible on a wrong hash, a wrong class and a
+	# dead receiver alike, and that is measured rather than argued: with the old order restored, every release-side
+	# cell stays 0, `slot_alloc == slot_destroyed`, and the run prints nothing at all
+	# (logs/qoder-parity/p0-1-slot-before.log). `slot_return_carved` is what makes that shape visible, and
+	# `slot_return_unconstructed` what makes the order-alone regression visible once the tracking is right
+	# (logs/qoder-parity/p0-1-slot-negative.log).
+	var slotLabel := Label.new()
+	slotLabel.name = "ProbeSlotLabel"
+	slotLabel.text = "slot"
+	host.add_child(slotLabel)
+	var slotTimer := Timer.new()
+	slotTimer.name = "ProbeSlotTimer"
+	host.add_child(slotTimer)
+	# Never parented: this one exists only to become a dead id, and freeing a node that is in the tree would spend
+	# the measurement on exit notifications instead of on the call.
+	var slotDoomed := Label.new()
+	slotDoomed.text = "doomed"
+	var doomedId := slotDoomed.get_instance_id()
+	slotDoomed.free()
+
+	var slotsBefore := _slots("M0")
+
+	# M1 — the positive: the proc runs, so one slot is carved and one is released, and that slot is the return slot.
+	var m1 := _slot_call("M1", str(store.call("slot_read", slotLabel.get_instance_id())))
+	_check(m1.answer == "slot", "M", "the measured generated read did not answer the label's text: %s" % m1.answer)
+	_check(m1.carved == 1.0 and m1.released == 1.0, "M",
+		"a generated call that answered carved %s slots and released %s, expected one of each"
+			% [m1.carved, m1.released])
+	_check(m1.ret == 1.0, "M", "a generated call that answered carved %s return slots, expected 1" % m1.ret)
+
+	# M2 — the wrong class: `objectOf` refuses before the proc, so no return slot ever exists.
+	var m2 := _slot_call("M2", str(store.call("slot_read", slotTimer.get_instance_id())))
+	_check(m2.answer.contains("is not a Label"), "M", "the class guard did not refuse: %s" % m2.answer)
+	_check(m2.carved == 0.0 and m2.ret == 0.0, "M",
+		"a wrong-class refusal carved %s slots, %s of them return slots" % [m2.carved, m2.ret])
+
+	# M3 — the dead receiver: `objectOf` refuses on the id lookup, again before the proc.
+	var m3 := _slot_call("M3", str(store.call("slot_read", doomedId)))
+	_check(m3.answer.contains("is no longer alive"), "M", "the liveness guard did not refuse: %s" % m3.answer)
+	_check(m3.carved == 0.0 and m3.ret == 0.0, "M",
+		"a dead-receiver refusal carved %s slots, %s of them return slots" % [m3.carved, m3.ret])
+
+	# M4 — the stale hash: `method` refuses, the earliest of the three guards. The engine prints its own miss for a
+	# hash with no bind, which is the second `expected_errors` line this scene allows, and that print re-enters this
+	# binding's `debug_*` virtuals for the Kotlin backtrace — nine slots of its own, all constructed and released.
+	# So `carved` is deliberately *not* pinned here; `ret` is, and `_slot_call` has already required
+	# `carved == released` with `skipped == repeat == 0`, which is the whole of what this case owes.
+	var m4 := _slot_call("M4", str(store.call("slot_stale_hash", slotLabel.get_instance_id())))
+	_check(m4.answer.contains("Missing Godot method Label.get_text"), "M",
+		"a wrong hash did not fail the bind lookup: %s" % m4.answer)
+	_check(m4.ret == 0.0, "M", "a stale-hash refusal carved %s return slots" % m4.ret)
+
+	# M5 — the engine's own refusal. `Label.set_text` called with no argument is a bind the engine finds and an
+	# arity it rejects, so the proc *ran*: the slot holds the NIL `mb->call` returned and owes its release exactly
+	# like a real answer. This is the case that separates "the proc ran" from "the call succeeded".
+	var m5 := _slot_call("M5", str(store.call("slot_engine_refused", slotLabel.get_instance_id())))
+	_check(m5.answer.contains("engine call error"), "M",
+		"an arity the engine rejects did not come back as a call error: %s" % m5.answer)
+	_check(m5.carved == 1.0 and m5.released == 1.0, "M",
+		"a call the engine refused carved %s slots and released %s, expected one of each"
+			% [m5.carved, m5.released])
+	_check(m5.ret == 1.0, "M", "a call the engine refused carved %s return slots, expected 1" % m5.ret)
+
+	# The process-wide cross-check on the five brackets above. Every slot carved anywhere between M0 and M6 — the two
+	# return slots, the nine the stale-hash diagnostic spent, plus whatever the dispatch path itself costs — was
+	# released inside the same window. This is what stops a `slots=` suffix that reports 1/1/0/0 while the call
+	# actually leaked: the suffix is taken inside Kotlin, so only a bracket over the whole block can see a slot the
+	# suffix itself forgot to count.
+	var slotsAfter := _slots("M6")
+	_check(slotsAfter.alloc - slotsBefore.alloc == slotsAfter.destroyed - slotsBefore.destroyed, "M",
+		"the measured block carved %s slots and released %s" % [slotsAfter.alloc - slotsBefore.alloc,
+			slotsAfter.destroyed - slotsBefore.destroyed])
+	_check(slotsAfter.alloc - slotsBefore.alloc >= 11.0, "M",
+		("the five measured calls carved %s slots between them, fewer than the two that answered plus the nine " +
+			"the stale-hash diagnostic spent") % (slotsAfter.alloc - slotsBefore.alloc))
+	_check(_ledger("M"), "M", "a measured slot case escaped to the boundary")
+
 	# L: give everything back and read the ledger at rest.
 	for who in ["ProbeTimer", "ProbeLabel", "ProbePanel", "branch", "ProbeWrongTimer", "ProbeObject",
-			"ProbeFlagTimer1", "ProbeFlagTimer2"]:
+			"ProbeFlagTimer1", "ProbeFlagTimer2", "ProbeSlotLabel", "ProbeSlotTimer"]:
 		_free_child(who)
 	await get_tree().process_frame
 	var tail_before := _probe()
@@ -328,6 +438,21 @@ func _ready() -> void:
 	_check(_value(tail, "api_call_refused=") == 0.0, "L", "a generated call refused to write an argument: %s" % tail)
 	_check(_value(tail, "owned_open=") == _value(tail, "owned_released=") + _value(tail, "owned_dropped_on_free="),
 		"L", "an owned reference never closed: %s" % tail)
+	# The two slot cells that must never move, asserted on the tail rather than only per case, so a run that moved
+	# one and moved it back cannot pass — the same shape as `boundary=` above. `slot_alloc` is deliberately *not*
+	# compared with `slot_destroyed` here: a writer that refuses before it reaches a slot (`variantWriteString`
+	# answering false because a constructor proc is missing) leaves storage nothing constructed, and unconstructed
+	# storage inside a `memScoped` frame needs no release, so alloc may legitimately outrun destroyed. What must
+	# never happen is releasing something that was never constructed, or releasing one slot twice.
+	_check(_value(tail, "slot_destroy_skipped=") == 0.0, "L",
+		"a Variant slot nothing constructed was released: %s" % tail)
+	_check(_value(tail, "slot_destroy_repeat=") == 0.0, "L",
+		"a Variant slot was released twice: %s" % tail)
+	# The return slot's own cell, on the tail for the same reason: `slot_destroy_skipped` is process-wide, and a
+	# refusal that dragged the engine's diagnostic path in with it spends slots of its own, so the cell that says
+	# "no generated call ever released an unconstructed return slot" has to be counted over return slots alone.
+	_check(_value(tail, "slot_return_unconstructed=") == 0.0, "L",
+		"a generated return slot was released unconstructed: %s" % tail)
 	_finish()
 
 func _finish() -> void:
@@ -349,6 +474,83 @@ func _ledger(case: String) -> bool:
 	lastObjGone = gone
 	print("API_LEDGER ", case, " obj_gone=", gone, " delta=", lastGoneDelta, " boundary=", _value(state, "boundary="))
 	return _value(state, "boundary=") == 0.0
+
+## The six Variant-slot counters, read process-wide. `skipped`, `repeat` and `ret_unconstructed` are the three that
+## must stay 0 everywhere; `alloc` and `destroyed` are only comparable as a bracket over a whole block, because one
+## `store.call(...)` from GDScript spends on the order of a hundred slots in the dispatch path before `callGenerated`
+## carves its one return slot. Per-call attribution is [_slot_call]'s job, taken inside Kotlin.
+func _slots(case: String) -> Dictionary:
+	var state := _probe()
+	# Guarded because `_value` answers -1.0 for a key it cannot find: against a binary built before the ledger
+	# existed, every delta below would come out 0.0 and every M assertion would pass without measuring anything.
+	_check(state.contains("slot_return_unconstructed="), case,
+		"the running binary reports no Variant-slot ledger: %s" % state)
+	var snapshot := {
+		"alloc": _value(state, "slot_alloc="),
+		"destroyed": _value(state, "slot_destroyed="),
+		"skipped": _value(state, "slot_destroy_skipped="),
+		"repeat": _value(state, "slot_destroy_repeat="),
+		"ret": _value(state, "slot_return_carved="),
+		"ret_unconstructed": _value(state, "slot_return_unconstructed="),
+	}
+	print("API_SLOTS ", case, " alloc=", snapshot.alloc, " destroyed=", snapshot.destroyed,
+		" skipped=", snapshot.skipped, " repeat=", snapshot.repeat,
+		" ret=", snapshot.ret, " ret_unconstructed=", snapshot.ret_unconstructed)
+	_check(snapshot.skipped == 0.0, case, "a Variant slot nothing constructed was released: %s" % state)
+	_check(snapshot.repeat == 0.0, case, "a Variant slot was released twice: %s" % state)
+	_check(snapshot.ret_unconstructed == 0.0, case,
+		"a generated return slot was released unconstructed: %s" % state)
+	return snapshot
+
+## One measured generated call. `api_store.kt`'s `measured` appends
+## ` slots=carved/released/skipped/repeated ret=returnCarved/returnUnconstructed` for the single `EngineCall` it
+## wrapped; this checks the four invariants that hold for *every* call, prints the pair as an `API_SLOT_CALL` marker
+## for `dev.py` to re-derive, and answers a dictionary holding the six numbers plus the call's own text with the
+## suffix stripped so the case can still assert what the call said.
+##
+## The four invariants are here rather than per case because they are the ones a case could not honestly waive:
+## nothing unconstructed was released, nothing was released twice, no return slot was released unconstructed, and
+## every slot the call carved it also released. What each case adds on top is its own `ret` — and only where the
+## process-wide `carved` is itself pinnable, its `carved` too. `slot_stale_hash` is the case that cannot pin
+## `carved`: the engine answers a hash it does not have with an `ERR_PRINT`, `_err_print_error` asks every language
+## for its backtrace, and this binding's `debug_*` virtuals carve nine slots of their own getting there. Those nine
+## are all constructed and released, and none is a return slot, so `ret=0/0` is the claim and `carved == released`
+## is the check that the diagnostic path did not leak.
+func _slot_call(case: String, answer: String) -> Dictionary:
+	const marker := " slots="
+	var missing := {"answer": answer, "carved": -1.0, "released": -1.0, "skipped": -1.0, "repeat": -1.0,
+		"ret": -1.0, "ret_unconstructed": -1.0}
+	var at := answer.find(marker)
+	# Guarded for the same reason `_slots` is: without the suffix there is nothing to compare, and an assertion built
+	# on a missing key would pass against an older binary.
+	_check(at >= 0, case, "the measured call reported no slot accounting: %s" % answer)
+	if at < 0:
+		return missing
+	var cells := answer.substr(at + marker.length()).split(" ")
+	if cells.size() != 2:
+		_check(false, case, "the slot accounting is not `slots=… ret=…`: %s" % answer)
+		return missing
+	var slots := cells[0].split("/")
+	var ret := cells[1].substr(len("ret=")).split("/")
+	if slots.size() != 4 or ret.size() != 2:
+		_check(false, case, "the slot accounting is not four cells and two: %s" % answer)
+		return missing
+	var measured := {
+		"answer": answer.substr(0, at),
+		"carved": float(slots[0]),
+		"released": float(slots[1]),
+		"skipped": float(slots[2]),
+		"repeat": float(slots[3]),
+		"ret": float(ret[0]),
+		"ret_unconstructed": float(ret[1]),
+	}
+	print("API_SLOT_CALL ", case, " slots=", cells[0], " ret=", ret[0], "/", ret[1], " answer=", measured.answer)
+	_check(measured.skipped == 0.0, case, "a Variant slot nothing constructed was released: %s" % answer)
+	_check(measured.repeat == 0.0, case, "a Variant slot was released twice: %s" % answer)
+	_check(measured.ret_unconstructed == 0.0, case, "a generated return slot was released unconstructed: %s" % answer)
+	_check(measured.carved == measured.released, case,
+		"one generated call carved %s slots and released %s" % [measured.carved, measured.released])
+	return measured
 
 func _free_child(who: String) -> void:
 	var node = host.get_node_or_null(who)

@@ -130,6 +130,8 @@ C# 基线：新建/挂载 `.cs`、Inspector 对全部导出类型（标量、对
 | 6.10 ABI 见证 | 双精度构建 | 无此问题 | `reportAbiWitness()` 查 `CaretInfo`，双精度拒绝注册 | 代码完成 | 拒绝分支本身未实测（无 double 构建） |
 | 6.11 bind/CONNECT_PERSIST 尾参 | `connect(cb, flags)` 带绑定参数 | 是 | 三个面各自独立，不要合并：**(a) 已实测** `store.kotlin_add.bind(2, 40).call()`==42 且 `is_valid()`；**(b) 已实测到存盘重开**——带 `CONNECT_PERSIST` 的连接经 `SceneState::pack` 进 `.tscn`，**释放 `PackedScene`、销毁整个原场景、`load()`+`instantiate()` 重开后仍然发射命中**（`hits` 5→8），没带这一位的连接保持 0；`get_signal_connection_list` 的 `flags` 位同样保住（`desktop:member_probe` M 组只到这一层）；**(c) 未测** bind 过的连接在发射时把绑定尾参追加进同一个 `p_args`、从而进 Kotlin 闭包的 `SignalArgs`（§5quaterdecies 那条 `[假设]` 仍未消）；`bind_dead`/`bind_interrupt`/`call_deferred` 亦未测 | 桌面验证(子集 a+b) + iOS模拟器验证(flag 位面) | `desktop:member_probe@81f9fc13259d40d1` M 组、`desktop:export_probe@4801105586574fb9` f 组（存盘重开）、`ios:probes:member_probe`；`(c)` 与编辑器 GUI 里的"勾选 Persist 后点 Connect"另测 |
 
+| 6.12 Variant 槽构造/析构记账 | 生成调用、容器遍历、拒绝路径 | 无此问题（C# 侧由 marshaler + GC 负责，不暴露槽） | 槽只在 proc 真的构造过之后才释放；`VariantSlot` 四工厂把承诺写进类型（`uninitialized`/`permanent` 承诺"下一句就是无条件构造的 proc"，`raw`/`returnSlot` 欠一次 `markConstructed()`），六格账本 `slot_alloc`/`slot_destroyed`/`slot_destroy_skipped`/`slot_destroy_repeat`/`slot_return_carved`/`slot_return_unconstructed`；`callGenerated` 先解析 bind 与 receiver **再**雕返回槽；被循环复用的槽靠 `markConstructed()` 重新武装（一次分配、N 次释放） | 桌面验证 | `desktop:api_probe` 用例 M 五次测量调用（M2 错类/M3 死 receiver `0/0/0/0 ret=0/0`＝未构造槽不析构，M1 正常/M5 引擎拒绝 `1/1/0/0 ret=1/0`＝恰好一次）+ `desktop:object_list_probe`；三份负例 `logs/qoder-parity/p0-1-slot-{before,negative,objlist-regression}.log`；机制见 docs/M2_SCRIPT_LANGUAGE_ABI.md §5novemviginties。`[未验证]` 产物侧（macOS/iOS/Android）未随本批重跑 |
+
 ## 7. 发布
 
 | 能力 | 触发动作 | C# 基线 | Kotlin 要求 | 状态 | 证据 / 缺口 |

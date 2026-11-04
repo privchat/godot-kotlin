@@ -312,9 +312,10 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # queue is what prints it; the `boundary_sites=` counter is the assertion that it happened.
         "export_probe": [r"Error calling deferred method: 'Node2D\(export_holder\.kt\)::kotlin_state': Method not found"],
         # J asks for a hash this engine has no bind for, and the engine itself prints the miss before our reader turns
-        # it into "Missing Godot method". Nothing else may error: the first run of this case also carried 24
+        # it into "Missing Godot method". M4 asks for the same stale triple with nothing else in the call, so the
+        # miss prints twice — once per lookup. Nothing else may error: the first run of this case also carried 24
         # `Getting Variant conversion function with invalid type` lines, which were this binding asking the engine for
-        # a NIL conversion function on every `void` return. The count below pins that case J's line is the only one.
+        # a NIL conversion function on every `void` return. The count below pins that these two are the only lines.
         "api_probe": [r"Method 'Label\.get_text' has changed and no compatibility fallback has been provided"],
         # Case C hands eleven counts that fall outside every window under the name and case I three values the
         # declared type refuses. Each line is GDScript's `_get_call_error` for a call this driver asked for; the
@@ -374,10 +375,76 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         if reported != 2:
             raise RuntimeError(f"{name}: {reported} engine error lines, expected the two the refused path asks for")
     elif scene == "api_probe":
-        # Case J's engine line is the only error this scene may print.
-        if reported != 1:
-            raise RuntimeError(f"{name}: {reported} engine error lines, expected the one case J asks for")
+        # Case J and case M4 each ask for a stale `Label.get_text` hash, and the engine prints the miss for each.
+        if reported != 2:
+            raise RuntimeError(f"{name}: {reported} engine error lines, expected the two stale-hash lookups ask for")
     if scene == "api_probe":
+        # M is the Variant-slot accounting case, and the markers are what make it load-bearing — a driver that never
+        # reached them would still print `failures=0`. The arithmetic is re-derived here rather than trusted from the
+        # scene's own `_check`s, because the claim is about the binding, not about the driver.
+        #
+        # There are two kinds of marker, and the split is not decoration. `API_SLOTS` is the *process-wide* ledger;
+        # one `store.call(...)` from GDScript spends on the order of a hundred slots in the dispatch path before
+        # `callGenerated` carves its single return slot, so a process-wide delta around one call measures the
+        # boundary. Per-call attribution therefore comes from `API_SLOT_CALL`, whose `slots=`/`ret=` suffixes
+        # `api_store.kt`'s `measured` takes around the one `EngineCall` it wrapped, inside Kotlin.
+        number = r"\d+(?:\.\d+)?"
+        ledger = re.findall(
+            rf"^API_SLOTS (M\d+) alloc=({number}) destroyed=({number}) skipped=({number}) "
+            rf"repeat=({number}) ret=({number}) ret_unconstructed=({number})$", output, re.MULTILINE)
+        if [found[0] for found in ledger] != ["M0", "M6"]:
+            raise RuntimeError(f"{name}: the slot ledger printed {[found[0] for found in ledger]}, expected M0 and M6")
+        if any(float(found[3]) or float(found[4]) or float(found[6]) for found in ledger):
+            raise RuntimeError(f"{name}: a Variant slot was released unconstructed or twice: {ledger}")
+        calls = re.findall(
+            rf"^API_SLOT_CALL (M\d) slots=(\d+)/(\d+)/(\d+)/(\d+) ret=(\d+)/(\d+) answer=(.*)$",
+            output, re.MULTILINE)
+        if [found[0] for found in calls] != ["M1", "M2", "M3", "M4", "M5"]:
+            raise RuntimeError(f"{name}: the measured calls printed {[found[0] for found in calls]}, expected M1..M5")
+        # M1 is the positive and M5 the engine's own refusal; both reach `object_method_bind_call`, which
+        # placement-constructs its return unconditionally (core/extension/gdextension_interface.cpp:1341), so each
+        # owes exactly one carve and one release. M2 (wrong class), M3 (dead receiver) and M4 (stale hash) are
+        # refused by `objectOf`/`method`, both of which now resolve before the slot exists, so no return slot is
+        # carved at all. "It did not crash" is not the evidence and cannot be: a NIL Variant is four zero bytes on a
+        # single-precision build, a `memScoped` frame usually leaves zeros, and `variant_destroy` over zeros destroys
+        # a NIL and prints nothing — so the old order was invisible rather than merely survivable.
+        #
+        # `ret` is what carries that, not `slots`: a stale hash makes the engine `ERR_PRINT`, `_err_print_error` asks
+        # every registered language for its backtrace (core/error/error_macros.cpp:126), and this binding's own
+        # `debug_*` virtuals carve nine slots getting there. All nine are constructed and released and none is a
+        # return slot, so M4 pins `ret` and the two invariants below rather than a `carved` that belongs to the
+        # diagnostic path.
+        for case, carved, released, skipped, repeated, ret, ret_unconstructed, answer in calls:
+            if int(skipped) or int(repeated) or int(ret_unconstructed):
+                raise RuntimeError(f"{name}: {case} released a slot nothing constructed, or one twice, or a "
+                                   f"generated return slot unconstructed: slots={carved}/{released}/{skipped}/"
+                                   f"{repeated} ret={ret}/{ret_unconstructed} answer={answer!r}")
+            if int(carved) != int(released):
+                raise RuntimeError(f"{name}: {case} carved {carved} slots and released {released} around one "
+                                   f"generated call that answered {answer!r}")
+        returns = {found[0]: int(found[5]) for found in calls}
+        carved_by_case = {found[0]: int(found[1]) for found in calls}
+        expected = {"M1": (1, 1), "M2": (0, 0), "M3": (0, 0), "M5": (1, 1)}
+        for case, (want_carved, want_returned) in expected.items():
+            if returns[case] != want_returned or carved_by_case[case] != want_carved:
+                raise RuntimeError(f"{name}: {case} carved {carved_by_case[case]} slots and {returns[case]} return "
+                                   f"slots around one generated call, expected {want_carved} and {want_returned}")
+        if returns["M4"] != 0:
+            raise RuntimeError(f"{name}: M4 carved {returns['M4']} return slots — a stale-hash refusal reached "
+                               f"`object_method_bind_call`")
+        # The bracket over the whole block, which is the only place a slot the per-call suffix forgot to count can
+        # still be seen: everything carved between M0 and M6 — the two return slots, the nine the stale-hash
+        # diagnostic spent, plus whatever the dispatch path costs — was released inside the same window.
+        before, after = ledger
+        carved_total = float(after[1]) - float(before[1])
+        released_total = float(after[2]) - float(before[2])
+        if carved_total != released_total or carved_total < 11:
+            raise RuntimeError(f"{name}: the measured block carved {carved_total} slots and released "
+                               f"{released_total}, expected the same number and at least the two that answered "
+                               f"plus the nine the stale-hash diagnostic spent")
+        if float(after[5]) - float(before[5]) != 2:
+            raise RuntimeError(f"{name}: the measured block carved {float(after[5]) - float(before[5])} return "
+                               f"slots, expected the two generated calls that reached the proc")
         # B4's cross-check: the running binary prints the surface its own generated table carries, and that line has
         # to be the surface `:generateEngineApi` wrote into the coverage report. A dylib built from one table and
         # tested against another is the failure this batch would rather not discover by reading two files. It runs in

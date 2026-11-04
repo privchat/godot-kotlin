@@ -2,6 +2,7 @@ package godot.binding
 
 import godot.gdext.*
 import kotlinx.cinterop.*
+import kotlin.concurrent.AtomicLong
 
 /**
  * A StringName in engine-addressable storage. `p_is_static` is false, so the engine owns a copy and
@@ -109,24 +110,40 @@ internal fun variantWriteString(dest: GDExtensionUninitializedVariantPtr?, value
  * which is why the destination must be a slot known to be empty — an engine return slot arrives live **and NIL**,
  * and a NIL Variant holds no resources, exactly the condition [variantWriteString] documents. A failed match still
  * leaves the slot a well-formed NIL, so a caller that writes NIL afterwards is redundant rather than unsafe.
+ *
+ * [onConstructed] runs immediately after the placement-construct above, and only then: the two early `return false`
+ * branches leave [dest] as they found it, so a caller that owns [dest] as a [VariantSlot] cannot release it. The
+ * slot overload passes `markConstructed`, which is the difference between a refused name costing one skipped
+ * release and one release of storage nothing ever wrote.
  */
 @OptIn(ExperimentalForeignApi::class)
-internal fun variantWriteStringName(dest: GDExtensionUninitializedVariantPtr?, value: String): Boolean {
+internal fun variantWriteStringName(
+    dest: GDExtensionUninitializedVariantPtr?,
+    value: String,
+    onConstructed: () -> Unit = {},
+): Boolean {
     if (dest == null) return false
     val construct = Gd.variantConstruct ?: return false
     memScoped {
-        val source = VariantSlot.uninitialized(this)
+        val source = VariantSlot.raw(this)
         if (!variantWriteString(source.pointer, value)) return false
+        source.markConstructed()
         val arguments = allocArray<GDExtensionConstVariantPtrVar>(1).also { it[0] = source.pointer }
         val error = alloc<GDExtensionCallError>()
         // Written first: the proc only fills the struct on the paths it knows about, and a stack leftover read
         // back as OK would report a refused name as a successful one.
         error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
         construct.invoke(GDEXTENSION_VARIANT_TYPE_STRING_NAME, dest, arguments, 1, error.ptr)
+        onConstructed()
         source.destroy()
         return error.error == GDEXTENSION_CALL_OK
     }
 }
+
+/** [variantWriteStringName] into a slot this binding carved, so the slot learns whether the proc reached it. */
+@OptIn(ExperimentalForeignApi::class)
+internal fun variantWriteStringName(dest: VariantSlot, value: String): Boolean =
+    variantWriteStringName(dest.pointer, value) { dest.markConstructed() }
 
 /**
  * A `Callable` or `Signal` Variant naming one member of [owner], written into the empty slot [dest].
@@ -158,11 +175,12 @@ internal fun variantWriteObjectMember(
         val objectSlot = VariantSlot.uninitialized(this)
         val ownerHolder = alloc<COpaquePointerVar>().also { it.value = owner }
         toObject.invoke(objectSlot.pointer, ownerHolder.ptr)
-        val nameSlot = VariantSlot.uninitialized(this)
+        val nameSlot = VariantSlot.raw(this)
         if (!variantWriteString(nameSlot.pointer, name)) {
             objectSlot.destroy()
             return false
         }
+        nameSlot.markConstructed()
         val arguments = allocArray<GDExtensionConstVariantPtrVar>(2).also {
             it[0] = objectSlot.pointer
             it[1] = nameSlot.pointer
@@ -283,19 +301,148 @@ internal const val VARIANT_LONGS = 4
  */
 internal var engineVariantLongs = 0L
 
+/**
+ * What every [VariantSlot] did, counted — the judge for "a Variant is released exactly when it was constructed".
+ *
+ * The numbers exist because "it did not crash" is not an answer: `variant_destroy` on a slot no engine proc
+ * ever constructed reads whatever the `memScoped` block left at those 32 bytes, and on a single-precision build a
+ * NIL Variant is four zero bytes — so garbage that happens to read as type 0 destroys as NIL and prints nothing.
+ * A driver can only tell a correct release from a lucky one by counting.
+ *
+ *  * `slot_alloc` — slots carved. Neither number bounds the other, and a driver that compares them has to say which
+ *    of the two reasons it is excluding:
+ *    * `slot_alloc` larger — a writer that answers `false` before it reaches the slot (`variantWriteString`
+ *      returning early on a missing constructor, Marshalling.kt:84-90) leaves it unconstructed, and unconstructed
+ *      storage in a `memScoped` block needs no release.
+ *    * `slot_destroyed` larger — a slot a walk **reuses**, which [VariantSlot.markConstructed] re-arms: one
+ *      allocation, one release per construction. `walkIndexed` reads N array elements through one slot and owes N
+ *      releases, so a run that walks containers ends with `slot_destroyed` above `slot_alloc` and is correct.
+ *  * `slot_destroyed` — Variants handed to `variant_destroy`.
+ *  * `slot_destroy_skipped` — `destroy()` called on a slot nothing had constructed. **Must stay 0.** This is the
+ *    counter that fires if a call site ever allocates a return slot before resolving the method bind and the
+ *    receiver it is about to pass, the shape `NodeAccess.callGenerated` had.
+ *  * `slot_destroy_repeat` — `destroy()` called twice on one slot with no re-arm in between. **Must stay 0.** A
+ *    second `variant_destroy` on an already-released Variant is the same class of read as the skip above.
+ *  * `slot_return_carved` / `slot_return_unconstructed` — the same two facts, counted only over the return slot of a
+ *    generated call ([VariantSlot.returnSlot]). Two separate reasons, both measured
+ *    (logs/qoder-parity/p0-1-slot-before.log, -negative.log, -after.log):
+ *    * They cannot be read off the process-wide totals, because a refusal can drag the engine's own diagnostic path
+ *      in with it. Asking `classdb_get_method_bind` for a hash the pinned engine does not have makes the engine
+ *      `ERR_PRINT`, and `_err_print_error` asks every registered language for its backtrace
+ *      (`ScriptServer::capture_script_backtraces`, core/error/error_macros.cpp:126) — so the stale-hash case carves
+ *      nine slots in this binding's `debug_*` virtuals before `method()` has answered. All nine are constructed and
+ *      released and none of them is a return slot.
+ *    * The release-side cells alone do not catch the regression. Restoring the old order *and* the old "the next
+ *      statement constructs it" promise leaves `slot_alloc == slot_destroyed` with `slot_destroy_skipped` and
+ *      `slot_destroy_repeat` both at 0 and prints nothing at all: `variant_destroy` over 32 bytes nothing
+ *      constructed reads the zeros a `memScoped` frame usually leaves, destroys a NIL, and moves on. Only
+ *      `slot_return_carved` — a refusal that carved a return slot it had no business carving — names it. With the
+ *      order wrong but the tracking right, `slot_return_unconstructed` fires instead, which is the second half of
+ *      the same claim.
+ *
+ * `AtomicLong`, not [BindingLock]: `destroy()` calls `variant_destroy`, and the lock's first rule is that no
+ * locked region reaches the engine (BindingLock.kt:29-33). Slot traffic is also worker-thread traffic —
+ * `ResourceFormatLoader::_load` builds container slots on a pool thread — so the counters cannot be plain fields.
+ */
+internal object SlotLedger {
+    private val allocations = AtomicLong(0)
+    private val destroys = AtomicLong(0)
+    private val skips = AtomicLong(0)
+    private val repeats = AtomicLong(0)
+    private val returns = AtomicLong(0)
+    private val returnsUnconstructed = AtomicLong(0)
+
+    fun allocated() { allocations.incrementAndGet() }
+    fun destroyed() { destroys.incrementAndGet() }
+    fun skipped() { skips.incrementAndGet() }
+    fun repeated() { repeats.incrementAndGet() }
+    fun returnCarved() { returns.incrementAndGet() }
+    fun returnUnconstructed() { returnsUnconstructed.incrementAndGet() }
+
+    /**
+     * The six counters as numbers, in the order [state] prints them.
+     *
+     * For a caller that has to bracket *one* operation and report the difference, which the drivers cannot do from
+     * outside: a GDScript `store.call("slot_read", id)` costs on the order of a hundred slots in the dispatch path
+     * before `callGenerated` carves its one return slot, so a delta taken around the whole call measures the
+     * boundary rather than the thing under test.
+     */
+    fun reading(): LongArray = longArrayOf(allocations.value, destroys.value, skips.value, repeats.value,
+        returns.value, returnsUnconstructed.value)
+
+    fun state(): String = "slot_alloc=${allocations.value} slot_destroyed=${destroys.value} " +
+        "slot_destroy_skipped=${skips.value} slot_destroy_repeat=${repeats.value} " +
+        "slot_return_carved=${returns.value} slot_return_unconstructed=${returnsUnconstructed.value}"
+}
+
+/**
+ * 32 bytes of Variant storage plus the answer to one question: has an engine proc constructed into it yet?
+ *
+ * [uninitialized] and [permanent] promise "yes, the next statement is an engine proc that constructs
+ * unconditionally" — true of `variant_from_type_constructor`, of `variant_construct`
+ * (`memnew_placement(r_base, Variant)` before any matching, gdextension_interface.cpp:838) and of
+ * `object_method_bind_call` (`memnew_placement(r_return, Variant(mb->call(…)))`, gdextension_interface.cpp:1335-1348,
+ * so even a call error leaves a live Variant). [raw] makes no promise and requires [markConstructed]; it is the
+ * form for a slot whose construction is separated from its allocation by anything that can throw, and for a slot a
+ * loop reuses — [markConstructed] re-arms it, so `destroy` after each iteration releases that iteration's Variant
+ * and nothing else. [returnSlot] is [raw] counted separately, for the one slot whose accounting a driver has to be
+ * able to read on its own.
+ */
 @OptIn(ExperimentalForeignApi::class)
 internal class VariantSlot private constructor(
     private val storage: CPointer<LongVar>,
     private val ownsStorage: Boolean,
+    constructed: Boolean,
+    private val isReturn: Boolean = false,
 ) {
     val pointer: COpaquePointer get() = storage.reinterpret()
+    private var constructed = constructed
+    private var released = false
     private var storageFreed = false
 
-    /** Releases the Variant and, for a [permanent] slot, the heap block that holds it. */
+    init {
+        SlotLedger.allocated()
+        if (isReturn) SlotLedger.returnCarved()
+    }
+
+    /**
+     * Records that an engine proc has constructed a Variant into this slot, and re-arms it after a [destroy].
+     *
+     * The re-arm is what makes a reused slot honest: `variant_get_indexed` and `variant_get_keyed` both take a
+     * `GDExtensionUninitializedVariantPtr` and placement-construct unconditionally
+     * ([core/extension/gdextension_interface.cpp:436](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L436),
+     * [:445](file:///Users/brian/projects/MMORPG/godot/core/extension/gdextension_interface.cpp#L445)), so a walk that
+     * reads N elements through one slot owes N releases — one per construction, not one per allocation. Without it,
+     * the flag below read "already released" from the first iteration onwards and every element after the first
+     * leaked its Variant, which a `List<RefCounted>` answers as a reference count one higher than the list is long.
+     */
+    fun markConstructed() {
+        constructed = true
+        released = false
+    }
+
+    /**
+     * Releases the Variant if there is one and, for a [permanent] slot, the heap block that holds it.
+     *
+     * The `released` and `constructed` tests are the whole point: neither a second release of the *same* Variant nor
+     * a release of unconstructed storage reaches the engine, and each refusal is counted so a driver can fail on it
+     * rather than inherit whatever the leftover bytes happened to be. A reuse is not a second release of the same
+     * Variant — [markConstructed] clears the flag first.
+     */
     fun destroy() {
-        Gd.variantDestroy?.invoke(pointer)
-        // Guarded separately from the Variant release because the scratch callers already destroy a slot twice
-        // on one branch (`returnContainer`), and a double `nativeHeap.free` is worse than a double destroy.
+        when {
+            released -> SlotLedger.repeated()
+            !constructed -> {
+                SlotLedger.skipped()
+                if (isReturn) SlotLedger.returnUnconstructed()
+            }
+            else -> {
+                Gd.variantDestroy?.invoke(pointer)
+                constructed = false
+                released = true
+                SlotLedger.destroyed()
+            }
+        }
         if (ownsStorage && !storageFreed) {
             storageFreed = true
             nativeHeap.free(storage)
@@ -303,14 +450,25 @@ internal class VariantSlot private constructor(
     }
 
     companion object {
-        fun uninitialized(mem: MemScope): VariantSlot = VariantSlot(mem.allocArray(VARIANT_LONGS), false)
+        /** Storage an engine proc is about to construct into, with no throwing expression in between. */
+        fun uninitialized(mem: MemScope): VariantSlot = VariantSlot(mem.allocArray(VARIANT_LONGS), false, true)
+
+        /** Storage nothing has constructed yet; the caller owes a [markConstructed] once a proc has. */
+        fun raw(mem: MemScope): VariantSlot = VariantSlot(mem.allocArray(VARIANT_LONGS), false, false)
+
+        /**
+         * [raw], accounted as the return slot of one generated call. `NodeAccess.callGenerated` is the only caller,
+         * and the separate accounting is what lets a driver say "this refusal carved no return slot" without also
+         * having to say how many slots the engine's own error print spent getting there.
+         */
+        fun returnSlot(mem: MemScope): VariantSlot = VariantSlot(mem.allocArray(VARIANT_LONGS), false, false, true)
 
         /**
          * A slot that outlives the `memScoped` block it was built in, for a Variant the binding keeps between
          * engine calls — a script's retained `Callable`. Its [destroy] releases the Variant *and* the block, so a
          * retained value cannot leak its storage.
          */
-        fun permanent(): VariantSlot = VariantSlot(nativeHeap.allocArray(VARIANT_LONGS), true)
+        fun permanent(): VariantSlot = VariantSlot(nativeHeap.allocArray(VARIANT_LONGS), true, true)
     }
 }
 
@@ -320,6 +478,7 @@ internal fun variantCopyInto(dest: VariantSlot, src: GDExtensionConstVariantPtr?
     val copy = Gd.variantNewCopy ?: return false
     if (src == null) return false
     copy.invoke(dest.pointer, src)
+    dest.markConstructed()
     return true
 }
 
