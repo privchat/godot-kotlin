@@ -1498,7 +1498,7 @@ fun kotlin_nonlocal_dangle(): String {
 SCRIPT ERROR: Invalid call. Nonexistent function 'kotlin_seed_take (via call)' in base 'Node2D (export_holder.kt)'.
 ```
 
-比"没有凭证"更硬：播种把源码改写已经装进字段的持有容器**换成了一个既不可变又没人拥有的对象**，任何经属性容器的变更路线当场抛。`seedLiteral`（`:4538`，用于 `:4612`）现在对承引用容器播 `OwnedContainers.listOf()/mapOf()`——字面量本身不保留，因为决定权在**头**上：`@Export` 容器默认值必须为空（生成器拒绝任何别的对象/容器默认值），所以 `listOf()`/`emptyList()`/`mapOf()` 播的是同一个值，只有它的持有拼写可以装。`c3-raw-site-attribution.log` 把绿例里 24 次 `prop_container_raw` **逐站点**归因到这一行、别无其它。
+比"没有凭证"更硬：播种把源码改写已经装进字段的持有容器**换成了一个既不可变又没人拥有的对象**，任何经属性容器的变更路线当场抛。`seedLiteral`（`:4541`，用于 `:4615`）现在对承引用容器播 `OwnedContainers.listOf()/mapOf()`——字面量本身不保留，因为决定权在**头**上：`@Export` 容器默认值必须为空（生成器拒绝任何别的对象/容器默认值），所以 `listOf()`/`emptyList()`/`mapOf()` 播的是同一个值，只有它的持有拼写可以装。`c3-raw-site-attribution.log` 把绿例里 24 次 `prop_container_raw` **逐站点**归因到这一行、别无其它。
 
 **而"只有防线不够"是量出来的、比预期更硬的结论**（`c3-seed-defence-negative.log`，构建 `91de916b318577f6`）：我预期只开拒绝、把播种改回字面量也能保住 w20。实测不是——原始容器确实一个都装不进去（`prop_container_raw=0`、`prop_write_raw_refused=26`＝13 次构造 × pack/styles），字段也确实保住了初始化器那个已被改写的持有容器，**但 w20 仍红**（`died=true alive=false size=1 refs=-1`，`failures=9`）。原因是**归属**：用户类的初始化器是**直接赋字段**、从不经过访问器，所以那个容器**没有本属性的 claim**；而 `OwnedContainers` 对未挂载的容器是纯委托、零记账（§5duotriginties），于是一次 `add` **一张票都不取**（`attach` 39 对绿例 65，差的 26 恰好＝被拒的 26 次播种；`container_take` 25 对 26，差的正是 w20 那一个元素）。
 
