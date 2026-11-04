@@ -1,0 +1,67 @@
+# 子项 C 续（评审 eb73de1/bf08f1b 交回）改前红例 — 端到端，当前树 bf08f1b+309c6f5
+
+脚手架（改后已剥离，见文末"剥离与重建"）：
+  binding/src/scripts/kotlin/tmp_c2_review.kt        ← 评审输入原文（logs/qoder-parity/codex-c-qualified-readonly-input.kt），
+                                                        仅把 package/import 换成本源集的 test.project
+  binding/src/scripts/kotlin/export_holder.kt        ← 临时加 3 个顶层声明 + kotlin_qualified_raw()
+  test-project/scene/export_probe.gd                 ← 临时加 w18 三条断言
+
+临时加进 export_holder.kt 的原文：
+  private fun <T> tmpRawFactory(): MutableList<T> = mutableListOf<T>()
+  private fun <T> tmpAppendRaw(xs: List<T>, value: T) { (xs as MutableList<T>).add(value) }
+  private object TmpFake { fun listOf(): List<RefCounted> = tmpRawFactory<RefCounted>() }
+      fun kotlin_qualified_raw(): String {
+          pack = TmpFake.listOf()
+          val fresh = Godot.instantiateRef("Gradient", this)
+          val freshId = fresh.instanceId
+          tmpAppendRaw(pack, fresh)
+          val died = fresh.release()
+          return "id=$freshId died=$died alive=${fresh.isAlive} size=${pack.size}"
+      }
+
+## 1. 生成器（`:generateScriptTables`，退出码 0）
+
+$ generateScriptTables: 28 source file(s) → ApiStore(19 methods, 0 properties), ArityBase(5 methods, 1 properties), ArityChild(8 methods, 2 properties, inherits ArityBase), ArityStore(14 methods, 1 properties), ArrayStore(18 methods, 1 properties), BoundaryStore(22 methods, 1 properties), CallableStore(14 methods, 1 properties), ChainBase(6 methods, 5 properties), ChainChild(9 methods, 7 properties, inherits ChainMiddle → ChainBase), ChainMiddle(8 methods, 6 properties, inherits ChainBase), ClosureStore(10 methods, 1 properties), DebugStore(3 methods, 2 properties), DefectProbeStore(12 methods, 0 properties), Enemy(8 methods, 2 properties), ExportHolder(49 methods, 13 properties), FaultProbe(3 methods, 1 properties), LeakStore(8 methods, 1 properties), MemberStore(8 methods, 1 properties), MemberStoreB(2 methods, 0 properties), ObjectListStore(19 methods, 1 properties), Player(37 methods, 4 properties), RefStore(13 methods, 1 properties), SignalArgsStore(25 methods, 1 properties), SignalStore(9 methods, 1 properties), StressStore(7 methods, 1 properties), SyntaxStore(7 methods, 3 properties), ThreadRefStore(7 methods, 1 properties), ReviewStore(2 methods, 1 properties)
+$ generateScriptTables: 3 source file(s) carry 5 ownership accessor(s) and 5 carry 14 owning-container factory call(s) in godotScriptSources/
+$ BUILD SUCCESSFUL in 567ms
+
+编译副本 binding/build/generated/godotScriptSources/tmp_c2_review.kt 与作者原文的唯一差别（`rawFactory`/
+`appendRaw`/`Fake.listOf` 三处逐字未动，`listOf()` 也没有变成 owning 工厂）：
+
+    13c13
+    < @Export var pack: List<RefCounted> = listOf()
+    > @Export var pack: List<RefCounted> = listOf(); get() = …settle…; set(value) { …take…reattach…field = value…install… }
+
+## 2. 一键构建（`python3 dev.py build`，退出码 0）
+
+    Build and deployment verified: 4473dbe64bd00132
+
+## 3. 真跑（`Godot --headless res://scene/export_probe.tscn`，退出码 1）
+
+$ EXPORT_OBSERVE w18 id=-9223372005246499325 died=true alive=false size=1
+$ EXPORT_FAIL w18: a qualified read-only wrapper over a generic raw factory installed an unowned container: id=-9223372005246499325 died=true alive=false size=1
+$ EXPORT_FAIL w18: the element did not survive the method's return: id=-9223372005246499325 died=true alive=false size=1
+$ EXPORT_FAIL w18: the add through the generic helper took no reference: created=115 freed=113 instance_create=12 instance_create_fail=0 base_refused=0 instance_free=10 notification=87 ready=5 last_notification=3 has_method=34 call=434 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=129 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=106 table_miss=358 hits=kotlin_alias_add_
+$ EXPORT_RESULT failures=3
+
+决定性的三个格子（同一行 state 里读出的）：
+
+    prop_container_raw=30   ← 装进导出的容器是原始的，不是 owning 的（改前记录的基线是 29，w18 这一装 +1）
+    prop_container_take=22   ← w18 那一次 add 一张票都没取
+
+三条失败全部是 w18，没有连带红：`alive=false`（元素在方法返回前就死）、`is_instance_id_valid(id)==false`
+（没有活过方法返回）、`prop_container_take` 增量 0。这正是评审点名的窗口：`appendRaw` 调用前 getter 只看到
+空列表，新增之后没有任何属性读取，`fresh.release()` 时没有新票据。
+
+## 4. 剥离与重建
+
+三个脚手架文件（`tmp_c2_review.kt` 两份、`export_holder.kt`、`export_probe.gd`）全部剥离后重跑
+`python3 dev.py build`：
+
+    Build and deployment verified: 775411e653b3af2e
+
+与改前记录的部署摘要**逐字节相同** ⇒ 脚手架没有留在货里（改前那一轮的红构建摘要是 `4473dbe64bd00132`）。
+`grep -rln "tmp_c2\|tmpRawFactory\|kotlin_qualified_raw\|TmpFake" --include="*.kt" --include="*.gd"
+--include="*.kts"` 在树里（logs/ 除外）命中 0 个文件。
+
+平台指纹：`godot=4.8-beta2 (official)`、macOS arm64、JDK 17 LTS、`--offline`。
