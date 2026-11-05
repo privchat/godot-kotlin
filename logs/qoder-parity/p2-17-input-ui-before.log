@@ -1,0 +1,13 @@
+# Red evidence for P2-17 (touch/joypad input, UI controls, three singletons), coverage report committed at HEAD 43096f9:
+InputEventScreenTouch ABSENT
+InputEventJoypadButton ABSENT
+InputEventJoypadMotion ABSENT
+ProgressBar ABSENT
+VBoxContainer ABSENT
+LineEdit ABSENT
+CheckBox ABSENT
+ColorRect ABSENT
+ProjectSettings ABSENT
+AudioServer ABSENT
+DisplayServer ABSENT
+totals {'classes': 73, 'membersListed': 3103, 'methodsTotal': 2463, 'methodsGenerated': 1153, 'methodsCoveredByProperty': 1033, 'methodsSkipped': 277, 'propertiesTotal': 640, 'propertiesGenerated': 521, 'propertiesSkipped': 119}

@@ -10,6 +10,7 @@ import godot.scripting.Godot
 import godot.scripting.GodotScript
 import godot.scripting.Node
 import godot.scripting.StringName
+import godot.scripting.Color
 import godot.scripting.Vector2
 
 class LevelStore : GodotScript() {
@@ -96,6 +97,76 @@ class LevelStore : GodotScript() {
         room = instance
         return "room=" + instance.name + " children=" + instance.getChildCount()
     }
+
+    // P2-17 — joypad state from injected events, a screen touch on a button, a laid-out UI built from Kotlin, and
+    // three singletons read from Kotlin.
+    fun kotlin_joypad(): String {
+        val buttonRef = Godot.instantiateRef("InputEventJoypadButton", this)
+        val button = buttonRef.asInputEventJoypadButton()
+        button.device = 0L
+        button.buttonIndex = JoyButton.A
+        button.pressed = true
+        Input.parseInputEvent(button)
+        Input.flushBufferedEvents()
+        val motionRef = Godot.instantiateRef("InputEventJoypadMotion", this)
+        val motion = motionRef.asInputEventJoypadMotion()
+        motion.device = 0L
+        motion.axis = JoyAxis.LEFT_X
+        motion.axisValue = -0.5
+        Input.parseInputEvent(motion)
+        Input.flushBufferedEvents()
+        val answer = "button=" + Input.isJoyButtonPressed(0L, JoyButton.A) + " axis=" + Input.getJoyAxis(0L, JoyAxis.LEFT_X)
+        buttonRef.release()
+        motionRef.release()
+        return answer
+    }
+
+    /**
+     * One edge of a screen touch — down or up — pushed through [target]'s viewport. The driver calls it twice with a
+     * frame between, the way a real finger arrives, rather than both edges inside one frame.
+     */
+    fun kotlin_touch(target: Node, at: Vector2, down: Boolean): Long {
+        val viewport = target.getViewport() ?: return -1L
+        val held = Godot.instantiateRef("InputEventScreenTouch", this)
+        val touch = held.asInputEventScreenTouch()
+        touch.index = 0L
+        touch.position = at
+        touch.pressed = down
+        viewport.pushInput(touch, true)
+        held.release()
+        return buttonPresses
+    }
+
+    /** A VBoxContainer with a ProgressBar, a LineEdit, a CheckBox and a ColorRect, built and filled from Kotlin. */
+    fun kotlin_ui(parent: Node): String {
+        val box = Godot.instantiate("VBoxContainer").asVBoxContainer()
+        box.name = "Form"
+        parent.addChild(box)
+        val bar = Godot.instantiate("ProgressBar").asProgressBar()
+        bar.name = "Health"
+        box.addChild(bar)
+        bar.maxValue = 200.0
+        bar.value = 50.0
+        val field = Godot.instantiate("LineEdit").asLineEdit()
+        field.name = "Name"
+        box.addChild(field)
+        field.text = "kotlin"
+        val check = Godot.instantiate("CheckBox").asCheckBox()
+        check.name = "Ready"
+        box.addChild(check)
+        check.buttonPressed = true
+        val swatch = Godot.instantiate("ColorRect").asColorRect()
+        swatch.name = "Swatch"
+        box.addChild(swatch)
+        swatch.color = Color(0.0, 0.5, 1.0)
+        swatch.customMinimumSize = Vector2(10.0, 12.0)
+        return "ratio=" + (bar.value / bar.maxValue) + " text=" + field.text + " checked=" + check.buttonPressed +
+            " color=" + swatch.color + " children=" + box.getChildCount()
+    }
+
+    fun kotlin_singletons(): String =
+        "name=" + ProjectSettings.getSetting("application/config/name") + " buses_ok=" + (AudioServer.busCount >= 1L) +
+            " display=" + DisplayServer.getName()
 
     fun kotlin_state(): String = "script=LevelStore presses=$buttonPresses"
 }

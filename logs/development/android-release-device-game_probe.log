@@ -4,14 +4,14 @@ Godot native layer initialization completed: true
 Setting up native layer with params: [++, --acceptance-exit, --probe=game_probe, --xr-mode, off, --fullscreen]
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{124fd4a} (1cf02a84-9442-40a0-8469-4dded5d49d8f id=0x7f07002c)
+OnInitRenderView: GodotFragment{124fd4a} (c3f4be54-567f-452a-9e70-0ceec411a96c id=0x7f07002c)
 Render view should be transparent: false
 WARNING: Property not found: 'xr/shaders/enabled'.
    at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{124fd4a} (1cf02a84-9442-40a0-8469-4dded5d49d8f id=0x7f07002c)
-OnResume: GodotFragment{124fd4a} (1cf02a84-9442-40a0-8469-4dded5d49d8f id=0x7f07002c)
+OnStart: GodotFragment{124fd4a} (c3f4be54-567f-452a-9e70-0ceec411a96c id=0x7f07002c)
+OnResume: GodotFragment{124fd4a} (c3f4be54-567f-452a-9e70-0ceec411a96c id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
@@ -35,11 +35,12 @@ GAME_BEGIN godot=4.8-beta2 (official)
 OnGodotMainLoopStarted
 GAME_STATE=script=Runner frames=119 x=179.99948120117188 wall=true collisions_seen=true entered=Runner;
 GAME_3D=script=Runner3D frames=179 floor=true y=0.5002230405807495 entered=Faller;
+GAME_TOUCH edges=["down", "up"] platform=Android debug=false
 GAME_RESULT failures=0
 PROBE_REQUEST channel=argv scene=game_probe
 PROBE_CLEANUP scene=game_probe failures=0
 [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
-[godot-kotlin] script counters: created=4 freed=4 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=3 notification=637 ready=3 last_notification=3 has_method=18 call=323 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=311 table_miss=28 hits=_physics_process:300,kotlin_audio:1,kotlin_click:1,kotlin_enter_room:2,kotlin_input:1,kotlin_play:1,kotlin_save_load:1,kotlin_state:2,kotlin_watch:2 miss_names=_enter_tree:3,_ready:3,_exit_tree:3,_draw:1,_top_level_raise_self:1,queue_free:1 arg_reads=312 dispatch_error=12 instances_alive=0 err_invalid_method=12 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=11 ref_take_fail=0 ref_release=15 ref_destroy=9 pending_release=0 ref_bind_fail=0] owned[owned_open=8 owned_released=8 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=3 conn_o
-[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=391 thread_enter=4 thread_exit=4 name_calls=1 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] script counters: created=5 freed=5 instance_create=4 instance_create_fail=0 base_refused=0 instance_free=4 notification=646 ready=4 last_notification=3 has_method=24 call=331 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=316 table_miss=37 hits=_physics_process:300,kotlin_audio:1,kotlin_click:1,kotlin_enter_room:2,kotlin_input:1,kotlin_joypad:1,kotlin_play:1,kotlin_save_load:1,kotlin_singletons:1,kotlin_state:2,kotlin_touch:2,kotlin_ui:1,kotlin_watch:2 miss_names=_enter_tree:4,_ready:4,_exit_tree:4,_draw:1,_top_level_raise_self:1,queue_free:1 arg_reads=319 dispatch_error=15 instances_alive=0 err_invalid_method=15 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=16 ref_take_fail=0 ref_release=21 ref_destroy=13 pending_release=0 ref_bind_fail=0] owned[owned_open=12 owned_released=12 owned_dropp
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=395 thread_enter=4 thread_exit=4 name_calls=1 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
 [godot-kotlin] unregister_script_language returned 0
 OnGodotTerminating

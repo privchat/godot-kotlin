@@ -95,13 +95,14 @@
   - [x] **脚本边界 NodePath 与数学元素列表（P2-10）**（已闭合@2026-11-05，部署摘要 `fc4a504d5d0bc7be`）。
   - [x] **类型化枚举常量（P2-14）**（已闭合@2026-11-05，部署摘要 `f88b3a5c1bf5cbe0`）。
   - [x] **RID（P2-15）**（已闭合@2026-11-05，部署摘要 `2ec388be9c0637a5`）。
-  - [ ] 其余单例与 3D/UI 类、强类型 enum class 参数；数学元素列表导出。
+  - [ ] 其余单例与类（RenderingServer/PhysicsServer、Tree/ItemList/TabContainer 等）、强类型 enum class 参数；数学元素列表导出。
   - [ ] （引擎侧，记录不修）无头 Dummy 音频驱动下播放过的流在 AudioServer 残留导致退出泄漏，需 stop + 清 stream + 等帧（`p2-15-audio-leak-attribution.log`）。
 - [ ] 按真实游戏路径逐批验收：资源加载/文件→输入与2D/3D→动画→物理信号和查询→音频→UI。至少各一条完整创建/加载→调用→引擎读回→销毁/切场景链；生成数量不等于行为通过。
   - [x] **物理步/触发器/碰撞（P2-11）**（已闭合@2026-11-05，部署摘要 `f8c7fa231344fed7`）：game_probe 进 PROBES，三端 Debug/Release 同一结果。
   - [x] **资源存读/输入注入/动画/音频/UI 点击/换关卡（P2-13）**（已闭合@2026-11-05，部署摘要 `56b4e6bf79cb7b40`）：game_probe D–I 三端 Debug/Release 全绿。
   - [x] **3D 路径与整场景切换（P2-16）**（已闭合@2026-11-05，部署摘要 `8b22e1cd63748f94`）：game_probe J 组 + scene_change_probe 进 PROBES，三端 Debug/Release 全绿。
-  - [ ] 多点触控/手柄输入、3D 相机/渲染可见结果（需要非无头截图）。
+  - [x] **触控/手柄输入、常用 UI 与三个单例（P2-17）**（已闭合@2026-11-05，部署摘要 `3e2ab097d9ebf85c`）。
+  - [ ] 3D 相机/渲染可见结果（需要非无头截图）；（引擎侧，记录不修）触摸按下 Button 因构建而异（`p2-17-touch-button-attribution.log`）。
 - [ ] bind尾参进入SignalArgs、deferred/one-shot/persist组合、信号Callable retainFor；非主线程引擎调用明确拒绝或安全投递，补并发取还与压力场景。
 
 ## P3：编辑器日常工作流

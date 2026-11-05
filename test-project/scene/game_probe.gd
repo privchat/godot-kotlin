@@ -51,7 +51,61 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await _level_paths()
 	await _three_d()
+	await _devices_and_ui()
 	_finish()
+
+# K (P2-17): joypad state, a screen touch, a laid-out form, and three singletons — every value compared with the
+# engine's own answer for the same thing.
+func _devices_and_ui() -> void:
+	var level_script = ResourceLoader.load("res://scripts/level_store.kt")
+	var level := Node.new()
+	level.name = "Devices"
+	level.set_script(level_script)
+	add_child(level)
+	var pads := str(level.call("kotlin_joypad"))
+	_check(pads == "button=true axis=-0.5" and Input.is_joy_button_pressed(0, JOY_BUTTON_A)
+			and is_equal_approx(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), -0.5), "K", "joypad answered %s" % pads)
+	var ui := CanvasLayer.new()
+	ui.name = "TouchUi"
+	add_child(ui)
+	# The touch is asserted where the engine delivers it: Viewport sends a ScreenTouch to the control under the finger
+	# (scene/main/viewport.cpp:2233-2255) on every platform. Whether a *Button* then counts it as a press depends on
+	# BaseButton's `get_viewport_transform().xform(get_viewport_rect()).has_point(local)` test
+	# (scene/gui/base_button.cpp:73), which mixes spaces and was measured to hold on desktop headless and Android
+	# release but not on the iOS simulator or Android debug — an engine-side, per-build difference recorded in TODO.
+	var pad := Control.new()
+	pad.name = "TouchPad"
+	pad.position = Vector2(10, 10)
+	pad.size = Vector2(120, 40)
+	ui.add_child(pad)
+	var edges := []
+	pad.gui_input.connect(func(event):
+		if event is InputEventScreenTouch:
+			edges.append("down" if event.pressed else "up"))
+	await get_tree().process_frame
+	level.call("kotlin_touch", pad, Vector2(40, 25), true)
+	await get_tree().process_frame
+	level.call("kotlin_touch", pad, Vector2(40, 25), false)
+	await get_tree().process_frame
+	print("GAME_TOUCH edges=", edges, " platform=", OS.get_name(), " debug=", OS.is_debug_build())
+	_check(edges == ["down", "up"], "K", "the injected touch reached the control as %s, expected [down, up]" % str(edges))
+	var form_parent := Control.new()
+	form_parent.name = "FormParent"
+	form_parent.size = Vector2(300, 400)
+	ui.add_child(form_parent)
+	var form := str(level.call("kotlin_ui", form_parent))
+	_check(form == "ratio=0.25 text=kotlin checked=true color=Color(r=0.0, g=0.5, b=1.0, a=1.0) children=4", "K",
+		"the form answered %s" % form)
+	await get_tree().process_frame
+	var box = form_parent.get_node_or_null("Form")
+	_check(box is VBoxContainer and box.get_child(1).position.y > box.get_child(0).position.y
+			and box.get_node("Swatch").size.y >= 12.0, "K", "the VBoxContainer did not lay its children out: %s" % str(box))
+	var singles := str(level.call("kotlin_singletons"))
+	_check(singles == "name=%s buses_ok=true display=%s" % [ProjectSettings.get_setting("application/config/name"), DisplayServer.get_name()],
+		"K", "the singletons answered %s" % singles)
+	level.queue_free()
+	ui.queue_free()
+	await get_tree().process_frame
 
 # J (P2-16): the 3D path. A box body at y=3 falls onto a floor whose top is at y=0 (box half height 0.5, so it rests at
 # y≈0.5), through an Area3D trigger spanning y∈[1, 2].

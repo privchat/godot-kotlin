@@ -5,6 +5,7 @@ PROBE_REQUEST channel=env scene=game_probe
 GAME_BEGIN godot=4.8-beta2 (custom_build)
 GAME_STATE=script=Runner frames=119 x=179.99948120117188 wall=true collisions_seen=true entered=Runner;
 GAME_3D=script=Runner3D frames=179 floor=true y=0.5002230405807495 entered=Faller;
+GAME_TOUCH edges=["down", "up"] platform=iOS debug=true
 GAME_RESULT failures=0
 PROBE_REQUEST channel=env scene=game_probe
 PROBE_CLEANUP scene=game_probe failures=0
@@ -21,4 +22,4 @@ PROBE_CLEANUP scene=game_probe failures=0
 [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
 [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
 [godot-kotlin] automatic Kotlin resource loader started
-2026-11-05 15:12:53.118 KotlinPreview[53799:11983259] Setting up an OpenGL ES 3.0 context.
+2026-11-05 15:43:33.977 KotlinPreview[73586:12152960] Setting up an OpenGL ES 3.0 context.

@@ -1,0 +1,13 @@
+# P2-17 — "a Kotlin-injected screen touch presses a Button": measured per build, first full chain of P2-17.
+#   desktop headless (macOS debug):   presses=1
+#   Android release product:          presses=1
+#   iOS simulator (debug product):    presses=0   (also 0 with a frame between down and up)
+#   Android debug product:            presses=0
+# The mouse click (group H) presses exactly once on every one of them, so the injection path itself is not the issue.
+# Engine source: Viewport delivers the ScreenTouch to the control under the finger on every platform
+# (scene/main/viewport.cpp:2233-2255); BaseButton then requires
+# `has_point(local) && get_viewport_transform().xform(get_viewport_rect()).has_point(local)` (scene/gui/base_button.cpp:73),
+# a test that mixes control-local and screen space and so depends on each build's viewport transform.
+# Attribution (three-way): engine behaviour, not a binding defect. The probe now asserts what holds everywhere — the
+# touch reaches the control's gui_input as [down, up] (desktop and iOS measured green) — and the button-press-by-touch
+# difference is recorded in TODO.

@@ -1,0 +1,19 @@
+Build and deployment verified: 3e2ab097d9ebf85c
+ios-defect_probe: passed
+ios-callable_probe: passed
+ios-object_list_probe: passed
+ios-signal_args_probe: passed
+ios-boundary_probe: passed
+ios-member_probe: passed
+ios-api_probe: passed
+ios-syntax_probe: passed
+ios-chain_probe: passed
+ios-arity_probe: passed
+ios-sourceless_probe: passed
+ios-export_probe: passed
+ios-debugger_probe: passed
+ios-math_probe: passed
+ios-game_probe: passed
+ios-scene_change_probe: passed
+iOS ARM64 simulator: 16 complete probe sessions passed
+EXIT=0

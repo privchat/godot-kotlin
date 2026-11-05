@@ -118,6 +118,11 @@ val apiClasses = listOf(
     "Mesh", "VisualInstance3D", "GeometryInstance3D", "MeshInstance3D", "Camera3D", "Light3D", "DirectionalLight3D",
     "CollisionObject3D", "PhysicsBody3D", "StaticBody3D", "CharacterBody3D", "Area3D", "CollisionShape3D",
     "Shape3D", "BoxShape3D", "PrimitiveMesh", "BoxMesh",
+    // P2-17 — touch and joypad input, the common UI controls and containers, and three more singletons.
+    "InputEventScreenTouch", "InputEventScreenDrag", "InputEventJoypadButton", "InputEventJoypadMotion",
+    "Range", "ProgressBar", "Slider", "HSlider", "Container", "BoxContainer", "VBoxContainer", "HBoxContainer",
+    "MarginContainer", "Panel", "ColorRect", "TextureRect", "LineEdit", "CheckBox",
+    "ProjectSettings", "AudioServer", "DisplayServer",
 )
 
 /**
@@ -155,6 +160,11 @@ val generatedWrappers = listOf(
     "Mesh", "VisualInstance3D", "GeometryInstance3D", "MeshInstance3D", "Camera3D", "Light3D", "DirectionalLight3D",
     "CollisionObject3D", "PhysicsBody3D", "StaticBody3D", "CharacterBody3D", "Area3D", "CollisionShape3D",
     "Shape3D", "BoxShape3D", "PrimitiveMesh", "BoxMesh",
+    // P2-17 — touch and joypad input, the common UI controls and containers, and three more singletons.
+    "InputEventScreenTouch", "InputEventScreenDrag", "InputEventJoypadButton", "InputEventJoypadMotion",
+    "Range", "ProgressBar", "Slider", "HSlider", "Container", "BoxContainer", "VBoxContainer", "HBoxContainer",
+    "MarginContainer", "Panel", "ColorRect", "TextureRect", "LineEdit", "CheckBox",
+    "ProjectSettings", "AudioServer", "DisplayServer",
 )
 
 val apiScalarToKotlin = mapOf(
@@ -239,6 +249,11 @@ val knownObjectTypes = setOf(
     "VisualInstance3D", "GeometryInstance3D", "MeshInstance3D", "Camera3D", "Light3D", "DirectionalLight3D",
     "CollisionObject3D", "PhysicsBody3D", "StaticBody3D", "CharacterBody3D", "Area3D", "CollisionShape3D",
     "Shape3D", "BoxShape3D", "PrimitiveMesh", "BoxMesh",
+    // P2-17 — touch and joypad input, the common UI controls and containers, and three more singletons.
+    "InputEventScreenTouch", "InputEventScreenDrag", "InputEventJoypadButton", "InputEventJoypadMotion",
+    "Range", "ProgressBar", "Slider", "HSlider", "Container", "BoxContainer", "VBoxContainer", "HBoxContainer",
+    "MarginContainer", "Panel", "ColorRect", "TextureRect", "LineEdit", "CheckBox",
+    "ProjectSettings", "AudioServer", "DisplayServer",
 )
 
 // --- reading the dump ---------------------------------------------------------------------------------
@@ -587,7 +602,10 @@ fun wrapperName(type: String): String? =
  * value — nothing constructs, wraps or downcasts to one — so [wrapperName] answers null for these and a member that
  * takes or answers one stays skipped with the usual "no wrapper" reason.
  */
-val apiSingletons = setOf("Engine", "OS", "Time", "Input", "InputMap", "ResourceLoader", "ResourceSaver")
+val apiSingletons = setOf(
+    "Engine", "OS", "Time", "Input", "InputMap", "ResourceLoader", "ResourceSaver",
+    "ProjectSettings", "AudioServer", "DisplayServer",
+)
 
 /** Whether an engine class's instances are reference counted, walking `inherits` because the dump states the flag once. */
 fun isRefCountedClass(api: Map<String, ApiClass>, type: String): Boolean {
