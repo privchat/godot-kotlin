@@ -373,6 +373,12 @@ func _run_build(panel) -> Array:
 	panel.build_finished.connect(done, CONNECT_ONE_SHOT)
 	# Running a game switches the bottom dock to the Debugger; bring the build panel back before clicking it.
 	Engine.get_meta("godot_kotlin_plugin").show_build_panel()
+	# Click only once the button is laid out where the click lands: a first click right after the editor started was
+	# measured to miss (the bottom dock had not been sized yet), which is the probe's timing, not the panel's.
+	for i in 300:
+		if panel.build_button.is_visible_in_tree() and panel.build_button.get_global_rect().size.x > 0 and i >= 10:
+			break
+		await get_tree().process_frame
 	await _frames(10)
 	await _click(panel.build_button)
 	_check(panel.building, "a real click on Build Kotlin did not start a build")

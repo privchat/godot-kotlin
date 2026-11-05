@@ -120,7 +120,7 @@
 
 ## P4：尽早交付真实应用，持续回归
 
-- [ ] macOS独立Debug/Release应用导出运行；iOS模拟器Debug/Release实际安装运行相关完整探针；Android SDK/模拟器+APK构建安装运行，不能以.so/.a编译代替。
+- [x] macOS独立Debug/Release应用导出运行；iOS模拟器Debug/Release实际安装运行相关完整探针；Android SDK/模拟器+APK构建安装运行，不能以.so/.a编译代替。**已闭合@2026-11-05**：macOS 两变体（`export-macos{,-release}`）、Android 两变体（`android_emulator.py probes`）此前已在产物内跑全探针；**P4-1** 补上 iOS 模拟器 Release（`ios_simulator.py probes --release`，17 场，按 release 引擎行数判）。
 - [ ] 不打包完整.kt源码仍能挂载场景：保留合法路径/类元数据和资源加载契约，测试导出后新增进程冷启动。
 - [ ] 真正崩溃符号化、异常源文件行号、启动耗时/包体；Debug/Release产物与符号逐一对应。
 - [ ] iOS真机缺设备/签名如实标阻塞；Windows/Linux目标列出构建与运行证据要求，在可用环境实现验收，禁止直接“不适用”。

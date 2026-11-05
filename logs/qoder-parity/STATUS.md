@@ -12,6 +12,8 @@
 
 ## 当前批次
 
+**P4-1 iOS 模拟器 Release 产物（release 引擎切片自建、Release 静态库与 xcframework、--export-release、Xcode Release）已闭合@2026-11-05（部署摘要 `85af2a2432e3ea49`）**：ios_simulator.py probes --release exit 0（17）；check exit 0；iOS Debug exit 0（17）；Android exit 0（34）；export-macos/-release exit 0（各 17，PCK 518,640 B）。未推送。
+
 **矩阵 3.1 从编辑器“新建脚本”创建 `.kt`（模板＋`.kt` 保存器）已闭合@2026-11-05（部署摘要 `85af2a2432e3ea49`）**：verify-generator exit 0；verify-coverage exit 0；check exit 0（71＋editor-build/loop/new-script）；iOS exit 0（17）；Android exit 0（34）；export-macos/-release exit 0（各 17，PCK 518,640 B）。未推送。
 
 **P3-4 编辑器保持打开的构建循环三格（游戏重启新库/编辑器保留旧映像/重启编辑器保留编辑并载入新表）已闭合@2026-11-05（部署摘要 `6afeb7067785f0aa`）**：verify-generator exit 0；verify-coverage exit 0；check exit 0（71＋editor-build＋editor-loop）；iOS exit 0（17）；Android exit 0（34）；export-macos/-release exit 0（各 17，PCK 518,592 B）。未推送。

@@ -1,49 +1,49 @@
 --------- beginning of main
-11-05 19:07:48.334  5037  5037 V Godot   : Initializing Godot plugin registry
-11-05 19:07:48.339  5037  5037 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=game_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
-11-05 19:07:48.361  5037  5037 V Godot   : Godot native layer initialization completed: true
-11-05 19:07:48.361  5037  5037 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=game_probe, --xr-mode, off, --fullscreen]
-11-05 19:07:48.440  5037  5037 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
-11-05 19:07:48.441  5037  5037 V Godot   : Godot native layer setup completed
-11-05 19:07:48.443  5037  5037 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (72941db5-aaa2-40af-a728-2a0390f53dd6 id=0x7f07002c)
-11-05 19:07:48.464  5037  5037 D Godot   : Render view should be transparent: false
-11-05 19:07:48.465  5037  5037 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
-11-05 19:07:48.465  5037  5037 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
-11-05 19:07:48.465  5037  5037 D Godot   : renderingDevice: opengl3 (ProjectSettings)
-11-05 19:07:48.465  5037  5037 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
-11-05 19:07:48.479  5037  5037 V Godot   : OnStart: GodotFragment{d4f9531} (72941db5-aaa2-40af-a728-2a0390f53dd6 id=0x7f07002c)
-11-05 19:07:48.483  5037  5037 V Godot   : OnResume: GodotFragment{d4f9531} (72941db5-aaa2-40af-a728-2a0390f53dd6 id=0x7f07002c)
-11-05 19:07:48.536  5037  5073 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
-11-05 19:07:48.644  5037  5073 E godot   : WARNING: Failed to load cached shader, recompiling.
-11-05 19:07:48.644  5037  5073 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
-11-05 19:07:49.687  5037  5073 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
-11-05 19:07:49.695  5037  5073 I godot   :
-11-05 19:07:49.752  5037  5073 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
-11-05 19:07:49.752  5037  5073 I Konan_main: [godot-kotlin] registered NativeHello
-11-05 19:07:49.752  5037  5073 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
-11-05 19:07:49.753  5037  5073 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
-11-05 19:07:49.753  5037  5073 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
-11-05 19:07:49.754  5037  5073 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
-11-05 19:07:49.754  5037  5073 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
-11-05 19:07:49.754  5037  5073 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
-11-05 19:07:49.755  5037  5073 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
-11-05 19:07:49.755  5037  5073 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
-11-05 19:07:49.755  5037  5073 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
-11-05 19:07:49.755  5037  5073 I Konan_main: [godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
-11-05 19:07:49.755  5037  5073 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
-11-05 19:07:49.866  5037  5073 V Godot   : OnGodotSetupCompleted
-11-05 19:07:49.867  5037  5073 I godot   : PROBE_REQUEST channel=argv scene=game_probe
-11-05 19:07:49.871  5037  5073 I godot   : GAME_BEGIN godot=4.8-beta2 (official)
-11-05 19:07:49.881  5037  5073 V Godot   : OnGodotMainLoopStarted
-11-05 19:07:51.790  5037  5073 I godot   : GAME_STATE=script=Runner frames=119 x=179.99948120117188 wall=true collisions_seen=true entered=Runner;
-11-05 19:07:56.173  5037  5073 I godot   : GAME_3D=script=Runner3D frames=179 floor=true y=0.5002230405807495 entered=Faller;
-11-05 19:07:56.223  5037  5073 I godot   : GAME_TOUCH edges=["down", "up"] platform=Android debug=true
-11-05 19:07:56.273  5037  5073 I godot   : GAME_RESULT failures=0
-11-05 19:07:56.273  5037  5073 I godot   : PROBE_REQUEST channel=argv scene=game_probe
-11-05 19:07:56.425  5037  5073 I godot   : PROBE_CLEANUP scene=game_probe failures=0
-11-05 19:07:56.431  5037  5073 I Konan_main: [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
-11-05 19:07:56.432  5037  5073 I Konan_main: [godot-kotlin] script counters: created=5 freed=5 instance_create=4 instance_create_fail=0 base_refused=0 instance_free=4 notification=646 ready=4 last_notification=3 has_method=24 call=331 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=316 table_miss=37 hits=_physics_process:300,kotlin_audio:1,kotlin_click:1,kotlin_enter_room:2,kotlin_input:1,kotlin_joypad:1,kotlin_play:1,kotlin_save_load:1,kotlin_singletons:1,kotlin_state:2,kotlin_touch:2,kotlin_ui:1,kotlin_watch:2 miss_names=_enter_tree:4,_ready:4,_exit_tree:4,_draw:1,_top_level_raise_self:1,queue_free:1 arg_reads=319 dispatch_error=15 instances_alive=0 err_invalid_method=15 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=16 ref_take_fail=0 ref_release=21 ref_destroy=9 pending_release=0 ref_bind_fail=0] owned[owned_open=12 owned_released=12 owned_droppe
-11-05 19:07:56.432  5037  5073 I Konan_main: [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=392 thread_enter=4 thread_exit=4 name_calls=1 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
-11-05 19:07:56.432  5037  5073 I Konan_main: [godot-kotlin] unregister_script_language returned 0
-11-05 19:07:56.448  5037  5073 V Godot   : OnGodotTerminating
+11-05 19:30:36.913  8948  8948 V Godot   : Initializing Godot plugin registry
+11-05 19:30:36.920  8948  8948 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=game_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+11-05 19:30:36.945  8948  8948 V Godot   : Godot native layer initialization completed: true
+11-05 19:30:36.946  8948  8948 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=game_probe, --xr-mode, off, --fullscreen]
+11-05 19:30:37.001  8948  8948 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+11-05 19:30:37.007  8948  8948 V Godot   : Godot native layer setup completed
+11-05 19:30:37.008  8948  8948 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (3437d3a6-5ede-4a9e-a867-4bfdfb638425 id=0x7f07002c)
+11-05 19:30:37.033  8948  8948 D Godot   : Render view should be transparent: false
+11-05 19:30:37.033  8948  8948 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
+11-05 19:30:37.033  8948  8948 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
+11-05 19:30:37.033  8948  8948 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+11-05 19:30:37.033  8948  8948 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+11-05 19:30:37.048  8948  8948 V Godot   : OnStart: GodotFragment{d4f9531} (3437d3a6-5ede-4a9e-a867-4bfdfb638425 id=0x7f07002c)
+11-05 19:30:37.050  8948  8948 V Godot   : OnResume: GodotFragment{d4f9531} (3437d3a6-5ede-4a9e-a867-4bfdfb638425 id=0x7f07002c)
+11-05 19:30:37.154  8948  8975 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+11-05 19:30:37.339  8948  8975 E godot   : WARNING: Failed to load cached shader, recompiling.
+11-05 19:30:37.339  8948  8975 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
+11-05 19:30:38.306  8948  8975 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
+11-05 19:30:38.313  8948  8975 I godot   :
+11-05 19:30:38.362  8948  8975 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+11-05 19:30:38.363  8948  8975 I Konan_main: [godot-kotlin] registered NativeHello
+11-05 19:30:38.363  8948  8975 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
+11-05 19:30:38.363  8948  8975 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
+11-05 19:30:38.363  8948  8975 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
+11-05 19:30:38.364  8948  8975 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+11-05 19:30:38.364  8948  8975 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+11-05 19:30:38.365  8948  8975 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
+11-05 19:30:38.365  8948  8975 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+11-05 19:30:38.365  8948  8975 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+11-05 19:30:38.365  8948  8975 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+11-05 19:30:38.365  8948  8975 I Konan_main: [godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
+11-05 19:30:38.365  8948  8975 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
+11-05 19:30:38.474  8948  8975 V Godot   : OnGodotSetupCompleted
+11-05 19:30:38.475  8948  8975 I godot   : PROBE_REQUEST channel=argv scene=game_probe
+11-05 19:30:38.478  8948  8975 I godot   : GAME_BEGIN godot=4.8-beta2 (official)
+11-05 19:30:38.487  8948  8975 V Godot   : OnGodotMainLoopStarted
+11-05 19:30:40.390  8948  8975 I godot   : GAME_STATE=script=Runner frames=119 x=179.99948120117188 wall=true collisions_seen=true entered=Runner;
+11-05 19:30:44.773  8948  8975 I godot   : GAME_3D=script=Runner3D frames=179 floor=true y=0.5002230405807495 entered=Faller;
+11-05 19:30:44.823  8948  8975 I godot   : GAME_TOUCH edges=["down", "up"] platform=Android debug=true
+11-05 19:30:44.856  8948  8975 I godot   : GAME_RESULT failures=0
+11-05 19:30:44.856  8948  8975 I godot   : PROBE_REQUEST channel=argv scene=game_probe
+11-05 19:30:45.008  8948  8975 I godot   : PROBE_CLEANUP scene=game_probe failures=0
+11-05 19:30:45.015  8948  8975 I Konan_main: [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
+11-05 19:30:45.015  8948  8975 I Konan_main: [godot-kotlin] script counters: created=5 freed=5 instance_create=4 instance_create_fail=0 base_refused=0 instance_free=4 notification=646 ready=4 last_notification=3 has_method=24 call=331 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=316 table_miss=37 hits=_physics_process:300,kotlin_audio:1,kotlin_click:1,kotlin_enter_room:2,kotlin_input:1,kotlin_joypad:1,kotlin_play:1,kotlin_save_load:1,kotlin_singletons:1,kotlin_state:2,kotlin_touch:2,kotlin_ui:1,kotlin_watch:2 miss_names=_enter_tree:4,_ready:4,_exit_tree:4,_draw:1,_top_level_raise_self:1,queue_free:1 arg_reads=319 dispatch_error=15 instances_alive=0 err_invalid_method=15 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=16 ref_take_fail=0 ref_release=21 ref_destroy=9 pending_release=0 ref_bind_fail=0] owned[owned_open=12 owned_released=12 owned_droppe
+11-05 19:30:45.015  8948  8975 I Konan_main: [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=391 thread_enter=4 thread_exit=4 name_calls=1 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+11-05 19:30:45.015  8948  8975 I Konan_main: [godot-kotlin] unregister_script_language returned 0
+11-05 19:30:45.030  8948  8975 V Godot   : OnGodotTerminating
 DEVELOPMENT_EXIT_CODE=0

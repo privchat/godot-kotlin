@@ -1,0 +1,39 @@
+Godot Engine v4.8.beta2.custom_build - https://godotengine.org
+OpenGL API OpenGL ES 3.0 APPLE-24.0.2 - Compatibility - Using Device: Apple Inc. - Apple Software Renderer
+
+PROBE_REQUEST channel=env scene=callable_probe
+CALLABLE_BEGIN godot=4.8-beta2 (custom_build)
+CALLABLE_BASE=created=3 freed=0 instance_create=2 instance_create_fail=0 base_refused=0 instance_free=0 notification=12 ready=2 last_notification=13 has_method=12 call=4 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=2 table_miss=13 hits=_enter_tree:1,_ready:1 miss_names=_enter_tree:1,_ready:1 arg_reads=0 dispatch_error=2 instances_alive=2 err_invalid_method=2 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=2 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=2 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_hand<…>
+CALLABLE_FIRE=called=true valid=true borrowed=true
+CALLABLE_LAMBDA=called=true valid=true borrowed=true
+CALLABLE_WRONGTYPE_STATE=<null> created=6 freed=3 instance_create=2 instance_create_fail=0 base_refused=0 instance_free=0 notification=12 ready=2 last_notification=13 has_method=12 call=10 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=5 table_miss=16 hits=_enter_tree:1,_ready:1,kotlin_fire:3 miss_names=call:3,_enter_tree:1,_ready:1 arg_reads=4 dispatch_error=6 instances_alive=2 err_invalid_method=5 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=2 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=2 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 co<…>
+CALLABLE_STASH=stashed borrowed=true retained=false
+CALLABLE_STALE=valid=false called=false
+CALLABLE_RETAIN=retained=true valid=true
+CALLABLE_KEPT_FIRE=called=true valid=true retained=true
+CALLABLE_RELEASE=released=true again=false
+CALLABLE_MADE=<CallableCustom> fires=0 total=0 state=created=10 freed=7 instance_create=2 instance_create_fail=0 base_refused=0 instance_free=0 notification=14 ready=2 last_notification=30 has_method=12 call=27 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=12 table_miss=26 hits=_enter_tree:1,_ready:1,kotlin_counts:1,kotlin_fire:3,kotlin_fire_kept:1,kotlin_make:1,kotlin_release_kept:1,kotlin_retain:1,kotlin_stale:1,kotlin_stash:1 miss_names=call:10,get_instance_id:2,_enter_tree:1,_ready:1,_draw:1 arg_reads=7 dispatch_error=16 instances_alive=2 err_invalid_method=15 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=2 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=2 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=1 c<…>
+CALLABLE_HANDOUT_FIRED=fires=2 total=10
+CALLABLE_HOST_RETAIN=retained=true valid=true
+CALLABLE_HOST_FREED_STATE=created=14 freed=11 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=1 notification=23 ready=3 last_notification=3 has_method=19 call=62 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=24 table_miss=55 hits=_enter_tree:1,_ready:1,kotlin_counts:4,kotlin_fire:3,kotlin_fire_kept:2,kotlin_make:3,kotlin_release_kept:1,kotlin_retain:2,kotlin_reuse:2,kotlin_stale:1,kotlin_stash:1,kotlin_state:3 miss_names=call:22,get_instance_id:3,get_signal_connection_list:3,_enter_tree:2,_ready:2,_draw:1,_top_level_raise_self:1,connect:1,emit_signal:1,disconnect:1,_exit_tree:1 arg_reads=9 dispatch_error=39 instances_alive=2 err_invalid_method=38 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=2 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=3 ref_destroy=0 pending_release=0 ref_bind_fail=0] ow<…>
+CALLABLE_NESTED=first=true valid=true second=true inner=called=true valid=true borrowed=true
+CALLABLE_TAIL_STATE=created=18 freed=15 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=3 notification=32 ready=3 last_notification=3 has_method=19 call=72 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=29 table_miss=60 hits=_enter_tree:1,_exit_tree:1,_ready:1,kotlin_counts:4,kotlin_fire:5,kotlin_fire_kept:2,kotlin_fire_nested:1,kotlin_make:3,kotlin_release_kept:1,kotlin_release_made:1,kotlin_retain:2,kotlin_reuse:2,kotlin_stale:1,kotlin_stash:1,kotlin_state:3 miss_names=call:26,get_instance_id:3,get_signal_connection_list:3,_enter_tree:2,_ready:2,_exit_tree:2,_draw:1,_top_level_raise_self:1,connect:1,emit_signal:1,disconnect:1 arg_reads=15 dispatch_error=44 instances_alive=0 err_invalid_method=43 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=5 <…>
+CALLABLE_LEDGER host_id=26440893786
+CALLABLE_RESULT failures=0
+PROBE_REQUEST channel=env scene=callable_probe
+PROBE_CLEANUP scene=callable_probe failures=0
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.custom_build
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
+[godot-kotlin] automatic Kotlin resource loader started
+2026-11-05 19:18:48.189 KotlinPreview[74262:13172085] Setting up an OpenGL ES 3.0 context.

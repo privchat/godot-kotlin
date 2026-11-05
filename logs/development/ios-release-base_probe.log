@@ -1,0 +1,33 @@
+Godot Engine v4.8.beta2.custom_build - https://godotengine.org
+OpenGL API OpenGL ES 3.0 APPLE-24.0.2 - Compatibility - Using Device: Apple Inc. - Apple Software Renderer
+
+PROBE_REQUEST channel=env scene=base_probe
+BASE_BEGIN godot=4.8-beta2 (custom_build)
+BASE_A script=HeroBody ready=1 steps=9 speed=60.0 x=9.0
+BASE_B script=HudPanel ready=1 caption=hud target=Marker
+BASE_B_INPUT clicks=1 button=2 draws=3
+ERROR: core/object/object.cpp:846:callv(): Error calling method from 'callv': 'Control(hud_panel.kt)::kotlin_body_name': Cannot convert argument 1 from Object to Object. Method/function failed. Returning: Variant()
+BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.25429901480675
+BASE_D script=KotlinItem title=sword power=7 weight=2.25 describes=2
+ERROR: core/object/object.cpp:846:callv(): Error calling method from 'callv': 'Node2D(loadout.kt)::kotlin_equip': Cannot convert argument 1 from Object to Object. Method/function failed. Returning: Variant()
+BASE_F reloaded script=Loadout icon=-9223372008551611029 level=0 settings=0 body=Rider spawned=0
+BASE_F script=Loadout icon=-9223372009256254120 level=-9223372009138813597 settings=-9223372009239476902 body=Rider spawned=1
+BASE_RESULT failures=0
+PROBE_REQUEST channel=env scene=base_probe
+PROBE_CLEANUP scene=base_probe failures=0
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.custom_build
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
+[godot-kotlin] automatic Kotlin resource loader started
+[godot-kotlin] Kotlin script HudPanel inherits from Control, so it cannot attach to object 27464303964
+2026-11-05 19:19:44.506 KotlinPreview[74857:13176652] Setting up an OpenGL ES 3.0 context.

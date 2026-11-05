@@ -4,14 +4,14 @@ Godot native layer initialization completed: true
 Setting up native layer with params: [++, --acceptance-exit, --probe=base_probe, --xr-mode, off, --fullscreen]
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{d4f9531} (0e33580a-33b1-4367-8306-2a1151fb56bd id=0x7f07002c)
+OnInitRenderView: GodotFragment{d4f9531} (819d2efc-f179-4963-821b-29054ce28445 id=0x7f07002c)
 Render view should be transparent: false
 WARNING: Property not found: 'xr/shaders/enabled'.
    at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{d4f9531} (0e33580a-33b1-4367-8306-2a1151fb56bd id=0x7f07002c)
-OnResume: GodotFragment{d4f9531} (0e33580a-33b1-4367-8306-2a1151fb56bd id=0x7f07002c)
+OnStart: GodotFragment{d4f9531} (819d2efc-f179-4963-821b-29054ce28445 id=0x7f07002c)
+OnResume: GodotFragment{d4f9531} (819d2efc-f179-4963-821b-29054ce28445 id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
@@ -41,7 +41,7 @@ ERROR: Error calling method from 'callv': 'Control(hud_panel.kt)::kotlin_body_na
    at: callv (core/object/object.cpp:846)
    GDScript backtrace (most recent call first):
        [0] _group_control (res://scene/base_probe.gd:98)
-BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.24902848899364
+BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.25000002980232
 BASE_D script=KotlinItem title=sword power=7 weight=2.25 describes=2
 [godot-kotlin] Kotlin script HudPanel inherits from Control, so it cannot attach to object 28370273698
 ERROR: Error calling method from 'callv': 'Node2D(loadout.kt)::kotlin_equip': Cannot convert argument 1 from Object to Object.

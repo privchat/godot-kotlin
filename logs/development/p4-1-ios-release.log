@@ -1,0 +1,19 @@
+Build and deployment verified: 85af2a2432e3ea49
+ios-release-defect_probe: passed
+ios-release-callable_probe: passed
+ios-release-object_list_probe: passed
+ios-release-signal_args_probe: passed
+ios-release-boundary_probe: passed
+ios-release-member_probe: passed
+ios-release-api_probe: passed
+ios-release-syntax_probe: passed
+ios-release-chain_probe: passed
+ios-release-arity_probe: passed
+ios-release-sourceless_probe: passed
+ios-release-export_probe: passed
+ios-release-debugger_probe: passed
+ios-release-math_probe: passed
+ios-release-game_probe: passed
+ios-release-scene_change_probe: passed
+ios-release-base_probe: passed
+iOS ARM64 simulator (release): 17 complete probe sessions passed

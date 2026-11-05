@@ -1,0 +1,28 @@
+Godot Engine v4.8.beta2.custom_build - https://godotengine.org
+OpenGL API OpenGL ES 3.0 APPLE-24.0.2 - Compatibility - Using Device: Apple Inc. - Apple Software Renderer
+
+PROBE_REQUEST channel=env scene=sourceless_probe
+SOURCELESS_EXISTS player=true enemy=true absent=false
+SOURCELESS_PACKED=1 FILE_PRESENT=0 REGISTRY=1
+SOURCELESS_DISPATCH player=pong enemy=enemy attacks for 15
+ERROR: core/io/resource_loader.cpp:317:_load(): Failed loading resource: res://scripts/no_such_script.kt. Condition "found" is true. Returning: Ref<Resource>()
+ERROR: core/core_bind.cpp:82:load(): Error loading resource: 'res://scripts/no_such_script.kt'. Condition "err != OK" is true. Returning: ret
+SOURCELESS_ABSENT=<Object#null> load_unbound=0->1
+SOURCELESS_RESULT failures=0 assertions=19
+PROBE_REQUEST channel=env scene=sourceless_probe
+PROBE_CLEANUP scene=sourceless_probe failures=0
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.custom_build
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
+[godot-kotlin] automatic Kotlin resource loader started
+2026-11-05 19:19:17.938 KotlinPreview[74601:13174566] Setting up an OpenGL ES 3.0 context.

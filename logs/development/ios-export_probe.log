@@ -16,7 +16,7 @@ EXPORT_SAVED_TEXT<<<
 
 [sub_resource type="LabelSettings" id="LabelSettings_ylotf"]
 
-[node name="Bag" type="Node2D" unique_id=719257741 node_paths=PackedStringArray("target", "anchor", "allies", "buddies")]
+[node name="Bag" type="Node2D" unique_id=1144733315 node_paths=PackedStringArray("target", "anchor", "allies", "buddies")]
 script = ExtResource("1")
 label = "saved"
 count = 21
@@ -39,7 +39,7 @@ styles = Dictionary[String, RefCounted]({
 "k": SubResource("LabelSettings_ylotf")
 })
 
-[node name="A" type="<…>
+[node name="A" type=<…>
 EXPORT_SAVED_TEXT>>>
 EXPORT_REOPENED_STATE=id=27581744475 script=ExportHolder hits=0 calls=0 label=saved count=21 ratio=0.25 armed=false target=27598521699 anchor=27615298914 style=-9223372009373694623 refs=2 queue=2:15 rates=1:1.5 allies=27598521699-27632076132 pack=-9223372009356917408/2--9223372009340140195/2 buddies=lead:27598521699-rear:27632076132 styles=k:-9223372009323362980/2
 EXPORT_OBSERVE w1 id=-9223372008333507241 before=1 alive=false after=-1 field=0
@@ -89,4 +89,4 @@ PROBE_CLEANUP scene=export_probe failures=0
 [godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
 [godot-kotlin] automatic Kotlin resource loader started
 [godot-kotlin] Kotlin script ExportHolder.kotlin_write_then_fail failed: deliberate throw after a write
-2026-11-05 19:02:40.067 KotlinPreview[62231:13077467] Setting up an OpenGL ES 3.0 context.
+2026-11-05 19:26:19.778 KotlinPreview[77538:13196196] Setting up an OpenGL ES 3.0 context.

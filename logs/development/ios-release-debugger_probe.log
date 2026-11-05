@@ -1,0 +1,41 @@
+Godot Engine v4.8.beta2.custom_build - https://godotengine.org
+OpenGL API OpenGL ES 3.0 APPLE-24.0.2 - Compatibility - Using Device: Apple Inc. - Apple Software Renderer
+
+PROBE_REQUEST channel=env scene=debugger_probe
+DEBUGGER_BEGIN godot=4.8-beta2 (custom_build)
+DEBUGGER_SOURCE packed=1 source_text=0
+DEBUGGER_LANGUAGE index=1 class=KotlinScriptLanguage
+DEBUGGER_STATE_BASE=depth=0 key_error=0  script_error=
+DEBUGGER_A frames=0 empty=true globals=0 state=depth=0 key_error=0 current_stack_info=1 globals=1 script_error=
+DEBUGGER_B answer=fired=true note=borrowed times=3
+DEBUGGER_B frames=1 func=debug_capture file=res://scripts/debug_store.kt line=33 declared=-1
+DEBUGGER_B_FORMAT=Kotlin backtrace (most recent call first): |     [0] debug_capture (res://scripts/debug_store.kt:33)
+DEBUGGER_C answer=fired=true note=outer times=1
+DEBUGGER_C frames=2
+DEBUGGER_D worker_frames=0
+ERROR: core/variant/variant_utility.cpp:1024:push_error(): debugger_probe: deliberate engine error inside a Kotlin frame debugger_probe: deliberate engine error inside a Kotlin frame
+   Kotlin backtrace (most recent call first):
+       [0] debug_capture (res://scripts/debug_store.kt:33)
+DEBUGGER_E error_path_delta=1
+DEBUGGER_F answer=<null>
+DEBUGGER_F state=depth=0 key_error=0 current_stack_info=8 globals=7 level_locals=6 level_members=6 script_error=Kotlin script DebugStore.debug_throw failed: debug-boom
+DEBUGGER_F frames=1 line=43 case_b_line=33
+DEBUGGER_RESULT failures=0
+PROBE_REQUEST channel=env scene=debugger_probe
+PROBE_CLEANUP scene=debugger_probe failures=0
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.custom_build
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
+[godot-kotlin] automatic Kotlin resource loader started
+[godot-kotlin] Kotlin script DebugStore.debug_throw failed: debug-boom
+2026-11-05 19:19:24.838 KotlinPreview[74674:13175011] Setting up an OpenGL ES 3.0 context.

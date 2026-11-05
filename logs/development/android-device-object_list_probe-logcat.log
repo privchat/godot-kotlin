@@ -1,98 +1,98 @@
 --------- beginning of main
-11-05 19:07:04.634  3768  3768 V Godot   : Initializing Godot plugin registry
-11-05 19:07:04.639  3768  3768 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=object_list_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
-11-05 19:07:04.673  3768  3768 V Godot   : Godot native layer initialization completed: true
-11-05 19:07:04.674  3768  3768 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=object_list_probe, --xr-mode, off, --fullscreen]
-11-05 19:07:04.760  3768  3768 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
-11-05 19:07:04.766  3768  3768 V Godot   : Godot native layer setup completed
-11-05 19:07:04.767  3768  3768 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (7315e217-b420-485d-9e78-dc1c795e2e06 id=0x7f07002c)
-11-05 19:07:04.786  3768  3768 D Godot   : Render view should be transparent: false
-11-05 19:07:04.787  3768  3768 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
-11-05 19:07:04.787  3768  3768 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
-11-05 19:07:04.787  3768  3768 D Godot   : renderingDevice: opengl3 (ProjectSettings)
-11-05 19:07:04.787  3768  3768 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
-11-05 19:07:04.812  3768  3768 V Godot   : OnStart: GodotFragment{d4f9531} (7315e217-b420-485d-9e78-dc1c795e2e06 id=0x7f07002c)
-11-05 19:07:04.815  3768  3768 V Godot   : OnResume: GodotFragment{d4f9531} (7315e217-b420-485d-9e78-dc1c795e2e06 id=0x7f07002c)
-11-05 19:07:04.866  3768  3827 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
-11-05 19:07:05.038  3768  3827 E godot   : WARNING: Failed to load cached shader, recompiling.
-11-05 19:07:05.038  3768  3827 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
-11-05 19:07:06.038  3768  3827 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
-11-05 19:07:06.046  3768  3827 I godot   :
-11-05 19:07:06.100  3768  3827 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
-11-05 19:07:06.100  3768  3827 I Konan_main: [godot-kotlin] registered NativeHello
-11-05 19:07:06.100  3768  3827 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
-11-05 19:07:06.101  3768  3827 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
-11-05 19:07:06.101  3768  3827 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
-11-05 19:07:06.102  3768  3827 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
-11-05 19:07:06.103  3768  3827 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
-11-05 19:07:06.103  3768  3827 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
-11-05 19:07:06.103  3768  3827 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
-11-05 19:07:06.103  3768  3827 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
-11-05 19:07:06.103  3768  3827 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
-11-05 19:07:06.104  3768  3827 I Konan_main: [godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
-11-05 19:07:06.104  3768  3827 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
-11-05 19:07:06.225  3768  3827 V Godot   : OnGodotSetupCompleted
-11-05 19:07:06.226  3768  3827 I godot   : PROBE_REQUEST channel=argv scene=object_list_probe
-11-05 19:07:06.230  3768  3827 I godot   : OBJLIST_BEGIN godot=4.8-beta2 (official)
-11-05 19:07:06.240  3768  3827 I godot   : OBJLIST_STATE_HEAD=id=-9223372009809902180 script=ObjectListStore label=objliststore calls=0 last_size=-1 last_ids=
-11-05 19:07:06.241  3768  3827 I godot   : OBJLIST_HEAD_STATE=created=2 freed=0 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=3 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=1 table_miss=2 hits=kotlin_state:1 miss_names=get_script:1,call:1 arg_reads=0 dispatch_error=2 instances_alive=1 err_invalid_method=2 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_
-11-05 19:07:06.242  3768  3827 I godot   : OBJLIST_IDS=size=3 ids=27078428055,27095205279,27111982496
-11-05 19:07:06.246  3768  3827 I godot   : OBJLIST_NAMES=size=2 names=alpha,beta
-11-05 19:07:06.247  3768  3827 I godot   : OBJLIST_REFS=size=2 refs=LabelSettings:2,Gradient:2
-11-05 19:07:06.253  3768  3827 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_names (via call)' in base 'Resource (object_list_store.kt)'. The array of argument 2 (Array) does not have the same element type as the expected typed array argument.
-11-05 19:07:06.253  3768  3827 E godot   :    at: _call1 (res://scene/object_list_probe.gd:312)
-11-05 19:07:06.253  3768  3827 E godot   :    GDScript backtrace (most recent call first):
-11-05 19:07:06.253  3768  3827 E godot   :        [0] _call1 (res://scene/object_list_probe.gd:312)
-11-05 19:07:06.253  3768  3827 E godot   :        [1] _ready (res://scene/object_list_probe.gd:101)
-11-05 19:07:06.253  3768  3827 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
-11-05 19:07:06.253  3768  3827 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_ids (via call)' in base 'Resource (object_list_store.kt)'. The array of argument 2 (Array) does not have the same element type as the expected typed array argument.
-11-05 19:07:06.254  3768  3827 E godot   :    at: _call1 (res://scene/object_list_probe.gd:312)
-11-05 19:07:06.254  3768  3827 E godot   :    GDScript backtrace (most recent call first):
-11-05 19:07:06.254  3768  3827 E godot   :        [0] _call1 (res://scene/object_list_probe.gd:312)
-11-05 19:07:06.254  3768  3827 E godot   :        [1] _ready (res://scene/object_list_probe.gd:102)
-11-05 19:07:06.254  3768  3827 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
-11-05 19:07:06.254  3768  3827 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_ids (via call)' in base 'Resource (object_list_store.kt)'. The array of argument 2 (Array) does not have the same element type as the expected typed array argument.
-11-05 19:07:06.254  3768  3827 E godot   :    at: _call1 (res://scene/object_list_probe.gd:312)
-11-05 19:07:06.254  3768  3827 E godot   :    GDScript backtrace (most recent call first):
-11-05 19:07:06.254  3768  3827 E godot   :        [0] _call1 (res://scene/object_list_probe.gd:312)
-11-05 19:07:06.254  3768  3827 E godot   :        [1] _ready (res://scene/object_list_probe.gd:103)
-11-05 19:07:06.254  3768  3827 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
-11-05 19:07:06.255  3768  3827 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_node_map (via call)' in base 'Resource (object_list_store.kt)'. The dictionary of argument 2 (Dictionary) does not have the same element type as the expected typed dictionary argument.
-11-05 19:07:06.255  3768  3827 E godot   :    at: _call1 (res://scene/object_list_probe.gd:312)
-11-05 19:07:06.255  3768  3827 E godot   :    GDScript backtrace (most recent call first):
-11-05 19:07:06.255  3768  3827 E godot   :        [0] _call1 (res://scene/object_list_probe.gd:312)
-11-05 19:07:06.255  3768  3827 E godot   :        [1] _ready (res://scene/object_list_probe.gd:104)
-11-05 19:07:06.255  3768  3827 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
-11-05 19:07:06.256  3768  3827 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_node_map (via call)' in base 'Resource (object_list_store.kt)'. The dictionary of argument 2 (Dictionary) does not have the same element type as the expected typed dictionary argument.
-11-05 19:07:06.256  3768  3827 E godot   :    at: _call1 (res://scene/object_list_probe.gd:312)
-11-05 19:07:06.256  3768  3827 E godot   :    GDScript backtrace (most recent call first):
-11-05 19:07:06.256  3768  3827 E godot   :        [0] _call1 (res://scene/object_list_probe.gd:312)
-11-05 19:07:06.256  3768  3827 E godot   :        [1] _ready (res://scene/object_list_probe.gd:105)
-11-05 19:07:06.256  3768  3827 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
-11-05 19:07:06.257  3768  3827 I godot   : OBJLIST_STATE_AFTER_F=created=5 freed=3 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=27 ref_inc=5 ref_dec=5 to_string=0 owner=0 script=6 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=13 table_miss=14 hits=kotlin_ids:4,kotlin_names:2,kotlin_node_map:2,kotlin_refs:1,kotlin_state:4 miss_names=call:13,get_script:1 arg_reads=8 dispatch_error=19 instances_alive=1 err_invalid_method=14 err_invalid_argument=5 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engin
-11-05 19:07:06.260  3768  3827 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_ids (via call)' in base 'Resource (object_list_store.kt)'. The array of argument 2 (Array) does not have the same element type as the expected typed array argument.
-11-05 19:07:06.260  3768  3827 E godot   :    at: _call1 (res://scene/object_list_probe.gd:312)
-11-05 19:07:06.260  3768  3827 E godot   :    GDScript backtrace (most recent call first):
-11-05 19:07:06.260  3768  3827 E godot   :        [0] _call1 (res://scene/object_list_probe.gd:312)
-11-05 19:07:06.260  3768  3827 E godot   :        [1] _ready (res://scene/object_list_probe.gd:124)
-11-05 19:07:06.260  3768  3827 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
-11-05 19:07:06.261  3768  3827 I godot   : OBJLIST_GONE_STATE=created=7 freed=5 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=31 ref_inc=6 ref_dec=6 to_string=0 owner=0 script=7 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=15 table_miss=16 hits=kotlin_ids:5,kotlin_names:2,kotlin_node_map:2,kotlin_refs:1,kotlin_state:5 miss_names=call:15,get_script:1 arg_reads=8 dispatch_error=22 instances_alive=1 err_invalid_method=16 err_invalid_argument=6 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_f
-11-05 19:07:06.266  3768  3827 I godot   : OBJLIST_NODES_OUT=[alpha:<Node2D#27078428055>, beta:<Node2D#27095205279>]
-11-05 19:07:06.268  3768  3827 I godot   : OBJLIST_MAP_OUT={ "a": alpha:<Node2D#27078428055>, "b": beta:<Node2D#27095205279> }
-11-05 19:07:06.270  3768  3827 I godot   : OBJLIST_ROUND_MAP=size=2 keys=x,y ids=27078428055,27111982496
-11-05 19:07:06.273  3768  3827 I godot   : OBJLIST_OWN=class=LabelSettings id=-9223372009373694556 count=1 class=Gradient id=-9223372009356917339 count=1
-11-05 19:07:06.275  3768  3827 I godot   : OBJLIST_HANDOVER=base=1 walked=size=2 refs=LabelSettings:2,Gradient:2
-11-05 19:07:06.280  3768  3827 I godot   : OBJLIST_MAP_HANDOVER=size=2 values=k0:LabelSettings:2,k1:Gradient:2
-11-05 19:07:06.285  3768  3827 I godot   : OBJLIST_RELEASED=released=2 left=0
-11-05 19:07:06.288  3768  3827 I godot   : OBJLIST_DEAD_STATE=created=9 freed=7 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=83 ref_inc=6 ref_dec=6 to_string=0 owner=0 script=7 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=41 table_miss=42 hits=kotlin_gone:1,kotlin_ids:6,kotlin_keep:2,kotlin_keep_gone:1,kotlin_map_node2d:1,kotlin_map_nodes:1,kotlin_map_refs:1,kotlin_names:2,kotlin_node2d_map:1,kotlin_node_map:3,kotlin_nodes:1,kotlin_own:2,kotlin_pair:1,kotlin_ref_counts:4,kotlin_ref_map:1,kotlin_refs:4,kotlin_refs_out:2,kotlin_release_owned:1,kotlin_state:6 miss_names=call:41,get_script:1 arg_reads=22 dispatch_error=48 instances_alive=1 err_invalid_method=42 err_invalid_argument=6 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=2 ref_destroy=2 pending_release=1 ref_bind_fail=0] owned[owned_open=2 owne
-11-05 19:07:06.292  3768  3827 V Godot   : OnGodotMainLoopStarted
-11-05 19:07:06.295  3768  3827 I godot   : OBJLIST_TAIL_STATE=created=10 freed=9 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=2 ready=0 last_notification=3 has_method=0 call=88 ref_inc=6 ref_dec=7 to_string=0 owner=0 script=7 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=43 table_miss=45 hits=kotlin_gone:1,kotlin_ids:6,kotlin_keep:2,kotlin_keep_gone:1,kotlin_map_node2d:1,kotlin_map_nodes:1,kotlin_map_refs:1,kotlin_names:2,kotlin_node2d_map:1,kotlin_node_map:3,kotlin_nodes:1,kotlin_own:2,kotlin_pair:1,kotlin_ref_counts:4,kotlin_ref_map:1,kotlin_refs:4,kotlin_refs_out:2,kotlin_release_owned:1,kotlin_state:8 miss_names=call:43,get_script:1,get_method_list:1 arg_reads=22 dispatch_error=51 instances_alive=0 err_invalid_method=45 err_invalid_argument=6 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=4 ref_destroy=3 pending_release=0 ref_bind_fail=0] owned
-11-05 19:07:06.296  3768  3827 I godot   : OBJLIST_RESULT failures=0
-11-05 19:07:06.296  3768  3827 I godot   : PROBE_REQUEST channel=argv scene=object_list_probe
-11-05 19:07:06.440  3768  3827 I godot   : PROBE_CLEANUP scene=object_list_probe failures=0
-11-05 19:07:06.447  3768  3827 I Konan_main: [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
-11-05 19:07:06.447  3768  3827 I Konan_main: [godot-kotlin] script counters: created=11 freed=11 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=2 ready=0 last_notification=3 has_method=0 call=88 ref_inc=6 ref_dec=7 to_string=0 owner=0 script=7 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=43 table_miss=45 hits=kotlin_gone:1,kotlin_ids:6,kotlin_keep:2,kotlin_keep_gone:1,kotlin_map_node2d:1,kotlin_map_nodes:1,kotlin_map_refs:1,kotlin_names:2,kotlin_node2d_map:1,kotlin_node_map:3,kotlin_nodes:1,kotlin_own:2,kotlin_pair:1,kotlin_ref_counts:4,kotlin_ref_map:1,kotlin_refs:4,kotlin_refs_out:2,kotlin_release_owned:1,kotlin_state:8 miss_names=call:43,get_script:1,get_method_list:1 arg_reads=22 dispatch_error=51 instances_alive=0 err_invalid_method=45 err_invalid_argument=6 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=5 ref_destroy=4 pending_release=0 ref_bind
-11-05 19:07:06.447  3768  3827 I Konan_main: [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=11 thread_enter=0 thread_exit=0 name_calls=7 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
-11-05 19:07:06.447  3768  3827 I Konan_main: [godot-kotlin] unregister_script_language returned 0
-11-05 19:07:06.462  3768  3827 V Godot   : OnGodotTerminating
+11-05 19:29:54.488  7838  7838 V Godot   : Initializing Godot plugin registry
+11-05 19:29:54.494  7838  7838 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=object_list_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+11-05 19:29:54.531  7838  7838 V Godot   : Godot native layer initialization completed: true
+11-05 19:29:54.531  7838  7838 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=object_list_probe, --xr-mode, off, --fullscreen]
+11-05 19:29:54.595  7838  7838 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+11-05 19:29:54.597  7838  7838 V Godot   : Godot native layer setup completed
+11-05 19:29:54.600  7838  7838 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (9ee9ef0b-4140-45df-9a3b-364e748047ef id=0x7f07002c)
+11-05 19:29:54.627  7838  7838 D Godot   : Render view should be transparent: false
+11-05 19:29:54.628  7838  7838 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
+11-05 19:29:54.629  7838  7838 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
+11-05 19:29:54.629  7838  7838 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+11-05 19:29:54.629  7838  7838 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+11-05 19:29:54.647  7838  7838 V Godot   : OnStart: GodotFragment{d4f9531} (9ee9ef0b-4140-45df-9a3b-364e748047ef id=0x7f07002c)
+11-05 19:29:54.651  7838  7838 V Godot   : OnResume: GodotFragment{d4f9531} (9ee9ef0b-4140-45df-9a3b-364e748047ef id=0x7f07002c)
+11-05 19:29:54.699  7838  7868 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+11-05 19:29:54.839  7838  7868 E godot   : WARNING: Failed to load cached shader, recompiling.
+11-05 19:29:54.839  7838  7868 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
+11-05 19:29:55.874  7838  7868 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
+11-05 19:29:55.881  7838  7868 I godot   :
+11-05 19:29:55.935  7838  7868 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+11-05 19:29:55.936  7838  7868 I Konan_main: [godot-kotlin] registered NativeHello
+11-05 19:29:55.936  7838  7868 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
+11-05 19:29:55.936  7838  7868 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
+11-05 19:29:55.936  7838  7868 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
+11-05 19:29:55.937  7838  7868 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+11-05 19:29:55.937  7838  7868 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+11-05 19:29:55.938  7838  7868 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
+11-05 19:29:55.938  7838  7868 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+11-05 19:29:55.938  7838  7868 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+11-05 19:29:55.938  7838  7868 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+11-05 19:29:55.938  7838  7868 I Konan_main: [godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
+11-05 19:29:55.939  7838  7868 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
+11-05 19:29:56.054  7838  7868 V Godot   : OnGodotSetupCompleted
+11-05 19:29:56.055  7838  7868 I godot   : PROBE_REQUEST channel=argv scene=object_list_probe
+11-05 19:29:56.060  7838  7868 I godot   : OBJLIST_BEGIN godot=4.8-beta2 (official)
+11-05 19:29:56.071  7838  7868 I godot   : OBJLIST_STATE_HEAD=id=-9223372009809902180 script=ObjectListStore label=objliststore calls=0 last_size=-1 last_ids=
+11-05 19:29:56.072  7838  7868 I godot   : OBJLIST_HEAD_STATE=created=2 freed=0 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=3 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=1 table_miss=2 hits=kotlin_state:1 miss_names=get_script:1,call:1 arg_reads=0 dispatch_error=2 instances_alive=1 err_invalid_method=2 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_
+11-05 19:29:56.073  7838  7868 I godot   : OBJLIST_IDS=size=3 ids=27078428055,27095205279,27111982496
+11-05 19:29:56.077  7838  7868 I godot   : OBJLIST_NAMES=size=2 names=alpha,beta
+11-05 19:29:56.079  7838  7868 I godot   : OBJLIST_REFS=size=2 refs=LabelSettings:2,Gradient:2
+11-05 19:29:56.084  7838  7868 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_names (via call)' in base 'Resource (object_list_store.kt)'. The array of argument 2 (Array) does not have the same element type as the expected typed array argument.
+11-05 19:29:56.084  7838  7868 E godot   :    at: _call1 (res://scene/object_list_probe.gd:312)
+11-05 19:29:56.084  7838  7868 E godot   :    GDScript backtrace (most recent call first):
+11-05 19:29:56.084  7838  7868 E godot   :        [0] _call1 (res://scene/object_list_probe.gd:312)
+11-05 19:29:56.084  7838  7868 E godot   :        [1] _ready (res://scene/object_list_probe.gd:101)
+11-05 19:29:56.084  7838  7868 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
+11-05 19:29:56.085  7838  7868 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_ids (via call)' in base 'Resource (object_list_store.kt)'. The array of argument 2 (Array) does not have the same element type as the expected typed array argument.
+11-05 19:29:56.085  7838  7868 E godot   :    at: _call1 (res://scene/object_list_probe.gd:312)
+11-05 19:29:56.085  7838  7868 E godot   :    GDScript backtrace (most recent call first):
+11-05 19:29:56.085  7838  7868 E godot   :        [0] _call1 (res://scene/object_list_probe.gd:312)
+11-05 19:29:56.085  7838  7868 E godot   :        [1] _ready (res://scene/object_list_probe.gd:102)
+11-05 19:29:56.085  7838  7868 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
+11-05 19:29:56.086  7838  7868 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_ids (via call)' in base 'Resource (object_list_store.kt)'. The array of argument 2 (Array) does not have the same element type as the expected typed array argument.
+11-05 19:29:56.086  7838  7868 E godot   :    at: _call1 (res://scene/object_list_probe.gd:312)
+11-05 19:29:56.086  7838  7868 E godot   :    GDScript backtrace (most recent call first):
+11-05 19:29:56.086  7838  7868 E godot   :        [0] _call1 (res://scene/object_list_probe.gd:312)
+11-05 19:29:56.086  7838  7868 E godot   :        [1] _ready (res://scene/object_list_probe.gd:103)
+11-05 19:29:56.086  7838  7868 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
+11-05 19:29:56.087  7838  7868 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_node_map (via call)' in base 'Resource (object_list_store.kt)'. The dictionary of argument 2 (Dictionary) does not have the same element type as the expected typed dictionary argument.
+11-05 19:29:56.087  7838  7868 E godot   :    at: _call1 (res://scene/object_list_probe.gd:312)
+11-05 19:29:56.087  7838  7868 E godot   :    GDScript backtrace (most recent call first):
+11-05 19:29:56.087  7838  7868 E godot   :        [0] _call1 (res://scene/object_list_probe.gd:312)
+11-05 19:29:56.087  7838  7868 E godot   :        [1] _ready (res://scene/object_list_probe.gd:104)
+11-05 19:29:56.087  7838  7868 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
+11-05 19:29:56.088  7838  7868 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_node_map (via call)' in base 'Resource (object_list_store.kt)'. The dictionary of argument 2 (Dictionary) does not have the same element type as the expected typed dictionary argument.
+11-05 19:29:56.088  7838  7868 E godot   :    at: _call1 (res://scene/object_list_probe.gd:312)
+11-05 19:29:56.088  7838  7868 E godot   :    GDScript backtrace (most recent call first):
+11-05 19:29:56.088  7838  7868 E godot   :        [0] _call1 (res://scene/object_list_probe.gd:312)
+11-05 19:29:56.088  7838  7868 E godot   :        [1] _ready (res://scene/object_list_probe.gd:105)
+11-05 19:29:56.088  7838  7868 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
+11-05 19:29:56.088  7838  7868 I godot   : OBJLIST_STATE_AFTER_F=created=5 freed=3 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=27 ref_inc=5 ref_dec=5 to_string=0 owner=0 script=6 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=13 table_miss=14 hits=kotlin_ids:4,kotlin_names:2,kotlin_node_map:2,kotlin_refs:1,kotlin_state:4 miss_names=call:13,get_script:1 arg_reads=8 dispatch_error=19 instances_alive=1 err_invalid_method=14 err_invalid_argument=5 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engin
+11-05 19:29:56.092  7838  7868 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_ids (via call)' in base 'Resource (object_list_store.kt)'. The array of argument 2 (Array) does not have the same element type as the expected typed array argument.
+11-05 19:29:56.092  7838  7868 E godot   :    at: _call1 (res://scene/object_list_probe.gd:312)
+11-05 19:29:56.092  7838  7868 E godot   :    GDScript backtrace (most recent call first):
+11-05 19:29:56.092  7838  7868 E godot   :        [0] _call1 (res://scene/object_list_probe.gd:312)
+11-05 19:29:56.092  7838  7868 E godot   :        [1] _ready (res://scene/object_list_probe.gd:124)
+11-05 19:29:56.092  7838  7868 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
+11-05 19:29:56.092  7838  7868 I godot   : OBJLIST_GONE_STATE=created=7 freed=5 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=31 ref_inc=6 ref_dec=6 to_string=0 owner=0 script=7 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=15 table_miss=16 hits=kotlin_ids:5,kotlin_names:2,kotlin_node_map:2,kotlin_refs:1,kotlin_state:5 miss_names=call:15,get_script:1 arg_reads=8 dispatch_error=22 instances_alive=1 err_invalid_method=16 err_invalid_argument=6 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_f
+11-05 19:29:56.098  7838  7868 I godot   : OBJLIST_NODES_OUT=[alpha:<Node2D#27078428055>, beta:<Node2D#27095205279>]
+11-05 19:29:56.100  7838  7868 I godot   : OBJLIST_MAP_OUT={ "a": alpha:<Node2D#27078428055>, "b": beta:<Node2D#27095205279> }
+11-05 19:29:56.102  7838  7868 I godot   : OBJLIST_ROUND_MAP=size=2 keys=x,y ids=27078428055,27111982496
+11-05 19:29:56.106  7838  7868 I godot   : OBJLIST_OWN=class=LabelSettings id=-9223372009373694556 count=1 class=Gradient id=-9223372009356917339 count=1
+11-05 19:29:56.108  7838  7868 I godot   : OBJLIST_HANDOVER=base=1 walked=size=2 refs=LabelSettings:2,Gradient:2
+11-05 19:29:56.112  7838  7868 I godot   : OBJLIST_MAP_HANDOVER=size=2 values=k0:LabelSettings:2,k1:Gradient:2
+11-05 19:29:56.119  7838  7868 I godot   : OBJLIST_RELEASED=released=2 left=0
+11-05 19:29:56.122  7838  7868 I godot   : OBJLIST_DEAD_STATE=created=9 freed=7 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=83 ref_inc=6 ref_dec=6 to_string=0 owner=0 script=7 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=41 table_miss=42 hits=kotlin_gone:1,kotlin_ids:6,kotlin_keep:2,kotlin_keep_gone:1,kotlin_map_node2d:1,kotlin_map_nodes:1,kotlin_map_refs:1,kotlin_names:2,kotlin_node2d_map:1,kotlin_node_map:3,kotlin_nodes:1,kotlin_own:2,kotlin_pair:1,kotlin_ref_counts:4,kotlin_ref_map:1,kotlin_refs:4,kotlin_refs_out:2,kotlin_release_owned:1,kotlin_state:6 miss_names=call:41,get_script:1 arg_reads=22 dispatch_error=48 instances_alive=1 err_invalid_method=42 err_invalid_argument=6 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=2 ref_destroy=2 pending_release=1 ref_bind_fail=0] owned[owned_open=2 owne
+11-05 19:29:56.126  7838  7868 V Godot   : OnGodotMainLoopStarted
+11-05 19:29:56.132  7838  7868 I godot   : OBJLIST_TAIL_STATE=created=10 freed=9 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=2 ready=0 last_notification=3 has_method=0 call=88 ref_inc=6 ref_dec=7 to_string=0 owner=0 script=7 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=43 table_miss=45 hits=kotlin_gone:1,kotlin_ids:6,kotlin_keep:2,kotlin_keep_gone:1,kotlin_map_node2d:1,kotlin_map_nodes:1,kotlin_map_refs:1,kotlin_names:2,kotlin_node2d_map:1,kotlin_node_map:3,kotlin_nodes:1,kotlin_own:2,kotlin_pair:1,kotlin_ref_counts:4,kotlin_ref_map:1,kotlin_refs:4,kotlin_refs_out:2,kotlin_release_owned:1,kotlin_state:8 miss_names=call:43,get_script:1,get_method_list:1 arg_reads=22 dispatch_error=51 instances_alive=0 err_invalid_method=45 err_invalid_argument=6 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=4 ref_destroy=3 pending_release=0 ref_bind_fail=0] owned
+11-05 19:29:56.132  7838  7868 I godot   : OBJLIST_RESULT failures=0
+11-05 19:29:56.132  7838  7868 I godot   : PROBE_REQUEST channel=argv scene=object_list_probe
+11-05 19:29:56.274  7838  7868 I godot   : PROBE_CLEANUP scene=object_list_probe failures=0
+11-05 19:29:56.281  7838  7868 I Konan_main: [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
+11-05 19:29:56.282  7838  7868 I Konan_main: [godot-kotlin] script counters: created=11 freed=11 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=2 ready=0 last_notification=3 has_method=0 call=88 ref_inc=6 ref_dec=7 to_string=0 owner=0 script=7 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=43 table_miss=45 hits=kotlin_gone:1,kotlin_ids:6,kotlin_keep:2,kotlin_keep_gone:1,kotlin_map_node2d:1,kotlin_map_nodes:1,kotlin_map_refs:1,kotlin_names:2,kotlin_node2d_map:1,kotlin_node_map:3,kotlin_nodes:1,kotlin_own:2,kotlin_pair:1,kotlin_ref_counts:4,kotlin_ref_map:1,kotlin_refs:4,kotlin_refs_out:2,kotlin_release_owned:1,kotlin_state:8 miss_names=call:43,get_script:1,get_method_list:1 arg_reads=22 dispatch_error=51 instances_alive=0 err_invalid_method=45 err_invalid_argument=6 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=5 ref_destroy=4 pending_release=0 ref_bind
+11-05 19:29:56.282  7838  7868 I Konan_main: [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=11 thread_enter=0 thread_exit=0 name_calls=7 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+11-05 19:29:56.282  7838  7868 I Konan_main: [godot-kotlin] unregister_script_language returned 0
+11-05 19:29:56.297  7838  7868 V Godot   : OnGodotTerminating
 DEVELOPMENT_EXIT_CODE=0

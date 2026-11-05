@@ -1,0 +1,16 @@
+{
+  "arm64": true,
+  "callables_balanced": true,
+  "cleanup": {
+    "cb_held_live": 0,
+    "conn_handout_live": 0,
+    "conn_live": 0,
+    "instances_alive": 0,
+    "owned_live": 0,
+    "pending_release": 0,
+    "script_refs_held": 0
+  },
+  "failures": 0,
+  "platform": "iOS",
+  "scene": "object_list_probe"
+}

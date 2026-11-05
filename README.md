@@ -171,6 +171,15 @@ PYTHONPATH="$PWD/tools/python-build" GODOT_VERSION_STATUS=beta2 \
   optimize=none debug_symbols=no accesskit=no -j8
 ```
 
+Release 产物（`python3 ios_simulator.py probes --release`，P4-1）另需同一提交的 release 模拟器切片，同样只换配置：
+
+```sh
+PYTHONPATH="$PWD/tools/python-build" GODOT_VERSION_STATUS=beta2 \
+  /opt/homebrew/bin/python3.13 -m SCons -C tools/godot-simulator-source \
+  platform=ios target=template_release arch=arm64 simulator=yes \
+  debug_symbols=no accesskit=no -j14
+```
+
 构建依赖为 Python 3.13、SCons 和 zstandard；后两者安装在 `tools/python-build`。原模板从 Godot 官方发布附件下载，完整 TPZ SHA-256 与官方 digest 一致，记录在 `logs/development/ios-template-source.json`。`ios_simulator.py` 只替换 debug 模拟器切片并修正其架构声明，设备切片不变；生成模板的输入哈希另有记录。
 
 `iOS Simulator` 预设中的 `SIMULATOR` 只是导出器要求的非空 Team 字段占位，Xcode 构建显式关闭签名并清空 Team；不会访问开发者账号。此预设只用于开发验收，包含开发期 Kotlin 源文件，不是发布配置。
