@@ -1,116 +1,115 @@
-# macOS 矩阵逐格核销（P5-21，2026-11-06）
+# macOS 矩阵逐格核销（P5-22 复算，2026-11-06）
 
-范围：用户决定仅 macOS（2026-11-05 13:56Z）。逐行取自 `docs/CSHARP_PARITY_MATRIX.md` 当前状态列；“核销证据”一栏是本提交上一次全量运行里覆盖该行的验收（全量运行结果见文末）。不在范围的平台行只列出不核销。
+矩阵 `docs/CSHARP_PARITY_MATRIX.md` 实有 **88 行**（1.x–7.x 82 行＋8.x 6 行；P5-21 版漏了 8.x 且把部分覆盖计作核销，本版取代之）。分类：
 
-| 行 | 能力 | 状态（矩阵原文，截断） | 核销 |
-|---|---|---|---|
-| 1.1 | 生成器输入固定 API 描述 | 桌面验证 + iOS模拟器验证 | 核销（见证据列与下方缺口） |
-| 1.2 | 类覆盖：Object/RefCounted/Node/Resource/Control | 桌面验证(9 类) + iOS模拟器验证 | 核销（见证据列与下方缺口） |
-| 1.3 | 2D/3D 节点与变换类型 | 桌面验证 + macOS 产物验证（生成面子集） | 核销（见证据列与下方缺口） |
-| 1.4 | 数学/内置结构体 | **P2-1/P2-2：16 种数学结构体已在全部脚本边界通道验证**（Vector2/2i/3/3i/4/4i、Rect2/2i、Colo… | 核销（见证据列与下方缺口） |
-| 1.5 | 动画 | 桌面验证 + 三端产物验证 | 核销（见证据列与下方缺口） |
-| 1.6 | 物理 | 桌面验证 + 三端产物验证 | 核销（见证据列与下方缺口） |
-| 1.7 | 音频 | 桌面验证 + 三端产物验证 | 核销（见证据列与下方缺口） |
-| 1.8 | 输入 | 桌面验证（macOS）；iOS/Android 产物记录保留、不在当前范围（用户决定 macOS only，2026-11-05） | 核销（见证据列与下方缺口） |
-| 1.9 | 文件与资源 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 1.10 | 容器 API | 桌面验证 | 核销（见证据列与下方缺口） |
-| 1.11 | 容器扩展 | 桌面验证 + iOS模拟器验证 | 核销（见证据列与下方缺口） |
-| 1.12 | 枚举 | 桌面验证 + macOS 产物验证（脚本枚举）；引擎枚举为 Long 常量 | 核销（见证据列与下方缺口） |
-| 1.13 | StringName / Callable / Signal 类型 | 桌面验证(标量面) + iOS模拟器验证(标量面) | 核销（见证据列与下方缺口） |
-| 1.14 | 单例 | 桌面验证 + 三端产物验证 | 核销（见证据列与下方缺口） |
-| 1.15 | 虚方法/override | 桌面验证 + macOS 产物验证 | 核销（见证据列与下方缺口） |
-| 1.16 | 覆盖率与不支持原因报告 | 桌面验证 + iOS模拟器验证 | 核销（见证据列与下方缺口） |
-| 2.1 | 声明来源 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 2.2 | 每文件一行列约束 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 2.3 | 多文件一个类 / partial | 桌面验证(拒绝) | 核销（见证据列与下方缺口） |
-| 2.4 | 脚本继承链 | 桌面验证 + iOS模拟器验证 | 核销（见证据列与下方缺口） |
-| 2.5 | 重载 | 桌面验证 + iOS模拟器验证 | 核销（见证据列与下方缺口） |
-| 2.6 | 默认参数 / vararg | 桌面验证 + iOS模拟器验证 | 核销（见证据列与下方缺口） |
-| 2.7 | 泛型 | 桌面验证 + iOS模拟器验证 + 三端产物验证 | 核销（见证据列与下方缺口） |
-| 2.8 | 可空性与 null 语义 | 桌面验证 + iOS模拟器验证 | 核销（见证据列与下方缺口） |
-| 2.9 | 属性访问器 | 桌面验证 + iOS模拟器验证 | 核销（见证据列与下方缺口） |
-| 2.10 | 注解支持面 | 桌面验证 + iOS模拟器验证 + 三端产物验证 | 核销（见证据列与下方缺口） |
-| 2.11 | 跨脚本调用 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 2.12 | 拒绝静默回退 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 2.13 | 业务类真编入库 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 2.14 | `obj.method_name` 属性形态取句柄 | 桌面验证 + iOS模拟器验证 | 核销（见证据列与下方缺口） |
-| 3.1 | 从编辑器创建 .kt | 桌面编辑器验证(窗口化) | 核销（见证据列与下方缺口） |
-| 3.2 | Inspector 标量属性 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 3.3 | Inspector 对象/资源属性 | 桌面验证 + 桌面编辑器 GUI 验证（P5-15） | 核销（见证据列与下方缺口） |
-| 3.4 | Inspector 容器属性 | 桌面验证 + macOS 产物验证（14 种拼法全测） | 核销（见证据列与下方缺口） |
-| 3.5 | 提示与默认值 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 3.6 | 撤销重做 | 桌面编辑器验证(窗口化) | 核销（见证据列与下方缺口） |
-| 3.7 | 保存重开 | 桌面编辑器验证(两进程)+运行 | 核销（见证据列与下方缺口） |
-| 3.8 | Connections 面板 | 桌面编辑器验证(GUI 事件) | 核销（见证据列与下方缺口） |
-| 3.9 | 工具脚本 | 桌面编辑器验证 | 核销（见证据列与下方缺口） |
-| 3.10 | 全局类识别 | 桌面验证 + iOS模拟器验证 + 三端产物验证 | 核销（见证据列与下方缺口） |
-| 3.11 | 外部 IDE 入口 | 桌面编辑器验证(窗口化) | 核销（见证据列与下方缺口） |
-| 3.12 | 编辑器内错误定位 | 桌面验证 + 桌面编辑器验证(窗口化) | 核销（见证据列与下方缺口） |
-| 4.1 | 干净目录一键初始化 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 4.2 | 增量构建 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 4.3 | 失败保留旧部署 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 4.4 | 产物/源码/符号一致 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 4.5 | 编辑器打开时重编译 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 4.6 | 运行态换码 | 桌面编辑器验证（热重载） | 核销（见证据列与下方缺口） |
-| 5.1 | 用户源码断点 | 桌面验证(LLDB 路径；Godot 调试面板不可达) | 核销（见证据列与下方缺口） |
-| 5.2 | 单步 | 桌面验证(LLDB 路径；Godot 调试面板不可达) | 核销（见证据列与下方缺口） |
-| 5.3 | 调用栈 | 三端产物验证 | 核销（见证据列与下方缺口） |
-| 5.4 | 参数/局部变量 | 桌面验证＋三端产物验证(弱一档) | 核销（见证据列与下方缺口） |
-| 5.5 | 对象字段展开 | 桌面验证(部分) | 核销（见证据列与下方缺口） |
-| 5.6 | 异常诊断 | 桌面验证＋三端产物验证 | 核销（见证据列与下方缺口） |
-| 5.7 | Godot 调试器/IDE 路径 | 桌面验证(部分)＋三端产物验证(机器侧) | 核销（见证据列与下方缺口） |
-| 6.1 | 引用责任 | 桌面验证+iOS | 核销（见证据列与下方缺口） |
-| 6.2 | 换装/回收 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 6.3 | 闭包/Callable/信号所有权 | 桌面验证+iOS | 核销（见证据列与下方缺口） |
-| 6.4 | 异常边界 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 6.5 | 后台加载线程 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 6.6 | 线程支持边界 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 6.7 | 跨线程信号发射 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 6.8 | 重复造拆/场景切换 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 6.9 | 退出顺序与残留 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 6.10 | ABI 见证 | 代码完成 | **未核销——阻塞**：拒绝分支需要双精度（`precision=double`）Godot 构建，本机只有固定的官方单精度 4.8-beta2；见证本身（`real_t=float`）每场打印 |
-| 6.11 | bind/CONNECT_PERSIST 尾参 | 桌面验证 + macOS 产物验证（a+b+c） | 核销（见证据列与下方缺口） |
-| 6.12 | Variant 槽构造/析构记账 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 6.13 | 导出字段直写的写入时所有权（**标量与整体赋值**） | 桌面验证 | 核销（见证据列与下方缺口） |
-| 6.14 | 导出容器**可变别名**的变更时所有权 | 桌面验证 | 核销（见证据列与下方缺口） |
-| 6.15 | 非覆盖拼写的**可靠拒绝**与标准 Kotlin 语义保留（6.14 的子项 C） | 桌面验证(机器) | 核销（见证据列与下方缺口） |
-| 6.16 | 引擎的 arity 检查是 DEBUG-only：少参数调用在 release 模板下必须**被拒绝**而不是 UB（P0-5） | 是（三端产物实测，含 release） | 核销（见证据列与下方缺口） |
-| 6.17 | 用户代码未清理时退出不崩（P2-12） | 桌面验证 | 核销（见证据列与下方缺口） |
-| 7.1 | macOS 可运行应用 | 桌面实测(产物内) | 核销（见证据列与下方缺口） |
-| 7.2 | iOS Simulator 应用 | 不在当前范围（用户决定 macOS only，2026-11-05 13:56Z，项目对话中用户本人确认）；原状态：iOS模拟器验证 | 不在范围（macOS only） |
-| 7.3 | iOS 完整探针 | 不在当前范围（用户决定 macOS only，2026-11-05 13:56Z，项目对话中用户本人确认）；原状态：iOS模拟器验证 | 不在范围（macOS only） |
-| 7.4 | iOS 真机 | 不在当前范围（用户决定 macOS only，2026-11-05 13:56Z，项目对话中用户本人确认）；原状态：外部阻塞 | 不在范围（macOS only） |
-| 7.5 | Android APK 运行 | 不在当前范围（用户决定 macOS only，2026-11-05 13:56Z，项目对话中用户本人确认）；原状态：模拟器实测(两变体，产物… | 不在范围（macOS only） |
-| 7.6 | Release 构建 | 桌面实测(两变体，产物内) | 核销（见证据列与下方缺口） |
-| 7.7 | 去源码包 | 发布验证(导出产物+iOS模拟器+Android模拟器两变体) | 核销（见证据列与下方缺口） |
-| 7.8 | 符号化崩溃 | 桌面实测(产物内崩溃归因，两变体) | 核销（见证据列与下方缺口） |
-| 7.9 | 启动耗时与包体 | 桌面实测(数字，两变体) | 核销（见证据列与下方缺口） |
-| 7.10 | 其他桌面目标（Windows/Linux） | 不在当前范围（用户决定 macOS only，2026-11-05 13:56Z，项目对话中用户本人确认）；原状态：构建＋导出验证；运行外部… | 不在范围（macOS only） |
+- **完整行为验收**：48 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；
+- **部分**：34 行——已测部分与缺口逐行写明；
+- **真实阻塞**：1 行——本机缺前提，缺项写明；
+- **范围外**：5 行——用户决定仅 macOS（2026-11-05 13:56Z），历史记录保留。
 
-## 核销后仍在的缺口（逐条，不放宽判据）
+| 行 | 能力 | 分类 | 证据（可复跑） | 缺口 / 更正 |
+|---|---|---|---|---|
+| 1.1 | 生成器输入固定 API 描述 | 完整 | `dev.py verify-coverage`（manifest 与产物 `API_STATS` 一致） |  |
+| 1.2 | 类覆盖：Object/RefCounted/Node/Resource/Control | 部分 | `desktop:api_probe` 双通道逐格；`verify-coverage` 97 类/1618 方法/611 属性 | 生成面 97 类，其余 ClassDB 类未生成（经 `GodotObject` 通用调用） |
+| 1.3 | 2D/3D 节点与变换类型 | 部分 | `desktop:game_probe` A–C、J；`creation_smoke` | 同 1.2：仅生成面内的 2D/3D 类 |
+| 1.4 | 数学/内置结构体 | 部分 | `desktop:math_probe`（16 种结构体全通道）；P2-4 生成面参数/返回；P2-7/P2-15 Packed/NodePath/RID | 数学结构体作**参数默认值**仍拒绝 |
+| 1.5 | 动画 | 部分 | `desktop:game_probe` F；`demo.py check` | `AnimatedSprite2D`/`AnimationTree` 未生成 |
+| 1.6 | 物理 | 部分 | `desktop:game_probe` A–C、J；`demo.py check` | `PhysicsDirectSpaceState` 射线/形状查询未生成 |
+| 1.7 | 音频 | 完整 | `desktop:game_probe` G；`demo.py check` 命中音效 |  |
+| 1.8 | 输入 | 完整 | `desktop:game_probe` E/H/K；`base_probe` B；`lifecycle_probe` |  |
+| 1.9 | 文件与资源 | 完整 | `desktop:game_probe` D/L（P5-5 FileAccess/DirAccess）；`base_probe` D |  |
+| 1.10 | 容器 API | 完整 | `desktop:array_probe`、`object_list_probe` |  |
+| 1.11 | 容器扩展 | 完整 | `desktop:array_probe`；`base_probe` F（P5-9 包装类/脚本类容器参数） |  |
+| 1.12 | 枚举 | 部分 | `desktop:base_probe` H（P5-14 脚本 enum class）；`api_probe` 引擎枚举属性 | 引擎 API 的枚举参数仍是 `Long` |
+| 1.13 | StringName / Callable / Signal 类型 | 部分 | `desktop:callable_probe`、`boundary_probe` | `Callable`/`StringName` 作容器元素与 `@Export` 未支持；引擎 `Signal` 作值未开始 |
+| 1.14 | 单例 | 部分 | `desktop:api_probe` X、`game_probe` K | 其余单例（RenderingServer/PhysicsServer 等）未生成 |
+| 1.15 | 虚方法/override | 部分 | `desktop:lifecycle_probe`（P5-17）；`base_probe` B | 按名分发覆盖全部虚方法，逐个实测的只有生命周期/输入/`_notification`/`_draw`/`_gui_input` |
+| 1.16 | 覆盖率与不支持原因报告 | 完整 | `dev.py verify-coverage`（逐成员拒绝原因） |  |
+| 2.1 | 声明来源 | 完整 | `desktop:syntax_probe`；`verify-generator` |  |
+| 2.2 | 每文件一行列约束 | 完整 | `verify-generator` |  |
+| 2.3 | 多文件一个类 / partial | 完整 | `verify-generator:class-name-collision`；`regression-1l`（明确拒绝即设计答案） |  |
+| 2.4 | 脚本继承链 | 部分 | `desktop:chain_probe`、`arity_probe` H | 继承导出的 Inspector GUI 面；`get_base_script()` 答引擎基类 |
+| 2.5 | 重载 | 部分 | `desktop:arity_probe` A–J | `get_script_method_argument_count` 按名只能答一条（引擎接口形状）；面板如何列同名多条未点 |
+| 2.6 | 默认参数 / vararg | 部分 | `desktop:arity_probe`、`base_probe` G；vararg P5-11 | `Int`/`Float` 参数类型拒绝；Inspector/Connections 的默认参数显示未点 |
+| 2.7 | 泛型 | 部分 | `desktop:syntax_probe`（泛型辅助类与函数）；`verify-generator` | 辅助类上的 `@JvmInline`/`@Serializable` 仍被拒 |
+| 2.8 | 可空性与 null 语义 | 部分 | `desktop:base_probe` G（P5-10 可空标量/容器）；P1-6 可空对象 | 可空**信号**参数未支持【就地更正：可空标量/容器已于 P5-10 完成】 |
+| 2.9 | 属性访问器 | 部分 | `desktop:syntax_probe`（P1-7 访问器）、`chain_probe` E | RefCounted 导出的访问器组合；Inspector GUI |
+| 2.10 | 注解支持面 | 完整 | `verify-generator`；`syntax_probe`；`editor-tool` |  |
+| 2.11 | 跨脚本调用 | 完整 | `desktop:base_probe`、`syntax_probe` |  |
+| 2.12 | 拒绝静默回退 | 完整 | `verify-generator` 全部拒绝用例 |  |
+| 2.13 | 业务类真编入库 | 完整 | `desktop:syntax_probe`（表由源码生成） |  |
+| 2.14 | `obj.method_name` 属性形态取句柄 | 部分 | `desktop:member_probe` I/E/M、`arity_probe` | `_get` 兜底无通道；`Callable` 其余方法面 |
+| 3.1 | 从编辑器创建 .kt | 部分 | `dev.py verify-editor-new-script` | Create 由按钮 `pressed` 触发（P5-15 的 `--single-window` 注入法尚未用于此对话框） |
+| 3.2 | Inspector 标量属性 | 部分 | `desktop:editor-placeholder-check`；`verify-editor-workflow` | 标量编辑的 Inspector GUI 实点未做（机器写入＋UndoRedo） |
+| 3.3 | Inspector 对象/资源属性 | 完整 | `dev.py verify-editor-gui`（P5-15）；`base_probe` F |  |
+| 3.4 | Inspector 容器属性 | 部分 | `container_export_probe`（P5-18）；`export_probe` e/f | 对象容器拒绝 null 空槽；数组/字典行编辑 GUI 未测 |
+| 3.5 | 提示与默认值 | 部分 | `desktop:editor-placeholder-check` | enum 下拉/range 的 GUI 点选未测 |
+| 3.6 | 撤销重做 | 部分 | `dev.py verify-editor-workflow` | Ctrl-Z/鼠标路径未测（编辑器 API 驱动） |
+| 3.7 | 保存重开 | 完整 | `dev.py verify-editor-workflow`（两进程） |  |
+| 3.8 | Connections 面板 | 完整 | `dev.py verify-editor-gui`（P5-15，`--single-window`） | 原生子窗口真人指针未测（注入事件按不到原生对话框，已归因） |
+| 3.9 | 工具脚本 | 完整 | `editor-tool`；`verify-editor-hot-reload`（P5-16 工具实例迁移） | 【就地更正：`_process` 在编辑器内运行（P3-2b）、热重载迁移（P5-16）已完成】 |
+| 3.10 | 全局类识别 | 完整 | `syntax_probe` L；`verify-editor-gui`（KotlinItem 选择器）；`editor-tool`（`is_tool`） | 【就地更正：`is_tool` 已于 P1-9、选择器 GUI 已于 P5-15 完成】 |
+| 3.11 | 外部 IDE 入口 | 完整 | `dev.py verify-editor-build`（外部编辑器 argv） |  |
+| 3.12 | 编辑器内错误定位 | 完整 | `dev.py verify-editor-build` |  |
+| 4.1 | 干净目录一键初始化 | 完整 | `ci.py`；`p5-4-clean-clone.json` |  |
+| 4.2 | 增量构建 | 完整 | `dev.py verify-rebuild` |  |
+| 4.3 | 失败保留旧部署 | 完整 | `dev.py verify-failure` |  |
+| 4.4 | 产物/源码/符号一致 | 完整 | `dev.py check` 部署摘要；`export-macos` UUID 比对 |  |
+| 4.5 | 编辑器打开时重编译 | 完整 | `dev.py verify-editor-rebuild`、`verify-editor-loop` |  |
+| 4.6 | 运行态换码 | 部分 | `dev.py verify-editor-hot-reload`（P5-16） | 只迁移导出属性；运行中游戏不做进程内换码 |
+| 5.1 | 用户源码断点 | 部分 | `dev.py verify-ide-debug`（LLDB） | Godot 自带调试面板断点：GDExtension 侧无法发起中断（需引擎改动） |
+| 5.2 | 单步 | 部分 | `dev.py verify-ide-debug`（LLDB 单步） | 同 5.1 |
+| 5.3 | 调用栈 | 完整 | `desktop:debugger_probe`；产物同场 |  |
+| 5.4 | 参数/局部变量 | 部分 | `desktop:debugger_probe` B/C | 复合表达式不支持；产物内行号证据弱一档（已点名） |
+| 5.5 | 对象字段展开 | 部分 | `desktop:debugger_probe` B | 嵌套展开（`p_max_subitems`/`p_max_depth`）未做；`_get_member_line` 非真源码行 |
+| 5.6 | 异常诊断 | 完整 | `desktop:debugger_probe`；产物同场 |  |
+| 5.7 | Godot 调试器/IDE 路径 | 部分 | `desktop:debugger_probe`（机器侧） | 编辑器调试面板 GUI 半未点 |
+| 6.1 | 引用责任 | 完整 | `desktop:refcount_probe` 等 |  |
+| 6.2 | 换装/回收 | 完整 | `desktop:stress_probe` |  |
+| 6.3 | 闭包/Callable/信号所有权 | 完整 | `desktop:closure_probe`、`callable_probe` |  |
+| 6.4 | 异常边界 | 完整 | `desktop:fault_probe` |  |
+| 6.5 | 后台加载线程 | 完整 | `desktop:threaded_load` |  |
+| 6.6 | 线程支持边界 | 完整 | `desktop:thread_ref` T-b..T-f（P5-19 并发＋变异红例） |  |
+| 6.7 | 跨线程信号发射 | 完整 | `desktop:thread_signal_probe`（P5-6） |  |
+| 6.8 | 重复造拆/场景切换 | 部分 | `desktop:stress_probe` | 内存碎片与 Release 产物内的重复造拆未测 |
+| 6.9 | 退出顺序与残留 | 完整 | `desktop:leak_probe`、`leaked-loader`、`leaked-saver` |  |
+| 6.10 | ABI 见证 | 阻塞 | 每场打印 `abi witness … real_t=float` | 拒绝分支需双精度引擎（见下“6.10 阻塞缺项”） |
+| 6.11 | bind/CONNECT_PERSIST 尾参 | 部分 | `member_probe` M、`export_probe` f、`bind_probe`（P5-20） | `bind_interrupt` 未测 |
+| 6.12 | Variant 槽构造/析构记账 | 完整 | `desktop:api_probe`（`slot_alloc == slot_destroyed`） |  |
+| 6.13 | 导出字段直写的写入时所有权（**标量与整体赋值**） | 完整 | `desktop:export_probe` |  |
+| 6.14 | 导出容器**可变别名**的变更时所有权 | 完整 | `desktop:export_probe`；`verify-generator` |  |
+| 6.15 | 非覆盖拼写的**可靠拒绝**与标准 Kotlin 语义保留（6.14 的子项 C） | 部分 | `verify-generator` C 组；`c3-*` 红绿 | 机器验证；Inspector 行编辑 GUI 未测 |
+| 6.16 | 引擎的 arity 检查是 DEBUG-only：少参数调用在 release 模板下必须**被拒绝**而不是 UB（P0-5） | 完整 | `export-macos-release` 产物内（P0-5） |  |
+| 6.17 | 用户代码未清理时退出不崩（P2-12） | 部分 | `leaked-loader`/`leaked-saver`（P2-12/P5-7） | KotlinScript/语言对象被用户代码遗留引用时的同类回收未测 |
+| 7.1 | macOS 可运行应用 | 部分 | `dev.py export-macos`（产物内 18+ 场） | 双击打开的窗口外观与鼠标交互未验 |
+| 7.2 | iOS Simulator 应用 | 范围外 | 历史记录保留 |  |
+| 7.3 | iOS 完整探针 | 范围外 | 历史记录保留 |  |
+| 7.4 | iOS 真机 | 范围外 | 历史记录保留 |  |
+| 7.5 | Android APK 运行 | 范围外 | 历史记录保留 |  |
+| 7.6 | Release 构建 | 完整 | `dev.py export-macos-release` |  |
+| 7.7 | 去源码包 | 完整 | `dev.py export-macos{,-release}`（PCK 内无 `.kt`） |  |
+| 7.8 | 符号化崩溃 | 完整 | `dev.py symbolicate`（两变体） |  |
+| 7.9 | 启动耗时与包体 | 部分 | `macos-export.json` 启动秒数与包体 | 只测无头进程时间，未测窗口出现的感知启动 |
+| 7.10 | 其他桌面目标（Windows/Linux） | 范围外 | 历史记录保留 |  |
+| 8.1 | 支持范围文档（API + 语言子集 + 平台） | 完整 | 本文件＋`CSHARP_PARITY_MATRIX.md`＋README | 【就地更正：矩阵化缺口清单即本文件】 |
+| 8.2 | 端到端样例（可跑的示例游戏） | 完整 | `demo.py check`（Kotlin Dodge，P5-3） | 【就地更正：示例游戏已于 P5-3 完成】 |
+| 8.3 | 版本兼容检查 | 完整 | `get_godot_version2` 校验；`tools.lock.json` |  |
+| 8.4 | 干净构建可复现 | 完整 | `ci.py` 干净副本（`p5-4-clean-clone.json`） | 【就地更正：P5-4 已完成】 |
+| 8.5 | 验收脚本 + 持续集成 | 部分 | `ci.py` 本地全绿；`.github/workflows/ci.yml` | 远端 CI 未运行（未推送） |
+| 8.6 | 版本化发布包 | 完整 | `release.py pack/verify`（`p5-4-release-verify.json`） | 【就地更正：P5-4 已完成】 |
 
-- 1.2/1.3：生成面 97 类 1618 方法 611 属性，不是全部 ClassDB 类；未生成的类只能经通用 `GodotObject` 调用。
-- 1.12：引擎 API 的枚举参数仍是 `Long` 常量对象，不是强类型 `enum class`；脚本自定义 `enum class`（P5-14）已强类型。
-- 1.13：`Callable`/`StringName` 作容器元素未支持。
-- 1.15：`_notification`、四个输入回调、`_draw` 已实测；其余 ClassDB 虚方法同一按名分发，未逐个实测。
-- 3.4/6.15：对象容器拒绝 null 空槽（Inspector 新增数组行先放 null）；数组/字典行编辑的 GUI 鼠标路径未测。
-- 3.8/3.3：GUI 路径在 `--single-window` 下由注入事件实测；原生子窗口下真人 OS 指针未测（注入事件按不到原生对话框，已归因）。
-- 4.6：热重载只迁移导出属性，`_enter_tree/_ready` 不重放；重载结束引擎重载全部脚本会取消挂起的 GDScript 协程；旧映像不卸载并打印 objc 重复类警告；运行中游戏不做进程内换码。
-- 5.1/5.2/5.7：调试走 LLDB 路径；Godot 自带调试面板对 Kotlin 帧的 GUI 一半未点鼠标。
-- 5.5：调试器成员的嵌套展开（`p_max_subitems`/`p_max_depth`）未做。
-- 6.10：见上，阻塞于双精度引擎构建。
-- C# 对照基线：.NET 安装等用户决定，C# 侧数字未实测。
-- 平台：iOS/Android/Linux/Windows 行保留历史记录，不在当前范围。
+## 6.10 阻塞缺项（本机实查，2026-11-06）
 
-## 核销运行（同一工作树，P5-20 提交 352d9a7c 之上仅文档改动）
+- 本机 Godot 源码 `/Users/brian/projects/MMORPG/godot` 存在，且含固定引擎提交 `cafc17a19`（`git cat-file -t` 答 commit）；工作树当前在 `95c0fa5fe8`。
+- **缺 SCons**：`scons` 不在 PATH，系统 `python3`（Xcode 3.9）与 Homebrew `python3.13` 都 `No module named 'SCons'`。SCons 是 Godot 唯一的构建系统，`precision=double` 只能经它构建；按用户要求不安装新工具，故不能构建双精度编辑器/模板，ABI 拒绝负例无法实跑。
+- 其余前提（Xcode 27.2 在）未成为判断点；具备 SCons 后的做法：检出 `cafc17a19`，`scons platform=macos target=editor precision=double`，用该引擎载入本扩展，断言 `reportAbiWitness` 拒绝注册且不崩。
 
-| 命令 | 退出码 | 要点 |
-|---|---|---|
-| `python3 dev.py verify-generator` | 0 | 全部拒绝用例点名、部署产物不变 |
-| `python3 dev.py verify-coverage` | 0 | `API_STATS=classes=97 methods=1618 properties=611 skipped=455` |
-| `python3 dev.py check` | 0 | 79 行 passed（含 editor-gui、editor-hot-reload、lifecycle/container_export/bind 探针、thread_ref T-f） |
-| `python3 dev.py export-macos` | 0 | Debug 产物内全部探针通过，PCK 550,660 B |
-| `python3 dev.py export-macos-release` | 0 | Release 产物内全部探针通过 |
-| `python3 demo.py check` | 0 | 示例游戏 Kotlin Dodge：编辑器内与产物内 |
+## 去重：TODO.md / NEXT_TODO.md 中仍未勾选但已由后续编号闭合的条目
 
-部署摘要 `9a0a059f1d1c720a`。日志：`logs/development/p521-{gen,cov,check,export,export-release,demo}.log`。
+- TODO.md：GUI 挂载/Inspector/撤销/存盘（P3-1、P5-15）、@Tool（P1-9）、Connections 面板（P5-15）、新建模板与诊断跳转（P3-3/3.1/3.12）、干净构建/CI/发布包（P5-4）——均已有验收，见上表对应行；iOS/Android 条目范围外。
+- NEXT_TODO.md：bind 尾参/并发（P5-19/P5-20）、类型选择器 GUI（P5-15）、热重载迁移（P5-16）、示例游戏（P5-3）、干净副本/CI/发布包（P5-4）已闭合。
+- 仍真实开着的条目即上表“部分/阻塞”各行的缺口列；STATUS.md 与 CODEX_REVIEW.md 无未勾选项。
+
+## 上次全量运行
+
+见 P5-21 提交 `38299875` 的记录：verify-generator/verify-coverage/check（79）/export-macos 与 -release/demo.py check 全 exit 0。本版只改文档分类，不改代码。
