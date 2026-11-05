@@ -1,0 +1,19 @@
+{
+  "package": "godot-kotlin-0.1.0+ab266cd1.tar.gz",
+  "sha256": "5af285c77666f17b59d7eb98232335fead5e3eba4f926808b0ba2ef86a416e0c",
+  "files_checked": 1922,
+  "steps": [
+    {
+      "command": "dev.py setup --from /Users/brian/projects/MMORPG/godot-kotlin/tools",
+      "exit": 0,
+      "log": "logs/development/release-verify-dev-setup.log"
+    },
+    {
+      "command": "demo.py check",
+      "exit": 0,
+      "log": "logs/development/release-verify-demo-check.log"
+    }
+  ],
+  "passed": true,
+  "note": "release.py verify extracted the archive into a temporary directory, re-hashed every file against MANIFEST.json, then ran dev.py setup and demo.py check from the extracted source (this machine's Gradle/Konan caches)."
+}
