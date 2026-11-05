@@ -1,0 +1,5 @@
+# P5-5 red evidence: at HEAD bc28b16d binding/godot-api.gradle.kts names "FileAccess" 0 times (git show HEAD:… | grep -c), so a
+# Kotlin script could not open, read, write, list or delete a file except through the Resource API (matrix 1.9 gap).
+# After: API_STATS classes=96 methods=1605 properties=610 (was 94/1501/607); FileAccess 66 methods + 2 by property,
+# DirAccess 38 + 4, none skipped; game_probe L: made=0 text=alpha|beta first=alpha length=10 listed=[notes.txt]
+# existed=true removed=0 gone=true, and GDScript sees the directory and not the file afterwards.

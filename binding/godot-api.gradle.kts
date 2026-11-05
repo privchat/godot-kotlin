@@ -123,6 +123,8 @@ val apiClasses = listOf(
     "Range", "ProgressBar", "Slider", "HSlider", "Container", "BoxContainer", "VBoxContainer", "HBoxContainer",
     "MarginContainer", "Panel", "ColorRect", "TextureRect", "LineEdit", "CheckBox",
     "ProjectSettings", "AudioServer", "DisplayServer",
+    // P5-5 — files and directories (matrix 1.9).
+    "FileAccess", "DirAccess",
 )
 
 /**
@@ -165,6 +167,8 @@ val generatedWrappers = listOf(
     "Range", "ProgressBar", "Slider", "HSlider", "Container", "BoxContainer", "VBoxContainer", "HBoxContainer",
     "MarginContainer", "Panel", "ColorRect", "TextureRect", "LineEdit", "CheckBox",
     "ProjectSettings", "AudioServer", "DisplayServer",
+    // P5-5 — files and directories (matrix 1.9).
+    "FileAccess", "DirAccess",
 )
 
 val apiScalarToKotlin = mapOf(
@@ -254,6 +258,8 @@ val knownObjectTypes = setOf(
     "Range", "ProgressBar", "Slider", "HSlider", "Container", "BoxContainer", "VBoxContainer", "HBoxContainer",
     "MarginContainer", "Panel", "ColorRect", "TextureRect", "LineEdit", "CheckBox",
     "ProjectSettings", "AudioServer", "DisplayServer",
+    // P5-5 — files and directories (matrix 1.9).
+    "FileAccess", "DirAccess",
 )
 
 // --- reading the dump ---------------------------------------------------------------------------------

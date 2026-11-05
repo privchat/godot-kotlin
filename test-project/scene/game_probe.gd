@@ -52,6 +52,7 @@ func _ready() -> void:
 	await _level_paths()
 	await _three_d()
 	await _devices_and_ui()
+	_files()
 	_finish()
 
 # K (P2-17): joypad state, a screen touch, a laid-out form, and three singletons — every value compared with the
@@ -255,3 +256,19 @@ func _check(condition: bool, case: String, detail: String) -> void:
 	if not condition:
 		failures += 1
 		print("GAME_FAIL ", case, ": ", detail)
+
+# L (P5-5): files and directories from Kotlin through the generated FileAccess/DirAccess; GDScript checks the same
+# path independently afterwards.
+func _files() -> void:
+	var level = Node.new()
+	level.set_script(load("res://scripts/level_store.kt"))
+	add_child(level)
+	var dir := "user://kotlin_files_probe"
+	var answer := str(level.call("kotlin_files", dir))
+	print("GAME_FILES ", answer)
+	_check(answer == "made=0 text=alpha|beta first=alpha length=10 listed=[notes.txt] existed=true removed=0 gone=true", "L",
+		"files answered %s" % answer)
+	_check(DirAccess.dir_exists_absolute(dir) and not FileAccess.file_exists(dir + "/notes.txt"), "L",
+		"GDScript sees the directory %s and the file %s" % [DirAccess.dir_exists_absolute(dir), FileAccess.file_exists(dir + "/notes.txt")])
+	DirAccess.remove_absolute(dir)
+	level.queue_free()

@@ -169,4 +169,32 @@ class LevelStore : GodotScript() {
             " display=" + DisplayServer.getName()
 
     fun kotlin_state(): String = "script=LevelStore presses=$buttonPresses"
+
+    /**
+     * P5-5 — files and directories through the generated `FileAccess`/`DirAccess` (matrix 1.9): make a directory,
+     * write two lines, read them back three ways, list the directory, delete the file. `open` hands back an owned
+     * reference (the P2-3 owner rule), released here.
+     */
+    fun kotlin_files(dir: String): String {
+        val made = DirAccess.makeDirRecursiveAbsolute(dir)
+        val path = "$dir/notes.txt"
+        val out = FileAccess.open(this, path, FileAccess.ModeFlags.WRITE)
+            ?: return "open-write-failed error=" + FileAccess.getOpenError()
+        out.storeLine("alpha")
+        out.storeString("beta")
+        out.close()
+        out.release()
+        val whole = FileAccess.getFileAsString(path)
+        val input = FileAccess.open(this, path, FileAccess.ModeFlags.READ) ?: return "open-read-failed"
+        val first = input.getLine()
+        val length = input.getLength()
+        input.close()
+        input.release()
+        val listed = DirAccess.getFilesAt(dir)
+        val existed = FileAccess.fileExists(path)
+        val removed = DirAccess.removeAbsolute(path)
+        val gone = !FileAccess.fileExists(path)
+        return "made=$made text=" + whole.replace("\n", "|") + " first=$first length=$length listed=$listed " +
+            "existed=$existed removed=$removed gone=$gone"
+    }
 }
