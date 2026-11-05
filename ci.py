@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""P5-4 — the one step list a clean checkout is accepted by, locally and in CI.
+
+  python3 ci.py --tools <dir with the archives tools.lock.json pins>
+
+Runs, in order and stopping at the first failure: dev.py setup → build → check → export-macos →
+export-macos-release → demo.py check. Each step's command, exit code and seconds go to
+logs/development/ci-results.json, which is the record a reviewer reads. The iOS-simulator, Android and
+Linux/Windows pipelines need host assets this list does not install (see tools.lock.json "not_covered_by_setup").
+"""
+import argparse
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+STEPS = [
+    ["dev.py", "setup", "--from", "{tools}"],
+    ["dev.py", "build"],
+    ["dev.py", "check"],
+    ["dev.py", "export-macos"],
+    ["dev.py", "export-macos-release"],
+    ["demo.py", "check"],
+]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--tools", required=True, help="directory holding the pinned archives")
+    args = parser.parse_args()
+    logs = ROOT / "logs/development"
+    logs.mkdir(parents=True, exist_ok=True)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    results = {"commit": head, "steps": []}
+    ok = True
+    for step in STEPS:
+        command = [sys.executable] + [part.replace("{tools}", args.tools) for part in step]
+        name = "ci-" + "-".join(step[:2]).replace(".py", "")
+        started = time.time()
+        with open(logs / (name + ".log"), "w") as out:
+            code = subprocess.run(command, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT).returncode
+        results["steps"].append({"command": " ".join(step), "exit": code, "seconds": round(time.time() - started),
+                                 "log": f"logs/development/{name}.log"})
+        print(f"{' '.join(step)}: exit {code} ({round(time.time() - started)} s)", flush=True)
+        if code != 0:
+            ok = False
+            break
+    results["passed"] = ok and len(results["steps"]) == len(STEPS)
+    (logs / "ci-results.json").write_text(json.dumps(results, indent=2) + "\n")
+    print("CI_RESULT", "passed" if results["passed"] else "failed")
+    return 0 if results["passed"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

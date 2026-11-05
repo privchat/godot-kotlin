@@ -1,0 +1,54 @@
+# P5-4 — the clean-checkout acceptance (ci.py) on a GitHub-hosted Apple Silicon runner.
+# Not run from this repository's history yet: nothing has been pushed. The same ci.py is what the local
+# clean-clone reproduction ran (logs/qoder-parity/p5-4-clean-clone.json).
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache Gradle and Kotlin/Native downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.konan
+          key: kn-${{ hashFiles('binding/build.gradle.kts', 'binding/gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Download and verify the pinned Godot archives
+        run: |
+          mkdir -p ../godot-archives
+          python3 - <<'PY'
+          import hashlib, json, subprocess
+          lock = json.load(open("tools.lock.json"))
+          for item in lock["required"].values():
+              path = "../godot-archives/" + item["name"]
+              subprocess.run(["curl", "-sSfL", "-o", path, item["url"]], check=True)
+              digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
+              assert digest == item["sha256"], (item["name"], digest)
+              print("verified", item["name"])
+          PY
+
+      - name: Clean-checkout acceptance
+        run: python3 ci.py --tools ../godot-archives
+
+      - name: Keep the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-development
+          path: logs/development
