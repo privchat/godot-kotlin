@@ -526,7 +526,16 @@ val varargElementTypes = mapOf(
     "Boolean" to "BooleanArray",
     "String" to "Array<String>",
 )
-val supportedVarargTypes = varargElementTypes.keys.joinToString("/")
+val supportedVarargTypes = varargElementTypes.keys.joinToString("/") + ", or an object type"
+
+/**
+ * P5-11 — an object vararg element: `Node`/`Node2D`/`RefCounted`/`GodotObject`, a wrapped engine class or a script
+ * class. Each element is read exactly as a single parameter of that type is (a borrow for the length of the call, the
+ * same runtime class test), so N of them need no ledger a single one does not already have; the first element that
+ * fails the test refuses the call by its own index.
+ */
+fun isObjectVarargElement(type: String): Boolean =
+    type in setOf("Node", "Node2D", "RefCounted", "GodotObject") || type in wrappedClassTypes || type in scriptClassIndex
 
 /**
  * The parameter and return types that may be declared nullable — the four object types, and only those (P1-6).
@@ -4252,11 +4261,10 @@ fun parseFunction(c: Cursor): MethodShape? {
             }
             val type = readType(c) ?: return null
             if (isVararg) {
-                if (type !in varargElementTypes) {
+                if (type !in varargElementTypes && !isObjectVarargElement(type)) {
                     c.fail(
                         "`vararg $parameterName: $type` of `$name` collects an element type the boundary cannot " +
-                            "hand over per element — a vararg element is one of $supportedVarargTypes; an object " +
-                            "would be one wrapper/credential per element with no ledger for N of them, a Callable " +
+                            "hand over per element — a vararg element is one of $supportedVarargTypes; a Callable " +
                             "is a borrow that expires when the call ends, a container is a per-element snapshot, " +
                             "and StringName has no value form",
                     )
@@ -5639,15 +5647,17 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
             // the body never runs on a partially collected array.
             val start = method.publishedArguments.size
             val engine = types.getValue(rest.type)
-            val arrayType = varargElementTypes.getValue(rest.type)
-            val text = rest.type == "String"
+            val objectElement = isObjectVarargElement(rest.type)
+            val elementType = if (objectElement) qualifiedObjectType(rest.type) else "String"
+            val arrayType = if (objectElement) "Array<$elementType>" else varargElementTypes.getValue(rest.type)
+            val text = rest.type == "String" || objectElement
             // Inside `run { }` so the loop's own locals cannot clash with a declared parameter's name: a parameter
             // the author called `count` is merely shadowed in this block, never redeclared. `return` inside the
             // inline lambda leaves the entry, which is exactly the refusal.
             line("    val ${rest.name} = run {")
             line("        val count = " + (if (start == 0) "frame.argumentCount.toInt()"
                 else "(frame.argumentCount - $start).toInt().coerceAtLeast(0)"))
-            line("        val collected = " + (if (text) "arrayOfNulls<String>(count)" else "$arrayType(count)"))
+            line("        val collected = " + (if (text) "arrayOfNulls<$elementType>(count)" else "$arrayType(count)"))
             val index = if (start == 0) "slot" else "$start + slot"
             line("        for (slot in 0 until count) {")
             line("            val given = frame.${readerCall(engine, index.toString())}")
@@ -5660,7 +5670,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
             if (text) {
                 // Every slot was written above or the entry returned, so no null survives to the body.
                 line("        @Suppress(\"UNCHECKED_CAST\")")
-                line("        collected as Array<String>")
+                line("        collected as Array<$elementType>")
             } else {
                 line("        collected")
             }

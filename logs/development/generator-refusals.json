@@ -333,14 +333,14 @@
       "tmp_int_parameter.kt"
     ]
   },
-  "vararg-reference-element": {
-    "file": "tmp_vararg_reference_element.kt",
+  "vararg-callable-element": {
+    "file": "tmp_vararg_callable_element.kt",
     "line": 8,
-    "phrase": "`vararg nodes: Node` of `kotlin_nodes` collects an element type the boundary cannot",
+    "phrase": "`vararg hooks: Callable` of `kotlin_hooks` collects an element type the boundary cannot",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [
-      "tmp_vararg_reference_element.kt"
+      "tmp_vararg_callable_element.kt"
     ]
   },
   "vararg-not-last": {
@@ -373,24 +373,24 @@
       "tmp_vararg_overlaps_vararg.kt"
     ]
   },
-  "nullable-scalar-parameter": {
-    "file": "tmp_nullable_scalar_parameter.kt",
-    "line": 8,
-    "phrase": "parameter `count: Long?` of `kotlin_maybe` is a nullable type the boundary has no absent value for",
+  "nullable-object-container-parameter": {
+    "file": "tmp_nullable_object_container_parameter.kt",
+    "line": 9,
+    "phrase": "parameter `hosts: List<Node>?` of `kotlin_hosts` is a nullable type the boundary has no absent value for",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [
-      "tmp_nullable_scalar_parameter.kt"
+      "tmp_nullable_object_container_parameter.kt"
     ]
   },
-  "nullable-container-return": {
-    "file": "tmp_nullable_container_return.kt",
+  "nullable-callable-return": {
+    "file": "tmp_nullable_callable_return.kt",
     "line": 8,
-    "phrase": "`kotlin_rows` returns `List<Long>?` \u2014 only an object return",
+    "phrase": "`kotlin_cb` returns `Callable?` \u2014 only an object or value return",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [
-      "tmp_nullable_container_return.kt"
+      "tmp_nullable_callable_return.kt"
     ]
   },
   "nullable-object-default": {

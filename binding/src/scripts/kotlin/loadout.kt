@@ -9,6 +9,7 @@ import godot.api.LabelSettings
 import godot.api.PackedScene
 import godot.api.Texture2D
 import godot.scripting.Export
+import godot.scripting.Node
 import godot.scripting.Node2D
 import godot.scripting.Signal
 import godot.scripting.Vector2
@@ -87,6 +88,13 @@ class Loadout : Node2D() {
     fun kotlin_first_even(values: List<Long>): Long? = values.firstOrNull { it % 2L == 0L }
 
     fun kotlin_lookup(table: Map<String, String>, key: String): String? = table[key]
+
+    /** P5-11 — vararg of object elements: nodes, a wrapper class, a script class after a fixed parameter. */
+    fun kotlin_names(vararg nodes: Node): String = nodes.joinToString(",") { it.name }
+
+    fun kotlin_total_width(vararg icons: Texture2D): Long = icons.sumOf { it.getWidth() }
+
+    fun kotlin_titles(prefix: String, vararg items: KotlinItem): String = prefix + items.joinToString("+") { it.title }
 
     fun kotlin_state(): String =
         "script=Loadout icon=${icon?.instanceId ?: 0L} level=${level?.instanceId ?: 0L} " +

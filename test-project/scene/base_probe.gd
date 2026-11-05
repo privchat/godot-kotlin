@@ -348,4 +348,32 @@ func _group_nullable_values() -> void:
 			published[method["name"]] = [method["args"][0]["type"], method["return"]["type"]]
 	_check(published.get("kotlin_maybe_count") == [TYPE_NIL, TYPE_STRING] and published.get("kotlin_first_even") == [TYPE_ARRAY, TYPE_NIL],
 		"G", "published %s" % str(published))
+	# P5-11 — vararg with object elements.
+	var first := Node.new()
+	first.name = "One"
+	var second := Node2D.new()
+	second.name = "Two"
+	add_child(first)
+	add_child(second)
+	_check(loadout.call("kotlin_names") == "" and loadout.call("kotlin_names", first, second) == "One,Two", "G",
+		"vararg Node answered %s" % loadout.call("kotlin_names", first, second))
+	var wide := PlaceholderTexture2D.new()
+	wide.size = Vector2(30, 4)
+	var narrow := PlaceholderTexture2D.new()
+	narrow.size = Vector2(12, 4)
+	_check(loadout.call("kotlin_total_width", wide, narrow, wide) == 72, "G", "vararg Texture2D answered %s" % str(loadout.call("kotlin_total_width", wide, narrow, wide)))
+	var sword = load("res://scripts/kotlin_item.kt").new()
+	sword.set("title", "sword")
+	var shield = load("res://scripts/kotlin_item.kt").new()
+	shield.set("title", "shield")
+	_check(loadout.call("kotlin_titles", "kit:", sword, shield) == "kit:sword+shield", "G", "vararg KotlinItem answered %s" % loadout.call("kotlin_titles", "kit:", sword, shield))
+	var refused_vararg = loadout.callv("kotlin_total_width", [wide, LabelSettings.new()])
+	_check(refused_vararg == null, "G", "a LabelSettings element was accepted by vararg Texture2D: %s" % str(refused_vararg))
+	var listed := []
+	for method in loadout.get_script().get_script_method_list():
+		if method["name"] == "kotlin_titles":
+			listed = [method["args"].size(), int(method["flags"]) & METHOD_FLAG_VARARG]
+	_check(listed == [1, METHOD_FLAG_VARARG], "G", "kotlin_titles publishes %s" % str(listed))
+	first.free()
+	second.free()
 	loadout.free()

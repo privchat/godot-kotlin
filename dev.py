@@ -429,7 +429,8 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
                        r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_equip': Cannot convert argument 1 from Object to Object",
                        r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_icon_widths': Cannot convert argument 1 from Array to Array",
                        r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_items_power': Cannot convert argument 1 from Array to Array",
-                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_maybe_count': Cannot convert argument 1 from String to int"],
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_maybe_count': Cannot convert argument 1 from String to int",
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_total_width': Cannot convert argument 2 from Object to Object"],
         "phase1b": [r"Cannot get class 'NativeNode2D'", r"Class 'NativeNode2D' can only be instantiated by editor", r"Class type: 'NativeNode2D' is not instantiable"],
         "phase1c": [r"A script language with extension 'kt' is already registered"],
         "phase1f": [r"No loader found for resource: res://scripts/player\.kt", r"Error loading resource: 'res://scripts/player\.kt'"],
@@ -1118,11 +1119,12 @@ CASE_REFUSALS = [
     # shapes the boundary cannot serve. A single blanket "varargs are outside the subset" message used to cover all
     # of these and the two accepted ones in CASE_ACCEPTED_VARARGS alike.
     # An object element is one wrapper/credential per element with no ledger for N of them taken in one loop.
-    ("vararg-reference-element",
-     "class TmpVarargReferenceElement : GodotScript() {\n"
-     "    fun kotlin_nodes(vararg nodes: Node): Long = nodes.size.toLong()\n"
+    # P5-11 — object elements are accepted (each is a borrow, as a single parameter is); a Callable element is not.
+    ("vararg-callable-element",
+     "class TmpVarargCallableElement : GodotScript() {\n"
+     "    fun kotlin_hooks(vararg hooks: godot.scripting.Callable): Long = hooks.size.toLong()\n"
      "}\n",
-     "`vararg nodes: Node` of `kotlin_nodes` collects an element type the boundary cannot"),
+     "`vararg hooks: Callable` of `kotlin_hooks` collects an element type the boundary cannot"),
     # Kotlin reaches a parameter after a vararg only by name; a script call is positional.
     ("vararg-not-last",
      "class TmpVarargNotLast : GodotScript() {\n"
@@ -3976,7 +3978,7 @@ RELEASE_ERROR_LINES = {
     "game_probe": 0,
     "scene_change_probe": 0,
     # P3-2c: the deliberate wrong-class `callv` in case B (Object::callv's ERR_FAIL_V_MSG, core/object/object.cpp).
-    "base_probe": 5,
+    "base_probe": 6,
     "thread_signal_probe": 0,
     # Measured from logs/development/macos-release-product-debugger_probe.log, and the one line is case E's
     # `push_error`. Case F's `SCRIPT ERROR: Invalid call. Nonexistent function 'debug_throw (via call)'` is absent
