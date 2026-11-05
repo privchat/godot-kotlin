@@ -1259,6 +1259,20 @@ CASE_REFUSALS = [
      "    @Export var body: CharacterBody2D? = null\n"
      "}\n",
      "needs a `Node`-derived script class, and this one derives from Object"),
+    # P5-13 — a container of a Node class is exportable; a container of a Resource class is not (its elements would
+    # need the reference-owning accessors only `List<RefCounted>` carries), and a node container needs a Node host.
+    ("export-resource-container",
+     "import godot.api.Texture2D\n"
+     "class TmpExportResourceContainer : Node2D() {\n"
+     "    @Export var icons: List<Texture2D> = listOf()\n"
+     "}\n",
+     "a container of a Resource class is not exportable yet"),
+    ("export-node-container-on-object",
+     "import godot.api.CharacterBody2D\n"
+     "class TmpExportNodeContainerOnObject : GodotScript() {\n"
+     "    @Export var riders: List<CharacterBody2D> = listOf()\n"
+     "}\n",
+     "needs a `Node`-derived script class, and this one derives from Object"),
     ("wrapped-singleton-parameter",
      "import godot.api.Engine\n"
      "class TmpWrappedSingletonParameter : GodotScript() {\n"

@@ -4,6 +4,7 @@
 // through the same property lease a `RefCounted?` export takes; a write of the wrong class is refused.
 package test.project
 
+import godot.api.Area2D
 import godot.api.CharacterBody2D
 import godot.api.LabelSettings
 import godot.api.PackedScene
@@ -25,6 +26,10 @@ class Loadout : Node2D() {
     @Export var item: KotlinItem? = null
     // P5-12 — a script held by a property; the field is the generated `Script` wrapper.
     @Export var behaviour: Script? = null
+    // P5-13 — containers of a Node class: the Inspector shows a typed node array (`24/34:CharacterBody2D`) and a
+    // dictionary of `Area2D`; the scene file stores NodePaths and the loader turns them back into typed elements.
+    @Export var riders: List<CharacterBody2D> = listOf()
+    @Export var zones: Map<String, Area2D> = mapOf()
 
     var spawned = 0L
 
@@ -104,6 +109,12 @@ class Loadout : Node2D() {
         return "base=" + script.getInstanceBaseType().text + " global=" + script.getGlobalName().text +
             " tool=" + script.isTool()
     }
+
+    fun kotlin_riders(): String =
+        riders.joinToString(",") { if (it.instanceId == 0L) "<empty>" else it.name + ":" + it.velocity.x.toLong() }
+
+    fun kotlin_zones(): String =
+        zones.entries.sortedBy { it.key }.joinToString(",") { it.key + "=" + it.value.name + ":" + it.value.monitoring }
 
     fun kotlin_state(): String =
         "script=Loadout icon=${icon?.instanceId ?: 0L} level=${level?.instanceId ?: 0L} " +

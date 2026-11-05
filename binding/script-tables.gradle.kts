@@ -594,12 +594,14 @@ val wrappedEngineTypes: Map<String, EngineType> by lazy {
         EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "classArg(%i, \"$it\") { godot.api.$it() }",
             "returnGodotObject", engineDerives(it, "RefCounted") || engineDerives(it, "Node"))
     } + wrappedClassTypes.flatMap {
-        // P5-9 — containers of a wrapper class, for method parameters and returns (not exports yet).
+        // P5-9 — containers of a wrapper class, for method parameters and returns. P5-13 — exportable when the
+        // element is a Node class (typed node array, `24/34:W`); a Resource element stays refused, because its
+        // container would need the RefCounted ownership accessors that only `RefCounted` elements get.
         listOf(
             "List<$it>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null,
-                "classListArg(%i, \"$it\") { godot.api.$it() }", "returnScriptObjectList", false),
+                "classListArg(%i, \"$it\") { godot.api.$it() }", "returnScriptObjectList", engineDerives(it, "Node")),
             "Map<String, $it>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
-                "classMapArg(%i, \"$it\") { godot.api.$it() }", "returnScriptObjectMap", false),
+                "classMapArg(%i, \"$it\") { godot.api.$it() }", "returnScriptObjectMap", engineDerives(it, "Node")),
         )
     }
 }
@@ -757,13 +759,23 @@ fun isNodeExport(type: String): Boolean =
     type == "Node" || type == "Node2D" || (type in exportableWrapped && engineDerives(type, "Node")) ||
         (isScriptExport(type) && engineDerives(exportEngineBase(type), "Node"))
 
+/**
+ * P5-13 — a Node-derived wrapper class as the element of a container export (`List<CharacterBody2D>`). Checked
+ * against the fixed tables first, so the configuration-time drift check never reaches the lazily read wrapper list.
+ */
+fun isNodeWrapperElement(type: String): Boolean =
+    type !in engineTypes && type !in objectExportTypes && type in exportableWrapped && engineDerives(type, "Node")
+
+/** A container export element that crosses as an object id. */
+fun isObjectElement(type: String): Boolean = type in objectExportTypes || isNodeWrapperElement(type)
+
 /** The element's `Variant::Type` *number*, which is what goes into a `hint_string`. */
 fun elementBuiltinNumber(type: String): Long = when (type) {
     "Boolean" -> 1L
     "Long" -> 2L
     "Double" -> 3L
     "String" -> 4L
-    else -> if (type in objectExportTypes) 24L else 0L
+    else -> if (isObjectElement(type)) 24L else 0L
 }
 
 /** The same number as the cinterop enum constant, which is what the generated Kotlin should read as. */
@@ -776,10 +788,12 @@ fun elementBuiltinConstant(type: String): String = when (type) {
 }
 
 /** A node element is filtered by `PROPERTY_HINT_NODE_TYPE`, a resource element by `…_RESOURCE_TYPE`. */
-fun elementHintNumber(type: String): Long = if (type == "Node" || type == "Node2D") 34L else 17L
+fun elementHintNumber(type: String): Long =
+    if (type == "Node" || type == "Node2D" || isNodeWrapperElement(type)) 34L else 17L
 
 fun elementHintConstant(type: String): String =
-    if (type == "Node" || type == "Node2D") "PROPERTY_HINT_NODE_TYPE" else "PROPERTY_HINT_RESOURCE_TYPE"
+    if (type == "Node" || type == "Node2D" || isNodeWrapperElement(type)) "PROPERTY_HINT_NODE_TYPE"
+    else "PROPERTY_HINT_RESOURCE_TYPE"
 
 /** The element type out of `List<X>` or `Map<String, X>` — the last angle-bracket argument, whitespace-free. */
 fun containerElementType(type: String): String =
@@ -788,7 +802,7 @@ fun containerElementType(type: String): String =
 
 /** One container element rendered the way `gdscript_parser.cpp` renders it into `hint_string`. */
 fun containerPrefix(type: String): String =
-    if (type in objectExportTypes) "${elementBuiltinNumber(type)}/${elementHintNumber(type)}:$type"
+    if (isObjectElement(type)) "${elementBuiltinNumber(type)}/${elementHintNumber(type)}:$type"
     else "${elementBuiltinNumber(type)}:"
 
 /**
@@ -818,13 +832,13 @@ fun exportShape(type: String): ExportShape? = when {
     }
     type.startsWith("List<") || type.startsWith("Map<") -> {
         val element = containerElementType(type)
-        if (element !in scalarExportTypes && element !in objectExportTypes) null
+        if (element !in scalarExportTypes && !isObjectElement(element)) null
         else ExportShape(
             "PROPERTY_HINT_TYPE_STRING",
             (if (type.startsWith("Map<")) "4:;" else "") + containerPrefix(element),
             "",
             "${elementBuiltinConstant(element)}.toLong()",
-            if (element in objectExportTypes) element else "",
+            if (isObjectElement(element)) element else "",
         )
     }
     else -> null
@@ -832,6 +846,10 @@ fun exportShape(type: String): ExportShape? = when {
 
 /** Why [type] is not exportable, in the message a script author sees. */
 fun exportRefusal(type: String): String = when {
+    (type.startsWith("List<") || type.startsWith("Map<")) && containerElementType(type) in exportableWrapped ->
+        "`@Export …: $type` — a container of a Resource class is not exportable yet: its elements would need the " +
+            "reference-owning accessors that only `List<RefCounted>`/`Map<String, RefCounted>` carry; a container " +
+            "of a Node class (`List<CharacterBody2D>`) is"
     type == "GodotObject" || type.startsWith("List<GodotObject>") || type.startsWith("Map<String, GodotObject>") ->
         "`@Export …: $type` promises no element class, and the Inspector filter needs one — GDScript's parser " +
             "refuses the same export (modules/gdscript/gdscript_parser.cpp:4820-4835), so this binding mirrors it"
@@ -4522,7 +4540,7 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
         )
         return null
     }
-    val engine = if (isObjectExport(type)) boundaryType(type) else engineTypes[type]
+    val engine = if (isObjectExport(type)) boundaryType(type) else engineTypes[type] ?: wrappedEngineTypes[type]
     if (engine == null) {
         c.failAt(
             nameToken,
@@ -4536,7 +4554,7 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
         c.failAt(nameToken, exportRefusal(type))
         return null
     }
-    val nodeElement = containerElementType(type).let { it == "Node" || it == "Node2D" }
+    val nodeElement = containerElementType(type).let { it == "Node" || it == "Node2D" || isNodeWrapperElement(it) }
     if ((isNodeExport(type) || nodeElement) && !engineDerives(baseType, "Node")) {
         c.failAt(
             nameToken,
@@ -5341,11 +5359,12 @@ fun describeSignature(method: ParsedMethod): String =
  */
 fun referenceConstructor(type: String, idText: String): String = when (type) {
     "RefCounted" -> "godot.scripting.RefCounted.wrap($idText)"
-    else -> "godot.scripting.$type().also { node -> node.instanceId = $idText }"
+    "Node", "Node2D" -> "godot.scripting.$type().also { node -> node.instanceId = $idText }"
+    else -> "godot.api.$type().also { node -> node.instanceId = $idText }"
 }
 
 /** The element-value class for a container read, or the scalar value class for a scalar element. */
-fun elementValueClass(type: String): String = if (type in objectExportTypes) "ObjectValue" else when (type) {
+fun elementValueClass(type: String): String = if (isObjectElement(type)) "ObjectValue" else when (type) {
     "Long" -> "IntValue"
     "Double" -> "FloatValue"
     "Boolean" -> "BoolValue"
@@ -5387,12 +5406,12 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
         engine.propValueClass != null -> "${engine.propValueClass}($field)"
         isObjectExport(property.type) -> "ObjectValue($field?.instanceId ?: 0L)"
         property.type.startsWith("List<") -> {
-            val reader = if (element in objectExportTypes) "ObjectValue(it.instanceId)" else "${elementValueClass(element)}(it)"
-            "ArrayValue($field.map { $reader }, ${elementBuiltinConstant(element)}.toLong(), \"${if (element in objectExportTypes) element else ""}\")"
+            val reader = if (isObjectElement(element)) "ObjectValue(it.instanceId)" else "${elementValueClass(element)}(it)"
+            "ArrayValue($field.map { $reader }, ${elementBuiltinConstant(element)}.toLong(), \"${if (isObjectElement(element)) element else ""}\")"
         }
         else -> {
-            val reader = if (element in objectExportTypes) "ObjectValue(it.value.instanceId)" else "${elementValueClass(element)}(it.value)"
-            "DictionaryValue($field.mapValues { $reader }, ${elementBuiltinConstant(element)}.toLong(), \"${if (element in objectExportTypes) element else ""}\")"
+            val reader = if (isObjectElement(element)) "ObjectValue(it.value.instanceId)" else "${elementValueClass(element)}(it.value)"
+            "DictionaryValue($field.mapValues { $reader }, ${elementBuiltinConstant(element)}.toLong(), \"${if (isObjectElement(element)) element else ""}\")"
         }
     }
 }
@@ -5436,6 +5455,21 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
         property.type in objectExportTypes -> listOf(
             "    val id = (value as? ObjectValue)?.instanceId ?: return false",
             "    $field = if (id == 0L) null else ${referenceConstructor(property.type, "id")}",
+            "    return true",
+        )
+        property.type.startsWith("List<") && isNodeWrapperElement(element) -> listOf(
+            // P5-13 — the engine's `set` is not filtered by the Inspector's picker, so every element's class is
+            // checked first; one wrong element refuses the whole write and the field keeps its old list. An empty
+            // slot (id 0) is kept, as the Inspector adds new slots empty.
+            "    val ids = (value as? ArrayValue)?.objects() ?: return false",
+            "    if (ids.any { it != 0L && !NodeAccess.isClassOf(it, \"$element\") }) return false",
+            "    $field = ids.map { ${referenceConstructor(element, "it")} }",
+            "    return true",
+        )
+        property.type.startsWith("Map<") && isNodeWrapperElement(element) -> listOf(
+            "    val values = (value as? DictionaryValue)?.objectMap() ?: return false",
+            "    if (values.values.any { it != 0L && !NodeAccess.isClassOf(it, \"$element\") }) return false",
+            "    $field = values.mapValues { ${referenceConstructor(element, "it.value")} }",
             "    return true",
         )
         property.type.startsWith("List<") ->

@@ -220,6 +220,33 @@ func _group_typed_exports() -> void:
 	_check(loadout.get("body") == null, "F", "a Node2D was accepted as a CharacterBody2D")
 	loadout.set("body", body)
 	_check(loadout.call("kotlin_body_name") == "Rider", "F", "the body export reads %s" % loadout.call("kotlin_body_name"))
+	# P5-13 — containers of a Node class as exports: typed metadata, set/get, per-element class check, empty slots.
+	var riders_info := _prop(loadout, "riders")
+	_check(riders_info.get("type") == TYPE_ARRAY and riders_info.get("hint") == PROPERTY_HINT_TYPE_STRING
+			and riders_info.get("hint_string") == "24/34:CharacterBody2D", "F", "riders metadata %s" % str(riders_info))
+	var zones_info := _prop(loadout, "zones")
+	_check(zones_info.get("type") == TYPE_DICTIONARY and zones_info.get("hint") == PROPERTY_HINT_TYPE_STRING
+			and zones_info.get("hint_string") == "4:;24/34:Area2D", "F", "zones metadata %s" % str(zones_info))
+	body.velocity = Vector2(7, 0)
+	loadout.set("riders", [body])
+	_check(loadout.call("kotlin_riders") == "Rider:7", "F", "Kotlin read the riders as %s" % loadout.call("kotlin_riders"))
+	var riders_back: Array = loadout.get("riders")
+	_check(riders_back.size() == 1 and riders_back[0] == body and riders_back.is_typed()
+			and riders_back.get_typed_class_name() == &"CharacterBody2D", "F", "the riders read back as %s" % str(riders_back))
+	loadout.set("riders", [body, stray])
+	_check(loadout.call("kotlin_riders") == "Rider:7", "F", "a Node2D was accepted into List<CharacterBody2D>: %s" % loadout.call("kotlin_riders"))
+	# The same rule every object-container export has (List<Node> included): an empty slot is refused, not stored.
+	loadout.set("riders", [body, null])
+	_check(loadout.call("kotlin_riders") == "Rider:7", "F", "a null slot was accepted into List<CharacterBody2D>: %s" % loadout.call("kotlin_riders"))
+	var zone := Area2D.new()
+	zone.name = "Gate"
+	add_child(zone)
+	loadout.set("zones", {"gate": zone})
+	_check(loadout.call("kotlin_zones") == "gate=Gate:true", "F", "Kotlin read the zones as %s" % loadout.call("kotlin_zones"))
+	var zones_back: Dictionary = loadout.get("zones")
+	_check(zones_back.size() == 1 and zones_back["gate"] == zone, "F", "the zones read back as %s" % str(zones_back))
+	loadout.set("zones", {"gate": zone, "bad": body})
+	_check(loadout.call("kotlin_zones") == "gate=Gate:true", "F", "a CharacterBody2D was accepted into Map<String, Area2D>: %s" % loadout.call("kotlin_zones"))
 	# P3-2e — a script class as an export and as parameters/returns.
 	var item_info := _prop(loadout, "item")
 	_check(item_info.get("hint") == PROPERTY_HINT_RESOURCE_TYPE and item_info.get("hint_string") == "KotlinItem"
@@ -320,6 +347,13 @@ func _group_typed_exports() -> void:
 	rider.owner = root
 	copy.set("icon", texture)
 	copy.set("body", rider)
+	var gate := Area2D.new()
+	gate.name = "Gate"
+	root.add_child(gate)
+	gate.owner = root
+	gate.monitoring = false
+	copy.set("riders", [rider])
+	copy.set("zones", {"gate": gate})
 	var packed := PackedScene.new()
 	_check(packed.pack(root) == OK, "F", "packing failed")
 	_check(ResourceSaver.save(packed, "user://base_probe_loadout.tscn") == OK, "F", "saving failed")
@@ -331,6 +365,10 @@ func _group_typed_exports() -> void:
 	print("BASE_F reloaded ", again.call("kotlin_state"))
 	_check(again.get("icon") is Texture2D and int(again.call("kotlin_icon_width")) == 48, "F", "the icon did not reload")
 	_check(again.call("kotlin_body_name") == "Rider" and again.get("body") == reloaded.get_node("Rider"), "F", "the body did not reload")
+	_check(again.call("kotlin_riders") == "Rider:0" and again.get("riders")[0] == reloaded.get_node("Rider"), "F",
+		"the riders reloaded as %s" % again.call("kotlin_riders"))
+	_check(again.call("kotlin_zones") == "gate=Gate:false" and again.get("zones")["gate"] == reloaded.get_node("Gate"), "F",
+		"the zones reloaded as %s" % again.call("kotlin_zones"))
 	reloaded.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://base_probe_loadout.tscn"))
 	print("BASE_F ", loadout.call("kotlin_state"))
@@ -338,6 +376,7 @@ func _group_typed_exports() -> void:
 	_check(texture.get_reference_count() == before, "F", "freeing the node left %d references on the icon" % texture.get_reference_count())
 	body.free()
 	stray.free()
+	zone.free()
 
 # G — nullable values (P5-10): NIL arrives as Kotlin null, a value arrives as itself, a wrong type is still refused,
 # a null return answers NIL, and the published types are Variant.
