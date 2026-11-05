@@ -564,7 +564,7 @@ val wrappedClassTypes: Set<String> by lazy { scriptBaseClasses - setOf("Node", "
 val wrappedEngineTypes: Map<String, EngineType> by lazy {
     wrappedClassTypes.associateWith {
         EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "classArg(%i, \"$it\") { godot.api.$it() }",
-            "returnGodotObject", false)
+            "returnGodotObject", engineDerives(it, "RefCounted") || engineDerives(it, "Node"))
     }
 }
 
@@ -646,6 +646,24 @@ val mathTypes = mapOf(
 )
 val objectExportTypes = setOf("Node", "Node2D", "RefCounted")
 
+/**
+ * P3-2d — the wrapper classes an `@Export` may be typed as: a Resource-like class (derives from RefCounted — the
+ * Inspector's resource picker filtered to that class, e.g. `Texture2D?`, `PackedScene?`, `LabelSettings?`) or a
+ * Node class (the node picker filtered to it, e.g. `CharacterBody2D?`). An Object that is neither has no Inspector
+ * widget, which is why GDScript's parser refuses it too.
+ */
+val exportableWrapped: Set<String> by lazy {
+    wrappedClassTypes.filter { engineDerives(it, "RefCounted") || engineDerives(it, "Node") }.toSet()
+}
+
+/** A scalar object export: one of the three hand-written types or an exportable wrapper class. */
+fun isObjectExport(type: String): Boolean =
+    type in objectExportTypes || (type !in engineTypes && type in exportableWrapped)
+
+/** Whether an object export is filtered by the node picker rather than the resource picker. */
+fun isNodeExport(type: String): Boolean =
+    type == "Node" || type == "Node2D" || (type in exportableWrapped && engineDerives(type, "Node"))
+
 /** The element's `Variant::Type` *number*, which is what goes into a `hint_string`. */
 fun elementBuiltinNumber(type: String): Long = when (type) {
     "Boolean" -> 1L
@@ -698,6 +716,10 @@ class ExportShape(
 fun exportShape(type: String): ExportShape? = when {
     type in scalarExportTypes || type in mathTypes || type == "NodePath" -> ExportShape("", "", "", "", "")
     type in objectExportTypes -> ExportShape(elementHintConstant(type), type, type, "", "")
+    // Evaluated only for a name the fixed table does not know, so the configuration-time drift check below never
+    // reaches the lazily read wrapper list.
+    type !in engineTypes && type in exportableWrapped -> ExportShape(
+        if (isNodeExport(type)) "PROPERTY_HINT_NODE_TYPE" else "PROPERTY_HINT_RESOURCE_TYPE", type, type, "", "")
     type.startsWith("List<") || type.startsWith("Map<") -> {
         val element = containerElementType(type)
         if (element !in scalarExportTypes && element !in objectExportTypes) null
@@ -771,7 +793,8 @@ class ParsedProperty(
  * nothing for it to own.
  */
 fun ParsedProperty.holdsReferences(): Boolean =
-    writable && (type == "RefCounted" || containerElementType(type) == "RefCounted")
+    writable && (type == "RefCounted" || containerElementType(type) == "RefCounted" ||
+        (isObjectExport(type) && type !in objectExportTypes && engineDerives(type, "RefCounted")))
 
 /**
  * The accessors appended to one reference-bearing export declaration, spelling out the ownership rule at the point
@@ -4369,15 +4392,16 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
     if (c.failed) return null
     val nullable = declared.endsWith("?")
     val type = declared.removeSuffix("?")
-    if (nullable && type !in objectExportTypes) {
+    if (nullable && !isObjectExport(type)) {
         c.failAt(
             nameToken,
-            "`@Export …: $declared` — only an object export (`Node?`, `Node2D?`, `RefCounted?`) may be nullable; " +
+            "`@Export …: $declared` — only an object export (`Node?`, `Node2D?`, `RefCounted?`, or a wrapped " +
+                "Resource/Node class such as `Texture2D?`) may be nullable; " +
                 "a nullable scalar or container has no engine value that means \"absent\"",
         )
         return null
     }
-    val engine = engineTypes[type]
+    val engine = if (isObjectExport(type)) boundaryType(type) else engineTypes[type]
     if (engine == null) {
         c.failAt(
             nameToken,
@@ -4387,12 +4411,12 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
         )
         return null
     }
-    if (!engine.exportable) {
+    if (!engine.exportable && !isObjectExport(type)) {
         c.failAt(nameToken, exportRefusal(type))
         return null
     }
     val nodeElement = containerElementType(type).let { it == "Node" || it == "Node2D" }
-    if ((type == "Node" || type == "Node2D" || nodeElement) && !engineDerives(baseType, "Node")) {
+    if ((isNodeExport(type) || nodeElement) && !engineDerives(baseType, "Node")) {
         c.failAt(
             nameToken,
             "`@Export …: $declared` needs a `Node`-derived script class, and this one derives from $baseType — " +
@@ -4400,7 +4424,7 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
         )
         return null
     }
-    if (type in objectExportTypes && !nullable) {
+    if (isObjectExport(type) && !nullable) {
         c.failAt(
             nameToken,
             "object export `$name` must be declared `$type?` with `null` as its default — there is no literal node " +
@@ -4578,7 +4602,7 @@ fun readExportLiteral(c: Cursor, type: String, name: String): String? {
             c.pos += 4
             "godot.scripting.NodePath(${c.slice(text)})"
         }
-        type in objectExportTypes -> {
+        isObjectExport(type) -> {
             if (negative || token.kind != TokKind.ID || token.text != "null") {
                 c.fail("exported default for `$name` must be `null`: a reference is set by the scene, never by the " +
                     "source")
@@ -5237,7 +5261,7 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
     val element = containerElementType(property.type)
     return when {
         engine.propValueClass != null -> "${engine.propValueClass}($field)"
-        property.type in objectExportTypes -> "ObjectValue($field?.instanceId ?: 0L)"
+        isObjectExport(property.type) -> "ObjectValue($field?.instanceId ?: 0L)"
         property.type.startsWith("List<") -> {
             val reader = if (element in objectExportTypes) "ObjectValue(it.instanceId)" else "${elementValueClass(element)}(it)"
             "ArrayValue($field.map { $reader }, ${elementBuiltinConstant(element)}.toLong(), \"${if (element in objectExportTypes) element else ""}\")"
@@ -5269,6 +5293,14 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
             "    } else {",
             "        false",
             "    }",
+        )
+        isObjectExport(property.type) && property.type !in objectExportTypes -> listOf(
+            // P3-2d — the engine's `set` is not filtered by the Inspector's class picker, so the class is checked
+            // here: a wrong class refuses the write and leaves the field as it was.
+            "    val id = (value as? ObjectValue)?.instanceId ?: return false",
+            "    if (id != 0L && !NodeAccess.isClassOf(id, \"${property.type}\")) return false",
+            "    $field = if (id == 0L) null else godot.api.${property.type}().also { node -> node.instanceId = id }",
+            "    return true",
         )
         property.type in objectExportTypes -> listOf(
             "    val id = (value as? ObjectValue)?.instanceId ?: return false",
@@ -5353,7 +5385,7 @@ fun seedLiteral(property: ParsedProperty): String = when {
  */
 fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape: ExportShape): String = when {
     engine.propValueClass != null -> "${engine.propValueClass}(${property.literal})"
-    property.type in objectExportTypes -> "ObjectValue(0L)"
+    isObjectExport(property.type) -> "ObjectValue(0L)"
     property.type.startsWith("List<") -> "ArrayValue(emptyList(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
     else -> "DictionaryValue(emptyMap(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
 }

@@ -28,6 +28,7 @@ func _ready() -> void:
 	await _group_3d()
 	_group_resource()
 	_group_wrong_host()
+	await _group_typed_exports()
 	print("BASE_RESULT failures=", failures)
 	preload("res://scene/probe_result.gd").finish(get_tree(), "base_probe", failures)
 
@@ -167,3 +168,86 @@ func _group_wrong_host() -> void:
 	host.set_script(load("res://scripts/hud_panel.kt"))
 	_check(host.get_script() == null, "E", "a Control script attached to a Node2D")
 	host.free()
+
+func _prop(object: Object, name: String) -> Dictionary:
+	for property in object.get_property_list():
+		if property["name"] == name:
+			return property
+	return {}
+
+# F — exports typed as wrapper classes (P3-2d): metadata the Inspector filters on, class-checked writes, a resource
+# lease taken and given back, Kotlin calls on the typed field, and a save → reload round trip.
+func _group_typed_exports() -> void:
+	var loadout := Node2D.new()
+	loadout.set_script(load("res://scripts/loadout.kt"))
+	loadout.name = "Loadout"
+	add_child(loadout)
+	var icon_info := _prop(loadout, "icon")
+	var body_info := _prop(loadout, "body")
+	_check(icon_info.get("hint") == PROPERTY_HINT_RESOURCE_TYPE and icon_info.get("hint_string") == "Texture2D"
+			and icon_info.get("class_name") == &"Texture2D" and icon_info.get("type") == TYPE_OBJECT, "F", "icon metadata %s" % str(icon_info))
+	_check(body_info.get("hint") == PROPERTY_HINT_NODE_TYPE and body_info.get("hint_string") == "CharacterBody2D", "F", "body metadata %s" % str(body_info))
+	_check(_prop(loadout, "level").get("hint_string") == "PackedScene", "F", "level metadata %s" % str(_prop(loadout, "level")))
+	var texture := PlaceholderTexture2D.new()
+	texture.size = Vector2(48, 16)
+	var before := texture.get_reference_count()
+	loadout.set("icon", texture)
+	# Counted before any `get()`: a Variant holding a RefCounted owns a reference of its own (see export_probe's _refs).
+	var leased := texture.get_reference_count()
+	_check(leased == before + 1 and loadout.get("icon") == texture, "F", "the icon lease: count %d → %d" % [before, leased])
+	_check(int(loadout.call("kotlin_icon_width")) == 48, "F", "Kotlin read the icon width as %s" % loadout.call("kotlin_icon_width"))
+	var settings := LabelSettings.new()
+	loadout.set("icon", settings)
+	var settings_refs := settings.get_reference_count()
+	_check(settings_refs == 1 and loadout.get("icon") == texture, "F", "a LabelSettings was accepted as a Texture2D (%d refs)" % settings_refs)
+	loadout.set("settings", settings)
+	_check(loadout.get("settings") == settings, "F", "settings did not land")
+	loadout.call("kotlin_set_icon", null)
+	_check(loadout.get("icon") == null and texture.get_reference_count() == before, "F",
+		"clearing the icon from Kotlin left %d references" % texture.get_reference_count())
+	loadout.call("kotlin_set_icon", texture)
+	_check(texture.get_reference_count() == before + 1, "F", "a Kotlin-side write did not take the lease")
+	loadout.set("level", load("res://scene/room_a.tscn"))
+	var children := int(loadout.call("kotlin_spawn"))
+	_check(children == 1 and loadout.get_child_count() == 1, "F", "the PackedScene export did not instantiate: %d" % children)
+	var body := CharacterBody2D.new()
+	body.name = "Rider"
+	add_child(body)
+	var stray := Node2D.new()
+	add_child(stray)
+	loadout.set("body", stray)
+	_check(loadout.get("body") == null, "F", "a Node2D was accepted as a CharacterBody2D")
+	loadout.set("body", body)
+	_check(loadout.call("kotlin_body_name") == "Rider", "F", "the body export reads %s" % loadout.call("kotlin_body_name"))
+	# Save → reload: the resource is embedded, the node reference is a NodePath, both come back typed.
+	var root := Node2D.new()
+	root.name = "Root"
+	var copy := Node2D.new()
+	copy.name = "Loadout"
+	copy.set_script(load("res://scripts/loadout.kt"))
+	root.add_child(copy)
+	copy.owner = root
+	var rider := CharacterBody2D.new()
+	rider.name = "Rider"
+	root.add_child(rider)
+	rider.owner = root
+	copy.set("icon", texture)
+	copy.set("body", rider)
+	var packed := PackedScene.new()
+	_check(packed.pack(root) == OK, "F", "packing failed")
+	_check(ResourceSaver.save(packed, "user://base_probe_loadout.tscn") == OK, "F", "saving failed")
+	root.free()
+	packed = null
+	var reloaded = ResourceLoader.load("user://base_probe_loadout.tscn", "", ResourceLoader.CACHE_MODE_IGNORE).instantiate()
+	add_child(reloaded)
+	var again = reloaded.get_node("Loadout")
+	print("BASE_F reloaded ", again.call("kotlin_state"))
+	_check(again.get("icon") is Texture2D and int(again.call("kotlin_icon_width")) == 48, "F", "the icon did not reload")
+	_check(again.call("kotlin_body_name") == "Rider" and again.get("body") == reloaded.get_node("Rider"), "F", "the body did not reload")
+	reloaded.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://base_probe_loadout.tscn"))
+	print("BASE_F ", loadout.call("kotlin_state"))
+	loadout.free()
+	_check(texture.get_reference_count() == before, "F", "freeing the node left %d references on the icon" % texture.get_reference_count())
+	body.free()
+	stray.free()

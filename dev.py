@@ -1185,12 +1185,26 @@ CASE_REFUSALS = [
      "derives from the engine class `Path2D`, which has no Kotlin wrapper class in this binding"),
     # P3-2c — wrapper classes cross as method parameters and returns; as an export they are not in the property
     # channel yet, and the refusal says which exports are.
-    ("export-wrapped-class",
-     "import godot.api.Texture2D\n"
-     "class TmpExportWrappedClass : GodotScript() {\n"
-     "    @Export var icon: Texture2D? = null\n"
+    # P3-2d — a wrapper class is exportable when it is a Resource-like (RefCounted) or a Node class; an Object that is
+    # neither has no Inspector widget (GDScript refuses it too).
+    ("export-wrapped-object",
+     "import godot.api.MainLoop\n"
+     "class TmpExportWrappedObject : GodotScript() {\n"
+     "    @Export var loop: MainLoop? = null\n"
      "}\n",
-     "only an object export (`Node?`, `Node2D?`, `RefCounted?`) may be nullable"),
+     "may be nullable"),
+    ("export-wrapped-not-null",
+     "import godot.api.Texture2D\n"
+     "class TmpExportWrappedNotNull : GodotScript() {\n"
+     "    @Export var icon: Texture2D = Texture2D()\n"
+     "}\n",
+     "object export `icon` must be declared `Texture2D?` with `null` as its default"),
+    ("export-wrapped-node-on-object",
+     "import godot.api.CharacterBody2D\n"
+     "class TmpExportWrappedNodeOnObject : GodotScript() {\n"
+     "    @Export var body: CharacterBody2D? = null\n"
+     "}\n",
+     "needs a `Node`-derived script class, and this one derives from Object"),
     ("wrapped-singleton-parameter",
      "import godot.api.Engine\n"
      "class TmpWrappedSingletonParameter : GodotScript() {\n"

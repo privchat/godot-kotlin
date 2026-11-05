@@ -503,14 +503,34 @@
       "tmp_base_unwrapped.kt"
     ]
   },
-  "export-wrapped-class": {
-    "file": "tmp_export_wrapped_class.kt",
+  "export-wrapped-object": {
+    "file": "tmp_export_wrapped_object.kt",
     "line": 9,
-    "phrase": "only an object export (`Node?`, `Node2D?`, `RefCounted?`) may be nullable",
+    "phrase": "may be nullable",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [
-      "tmp_export_wrapped_class.kt"
+      "tmp_export_wrapped_object.kt"
+    ]
+  },
+  "export-wrapped-not-null": {
+    "file": "tmp_export_wrapped_not_null.kt",
+    "line": 9,
+    "phrase": "object export `icon` must be declared `Texture2D?` with `null` as its default",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_wrapped_not_null.kt"
+    ]
+  },
+  "export-wrapped-node-on-object": {
+    "file": "tmp_export_wrapped_node_on_object.kt",
+    "line": 9,
+    "phrase": "needs a `Node`-derived script class, and this one derives from Object",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_wrapped_node_on_object.kt"
     ]
   },
   "wrapped-singleton-parameter": {
