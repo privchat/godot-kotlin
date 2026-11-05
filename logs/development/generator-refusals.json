@@ -403,6 +403,36 @@
       "tmp_nullable_object_default.kt"
     ]
   },
+  "accessor-private-set": {
+    "file": "tmp_accessor_private_set.kt",
+    "line": 9,
+    "phrase": "has a `private set` \u2014 the generated table writes the property from outside the class",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_accessor_private_set.kt"
+    ]
+  },
+  "accessor-set-on-val": {
+    "file": "tmp_accessor_set_on_val.kt",
+    "line": 9,
+    "phrase": "`hp` is a `val`, so it has no setter to declare",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_accessor_set_on_val.kt"
+    ]
+  },
+  "accessor-on-refcounted": {
+    "file": "tmp_accessor_on_refcounted.kt",
+    "line": 8,
+    "phrase": "holds a RefCounted reference and declares its own accessor",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_accessor_on_refcounted.kt"
+    ]
+  },
   "vararg-on-signal": {
     "file": "tmp_vararg_on_signal.kt",
     "line": 8,

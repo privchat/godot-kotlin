@@ -60,6 +60,7 @@ func _ready() -> void:
 	_helper_calls()
 	_not_mounted()
 	_exports()
+	_accessors()
 	_signal()
 
 	var tail := _probe()
@@ -156,6 +157,36 @@ func _exports() -> void:
 			"the range hint_string is %s" % str(listed["hint_string"]))
 		_check(int(listed["usage"]) & PropertyUsageFlags.PROPERTY_USAGE_SCRIPT_VARIABLE != 0, "H",
 			"the export lost its script-variable usage: %s" % str(listed["usage"]))
+
+# K (P1-7): exports with the author's own `get()`/`set(value)`. The engine's write runs the setter (clamp + counter),
+# the engine's read runs the getter (uppercase / doubled), the revert answers the declared literal, and the
+# construction seed did not run the setter (`writes=0` before the first engine write).
+func _accessors() -> void:
+	var head := str(store.call("kotlin_accessors"))
+	_check(head == "hp=10 writes=0 title=KNIGHT doubled=8", "K",
+		"at mount the accessors answer %s — a seed that ran the setter would read writes=1" % head)
+	_check(int(store.get("hp")) == 10, "K", "hp read %s through the engine" % str(store.get("hp")))
+	store.set("hp", 150)
+	_check(int(store.get("hp")) == 100, "K", "the setter did not clamp an engine write: %s" % str(store.get("hp")))
+	store.set("hp", -5)
+	_check(int(store.get("hp")) == 0, "K", "the setter did not clamp a negative write: %s" % str(store.get("hp")))
+	_check(str(store.get("title")) == "KNIGHT", "K", "the getter did not run on an engine read: %s" % str(store.get("title")))
+	store.set("title", "  mage ")
+	_check(str(store.get("title")) == "MAGE", "K", "setter+getter answered %s, expected MAGE" % str(store.get("title")))
+	_check(int(store.get("doubled")) == 8, "K", "the read-only getter answered %s" % str(store.get("doubled")))
+	var after := str(store.call("kotlin_accessors"))
+	_check(after == "hp=0 writes=2 title=MAGE doubled=8", "K",
+		"after two engine writes the Kotlin side reads %s" % after)
+	_check(store.property_get_revert("hp") == 10, "K", "hp reverts to %s" % str(store.property_get_revert("hp")))
+	_check(store.property_get_revert("title") == "Knight", "K",
+		"title reverts to %s, expected the declared literal" % str(store.property_get_revert("title")))
+	var listed = script_res.get_script_property_list()
+	for name in ["hp", "title", "doubled"]:
+		var entry = _prop(listed, name)
+		_check(entry != null and int(entry["usage"]) & PropertyUsageFlags.PROPERTY_USAGE_SCRIPT_VARIABLE != 0, "K",
+			"%s is missing from the Script property list or lost its usage: %s" % [name, str(entry)])
+	store.set("hp", 10)
+	store.set("title", "Knight")
 
 # I: a `@Signal` whose parameter list spans lines.
 func _signal() -> void:

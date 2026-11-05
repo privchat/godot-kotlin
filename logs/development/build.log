@@ -25,7 +25,7 @@ verifyEngineApi: 22 hand-written method hashes match the pinned 4.8-beta2 dump
 > Task :deployScriptSources UP-TO-DATE
 > Task :deployDebugMacos UP-TO-DATE
 
-BUILD SUCCESSFUL in 742ms
+BUILD SUCCESSFUL in 733ms
 16 actionable tasks: 3 executed, 13 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
 DEVELOPMENT_EXIT_CODE=0

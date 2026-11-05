@@ -1,0 +1,18 @@
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  tmp_accessor_on_refcounted.kt:8: exported property `style: RefCounted?` holds a RefCounted reference and declares its own accessor — the ownership setter this table appends to that declaration (take → field → install, see ownershipAccessors) would be a second setter on the same property, and composing the two would have to decide whether the author's body runs before the credential is taken or after; until that order is built, move the logic into a method or a non-exported property
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 562ms
+1 actionable task: 1 executed

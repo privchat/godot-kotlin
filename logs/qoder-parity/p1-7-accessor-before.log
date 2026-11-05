@@ -1,0 +1,31 @@
+# Red capture for P1-7 (property accessors), generator at HEAD c2b19f0 before any change.
+# tmp_accessor_export.kt: @Export var hp with a custom set(value); tmp_accessor_plain.kt: a plain var with get() and a computed val (both files deleted after the run).
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  tmp_accessor_export.kt:8: `set` is outside the script-class subset (methods and @Export properties only)
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 574ms
+1 actionable task: 1 executed
+# :generateScriptTables exit code: 1
+# Second red capture: the plain-property file alone.
+
+> Task :generateScriptTables
+generateScriptTables: 28 source file(s) → ApiStore(20 methods, 0 properties), ArityBase(5 methods, 1 properties), ArityChild(8 methods, 2 properties, inherits ArityBase), ArityStore(24 methods, 1 properties), ArrayStore(18 methods, 1 properties), BoundaryStore(22 methods, 1 properties), CallableStore(14 methods, 1 properties), ChainBase(6 methods, 5 properties), ChainChild(9 methods, 7 properties, inherits ChainMiddle → ChainBase), ChainMiddle(8 methods, 6 properties, inherits ChainBase), ClosureStore(10 methods, 1 properties), DebugStore(3 methods, 2 properties), DefectProbeStore(12 methods, 0 properties), Enemy(8 methods, 2 properties), ExportHolder(54 methods, 13 properties), FaultProbe(3 methods, 1 properties), LeakStore(8 methods, 1 properties), MemberStore(8 methods, 1 properties), MemberStoreB(2 methods, 0 properties), ObjectListStore(19 methods, 1 properties), Player(37 methods, 4 properties), RefStore(13 methods, 1 properties), SignalArgsStore(25 methods, 1 properties), SignalStore(9 methods, 1 properties), StressStore(7 methods, 1 properties), SyntaxStore(7 methods, 3 properties), ThreadRefStore(7 methods, 1 properties), TmpAccessorPlain(1 methods, 0 properties)
+generateScriptTables: 2 source file(s) carry 4 ownership accessor(s) and 5 carry 21 owning-container factory call(s) in godotScriptSources/
+
+BUILD SUCCESSFUL in 617ms
+1 actionable task: 1 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
+# :generateScriptTables exit code: 0

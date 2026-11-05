@@ -12,6 +12,8 @@
 
 ## 当前批次
 
+**P1-7 导出属性自定义访问器已闭合@2026-11-05（部署摘要 `7316f820f40c43e4`）**：`readExportAccessors` + `customAccessors` 跳过播种；矩阵 2.9 转已验证。命令：verify-generator exit 0；check exit 0（56 场）；iOS probes exit 0（13）；Android probes exit 0（26）；export-macos/-release exit 0（各 13）。红例 `p1-7-accessor-before.log`，绿例 `logs/development/p1-7-*.log`。未推送。
+
 **P1-6 可空对象参数/返回已闭合@2026-11-05（部署摘要 `58bef1d7b16ed4aa`）**：生成器接受 `Node?`/`Node2D?`/`RefCounted?`/`GodotObject?` 参数、`= null` 默认值与可空返回，`ScriptCallFrame.isNilArg` + `nil_args` 账；矩阵 2.8 转已验证。命令：verify-generator exit 0；check exit 0（56 场）；iOS probes exit 0（13）；Android probes exit 0（26）；export-macos/-release exit 0（各 13，诊断 49/13）。红例 `p1-6-nullable-before.log`，绿例 `logs/development/p1-6-*.log`。未推送。
 
 **P1-5/#75 标准 Kotlin `vararg` 已闭合@2026-11-05（Claude 接续 Qoder，部署摘要 `eae6012080756953`）**：在途三文件（script-tables/ClassRegistration/KotlinScriptMethods）保留并补完——解析器分支、信号/override/签名比较、生成的收集循环、Script 级表的 VARARG 位；`dev.py` 的旧 `varargs` 负例换成六条各带理由的拒绝 + 一条正向控制；`arity_store.kt`/`arity_probe.gd` 新增 V 组。命令与结果：verify-generator exit 0；check exit 0（56 场）；iOS probes exit 0（13 场）；Android probes exit 0（26 场）；export-macos / export-macos-release exit 0（各 13 场，诊断 48/13）。红例 `logs/qoder-parity/p1-5-vararg-before.log`；绿例 `logs/development/p1-5-*.log`。未推送。

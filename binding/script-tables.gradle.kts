@@ -584,6 +584,15 @@ class ParsedProperty(
      * ownership accessors at. `-1` for a property that came from a merge rather than from a file this build read.
      */
     val declarationEnd: Int = -1,
+    /**
+     * P1-7 — the author wrote a `get()` and/or `set(…)` on this export. The generated read and write already go
+     * through the Kotlin property (`user.x`), so the accessors run on every Inspector read and every engine write
+     * with no extra plumbing; what the flag changes is the seeding at construction ([seedLiteral]'s caller skips
+     * it), because the initializer already put the literal in the field and a second assignment would run the
+     * author's setter once more than Kotlin — or GDScript, whose member initializer does not call the setter —
+     * ever would.
+     */
+    val customAccessors: Boolean = false,
 )
 
 /**
@@ -3995,7 +4004,93 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
         c.fail("after the default of `$name` the declaration has to end (a `;`, the closing brace, or a new line)")
         return null
     }
-    return ParsedProperty(name, type, literal, range.takeIf { it.isNotEmpty() }, writable, declarationEnd = declarationEnd)
+    val accessors = readExportAccessors(c, name, type, writable, declared) ?: return null
+    if (accessors && ParsedProperty(name, type, literal, null, writable).holdsReferences()) {
+        c.failAt(
+            nameToken,
+            "exported property `$name: $declared` holds a RefCounted reference and declares its own accessor — the " +
+                "ownership setter this table appends to that declaration (take → field → install, see " +
+                "ownershipAccessors) would be a second setter on the same property, and composing the two would " +
+                "have to decide whether the author's body runs before the credential is taken or after; until that " +
+                "order is built, move the logic into a method or a non-exported property",
+        )
+        return null
+    }
+    return ParsedProperty(
+        name, type, literal, range.takeIf { it.isNotEmpty() }, writable, declarationEnd = declarationEnd,
+        customAccessors = accessors,
+    )
+}
+
+/**
+ * The `get()` / `set(value)` an export may carry after its default (P1-7), answering whether there were any — or
+ * null after a refusal.
+ *
+ * Kotlin puts the accessors on the lines after the initializer, so an accessor is recognised as `get`/`set` followed
+ * by `(` at the start of a line; the body is a `{ … }` group or an `= expression` that runs to the next accessor,
+ * declaration or closing brace. The boundary facts this reads for:
+ *  * a **non-public setter** (`private set`) cannot be reached by the generated write, which lives outside the class
+ *    — refused rather than silently demoted to read-only, because the Inspector would still offer the field;
+ *  * a `set` on a `val` is Kotlin's own error, named here at the line rather than as a compiler cascade.
+ * What the accessor *does* is the author's: it runs on the Inspector's read, the engine's write and the revert,
+ * exactly as it does for a Kotlin caller.
+ */
+fun readExportAccessors(c: Cursor, name: String, type: String, writable: Boolean, declared: String): Boolean? {
+    val visibility = setOf("private", "protected", "internal", "public")
+    fun tok(index: Int): Tok? = if (index < c.end) c.toks[index] else null
+    fun isWordAt(index: Int, vararg words: String): Boolean =
+        tok(index)?.let { it.kind == TokKind.ID && it.text in words } ?: false
+    fun isPunctAt(index: Int, text: String): Boolean =
+        tok(index)?.let { it.kind == TokKind.PUNCT && it.text == text } ?: false
+    /** Whether an accessor begins at [index]: `get(`/`set(`, or a visibility word followed by `get`/`set`. */
+    fun accessorAt(index: Int): Boolean =
+        (isWordAt(index, "get", "set") && isPunctAt(index + 1, "(")) ||
+            (isWordAt(index, *visibility.toTypedArray()) && isWordAt(index + 1, "get", "set"))
+    var found = false
+    while (!c.atEnd) {
+        // Kotlin only parses an accessor that starts its own line after the initializer.
+        if (c.pos > 0 && c.cur().line == c.toks[c.pos - 1].line) break
+        if (!accessorAt(c.pos)) break
+        var probe = c.pos
+        val modifier = if (isWordAt(probe, *visibility.toTypedArray())) c.toks[probe++].text else null
+        val word = c.toks[probe]
+        if (word.text == "set" && !writable) {
+            c.failAt(word, "`$name` is a `val`, so it has no setter to declare — make it `var` or drop the `set`")
+            return null
+        }
+        if (word.text == "set" && modifier != null && modifier != "public") {
+            c.failAt(
+                word,
+                "exported property `$name: $declared` has a `$modifier set` — the generated table writes the property " +
+                    "from outside the class, so an Inspector edit could not reach this setter; an export the engine " +
+                    "may not write is a `val`",
+            )
+            return null
+        }
+        c.pos = probe + 1
+        if (c.isPunct("(")) {
+            c.skipGroup()
+            if (c.eatPunct(":")) readType(c) ?: return null
+            if (c.isPunct("{")) {
+                c.skipGroup()
+            } else if (c.eatPunct("=")) {
+                // An expression body runs to the next accessor line, the next declaration, or the closing brace.
+                while (!c.atEnd) {
+                    if (c.isPunct("}") || c.isPunct(";")) break
+                    if (c.isPunct("{") || c.isPunct("(") || c.isPunct("[")) {
+                        c.skipGroup()
+                        continue
+                    }
+                    if (c.startsDeclaration()) break
+                    if (c.cur().line != c.toks[c.pos - 1].line && accessorAt(c.pos)) break
+                    c.pos++
+                }
+            }
+        }
+        c.eatPunct(";")
+        found = true
+    }
+    return found
 }
 
 /**
@@ -4343,7 +4438,10 @@ fun ParsedMethod.ownedBy(
 fun ParsedProperty.ownedBy(
     owner: String, fileName: String, line: Int, open: Boolean, overrides: Boolean, final: Boolean,
 ): ParsedProperty =
-    ParsedProperty(name, type, literal, range, writable, open, overrides, final, owner, fileName, line, declarationEnd)
+    ParsedProperty(
+        name, type, literal, range, writable, open, overrides, final, owner, fileName, line, declarationEnd,
+        customAccessors,
+    )
 
 /**
  * Whether a subclass may replace this method — Kotlin's rule, not a guess about the class hierarchy.
@@ -4806,7 +4904,9 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
     for (property in script.properties) {
         // A `val` already holds its default in the source, and the line below could not write it; the table only
         // re-assigns what the engine may assign.
-        if (property.writable) line("        user.${property.name} = ${seedLiteral(property)}")
+        // P1-7: an export with its own accessor is not re-seeded — its Kotlin initializer already holds the same
+        // literal, and a second assignment would run the author's setter at construction.
+        if (property.writable && !property.customAccessors) line("        user.${property.name} = ${seedLiteral(property)}")
     }
     line("    }")
     if (script.stateMethod != null) {

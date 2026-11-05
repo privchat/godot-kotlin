@@ -46,6 +46,27 @@ class SyntaxStore : GodotScript() {
 
     private var secret: Long = 41
 
+    // P1-7 — exports with their own accessors, the way C#'s `[Export]` property and GDScript's `set(v):` are written.
+    // The generated read/write go through the Kotlin property, so these run on every Inspector read and engine write;
+    // the construction seed is skipped for them, which `hpWrites == 0` at mount proves. Group K drives these.
+    var hpWrites: Long = 0
+
+    /** A clamping setter with a side effect. */
+    @Export var hp: Long = 10
+        set(value) {
+            hpWrites += 1L
+            field = value.coerceIn(0L, 100L)
+        }
+
+    /** A getter that transforms the stored value and a one-line setter that normalises it. */
+    @Export var title: String = "Knight"
+        get() = field.uppercase()
+        set(value) { field = value.trim() }
+
+    /** A read-only export whose getter derives from the stored default. */
+    @Export val doubled: Long = 4
+        get() = field * 2
+
     fun kotlin_spanned(
         first: Long,
         second: Long,
@@ -100,6 +121,8 @@ class SyntaxStore : GodotScript() {
     private fun kotlin_hidden(): String = "hidden"
 
     private fun secretPlus(): Long = secret + 1L
+
+    fun kotlin_accessors(): String = "hp=$hp writes=$hpWrites title=$title doubled=$doubled"
 
     fun kotlin_state(): String =
         "script=SyntaxStore label=$label ratio=$ratio emissions=$emissions secret=$secret tag=${syntaxTag()}"

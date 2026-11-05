@@ -1078,6 +1078,25 @@ CASE_REFUSALS = [
      "    fun kotlin_host(host: Node? = host0): Long = 1L\n"
      "}\n",
      "only `null` may default a nullable object parameter"),
+    # P1-7 — an export's own accessors are accepted; these are the three shapes the boundary cannot serve.
+    ("accessor-private-set",
+     "class TmpAccessorPrivateSet : GodotScript() {\n"
+     "    @Export var hp: Long = 10\n"
+     "        private set\n"
+     "}\n",
+     "has a `private set` — the generated table writes the property from outside the class"),
+    ("accessor-set-on-val",
+     "class TmpAccessorSetOnVal : GodotScript() {\n"
+     "    @Export val hp: Long = 10\n"
+     "        set(value) { }\n"
+     "}\n",
+     "`hp` is a `val`, so it has no setter to declare"),
+    ("accessor-on-refcounted",
+     "class TmpAccessorOnRefcounted : GodotScript() {\n"
+     "    @Export var style: RefCounted? = null\n"
+     "        set(value) { field = value }\n"
+     "}\n",
+     "holds a RefCounted reference and declares its own accessor"),
     # Neighbouring shapes the same parser branch has to keep refusing, each with its own reason.
     ("vararg-on-signal",
      "class TmpVarargOnSignal : GodotScript() {\n"
@@ -1713,6 +1732,32 @@ CASE_ACCEPTED_VARARGS = (
     "TmpAcceptedVarargs(5 methods, 0 properties)",
 )
 
+# P1-7's positive control: a setter block, a getter expression followed by a setter, a read-only getter, a `public set`
+# with no body, and a getter on an object export (no ownership accessor is appended to a Node).
+CASE_ACCEPTED_ACCESSORS = (
+    "accepted-accessors",
+    [("tmp_accepted_accessors.kt",
+      "class TmpAcceptedAccessors : GodotScript() {\n"
+      "    @Export var hp: Long = 10\n"
+      "        set(value) {\n"
+      "            field = value.coerceAtLeast(0L)\n"
+      "        }\n"
+      "\n"
+      "    @Export var title: String = \"x\"\n"
+      "        get() = field.uppercase()\n"
+      "        set(value) { field = value.trim() }\n"
+      "\n"
+      "    @Export val doubled: Long = 4\n"
+      "        get() = field * 2\n"
+      "\n"
+      "    @Export var speed: Double = 1.5\n"
+      "        public set\n"
+      "\n"
+      "    fun kotlin_state(): String = \"ok\"\n"
+      "}\n")],
+    "TmpAcceptedAccessors(1 methods, 4 properties)",
+)
+
 # P1-6's positive control: each nullable object spelling as a parameter, `= null` as a default, and a nullable return.
 CASE_ACCEPTED_NULLABLE = (
     "accepted-nullable",
@@ -2237,6 +2282,7 @@ def verify_generator():
     # …and the positive controls, on the same generator run, so the list above cannot be satisfied by a scanner that
     # refuses everything.
     for accepted in (CASE_ACCEPTED, CASE_ACCEPTED_CHAIN, CASE_ACCEPTED_DEFAULTS, CASE_ACCEPTED_VARARGS, CASE_ACCEPTED_NULLABLE,
+                     CASE_ACCEPTED_ACCESSORS,
                      CASE_ACCEPTED_INHERITED,
                         CASE_ACCEPTED_CHAIN_WINDOWS, CASE_ACCEPTED_IMPLICIT_OPEN, CASE_ACCEPTED_FINAL_OVERRIDE):
         case, expected = accepted[0], accepted[-1]
