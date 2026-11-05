@@ -4,14 +4,14 @@ Godot native layer initialization completed: true
 Setting up native layer with params: [++, --acceptance-exit, --probe=export_probe, --xr-mode, off, --fullscreen]
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{124fd4a} (ee1f4bce-2225-4642-9919-02cc4f163e7a id=0x7f07002c)
+OnInitRenderView: GodotFragment{124fd4a} (9fe89713-fddb-4d3b-a2d8-9b0201170689 id=0x7f07002c)
 Render view should be transparent: false
 WARNING: Property not found: 'xr/shaders/enabled'.
    at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{124fd4a} (ee1f4bce-2225-4642-9919-02cc4f163e7a id=0x7f07002c)
-OnResume: GodotFragment{124fd4a} (ee1f4bce-2225-4642-9919-02cc4f163e7a id=0x7f07002c)
+OnStart: GodotFragment{124fd4a} (9fe89713-fddb-4d3b-a2d8-9b0201170689 id=0x7f07002c)
+OnResume: GodotFragment{124fd4a} (9fe89713-fddb-4d3b-a2d8-9b0201170689 id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
@@ -45,7 +45,7 @@ EXPORT_SAVED_TEXT<<<
 
 [sub_resource type="LabelSettings" id="LabelSettings_ylotf"]
 
-[node name="Bag" type="Node2D" unique_id=1445322269 node_paths=PackedStringArray("target", "anchor", "allies", "buddies")]
+[node name="Bag" type="Node2D" unique_id=1180675649 node_paths=PackedStringArray("target", "anchor", "allies", "buddies")]
 script = ExtResource("1")
 label = "saved"
 count = 21

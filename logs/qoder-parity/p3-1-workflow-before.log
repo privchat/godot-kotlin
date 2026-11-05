@@ -1,0 +1,16 @@
+# P3-1 first real run of `python3 dev.py verify-editor-workflow` (deployment 3e2ab097d9ebf85c, before this batch's fixes)
+# exit=1 — lines copied verbatim from logs/development/editor-workflow-a.log of that run:
+FAILED: editor-workflow-a: see logs/development/editor-workflow-a.log
+ERROR: Required virtual method KotlinScriptLanguage::_supports_documentation must be overridden before calling.
+EDITOR_PLACEHOLDER_FAIL: the new scene did not open in the editor
+ERROR: Node not found: "Holder" (relative to "/root/@EditorNode@20515/...")
+SCRIPT ERROR: Cannot call method 'get_script' on a null value.
+#
+# Two causes, attributed separately:
+# 1. product defect: the editor calls the required virtual `_supports_documentation` on the Kotlin language once a
+#    scene with a Kotlin script is opened in the GUI editor; it was never registered. Fixed by registering it (plus
+#    `_can_make_function` / `_is_using_templates` / `_is_control_flow_keyword`, same shape) → 0 such lines afterwards.
+# 2. probe defect: the scene file was written behind the editor's back and opened before EditorFileSystem knew it.
+#    Fixed in the probe (update_file + bounded wait for the edited root), not in the product.
+# After: verify-editor-workflow exit 0; `grep -c "Required virtual"` editor-workflow-{a,b}.log = 0 / 0;
+# the gate now rejects any "Required virtual method" line in the editor phases.

@@ -107,7 +107,7 @@
 
 ## P3：编辑器日常工作流
 
-- [ ] GUI真实创建/挂载两个.kt，编辑标量/对象/资源/容器属性，撤销重做，保存关闭重开再运行；Connections面板选Kotlin方法连接并真实发射。截图和行为断言同时保留，打开编辑器不算验收。
+- [x] GUI真实创建/挂载两个.kt，编辑标量/对象/资源/容器属性，撤销重做，保存关闭重开再运行；Connections面板选Kotlin方法连接并真实发射。截图和行为断言同时保留，打开编辑器不算验收。**P3-1 已闭合@2026-11-05**（`dev.py verify-editor-workflow`，已进 `check`）：窗口化编辑器 A 经编辑器插件 API 建场景挂 `player.kt`/`export_holder.kt`、走编辑器 UndoRedo 改标量/对象/资源/容器、undo/redo 逐格断言、`CONNECT_PERSIST` 连 `kotlin_damaged→kotlin_hit`、`EditorInterface.save_scene`、截 Inspector 图；新进程编辑器 B 重开逐格读回并截图；无头运行发射信号得 `hits=5 calls=1`。截图 `logs/development/editor-workflow-{a,b}.png`。**边界如实**：属性编辑与连接走的是 Inspector/Connections dock 背后同一套编辑器 API（UndoRedo、`connect(...,CONNECT_PERSIST)`），没有合成鼠标点 dock 控件；“Script > Attach 新建 .kt 模板”（矩阵 3.1）仍未做。顺带闭合产品缺陷：编辑器打开含 Kotlin 脚本的场景时调未注册的必需虚函数 `_supports_documentation`（红 `logs/qoder-parity/p3-1-workflow-before.log`）。语言其余未注册的必需虚函数（`_validate`/`_complete_code`/`_lookup_code`/`_get_reserved_words`/`_make_template`/`_get_built_in_templates`/`_validate_path`/`_open_in_external_editor`/`_add_global_constant` 等）在脚本编辑器/新建脚本对话框路径会被调用，归 P3-2/P3-3 一并实现。
 - [ ] Tool脚本编辑器执行与关闭清理，GlobalClass类型选择器、自定义Resource、外部.tres/PackedScene/Script属性及revert/占位实例路径。
 - [ ] 编辑器一键构建、错误显示并跳转.kt:line、外部IDE工程/补全入口；成功后自动安全重跑，失败保留旧产物。
 - [ ] 编辑器保持打开的构建循环：先测新库路径/版本替换及对象清理。分开记录游戏重启、编辑器场景保留、运行实例迁移；安全换码需要旧函数指针/回调/StableRef/线程全部退出，不凭_reload存在判定。

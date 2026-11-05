@@ -3422,6 +3422,40 @@ def verify_deploy_transaction():
           "both leave library, dSYM, script copies, manifest and inode exactly as they were, with no temp siblings")
 
 
+def verify_editor_workflow():
+    """P3-1: create → edit → undo/redo → connect → save in one editor, reopen in another, then run the saved scene.
+
+    The two editor phases run *windowed* (no --headless) because their evidence includes a screenshot of the editor
+    itself; the game phase runs headless like every scene. The saved scene is removed afterwards so the next run starts
+    from nothing.
+    """
+    scene = PROJECT / "scene/editor_workflow.tscn"
+    for stale in (scene, Path(str(scene) + ".uid")):
+        if stale.exists():
+            stale.unlink()
+    env = os.environ.copy()
+    env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+    env["GODOT_KOTLIN_SHOT_DIR"] = str(LOGS)
+    try:
+        for phase in ("a", "b"):
+            env["GODOT_KOTLIN_EDITOR_PROBE"] = "workflow_" + phase
+            output = execute([str(ENGINE), "--editor", "--path", str(PROJECT), "--quit-after", "1200"],
+                             "editor-workflow-" + phase, env=env, timeout=120)
+            marker = f"EDITOR_WORKFLOW_{phase.upper()}_RESULT failures=0"
+            if marker not in output or re.search(r"SCRIPT ERROR:|EDITOR_PLACEHOLDER_FAIL|Required virtual method", output):
+                raise RuntimeError(f"editor-workflow-{phase}: see logs/development/editor-workflow-{phase}.log")
+            shot = LOGS / f"editor-workflow-{phase}.png"
+            if not shot.exists() or shot.stat().st_size < 10000:
+                raise RuntimeError(f"editor-workflow-{phase}: no editor screenshot at {shot}")
+            print(f"editor-workflow-{phase}: passed ({shot.name}, {shot.stat().st_size} B)")
+        run_scene("editor_workflow_run", "editor-workflow-run", expected="EDITOR_WORKFLOW_RUN_RESULT failures=0")
+    finally:
+        for stale in (scene, Path(str(scene) + ".uid")):
+            if stale.exists():
+                stale.unlink()
+    print("verify-editor-workflow: created, edited, undone/redone, connected, saved, reopened and run")
+
+
 def verify_editor():
     env = os.environ.copy()
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "1"
@@ -4680,7 +4714,7 @@ def export_android(release=False, probe=None, apk=None, summary_name=None, negat
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
                                             "export-macos-release", "symbolicate", "build-android",
@@ -4700,6 +4734,8 @@ def main():
         run_scene("automatic_loader", "automatic-loader", expected="AUTOMATIC_LOADER_RESULT failures=0")
     elif args.command == "preview":
         subprocess.run([str(ENGINE), "--path", str(PROJECT), "res://scene/preview.tscn"], check=True)
+    elif args.command == "verify-editor-workflow":
+        verify_editor_workflow()
     elif args.command == "verify-path-lifecycle":
         verify_path_lifecycle()
     elif args.command == "verify-failure":
@@ -4811,6 +4847,7 @@ def main():
         verify_editor()
         # P1-12: the add → rename → delete regression, last because it rebuilds three times and restores the set.
         verify_path_lifecycle()
+        verify_editor_workflow()
 
 
 if __name__ == "__main__":

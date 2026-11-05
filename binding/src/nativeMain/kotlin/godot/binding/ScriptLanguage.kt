@@ -107,6 +107,14 @@ internal object KotlinLanguage {
                 NativeVirtual("_supports_builtin_mode", staticCFunction(::gdVirtualReturnFalse)),
                 NativeVirtual("_can_inherit_from_file", staticCFunction(::gdVirtualReturnFalse)),
                 NativeVirtual("_overrides_external_editor", staticCFunction(::gdVirtualReturnFalse)),
+                // P3-1 — required bool virtuals the editor asks for as soon as a scene with a Kotlin script is opened
+                // or a script is inspected (measured: "Required virtual method KotlinScriptLanguage::_supports_documentation
+                // must be overridden" in logs/development/editor-workflow-a.log before this). Kotlin sources carry no
+                // engine-readable doc pages, function templates or control-flow keyword tables yet, so "no" is honest.
+                NativeVirtual("_supports_documentation", staticCFunction(::gdVirtualReturnFalse)),
+                NativeVirtual("_can_make_function", staticCFunction(::gdVirtualReturnFalse)),
+                NativeVirtual("_is_using_templates", staticCFunction(::gdVirtualReturnFalse)),
+                NativeVirtual("_is_control_flow_keyword", staticCFunction(::gdVirtualReturnFalse)),
                 // Both halves of the global-class pair are required virtuals, and the editor's filesystem
                 // scan asks `_handles_global_class_type` for every registered language as soon as a new
                 // script file appears in res:// — measured (logs/spike4-editor-import.log, the first run
