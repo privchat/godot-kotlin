@@ -607,6 +607,10 @@ val apiSingletons = setOf(
     "ProjectSettings", "AudioServer", "DisplayServer",
 )
 
+// P3-2a — the classes a script class may derive from: every wrapper class there is, singletons excepted (they are
+// Kotlin `object`s). `script-tables.gradle.kts` reads this at task time.
+extra["scriptBaseClasses"] = listOf("Node", "Node2D", "RefCounted") + generatedWrappers.filter { it !in apiSingletons }
+
 /** Whether an engine class's instances are reference counted, walking `inherits` because the dump states the flag once. */
 fun isRefCountedClass(api: Map<String, ApiClass>, type: String): Boolean {
     var current = api[type]

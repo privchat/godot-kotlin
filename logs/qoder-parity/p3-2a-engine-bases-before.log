@@ -1,0 +1,19 @@
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  hero_body.kt:9: `HeroBody` derives from `CharacterBody2D`, which is neither an engine base (GodotScript, Node2D) nor a script class in `binding/src/scripts/kotlin` — a chain has to reach an engine base through files this build can read
+  hud_panel.kt:10: `HudPanel` derives from `Control`, which is neither an engine base (GodotScript, Node2D) nor a script class in `binding/src/scripts/kotlin` — a chain has to reach an engine base through files this build can read
+  kotlin_item.kt:11: `KotlinItem` derives from `Resource`, which is neither an engine base (GodotScript, Node2D) nor a script class in `binding/src/scripts/kotlin` — a chain has to reach an engine base through files this build can read
+  spinner3d.kt:7: `Spinner3D` derives from `Node3D`, which is neither an engine base (GodotScript, Node2D) nor a script class in `binding/src/scripts/kotlin` — a chain has to reach an engine base through files this build can read
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 747ms

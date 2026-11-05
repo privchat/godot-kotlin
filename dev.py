@@ -61,6 +61,9 @@ def execute(command, name, *, env=None, timeout=180):
 EXPECTED_GLOBAL_CLASSES = {
     "SyntaxStore": {"path": "res://scripts/syntax_store.kt", "base": "Object", "icon": "res://icon.svg",
                     "language": "Kotlin"},
+    # P3-2a: a Kotlin custom Resource — the base is the script's own engine class, which is what lets the editor's
+    # "New Resource" picker and a `Resource`-typed export offer it.
+    "KotlinItem": {"path": "res://scripts/kotlin_item.kt", "base": "Resource", "icon": "", "language": "Kotlin"},
 }
 
 
@@ -943,7 +946,7 @@ CASE_REFUSALS = [
      "    @Export var level: Long = 1\n"
      "    fun kotlin_child(): Long = 1L\n"
      "}\n",
-     "which is neither an engine base (GodotScript, Node2D) nor a script class in",
+     "which is neither an engine base (GodotScript or a wrapped engine class) nor a script class in",
      []),
     # A chain is a two-file question, so a chain case writes the base beside it. `tmp_chain_final_root.kt` is the
     # parent: declared without `open`, which is what stops `TmpChainFinalBase` from deriving from it.
@@ -1164,6 +1167,26 @@ CASE_REFUSALS = [
      "    @Tool fun kotlin_x(): Long = 1L\n"
      "}\n",
      "@Tool annotates a script class, not one of its members"),
+    # P3-2a — a script's engine base is any class the binding has a wrapper class for; the rest are named refusals.
+    ("base-singleton",
+     "import godot.api.Engine\n"
+     "class TmpBaseSingleton : Engine() {\n"
+     "    fun kotlin_state(): String = \"x\"\n"
+     "}\n",
+     "derives from the engine class `Engine`, which has no Kotlin wrapper class in this binding"),
+    ("base-unwrapped",
+     "@GlobalClass\n"
+     "class TmpBaseUnwrapped : Path2D() {\n"
+     "    fun kotlin_state(): String = \"x\"\n"
+     "}\n",
+     "derives from the engine class `Path2D`, which has no Kotlin wrapper class in this binding"),
+    ("node-export-on-resource",
+     "import godot.api.Resource\n"
+     "import godot.scripting.Node\n"
+     "class TmpNodeExportOnResource : Resource() {\n"
+     "    @Export var target: Node? = null\n"
+     "}\n",
+     "needs a `Node`-derived script class, and this one derives from Resource"),
     # P1-10 — `@Rpc` arguments are named literals, and the annotation belongs on a mounted method.
     ("rpc-positional",
      "class TmpRpcPositional : GodotScript() {\n"
@@ -1974,6 +1997,21 @@ CASE_ACCEPTED_RPC = (
     "TmpAcceptedRpc(4 methods, 0 properties)",
 )
 
+# P3-2a's positive control: a base that no probe script uses (RigidBody2D, three generated classes below Node), a Node
+# export that is legal because of that chain, and an engine virtual the hand-written Node declares.
+CASE_ACCEPTED_ENGINE_BASE = (
+    "accepted-engine-base",
+    [("tmp_accepted_engine_base.kt",
+      "import godot.api.RigidBody2D\n"
+      "import godot.scripting.Node\n"
+      "class TmpAcceptedEngineBase : RigidBody2D() {\n"
+      "    @Export var follow: Node? = null\n"
+      "    override fun _ready() {}\n"
+      "    fun kotlin_state(): String = \"ok\"\n"
+      "}\n")],
+    "TmpAcceptedEngineBase(2 methods, 1 properties)",
+)
+
 # P1-8's positive control: both class annotations on one class, in either order with a modifier between.
 CASE_ACCEPTED_GLOBAL = (
     "accepted-global-class",
@@ -2537,7 +2575,7 @@ def verify_generator():
     # …and the positive controls, on the same generator run, so the list above cannot be satisfied by a scanner that
     # refuses everything.
     for accepted in (CASE_ACCEPTED, CASE_ACCEPTED_CHAIN, CASE_ACCEPTED_DEFAULTS, CASE_ACCEPTED_VARARGS, CASE_ACCEPTED_NULLABLE,
-                     CASE_ACCEPTED_ACCESSORS, CASE_ACCEPTED_GLOBAL, CASE_ACCEPTED_RPC,
+                     CASE_ACCEPTED_ACCESSORS, CASE_ACCEPTED_GLOBAL, CASE_ACCEPTED_RPC, CASE_ACCEPTED_ENGINE_BASE,
                      CASE_ACCEPTED_GENERIC_HELPERS, CASE_ACCEPTED_MATH,
                      CASE_ACCEPTED_INHERITED,
                         CASE_ACCEPTED_CHAIN_WINDOWS, CASE_ACCEPTED_IMPLICIT_OPEN, CASE_ACCEPTED_FINAL_OVERRIDE):
@@ -3565,6 +3603,8 @@ PROBES = {
     "game_probe": "GAME_RESULT failures=0",
     # P2-16: a whole-scene change requested from Kotlin, reported by the scene that replaced the caller.
     "scene_change_probe": "SCENE_CHANGE_RESULT failures=0",
+    # P3-2a: scripts on CharacterBody2D / Control / Node3D bases and a Kotlin custom Resource saved as `.tres`.
+    "base_probe": "BASE_RESULT failures=0",
 }
 
 # How many engine diagnostic lines the release product prints per probe scene, measured against
@@ -3615,6 +3655,7 @@ RELEASE_ERROR_LINES = {
     "math_probe": 0,
     "game_probe": 0,
     "scene_change_probe": 0,
+    "base_probe": 0,
     # Measured from logs/development/macos-release-product-debugger_probe.log, and the one line is case E's
     # `push_error`. Case F's `SCRIPT ERROR: Invalid call. Nonexistent function 'debug_throw (via call)'` is absent
     # from this variant and present in the debug one, because that wording is `GDScriptFunction::_get_call_error`'s
@@ -4813,6 +4854,7 @@ def main():
         # watchdog sits above them; the scene quits itself through probe_result.finish long before it.
         run_scene("game_probe", "game-probe", expected="GAME_RESULT failures=0", quit_after=3000)
         run_scene("scene_change_probe", "scene-change", expected="SCENE_CHANGE_RESULT failures=0")
+        run_scene("base_probe", "base-probe", expected="BASE_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding
         # reclaims it before unregistering the class; the run has to exit 0 and say so with balanced counters.
         output = run_scene("leaked_loader_probe", "leaked-loader", expected="LEAKED_LOADER_RESULT failures=0")

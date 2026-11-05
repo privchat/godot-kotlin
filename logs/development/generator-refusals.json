@@ -195,7 +195,7 @@
   "chain-missing-base": {
     "file": "tmp_chain_missing_base.kt",
     "line": 7,
-    "phrase": "which is neither an engine base (GodotScript, Node2D) nor a script class in",
+    "phrase": "which is neither an engine base (GodotScript or a wrapped engine class) nor a script class in",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [
@@ -481,6 +481,36 @@
     "own_refusal_lines": null,
     "files": [
       "tmp_tool_on_member.kt"
+    ]
+  },
+  "base-singleton": {
+    "file": "tmp_base_singleton.kt",
+    "line": 8,
+    "phrase": "derives from the engine class `Engine`, which has no Kotlin wrapper class in this binding",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_base_singleton.kt"
+    ]
+  },
+  "base-unwrapped": {
+    "file": "tmp_base_unwrapped.kt",
+    "line": 8,
+    "phrase": "derives from the engine class `Path2D`, which has no Kotlin wrapper class in this binding",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_base_unwrapped.kt"
+    ]
+  },
+  "node-export-on-resource": {
+    "file": "tmp_node_export_on_resource.kt",
+    "line": 10,
+    "phrase": "needs a `Node`-derived script class, and this one derives from Resource",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_node_export_on_resource.kt"
     ]
   },
   "rpc-positional": {

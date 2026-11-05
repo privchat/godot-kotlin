@@ -2711,6 +2711,8 @@ tasks.register("generateScriptTables") {
     description = "Generates the engine-facing script tables from src/scripts/kotlin/*.kt"
     inputs.files(fileTree(scriptSourceDir).matching { include("*.kt") })
     inputs.file(file("script-tables.gradle.kts")).withPropertyName("generator").optional()
+    // P3-2a — the base-class set is the API generator's wrapper list; a widened wrapper set re-runs this task.
+    inputs.property("scriptBaseClasses", provider { project.extra["scriptBaseClasses"].toString() })
     outputs.dir(generatedScriptDir)
     outputs.dir(rewrittenScriptDir)
 
@@ -2987,6 +2989,43 @@ val engineClassNames: Set<String> by lazy {
     Regex("""\{\s*"name":\s*"([A-Za-z0-9_]+)",\s*"is_refcounted"""").findAll(text, maxOf(start, 0))
         .map { it.groupValues[1] }.toSet()
 }
+/**
+ * P3-2a — each engine class's parent, from the pinned dump. A script's engine base is any class answered by
+ * [scriptBaseClasses]; whether it is a `Node` (which decides the node-export rule) is a walk up this map rather than a
+ * comparison with one name.
+ */
+val engineInherits: Map<String, String?> by lazy {
+    val dump = file("../godot-api/${project.extra["godotApiVersion"]}/extension_api.json")
+    val text = dump.readText()
+    val start = text.indexOf("\"classes\"")
+    Regex("""\{\s*"name":\s*"([A-Za-z0-9_]+)",\s*"is_refcounted":\s*(?:true|false),\s*"is_instantiable":\s*(?:true|false),(?:\s*"inherits":\s*"([A-Za-z0-9_]+)")?""")
+        .findAll(text, maxOf(start, 0))
+        .associate { it.groupValues[1] to it.groupValues[2].ifEmpty { null } }
+}
+
+/** Whether [type] is [ancestor] or derives from it, by the dump's `inherits` chain. */
+fun engineDerives(type: String, ancestor: String): Boolean {
+    var current: String? = type
+    val seen = HashSet<String>()
+    while (current != null && seen.add(current)) {
+        if (current == ancestor) return true
+        current = engineInherits[current]
+    }
+    return false
+}
+
+/**
+ * P3-2a — the engine classes a script class may derive from directly: every class the binding has a Kotlin wrapper
+ * class for (the hand-written `Node`/`Node2D`/`RefCounted` and every generated one), except the singletons, which are
+ * Kotlin `object`s. `godot-api.gradle.kts` publishes the list it generates (applied after this file, read at task
+ * time). `GodotScript` stays the spelling of an `Object` script. C# allows any engine class; a class without a wrapper
+ * here is a named refusal, and widening the wrapper set widens this one with it.
+ */
+val scriptBaseClasses: Set<String> by lazy {
+    @Suppress("UNCHECKED_CAST")
+    (project.extra["scriptBaseClasses"] as List<String>).toSet()
+}
+
 val inertAnnotations = setOf("Suppress", "Deprecated")
 
 /** Just past the block comment starting at [from]; -1 when it never closes. Kotlin block comments nest. */
@@ -3825,7 +3864,7 @@ class RawFile(
  */
 fun selectScriptFiles(raw: List<RawFile>, report: GeneratorReport): List<FileShape> {
     val byName = raw.flatMap { it.classes }.groupBy { it.className }
-    val bases = setOf("GodotScript", "Node2D")
+    val bases = setOf("GodotScript") + scriptBaseClasses
     fun reaches(shape: ClassShape, seen: Set<String>): Boolean = shape.supertypes.any { superType ->
         superType.name in bases || superType.name in engineClassNames ||
             (superType.name !in seen && byName[superType.name].orEmpty().any { reaches(it, seen + superType.name) })
@@ -3936,18 +3975,28 @@ fun resolveChain(file: FileShape, index: Map<String, FileShape>, report: Generat
         val name = head.supertypes[0].name
         val engineBase = when (name) {
             "GodotScript" -> "Object"
-            "Node2D" -> "Node2D"
+            in scriptBaseClasses -> name
             else -> null
         }
         if (engineBase != null) {
             return Chain(engineBase, ancestors.firstOrNull()?.shape?.className, ancestors)
         }
         val parent = index[name]
+        if (parent == null && name in engineInherits) {
+            report.add(
+                headFile.fileName,
+                head.headerToken.line - 1,
+                "`${head.className}` derives from the engine class `$name`, which has no Kotlin wrapper class in this " +
+                    "binding (a singleton, or a class `godot-api.gradle.kts` does not generate yet) — a script's base " +
+                    "has to be a class the binding can construct a wrapper for",
+            )
+            return null
+        }
         if (parent == null) {
             report.add(
                 headFile.fileName,
                 head.headerToken.line - 1,
-                "`${head.className}` derives from `$name`, which is neither an engine base (GodotScript, Node2D) " +
+                "`${head.className}` derives from `$name`, which is neither an engine base (GodotScript or a wrapped engine class) " +
                     "nor a script class in `binding/src/scripts/kotlin` — a chain has to reach an engine base " +
                     "through files this build can read",
             )
@@ -4312,10 +4361,10 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
         return null
     }
     val nodeElement = containerElementType(type).let { it == "Node" || it == "Node2D" }
-    if ((type == "Node" || type == "Node2D" || nodeElement) && baseType != "Node2D") {
+    if ((type == "Node" || type == "Node2D" || nodeElement) && !engineDerives(baseType, "Node")) {
         c.failAt(
             nameToken,
-            "`@Export …: $declared` needs a `Node`-derived script class, and this one derives from GodotScript — " +
+            "`@Export …: $declared` needs a `Node`-derived script class, and this one derives from $baseType — " +
                 "GDScript refuses the same export",
         )
         return null

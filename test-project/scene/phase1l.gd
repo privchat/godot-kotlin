@@ -28,6 +28,7 @@ const HELPER_FILES := ["generic_helpers.kt"]
 var failures := 0
 var loader = null
 var nodes := []
+var values := []
 var scripts := []
 
 func _ready() -> void:
@@ -64,10 +65,22 @@ func _ready() -> void:
 		_check(script.get_class() == "KotlinScript", "L-c", "%s loaded as %s" % [path, script.get_class()])
 		scripts.append(script)
 
-		var node = Node2D.new()
-		node.set_script(script)
-		add_child(node)
-		nodes.append(node)
+		# P3-2a: a script mounts on its own engine base — a Node one in the tree, any other one held as a value.
+		var base: String = script.get_instance_base_type()
+		var node
+		if ClassDB.is_parent_class(base, "Node"):
+			node = ClassDB.instantiate(base)
+			node.set_script(script)
+			add_child(node)
+			nodes.append(node)
+		elif base == "Object":
+			node = Node2D.new()
+			node.set_script(script)
+			add_child(node)
+			nodes.append(node)
+		else:
+			node = script.new()
+			values.append(node)
 
 		var state: String = node.call("kotlin_state")
 		var carries := _value_of(state, "script=")
@@ -124,6 +137,7 @@ func _cleanup() -> void:
 			remove_child(node)
 			node.free()
 	nodes = []
+	values = []
 	await get_tree().process_frame
 	await get_tree().process_frame
 	scripts = []
