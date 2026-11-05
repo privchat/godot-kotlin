@@ -1,0 +1,28 @@
+# Red evidence for P2-6 (enum/bitfield arguments and returns), coverage report committed at HEAD 81e1a30:
+7 argument margin: enum::Side
+6 argument alignment: enum::HorizontalAlignment
+6 argument side: enum::Side
+4 argument data_type: enum::Theme.DataType
+3 return type enum::Error
+3 argument preset: enum::Control.LayoutPreset
+2 argument trans_type: enum::Tween.TransitionType
+1 argument deep_subresources_mode: enum::Resource.DeepDuplicateMode
+1 argument internal: enum::Node.InternalMode
+1 argument offset: enum::Side
+1 return type enum::Control.CursorShape
+1 return type enum::Control.FocusMode
+1 return type enum::Control.MouseFilter
+1 return type enum::Image.Format
+1 argument spacing: enum::TextServer.SpacingType
+1 return type bitfield::TextServer.FontStyle
+1 argument ease: enum::Tween.EaseType
+1 argument mode: enum::Tween.TweenPauseMode
+1 argument mode: enum::Tween.TweenProcessMode
+1 argument trans: enum::Tween.TransitionType
+1 argument mode: enum::AnimationPlayer.AnimationMethodCallMode
+1 argument mode: enum::AnimationPlayer.AnimationProcessCallback
+1 return type enum::AnimationPlayer.AnimationMethodCallMode
+1 return type enum::AnimationPlayer.AnimationProcessCallback
+1 return type enum::BaseButton.DrawMode
+total enum/bitfield method skips 49
+totals {'classes': 29, 'membersListed': 1514, 'methodsTotal': 1224, 'methodsGenerated': 484, 'methodsCoveredByProperty': 453, 'methodsSkipped': 287, 'propertiesTotal': 290, 'propertiesGenerated': 229, 'propertiesSkipped': 61}

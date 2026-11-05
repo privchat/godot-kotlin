@@ -212,6 +212,23 @@ class ApiStore : Node2D() {
         return answer
     }
 
+    /** P2-6 — enum-typed arguments and an enum (`Error`) return through generated members. */
+    fun api_enums(): String {
+        val panel = Godot.instantiate("Control").asControl()
+        panel.name = "ProbeEnumPanel"
+        addChild(panel)
+        panel.setOffset(0L, 12.0) // SIDE_LEFT
+        panel.setAnchor(2L, 1.0) // SIDE_RIGHT, keepOffset/pushOppositeAnchor from the dump's defaults
+        val source = Godot.instantiateRef("Resource", this)
+        val target = Godot.instantiateRef("Resource", this)
+        source.asResource().resourceName = "enum-source"
+        val error = target.asResource().copyFromResource(source.asResource())
+        val copied = target.asResource().resourceName
+        source.release()
+        target.release()
+        return "offset=" + panel.getOffset(0L) + " error=" + error + " copied=" + copied
+    }
+
     fun api_label(text: String, alignment: Long): String {
         val label = Godot.instantiate("Label").asLabel()
         label.name = "ProbeLabel"

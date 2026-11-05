@@ -468,6 +468,16 @@ func _ready() -> void:
 	_check(layer is CanvasLayer and layer.layer == 7, "T", "the engine's CanvasLayer layer is %s" % str(layer.layer if layer else null))
 	_check(_ledger("T"), "T", "the classes case escaped to the boundary")
 
+	# U (P2-6): enum arguments and an enum return. The engine's own offset_left/anchor_right show the writes landed.
+	var enums := str(store.call("api_enums"))
+	print("API_ENUMS=", enums)
+	_check(enums == "offset=12.0 error=0 copied=enum-source", "U", "Kotlin read back %s" % enums)
+	var enum_panel = host.get_node_or_null("ProbeEnumPanel")
+	_check(enum_panel is Control and enum_panel.offset_left == 12.0 and enum_panel.anchor_right == 1.0, "U",
+		"the engine's Control reads offset_left=%s anchor_right=%s" % [enum_panel.offset_left if enum_panel else null,
+			enum_panel.anchor_right if enum_panel else null])
+	_check(_ledger("U"), "U", "the enum case escaped to the boundary")
+
 	# R (P2-3): a reference counted return from a generated call. `Resource.duplicate(owner)` hands back an owning
 	# wrapper — one reference, taken before the engine's returned Variant died — so the copy survives into a later
 	# frame, and releasing it is what frees it.
@@ -491,7 +501,8 @@ func _ready() -> void:
 	# L: give everything back and read the ledger at rest.
 	for who in ["ProbeTimer", "ProbeLabel", "ProbePanel", "branch", "ProbeWrongTimer", "ProbeObject",
 			"ProbeFlagTimer1", "ProbeFlagTimer2", "ProbeSlotLabel", "ProbeSlotTimer", "ProbeMathLabel",
-			"ProbeSprite", "ProbeCamera", "ProbeArea", "ProbeButton", "ProbeLayer", "ProbeAudio", "ProbeAnim"]:
+			"ProbeSprite", "ProbeCamera", "ProbeArea", "ProbeButton", "ProbeLayer", "ProbeAudio", "ProbeAnim",
+			"ProbeEnumPanel"]:
 		_free_child(who)
 	await get_tree().process_frame
 	var tail_before := _probe()

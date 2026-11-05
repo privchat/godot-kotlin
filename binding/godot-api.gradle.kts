@@ -156,7 +156,7 @@ val apiMathTypes = mapOf(
 )
 
 /** A type that crosses as a value, not a wrapper: the scalars and the math structs. */
-fun isValueType(type: String): Boolean = type in apiScalarToKotlin.keys || type in apiMathTypes
+fun isValueType(type: String): Boolean = type in apiScalarToKotlin.keys || type in apiMathTypes || isEnumLike(type)
 
 /** The `MathKind` constant for one math type (`Transform2D` → `TRANSFORM2D`). */
 fun mathKindOf(type: String): String = "godot.binding.MathKind." + type.uppercase()
@@ -534,6 +534,8 @@ fun kotlinDefault(type: String, literal: String?): String? = when {
     // component count is exactly the Kotlin flat constructor's and every component is a plain number. Anything else
     // leaves the parameter required, which is safe: the arity guard demands every declared argument anyway.
     type in apiMathTypes -> mathDefault(type, literal)
+    // P2-6 — an enum/bitfield default is the engine's integer, as the dump writes it.
+    isEnumLike(type) && literal.matches(Regex("-?\\d+")) -> "${literal}L"
     else -> null
 }
 
@@ -555,6 +557,8 @@ fun mathDefault(type: String, literal: String): String? {
 
 fun sArgFor(type: String, expression: String, nullable: Boolean): String = when {
     type in apiMathTypes -> "godot.binding.mathSArg($expression)"
+    // P2-6 — an enum or bitfield crosses as the engine's int64, the shape its Variant has (`Variant::INT`).
+    isEnumLike(type) -> "SArg.Number($expression)"
     type == "bool" -> "SArg.Flag($expression)"
     type == "int" -> "SArg.Number($expression)"
     type == "float" -> "SArg.Decimal($expression)"
@@ -569,11 +573,12 @@ fun sArgFor(type: String, expression: String, nullable: Boolean): String = when 
 /** The Kotlin type an argument is declared with; an object the dump defaults to `null` is nullable. */
 fun kotlinParameterType(type: String, defaultLiteral: String?): String = apiScalarToKotlin[type]
     ?: apiMathTypes[type]?.let { "godot.scripting.$type" }
-    ?: if (defaultLiteral == "null") "${wrapperName(type)}?" else "${wrapperName(type)}"
+    ?: if (isEnumLike(type)) "Long" else if (defaultLiteral == "null") "${wrapperName(type)}?" else "${wrapperName(type)}"
 
 /** The Kotlin type a return value or property is declared with. Objects are nullable; the dump promises less. */
 fun kotlinResultType(type: String): String? =
-    apiScalarToKotlin[type] ?: apiMathTypes[type]?.let { "godot.scripting.$type" } ?: wrapperName(type)?.plus("?")
+    apiScalarToKotlin[type] ?: apiMathTypes[type]?.let { "godot.scripting.$type" }
+        ?: (if (isEnumLike(type)) "Long" else null) ?: wrapperName(type)?.plus("?")
 
 fun resolveMethod(api: Map<String, ApiClass>, from: String, name: String): Pair<String, ApiMethod>? {
     var current: String? = from
@@ -963,12 +968,13 @@ fun callExpression(triple: String, writers: List<String>, returnType: String?, o
         "String" -> "EngineCall.string($arguments)"
         "StringName" -> "EngineCall.stringName($arguments)"
         in apiMathTypes -> "EngineCall.math(${mathKindOf(returnType!!)}, $arguments) as godot.scripting.$returnType"
-        else -> {
-            val wrapper = wrapperName(returnType)
-            "EngineCall.objectIdOrNull($arguments)?.let { $wrapper().also { value -> value.instanceId = it } }"
-        }
+        else -> if (isEnumLike(returnType)) "EngineCall.long($arguments)" else objectReturn(arguments, returnType)
     }
 }
+
+/** The object-returning call site: a borrowed wrapper over the answered id, or null for NIL. */
+fun objectReturn(arguments: String, returnType: String): String =
+    "EngineCall.objectIdOrNull($arguments)?.let { ${wrapperName(returnType)}().also { value -> value.instanceId = it } }"
 
 fun renderMethod(member: GenMethod, extension: Boolean): String {
     val indent = if (extension) "" else "    "

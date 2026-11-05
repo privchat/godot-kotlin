@@ -9,12 +9,12 @@ ERROR: Can't open GDExtension dynamic library: 'res://addons/godot-kotlin/godot_
 ERROR: Error loading extension: 'res://addons/godot-kotlin/godot_kotlin.gdextension'.
    at: load_extensions (core/extension/gdextension_manager.cpp:339)
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{124fd4a} (5ce5885d-0cd1-49ae-8c07-8e95d996c908 id=0x7f07002c)
+OnInitRenderView: GodotFragment{124fd4a} (fc57be0f-8e49-4808-8ecd-80065099dc74 id=0x7f07002c)
 Render view should be transparent: false
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{124fd4a} (5ce5885d-0cd1-49ae-8c07-8e95d996c908 id=0x7f07002c)
-OnResume: GodotFragment{124fd4a} (5ce5885d-0cd1-49ae-8c07-8e95d996c908 id=0x7f07002c)
+OnStart: GodotFragment{124fd4a} (fc57be0f-8e49-4808-8ecd-80065099dc74 id=0x7f07002c)
+OnResume: GodotFragment{124fd4a} (fc57be0f-8e49-4808-8ecd-80065099dc74 id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
