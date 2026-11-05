@@ -52,7 +52,8 @@
 - [x] **P0-5 续二：Android 产品不得打进旧库；失败报文只能引本次运行自己的捕获**（已闭合@2026-11-05，红例 `logs/qoder-parity/p0-5-android-stale-library.log`）：① `android_emulator.prepare()` 原来只 `export_android` 不构建，而 Android `.so` 没有 build-id、身份只有 sha256，`export_android` 拿部署目录的 sha 去比 `deployment-android.json`（`dev.py:3931-3935`）**查不出陈旧**——一份旧库配一份旧记录是完美自洽的。实测后果：产品打进的是 P0-1 之前链接的库（`f0b711b971ed4c3e`、10,859,592 B、6005 个 kfun，对新库 `19c478fc7bb33da0`、11,741,888 B、6656 个 kfun），设备答 `SCRIPT ERROR: Invalid call. Nonexistent function 'slot_read (via call)'`、`api_probe` 180 s 超时。修法是让 `prepare()` 先 `dev.build()` + `dev.build_android()` 再导出（`android_emulator.py:178-179`），与 `ios_simulator.build()` 完全对称；重跑 24/24 全绿。② `run_scene()` 原来在 `wait_for_file()` 之后才 `logcat()`，超时路径上 `logs/development/<name>.log` 还是**上一次**同名场景留下的文件，于是 `scenes()` 拿着前一天的 1 行去描述本次印了 4 行的产品。现把 `logcat` 移进 `finally`（`android_emulator.py:214`），并让 `scenes()` 的那段"记进 `ANDROID_RELEASE_ERROR_LINES`"建议只在**比较本身失败**时才出现（`:254-259`），否则会把读者引向错误的原因。
 
 - [x] **P2-12 用户遗留的 KotlinFormatLoader 不再让退出 SIGSEGV**（已闭合@2026-11-05，部署摘要 `26c5adf4ca1d4734`）：卸载前回收用户残留实例并点名报告；`check` 常设 `leaked-loader`。
-- [ ] 其它扩展类（KotlinScript、语言对象）被用户代码遗留引用时的同类回收（Engine 元数据里遗留 KotlinScript 已测 exit 0，不复现）；移动端产物中的同场景。
+- [x] **其它扩展对象遗留引用的退出测量（P2-12b）**（已测@2026-11-05，`logs/qoder-parity/p2-12b-leftover-references-survey.log`）：GDScript static var / Engine 元数据持有 KotlinScript、已加载脚本、未注册的 KotlinFormatLoader、挂 Kotlin 脚本的 RefCounted 均 exit 0；唯一崩溃形状是 P2-12 已修的“注册进引擎服务器列表”。
+- [ ] 将来新增的服务器注册路径（Kotlin 写的 ResourceSaver 格式、语言持有的对象）需同样在 deinitialize 前回收；移动端产物中的 leaked-loader 场景。
 
 ## P1：标准 Kotlin 源码与可扩展绑定地基（接续B5）
 

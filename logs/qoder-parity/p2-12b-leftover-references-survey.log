@@ -1,0 +1,18 @@
+# P2-12b — do other extension objects left referenced by user code crash shutdown the way the KotlinFormatLoader
+# registration did (P2-12)? Each shape: a GDScript `static var held` (outlives the scene tree and is released during
+# GDScript's own teardown) assigned in _ready, then get_tree().quit(0). Deployed build 8b22e1cd63748f94, headless.
+#
+#   held = KotlinScript.new()                                              exit=0  no leak line
+#   held = load("res://scripts/player.kt")                                 exit=0  no leak line
+#   held = KotlinFormatLoader.new()  (not registered with ResourceLoader)  exit=0  no leak line
+#   held = RefCounted with syntax_store.kt attached (Kotlin instance)      exit=0  no leak line
+#   held = Node2D with player.kt attached, never freed                     exit=0  "instances were leaked" — the
+#                                                                          user's own orphan node, the engine's
+#                                                                          standard warning (same for a GDScript
+#                                                                          script), no crash
+# Earlier (P2-13): Engine.set_meta holding a KotlinScript instance       exit=0
+#
+# Conclusion: the only crashing shape found is the one P2-12 fixed — an object registered with an engine *server*
+# list (ResourceLoader) that is released after extension deinitialize. GDScript statics and Engine metadata are
+# released before it. No other reclaim is needed today; a new server-registration path (e.g. a Kotlin ResourceSaver
+# format, a ScriptLanguage-held object) would need the same treatment and is noted in TODO.
