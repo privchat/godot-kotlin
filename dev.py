@@ -3520,6 +3520,8 @@ PROBES = {
     "debugger_probe": "DEBUGGER_RESULT failures=0",
     # P2-1: the math structs on every boundary channel.
     "math_probe": "MATH_RESULT failures=0",
+    # P2-11: a game path — physics step, trigger signal, wall collision — on every target.
+    "game_probe": "GAME_RESULT failures=0",
 }
 
 # How many engine diagnostic lines the release product prints per probe scene, measured against
@@ -3568,6 +3570,7 @@ RELEASE_ERROR_LINES = {
     "export_probe": 1,
     # P2-1: case E's refusal text is `_get_call_error`, debug-only, so the release template prints nothing here.
     "math_probe": 0,
+    "game_probe": 0,
     # Measured from logs/development/macos-release-product-debugger_probe.log, and the one line is case E's
     # `push_error`. Case F's `SCRIPT ERROR: Invalid call. Nonexistent function 'debug_throw (via call)'` is absent
     # from this variant and present in the debug one, because that wording is `GDScriptFunction::_get_call_error`'s
@@ -4760,6 +4763,7 @@ def main():
         # the half the driver cannot see: the Kotlin backtrace the engine printed under case E's error line.
         run_scene("debugger_probe", "debugger-probe", expected="DEBUGGER_RESULT failures=0")
         run_scene("math_probe", "math-probe", expected="MATH_RESULT failures=0")
+        run_scene("game_probe", "game-probe", expected="GAME_RESULT failures=0")
         # #32: each of these is its own process, because the question is what the *shutdown* does with the
         # residue, and a crash in one shape of leak must not be reported as a clean exit for the others.
         for case, counts in LEAK_RESIDUE.items():

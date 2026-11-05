@@ -1,6 +1,6 @@
 {
   "device": "DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F",
-  "simulator_library_sha256": "d2c000368d0b1a2fbd434bcb9618c51c51f0be7695054a2e19f860830182ab73",
+  "simulator_library_sha256": "a40552bb4d89a3a201d73b3a8cbfec2f69b1be5ebde7a407e97e4525e3ec1c54",
   "results": [
     {
       "arm64": true,
@@ -225,6 +225,22 @@
       "failures": 0,
       "platform": "iOS",
       "scene": "math_probe"
+    },
+    {
+      "arm64": true,
+      "callables_balanced": true,
+      "cleanup": {
+        "cb_held_live": 0,
+        "conn_handout_live": 0,
+        "conn_live": 0,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      },
+      "failures": 0,
+      "platform": "iOS",
+      "scene": "game_probe"
     }
   ]
 }

@@ -81,6 +81,8 @@ open class Node : GodotObject() {
     open fun _enter_tree() {}
     open fun _exit_tree() {}
     open fun _process(delta: Double) {}
+    /** P2-11 — the physics step; the engine dispatches it like `_process` (node.cpp's GDVIRTUAL probe). */
+    open fun _physics_process(delta: Double) {}
 
     /**
      * The node's name in the tree. Godot sanitises characters it cannot represent, so reading the name

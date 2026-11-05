@@ -1,0 +1,8 @@
+# P2-11 negative control: game_probe with GODOT_KOTLIN_GAME_NEGATIVE=1 (runner speed 0). The probe must fail by itself.
+GAME_BEGIN godot=4.8-beta2 (official)
+GAME_STATE=script=Runner frames=119 x=0.0 wall=false collisions_seen=false entered=
+GAME_FAIL B: the body stopped at x=0.0, expected against the wall face (180)
+GAME_FAIL B: no wall contact was reported: script=Runner frames=119 x=0.0 wall=false collisions_seen=false entered=
+GAME_FAIL C: the trigger was heard as 'script=Runner frames=119 x=0.0 wall=false collisions_seen=false entered=', expected exactly one Runner
+GAME_RESULT failures=3
+# exit code: 1

@@ -12,6 +12,8 @@
 
 ## 当前批次
 
+**P2-11 游戏路径（物理）已闭合@2026-11-05（部署摘要 `f8c7fa231344fed7`）**：check exit 0（65）；iOS exit 0（15）；Android exit 0（30）；export-macos/-release exit 0（各 15）。未推送。
+
 **P2-10 脚本边界 NodePath 与数学元素列表已闭合@2026-11-05（部署摘要 `fc4a504d5d0bc7be`）**：verify-generator exit 0；check exit 0（64）；iOS exit 0（14）；Android exit 0（28）；export-macos/-release exit 0（各 14）。未推送。
 
 **P2-9 单例与扩类 29→52 已闭合@2026-11-05（部署摘要 `e0bb04b255f62303`）**：verify-coverage exit 0；check exit 0（64）；iOS exit 0（14）；Android exit 0（28）；export-macos/-release exit 0（各 14）。未推送。
