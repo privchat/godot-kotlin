@@ -1,0 +1,11 @@
+
+> Configure project :
+w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/script-tables.gradle.kts:5603:76: Redundant call of conversion method.
+
+> Task :generateScriptTables
+generateScriptTables: 7 source file(s) → DodgeEnemy(3 methods, 1 properties), DodgePlayer(4 methods, 1 properties), DodgeSettings(0 methods, 4 properties), GameOverScreen(2 methods, 0 properties), GameRoot(4 methods, 3 properties), TitleScreen(3 methods, 0 properties)
+generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry 0 owning-container factory call(s) in godotScriptSources/
+
+BUILD SUCCESSFUL in 7s
+1 actionable task: 1 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html

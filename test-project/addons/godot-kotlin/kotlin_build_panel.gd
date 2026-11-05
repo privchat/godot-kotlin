@@ -71,7 +71,11 @@ func source_dir() -> String:
 func command() -> PackedStringArray:
 	var configured = ProjectSettings.get_setting(COMMAND_SETTING, [])
 	if configured is Array and not configured.is_empty():
-		return PackedStringArray(configured)
+		# `{project}` is this project's directory, so a game can name its own build script (P5-3).
+		var argv := PackedStringArray()
+		for part in configured:
+			argv.append(str(part).replace("{project}", ProjectSettings.globalize_path("res://").trim_suffix("/")))
+		return argv
 	return PackedStringArray(["python3", project_root().path_join("dev.py"), "build-staged"])
 
 func build() -> void:

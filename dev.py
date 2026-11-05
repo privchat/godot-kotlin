@@ -67,11 +67,39 @@ EXPECTED_GLOBAL_CLASSES = {
 }
 
 
+# P5-3 — Godot 4.8-beta2's editor can crash while *exiting* an `--import` run, after the import has completed: the
+# editor-help doc cache load (global, ~/Library/Caches/Godot/editor_doc_cache-4.8.res) queues `_gen_extensions_docs`
+# with call_deferred (editor/doc/editor_help.cpp:3116); a quick `--import` quits first, the EditorNode destructor runs
+# `EditorHelp::cleanup_doc()` (editor/editor_node.cpp:9886, doc = nullptr), and Main::cleanup's CallQueue flush then
+# runs `doc->generate(EXTENSION_CLASSES_ONLY)` on null — which only writes once it reaches an extension class, so it
+# takes a loaded GDExtension to crash. Symbolized on a self-built editor of the same commit:
+# handle_crash ← HashMap<String, ClassDoc>::operator[] ← DocTools::generate ← EditorHelp::_gen_extensions_docs ←
+# CallQueue::flush ← Main::cleanup (logs/qoder-parity/p5-3-first-import-crash.log). Timing decides it: a small project
+# imports fast enough to quit before the deferred call runs. The pinned engine is not patched; this one signature —
+# a crash report whose log shows the import finished — is rerun once, said out loud, and the rerun must be clean.
+def import_project(project, name):
+    command = [str(ENGINE), "--headless", "--path", str(project), "--import"]
+    try:
+        return execute(command, name, timeout=300)
+    except RuntimeError:
+        log = (LOGS / (name + ".log")).read_text(errors="replace")
+        finished = "loading_editor_layout" in log and "handle_crash" in log
+        if not finished:
+            raise
+        (LOGS / (name + "-exit-crash.log")).write_text(log)
+        print(f"{name}: the editor crashed while exiting after the import finished (Godot 4.8-beta2 "
+              f"_gen_extensions_docs after cleanup_doc, see dev.import_project); rerunning the import once")
+        output = execute(command, name, timeout=300)
+        if "handle_crash" in output:
+            raise RuntimeError(f"{name}: the rerun crashed too; see logs/development/{name}.log")
+        return output
+
+
 def refresh_global_classes():
     """Run the editor's import scan so `.godot/global_script_class_cache.cfg` reflects the current tables, then
     check it carries exactly the expected Kotlin entries — a stale cache would let a scene pass on the last build's
     answer."""
-    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT), "--import"], "global-class-import")
+    output = import_project(PROJECT, "global-class-import")
     if re.search(r"(?:SCRIPT )?ERROR:", output):
         raise RuntimeError("global-class-import: the import scan printed an engine error")
     text = (PROJECT / ".godot" / "global_script_class_cache.cfg").read_text()

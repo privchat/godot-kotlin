@@ -30,4 +30,4 @@ PROBE_CLEANUP scene=base_probe failures=0
 [godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
 [godot-kotlin] automatic Kotlin resource loader started
 [godot-kotlin] Kotlin script HudPanel inherits from Control, so it cannot attach to object 27464303964
-2026-11-05 19:56:22.243 KotlinPreview[91514:13296253] Setting up an OpenGL ES 3.0 context.
+2026-11-05 20:56:12.576 KotlinPreview[68668:13686311] Setting up an OpenGL ES 3.0 context.

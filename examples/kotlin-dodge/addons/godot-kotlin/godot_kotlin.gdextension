@@ -1,0 +1,16 @@
+[configuration]
+entry_symbol = "game_library_init"
+compatibility_minimum = "4.8"
+reloadable = false
+
+[libraries]
+macos.debug.arm64 = "res://addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib"
+macos.release.arm64 = "res://addons/godot-kotlin/bin/release/libgodot_kotlin_binding.dylib"
+android.debug.arm64 = "res://addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.so"
+android.release.arm64 = "res://addons/godot-kotlin/bin/release/libgodot_kotlin_binding.so"
+ios.debug.arm64 = "res://addons/godot-kotlin/bin/debug/GodotKotlin.xcframework"
+ios.release.arm64 = "res://addons/godot-kotlin/bin/release/GodotKotlin.xcframework"
+linux.debug.x86_64 = "res://addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.linux.x86_64.so"
+linux.release.x86_64 = "res://addons/godot-kotlin/bin/release/libgodot_kotlin_binding.linux.x86_64.so"
+windows.debug.x86_64 = "res://addons/godot-kotlin/bin/debug/godot_kotlin_binding.windows.x86_64.dll"
+windows.release.x86_64 = "res://addons/godot-kotlin/bin/release/godot_kotlin_binding.windows.x86_64.dll"

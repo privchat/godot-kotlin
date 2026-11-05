@@ -1,0 +1,24 @@
+# P5-3: first --import of a fresh project crashes at exit (Godot 4.8-beta2 engine defect, attributed).
+# Repro: a project holding only addons/godot-kotlin (.gdextension + library) and a 5-line project.godot;
+#   official editor: 3/3 crash on the first --import, 0/3 without the extension; the P2-17 library crashes too
+#   (pre-existing, not a P3 regression); a second --import is clean. Self-built editor of the same commit
+#   (tools/godot-simulator-source, platform=macos target=editor debug_symbols=yes vulkan=no angle=no) reproduces it:
+27:[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+28:[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+29:[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+30:[92m[ DONE ][39m [1mloading_editor_layout[22m
+34:handle_crash: Program crashed with signal 11
+39:[0] 10214e544 (main+12544) - handle_crash(int)
+40:[1] 1949f6144 (libsystem_platform.dylib+4144) - _sigtramp + 56
+41:[2] 10380eea0 (main+16d2ea0) - HashMap<String, DocData::ClassDoc, HashMapHasherDefault, HashMapComparatorDefault<String, void>, DefaultTypedAllocator<HashMapElement<String, DocData::ClassDoc>>>::operator[](String cons
+42:[3] 103810780 (main+16d4780) - DocTools::generate(BitField<DocTools::GenerateFlags>)
+43:[4] 1038540a8 (main+17180a8) - EditorHelp::_gen_extensions_docs()
+44:[5] 105567a08 (main+342ba08) - CallQueue::_call_function(Callable const&, Variant const*, int, bool)
+45:[6] 105567ce8 (main+342bce8) - CallQueue::flush()
+46:[7] 1021ab460 (main+6f460) - Main::cleanup(bool)
+47:[8] 102148ab0 (main+cab0) - OS_MacOS_Headless::run()
+48:[9] 10219b0d0 (main+5f0d0) - main + 944
+49:[10] 18f958d7c (dyld+31d7c) - start + 6652
+# Cause: editor/doc/editor_help.cpp:3116 call_deferred(_gen_extensions_docs) outlives EditorHelp::cleanup_doc()
+# (editor/editor_node.cpp:9886); _gen_extensions_docs dereferences the deleted doc (editor_help.cpp:3158-3159).
+# Upstream fix would be a null check there. Handling here: dev.import_project reruns once on this signature only.

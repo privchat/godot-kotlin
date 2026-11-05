@@ -134,7 +134,7 @@
 
 import java.io.File
 
-val scriptSourceDir = file("src/scripts/kotlin")
+val scriptSourceDir = file(project.extra["godotScriptsPath"] as String)
 val generatedScriptDir = layout.buildDirectory.dir("generated/godotScripts").get().asFile
 
 /**

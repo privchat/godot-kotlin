@@ -19,3 +19,8 @@ test-project/addons/godot-kotlin/bin/
 # Transient hand-off flag a scene writes to tell the harness it took its first sample; a failed
 # `verify-editor-rebuild` run is the only thing that leaves one behind.
 logs/development/*-ready.flag
+
+# P5-3 — the sample game's own build directory and its project's generated/deployed parts.
+binding/build-*/
+examples/*/.godot/
+examples/*/addons/godot-kotlin/bin/

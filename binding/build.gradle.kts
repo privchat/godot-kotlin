@@ -14,6 +14,16 @@ val libBaseName = "godot_kotlin_binding"
 // same dump's class names to refuse a `@GlobalClass` that would shadow an engine class (P1-8).
 extra["godotApiVersion"] = "4.8-beta2"
 
+// P5-3 — the Godot project this build serves. Defaults to this repository's test project; a game passes its own
+// (`-Pgodot.project=<dir> -Pgodot.scripts=<dir> -Pgodot.buildDir=<dir>`): the Kotlin sources are read from
+// `godot.scripts`, deployed to `<godot.project>/scripts`, the libraries to `<godot.project>/addons/godot-kotlin/bin`,
+// and every output goes to `godot.buildDir` so two projects' generated tables never overwrite each other.
+val godotProjectPath = (findProperty("godot.project") as String?) ?: "../test-project"
+val godotScriptsPath = (findProperty("godot.scripts") as String?) ?: "src/scripts/kotlin"
+extra["godotProjectPath"] = godotProjectPath
+extra["godotScriptsPath"] = godotScriptsPath
+(findProperty("godot.buildDir") as String?)?.let { layout.buildDirectory.set(file(it)) }
+
 // #17 — the engine-facing script table is generated from the script sources, and the dispatch layer reads
 // that table through `scriptObjectToClass`, keyed by the load path in `generatedScriptPaths`.
 // `script-tables.gradle.kts` registers `generateScriptTables` and nothing else; it stays a separate script
@@ -133,7 +143,7 @@ tasks.register<Copy>("deployDebugMacos") {
     from(layout.buildDirectory.dir("bin/macosArm64/debugShared")) {
         include("lib$libBaseName.dylib", "**/*.dSYM/**")
     }
-    into(layout.projectDirectory.dir("../test-project/addons/godot-kotlin/bin/debug"))
+    into(layout.projectDirectory.dir("$godotProjectPath/addons/godot-kotlin/bin/debug"))
 }
 
 /**
@@ -164,7 +174,7 @@ tasks.register<Copy>("deployReleaseMacos") {
     from(layout.buildDirectory.dir("bin/macosArm64/releaseShared")) {
         include("lib$libBaseName.dylib", "**/*.dSYM/**")
     }
-    into(layout.projectDirectory.dir("../test-project/addons/godot-kotlin/bin/release"))
+    into(layout.projectDirectory.dir("$godotProjectPath/addons/godot-kotlin/bin/release"))
 }
 
 /**
@@ -189,7 +199,7 @@ tasks.register<Copy>("deployDebugAndroid") {
     from(layout.buildDirectory.dir("bin/androidNativeArm64/debugShared")) {
         include("lib$libBaseName.so")
     }
-    into(layout.projectDirectory.dir("../test-project/addons/godot-kotlin/bin/debug"))
+    into(layout.projectDirectory.dir("$godotProjectPath/addons/godot-kotlin/bin/debug"))
 }
 
 tasks.register<Copy>("deployReleaseAndroid") {
@@ -199,7 +209,7 @@ tasks.register<Copy>("deployReleaseAndroid") {
     from(layout.buildDirectory.dir("bin/androidNativeArm64/releaseShared")) {
         include("lib$libBaseName.so")
     }
-    into(layout.projectDirectory.dir("../test-project/addons/godot-kotlin/bin/release"))
+    into(layout.projectDirectory.dir("$godotProjectPath/addons/godot-kotlin/bin/release"))
 }
 
 /**
@@ -228,13 +238,13 @@ tasks.register<Copy>("deployScriptSources") {
     dependsOn("linkDebugSharedMacosArm64")
     group = "godot-kotlin"
     description = "Copies binding/src/scripts/kotlin/*.kt into test-project/scripts so the loader reads the same bytes the compiler did"
-    from("src/scripts/kotlin") {
+    from(godotScriptsPath) {
         include("*.kt")
     }
-    into(layout.projectDirectory.dir("../test-project/scripts"))
+    into(layout.projectDirectory.dir("$godotProjectPath/scripts"))
     doLast {
-        val sourceDir = file("src/scripts/kotlin")
-        val deployedDir = layout.projectDirectory.dir("../test-project/scripts").asFile
+        val sourceDir = file(godotScriptsPath)
+        val deployedDir = layout.projectDirectory.dir("$godotProjectPath/scripts").asFile
         val current = sourceDir.listFiles { f -> f.extension == "kt" }?.mapTo(mutableSetOf()) { it.name } ?: mutableSetOf()
         val stale = deployedDir.listFiles { f -> f.extension == "kt" && f.name !in current }?.sortedBy { it.name } ?: emptyList()
         for (leftover in stale) {

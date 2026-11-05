@@ -1,48 +1,48 @@
 --------- beginning of main
-11-05 20:11:00.878 19218 19218 V Godot   : Initializing Godot plugin registry
-11-05 20:11:00.893 19218 19218 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=scene_change_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
-11-05 20:11:00.959 19218 19218 V Godot   : Godot native layer initialization completed: true
-11-05 20:11:00.959 19218 19218 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=scene_change_probe, --xr-mode, off, --fullscreen]
-11-05 20:11:01.018 19218 19218 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
-11-05 20:11:01.021 19218 19218 V Godot   : Godot native layer setup completed
-11-05 20:11:01.024 19218 19218 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (f6441c91-34d2-4787-a78b-55678ddb9604 id=0x7f07002c)
-11-05 20:11:01.076 19218 19218 D Godot   : Render view should be transparent: false
-11-05 20:11:01.077 19218 19218 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
-11-05 20:11:01.077 19218 19218 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
-11-05 20:11:01.077 19218 19218 D Godot   : renderingDevice: opengl3 (ProjectSettings)
-11-05 20:11:01.077 19218 19218 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
-11-05 20:11:01.103 19218 19218 V Godot   : OnStart: GodotFragment{d4f9531} (f6441c91-34d2-4787-a78b-55678ddb9604 id=0x7f07002c)
-11-05 20:11:01.117 19218 19218 V Godot   : OnResume: GodotFragment{d4f9531} (f6441c91-34d2-4787-a78b-55678ddb9604 id=0x7f07002c)
-11-05 20:11:01.233 19218 19276 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
-11-05 20:11:01.631 19218 19276 E godot   : WARNING: Failed to load cached shader, recompiling.
-11-05 20:11:01.631 19218 19276 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
-11-05 20:11:02.801 19218 19276 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
-11-05 20:11:02.812 19218 19276 I godot   :
-11-05 20:11:02.921 19218 19276 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
-11-05 20:11:02.921 19218 19276 I Konan_main: [godot-kotlin] registered NativeHello
-11-05 20:11:02.922 19218 19276 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
-11-05 20:11:02.923 19218 19276 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
-11-05 20:11:02.923 19218 19276 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
-11-05 20:11:02.923 19218 19276 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
-11-05 20:11:02.924 19218 19276 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
-11-05 20:11:02.924 19218 19276 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
-11-05 20:11:02.924 19218 19276 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
-11-05 20:11:02.924 19218 19276 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
-11-05 20:11:02.924 19218 19276 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
-11-05 20:11:02.924 19218 19276 I Konan_main: [godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
-11-05 20:11:02.925 19218 19276 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
-11-05 20:11:03.064 19218 19276 V Godot   : OnGodotSetupCompleted
-11-05 20:11:03.065 19218 19276 I godot   : PROBE_REQUEST channel=argv scene=scene_change_probe
-11-05 20:11:03.077 19218 19276 I godot   : SCENE_CHANGE_BEGIN godot=4.8-beta2 (official)
-11-05 20:11:03.077 19218 19276 V Godot   : OnGodotMainLoopStarted
-11-05 20:11:03.081 19218 19276 I godot   : SCENE_CHANGE_REQUESTED error=0
-11-05 20:11:03.087 19218 19276 I godot   : SCENE_CHANGE_TARGET=script=Switcher role=target ready=1
-11-05 20:11:03.087 19218 19276 I godot   : SCENE_CHANGE_RESULT failures=0
-11-05 20:11:03.087 19218 19276 I godot   : PROBE_REQUEST channel=argv scene=scene_change_probe
-11-05 20:11:03.241 19218 19276 I godot   : PROBE_CLEANUP scene=scene_change_probe failures=0
-11-05 20:11:03.251 19218 19276 I Konan_main: [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
-11-05 20:11:03.252 19218 19276 I Konan_main: [godot-kotlin] script counters: created=2 freed=2 instance_create=2 instance_create_fail=0 base_refused=0 instance_free=2 notification=28 ready=2 last_notification=3 has_method=12 call=10 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=4 table_miss=18 hits=_ready:2,kotlin_state:1,kotlin_switch:1 miss_names=_enter_tree:2,_draw:2,_exit_tree:2 arg_reads=1 dispatch_error=6 instances_alive=0 err_invalid_method=6 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=1 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=5 ref_destroy=3 pending_release=0 ref_bind_fail=0] owned[owned_open=1 owned_released=1 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 con
-11-05 20:11:03.252 19218 19276 I Konan_main: [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=11 thread_enter=0 thread_exit=0 name_calls=1 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
-11-05 20:11:03.252 19218 19276 I Konan_main: [godot-kotlin] unregister_script_language returned 0
-11-05 20:11:03.273 19218 19276 V Godot   : OnGodotTerminating
+11-05 21:00:40.888 26473 26473 V Godot   : Initializing Godot plugin registry
+11-05 21:00:40.897 26473 26473 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=scene_change_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+11-05 21:00:40.934 26473 26473 V Godot   : Godot native layer initialization completed: true
+11-05 21:00:40.935 26473 26473 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=scene_change_probe, --xr-mode, off, --fullscreen]
+11-05 21:00:40.975 26473 26473 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+11-05 21:00:40.982 26473 26473 V Godot   : Godot native layer setup completed
+11-05 21:00:40.982 26473 26473 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (568b5799-9666-4617-8870-9280c218c6c7 id=0x7f07002c)
+11-05 21:00:41.015 26473 26473 D Godot   : Render view should be transparent: false
+11-05 21:00:41.016 26473 26473 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
+11-05 21:00:41.016 26473 26473 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
+11-05 21:00:41.016 26473 26473 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+11-05 21:00:41.016 26473 26473 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+11-05 21:00:41.025 26473 26473 V Godot   : OnStart: GodotFragment{d4f9531} (568b5799-9666-4617-8870-9280c218c6c7 id=0x7f07002c)
+11-05 21:00:41.032 26473 26473 V Godot   : OnResume: GodotFragment{d4f9531} (568b5799-9666-4617-8870-9280c218c6c7 id=0x7f07002c)
+11-05 21:00:41.134 26473 26523 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+11-05 21:00:41.271 26473 26523 E godot   : WARNING: Failed to load cached shader, recompiling.
+11-05 21:00:41.271 26473 26523 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
+11-05 21:00:42.189 26473 26523 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
+11-05 21:00:42.197 26473 26523 I godot   :
+11-05 21:00:42.254 26473 26523 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+11-05 21:00:42.256 26473 26523 I Konan_main: [godot-kotlin] registered NativeHello
+11-05 21:00:42.257 26473 26523 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
+11-05 21:00:42.257 26473 26523 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
+11-05 21:00:42.257 26473 26523 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
+11-05 21:00:42.260 26473 26523 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+11-05 21:00:42.263 26473 26523 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+11-05 21:00:42.264 26473 26523 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
+11-05 21:00:42.265 26473 26523 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+11-05 21:00:42.265 26473 26523 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+11-05 21:00:42.265 26473 26523 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+11-05 21:00:42.266 26473 26523 I Konan_main: [godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
+11-05 21:00:42.267 26473 26523 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
+11-05 21:00:42.379 26473 26523 V Godot   : OnGodotSetupCompleted
+11-05 21:00:42.380 26473 26523 I godot   : PROBE_REQUEST channel=argv scene=scene_change_probe
+11-05 21:00:42.399 26473 26523 I godot   : SCENE_CHANGE_BEGIN godot=4.8-beta2 (official)
+11-05 21:00:42.399 26473 26523 V Godot   : OnGodotMainLoopStarted
+11-05 21:00:42.404 26473 26523 I godot   : SCENE_CHANGE_REQUESTED error=0
+11-05 21:00:42.409 26473 26523 I godot   : SCENE_CHANGE_TARGET=script=Switcher role=target ready=1
+11-05 21:00:42.409 26473 26523 I godot   : SCENE_CHANGE_RESULT failures=0
+11-05 21:00:42.409 26473 26523 I godot   : PROBE_REQUEST channel=argv scene=scene_change_probe
+11-05 21:00:42.557 26473 26523 I godot   : PROBE_CLEANUP scene=scene_change_probe failures=0
+11-05 21:00:42.563 26473 26523 I Konan_main: [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
+11-05 21:00:42.563 26473 26523 I Konan_main: [godot-kotlin] script counters: created=2 freed=2 instance_create=2 instance_create_fail=0 base_refused=0 instance_free=2 notification=28 ready=2 last_notification=3 has_method=12 call=10 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=4 table_miss=18 hits=_ready:2,kotlin_state:1,kotlin_switch:1 miss_names=_enter_tree:2,_draw:2,_exit_tree:2 arg_reads=1 dispatch_error=6 instances_alive=0 err_invalid_method=6 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=1 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=5 ref_destroy=3 pending_release=0 ref_bind_fail=0] owned[owned_open=1 owned_released=1 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 con
+11-05 21:00:42.564 26473 26523 I Konan_main: [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=11 thread_enter=0 thread_exit=0 name_calls=1 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+11-05 21:00:42.564 26473 26523 I Konan_main: [godot-kotlin] unregister_script_language returned 0
+11-05 21:00:42.577 26473 26523 V Godot   : OnGodotTerminating
 DEVELOPMENT_EXIT_CODE=0

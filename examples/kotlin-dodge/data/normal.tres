@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="DodgeSettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dodge_settings.kt" id="1"]
+
+[resource]
+script = ExtResource("1")
+lives = 3
+enemySpeed = 220.0
+spawnEvery = 0.6
+playerSpeed = 260.0

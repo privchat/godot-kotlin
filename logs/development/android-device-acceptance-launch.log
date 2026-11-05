@@ -1,4 +1,2 @@
-* daemon not running; starting now at tcp:5037
-* daemon started successfully
-adb: device offline
-DEVELOPMENT_EXIT_CODE=1
+Starting: Intent { cmp=io.godotkotlin.preview/com.godot.game.GodotAppLauncher }
+DEVELOPMENT_EXIT_CODE=0

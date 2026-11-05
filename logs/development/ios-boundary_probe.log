@@ -81,4 +81,4 @@ PROBE_CLEANUP scene=boundary_probe failures=0
 [godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
 [godot-kotlin] automatic Kotlin resource loader started
 [godot-kotlin] Kotlin script Callable.gd_bad failed: signal argument 0 is INT, not STRING_NAME
-2026-11-05 19:52:44.850 KotlinPreview[89611:13282093] Setting up an OpenGL ES 3.0 context.
+2026-11-05 20:53:59.727 KotlinPreview[63906:13636910] Setting up an OpenGL ES 3.0 context.
