@@ -276,6 +276,20 @@ internal const val PROPERTY_HINT_NONE: UInt = 0u
  */
 internal const val METHOD_FLAGS_DEFAULT: Long = 1L
 
+/**
+ * `METHOD_FLAG_VARARG = 16` — core/object/method_info.h:41, the same value as
+ * `GDEXTENSION_METHOD_FLAG_VARARG = 16` (gdextension_interface.h:448), which
+ * `MethodInfo(const GDExtensionMethodInfo &)` copies into the engine's own `flags` unchanged
+ * (core/object/method_info.h:80).
+ *
+ * It is the only channel a script instance has for saying "this method takes more arguments than its list
+ * declares": GDScript sets exactly this bit and leaves the rest parameter out of `method_info.arguments`
+ * (modules/gdscript/gdscript_compiler.cpp:2361-2376), and two engine consumers then bound a call by an unbounded
+ * maximum instead of by the width — the analyzer at modules/gdscript/gdscript_analyzer.cpp:1924 and the
+ * Connections dialog at editor/scene/connections_dialog.cpp:341.
+ */
+internal const val METHOD_FLAG_VARARG: Long = 16L
+
 /** `PROPERTY_USAGE_STORAGE = 1 << 1` / `EDITOR = 1 << 2` — core/object/property_info.h:92-124. */
 internal const val PROPERTY_USAGE_STORAGE: UInt = 2u
 internal const val PROPERTY_USAGE_EDITOR: UInt = 4u

@@ -1,93 +1,93 @@
 --------- beginning of main
-11-05 07:17:59.908 29706 29706 V Godot   : Initializing Godot plugin registry
-11-05 07:17:59.911 29706 29706 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=api_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
-11-05 07:17:59.920 29706 29706 V Godot   : Godot native layer initialization completed: true
-11-05 07:17:59.920 29706 29706 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=api_probe, --xr-mode, off, --fullscreen]
-11-05 07:17:59.944 29706 29706 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
-11-05 07:17:59.945 29706 29706 V Godot   : Godot native layer setup completed
-11-05 07:17:59.945 29706 29706 V Godot   : OnInitRenderView: GodotFragment{124fd4a} (aac9958f-e19d-4e57-abcd-69614b73d741 id=0x7f07002c)
-11-05 07:17:59.958 29706 29706 D Godot   : Render view should be transparent: false
-11-05 07:17:59.959 29706 29706 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
-11-05 07:17:59.959 29706 29706 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
-11-05 07:17:59.959 29706 29706 D Godot   : renderingDevice: opengl3 (ProjectSettings)
-11-05 07:17:59.959 29706 29706 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
-11-05 07:17:59.969 29706 29706 V Godot   : OnStart: GodotFragment{124fd4a} (aac9958f-e19d-4e57-abcd-69614b73d741 id=0x7f07002c)
-11-05 07:17:59.971 29706 29706 V Godot   : OnResume: GodotFragment{124fd4a} (aac9958f-e19d-4e57-abcd-69614b73d741 id=0x7f07002c)
-11-05 07:18:00.026 29706 29731 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
-11-05 07:18:00.207 29706 29731 E godot   : WARNING: Failed to load cached shader, recompiling.
-11-05 07:18:00.207 29706 29731 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
-11-05 07:18:01.150 29706 29731 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
-11-05 07:18:01.159 29706 29731 I godot   :
-11-05 07:18:01.206 29706 29731 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
-11-05 07:18:01.206 29706 29731 I Konan_main: [godot-kotlin] registered NativeHello
-11-05 07:18:01.206 29706 29731 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
-11-05 07:18:01.206 29706 29731 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
-11-05 07:18:01.206 29706 29731 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
-11-05 07:18:01.206 29706 29731 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
-11-05 07:18:01.207 29706 29731 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
-11-05 07:18:01.207 29706 29731 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
-11-05 07:18:01.207 29706 29731 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
-11-05 07:18:01.207 29706 29731 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
-11-05 07:18:01.207 29706 29731 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
-11-05 07:18:01.207 29706 29731 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
-11-05 07:18:01.285 29706 29731 V Godot   : OnGodotSetupCompleted
-11-05 07:18:01.285 29706 29731 I godot   : PROBE_REQUEST channel=argv scene=api_probe
-11-05 07:18:01.292 29706 29731 I godot   : API_BEGIN godot=4.8-beta2 (official)
-11-05 07:18:01.295 29706 29731 I godot   : API_HEAD_STATE=created=2 freed=0 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=7 ready=1 last_notification=13 has_method=6 call=2 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=0 table_miss=8 hits= miss_names=_enter_tree:1,_ready:1 arg_reads=0 dispatch_error=2 instances_alive=1 err_invalid_method=2 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_handout_live=0
-11-05 07:18:01.295 29706 29731 I godot   : API_STATS=classes=9 methods=171 properties=90 skipped=313 manifest=fd3e429be1827e6a
-11-05 07:18:01.296 29706 29731 I godot   : API_TIMER=wait=2.5 one_shot=true autostart=true paused=false callback=1 stopped=false left_positive=true stopped_after=true autostart_after_stop=false
-11-05 07:18:01.296 29706 29731 I godot   : API_LEDGER B obj_gone=0.0 delta=0.0 boundary=0.0
-11-05 07:18:01.296 29706 29731 I godot   : API_FLAGS1=one_shot=true autostart=false paused=true
-11-05 07:18:01.297 29706 29731 I godot   : API_FLAGS2=one_shot=false autostart=true paused=false
-11-05 07:18:01.297 29706 29731 I godot   : API_LEDGER Bf obj_gone=0.0 delta=0.0 boundary=0.0
-11-05 07:18:01.300 29706 29731 I godot   : API_LABEL=text=hp-bar align=1 ratio=0.25 clip=true tip=hover focus=2 upper=false class=Label
-11-05 07:18:01.300 29706 29731 I godot   : API_LEDGER C obj_gone=0.0 delta=0.0 boundary=0.0
-11-05 07:18:01.301 29706 29731 I godot   : API_CONTROL=filter=1 cursor=4 clip=true tip=panel rtl=false font_size=16 override=22 has=true after_remove=false
-11-05 07:18:01.302 29706 29731 I godot   : API_LEDGER D obj_gone=0.0 delta=0.0 boundary=0.0
-11-05 07:18:01.302 29706 29731 I godot   : API_TREE=found=true named=leaf owned_default_found=false ancestor=true children=1 index=0 leaf_name=leaf parent_same=true path=/root/SimulatorAcceptance/ApiProbe/host/branch/leaf
-11-05 07:18:01.303 29706 29731 I godot   : API_LEDGER E obj_gone=0.0 delta=0.0 boundary=0.0
-11-05 07:18:01.303 29706 29731 I godot   : API_RESOURCE_CLASS=LabelSettings
-11-05 07:18:01.303 29706 29731 I godot   : API_RESOURCE_READ=name=hero-settings path= builtin=true local=true class=LabelSettings refs=2
-11-05 07:18:01.303 29706 29731 I godot   : API_RESOURCE_RELEASED=released=false alive=true engine_valid=true
-11-05 07:18:01.304 29706 29731 I godot   : API_LEDGER F obj_gone=0.0 delta=0.0 boundary=0.0
-11-05 07:18:01.304 29706 29731 I godot   : API_RESOURCE_ALONE=before=1 released=true alive=false
-11-05 07:18:01.304 29706 29731 I godot   : API_LEDGER Fb obj_gone=0.0 delta=0.0 boundary=0.0
-11-05 07:18:01.305 29706 29731 I godot   : API_OBJECT=class=Node id_matches=true has_free=true is_node=true meta=false args=3 args_child=2 args_count=1 can_revert=false is_control=false
-11-05 07:18:01.305 29706 29731 I godot   : API_LEDGER G obj_gone=0.0 delta=0.0 boundary=0.0
-11-05 07:18:01.307 29706 29731 I godot   : API_WRONG_CLASS=ERROR Godot object 27430749607 is not a Label nullable=null
-11-05 07:18:01.307 29706 29731 I godot   : API_LEDGER H obj_gone=0.0 delta=0.0 boundary=0.0
-11-05 07:18:01.308 29706 29731 I godot   : API_DEAD_OBJECT=ERROR Godot object 27464304040 is no longer alive alive=false
-11-05 07:18:01.309 29706 29731 I godot   : API_LEDGER I obj_gone=0.0 delta=0.0 boundary=0.0
-11-05 07:18:01.309 29706 29731 E godot   : ERROR: Method 'Label.get_text' has changed and no compatibility fallback has been provided. Please open an issue.
-11-05 07:18:01.309 29706 29731 E godot   :    at: gdextension_classdb_get_method_bind (core/extension/gdextension_interface.cpp:1650)
-11-05 07:18:01.309 29706 29731 E godot   :    Kotlin backtrace (most recent call first):
-11-05 07:18:01.309 29706 29731 E godot   :        [0] api_stale_triple (res://scripts/api_store.kt:274)
-11-05 07:18:01.309 29706 29731 I godot   : API_STALE_TRIPLE=ERROR Missing Godot method Label.get_text
-11-05 07:18:01.310 29706 29731 I godot   : API_LEDGER J obj_gone=0.0 delta=0.0 boundary=0.0
-11-05 07:18:01.310 29706 29731 I godot   : API_TYPE_MISMATCH=ERROR Generated API call Timer.get_wait_time expected STRING but the engine answered FLOAT
-11-05 07:18:01.310 29706 29731 I godot   : API_LEDGER K obj_gone=0.0 delta=0.0 boundary=0.0
-11-05 07:18:01.311 29706 29731 I godot   : API_SLOTS M0 alloc=3010.0 destroyed=3010.0 skipped=0.0 repeat=0.0 ret=84.0 ret_unconstructed=0.0
-11-05 07:18:01.311 29706 29731 I godot   : API_SLOT_CALL M1 slots=1/1/0/0 ret=1/0 answer=slot
-11-05 07:18:01.312 29706 29731 I godot   : API_SLOT_CALL M2 slots=0/0/0/0 ret=0/0 answer=ERROR Godot object 27682407850 is not a Label
-11-05 07:18:01.312 29706 29731 I godot   : API_SLOT_CALL M3 slots=0/0/0/0 ret=0/0 answer=ERROR Godot object 27699185068 is no longer alive
-11-05 07:18:01.312 29706 29731 E godot   : ERROR: Method 'Label.get_text' has changed and no compatibility fallback has been provided. Please open an issue.
-11-05 07:18:01.312 29706 29731 E godot   :    at: gdextension_classdb_get_method_bind (core/extension/gdextension_interface.cpp:1650)
-11-05 07:18:01.312 29706 29731 E godot   :    Kotlin backtrace (most recent call first):
-11-05 07:18:01.312 29706 29731 E godot   :        [0] slot_stale_hash (res://scripts/api_store.kt:339)
-11-05 07:18:01.312 29706 29731 I godot   : API_SLOT_CALL M4 slots=9/9/0/0 ret=0/0 answer=ERROR Missing Godot method Label.get_text
-11-05 07:18:01.313 29706 29731 I godot   : API_SLOT_CALL M5 slots=3/3/0/0 ret=1/0 answer=ERROR Godot could not call Object.call on object 27632076200 (engine call error 1)
-11-05 07:18:01.313 29706 29731 I godot   : API_SLOT_CALL M6 slots=0/0/0/0 ret=0/0 answer=ERROR Godot method Label.set_text declares 1 argument(s) but this call site passed 0; the engine's own arity check is DEBUG-only, so the call is refused here
-11-05 07:18:01.313 29706 29731 I godot   : API_ARITY_REFUSED=1
-11-05 07:18:01.314 29706 29731 I godot   : API_SLOTS M7 alloc=3713.0 destroyed=3713.0 skipped=0.0 repeat=0.0 ret=86.0 ret_unconstructed=0.0
-11-05 07:18:01.314 29706 29731 I godot   : API_LEDGER M obj_gone=0.0 delta=0.0 boundary=0.0
-11-05 07:18:01.315 29706 29731 V Godot   : OnGodotMainLoopStarted
-11-05 07:18:01.328 29706 29731 I godot   : API_TAIL_STATE=created=22 freed=21 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=29 ready=1 last_notification=30 has_method=6 call=70 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=23 table_miss=53 hits=api_control:1,api_dead_object:1,api_flags:2,api_label:1,api_object:1,api_resource:1,api_resource_alone:1,api_resource_read:1,api_resource_release:1,api_stale_triple:1,api_stats:1,api_timer:1,api_tree:1,api_type_mismatch:1,api_wrong_class:1,kotlin_state:1,slot_arity_refused:1,slot_engine_refused:1,slot_read:3,slot_stale_hash:1 miss_names=call:23,get_node_or_null:17,add_child:2,_enter_tree:1,_ready:1,_draw:1,_top_level_raise_self:1,set_script:1 arg_reads=23 dispatch_error=47 instances_alive=0 err_invalid_method=47 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_tak
-11-05 07:18:01.328 29706 29731 I godot   : API_RESULT failures=0
-11-05 07:18:01.328 29706 29731 I godot   : PROBE_REQUEST channel=argv scene=api_probe
-11-05 07:18:01.475 29706 29731 I godot   : PROBE_CLEANUP scene=api_probe failures=0
-11-05 07:18:01.482 29706 29731 I Konan_main: [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
-11-05 07:18:01.482 29706 29731 I Konan_main: [godot-kotlin] script counters: created=23 freed=23 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=29 ready=1 last_notification=30 has_method=6 call=70 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=23 table_miss=53 hits=api_control:1,api_dead_object:1,api_flags:2,api_label:1,api_object:1,api_resource:1,api_resource_alone:1,api_resource_read:1,api_resource_release:1,api_stale_triple:1,api_stats:1,api_timer:1,api_tree:1,api_type_mismatch:1,api_wrong_class:1,kotlin_state:1,slot_arity_refused:1,slot_engine_refused:1,slot_read:3,slot_stale_hash:1 miss_names=call:23,get_node_or_null:17,add_child:2,_enter_tree:1,_ready:1,_draw:1,_top_level_raise_self:1,set_script:1 arg_reads=23 dispatch_error=47 instances_alive=0 err_invalid_method=47 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[r
-11-05 07:18:01.482 29706 29731 I Konan_main: [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=12 thread_enter=0 thread_exit=0 name_calls=3 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
-11-05 07:18:01.482 29706 29731 I Konan_main: [godot-kotlin] unregister_script_language returned 0
-11-05 07:18:01.496 29706 29731 V Godot   : OnGodotTerminating
+11-05 08:21:39.985   398   398 V Godot   : Initializing Godot plugin registry
+11-05 08:21:39.989   398   398 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=api_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+11-05 08:21:40.004   398   398 V Godot   : Godot native layer initialization completed: true
+11-05 08:21:40.004   398   398 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=api_probe, --xr-mode, off, --fullscreen]
+11-05 08:21:40.027   398   398 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+11-05 08:21:40.028   398   398 V Godot   : Godot native layer setup completed
+11-05 08:21:40.028   398   398 V Godot   : OnInitRenderView: GodotFragment{124fd4a} (ab17831d-6210-4833-9f81-48f5d7ec89a7 id=0x7f07002c)
+11-05 08:21:40.033   398   398 D Godot   : Render view should be transparent: false
+11-05 08:21:40.033   398   398 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
+11-05 08:21:40.033   398   398 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
+11-05 08:21:40.033   398   398 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+11-05 08:21:40.033   398   398 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+11-05 08:21:40.037   398   398 V Godot   : OnStart: GodotFragment{124fd4a} (ab17831d-6210-4833-9f81-48f5d7ec89a7 id=0x7f07002c)
+11-05 08:21:40.038   398   398 V Godot   : OnResume: GodotFragment{124fd4a} (ab17831d-6210-4833-9f81-48f5d7ec89a7 id=0x7f07002c)
+11-05 08:21:40.084   398   450 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+11-05 08:21:40.289   398   450 E godot   : WARNING: Failed to load cached shader, recompiling.
+11-05 08:21:40.289   398   450 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
+11-05 08:21:41.146   398   450 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
+11-05 08:21:41.153   398   450 I godot   :
+11-05 08:21:41.201   398   450 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+11-05 08:21:41.201   398   450 I Konan_main: [godot-kotlin] registered NativeHello
+11-05 08:21:41.201   398   450 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
+11-05 08:21:41.201   398   450 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
+11-05 08:21:41.201   398   450 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
+11-05 08:21:41.201   398   450 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+11-05 08:21:41.201   398   450 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+11-05 08:21:41.201   398   450 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
+11-05 08:21:41.202   398   450 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+11-05 08:21:41.202   398   450 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+11-05 08:21:41.202   398   450 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+11-05 08:21:41.202   398   450 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
+11-05 08:21:41.277   398   450 V Godot   : OnGodotSetupCompleted
+11-05 08:21:41.278   398   450 I godot   : PROBE_REQUEST channel=argv scene=api_probe
+11-05 08:21:41.284   398   450 I godot   : API_BEGIN godot=4.8-beta2 (official)
+11-05 08:21:41.286   398   450 I godot   : API_HEAD_STATE=created=2 freed=0 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=7 ready=1 last_notification=13 has_method=6 call=2 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=0 table_miss=8 hits= miss_names=_enter_tree:1,_ready:1 arg_reads=0 dispatch_error=2 instances_alive=1 err_invalid_method=2 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_handout_live=0
+11-05 08:21:41.287   398   450 I godot   : API_STATS=classes=9 methods=171 properties=90 skipped=313 manifest=fd3e429be1827e6a
+11-05 08:21:41.287   398   450 I godot   : API_TIMER=wait=2.5 one_shot=true autostart=true paused=false callback=1 stopped=false left_positive=true stopped_after=true autostart_after_stop=false
+11-05 08:21:41.287   398   450 I godot   : API_LEDGER B obj_gone=0.0 delta=0.0 boundary=0.0
+11-05 08:21:41.287   398   450 I godot   : API_FLAGS1=one_shot=true autostart=false paused=true
+11-05 08:21:41.288   398   450 I godot   : API_FLAGS2=one_shot=false autostart=true paused=false
+11-05 08:21:41.288   398   450 I godot   : API_LEDGER Bf obj_gone=0.0 delta=0.0 boundary=0.0
+11-05 08:21:41.291   398   450 I godot   : API_LABEL=text=hp-bar align=1 ratio=0.25 clip=true tip=hover focus=2 upper=false class=Label
+11-05 08:21:41.291   398   450 I godot   : API_LEDGER C obj_gone=0.0 delta=0.0 boundary=0.0
+11-05 08:21:41.292   398   450 I godot   : API_CONTROL=filter=1 cursor=4 clip=true tip=panel rtl=false font_size=16 override=22 has=true after_remove=false
+11-05 08:21:41.292   398   450 I godot   : API_LEDGER D obj_gone=0.0 delta=0.0 boundary=0.0
+11-05 08:21:41.293   398   450 I godot   : API_TREE=found=true named=leaf owned_default_found=false ancestor=true children=1 index=0 leaf_name=leaf parent_same=true path=/root/SimulatorAcceptance/ApiProbe/host/branch/leaf
+11-05 08:21:41.293   398   450 I godot   : API_LEDGER E obj_gone=0.0 delta=0.0 boundary=0.0
+11-05 08:21:41.293   398   450 I godot   : API_RESOURCE_CLASS=LabelSettings
+11-05 08:21:41.293   398   450 I godot   : API_RESOURCE_READ=name=hero-settings path= builtin=true local=true class=LabelSettings refs=2
+11-05 08:21:41.293   398   450 I godot   : API_RESOURCE_RELEASED=released=false alive=true engine_valid=true
+11-05 08:21:41.294   398   450 I godot   : API_LEDGER F obj_gone=0.0 delta=0.0 boundary=0.0
+11-05 08:21:41.294   398   450 I godot   : API_RESOURCE_ALONE=before=1 released=true alive=false
+11-05 08:21:41.294   398   450 I godot   : API_LEDGER Fb obj_gone=0.0 delta=0.0 boundary=0.0
+11-05 08:21:41.295   398   450 I godot   : API_OBJECT=class=Node id_matches=true has_free=true is_node=true meta=false args=3 args_child=2 args_count=1 can_revert=false is_control=false
+11-05 08:21:41.295   398   450 I godot   : API_LEDGER G obj_gone=0.0 delta=0.0 boundary=0.0
+11-05 08:21:41.296   398   450 I godot   : API_WRONG_CLASS=ERROR Godot object 27430749607 is not a Label nullable=null
+11-05 08:21:41.296   398   450 I godot   : API_LEDGER H obj_gone=0.0 delta=0.0 boundary=0.0
+11-05 08:21:41.297   398   450 I godot   : API_DEAD_OBJECT=ERROR Godot object 27464304040 is no longer alive alive=false
+11-05 08:21:41.297   398   450 I godot   : API_LEDGER I obj_gone=0.0 delta=0.0 boundary=0.0
+11-05 08:21:41.298   398   450 E godot   : ERROR: Method 'Label.get_text' has changed and no compatibility fallback has been provided. Please open an issue.
+11-05 08:21:41.298   398   450 E godot   :    at: gdextension_classdb_get_method_bind (core/extension/gdextension_interface.cpp:1650)
+11-05 08:21:41.298   398   450 E godot   :    Kotlin backtrace (most recent call first):
+11-05 08:21:41.298   398   450 E godot   :        [0] api_stale_triple (res://scripts/api_store.kt:274)
+11-05 08:21:41.298   398   450 I godot   : API_STALE_TRIPLE=ERROR Missing Godot method Label.get_text
+11-05 08:21:41.298   398   450 I godot   : API_LEDGER J obj_gone=0.0 delta=0.0 boundary=0.0
+11-05 08:21:41.299   398   450 I godot   : API_TYPE_MISMATCH=ERROR Generated API call Timer.get_wait_time expected STRING but the engine answered FLOAT
+11-05 08:21:41.299   398   450 I godot   : API_LEDGER K obj_gone=0.0 delta=0.0 boundary=0.0
+11-05 08:21:41.300   398   450 I godot   : API_SLOTS M0 alloc=3010.0 destroyed=3010.0 skipped=0.0 repeat=0.0 ret=84.0 ret_unconstructed=0.0
+11-05 08:21:41.300   398   450 I godot   : API_SLOT_CALL M1 slots=1/1/0/0 ret=1/0 answer=slot
+11-05 08:21:41.300   398   450 I godot   : API_SLOT_CALL M2 slots=0/0/0/0 ret=0/0 answer=ERROR Godot object 27682407850 is not a Label
+11-05 08:21:41.300   398   450 I godot   : API_SLOT_CALL M3 slots=0/0/0/0 ret=0/0 answer=ERROR Godot object 27699185068 is no longer alive
+11-05 08:21:41.301   398   450 E godot   : ERROR: Method 'Label.get_text' has changed and no compatibility fallback has been provided. Please open an issue.
+11-05 08:21:41.301   398   450 E godot   :    at: gdextension_classdb_get_method_bind (core/extension/gdextension_interface.cpp:1650)
+11-05 08:21:41.301   398   450 E godot   :    Kotlin backtrace (most recent call first):
+11-05 08:21:41.301   398   450 E godot   :        [0] slot_stale_hash (res://scripts/api_store.kt:339)
+11-05 08:21:41.301   398   450 I godot   : API_SLOT_CALL M4 slots=9/9/0/0 ret=0/0 answer=ERROR Missing Godot method Label.get_text
+11-05 08:21:41.301   398   450 I godot   : API_SLOT_CALL M5 slots=3/3/0/0 ret=1/0 answer=ERROR Godot could not call Object.call on object 27632076200 (engine call error 1)
+11-05 08:21:41.301   398   450 I godot   : API_SLOT_CALL M6 slots=0/0/0/0 ret=0/0 answer=ERROR Godot method Label.set_text declares 1 argument(s) but this call site passed 0; the engine's own arity check is DEBUG-only, so the call is refused here
+11-05 08:21:41.302   398   450 I godot   : API_ARITY_REFUSED=1
+11-05 08:21:41.302   398   450 I godot   : API_SLOTS M7 alloc=3713.0 destroyed=3713.0 skipped=0.0 repeat=0.0 ret=86.0 ret_unconstructed=0.0
+11-05 08:21:41.302   398   450 I godot   : API_LEDGER M obj_gone=0.0 delta=0.0 boundary=0.0
+11-05 08:21:41.303   398   450 V Godot   : OnGodotMainLoopStarted
+11-05 08:21:41.312   398   450 I godot   : API_TAIL_STATE=created=22 freed=21 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=29 ready=1 last_notification=30 has_method=6 call=70 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=23 table_miss=53 hits=api_control:1,api_dead_object:1,api_flags:2,api_label:1,api_object:1,api_resource:1,api_resource_alone:1,api_resource_read:1,api_resource_release:1,api_stale_triple:1,api_stats:1,api_timer:1,api_tree:1,api_type_mismatch:1,api_wrong_class:1,kotlin_state:1,slot_arity_refused:1,slot_engine_refused:1,slot_read:3,slot_stale_hash:1 miss_names=call:23,get_node_or_null:17,add_child:2,_enter_tree:1,_ready:1,_draw:1,_top_level_raise_self:1,set_script:1 arg_reads=23 dispatch_error=47 instances_alive=0 err_invalid_method=47 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_tak
+11-05 08:21:41.312   398   450 I godot   : API_RESULT failures=0
+11-05 08:21:41.312   398   450 I godot   : PROBE_REQUEST channel=argv scene=api_probe
+11-05 08:21:41.458   398   450 I godot   : PROBE_CLEANUP scene=api_probe failures=0
+11-05 08:21:41.465   398   450 I Konan_main: [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
+11-05 08:21:41.465   398   450 I Konan_main: [godot-kotlin] script counters: created=23 freed=23 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=29 ready=1 last_notification=30 has_method=6 call=70 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=23 table_miss=53 hits=api_control:1,api_dead_object:1,api_flags:2,api_label:1,api_object:1,api_resource:1,api_resource_alone:1,api_resource_read:1,api_resource_release:1,api_stale_triple:1,api_stats:1,api_timer:1,api_tree:1,api_type_mismatch:1,api_wrong_class:1,kotlin_state:1,slot_arity_refused:1,slot_engine_refused:1,slot_read:3,slot_stale_hash:1 miss_names=call:23,get_node_or_null:17,add_child:2,_enter_tree:1,_ready:1,_draw:1,_top_level_raise_self:1,set_script:1 arg_reads=23 dispatch_error=47 instances_alive=0 err_invalid_method=47 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[r
+11-05 08:21:41.465   398   450 I Konan_main: [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=12 thread_enter=0 thread_exit=0 name_calls=3 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+11-05 08:21:41.465   398   450 I Konan_main: [godot-kotlin] unregister_script_language returned 0
+11-05 08:21:41.479   398   450 V Godot   : OnGodotTerminating
 DEVELOPMENT_EXIT_CODE=0

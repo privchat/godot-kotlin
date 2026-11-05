@@ -476,8 +476,9 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
     elif scene == "arity_probe":
         # Eleven arity refusals plus three value refusals, one engine line each — the count is what makes the
         # whitelist above say "the cases ran" rather than "a refusal of some kind happened somewhere".
-        if reported != 14:
-            raise RuntimeError(f"{name}: {reported} refusal lines, expected the fourteen the cases ask for")
+        # P1-5 adds group V's two: a short vararg call and a wrong-shaped vararg element.
+        if reported != 16:
+            raise RuntimeError(f"{name}: {reported} refusal lines, expected the sixteen the cases ask for")
     elif scene == "sourceless_probe":
         # Exactly the two lines the refused path asks for. A registered path that fell into the refusal branch would
         # add its own pair here, which is what makes this more than a whitelist.
@@ -1028,11 +1029,47 @@ CASE_REFUSALS = [
      "    fun kotlin_count(n: Int): Long = 1L\n"
      "}\n",
      "parameter `n: Int` of `kotlin_count` needs a supported type"),
-    ("varargs",
-     "class TmpVarargs : GodotScript() {\n"
-     "    fun kotlin_sum(vararg values: Long): Long = 1L\n"
+    # P1-5 — `vararg` is accepted for the four value element types and refused, each for a reason of its own, on the
+    # shapes the boundary cannot serve. A single blanket "varargs are outside the subset" message used to cover all
+    # of these and the two accepted ones in CASE_ACCEPTED_VARARGS alike.
+    # An object element is one wrapper/credential per element with no ledger for N of them taken in one loop.
+    ("vararg-reference-element",
+     "class TmpVarargReferenceElement : GodotScript() {\n"
+     "    fun kotlin_nodes(vararg nodes: Node): Long = nodes.size.toLong()\n"
      "}\n",
-     "varargs are outside the subset (the engine passes a fixed arity)"),
+     "`vararg nodes: Node` of `kotlin_nodes` collects an element type the boundary cannot"),
+    # Kotlin reaches a parameter after a vararg only by name; a script call is positional.
+    ("vararg-not-last",
+     "class TmpVarargNotLast : GodotScript() {\n"
+     "    fun kotlin_tail(vararg values: Long, last: Long): Long = last\n"
+     "}\n",
+     "parameter after `vararg values` in `kotlin_tail`"),
+    # A fixed entry inside the vararg's unbounded window: a call with one argument reaches both bodies.
+    ("vararg-overlaps-fixed",
+     "class TmpVarargOverlapsFixed : GodotScript() {\n"
+     "    fun kotlin_win(a: Long): Long = a\n"
+     "    fun kotlin_win(vararg rest: Long): Long = rest.sum()\n"
+     "}\n",
+     "`kotlin_win` is declared twice in"),
+    # Two vararg entries under one name never have disjoint windows, whatever their element types.
+    ("vararg-overlaps-vararg",
+     "class TmpVarargOverlapsVararg : GodotScript() {\n"
+     "    fun kotlin_many(vararg a: Long): Long = a.sum()\n"
+     "    fun kotlin_many(first: String, vararg rest: String): String = first\n"
+     "}\n",
+     "`kotlin_many` is declared twice in"),
+    # Neighbouring shapes the same parser branch has to keep refusing, each with its own reason.
+    ("vararg-on-signal",
+     "class TmpVarargOnSignal : GodotScript() {\n"
+     "    @Signal fun kotlin_burst(vararg amounts: Long) {\n"
+     "    }\n"
+     "}\n",
+     "signal `kotlin_burst` declares a vararg"),
+    ("vararg-default",
+     "class TmpVarargDefault : GodotScript() {\n"
+     "    fun kotlin_pad(vararg values: Long = longArrayOf()): Long = 0L\n"
+     "}\n",
+     "`vararg values` of `kotlin_pad` declares a default"),
     ("init-block",
      "class TmpInitBlock : GodotScript() {\n"
      "    init {\n"
@@ -1635,6 +1672,27 @@ CASE_ACCEPTED_DEFAULTS = (
     "TmpAcceptedDefaults(8 methods, 0 properties)",
 )
 
+# P1-5's positive control: the two shapes the issue names, plus the one same-name pair whose windows really are
+# disjoint because the fixed entry ends below where the vararg entry starts (`()` answers 0..0, `(a, vararg rest)`
+# answers 1..any). The count is the assertion: five entries.
+CASE_ACCEPTED_VARARGS = (
+    "accepted-varargs",
+    [("tmp_accepted_varargs.kt",
+      "class TmpAcceptedVarargs : GodotScript() {\n"
+      "    fun kotlin_only_vararg(vararg values: Long): Long = values.sum()\n"
+      "\n"
+      "    fun kotlin_required_then_vararg(label: String, vararg words: String): String =\n"
+      "        label + \":\" + words.joinToString(\",\")\n"
+      "\n"
+      "    fun kotlin_split(): Long = 0L\n"
+      "\n"
+      "    fun kotlin_split(a: Long, vararg rest: Double): Double = a + rest.sum()\n"
+      "\n"
+      "    fun kotlin_state(): String = \"ok\"\n"
+      "}\n")],
+    "TmpAcceptedVarargs(5 methods, 0 properties)",
+)
+
 # The inheritance half of the same rules, written legally: the leaf overrides a defaulted method *without* restating
 # the value — Kotlin's rule, and the reason `carryInheritedDefaults` moves the base's `b = 4` onto the leaf's entry —
 # and adds a second window under an inherited name at an arity the base does not answer. Both entries belong to the
@@ -2138,7 +2196,8 @@ def verify_generator():
                 path.unlink()
     # …and the positive controls, on the same generator run, so the list above cannot be satisfied by a scanner that
     # refuses everything.
-    for accepted in (CASE_ACCEPTED, CASE_ACCEPTED_CHAIN, CASE_ACCEPTED_DEFAULTS, CASE_ACCEPTED_INHERITED,
+    for accepted in (CASE_ACCEPTED, CASE_ACCEPTED_CHAIN, CASE_ACCEPTED_DEFAULTS, CASE_ACCEPTED_VARARGS,
+                     CASE_ACCEPTED_INHERITED,
                         CASE_ACCEPTED_CHAIN_WINDOWS, CASE_ACCEPTED_IMPLICIT_OPEN, CASE_ACCEPTED_FINAL_OVERRIDE):
         case, expected = accepted[0], accepted[-1]
         bodies = accepted[1] if isinstance(accepted[1], list) else [("tmp_" + case.replace("-", "_") + ".kt", accepted[1])]
@@ -3056,11 +3115,11 @@ PROBES = {
 }
 
 # How many engine diagnostic lines the release product prints per probe scene, measured against
-# logs/development/macos-release-product-*.log. The numbers are lower than the debug product's (46 lines there,
-# 13 here) and the reason is the engine's own build configuration, not a change in what was refused: the
+# logs/development/macos-release-product-*.log. The numbers are lower than the debug product's (48 lines there
+# since P1-5 added arity_probe group V's two refusals — 46 before — and 13 here) and the reason is the engine's own build configuration, not a change in what was refused: the
 # `SCRIPT ERROR:` call texts are produced by `GDScriptFunction::_get_call_error`, which exists only under
 # `#ifdef DEBUG_ENABLED` (modules/gdscript/gdscript_vm.cpp:121-176), so a release template refuses the same
-# arity, type and null-instance calls in silence — those 33 lines are the whole 46→13 difference. The plain
+# arity, type and null-instance calls in silence — those 35 lines (33 before P1-5) are the whole 48→13 difference. The plain
 # runtime diagnostics that are not debug-gated stay and stay identical: signal emissions (`emit_signalp`),
 # `callv`, `Label.get_text` compatibility, the two loader lines of sourceless_probe, and `Signal::connect`'s
 # `ERR_FAIL_NULL_V` on a dead host (`core/variant/callable.cpp:543`, the member_probe line below).

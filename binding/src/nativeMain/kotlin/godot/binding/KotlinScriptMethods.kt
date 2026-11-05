@@ -41,6 +41,11 @@ internal class ScriptArg(val name: String, val type: GDExtensionVariantType)
  * substituted in the generated entry (`frame.hasArgument(i)`); the **metadata** half is published in the class's
  * method list, the same way `MethodBind` publishes its own (`method_bind.h:71` reads the trailing run of the
  * parameter list — which is why the generator only accepts trailing defaults).
+ *
+ * [varargType] is the third shape the same forwarding rule makes this language's job rather than the engine's: a
+ * `vararg` parameter collects *every* argument past the declared ones, and nothing on the engine side knows the
+ * declaration ended, so the collecting loop lives in the generated entry. See [isVararg] for what that does to the
+ * arity window and to the published metadata.
  */
 internal class ScriptMethod(
     val name: String,
@@ -51,6 +56,20 @@ internal class ScriptMethod(
     val requiredCount: Int = arguments.size,
     /** The trailing defaults, one per defaulted parameter, in declaration order. */
     val defaults: List<PropValue> = emptyList(),
+    /**
+     * The element type of this entry's `vararg` parameter, or null when it has none.
+     *
+     * The parameter itself is deliberately **not** in [arguments]. That is the engine's own shape for a vararg
+     * method, not a shortcut: GDScript keeps the rest parameter out of its published list and sets a flag instead
+     * (`p_func->parameters` is pushed into `method_info.arguments` while `p_func->rest_parameter` only reaches
+     * `method_info.flags |= METHOD_FLAG_VARARG`, modules/gdscript/gdscript_compiler.cpp:2361-2376, with the two
+     * stored apart in modules/gdscript/gdscript_parser.h:880-882), and `MethodInfo(const GDExtensionMethodInfo &)`
+     * copies `flags` through unchanged (core/object/method_info.h:80). Two consumers read that flag rather than the
+     * width: the analyzer bounds a static call by `INT_MAX` when it is set
+     * (modules/gdscript/gdscript_analyzer.cpp:1924) and the Connections dialog by `UINT_MAX`
+     * (editor/scene/connections_dialog.cpp:341).
+     */
+    val varargType: GDExtensionVariantType? = null,
     /**
      * Where this entry is declared, as the `res://` path and 1-based line the engine's debugger reports.
      *
@@ -66,11 +85,24 @@ internal class ScriptMethod(
     /** Derived from the declaration, so the arity check and the published list can never disagree. */
     val argumentCount: Int get() = arguments.size
 
+    /** Whether the last declared parameter collects everything past it. */
+    val isVararg: Boolean get() = varargType != null
+
     /** Whether a call may legitimately arrive short of [argumentCount]. */
     val hasDefaults: Boolean get() = requiredCount < argumentCount
 
+    /**
+     * The widest call this entry answers — [argumentCount], except for a vararg entry, which has no upper bound.
+     *
+     * Only [resolve]'s too-many diagnostic reads it, and a name carrying a vararg entry can never reach that
+     * branch: such an entry answers every count at or above its [requiredCount], so a count that misses every
+     * entry under the name is necessarily below that minimum and answers too-few instead.
+     */
+    val maxArity: Int get() = if (isVararg) Int.MAX_VALUE else argumentCount
+
     /** Whether a call carrying [count] arguments is answered by this entry. */
-    fun answers(count: Int): Boolean = count in requiredCount..argumentCount
+    fun answers(count: Int): Boolean =
+        if (isVararg) count >= requiredCount else count in requiredCount..argumentCount
 }
 
 /**
@@ -189,7 +221,8 @@ internal class MethodInfoTable(methods: List<ScriptMethod>) {
             slot.return_value.hint = PROPERTY_HINT_NONE
             slot.return_value.hint_string = emptyString()
             slot.return_value.usage = PROPERTY_USAGE_DEFAULT
-            slot.flags = METHOD_FLAGS_DEFAULT.toUInt()
+            slot.flags =
+                (if (method.isVararg) METHOD_FLAGS_DEFAULT or METHOD_FLAG_VARARG else METHOD_FLAGS_DEFAULT).toUInt()
             slot.id = 0
             slot.argument_count = method.arguments.size.toUInt()
             slot.arguments = argumentArrays[index]
@@ -273,7 +306,8 @@ internal class ScriptClass(
      * count; [ArityAnswer.OutOfWindow] still reports the union of every window under the name because that is what
      * the engine's two diagnostics need — GDScript answers too-few with `_argument_count - _default_arg_count`
      * and too-many with `_argument_count` (modules/gdscript/gdscript_vm.cpp:526-534), which are exactly this
-     * window's ends.
+     * window's ends. A vararg entry contributes an unbounded upper end ([ScriptMethod.maxArity]), which the
+     * too-many branch can never print — see that property for why.
      */
     fun resolve(name: GDExtensionConstStringNamePtr?, count: Int): ArityAnswer {
         if (name == null) return ArityAnswer.Absent
@@ -285,10 +319,10 @@ internal class ScriptClass(
             if (method.answers(count)) return ArityAnswer.Found(method)
             if (foundMin < 0) {
                 foundMin = method.requiredCount
-                foundMax = method.argumentCount
+                foundMax = method.maxArity
             } else {
                 foundMin = minOf(foundMin, method.requiredCount)
-                foundMax = maxOf(foundMax, method.argumentCount)
+                foundMax = maxOf(foundMax, method.maxArity)
             }
         }
         return if (foundMin < 0) ArityAnswer.Absent else ArityAnswer.OutOfWindow(foundMin, foundMax)
@@ -376,6 +410,10 @@ internal class ScriptClass(
                 propertyDict(argument.name, argument.type)
             },
             returnType = method.returnType ?: GDEXTENSION_VARIANT_TYPE_NIL,
+            // The Script-level list has to carry the same VARARG bit the instance list does: GDScript's analyzer
+            // reads *this* channel for a typed call and bounds it by INT_MAX only when the flag is set
+            // (modules/gdscript/gdscript_analyzer.cpp:1924).
+            flags = if (method.isVararg) METHOD_FLAGS_DEFAULT or METHOD_FLAG_VARARG else METHOD_FLAGS_DEFAULT,
             // The same values [methodList] publishes as Variants, in the shape `MethodInfo::operator Dictionary`
             // writes: the two channels are read by different consumers (the Script-level list by GDScript's parser
             // and the debugger, the instance list by `Object.get_method_list`) and have to agree.

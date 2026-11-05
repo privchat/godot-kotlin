@@ -1,0 +1,18 @@
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  tmp_vararg_reference_element.kt:8: `vararg nodes: Node` of `kotlin_nodes` collects an element type the boundary cannot hand over per element — a vararg element is one of Long/Double/Boolean/String; an object would be one wrapper/credential per element with no ledger for N of them, a Callable is a borrow that expires when the call ends, a container is a per-element snapshot, and StringName has no value form
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 541ms
+1 actionable task: 1 executed

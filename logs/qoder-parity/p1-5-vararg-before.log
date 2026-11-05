@@ -1,0 +1,31 @@
+# Red capture for #75 (P1-5 vararg), taken at HEAD 3499e75 before any change.
+#
+# `binding/src/scripts/kotlin/tmp_vararg_before.kt` (deleted after the run) carried six `vararg`
+# declarations: the two the change has to accept (`kotlin_only_vararg`, `kotlin_required_then_vararg`)
+# and the four that must stay refused for a reason of their own (a reference element type, a parameter
+# after the vararg, and a same-name pair whose arity windows overlap).
+#
+# Before: one message covers all six -- `varargs are outside the subset` -- so the generator cannot tell
+# an acceptable declaration from an unacceptable one, and no script method can take a variable number of
+# engine arguments at all.
+#
+# `:generateScriptTables` exit code: 1
+
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  tmp_vararg_before.kt:8: varargs are outside the subset (the engine passes a fixed arity)
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 760ms
+1 actionable task: 1 executed

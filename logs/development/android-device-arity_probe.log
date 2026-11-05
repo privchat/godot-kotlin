@@ -4,14 +4,14 @@ Godot native layer initialization completed: true
 Setting up native layer with params: [++, --acceptance-exit, --probe=arity_probe, --xr-mode, off, --fullscreen]
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{d4f9531} (317e4049-4c9a-4f6d-8b24-d7fd4dbe0db7 id=0x7f07002c)
+OnInitRenderView: GodotFragment{d4f9531} (2cdf5e9e-9916-41bf-931d-9812ca01f607 id=0x7f07002c)
 Render view should be transparent: false
 WARNING: Property not found: 'xr/shaders/enabled'.
    at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{d4f9531} (317e4049-4c9a-4f6d-8b24-d7fd4dbe0db7 id=0x7f07002c)
-OnResume: GodotFragment{d4f9531} (317e4049-4c9a-4f6d-8b24-d7fd4dbe0db7 id=0x7f07002c)
+OnStart: GodotFragment{d4f9531} (2cdf5e9e-9916-41bf-931d-9812ca01f607 id=0x7f07002c)
+OnResume: GodotFragment{d4f9531} (2cdf5e9e-9916-41bf-931d-9812ca01f607 id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
@@ -38,124 +38,140 @@ ARITY_HEAD=created=4 freed=0 instance_create=3 instance_create_fail=0 base_refus
 ARITY_AFTER_CALLS=created=5 freed=1 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=0 notification=21 ready=3 last_notification=13 has_method=18 call=82 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=38 table_miss=62 hits=arity_default_sum:2,arity_float:3,arity_greet:3,arity_let_sum:3,arity_mixed:3,arity_negative:4,arity_plain:1,arity_window:3,base_all_defaults:3,base_omitted:2,base_pair:3,base_sum:3,child_call:1,child_win:2,kotlin_state:2 miss_names=call:38,_enter_tree:3,_ready:3 arg_reads=44 dispatch_error=44 instances_alive=3 err_invalid_method=44 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=3 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=3 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 co
 ARITY_OVER_COUNT=0 ambiguous=1.0
 SCRIPT ERROR: Invalid call to function 'arity_default_sum (via call)' in base 'Node2D (arity_store.kt)'. Expected 1 argument(s).
-   at: <anonymous lambda> (res://scene/arity_probe.gd:432)
-   GDScript backtrace (most recent call first):
-       [0] <anonymous lambda> (res://scene/arity_probe.gd:432)
-       [1] _refuse (res://scene/arity_probe.gd:459)
-       [2] _refusals (res://scene/arity_probe.gd:432)
-       [3] _ready (res://scene/arity_probe.gd:121)
-       [4] _ready (res://scene/simulator_acceptance.gd:13)
-SCRIPT ERROR: Invalid call to function 'arity_mixed (via call)' in base 'Node2D (arity_store.kt)'. Expected 1 argument(s).
-   at: <anonymous lambda> (res://scene/arity_probe.gd:433)
-   GDScript backtrace (most recent call first):
-       [0] <anonymous lambda> (res://scene/arity_probe.gd:433)
-       [1] _refuse (res://scene/arity_probe.gd:459)
-       [2] _refusals (res://scene/arity_probe.gd:433)
-       [3] _ready (res://scene/arity_probe.gd:121)
-       [4] _ready (res://scene/simulator_acceptance.gd:13)
-SCRIPT ERROR: Invalid call to function 'arity_plain (via call)' in base 'Node2D (arity_store.kt)'. Expected 1 argument(s).
    at: <anonymous lambda> (res://scene/arity_probe.gd:434)
    GDScript backtrace (most recent call first):
        [0] <anonymous lambda> (res://scene/arity_probe.gd:434)
-       [1] _refuse (res://scene/arity_probe.gd:459)
+       [1] _refuse (res://scene/arity_probe.gd:461)
        [2] _refusals (res://scene/arity_probe.gd:434)
        [3] _ready (res://scene/arity_probe.gd:121)
        [4] _ready (res://scene/simulator_acceptance.gd:13)
-SCRIPT ERROR: Invalid call to function 'arity_greet (via call)' in base 'Node2D (arity_store.kt)'. Expected 2 argument(s).
+SCRIPT ERROR: Invalid call to function 'arity_mixed (via call)' in base 'Node2D (arity_store.kt)'. Expected 1 argument(s).
    at: <anonymous lambda> (res://scene/arity_probe.gd:435)
    GDScript backtrace (most recent call first):
        [0] <anonymous lambda> (res://scene/arity_probe.gd:435)
-       [1] _refuse (res://scene/arity_probe.gd:459)
+       [1] _refuse (res://scene/arity_probe.gd:461)
        [2] _refusals (res://scene/arity_probe.gd:435)
        [3] _ready (res://scene/arity_probe.gd:121)
        [4] _ready (res://scene/simulator_acceptance.gd:13)
-SCRIPT ERROR: Invalid call to function 'arity_over (via call)' in base 'Node2D (arity_store.kt)'. Expected 2 argument(s).
+SCRIPT ERROR: Invalid call to function 'arity_plain (via call)' in base 'Node2D (arity_store.kt)'. Expected 1 argument(s).
    at: <anonymous lambda> (res://scene/arity_probe.gd:436)
    GDScript backtrace (most recent call first):
        [0] <anonymous lambda> (res://scene/arity_probe.gd:436)
-       [1] _refuse (res://scene/arity_probe.gd:459)
+       [1] _refuse (res://scene/arity_probe.gd:461)
        [2] _refusals (res://scene/arity_probe.gd:436)
        [3] _ready (res://scene/arity_probe.gd:121)
        [4] _ready (res://scene/simulator_acceptance.gd:13)
-SCRIPT ERROR: Invalid call to function 'arity_window (via call)' in base 'Node2D (arity_store.kt)'. Expected 2 argument(s).
+SCRIPT ERROR: Invalid call to function 'arity_greet (via call)' in base 'Node2D (arity_store.kt)'. Expected 2 argument(s).
    at: <anonymous lambda> (res://scene/arity_probe.gd:437)
    GDScript backtrace (most recent call first):
        [0] <anonymous lambda> (res://scene/arity_probe.gd:437)
-       [1] _refuse (res://scene/arity_probe.gd:459)
+       [1] _refuse (res://scene/arity_probe.gd:461)
        [2] _refusals (res://scene/arity_probe.gd:437)
        [3] _ready (res://scene/arity_probe.gd:121)
        [4] _ready (res://scene/simulator_acceptance.gd:13)
-SCRIPT ERROR: Invalid call to function 'arity_plain (via call)' in base 'Node2D (arity_store.kt)'. Expected 1 argument(s).
+SCRIPT ERROR: Invalid call to function 'arity_over (via call)' in base 'Node2D (arity_store.kt)'. Expected 2 argument(s).
    at: <anonymous lambda> (res://scene/arity_probe.gd:438)
    GDScript backtrace (most recent call first):
        [0] <anonymous lambda> (res://scene/arity_probe.gd:438)
-       [1] _refuse (res://scene/arity_probe.gd:459)
+       [1] _refuse (res://scene/arity_probe.gd:461)
        [2] _refusals (res://scene/arity_probe.gd:438)
        [3] _ready (res://scene/arity_probe.gd:121)
        [4] _ready (res://scene/simulator_acceptance.gd:13)
+SCRIPT ERROR: Invalid call to function 'arity_window (via call)' in base 'Node2D (arity_store.kt)'. Expected 2 argument(s).
+   at: <anonymous lambda> (res://scene/arity_probe.gd:439)
+   GDScript backtrace (most recent call first):
+       [0] <anonymous lambda> (res://scene/arity_probe.gd:439)
+       [1] _refuse (res://scene/arity_probe.gd:461)
+       [2] _refusals (res://scene/arity_probe.gd:439)
+       [3] _ready (res://scene/arity_probe.gd:121)
+       [4] _ready (res://scene/simulator_acceptance.gd:13)
+SCRIPT ERROR: Invalid call to function 'arity_plain (via call)' in base 'Node2D (arity_store.kt)'. Expected 1 argument(s).
+   at: <anonymous lambda> (res://scene/arity_probe.gd:440)
+   GDScript backtrace (most recent call first):
+       [0] <anonymous lambda> (res://scene/arity_probe.gd:440)
+       [1] _refuse (res://scene/arity_probe.gd:461)
+       [2] _refusals (res://scene/arity_probe.gd:440)
+       [3] _ready (res://scene/arity_probe.gd:121)
+       [4] _ready (res://scene/simulator_acceptance.gd:13)
 SCRIPT ERROR: Invalid call to function 'arity_mixed' in base 'Node2D (arity_store.kt)'. Expected 1 argument(s).
-   at: <anonymous lambda> (res://scene/arity_probe.gd:443)
-   GDScript backtrace (most recent call first):
-       [0] <anonymous lambda> (res://scene/arity_probe.gd:443)
-       [1] _refuse (res://scene/arity_probe.gd:459)
-       [2] _refusals (res://scene/arity_probe.gd:443)
-       [3] _ready (res://scene/arity_probe.gd:121)
-       [4] _ready (res://scene/simulator_acceptance.gd:13)
-SCRIPT ERROR: Invalid call to function 'arity_plain' in base 'Node2D (arity_store.kt)'. Expected 1 argument(s).
-   at: <anonymous lambda> (res://scene/arity_probe.gd:444)
-   GDScript backtrace (most recent call first):
-       [0] <anonymous lambda> (res://scene/arity_probe.gd:444)
-       [1] _refuse (res://scene/arity_probe.gd:459)
-       [2] _refusals (res://scene/arity_probe.gd:444)
-       [3] _ready (res://scene/arity_probe.gd:121)
-       [4] _ready (res://scene/simulator_acceptance.gd:13)
-SCRIPT ERROR: Invalid call to function 'Node2D(arity_store.kt)::arity_greet (Callable)'. Expected 2 argument(s).
    at: <anonymous lambda> (res://scene/arity_probe.gd:445)
    GDScript backtrace (most recent call first):
        [0] <anonymous lambda> (res://scene/arity_probe.gd:445)
-       [1] _refuse (res://scene/arity_probe.gd:459)
+       [1] _refuse (res://scene/arity_probe.gd:461)
        [2] _refusals (res://scene/arity_probe.gd:445)
+       [3] _ready (res://scene/arity_probe.gd:121)
+       [4] _ready (res://scene/simulator_acceptance.gd:13)
+SCRIPT ERROR: Invalid call to function 'arity_plain' in base 'Node2D (arity_store.kt)'. Expected 1 argument(s).
+   at: <anonymous lambda> (res://scene/arity_probe.gd:446)
+   GDScript backtrace (most recent call first):
+       [0] <anonymous lambda> (res://scene/arity_probe.gd:446)
+       [1] _refuse (res://scene/arity_probe.gd:461)
+       [2] _refusals (res://scene/arity_probe.gd:446)
+       [3] _ready (res://scene/arity_probe.gd:121)
+       [4] _ready (res://scene/simulator_acceptance.gd:13)
+SCRIPT ERROR: Invalid call to function 'Node2D(arity_store.kt)::arity_greet (Callable)'. Expected 2 argument(s).
+   at: <anonymous lambda> (res://scene/arity_probe.gd:447)
+   GDScript backtrace (most recent call first):
+       [0] <anonymous lambda> (res://scene/arity_probe.gd:447)
+       [1] _refuse (res://scene/arity_probe.gd:461)
+       [2] _refusals (res://scene/arity_probe.gd:447)
        [3] _ready (res://scene/arity_probe.gd:121)
        [4] _ready (res://scene/simulator_acceptance.gd:13)
 ERROR: Error calling method from 'callv': 'Node2D(arity_store.kt)::arity_plain': Method expected 1 argument(s), but called with 2.
    at: callv (core/object/object.cpp:846)
    GDScript backtrace (most recent call first):
-       [0] <anonymous lambda> (res://scene/arity_probe.gd:449)
-       [1] _refuse (res://scene/arity_probe.gd:459)
-       [2] _refusals (res://scene/arity_probe.gd:449)
+       [0] <anonymous lambda> (res://scene/arity_probe.gd:451)
+       [1] _refuse (res://scene/arity_probe.gd:461)
+       [2] _refusals (res://scene/arity_probe.gd:451)
        [3] _ready (res://scene/arity_probe.gd:121)
        [4] _ready (res://scene/simulator_acceptance.gd:13)
 SCRIPT ERROR: Invalid type in function 'arity_nil_probe (via call)' in base 'Node2D (arity_store.kt)'. Cannot convert argument 3 from Nil to int.
-   at: <anonymous lambda> (res://scene/arity_probe.gd:480)
+   at: <anonymous lambda> (res://scene/arity_probe.gd:482)
    GDScript backtrace (most recent call first):
-       [0] <anonymous lambda> (res://scene/arity_probe.gd:480)
-       [1] _refuse_value (res://scene/arity_probe.gd:494)
-       [2] _nil_and_wrong_type (res://scene/arity_probe.gd:480)
+       [0] <anonymous lambda> (res://scene/arity_probe.gd:482)
+       [1] _refuse_value (res://scene/arity_probe.gd:496)
+       [2] _nil_and_wrong_type (res://scene/arity_probe.gd:482)
        [3] _ready (res://scene/arity_probe.gd:122)
        [4] _ready (res://scene/simulator_acceptance.gd:13)
 SCRIPT ERROR: Invalid type in function 'arity_default_sum (via call)' in base 'Node2D (arity_store.kt)'. Cannot convert argument 3 from String to int.
-   at: <anonymous lambda> (res://scene/arity_probe.gd:483)
+   at: <anonymous lambda> (res://scene/arity_probe.gd:485)
    GDScript backtrace (most recent call first):
-       [0] <anonymous lambda> (res://scene/arity_probe.gd:483)
-       [1] _refuse_value (res://scene/arity_probe.gd:494)
-       [2] _nil_and_wrong_type (res://scene/arity_probe.gd:483)
+       [0] <anonymous lambda> (res://scene/arity_probe.gd:485)
+       [1] _refuse_value (res://scene/arity_probe.gd:496)
+       [2] _nil_and_wrong_type (res://scene/arity_probe.gd:485)
        [3] _ready (res://scene/arity_probe.gd:122)
        [4] _ready (res://scene/simulator_acceptance.gd:13)
 SCRIPT ERROR: Invalid type in function 'arity_nil_probe' in base 'Node2D (arity_store.kt)'. Cannot convert argument 2 from Nil to int.
-   at: <anonymous lambda> (res://scene/arity_probe.gd:487)
+   at: <anonymous lambda> (res://scene/arity_probe.gd:489)
    GDScript backtrace (most recent call first):
-       [0] <anonymous lambda> (res://scene/arity_probe.gd:487)
-       [1] _refuse_value (res://scene/arity_probe.gd:494)
-       [2] _nil_and_wrong_type (res://scene/arity_probe.gd:487)
+       [0] <anonymous lambda> (res://scene/arity_probe.gd:489)
+       [1] _refuse_value (res://scene/arity_probe.gd:496)
+       [2] _nil_and_wrong_type (res://scene/arity_probe.gd:489)
        [3] _ready (res://scene/arity_probe.gd:122)
        [4] _ready (res://scene/simulator_acceptance.gd:13)
-ARITY_TAIL=created=40 freed=36 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=0 notification=21 ready=3 last_notification=13 has_method=20 call=117 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=14 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=48 table_miss=76 hits=arity_default_sum:5,arity_float:3,arity_greet:3,arity_let_sum:3,arity_mixed:3,arity_negative:4,arity_nil_probe:2,arity_over:5,arity_plain:1,arity_window:3,base_all_defaults:3,base_omitted:2,base_pair:3,base_sum:3,child_call:1,child_win:2,kotlin_state:2 miss_names=call:50,_enter_tree:3,_ready:3,get_method_list:1,callv:1 arg_reads=54 dispatch_error=72 instances_alive=3 err_invalid_method=58 err_invalid_argument=3 err_too_few=4 err_too_many=7 boundary=0 boundary_sites= script_refs_held=3 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=3 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_fr
+SCRIPT ERROR: Invalid call to function 'arity_required_then_vararg (via call)' in base 'Node2D (arity_store.kt)'. Expected 1 argument(s).
+   at: <anonymous lambda> (res://scene/arity_probe.gd:578)
+   GDScript backtrace (most recent call first):
+       [0] <anonymous lambda> (res://scene/arity_probe.gd:578)
+       [1] _refuse (res://scene/arity_probe.gd:461)
+       [2] _varargs (res://scene/arity_probe.gd:578)
+       [3] _ready (res://scene/arity_probe.gd:123)
+       [4] _ready (res://scene/simulator_acceptance.gd:13)
+SCRIPT ERROR: Invalid type in function 'arity_only_vararg (via call)' in base 'Node2D (arity_store.kt)'. Cannot convert argument 3 from String to int.
+   at: <anonymous lambda> (res://scene/arity_probe.gd:579)
+   GDScript backtrace (most recent call first):
+       [0] <anonymous lambda> (res://scene/arity_probe.gd:579)
+       [1] _refuse_value (res://scene/arity_probe.gd:496)
+       [2] _varargs (res://scene/arity_probe.gd:579)
+       [3] _ready (res://scene/arity_probe.gd:123)
+       [4] _ready (res://scene/simulator_acceptance.gd:13)
+ARITY_TAIL=created=46 freed=42 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=0 notification=21 ready=3 last_notification=13 has_method=20 call=145 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=16 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=61 table_miss=90 hits=arity_default_sum:5,arity_float:3,arity_greet:3,arity_let_sum:3,arity_mixed:3,arity_negative:4,arity_nil_probe:2,arity_only_vararg:6,arity_over:5,arity_plain:1,arity_required_then_vararg:2,arity_rest:3,arity_vararg_flags:1,arity_vararg_scale:1,arity_window:3,base_all_defaults:3,base_omitted:2,base_pair:3,base_sum:3,child_call:1,child_win:2,kotlin_state:2 miss_names=call:62,_enter_tree:3,_ready:3,get_method_list:2,callv:2 arg_reads=90 dispatch_error=88 instances_alive=3 err_invalid_method=72 err_invalid_argument=4 err_too_few=5 err_too_many=7 boundary=0 boundary_sites= script_refs_held=3 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=0 
 ARITY_RESULT failures=0
 PROBE_REQUEST channel=argv scene=arity_probe
 OnGodotMainLoopStarted
 PROBE_CLEANUP scene=arity_probe failures=0
 [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
-[godot-kotlin] script counters: created=41 freed=41 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=3 notification=42 ready=3 last_notification=3 has_method=20 call=126 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=14 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=48 table_miss=85 hits=arity_default_sum:5,arity_float:3,arity_greet:3,arity_let_sum:3,arity_mixed:3,arity_negative:4,arity_nil_probe:2,arity_over:5,arity_plain:1,arity_window:3,base_all_defaults:3,base_omitted:2,base_pair:3,base_sum:3,child_call:1,child_win:2,kotlin_state:2 miss_names=call:50,_enter_tree:3,_ready:3,_draw:3,_top_level_raise_self:3,_exit_tree:3,get_method_list:1,callv:1 arg_reads=54 dispatch_error=81 instances_alive=0 err_invalid_method=67 err_invalid_argument=3 err_too_few=4 err_too_many=7 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=7 ref_destroy=4 pending_release=0 ref_bin
-[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=9 thread_enter=0 thread_exit=0 name_calls=15 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] script counters: created=47 freed=47 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=3 notification=42 ready=3 last_notification=3 has_method=20 call=154 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=16 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=61 table_miss=99 hits=arity_default_sum:5,arity_float:3,arity_greet:3,arity_let_sum:3,arity_mixed:3,arity_negative:4,arity_nil_probe:2,arity_only_vararg:6,arity_over:5,arity_plain:1,arity_required_then_vararg:2,arity_rest:3,arity_vararg_flags:1,arity_vararg_scale:1,arity_window:3,base_all_defaults:3,base_omitted:2,base_pair:3,base_sum:3,child_call:1,child_win:2,kotlin_state:2 miss_names=call:62,_enter_tree:3,_ready:3,_draw:3,_top_level_raise_self:3,_exit_tree:3,get_method_list:2,callv:2 arg_reads=90 dispatch_error=97 instances_alive=0 err_invalid_method=81 err_invalid_argument=4 err_too_few=5 err_too_many=7 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=9 thread_enter=0 thread_exit=0 name_calls=17 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
 [godot-kotlin] unregister_script_language returned 0
 OnGodotTerminating

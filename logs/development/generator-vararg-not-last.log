@@ -1,0 +1,18 @@
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  tmp_vararg_not_last.kt:8: parameter after `vararg values` in `kotlin_tail` — Kotlin only reaches a parameter after a vararg by name, and a script call arrives as a positional array (ScriptInstanceExtension::callp forwards p_args/p_argcount unchanged), so the vararg has to be the last parameter
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 549ms
+1 actionable task: 1 executed

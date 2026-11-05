@@ -12,6 +12,8 @@
 
 ## 当前批次
 
+**P1-5/#75 标准 Kotlin `vararg` 已闭合@2026-11-05（Claude 接续 Qoder，部署摘要 `eae6012080756953`）**：在途三文件（script-tables/ClassRegistration/KotlinScriptMethods）保留并补完——解析器分支、信号/override/签名比较、生成的收集循环、Script 级表的 VARARG 位；`dev.py` 的旧 `varargs` 负例换成六条各带理由的拒绝 + 一条正向控制；`arity_store.kt`/`arity_probe.gd` 新增 V 组。命令与结果：verify-generator exit 0；check exit 0（56 场）；iOS probes exit 0（13 场）；Android probes exit 0（26 场）；export-macos / export-macos-release exit 0（各 13 场，诊断 48/13）。红例 `logs/qoder-parity/p1-5-vararg-before.log`；绿例 `logs/development/p1-5-*.log`。未推送。
+
 **#60 B7b 收尾账（成对重导出 + `debugger_probe` 进产物）已闭合@2026-11-05，部署摘要仍 `81db55dfefdc530a`（本轮没有改任何进 dylib 的代码：改的是 GDScript 驱动、`dev.py`、`android_emulator.py` 与文档）**：交付物只有一句话——把 B7b 那场桌面探针放进 `dev.PROBES`，让它在 macOS/iOS/Android 的 Debug 与 Release 产物里各跑一次；账是 **6 份产物内捕获、Android 26 场设备会话、iOS 13 场、桌面 56 场**。但这一批真正的产出是过程中量出来的**两条比它严重的可靠性缺陷**，两件都不是读码能发现的：
 
 - **① P0-7 —— GDScript VM 在引擎拒绝一次调用之后中止当前函数。** B7b 把 case F 的断言写在做出那次坏调用的**同一个 GDScript 函数**里；`siCall` 答 INVALID_METHOD → `_get_call_error`（`gdscript_vm.cpp:122-154`）措辞成"不存在的函数" → **VM 中止 `_case_throw`，控制权回到 `_ready` 继续** ⇒ 那些断言**从来没执行过**，而场景照印 `DEBUGGER_RESULT failures=0`。证据是 `SCRIPT ERROR: … at: _case_throw (res://scene/debugger_probe.gd:228)` + 回溯只列两帧 + 之后 `_ready` 走到 `_finish()`；归档的 `b7b-debugger-after.log` 里也确实没有运行期的 `DEBUGGER_F` 行 ⇒ **整个里程碑期间都是这个形状**，下面 B7b 那节的 `F depth=0` 引的是注释，已就地纠正。修法：调用隔进 `_throwing_call()`、断言留在上一层，并加三条只有跑起来才有值的检查（`frames==1`、`line>0`、`throw_line != frame_line_b`＝"每方法一个行号而不是一个常量"）；`dev.py` 现在**要求** `DEBUGGER_F frames=<n> line=<n> case_b_line=<n>` 且逐格等于宿主从构建输入重推的两个声明行（实测 `line=43 case_b_line=33`）。**一般化**：任何 GDScript 驱动，只要在一串断言中间做一次引擎会拒绝的调用，那次调用之后的断言都是死码而场景仍报绿——这是所有负例驱动的公共陷阱，不是这一场的私事。

@@ -73,5 +73,30 @@ class ArityStore : GodotScript() {
     /** Reads a defaulted parameter back after an explicit `null`, which must *not* take the default. */
     fun arity_nil_probe(a: Long, b: Long = 1L): String = "arity_nil_probe/$a/$b"
 
+    // P1-5 — standard Kotlin `vararg`. The engine forwards the caller's whole positional array (`callp` passes
+    // `p_args/p_argcount` unchanged), so the generated entry collects every argument past the declared ones with the
+    // element's own reader, and publishes the method as GDScript publishes a rest parameter: the declared list plus
+    // `METHOD_FLAG_VARARG`. Group V of `arity_probe.gd` drives these.
+
+    /** Only a vararg: answers every count from 0 up. */
+    fun arity_only_vararg(vararg values: Long): Long = values.sum()
+
+    /** A required parameter, then a vararg of text: answers 1.. and refuses 0 as too few. */
+    fun arity_required_then_vararg(label: String, vararg words: String): String =
+        label + ":" + words.joinToString(",")
+
+    /** The two remaining element families, each in its own Kotlin primitive array. */
+    fun arity_vararg_flags(vararg on: Boolean): String = on.joinToString(",")
+
+    fun arity_vararg_scale(vararg xs: Double): Double = xs.sum()
+
+    /**
+     * A same-name pair that is legal because the windows are disjoint (`()` 0..0, `(a, b = 9, vararg rest)` 1..any),
+     * and a default *before* the vararg: a one-argument call substitutes `b` and collects nothing.
+     */
+    fun arity_rest(): String = "rest/none"
+
+    fun arity_rest(a: Long, b: Long = 9L, vararg rest: Long): String = "rest/$a/$b/${rest.joinToString(",")}"
+
     fun kotlin_state(): String = "script=ArityStore marks=$marks plain=${arity_plain(3L)}"
 }

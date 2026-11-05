@@ -120,6 +120,7 @@ func _ready() -> void:
 	_overloads()
 	_refusals()
 	_nil_and_wrong_type()
+	_varargs()
 
 	var tail := _probe()
 	print("ARITY_TAIL=", tail)
@@ -127,12 +128,13 @@ func _ready() -> void:
 	_check(_value(tail, "defaults_applied=") == float(omitted_calls), "J",
 		"the substitution cell ended at %d, expected the %d short calls this driver made: %s"
 			% [int(_value(tail, "defaults_applied=")), omitted_calls, tail])
-	_check(_value(tail, "err_too_few=") == 4.0, "J",
-		"the too-few cell reads %d, expected the 4 short calls of case C" % int(_value(tail, "err_too_few=")))
+	_check(_value(tail, "err_too_few=") == 5.0, "J",
+		"the too-few cell reads %d, expected the 4 short calls of case C plus V's one"
+			% int(_value(tail, "err_too_few=")))
 	_check(_value(tail, "err_too_many=") == 7.0, "J",
 		"the too-many cell reads %d, expected the 7 long calls of case C" % int(_value(tail, "err_too_many=")))
-	_check(_value(tail, "err_invalid_argument=") == 3.0, "J",
-		"the bad-value cell reads %d, expected the 3 refusals of case I"
+	_check(_value(tail, "err_invalid_argument=") == 4.0, "J",
+		"the bad-value cell reads %d, expected the 3 refusals of case I plus V's one"
 			% int(_value(tail, "err_invalid_argument=")))
 	_check(_value(tail, "conn_open=") == 0.0, "J", "a connection stayed open: %s" % tail)
 	_check(_value(tail, "owned_live=") == 0.0, "J", "a property lease is still live: %s" % tail)
@@ -505,6 +507,76 @@ func _refuse_value(label: String, throughCall: int, call: Callable) -> void:
 	_check(_delta(before, after, "err_invalid_method=") == float(throughCall), "I",
 		"%s moved err_invalid_method by %d, expected the %d hop(s) this channel adds: %s"
 			% [label, int(_delta(before, after, "err_invalid_method=")), throughCall, after])
+
+# V (P1-5): standard Kotlin `vararg`. Values prove the collecting loop ran over the caller's whole array (including
+# zero extra arguments and a long call); the metadata reads prove the method is published the way GDScript publishes a
+# rest parameter — the declared list *without* the vararg, plus METHOD_FLAG_VARARG — on both the Script-level and the
+# instance-level list; the two refusals prove a short call still answers too-few and a wrong-shaped *element* is
+# refused by its own index without running the body.
+func _varargs() -> void:
+	var before := _probe()
+	var none = store.call("arity_only_vararg")
+	_check(int(none) == 0 and typeof(none) == TYPE_INT, "V", "arity_only_vararg() answered %s, expected 0" % str(none))
+	var three = store.call("arity_only_vararg", 1, 2, 3)
+	_check(int(three) == 6, "V", "arity_only_vararg(1,2,3) answered %s, expected 6" % str(three))
+	var wide = store.call("arity_only_vararg", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)
+	_check(int(wide) == 78, "V", "arity_only_vararg(1..12) answered %s, expected 78" % str(wide))
+	var direct = store.arity_only_vararg(40, 2)
+	_check(int(direct) == 42, "V", "a direct vararg call answered %s, expected 42" % str(direct))
+	var via_callv = store.callv("arity_only_vararg", [5, 5, 5])
+	_check(int(via_callv) == 15, "V", "callv with three elements answered %s, expected 15" % str(via_callv))
+	var label_only = store.call("arity_required_then_vararg", "x")
+	_check(str(label_only) == "x:", "V", "arity_required_then_vararg('x') answered %s, expected 'x:'" % str(label_only))
+	var words = store.call("arity_required_then_vararg", "x", "a", &"b")
+	_check(str(words) == "x:a,b", "V",
+		"arity_required_then_vararg('x','a',&'b') answered %s, expected 'x:a,b'" % str(words))
+	var flags = store.call("arity_vararg_flags", true, false, true)
+	_check(str(flags) == "true,false,true", "V", "arity_vararg_flags answered %s" % str(flags))
+	# INT widens to FLOAT per element, exactly as `doubleArg` widens a scalar parameter.
+	var scale = store.call("arity_vararg_scale", 1.5, 2, 0.5)
+	_check(typeof(scale) == TYPE_FLOAT and is_equal_approx(float(scale), 4.0), "V",
+		"arity_vararg_scale(1.5, 2, 0.5) answered %s, expected 4.0" % str(scale))
+	var rest_none = store.call("arity_rest")
+	_check(str(rest_none) == "rest/none", "V", "arity_rest() answered %s" % str(rest_none))
+	var rest_one = store.call("arity_rest", 1)
+	omitted_calls += 1
+	_check(str(rest_one) == "rest/1/9/", "V", "arity_rest(1) answered %s, expected the default b=9" % str(rest_one))
+	var rest_many = store.call("arity_rest", 1, 2, 3, 4)
+	_check(str(rest_many) == "rest/1/2/3,4", "V", "arity_rest(1,2,3,4) answered %s" % str(rest_many))
+	var after := _probe()
+	_check(_delta(before, after, "err_too_few=") == 0.0 and _delta(before, after, "err_too_many=") == 0.0
+			and _delta(before, after, "err_invalid_argument=") == 0.0, "V",
+		"an accepted vararg call was refused: %s" % after)
+	_check(_delta(before, after, "table_hits=") == 12.0, "V",
+		"the twelve accepted vararg calls hit the table %d time(s): %s"
+			% [int(_delta(before, after, "table_hits=")), after])
+	_check(_value(after, "defaults_applied=") == float(omitted_calls), "V",
+		"a vararg call that supplied every declared parameter was counted as a substitution: %s" % after)
+
+	# Metadata, on both channels the engine reads.
+	for list_name in ["script", "object"]:
+		var list: Array = store_res.get_script_method_list() if list_name == "script" else store.get_method_list()
+		var only = _method(list, "arity_only_vararg")
+		_check(only != null and int(only["args"].size()) == 0 and (int(only["flags"]) & METHOD_FLAG_VARARG) != 0, "V",
+			"%s list publishes arity_only_vararg as %s, expected 0 declared args and METHOD_FLAG_VARARG"
+				% [list_name, str(only)])
+		var required = _method(list, "arity_required_then_vararg")
+		_check(required != null and int(required["args"].size()) == 1
+				and int(required["args"][0]["type"]) == TYPE_STRING
+				and (int(required["flags"]) & METHOD_FLAG_VARARG) != 0, "V",
+			"%s list publishes arity_required_then_vararg as %s, expected one STRING arg plus the flag"
+				% [list_name, str(required)])
+		var rest = _method_at(list, "arity_rest", 2)
+		_check(rest != null and (int(rest["flags"]) & METHOD_FLAG_VARARG) != 0
+				and rest["default_args"].size() == 1 and int(rest["default_args"][0]) == 9, "V",
+			"%s list publishes arity_rest(a, b = 9, vararg) as %s" % [list_name, str(rest)])
+		var plain = _method(list, "arity_plain")
+		_check(plain != null and (int(plain["flags"]) & METHOD_FLAG_VARARG) == 0, "V",
+			"%s list sets the vararg flag on a fixed method: %s" % [list_name, str(plain)])
+
+	# Refusals: one short call, one wrong element. Each is one engine line `dev.py` whitelists.
+	_refuse("a vararg call short of its required parameter", true, 1, func(): return store.call("arity_required_then_vararg"))
+	_refuse_value("a String element in an INT vararg", 1, func(): return store.call("arity_only_vararg", 1, "x"))
 
 func _want_type(value) -> int:
 	if value is bool:

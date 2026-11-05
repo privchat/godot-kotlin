@@ -14,5 +14,5 @@ Execution failed for task ':generateScriptTables' (registered in script 'script-
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
 > Get more help at https://help.gradle.org.
 
-BUILD FAILED in 533ms
+BUILD FAILED in 565ms
 1 actionable task: 1 executed

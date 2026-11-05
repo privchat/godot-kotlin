@@ -274,8 +274,13 @@ val supportedBoundaryTypes =
  * [default] is the parameter's own text, verbatim and already checked against [type] by
  * [readParameterDefault] — the table writes it back into the generated call site, so a value that needed a
  * computation to name it would have to be computed at dispatch time, which is a different promise.
+ *
+ * [vararg] marks the one parameter that collects every argument past the declared ones. It stays *in* the list —
+ * the author wrote it, so a signature or a clash message that dropped it would describe a different declaration —
+ * while [ParsedMethod.publishedArguments] is what the engine's method list gets, because that list follows
+ * GDScript's shape and leaves the rest parameter out. See [ParsedMethod.varargArgument].
  */
-class ParsedArgument(val name: String, val type: String, val default: String? = null)
+class ParsedArgument(val name: String, val type: String, val default: String? = null, val vararg: Boolean = false)
 
 /**
  * One method as the table needs it, plus the four declaration facts an inheritance merge runs on.
@@ -299,29 +304,69 @@ class ParsedMethod(
     val line: Int = 0,
 ) {
     /**
+     * The `vararg` parameter, which [parseFunction] only ever accepts as the last one, or null.
+     *
+     * Kotlin itself allows a parameter *after* a `vararg`, but only when the caller names it — and a script call
+     * arrives as a name plus a positional array (`ScriptInstanceExtension::callp` forwards `p_args/p_argcount`
+     * unchanged, core/object/script_language_extension.h:950-958), so there is no spelling that could reach such a
+     * parameter. Trailing-only is therefore a boundary fact, not a Kotlin rule, and it is the same reason
+     * [readParameterDefault] only accepts a trailing run of defaults.
+     */
+    val varargArgument: ParsedArgument? = arguments.lastOrNull()?.takeIf { it.vararg }
+
+    /** Whether the last declared parameter collects every argument past it. */
+    val isVararg: Boolean = varargArgument != null
+
+    /**
+     * The parameters the engine's method list publishes — all of them, minus the `vararg` one.
+     *
+     * That is GDScript's own shape rather than a simplification: its compiler pushes `p_func->parameters` into
+     * `method_info.arguments` and never the `rest_parameter`, which is stored apart
+     * (modules/gdscript/gdscript_parser.h:880-882) and only reaches `method_info.flags |= METHOD_FLAG_VARARG`
+     * (modules/gdscript/gdscript_compiler.cpp:2361-2376). Publishing the rest parameter as one more argument
+     * would make the published width a *minimum* that reads as a maximum, which is what the flag is for.
+     */
+    val publishedArguments: List<ParsedArgument> = if (isVararg) arguments.dropLast(1) else arguments
+
+    /**
      * How many parameters a caller has to supply.
      *
      * [readParameterDefault] refuses a defaulted parameter followed by a required one, so the defaulted ones are
      * always the trailing run and this is a subtraction rather than a search. The window this entry answers a call
-     * over is `requiredCount..arguments.size`, and it is that window two same-name declarations have to keep
-     * apart — see [describeArity].
+     * over is `requiredCount..publishedArguments.size` — or `requiredCount..` with no upper end when [isVararg],
+     * because a `vararg` collects zero or more and a call may therefore be arbitrarily long. It is that window two
+     * same-name declarations have to keep apart — see [describeArity] and [arityWindowsDisjoint].
      */
-    val requiredCount: Int = arguments.size - arguments.count { it.default != null }
+    val requiredCount: Int = publishedArguments.size - publishedArguments.count { it.default != null }
 
     /**
      * The arities a clash message can point at: the window, and the width it sits in.
      *
      * `1..2 args of 2` is the whole answer a call site needs — a call with 0 arguments misses this entry, one with
-     * 1 or 2 reaches it, and the two defaults are the difference between the two.
+     * 1 or 2 reaches it, and the two defaults are the difference between the two. A vararg entry has no width to
+     * name, so it says where its window starts and that it does not end.
      */
-    fun describeArity(): String =
-        if (requiredCount == arguments.size) "${arguments.size} args"
-        else "$requiredCount..${arguments.size} args of ${arguments.size}"
+    fun describeArity(): String = when {
+        isVararg -> "$requiredCount..any args"
+        requiredCount == publishedArguments.size -> "${publishedArguments.size} args"
+        else -> "$requiredCount..${publishedArguments.size} args of ${publishedArguments.size}"
+    }
 }
 
-/** Two same-name declarations are a legal overload set only when no call count reaches both. */
-fun arityWindowsDisjoint(left: ParsedMethod, right: ParsedMethod): Boolean =
-    left.requiredCount > right.arguments.size || right.requiredCount > left.arguments.size
+/**
+ * Two same-name declarations are a legal overload set only when no call count reaches both.
+ *
+ * A vararg entry's window has no upper end, so the comparison against it is one-sided: the other entry is disjoint
+ * only when its *whole* window sits below the vararg's [ParsedMethod.requiredCount]. Two vararg entries under one
+ * name are never disjoint.
+ */
+fun arityWindowsDisjoint(left: ParsedMethod, right: ParsedMethod): Boolean = when {
+    left.isVararg && right.isVararg -> false
+    left.isVararg -> right.publishedArguments.size < left.requiredCount
+    right.isVararg -> left.publishedArguments.size < right.requiredCount
+    else -> left.requiredCount > right.publishedArguments.size ||
+        right.requiredCount > left.publishedArguments.size
+}
 
 /** A call count that reaches both — only asked when the windows are known to overlap. */
 fun overlappingArity(left: ParsedMethod, right: ParsedMethod): Int =
@@ -346,6 +391,34 @@ val signalArgumentTypes =
     setOf("Long", "Double", "Boolean", "String", "StringName", "Node", "Node2D", "RefCounted", "GodotObject")
 val MAX_SIGNAL_ARGUMENTS = 4
 val supportedSignalTypes = signalArgumentTypes.joinToString("/")
+
+/**
+ * What one `vararg` parameter may collect, mapped to the Kotlin array that spelling arrives as.
+ *
+ * Exactly the four value types, and the reason is per-element lifetime rather than taste. A `vararg` body holds an
+ * **array** whose elements outlive the collecting loop, so every element has to be something the boundary can hand
+ * over outright:
+ *  * an object element would be a wrapper per element — a borrowed one for `RefCounted`, a registered reference for
+ *    anything the script keeps — and there is no ledger that accounts for N of them taken in one loop;
+ *  * a `Callable` element is a borrow of *this call's* argument array that `siCall` expires when the call ends
+ *    (`ScriptCallFrame.borrowIds`), so an array of them is an array of pointers with a lifetime shorter than the
+ *    body that reads it;
+ *  * a container element is a snapshot walked out of the caller's Variant, which is a per-element allocation the
+ *    fixed-arity reader already makes once and would here make N times with nothing to say how many;
+ *  * `StringName` has no value form at all — its reader answers text and its writer builds a name Variant, so an
+ *    `Array<StringName>` would have to be constructed here rather than read.
+ *
+ * The four below answer a plain Kotlin value with no credential attached, which is why `Long`/`Double`/`Boolean`
+ * (Kotlin's primitive arrays) and `String` (an array of references, since there is no `StringArray`) are the whole
+ * accepted set. A wider element type is refused at its own line, not silently narrowed.
+ */
+val varargElementTypes = mapOf(
+    "Long" to "LongArray",
+    "Double" to "DoubleArray",
+    "Boolean" to "BooleanArray",
+    "String" to "Array<String>",
+)
+val supportedVarargTypes = varargElementTypes.keys.joinToString("/")
 
 /**
  * The export-metadata table, assembled exactly the way GDScript assembles its own.
@@ -3588,10 +3661,19 @@ fun parseFunction(c: Cursor): MethodShape? {
                 c.fail("annotations on a parameter are outside the script subset")
                 return null
             }
-            if (c.isWord("vararg")) {
-                c.fail("varargs are outside the subset (the engine passes a fixed arity)")
+            if (arguments.lastOrNull()?.vararg == true) {
+                // Kotlin accepts a parameter after a `vararg` only when the caller *names* it; a script call is a
+                // name plus a positional array, so nothing could ever reach this one. See [ParsedMethod.varargArgument].
+                c.fail(
+                    "parameter after `vararg ${arguments.last().name}` in `$name` — Kotlin only reaches a parameter " +
+                        "after a vararg by name, and a script call arrives as a positional array " +
+                        "(ScriptInstanceExtension::callp forwards p_args/p_argcount unchanged), so the vararg has " +
+                        "to be the last parameter",
+                )
                 return null
             }
+            val isVararg = c.isWord("vararg")
+            if (isVararg) c.pos++
             val parameterName = c.word()
             if (parameterName == null) {
                 c.fail("every parameter of `$name` needs a name and an explicit type")
@@ -3603,6 +3685,26 @@ fun parseFunction(c: Cursor): MethodShape? {
                 return null
             }
             val type = readType(c) ?: return null
+            if (isVararg) {
+                if (type !in varargElementTypes) {
+                    c.fail(
+                        "`vararg $parameterName: $type` of `$name` collects an element type the boundary cannot " +
+                            "hand over per element — a vararg element is one of $supportedVarargTypes; an object " +
+                            "would be one wrapper/credential per element with no ledger for N of them, a Callable " +
+                            "is a borrow that expires when the call ends, a container is a per-element snapshot, " +
+                            "and StringName has no value form",
+                    )
+                    return null
+                }
+                if (c.isPunct("=")) {
+                    c.fail("`vararg $parameterName` of `$name` declares a default — an omitted vararg is already " +
+                        "the empty array, so there is nothing for a default to fill")
+                    return null
+                }
+                arguments.add(ParsedArgument(parameterName, type, null, vararg = true))
+                if (c.eatPunct(",")) continue
+                break
+            }
             if (!engineTypes.containsKey(type)) {
                 c.fail(
                     "parameter `$parameterName: $type` of `$name` needs a supported type ($supportedBoundaryTypes)" +
@@ -4071,6 +4173,16 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         )
                         return null
                     }
+                    if (method.isVararg) {
+                        body.failAt(
+                            parsed.nameToken,
+                            "signal `${method.name}` declares a vararg — a signal's published argument list is " +
+                                "its whole shape (`ClassDB`/`Script::get_script_signal_list` carry no vararg flag " +
+                                "for signals) and `Node.emitSignal` takes the declaration by reference with a fixed " +
+                                "KFunction arity, so a vararg signal has no emitter and no listener contract",
+                        )
+                        return null
+                    }
                     if (method.arguments.size > MAX_SIGNAL_ARGUMENTS) {
                         body.failAt(
                             parsed.nameToken,
@@ -4385,7 +4497,7 @@ fun mergeInherited(script: ParsedScript, ancestors: List<ParsedScript>, report: 
 
 /** Two signatures the table cannot serve under one name. Parameter *names* are not compared: Kotlin lets an `override` rename them, and the winner's spelling is the one the table publishes. */
 fun signaturesAgree(left: ParsedMethod, right: ParsedMethod): Boolean =
-    left.arguments.map { it.type } == right.arguments.map { it.type } &&
+    left.arguments.map { it.type to it.vararg } == right.arguments.map { it.type to it.vararg } &&
         left.returnType == right.returnType
 
 /**
@@ -4404,7 +4516,7 @@ fun carryInheritedDefaults(leaf: ParsedMethod, ancestor: ParsedMethod): ParsedMe
     if (leaf.arguments.any { it.default != null }) return null
     val arguments = leaf.arguments.mapIndexed { index, argument ->
         val inherited = ancestor.arguments.getOrNull(index)?.default
-        if (inherited == null) argument else ParsedArgument(argument.name, argument.type, inherited)
+        if (inherited == null) argument else ParsedArgument(argument.name, argument.type, inherited, argument.vararg)
     }
     return ParsedMethod(
         leaf.name, arguments, leaf.returnType, leaf.open, leaf.overrides, leaf.final, leaf.owner, leaf.fileName,
@@ -4413,7 +4525,7 @@ fun carryInheritedDefaults(leaf: ParsedMethod, ancestor: ParsedMethod): ParsedMe
 }
 
 fun describeSignature(method: ParsedMethod): String =
-    "(${method.arguments.joinToString(", ") { "${it.name}: ${it.type}" }})" +
+    "(${method.arguments.joinToString(", ") { (if (it.vararg) "vararg " else "") + "${it.name}: ${it.type}" }})" +
         (method.returnType?.let { ": $it" } ?: "")
 
 
@@ -4674,7 +4786,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         line("/** Table entry `${method.name}` — a named function, so a `file:line` breakpoint sits on it (M2-F). */")
         line("private fun ${entryName(method)}(self: ScriptObject, frame: ScriptCallFrame) {")
         line("    val state = self as $holder")
-        for ((index, argument) in method.arguments.withIndex()) {
+        for ((index, argument) in method.publishedArguments.withIndex()) {
             val engine = types.getValue(argument.type)
             if (argument.default == null) {
                 line("    val ${argument.name} = frame.${engine.reader}($index)")
@@ -4697,7 +4809,42 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
                 line("    } else ${argument.default}")
             }
         }
-        val argList = method.arguments.joinToString(", ") { it.name }
+        val rest = method.varargArgument
+        if (rest != null) {
+            // The collecting loop. Nothing on the engine side knows where the declaration ended — `callp` hands over
+            // the caller's whole positional array — so every argument past the declared ones is read here, with the
+            // element's own scalar reader, and the first one of the wrong shape refuses the call by its *own* index:
+            // the body never runs on a partially collected array.
+            val start = method.publishedArguments.size
+            val engine = types.getValue(rest.type)
+            val arrayType = varargElementTypes.getValue(rest.type)
+            val text = rest.type == "String"
+            // Inside `run { }` so the loop's own locals cannot clash with a declared parameter's name: a parameter
+            // the author called `count` is merely shadowed in this block, never redeclared. `return` inside the
+            // inline lambda leaves the entry, which is exactly the refusal.
+            line("    val ${rest.name} = run {")
+            line("        val count = " + (if (start == 0) "frame.argumentCount.toInt()"
+                else "(frame.argumentCount - $start).toInt().coerceAtLeast(0)"))
+            line("        val collected = " + (if (text) "arrayOfNulls<String>(count)" else "$arrayType(count)"))
+            val index = if (start == 0) "slot" else "$start + slot"
+            line("        for (slot in 0 until count) {")
+            line("            val given = frame.${engine.reader}($index)")
+            line("            if (given == null) {")
+            line("                frame.invalidArgument($index, ${engine.variantEnum})")
+            line("                return")
+            line("            }")
+            line("            collected[slot] = given")
+            line("        }")
+            if (text) {
+                // Every slot was written above or the entry returned, so no null survives to the body.
+                line("        @Suppress(\"UNCHECKED_CAST\")")
+                line("        collected as Array<String>")
+            } else {
+                line("        collected")
+            }
+            line("    }")
+        }
+        val argList = method.arguments.joinToString(", ") { if (it.vararg) "*${it.name}" else it.name }
         val call = "state.user.${method.name}($argList)"
         val writer = method.returnType?.let { types.getValue(it).writer }
         if (writer == null) {
@@ -4757,17 +4904,21 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         // is where the body the call actually runs is declared.
         line("            sourcePath = \"$scriptResRoot${method.fileName}\",")
         line("            line = ${method.line},")
-        if (method.arguments.isEmpty()) {
+        if (method.publishedArguments.isEmpty()) {
             line("            arguments = emptyList(),")
         } else {
             line("            arguments = listOf(")
-            for (argument in method.arguments) {
+            for (argument in method.publishedArguments) {
                 line("                ScriptArg(\"${argument.name}\", ${types.getValue(argument.type).variantEnum}),")
             }
             line("            ),")
         }
         line("            returnType = ${method.returnType?.let { types.getValue(it).variantEnum } ?: "null"},")
-        if (method.requiredCount != method.arguments.size) {
+        method.varargArgument?.let { rest ->
+            // Published as a flag, not as one more argument — GDScript's own shape for a rest parameter.
+            line("            varargType = ${types.getValue(rest.type).variantEnum},")
+        }
+        if (method.requiredCount != method.publishedArguments.size) {
             // Only an entry with a default carries these two, so every table written before #52 is unchanged.
             // `defaults` is the metadata half — the same values the call site above substitutes, published so the
             // Inspector, the docs and `Object.get_method_list()` see one declaration and not two.

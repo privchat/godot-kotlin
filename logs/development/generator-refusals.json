@@ -333,14 +333,64 @@
       "tmp_int_parameter.kt"
     ]
   },
-  "varargs": {
-    "file": "tmp_varargs.kt",
+  "vararg-reference-element": {
+    "file": "tmp_vararg_reference_element.kt",
     "line": 8,
-    "phrase": "varargs are outside the subset (the engine passes a fixed arity)",
+    "phrase": "`vararg nodes: Node` of `kotlin_nodes` collects an element type the boundary cannot",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [
-      "tmp_varargs.kt"
+      "tmp_vararg_reference_element.kt"
+    ]
+  },
+  "vararg-not-last": {
+    "file": "tmp_vararg_not_last.kt",
+    "line": 8,
+    "phrase": "parameter after `vararg values` in `kotlin_tail`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_vararg_not_last.kt"
+    ]
+  },
+  "vararg-overlaps-fixed": {
+    "file": "tmp_vararg_overlaps_fixed.kt",
+    "line": 9,
+    "phrase": "`kotlin_win` is declared twice in",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_vararg_overlaps_fixed.kt"
+    ]
+  },
+  "vararg-overlaps-vararg": {
+    "file": "tmp_vararg_overlaps_vararg.kt",
+    "line": 9,
+    "phrase": "`kotlin_many` is declared twice in",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_vararg_overlaps_vararg.kt"
+    ]
+  },
+  "vararg-on-signal": {
+    "file": "tmp_vararg_on_signal.kt",
+    "line": 8,
+    "phrase": "signal `kotlin_burst` declares a vararg",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_vararg_on_signal.kt"
+    ]
+  },
+  "vararg-default": {
+    "file": "tmp_vararg_default.kt",
+    "line": 8,
+    "phrase": "`vararg values` of `kotlin_pad` declares a default",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_vararg_default.kt"
     ]
   },
   "init-block": {

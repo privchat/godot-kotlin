@@ -232,5 +232,4 @@ ERROR: Failed to open '/Users/brian/projects/MMORPG/godot-kotlin/test-project/ad
 [  50% ] [90m[1mexport[22m | Code signing bundle[39m[0m
 [92m[ DONE ][39m [1mexport[22m
 [0m
-cannot connect to daemon at tcp:5037: Connection refused
 DEVELOPMENT_EXIT_CODE=0
