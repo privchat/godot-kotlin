@@ -3917,6 +3917,8 @@ PROBES = {
     "scene_change_probe": "SCENE_CHANGE_RESULT failures=0",
     # P3-2a: scripts on CharacterBody2D / Control / Node3D bases and a Kotlin custom Resource saved as `.tres`.
     "base_probe": "BASE_RESULT failures=0",
+    # P5-6 (matrix 6.7): a Kotlin signal emitted from a worker thread is queued and delivered on the main thread.
+    "thread_signal_probe": "THREAD_SIGNAL_RESULT failures=0",
 }
 
 # How many engine diagnostic lines the release product prints per probe scene, measured against
@@ -3969,6 +3971,7 @@ RELEASE_ERROR_LINES = {
     "scene_change_probe": 0,
     # P3-2c: the deliberate wrong-class `callv` in case B (Object::callv's ERR_FAIL_V_MSG, core/object/object.cpp).
     "base_probe": 2,
+    "thread_signal_probe": 0,
     # Measured from logs/development/macos-release-product-debugger_probe.log, and the one line is case E's
     # `push_error`. Case F's `SCRIPT ERROR: Invalid call. Nonexistent function 'debug_throw (via call)'` is absent
     # from this variant and present in the debug one, because that wording is `GDScriptFunction::_get_call_error`'s
@@ -5351,6 +5354,7 @@ def main():
         run_scene("game_probe", "game-probe", expected="GAME_RESULT failures=0", quit_after=3000)
         run_scene("scene_change_probe", "scene-change", expected="SCENE_CHANGE_RESULT failures=0")
         run_scene("base_probe", "base-probe", expected="BASE_RESULT failures=0")
+        run_scene("thread_signal_probe", "thread-signal-probe", expected="THREAD_SIGNAL_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding
         # reclaims it before unregistering the class; the run has to exit 0 and say so with balanced counters.
         output = run_scene("leaked_loader_probe", "leaked-loader", expected="LEAKED_LOADER_RESULT failures=0")

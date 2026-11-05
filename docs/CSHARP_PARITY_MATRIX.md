@@ -124,7 +124,7 @@ C# 基线：新建/挂载 `.cs`、Inspector 对全部导出类型（标量、对
 | 6.4 异常边界 | 用户代码抛出 | C# 异常上抛到 GDScript | 四个入口全部 `userBoundary` 守卫 | 桌面验证 | `desktop:fault_probe` |
 | 6.5 后台加载线程 | `load_threaded_request` | 引擎侧线程限制 | 共享表 + 进程级互斥；`_load` 确在 worker 线程实测 | 桌面验证 | `desktop:threaded_load` |
 | 6.6 线程支持边界 | 用户自起线程调引擎 | 禁止（main thread checks） | 文档禁止 + 跨线程引用四类实测；**并发**取还未测 | 桌面验证(子集) | `desktop:thread_ref`（串行交错）；`[未验证]` 并发 |
-| 6.7 跨线程信号发射 | worker 上 `emit_signal` | 引擎报 main-thread 违规 | 未支持，需明确拒绝或安全投递 | 未开始 | TODO A3 line-54 |
+| 6.7 跨线程信号发射 | worker 上 `emit_signal` | 引擎报 main-thread 违规 | **P5-6：安全投递**——`emitSignal` 在非主线程（扩展初始化时记录的主线程之外）改走引擎线程安全的 `call_deferred("emit_signal", …)`，由主线程以同一组参数送达；未声明的信号在 worker 上同样被拒。改前引擎直接拒绝（`The caller thread can't call the function emit_signalp()`）且 Kotlin 侧整次调用失败、发射丢失 | 桌面验证 | `desktop:thread_signal_probe`（主线程同步发射照旧；worker 发射在其调用返回后由主线程收到 `[7, 8]`，`sig_emit_deferred=1`），已进 `dev.PROBES`；红例 `logs/qoder-parity/p5-6-thread-signal-before.log` |
 | 6.8 重复造拆/场景切换 | 长跑 | GC | 600 轮 + 100 换装 + 200 孤儿；账本增量与闭合等式 | 桌面验证 | `desktop:stress_probe`；碎片/Release/移动端未测 |
 | 6.9 退出顺序与残留 | 忘记 `free()` | GC | 六种残留逐数核对（引擎报告条数 + 尾态） | 桌面验证 | `desktop:leak-*`（6 case）；`deinitialize` 之后销毁路径未证明 |
 | 6.10 ABI 见证 | 双精度构建 | 无此问题 | `reportAbiWitness()` 查 `CaretInfo`，双精度拒绝注册 | 代码完成 | 拒绝分支本身未实测（无 double 构建） |

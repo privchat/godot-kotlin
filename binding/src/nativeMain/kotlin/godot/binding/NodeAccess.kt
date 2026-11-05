@@ -565,6 +565,32 @@ internal object NodeAccess {
                 }
                 arguments.add(slot)
             }
+            if (!MainThread.isCurrent()) {
+                // P5-6 (matrix 6.7) — off the main thread the engine refuses `emit_signalp` on a node in the tree
+                // ("The caller thread can't call the function `emit_signalp()` on this node. Use `call_deferred()`",
+                // logs/qoder-parity/p5-6-thread-signal-before.log), and running the connections on a worker would be
+                // wrong for a resource too. The emission is queued instead: `call_deferred` is the engine's
+                // thread-safe entry (MessageQueue), and the main thread delivers it with these same arguments.
+                if (!KotlinScriptType.declaresSignal(id, name)) refused(name, "no script on this node declares it")
+                val method = VariantSlot.raw(this)
+                check(variantWriteString(method.pointer, "emit_signal"))
+                method.markConstructed()
+                try {
+                    val deferredArgs = allocArray<GDExtensionConstVariantPtrVar>(values.size + 2)
+                    deferredArgs[0] = method.pointer
+                    deferredArgs[1] = signal.pointer
+                    for (index in arguments.indices) deferredArgs[(index + 2).toLong()] = arguments[index].pointer
+                    val result = VariantSlot.raw(this)
+                    val error = alloc<GDExtensionCallError>()
+                    invoke.invoke(method("Object", "call_deferred", 3400424181L), objectOf(id), deferredArgs,
+                        (values.size + 2).toLong(), result.pointer, error.ptr)
+                    result.markConstructed()
+                    result.destroy()
+                    check(error.error == GDEXTENSION_CALL_OK) { "Godot could not queue signal $name from a worker thread" }
+                    KotlinScriptType.count("sig_emit_deferred")
+                } finally { method.destroy() }
+                return@memScoped
+            }
             val args = allocArray<GDExtensionConstVariantPtrVar>(values.size + 1)
             args[0] = signal.pointer
             for (index in arguments.indices) args[(index + 1).toLong()] = arguments[index].pointer
@@ -640,4 +666,19 @@ internal object NodeAccess {
         val obj = result.value ?: error("Child $index does not exist")
         requireNotNull(Gd.objectGetId).invoke(obj).toLong()
     }
+}
+
+/**
+ * P5-6 — the thread the extension was initialised on, which is the engine's main thread (GDExtension initialisation
+ * runs there). Compared through `pthread_self`, rendered as text so the comparison is the same on every target's
+ * `pthread_t` representation (a pointer on Apple, an integer elsewhere).
+ */
+internal object MainThread {
+    private var recorded = ""
+
+    fun record() {
+        recorded = platform.posix.pthread_self().toString()
+    }
+
+    fun isCurrent(): Boolean = recorded.isEmpty() || platform.posix.pthread_self().toString() == recorded
 }

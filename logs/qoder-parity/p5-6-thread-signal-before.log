@@ -1,0 +1,7 @@
+ERROR: /root/ThreadSignalProbe/@Node2D@2: The caller thread can't call the function `emit_signalp()` on this node. Use `call_deferred()` or `call_deferred_thread_group()` instead.
+SCRIPT ERROR: Invalid call. Nonexistent function 'kotlin_pair (via call)' in base 'Node2D (signal_store.kt)'.
+THREAD_SIGNAL heard=[[1, 2, 1]] main=1 returned_with=[]
+THREAD_SIGNAL_FAIL B: the worker's emission was heard 0 time(s)
+THREAD_SIGNAL_FAIL B: the emission was delivered before the worker's call returned: []
+THREAD_SIGNAL_LEDGER 1 deferred=created=2
+THREAD_SIGNAL_RESULT failures=2

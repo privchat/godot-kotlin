@@ -428,6 +428,7 @@ internal object KotlinScriptType {
      * emission".
      */
     var signalEmitQuiet = 0L
+    var signalEmitDeferred = 0L
         private set
     /**
      * Arguments read out of an emission on the receiving side — one per Variant a connected closure was handed,
@@ -676,6 +677,7 @@ internal object KotlinScriptType {
             "sig_emits" -> signalEmits++
             "sig_emit_refused" -> signalEmitRefused++
             "sig_emit_quiet" -> signalEmitQuiet++
+            "sig_emit_deferred" -> signalEmitDeferred++
             "sig_reads" -> signalArgumentReads++
             "sig_arg_refused" -> signalArgumentRefusals++
             "script_methods" -> scriptMethodListCalls++
@@ -879,6 +881,7 @@ internal object KotlinScriptType {
             "prop_container_raw=$containerRaws prop_container_unheld=$containerUnheld " +
             "prop_take_dead=$takeDeads prop_write_raw_refused=$writeRawRefusals " +
             "sig_emits=$signalEmits sig_emit_refused=$signalEmitRefused sig_emit_quiet=$signalEmitQuiet " +
+            "sig_emit_deferred=$signalEmitDeferred " +
             "sig_reads=$signalArgumentReads sig_arg_refused=$signalArgumentRefusals " +
             "script_methods=$scriptMethodListCalls script_methods_appended=$scriptMethodsAppended " +
             "null_instance=$nullInstanceCalls last_create_error=$lastInstanceCreateError " +
