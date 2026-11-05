@@ -24,3 +24,6 @@ logs/development/*-ready.flag
 binding/build-*/
 examples/*/.godot/
 examples/*/addons/godot-kotlin/bin/
+
+# P5-4 — local release packages.
+dist/
