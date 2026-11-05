@@ -134,6 +134,15 @@ class Loadout : Node2D() {
 
     fun kotlin_tag(): String = "tag=" + tag.text
 
+    // P5-32 — a signal with nullable arguments: Kotlin's null arrives as GDScript's null.
+    @Signal fun found(target: Node?, count: Long?) {
+        emitSignal(::found, target, count)
+    }
+
+    fun kotlin_emit_found(withValues: Boolean) {
+        if (withValues) found(this, 3L) else found(null, null)
+    }
+
     fun kotlin_int_math(a: Int, b: Int = 4): Int = a * b
 
     fun kotlin_float_half(x: Float): Float = x / 2f

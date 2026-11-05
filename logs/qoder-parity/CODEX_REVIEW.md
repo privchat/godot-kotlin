@@ -227,3 +227,9 @@ B2 已正式提交39fbec2，工作树干净（写入本条前），STATUS已切�
 ## 心跳跟进 2026-11-03 04:12（Asia/Shanghai）
 
 B3仍在上下文整理阶段，尚无生产改动/新验收。界面无正在运行的构建工具；将已排队的B3前置验收通过“插话”送入当前轮次，确认消息进入对话。未新增重复要求、未重启隐藏CLI、未并行修改生产代码。继续等待具体实现后审阅。
+
+## 2026-11-06 用户纠正 Kotlin/Native 源码约束
+
+用户明确要求产品保持 Kotlin/Native，并指出不应出现 `@JvmInline`。P5-31 的 `generic_helpers.kt` 及其部署副本使用了该注解，P5-29 的 `binding/godot-api.gradle.kts` 也会为引擎枚举与位标志生成 `@kotlin.jvm.JvmInline`。本机已检查 Debug、Release 扩展均为 arm64 Mach-O，动态依赖未列出 JVM。P5-32 正在执行 macOS 回归，待整轮结束后优先交 Claude 修正。
+
+验收：手写、生成和部署源码都改用 Native 的 `value class`，清掉相应导入，保留值类、强类型枚举与位标志、普通辅助注解的既有语义。构建检查覆盖 Native 产品源码与生成产物，防止引入 JVM 专用注解、JVM 目标或运行时依赖。复跑辅助代码、枚举与位运算的行为探针，核验 macOS Debug／Release 原生导出。

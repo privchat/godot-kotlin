@@ -5180,8 +5180,11 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     for (argument in method.arguments) {
                         // P5-8 — a wrapped engine class or a script class is an OBJECT argument like `Node`: the
                         // emission writes its instance id, and the published metadata type is OBJECT.
-                        val objectArgument = argument.type in wrappedClassTypes || argument.type in scriptClassIndex
-                        if (argument.type !in signalArgumentTypes && !objectArgument) {
+                        // P5-32 — a nullable argument (`target: Node?`, `count: Long?`) emits NIL for Kotlin's null;
+                        // the rule is the non-null type's, applied to what is left after the `?`.
+                        val baseType = argument.type.removeSuffix("?")
+                        val objectArgument = baseType in wrappedClassTypes || baseType in scriptClassIndex
+                        if (baseType !in signalArgumentTypes && !objectArgument) {
                             body.failAt(
                                 parsed.nameToken,
                                 "signal argument `${argument.name}: ${argument.type}` of `${method.name}` cannot be " +
@@ -6113,7 +6116,14 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
     line("    ),")
     line("    signals = listOf(")
     for (signal in script.signals) {
-        val args = signal.arguments.joinToString(", ") { "ScriptArg(\"${it.name}\", ${types.getValue(it.type).variantEnum})" }
+        // P5-32 — a nullable value argument is published as Variant (NIL), as a nullable value parameter is; a
+        // nullable object keeps its OBJECT type, whose value may already be null.
+        val args = signal.arguments.joinToString(", ") {
+            val base = it.type.removeSuffix("?")
+            val published = if (it.type.endsWith("?") && !isNullableObject(it.type)) "GDEXTENSION_VARIANT_TYPE_NIL"
+                else types.getValue(base).variantEnum
+            "ScriptArg(\"${it.name}\", $published)"
+        }
         line("        ScriptSignal(\"${signal.name}\", listOf($args), line = ${signal.line}),")
     }
     line("    ),")

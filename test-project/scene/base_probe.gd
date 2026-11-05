@@ -469,6 +469,19 @@ func _group_script_enums() -> void:
 		if entry["name"] == "kotlin_int_math":
 			_check(entry["default_args"] == [4] and entry["args"][0]["type"] == TYPE_INT and entry["return"]["type"] == TYPE_INT, "H",
 				"kotlin_int_math metadata %s" % str(entry))
+	# P5-32 — nullable signal arguments: the published types, and both a full and an all-null emission.
+	var heard := []
+	loadout.connect("found", func(target, count): heard.append([target, count]))
+	loadout.call("kotlin_emit_found", true)
+	loadout.call("kotlin_emit_found", false)
+	_check(heard.size() == 2 and heard[0][0] == loadout and heard[0][1] == 3 and heard[1][0] == null and heard[1][1] == null, "H",
+		"the found emissions arrived as %s" % str(heard))
+	var found_info := {}
+	for entry in loadout.get_signal_list():
+		if entry["name"] == "found":
+			found_info = entry
+	_check(found_info.has("args") and found_info["args"][0]["type"] == TYPE_OBJECT and found_info["args"][1]["type"] == TYPE_NIL, "H",
+		"the found signal metadata %s" % str(found_info))
 	# Save → reload: the scene file stores the ordinal.
 	var root := Node2D.new()
 	var copy := Node2D.new()
