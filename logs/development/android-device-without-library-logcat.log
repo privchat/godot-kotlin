@@ -1,38 +1,38 @@
 --------- beginning of main
-11-05 13:55:48.923  7722  7722 V Godot   : Initializing Godot plugin registry
-11-05 13:55:48.938  7722  7722 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=signal_args_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
-11-05 13:55:48.956  7722  7722 V Godot   : Godot native layer initialization completed: true
-11-05 13:55:48.956  7722  7722 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=signal_args_probe, --xr-mode, off, --fullscreen]
-11-05 13:55:49.003  7722  7722 E godot   : ERROR: Can't open dynamic library: addons/godot-kotlin/bin/debug/libNOT_BUILT_kotlin_binding.so. Error: dlopen failed: file offset for the library "libNOT_BUILT_kotlin_binding.so" >= file size: 0 >= 0.
-11-05 13:55:49.003  7722  7722 E godot   :    at: open_dynamic_library (platform/android/os_android.cpp:264)
-11-05 13:55:49.003  7722  7722 E godot   : ERROR: Can't open GDExtension dynamic library: 'res://addons/godot-kotlin/godot_kotlin.gdextension'.
-11-05 13:55:49.003  7722  7722 E godot   :    at: open_library (core/extension/gdextension.cpp:809)
-11-05 13:55:49.003  7722  7722 E godot   : ERROR: Error loading extension: 'res://addons/godot-kotlin/godot_kotlin.gdextension'.
-11-05 13:55:49.003  7722  7722 E godot   :    at: load_extensions (core/extension/gdextension_manager.cpp:339)
-11-05 13:55:49.014  7722  7722 V Godot   : Godot native layer setup completed
-11-05 13:55:49.015  7722  7722 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (cbdb4a92-cc16-41ae-b9b3-8872094b2d4d id=0x7f07002c)
-11-05 13:55:49.037  7722  7722 D Godot   : Render view should be transparent: false
-11-05 13:55:49.037  7722  7722 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
-11-05 13:55:49.038  7722  7722 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
-11-05 13:55:49.038  7722  7722 D Godot   : renderingDevice: opengl3 (ProjectSettings)
-11-05 13:55:49.038  7722  7722 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
-11-05 13:55:49.057  7722  7722 V Godot   : OnStart: GodotFragment{d4f9531} (cbdb4a92-cc16-41ae-b9b3-8872094b2d4d id=0x7f07002c)
-11-05 13:55:49.061  7722  7722 V Godot   : OnResume: GodotFragment{d4f9531} (cbdb4a92-cc16-41ae-b9b3-8872094b2d4d id=0x7f07002c)
-11-05 13:55:49.141  7722  7745 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
-11-05 13:55:49.254  7722  7745 E godot   : WARNING: Failed to load cached shader, recompiling.
-11-05 13:55:49.254  7722  7745 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
-11-05 13:55:50.249  7722  7745 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
-11-05 13:55:50.256  7722  7745 I godot   :
-11-05 13:55:50.389  7722  7745 E godot   : SCRIPT ERROR: Parse Error: Identifier "KotlinScript" not declared in the current scope.
-11-05 13:55:50.389  7722  7745 E godot   :    at: GDScript::reload (res://scene/probe_result.gd:33)
-11-05 13:55:50.389  7722  7745 E godot   : SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
-11-05 13:55:50.389  7722  7745 E godot   :    at: GDScript::reload (res://scene/simulator_acceptance.gd:0)
-11-05 13:55:50.389  7722  7745 E godot   : ERROR: Failed to load script "res://scene/simulator_acceptance.gd" with error "Compilation failed".
-11-05 13:55:50.389  7722  7745 E godot   :    at: load (modules/gdscript/gdscript_resource_format.cpp:50)
-11-05 13:55:50.389  7722  7745 V Godot   : OnGodotSetupCompleted
-11-05 13:55:50.390  7722  7745 E godot   : SCRIPT ERROR: Invalid call. Nonexistent function 'requested' in base 'GDScript'.
-11-05 13:55:50.390  7722  7745 E godot   :    at: _ready (res://scene/simulator_acceptance.gd:10)
-11-05 13:55:50.390  7722  7745 E godot   :    GDScript backtrace (most recent call first):
-11-05 13:55:50.390  7722  7745 E godot   :        [0] _ready (res://scene/simulator_acceptance.gd:10)
-11-05 13:55:50.390  7722  7745 V Godot   : OnGodotMainLoopStarted
+11-05 14:10:13.815 11094 11094 V Godot   : Initializing Godot plugin registry
+11-05 14:10:13.824 11094 11094 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=signal_args_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+11-05 14:10:13.843 11094 11094 V Godot   : Godot native layer initialization completed: true
+11-05 14:10:13.843 11094 11094 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=signal_args_probe, --xr-mode, off, --fullscreen]
+11-05 14:10:13.864 11094 11094 E godot   : ERROR: Can't open dynamic library: addons/godot-kotlin/bin/debug/libNOT_BUILT_kotlin_binding.so. Error: dlopen failed: file offset for the library "libNOT_BUILT_kotlin_binding.so" >= file size: 0 >= 0.
+11-05 14:10:13.864 11094 11094 E godot   :    at: open_dynamic_library (platform/android/os_android.cpp:264)
+11-05 14:10:13.864 11094 11094 E godot   : ERROR: Can't open GDExtension dynamic library: 'res://addons/godot-kotlin/godot_kotlin.gdextension'.
+11-05 14:10:13.864 11094 11094 E godot   :    at: open_library (core/extension/gdextension.cpp:809)
+11-05 14:10:13.864 11094 11094 E godot   : ERROR: Error loading extension: 'res://addons/godot-kotlin/godot_kotlin.gdextension'.
+11-05 14:10:13.864 11094 11094 E godot   :    at: load_extensions (core/extension/gdextension_manager.cpp:339)
+11-05 14:10:13.866 11094 11094 V Godot   : Godot native layer setup completed
+11-05 14:10:13.866 11094 11094 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (6fae711d-77a5-42e2-b5b0-3427ef8972c7 id=0x7f07002c)
+11-05 14:10:13.879 11094 11094 D Godot   : Render view should be transparent: false
+11-05 14:10:13.879 11094 11094 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
+11-05 14:10:13.879 11094 11094 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
+11-05 14:10:13.879 11094 11094 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+11-05 14:10:13.879 11094 11094 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+11-05 14:10:13.891 11094 11094 V Godot   : OnStart: GodotFragment{d4f9531} (6fae711d-77a5-42e2-b5b0-3427ef8972c7 id=0x7f07002c)
+11-05 14:10:13.896 11094 11094 V Godot   : OnResume: GodotFragment{d4f9531} (6fae711d-77a5-42e2-b5b0-3427ef8972c7 id=0x7f07002c)
+11-05 14:10:13.967 11094 11116 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+11-05 14:10:14.103 11094 11116 E godot   : WARNING: Failed to load cached shader, recompiling.
+11-05 14:10:14.103 11094 11116 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
+11-05 14:10:15.060 11094 11116 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
+11-05 14:10:15.067 11094 11116 I godot   :
+11-05 14:10:15.207 11094 11116 E godot   : SCRIPT ERROR: Parse Error: Identifier "KotlinScript" not declared in the current scope.
+11-05 14:10:15.207 11094 11116 E godot   :    at: GDScript::reload (res://scene/probe_result.gd:33)
+11-05 14:10:15.207 11094 11116 E godot   : SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+11-05 14:10:15.207 11094 11116 E godot   :    at: GDScript::reload (res://scene/simulator_acceptance.gd:0)
+11-05 14:10:15.207 11094 11116 E godot   : ERROR: Failed to load script "res://scene/simulator_acceptance.gd" with error "Compilation failed".
+11-05 14:10:15.207 11094 11116 E godot   :    at: load (modules/gdscript/gdscript_resource_format.cpp:50)
+11-05 14:10:15.207 11094 11116 V Godot   : OnGodotSetupCompleted
+11-05 14:10:15.208 11094 11116 E godot   : SCRIPT ERROR: Invalid call. Nonexistent function 'requested' in base 'GDScript'.
+11-05 14:10:15.208 11094 11116 E godot   :    at: _ready (res://scene/simulator_acceptance.gd:10)
+11-05 14:10:15.208 11094 11116 E godot   :    GDScript backtrace (most recent call first):
+11-05 14:10:15.208 11094 11116 E godot   :        [0] _ready (res://scene/simulator_acceptance.gd:10)
+11-05 14:10:15.208 11094 11116 V Godot   : OnGodotMainLoopStarted
 DEVELOPMENT_EXIT_CODE=0

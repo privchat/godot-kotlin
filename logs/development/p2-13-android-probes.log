@@ -1,0 +1,94 @@
+android device: emulator-5554 booted, adbd rooted (uid 0)
+Build and deployment verified: 56b4e6bf79cb7b40
+Android deployment verified: debug ad92322f219816fa (16,503,696 B, 9498 kfun, DWARF=True), release 9b726e4504fb2d7a (8,772,296 B, 2647 kfun, DWARF=False)
+android export negative pass: exit 0, the packed library is a 0-byte stand-in and the log names it -> logs/development/android-export-without-library.log
+NOTE: Android cross-variant checks skipped: project 682cb473695f71f1 against a current 7ae272f239daccc6, its library deployment is no longer the deployed one — re-export both variants after touching a source
+android debug product: KotlinPreview.apk 44,424,767 B packs lib/arm64-v8a/libgodot_kotlin_binding.so at 16,503,696 B (sha ad92322f219816fa, stored uncompressed), 217 asset entries, no 34-file Kotlin source set, signed with c676c046953d90ff -> logs/development/android-export.json
+NOTE: Android cross-variant checks skipped: project 682cb473695f71f1 against a current 7ae272f239daccc6, its library deployment is no longer the deployed one — re-export both variants after touching a source
+android debug product: KotlinPreview.apk 44,424,767 B packs lib/arm64-v8a/libgodot_kotlin_binding.so at 16,503,696 B (sha ad92322f219816fa, stored uncompressed), 217 asset entries, no 34-file Kotlin source set, signed with c676c046953d90ff -> logs/development/android-gui-export.json
+NOTE: Android cross-variant checks skipped: project 682cb473695f71f1 against a current 7ae272f239daccc6, its library deployment is no longer the deployed one — re-export both variants after touching a source
+NOTE: Android cross-variant checks skipped: project 682cb473695f71f1 against a current 7ae272f239daccc6, its library deployment is no longer the deployed one — re-export both variants after touching a source
+NOTE: Android cross-variant checks skipped: project 682cb473695f71f1 against a current 7ae272f239daccc6, its library deployment is no longer the deployed one — re-export both variants after touching a source
+NOTE: Android cross-variant checks skipped: project 682cb473695f71f1 against a current 7ae272f239daccc6, its library deployment is no longer the deployed one — re-export both variants after touching a source
+NOTE: Android cross-variant checks skipped: project 682cb473695f71f1 against a current 7ae272f239daccc6, its library deployment is no longer the deployed one — re-export both variants after touching a source
+NOTE: Android cross-variant checks skipped: project 682cb473695f71f1 against a current 7ae272f239daccc6, its library deployment is no longer the deployed one — re-export both variants after touching a source
+NOTE: Android cross-variant checks skipped: project 682cb473695f71f1 against a current 7ae272f239daccc6, its library deployment is no longer the deployed one — re-export both variants after touching a source
+NOTE: Android cross-variant checks skipped: project 682cb473695f71f1 against a current 7ae272f239daccc6, its library deployment is no longer the deployed one — re-export both variants after touching a source
+NOTE: Android cross-variant checks skipped: project 682cb473695f71f1 against a current 7ae272f239daccc6, its library deployment is no longer the deployed one — re-export both variants after touching a source
+NOTE: Android cross-variant checks skipped: project 682cb473695f71f1 against a current 7ae272f239daccc6, its library deployment is no longer the deployed one — re-export both variants after touching a source
+NOTE: Android cross-variant checks skipped: project 682cb473695f71f1 against a current 7ae272f239daccc6, its library deployment is no longer the deployed one — re-export both variants after touching a source
+NOTE: Android cross-variant checks skipped: project 682cb473695f71f1 against a current 7ae272f239daccc6, its library deployment is no longer the deployed one — re-export both variants after touching a source
+NOTE: Android cross-variant checks skipped: project 682cb473695f71f1 against a current 7ae272f239daccc6, its library deployment is no longer the deployed one — re-export both variants after touching a source
+NOTE: Android cross-variant checks skipped: project 682cb473695f71f1 against a current 7ae272f239daccc6, its library deployment is no longer the deployed one — re-export both variants after touching a source
+NOTE: Android cross-variant checks skipped: project 682cb473695f71f1 against a current 7ae272f239daccc6, its library deployment is no longer the deployed one — re-export both variants after touching a source
+android-device-acceptance: the product runs the game preview on device with failures=0 and holds the frame logs/development/android-device-acceptance.png (2400x1080, focus Window{f401ba3 u0 io.godotkotlin.preview/com.godot.game.GodotAppLauncher})
+android-device-without-library: the product with a 0-byte library names what it could not open, prints no verdict and writes no result file (0 SIMULATOR_FAIL line(s) on the way)
+android-device-defect_probe: passed
+android-device-defect_probe: passed on device (2.85s, pid 11172)
+android-device-callable_probe: passed
+android-device-callable_probe: passed on device (2.31s, pid 11286)
+android-device-object_list_probe: passed
+android-device-object_list_probe: passed on device (2.3s, pid 11369)
+android-device-signal_args_probe: passed
+android-device-signal_args_probe: passed on device (2.31s, pid 11458)
+android-device-boundary_probe: passed
+android-device-boundary_probe: passed on device (2.33s, pid 11542)
+android-device-member_probe: passed
+android-device-member_probe: passed on device (2.31s, pid 11627)
+android-device-api_probe: passed
+android-device-api_probe: passed on device (2.83s, pid 11710)
+android-device-syntax_probe: passed
+android-device-syntax_probe: passed on device (2.3s, pid 11801)
+android-device-chain_probe: passed
+android-device-chain_probe: passed on device (2.32s, pid 11893)
+android-device-arity_probe: passed
+android-device-arity_probe: passed on device (2.3s, pid 11982)
+android-device-sourceless_probe: passed
+android-device-sourceless_probe: passed on device (2.33s, pid 12064)
+android-device-export_probe: passed
+android-device-export_probe: passed on device (3.37s, pid 12156)
+android-device-debugger_probe: passed
+android-device-debugger_probe: passed on device (2.33s, pid 12246)
+android-device-math_probe: passed
+android-device-math_probe: passed on device (2.86s, pid 12332)
+android-device-game_probe: passed
+android-device-game_probe: passed on device (5.0s, pid 12417)
+Build and deployment verified: 56b4e6bf79cb7b40
+Android deployment verified: debug ad92322f219816fa (16,503,696 B, 9498 kfun, DWARF=True), release 9b726e4504fb2d7a (8,772,296 B, 2647 kfun, DWARF=False)
+android-release export negative pass: exit 0, the packed library is a 0-byte stand-in and the log names it -> logs/development/android-release-export-without-library.log
+android release product: KotlinPreview.apk 35,101,792 B packs lib/arm64-v8a/libgodot_kotlin_binding.so at 8,772,296 B (sha 9b726e4504fb2d7a, stored uncompressed), 217 asset entries, no 34-file Kotlin source set, signed with c93afb56e4e6df68 -> logs/development/android-release-export.json
+android release product: KotlinPreview.apk 35,101,792 B packs lib/arm64-v8a/libgodot_kotlin_binding.so at 8,772,296 B (sha 9b726e4504fb2d7a, stored uncompressed), 217 asset entries, no 34-file Kotlin source set, signed with c93afb56e4e6df68 -> logs/development/android-release-gui-export.json
+android-release-device-acceptance: the product runs the game preview on device with failures=0 and holds the frame logs/development/android-release-device-acceptance.png (2400x1080, focus Window{1f61c4d u0 io.godotkotlin.preview/com.godot.game.GodotAppLauncher})
+android-release-device-without-library: the product with a 0-byte library names what it could not open, prints no verdict and writes no result file (8 SIMULATOR_FAIL line(s) on the way)
+android-release-device-defect_probe: passed
+android-release-device-defect_probe: passed on device (2.37s, pid 12794)
+android-release-device-callable_probe: passed
+android-release-device-callable_probe: passed on device (1.78s, pid 12903)
+android-release-device-object_list_probe: passed
+android-release-device-object_list_probe: passed on device (1.82s, pid 12993)
+android-release-device-signal_args_probe: passed
+android-release-device-signal_args_probe: passed on device (2.36s, pid 13082)
+android-release-device-boundary_probe: passed
+android-release-device-boundary_probe: passed on device (1.8s, pid 13164)
+android-release-device-member_probe: passed
+android-release-device-member_probe: passed on device (2.37s, pid 13244)
+android-release-device-api_probe: passed
+android-release-device-api_probe: passed on device (2.32s, pid 13330)
+android-release-device-syntax_probe: passed
+android-release-device-syntax_probe: passed on device (1.79s, pid 13413)
+android-release-device-chain_probe: passed
+android-release-device-chain_probe: passed on device (1.8s, pid 13498)
+android-release-device-arity_probe: passed
+android-release-device-arity_probe: passed on device (1.77s, pid 13584)
+android-release-device-sourceless_probe: passed
+android-release-device-sourceless_probe: passed on device (2.31s, pid 13676)
+android-release-device-export_probe: passed
+android-release-device-export_probe: passed on device (2.33s, pid 13758)
+android-release-device-debugger_probe: passed
+android-release-device-debugger_probe: passed on device (1.79s, pid 13842)
+android-release-device-math_probe: passed
+android-release-device-math_probe: passed on device (1.77s, pid 13930)
+android-release-device-game_probe: passed
+android-release-device-game_probe: passed on device (4.48s, pid 14015)
+android device ledger: 30 scene sessions, both variants' acceptance with a captured frame and both 0-byte-library negatives -> logs/development/android-probes.json
+EXIT=0

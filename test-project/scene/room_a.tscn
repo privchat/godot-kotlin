@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[node name="RoomA" type="Node2D"]
+
+[node name="Door" type="Marker2D" parent="."]
+
+[node name="Sign" type="Label" parent="."]
+text = "A"

@@ -1,0 +1,7 @@
+# Red evidence for P2-13 (item-70 game paths from Kotlin), coverage report committed at HEAD 4042a71:
+ResourceSaver ABSENT
+PackedScene ABSENT
+InputEventMouse ABSENT
+InputEventMouseButton ABSENT
+totals {'classes': 52, 'membersListed': 2557, 'methodsTotal': 2069, 'methodsGenerated': 1017, 'methodsCoveredByProperty': 805, 'methodsSkipped': 247, 'propertiesTotal': 488, 'propertiesGenerated': 406, 'propertiesSkipped': 82}
+# Without these a Kotlin script could not save a resource, instance a scene or build a mouse event; level_store.kt does not compile against HEAD's surface.

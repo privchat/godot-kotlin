@@ -112,6 +112,8 @@ val apiClasses = listOf(
     "MainLoop", "SceneTree", "Viewport", "Window", "Node3D", "PhysicsBody2D", "StaticBody2D", "CharacterBody2D",
     "RigidBody2D", "CollisionShape2D", "Shape2D", "RectangleShape2D", "CircleShape2D", "KinematicCollision2D",
     "InputEventFromWindow", "InputEventWithModifiers", "InputEventKey",
+    // P2-13 — what the item-70 game paths need from Kotlin: saving resources, instancing scenes, mouse input.
+    "ResourceSaver", "PackedScene", "InputEventMouse", "InputEventMouseButton",
 )
 
 /**
@@ -143,6 +145,8 @@ val generatedWrappers = listOf(
     "MainLoop", "SceneTree", "Viewport", "Window", "Node3D", "PhysicsBody2D", "StaticBody2D", "CharacterBody2D",
     "RigidBody2D", "CollisionShape2D", "Shape2D", "RectangleShape2D", "CircleShape2D", "KinematicCollision2D",
     "InputEventFromWindow", "InputEventWithModifiers", "InputEventKey",
+    // P2-13 — what the item-70 game paths need from Kotlin: saving resources, instancing scenes, mouse input.
+    "ResourceSaver", "PackedScene", "InputEventMouse", "InputEventMouseButton",
 )
 
 val apiScalarToKotlin = mapOf(
@@ -221,6 +225,8 @@ val knownObjectTypes = setOf(
     "MainLoop", "SceneTree", "Viewport", "Window", "Node3D", "PhysicsBody2D", "StaticBody2D", "CharacterBody2D",
     "RigidBody2D", "CollisionShape2D", "Shape2D", "RectangleShape2D", "CircleShape2D", "KinematicCollision2D",
     "InputEventFromWindow", "InputEventWithModifiers", "InputEventKey",
+    // P2-13 — what the item-70 game paths need from Kotlin: saving resources, instancing scenes, mouse input.
+    "ResourceSaver", "PackedScene", "InputEventMouse", "InputEventMouseButton",
 )
 
 // --- reading the dump ---------------------------------------------------------------------------------
@@ -510,7 +516,7 @@ fun wrapperName(type: String): String? =
  * value — nothing constructs, wraps or downcasts to one — so [wrapperName] answers null for these and a member that
  * takes or answers one stays skipped with the usual "no wrapper" reason.
  */
-val apiSingletons = setOf("Engine", "OS", "Time", "Input", "InputMap", "ResourceLoader")
+val apiSingletons = setOf("Engine", "OS", "Time", "Input", "InputMap", "ResourceLoader", "ResourceSaver")
 
 /** Whether an engine class's instances are reference counted, walking `inherits` because the dump states the flag once. */
 fun isRefCountedClass(api: Map<String, ApiClass>, type: String): Boolean {

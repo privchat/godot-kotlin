@@ -4,6 +4,16 @@ OpenGL API OpenGL ES 3.0 APPLE-24.0.2 - Compatibility - Using Device: Apple Inc.
 PROBE_REQUEST channel=env scene=game_probe
 GAME_BEGIN godot=4.8-beta2 (custom_build)
 GAME_STATE=script=Runner frames=119 x=179.99948120117188 wall=true collisions_seen=true entered=Runner;
+WARNING: core/input/input.cpp:1648:parse_input_event(): An input event object is being parsed more than once in the same frame, which is unsafe.
+If you are generating events in a script, you have to instantiate a new event instead of sending the same one more than once, unless the original one was sent on an earlier frame.
+You can call duplicate() on the event to get a new instance with identical values. An input event object is being parsed more than once in the same frame, which is unsafe.
+If you are generating events in a script, you have to instantiate a new event instead of sending the same one more than once, unless the original one was sent on an earlier frame.
+You can call duplicate() on the event to get a new instance with identical values.
+     GDScript backtrace (most recent call first):
+         [0] _level_paths (res://scene/game_probe.gd:73)
+         [1] _ready (res://scene/game_probe.gd:52)
+     Kotlin backtrace (most recent call first):
+         [0] kotlin_input (res://sc<…>
 GAME_RESULT failures=0
 PROBE_REQUEST channel=env scene=game_probe
 PROBE_CLEANUP scene=game_probe failures=0
@@ -20,4 +30,4 @@ PROBE_CLEANUP scene=game_probe failures=0
 [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
 [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
 [godot-kotlin] automatic Kotlin resource loader started
-2026-11-05 13:53:04.021 KotlinPreview[22713:11764111] Setting up an OpenGL ES 3.0 context.
+2026-11-05 14:07:29.557 KotlinPreview[28139:11801306] Setting up an OpenGL ES 3.0 context.

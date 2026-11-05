@@ -52,7 +52,7 @@
 - [x] **P0-5 续二：Android 产品不得打进旧库；失败报文只能引本次运行自己的捕获**（已闭合@2026-11-05，红例 `logs/qoder-parity/p0-5-android-stale-library.log`）：① `android_emulator.prepare()` 原来只 `export_android` 不构建，而 Android `.so` 没有 build-id、身份只有 sha256，`export_android` 拿部署目录的 sha 去比 `deployment-android.json`（`dev.py:3931-3935`）**查不出陈旧**——一份旧库配一份旧记录是完美自洽的。实测后果：产品打进的是 P0-1 之前链接的库（`f0b711b971ed4c3e`、10,859,592 B、6005 个 kfun，对新库 `19c478fc7bb33da0`、11,741,888 B、6656 个 kfun），设备答 `SCRIPT ERROR: Invalid call. Nonexistent function 'slot_read (via call)'`、`api_probe` 180 s 超时。修法是让 `prepare()` 先 `dev.build()` + `dev.build_android()` 再导出（`android_emulator.py:178-179`），与 `ios_simulator.build()` 完全对称；重跑 24/24 全绿。② `run_scene()` 原来在 `wait_for_file()` 之后才 `logcat()`，超时路径上 `logs/development/<name>.log` 还是**上一次**同名场景留下的文件，于是 `scenes()` 拿着前一天的 1 行去描述本次印了 4 行的产品。现把 `logcat` 移进 `finally`（`android_emulator.py:214`），并让 `scenes()` 的那段"记进 `ANDROID_RELEASE_ERROR_LINES`"建议只在**比较本身失败**时才出现（`:254-259`），否则会把读者引向错误的原因。
 
 - [x] **P2-12 用户遗留的 KotlinFormatLoader 不再让退出 SIGSEGV**（已闭合@2026-11-05，部署摘要 `26c5adf4ca1d4734`）：卸载前回收用户残留实例并点名报告；`check` 常设 `leaked-loader`。
-- [ ] 其它扩展类（KotlinScript、语言对象）被用户代码遗留引用时的同类回收；移动端产物中的同场景。
+- [ ] 其它扩展类（KotlinScript、语言对象）被用户代码遗留引用时的同类回收（Engine 元数据里遗留 KotlinScript 已测 exit 0，不复现）；移动端产物中的同场景。
 
 ## P1：标准 Kotlin 源码与可扩展绑定地基（接续B5）
 
@@ -95,7 +95,8 @@
   - [ ] 其余单例与 3D/UI 类、RID、类型化枚举常量；数学元素列表导出；物理步内运动验收（P2 第 70 条游戏路径）。
 - [ ] 按真实游戏路径逐批验收：资源加载/文件→输入与2D/3D→动画→物理信号和查询→音频→UI。至少各一条完整创建/加载→调用→引擎读回→销毁/切场景链；生成数量不等于行为通过。
   - [x] **物理步/触发器/碰撞（P2-11）**（已闭合@2026-11-05，部署摘要 `f8c7fa231344fed7`）：game_probe 进 PROBES，三端 Debug/Release 同一结果。
-  - [ ] 资源加载/保存、输入注入、动画、音频、UI 交互、切场景。
+  - [x] **资源存读/输入注入/动画/音频/UI 点击/换关卡（P2-13）**（已闭合@2026-11-05，部署摘要 `56b4e6bf79cb7b40`）：game_probe D–I 三端 Debug/Release 全绿。
+  - [ ] 3D 路径（Node3D 物理/相机）、`change_scene_to_*` 整场景切换（需要探针存活方案）、多点触控/手柄输入。
 - [ ] bind尾参进入SignalArgs、deferred/one-shot/persist组合、信号Callable retainFor；非主线程引擎调用明确拒绝或安全投递，补并发取还与压力场景。
 
 ## P3：编辑器日常工作流

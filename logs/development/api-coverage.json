@@ -3,8 +3,8 @@
   "apiVersion": "4.8-beta2",
   "handWrittenHashesChecked": 24,
   "manifest": {
-    "input": "07998b21595366a75caba5ef3c026027e8663d5607867dbe99788c63a70f2a31",
-    "generated": "f394aa57beb575ca81791348ba393dcb86d1248c674ec35e5b4ff88455cc1a4c",
+    "input": "49e0d79bd173e069e64ab3bd8370511289e3cbcb9b2990f7c303b4afeccf2454",
+    "generated": "d4ad2247db199f1ade09149d5c1ff44255b0f80e18379571751a464b435455b9",
     "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
   },
   "classes": [
@@ -2166,7 +2166,7 @@
       "wrapper": "SceneTree",
       "wrapperKind": "class",
       "inherits": "MainLoop",
-      "methods": { "total": 47, "generated": 19, "coveredByProperty": 20, "skipped": { "argument multiplayer: MultiplayerAPI has no wrapper yet": 1, "argument packed_scene: PackedScene": 1, "return MultiplayerAPI has no wrapper yet": 1, "return type SceneTreeTimer": 1, "return type typedarray::Node": 1, "return type typedarray::Tween": 1, "vararg": 2 } },
+      "methods": { "total": 47, "generated": 20, "coveredByProperty": 20, "skipped": { "argument multiplayer: MultiplayerAPI has no wrapper yet": 1, "return MultiplayerAPI has no wrapper yet": 1, "return type SceneTreeTimer": 1, "return type typedarray::Node": 1, "return type typedarray::Tween": 1, "vararg": 2 } },
       "properties": { "total": 11, "generated": 10, "skipped": { "getter get_root returns Window": 1 } },
       "members": [
         { "kind": "property", "name": "auto_accept_quit", "status": "generated", "signature": "property SceneTree.auto_accept_quit: bool get=is_auto_accept_quit set=set_auto_accept_quit", "reason": null, "kotlin": "var SceneTree.autoAcceptQuit: Boolean" },
@@ -2184,7 +2184,7 @@
         { "kind": "method", "name": "call_group_flags", "status": "skipped", "signature": "method SceneTree.call_group_flags(int flags, StringName group, StringName method): void #1527739229 [vararg]", "reason": "vararg", "kotlin": null },
         { "kind": "method", "name": "change_scene_to_file", "status": "generated", "signature": "method SceneTree.change_scene_to_file(String path): enum::Error #166001499", "reason": null, "kotlin": "fun SceneTree.changeSceneToFile(path: String): Long" },
         { "kind": "method", "name": "change_scene_to_node", "status": "generated", "signature": "method SceneTree.change_scene_to_node(Node node): enum::Error #2584678054", "reason": null, "kotlin": "fun SceneTree.changeSceneToNode(node: Node): Long" },
-        { "kind": "method", "name": "change_scene_to_packed", "status": "skipped", "signature": "method SceneTree.change_scene_to_packed(PackedScene packed_scene): enum::Error #107349098", "reason": "argument packed_scene: PackedScene", "kotlin": null },
+        { "kind": "method", "name": "change_scene_to_packed", "status": "generated", "signature": "method SceneTree.change_scene_to_packed(PackedScene packed_scene): enum::Error #107349098", "reason": null, "kotlin": "fun SceneTree.changeSceneToPacked(packedScene: PackedScene): Long" },
         { "kind": "method", "name": "create_timer", "status": "skipped", "signature": "method SceneTree.create_timer(float time_sec, bool process_always = true, bool process_in_physics = false, bool ignore_time_scale = false): SceneTreeTimer #2709170273", "reason": "return type SceneTreeTimer", "kotlin": null },
         { "kind": "method", "name": "create_tween", "status": "generated", "signature": "method SceneTree.create_tween(): Tween #3426978995", "reason": null, "kotlin": "fun SceneTree.createTween(owner: godot.scripting.GodotScript): Tween?" },
         { "kind": "method", "name": "get_current_scene", "status": "coveredByProperty", "signature": "method SceneTree.get_current_scene(): Node #3160264692 [const]", "reason": "accessor of the generated property `current_scene`", "kotlin": null },
@@ -3084,12 +3084,84 @@
         { "kind": "method", "name": "set_pressed", "status": "coveredByProperty", "signature": "method InputEventKey.set_pressed(bool pressed): void #2586408642", "reason": "accessor of the generated property `pressed`", "kotlin": null },
         { "kind": "method", "name": "set_unicode", "status": "coveredByProperty", "signature": "method InputEventKey.set_unicode(int unicode): void #1286410249", "reason": "accessor of the generated property `unicode`", "kotlin": null }
       ]
+    },
+    {
+      "name": "ResourceSaver",
+      "wrapper": "ResourceSaver",
+      "wrapperKind": "class",
+      "inherits": "Object",
+      "methods": { "total": 6, "generated": 4, "coveredByProperty": 0, "skipped": { "argument format_saver: ResourceFormatSaver": 2 } },
+      "properties": { "total": 0, "generated": 0, "skipped": {} },
+      "members": [
+        { "kind": "method", "name": "add_resource_format_saver", "status": "skipped", "signature": "method ResourceSaver.add_resource_format_saver(ResourceFormatSaver format_saver, bool at_front = false): void #362894272", "reason": "argument format_saver: ResourceFormatSaver", "kotlin": null },
+        { "kind": "method", "name": "get_recognized_extensions", "status": "generated", "signature": "method ResourceSaver.get_recognized_extensions(Resource type): PackedStringArray #4223597960", "reason": null, "kotlin": "fun ResourceSaver.getRecognizedExtensions(type: Resource): List<String>" },
+        { "kind": "method", "name": "get_resource_id_for_path", "status": "generated", "signature": "method ResourceSaver.get_resource_id_for_path(String path, bool generate = false): int #150756522", "reason": null, "kotlin": "fun ResourceSaver.getResourceIdForPath(path: String, generate: Boolean = false): Long" },
+        { "kind": "method", "name": "remove_resource_format_saver", "status": "skipped", "signature": "method ResourceSaver.remove_resource_format_saver(ResourceFormatSaver format_saver): void #3373026878", "reason": "argument format_saver: ResourceFormatSaver", "kotlin": null },
+        { "kind": "method", "name": "save", "status": "generated", "signature": "method ResourceSaver.save(Resource resource, String path = \"\", bitfield::ResourceSaver.SaverFlags flags = 0): enum::Error #2983274697", "reason": null, "kotlin": "fun ResourceSaver.save(resource: Resource, path: String = \"\", flags: Long = 0L): Long" },
+        { "kind": "method", "name": "set_uid", "status": "generated", "signature": "method ResourceSaver.set_uid(String resource, int uid): enum::Error #993915709", "reason": null, "kotlin": "fun ResourceSaver.setUid(resource: String, uid: Long): Long" }
+      ]
+    },
+    {
+      "name": "PackedScene",
+      "wrapper": "PackedScene",
+      "wrapperKind": "class",
+      "inherits": "Resource",
+      "methods": { "total": 4, "generated": 3, "coveredByProperty": 0, "skipped": { "return type SceneState": 1 } },
+      "properties": { "total": 0, "generated": 0, "skipped": {} },
+      "members": [
+        { "kind": "method", "name": "can_instantiate", "status": "generated", "signature": "method PackedScene.can_instantiate(): bool #36873697 [const]", "reason": null, "kotlin": "fun PackedScene.canInstantiate(): Boolean" },
+        { "kind": "method", "name": "get_state", "status": "skipped", "signature": "method PackedScene.get_state(): SceneState #3479783971 [const]", "reason": "return type SceneState", "kotlin": null },
+        { "kind": "method", "name": "instantiate", "status": "generated", "signature": "method PackedScene.instantiate(enum::PackedScene.GenEditState edit_state = 0): Node #2628778455 [const]", "reason": null, "kotlin": "fun PackedScene.instantiate(editState: Long = 0L): Node?" },
+        { "kind": "method", "name": "pack", "status": "generated", "signature": "method PackedScene.pack(Node path): enum::Error #2584678054", "reason": null, "kotlin": "fun PackedScene.pack(path: Node): Long" }
+      ]
+    },
+    {
+      "name": "InputEventMouse",
+      "wrapper": "InputEventMouse",
+      "wrapperKind": "class",
+      "inherits": "InputEventWithModifiers",
+      "methods": { "total": 6, "generated": 0, "coveredByProperty": 6, "skipped": {} },
+      "properties": { "total": 3, "generated": 3, "skipped": {} },
+      "members": [
+        { "kind": "property", "name": "button_mask", "status": "generated", "signature": "property InputEventMouse.button_mask: int get=get_button_mask set=set_button_mask", "reason": null, "kotlin": "var InputEventMouse.buttonMask: Long" },
+        { "kind": "property", "name": "global_position", "status": "generated", "signature": "property InputEventMouse.global_position: Vector2 get=get_global_position set=set_global_position", "reason": null, "kotlin": "var InputEventMouse.globalPosition: godot.scripting.Vector2" },
+        { "kind": "property", "name": "position", "status": "generated", "signature": "property InputEventMouse.position: Vector2 get=get_position set=set_position", "reason": null, "kotlin": "var InputEventMouse.position: godot.scripting.Vector2" },
+        { "kind": "method", "name": "get_button_mask", "status": "coveredByProperty", "signature": "method InputEventMouse.get_button_mask(): bitfield::MouseButtonMask #2512161324 [const]", "reason": "accessor of the generated property `button_mask`", "kotlin": null },
+        { "kind": "method", "name": "get_global_position", "status": "coveredByProperty", "signature": "method InputEventMouse.get_global_position(): Vector2 #3341600327 [const]", "reason": "accessor of the generated property `global_position`", "kotlin": null },
+        { "kind": "method", "name": "get_position", "status": "coveredByProperty", "signature": "method InputEventMouse.get_position(): Vector2 #3341600327 [const]", "reason": "accessor of the generated property `position`", "kotlin": null },
+        { "kind": "method", "name": "set_button_mask", "status": "coveredByProperty", "signature": "method InputEventMouse.set_button_mask(bitfield::MouseButtonMask button_mask): void #3950145251", "reason": "accessor of the generated property `button_mask`", "kotlin": null },
+        { "kind": "method", "name": "set_global_position", "status": "coveredByProperty", "signature": "method InputEventMouse.set_global_position(Vector2 global_position): void #743155724", "reason": "accessor of the generated property `global_position`", "kotlin": null },
+        { "kind": "method", "name": "set_position", "status": "coveredByProperty", "signature": "method InputEventMouse.set_position(Vector2 position): void #743155724", "reason": "accessor of the generated property `position`", "kotlin": null }
+      ]
+    },
+    {
+      "name": "InputEventMouseButton",
+      "wrapper": "InputEventMouseButton",
+      "wrapperKind": "class",
+      "inherits": "InputEventMouse",
+      "methods": { "total": 8, "generated": 0, "coveredByProperty": 8, "skipped": {} },
+      "properties": { "total": 5, "generated": 5, "skipped": {} },
+      "members": [
+        { "kind": "property", "name": "button_index", "status": "generated", "signature": "property InputEventMouseButton.button_index: int get=get_button_index set=set_button_index", "reason": null, "kotlin": "var InputEventMouseButton.buttonIndex: Long" },
+        { "kind": "property", "name": "canceled", "status": "generated", "signature": "property InputEventMouseButton.canceled: bool get=is_canceled set=set_canceled", "reason": null, "kotlin": "var InputEventMouseButton.canceled: Boolean" },
+        { "kind": "property", "name": "double_click", "status": "generated", "signature": "property InputEventMouseButton.double_click: bool get=is_double_click set=set_double_click", "reason": null, "kotlin": "var InputEventMouseButton.doubleClick: Boolean" },
+        { "kind": "property", "name": "factor", "status": "generated", "signature": "property InputEventMouseButton.factor: float get=get_factor set=set_factor", "reason": null, "kotlin": "var InputEventMouseButton.factor: Double" },
+        { "kind": "property", "name": "pressed", "status": "generated", "signature": "property InputEventMouseButton.pressed: bool get=is_pressed set=set_pressed", "reason": null, "kotlin": "var InputEventMouseButton.pressed: Boolean" },
+        { "kind": "method", "name": "get_button_index", "status": "coveredByProperty", "signature": "method InputEventMouseButton.get_button_index(): enum::MouseButton #1132662608 [const]", "reason": "accessor of the generated property `button_index`", "kotlin": null },
+        { "kind": "method", "name": "get_factor", "status": "coveredByProperty", "signature": "method InputEventMouseButton.get_factor(): float #1740695150 [const]", "reason": "accessor of the generated property `factor`", "kotlin": null },
+        { "kind": "method", "name": "is_double_click", "status": "coveredByProperty", "signature": "method InputEventMouseButton.is_double_click(): bool #36873697 [const]", "reason": "accessor of the generated property `double_click`", "kotlin": null },
+        { "kind": "method", "name": "set_button_index", "status": "coveredByProperty", "signature": "method InputEventMouseButton.set_button_index(enum::MouseButton button_index): void #3624991109", "reason": "accessor of the generated property `button_index`", "kotlin": null },
+        { "kind": "method", "name": "set_canceled", "status": "coveredByProperty", "signature": "method InputEventMouseButton.set_canceled(bool canceled): void #2586408642", "reason": "accessor of the generated property `canceled`", "kotlin": null },
+        { "kind": "method", "name": "set_double_click", "status": "coveredByProperty", "signature": "method InputEventMouseButton.set_double_click(bool double_click): void #2586408642", "reason": "accessor of the generated property `double_click`", "kotlin": null },
+        { "kind": "method", "name": "set_factor", "status": "coveredByProperty", "signature": "method InputEventMouseButton.set_factor(float factor): void #373806689", "reason": "accessor of the generated property `factor`", "kotlin": null },
+        { "kind": "method", "name": "set_pressed", "status": "coveredByProperty", "signature": "method InputEventMouseButton.set_pressed(bool pressed): void #2586408642", "reason": "accessor of the generated property `pressed`", "kotlin": null }
+      ]
     }
   ],
   "totals": {
-    "classes": 52,
-    "membersListed": 2557,
-    "methodsTotal": 2069, "methodsGenerated": 1017, "methodsCoveredByProperty": 805, "methodsSkipped": 247,
-    "propertiesTotal": 488, "propertiesGenerated": 406, "propertiesSkipped": 82
+    "classes": 56,
+    "membersListed": 2589,
+    "methodsTotal": 2093, "methodsGenerated": 1025, "methodsCoveredByProperty": 819, "methodsSkipped": 249,
+    "propertiesTotal": 496, "propertiesGenerated": 414, "propertiesSkipped": 82
   }
 }

@@ -25,693 +25,735 @@ verifyEngineApi: 24 hand-written method hashes match the pinned 4.8-beta2 dump
 > Task :deployScriptSources UP-TO-DATE
 
 > Task :linkReleaseSharedMacosArm64
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:48034:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 48034 |           .ApiStore = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:48816:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 48816 |           .ApiStore = {
        |           ^~~~~~~~~~~~~
- 48035 |             /* Type for ApiStore = */  _konan_function_1_type,
+ 48817 |             /* Type for ApiStore = */  _konan_function_1_type,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48036 |             /* <init> = */ _konan_function_2_impl,
+ 48818 |             /* <init> = */ _konan_function_2_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48037 |             /* <get-resourceHeld> = */ _konan_function_3_impl,
+ 48819 |             /* <get-resourceHeld> = */ _konan_function_3_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48038 |             /* <set-resourceHeld> = */ _konan_function_4_impl,
+ 48820 |             /* <set-resourceHeld> = */ _konan_function_4_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48039 |             /* api_classes = */ _konan_function_5_impl,
+ 48821 |             /* api_classes = */ _konan_function_5_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48040 |             /* api_control = */ _konan_function_6_impl,
+ 48822 |             /* api_control = */ _konan_function_6_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48041 |             /* api_dead_object = */ _konan_function_7_impl,
+ 48823 |             /* api_dead_object = */ _konan_function_7_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48042 |             /* api_duplicate = */ _konan_function_8_impl,
+ 48824 |             /* api_duplicate = */ _konan_function_8_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48043 |             /* api_duplicate_later = */ _konan_function_9_impl,
+ 48825 |             /* api_duplicate_later = */ _konan_function_9_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48044 |             /* api_duplicate_release = */ _konan_function_10_impl,
+ 48826 |             /* api_duplicate_release = */ _konan_function_10_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48045 |             /* api_enums = */ _konan_function_11_impl,
+ 48827 |             /* api_enums = */ _konan_function_11_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48046 |             /* api_flags = */ _konan_function_12_impl,
+ 48828 |             /* api_flags = */ _konan_function_12_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48047 |             /* api_label = */ _konan_function_13_impl,
+ 48829 |             /* api_label = */ _konan_function_13_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48048 |             /* api_math = */ _konan_function_14_impl,
+ 48830 |             /* api_math = */ _konan_function_14_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48049 |             /* api_object = */ _konan_function_15_impl,
+ 48831 |             /* api_object = */ _konan_function_15_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:48923:29: note: first non-designated initializer is here
- 48923 |           /* syntaxTag = */ _konan_function_0_impl,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:49718:29: note: first non-designated initializer is here
+ 49718 |           /* syntaxTag = */ _konan_function_0_impl,
        |                             ^~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:48953:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 48953 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:49748:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 49748 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 48954 |               /* Type for Companion = */  _konan_function_1135_type,
+ 49749 |               /* Type for Companion = */  _konan_function_1152_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48955 |               /* Instance for Companion = */ _konan_function_1135_instance_impl,
+ 49750 |               /* Instance for Companion = */ _konan_function_1152_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48956 |               /* wrap = */ _konan_function_1136_impl,
+ 49751 |               /* wrap = */ _konan_function_1153_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48957 |             },
+ 49752 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:48958:46: note: first non-designated initializer is here
- 48958 |             /* Type for AnimationMixer = */  _konan_function_1099_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:49753:46: note: first non-designated initializer is here
+ 49753 |             /* Type for AnimationMixer = */  _konan_function_1116_type,
        |                                              ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:48996:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 48996 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:49791:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 49791 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 48997 |               /* Type for Companion = */  _konan_function_1194_type,
+ 49792 |               /* Type for Companion = */  _konan_function_1211_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48998 |               /* Instance for Companion = */ _konan_function_1194_instance_impl,
+ 49793 |               /* Instance for Companion = */ _konan_function_1211_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48999 |               /* wrap = */ _konan_function_1195_impl,
+ 49794 |               /* wrap = */ _konan_function_1212_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49000 |             },
+ 49795 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49001:47: note: first non-designated initializer is here
- 49001 |             /* Type for AnimationPlayer = */  _konan_function_1137_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:49796:47: note: first non-designated initializer is here
+ 49796 |             /* Type for AnimationPlayer = */  _konan_function_1154_type,
        |                                               ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49071:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 49071 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:49866:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 49866 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 49072 |               /* Type for Companion = */  _konan_function_1240_type,
+ 49867 |               /* Type for Companion = */  _konan_function_1257_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49073 |               /* Instance for Companion = */ _konan_function_1240_instance_impl,
+ 49868 |               /* Instance for Companion = */ _konan_function_1257_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49074 |               /* wrap = */ _konan_function_1241_impl,
+ 49869 |               /* wrap = */ _konan_function_1258_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49075 |             },
+ 49870 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49076:38: note: first non-designated initializer is here
- 49076 |             /* Type for Area2D = */  _konan_function_1204_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:49871:38: note: first non-designated initializer is here
+ 49871 |             /* Type for Area2D = */  _konan_function_1221_type,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49114:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 49114 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:49909:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 49909 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 49115 |               /* Type for Companion = */  _konan_function_1248_type,
+ 49910 |               /* Type for Companion = */  _konan_function_1265_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49116 |               /* Instance for Companion = */ _konan_function_1248_instance_impl,
+ 49911 |               /* Instance for Companion = */ _konan_function_1265_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49117 |               /* wrap = */ _konan_function_1249_impl,
+ 49912 |               /* wrap = */ _konan_function_1266_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49118 |             },
+ 49913 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49119:43: note: first non-designated initializer is here
- 49119 |             /* Type for AudioStream = */  _konan_function_1242_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:49914:43: note: first non-designated initializer is here
+ 49914 |             /* Type for AudioStream = */  _konan_function_1259_type,
        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49127:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 49127 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:49922:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 49922 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 49128 |               /* Type for Companion = */  _konan_function_1279_type,
+ 49923 |               /* Type for Companion = */  _konan_function_1296_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49129 |               /* Instance for Companion = */ _konan_function_1279_instance_impl,
+ 49924 |               /* Instance for Companion = */ _konan_function_1296_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49130 |               /* wrap = */ _konan_function_1280_impl,
+ 49925 |               /* wrap = */ _konan_function_1297_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49131 |             },
+ 49926 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49132:49: note: first non-designated initializer is here
- 49132 |             /* Type for AudioStreamPlayer = */  _konan_function_1250_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:49927:49: note: first non-designated initializer is here
+ 49927 |             /* Type for AudioStreamPlayer = */  _konan_function_1267_type,
        |                                                 ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49163:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 49163 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:49958:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 49958 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 49164 |               /* Type for Companion = */  _konan_function_1303_type,
+ 49959 |               /* Type for Companion = */  _konan_function_1320_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49165 |               /* Instance for Companion = */ _konan_function_1303_instance_impl,
+ 49960 |               /* Instance for Companion = */ _konan_function_1320_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49166 |               /* wrap = */ _konan_function_1304_impl,
+ 49961 |               /* wrap = */ _konan_function_1321_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49167 |             },
+ 49962 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49168:42: note: first non-designated initializer is here
- 49168 |             /* Type for BaseButton = */  _konan_function_1281_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:49963:42: note: first non-designated initializer is here
+ 49963 |             /* Type for BaseButton = */  _konan_function_1298_type,
        |                                          ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49192:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 49192 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:49987:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 49987 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 49193 |               /* Type for Companion = */  _konan_function_1333_type,
+ 49988 |               /* Type for Companion = */  _konan_function_1350_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49194 |               /* Instance for Companion = */ _konan_function_1333_instance_impl,
+ 49989 |               /* Instance for Companion = */ _konan_function_1350_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49195 |               /* wrap = */ _konan_function_1334_impl,
+ 49990 |               /* wrap = */ _konan_function_1351_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49196 |             },
+ 49991 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49197:38: note: first non-designated initializer is here
- 49197 |             /* Type for Button = */  _konan_function_1305_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:49992:38: note: first non-designated initializer is here
+ 49992 |             /* Type for Button = */  _konan_function_1322_type,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49227:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 49227 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50022:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50022 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 49228 |               /* Type for Companion = */  _konan_function_1389_type,
+ 50023 |               /* Type for Companion = */  _konan_function_1406_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49229 |               /* Instance for Companion = */ _konan_function_1389_instance_impl,
+ 50024 |               /* Instance for Companion = */ _konan_function_1406_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49230 |               /* wrap = */ _konan_function_1390_impl,
+ 50025 |               /* wrap = */ _konan_function_1407_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49231 |             },
+ 50026 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49232:40: note: first non-designated initializer is here
- 49232 |             /* Type for Camera2D = */  _konan_function_1335_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50027:40: note: first non-designated initializer is here
+ 50027 |             /* Type for Camera2D = */  _konan_function_1352_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49288:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 49288 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50083:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50083 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 49289 |               /* Type for Companion = */  _konan_function_1481_type,
+ 50084 |               /* Type for Companion = */  _konan_function_1498_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49290 |               /* Instance for Companion = */ _konan_function_1481_instance_impl,
+ 50085 |               /* Instance for Companion = */ _konan_function_1498_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49291 |               /* wrap = */ _konan_function_1482_impl,
+ 50086 |               /* wrap = */ _konan_function_1499_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49292 |             },
+ 50087 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49293:42: note: first non-designated initializer is here
- 49293 |             /* Type for CanvasItem = */  _konan_function_1391_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50088:42: note: first non-designated initializer is here
+ 50088 |             /* Type for CanvasItem = */  _konan_function_1408_type,
        |                                          ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49385:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 49385 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50180:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50180 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 49386 |               /* Type for Companion = */  _konan_function_1506_type,
+ 50181 |               /* Type for Companion = */  _konan_function_1523_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49387 |               /* Instance for Companion = */ _konan_function_1506_instance_impl,
+ 50182 |               /* Instance for Companion = */ _konan_function_1523_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49388 |               /* wrap = */ _konan_function_1507_impl,
+ 50183 |               /* wrap = */ _konan_function_1524_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49389 |             },
+ 50184 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49390:43: note: first non-designated initializer is here
- 49390 |             /* Type for CanvasLayer = */  _konan_function_1483_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50185:43: note: first non-designated initializer is here
+ 50185 |             /* Type for CanvasLayer = */  _konan_function_1500_type,
        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49415:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 49415 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50210:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50210 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 49416 |               /* Type for Companion = */  _konan_function_1558_type,
+ 50211 |               /* Type for Companion = */  _konan_function_1575_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49417 |               /* Instance for Companion = */ _konan_function_1558_instance_impl,
+ 50212 |               /* Instance for Companion = */ _konan_function_1575_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49418 |               /* wrap = */ _konan_function_1559_impl,
+ 50213 |               /* wrap = */ _konan_function_1576_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49419 |             },
+ 50214 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49420:47: note: first non-designated initializer is here
- 49420 |             /* Type for CharacterBody2D = */  _konan_function_1508_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50215:47: note: first non-designated initializer is here
+ 50215 |             /* Type for CharacterBody2D = */  _konan_function_1525_type,
        |                                               ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49472:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 49472 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50267:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50267 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 49473 |               /* Type for Companion = */  _konan_function_1564_type,
+ 50268 |               /* Type for Companion = */  _konan_function_1581_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49474 |               /* Instance for Companion = */ _konan_function_1564_instance_impl,
+ 50269 |               /* Instance for Companion = */ _konan_function_1581_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49475 |               /* wrap = */ _konan_function_1565_impl,
+ 50270 |               /* wrap = */ _konan_function_1582_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49476 |             },
+ 50271 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49477:45: note: first non-designated initializer is here
- 49477 |             /* Type for CircleShape2D = */  _konan_function_1560_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50272:45: note: first non-designated initializer is here
+ 50272 |             /* Type for CircleShape2D = */  _konan_function_1577_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49483:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 49483 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50278:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50278 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 49484 |               /* Type for Companion = */  _konan_function_1602_type,
+ 50279 |               /* Type for Companion = */  _konan_function_1619_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49485 |               /* Instance for Companion = */ _konan_function_1602_instance_impl,
+ 50280 |               /* Instance for Companion = */ _konan_function_1619_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49486 |               /* wrap = */ _konan_function_1603_impl,
+ 50281 |               /* wrap = */ _konan_function_1620_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49487 |             },
+ 50282 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49488:49: note: first non-designated initializer is here
- 49488 |             /* Type for CollisionObject2D = */  _konan_function_1566_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50283:49: note: first non-designated initializer is here
+ 50283 |             /* Type for CollisionObject2D = */  _konan_function_1583_type,
        |                                                 ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49526:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 49526 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50321:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50321 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 49527 |               /* Type for Companion = */  _konan_function_1618_type,
+ 50322 |               /* Type for Companion = */  _konan_function_1635_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49528 |               /* Instance for Companion = */ _konan_function_1618_instance_impl,
+ 50323 |               /* Instance for Companion = */ _konan_function_1635_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49529 |               /* wrap = */ _konan_function_1619_impl,
+ 50324 |               /* wrap = */ _konan_function_1636_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49530 |             },
+ 50325 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49531:48: note: first non-designated initializer is here
- 49531 |             /* Type for CollisionShape2D = */  _konan_function_1604_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50326:48: note: first non-designated initializer is here
+ 50326 |             /* Type for CollisionShape2D = */  _konan_function_1621_type,
        |                                                ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49547:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 49547 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50342:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50342 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 49548 |               /* Type for Companion = */  _konan_function_1800_type,
+ 50343 |               /* Type for Companion = */  _konan_function_1817_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49549 |               /* Instance for Companion = */ _konan_function_1800_instance_impl,
+ 50344 |               /* Instance for Companion = */ _konan_function_1817_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49550 |               /* wrap = */ _konan_function_1801_impl,
+ 50345 |               /* wrap = */ _konan_function_1818_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49551 |             },
+ 50346 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49552:39: note: first non-designated initializer is here
- 49552 |             /* Type for Control = */  _konan_function_1620_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50347:39: note: first non-designated initializer is here
+ 50347 |             /* Type for Control = */  _konan_function_1637_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49769:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 49769 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50564:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50564 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 49770 |               /* Type for Companion = */  _konan_function_1859_type,
+ 50565 |               /* Type for Companion = */  _konan_function_1876_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49771 |               /* Instance for Companion = */ _konan_function_1859_instance_impl,
+ 50566 |               /* Instance for Companion = */ _konan_function_1876_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49772 |               /* wrap = */ _konan_function_1860_impl,
+ 50567 |               /* wrap = */ _konan_function_1877_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49773 |             },
+ 50568 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49774:36: note: first non-designated initializer is here
- 49774 |             /* Type for Font = */  _konan_function_1834_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50569:36: note: first non-designated initializer is here
+ 50569 |             /* Type for Font = */  _konan_function_1851_type,
        |                                    ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49886:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 49886 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50681:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50681 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 49887 |               /* Type for Companion = */  _konan_function_1960_type,
+ 50682 |               /* Type for Companion = */  _konan_function_1977_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49888 |               /* Instance for Companion = */ _konan_function_1960_instance_impl,
+ 50683 |               /* Instance for Companion = */ _konan_function_1977_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49889 |               /* wrap = */ _konan_function_1961_impl,
+ 50684 |               /* wrap = */ _konan_function_1978_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49890 |             },
+ 50685 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49891:42: note: first non-designated initializer is here
- 49891 |             /* Type for InputEvent = */  _konan_function_1943_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50686:42: note: first non-designated initializer is here
+ 50686 |             /* Type for InputEvent = */  _konan_function_1960_type,
        |                                          ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49910:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 49910 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50705:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50705 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 49911 |               /* Type for Companion = */  _konan_function_1966_type,
+ 50706 |               /* Type for Companion = */  _konan_function_1983_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49912 |               /* Instance for Companion = */ _konan_function_1966_instance_impl,
+ 50707 |               /* Instance for Companion = */ _konan_function_1983_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49913 |               /* wrap = */ _konan_function_1967_impl,
+ 50708 |               /* wrap = */ _konan_function_1984_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49914 |             },
+ 50709 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49915:52: note: first non-designated initializer is here
- 49915 |             /* Type for InputEventFromWindow = */  _konan_function_1962_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50710:52: note: first non-designated initializer is here
+ 50710 |             /* Type for InputEventFromWindow = */  _konan_function_1979_type,
        |                                                    ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49921:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 49921 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50716:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50716 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 49922 |               /* Type for Companion = */  _konan_function_1991_type,
+ 50717 |               /* Type for Companion = */  _konan_function_2008_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49923 |               /* Instance for Companion = */ _konan_function_1991_instance_impl,
+ 50718 |               /* Instance for Companion = */ _konan_function_2008_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49924 |               /* wrap = */ _konan_function_1992_impl,
+ 50719 |               /* wrap = */ _konan_function_2009_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49925 |             },
+ 50720 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49926:45: note: first non-designated initializer is here
- 49926 |             /* Type for InputEventKey = */  _konan_function_1968_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50721:45: note: first non-designated initializer is here
+ 50721 |             /* Type for InputEventKey = */  _konan_function_1985_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49951:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 49951 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50746:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50746 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 49952 |               /* Type for Companion = */  _konan_function_2007_type,
+ 50747 |               /* Type for Companion = */  _konan_function_2018_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49953 |               /* Instance for Companion = */ _konan_function_2007_instance_impl,
+ 50748 |               /* Instance for Companion = */ _konan_function_2018_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49954 |               /* wrap = */ _konan_function_2008_impl,
+ 50749 |               /* wrap = */ _konan_function_2019_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49955 |             },
+ 50750 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49956:55: note: first non-designated initializer is here
- 49956 |             /* Type for InputEventWithModifiers = */  _konan_function_1993_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50751:47: note: first non-designated initializer is here
+ 50751 |             /* Type for InputEventMouse = */  _konan_function_2010_type,
+       |                                               ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50761:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50761 |             .Companion = {
+       |             ^~~~~~~~~~~~~~
+ 50762 |               /* Type for Companion = */  _konan_function_2032_type,
+       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 50763 |               /* Instance for Companion = */ _konan_function_2032_instance_impl,
+       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 50764 |               /* wrap = */ _konan_function_2033_impl,
+       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 50765 |             },
+       |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50766:53: note: first non-designated initializer is here
+ 50766 |             /* Type for InputEventMouseButton = */  _konan_function_2020_type,
+       |                                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50780:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50780 |             .Companion = {
+       |             ^~~~~~~~~~~~~~
+ 50781 |               /* Type for Companion = */  _konan_function_2048_type,
+       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 50782 |               /* Instance for Companion = */ _konan_function_2048_instance_impl,
+       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 50783 |               /* wrap = */ _konan_function_2049_impl,
+       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 50784 |             },
+       |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50785:55: note: first non-designated initializer is here
+ 50785 |             /* Type for InputEventWithModifiers = */  _konan_function_2034_type,
        |                                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49988:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 49988 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50817:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50817 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 49989 |               /* Type for Companion = */  _konan_function_2033_type,
+ 50818 |               /* Type for Companion = */  _konan_function_2074_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49990 |               /* Instance for Companion = */ _konan_function_2033_instance_impl,
+ 50819 |               /* Instance for Companion = */ _konan_function_2074_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49991 |               /* wrap = */ _konan_function_2034_impl,
+ 50820 |               /* wrap = */ _konan_function_2075_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 49992 |             },
+ 50821 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:49993:52: note: first non-designated initializer is here
- 49993 |             /* Type for KinematicCollision2D = */  _konan_function_2022_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50822:52: note: first non-designated initializer is here
+ 50822 |             /* Type for KinematicCollision2D = */  _konan_function_2063_type,
        |                                                    ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50006:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50006 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50835:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50835 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 50007 |               /* Type for Companion = */  _konan_function_2091_type,
+ 50836 |               /* Type for Companion = */  _konan_function_2132_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50008 |               /* Instance for Companion = */ _konan_function_2091_instance_impl,
+ 50837 |               /* Instance for Companion = */ _konan_function_2132_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50009 |               /* wrap = */ _konan_function_2092_impl,
+ 50838 |               /* wrap = */ _konan_function_2133_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50010 |             },
+ 50839 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50011:37: note: first non-designated initializer is here
- 50011 |             /* Type for Label = */  _konan_function_2035_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50840:37: note: first non-designated initializer is here
+ 50840 |             /* Type for Label = */  _konan_function_2076_type,
        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50069:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50069 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50898:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50898 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 50070 |               /* Type for Companion = */  _konan_function_2135_type,
+ 50899 |               /* Type for Companion = */  _konan_function_2176_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50071 |               /* Instance for Companion = */ _konan_function_2135_instance_impl,
+ 50900 |               /* Instance for Companion = */ _konan_function_2176_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50072 |               /* wrap = */ _konan_function_2136_impl,
+ 50901 |               /* wrap = */ _konan_function_2177_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50073 |             },
+ 50902 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50074:45: note: first non-designated initializer is here
- 50074 |             /* Type for LabelSettings = */  _konan_function_2093_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50903:45: note: first non-designated initializer is here
+ 50903 |             /* Type for LabelSettings = */  _konan_function_2134_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50118:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50118 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50947:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50947 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 50119 |               /* Type for Companion = */  _konan_function_2139_type,
+ 50948 |               /* Type for Companion = */  _konan_function_2180_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50120 |               /* Instance for Companion = */ _konan_function_2139_instance_impl,
+ 50949 |               /* Instance for Companion = */ _konan_function_2180_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50121 |               /* wrap = */ _konan_function_2140_impl,
+ 50950 |               /* wrap = */ _konan_function_2181_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50122 |             },
+ 50951 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50123:40: note: first non-designated initializer is here
- 50123 |             /* Type for MainLoop = */  _konan_function_2137_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50952:40: note: first non-designated initializer is here
+ 50952 |             /* Type for MainLoop = */  _konan_function_2178_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50127:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50127 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50956:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50956 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 50128 |               /* Type for Companion = */  _konan_function_2149_type,
+ 50957 |               /* Type for Companion = */  _konan_function_2190_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50129 |               /* Instance for Companion = */ _konan_function_2149_instance_impl,
+ 50958 |               /* Instance for Companion = */ _konan_function_2190_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50130 |               /* wrap = */ _konan_function_2150_impl,
+ 50959 |               /* wrap = */ _konan_function_2191_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50131 |             },
+ 50960 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50132:40: note: first non-designated initializer is here
- 50132 |             /* Type for Material = */  _konan_function_2141_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50961:40: note: first non-designated initializer is here
+ 50961 |             /* Type for Material = */  _konan_function_2182_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50142:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50142 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50971:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 50971 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 50143 |               /* Type for Companion = */  _konan_function_2220_type,
+ 50972 |               /* Type for Companion = */  _konan_function_2261_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50144 |               /* Instance for Companion = */ _konan_function_2220_instance_impl,
+ 50973 |               /* Instance for Companion = */ _konan_function_2261_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50145 |               /* wrap = */ _konan_function_2221_impl,
+ 50974 |               /* wrap = */ _konan_function_2262_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50146 |             },
+ 50975 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50147:38: note: first non-designated initializer is here
- 50147 |             /* Type for Node3D = */  _konan_function_2151_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:50976:38: note: first non-designated initializer is here
+ 50976 |             /* Type for Node3D = */  _konan_function_2192_type,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50301:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50301 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51130:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 51130 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 50302 |               /* Type for Companion = */  _konan_function_2309_type,
+ 51131 |               /* Type for Companion = */  _konan_function_2348_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50303 |               /* Instance for Companion = */ _konan_function_2309_instance_impl,
+ 51132 |               /* Instance for Companion = */ _konan_function_2348_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50304 |               /* wrap = */ _konan_function_2310_impl,
+ 51133 |               /* wrap = */ _konan_function_2349_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50305 |             },
+ 51134 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50306:45: note: first non-designated initializer is here
- 50306 |             /* Type for PhysicsBody2D = */  _konan_function_2302_type,
-       |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50315:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50315 |             .Companion = {
-       |             ^~~~~~~~~~~~~~
- 50316 |               /* Type for Companion = */  _konan_function_2315_type,
-       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50317 |               /* Instance for Companion = */ _konan_function_2315_instance_impl,
-       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50318 |               /* wrap = */ _konan_function_2316_impl,
-       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50319 |             },
-       |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50320:48: note: first non-designated initializer is here
- 50320 |             /* Type for RectangleShape2D = */  _konan_function_2311_type,
-       |                                                ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50326:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50326 |             .Companion = {
-       |             ^~~~~~~~~~~~~~
- 50327 |               /* Type for Companion = */  _konan_function_2339_type,
-       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50328 |               /* Instance for Companion = */ _konan_function_2339_instance_impl,
-       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50329 |               /* generateSceneUniqueId = */ _konan_function_2340_impl,
-       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50330 |               /* wrap = */ _konan_function_2341_impl,
-       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50331 |             },
-       |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50332:40: note: first non-designated initializer is here
- 50332 |             /* Type for Resource = */  _konan_function_2317_type,
-       |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50372:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50372 |             .Companion = {
-       |             ^~~~~~~~~~~~~~
- 50373 |               /* Type for Companion = */  _konan_function_2414_type,
-       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50374 |               /* Instance for Companion = */ _konan_function_2414_instance_impl,
-       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50375 |               /* wrap = */ _konan_function_2415_impl,
-       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50376 |             },
-       |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50377:43: note: first non-designated initializer is here
- 50377 |             /* Type for RigidBody2D = */  _konan_function_2355_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51135:43: note: first non-designated initializer is here
+ 51135 |             /* Type for PackedScene = */  _konan_function_2343_type,
        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50438:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50438 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51142:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 51142 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 50439 |               /* Type for Companion = */  _konan_function_2457_type,
+ 51143 |               /* Type for Companion = */  _konan_function_2357_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50440 |               /* Instance for Companion = */ _konan_function_2457_instance_impl,
+ 51144 |               /* Instance for Companion = */ _konan_function_2357_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50441 |               /* wrap = */ _konan_function_2458_impl,
+ 51145 |               /* wrap = */ _konan_function_2358_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50442 |             },
+ 51146 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50443:41: note: first non-designated initializer is here
- 50443 |             /* Type for SceneTree = */  _konan_function_2416_type,
-       |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50486:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50486 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51147:45: note: first non-designated initializer is here
+ 51147 |             /* Type for PhysicsBody2D = */  _konan_function_2350_type,
+       |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51156:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 51156 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 50487 |               /* Type for Companion = */  _konan_function_2468_type,
+ 51157 |               /* Type for Companion = */  _konan_function_2363_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50488 |               /* Instance for Companion = */ _konan_function_2468_instance_impl,
+ 51158 |               /* Instance for Companion = */ _konan_function_2363_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50489 |               /* wrap = */ _konan_function_2469_impl,
+ 51159 |               /* wrap = */ _konan_function_2364_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50490 |             },
+ 51160 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50491:39: note: first non-designated initializer is here
- 50491 |             /* Type for Shape2D = */  _konan_function_2459_type,
-       |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50502:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50502 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51161:48: note: first non-designated initializer is here
+ 51161 |             /* Type for RectangleShape2D = */  _konan_function_2359_type,
+       |                                                ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51167:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 51167 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 50503 |               /* Type for Companion = */  _konan_function_2498_type,
+ 51168 |               /* Type for Companion = */  _konan_function_2387_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50504 |               /* Instance for Companion = */ _konan_function_2498_instance_impl,
+ 51169 |               /* Instance for Companion = */ _konan_function_2387_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50505 |               /* wrap = */ _konan_function_2499_impl,
+ 51170 |               /* generateSceneUniqueId = */ _konan_function_2388_impl,
+       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 51171 |               /* wrap = */ _konan_function_2389_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50506 |             },
+ 51172 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50507:40: note: first non-designated initializer is here
- 50507 |             /* Type for Sprite2D = */  _konan_function_2470_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51173:40: note: first non-designated initializer is here
+ 51173 |             /* Type for Resource = */  _konan_function_2365_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50537:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50537 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51221:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 51221 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 50538 |               /* Type for Companion = */  _konan_function_2506_type,
+ 51222 |               /* Type for Companion = */  _konan_function_2467_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50539 |               /* Instance for Companion = */ _konan_function_2506_instance_impl,
+ 51223 |               /* Instance for Companion = */ _konan_function_2467_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50540 |               /* wrap = */ _konan_function_2507_impl,
+ 51224 |               /* wrap = */ _konan_function_2468_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50541 |             },
+ 51225 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50542:44: note: first non-designated initializer is here
- 50542 |             /* Type for StaticBody2D = */  _konan_function_2500_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51226:43: note: first non-designated initializer is here
+ 51226 |             /* Type for RigidBody2D = */  _konan_function_2408_type,
+       |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51287:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 51287 |             .Companion = {
+       |             ^~~~~~~~~~~~~~
+ 51288 |               /* Type for Companion = */  _konan_function_2511_type,
+       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 51289 |               /* Instance for Companion = */ _konan_function_2511_instance_impl,
+       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 51290 |               /* wrap = */ _konan_function_2512_impl,
+       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 51291 |             },
+       |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51292:41: note: first non-designated initializer is here
+ 51292 |             /* Type for SceneTree = */  _konan_function_2469_type,
+       |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51336:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 51336 |             .Companion = {
+       |             ^~~~~~~~~~~~~~
+ 51337 |               /* Type for Companion = */  _konan_function_2522_type,
+       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 51338 |               /* Instance for Companion = */ _konan_function_2522_instance_impl,
+       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 51339 |               /* wrap = */ _konan_function_2523_impl,
+       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 51340 |             },
+       |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51341:39: note: first non-designated initializer is here
+ 51341 |             /* Type for Shape2D = */  _konan_function_2513_type,
+       |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51352:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 51352 |             .Companion = {
+       |             ^~~~~~~~~~~~~~
+ 51353 |               /* Type for Companion = */  _konan_function_2552_type,
+       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 51354 |               /* Instance for Companion = */ _konan_function_2552_instance_impl,
+       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 51355 |               /* wrap = */ _konan_function_2553_impl,
+       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 51356 |             },
+       |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51357:40: note: first non-designated initializer is here
+ 51357 |             /* Type for Sprite2D = */  _konan_function_2524_type,
+       |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51387:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 51387 |             .Companion = {
+       |             ^~~~~~~~~~~~~~
+ 51388 |               /* Type for Companion = */  _konan_function_2560_type,
+       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 51389 |               /* Instance for Companion = */ _konan_function_2560_instance_impl,
+       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 51390 |               /* wrap = */ _konan_function_2561_impl,
+       |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 51391 |             },
+       |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51392:44: note: first non-designated initializer is here
+ 51392 |             /* Type for StaticBody2D = */  _konan_function_2554_type,
        |                                            ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50550:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50550 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51400:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 51400 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 50551 |               /* Type for Companion = */  _konan_function_2518_type,
+ 51401 |               /* Type for Companion = */  _konan_function_2572_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50552 |               /* Instance for Companion = */ _konan_function_2518_instance_impl,
+ 51402 |               /* Instance for Companion = */ _konan_function_2572_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50553 |               /* wrap = */ _konan_function_2519_impl,
+ 51403 |               /* wrap = */ _konan_function_2573_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50554 |             },
+ 51404 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50555:40: note: first non-designated initializer is here
- 50555 |             /* Type for StyleBox = */  _konan_function_2508_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51405:40: note: first non-designated initializer is here
+ 51405 |             /* Type for StyleBox = */  _konan_function_2562_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50567:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50567 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51417:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 51417 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 50568 |               /* Type for Companion = */  _konan_function_2522_type,
+ 51418 |               /* Type for Companion = */  _konan_function_2576_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50569 |               /* Instance for Companion = */ _konan_function_2522_instance_impl,
+ 51419 |               /* Instance for Companion = */ _konan_function_2576_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50570 |               /* wrap = */ _konan_function_2523_impl,
+ 51420 |               /* wrap = */ _konan_function_2577_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50571 |             },
+ 51421 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50572:39: note: first non-designated initializer is here
- 50572 |             /* Type for Texture = */  _konan_function_2520_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51422:39: note: first non-designated initializer is here
+ 51422 |             /* Type for Texture = */  _konan_function_2574_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50576:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50576 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51426:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 51426 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 50577 |               /* Type for Companion = */  _konan_function_2534_type,
+ 51427 |               /* Type for Companion = */  _konan_function_2588_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50578 |               /* Instance for Companion = */ _konan_function_2534_instance_impl,
+ 51428 |               /* Instance for Companion = */ _konan_function_2588_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50579 |               /* wrap = */ _konan_function_2535_impl,
+ 51429 |               /* wrap = */ _konan_function_2589_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50580 |             },
+ 51430 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50581:41: note: first non-designated initializer is here
- 50581 |             /* Type for Texture2D = */  _konan_function_2524_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51431:41: note: first non-designated initializer is here
+ 51431 |             /* Type for Texture2D = */  _konan_function_2578_type,
        |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50593:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50593 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51443:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 51443 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 50594 |               /* Type for Companion = */  _konan_function_2614_type,
+ 51444 |               /* Type for Companion = */  _konan_function_2668_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50595 |               /* Instance for Companion = */ _konan_function_2614_instance_impl,
+ 51445 |               /* Instance for Companion = */ _konan_function_2668_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50596 |               /* wrap = */ _konan_function_2615_impl,
+ 51446 |               /* wrap = */ _konan_function_2669_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50597 |             },
+ 51447 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50598:37: note: first non-designated initializer is here
- 50598 |             /* Type for Theme = */  _konan_function_2536_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51448:37: note: first non-designated initializer is here
+ 51448 |             /* Type for Theme = */  _konan_function_2590_type,
        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50693:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50693 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51543:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 51543 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 50694 |               /* Type for Companion = */  _konan_function_2646_type,
+ 51544 |               /* Type for Companion = */  _konan_function_2700_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50695 |               /* Instance for Companion = */ _konan_function_2646_instance_impl,
+ 51545 |               /* Instance for Companion = */ _konan_function_2700_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50696 |               /* wrap = */ _konan_function_2647_impl,
+ 51546 |               /* wrap = */ _konan_function_2701_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50697 |             },
+ 51547 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50698:37: note: first non-designated initializer is here
- 50698 |             /* Type for Timer = */  _konan_function_2628_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51548:37: note: first non-designated initializer is here
+ 51548 |             /* Type for Timer = */  _konan_function_2682_type,
        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50718:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50718 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51568:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 51568 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 50719 |               /* Type for Companion = */  _konan_function_2671_type,
+ 51569 |               /* Type for Companion = */  _konan_function_2725_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50720 |               /* Instance for Companion = */ _konan_function_2671_instance_impl,
+ 51570 |               /* Instance for Companion = */ _konan_function_2725_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50721 |               /* interpolateValue = */ _konan_function_2672_impl,
+ 51571 |               /* interpolateValue = */ _konan_function_2726_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50722 |               /* wrap = */ _konan_function_2673_impl,
+ 51572 |               /* wrap = */ _konan_function_2727_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50723 |             },
+ 51573 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50724:37: note: first non-designated initializer is here
- 50724 |             /* Type for Tween = */  _konan_function_2648_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51574:37: note: first non-designated initializer is here
+ 51574 |             /* Type for Tween = */  _konan_function_2702_type,
        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50749:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50749 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51599:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 51599 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 50750 |               /* Type for Companion = */  _konan_function_2794_type,
+ 51600 |               /* Type for Companion = */  _konan_function_2848_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50751 |               /* Instance for Companion = */ _konan_function_2794_instance_impl,
+ 51601 |               /* Instance for Companion = */ _konan_function_2848_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50752 |               /* wrap = */ _konan_function_2795_impl,
+ 51602 |               /* wrap = */ _konan_function_2849_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50753 |             },
+ 51603 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50754:40: note: first non-designated initializer is here
- 50754 |             /* Type for Viewport = */  _konan_function_2674_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51604:40: note: first non-designated initializer is here
+ 51604 |             /* Type for Viewport = */  _konan_function_2728_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50876:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 50876 |             .Companion = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51726:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 51726 |             .Companion = {
        |             ^~~~~~~~~~~~~~
- 50877 |               /* Type for Companion = */  _konan_function_2938_type,
+ 51727 |               /* Type for Companion = */  _konan_function_2992_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50878 |               /* Instance for Companion = */ _konan_function_2938_instance_impl,
+ 51728 |               /* Instance for Companion = */ _konan_function_2992_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50879 |               /* getFocusedWindow = */ _konan_function_2939_impl,
+ 51729 |               /* getFocusedWindow = */ _konan_function_2993_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50880 |               /* wrap = */ _konan_function_2940_impl,
+ 51730 |               /* wrap = */ _konan_function_2994_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 50881 |             },
+ 51731 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:50882:38: note: first non-designated initializer is here
- 50882 |             /* Type for Window = */  _konan_function_2796_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51732:38: note: first non-designated initializer is here
+ 51732 |             /* Type for Window = */  _konan_function_2850_type,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:48952:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 48952 |           .AnimationMixer = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:49747:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 49747 |           .AnimationMixer = {
        |           ^~~~~~~~~~~~~~~~~~~
- 48953 |             .Companion = {
+ 49748 |             .Companion = {
        |             ~~~~~~~~~~~~~~
- 48954 |               /* Type for Companion = */  _konan_function_1135_type,
+ 49749 |               /* Type for Companion = */  _konan_function_1152_type,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48955 |               /* Instance for Companion = */ _konan_function_1135_instance_impl,
+ 49750 |               /* Instance for Companion = */ _konan_function_1152_instance_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48956 |               /* wrap = */ _konan_function_1136_impl,
+ 49751 |               /* wrap = */ _konan_function_1153_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48957 |             },
+ 49752 |             },
        |             ~~
- 48958 |             /* Type for AnimationMixer = */  _konan_function_1099_type,
+ 49753 |             /* Type for AnimationMixer = */  _konan_function_1116_type,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48959 |             /* <init> = */ _konan_function_1100_impl,
+ 49754 |             /* <init> = */ _konan_function_1117_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48960 |             /* <get-active> = */ _konan_function_1101_impl,
+ 49755 |             /* <get-active> = */ _konan_function_1118_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48961 |             /* <set-active> = */ _konan_function_1102_impl,
+ 49756 |             /* <set-active> = */ _konan_function_1119_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48962 |             /* <get-audioMaxPolyphony> = */ _konan_function_1103_impl,
+ 49757 |             /* <get-audioMaxPolyphony> = */ _konan_function_1120_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48963 |             /* <set-audioMaxPolyphony> = */ _konan_function_1104_impl,
+ 49758 |             /* <set-audioMaxPolyphony> = */ _konan_function_1121_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48964 |             /* <get-callbackModeDiscrete> = */ _konan_function_1105_impl,
+ 49759 |             /* <get-callbackModeDiscrete> = */ _konan_function_1122_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48965 |             /* <set-callbackModeDiscrete> = */ _konan_function_1106_impl,
+ 49760 |             /* <set-callbackModeDiscrete> = */ _konan_function_1123_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48966 |             /* <get-callbackModeMethod> = */ _konan_function_1107_impl,
+ 49761 |             /* <get-callbackModeMethod> = */ _konan_function_1124_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 48967 |             /* <set-callbackModeMethod> = */ _konan_function_1108_impl,
+ 49762 |             /* <set-callbackModeMethod> = */ _konan_function_1125_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:51025:38: note: first non-designated initializer is here
- 51025 |           /* engineApiStatsLine = */ _konan_function_848_impl,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:51875:38: note: first non-designated initializer is here
+ 51875 |           /* engineApiStatsLine = */ _konan_function_859_impl,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:51328:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 51328 |             .ANY_PEER = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:52185:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 52185 |             .ANY_PEER = {
        |             ^~~~~~~~~~~~~
- 51329 |               /* enum entry getter ANY_PEER = */  _konan_function_2987_impl,
+ 52186 |               /* enum entry getter ANY_PEER = */  _konan_function_3042_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 51330 |             },
+ 52187 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:51334:39: note: first non-designated initializer is here
- 51334 |             /* Type for RpcMode = */  _konan_function_2986_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:52191:39: note: first non-designated initializer is here
+ 52191 |             /* Type for RpcMode = */  _konan_function_3041_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:51337:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
- 51337 |             .UNRELIABLE = {
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:52194:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 52194 |             .UNRELIABLE = {
        |             ^~~~~~~~~~~~~~~
- 51338 |               /* enum entry getter UNRELIABLE = */  _konan_function_2990_impl,
+ 52195 |               /* enum entry getter UNRELIABLE = */  _konan_function_3045_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 51339 |             },
+ 52196 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp17337994956744744126/api.cpp:51346:44: note: first non-designated initializer is here
- 51346 |             /* Type for TransferMode = */  _konan_function_2989_type,
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp10969874220584785783/api.cpp:52203:44: note: first non-designated initializer is here
+ 52203 |             /* Type for TransferMode = */  _konan_function_3044_type,
        |                                            ^~~~~~~~~~~~~~~~~~~~~~~~~
-46 warnings generated.
+49 warnings generated.
 
 > Task :deployReleaseMacos
 

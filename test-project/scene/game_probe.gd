@@ -1,5 +1,6 @@
 extends Node
 
+# (P2-13 adds D–I below: save/load, input, animation, audio, UI click, room change.)
 # P2-11 — the first game-path acceptance (NEXT_TODO P2 item 70): physics, a trigger signal and a collision, with real
 # physics frames. Level: a Kotlin-scripted CharacterBody2D at x=0 (20×20) moving right at 240 px/s, an Area2D
 # trigger at x=100, a StaticBody2D wall whose left face is at x=190. After the frames the body must have passed the
@@ -48,7 +49,89 @@ func _ready() -> void:
 	area.queue_free()
 	wall.queue_free()
 	await get_tree().process_frame
+	await _level_paths()
 	_finish()
+
+# D–I (P2-13): the rest of item 70, driven by level_store.kt through the generated engine API.
+func _level_paths() -> void:
+	var level_script = ResourceLoader.load("res://scripts/level_store.kt")
+	_check(level_script != null, "D", "level_store.kt did not load")
+	if level_script == null:
+		return
+	var level := Node.new()
+	level.name = "Level"
+	level.set_script(level_script)
+	add_child(level)
+
+	# D: save a resource to user:// and load it back, bypassing the cache.
+	var saved := str(level.call("kotlin_save_load", "checkpoint-3"))
+	_check(saved == "saved=0 name=checkpoint-3 distinct=true owns=true", "D", "save/load answered %s" % saved)
+	var on_disk = ResourceLoader.load("user://kotlin_level_save.tres", "", ResourceLoader.CACHE_MODE_IGNORE)
+	_check(on_disk != null and on_disk.resource_name == "checkpoint-3", "D", "the engine reads the saved file as %s" % str(on_disk))
+
+	# E: an input action pressed and released, and a key event injected through Input.parse_input_event.
+	var input := str(level.call("kotlin_input"))
+	_check(input == "action=true/true key=true/true", "E", "input answered %s" % input)
+
+	# F: an animation built here, played from Kotlin; the animated property has moved after some frames.
+	var mover := Node2D.new()
+	mover.name = "Mover"
+	add_child(mover)
+	var anim_player := AnimationPlayer.new()
+	anim_player.name = "MoverAnim"
+	mover.add_child(anim_player)
+	var animation := Animation.new()
+	animation.length = 1.0
+	var track := animation.add_track(Animation.TYPE_VALUE)
+	animation.track_set_path(track, NodePath(".:position"))
+	animation.track_insert_key(track, 0.0, Vector2(0, 0))
+	animation.track_insert_key(track, 1.0, Vector2(100, 0))
+	var library := AnimationLibrary.new()
+	library.add_animation("slide", animation)
+	anim_player.add_animation_library("", library)
+	var played := str(level.call("kotlin_play", anim_player, "slide"))
+	_check(played == "playing=true current=slide", "F", "play answered %s" % played)
+	for i in 20:
+		await get_tree().process_frame
+	_check(mover.position.x > 0.0, "F", "the animation did not move its target (x=%s)" % mover.position.x)
+
+	# G: audio playing (a generator stream, which any audio driver — including the dummy one — accepts).
+	var audio := AudioStreamPlayer.new()
+	audio.name = "Beeper"
+	audio.stream = AudioStreamGenerator.new()
+	add_child(audio)
+	var sound := str(level.call("kotlin_audio", audio))
+	_check(sound == "playing=true" and audio.playing, "G", "audio answered %s (engine playing=%s)" % [sound, audio.playing])
+
+	# H: a UI button pressed by a real left-click pushed through the viewport, heard by a Kotlin closure.
+	var ui := CanvasLayer.new()
+	ui.name = "Ui"
+	add_child(ui)
+	var button := Button.new()
+	button.name = "Start"
+	button.position = Vector2(10, 10)
+	button.size = Vector2(120, 40)
+	button.text = "Start"
+	ui.add_child(button)
+	await get_tree().process_frame
+	var presses = level.call("kotlin_click", button, Vector2(40, 25))
+	_check(int(presses) == 1, "H", "the button was pressed %s time(s) by the injected click" % str(presses))
+
+	# I: change rooms — instance one scene, then replace it with another.
+	var rooms := Node.new()
+	rooms.name = "Rooms"
+	add_child(rooms)
+	var first := str(level.call("kotlin_enter_room", rooms, "res://scene/room_a.tscn"))
+	_check(first == "room=RoomA children=2", "I", "entering room A answered %s" % first)
+	var second := str(level.call("kotlin_enter_room", rooms, "res://scene/room_b.tscn"))
+	await get_tree().process_frame
+	_check(second == "room=RoomB children=1", "I", "entering room B answered %s" % second)
+	_check(rooms.get_child_count() == 1 and rooms.get_child(0).name == "RoomB", "I",
+		"after the change the rooms node holds %s" % str(rooms.get_children()))
+
+	for node in [level, mover, audio, ui, rooms]:
+		node.queue_free()
+	await get_tree().process_frame
 
 func _shape(size: Vector2) -> CollisionShape2D:
 	var shape := CollisionShape2D.new()
