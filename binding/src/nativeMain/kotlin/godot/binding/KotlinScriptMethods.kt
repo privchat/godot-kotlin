@@ -834,6 +834,14 @@ internal class ScriptCallFrame(
     /** A declared `List<String>` parameter; STRING_NAME elements are accepted as text, as [stringArg] does. */
     fun stringListArg(index: Int): List<String>? = arrayElements(index)?.let { items -> ContainerRules.texts(items) }
 
+    /** P5-28 — a declared `List<StringName>` parameter: either text spelling per element. */
+    fun stringNameListArg(index: Int): List<godot.scripting.StringName>? =
+        stringListArg(index)?.map { godot.scripting.StringName(it) }
+
+    /** P5-28 — a declared `Map<String, StringName>` parameter. */
+    fun stringNameMapArg(index: Int): Map<String, godot.scripting.StringName>? =
+        stringMapArg(index)?.mapValues { godot.scripting.StringName(it.value) }
+
     /** A declared `List<Double>` parameter — [doubleArg]'s rule applied elementwise: FLOAT, or INT widened. */
     fun doubleListArg(index: Int): List<Double>? = arrayElements(index)?.let { items -> ContainerRules.doubles(items) }
 
@@ -1288,6 +1296,14 @@ internal class ScriptCallFrame(
 
     /** A declared `List<String>` return value; GDScript receives an untyped `Array` of `String`s. */
     fun returnStringList(value: List<String>) = returnContainer(CValue.Items(value.map { CValue.Text(it) }))
+
+    /** P5-28 — a declared `List<StringName>` return: an `Array` of real STRING_NAME elements. */
+    fun returnStringNameList(value: List<godot.scripting.StringName>) =
+        returnContainer(CValue.Items(value.map { CValue.Name(it.text) }))
+
+    /** P5-28 — a declared `Map<String, StringName>` return. */
+    fun returnStringNameMap(value: Map<String, godot.scripting.StringName>) =
+        returnContainer(CValue.Entries(value.entries.map { (key, value) -> key to CValue.Name(value.text) }))
 
     /** A declared `List<Double>` return value; GDScript receives an untyped `Array` of floats. */
     fun returnDoubleList(value: List<Double>) = returnContainer(CValue.Items(value.map { CValue.Decimal(it) }))

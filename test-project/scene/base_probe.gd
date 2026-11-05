@@ -435,6 +435,21 @@ func _group_script_enums() -> void:
 	loadout.set("tag", &"walk")
 	loadout.set("tag", 5)
 	_check(loadout.call("kotlin_tag") == "tag=walk", "H", "the tag is %s after a StringName and an int write" % loadout.call("kotlin_tag"))
+	# P5-28 — StringName containers: typed metadata, either spelling written, real StringNames read and returned.
+	_check(_prop(loadout, "moods").get("hint_string") == "21:" and _prop(loadout, "nicknames").get("hint_string") == "4:;21:", "H",
+		"StringName container metadata %s / %s" % [_prop(loadout, "moods"), _prop(loadout, "nicknames")])
+	loadout.set("moods", ["calm", &"angry"])
+	loadout.set("nicknames", {"b": "bob", "a": &"amy"})
+	_check(loadout.call("kotlin_moods") == "calm,angry|a=amy,b=bob", "H", "Kotlin read the names as %s" % loadout.call("kotlin_moods"))
+	var moods_back: Array = loadout.get("moods")
+	_check(moods_back.is_typed() and moods_back.get_typed_builtin() == TYPE_STRING_NAME and typeof(moods_back[1]) == TYPE_STRING_NAME,
+		"H", "the moods read back as %s" % str(moods_back))
+	loadout.set("moods", [1])
+	_check(loadout.call("kotlin_moods").begins_with("calm,angry|"), "H", "an int was accepted into List<StringName>")
+	var reversed: Array = loadout.call("kotlin_reverse_names", ["x", &"y"])
+	_check(reversed == [&"y", &"x"] and typeof(reversed[0]) == TYPE_STRING_NAME, "H", "kotlin_reverse_names answered %s" % str(reversed))
+	var upper: Dictionary = loadout.call("kotlin_name_map", {"k": "v"})
+	_check(upper.get("k") == &"V" and typeof(upper.get("k")) == TYPE_STRING_NAME, "H", "kotlin_name_map answered %s" % str(upper))
 	# Save → reload: the scene file stores the ordinal.
 	var root := Node2D.new()
 	var copy := Node2D.new()
@@ -444,10 +459,12 @@ func _group_script_enums() -> void:
 	copy.owner = root
 	copy.set("stance", 0)
 	copy.set("tag", &"saved")
+	copy.set("moods", [&"kept"])
 	var packed := PackedScene.new()
 	_check(packed.pack(root) == OK and ResourceSaver.save(packed, "user://base_probe_stance.tscn") == OK, "H", "saving failed")
 	root.free()
 	var reloaded = ResourceLoader.load("user://base_probe_stance.tscn", "", ResourceLoader.CACHE_MODE_IGNORE).instantiate()
+	_check(reloaded.get_node("Loadout").call("kotlin_moods").begins_with("kept|"), "H", "the moods reloaded as %s" % reloaded.get_node("Loadout").call("kotlin_moods"))
 	_check(reloaded.get_node("Loadout").call("kotlin_tag") == "tag=saved" and typeof(reloaded.get_node("Loadout").get("tag")) == TYPE_STRING_NAME,
 		"H", "the tag reloaded as %s" % reloaded.get_node("Loadout").call("kotlin_tag"))
 	_check(reloaded.get_node("Loadout").call("kotlin_stance") == "IDLE", "H", "the stance reloaded as %s" % reloaded.get_node("Loadout").call("kotlin_stance"))

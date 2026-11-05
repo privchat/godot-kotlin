@@ -35,6 +35,9 @@ class Loadout : Node2D() {
     @Export var stance: Stance = Stance.GUARD
     // P5-27 — a StringName export, as GDScript's `@export var tag: StringName`.
     @Export var tag: StringName = StringName("idle")
+    // P5-28 — StringName elements: a typed `Array[StringName]` and a dictionary of names.
+    @Export var moods: List<StringName> = listOf()
+    @Export var nicknames: Map<String, StringName> = mapOf()
     // P5-23 — nullable node elements: an empty slot (what the Inspector's "Add Element" creates) is a Kotlin null.
     @Export var squad: List<CharacterBody2D?> = listOf()
     @Export var posts: Map<String, Node?> = mapOf()
@@ -127,6 +130,14 @@ class Loadout : Node2D() {
     fun kotlin_stance(): String = stance.name
 
     fun kotlin_tag(): String = "tag=" + tag.text
+
+    fun kotlin_moods(): String =
+        moods.joinToString(",") { it.text } + "|" + nicknames.entries.sortedBy { it.key }.joinToString(",") { it.key + "=" + it.value.text }
+
+    fun kotlin_reverse_names(names: List<StringName>): List<StringName> = names.reversed()
+
+    fun kotlin_name_map(names: Map<String, StringName>): Map<String, StringName> =
+        names.mapValues { StringName(it.value.text.uppercase()) }
 
     fun kotlin_squad(): String = squad.joinToString(",") { it?.name ?: "<empty>" }
 

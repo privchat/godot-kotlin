@@ -259,6 +259,9 @@ val engineTypes = mapOf(
     "Map<String, Double>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "doubleMapArg", "returnDoubleMap", true),
     "Map<String, Boolean>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "booleanMapArg", "returnBooleanMap", true),
     "Map<String, String>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "stringMapArg", "returnStringMap", true),
+    // P5-28 — StringName elements: either text spelling read, a real STRING_NAME written (typed `Array[StringName]`).
+    "List<StringName>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "stringNameListArg", "returnStringNameList", true),
+    "Map<String, StringName>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "stringNameMapArg", "returnStringNameMap", true),
     // The container that holds objects — #44. Same ARRAY/DICTIONARY Variant as the scalar six, with one more rule:
     // an element crosses as its **instance id**, read without dereferencing anything
     // (`variant_get_object_instance_id`), so a freed object refuses the whole container instead of handing the
@@ -832,6 +835,7 @@ fun elementBuiltinNumber(type: String): Long = when (type) {
     "Long" -> 2L
     "Double" -> 3L
     "String" -> 4L
+    "StringName" -> 21L
     else -> if (isObjectElement(type)) 24L else 0L
 }
 
@@ -841,6 +845,7 @@ fun elementBuiltinConstant(type: String): String = when (type) {
     "Long" -> "GDEXTENSION_VARIANT_TYPE_INT"
     "Double" -> "GDEXTENSION_VARIANT_TYPE_FLOAT"
     "String" -> "GDEXTENSION_VARIANT_TYPE_STRING"
+    "StringName" -> "GDEXTENSION_VARIANT_TYPE_STRING_NAME"
     else -> "GDEXTENSION_VARIANT_TYPE_OBJECT"
 }
 
@@ -892,7 +897,7 @@ fun exportShape(type: String): ExportShape? = when {
         "", "", "")
     type.startsWith("List<") || type.startsWith("Map<") -> {
         val element = containerElementType(type)
-        if (element !in scalarExportTypes && !isObjectElement(element)) null
+        if (element !in scalarExportTypes && element != "StringName" && !isObjectElement(element)) null
         else ExportShape(
             "PROPERTY_HINT_TYPE_STRING",
             (if (type.startsWith("Map<")) "4:;" else "") + containerPrefix(element),
@@ -5504,6 +5509,7 @@ fun elementValueClass(type: String): String = if (isObjectElement(type)) "Object
     "Long" -> "IntValue"
     "Double" -> "FloatValue"
     "Boolean" -> "BoolValue"
+    "StringName" -> "StringNameValue"
     else -> "StringValue"
 }
 
@@ -5513,6 +5519,7 @@ fun arrayAccessor(type: String): String = when (type) {
     "Double" -> "doubles()"
     "Boolean" -> "booleans()"
     "String" -> "texts()"
+    "StringName" -> "stringNames()"
     else -> "objects()"
 }
 
@@ -5522,6 +5529,7 @@ fun dictionaryAccessor(type: String): String = when (type) {
     "Double" -> "doubleMap()"
     "Boolean" -> "booleanMap()"
     "String" -> "textMap()"
+    "StringName" -> "stringNameMap()"
     else -> "objectMap()"
 }
 

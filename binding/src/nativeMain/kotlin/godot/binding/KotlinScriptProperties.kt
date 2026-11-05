@@ -242,6 +242,9 @@ internal class ArrayValue(
     /** The elements as text. */
     fun texts(): List<String>? = every { (it as? StringValue)?.value }
 
+    /** P5-28 — the elements as StringNames. */
+    fun stringNames(): List<godot.scripting.StringName>? = every { (it as? StringNameValue)?.value }
+
     /** The elements' instance ids — what a `List<Node2D>` or `List<RefCounted>` property is stored as. */
     fun objects(): List<Long>? = every { (it as? ObjectValue)?.instanceId }
 
@@ -292,6 +295,9 @@ internal class DictionaryValue(
     /** The values as text. */
     fun textMap(): Map<String, String>? = every { (it as? StringValue)?.value }
 
+    /** P5-28 — the values as StringNames. */
+    fun stringNameMap(): Map<String, godot.scripting.StringName>? = every { (it as? StringNameValue)?.value }
+
     /** The values' instance ids — what a `Map<String, Node>` or `Map<String, RefCounted>` property is stored as. */
     fun objectMap(): Map<String, Long>? = every { (it as? ObjectValue)?.instanceId }
 
@@ -313,6 +319,7 @@ internal fun PropValue.toContainerElement(): CValue? = when (this) {
     is IntValue -> CValue.Number(value)
     is FloatValue -> CValue.Decimal(value)
     is StringValue -> CValue.Text(value)
+    is StringNameValue -> CValue.Name(value.text)
     is BoolValue -> CValue.Flag(value)
     // P5-23 — id 0 is an empty slot of a nullable-element container; it goes back to the engine as a NIL element.
     is ObjectValue -> if (instanceId == 0L) CValue.Nil else CValue.Instance(instanceId)
@@ -370,6 +377,7 @@ private fun readArrayProperty(
         GDEXTENSION_VARIANT_TYPE_FLOAT.toLong() -> ContainerRules.doubles(items)?.map { FloatValue(it) }
         GDEXTENSION_VARIANT_TYPE_BOOL.toLong() -> ContainerRules.booleans(items)?.map { BoolValue(it) }
         GDEXTENSION_VARIANT_TYPE_STRING.toLong() -> ContainerRules.texts(items)?.map { StringValue(it) }
+        GDEXTENSION_VARIANT_TYPE_STRING_NAME.toLong() -> ContainerRules.texts(items)?.map { StringNameValue(godot.scripting.StringName(it)) }
         GDEXTENSION_VARIANT_TYPE_OBJECT.toLong() -> (if (property.elementNullable) ContainerRules
             .nullableMemberIds(items) { id -> NodeAccess.isClassOf(id, property.elementClass) }
             else ContainerRules.memberIds(items) { id -> NodeAccess.isClassOf(id, property.elementClass) })
@@ -392,6 +400,7 @@ private fun readDictionaryProperty(
         GDEXTENSION_VARIANT_TYPE_FLOAT.toLong() -> ContainerRules.doubleMap(pairs)?.mapValues { FloatValue(it.value) }
         GDEXTENSION_VARIANT_TYPE_BOOL.toLong() -> ContainerRules.booleanMap(pairs)?.mapValues { BoolValue(it.value) }
         GDEXTENSION_VARIANT_TYPE_STRING.toLong() -> ContainerRules.textMap(pairs)?.mapValues { StringValue(it.value) }
+        GDEXTENSION_VARIANT_TYPE_STRING_NAME.toLong() -> ContainerRules.textMap(pairs)?.mapValues { StringNameValue(godot.scripting.StringName(it.value)) }
         GDEXTENSION_VARIANT_TYPE_OBJECT.toLong() -> (if (property.elementNullable) ContainerRules
             .nullableMemberValues(pairs) { id -> NodeAccess.isClassOf(id, property.elementClass) }
             else ContainerRules.memberValues(pairs) { id -> NodeAccess.isClassOf(id, property.elementClass) })
