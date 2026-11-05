@@ -1237,6 +1237,17 @@ CASE_REFUSALS = [
      "    @Export var cell: Vector3i = Vector3i(1.0, 2, 3)\n"
      "}\n",
      "`1.0` is not a plain integer literal"),
+    # P2-10 — a NodePath export default is a literal; a math-element list is a parameter/return shape, not an export.
+    ("nodepath-default-computed",
+     "class TmpNodepathDefaultComputed : GodotScript() {\n"
+     "    @Export var target: NodePath = NodePath(\"a\" + \"b\")\n"
+     "}\n",
+     "must be `NodePath(\"…\")` with a plain string literal"),
+    ("vector-list-export",
+     "class TmpVectorListExport : GodotScript() {\n"
+     "    @Export var path: List<Vector2> = listOf()\n"
+     "}\n",
+     "`@Export …: List<Vector2>` has no Inspector widget on this boundary yet"),
     ("math-parameter-default",
      "class TmpMathParameterDefault : GodotScript() {\n"
      "    fun kotlin_move(by: Vector2 = Vector2(0.0, 0.0)): Long = 1L\n"
@@ -1902,13 +1913,15 @@ CASE_ACCEPTED_MATH = (
       "    @Export var g: Transform3D = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0)\n"
       "    @Export var h: Rect2i = Rect2i(0, 0, -1, 2)\n"
       "\n"
+      "    @Export var p: NodePath = NodePath(\"../X\")\n"
       "    fun kotlin_all(a: Vector2, b: Vector2i, c: Vector3, d: Rect2): Color = e\n"
+      "    fun kotlin_lists(a: List<Vector2>, b: List<Vector3>, c: List<Color>, d: NodePath): List<Vector2> = a\n"
       "\n"
       "    @Signal fun kotlin_moved(to: Vector2, area: Rect2) {}\n"
       "\n"
       "    fun kotlin_state(): String = \"ok\"\n"
       "}\n")],
-    "TmpAcceptedMath(3 methods, 8 properties)",
+    "TmpAcceptedMath(4 methods, 9 properties)",
 )
 
 # P1-11's positive control: a file holding a script class *and* ordinary generic Kotlin beside it — a generic class with

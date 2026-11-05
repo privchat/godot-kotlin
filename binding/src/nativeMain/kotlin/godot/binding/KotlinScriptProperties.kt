@@ -606,6 +606,7 @@ internal fun readPropValue(slot: GDExtensionConstVariantPtr?, want: GDExtensionV
     }
     if (actual != want) return null
     MathKind.of(want)?.let { kind -> return readMathPropValue(slot, kind) }
+    if (want == GDEXTENSION_VARIANT_TYPE_NODE_PATH) return variantText(slot)?.let { NodePathValue(godot.scripting.NodePath(it)) }
     return when (want) {
         GDEXTENSION_VARIANT_TYPE_FLOAT -> variantReadFloat(slot)?.takeIf { it.isFinite() }?.let { FloatValue(it) }
         GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(slot)?.let { IntValue(it) }

@@ -623,6 +623,26 @@
       "tmp_math_default_int_kind_decimal.kt"
     ]
   },
+  "nodepath-default-computed": {
+    "file": "tmp_nodepath_default_computed.kt",
+    "line": 8,
+    "phrase": "must be `NodePath(\"\u2026\")` with a plain string literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nodepath_default_computed.kt"
+    ]
+  },
+  "vector-list-export": {
+    "file": "tmp_vector_list_export.kt",
+    "line": 8,
+    "phrase": "`@Export \u2026: List<Vector2>` has no Inspector widget on this boundary yet",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_vector_list_export.kt"
+    ]
+  },
   "math-parameter-default": {
     "file": "tmp_math_parameter_default.kt",
     "line": 8,

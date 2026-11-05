@@ -73,6 +73,7 @@ func _ready() -> void:
 		"D", "the closure heard %s" % heard)
 
 	_second_batch()
+	_paths_and_lists()
 
 	# E: the wrong struct is refused at its index, not converted. One engine line, which dev.py whitelists.
 	_refuse_wrong_kind()
@@ -133,6 +134,30 @@ func _second_batch() -> void:
 	_check(placed.size() == 1 and placed[0][0] == Transform3D(Basis.IDENTITY, Vector3(1, 2, 3))
 			and placed[0][1] == AABB(Vector3(0, 0, 0), Vector3(1, 2, 3)) and placed[0][2] == Quaternion(0, 0, 0, 1), "G",
 		"the placed signal delivered %s" % str(placed))
+
+# H (P2-10): NodePath on every channel, and the list shapes — a Packed array is accepted where an Array is.
+func _paths_and_lists() -> void:
+	var child = store.call("kotlin_path_child", NodePath("../Enemies"), "Boss")
+	_check(typeof(child) == TYPE_NODE_PATH and child == NodePath("../Enemies/Boss"), "H", "kotlin_path_child answered %s" % str(child))
+	var from_text = store.call("kotlin_path_child", "Root", "Leaf")
+	_check(from_text == NodePath("Root/Leaf"), "H", "a String for a NodePath parameter answered %s" % str(from_text))
+	var listed := {}
+	for entry in store.get_property_list():
+		listed[str(entry["name"])] = entry
+	_check(listed.has("target") and int(listed["target"]["type"]) == TYPE_NODE_PATH, "H", "target is listed as %s" % str(listed.get("target")))
+	_check(store.get("target") == NodePath("../Target") and store.property_get_revert("target") == NodePath("../Target"), "H",
+		"target reads %s and reverts to %s" % [str(store.get("target")), str(store.property_get_revert("target"))])
+	store.set("target", NodePath("Elsewhere"))
+	var aimed := []
+	store.connect("aimed", func(at): aimed.append(at))
+	store.call("kotlin_aim")
+	_check(aimed.size() == 1 and typeof(aimed[0]) == TYPE_NODE_PATH and aimed[0] == NodePath("Elsewhere"), "H", "aimed delivered %s" % str(aimed))
+	_check(store.call("kotlin_points_sum", [Vector2(1, 2), Vector2(3, 4)]) == Vector2(4, 6), "H", "points from an Array")
+	_check(store.call("kotlin_points_sum", PackedVector2Array([Vector2(1, 2), Vector2(-1, 0.5)])) == Vector2(0, 2.5), "H", "points from a PackedVector2Array")
+	_check(store.call("kotlin_word_count", PackedStringArray(["a", "b", "c"])) == 3, "H", "words from a PackedStringArray")
+	var shifted = store.call("kotlin_shift", [Vector3(1, 0, 0), Vector3(0, 1, 0)], Vector3(0, 0, 2))
+	_check(shifted is Array and shifted == [Vector3(1, 0, 2), Vector3(0, 1, 2)], "H", "kotlin_shift answered %s" % str(shifted))
+	_check(store.call("kotlin_shades") == [Color(1, 0, 0, 1), Color(0, 0, 1, 0.5)], "H", "kotlin_shades answered %s" % str(store.call("kotlin_shades")))
 
 func _refuse_wrong_kind() -> void:
 	var before := _probe()

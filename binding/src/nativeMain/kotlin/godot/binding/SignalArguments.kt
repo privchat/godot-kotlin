@@ -155,6 +155,7 @@ internal fun signalArgument(value: Any?): SArg? = when (value) {
     is Double -> SArg.Decimal(value)
     is Boolean -> SArg.Flag(value)
     is String -> SArg.Text(value)
+    is godot.scripting.NodePath -> SArg.Path(value.path)
     is godot.scripting.Vector2, is godot.scripting.Vector2i, is godot.scripting.Vector3, is godot.scripting.Rect2,
     is godot.scripting.Color, is godot.scripting.Vector3i, is godot.scripting.Vector4, is godot.scripting.Vector4i, is godot.scripting.Rect2i, is godot.scripting.Quaternion, is godot.scripting.Plane, is godot.scripting.AABB, is godot.scripting.Transform2D, is godot.scripting.Basis, is godot.scripting.Transform3D, is godot.scripting.Projection ->
         mathComponents(value)!!.let { (kind, components) -> SArg.Math(kind, components) }

@@ -129,3 +129,16 @@ private fun cvalueToKotlin(value: CValue, site: () -> String): Any? = when (valu
     is CValue.Nil -> null
     else -> error("${site()} answered an element with no Kotlin value here")
 }
+
+/** P2-10 — an exported `NodePath` property's value, written as a real NODE_PATH Variant. */
+internal class NodePathValue(val value: godot.scripting.NodePath) : PropValue(GDEXTENSION_VARIANT_TYPE_NODE_PATH) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean {
+        if (slot == null) return false
+        memScoped {
+            val built = buildNodePath(this, value.path) ?: return false
+            Gd.variantNewCopy?.invoke(slot, built.pointer) ?: return false
+            built.destroy()
+        }
+        return true
+    }
+}

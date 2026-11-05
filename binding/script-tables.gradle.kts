@@ -197,6 +197,11 @@ val engineTypes = mapOf(
     "Basis" to EngineType("GDEXTENSION_VARIANT_TYPE_BASIS", "BasisValue", "basisArg", "returnBasis", true),
     "Transform3D" to EngineType("GDEXTENSION_VARIANT_TYPE_TRANSFORM3D", "Transform3DValue", "transform3DArg", "returnTransform3D", true),
     "Projection" to EngineType("GDEXTENSION_VARIANT_TYPE_PROJECTION", "ProjectionValue", "projectionArg", "returnProjection", true),
+    // P2-10 — NodePath (an Inspector node-path field when exported) and the math-element lists.
+    "NodePath" to EngineType("GDEXTENSION_VARIANT_TYPE_NODE_PATH", "NodePathValue", "nodePathArg", "returnNodePath", true),
+    "List<Vector2>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "vector2ListArg", "returnVector2List", false),
+    "List<Vector3>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "vector3ListArg", "returnVector3List", false),
+    "List<Color>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "colorListArg", "returnColorList", false),
     "Long" to EngineType("GDEXTENSION_VARIANT_TYPE_INT", "IntValue", "longArg", "returnLong", true),
     "Double" to EngineType("GDEXTENSION_VARIANT_TYPE_FLOAT", "FloatValue", "doubleArg", "returnDouble", true),
     "Boolean" to EngineType("GDEXTENSION_VARIANT_TYPE_BOOL", "BoolValue", "boolArg", "returnBoolean", true),
@@ -488,7 +493,7 @@ fun overlappingArity(left: ParsedMethod, right: ParsedMethod): Int =
  */
 val signalArgumentTypes =
     setOf("Long", "Double", "Boolean", "String", "StringName", "Node", "Node2D", "RefCounted", "GodotObject",
-        "Vector2", "Vector2i", "Vector3", "Rect2", "Color", "Vector3i", "Vector4", "Vector4i", "Rect2i", "Quaternion", "Plane", "AABB", "Transform2D", "Basis", "Transform3D", "Projection")
+        "NodePath", "Vector2", "Vector2i", "Vector3", "Rect2", "Color", "Vector3i", "Vector4", "Vector4i", "Rect2i", "Quaternion", "Plane", "AABB", "Transform2D", "Basis", "Transform3D", "Projection")
 val MAX_SIGNAL_ARGUMENTS = 4
 val supportedSignalTypes = signalArgumentTypes.joinToString("/")
 
@@ -658,7 +663,7 @@ class ExportShape(
 
 /** The shape for [type], or null when the type is outside the export subset. */
 fun exportShape(type: String): ExportShape? = when {
-    type in scalarExportTypes || type in mathTypes -> ExportShape("", "", "", "", "")
+    type in scalarExportTypes || type in mathTypes || type == "NodePath" -> ExportShape("", "", "", "", "")
     type in objectExportTypes -> ExportShape(elementHintConstant(type), type, type, "", "")
     type.startsWith("List<") || type.startsWith("Map<") -> {
         val element = containerElementType(type)
@@ -4476,6 +4481,20 @@ fun readExportLiteral(c: Cursor, type: String, name: String): String? {
         type in mathTypes -> {
             if (negative) c.pos--
             readMathLiteral(c, type, "exported default for `$name`") ?: return null
+        }
+        // P2-10 — `NodePath("…")` with a plain string literal.
+        type == "NodePath" -> {
+            val open = c.at(1)
+            val text = c.at(2)
+            val close = c.at(3)
+            if (negative || token.kind != TokKind.ID || token.text != "NodePath" || open?.text != "(" ||
+                text == null || text.kind != TokKind.STR || !text.plain || close?.text != ")"
+            ) {
+                c.fail("exported default for `$name` must be `NodePath(\"…\")` with a plain string literal")
+                return null
+            }
+            c.pos += 4
+            "godot.scripting.NodePath(${c.slice(text)})"
         }
         type in objectExportTypes -> {
             if (negative || token.kind != TokKind.ID || token.text != "null") {

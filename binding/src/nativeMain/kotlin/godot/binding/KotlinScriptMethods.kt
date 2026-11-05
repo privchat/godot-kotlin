@@ -778,7 +778,11 @@ internal class ScriptCallFrame(
         val arguments = args ?: return null
         if (index < 0 || index.toLong() >= argumentCount) return null
         val value = arguments[index.toLong()] ?: return null
-        if (variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
+        // P2-10 — a Packed array is accepted wherever an Array is: engine signals and GDScript hand over
+        // `PackedStringArray`/`PackedVector2Array`/… as often as `Array`, and the element rule (applied to each element
+        // below) is what decides, exactly as for an Array.
+        val type = variantTypeOf(value)
+        if (type != GDEXTENSION_VARIANT_TYPE_ARRAY && type !in packedTypes) return null
         val walked = memScoped { walkIndexed(this, value) } ?: return null
         KotlinScriptType.count("arg_reads")
         return walked
@@ -1054,6 +1058,47 @@ internal class ScriptCallFrame(
     fun returnBasis(value: godot.scripting.Basis) = returnMath(value)
     fun returnTransform3D(value: godot.scripting.Transform3D) = returnMath(value)
     fun returnProjection(value: godot.scripting.Projection) = returnMath(value)
+
+    // P2-10 — math-element lists, all-or-nothing like every other list: one element of the wrong kind refuses it.
+    private fun mathListArg(index: Int, kind: MathKind): List<DoubleArray>? = arrayElements(index)?.let { items ->
+        val out = ArrayList<DoubleArray>(items.size)
+        for (item in items) {
+            val prop = (item as? CValue.Prop)?.value as? MathPropValue ?: return null
+            if (prop.kind != kind) return null
+            out.add(prop.components())
+        }
+        out
+    }
+
+    fun vector2ListArg(index: Int): List<godot.scripting.Vector2>? = mathListArg(index, MathKind.VECTOR2)?.map { it.toVector2() }
+    fun vector3ListArg(index: Int): List<godot.scripting.Vector3>? = mathListArg(index, MathKind.VECTOR3)?.map { it.toVector3() }
+    fun colorListArg(index: Int): List<godot.scripting.Color>? = mathListArg(index, MathKind.COLOR)?.map { it.toColor() }
+
+    fun returnVector2List(value: List<godot.scripting.Vector2>) = returnContainer(CValue.Items(value.map { CValue.Prop(Vector2Value(it)) }))
+    fun returnVector3List(value: List<godot.scripting.Vector3>) = returnContainer(CValue.Items(value.map { CValue.Prop(Vector3Value(it)) }))
+    fun returnColorList(value: List<godot.scripting.Color>) = returnContainer(CValue.Items(value.map { CValue.Prop(ColorValue(it)) }))
+
+    /** P2-10 — a `NodePath` parameter: a NODE_PATH Variant, or a String the engine would itself parse into one. */
+    fun nodePathArg(index: Int): godot.scripting.NodePath? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val value = arguments[index.toLong()] ?: return null
+        val type = variantTypeOf(value)
+        if (type != GDEXTENSION_VARIANT_TYPE_NODE_PATH && type != GDEXTENSION_VARIANT_TYPE_STRING) return null
+        KotlinScriptType.count("arg_reads")
+        return variantText(value)?.let { godot.scripting.NodePath(it) }
+    }
+
+    fun returnNodePath(value: godot.scripting.NodePath) {
+        memScoped {
+            val built = buildNodePath(this, value.path)
+            if (built == null) variantWriteNil(rReturn) else {
+                Gd.variantNewCopy?.invoke(rReturn, built.pointer)
+                built.destroy()
+            }
+        }
+        ok(rError)
+    }
 
     fun returnLong(value: Long) {
         variantWriteInt(rReturn, value)

@@ -19,6 +19,7 @@ import godot.scripting.Export
 import godot.scripting.Godot
 import godot.scripting.GodotScript
 import godot.scripting.Node
+import godot.scripting.NodePath
 import godot.scripting.Rect2
 import godot.scripting.Signal
 import godot.scripting.Vector2
@@ -47,6 +48,9 @@ class MathStore : GodotScript() {
         1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
     )
 
+    // P2-10 — NodePath as an export, and as a parameter/return/signal argument below.
+    @Export var target: NodePath = NodePath("../Target")
+
     var heard = "none"
 
     fun kotlin_add(a: Vector2, b: Vector2): Vector2 = a + b
@@ -73,6 +77,19 @@ class MathStore : GodotScript() {
     }
 
     fun kotlin_heard(): String = heard
+
+    // P2-10 — NodePath and the list shapes, including a Packed array handed to a List parameter.
+    fun kotlin_path_child(p: NodePath, name: String): NodePath = NodePath(p.path + "/" + name)
+    fun kotlin_points_sum(points: List<Vector2>): Vector2 = points.fold(Vector2(0.0, 0.0)) { sum, p -> sum + p }
+    fun kotlin_word_count(words: List<String>): Long = words.size.toLong()
+    fun kotlin_shift(points: List<Vector3>, by: Vector3): List<Vector3> = points.map { it + by }
+    fun kotlin_shades(): List<Color> = listOf(Color(1.0, 0.0, 0.0), Color(0.0, 0.0, 1.0, 0.5))
+
+    @Signal fun aimed(at: NodePath) {
+        emitSignal(::aimed, at)
+    }
+
+    fun kotlin_aim() = aimed(target)
 
     // P2-2 — each kind through a parameter and back out a return, and the two transforms doing arithmetic in Kotlin.
     fun kotlin_echo_vector3i(v: Vector3i): Vector3i = v + Vector3i(1, 1, 1)
