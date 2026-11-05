@@ -547,6 +547,24 @@ val nullableObjectTypes = setOf("Node", "Node2D", "RefCounted", "GodotObject")
 val supportedNullableTypes = nullableObjectTypes.joinToString("/") { "$it?" }
 
 /** Whether [type] is one of the nullable object spellings this table accepts. */
+/**
+ * P5-10 — a nullable *value* parameter or return: a scalar, `StringName`, a math struct, `NodePath`, or a scalar
+ * container. NIL is Kotlin's `null`; anything else is read or written exactly as the non-null type, and the published
+ * type is Variant (NIL), so a statically typed GDScript caller may pass `null`.
+ */
+val nullableValueBases: Set<String> by lazy {
+    setOf("Long", "Double", "Boolean", "String", "StringName", "NodePath") + mathTypes.keys +
+        listOf("Long", "Double", "Boolean", "String").flatMap { listOf("List<$it>", "Map<String, $it>") }
+}
+
+fun isNullableValue(type: String): Boolean = type.endsWith("?") && type.removeSuffix("?") in nullableValueBases
+
+/** The Kotlin spelling of a nullable value type in generated code (the math structs and NodePath are qualified). */
+fun qualifiedValueType(type: String): String {
+    val bare = type.removeSuffix("?")
+    return if (bare in mathTypes || bare == "NodePath") "godot.scripting.$type" else type
+}
+
 fun isNullableObject(type: String): Boolean = type.endsWith("?") &&
     (type.removeSuffix("?") in nullableObjectTypes || type.removeSuffix("?") in wrappedClassTypes ||
         type.removeSuffix("?") in scriptClassIndex)
@@ -4253,16 +4271,17 @@ fun parseFunction(c: Cursor): MethodShape? {
                 if (c.eatPunct(",")) continue
                 break
             }
-            if (type.endsWith("?") && !isNullableObject(type)) {
+            if (type.endsWith("?") && !isNullableObject(type) && !isNullableValue(type)) {
                 c.fail(
                     "parameter `$parameterName: $type` of `$name` is a nullable type the boundary has no absent " +
-                        "value for — only an object parameter ($supportedNullableTypes) may be nullable, because " +
-                        "an OBJECT slot already carries `null` as NIL; a nullable scalar, container, Callable or " +
-                        "StringName would need a Variant-typed slot this table does not publish yet",
+                        "value for — an object parameter ($supportedNullableTypes or a wrapped/script class) or a " +
+                        "value (scalars, StringName, math structs, NodePath, scalar containers; published as " +
+                        "Variant) may be nullable, but a nullable object container or Callable has no absent value " +
+                        "this table can publish",
                 )
                 return null
             }
-            if (!isNullableObject(type) && boundaryType(type) == null) {
+            if (!isNullableObject(type) && !isNullableValue(type) && boundaryType(type) == null) {
                 c.fail(
                     "parameter `$parameterName: $type` of `$name` needs a supported type ($supportedBoundaryTypes)" +
                         if (type.contains("<")) {
@@ -4306,14 +4325,14 @@ fun parseFunction(c: Cursor): MethodShape? {
             rejected = true
             null
         }
-        declaredReturn.endsWith("?") && !isNullableObject(declaredReturn) -> {
-            c.fail("`$name` returns `$declaredReturn` — only an object return ($supportedNullableTypes) may be " +
-                "nullable; an INT/FLOAT/BOOL/STRING/container return slot has no absent value, and answering NIL " +
-                "where the published type promises one of those would break a typed GDScript caller")
+        declaredReturn.endsWith("?") && !isNullableObject(declaredReturn) && !isNullableValue(declaredReturn) -> {
+            c.fail("`$name` returns `$declaredReturn` — only an object or value return may be nullable " +
+                "(objects keep their type and answer NIL; values are published as Variant); a nullable object " +
+                "container or Callable has no absent value this table can publish")
             rejected = true
             null
         }
-        !isNullableObject(declaredReturn) && boundaryType(declaredReturn) == null -> {
+        !isNullableObject(declaredReturn) && !isNullableValue(declaredReturn) && boundaryType(declaredReturn) == null -> {
             c.fail("`$name` returns `$declaredReturn`, which is outside the subset ($supportedBoundaryTypes)")
             rejected = true
             null
@@ -5577,12 +5596,13 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         line("    val state = self as $holder")
         for ((index, argument) in method.publishedArguments.withIndex()) {
             val engine = types.getValue(argument.type.removeSuffix("?"))
-            if (isNullableObject(argument.type)) {
+            if (isNullableObject(argument.type) || isNullableValue(argument.type)) {
                 // P1-6 — a supplied NIL is the caller's `null` and arrives as Kotlin's; anything else still has to
                 // be a live object of the declared class, so a wrong class or a freed object is refused exactly as
                 // for the non-null spelling. An omitted defaulted argument takes the declared `null`.
                 val omitted = if (argument.default == null) "" else "!frame.hasArgument($index) || "
-                line("    val ${argument.name}: ${qualifiedObjectType(argument.type)} = if (${omitted}frame.isNilArg($index)) null else {")
+                val declared = if (isNullableValue(argument.type)) qualifiedValueType(argument.type) else qualifiedObjectType(argument.type)
+                line("    val ${argument.name}: $declared = if (${omitted}frame.isNilArg($index)) null else {")
                 line("        val given = frame.${readerCall(engine, index.toString())}")
                 line("        if (given == null) {")
                 line("            frame.invalidArgument($index, ${engine.variantEnum})")
@@ -5656,6 +5676,10 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
             // The read-back channel: the registry path and the dispatched path call this one method, so the
             // driver's equality assertion measures instance lookup rather than two string builders.
             line("    frame.returnString(state.snapshot())")
+        } else if (method.returnType != null && isNullableValue(method.returnType)) {
+            // P5-10 — `null` answers NIL; a value is written exactly as the non-null type would be.
+            line("    val result = $call")
+            line("    if (result == null) frame.returnVoid() else frame.$writer(result)")
         } else {
             line("    frame.$writer($call)")
         }
@@ -5715,11 +5739,13 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         } else {
             line("            arguments = listOf(")
             for (argument in method.publishedArguments) {
-                line("                ScriptArg(\"${argument.name}\", ${types.getValue(argument.type.removeSuffix("?")).variantEnum}),")
+                val published = if (isNullableValue(argument.type)) "GDEXTENSION_VARIANT_TYPE_NIL"
+                    else types.getValue(argument.type.removeSuffix("?")).variantEnum
+                line("                ScriptArg(\"${argument.name}\", $published),")
             }
             line("            ),")
         }
-        line("            returnType = ${method.returnType?.let { types.getValue(it.removeSuffix("?")).variantEnum } ?: "null"},")
+        line("            returnType = ${method.returnType?.let { if (isNullableValue(it)) "GDEXTENSION_VARIANT_TYPE_NIL" else types.getValue(it.removeSuffix("?")).variantEnum } ?: "null"},")
         method.varargArgument?.let { rest ->
             // Published as a flag, not as one more argument — GDScript's own shape for a rest parameter.
             line("            varargType = ${types.getValue(rest.type).variantEnum},")

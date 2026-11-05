@@ -29,6 +29,7 @@ func _ready() -> void:
 	_group_resource()
 	_group_wrong_host()
 	await _group_typed_exports()
+	_group_nullable_values()
 	print("BASE_RESULT failures=", failures)
 	preload("res://scene/probe_result.gd").finish(get_tree(), "base_probe", failures)
 
@@ -322,3 +323,29 @@ func _group_typed_exports() -> void:
 	_check(texture.get_reference_count() == before, "F", "freeing the node left %d references on the icon" % texture.get_reference_count())
 	body.free()
 	stray.free()
+
+# G — nullable values (P5-10): NIL arrives as Kotlin null, a value arrives as itself, a wrong type is still refused,
+# a null return answers NIL, and the published types are Variant.
+func _group_nullable_values() -> void:
+	var loadout := Node2D.new()
+	loadout.set_script(load("res://scripts/loadout.kt"))
+	add_child(loadout)
+	_check(loadout.call("kotlin_maybe_count", null) == "count=none" and loadout.call("kotlin_maybe_count", 4) == "count=4", "G",
+		"Long? answered %s / %s" % [loadout.call("kotlin_maybe_count", null), loadout.call("kotlin_maybe_count", 4)])
+	_check(loadout.call("kotlin_maybe_name", null) == "anonymous" and loadout.call("kotlin_maybe_name", "ada") == "ada", "G", "String?")
+	_check(loadout.call("kotlin_maybe_spot", null) == "spot=none" and loadout.call("kotlin_maybe_spot", Vector2(1.5, 2)) == "spot=1.5,2.0", "G",
+		"Vector2? answered %s" % loadout.call("kotlin_maybe_spot", Vector2(1.5, 2)))
+	_check(loadout.call("kotlin_maybe_rows", null) == -1 and loadout.call("kotlin_maybe_rows", [1, 2, 3]) == 6, "G", "List<Long>?")
+	var refused = loadout.callv("kotlin_maybe_count", ["four"])
+	_check(refused == null, "G", "a String was accepted as Long?: %s" % str(refused))
+	var even = loadout.call("kotlin_first_even", [3, 5, 8])
+	var none = loadout.call("kotlin_first_even", [3, 5])
+	_check(typeof(even) == TYPE_INT and even == 8 and typeof(none) == TYPE_NIL, "G", "Long? return %s / %s" % [str(even), str(none)])
+	_check(loadout.call("kotlin_lookup", {"a": "x"}, "a") == "x" and typeof(loadout.call("kotlin_lookup", {"a": "x"}, "b")) == TYPE_NIL, "G", "String? return")
+	var published := {}
+	for method in loadout.get_script().get_script_method_list():
+		if method["name"] in ["kotlin_maybe_count", "kotlin_first_even"]:
+			published[method["name"]] = [method["args"][0]["type"], method["return"]["type"]]
+	_check(published.get("kotlin_maybe_count") == [TYPE_NIL, TYPE_STRING] and published.get("kotlin_first_even") == [TYPE_ARRAY, TYPE_NIL],
+		"G", "published %s" % str(published))
+	loadout.free()

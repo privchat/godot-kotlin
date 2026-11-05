@@ -428,7 +428,8 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         "base_probe": [r"Error calling method from 'callv': 'Control\(hud_panel\.kt\)::kotlin_body_name': Cannot convert argument 1 from Object to Object",
                        r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_equip': Cannot convert argument 1 from Object to Object",
                        r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_icon_widths': Cannot convert argument 1 from Array to Array",
-                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_items_power': Cannot convert argument 1 from Array to Array"],
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_items_power': Cannot convert argument 1 from Array to Array",
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_maybe_count': Cannot convert argument 1 from String to int"],
         "phase1b": [r"Cannot get class 'NativeNode2D'", r"Class 'NativeNode2D' can only be instantiated by editor", r"Class type: 'NativeNode2D' is not instantiable"],
         "phase1c": [r"A script language with extension 'kt' is already registered"],
         "phase1f": [r"No loader found for resource: res://scripts/player\.kt", r"Error loading resource: 'res://scripts/player\.kt'"],
@@ -1144,16 +1145,19 @@ CASE_REFUSALS = [
      "`kotlin_many` is declared twice in"),
     # P1-6 — nullability is accepted where the engine slot already has an absent value (OBJECT carries NIL) and
     # refused, by name, where it does not.
-    ("nullable-scalar-parameter",
-     "class TmpNullableScalarParameter : GodotScript() {\n"
-     "    fun kotlin_maybe(count: Long?): Long = count ?: 0L\n"
+    # P5-10 — nullable values (scalars, StringName, math structs, NodePath, scalar containers) are accepted; a
+    # nullable object container or Callable still has no published absent value and stays refused by name.
+    ("nullable-object-container-parameter",
+     "import godot.scripting.Node\n"
+     "class TmpNullableObjectContainerParameter : GodotScript() {\n"
+     "    fun kotlin_hosts(hosts: List<Node>?): Long = 1L\n"
      "}\n",
-     "parameter `count: Long?` of `kotlin_maybe` is a nullable type the boundary has no absent value for"),
-    ("nullable-container-return",
-     "class TmpNullableContainerReturn : GodotScript() {\n"
-     "    fun kotlin_rows(): List<Long>? = null\n"
+     "parameter `hosts: List<Node>?` of `kotlin_hosts` is a nullable type the boundary has no absent value for"),
+    ("nullable-callable-return",
+     "class TmpNullableCallableReturn : GodotScript() {\n"
+     "    fun kotlin_cb(): godot.scripting.Callable? = null\n"
      "}\n",
-     "`kotlin_rows` returns `List<Long>?` — only an object return"),
+     "`kotlin_cb` returns `Callable?` — only an object or value return"),
     ("nullable-object-default",
      "class TmpNullableObjectDefault : GodotScript() {\n"
      "    fun kotlin_host(host: Node? = host0): Long = 1L\n"
@@ -3972,7 +3976,7 @@ RELEASE_ERROR_LINES = {
     "game_probe": 0,
     "scene_change_probe": 0,
     # P3-2c: the deliberate wrong-class `callv` in case B (Object::callv's ERR_FAIL_V_MSG, core/object/object.cpp).
-    "base_probe": 4,
+    "base_probe": 5,
     "thread_signal_probe": 0,
     # Measured from logs/development/macos-release-product-debugger_probe.log, and the one line is case E's
     # `push_error`. Case F's `SCRIPT ERROR: Invalid call. Nonexistent function 'debug_throw (via call)'` is absent

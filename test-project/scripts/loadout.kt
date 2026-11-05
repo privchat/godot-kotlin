@@ -11,6 +11,7 @@ import godot.api.Texture2D
 import godot.scripting.Export
 import godot.scripting.Node2D
 import godot.scripting.Signal
+import godot.scripting.Vector2
 
 class Loadout : Node2D() {
     @Export var icon: Texture2D? = null
@@ -73,6 +74,19 @@ class Loadout : Node2D() {
     fun kotlin_items_power(items: List<KotlinItem>): Long = items.sumOf { it.power }
 
     fun kotlin_items_by_title(items: List<KotlinItem>): Map<String, KotlinItem> = items.associateBy { it.title }
+
+    /** P5-10 — nullable values: NIL is `null`, anything else is the value as its non-null type reads it. */
+    fun kotlin_maybe_count(count: Long?): String = if (count == null) "count=none" else "count=$count"
+
+    fun kotlin_maybe_name(name: String?): String = name ?: "anonymous"
+
+    fun kotlin_maybe_spot(at: Vector2?): String = if (at == null) "spot=none" else "spot=${at.x},${at.y}"
+
+    fun kotlin_maybe_rows(rows: List<Long>?): Long = rows?.sum() ?: -1L
+
+    fun kotlin_first_even(values: List<Long>): Long? = values.firstOrNull { it % 2L == 0L }
+
+    fun kotlin_lookup(table: Map<String, String>, key: String): String? = table[key]
 
     fun kotlin_state(): String =
         "script=Loadout icon=${icon?.instanceId ?: 0L} level=${level?.instanceId ?: 0L} " +
