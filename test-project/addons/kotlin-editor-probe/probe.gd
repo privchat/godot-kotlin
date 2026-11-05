@@ -18,6 +18,8 @@ func _enter_tree() -> void:
 		call_deferred("_new_script")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "build":
 		call_deferred("_build_loop")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "gui":
+		call_deferred("_gui_phase")
 
 # P3-1 — the editor workflow a developer performs, driven through the editor's own APIs (not the runtime ones):
 # editor A builds a scene with two Kotlin scripts, edits scalar/object/resource/container exports through the editor
@@ -663,4 +665,376 @@ func _new_script() -> void:
 	_check(result.size() > 1 and result[0] == true and registry.contains("\"res://scripts/tmp_new_hero.kt\" to tmpneweroScriptClass".replace("tmpnewero", "tmpnewhero")),
 		"the build did not compile the new class: %s" % panel.last_output.right(1500))
 	print("EDITOR_NEW_SCRIPT_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)
+
+# P5-15 — the editor's own GUI, driven by input events pushed into the viewports the controls live in (the same
+# entry `Viewport::push_input` the OS window feeds), not by calling the docks' methods: the Connections dock connects
+# a Kotlin signal to a Kotlin method picked from the dialog's method list, and the Inspector's typed pickers assign a
+# KotlinItem resource and a CharacterBody2D node. Each edit is then undone and redone through the editor history,
+# saved, and `editor_gui_run.tscn` checks at run time that the connection calls Kotlin.
+const GUI_SCENE := "res://scene/editor_gui.tscn"
+
+func _find_class(root: Node, cls: String, visible_only := false) -> Node:
+	for child in root.get_children(true):
+		if child.get_class() == cls and (not visible_only or (child is Window and child.visible) or (child is CanvasItem and child.is_visible_in_tree())):
+			return child
+		var found = _find_class(child, cls, visible_only)
+		if found != null:
+			return found
+	return null
+
+func _find_button(root: Node, text: String) -> Button:
+	for child in root.get_children(true):
+		if child is Button and child.text == text and child.is_visible_in_tree():
+			return child
+		var found = _find_button(child, text)
+		if found != null:
+			return found
+	return null
+
+func _find_tree(root: Node) -> Tree:
+	for child in root.get_children(true):
+		if child is Tree:
+			return child
+		var found = _find_tree(child)
+		if found != null:
+			return found
+	return null
+
+func _tree_items(item: TreeItem, out: Array) -> Array:
+	if item == null:
+		return out
+	out.append(item)
+	var child := item.get_first_child()
+	while child != null:
+		_tree_items(child, out)
+		child = child.get_next()
+	return out
+
+func _tree_find(tree: Tree, matcher: Callable) -> TreeItem:
+	for item in _tree_items(tree.get_root(), []):
+		if matcher.call(item):
+			return item
+	return null
+
+# Every event enters through the root window, in root coordinates, the way the OS window delivers it; with
+# `--single-window` the dialogs and popups are embedded, so the root's own sub-window routing decides who gets it.
+func _root_point(viewport: Viewport, at: Vector2) -> Vector2:
+	var point := at
+	var window := viewport as Window
+	# An embedded window's position is relative to its embedder — under `--single-window` always the root — not to
+	# the window that owns it.
+	if window != null and window != get_tree().root and window.is_embedded():
+		point += Vector2(window.position)
+	return point
+
+func _press_at(viewport: Viewport, at: Vector2, double := false) -> void:
+	var root := get_tree().root
+	var point := _root_point(viewport, at)
+	var move := InputEventMouseMotion.new()
+	move.position = point
+	move.global_position = point
+	root.push_input(move, true)
+	await _frames(1)
+	for pressed in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		click.pressed = pressed
+		click.double_click = double and pressed
+		click.position = point
+		click.global_position = point
+		root.push_input(click, true)
+		await _frames(2)
+
+func _gui_click(control: Control) -> void:
+	await _press_at(control.get_viewport(), control.get_global_rect().get_center())
+
+func _click_tree_item(tree: Tree, item: TreeItem, double := false) -> void:
+	tree.scroll_to_item(item)
+	await _frames(2)
+	var rect := tree.get_item_area_rect(item, 0)
+	var at := tree.get_global_rect().position + rect.get_center()
+	await _press_at(tree.get_viewport(), at)
+	if double:
+		await _press_at(tree.get_viewport(), at, true)
+
+func _key(_viewport: Viewport, keycode: Key) -> void:
+	for pressed in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = keycode
+		key.physical_keycode = keycode
+		key.pressed = pressed
+		get_tree().root.push_input(key, true)
+		await _frames(1)
+
+# A click is retried (re-reading the item's rect) while a freshly opened dialog is still settling its layout.
+func _select_tree_item(tree: Tree, item: TreeItem) -> bool:
+	for attempt in 3:
+		await _click_tree_item(tree, item)
+		if tree.get_selected() == item:
+			return true
+		await _frames(10)
+	return false
+
+# The tab that holds `control` in its dock, clicked on its tab bar.
+func _click_dock_tab(control: Control) -> bool:
+	var child: Node = control
+	while child.get_parent() != null and not (child.get_parent() is TabContainer):
+		child = child.get_parent()
+	var tabs := child.get_parent() as TabContainer
+	print("EDITOR_GUI dock tab for ", control.get_class(), ": ", tabs, " ", tabs.get_tab_idx_from_control(child) if tabs != null else -1, " current=", tabs.current_tab if tabs != null else -1)
+	if tabs == null:
+		return false
+	var index := tabs.get_tab_idx_from_control(child)
+	var bar := tabs.get_tab_bar()
+	for attempt in 3:
+		var rect := bar.get_tab_rect(index)
+		await _press_at(bar.get_viewport(), bar.get_global_rect().position + rect.get_center())
+		await _frames(5)
+		print("EDITOR_GUI tab bar ", bar.get_global_rect(), " tab ", rect, " visible=", bar.is_visible_in_tree(), " hovered=", get_tree().root.gui_get_hovered_control(), " current=", tabs.current_tab)
+		if tabs.current_tab == index:
+			return true
+	return false
+
+func _gui_phase() -> void:
+	await _frames(10)
+	var root := Node2D.new()
+	root.name = "EditorGui"
+	for spec in [["Player", "res://scripts/player.kt"], ["Holder", "res://scripts/export_holder.kt"], ["Loadout", "res://scripts/loadout.kt"]]:
+		var node := Node2D.new()
+		node.name = spec[0]
+		root.add_child(node)
+		node.owner = root
+		node.set_script(load(spec[1]))
+	var rider := CharacterBody2D.new()
+	rider.name = "Rider"
+	root.add_child(rider)
+	rider.owner = root
+	var packed := PackedScene.new()
+	_check(packed.pack(root) == OK and ResourceSaver.save(packed, GUI_SCENE) == OK, "saving the GUI scene failed")
+	root.free()
+	var fs := get_editor_interface().get_resource_filesystem()
+	fs.update_file(GUI_SCENE)
+	for i in 300:
+		if fs.get_file_type(GUI_SCENE) != "" and not fs.is_scanning():
+			break
+		await get_tree().process_frame
+	get_editor_interface().open_scene_from_path(GUI_SCENE)
+	var edited: Node = null
+	for i in 300:
+		edited = get_editor_interface().get_edited_scene_root()
+		if edited != null and edited.scene_file_path == GUI_SCENE:
+			break
+		await get_tree().process_frame
+	_check(edited != null and edited.name == "EditorGui", "the GUI scene did not open")
+	if edited == null:
+		_gui_done()
+		return
+	await _gui_connect(edited)
+	await _gui_resource_picker(edited)
+	await _gui_node_picker(edited)
+	get_editor_interface().mark_scene_as_unsaved()
+	_check(get_editor_interface().save_scene() == OK, "saving the GUI scene failed")
+	# Close the tab: dev.py deletes the scene afterwards, and a layout whose current scene is gone makes the next
+	# editor start open nothing (verify_editor's "no edited scene").
+	_check(get_editor_interface().close_scene() == OK, "closing the GUI scene failed")
+	await _frames(5)
+	_gui_done()
+
+func _gui_connect(edited: Node) -> void:
+	var player := edited.get_node("Player")
+	var holder := edited.get_node("Holder")
+	var base := get_editor_interface().get_base_control()
+	get_editor_interface().edit_node(player)
+	await _frames(10)
+	var dock := _find_class(base, "ConnectionsDock") as Control
+	_check(dock != null, "no Connections dock")
+	if dock == null:
+		return
+	if not dock.is_visible_in_tree():
+		_check(await _click_dock_tab(dock), "clicking the Node tab did not show the Connections dock")
+	await _frames(10)
+	var tree := _find_tree(dock)
+	var signal_item := _tree_find(tree, func(item): return item.get_text(0).begins_with("kotlin_damaged"))
+	_check(signal_item != null, "the Connections dock does not list kotlin_damaged: %s" % str(_tree_items(tree.get_root(), []).map(func(i): return i.get_text(0))))
+	if signal_item == null:
+		return
+	_check(await _select_tree_item(tree, signal_item), "a click on kotlin_damaged did not select it")
+	var connect_button := _find_button(dock, "Connect...")
+	_check(connect_button != null and not connect_button.disabled, "the Connect... button is not enabled")
+	if connect_button == null:
+		return
+	var connect_presses := [0]
+	connect_button.pressed.connect(func(): connect_presses[0] += 1)
+	await _gui_click(connect_button)
+	await _frames(10)
+	print("EDITOR_GUI connect presses=", connect_presses[0], " hovered=", get_tree().root.gui_get_hovered_control(), " button=", connect_button.get_global_rect(), " disabled=", connect_button.disabled)
+	var dialog := _find_class(dock, "ConnectDialog") as ConfirmationDialog
+	_check(dialog != null and dialog.visible, "the Connect... click did not open the connect dialog")
+	if dialog == null or not dialog.visible:
+		return
+	var scene_tree := _find_tree(_find_class(dialog, "SceneTreeEditor"))
+	var holder_item := _tree_find(scene_tree, func(item): return item.get_text(0) == "Holder")
+	_check(holder_item != null, "the dialog's scene tree does not list Holder")
+	if holder_item == null:
+		return
+	await _frames(20)
+	_check(await _select_tree_item(scene_tree, holder_item), "clicks on Holder in the dialog's tree did not select it")
+	print("EDITOR_GUI dialog window embedded=", dialog.is_embedded(), " pos=", dialog.position, " size=", dialog.size,
+		" tree rect=", scene_tree.get_global_rect(), " item rect=", scene_tree.get_item_area_rect(holder_item, 0),
+		" selected=", scene_tree.get_selected().get_text(0) if scene_tree.get_selected() != null else "none")
+	var pick := _find_button(dialog, "Pick")
+	_check(pick != null, "the dialog has no Pick button")
+	if pick == null:
+		return
+	var presses := [0]
+	pick.pressed.connect(func(): presses[0] += 1)
+	print("EDITOR_GUI pick disabled=", pick.disabled, " focus=", dialog.has_focus())
+	await _frames(10)
+	await _gui_click(pick)
+	var hovered = dialog.gui_get_hovered_control()
+	print("EDITOR_GUI pick presses=", presses[0], " hovered=", hovered, " ", hovered.get_global_rect() if hovered != null else "", " focus_owner=", dialog.gui_get_focus_owner())
+	await _frames(10)
+	var popup: Window = null
+	for child in dialog.get_children(true):
+		if child is AcceptDialog and child.title == "Select Method":
+			popup = child
+	print("EDITOR_GUI pick=", pick.get_global_rect(), " popup=", popup, " visible=", popup.visible if popup != null else false)
+	_check(popup != null and popup.visible, "the Pick click did not open the method picker")
+	var method_tree := _find_tree(popup) if popup != null else null
+	var method_names: Array = []
+	if method_tree != null:
+		method_names = _tree_items(method_tree.get_root(), []).map(func(i): return str(i.get_metadata(0)))
+	print("EDITOR_GUI methods offered for Holder: ", method_names.filter(func(n): return n.begins_with("kotlin_")))
+	var hit_item := _tree_find(method_tree, func(item): return str(item.get_metadata(0)) == "kotlin_hit") if method_tree != null else null
+	_check(hit_item != null, "the method picker does not offer kotlin_hit: %s" % str(method_names))
+	if hit_item == null:
+		return
+	await _click_tree_item(method_tree, hit_item, true)
+	await _frames(5)
+	var method_edit: LineEdit = null
+	for edit in dialog.find_children("*", "LineEdit", true, false):
+		if edit.text == "kotlin_hit":
+			method_edit = edit
+	_check(method_edit != null, "picking kotlin_hit did not fill the receiver method")
+	_shot_window(dialog, "editor-gui-connect.png")
+	await _gui_click(dialog.get_ok_button())
+	await _frames(10)
+	_check(not dialog.visible, "the Connect click did not close the dialog")
+	var connected := func() -> bool:
+		for connection in player.get_signal_connection_list("kotlin_damaged"):
+			if connection["callable"].get_object() == holder and connection["callable"].get_method() == &"kotlin_hit" \
+					and int(connection["flags"]) & CONNECT_PERSIST:
+				return true
+		return false
+	_check(connected.call(), "the dialog did not connect kotlin_damaged → Holder.kotlin_hit with CONNECT_PERSIST")
+	var history := get_undo_redo().get_history_undo_redo(get_undo_redo().get_object_history_id(edited))
+	history.undo()
+	_check(not connected.call(), "undo did not remove the connection")
+	history.redo()
+	_check(connected.call(), "redo did not restore the connection")
+
+func _inspector_property(path: String) -> EditorProperty:
+	for property in get_editor_interface().get_inspector().find_children("*", "EditorProperty", true, false):
+		if property.get_edited_property() == StringName(path):
+			return property
+	return null
+
+func _show_inspector() -> void:
+	var inspector := get_editor_interface().get_inspector()
+	if not inspector.is_visible_in_tree():
+		_check(await _click_dock_tab(inspector), "clicking the Inspector tab did not show the Inspector")
+
+func _gui_resource_picker(edited: Node) -> void:
+	var loadout := edited.get_node("Loadout")
+	get_editor_interface().edit_node(loadout)
+	await _show_inspector()
+	await _frames(10)
+	var property := _inspector_property("item")
+	_check(property != null, "the Inspector has no `item` property for loadout.kt")
+	if property == null:
+		return
+	get_editor_interface().get_inspector().ensure_control_visible(property)
+	await _frames(5)
+	var picker := property.find_children("*", "EditorResourcePicker", true, false)
+	_check(not picker.is_empty() and picker[0].base_type == "KotlinItem", "the item property's picker is not typed KotlinItem")
+	if picker.is_empty():
+		return
+	var edit_button: Button = null
+	for child in picker[0].get_children():
+		if child is Button and child.toggle_mode:
+			edit_button = child
+	await _gui_click(edit_button)
+	await _frames(5)
+	var menu: PopupMenu = null
+	for child in picker[0].get_children(true):
+		if child is PopupMenu and child.visible:
+			menu = child
+	_check(menu != null, "a click on the Inspector's picker did not open its menu")
+	if menu == null:
+		return
+	var target := -1
+	for i in menu.item_count:
+		if menu.get_item_text(i).contains("KotlinItem"):
+			target = i
+	_check(target >= 0, "the Inspector's picker does not offer KotlinItem")
+	if target < 0:
+		menu.hide()
+		return
+	for step in menu.item_count:
+		if menu.get_focused_item() == target:
+			break
+		await _key(menu, KEY_DOWN)
+	_check(menu.get_focused_item() == target, "the arrow keys did not reach New KotlinItem (at %d)" % menu.get_focused_item())
+	_shot_window(menu, "editor-gui-picker.png")
+	await _key(menu, KEY_ENTER)
+	await _frames(10)
+	var item = loadout.get("item")
+	_check(item is Resource and item.get_script() != null and item.get_script().get_global_name() == &"KotlinItem",
+		"the Inspector did not assign a new KotlinItem: %s" % str(item))
+	var history := get_undo_redo().get_history_undo_redo(get_undo_redo().get_object_history_id(edited))
+	history.undo()
+	_check(loadout.get("item") == null, "undo did not clear the item: %s" % str(loadout.get("item")))
+	history.redo()
+	_check(loadout.get("item") == item, "redo did not restore the item")
+
+func _gui_node_picker(edited: Node) -> void:
+	var loadout := edited.get_node("Loadout")
+	var property := _inspector_property("body")
+	_check(property != null, "the Inspector has no `body` property for loadout.kt")
+	if property == null:
+		return
+	get_editor_interface().get_inspector().ensure_control_visible(property)
+	await _frames(5)
+	var assign: Button = null
+	for button in property.find_children("*", "Button", true, false):
+		if button.is_visible_in_tree() and button.text.contains("Assign"):
+			assign = button
+	_check(assign != null, "the body property has no Assign button")
+	if assign == null:
+		return
+	await _gui_click(assign)
+	await _frames(10)
+	var dialog := _find_class(property, "SceneTreeDialog", true) as ConfirmationDialog
+	if dialog == null:
+		dialog = _find_class(get_editor_interface().get_base_control(), "SceneTreeDialog", true) as ConfirmationDialog
+	_check(dialog != null, "the Assign click did not open the node picker")
+	if dialog == null:
+		return
+	var tree := _find_tree(dialog)
+	var offered := _tree_items(tree.get_root(), []).filter(func(i): return i.is_selectable(0)).map(func(i): return i.get_text(0))
+	print("EDITOR_GUI node picker offers ", offered)
+	_check(offered == ["Rider"], "the node picker for CharacterBody2D offers %s" % str(offered))
+	var rider_item := _tree_find(tree, func(item): return item.get_text(0) == "Rider")
+	if rider_item == null:
+		return
+	await _click_tree_item(tree, rider_item)
+	_shot_window(dialog, "editor-gui-node-picker.png")
+	await _gui_click(dialog.get_ok_button())
+	await _frames(10)
+	_check(loadout.get("body") == edited.get_node("Rider"), "the node picker did not assign Rider: %s" % str(loadout.get("body")))
+
+func _gui_done() -> void:
+	print("EDITOR_GUI_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)

@@ -3843,6 +3843,60 @@ def verify_editor_workflow():
     print("verify-editor-workflow: created, edited, undone/redone, connected, saved, reopened and run")
 
 
+def verify_editor_gui():
+    """P5-15: the editor's own GUI driven by input events — Connections dock and the Inspector's typed pickers.
+
+    The probe pushes mouse and key events into the root window in root coordinates, the entry the OS window feeds, so
+    the engine's own routing picks the control: the Node tab, the signal row, "Connect...", the target node, "Pick",
+    the method row, "Connect"; then the Inspector tab, the KotlinItem picker's menu (arrow keys + Enter) and the
+    CharacterBody2D node picker (which must offer only the CharacterBody2D). `--single-window` embeds the dialogs in
+    the main window: with native sub-windows, hover follows the *OS* pointer's window
+    (`Viewport::_update_mouse_over`, `windowmanager_window_over`), so an event pushed into a dialog cannot hover —
+    and therefore cannot press — anything in it (`logs/qoder-parity/p5-15-native-window-before.log`). The saved scene
+    is then run headless and the GUI-made connection and assignments have to work in Kotlin.
+    """
+    scene = PROJECT / "scene/editor_gui.tscn"
+    produced = (scene, Path(str(scene) + ".uid"))
+    for stale in produced:
+        if stale.exists():
+            stale.unlink()
+    # The editor saves its layout (open scenes, current scene) into the project; this phase's scene is deleted
+    # below, and a layout whose current scene is gone makes the next editor start open nothing. So the layout this
+    # phase found is put back afterwards, byte for byte.
+    layout = PROJECT / ".godot/editor/editor_layout.cfg"
+    layout_before = layout.read_bytes() if layout.exists() else None
+    env = os.environ.copy()
+    env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+    env["GODOT_KOTLIN_SHOT_DIR"] = str(LOGS)
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "gui"
+    command = [str(ENGINE), "--editor", "--single-window", "--path", str(PROJECT), "--quit-after", "3000"]
+    try:
+        output = execute(command, "editor-gui", env=env, timeout=180)
+        if "EDITOR_GUI_RESULT failures=0" not in output or re.search(
+                r"(?:SCRIPT )?ERROR:|EDITOR_PLACEHOLDER_FAIL|Leaked instance", output):
+            raise RuntimeError("editor-gui: see logs/development/editor-gui.log")
+        for shot, least in (("editor-gui-connect.png", 20000), ("editor-gui-picker.png", 3000),
+                            ("editor-gui-node-picker.png", 10000)):
+            path = LOGS / shot
+            if not path.exists() or path.stat().st_size < least:
+                raise RuntimeError(f"editor-gui: no screenshot {shot}")
+        text = scene.read_text()
+        if '[connection signal="kotlin_damaged" from="Player" to="Holder" method="kotlin_hit"]' not in text or \
+                'body = NodePath("../Rider")' not in text:
+            raise RuntimeError("editor-gui: the saved scene lacks the GUI-made connection or node assignment")
+        print("editor-gui: passed (Connections dock, KotlinItem picker, CharacterBody2D picker)")
+        run_scene("editor_gui_run", "editor-gui-run", expected="EDITOR_GUI_RUN_RESULT failures=0")
+    finally:
+        for stale in produced:
+            if stale.exists():
+                stale.unlink()
+        if layout_before is not None:
+            layout.write_bytes(layout_before)
+        elif layout.exists():
+            layout.unlink()
+    print("verify-editor-gui: connected and assigned through the editor GUI, saved, and run")
+
+
 def verify_editor():
     env = os.environ.copy()
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "1"
@@ -5276,7 +5330,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -5303,6 +5357,8 @@ def main():
         subprocess.run([str(ENGINE), "--path", str(PROJECT), "res://scene/preview.tscn"], check=True)
     elif args.command == "verify-editor-workflow":
         verify_editor_workflow()
+    elif args.command == "verify-editor-gui":
+        verify_editor_gui()
     elif args.command == "verify-editor-build":
         verify_editor_build()
     elif args.command == "verify-editor-loop":
@@ -5432,6 +5488,7 @@ def main():
         # P1-12: the add → rename → delete regression, last because it rebuilds three times and restores the set.
         verify_path_lifecycle()
         verify_editor_workflow()
+        verify_editor_gui()
         verify_editor_build()
         verify_editor_loop()
         verify_editor_new_script()

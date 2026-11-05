@@ -8,9 +8,9 @@ WARNING:  Unable to resolve breakpoint to any actual locations.
 (lldb) run
 1 location added to breakpoint 1
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
-2026-11-05 23:34:23.763722+0800 Godot[30851:14210692] [engine] Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+2026-11-05 23:59:31.022554+0800 Godot[40815:14284040] [engine] Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
-2026-11-05 23:34:23.882531+0800 Godot[30851:14210692] [engine]
+2026-11-05 23:59:31.149039+0800 Godot[40815:14284040] [engine]
 
 [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
 [godot-kotlin] registered NativeHello
@@ -25,32 +25,32 @@ Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
 [godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
 [godot-kotlin] automatic Kotlin resource loader started
-2026-11-05 23:34:23.939546+0800 Godot[30851:14210733] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
-2026-11-05 23:34:23.939572+0800 Godot[30851:14210733] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
-2026-11-05 23:34:23.939581+0800 Godot[30851:14210733] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
-2026-11-05 23:34:23.939871+0800 Godot[30851:14210734] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
-2026-11-05 23:34:23.940165+0800 Godot[30851:14210734] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
-2026-11-05 23:34:23.940487+0800 Godot[30851:14210734] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
-2026-11-05 23:34:23.940755+0800 Godot[30851:14210733] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
-2026-11-05 23:34:23.941291+0800 Godot[30851:14210733] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
-2026-11-05 23:34:23.941656+0800 Godot[30851:14210734] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
-2026-11-05 23:34:23.942082+0800 Godot[30851:14210733] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
-2026-11-05 23:34:23.942386+0800 Godot[30851:14210734] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
-2026-11-05 23:34:23.942685+0800 Godot[30851:14210734] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
-2026-11-05 23:34:23.999831+0800 Godot[30851:14210692] [engine] DEBUGGER_BEGIN godot=4.8-beta2 (official)
+2026-11-05 23:59:31.217521+0800 Godot[40815:14284138] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-05 23:59:31.217548+0800 Godot[40815:14284138] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-05 23:59:31.217855+0800 Godot[40815:14284139] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-05 23:59:31.218162+0800 Godot[40815:14284138] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-05 23:59:31.218463+0800 Godot[40815:14284139] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-05 23:59:31.218749+0800 Godot[40815:14284139] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-05 23:59:31.219063+0800 Godot[40815:14284138] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-05 23:59:31.219670+0800 Godot[40815:14284139] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-05 23:59:31.219993+0800 Godot[40815:14284138] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-05 23:59:31.220287+0800 Godot[40815:14284139] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-05 23:59:31.220611+0800 Godot[40815:14284138] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-05 23:59:31.220876+0800 Godot[40815:14284139] [Security] __delegate_identifier__:Performance Diagnostics__:::____message__:This method should not be called on the main thread as it may lead to UI unresponsiveness.
+2026-11-05 23:59:31.278297+0800 Godot[40815:14284040] [engine] DEBUGGER_BEGIN godot=4.8-beta2 (official)
 DEBUGGER_BEGIN godot=4.8-beta2 (official)
-2026-11-05 23:34:23.999944+0800 Godot[30851:14210692] [engine] DEBUGGER_SOURCE packed=0 source_text=1
+2026-11-05 23:59:31.278439+0800 Godot[40815:14284040] [engine] DEBUGGER_SOURCE packed=0 source_text=1
 DEBUGGER_SOURCE packed=0 source_text=1
-2026-11-05 23:34:23.999972+0800 Godot[30851:14210692] [engine] DEBUGGER_LANGUAGE index=1 class=KotlinScriptLanguage
+2026-11-05 23:59:31.278482+0800 Godot[40815:14284040] [engine] DEBUGGER_LANGUAGE index=1 class=KotlinScriptLanguage
 DEBUGGER_LANGUAGE index=1 class=KotlinScriptLanguage
-2026-11-05 23:34:24.006082+0800 Godot[30851:14210692] [engine] DEBUGGER_STATE_BASE=depth=0 key_error=0  script_error=
+2026-11-05 23:59:31.285044+0800 Godot[40815:14284040] [engine] DEBUGGER_STATE_BASE=depth=0 key_error=0  script_error=
 DEBUGGER_STATE_BASE=depth=0 key_error=0  script_error=
-2026-11-05 23:34:24.009612+0800 Godot[30851:14210692] [engine] DEBUGGER_A frames=0 empty=true globals=0 state=depth=0 key_error=0 current_stack_info=1 globals=1 script_error=
+2026-11-05 23:59:31.288745+0800 Godot[40815:14284040] [engine] DEBUGGER_A frames=0 empty=true globals=0 state=depth=0 key_error=0 current_stack_info=1 globals=1 script_error=
 DEBUGGER_A frames=0 empty=true globals=0 state=depth=0 key_error=0 current_stack_info=1 globals=1 script_error=
-Process 30851 launched: '/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot-debuggable.app/Contents/MacOS/Godot' (arm64)
-Process 30851 stopped
+Process 40815 launched: '/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot-debuggable.app/Contents/MacOS/Godot' (arm64)
+Process 40815 stopped
 * thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1
-      frame #0: 0x00000001159c6330 libgodot_kotlin_binding.dylib`kfun:test.project.DebugStore#debug_capture(_this=test.project.DebugStore@c3993a0, hook=Callable(borrowed=1), note=borrowed, times=3){}kotlin.String at debug_store.kt:34:21
+      frame #0: 0x00000001159c6330 libgodot_kotlin_binding.dylib`kfun:test.project.DebugStore#debug_capture(_this=test.project.DebugStore@c4953a0, hook=Callable(borrowed=1), note=borrowed, times=3){}kotlin.String at debug_store.kt:34:21
    31
    32  	    /** One engine→Kotlin call; [hook] runs, and captures, while this frame is the innermost one. */
    33  	    fun debug_capture(hook: Callable, note: String, times: Long): String {
@@ -61,20 +61,20 @@ Process 30851 stopped
    37
 Target 0: (Godot) stopped.
 (lldb) frame variable
-(ObjHeader *) _this = test.project.DebugStore@c3993a0
+(ObjHeader *) _this = test.project.DebugStore@c4953a0
 (ObjHeader *) hook = Callable(borrowed=1)
 (ObjHeader *) note = borrowed
 (long) times = 3
 (bool) fired = false
 (lldb) bt 3
 * thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1
-  * frame #0: 0x00000001159c6330 libgodot_kotlin_binding.dylib`kfun:test.project.DebugStore#debug_capture(_this=test.project.DebugStore@c3993a0, hook=Callable(borrowed=1), note=borrowed, times=3){}kotlin.String at debug_store.kt:34:21
-    frame #1: 0x0000000115a55ae4 libgodot_kotlin_binding.dylib`kfun:godot.binding.debugstore_debug_capture#internal(self=godot.binding.DebugStoreState@c399330, frame=godot.binding.ScriptCallFrame@c399b10) at debugstore-script.generated.kt:71:35
-    frame #2: 0x0000000115a56548 libgodot_kotlin_binding.dylib`kfun:godot.binding.debugstoreScriptClass$$FUNCTION_REFERENCE_FOR$debugstore_debug_capture$1.invoke#internal(_this=function debugstore_debug_capture, p0=godot.binding.DebugStoreState@c399330, p1=godot.binding.ScriptCallFrame@c399b10) at debugstore-script.generated.kt:145:22
+  * frame #0: 0x00000001159c6330 libgodot_kotlin_binding.dylib`kfun:test.project.DebugStore#debug_capture(_this=test.project.DebugStore@c4953a0, hook=Callable(borrowed=1), note=borrowed, times=3){}kotlin.String at debug_store.kt:34:21
+    frame #1: 0x0000000115a55ae4 libgodot_kotlin_binding.dylib`kfun:godot.binding.debugstore_debug_capture#internal(self=godot.binding.DebugStoreState@c495330, frame=godot.binding.ScriptCallFrame@c495b10) at debugstore-script.generated.kt:71:35
+    frame #2: 0x0000000115a56548 libgodot_kotlin_binding.dylib`kfun:godot.binding.debugstoreScriptClass$$FUNCTION_REFERENCE_FOR$debugstore_debug_capture$1.invoke#internal(_this=function debugstore_debug_capture, p0=godot.binding.DebugStoreState@c495330, p1=godot.binding.ScriptCallFrame@c495b10) at debugstore-script.generated.kt:145:22
 (lldb) next
-Process 30851 stopped
+Process 40815 stopped
 * thread #1, queue = 'com.apple.main-thread', stop reason = step over
-      frame #0: 0x00000001159c63c0 libgodot_kotlin_binding.dylib`kfun:test.project.DebugStore#debug_capture(_this=test.project.DebugStore@c3993a0, hook=Callable(borrowed=1), note=borrowed, times=3){}kotlin.String at debug_store.kt:35:16
+      frame #0: 0x00000001159c63c0 libgodot_kotlin_binding.dylib`kfun:test.project.DebugStore#debug_capture(_this=test.project.DebugStore@c4953a0, hook=Callable(borrowed=1), note=borrowed, times=3){}kotlin.String at debug_store.kt:35:16
    32  	    /** One engine→Kotlin call; [hook] runs, and captures, while this frame is the innermost one. */
    33  	    fun debug_capture(hook: Callable, note: String, times: Long): String {
    34  	        val fired = hook.callWith(note, times)
@@ -85,19 +85,19 @@ Process 30851 stopped
    38  	    /**
 Target 0: (Godot) stopped.
 (lldb) frame variable
-(ObjHeader *) _this = test.project.DebugStore@c3993a0
+(ObjHeader *) _this = test.project.DebugStore@c4953a0
 (ObjHeader *) hook = Callable(borrowed=1)
 (ObjHeader *) note = borrowed
 (long) times = 3
 (bool) fired = true
 (lldb) frame variable -P 1 _this
-(ObjHeader *) _this = test.project.DebugStore@c3993a0 {
-  referenceIdentity = kotlin.Any@14c00038
+(ObjHeader *) _this = test.project.DebugStore@c4953a0 {
+  referenceIdentity = kotlin.Any@14d00038
   scriptName = DebugStore
   *instanceId = 28017952253
   label = captured
   *count = 42
 }
 (lldb) kill
-Process 30851 exited with status = 9 (0x00000009) killed
+Process 40815 exited with status = 9 (0x00000009) killed
 DEVELOPMENT_EXIT_CODE=0

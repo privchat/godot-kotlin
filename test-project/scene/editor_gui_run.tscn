@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scene/editor_gui_run.gd" id="1"]
+
+[node name="EditorGuiRun" type="Node"]
+script = ExtResource("1")
