@@ -13,7 +13,12 @@ extends VBoxContainer
 #   input* — the Kotlin language overrides the external editor the way C# does, so Godot's text editor never edits
 #   the project copy, which is a deployment artefact (and stale after a failed build).
 # After a successful build a game the editor is running is restarted — a new process, which is the only safe way
-# for running code to pick up a new library (matrix 4.6: no in-process code swap is shipped).
+# for a *running game* to pick up a new library. The editor itself can reload the library in place (P5-16): the
+# deploy publishes it under a new real file behind the same path, and EditorNode runs
+# `GDExtensionManager::reload_extensions()` — the engine's own reload, which only acts on a changed library — when the
+# editor window regains focus. "Reload in Editor" sends that same notification now. It is a button, not automatic,
+# because the engine ends a reload by reloading every script, which cancels any suspended GDScript function (an
+# `await` in a tool script or plugin), exactly as a C++ extension's hot reload does.
 
 signal build_finished(ok: bool, errors: Array)
 
@@ -23,6 +28,7 @@ const EXTERNAL_SETTING := "godot_kotlin/editor/external_command"
 
 var build_button: Button
 var restart_button: Button
+var reload_button: Button
 var status: Label
 var items: ItemList
 var errors: Array = []
@@ -44,12 +50,18 @@ func _init() -> void:
 	row.add_child(build_button)
 	restart_button = Button.new()
 	restart_button.text = "Restart Editor"
-	restart_button.tooltip_text = "Load the new library in the editor: saves open scenes and restarts (the editor keeps the image it started with)."
+	restart_button.tooltip_text = "Restart the editor on the new library: saves open scenes, then a new editor process opens them."
 	restart_button.disabled = true
 	restart_button.pressed.connect(func():
 		if Engine.has_meta("godot_kotlin_plugin"):
 			Engine.get_meta("godot_kotlin_plugin").restart_editor_after_build())
 	row.add_child(restart_button)
+	reload_button = Button.new()
+	reload_button.text = "Reload in Editor"
+	reload_button.tooltip_text = "Reload the new library in this editor: @Tool instances move to the new code with their exported values (the same reload focusing the editor window runs)."
+	reload_button.disabled = true
+	reload_button.pressed.connect(reload_in_editor)
+	row.add_child(reload_button)
 	status = Label.new()
 	status.text = "Not built in this session."
 	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -105,13 +117,21 @@ func _finish(code: int, output: String) -> void:
 	for error in errors:
 		items.add_item("%s:%d:%d  %s" % [error["file"], error["line"], error["col"], error["message"]])
 	if last_ok:
-		status.text = "Build succeeded — deployed. Games restart on the new library; the editor keeps its own until restarted."
+		status.text = "Build succeeded — deployed. Games restart on it; the editor reloads it on focus or with Reload in Editor."
 		restart_button.disabled = false
+		reload_button.disabled = false
 		_rerun_game()
 	else:
 		status.text = "Build failed (exit %d), %d error(s); the previous build stays deployed." % [code, errors.size()]
 	print("GODOT_KOTLIN_BUILD ok=", last_ok, " exit=", code, " errors=", errors.size())
 	build_finished.emit(last_ok, errors)
+
+# What the OS sends when the editor window regains focus; EditorNode answers it with
+# GDExtensionManager::reload_extensions(), which reloads the library only if it changed.
+func reload_in_editor() -> void:
+	reload_button.disabled = true
+	status.text = "Reloading the Kotlin library in the editor…"
+	get_tree().root.propagate_notification(NOTIFICATION_APPLICATION_FOCUS_IN)
 
 func parse_errors(output: String) -> Array:
 	var found := []

@@ -1,7 +1,7 @@
 [configuration]
 entry_symbol = "game_library_init"
 compatibility_minimum = "4.8"
-reloadable = false
+reloadable = true
 
 [libraries]
 macos.debug.arm64 = "res://addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib"

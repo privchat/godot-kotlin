@@ -42,6 +42,7 @@ internal object KotlinScriptType {
     var classCreated = 0L
         private set
     var classFreed = 0L
+    var classRecreated = 0L
         private set
 
     /**
@@ -502,6 +503,7 @@ internal object KotlinScriptType {
             parentClass = PARENT_NAME,
             create = staticCFunction(::gdScriptCreateInstance),
             free = staticCFunction(::gdScriptFreeInstance),
+            recreate = staticCFunction(::gdScriptRecreateInstance),
             virtuals = scriptVirtuals(),
         ) ?: run {
             report("KotlinScript class registration failed")
@@ -691,6 +693,7 @@ internal object KotlinScriptType {
             "ref_hit" -> refReadsHit++
             "created" -> classCreated++
             "freed" -> classFreed++
+            "recreated" -> classRecreated++
             "unbound" -> unboundAnswers++
             "api_call_refused" -> apiCallRefused++
             "api_call_arity_refused" -> apiCallArityRefused++
@@ -721,6 +724,10 @@ internal object KotlinScriptType {
 
     /** The Kotlin state of one owner node, if its script instance is still attached. */
     fun instanceState(ownerId: Long): ScriptObject? = withBindingLock { instanceStates[ownerId] }
+
+    /** P5-16 — every live script instance as (owner id, script class), a snapshot taken under the lock. */
+    fun liveInstances(): List<Pair<Long, String>> =
+        withBindingLock { instanceStates.map { (owner, state) -> owner to state.scriptName } }
 
     /** Caller holds BindingLock; reference equality rejects detached and replaced script incarnations. */
     fun isCurrentInstanceUnderLock(owner: godot.scripting.GodotScript): Boolean =
@@ -834,7 +841,7 @@ internal object KotlinScriptType {
 
     /** One acquisition for the whole line, so a driver off a threaded load reads a set of values that were true together. */
     fun probeState(): String = withBindingLock {
-        "created=$classCreated freed=$classFreed " +
+        "created=$classCreated freed=$classFreed recreated=$classRecreated " +
             "instance_create=$instanceCreateCalls instance_create_fail=$instanceCreateFails " +
             "base_refused=$baseRefused " +
             "instance_free=$instanceFreeCalls " +
@@ -1151,6 +1158,25 @@ private fun gdScriptCreateInstance(
     ) ?: return null
     state.objectPtr = objectPtr
     return objectPtr
+}
+
+/**
+ * P5-16 — editor GDExtension hot reload: an existing `KotlinScript` object (a cached `Resource`, the same pointer
+ * every node's `script` names) gets a fresh state from the *new* library, and is bound again by its resource path
+ * to the new library's table. An in-memory script (no path) comes back unbound, as a fresh `KotlinScript.new()` is.
+ */
+private fun gdScriptRecreateInstance(
+    userdata: COpaquePointer?,
+    objectPtr: GDExtensionObjectPtr?,
+): GDExtensionClassInstancePtr? {
+    KotlinScriptType.count("recreated")
+    val state = ScriptState()
+    state.objectPtr = objectPtr
+    if (objectPtr != null) {
+        val path = godot.api.Resource().also { it.instanceId = NodeAccess.idOf(objectPtr) }.resourcePath
+        if (path.isNotEmpty()) bindScriptPath(objectPtr, path)
+    }
+    return StableRef.create(state).asCPointer()
 }
 
 private fun gdScriptFreeInstance(userdata: COpaquePointer?, instance: GDExtensionClassInstancePtr?) {

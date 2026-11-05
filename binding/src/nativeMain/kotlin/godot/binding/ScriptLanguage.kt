@@ -146,7 +146,7 @@ internal object KotlinLanguage {
                 NativeVirtual("_add_global_constant", staticCFunction(::gdVirtualLeaveContainer)),
                 NativeVirtual("_add_named_global_constant", staticCFunction(::gdVirtualLeaveContainer)),
                 NativeVirtual("_remove_named_global_constant", staticCFunction(::gdVirtualLeaveContainer)),
-                NativeVirtual("_reload_all_scripts", staticCFunction(::gdVirtualLeaveContainer)),
+                NativeVirtual("_reload_all_scripts", staticCFunction(::gdVirtualReloadAllScripts)),
                 NativeVirtual("_reload_scripts", staticCFunction(::gdVirtualLeaveContainer)),
                 NativeVirtual("_reload_tool_script", staticCFunction(::gdVirtualLeaveContainer)),
                 // Both halves of the global-class pair are required virtuals, and the editor's filesystem
@@ -994,6 +994,11 @@ private fun gdVirtualNullObject(instance: GDExtensionClassInstancePtr?, args: CP
 
 /** A container return (left as the engine's empty default) or a void virtual (no slot). */
 private fun gdVirtualLeaveContainer(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {
+}
+
+/** P5-16 — `GDExtensionManager` calls this (deferred) after a reload: re-attach what the old library parked. */
+private fun gdVirtualReloadAllScripts(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {
+    HotReload.restore()
 }
 
 private fun gdVirtualUnavailable(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {

@@ -184,16 +184,22 @@ def mapped_inodes(pid, lib_name=LIB_NAME):
     """
     listing = subprocess.run([lsof(), "-p", str(pid), "-Fn", "-F", "i"], text=True, capture_output=True)
     inodes, record = set(), {}
+    stem, suffix = Path(lib_name).stem, Path(lib_name).suffix
+
+    def holds(name):
+        # P5-16 — a staged deploy publishes `hot/<stem>.<stamp><suffix>` behind the deployed symlink.
+        base = os.path.basename(name)
+        return lib_name in name or (base.startswith(stem + ".") and base.endswith(suffix))
     for line in listing.stdout.splitlines():
         if line.startswith("f"):
-            if lib_name in record.get("n", ""):
+            if holds(record.get("n", "")):
                 inodes.add(record.get("i"))
             record = {}
         elif line.startswith("i") and line[1:].isdigit():
             record["i"] = int(line[1:])
         elif line.startswith("n"):
             record["n"] = line[1:]
-    if lib_name in record.get("n", ""):
+    if holds(record.get("n", "")):
         inodes.add(record.get("i"))
     return {inode for inode in inodes if inode is not None}
 
@@ -258,6 +264,13 @@ def staged_deploy(built=BUILT, deployed=DEPLOYED):
     previous build — nothing prints, and the mistake is only noticed much later by `symbolicate`. So every part is
     first copied to a `.staged` sibling and proved to be the build product, the destinations are then swapped over
     with the old ones renamed to `.old`, and any failure after the first rename puts the `.old` bytes back.
+
+    P5-16 — the library itself is published as `bin/debug/hot/<name>.<stamp>.dylib` (with its own dSYM beside it)
+    and the deployed path becomes a **symlink** to it. An editor reloads a changed library on focus-in
+    (`GDExtensionManager::reload_extensions`), and dyld answers a second `dlopen` of a path it already loaded with
+    the image it already has — measured: a new inode at the same path still gave the old code back — so the only
+    way a reload can reach the new code is a path whose real file is new. The `.gdextension` keeps naming the same
+    path, and an export still copies a file of that name. The newest three versioned files are kept.
     """
     built_dsym = Path(str(built) + ".dSYM")
     dsym = Path(str(deployed) + ".dSYM")
@@ -283,9 +296,17 @@ def staged_deploy(built=BUILT, deployed=DEPLOYED):
         previous = {p.name: p.read_bytes() for p in SCRIPT_COPIES.glob("*.kt")}
         try:
             # Publish — rename the destinations out of the way first, so no step ever writes into a mapped inode.
-            if deployed.exists():
+            hot = deployed.parent / "hot"
+            hot.mkdir(exist_ok=True)
+            versioned = hot / f"{deployed.stem}.{time.time_ns()}{deployed.suffix}"
+            os.replace(staged_lib, versioned)
+            shutil.copytree(staged_dsym, Path(str(versioned) + ".dSYM"))
+            link = deployed.with_name(deployed.name + ".link")
+            link.unlink(missing_ok=True)
+            os.symlink(f"hot/{versioned.name}", link)
+            if deployed.exists() or deployed.is_symlink():
                 os.replace(deployed, old_lib)
-            os.replace(staged_lib, deployed)
+            os.replace(link, deployed)
             if dsym.exists():
                 os.rename(dsym, old_dsym)
             os.rename(staged_dsym, dsym)
@@ -299,9 +320,9 @@ def staged_deploy(built=BUILT, deployed=DEPLOYED):
             # Roll back: the `.old` renames are the backup, and the script copies are put back byte for byte. A
             # destination whose bytes already match is left alone, which is what lets this succeed when the file
             # that failed the publish is itself untouched (a read-only copy, a full volume).
-            if deployed.exists():
+            if deployed.exists() or deployed.is_symlink():
                 deployed.unlink()
-            if old_lib.exists():
+            if old_lib.exists() or old_lib.is_symlink():
                 os.replace(old_lib, deployed)
             if dsym.exists():
                 shutil.rmtree(dsym)
@@ -315,12 +336,31 @@ def staged_deploy(built=BUILT, deployed=DEPLOYED):
                     target.write_bytes(previous[name])
             raise
     finally:
-        for leftover in (staged_lib, old_lib):
+        for leftover in (staged_lib, old_lib, deployed.with_name(deployed.name + ".link")):
             leftover.unlink(missing_ok=True)
         for tree in (staged_dsym, old_dsym):
             if tree.exists():
                 shutil.rmtree(tree)
+        prune_hot_libraries(deployed)
     return before, deployed.stat().st_ino
+
+
+def prune_hot_libraries(deployed=DEPLOYED, keep=3):
+    """Drop all but the newest `keep` versioned libraries (P5-16), never the one the deployed symlink names.
+
+    Unlinking a file a running editor still maps is safe — the mapping keeps the inode alive — so an editor that has
+    not reloaded yet loses nothing."""
+    hot = deployed.parent / "hot"
+    if not hot.is_dir():
+        return
+    current = deployed.resolve() if deployed.is_symlink() else None
+    versions = sorted(hot.glob(f"{deployed.stem}.*{deployed.suffix}"), key=lambda p: p.stat().st_mtime, reverse=True)
+    for old in versions[keep:]:
+        if current is not None and old.resolve() == current:
+            continue
+        old.unlink(missing_ok=True)
+        if Path(str(old) + ".dSYM").exists():
+            shutil.rmtree(Path(str(old) + ".dSYM"))
 
 
 def link_debug(name="build", sources=True):
@@ -3256,6 +3296,32 @@ def wait_codesign_report(pids, seconds=None):
     return None
 
 
+def restart_path(phase):
+    """The editor phases that measure the restart path (P3-3/P3-4/M2-F/4.5) run with `reloadable = false`.
+
+    Since P5-16 the library is reloadable: a windowed editor that gets its focus back after a build — and these
+    phases play a game and stop it, which hands the focus back for real — reloads the library, and the engine ends a
+    reload by reloading every script, which cancels the probe's own suspended GDScript functions (as it would for a
+    C++ extension). Those phases are about what a *restart* does, so for their duration the manifest says what it
+    said before P5-16, and it is put back byte for byte afterwards. Hot reload has its own acceptance,
+    `verify-editor-hot-reload`, which runs with the shipped manifest."""
+    import functools
+
+    @functools.wraps(phase)
+    def run(*args, **kwargs):
+        manifest = PROJECT / "addons/godot-kotlin/godot_kotlin.gdextension"
+        shipped = manifest.read_bytes()
+        if b"reloadable = true" not in shipped:
+            raise RuntimeError("the shipped .gdextension is expected to say `reloadable = true`")
+        manifest.write_bytes(shipped.replace(b"reloadable = true", b"reloadable = false"))
+        try:
+            return phase(*args, **kwargs)
+        finally:
+            manifest.write_bytes(shipped)
+    return run
+
+
+@restart_path
 def verify_editor_rebuild():
     """Matrix 4.5 (and the 4.6 cells): measure both deploy shapes with a real editor open, ship the safe one."""
     source = BINDING / "src/scripts/kotlin/player.kt"
@@ -3592,6 +3658,7 @@ def verify_deploy_transaction():
           "both leave library, dSYM, script copies, manifest and inode exactly as they were, with no temp siblings")
 
 
+@restart_path
 def verify_editor_build():
     """P3-3: the editor's Kotlin build panel, driven in a windowed editor (see the probe's `_build_loop`).
 
@@ -3638,6 +3705,7 @@ def verify_editor_build():
           f"deployment {start[:16]} → {end[:16]})")
 
 
+@restart_path
 def verify_editor_loop():
     """P3-4: the build loop with the editor kept open, each cell recorded on its own (probe `_loop_phase`).
 
@@ -3742,6 +3810,7 @@ def lldb_session(name, commands, scene):
     return execute(argv, name, timeout=300)
 
 
+@restart_path
 def verify_ide_debug():
     """P5-1: breakpoints, stepping, arguments/locals, object fields, the call stack and the throw site of user Kotlin
     code, in a running Godot, through LLDB (the debugger Kotlin/Native's DWARF targets; VS Code's CodeLLDB drives the
@@ -3776,6 +3845,7 @@ def verify_ide_debug():
           f":{call_line + 1}, object fields, stack through the generated bridge, Kotlin throw at :{throw_line}")
 
 
+@restart_path
 def verify_editor_new_script():
     """Matrix 3.1: a `.kt` created through the editor's "New Script" dialog, then built (probe `_new_script`)."""
     source = SCRIPT_SOURCES / "tmp_new_hero.kt"
@@ -3843,6 +3913,25 @@ def verify_editor_workflow():
     print("verify-editor-workflow: created, edited, undone/redone, connected, saved, reopened and run")
 
 
+class preserved_editor_layout:
+    """The editor saves its layout (open scenes, current scene) into the project on exit. A phase that opens a scene
+    it later deletes, or a scene whose tool nodes are live, would otherwise decide what the *next* editor start opens
+    (`verify_editor` then reads "no edited scene" or a tool instance it never asked for). The layout found is put
+    back byte for byte."""
+
+    def __enter__(self):
+        self.path = PROJECT / ".godot/editor/editor_layout.cfg"
+        self.before = self.path.read_bytes() if self.path.exists() else None
+        return self
+
+    def __exit__(self, *exc):
+        if self.before is not None:
+            self.path.write_bytes(self.before)
+        elif self.path.exists():
+            self.path.unlink()
+        return False
+
+
 def verify_editor_gui():
     """P5-15: the editor's own GUI driven by input events — Connections dock and the Inspector's typed pickers.
 
@@ -3860,11 +3949,7 @@ def verify_editor_gui():
     for stale in produced:
         if stale.exists():
             stale.unlink()
-    # The editor saves its layout (open scenes, current scene) into the project; this phase's scene is deleted
-    # below, and a layout whose current scene is gone makes the next editor start open nothing. So the layout this
-    # phase found is put back afterwards, byte for byte.
-    layout = PROJECT / ".godot/editor/editor_layout.cfg"
-    layout_before = layout.read_bytes() if layout.exists() else None
+    layout = preserved_editor_layout().__enter__()
     env = os.environ.copy()
     env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
     env["GODOT_KOTLIN_SHOT_DIR"] = str(LOGS)
@@ -3890,11 +3975,81 @@ def verify_editor_gui():
         for stale in produced:
             if stale.exists():
                 stale.unlink()
-        if layout_before is not None:
-            layout.write_bytes(layout_before)
-        elif layout.exists():
-            layout.unlink()
+        layout.__exit__(None, None, None)
     print("verify-editor-gui: connected and assigned through the editor GUI, saved, and run")
+
+
+def verify_editor_hot_reload():
+    """P5-16: an open editor reloads a rebuilt Kotlin library in place.
+
+    The editor opens `scene/hot_reload.tscn` — a `@Tool` node (a real instance) and a non-tool Kotlin node (an editor
+    placeholder) — and leaves an unsaved edit on each. A focus-in with nothing rebuilt must not reload. Then
+    `tool_store.kt` gains a method and an export and is rebuilt with the editor-open deploy (`build-staged`: the
+    deployed path becomes a symlink to a new real file, which is what makes dyld map new code), and the probe sends
+    the focus-in the OS sends when the window comes back: EditorNode runs `GDExtensionManager::reload_extensions()`.
+    The same tool node must then run the new method with its edited export carried over and the new export present,
+    the placeholder must keep its unsaved edit, and a new instance must be on the new code. The source is restored and
+    rebuilt afterwards, so the project is left as it was found.
+    """
+    source = BINDING / "src/scripts/kotlin/tool_store.kt"
+    original = source.read_text()
+    anchor = "    fun kotlin_processed(): Long = processed\n"
+    if anchor not in original or "kotlin_hot" in original:
+        raise RuntimeError("verify-editor-hot-reload expects the untouched tool_store.kt")
+    ready, go = LOGS / "editor-hot-ready.txt", LOGS / "editor-hot-go.txt"
+    for marker in (ready, go):
+        marker.unlink(missing_ok=True)
+    build(staged=True)
+    env = os.environ.copy()
+    env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "hotreload"
+    env["GODOT_KOTLIN_HOT_DIR"] = str(LOGS)
+    log_path = LOGS / "editor-hot-reload.log"
+    editor = None
+    layout = preserved_editor_layout().__enter__()
+    try:
+        with open(log_path, "w") as log:
+            editor = subprocess.Popen([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+                                       "res://scene/hot_reload.tscn"], cwd=ROOT, env=env, stdout=log,
+                                      stderr=subprocess.STDOUT, text=True)
+            deadline = time.time() + 180
+            while not ready.exists() and editor.poll() is None and time.time() < deadline:
+                time.sleep(0.2)
+            if not ready.exists():
+                raise RuntimeError("editor-hot-reload: the editor never reached the rebuild point; see " + str(log_path))
+            image_before = DEPLOYED.resolve()
+            source.write_text(original.replace(anchor, anchor + "\n    // P5-16 acceptance: added while the editor is open.\n"
+                                               "    @Export var hot_level: Long = 3\n\n"
+                                               '    fun kotlin_hot(): String = "hot-v2"\n'))
+            build(staged=True)
+            if DEPLOYED.resolve() == image_before:
+                raise RuntimeError("editor-hot-reload: the staged deploy did not publish a new real file")
+            go.write_text("go\n")
+            try:
+                code = editor.wait(timeout=180)
+            except subprocess.TimeoutExpired:
+                editor.kill()
+                raise RuntimeError("editor-hot-reload: the editor did not finish; see " + str(log_path))
+    finally:
+        if editor is not None and editor.poll() is None:
+            editor.kill()
+        layout.__exit__(None, None, None)
+        source.write_text(original)
+        for marker in (ready, go):
+            marker.unlink(missing_ok=True)
+        build(staged=True)
+    output = log_path.read_text()
+    for needed in ("EDITOR_HOT_RESULT failures=0", "hot reload: parked 1 script instance(s)",
+                   "hot reload: restored 1 script instance(s)"):
+        if needed not in output:
+            raise RuntimeError(f"editor-hot-reload: missing {needed!r}; see {log_path}")
+    if code != 0 or re.search(r"(?:SCRIPT )?ERROR:|Leaked instance|leaked at exit|EDITOR_PLACEHOLDER_FAIL", output):
+        raise RuntimeError(f"editor-hot-reload: exit {code}, or an engine error / probe failure; see {log_path}")
+    exit_ledger = re.findall(r"script counters: .*?instance_create=(\d+) .*?instance_free=(\d+) .*?instances_alive=(\d+)", output)
+    if not exit_ledger or exit_ledger[-1][2] != "0" or exit_ledger[-1][0] != exit_ledger[-1][1]:
+        raise RuntimeError(f"editor-hot-reload: the new library's exit ledger is {exit_ledger[-1] if exit_ledger else None}")
+    print("editor-hot-reload: passed (tool instance on the rebuilt code with its edit, placeholder edit kept, "
+          "unchanged focus-in did not reload)")
 
 
 def verify_editor():
@@ -5330,7 +5485,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -5359,6 +5514,8 @@ def main():
         verify_editor_workflow()
     elif args.command == "verify-editor-gui":
         verify_editor_gui()
+    elif args.command == "verify-editor-hot-reload":
+        verify_editor_hot_reload()
     elif args.command == "verify-editor-build":
         verify_editor_build()
     elif args.command == "verify-editor-loop":
@@ -5489,6 +5646,7 @@ def main():
         verify_path_lifecycle()
         verify_editor_workflow()
         verify_editor_gui()
+        verify_editor_hot_reload()
         verify_editor_build()
         verify_editor_loop()
         verify_editor_new_script()

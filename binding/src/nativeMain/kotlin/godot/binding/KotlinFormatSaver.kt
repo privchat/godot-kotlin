@@ -37,6 +37,7 @@ internal object KotlinFormatSaverType {
             parentClass = PARENT_NAME,
             create = staticCFunction(::saverCreate),
             free = staticCFunction(::saverFree),
+            recreate = staticCFunction(::saverRecreate),
             virtuals = listOf(
                 NativeVirtual("_save", staticCFunction(::gdVirtualSaverSave)),
                 NativeVirtual("_recognize", staticCFunction(::gdVirtualSaverRecognize)),
@@ -134,6 +135,14 @@ internal object KotlinFormatSaverType {
 internal class SaverState {
     /** P5-7 — the engine object this state belongs to, so shutdown can find the savers still registered. */
     var objectPtr: GDExtensionObjectPtr? = null
+}
+
+/** P5-16 — a saver object that outlived the old library (hot reload) gets a state from the new one. */
+private fun saverRecreate(userdata: COpaquePointer?, objectPtr: GDExtensionObjectPtr?): GDExtensionClassInstancePtr? {
+    val state = SaverState()
+    state.objectPtr = objectPtr
+    KotlinFormatSaverType.noteCreated(state)
+    return StableRef.create(state).asCPointer()
 }
 
 private fun saverCreate(userdata: COpaquePointer?, notifyPostinitialize: GDExtensionBool): GDExtensionObjectPtr? {

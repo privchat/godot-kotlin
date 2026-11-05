@@ -78,7 +78,7 @@
   - [x] **`KotlinScript.new()`（P1-8c）**（已闭合@2026-11-05，部署摘要 `1dd3ad1d1a5a30d3`）：GDScript `SyntaxStore.new()` 无类型/静态类型两路径 + Node2D 基类，三端 Debug/Release 产物全绿。
   - [x] **`@Tool`（P1-9）**（已闭合@2026-11-05，部署摘要 `b227b4690b513ea5`）：编辑器里工具脚本真实例 + 生命周期 + 退出清理账本（`verify-editor` 的 `editor-tool`）。
   - [x] **`@Rpc`（P1-10）**（已闭合@2026-11-05，部署摘要 `ece1e4b6ddbca1ca`）：配置真答 + 本地 call_local + 同进程 ENet 回环双向 RPC，三端 Debug/Release 产物全绿。
-  - [ ] 类型选择器 GUI 实点、工具脚本 `_process`/编辑器内信号与热重载迁移、未绑定脚本 `new()` 的拒绝用例、MultiplayerAPI 的 Kotlin 类型化入口（`get_remote_sender_id` 等，P2）、跨进程联机、authority 拒绝路径。
+  - [ ] 类型选择器 GUI 实点、工具脚本 `_process`/编辑器内信号（热重载迁移已于 **P5-16** 闭合@2026-11-06）、未绑定脚本 `new()` 的拒绝用例、MultiplayerAPI 的 Kotlin 类型化入口（`get_remote_sender_id` 等，P2）、跨进程联机、authority 拒绝路径。
 - [x] 编译负例确保错误类型/歧义/不支持边界确实失败，且不会部署半生成产物；新增/删除/改名/重复类路径回归保留。**（P1-12 闭合@2026-11-05：类型/语法错误＝verify-failure，生成期拒绝＝verify-generator（含"已部署产物不变"），半部署＝#66 部署事务，新增/删除＝verify-editor-rebuild，重名类＝class-name-collision，改名＝新增 verify-path-lifecycle 并入 check）**
 
 ## P2：补全类型系统并批量扩 API

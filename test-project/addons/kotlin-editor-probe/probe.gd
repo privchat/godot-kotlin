@@ -484,9 +484,10 @@ func _build_done() -> void:
 #   game restart   — a build that adds a script, while a game runs; the restarted game is a new process on the new
 #                    library and can use the script, the game it replaced could not;
 #   editor (stale) — this editor process keeps the image it mapped: the new script is on disk and its table is not in
-#                    this process (an in-process extension reload is not shipped, `reloadable = false`);
+#                    this process until it reloads — on focus-in or "Reload in Editor" (P5-16,
+#                    `verify-editor-hot-reload`); this phase never sends either, so the image is still the old one;
 #   editor restart — "Restart Editor" saves the unsaved scene edit, the new editor process reopens the scene with the
-#                    edit and sees the new script's table. Running-instance migration is not shipped (matrix 4.6).
+#                    edit and sees the new script's table.
 const LOOP_PROBE_FILE := "tmp_loop_probe.kt"
 const LOOP_SCENE := "res://scene/editor_loop.tscn"
 
@@ -1037,4 +1038,79 @@ func _gui_node_picker(edited: Node) -> void:
 
 func _gui_done() -> void:
 	print("EDITOR_GUI_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)
+
+# P5-16 — editor GDExtension hot reload. A frame-driven state machine, not a coroutine: the engine ends a reload by
+# reloading every script, which cancels a suspended GDScript function. The phase lives in Engine metadata, which that
+# reload does not touch. dev.py edits tool_store.kt and rebuilds (a staged deploy: the library behind the same path is
+# a new real file) between "ready" and "go"; the reload itself is the editor's own focus-in path.
+func _process(_delta: float) -> void:
+	if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") != "hotreload":
+		return
+	var dir := OS.get_environment("GODOT_KOTLIN_HOT_DIR")
+	var frames := int(Engine.get_meta("kotlin_hot_frames", 0)) + 1
+	Engine.set_meta("kotlin_hot_frames", frames)
+	var phase := int(Engine.get_meta("kotlin_hot_phase", 0))
+	var root = get_editor_interface().get_edited_scene_root()
+	match phase:
+		0:
+			if frames < 30:
+				return
+			_check(root != null and root.name == "HotReload", "the hot-reload scene is not open")
+			if root == null:
+				_hot_done()
+				return
+			var tool = root.get_node("Tool")
+			var player = root.get_node("Player")
+			print("EDITOR_HOT before tool=", tool.call("kotlin_state"), " hot=", tool.has_method("kotlin_hot"), " processed=", tool.call("kotlin_processed"))
+			_check(not tool.has_method("kotlin_hot"), "the tool already answers kotlin_hot before the rebuild")
+			# Unsaved edits on both kinds of node: a real @Tool instance and a placeholder.
+			tool.set("label", "edited-before-reload")
+			player.set("speed", 6.5)
+			# A focus-in with nothing changed must not reload.
+			get_tree().root.propagate_notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+			Engine.set_meta("kotlin_hot_phase", 1)
+			Engine.set_meta("kotlin_hot_frames", 0)
+		1:
+			if frames < 30:
+				return
+			_check(not root.get_node("Tool").has_method("kotlin_hot"), "an unchanged library reloaded on focus-in")
+			Engine.set_meta("kotlin_hot_processed_before", int(root.get_node("Tool").call("kotlin_processed")))
+			# The probe is a script too, and is reloaded with the rest; what it counted so far rides in Engine metadata.
+			Engine.set_meta("kotlin_hot_failures", failures)
+			FileAccess.open(dir.path_join("editor-hot-ready.txt"), FileAccess.WRITE).store_string(str(OS.get_process_id()))
+			Engine.set_meta("kotlin_hot_phase", 2)
+		2:
+			if FileAccess.file_exists(dir.path_join("editor-hot-go.txt")):
+				get_tree().root.propagate_notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+				Engine.set_meta("kotlin_hot_phase", 3)
+				Engine.set_meta("kotlin_hot_frames", 0)
+			elif frames > 60 * 600:
+				_check(false, "dev.py never said go")
+				_hot_done()
+		3:
+			if frames < 90:
+				return
+			failures = maxi(failures, int(Engine.get_meta("kotlin_hot_failures", 0)))
+			var tool = root.get_node("Tool")
+			var player = root.get_node("Player")
+			var state := str(tool.call("kotlin_state")) if tool.has_method("kotlin_state") else "-"
+			var hot := str(tool.call("kotlin_hot")) if tool.has_method("kotlin_hot") else "absent"
+			var processed := int(tool.call("kotlin_processed")) if tool.has_method("kotlin_processed") else -1
+			print("EDITOR_HOT after tool=", state, " hot=", hot, " level=", tool.get("hot_level"), " processed=", processed,
+				" player_speed=", player.get("speed"))
+			_check(hot == "hot-v2", "the tool node does not run the rebuilt code: kotlin_hot=%s" % hot)
+			_check(tool.get("label") == "edited-before-reload", "the tool's exported value was not carried: %s" % tool.get("label"))
+			_check(tool.get("hot_level") == 3, "the export the rebuild added is not on the tool: %s" % tool.get("hot_level"))
+			_check(processed > 0, "the reloaded tool instance does not process: %d" % processed)
+			_check(player.get("speed") == 6.5, "the placeholder lost its unsaved edit: %s" % player.get("speed"))
+			var fresh := Node2D.new()
+			fresh.set_script(load("res://scripts/tool_store.kt"))
+			_check(fresh.has_method("kotlin_hot") and fresh.call("kotlin_hot") == "hot-v2", "a new instance is not on the rebuilt code")
+			fresh.free()
+			Engine.set_meta("kotlin_hot_phase", 4)
+			_hot_done()
+
+func _hot_done() -> void:
+	print("EDITOR_HOT_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)

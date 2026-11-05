@@ -250,6 +250,7 @@ internal object KotlinFormatLoaderType {
             parentClass = PARENT_NAME,
             create = staticCFunction(::loaderCreate),
             free = staticCFunction(::loaderFree),
+            recreate = staticCFunction(::loaderRecreate),
             virtuals = loaderVirtuals(),
         ) ?: run {
             report("KotlinFormatLoader class registration failed")
@@ -345,6 +346,14 @@ private fun loaderCreate(
         KotlinFormatLoaderType.noteCreated(state)
     }
     return created
+}
+
+/** P5-16 — a loader object that outlived the old library (hot reload) gets a state from the new one. */
+private fun loaderRecreate(userdata: COpaquePointer?, objectPtr: GDExtensionObjectPtr?): GDExtensionClassInstancePtr? {
+    val state = LoaderState()
+    state.objectPtr = objectPtr
+    KotlinFormatLoaderType.noteCreated(state)
+    return StableRef.create(state).asCPointer()
 }
 
 private fun loaderFree(userdata: COpaquePointer?, instance: GDExtensionClassInstancePtr?) {

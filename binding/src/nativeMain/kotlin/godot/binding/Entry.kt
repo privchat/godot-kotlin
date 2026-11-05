@@ -134,6 +134,9 @@ private var kotlinFormatSaverRegistered = false
 @OptIn(ExperimentalForeignApi::class)
 private fun onDeinitialize(userdata: COpaquePointer?, level: GDExtensionInitializationLevel) {
     if (level != GDEXTENSION_INITIALIZATION_SCENE) return
+    // P5-16 — an editor hot reload deinitializes with the main loop still running; the live script instances are
+    // moved into engine metadata first, while their scripts and this language are still registered.
+    if (kotlinLanguageRegistered && HotReload.reloading()) HotReload.park()
     // Deferred references first, while every class is still registered: an object whose last reference is
     // one of these is destroyed here, and destroying an instance of a class ClassDB no longer knows about
     // is the failure mode `unregister` exists to avoid.
