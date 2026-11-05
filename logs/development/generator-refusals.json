@@ -373,6 +373,36 @@
       "tmp_vararg_overlaps_vararg.kt"
     ]
   },
+  "nullable-scalar-parameter": {
+    "file": "tmp_nullable_scalar_parameter.kt",
+    "line": 8,
+    "phrase": "parameter `count: Long?` of `kotlin_maybe` is a nullable type the boundary has no absent value for",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_scalar_parameter.kt"
+    ]
+  },
+  "nullable-container-return": {
+    "file": "tmp_nullable_container_return.kt",
+    "line": 8,
+    "phrase": "`kotlin_rows` returns `List<Long>?` \u2014 only an object return",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_container_return.kt"
+    ]
+  },
+  "nullable-object-default": {
+    "file": "tmp_nullable_object_default.kt",
+    "line": 8,
+    "phrase": "only `null` may default a nullable object parameter",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_object_default.kt"
+    ]
+  },
   "vararg-on-signal": {
     "file": "tmp_vararg_on_signal.kt",
     "line": 8,

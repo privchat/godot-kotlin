@@ -239,6 +239,14 @@ internal object KotlinScriptType {
         private set
 
     /**
+     * P1-6 — NIL arguments a declared nullable object parameter (`Node?`) accepted as Kotlin `null`. The only
+     * evidence that a `null` reached a body because the caller passed one, rather than because a refused value
+     * fell through.
+     */
+    var nilArgs = 0L
+        private set
+
+    /**
      * M2-B 收尾 — the method and signal channels. `method_list`/`method_free` are the two instance callbacks,
      * `signal_list`/`has_signal` the two `ScriptExtension` virtuals; `signal_appended` counts the dictionaries
      * that actually landed in the engine's `Array` slot, which is the only answer that proves the container
@@ -614,6 +622,7 @@ internal object KotlinScriptType {
             "arity_miss" -> arityMiss++
             "defaults_applied" -> defaultsApplied++
             "arity_ambiguous" -> arityAmbiguous++
+            "nil_args" -> nilArgs++
             "method_list" -> methodListCalls++
             "method_free" -> methodFreeCalls++
             "signal_list" -> signalListCalls++
@@ -830,7 +839,7 @@ internal object KotlinScriptType {
             "prop_set_ok=$propSetOk prop_set_fail=$propSetFail prop_get_ok=$propGetOk prop_get_fail=$propGetFail " +
             "method_get_ok=$methodGetOk method_get_fail=$methodGetFail " +
             "signal_get_ok=$signalGetOk signal_get_fail=$signalGetFail " +
-            "arity_ok=$arityOk arity_miss=$arityMiss arity_ambiguous=$arityAmbiguous " +
+            "arity_ok=$arityOk arity_miss=$arityMiss arity_ambiguous=$arityAmbiguous nil_args=$nilArgs " +
             "defaults_applied=$defaultsApplied variant_longs=$engineVariantLongs " +
             "${SlotLedger.state()} " +
             "props=${propNamesText()} " +

@@ -30,7 +30,10 @@
 package test.project
 
 import godot.scripting.Export
+import godot.scripting.GodotObject
 import godot.scripting.GodotScript
+import godot.scripting.Node
+import godot.scripting.RefCounted
 
 class ArityStore : GodotScript() {
     @Export var marks: Long = 0
@@ -97,6 +100,21 @@ class ArityStore : GodotScript() {
     fun arity_rest(): String = "rest/none"
 
     fun arity_rest(a: Long, b: Long = 9L, vararg rest: Long): String = "rest/$a/$b/${rest.joinToString(",")}"
+
+    // P1-6 — nullable object parameters and returns. A NIL argument is the caller's `null`; a wrong class is still
+    // refused. Group N of `arity_probe.gd` drives these.
+
+    /** A required nullable `Node`: `null` and a live node both reach the body; a RefCounted is refused. */
+    fun arity_maybe_node(n: Node?): String = if (n == null) "null" else "node"
+
+    /** A nullable `RefCounted` with Kotlin's idiomatic `= null` default, published as a NIL default. */
+    fun arity_maybe_ref(r: RefCounted? = null): String = if (r == null) "null" else "ref"
+
+    /** An unclassed nullable object. */
+    fun arity_maybe_object(o: GodotObject?): String = if (o == null) "null" else "object"
+
+    /** A nullable return: the same object back, or NIL. */
+    fun arity_echo_node(n: Node?): Node? = n
 
     fun kotlin_state(): String = "script=ArityStore marks=$marks plain=${arity_plain(3L)}"
 }

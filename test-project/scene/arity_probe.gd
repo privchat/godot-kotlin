@@ -121,6 +121,7 @@ func _ready() -> void:
 	_refusals()
 	_nil_and_wrong_type()
 	_varargs()
+	_nullable()
 
 	var tail := _probe()
 	print("ARITY_TAIL=", tail)
@@ -133,8 +134,8 @@ func _ready() -> void:
 			% int(_value(tail, "err_too_few=")))
 	_check(_value(tail, "err_too_many=") == 7.0, "J",
 		"the too-many cell reads %d, expected the 7 long calls of case C" % int(_value(tail, "err_too_many=")))
-	_check(_value(tail, "err_invalid_argument=") == 4.0, "J",
-		"the bad-value cell reads %d, expected the 3 refusals of case I plus V's one"
+	_check(_value(tail, "err_invalid_argument=") == 5.0, "J",
+		"the bad-value cell reads %d, expected the 3 refusals of case I plus V's one and N's one"
 			% int(_value(tail, "err_invalid_argument=")))
 	_check(_value(tail, "conn_open=") == 0.0, "J", "a connection stayed open: %s" % tail)
 	_check(_value(tail, "owned_live=") == 0.0, "J", "a property lease is still live: %s" % tail)
@@ -577,6 +578,58 @@ func _varargs() -> void:
 	# Refusals: one short call, one wrong element. Each is one engine line `dev.py` whitelists.
 	_refuse("a vararg call short of its required parameter", true, 1, func(): return store.call("arity_required_then_vararg"))
 	_refuse_value("a String element in an INT vararg", 1, func(): return store.call("arity_only_vararg", 1, "x"))
+
+# N (P1-6): nullable object parameters and returns. `null` reaches a `Node?` body as Kotlin's null and is counted
+# in `nil_args`; a live object of the declared class reaches it as itself; an object of another class is still
+# refused (`err_invalid_argument`), so `Node?` is "Node or null", never "anything". An omitted `= null` default is a
+# substitution like any other. The non-null spelling keeps refusing null — that is refcount_probe R-g's case.
+func _nullable() -> void:
+	var before := _probe()
+	var a = store.call("arity_maybe_node", null)
+	_check(str(a) == "null", "N", "arity_maybe_node(null) answered %s, expected 'null'" % str(a))
+	var b = store.call("arity_maybe_node", self)
+	_check(str(b) == "node", "N", "arity_maybe_node(self) answered %s, expected 'node'" % str(b))
+	var c = store.call("arity_maybe_ref")
+	omitted_calls += 1
+	_check(str(c) == "null", "N", "arity_maybe_ref() answered %s, expected the null default" % str(c))
+	var held := RefCounted.new()
+	var d = store.call("arity_maybe_ref", held)
+	_check(str(d) == "ref", "N", "arity_maybe_ref(RefCounted) answered %s" % str(d))
+	var e = store.call("arity_maybe_ref", null)
+	_check(str(e) == "null", "N", "arity_maybe_ref(null) answered %s" % str(e))
+	var f = store.call("arity_maybe_object", held)
+	_check(str(f) == "object", "N", "arity_maybe_object(RefCounted) answered %s" % str(f))
+	var g = store.call("arity_maybe_object", null)
+	_check(str(g) == "null", "N", "arity_maybe_object(null) answered %s" % str(g))
+	var h = store.call("arity_echo_node", self)
+	_check(h == self, "N", "arity_echo_node(self) answered %s, expected the driver itself" % str(h))
+	var i = store.call("arity_echo_node", null)
+	_check(i == null, "N", "arity_echo_node(null) answered %s, expected NIL" % str(i))
+	var after := _probe()
+	_check(_delta(before, after, "nil_args=") == 4.0, "N",
+		"four NIL arguments reached nullable parameters but nil_args moved by %d: %s"
+			% [int(_delta(before, after, "nil_args=")), after])
+	_check(_delta(before, after, "err_invalid_argument=") == 0.0, "N",
+		"an accepted nullable call was refused: %s" % after)
+	_check(_delta(before, after, "table_hits=") == 9.0, "N",
+		"the nine accepted nullable calls hit the table %d time(s)" % int(_delta(before, after, "table_hits=")))
+	_check(held.get_reference_count() == 1, "N",
+		"the borrowed RefCounted kept %d references after the calls, expected only the driver's"
+			% held.get_reference_count())
+	# Metadata: the same OBJECT slot as the non-null spelling, and `= null` published as a NIL default.
+	for list_name in ["script", "object"]:
+		var list: Array = store_res.get_script_method_list() if list_name == "script" else store.get_method_list()
+		var maybe_node = _method(list, "arity_maybe_node")
+		_check(maybe_node != null and int(maybe_node["args"][0]["type"]) == TYPE_OBJECT, "N",
+			"%s list publishes arity_maybe_node as %s, expected one OBJECT arg" % [list_name, str(maybe_node)])
+		var maybe_ref = _method(list, "arity_maybe_ref")
+		_check(maybe_ref != null and maybe_ref["default_args"].size() == 1 and maybe_ref["default_args"][0] == null,
+			"N", "%s list publishes arity_maybe_ref as %s, expected one NIL default" % [list_name, str(maybe_ref)])
+		var echo = _method(list, "arity_echo_node")
+		_check(echo != null and int(echo["return"]["type"]) == TYPE_OBJECT, "N",
+			"%s list publishes arity_echo_node's return as %s, expected OBJECT" % [list_name, str(echo)])
+	# `Node?` is "a Node or null": a RefCounted is still the wrong class.
+	_refuse_value("a RefCounted for a nullable Node", 1, func(): return store.call("arity_maybe_node", RefCounted.new()))
 
 func _want_type(value) -> int:
 	if value is bool:

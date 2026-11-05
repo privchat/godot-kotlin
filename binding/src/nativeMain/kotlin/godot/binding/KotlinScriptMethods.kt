@@ -498,6 +498,24 @@ internal class ScriptCallFrame(
     fun hasArgument(index: Int): Boolean = index >= 0 && index.toLong() < argumentCount
 
     /**
+     * Whether the caller *supplied* argument [index] and supplied it as NIL — GDScript's `null`.
+     *
+     * Only a declared nullable object parameter (`Node?`, P1-6) asks this, and it asks before the class-checked
+     * reader, because the two refusals the reader answers with null — "not this class" and "a freed object" — must
+     * stay refusals: only an actual NIL Variant is the caller's `null`. An omitted argument is not NIL; that is
+     * [hasArgument]'s question, and the default's.
+     */
+    fun isNilArg(index: Int): Boolean {
+        val arguments = args ?: return false
+        if (index < 0 || index.toLong() >= argumentCount) return false
+        val value = arguments[index.toLong()] ?: return false
+        if (variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_NIL) return false
+        KotlinScriptType.count("arg_reads")
+        KotlinScriptType.count("nil_args")
+        return true
+    }
+
+    /**
      * Reads one argument as an engine int. INT's `PtrToArg::EncodeT` is int64 (spike 1) and
      * `get_variant_to_type_constructor(INT)` is `VariantTypeConstructor<int64_t>::type_from_variant`
      * (core/extension/gdextension_interface.cpp:649-654, core/variant/variant_internal.h:1001-1004),

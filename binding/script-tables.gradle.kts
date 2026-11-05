@@ -421,6 +421,27 @@ val varargElementTypes = mapOf(
 val supportedVarargTypes = varargElementTypes.keys.joinToString("/")
 
 /**
+ * The parameter and return types that may be declared nullable — the four object types, and only those (P1-6).
+ *
+ * A Kotlin `Node?` and the engine's OBJECT slot agree on what "absent" means: GDScript's `null` *is* a NIL Variant
+ * handed to an object-typed slot, `Variant::can_convert_strict(NIL, OBJECT)` accepts it for a typed GDScript
+ * parameter (core/variant/variant.cpp, the `OBJECT` row allows `NIL`), and the published metadata stays the same
+ * OBJECT type with the same class name. So a nullable object needs no new representation, only a reader that tells
+ * "the caller passed null" apart from "the caller passed something that is not this class" — the second is still
+ * refused. A dead object is refused too, never quietly turned into `null`: the caller named an object, and a
+ * script that receives `null` for it would act on an answer nobody gave.
+ *
+ * A nullable scalar, container, `Callable` or `StringName` is a different claim — the engine slot for INT, ARRAY,
+ * … has no "absent" value, so publishing one honestly means a Variant-typed (NIL + `PROPERTY_USAGE_NIL_IS_VARIANT`)
+ * slot and a reader with a third answer. That is refused at its own line until it is built, not narrowed.
+ */
+val nullableObjectTypes = setOf("Node", "Node2D", "RefCounted", "GodotObject")
+val supportedNullableTypes = nullableObjectTypes.joinToString("/") { "$it?" }
+
+/** Whether [type] is one of the nullable object spellings this table accepts. */
+fun isNullableObject(type: String): Boolean = type.endsWith("?") && type.removeSuffix("?") in nullableObjectTypes
+
+/**
  * The export-metadata table, assembled exactly the way GDScript assembles its own.
  *
  * An exported property is only useful if the Inspector, the scene file and the editor's UndoRedo all see the
@@ -3705,7 +3726,16 @@ fun parseFunction(c: Cursor): MethodShape? {
                 if (c.eatPunct(",")) continue
                 break
             }
-            if (!engineTypes.containsKey(type)) {
+            if (type.endsWith("?") && !isNullableObject(type)) {
+                c.fail(
+                    "parameter `$parameterName: $type` of `$name` is a nullable type the boundary has no absent " +
+                        "value for — only an object parameter ($supportedNullableTypes) may be nullable, because " +
+                        "an OBJECT slot already carries `null` as NIL; a nullable scalar, container, Callable or " +
+                        "StringName would need a Variant-typed slot this table does not publish yet",
+                )
+                return null
+            }
+            if (!isNullableObject(type) && !engineTypes.containsKey(type)) {
                 c.fail(
                     "parameter `$parameterName: $type` of `$name` needs a supported type ($supportedBoundaryTypes)" +
                         if (type.contains("<")) {
@@ -3749,7 +3779,14 @@ fun parseFunction(c: Cursor): MethodShape? {
             rejected = true
             null
         }
-        !engineTypes.containsKey(declaredReturn) -> {
+        declaredReturn.endsWith("?") && !isNullableObject(declaredReturn) -> {
+            c.fail("`$name` returns `$declaredReturn` — only an object return ($supportedNullableTypes) may be " +
+                "nullable; an INT/FLOAT/BOOL/STRING/container return slot has no absent value, and answering NIL " +
+                "where the published type promises one of those would break a typed GDScript caller")
+            rejected = true
+            null
+        }
+        !isNullableObject(declaredReturn) && !engineTypes.containsKey(declaredReturn) -> {
             c.fail("`$name` returns `$declaredReturn`, which is outside the subset ($supportedBoundaryTypes)")
             rejected = true
             null
@@ -3808,6 +3845,15 @@ fun readParameterDefault(c: Cursor, type: String, parameterName: String, methodN
         return null
     }
     val literal: String = when {
+        // `= null` on a nullable object is the one object default that names no object: it publishes NIL, which
+        // keeps no id in the permanent table, and the call site substitutes Kotlin's own `null`.
+        isNullableObject(type) -> {
+            if (negative || token.kind != TokKind.ID || token.text != "null") refuse(
+                "names an object — only `null` may default a nullable object parameter; any other object default " +
+                    "would be an id the class's permanent method table keeps after the object is gone",
+            )
+            else "null"
+        }
         type in setOf("Node", "Node2D", "RefCounted", "GodotObject") -> refuse(
             "names an object — a published default lives in the class's permanent method table, so an object one " +
                 "would be an id the table keeps after the object is gone, and a script call cannot be handed a " +
@@ -4787,8 +4833,21 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         line("private fun ${entryName(method)}(self: ScriptObject, frame: ScriptCallFrame) {")
         line("    val state = self as $holder")
         for ((index, argument) in method.publishedArguments.withIndex()) {
-            val engine = types.getValue(argument.type)
-            if (argument.default == null) {
+            val engine = types.getValue(argument.type.removeSuffix("?"))
+            if (isNullableObject(argument.type)) {
+                // P1-6 — a supplied NIL is the caller's `null` and arrives as Kotlin's; anything else still has to
+                // be a live object of the declared class, so a wrong class or a freed object is refused exactly as
+                // for the non-null spelling. An omitted defaulted argument takes the declared `null`.
+                val omitted = if (argument.default == null) "" else "!frame.hasArgument($index) || "
+                line("    val ${argument.name}: godot.scripting.${argument.type} = if (${omitted}frame.isNilArg($index)) null else {")
+                line("        val given = frame.${engine.reader}($index)")
+                line("        if (given == null) {")
+                line("            frame.invalidArgument($index, ${engine.variantEnum})")
+                line("            return")
+                line("        }")
+                line("        given")
+                line("    }")
+            } else if (argument.default == null) {
                 line("    val ${argument.name} = frame.${engine.reader}($index)")
                 line("    if (${argument.name} == null) {")
                 line("        frame.invalidArgument($index, ${engine.variantEnum})")
@@ -4846,7 +4905,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         }
         val argList = method.arguments.joinToString(", ") { if (it.vararg) "*${it.name}" else it.name }
         val call = "state.user.${method.name}($argList)"
-        val writer = method.returnType?.let { types.getValue(it).writer }
+        val writer = method.returnType?.let { types.getValue(it.removeSuffix("?")).writer }
         if (writer == null) {
             line("    $call")
             line("    frame.returnVoid()")
@@ -4909,11 +4968,11 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         } else {
             line("            arguments = listOf(")
             for (argument in method.publishedArguments) {
-                line("                ScriptArg(\"${argument.name}\", ${types.getValue(argument.type).variantEnum}),")
+                line("                ScriptArg(\"${argument.name}\", ${types.getValue(argument.type.removeSuffix("?")).variantEnum}),")
             }
             line("            ),")
         }
-        line("            returnType = ${method.returnType?.let { types.getValue(it).variantEnum } ?: "null"},")
+        line("            returnType = ${method.returnType?.let { types.getValue(it.removeSuffix("?")).variantEnum } ?: "null"},")
         method.varargArgument?.let { rest ->
             // Published as a flag, not as one more argument — GDScript's own shape for a rest parameter.
             line("            varargType = ${types.getValue(rest.type).variantEnum},")
@@ -4926,6 +4985,11 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
             line("            requiredCount = ${method.requiredCount},")
             line("            defaults = listOf(")
             for (argument in defaulted) {
+                if (isNullableObject(argument.type)) {
+                    // Id 0 is the binding's "no object", and `ObjectValue.writeInto` writes it as NIL.
+                    line("                ObjectValue(0L),")
+                    continue
+                }
                 val valueClass = requireNotNull(types.getValue(argument.type).propValueClass) {
                     "${argument.type} has no PropValue writer, so its default cannot be published"
                 }

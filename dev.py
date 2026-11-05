@@ -433,6 +433,8 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
             r"Invalid call to function 'Node2D\(arity_store\.kt\)::arity_greet \(Callable\)'\. Expected 2 argument",
             r"Error calling method from 'callv': 'Node2D\(arity_store\.kt\)::arity_plain': Method expected 1 argument",
             r"Invalid type in function 'arity_\w+( \(via call\))?' in base 'Node2D \(arity_store\.kt\)'\. Cannot convert argument [23] from (Nil|String) to int",
+            # P1-6 group N: a RefCounted handed to a `Node?` parameter is still the wrong class.
+            r"Invalid type in function 'arity_maybe_node \(via call\)' in base 'Node2D \(arity_store\.kt\)'\. The Object-derived class of argument 2 \(RefCounted\) is not a subclass of the expected argument class",
         ],
         # D asks for the one load the registry refuses, and the engine prints the refusal twice — `_load`'s own
         # "Failed loading resource" and `ResourceLoader`'s wrapper. The count below pins that these two are the only
@@ -476,9 +478,10 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
     elif scene == "arity_probe":
         # Eleven arity refusals plus three value refusals, one engine line each — the count is what makes the
         # whitelist above say "the cases ran" rather than "a refusal of some kind happened somewhere".
-        # P1-5 adds group V's two: a short vararg call and a wrong-shaped vararg element.
-        if reported != 16:
-            raise RuntimeError(f"{name}: {reported} refusal lines, expected the sixteen the cases ask for")
+        # P1-5 adds group V's two (a short vararg call and a wrong-shaped vararg element), P1-6 group N's one (a
+        # wrong class for a nullable object parameter).
+        if reported != 17:
+            raise RuntimeError(f"{name}: {reported} refusal lines, expected the seventeen the cases ask for")
     elif scene == "sourceless_probe":
         # Exactly the two lines the refused path asks for. A registered path that fell into the refusal branch would
         # add its own pair here, which is what makes this more than a whitelist.
@@ -1058,6 +1061,23 @@ CASE_REFUSALS = [
      "    fun kotlin_many(first: String, vararg rest: String): String = first\n"
      "}\n",
      "`kotlin_many` is declared twice in"),
+    # P1-6 — nullability is accepted where the engine slot already has an absent value (OBJECT carries NIL) and
+    # refused, by name, where it does not.
+    ("nullable-scalar-parameter",
+     "class TmpNullableScalarParameter : GodotScript() {\n"
+     "    fun kotlin_maybe(count: Long?): Long = count ?: 0L\n"
+     "}\n",
+     "parameter `count: Long?` of `kotlin_maybe` is a nullable type the boundary has no absent value for"),
+    ("nullable-container-return",
+     "class TmpNullableContainerReturn : GodotScript() {\n"
+     "    fun kotlin_rows(): List<Long>? = null\n"
+     "}\n",
+     "`kotlin_rows` returns `List<Long>?` — only an object return"),
+    ("nullable-object-default",
+     "class TmpNullableObjectDefault : GodotScript() {\n"
+     "    fun kotlin_host(host: Node? = host0): Long = 1L\n"
+     "}\n",
+     "only `null` may default a nullable object parameter"),
     # Neighbouring shapes the same parser branch has to keep refusing, each with its own reason.
     ("vararg-on-signal",
      "class TmpVarargOnSignal : GodotScript() {\n"
@@ -1693,6 +1713,26 @@ CASE_ACCEPTED_VARARGS = (
     "TmpAcceptedVarargs(5 methods, 0 properties)",
 )
 
+# P1-6's positive control: each nullable object spelling as a parameter, `= null` as a default, and a nullable return.
+CASE_ACCEPTED_NULLABLE = (
+    "accepted-nullable",
+    [("tmp_accepted_nullable.kt",
+      "class TmpAcceptedNullable : GodotScript() {\n"
+      "    fun kotlin_node(n: Node?): Boolean = n == null\n"
+      "\n"
+      "    fun kotlin_node2d(n: Node2D?, label: String = \"x\"): String = label\n"
+      "\n"
+      "    fun kotlin_ref(r: RefCounted? = null): Boolean = r == null\n"
+      "\n"
+      "    fun kotlin_object(o: GodotObject?): Boolean = o == null\n"
+      "\n"
+      "    fun kotlin_back(n: Node2D?): Node2D? = n\n"
+      "\n"
+      "    fun kotlin_state(): String = \"ok\"\n"
+      "}\n")],
+    "TmpAcceptedNullable(6 methods, 0 properties)",
+)
+
 # The inheritance half of the same rules, written legally: the leaf overrides a defaulted method *without* restating
 # the value — Kotlin's rule, and the reason `carryInheritedDefaults` moves the base's `b = 4` onto the leaf's entry —
 # and adds a second window under an inherited name at an arity the base does not answer. Both entries belong to the
@@ -2196,7 +2236,7 @@ def verify_generator():
                 path.unlink()
     # …and the positive controls, on the same generator run, so the list above cannot be satisfied by a scanner that
     # refuses everything.
-    for accepted in (CASE_ACCEPTED, CASE_ACCEPTED_CHAIN, CASE_ACCEPTED_DEFAULTS, CASE_ACCEPTED_VARARGS,
+    for accepted in (CASE_ACCEPTED, CASE_ACCEPTED_CHAIN, CASE_ACCEPTED_DEFAULTS, CASE_ACCEPTED_VARARGS, CASE_ACCEPTED_NULLABLE,
                      CASE_ACCEPTED_INHERITED,
                         CASE_ACCEPTED_CHAIN_WINDOWS, CASE_ACCEPTED_IMPLICIT_OPEN, CASE_ACCEPTED_FINAL_OVERRIDE):
         case, expected = accepted[0], accepted[-1]
@@ -3115,11 +3155,11 @@ PROBES = {
 }
 
 # How many engine diagnostic lines the release product prints per probe scene, measured against
-# logs/development/macos-release-product-*.log. The numbers are lower than the debug product's (48 lines there
-# since P1-5 added arity_probe group V's two refusals — 46 before — and 13 here) and the reason is the engine's own build configuration, not a change in what was refused: the
+# logs/development/macos-release-product-*.log. The numbers are lower than the debug product's (49 lines there
+# since P1-5/P1-6 added arity_probe groups V and N's three refusals — 46 before — and 13 here) and the reason is the engine's own build configuration, not a change in what was refused: the
 # `SCRIPT ERROR:` call texts are produced by `GDScriptFunction::_get_call_error`, which exists only under
 # `#ifdef DEBUG_ENABLED` (modules/gdscript/gdscript_vm.cpp:121-176), so a release template refuses the same
-# arity, type and null-instance calls in silence — those 35 lines (33 before P1-5) are the whole 48→13 difference. The plain
+# arity, type and null-instance calls in silence — those 36 lines (33 before P1-5) are the whole 49→13 difference. The plain
 # runtime diagnostics that are not debug-gated stay and stay identical: signal emissions (`emit_signalp`),
 # `callv`, `Label.get_text` compatibility, the two loader lines of sourceless_probe, and `Signal::connect`'s
 # `ERR_FAIL_NULL_V` on a dead host (`core/variant/callable.cpp:543`, the member_probe line below).
