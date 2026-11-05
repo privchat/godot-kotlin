@@ -96,6 +96,45 @@ internal object EngineCall {
         }
 
     /** An object the dump promises is always there: `null` from the engine is a broken promise, so it raises. */
+    /**
+     * P2-3 — a reference counted answer, taken over for [owner]: the reference is taken and registered *while the
+     * returned Variant is still alive*, so the object cannot reach zero between the engine's answer and this side's
+     * credential (`NodeAccess.callGenerated`'s `whileAlive`). Answers the object id and the ownership ticket, or
+     * null for a NIL answer. Every failure after the reference was taken gives it back before raising.
+     */
+    fun ownedRef(
+        owner: godot.scripting.GodotScript,
+        id: Long,
+        type: String,
+        name: String,
+        hash: Long,
+        declaredArgs: Int,
+        vararg args: SArg,
+    ): Pair<Long, Long>? {
+        OwnedRefs.requireOwner(owner)
+        var taken: Pair<Long, Long>? = null
+        val answer = NodeAccess.callGenerated(id, type, name, hash, declaredArgs, args.toList()) { result ->
+            if (result is SArg.Object) {
+                val pointer = RefCountBridge.pointerOf(result.instanceId)
+                    ?: error("${site(type, name)} answered object ${result.instanceId}, which is already gone")
+                check(RefCountBridge.reference(pointer)) { "${site(type, name)}: the answer could not be referenced" }
+                val ticket = try {
+                    OwnedRefs.register(owner, result.instanceId)
+                } catch (failure: Throwable) {
+                    RefCountBridge.release(pointer)
+                    throw failure
+                }
+                taken = result.instanceId to ticket
+                KotlinScriptType.count("api_owned_return")
+            }
+        }
+        return when (answer) {
+            is SArg.Object -> taken
+            is SArg.Nil -> null
+            else -> mismatch(type, name, "OBJECT", answer)
+        }
+    }
+
     fun objectId(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Long =
         when (val answer = call(id, type, name, hash, declaredArgs, *args)) {
             is SArg.Object -> answer.instanceId

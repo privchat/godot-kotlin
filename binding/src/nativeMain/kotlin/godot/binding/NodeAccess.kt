@@ -480,6 +480,8 @@ internal object NodeAccess {
         hash: Long,
         declaredArgs: Int,
         values: List<SArg>,
+        /** P2-3 — runs with the read answer while the engine's returned Variant (and any reference it holds) is alive. */
+        whileAlive: ((SArg) -> Unit)? = null,
     ): SArg = memScoped {
         // Our own arity guard, because the engine's is debug-only: `call_with_variant_args_dv` checks
         // TOO_MANY/TOO_FEW inside `#ifdef DEBUG_ENABLED` (core/variant/binder_common.h:177-183, :188-194), so on a
@@ -519,7 +521,7 @@ internal object NodeAccess {
                 // The borrows list is dropped unread: a generated return type is a scalar or an object, so a
                 // CALLABLE ticket can only appear here if the dump and the engine disagree about the signature,
                 // and `EngineCall`'s reader refuses that answer by name.
-                readSignalArgument(result.pointer, ArrayList())
+                readSignalArgument(result.pointer, ArrayList()).also { answer -> whileAlive?.invoke(answer) }
             } finally { result.destroy() }
         } finally { for (slot in built) slot.destroy() }
     }

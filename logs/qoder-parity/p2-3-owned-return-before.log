@@ -1,0 +1,4 @@
+# Red evidence for P2-3 (reference counted returns), from the coverage report committed at HEAD 85d0ab4:
+Resource duplicate -> return Resource is reference counted: the Variant path keeps no reference
+Resource duplicate_deep -> return Resource is reference counted: the Variant path keeps no reference
+totals {'classes': 9, 'membersListed': 753, 'methodsTotal': 612, 'methodsGenerated': 171, 'methodsCoveredByProperty': 179, 'methodsSkipped': 262, 'propertiesTotal': 141, 'propertiesGenerated': 90, 'propertiesSkipped': 51}

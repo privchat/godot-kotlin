@@ -4,7 +4,7 @@
   "handWrittenHashesChecked": 24,
   "manifest": {
     "input": "628128686cd08d72246b425570c5aec4f5ed1d5b3ea0a2b54cd30915883b4f5d",
-    "generated": "fd3e429be1827e6abe478cb83dd77e60bd4c959aa38af9a8b844c056f738ffa9",
+    "generated": "bd152fb8611934abf56bee250b44d8cb852867ee88a95eb7a1d2a310cb323cb5",
     "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
   },
   "classes": [
@@ -86,7 +86,7 @@
       "wrapper": "Resource",
       "wrapperKind": "class",
       "inherits": "RefCounted",
-      "methods": { "total": 26, "generated": 9, "coveredByProperty": 8, "skipped": { "return Resource is reference counted: the Variant path keeps no reference": 2, "return type RID": 1, "return type enum::Error": 1, "static (no receiver)": 1, "virtual (an override, not a call)": 4 } },
+      "methods": { "total": 26, "generated": 10, "coveredByProperty": 8, "skipped": { "argument deep_subresources_mode: enum::Resource.DeepDuplicateMode": 1, "return type RID": 1, "return type enum::Error": 1, "static (no receiver)": 1, "virtual (an override, not a call)": 4 } },
       "properties": { "total": 4, "generated": 4, "skipped": {} },
       "members": [
         { "kind": "property", "name": "resource_local_to_scene", "status": "generated", "signature": "property Resource.resource_local_to_scene: bool get=is_local_to_scene set=set_local_to_scene", "reason": null, "kotlin": "var Resource.resourceLocalToScene: Boolean" },
@@ -98,8 +98,8 @@
         { "kind": "method", "name": "_set_path_cache", "status": "skipped", "signature": "method Resource._set_path_cache(String path): void #3089850668 [const,virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
         { "kind": "method", "name": "_setup_local_to_scene", "status": "skipped", "signature": "method Resource._setup_local_to_scene(): void #3218959716 [virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
         { "kind": "method", "name": "copy_from_resource", "status": "skipped", "signature": "method Resource.copy_from_resource(Resource resource): enum::Error #3338311164", "reason": "return type enum::Error", "kotlin": null },
-        { "kind": "method", "name": "duplicate", "status": "skipped", "signature": "method Resource.duplicate(bool deep = false): Resource #482882304 [const]", "reason": "return Resource is reference counted: the Variant path keeps no reference", "kotlin": null },
-        { "kind": "method", "name": "duplicate_deep", "status": "skipped", "signature": "method Resource.duplicate_deep(enum::Resource.DeepDuplicateMode deep_subresources_mode = 1): Resource #905779109 [const]", "reason": "return Resource is reference counted: the Variant path keeps no reference", "kotlin": null },
+        { "kind": "method", "name": "duplicate", "status": "generated", "signature": "method Resource.duplicate(bool deep = false): Resource #482882304 [const]", "reason": null, "kotlin": "fun Resource.duplicate(owner: godot.scripting.GodotScript, deep: Boolean = false): Resource?" },
+        { "kind": "method", "name": "duplicate_deep", "status": "skipped", "signature": "method Resource.duplicate_deep(enum::Resource.DeepDuplicateMode deep_subresources_mode = 1): Resource #905779109 [const]", "reason": "argument deep_subresources_mode: enum::Resource.DeepDuplicateMode", "kotlin": null },
         { "kind": "method", "name": "emit_changed", "status": "generated", "signature": "method Resource.emit_changed(): void #3218959716", "reason": null, "kotlin": "fun Resource.emitChanged()" },
         { "kind": "method", "name": "generate_scene_unique_id", "status": "skipped", "signature": "method Resource.generate_scene_unique_id(): String #2841200299 [static]", "reason": "static (no receiver)", "kotlin": null },
         { "kind": "method", "name": "get_id_for_path", "status": "generated", "signature": "method Resource.get_id_for_path(String path): String #3135753539 [const]", "reason": null, "kotlin": "fun Resource.getIdForPath(path: String): String" },
@@ -855,7 +855,7 @@
   "totals": {
     "classes": 9,
     "membersListed": 753,
-    "methodsTotal": 612, "methodsGenerated": 171, "methodsCoveredByProperty": 179, "methodsSkipped": 262,
+    "methodsTotal": 612, "methodsGenerated": 172, "methodsCoveredByProperty": 179, "methodsSkipped": 261,
     "propertiesTotal": 141, "propertiesGenerated": 90, "propertiesSkipped": 51
   }
 }

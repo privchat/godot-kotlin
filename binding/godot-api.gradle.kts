@@ -351,6 +351,13 @@ class GenMethod(
     val parameters: List<String>,
     val writers: List<String>,
     val returnType: String?,
+    /**
+     * P2-3 — the answer is a reference counted object. The binding has no collector, so the reference the engine's
+     * returned Variant carries has to be taken over by someone with a lifetime: the generated function gains an
+     * `owner: GodotScript` first parameter, the same rule `Godot.instantiateRef` and `RefCounted.retainFor` follow,
+     * and answers a wrapper that owns that reference until `release()` or the owner's death.
+     */
+    val ownedReturn: Boolean = false,
 )
 
 /** A property read and written through an accessor pair, which is what every ClassDB property is. */
@@ -452,8 +459,11 @@ fun methodShapeBlocker(api: Map<String, ApiClass>, method: ApiMethod): String? {
             // and destroys it, so for a reference counted answer the id outlives the only reference the engine handed
             // this side. `Object` is refused for the same reason with the class unknown. Nodes are not: the Variant
             // holds no reference on one, so the id is all the engine ever gave.
-            if (type == "Object" || isRefCountedClass(api, type)) {
-                return "return $type is reference counted: the Variant path keeps no reference"
+            // P2-3: a reference counted answer is now taken *while the returned Variant is alive* and registered to
+            // an owner the caller names (see [GenMethod.ownedReturn]); `Object` stays refused, because with the
+            // class unknown the call site cannot tell whether there is a reference to take.
+            if (type == "Object") {
+                return "return $type: the class is unknown, so whether the answer carries a reference is unknown"
             }
         }
         else -> return "return type $type"
@@ -529,9 +539,12 @@ fun setterFits(propertyType: String, accessor: ApiMethod): Boolean =
         accessor.arguments.size == 1 &&
         (accessor.arguments[0].type == propertyType || isEnumLike(accessor.arguments[0].type))
 
-fun generatedMethod(receiver: String, declaring: String, method: ApiMethod, kotlinName: String): GenMethod {
+fun generatedMethod(
+    receiver: String, declaring: String, method: ApiMethod, kotlinName: String, ownedReturn: Boolean = false,
+): GenMethod {
     val parameters = ArrayList<String>()
     val writers = ArrayList<String>()
+    if (ownedReturn) parameters.add("owner: godot.scripting.GodotScript")
     method.arguments.forEachIndexed { index, argument ->
         val literal = kotlinDefault(argument.type, argument.default)
         val candidate = camelCase(argument.name).ifEmpty { "arg$index" }
@@ -542,7 +555,7 @@ fun generatedMethod(receiver: String, declaring: String, method: ApiMethod, kotl
     }
     return GenMethod(
         receiver, declaring, method.name, method.hash, method.arguments.size, kotlinName, parameters, writers,
-        method.returnType,
+        method.returnType, ownedReturn,
     )
 }
 
@@ -699,7 +712,8 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                 members.add(MemberReport("method", method.name, signature, "skipped", reason, null))
                 continue
             }
-            val generated = generatedMethod(receiver, className, method, kotlinName)
+            val owned = method.returnType?.let { it in knownObjectTypes && isRefCountedClass(api, it) } == true
+            val generated = generatedMethod(receiver, className, method, kotlinName, owned)
             methods.add(generated)
             methodsGenerated++
             members.add(
@@ -876,8 +890,13 @@ fun triple(receiver: String, declaring: String, name: String, hash: Long, declar
     "$receiver, \"$declaring\", \"$name\", ${hash}L, $declaredArgs"
 
 /** The reader for one declared return type, refusing anything else the engine might answer. */
-fun callExpression(triple: String, writers: List<String>, returnType: String?): String {
+fun callExpression(triple: String, writers: List<String>, returnType: String?, ownedReturn: Boolean = false): String {
     val arguments = if (writers.isEmpty()) triple else "$triple, " + writers.joinToString(", ")
+    if (ownedReturn) {
+        val wrapper = wrapperName(returnType!!)
+        return "EngineCall.ownedRef(owner, $arguments)?.let { (id, ticket) -> " +
+            "$wrapper().also { value -> value.instanceId = id; value.referenceTicket = ticket } }"
+    }
     return when (returnType) {
         null -> "EngineCall.void($arguments)"
         "bool" -> "EngineCall.boolean($arguments)"
@@ -902,6 +921,7 @@ fun renderMethod(member: GenMethod, extension: Boolean): String {
         triple("instanceId", member.declaring, member.engineName, member.hash, member.declaredArgs),
         member.writers,
         member.returnType,
+        member.ownedReturn,
     )
     return buildString {
         append(indent).append("/** `").append(member.declaring).append('.').append(member.engineName).append('`')

@@ -434,6 +434,26 @@ func _ready() -> void:
 			"proc spent plus the nine the stale-hash diagnostic spent") % (slotsAfter.alloc - slotsBefore.alloc))
 	_check(_ledger("M"), "M", "a measured slot case escaped to the boundary")
 
+	# R (P2-3): a reference counted return from a generated call. `Resource.duplicate(owner)` hands back an owning
+	# wrapper — one reference, taken before the engine's returned Variant died — so the copy survives into a later
+	# frame, and releasing it is what frees it.
+	var before_r := _probe()
+	var made := str(store.call("api_duplicate", "dup-source"))
+	_check(made == "copy_name=dup-source distinct=true owns=true refs=1", "R", "duplicate answered %s" % made)
+	_check(_value(_probe(), "api_owned_return=") - _value(before_r, "api_owned_return=") == 1.0, "R",
+		"the owned-return path did not run exactly once: %s" % _probe())
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var later := str(store.call("api_duplicate_later"))
+	_check(later == "alive=true name=dup-source refs=1", "R", "two frames later the copy reads %s" % later)
+	var released := str(store.call("api_duplicate_release"))
+	_check(released == "died=true alive=false again=false", "R", "releasing the copy answered %s" % released)
+	var after_r := _probe()
+	_check(_value(after_r, "owned_open=") - _value(before_r, "owned_open=") ==
+			_value(after_r, "owned_released=") - _value(before_r, "owned_released="), "R",
+		"the case's owned references did not all close: %s" % after_r)
+	_check(_ledger("R"), "R", "the duplicate case escaped to the boundary")
+
 	# L: give everything back and read the ledger at rest.
 	for who in ["ProbeTimer", "ProbeLabel", "ProbePanel", "branch", "ProbeWrongTimer", "ProbeObject",
 			"ProbeFlagTimer1", "ProbeFlagTimer2", "ProbeSlotLabel", "ProbeSlotTimer"]:

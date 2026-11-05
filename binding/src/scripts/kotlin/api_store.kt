@@ -63,6 +63,39 @@ class ApiStore : Node2D() {
 
     fun kotlin_state(): String = "script=ApiStore"
 
+    // P2-3 — a reference counted *return* from a generated call: `Resource.duplicate(owner, deep)` takes the answer's
+    // reference while the engine's returned Variant is alive and registers it to this instance.
+    private var duplicateSource: RefCounted? = null
+    private var duplicated: Resource? = null
+
+    fun api_duplicate(name: String): String {
+        val source = Godot.instantiateRef("Resource", this)
+        duplicateSource = source
+        val original = source.asResource()
+        original.resourceName = name
+        val copy = original.duplicate(this) ?: return "copy=null"
+        duplicated = copy
+        return "copy_name=" + copy.resourceName + " distinct=" + (copy.instanceId != original.instanceId) +
+            " owns=" + copy.ownsReference + " refs=" + copy.referenceCount
+    }
+
+    /** Read on a later frame: the copy has to have outlived the call that produced it. */
+    fun api_duplicate_later(): String {
+        val copy = duplicated ?: return "none"
+        return "alive=" + Godot.isAlive(copy.instanceId) + " name=" + copy.resourceName + " refs=" + copy.referenceCount
+    }
+
+    /** Gives both references back; the copy had only this one, so releasing it frees it. */
+    fun api_duplicate_release(): String {
+        val copy = duplicated ?: return "none"
+        val id = copy.instanceId
+        val died = copy.release()
+        duplicated = null
+        duplicateSource?.release()
+        duplicateSource = null
+        return "died=" + died + " alive=" + Godot.isAlive(id) + " again=" + copy.release()
+    }
+
     /** The generated table's own description of itself, from inside the running binary. */
     fun api_stats(): String = engineApiStatsLine()
 

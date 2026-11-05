@@ -249,6 +249,10 @@ internal object KotlinScriptType {
     /** P1-8c — `KotlinScript.new()` answers that attached a Kotlin instance, and the ones that refused. */
     var newOk = 0L
         private set
+
+    /** P2-3 — generated engine calls whose reference counted answer was taken over for an owner. */
+    var apiOwnedReturns = 0L
+        private set
     var newFail = 0L
         private set
 
@@ -637,6 +641,7 @@ internal object KotlinScriptType {
             "defaults_applied" -> defaultsApplied++
             "arity_ambiguous" -> arityAmbiguous++
             "nil_args" -> nilArgs++
+            "api_owned_return" -> apiOwnedReturns++
             "new_ok" -> newOk++
             "new_fail" -> newFail++
             "method_list" -> methodListCalls++
@@ -855,7 +860,7 @@ internal object KotlinScriptType {
             "prop_set_ok=$propSetOk prop_set_fail=$propSetFail prop_get_ok=$propGetOk prop_get_fail=$propGetFail " +
             "method_get_ok=$methodGetOk method_get_fail=$methodGetFail " +
             "signal_get_ok=$signalGetOk signal_get_fail=$signalGetFail " +
-            "arity_ok=$arityOk arity_miss=$arityMiss arity_ambiguous=$arityAmbiguous nil_args=$nilArgs new_ok=$newOk new_fail=$newFail " +
+            "arity_ok=$arityOk arity_miss=$arityMiss arity_ambiguous=$arityAmbiguous nil_args=$nilArgs new_ok=$newOk new_fail=$newFail api_owned_return=$apiOwnedReturns " +
             "defaults_applied=$defaultsApplied variant_longs=$engineVariantLongs " +
             "${SlotLedger.state()} " +
             "props=${propNamesText()} " +
