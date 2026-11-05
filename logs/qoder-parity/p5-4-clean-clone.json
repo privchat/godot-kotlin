@@ -1,0 +1,70 @@
+{
+  "what": "P5-4 clean-checkout reproduction: git clone of the local repository into an empty directory, then ci.py (setup -> build -> check -> export-macos -> export-macos-release -> demo.py check)",
+  "accepted_run": {
+    "commit": "e72cfd2ad29132eb704314e9a750a0e0e0a3b22e",
+    "caches": "this machine's existing ~/.gradle and ~/.konan (warm-cache CI equivalent)",
+    "steps": [
+      {
+        "command": "dev.py setup --from {tools}",
+        "exit": 0,
+        "seconds": 3,
+        "log": "logs/development/ci-dev-setup.log"
+      },
+      {
+        "command": "dev.py build",
+        "exit": 0,
+        "seconds": 27,
+        "log": "logs/development/ci-dev-build.log"
+      },
+      {
+        "command": "dev.py check",
+        "exit": 0,
+        "seconds": 199,
+        "log": "logs/development/ci-dev-check.log"
+      },
+      {
+        "command": "dev.py export-macos",
+        "exit": 0,
+        "seconds": 23,
+        "log": "logs/development/ci-dev-export-macos.log"
+      },
+      {
+        "command": "dev.py export-macos-release",
+        "exit": 0,
+        "seconds": 72,
+        "log": "logs/development/ci-dev-export-macos-release.log"
+      },
+      {
+        "command": "demo.py check",
+        "exit": 0,
+        "seconds": 28,
+        "log": "logs/development/ci-demo-check.log"
+      }
+    ],
+    "passed": true,
+    "check_passed_lines": 73,
+    "export_macos_product_probes": 18
+  },
+  "fresh_toolchain_attempts": [
+    {
+      "commit": "05c6a00a",
+      "result": "harness error: zsh did not word-split the step string (fixed by ci.py)"
+    },
+    {
+      "commit": "22e30b2c",
+      "result": "Gradle distribution download timed out under the wrapper's 10 s networkTimeout (fixed: 120 s, 3 retries)"
+    },
+    {
+      "commit": "a1496741",
+      "result": "dev.py build hit its 900 s Gradle limit while Kotlin/Native downloaded (fixed: GODOT_KOTLIN_BUILD_TIMEOUT, ci.py 7200 s)"
+    },
+    {
+      "commit": "bc28b16d",
+      "result": "BLOCKED (network): kotlin-native-prebuilt-2.4.21-macos-aarch64.tar.gz from repo.maven.apache.org cut off after 49 min at 40,832,605 of 290,160,802 bytes ('Premature end of Content-Length delimited message body'); measured link ~270 KB/s"
+    }
+  ],
+  "not_covered": [
+    "a toolchain download from empty caches (network-blocked above)",
+    "the GitHub Actions workflow itself (nothing pushed)"
+  ]
+}
