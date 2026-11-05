@@ -3654,7 +3654,8 @@ DEBUGGABLE_ENGINE = ROOT / "tools/Godot-debuggable.app"
 def konan_lldb_script():
     """Kotlin/Native's own LLDB formatters, from the distribution this build compiles with."""
     version = re.search(r'kotlin\("multiplatform"\) version "([^"]+)"', (BINDING / "build.gradle.kts").read_text()).group(1)
-    script = Path.home() / f".konan/kotlin-native-prebuilt-macos-aarch64-{version}/tools/konan_lldb.py"
+    konan = Path(os.environ.get("KONAN_DATA_DIR", str(Path.home() / ".konan")))
+    script = konan / f"kotlin-native-prebuilt-macos-aarch64-{version}/tools/konan_lldb.py"
     if not script.exists():
         raise RuntimeError(f"no konan_lldb.py for Kotlin {version} at {script}")
     return script
@@ -5172,16 +5173,75 @@ def export_android(release=False, probe=None, apk=None, summary_name=None, negat
     return record
 
 
+TOOLS_LOCK = ROOT / "tools.lock.json"
+TEMPLATES_DIR = Path.home() / "Library/Application Support/Godot/export_templates/4.8.beta2"
+
+
+def setup(source_dir):
+    """P5-4: populate tools/ in a fresh checkout from archives in `source_dir`, verified against tools.lock.json.
+
+    Files are matched by size and SHA-256, not by name (a download may be renamed). The editor zip is unpacked to
+    tools/Godot.app; the export-template archive is copied to tools/ and the macOS template is installed where the
+    editor looks for it (only the files the desktop pipeline uses; an installed copy is kept if it is byte-identical).
+    """
+    import zipfile
+    lock = json.loads(TOOLS_LOCK.read_text())
+    source = Path(source_dir).expanduser().resolve()
+    TOOLS = ROOT / "tools"
+    TOOLS.mkdir(exist_ok=True)
+    found = {}
+    candidates = [p for p in source.rglob("*") if p.is_file() and not p.is_symlink()]
+    for key, item in lock["required"].items():
+        for path in candidates:
+            if path.stat().st_size == item["size"] and digest(path) == item["sha256"]:
+                found[key] = path
+                break
+        if key not in found:
+            raise RuntimeError(f"setup: no file in {source} matches {item['name']} (sha256 {item['sha256'][:16]}…); "
+                               f"download it from {item['url']}")
+    editor = TOOLS / "Godot.app"
+    if not editor.exists():
+        with zipfile.ZipFile(found["editor"]) as archive:
+            archive.extractall(TOOLS)
+        # zipfile drops the executable bit; restore it on the bundle's binaries
+        for binary in (editor / "Contents/MacOS").iterdir():
+            binary.chmod(0o755)
+    subprocess.run(["codesign", "--verify", "--deep", "--strict", str(editor)], check=True, capture_output=True)
+    tpz = TOOLS / lock["required"]["export_templates"]["name"]
+    if not tpz.exists() or digest(tpz) != lock["required"]["export_templates"]["sha256"]:
+        shutil.copyfile(found["export_templates"], tpz)
+    TEMPLATES_DIR.mkdir(parents=True, exist_ok=True)
+    installed = []
+    with zipfile.ZipFile(tpz) as archive:
+        for name in ("templates/version.txt", "templates/macos.zip"):
+            data = archive.read(name)
+            target = TEMPLATES_DIR / name.split("/", 1)[1]
+            if not target.exists() or target.read_bytes() != data:
+                target.write_bytes(data)
+                installed.append(target.name)
+    summary = {"editor": str(editor), "editor_zip_sha256": lock["required"]["editor"]["sha256"],
+               "templates_dir": str(TEMPLATES_DIR), "templates_written": installed,
+               "version": (TEMPLATES_DIR / "version.txt").read_text().strip()}
+    LOGS.mkdir(parents=True, exist_ok=True)
+    (LOGS / "setup.json").write_text(json.dumps(summary, indent=2) + "\n")
+    print(f"setup: Godot.app (codesign ok), templates {summary['version']} at {TEMPLATES_DIR} "
+          f"(written: {installed or 'already identical'})")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("build", "build-staged", "build-release", "run", "preview", "check",
+    parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
                                             "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
                                             "export-macos-release", "symbolicate", "build-android",
                                             "export-android", "export-android-release"))
+    parser.add_argument("--from", dest="source", help="setup: directory holding the archives tools.lock.json pins")
     args = parser.parse_args()
+    if args.command == "setup":
+        setup(args.source or (ROOT / "tools"))
+        return
     if args.command == "build-staged":
         # The editor-open path: publish the new library through a rename so a resident Godot keeps the image it
         # mapped. It does the same two Gradle tasks the Copy task does and then moves the result into place.

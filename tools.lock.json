@@ -1,0 +1,25 @@
+{
+  "comment": "P5-4 — the external archives a clean checkout needs, pinned by the SHA-256 GitHub publishes for the official Godot 4.8-beta2 release (godotengine/godot-builds, tag 4.8-beta2). `python3 dev.py setup --from <dir>` takes them from a directory you downloaded them into, verifies these digests, and installs them; nothing is fetched or executed before the digest matches.",
+  "godot_release": "4.8-beta2",
+  "engine_commit": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+  "required": {
+    "editor": {
+      "name": "Godot_v4.8-beta2_macos.arm64.zip",
+      "url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta2/Godot_v4.8-beta2_macos.arm64.zip",
+      "size": 61048120,
+      "sha256": "12b5c0c4b9fb273aefa9e57ee0c52658df4ac04cbf14384e365bf54f1b4f1c47"
+    },
+    "export_templates": {
+      "name": "Godot_v4.8-beta2_export_templates.tpz",
+      "url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta2/Godot_v4.8-beta2_export_templates.tpz",
+      "size": 1349622957,
+      "sha256": "a00314a9b0df570dc51d446e216d705c828e2caf33be30590a8f6acc6afe412a"
+    }
+  },
+  "toolchains_fetched_by_the_build": {
+    "gradle": "binding/gradle/wrapper/gradle-wrapper.properties (distributionUrl)",
+    "kotlin_native": "Kotlin Gradle plugin version in binding/build.gradle.kts; downloads its prebuilt compiler and LLVM into KONAN_DATA_DIR (default ~/.konan)"
+  },
+  "host_requirements": ["macOS on Apple Silicon", "Xcode command line tools (codesign, lipo, dwarfdump, atos, lldb)", "Python 3", "JDK 17+"],
+  "not_covered_by_setup": ["iOS simulator pipeline (needs the ARM64 simulator engine slices built from tools/godot-simulator-source, see README)", "Android pipeline (Android SDK/NDK/emulator under tools/, see README)", "Linux/Windows runs (no host here)"]
+}
