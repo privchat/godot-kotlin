@@ -3749,7 +3749,7 @@ class Cursor(
  * so a typo costs one build instead of one debugging session. [inertAnnotations] is the one exemption: `@Suppress`
  * and `@Deprecated` say nothing the table would read, so ignoring them is the correct answer, not a missing one.
  */
-fun readAnnotations(c: Cursor): List<Annotation> {
+fun readAnnotations(c: Cursor, strict: Boolean = true): List<Annotation> {
     val out = ArrayList<Annotation>()
     while (c.isPunct("@")) {
         val at = c.cur()
@@ -3772,7 +3772,7 @@ fun readAnnotations(c: Cursor): List<Annotation> {
             c.skipGroup()
             argsEnd = c.pos - 1
         }
-        if (name !in knownAnnotations && name !in inertAnnotations) {
+        if (strict && name !in knownAnnotations && name !in inertAnnotations) {
             c.failAt(
                 at,
                 "`@$name` is not one of the annotations this generator reads (${knownAnnotations.joinToString()}) — " +
@@ -3951,6 +3951,16 @@ fun parseClassShape(c: Cursor, modifiers: List<String>, annotations: List<Annota
     fun defer(at: Tok, message: String) {
         if (deferred == null) deferred = at to message
     }
+    // P5-31 — an unknown annotation on a *script* class is still the `@Exportt` typo case; on a helper class it is
+    // that class's own Kotlin business (`@JvmInline`, `@Serializable`), so it is only recorded here.
+    annotations.firstOrNull { it.name !in knownAnnotations && it.name !in inertAnnotations }?.let { unknown ->
+        defer(
+            if (unknown.at >= 0) c.toks[unknown.at] else classToken,
+            "`@${unknown.name}` is not one of the annotations this generator reads (${knownAnnotations.joinToString()}) " +
+                "on a script class — an unrecognised annotation is refused instead of ignored, because the likely " +
+                "cause is a typo in `@Export` or `@Signal`; on a helper class it would be accepted",
+        )
+    }
     if (c.isPunct("<")) {
         defer(nameToken, "`$name` has type parameters — the engine instantiates a script class and has no way " +
             "to name a type argument")
@@ -4066,7 +4076,10 @@ fun parseScriptFile(text: String, fileName: String, report: GeneratorReport): Ra
     val scriptClasses = ArrayList<ClassShape>()
 
     while (!file.atEnd && !file.failed) {
-        val annotations = readAnnotations(file)
+        // P5-31 — read, not judged: at the top level an annotation belongs either to a script class (judged in
+        // [parseClassShape], once the file set says the class *is* one) or to ordinary Kotlin (`@JvmInline value
+        // class`, `@file:OptIn`, `@Serializable` on a helper), which this generator has no business refusing.
+        val annotations = readAnnotations(file, strict = false)
         if (file.failed) return null
         val modifiers = readModifiers(file)
         if (file.atEnd) break

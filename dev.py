@@ -1009,6 +1009,13 @@ CASE_REFUSALS = [
      "    @Exportt var lives: Long = 0\n"
      "}\n",
      "`@Exportt` is not one of the annotations this generator reads"),
+    # P5-31 — on a *script* class an unknown annotation is still refused (on a helper class it is Kotlin's own).
+    ("unknown-annotation-on-script-class",
+     "@JvmInline\n"
+     "class TmpUnknownAnnotationOnScript : GodotScript() {\n"
+     "    fun kotlin_one(): Long = 1L\n"
+     "}\n",
+     "`@JvmInline` is not one of the annotations this generator reads"),
     # A real Kotlin annotation this generator does not read (P1-9/P1-10 made `@Tool` and `@Rpc` real).
     ("unknown-annotation",
      "class TmpUnknownAnnotation : GodotScript() {\n"

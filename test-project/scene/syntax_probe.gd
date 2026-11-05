@@ -355,6 +355,9 @@ func _generics() -> void:
 	_check(top == "b q 2 2 s", "N", "kotlin_top answered '%s', expected 'b q 2 2 s'" % top)
 	var tally := str(holder.call("kotlin_tally"))
 	_check(tally == "a=2,b=1", "N", "kotlin_tally answered '%s', expected 'a=2,b=1'" % tally)
+	# P5-31 — a @JvmInline value class and a user-annotated helper class, compiled and called.
+	var meters := str(holder.call("kotlin_meters", 1.5, 2.25))
+	_check(meters == "3.75 tagged", "N", "kotlin_meters answered '%s'" % meters)
 	_check(not ResourceLoader.exists("res://scripts/generic_helpers.kt"), "N",
 		"the helper-only file generic_helpers.kt answers as a script resource")
 

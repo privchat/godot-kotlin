@@ -34,5 +34,7 @@ class GenericStore : GodotScript() {
         return counter.tallies().joinToString(",") { "${it.item}=${it.count}" }
     }
 
+    fun kotlin_meters(a: Double, b: Double): String = "${(Meters(a) + Meters(b)).value} ${TaggedHelper().label()}"
+
     fun kotlin_state(): String = "script=GenericStore label=$label"
 }

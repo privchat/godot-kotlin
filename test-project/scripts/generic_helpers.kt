@@ -5,6 +5,8 @@
 // reads the answer back.
 package test.project
 
+import kotlin.jvm.JvmInline
+
 interface Pool<T> {
     fun take(): T?
     fun give(item: T)
@@ -29,4 +31,19 @@ class Counter<T : Any> {
     private val counts = LinkedHashMap<T, Long>()
     fun add(item: T) { counts[item] = (counts[item] ?: 0L) + 1L }
     fun tallies(): List<Tally<T>> = counts.map { (item, count) -> Tally(item, count) }
+}
+
+// P5-31 — annotations on ordinary Kotlin are Kotlin's business: a `@JvmInline` value class, a user annotation and a
+// helper class carrying it. Only a *script* class's own annotations are held to the generator's set.
+@JvmInline
+value class Meters(val value: Double) {
+    operator fun plus(other: Meters): Meters = Meters(value + other.value)
+}
+
+@Target(AnnotationTarget.CLASS)
+annotation class Tagged(val text: String)
+
+@Tagged("helper")
+class TaggedHelper {
+    fun label(): String = "tagged"
 }
