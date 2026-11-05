@@ -38,4 +38,4 @@ PROBE_CLEANUP scene=debugger_probe failures=0
 [godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
 [godot-kotlin] automatic Kotlin resource loader started
 [godot-kotlin] Kotlin script DebugStore.debug_throw failed: debug-boom
-2026-11-05 19:19:24.838 KotlinPreview[74674:13175011] Setting up an OpenGL ES 3.0 context.
+2026-11-05 19:56:02.511 KotlinPreview[91363:13295255] Setting up an OpenGL ES 3.0 context.

@@ -1,0 +1,3 @@
+Build and deployment verified: 59cd54d05778ef8b
+linux-release: exported KotlinPreview.x86_64 + KotlinPreview.pck (519056 B, 0 .kt) + libgodot_kotlin_binding.linux.x86_64.so (a3ba51911aebeb65); run: BLOCKED — needs an x86_64 Linux host or VM with glibc 2.34+ (the highest GLIBC_ symbol version the official template references, measured with `strings`; the binding itself needs only 2.14) and X11/Wayland or `--headless`
+EXIT=0

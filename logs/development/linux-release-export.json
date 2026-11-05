@@ -1,0 +1,32 @@
+{
+  "platform": "linux",
+  "variant": "release",
+  "template": "linux_release.x86_64",
+  "template_sha256": "a0ec0430491da903e5681bb814d80b5eab104dd57134ee2d7b1cd463a740db39",
+  "executable": {
+    "name": "KotlinPreview.x86_64",
+    "bytes": 76655160,
+    "format": "ELF 64-bit LSB pie executable, x86-64, version 1 (GNU/Linux), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, stripped"
+  },
+  "library": {
+    "name": "libgodot_kotlin_binding.linux.x86_64.so",
+    "bytes": 12396272,
+    "sha256": "a3ba51911aebeb65fe79a31d3a449db5ac64ce00102bc04bafb2d6159f8c3732",
+    "format": "ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=88ecbe708d9fea0c30fb8e6dcb8a343141acdd93, not stripped"
+  },
+  "pck": {
+    "bytes": 519056,
+    "sha256": "662829c8d8b9d87661cf6e062602bec18c13ff580a460f9795ae6b02f614d3f8"
+  },
+  "packed_script_sources": [],
+  "deployed_script_sources": 41,
+  "run": {
+    "status": "blocked",
+    "reason": "no x86_64 Linux/Windows host, VM, container runtime or Wine on this macOS arm64 machine (docker/podman/qemu/wine absent)",
+    "requirements": [
+      "an x86_64 Linux host or VM with glibc 2.34+ (the highest GLIBC_ symbol version the official template references, measured with `strings`; the binding itself needs only 2.14) and X11/Wayland or `--headless`",
+      "copy binding/build/linux{,-release}/ (executable, .pck, libgodot_kotlin_binding.linux.x86_64.so) as one directory",
+      "run `./KotlinPreview.x86_64 --headless` per probe with GODOT_KOTLIN_PROBE=<scene>; judge by the scene's success marker, PROBE_CLEANUP and probe-result.json exactly as the macOS products are judged"
+    ]
+  }
+}

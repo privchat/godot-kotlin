@@ -1,0 +1,17 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cinteropGodotLinuxX64 UP-TO-DATE
+> Task :downloadKotlinNativeDistribution UP-TO-DATE
+
+> Task :verifyEngineApi
+verifyEngineApi: 24 hand-written method hashes match the pinned 4.8-beta2 dump
+
+> Task :generateEngineApi UP-TO-DATE
+> Task :generateScriptTables UP-TO-DATE
+> Task :compileKotlinLinuxX64 UP-TO-DATE
+> Task :linkDebugSharedLinuxX64 UP-TO-DATE
+
+BUILD SUCCESSFUL in 951ms
+8 actionable tasks: 2 executed, 6 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
+DEVELOPMENT_EXIT_CODE=0

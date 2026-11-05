@@ -10,3 +10,7 @@ android.debug.arm64 = "res://addons/godot-kotlin/bin/debug/libgodot_kotlin_bindi
 android.release.arm64 = "res://addons/godot-kotlin/bin/release/libgodot_kotlin_binding.so"
 ios.debug.arm64 = "res://addons/godot-kotlin/bin/debug/GodotKotlin.xcframework"
 ios.release.arm64 = "res://addons/godot-kotlin/bin/release/GodotKotlin.xcframework"
+linux.debug.x86_64 = "res://addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.linux.x86_64.so"
+linux.release.x86_64 = "res://addons/godot-kotlin/bin/release/libgodot_kotlin_binding.linux.x86_64.so"
+windows.debug.x86_64 = "res://addons/godot-kotlin/bin/debug/godot_kotlin_binding.windows.x86_64.dll"
+windows.release.x86_64 = "res://addons/godot-kotlin/bin/release/godot_kotlin_binding.windows.x86_64.dll"

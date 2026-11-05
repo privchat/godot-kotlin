@@ -1,0 +1,806 @@
+WorkerThreadPool: 16 threads, 12 max low-priority.
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+TextServer: Added interface "Dummy" (dummy)
+TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)" (advanced)
+SDL: Init OK!
+Using "default" pen tablet driver...
+
+TextServer: Primary interface set to: "ICU / HarfBuzz / Graphite (Built-in)" (advanced).
+TextureStreaming settings: enabled=0, budget_mb=512, min_lod=0, max_lod=3
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
+[godot-kotlin] automatic Kotlin resource loader started
+[godot-kotlin] Kotlin resource saver started (editor)
+CORE API HASH: 2153178406
+EDITOR API HASH: 1741432993
+SceneTreeFTI: traversal method DEFAULT
+Loading resource: /Users/brian/Library/Application Support/Godot/editor_settings-4.8.tres remapped: /Users/brian/Library/Application Support/Godot/editor_settings-4.8.tres
+Completed load for: '/Users/brian/Library/Application Support/Godot/editor_settings-4.8.tres' remapped '/Users/brian/Library/Application Support/Godot/editor_settings-4.8.tres' at thread -1
+EditorSettings: Load OK!
+EditorTheme: Generating new theme for the config '3810048042'.
+EditorTheme: Generating new icons.
+EditorTheme: Generating new fonts.
+EditorTheme: Generating new styles.
+Loading resource: /Users/brian/Library/Caches/Godot/editor_doc_cache-4.8.res remapped: /Users/brian/Library/Caches/Godot/editor_doc_cache-4.8.res
+Completed load for: '/Users/brian/Library/Caches/Godot/editor_doc_cache-4.8.res' remapped '/Users/brian/Library/Caches/Godot/editor_doc_cache-4.8.res' at thread -1
+Loaded system CA certificates
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+Loading resource: res://addons/godot-kotlin/kotlin_editor_plugin.gd remapped: res://addons/godot-kotlin/kotlin_editor_plugin.gd
+Completed load for: 'res://addons/godot-kotlin/kotlin_editor_plugin.gd' remapped 'res://addons/godot-kotlin/kotlin_editor_plugin.gd' at thread -1
+Loading resource: res://addons/kotlin-editor-probe/probe.gd remapped: res://addons/kotlin-editor-probe/probe.gd
+Completed load for: 'res://addons/kotlin-editor-probe/probe.gd' remapped 'res://addons/kotlin-editor-probe/probe.gd' at thread -1
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1msavepack[22m | Started Packing (102 steps)[39m[0m
+[   1% ] [90m[1msavepack[22m | Storing File: res://addons/godot-kotlin/godot_kotlin.gdextension[39m[0m
+[   1% ] [90m[1msavepack[22m | Storing File: res://addons/godot-kotlin/kotlin_build_panel.gdc[39m[0m
+[   2% ] [90m[1msavepack[22m | Storing File: res://addons/godot-kotlin/kotlin_editor_plugin.gdc[39m[0m
+[   2% ] [90m[1msavepack[22m | Storing File: res://addons/godot-kotlin/kotlin_export_plugin.gdc[39m[0m
+[   4% ] [90m[1msavepack[22m | Storing File: res://addons/kotlin-prop-probe/probe.gdc[39m[0m
+[   4% ] [90m[1msavepack[22m | Storing File: res://scene/api_probe.gdc[39m[0m
+[   5% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-d0cd9aac9f5ac6ec84ba42f10bcc5bd2-api_probe.scn[39m[0m
+[   6% ] [90m[1msavepack[22m | Storing File: res://scene/arity_probe.gdc[39m[0m
+[   6% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-88b0e3226642d32ec1a8cc9a885ac61b-arity_probe.scn[39m[0m
+[   7% ] [90m[1msavepack[22m | Storing File: res://scene/array_probe.gdc[39m[0m
+[   7% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-2b68db2f70b2adb4c86a50f59fc85fc5-array_probe.scn[39m[0m
+[   8% ] [90m[1msavepack[22m | Storing File: res://scene/automatic_loader.gdc[39m[0m
+[   9% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-47e36d0753555c8a9288f12dedcb6d1a-automatic_loader.scn[39m[0m
+[   9% ] [90m[1msavepack[22m | Storing File: res://scene/base_probe.gdc[39m[0m
+[  10% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-70947606a192f3b09da39c2a4ce8aa05-base_probe.scn[39m[0m
+[  11% ] [90m[1msavepack[22m | Storing File: res://scene/boundary_probe.gdc[39m[0m
+[  11% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-26b6f89a371f49ce9a6a3f680329f7a7-boundary_probe.scn[39m[0m
+[  12% ] [90m[1msavepack[22m | Storing File: res://scene/callable_probe.gdc[39m[0m
+[  13% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-916a118ce81ccba351edebc8af59d00e-callable_probe.scn[39m[0m
+[  13% ] [90m[1msavepack[22m | Storing File: res://scene/chain_probe.gdc[39m[0m
+[  14% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-2471cac1da5621de495ba4c6a2e8bb03-chain_probe.scn[39m[0m
+[  14% ] [90m[1msavepack[22m | Storing File: res://scene/closure_probe.gdc[39m[0m
+[  15% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-5595616a031e594694ae3afdc341f6c0-closure_probe.scn[39m[0m
+[  16% ] [90m[1msavepack[22m | Storing File: res://scene/creation_smoke.gdc[39m[0m
+[  16% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-1b6b6ae63b87634b0ea9427e70649105-creation_smoke.scn[39m[0m
+[  17% ] [90m[1msavepack[22m | Storing File: res://scene/debugger_probe.gdc[39m[0m
+[  18% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-c958379463a16d6753c2bf98be75d29f-debugger_probe.scn[39m[0m
+[  18% ] [90m[1msavepack[22m | Storing File: res://scene/defect_probe.gdc[39m[0m
+[  19% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-8df6b5955b1b6910510768014f0673a0-defect_probe.scn[39m[0m
+[  19% ] [90m[1msavepack[22m | Storing File: res://scene/editor_build_game.gdc[39m[0m
+[  20% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-64c69f6f212127c956b8b56028d97d85-editor_build_game.scn[39m[0m
+[  21% ] [90m[1msavepack[22m | Storing File: res://scene/editor_rebuild_probe.gdc[39m[0m
+[  21% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-44e0dcdf44a0581267b5020200080265-editor_rebuild_probe.scn[39m[0m
+[  22% ] [90m[1msavepack[22m | Storing File: res://scene/editor_workflow_run.gdc[39m[0m
+[  23% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-799513c2bb908d533fb71db852f6b055-editor_workflow_run.scn[39m[0m
+[  23% ] [90m[1msavepack[22m | Storing File: res://scene/export_probe.gdc[39m[0m
+[  24% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-b8c7a6103480d935de7861ea0b2a9cbe-export_probe.scn[39m[0m
+[  25% ] [90m[1msavepack[22m | Storing File: res://scene/fault_probe.gdc[39m[0m
+[  25% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-2e37c778beea3a892a127e57ffeb9c7f-fault_probe.scn[39m[0m
+[  26% ] [90m[1msavepack[22m | Storing File: res://scene/game_probe.gdc[39m[0m
+[  26% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-1097461c2b687da0d975d8c08f304b1c-game_probe.scn[39m[0m
+[  27% ] [90m[1msavepack[22m | Storing File: res://scene/leaked_loader_probe.gdc[39m[0m
+[  28% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-e94501c7d8bf9b8ac920a20fcfde7315-leaked_loader_probe.scn[39m[0m
+[  28% ] [90m[1msavepack[22m | Storing File: res://scene/leak_probe.gdc[39m[0m
+[  29% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-38d8f380db4167389a37b98d5e83d074-leak_probe.scn[39m[0m
+[  30% ] [90m[1msavepack[22m | Storing File: res://scene/main.gdc[39m[0m
+[  30% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-3224d1f9a64809cf5cd7fa60e8bd8cdd-Main.scn[39m[0m
+[  31% ] [90m[1msavepack[22m | Storing File: res://scene/math_probe.gdc[39m[0m
+[  32% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-5bfc14d0248ac16073284b2294759fd0-math_probe.scn[39m[0m
+[  32% ] [90m[1msavepack[22m | Storing File: res://scene/member_probe.gdc[39m[0m
+[  33% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-7895ff5def135081141d8275ef2b0c73-member_probe.scn[39m[0m
+[  33% ] [90m[1msavepack[22m | Storing File: res://scene/object_list_probe.gdc[39m[0m
+[  33% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-006c10f052446d418232e6b9c9d89648-object_list_probe.scn[39m[0m
+[  34% ] [90m[1msavepack[22m | Storing File: res://scene/ownership_smoke.gdc[39m[0m
+[  34% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-ad8802d1ec52a6a8bd277f14bb62c996-ownership_smoke.scn[39m[0m
+[  35% ] [90m[1msavepack[22m | Storing File: res://scene/path_probe.gdc[39m[0m
+[  36% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-ce37a47ad7623da54d228f1754ac63f8-path_probe.scn[39m[0m
+[  36% ] [90m[1msavepack[22m | Storing File: res://scene/phase1b.gdc[39m[0m
+[  37% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-70a64cbe38b8f03575a8473751057d9d-phase1b.scn[39m[0m
+[  37% ] [90m[1msavepack[22m | Storing File: res://scene/phase1c.gdc[39m[0m
+[  38% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-1215afc8c7d4c2d7e97601702f0d2cc7-phase1c.scn[39m[0m
+[  39% ] [90m[1msavepack[22m | Storing File: res://scene/phase1d.gdc[39m[0m
+[  39% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-be49a7e7fff452cf2fefec1f2378e80b-phase1d.scn[39m[0m
+[  40% ] [90m[1msavepack[22m | Storing File: res://scene/phase1e.gdc[39m[0m
+[  41% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-3b26cccd81995833a77fb069ea326033-phase1e.scn[39m[0m
+[  41% ] [90m[1msavepack[22m | Storing File: res://scene/phase1f.gdc[39m[0m
+[  42% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-6e1c5567b6fe588f34815c46130d8f9a-phase1f.scn[39m[0m
+[  43% ] [90m[1msavepack[22m | Storing File: res://scene/phase1g.gdc[39m[0m
+[  43% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-a82ef5f27ceb13da3ada483205d0a69e-phase1g.scn[39m[0m
+[  44% ] [90m[1msavepack[22m | Storing File: res://scene/phase1h.gdc[39m[0m
+[  44% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-6a185322608ca5a023eb34fdadaee0a9-phase1h.scn[39m[0m
+[  45% ] [90m[1msavepack[22m | Storing File: res://scene/phase1i.gdc[39m[0m
+[  46% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-d55da8e7fed24cb5fb959c3bf14f853e-phase1i.scn[39m[0m
+[  46% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-694d9b4aaa7963d771e1966f5f3b4899-phase1i_player.scn[39m[0m
+[  47% ] [90m[1msavepack[22m | Storing File: res://scene/phase1j.gdc[39m[0m
+[  48% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-23812f583cedc05e4065574a394ce5df-phase1j.scn[39m[0m
+[  48% ] [90m[1msavepack[22m | Storing File: res://scene/phase1k.gdc[39m[0m
+[  49% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-bfc18ab0084766a88d0a8b3831e1fa3e-phase1k.scn[39m[0m
+[  50% ] [90m[1msavepack[22m | Storing File: res://scene/phase1l.gdc[39m[0m
+[  50% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-c4f9c6ef65888b1e1055ed2e4f811340-phase1l.scn[39m[0m
+[  51% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-b42d849655d85a597c162b47bfa75752-preview.scn[39m[0m
+[  51% ] [90m[1msavepack[22m | Storing File: res://scene/preview_smoke.gdc[39m[0m
+[  52% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-1ce2606f43c6984cae501dccd66bd5a1-preview_smoke.scn[39m[0m
+[  53% ] [90m[1msavepack[22m | Storing File: res://scene/probe_result.gdc[39m[0m
+[  53% ] [90m[1msavepack[22m | Storing File: res://scene/refcount_probe.gdc[39m[0m
+[  54% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-95377375cd5929edf15ee027ba76ed5f-refcount_probe.scn[39m[0m
+[  55% ] [90m[1msavepack[22m | Storing File: res://scene/revision_probe.gdc[39m[0m
+[  55% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-7b974b8d37e8dbb086cefa34f8ffccc4-revision_probe.scn[39m[0m
+[  56% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-94fe1c630d89f938ac464dc1bacff581-room_a.scn[39m[0m
+[  56% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-bbdce1dded62ef89f5c624a12df95382-room_b.scn[39m[0m
+[  57% ] [90m[1msavepack[22m | Storing File: res://scene/scene_change_probe.gdc[39m[0m
+[  58% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-9e8f00268a19aa2ed6ec75cc932d45a2-scene_change_probe.scn[39m[0m
+[  58% ] [90m[1msavepack[22m | Storing File: res://scene/scene_change_target.gdc[39m[0m
+[  59% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-ab773fb7a334545b79bd3701255568c8-scene_change_target.scn[39m[0m
+[  60% ] [90m[1msavepack[22m | Storing File: res://scene/signal_args_probe.gdc[39m[0m
+[  60% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-af1685a938042faa8dda3b782681b60b-signal_args_probe.scn[39m[0m
+[  61% ] [90m[1msavepack[22m | Storing File: res://scene/signal_probe.gdc[39m[0m
+[  62% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-822160c6d62132fb8f609c6068c95541-signal_probe.scn[39m[0m
+[  62% ] [90m[1msavepack[22m | Storing File: res://scene/simulator_acceptance.gdc[39m[0m
+[  63% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-74fa4e76de0cbce753d310455e67bba4-simulator_acceptance.scn[39m[0m
+[  63% ] [90m[1msavepack[22m | Storing File: res://scene/sourceless_probe.gdc[39m[0m
+[  64% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-fdea9907b9d10aa35e7f1f1e1c27e742-sourceless_probe.scn[39m[0m
+[  65% ] [90m[1msavepack[22m | Storing File: res://scene/stress_probe.gdc[39m[0m
+[  65% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-1eae922c34e27041f72dd6eca945cef3-stress_probe.scn[39m[0m
+[  66% ] [90m[1msavepack[22m | Storing File: res://scene/syntax_probe.gdc[39m[0m
+[  66% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-a259e5a4b54e8758889f2a089756cf82-syntax_probe.scn[39m[0m
+[  66% ] [90m[1msavepack[22m | Storing File: res://scene/threaded_load.gdc[39m[0m
+[  67% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-ca701f331396d315134e8bd4634d9b14-threaded_load.scn[39m[0m
+[  67% ] [90m[1msavepack[22m | Storing File: res://scene/thread_ref.gdc[39m[0m
+[  68% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-9d5e5734878291f04189dd2e2a2b06a5-thread_ref.scn[39m[0m
+[  69% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-00393d1d8dac9bcdf78de9422dc6e63b-tool_preview.scn[39m[0m
+[  69% ] [90m[1msavepack[22m | Storing File: res://scene/typed_node.gdc[39m[0m
+[  70% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-0bd52ebe3cffe6133373f8f8198bad76-typed_node.scn[39m[0m
+[  71% ] [90m[1msavepack[22m | Storing File: res://scene/visual.gdc[39m[0m
+[  71% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-f2436109efa156b348f699e61d33a4e0-visual.scn[39m[0m
+[  72% ] [90m[1msavepack[22m | Storing File: res://scripts/kt_format_loader.gdc[39m[0m
+[  73% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/icon.svg-218a8f2b3041327d8a5756f3a245f83b.ctex[39m[0m
+[  73% ] [90m[1msavepack[22m | Storing File: res://icon.svg.import[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://addons/godot-kotlin/kotlin_build_panel.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://addons/godot-kotlin/kotlin_editor_plugin.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://addons/godot-kotlin/kotlin_export_plugin.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://addons/kotlin-prop-probe/probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/api_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/api_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/arity_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/arity_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/array_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/array_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/automatic_loader.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/automatic_loader.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/base_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/base_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/boundary_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/boundary_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/callable_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/callable_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/chain_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/chain_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/closure_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/closure_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/creation_smoke.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/creation_smoke.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/debugger_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/debugger_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/defect_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/defect_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/editor_build_game.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/editor_build_game.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/editor_rebuild_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/editor_rebuild_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/editor_workflow_run.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/editor_workflow_run.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/export_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/export_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/fault_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/fault_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/game_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/game_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/leaked_loader_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/leaked_loader_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/leak_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/leak_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/main.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/Main.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/math_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/math_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/member_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/member_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/object_list_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/object_list_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/ownership_smoke.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/ownership_smoke.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/path_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/path_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1b.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1b.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1c.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1c.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1d.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1d.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1e.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1e.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1f.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1f.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1g.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1g.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1h.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1h.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1i.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1i.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1i_player.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1j.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1j.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1k.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1k.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1l.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/phase1l.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/preview.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/preview_smoke.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/preview_smoke.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/probe_result.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/refcount_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/refcount_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/revision_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/revision_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/room_a.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/room_b.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/scene_change_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/scene_change_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/scene_change_target.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/scene_change_target.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/signal_args_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/signal_args_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/signal_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/signal_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/simulator_acceptance.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/simulator_acceptance.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/sourceless_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/sourceless_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/stress_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/stress_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/syntax_probe.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/syntax_probe.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/threaded_load.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/threaded_load.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/thread_ref.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/thread_ref.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/tool_preview.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/typed_node.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/typed_node.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/visual.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scene/visual.tscn.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://scripts/kt_format_loader.gd.remap[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://.godot/global_script_class_cache.cfg[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://icon.svg[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://.godot/extension_list.cfg[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://.godot/uid_cache.bin[39m[0m
+[  98% ] [90m[1msavepack[22m | Storing File: res://project.binary[39m[0m
+[92m[ DONE ][39m [1msavepack[22m
+[0m
+GODOT_KOTLIN_EXPORT skipped_kt_sources=41
+Unloading addon: res://addons/godot-kotlin/plugin.cfg
+Unloading addon: res://addons/kotlin-editor-probe/plugin.cfg
+Script docs haven't been properly loaded or regenerated, so don't save them to disk.
+[godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
+[godot-kotlin] Kotlin resource saver stopped: saves=0 refused=0
+[godot-kotlin] script counters: created=1 freed=1 instance_create=0 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=0 table_miss=0 hits= miss_names= arg_reads=0 dispatch_error=0 instances_alive=0 err_invalid_method=0 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=0 ref_take_fail=0 ref_release=2 ref_destroy=2 pending_release=0 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_handout_live=0 conn_slot_bad=0 cb_held=0 cb_held_drops=0 cb_hold_fail=0 cb_held_live=0 cb_borrowed=0 cb_invoke=0 cb_invoke_fail=0 cb_stale=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 method_get_ok=0 method_get_fail=0 signal_get_ok=0 signal_get_fail=0 arity_ok=0 arity_miss=0 arity_ambiguous=0 nil_args=0 new_ok=0 new_fail=0 api_owned_return=0 defaults_applied=0 variant_longs=3 slot_alloc=866 slot_destroyed=866 slot_destroy_skipped=0 slot_destroy_repeat=0 slot_return_carved=1 slot_return_unconstructed=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 name_fail=0 obj_gone=0 typed_array_fail=0 typed_dict_fail=0 prop_get_dead=0 prop_lease_fail=0 prop_reconcile_take=0 prop_reconcile_drop=0 prop_reconcile_fail=0 prop_reconcile_skip=0 prop_write_take=0 prop_write_release=0 prop_write_detached=0 prop_settle_changed=0 prop_container_take=0 prop_container_release=0 prop_container_attach=0 prop_container_detach=0 prop_container_raw=0 prop_container_unheld=0 prop_take_dead=0 prop_write_raw_refused=0 sig_emits=0 sig_emit_refused=0 sig_emit_quiet=0 sig_reads=0 sig_arg_refused=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=-1 unbound=0 api_call_refused=0 api_call_arity_refused=0 bind_ok=0 bind_miss=0 bind_miss_names=
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=5 thread_enter=6 thread_exit=6 name_calls=9 type_calls=5 ext_calls=190 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] unregister_script_language returned 0
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"
+Orphan StringName: kotlin_word_count (static: 0, total: 1)
+Orphan StringName: kotlin_capture_child (static: 0, total: 1)
+Orphan StringName: kotlin_echo_vector4 (static: 0, total: 1)
+Orphan StringName: kotlin_fire_kept (static: 0, total: 1)
+Orphan StringName: kotlin_write_swap_observed (static: 0, total: 1)
+Orphan StringName: api_object (static: 0, total: 1)
+Orphan StringName: anchor (static: 0, total: 1)
+Orphan StringName: kotlin_write_alias_keep_map (static: 0, total: 1)
+Orphan StringName: lens (static: 0, total: 1)
+Orphan StringName: place2 (static: 0, total: 1)
+Orphan StringName: place3 (static: 0, total: 1)
+Orphan StringName: placed (static: 0, total: 1)
+Orphan StringName: quad (static: 0, total: 1)
+Orphan StringName: kotlin_defer (static: 0, total: 1)
+Orphan StringName: slot_stale_hash (static: 0, total: 1)
+Orphan StringName: kotlin_listen_engine (static: 0, total: 1)
+Orphan StringName: _enter_tree (static: 1, total: 2)
+Orphan StringName: leaves (static: 0, total: 1)
+Orphan StringName: kotlin_pair (static: 0, total: 1)
+Orphan StringName: api_timer (static: 0, total: 1)
+Orphan StringName: kotlin_held_state (static: 0, total: 1)
+Orphan StringName: spin (static: 0, total: 1)
+Orphan StringName: kotlin_seed_take (static: 0, total: 1)
+Orphan StringName: _frame (static: 1, total: 2)
+Orphan StringName: kotlin_queue_size (static: 0, total: 1)
+Orphan StringName: kotlin_wrong_child_type (static: 0, total: 1)
+Orphan StringName: _open_in_external_editor (static: 0, total: 1)
+Orphan StringName: _ready (static: 1, total: 2)
+Orphan StringName: kotlin_write_alias_entry (static: 0, total: 1)
+Orphan StringName: kotlin_processed (static: 0, total: 1)
+Orphan StringName: kotlin_emit_unheard (static: 0, total: 1)
+Orphan StringName: arity_vararg_flags (static: 0, total: 1)
+Orphan StringName: kotlin_free_child (static: 0, total: 1)
+Orphan StringName: _exit_tree (static: 1, total: 2)
+Orphan StringName: kotlin_make_orphan (static: 0, total: 1)
+Orphan StringName: unregister_script_language (static: 0, total: 1)
+Orphan StringName: cell (static: 0, total: 1)
+Orphan StringName: rates (static: 0, total: 1)
+Orphan StringName: _make_template (static: 0, total: 1)
+Orphan StringName: ratio (static: 0, total: 1)
+Orphan StringName: kotlin_listen_callable (static: 0, total: 1)
+Orphan StringName: kotlin_emit_placed (static: 0, total: 1)
+Orphan StringName: kotlin_plane_distance (static: 0, total: 1)
+Orphan StringName: kotlin_pack_text (static: 0, total: 1)
+Orphan StringName: kotlin_round (static: 0, total: 1)
+Orphan StringName: greet (static: 0, total: 1)
+Orphan StringName: KotlinFormatSaver (static: 0, total: 1)
+Orphan StringName: kotlin_style_id (static: 0, total: 1)
+Orphan StringName: kotlin_echo_transform3d (static: 0, total: 1)
+Orphan StringName: api_stale_triple (static: 0, total: 1)
+Orphan StringName: kotlin_owned_state (static: 0, total: 1)
+Orphan StringName: seeds (static: 0, total: 1)
+Orphan StringName: kotlin_write_then_fail (static: 0, total: 1)
+Orphan StringName: kotlin_expression_also_clear (static: 0, total: 1)
+Orphan StringName: arity_only_vararg (static: 0, total: 1)
+Orphan StringName: kotlin_listen_legacy (static: 0, total: 1)
+Orphan StringName: _recognize (static: 0, total: 1)
+Orphan StringName: kotlin_anchor_id (static: 0, total: 1)
+Orphan StringName: kotlin_release_owned (static: 0, total: 1)
+Orphan StringName: pack (static: 0, total: 1)
+Orphan StringName: api_flags (static: 0, total: 1)
+Orphan StringName: kotlin_xform2 (static: 0, total: 1)
+Orphan StringName: kotlin_xform3 (static: 0, total: 1)
+Orphan StringName: kotlin_listen_objects (static: 0, total: 1)
+Orphan StringName: kotlin_echo_vector3i (static: 0, total: 1)
+Orphan StringName: kotlin_echo_vector4i (static: 0, total: 1)
+Orphan StringName: ground (static: 0, total: 1)
+Orphan StringName: _get_resource_type (static: 1, total: 2)
+Orphan StringName: api_duplicate (static: 0, total: 1)
+Orphan StringName: kotlin_shift (static: 0, total: 1)
+Orphan StringName: kotlin_on_ping (static: 0, total: 1)
+Orphan StringName: speed (static: 0, total: 1)
+Orphan StringName: KotlinFormatLoader (static: 0, total: 1)
+Orphan StringName: _get_recognized_extensions (static: 2, total: 3)
+Orphan StringName: kotlin_borrow (static: 0, total: 1)
+Orphan StringName: kotlin_ping (static: 0, total: 1)
+Orphan StringName: kotlin_map_refs (static: 0, total: 1)
+Orphan StringName: kotlin_noop (static: 0, total: 1)
+Orphan StringName: kotlin_count_true (static: 0, total: 1)
+Orphan StringName: kotlin_doubled (static: 0, total: 1)
+Orphan StringName: kotlin_authority_only (static: 0, total: 1)
+Orphan StringName: kotlin_listen_round (static: 0, total: 1)
+Orphan StringName: kotlin_write_alias_self_entry (static: 0, total: 1)
+Orphan StringName: _get_reserved_words (static: 0, total: 1)
+Orphan StringName: hello (static: 0, total: 1)
+Orphan StringName: kotlin_fire_nested (static: 0, total: 1)
+Orphan StringName: kotlin_targeted (static: 0, total: 1)
+Orphan StringName: kotlin_refs (static: 0, total: 1)
+Orphan StringName: kotlin_create (static: 0, total: 1)
+Orphan StringName: kotlin_call_late (static: 0, total: 1)
+Orphan StringName: kotlin_emit (static: 0, total: 1)
+Orphan StringName: slot_read (static: 0, total: 1)
+Orphan StringName: kotlin_write_pack_cycle (static: 0, total: 1)
+Orphan StringName: arity_over (static: 0, total: 1)
+Orphan StringName: try_callable_stale (static: 0, total: 1)
+Orphan StringName: label (static: 0, total: 2)
+Orphan StringName: kotlin_play (static: 0, total: 1)
+Orphan StringName: _load (static: 0, total: 1)
+Orphan StringName: slot_arity_refused (static: 0, total: 1)
+Orphan StringName: kotlin_echo_quaternion (static: 0, total: 1)
+Orphan StringName: _exists (static: 1, total: 2)
+Orphan StringName: kotlin_pack_begin (static: 0, total: 1)
+Orphan StringName: kotlin_joypad (static: 0, total: 1)
+Orphan StringName: kotlin_echo_aabb (static: 0, total: 1)
+Orphan StringName: kotlin_recall (static: 0, total: 1)
+Orphan StringName: kotlin_pause (static: 0, total: 1)
+Orphan StringName: bounds (static: 0, total: 1)
+Orphan StringName: _thread_exit (static: 1, total: 2)
+Orphan StringName: kotlin_give (static: 0, total: 1)
+Orphan StringName: health (static: 0, total: 1)
+Orphan StringName: api_classes (static: 0, total: 1)
+Orphan StringName: rate (static: 0, total: 1)
+Orphan StringName: base_omitted (static: 0, total: 1)
+Orphan StringName: kotlin_target_id (static: 0, total: 1)
+Orphan StringName: ResourceLoader (static: 0, total: 1)
+Orphan StringName: kotlin_pack_add (static: 0, total: 1)
+Orphan StringName: _auto_indent_code (static: 0, total: 1)
+Orphan StringName: kotlin_total (static: 0, total: 1)
+Orphan StringName: add_resource_format_saver (static: 0, total: 1)
+Orphan StringName: _get_type (static: 1, total: 2)
+Orphan StringName: kotlin_object_shape (static: 0, total: 1)
+Orphan StringName: kotlin_scale (static: 0, total: 1)
+Orphan StringName: middle_only (static: 0, total: 1)
+Orphan StringName: note (static: 0, total: 1)
+Orphan StringName: kotlin_touch (static: 0, total: 1)
+Orphan StringName: kotlin_listen_lists (static: 0, total: 1)
+Orphan StringName: kotlin_attack_child (static: 0, total: 1)
+Orphan StringName: badge (static: 0, total: 1)
+Orphan StringName: kotlin_attack (static: 0, total: 1)
+Orphan StringName: debug_capture (static: 0, total: 1)
+Orphan StringName: kotlin_emit_dead (static: 0, total: 1)
+Orphan StringName: kotlin_take_any (static: 0, total: 1)
+Orphan StringName: kotlin_styles_put (static: 0, total: 1)
+Orphan StringName: kotlin_borrow_state (static: 0, total: 1)
+Orphan StringName: offset (static: 0, total: 1)
+Orphan StringName: kotlin_text (static: 0, total: 1)
+Orphan StringName: arity_required_then_vararg (static: 0, total: 1)
+Orphan StringName: arity_plain (static: 0, total: 1)
+Orphan StringName: active (static: 0, total: 1)
+Orphan StringName: kotlin_generic_alias_add (static: 0, total: 1)
+Orphan StringName: api_singletons (static: 0, total: 1)
+Orphan StringName: NativeSprite (static: 0, total: 1)
+Orphan StringName: kotlin_swap_style (static: 0, total: 1)
+Orphan StringName: moved (static: 0, total: 1)
+Orphan StringName: kotlin_invoke (static: 0, total: 1)
+Orphan StringName: kotlin_write_alias_keep (static: 0, total: 1)
+Orphan StringName: kotlin_style_refs_safe (static: 0, total: 1)
+Orphan StringName: _validate (static: 0, total: 1)
+Orphan StringName: kotlin_write_alias_iterator (static: 0, total: 1)
+Orphan StringName: kotlin_fault_mode (static: 0, total: 1)
+Orphan StringName: kotlin_heard (static: 0, total: 1)
+Orphan StringName: kotlin_styles_begin (static: 0, total: 1)
+Orphan StringName: api_type_mismatch (static: 0, total: 1)
+Orphan StringName: kotlin_detail (static: 0, total: 1)
+Orphan StringName: kotlin_gone (static: 0, total: 1)
+Orphan StringName: _get_extension (static: 1, total: 2)
+Orphan StringName: kotlin_dtotal (static: 0, total: 1)
+Orphan StringName: kotlin_prefix (static: 0, total: 1)
+Orphan StringName: api_packed (static: 0, total: 1)
+Orphan StringName: kotlin_connect_boom (static: 0, total: 1)
+Orphan StringName: icon (static: 3, total: 4)
+Orphan StringName: badge_count (static: 0, total: 1)
+Orphan StringName: kotlin_set_target (static: 0, total: 1)
+Orphan StringName: Sprite2D (static: 1, total: 2)
+Orphan StringName: count (static: 0, total: 1)
+Orphan StringName: _is_control_flow_keyword (static: 0, total: 1)
+Orphan StringName: kotlin_tail_witness (static: 0, total: 1)
+Orphan StringName: kotlin_gates (static: 0, total: 1)
+Orphan StringName: _overrides_external_editor (static: 0, total: 1)
+Orphan StringName: kotlin_dscale (static: 0, total: 1)
+Orphan StringName: kotlin_keep (static: 0, total: 1)
+Orphan StringName: api_duplicate_later (static: 0, total: 1)
+Orphan StringName: remove_resource_format_loader (static: 0, total: 1)
+Orphan StringName: kotlin_refs_out (static: 0, total: 1)
+Orphan StringName: kotlin_bare (static: 0, total: 1)
+Orphan StringName: kotlin_singletons (static: 0, total: 1)
+Orphan StringName: kotlin_mixed (static: 0, total: 1)
+Orphan StringName: kotlin_min_width (static: 0, total: 1)
+Orphan StringName: kotlin_grow (static: 0, total: 1)
+Orphan StringName: release_owned (static: 0, total: 1)
+Orphan StringName: arity_vararg_scale (static: 0, total: 1)
+Orphan StringName: box (static: 0, total: 1)
+Orphan StringName: phase1b_unregister (static: 0, total: 1)
+Orphan StringName: kotlin_make (static: 0, total: 1)
+Orphan StringName: kotlin_dhalve (static: 0, total: 1)
+Orphan StringName: base_tagged (static: 0, total: 1)
+Orphan StringName: _reload_tool_script (static: 0, total: 1)
+Orphan StringName: ResourceFormatSaver (static: 0, total: 1)
+Orphan StringName: kotlin_transform (static: 0, total: 1)
+Orphan StringName: api_resource_release (static: 0, total: 1)
+Orphan StringName: kotlin_listen_array_objects (static: 0, total: 1)
+Orphan StringName: kotlin_listen_containers (static: 0, total: 1)
+Orphan StringName: kotlin_return_all (static: 0, total: 1)
+Orphan StringName: kotlin_defer_round (static: 0, total: 1)
+Orphan StringName: _supports_builtin_mode (static: 0, total: 1)
+Orphan StringName: kotlin_spawn (static: 0, total: 1)
+Orphan StringName: emissions (static: 0, total: 1)
+Orphan StringName: try_unbound (static: 0, total: 1)
+Orphan StringName: kotlin_pinged (static: 0, total: 1)
+Orphan StringName: kotlin_path_child (static: 0, total: 1)
+Orphan StringName: Resource (static: 0, total: 1)
+Orphan StringName: kotlin_nodes (static: 0, total: 1)
+Orphan StringName: base_all_defaults (static: 0, total: 1)
+Orphan StringName: kotlin_enter_room (static: 0, total: 1)
+Orphan StringName: kotlin_probe (static: 0, total: 1)
+Orphan StringName: kotlin_queue_free_last (static: 0, total: 1)
+Orphan StringName: describe (static: 0, total: 1)
+Orphan StringName: kotlin_echo_projection (static: 0, total: 1)
+Orphan StringName: kotlin_remove_child (static: 0, total: 1)
+Orphan StringName: _thread_enter (static: 1, total: 2)
+Orphan StringName: _preferred_file_name_casing (static: 0, total: 1)
+Orphan StringName: extra (static: 0, total: 1)
+Orphan StringName: kotlin_tally (static: 0, total: 1)
+Orphan StringName: register_script_language (static: 0, total: 1)
+Orphan StringName: kotlin_keep_reference (static: 0, total: 1)
+Orphan StringName: _recognize_path (static: 1, total: 2)
+Orphan StringName: tier (static: 0, total: 1)
+Orphan StringName: hp (static: 0, total: 1)
+Orphan StringName: tile (static: 0, total: 1)
+Orphan StringName: tint (static: 0, total: 1)
+Orphan StringName: api_enum_constants (static: 0, total: 1)
+Orphan StringName: role (static: 0, total: 1)
+Orphan StringName: kotlin_object_of (static: 0, total: 1)
+Orphan StringName: up (static: 0, total: 1)
+Orphan StringName: api_enums (static: 0, total: 1)
+Orphan StringName: kotlin_audio (static: 0, total: 1)
+Orphan StringName: child_win (static: 0, total: 1)
+Orphan StringName: kotlin_release_kept (static: 0, total: 1)
+Orphan StringName: _is_read_only (static: 0, total: 1)
+Orphan StringName: kotlin_emit_held (static: 0, total: 1)
+Orphan StringName: kotlin_buddies_text (static: 0, total: 1)
+Orphan StringName: grid (static: 0, total: 1)
+Orphan StringName: arity_negative (static: 0, total: 1)
+Orphan StringName: kotlin_styles_text (static: 0, total: 1)
+Orphan StringName: kotlin_typed_nodes (static: 0, total: 1)
+Orphan StringName: api_control (static: 0, total: 1)
+Orphan StringName: kotlin_drop_orphans (static: 0, total: 1)
+Orphan StringName: kotlin_hero_speed (static: 0, total: 1)
+Orphan StringName: kotlin_map_node2d (static: 0, total: 1)
+Orphan StringName: api_rid (static: 0, total: 1)
+Orphan StringName: kotlin_release_made (static: 0, total: 1)
+Orphan StringName: kotlin_hello (static: 0, total: 1)
+Orphan StringName: kotlin_keep_gone (static: 0, total: 1)
+Orphan StringName: kotlin_release (static: 0, total: 1)
+Orphan StringName: add_resource_format_loader (static: 0, total: 1)
+Orphan StringName: kotlin_pack_remove_last (static: 0, total: 1)
+Orphan StringName: _finish (static: 1, total: 2)
+Orphan StringName: kotlin_queue_sum (static: 0, total: 1)
+Orphan StringName: kotlin_spanned_signal (static: 0, total: 1)
+Orphan StringName: _get_string_delimiters (static: 0, total: 1)
+Orphan StringName: kotlin_make_child (static: 0, total: 1)
+Orphan StringName: kotlin_listen_map_objects (static: 0, total: 1)
+Orphan StringName: KotlinScript (static: 0, total: 1)
+Orphan StringName: kotlin_node2d_map (static: 0, total: 1)
+Orphan StringName: kotlin_mixed_map (static: 0, total: 1)
+Orphan StringName: kotlin_listen_gone (static: 0, total: 1)
+Orphan StringName: kotlin_ref_counts (static: 0, total: 1)
+Orphan StringName: kotlin_retain (static: 0, total: 1)
+Orphan StringName: _init (static: 1, total: 2)
+Orphan StringName: kotlin_damaged (static: 0, total: 1)
+Orphan StringName: kotlin_describe (static: 0, total: 1)
+Orphan StringName: _get_public_constants (static: 0, total: 1)
+Orphan StringName: _handles_global_class_type (static: 1, total: 2)
+Orphan StringName: Node2D (static: 2, total: 3)
+Orphan StringName: arity_float (static: 0, total: 1)
+Orphan StringName: kotlin_add (static: 0, total: 1)
+Orphan StringName: styles (static: 0, total: 1)
+Orphan StringName: kotlin_aim (static: 0, total: 1)
+Orphan StringName: marks (static: 0, total: 1)
+Orphan StringName: arity_rest (static: 0, total: 1)
+Orphan StringName: kotlin_any (static: 0, total: 1)
+Orphan StringName: kotlin_set_pack (static: 0, total: 1)
+Orphan StringName: kotlin_reset (static: 0, total: 1)
+Orphan StringName: kotlin_connected (static: 0, total: 1)
+Orphan StringName: kotlin_write_alias_sublist (static: 0, total: 1)
+Orphan StringName: kotlin_mixed_out (static: 0, total: 1)
+Orphan StringName: _is_using_templates (static: 0, total: 1)
+Orphan StringName: _get_name (static: 2, total: 3)
+Orphan StringName: kotlin_seed_clear (static: 0, total: 1)
+Orphan StringName: kotlin_connect_named (static: 0, total: 1)
+Orphan StringName: kotlin_spanned (static: 0, total: 1)
+Orphan StringName: kotlin_track (static: 0, total: 1)
+Orphan StringName: kotlin_expression_also_add (static: 0, total: 1)
+Orphan StringName: kotlin_connect_clear_style (static: 0, total: 1)
+Orphan StringName: _can_make_function (static: 0, total: 1)
+Orphan StringName: kotlin_stale (static: 0, total: 1)
+Orphan StringName: kotlin_style_refs (static: 0, total: 1)
+Orphan StringName: kotlin_listen_maps (static: 0, total: 1)
+Orphan StringName: _lookup_code (static: 0, total: 1)
+Orphan StringName: kotlin_start (static: 0, total: 1)
+Orphan StringName: kotlin_stash (static: 0, total: 1)
+Orphan StringName: kotlin_state (static: 0, total: 1)
+Orphan StringName: _process (static: 3, total: 4)
+Orphan StringName: kotlin_input (static: 0, total: 1)
+Orphan StringName: _get_global_class_name (static: 1, total: 2)
+Orphan StringName: arity_maybe_object (static: 0, total: 1)
+Orphan StringName: kotlin_contains (static: 0, total: 1)
+Orphan StringName: item (static: 0, total: 1)
+Orphan StringName: kotlin_reuse (static: 0, total: 1)
+Orphan StringName: power (static: 0, total: 1)
+Orphan StringName: kotlin_map_nodes (static: 0, total: 1)
+Orphan StringName: try_callable_retain_stale (static: 0, total: 1)
+Orphan StringName: kotlin_move (static: 0, total: 1)
+Orphan StringName: kotlin_dot (static: 0, total: 1)
+Orphan StringName: kotlin_shades (static: 0, total: 1)
+Orphan StringName: base_only (static: 0, total: 1)
+Orphan StringName: kotlin_alive (static: 0, total: 1)
+Orphan StringName: caption (static: 0, total: 1)
+Orphan StringName: quadi (static: 0, total: 1)
+Orphan StringName: kotlin_unlink (static: 0, total: 1)
+Orphan StringName: kotlin_echo_texture (static: 0, total: 1)
+Orphan StringName: kotlin_write_nested (static: 0, total: 1)
+Orphan StringName: NativeNode2D (static: 0, total: 1)
+Orphan StringName: buddies (static: 0, total: 1)
+Orphan StringName: kotlin_velocity_x (static: 0, total: 1)
+Orphan StringName: kotlin_write_alias_bulk (static: 0, total: 1)
+Orphan StringName: kotlin_item_back (static: 0, total: 1)
+Orphan StringName: kotlin_keep_closure (static: 0, total: 1)
+Orphan StringName: _get_comment_delimiters (static: 0, total: 1)
+Orphan StringName: api_resource (static: 0, total: 1)
+Orphan StringName: kotlin_write_dead_value (static: 0, total: 1)
+Orphan StringName: kotlin_body_name (static: 0, total: 1)
+Orphan StringName: _validate_path (static: 0, total: 1)
+Orphan StringName: armed (static: 0, total: 1)
+Orphan StringName: kotlin_count (static: 0, total: 1)
+Orphan StringName: title (static: 1, total: 2)
+Orphan StringName: kotlin_class_name (static: 0, total: 1)
+Orphan StringName: api_rid_echo (static: 0, total: 1)
+Orphan StringName: _make_function (static: 0, total: 1)
+Orphan StringName: turn (static: 0, total: 1)
+Orphan StringName: NativeHello (static: 0, total: 1)
+Orphan StringName: kotlin_take_node (static: 0, total: 1)
+Orphan StringName: tag (static: 0, total: 1)
+Orphan StringName: kotlin_rates_size (static: 0, total: 1)
+Orphan StringName: ResourceSaver (static: 0, total: 1)
+Orphan StringName: style (static: 0, total: 1)
+Orphan StringName: kotlin_fire (static: 0, total: 1)
+Orphan StringName: kotlin_bump (static: 0, total: 1)
+Orphan StringName: _add_global_constant (static: 0, total: 1)
+Orphan StringName: _complete_code (static: 0, total: 1)
+Orphan StringName: kotlin_hit (static: 0, total: 1)
+Orphan StringName: kotlin_rates_sum (static: 0, total: 1)
+Orphan StringName: body (static: 0, total: 1)
+Orphan StringName: kotlin_item_describe (static: 0, total: 1)
+Orphan StringName: arity_echo_node (static: 0, total: 1)
+Orphan StringName: api_label (static: 0, total: 1)
+Orphan StringName: kotlin_write_alias_detach (static: 0, total: 1)
+Orphan StringName: kotlin_write_alias_views (static: 0, total: 1)
+Orphan StringName: unreference (static: 0, total: 1)
+Orphan StringName: kotlin_node_map (static: 0, total: 1)
+Orphan StringName: kotlin_ids (static: 0, total: 1)
+Orphan StringName: api_resource_read (static: 0, total: 1)
+Orphan StringName: kotlin_renamed (static: 0, total: 1)
+Orphan StringName: kotlin_move_path (static: 0, total: 1)
+Orphan StringName: queue (static: 0, total: 1)
+Orphan StringName: kotlin_use_captured (static: 0, total: 1)
+Orphan StringName: kotlin_switch (static: 0, total: 1)
+Orphan StringName: kotlin_accessors (static: 0, total: 1)
+Orphan StringName: slot_engine_refused (static: 0, total: 1)
+Orphan StringName: aimed (static: 0, total: 1)
+Orphan StringName: _get_built_in_templates (static: 0, total: 1)
+Orphan StringName: kotlin_listen_deep (static: 0, total: 1)
+Orphan StringName: kotlin_open (static: 0, total: 1)
+Orphan StringName: api_math (static: 0, total: 1)
+Orphan StringName: kotlin_flip (static: 0, total: 1)
+Orphan StringName: kotlin_has_2d_path (static: 0, total: 1)
+Orphan StringName: kotlin_connect (static: 0, total: 1)
+Orphan StringName: _get_public_functions (static: 0, total: 1)
+Orphan StringName: arity_window (static: 0, total: 1)
+Orphan StringName: level (static: 0, total: 1)
+Orphan StringName: notification (static: 0, total: 1)
+Orphan StringName: kotlin_save_load (static: 0, total: 1)
+Orphan StringName: arity_mixed (static: 0, total: 1)
+Orphan StringName: doubled (static: 0, total: 1)
+Orphan StringName: kotlin_listen (static: 0, total: 1)
+Orphan StringName: kotlin_listen_widened (static: 0, total: 1)
+Orphan StringName: try_retain_stale (static: 0, total: 1)
+Orphan StringName: kotlin_write_styles_cycle (static: 0, total: 1)
+Orphan StringName: kotlin_ui (static: 0, total: 1)
+Orphan StringName: kotlin_dsum (static: 0, total: 1)
+Orphan StringName: kotlin_release_all (static: 0, total: 1)
+Orphan StringName: kotlin_styles_remove (static: 0, total: 1)
+Orphan StringName: kotlin_find_enemy (static: 0, total: 1)
+Orphan StringName: child_call (static: 0, total: 1)
+Orphan StringName: allies (static: 0, total: 1)
+Orphan StringName: _gui_input (static: 0, total: 1)
+Orphan StringName: _handles_type (static: 1, total: 2)
+Orphan StringName: child_method (static: 0, total: 1)
+Orphan StringName: RefCounted (static: 0, total: 1)
+Orphan StringName: kotlin_mixed_map_out (static: 0, total: 1)
+Orphan StringName: kotlin_set_icon (static: 0, total: 1)
+Orphan StringName: chain_pinged (static: 0, total: 1)
+Orphan StringName: api_stats (static: 0, total: 1)
+Orphan StringName: Engine (static: 0, total: 1)
+Orphan StringName: api_resource_alone (static: 0, total: 1)
+Orphan StringName: kotlin_write_self_assign (static: 0, total: 1)
+Orphan StringName: _can_inherit_from_file (static: 0, total: 1)
+Orphan StringName: kotlin_alias_add_dead (static: 0, total: 1)
+Orphan StringName: base_sum (static: 0, total: 1)
+Orphan StringName: api_wrong_class (static: 0, total: 1)
+Orphan StringName: arity_greet (static: 0, total: 1)
+Orphan StringName: Object (static: 6, total: 8)
+Orphan StringName: kotlin_write_clear_observed (static: 0, total: 1)
+Orphan StringName: kotlin_negate (static: 0, total: 1)
+Orphan StringName: kotlin_clear_style (static: 0, total: 1)
+Orphan StringName: kotlin_click (static: 0, total: 1)
+Orphan StringName: kotlin_own (static: 0, total: 1)
+Orphan StringName: _remove_named_global_constant (static: 0, total: 1)
+Orphan StringName: kotlin_echo_rect2i (static: 0, total: 1)
+Orphan StringName: _save (static: 0, total: 1)
+Orphan StringName: kotlin_totals (static: 0, total: 1)
+Orphan StringName: _has_named_classes (static: 0, total: 1)
+Orphan StringName: kotlin_deferred (static: 0, total: 1)
+Orphan StringName: capture (static: 0, total: 1)
+Orphan StringName: kotlin_keep_style_direct (static: 0, total: 1)
+Orphan StringName: result (static: 0, total: 3)
+Orphan StringName: api_tree (static: 0, total: 1)
+Orphan StringName: kotlin_ref_map (static: 0, total: 1)
+Orphan StringName: kotlin_upper (static: 0, total: 1)
+Orphan StringName: kotlin_worker_round (static: 0, total: 1)
+Orphan StringName: kotlin_motion (static: 0, total: 1)
+Orphan StringName: kotlin_basis (static: 0, total: 1)
+Orphan StringName: ScriptExtension (static: 0, total: 1)
+Orphan StringName: kotlin_move_child (static: 0, total: 1)
+Orphan StringName: api_variant (static: 0, total: 1)
+Orphan StringName: arity_let_sum (static: 0, total: 1)
+Orphan StringName: settings (static: 0, total: 1)
+Orphan StringName: kotlin_kept_state (static: 0, total: 1)
+Orphan StringName: kotlin_disconnect_all (static: 0, total: 1)
+Orphan StringName: _reload_scripts (static: 0, total: 1)
+Orphan StringName: ResourceFormatLoader (static: 0, total: 1)
+Orphan StringName: kotlin_spawn_refused (static: 0, total: 1)
+Orphan StringName: _draw (static: 1, total: 2)
+Orphan StringName: kotlin_brace (static: 0, total: 1)
+Orphan StringName: CaretInfo (static: 0, total: 1)
+Orphan StringName: kotlin_listen_refuse (static: 0, total: 1)
+Orphan StringName: kotlin_hold (static: 0, total: 1)
+Orphan StringName: kotlin_watch (static: 0, total: 1)
+Orphan StringName: kotlin_sum (static: 0, total: 1)
+Orphan StringName: kotlin_host (static: 0, total: 1)
+Orphan StringName: kotlin_alias_identity (static: 0, total: 1)
+Orphan StringName: _find_function (static: 0, total: 1)
+Orphan StringName: arity_nil_probe (static: 0, total: 1)
+Orphan StringName: arity_maybe_node (static: 0, total: 1)
+Orphan StringName: kotlin_top (static: 0, total: 1)
+Orphan StringName: kotlin_try (static: 0, total: 1)
+Orphan StringName: kotlin_orphans (static: 0, total: 1)
+Orphan StringName: kotlin_counts (static: 0, total: 1)
+Orphan StringName: kotlin_named (static: 0, total: 1)
+Orphan StringName: kotlin_names (static: 0, total: 1)
+Orphan StringName: _get_public_annotations (static: 0, total: 1)
+Orphan StringName: is_editor_hint (static: 0, total: 1)
+Orphan StringName: kotlin_compose (static: 0, total: 1)
+Orphan StringName: kotlin_lerp (static: 0, total: 1)
+Orphan StringName: api_duplicate_release (static: 0, total: 1)
+Orphan StringName: kotlin_solo (static: 0, total: 1)
+Orphan StringName: release_escaped (static: 0, total: 1)
+Orphan StringName: weight (static: 0, total: 1)
+Orphan StringName: try_wrong_factory (static: 0, total: 1)
+Orphan StringName: kotlin_spawn2d_refused (static: 0, total: 1)
+Orphan StringName: joined (static: 0, total: 1)
+Orphan StringName: kotlin_write_alias_self_set (static: 0, total: 1)
+Orphan StringName: kotlin_set_styles (static: 0, total: 1)
+Orphan StringName: kotlin_double_free (static: 0, total: 1)
+Orphan StringName: kotlin_free_and_return (static: 0, total: 1)
+Orphan StringName: lives (static: 0, total: 1)
+Orphan StringName: remove_resource_format_saver (static: 0, total: 1)
+Orphan StringName: _reload_all_scripts (static: 0, total: 1)
+Orphan StringName: arity_maybe_ref (static: 0, total: 1)
+Orphan StringName: escaped_owns (static: 0, total: 1)
+Orphan StringName: kotlin_object_class (static: 0, total: 1)
+Orphan StringName: kotlin_refers (static: 0, total: 1)
+Orphan StringName: kotlin_disconnect (static: 0, total: 1)
+Orphan StringName: _get_property_warning (static: 0, total: 1)
+Orphan StringName: kotlin_equip (static: 0, total: 1)
+Orphan StringName: kotlin_lambdas (static: 0, total: 1)
+Orphan StringName: base_pair (static: 0, total: 1)
+Orphan StringName: _supports_documentation (static: 0, total: 1)
+Orphan StringName: _get_doc_comment_delimiters (static: 0, total: 1)
+Orphan StringName: kotlin_yaw (static: 0, total: 1)
+Orphan StringName: kotlin_hold_style_direct (static: 0, total: 1)
+Orphan StringName: arity_default_sum (static: 0, total: 1)
+Orphan StringName: _physics_process (static: 3, total: 4)
+Orphan StringName: kotlin_link (static: 0, total: 1)
+Orphan StringName: kotlin_join (static: 0, total: 1)
+Orphan StringName: api_dead_object (static: 0, total: 1)
+Orphan StringName: kotlin_target_name (static: 0, total: 1)
+Orphan StringName: kotlin_points_sum (static: 0, total: 1)
+Orphan StringName: kotlin_allies_text (static: 0, total: 1)
+Orphan StringName: ObjectID (static: 0, total: 1)
+Orphan StringName: Script (static: 5, total: 6)
+Orphan StringName: kotlin_echo_basis (static: 0, total: 1)
+Orphan StringName: kotlin_child_info (static: 0, total: 1)
+Orphan StringName: kotlin_icon_width (static: 0, total: 1)
+Orphan StringName: hold (static: 0, total: 1)
+Orphan StringName: target (static: 0, total: 1)
+Orphan StringName: kotlin_step (static: 0, total: 1)
+Orphan StringName: phase1b_register (static: 0, total: 1)
+Orphan StringName: try_create_stale (static: 0, total: 1)
+Orphan StringName: _add_named_global_constant (static: 0, total: 1)
+Orphan StringName: debug_throw (static: 0, total: 1)
+StringName: 501 unclaimed string names at exit.
+DEVELOPMENT_EXIT_CODE=0

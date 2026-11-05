@@ -1048,12 +1048,7 @@ internal fun buildInputPathOf(projectPath: String): String {
     val candidate = dir.trimEnd('/') + "/" + projectPath.substringAfterLast('/')
     val chosen = if (platform.posix.access(candidate, platform.posix.F_OK) == 0) candidate
         else godot.api.ProjectSettings.globalizePath(projectPath)
-    val resolved = platform.posix.realpath(chosen, null) ?: return chosen
-    try {
-        return resolved.toKString()
-    } finally {
-        platform.posix.free(resolved)
-    }
+    return normalizePath(chosen)
 }
 
 

@@ -9,7 +9,7 @@ BASE_B_INPUT clicks=1 button=2 draws=3
 ERROR: core/object/object.cpp:846:callv(): Error calling method from 'callv': 'Control(hud_panel.kt)::kotlin_body_name': Cannot convert argument 1 from Object to Object. Method/function failed. Returning: Variant()
    GDScript backtrace (most recent call first):
        [0] _group_control (res://scene/base_probe.gd:98)
-BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.25045147538185
+BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.26453417539597
 BASE_D script=KotlinItem title=sword power=7 weight=2.25 describes=2
 ERROR: core/object/object.cpp:846:callv(): Error calling method from 'callv': 'Node2D(loadout.kt)::kotlin_equip': Cannot convert argument 1 from Object to Object. Method/function failed. Returning: Variant()
    GDScript backtrace (most recent call first):
@@ -36,4 +36,4 @@ PROBE_CLEANUP scene=base_probe failures=0
 [godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
 [godot-kotlin] automatic Kotlin resource loader started
 [godot-kotlin] Kotlin script HudPanel inherits from Control, so it cannot attach to object 27464303964
-2026-11-05 19:26:44.689 KotlinPreview[77724:13197393] Setting up an OpenGL ES 3.0 context.
+2026-11-05 19:53:34.949 KotlinPreview[90151:13286084] Setting up an OpenGL ES 3.0 context.

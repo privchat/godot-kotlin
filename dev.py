@@ -3931,6 +3931,119 @@ def project_state():
     return fold.hexdigest()
 
 
+# P4-4 — the Linux and Windows desktop products, cross-built and exported from this macOS host.
+DESKTOP_TARGETS = {
+    "linux": {"gradle": "LinuxX64", "built": "libgodot_kotlin_binding.so", "deployed": "libgodot_kotlin_binding.linux.x86_64.so",
+              "preset": "Linux", "product": "KotlinPreview.x86_64", "templates": ("linux_debug.x86_64", "linux_release.x86_64"),
+              "library_format": "ELF 64-bit LSB shared object, x86-64", "binary_format": "ELF 64-bit LSB",
+              "entry_check": ["nm", "-D", "--defined-only"]},
+    "windows": {"gradle": "MingwX64", "built": "godot_kotlin_binding.dll", "deployed": "godot_kotlin_binding.windows.x86_64.dll",
+                "preset": "Windows Desktop", "product": "KotlinPreview.exe",
+                "templates": ("windows_debug_x86_64.exe", "windows_release_x86_64.exe"),
+                "library_format": "PE32+ executable (DLL)", "binary_format": "PE32+ executable",
+                "entry_check": None},
+}
+DESKTOP_TEMPLATES = ROOT / "tools/desktop-templates"
+TEMPLATE_TPZ = ROOT / "tools/Godot_v4.8-beta2_export_templates.tpz"
+
+# What running these products needs, and why this host cannot: written into every export summary so the gap is the
+# record's own field, not a sentence somewhere else.
+DESKTOP_RUN_REQUIREMENTS = {
+    "linux": ["an x86_64 Linux host or VM with glibc 2.34+ (the highest GLIBC_ symbol version the official template references, measured with `strings`; the binding itself needs only 2.14) and X11/Wayland or `--headless`",
+              "copy binding/build/linux{,-release}/ (executable, .pck, libgodot_kotlin_binding.linux.x86_64.so) as one directory",
+              "run `./KotlinPreview.x86_64 --headless` per probe with GODOT_KOTLIN_PROBE=<scene>; judge by the scene's "
+              "success marker, PROBE_CLEANUP and probe-result.json exactly as the macOS products are judged"],
+    "windows": ["an x86_64 Windows 10/11 host or VM",
+                "copy binding/build/windows{,-release}/ (exe, .pck, godot_kotlin_binding.windows.x86_64.dll) as one directory",
+                "run `KotlinPreview.exe --headless` per probe (the console wrapper is not exported, so capture with "
+                "`--log-file`), judged as above"],
+}
+
+
+def desktop_templates():
+    """Extract the official Linux/Windows x86_64 templates from the verified TPZ (same archive as every other template)."""
+    DESKTOP_TEMPLATES.mkdir(parents=True, exist_ok=True)
+    stamp = DESKTOP_TEMPLATES / "source.json"
+    want = {"tpz_sha256": digest(TEMPLATE_TPZ)}
+    names = [name for target in DESKTOP_TARGETS.values() for name in target["templates"]]
+    if stamp.exists() and json.loads(stamp.read_text()) == want and all((DESKTOP_TEMPLATES / n).exists() for n in names):
+        return
+    import zipfile
+    with zipfile.ZipFile(TEMPLATE_TPZ) as archive:
+        for name in names:
+            (DESKTOP_TEMPLATES / name).write_bytes(archive.read("templates/" + name))
+    stamp.write_text(json.dumps(want, indent=2) + "\n")
+
+
+def export_desktop(platform, release=False):
+    """P4-4: link the binding for `platform`, deploy it at the `.gdextension` path, export with the official template,
+    and check the product's parts. Running it needs a host this machine does not have (DESKTOP_RUN_REQUIREMENTS)."""
+    target = DESKTOP_TARGETS[platform]
+    variant = "release" if release else "debug"
+    tag = f"{platform}-release" if release else platform
+    # `main` has already run `build()`: the deployed `.kt` set and the generated tables this link compiles.
+    kind = "Release" if release else "Debug"
+    execute([str(BINDING / "gradlew"), "-p", str(BINDING), "--console=plain", f"link{kind}Shared{target['gradle']}"],
+            f"{tag}-build", env=java_env(), timeout=1800)
+    built = BINDING / f"build/bin/{target['gradle'][0].lower() + target['gradle'][1:]}/{variant}Shared" / target["built"]
+    deployed = PROJECT / "addons/godot-kotlin/bin" / variant / target["deployed"]
+    deployed.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(built, deployed)
+    library_kind = subprocess.check_output(["file", "-b", str(deployed)], text=True)
+    if target["library_format"] not in library_kind:
+        raise RuntimeError(f"{tag}: the library is {library_kind.strip()!r}, not {target['library_format']!r}")
+    if target["entry_check"]:
+        symbols = subprocess.check_output(target["entry_check"] + [str(deployed)], text=True)
+        if not re.search(r"\bT game_library_init$", symbols, re.M):
+            raise RuntimeError(f"{tag}: game_library_init is not exported")
+    else:
+        definition = built.with_suffix(".def").read_text()
+        if "game_library_init" not in definition:
+            raise RuntimeError(f"{tag}: game_library_init is not in the DLL's export definition")
+    desktop_templates()
+    out = BINDING / f"build/{tag}"
+    if out.exists():
+        shutil.rmtree(out)  # exclusively this pipeline's output
+    out.mkdir(parents=True)
+    product = out / target["product"]
+    output = execute([str(ENGINE), "--headless", "--verbose", "--path", str(PROJECT),
+                      "--export-release" if release else "--export-debug", target["preset"], str(product)],
+                     f"{tag}-export", timeout=600)
+    if re.search(r"(?:SCRIPT )?ERROR:", output):
+        raise RuntimeError(f"{tag}: the export printed an engine error; see logs/development/{tag}-export.log")
+    pck = product.with_suffix(".pck")
+    shipped_library = out / target["deployed"]
+    for part in (product, pck, shipped_library):
+        if not part.exists():
+            raise RuntimeError(f"{tag}: the product has no {part.name}")
+    binary_kind = subprocess.check_output(["file", "-b", str(product)], text=True)
+    if target["binary_format"] not in binary_kind:
+        raise RuntimeError(f"{tag}: the executable is {binary_kind.strip()!r}")
+    if digest(shipped_library) != digest(built):
+        raise RuntimeError(f"{tag}: the shipped library is not the one this run linked")
+    packed_sources = sorted(re.findall(r"Storing File: (res://\S+\.kt(?:\.remap)?)\b", output))
+    shipped_sources = sorted(p.name for p in (PROJECT / "scripts").glob("*.kt"))
+    if packed_sources or not shipped_sources:
+        raise RuntimeError(f"{tag}: packed .kt {packed_sources} (deployed {len(shipped_sources)})")
+    skipped = re.search(r"GODOT_KOTLIN_EXPORT skipped_kt_sources=(\d+)", output)
+    if not skipped or int(skipped.group(1)) != len(shipped_sources):
+        raise RuntimeError(f"{tag}: the export plugin skipped {skipped.group(1) if skipped else 'nothing'} of "
+                           f"{len(shipped_sources)} .kt")
+    summary = {"platform": platform, "variant": variant, "template": target["templates"][1 if release else 0],
+               "template_sha256": digest(DESKTOP_TEMPLATES / target["templates"][1 if release else 0]),
+               "executable": {"name": product.name, "bytes": product.stat().st_size, "format": binary_kind.strip()},
+               "library": {"name": shipped_library.name, "bytes": shipped_library.stat().st_size,
+                           "sha256": digest(shipped_library), "format": library_kind.strip()},
+               "pck": {"bytes": pck.stat().st_size, "sha256": digest(pck)},
+               "packed_script_sources": packed_sources, "deployed_script_sources": len(shipped_sources),
+               "run": {"status": "blocked", "reason": "no x86_64 Linux/Windows host, VM, container runtime or Wine on "
+                       "this macOS arm64 machine (docker/podman/qemu/wine absent)",
+                       "requirements": DESKTOP_RUN_REQUIREMENTS[platform]}}
+    (LOGS / f"{tag}-export.json").write_text(json.dumps(summary, indent=2) + "\n")
+    print(f"{tag}: exported {product.name} + {pck.name} ({pck.stat().st_size} B, 0 .kt) + {shipped_library.name} "
+          f"({summary['library']['sha256'][:16]}); run: BLOCKED — needs {DESKTOP_RUN_REQUIREMENTS[platform][0]}")
+
+
 def export_macos(release=False):
     """Export one macOS variant and run the whole probe ledger inside the product.
 
@@ -4950,6 +5063,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("build", "build-staged", "build-release", "run", "preview", "check",
                                             "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script",
+                                            "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
                                             "export-macos-release", "symbolicate", "build-android",
@@ -4977,6 +5091,8 @@ def main():
         verify_editor_loop()
     elif args.command == "verify-editor-new-script":
         verify_editor_new_script()
+    elif args.command in ("export-linux", "export-linux-release", "export-windows", "export-windows-release"):
+        export_desktop(args.command.split("-")[1], release=args.command.endswith("-release"))
     elif args.command == "verify-path-lifecycle":
         verify_path_lifecycle()
     elif args.command == "verify-failure":

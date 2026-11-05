@@ -45,11 +45,9 @@ import platform.posix.*
  * (macosArm64, iosArm64, iosSimulatorArm64, androidNativeArm64).
  */
 internal object BindingLock {
-    private val mutex: CPointer<pthread_mutex_t> = nativeHeap.alloc<pthread_mutex_t>().ptr
-
-    init {
-        pthread_mutex_init(mutex, null)
-    }
+    // P4-4 — the mutex itself is per platform family ([PlatformMutex]): a struct on Apple/Linux/Android, a handle
+    // (`intptr_t`) under MinGW's winpthreads. The rules above are unchanged.
+    private val mutex = PlatformMutex()
 
     /**
      * Forces initialization on the calling thread. [init] of a Kotlin/Native object is itself thread-safe, but the
@@ -62,15 +60,21 @@ internal object BindingLock {
     }
 
     fun enter() {
-        pthread_mutex_lock(mutex)
+        mutex.lock()
     }
 
     fun exit() {
-        pthread_mutex_unlock(mutex)
+        mutex.unlock()
     }
 }
 
 /** Runs [block] with [BindingLock] held. See the lock's rules before calling it around anything that reaches the engine. */
+/** A process-wide, non-recursive mutex; one actual per platform family (P4-4). */
+internal expect class PlatformMutex() {
+    fun lock()
+    fun unlock()
+}
+
 internal inline fun <R> withBindingLock(block: () -> R): R {
     BindingLock.enter()
     try {

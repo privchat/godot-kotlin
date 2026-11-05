@@ -1,0 +1,3 @@
+Build and deployment verified: 59cd54d05778ef8b
+windows: exported KotlinPreview.exe + KotlinPreview.pck (519056 B, 0 .kt) + godot_kotlin_binding.windows.x86_64.dll (ce6f17313555bb95); run: BLOCKED — needs an x86_64 Windows 10/11 host or VM
+EXIT=0

@@ -1,0 +1,32 @@
+{
+  "platform": "windows",
+  "variant": "debug",
+  "template": "windows_debug_x86_64.exe",
+  "template_sha256": "0f6fa4ac52500f0f38ecab6b2f06e0e44324f186f7a5a1ed2074490d117362ff",
+  "executable": {
+    "name": "KotlinPreview.exe",
+    "bytes": 97561088,
+    "format": "PE32+ executable (GUI) x86-64, for MS Windows"
+  },
+  "library": {
+    "name": "godot_kotlin_binding.windows.x86_64.dll",
+    "bytes": 19806208,
+    "sha256": "ce6f17313555bb950bb58da6f3077f5629d31dd935228ea43dce75bcfacf0ebc",
+    "format": "PE32+ executable (DLL) (GUI) x86-64, for MS Windows"
+  },
+  "pck": {
+    "bytes": 519056,
+    "sha256": "662829c8d8b9d87661cf6e062602bec18c13ff580a460f9795ae6b02f614d3f8"
+  },
+  "packed_script_sources": [],
+  "deployed_script_sources": 41,
+  "run": {
+    "status": "blocked",
+    "reason": "no x86_64 Linux/Windows host, VM, container runtime or Wine on this macOS arm64 machine (docker/podman/qemu/wine absent)",
+    "requirements": [
+      "an x86_64 Windows 10/11 host or VM",
+      "copy binding/build/windows{,-release}/ (exe, .pck, godot_kotlin_binding.windows.x86_64.dll) as one directory",
+      "run `KotlinPreview.exe --headless` per probe (the console wrapper is not exported, so capture with `--log-file`), judged as above"
+    ]
+  }
+}

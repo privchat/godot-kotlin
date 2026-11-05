@@ -158,12 +158,27 @@ internal fun buildInputDirectory(): String {
     val configured = godot.api.ProjectSettings.getSetting("godot_kotlin/build/source_dir", "")?.toString().orEmpty()
     val dir = if (configured.isNotEmpty()) godot.api.ProjectSettings.globalizePath(configured)
         else godot.api.ProjectSettings.globalizePath("res://") + "../binding/src/scripts/kotlin"
-    val resolved = platform.posix.realpath(dir, null) ?: return dir.trimEnd('/')
-    try {
-        return resolved.toKString()
-    } finally {
-        platform.posix.free(resolved)
+    return normalizePath(dir)
+}
+
+/**
+ * `a/b/../c/./d/` → `a/c/d`, textually. `realpath` would also resolve links but does not exist on every target this
+ * library builds for (P4-4: MinGW), and the paths this layer canonicalises are project-relative `..` joins.
+ */
+internal fun normalizePath(path: String): String {
+    val unified = path.replace('\\', '/')
+    val absolute = unified.startsWith("/")
+    val drive = Regex("^[A-Za-z]:").find(unified)?.value
+    val body = if (drive != null) unified.substring(drive.length) else unified
+    val parts = ArrayList<String>()
+    for (part in body.split('/')) {
+        when {
+            part.isEmpty() || part == "." -> {}
+            part == ".." && parts.isNotEmpty() && parts.last() != ".." -> parts.removeAt(parts.size - 1)
+            else -> parts.add(part)
+        }
     }
+    return (drive ?: "") + (if (absolute || drive != null) "/" else "") + parts.joinToString("/")
 }
 
 private fun writeText(path: String, text: String): Boolean {

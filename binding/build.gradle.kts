@@ -58,7 +58,16 @@ kotlin {
         binaries { staticLib { baseName = libBaseName } }
     }
 
-    val nativeTargets = listOf(macosArm64, androidNativeArm64, iosArm64, iosSimulatorArm64)
+    // P4-4 — the desktop targets Godot ships templates for besides macOS. Cross-compiled from this host by
+    // Kotlin/Native's own toolchains; the products are exported with the official Linux/Windows templates.
+    val linuxX64 = linuxX64 {
+        binaries { sharedLib { baseName = libBaseName } }
+    }
+    val mingwX64 = mingwX64 {
+        binaries { sharedLib { baseName = libBaseName } }
+    }
+
+    val nativeTargets = listOf(macosArm64, androidNativeArm64, iosArm64, iosSimulatorArm64, linuxX64, mingwX64)
 
     val cinteropDir = file("src/nativeInterop/cinterop")
 

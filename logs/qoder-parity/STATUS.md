@@ -12,6 +12,8 @@
 
 ## 当前批次
 
+**P4-4 Linux/Windows x86_64 Debug/Release 产物交叉构建＋官方模板导出并核对已完成；运行外部阻塞（无 x86_64 主机/VM/Wine）（部署摘要 `59cd54d05778ef8b`）**：export-linux/-release、export-windows/-release exit 0；verify-generator/verify-coverage/check/iOS Debug/iOS Release/export-macos/-release 全 exit 0。**Android 本轮未复验完**：用户自己的 Android Studio 模拟器的 adb 反复重启服务器打断流水线（Debug 17 场在一次运行中已过）。未推送。
+
 **P4-1 iOS 模拟器 Release 产物（release 引擎切片自建、Release 静态库与 xcframework、--export-release、Xcode Release）已闭合@2026-11-05（部署摘要 `85af2a2432e3ea49`）**：ios_simulator.py probes --release exit 0（17）；check exit 0；iOS Debug exit 0（17）；Android exit 0（34）；export-macos/-release exit 0（各 17，PCK 518,640 B）。未推送。
 
 **矩阵 3.1 从编辑器“新建脚本”创建 `.kt`（模板＋`.kt` 保存器）已闭合@2026-11-05（部署摘要 `85af2a2432e3ea49`）**：verify-generator exit 0；verify-coverage exit 0；check exit 0（71＋editor-build/loop/new-script）；iOS exit 0（17）；Android exit 0（34）；export-macos/-release exit 0（各 17，PCK 518,640 B）。未推送。

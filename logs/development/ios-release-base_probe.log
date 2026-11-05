@@ -7,7 +7,7 @@ BASE_A script=HeroBody ready=1 steps=9 speed=60.0 x=9.0
 BASE_B script=HudPanel ready=1 caption=hud target=Marker
 BASE_B_INPUT clicks=1 button=2 draws=3
 ERROR: core/object/object.cpp:846:callv(): Error calling method from 'callv': 'Control(hud_panel.kt)::kotlin_body_name': Cannot convert argument 1 from Object to Object. Method/function failed. Returning: Variant()
-BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.25429901480675
+BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.25000002980232
 BASE_D script=KotlinItem title=sword power=7 weight=2.25 describes=2
 ERROR: core/object/object.cpp:846:callv(): Error calling method from 'callv': 'Node2D(loadout.kt)::kotlin_equip': Cannot convert argument 1 from Object to Object. Method/function failed. Returning: Variant()
 BASE_F reloaded script=Loadout icon=-9223372008551611029 level=0 settings=0 body=Rider spawned=0
@@ -30,4 +30,4 @@ PROBE_CLEANUP scene=base_probe failures=0
 [godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
 [godot-kotlin] automatic Kotlin resource loader started
 [godot-kotlin] Kotlin script HudPanel inherits from Control, so it cannot attach to object 27464303964
-2026-11-05 19:19:44.506 KotlinPreview[74857:13176652] Setting up an OpenGL ES 3.0 context.
+2026-11-05 19:56:22.243 KotlinPreview[91514:13296253] Setting up an OpenGL ES 3.0 context.

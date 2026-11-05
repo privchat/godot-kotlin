@@ -1,0 +1,12 @@
+android device: emulator-5554 booted, adbd rooted (uid 0)
+Build and deployment verified: 59cd54d05778ef8b
+Android deployment verified: debug 133b2cbf18ac3a0e (22,531,712 B, 13657 kfun, DWARF=True), release 7acf9e81cf9f2096 (12,264,760 B, 3365 kfun, DWARF=False)
+android export negative pass: exit 0, the packed library is a 0-byte stand-in and the log names it -> logs/development/android-export-without-library.log
+android debug product: KotlinPreview.apk 50,488,994 B packs lib/arm64-v8a/libgodot_kotlin_binding.so at 22,531,712 B (sha 133b2cbf18ac3a0e, stored uncompressed), 239 asset entries, no 41-file Kotlin source set, signed with c676c046953d90ff -> logs/development/android-export.json
+android debug product: KotlinPreview.apk 50,488,994 B packs lib/arm64-v8a/libgodot_kotlin_binding.so at 22,531,712 B (sha 133b2cbf18ac3a0e, stored uncompressed), 239 asset entries, no 41-file Kotlin source set, signed with c676c046953d90ff -> logs/development/android-gui-export.json
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
+adb: device offline
+
+FAILED: android-device-acceptance-launch: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/android-device-acceptance-launch.log
+EXIT=1

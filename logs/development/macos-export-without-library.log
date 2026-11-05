@@ -21,7 +21,7 @@ SCRIPT ERROR: Parse Error: Identifier "KotlinScript" not declared in the current
 SCRIPT ERROR: Parse Error: Identifier "KotlinScript" not declared in the current scope.
           at: GDScript::reload (res://addons/kotlin-editor-probe/probe.gd:325)
 SCRIPT ERROR: Parse Error: Identifier "KotlinScript" not declared in the current scope.
-          at: GDScript::reload (res://addons/kotlin-editor-probe/probe.gd:552)
+          at: GDScript::reload (res://addons/kotlin-editor-probe/probe.gd:558)
 ERROR: Failed to load script "res://addons/kotlin-editor-probe/probe.gd" with error "Parse error".
    at: load (modules/gdscript/gdscript_resource_format.cpp:50)
 [  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
