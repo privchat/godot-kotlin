@@ -204,15 +204,6 @@ func _global_class() -> void:
 		if str(entry["class"]) == "SyntaxStore":
 			found = entry
 	print("SYNTAX_GLOBAL_CLASS=", str(found))
-	if OS.has_feature("template"):
-		# Measured gap, not a pass: an export writes the global-class cache filtered down to the files it packs
-		# (editor/export/editor_export_platform.cpp:1851-1868), and a source-free export packs no `.kt`, so the
-		# entry is dropped. The script-level answer above is compiled into the binary and does hold here. The fix
-		# (an export plugin that keeps the path with a stub body) is tracked in TODO; this marker makes the
-		# absence visible in every product log instead of silently skipping the assertion.
-		_check(found == null, "L", "an exported product unexpectedly carries the Kotlin global class — update the TODO gap")
-		print("SYNTAX_GLOBAL_EXPORT_GAP=filtered_by_packed_paths")
-		return
 	_check(found != null, "L", "SyntaxStore is not in ProjectSettings.get_global_class_list()")
 	if found != null:
 		_check(str(found["path"]) == STORE_PATH and str(found["language"]) == "Kotlin" and str(found["base"]) == "Object"

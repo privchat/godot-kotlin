@@ -12,6 +12,8 @@
 
 ## 当前批次
 
+**P1-8b 导出产物保留 Kotlin 全局类已闭合@2026-11-05**：GDScript 导出插件 `skip()` `.kt` + 预设 include_filter；check exit 0（56）；iOS exit 0（13）；Android exit 0（26）；export-macos/-release exit 0（各 13，`skipped_kt_sources=27`）。未推送。
+
 **P1-8 `@GlobalClass`/`@Icon` 源码工程已闭合@2026-11-05（部署摘要 `6dfa129ef43f6203`），导出产物里全局类丢失已测定为阻塞**：命令 verify-generator exit 0；check exit 0（56 场，含新的 `global-class-import`）；iOS probes exit 0（13）；Android probes exit 0（26）；export-macos/-release exit 0（各 13）。红例 `p1-8-global-class-before.log`。未推送。
 
 **P1-7 导出属性自定义访问器已闭合@2026-11-05（部署摘要 `7316f820f40c43e4`）**：`readExportAccessors` + `customAccessors` 跳过播种；矩阵 2.9 转已验证。命令：verify-generator exit 0；check exit 0（56 场）；iOS probes exit 0（13）；Android probes exit 0（26）；export-macos/-release exit 0（各 13）。红例 `p1-7-accessor-before.log`，绿例 `logs/development/p1-7-*.log`。未推送。

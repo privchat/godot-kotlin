@@ -3548,9 +3548,17 @@ def export_macos(release=False):
     shipped_sources = sorted(path.name for path in (PROJECT / "scripts").glob("*.kt"))
     if packed_sources:
         raise RuntimeError(f"the PCK still stores {len(packed_sources)} Kotlin source(s), first {packed_sources[0]}: "
-                           f"a source-free release needs `include_filter` empty in the {preset!r} preset")
+                           f"the addons/godot-kotlin export plugin has to skip() every .kt the {preset!r} preset's "
+                           f"`include_filter` lists")
     if not shipped_sources:
         raise RuntimeError("the project deployed no .kt at all, so an empty PCK scan would prove nothing")
+    # P1-8b: the sources are *in* the export set (so the global-class cache keeps their entries) and skipped by the
+    # plugin (so their bytes are not stored). The plugin's own count has to be every deployed source.
+    skipped = re.search(r"GODOT_KOTLIN_EXPORT skipped_kt_sources=(\d+)", output)
+    if skipped is None or int(skipped.group(1)) != len(shipped_sources):
+        raise RuntimeError(f"the export plugin reported {skipped and skipped.group(1)} skipped .kt source(s), expected "
+                           f"the {len(shipped_sources)} deployed — the global-class cache only keeps paths in the "
+                           f"export set")
     if "Storing File: res://project.binary" not in output:
         raise RuntimeError("the exported PCK holds no project.binary, so the product is not a packed project")
 

@@ -29,7 +29,7 @@ verifyEngineApi: 22 hand-written method hashes match the pinned 4.8-beta2 dump
 > Task :convertSyntheticImportProjectIntoDefFileIphonesimulator UP-TO-DATE
 > Task :linkDebugStaticIosSimulatorArm64 UP-TO-DATE
 
-BUILD SUCCESSFUL in 837ms
+BUILD SUCCESSFUL in 813ms
 19 actionable tasks: 3 executed, 16 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
 DEVELOPMENT_EXIT_CODE=0

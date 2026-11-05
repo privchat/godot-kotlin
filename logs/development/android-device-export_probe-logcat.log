@@ -1,115 +1,115 @@
 --------- beginning of main
-11-05 09:19:15.898 11874 11874 V Godot   : Initializing Godot plugin registry
-11-05 09:19:15.902 11874 11874 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=export_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
-11-05 09:19:15.926 11874 11874 V Godot   : Godot native layer initialization completed: true
-11-05 09:19:15.926 11874 11874 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=export_probe, --xr-mode, off, --fullscreen]
-11-05 09:19:15.982 11874 11874 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
-11-05 09:19:15.985 11874 11874 V Godot   : Godot native layer setup completed
-11-05 09:19:15.985 11874 11874 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (f3e25c45-f7d8-40d1-81ca-ef74a12639bd id=0x7f07002c)
-11-05 09:19:16.003 11874 11874 D Godot   : Render view should be transparent: false
-11-05 09:19:16.003 11874 11874 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
-11-05 09:19:16.003 11874 11874 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
-11-05 09:19:16.003 11874 11874 D Godot   : renderingDevice: opengl3 (ProjectSettings)
-11-05 09:19:16.003 11874 11874 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
-11-05 09:19:16.022 11874 11874 V Godot   : OnStart: GodotFragment{d4f9531} (f3e25c45-f7d8-40d1-81ca-ef74a12639bd id=0x7f07002c)
-11-05 09:19:16.025 11874 11874 V Godot   : OnResume: GodotFragment{d4f9531} (f3e25c45-f7d8-40d1-81ca-ef74a12639bd id=0x7f07002c)
-11-05 09:19:16.084 11874 11903 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
-11-05 09:19:16.356 11874 11903 E godot   : WARNING: Failed to load cached shader, recompiling.
-11-05 09:19:16.356 11874 11903 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
-11-05 09:19:17.265 11874 11903 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
-11-05 09:19:17.272 11874 11903 I godot   :
-11-05 09:19:17.323 11874 11903 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
-11-05 09:19:17.324 11874 11903 I Konan_main: [godot-kotlin] registered NativeHello
-11-05 09:19:17.324 11874 11903 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
-11-05 09:19:17.324 11874 11903 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
-11-05 09:19:17.324 11874 11903 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
-11-05 09:19:17.325 11874 11903 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
-11-05 09:19:17.326 11874 11903 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
-11-05 09:19:17.326 11874 11903 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
-11-05 09:19:17.327 11874 11903 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
-11-05 09:19:17.327 11874 11903 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
-11-05 09:19:17.327 11874 11903 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
-11-05 09:19:17.327 11874 11903 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
-11-05 09:19:17.434 11874 11903 V Godot   : OnGodotSetupCompleted
-11-05 09:19:17.435 11874 11903 I godot   : PROBE_REQUEST channel=argv scene=export_probe
-11-05 09:19:17.454 11874 11903 I godot   : EXPORT_BEGIN godot=4.8-beta2 (official)
-11-05 09:19:18.030 11874 11903 I godot   : EXPORT_SAVED_TEXT<<<
-11-05 09:19:18.030 11874 11903 I godot   : [gd_scene format=3]
-11-05 09:19:18.030 11874 11903 I godot   :
-11-05 09:19:18.030 11874 11903 I godot   : [ext_resource type="Script" path="res://scripts/export_holder.kt" id="1"]
-11-05 09:19:18.030 11874 11903 I godot   :
-11-05 09:19:18.030 11874 11903 I godot   : [sub_resource type="LabelSettings" id="LabelSettings_eumue"]
-11-05 09:19:18.030 11874 11903 I godot   :
-11-05 09:19:18.030 11874 11903 I godot   : [sub_resource type="LabelSettings" id="LabelSettings_pgh70"]
-11-05 09:19:18.030 11874 11903 I godot   :
-11-05 09:19:18.030 11874 11903 I godot   : [sub_resource type="LabelSettings" id="LabelSettings_efxt5"]
-11-05 09:19:18.030 11874 11903 I godot   :
-11-05 09:19:18.030 11874 11903 I godot   : [sub_resource type="LabelSettings" id="LabelSettings_ylotf"]
-11-05 09:19:18.030 11874 11903 I godot   :
-11-05 09:19:18.030 11874 11903 I godot   : [node name="Bag" type="Node2D" unique_id=1597029780 node_paths=PackedStringArray("target", "anchor", "allies", "buddies")]
-11-05 09:19:18.030 11874 11903 I godot   : script = ExtResource("1")
-11-05 09:19:18.030 11874 11903 I godot   : label = "saved"
-11-05 09:19:18.030 11874 11903 I godot   : count = 21
-11-05 09:19:18.030 11874 11903 I godot   : ratio = 0.25
-11-05 09:19:18.030 11874 11903 I godot   : armed = false
-11-05 09:19:18.030 11874 11903 I godot   : target = NodePath("A")
-11-05 09:19:18.030 11874 11903 I godot   : anchor = NodePath("B")
-11-05 09:19:18.030 11874 11903 I godot   : style = SubResource("LabelSettings_eumue")
-11-05 09:19:18.030 11874 11903 I godot   : queue = Array[int]([7, 8])
-11-05 09:19:18.030 11874 11903 I godot   : rates = Dictionary[String, float]({
-11-05 09:19:18.030 11874 11903 I godot   : "x": 1.5
-11-05 09:19:18.030 11874 11903 I godot   : })
-11-05 09:19:18.030 11874 11903 I godot   : allies = [NodePath("A"), NodePath("C")]
-11-05 09:19:18.030 11874 11903 I godot   : pack = Array[RefCounted]([SubResource("LabelSettings_pgh70"), SubResource("LabelSettings_efxt5")])
-11-05 09:19:18.030 11874 11903 I godot   : buddies = {
-11-05 09:19:18.030 11874 11903 I godot   : "lead": NodePath("A"),
-11-05 09:19:18.030 11874 11903 I godot   : "rear": NodePath("C")
-11-05 09:19:18.030 11874 11903 I godot   : }
-11-05 09:19:18.030 11874 11903 I godot   : styles = Dictionary[String, RefCounted]({
-11-05 09:19:18.030 11874 11903 I godot   : "k": SubResource("LabelSettings_ylotf")
-11-05 09:19:18.030 11874 11903 I godot   : })
-11-05 09:19:18.030 11874 11903 I godot   :
-11-05 09:19:18.030 11874 11903 I godot   : [node name="A" type="Node2D"
-11-05 09:19:18.030 11874 11903 I godot   : EXPORT_SAVED_TEXT>>>
-11-05 09:19:18.083 11874 11903 I godot   : EXPORT_REOPENED_STATE=id=28470936992 script=ExportHolder hits=0 calls=0 label=saved count=21 ratio=0.25 armed=false target=28487714216 anchor=28504491431 style=-9223372008484502106 refs=2 queue=2:15 rates=1:1.5 allies=28487714216-28521268649 pack=-9223372008467724891/2--9223372008450947678/2 buddies=lead:28487714216-rear:28521268649 styles=k:-9223372008434170463/2
-11-05 09:19:18.150 11874 11903 V Godot   : OnGodotMainLoopStarted
-11-05 09:19:18.316 11874 11903 I godot   : EXPORT_OBSERVE w1 id=-9223372007444314724 before=1 alive=false after=-1 field=0
-11-05 09:19:18.322 11874 11903 I godot   : EXPORT_OBSERVE w2 id=-9223372007360428639 created=1 died=false alive=true refs=1 prev=-9223372007393983076 prevAlive=false
-11-05 09:19:18.350 11874 11903 I godot   : EXPORT_OBSERVE w2-self id=-9223372007360428639 before=1 alive=true refs=1
-11-05 09:19:18.354 11874 11903 I godot   : EXPORT_OBSERVE w2-clear id=-9223372007360428639 before=1 alive=false after=-1 field=0
-11-05 09:19:18.362 11874 11903 I godot   : EXPORT_OBSERVE w3-list id=-9223372007226210911 created=1 added=2 died=false heldAlive=true held=1 dead=true
-11-05 09:19:18.366 11874 11903 I godot   : EXPORT_OBSERVE w3-map id=-9223372007175879263 created=1 added=2 died=false heldAlive=true held=1 dead=true
-11-05 09:19:18.375 11874 11903 I godot   : EXPORT_OBSERVE w4 id=-9223372007125547615 died=false before=true after=false field=0
-11-05 09:19:18.382 11874 11903 I Konan_main: [godot-kotlin] Kotlin script ExportHolder.kotlin_write_then_fail failed: deliberate throw after a write
-11-05 09:19:18.384 11874 11903 E godot   : ERROR: Error calling deferred method: 'Node2D(export_holder.kt)::kotlin_write_then_fail': Method not found.
-11-05 09:19:18.384 11874 11903 E godot   :    at: _call_function (core/object/message_queue.cpp:220)
-11-05 09:19:18.395 11874 11903 I godot   : EXPORT_OBSERVE w6-remount id=-9223372006924221022 created=1 died=false alive=true refs=1 prev=0 prevAlive=false
-11-05 09:19:18.400 11874 11903 I godot   : EXPORT_OBSERVE w6-doomed id=-9223372006873889374 created=1 died=false alive=true refs=1 prev=0 prevAlive=false
-11-05 09:19:18.408 11874 11903 I godot   : EXPORT_OBSERVE w7-list id=-9223372006840334947 created=1 added=2 died=false alive=true
-11-05 09:19:18.430 11874 11903 I godot   : EXPORT_OBSERVE w7-map id=-9223372006756448862 created=1 added=2 died=false alive=true
-11-05 09:19:18.470 11874 11903 I godot   : EXPORT_OBSERVE w8 id=-9223372006639008350 died=false held=true dead=true
-11-05 09:19:18.478 11874 11903 I godot   : EXPORT_OBSERVE w9 id=-9223372006588676702 died=false held=true dead=true
-11-05 09:19:18.484 11874 11903 I godot   : EXPORT_OBSERVE w10 first=-9223372006538345054 second=-9223372006521567843 firstDied=false firstHeld=true firstDead=true secondAlive=true secondBefore=2 secondDied=false secondHeld=true secondDead=true
-11-05 09:19:18.492 11874 11903 I godot   : EXPORT_OBSERVE w11 first=-9223372006471236195 second=-9223372006454458974 firstDied=false secondDied=false bothHeld=true firstDead=true secondAlive=true secondDead=true
-11-05 09:19:18.498 11874 11903 I godot   : EXPORT_OBSERVE w12 one=-9223372006404127326 oneDied=false oneHeld=true oneDead=true twoDied=false twoHeld=true threeDied=false threeHeld=true twoDead=true threeDead=true
-11-05 09:19:18.507 11874 11903 I godot   : EXPORT_OBSERVE w12b id=-9223372006320241244 died=false before=1 alive=true refs=1
-11-05 09:19:18.514 11874 11903 I godot   : EXPORT_OBSERVE w10b id=-9223372006269909596 died=false before=1 alive=true refs=1
-11-05 09:19:18.523 11874 11903 I godot   : EXPORT_OBSERVE w13 id=-9223372006219577948 added=1 died=true dead=true
-11-05 09:19:18.528 11874 11903 I godot   : EXPORT_OBSERVE w15 id=-9223372006169246300 listSame=true mapSame=true againSame=true throughAlias=1 died=false alive=true
-11-05 09:19:18.536 11874 11903 I godot   : EXPORT_OBSERVE w16 deadId=-9223372006068583011 liveId=-9223372006085360220 deadDied=true liveDied=false refused=yes size=1 liveAlive=true liveRefs=1
-11-05 09:19:18.543 11874 11903 I godot   : EXPORT_OBSERVE w17 deadId=-9223372006001474147 liveId=-9223372006018251356 deadDied=true liveDied=false before=1 after=1 same=true liveAlive=true liveRefs=1
-11-05 09:19:18.551 11874 11903 I godot   : EXPORT_OBSERVE w18 id=-9223372005951142492 mapId=-9223372005934365283 died=false mapDied=false listSame=true mapSame=true size=1 mapSize=1 alive=true mapAlive=true refs=1 mapRefs=1
-11-05 09:19:18.562 11874 11903 I godot   : EXPORT_OBSERVE w19 id=-9223372005850479203 secondId=-9223372005833701980 died=false secondDied=false alive=true secondAlive=true size=2 refs=1 secondRefs=1
-11-05 09:19:18.584 11874 11903 I godot   : EXPORT_OBSERVE w20 id=-9223372005733038691 died=false alive=true size=1 refs=1
-11-05 09:19:18.676 11874 11903 I godot   : EXPORT_PROBE_BEGIN=created=1 freed=0 instance_create=0 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=0 table_miss=0 hits= miss_names= arg_reads=0 dispatch_error=0 instances_alive=0 err_invalid_method=0 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=0 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=0 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_handout_live=0 conn_slot_bad=0 cb
-11-05 09:19:18.676 11874 11903 I godot   : EXPORT_PROBE_END=created=137 freed=135 instance_create=13 instance_create_fail=0 base_refused=0 instance_free=13 notification=111 ready=6 last_notification=3 has_method=40 call=489 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=96 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=126 table_miss=399 hits=kotlin_alias_add_dead:1,kotlin_alias_identity:1,kotlin_allies_text:3,kotlin_anchor_id:1,kotlin_buddies_text:3,kotlin_clear_style:2,kotlin_connect_clear_style:2,kotlin_expression_also_add:1,kotlin_expression_also_clear:1,kotlin_generic_alias_add:1,kotlin_hit:4,kotlin_hold_style_direct:1,kotlin_keep_style_direct:1,kotlin_pack_add:1,kotlin_pack_begin:8,kotlin_pack_remove_last:7,kotlin_pack_text:6,kotlin_queue_size:3,kotlin_queue_sum:3,kotlin_rates_size:2,kotlin_rates_sum:2,kotlin_seed_clear:1,kotlin_seed_take:1,kotlin_set_pack:2,kotlin_set_styles:2,kotlin_state:20,kotlin_style_id:3,kotlin_style_refs_safe:3,kotlin_styles_begin:6,kotlin_styles_put:1,kotlin_styles_remove:4,kotlin_styles_text
-11-05 09:19:18.676 11874 11903 I godot   : EXPORT_RESULT failures=0
-11-05 09:19:18.676 11874 11903 I godot   : EXPORT_OK
-11-05 09:19:18.676 11874 11903 I godot   : PROBE_REQUEST channel=argv scene=export_probe
-11-05 09:19:18.825 11874 11903 I godot   : PROBE_CLEANUP scene=export_probe failures=0
-11-05 09:19:18.832 11874 11903 I Konan_main: [godot-kotlin] automatic Kotlin resource loader stopped: created=2 freed=2
-11-05 09:19:18.833 11874 11903 I Konan_main: [godot-kotlin] script counters: created=138 freed=138 instance_create=13 instance_create_fail=0 base_refused=0 instance_free=13 notification=111 ready=6 last_notification=3 has_method=40 call=489 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=96 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=126 table_miss=399 hits=kotlin_alias_add_dead:1,kotlin_alias_identity:1,kotlin_allies_text:3,kotlin_anchor_id:1,kotlin_buddies_text:3,kotlin_clear_style:2,kotlin_connect_clear_style:2,kotlin_expression_also_add:1,kotlin_expression_also_clear:1,kotlin_generic_alias_add:1,kotlin_hit:4,kotlin_hold_style_direct:1,kotlin_keep_style_direct:1,kotlin_pack_add:1,kotlin_pack_begin:8,kotlin_pack_remove_last:7,kotlin_pack_text:6,kotlin_queue_size:3,kotlin_queue_sum:3,kotlin_rates_size:2,kotlin_rates_sum:2,kotlin_seed_clear:1,kotlin_seed_take:1,kotlin_set_pack:2,kotlin_set_styles:2,kotlin_state:20,kotlin_style_id:3,kotlin_style_refs_safe:3,kotlin_styles_begin:6,kotlin_styles_put:1,kotlin_styles_remove:4,kot
-11-05 09:19:18.833 11874 11903 I Konan_main: [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=27 thread_enter=0 thread_exit=0 name_calls=2 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
-11-05 09:19:18.833 11874 11903 I Konan_main: [godot-kotlin] unregister_script_language returned 0
-11-05 09:19:18.849 11874 11903 V Godot   : OnGodotTerminating
+11-05 09:29:57.106 14793 14793 V Godot   : Initializing Godot plugin registry
+11-05 09:29:57.116 14793 14793 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=export_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+11-05 09:29:57.138 14793 14793 V Godot   : Godot native layer initialization completed: true
+11-05 09:29:57.139 14793 14793 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=export_probe, --xr-mode, off, --fullscreen]
+11-05 09:29:57.189 14793 14793 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+11-05 09:29:57.192 14793 14793 V Godot   : Godot native layer setup completed
+11-05 09:29:57.193 14793 14793 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (0715e13f-cb46-4b47-800f-db8953cfd7f7 id=0x7f07002c)
+11-05 09:29:57.205 14793 14793 D Godot   : Render view should be transparent: false
+11-05 09:29:57.206 14793 14793 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
+11-05 09:29:57.206 14793 14793 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
+11-05 09:29:57.206 14793 14793 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+11-05 09:29:57.206 14793 14793 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+11-05 09:29:57.218 14793 14793 V Godot   : OnStart: GodotFragment{d4f9531} (0715e13f-cb46-4b47-800f-db8953cfd7f7 id=0x7f07002c)
+11-05 09:29:57.220 14793 14793 V Godot   : OnResume: GodotFragment{d4f9531} (0715e13f-cb46-4b47-800f-db8953cfd7f7 id=0x7f07002c)
+11-05 09:29:57.316 14793 14819 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+11-05 09:29:57.446 14793 14819 E godot   : WARNING: Failed to load cached shader, recompiling.
+11-05 09:29:57.446 14793 14819 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
+11-05 09:29:58.485 14793 14819 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
+11-05 09:29:58.492 14793 14819 I godot   :
+11-05 09:29:58.549 14793 14819 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+11-05 09:29:58.550 14793 14819 I Konan_main: [godot-kotlin] registered NativeHello
+11-05 09:29:58.550 14793 14819 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
+11-05 09:29:58.550 14793 14819 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
+11-05 09:29:58.550 14793 14819 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
+11-05 09:29:58.551 14793 14819 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+11-05 09:29:58.552 14793 14819 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+11-05 09:29:58.552 14793 14819 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
+11-05 09:29:58.552 14793 14819 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+11-05 09:29:58.552 14793 14819 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+11-05 09:29:58.552 14793 14819 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+11-05 09:29:58.553 14793 14819 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
+11-05 09:29:58.656 14793 14819 V Godot   : OnGodotSetupCompleted
+11-05 09:29:58.656 14793 14819 I godot   : PROBE_REQUEST channel=argv scene=export_probe
+11-05 09:29:58.674 14793 14819 I godot   : EXPORT_BEGIN godot=4.8-beta2 (official)
+11-05 09:29:59.250 14793 14819 I godot   : EXPORT_SAVED_TEXT<<<
+11-05 09:29:59.250 14793 14819 I godot   : [gd_scene format=3]
+11-05 09:29:59.250 14793 14819 I godot   :
+11-05 09:29:59.250 14793 14819 I godot   : [ext_resource type="Script" path="res://scripts/export_holder.kt" id="1"]
+11-05 09:29:59.250 14793 14819 I godot   :
+11-05 09:29:59.250 14793 14819 I godot   : [sub_resource type="LabelSettings" id="LabelSettings_eumue"]
+11-05 09:29:59.250 14793 14819 I godot   :
+11-05 09:29:59.250 14793 14819 I godot   : [sub_resource type="LabelSettings" id="LabelSettings_pgh70"]
+11-05 09:29:59.250 14793 14819 I godot   :
+11-05 09:29:59.250 14793 14819 I godot   : [sub_resource type="LabelSettings" id="LabelSettings_efxt5"]
+11-05 09:29:59.250 14793 14819 I godot   :
+11-05 09:29:59.250 14793 14819 I godot   : [sub_resource type="LabelSettings" id="LabelSettings_ylotf"]
+11-05 09:29:59.250 14793 14819 I godot   :
+11-05 09:29:59.250 14793 14819 I godot   : [node name="Bag" type="Node2D" unique_id=1642031241 node_paths=PackedStringArray("target", "anchor", "allies", "buddies")]
+11-05 09:29:59.250 14793 14819 I godot   : script = ExtResource("1")
+11-05 09:29:59.250 14793 14819 I godot   : label = "saved"
+11-05 09:29:59.250 14793 14819 I godot   : count = 21
+11-05 09:29:59.250 14793 14819 I godot   : ratio = 0.25
+11-05 09:29:59.250 14793 14819 I godot   : armed = false
+11-05 09:29:59.250 14793 14819 I godot   : target = NodePath("A")
+11-05 09:29:59.250 14793 14819 I godot   : anchor = NodePath("B")
+11-05 09:29:59.250 14793 14819 I godot   : style = SubResource("LabelSettings_eumue")
+11-05 09:29:59.250 14793 14819 I godot   : queue = Array[int]([7, 8])
+11-05 09:29:59.250 14793 14819 I godot   : rates = Dictionary[String, float]({
+11-05 09:29:59.250 14793 14819 I godot   : "x": 1.5
+11-05 09:29:59.250 14793 14819 I godot   : })
+11-05 09:29:59.250 14793 14819 I godot   : allies = [NodePath("A"), NodePath("C")]
+11-05 09:29:59.250 14793 14819 I godot   : pack = Array[RefCounted]([SubResource("LabelSettings_pgh70"), SubResource("LabelSettings_efxt5")])
+11-05 09:29:59.250 14793 14819 I godot   : buddies = {
+11-05 09:29:59.250 14793 14819 I godot   : "lead": NodePath("A"),
+11-05 09:29:59.250 14793 14819 I godot   : "rear": NodePath("C")
+11-05 09:29:59.250 14793 14819 I godot   : }
+11-05 09:29:59.250 14793 14819 I godot   : styles = Dictionary[String, RefCounted]({
+11-05 09:29:59.250 14793 14819 I godot   : "k": SubResource("LabelSettings_ylotf")
+11-05 09:29:59.250 14793 14819 I godot   : })
+11-05 09:29:59.250 14793 14819 I godot   :
+11-05 09:29:59.250 14793 14819 I godot   : [node name="A" type="Node2D"
+11-05 09:29:59.250 14793 14819 I godot   : EXPORT_SAVED_TEXT>>>
+11-05 09:29:59.304 14793 14819 I godot   : EXPORT_REOPENED_STATE=id=28470936992 script=ExportHolder hits=0 calls=0 label=saved count=21 ratio=0.25 armed=false target=28487714216 anchor=28504491431 style=-9223372008484502106 refs=2 queue=2:15 rates=1:1.5 allies=28487714216-28521268649 pack=-9223372008467724891/2--9223372008450947678/2 buddies=lead:28487714216-rear:28521268649 styles=k:-9223372008434170463/2
+11-05 09:29:59.372 14793 14819 V Godot   : OnGodotMainLoopStarted
+11-05 09:29:59.535 14793 14819 I godot   : EXPORT_OBSERVE w1 id=-9223372007444314724 before=1 alive=false after=-1 field=0
+11-05 09:29:59.542 14793 14819 I godot   : EXPORT_OBSERVE w2 id=-9223372007360428639 created=1 died=false alive=true refs=1 prev=-9223372007393983076 prevAlive=false
+11-05 09:29:59.565 14793 14819 I godot   : EXPORT_OBSERVE w2-self id=-9223372007360428639 before=1 alive=true refs=1
+11-05 09:29:59.569 14793 14819 I godot   : EXPORT_OBSERVE w2-clear id=-9223372007360428639 before=1 alive=false after=-1 field=0
+11-05 09:29:59.577 14793 14819 I godot   : EXPORT_OBSERVE w3-list id=-9223372007226210911 created=1 added=2 died=false heldAlive=true held=1 dead=true
+11-05 09:29:59.582 14793 14819 I godot   : EXPORT_OBSERVE w3-map id=-9223372007175879263 created=1 added=2 died=false heldAlive=true held=1 dead=true
+11-05 09:29:59.590 14793 14819 I godot   : EXPORT_OBSERVE w4 id=-9223372007125547615 died=false before=true after=false field=0
+11-05 09:29:59.600 14793 14819 I Konan_main: [godot-kotlin] Kotlin script ExportHolder.kotlin_write_then_fail failed: deliberate throw after a write
+11-05 09:29:59.602 14793 14819 E godot   : ERROR: Error calling deferred method: 'Node2D(export_holder.kt)::kotlin_write_then_fail': Method not found.
+11-05 09:29:59.602 14793 14819 E godot   :    at: _call_function (core/object/message_queue.cpp:220)
+11-05 09:29:59.614 14793 14819 I godot   : EXPORT_OBSERVE w6-remount id=-9223372006924221022 created=1 died=false alive=true refs=1 prev=0 prevAlive=false
+11-05 09:29:59.619 14793 14819 I godot   : EXPORT_OBSERVE w6-doomed id=-9223372006873889374 created=1 died=false alive=true refs=1 prev=0 prevAlive=false
+11-05 09:29:59.628 14793 14819 I godot   : EXPORT_OBSERVE w7-list id=-9223372006840334947 created=1 added=2 died=false alive=true
+11-05 09:29:59.647 14793 14819 I godot   : EXPORT_OBSERVE w7-map id=-9223372006756448862 created=1 added=2 died=false alive=true
+11-05 09:29:59.688 14793 14819 I godot   : EXPORT_OBSERVE w8 id=-9223372006639008350 died=false held=true dead=true
+11-05 09:29:59.697 14793 14819 I godot   : EXPORT_OBSERVE w9 id=-9223372006588676702 died=false held=true dead=true
+11-05 09:29:59.703 14793 14819 I godot   : EXPORT_OBSERVE w10 first=-9223372006538345054 second=-9223372006521567843 firstDied=false firstHeld=true firstDead=true secondAlive=true secondBefore=2 secondDied=false secondHeld=true secondDead=true
+11-05 09:29:59.711 14793 14819 I godot   : EXPORT_OBSERVE w11 first=-9223372006471236195 second=-9223372006454458974 firstDied=false secondDied=false bothHeld=true firstDead=true secondAlive=true secondDead=true
+11-05 09:29:59.717 14793 14819 I godot   : EXPORT_OBSERVE w12 one=-9223372006404127326 oneDied=false oneHeld=true oneDead=true twoDied=false twoHeld=true threeDied=false threeHeld=true twoDead=true threeDead=true
+11-05 09:29:59.726 14793 14819 I godot   : EXPORT_OBSERVE w12b id=-9223372006320241244 died=false before=1 alive=true refs=1
+11-05 09:29:59.732 14793 14819 I godot   : EXPORT_OBSERVE w10b id=-9223372006269909596 died=false before=1 alive=true refs=1
+11-05 09:29:59.742 14793 14819 I godot   : EXPORT_OBSERVE w13 id=-9223372006219577948 added=1 died=true dead=true
+11-05 09:29:59.747 14793 14819 I godot   : EXPORT_OBSERVE w15 id=-9223372006169246300 listSame=true mapSame=true againSame=true throughAlias=1 died=false alive=true
+11-05 09:29:59.756 14793 14819 I godot   : EXPORT_OBSERVE w16 deadId=-9223372006068583011 liveId=-9223372006085360220 deadDied=true liveDied=false refused=yes size=1 liveAlive=true liveRefs=1
+11-05 09:29:59.763 14793 14819 I godot   : EXPORT_OBSERVE w17 deadId=-9223372006001474147 liveId=-9223372006018251356 deadDied=true liveDied=false before=1 after=1 same=true liveAlive=true liveRefs=1
+11-05 09:29:59.771 14793 14819 I godot   : EXPORT_OBSERVE w18 id=-9223372005951142492 mapId=-9223372005934365283 died=false mapDied=false listSame=true mapSame=true size=1 mapSize=1 alive=true mapAlive=true refs=1 mapRefs=1
+11-05 09:29:59.782 14793 14819 I godot   : EXPORT_OBSERVE w19 id=-9223372005850479203 secondId=-9223372005833701980 died=false secondDied=false alive=true secondAlive=true size=2 refs=1 secondRefs=1
+11-05 09:29:59.804 14793 14819 I godot   : EXPORT_OBSERVE w20 id=-9223372005733038691 died=false alive=true size=1 refs=1
+11-05 09:29:59.892 14793 14819 I godot   : EXPORT_PROBE_BEGIN=created=1 freed=0 instance_create=0 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=0 table_miss=0 hits= miss_names= arg_reads=0 dispatch_error=0 instances_alive=0 err_invalid_method=0 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=0 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=0 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_handout_live=0 conn_slot_bad=0 cb
+11-05 09:29:59.892 14793 14819 I godot   : EXPORT_PROBE_END=created=137 freed=135 instance_create=13 instance_create_fail=0 base_refused=0 instance_free=13 notification=111 ready=6 last_notification=3 has_method=40 call=489 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=96 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=126 table_miss=399 hits=kotlin_alias_add_dead:1,kotlin_alias_identity:1,kotlin_allies_text:3,kotlin_anchor_id:1,kotlin_buddies_text:3,kotlin_clear_style:2,kotlin_connect_clear_style:2,kotlin_expression_also_add:1,kotlin_expression_also_clear:1,kotlin_generic_alias_add:1,kotlin_hit:4,kotlin_hold_style_direct:1,kotlin_keep_style_direct:1,kotlin_pack_add:1,kotlin_pack_begin:8,kotlin_pack_remove_last:7,kotlin_pack_text:6,kotlin_queue_size:3,kotlin_queue_sum:3,kotlin_rates_size:2,kotlin_rates_sum:2,kotlin_seed_clear:1,kotlin_seed_take:1,kotlin_set_pack:2,kotlin_set_styles:2,kotlin_state:20,kotlin_style_id:3,kotlin_style_refs_safe:3,kotlin_styles_begin:6,kotlin_styles_put:1,kotlin_styles_remove:4,kotlin_styles_text
+11-05 09:29:59.893 14793 14819 I godot   : EXPORT_RESULT failures=0
+11-05 09:29:59.893 14793 14819 I godot   : EXPORT_OK
+11-05 09:29:59.893 14793 14819 I godot   : PROBE_REQUEST channel=argv scene=export_probe
+11-05 09:30:00.042 14793 14819 I godot   : PROBE_CLEANUP scene=export_probe failures=0
+11-05 09:30:00.049 14793 14819 I Konan_main: [godot-kotlin] automatic Kotlin resource loader stopped: created=2 freed=2
+11-05 09:30:00.049 14793 14819 I Konan_main: [godot-kotlin] script counters: created=138 freed=138 instance_create=13 instance_create_fail=0 base_refused=0 instance_free=13 notification=111 ready=6 last_notification=3 has_method=40 call=489 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=96 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=126 table_miss=399 hits=kotlin_alias_add_dead:1,kotlin_alias_identity:1,kotlin_allies_text:3,kotlin_anchor_id:1,kotlin_buddies_text:3,kotlin_clear_style:2,kotlin_connect_clear_style:2,kotlin_expression_also_add:1,kotlin_expression_also_clear:1,kotlin_generic_alias_add:1,kotlin_hit:4,kotlin_hold_style_direct:1,kotlin_keep_style_direct:1,kotlin_pack_add:1,kotlin_pack_begin:8,kotlin_pack_remove_last:7,kotlin_pack_text:6,kotlin_queue_size:3,kotlin_queue_sum:3,kotlin_rates_size:2,kotlin_rates_sum:2,kotlin_seed_clear:1,kotlin_seed_take:1,kotlin_set_pack:2,kotlin_set_styles:2,kotlin_state:20,kotlin_style_id:3,kotlin_style_refs_safe:3,kotlin_styles_begin:6,kotlin_styles_put:1,kotlin_styles_remove:4,kot
+11-05 09:30:00.049 14793 14819 I Konan_main: [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=27 thread_enter=0 thread_exit=0 name_calls=2 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+11-05 09:30:00.049 14793 14819 I Konan_main: [godot-kotlin] unregister_script_language returned 0
+11-05 09:30:00.066 14793 14819 V Godot   : OnGodotTerminating
 DEVELOPMENT_EXIT_CODE=0
