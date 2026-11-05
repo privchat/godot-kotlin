@@ -52,6 +52,13 @@ annotation class Rpc(
     val channel: Int = 0,
 )
 
+/**
+ * P5-36 — an Inspector button that calls this method in the editor: GDScript's `@export_tool_button`, C#'s
+ * `[ExportToolButton]`. Only on a [Tool] script, only on a method without parameters; [icon] names an editor icon.
+ */
+@Target(AnnotationTarget.FUNCTION)
+annotation class ExportToolButton(val text: String, val icon: String = "")
+
 /** The `res://` icon a global class shows in the editor (P1-8) — GDScript's `@icon`, C#'s `[Icon]`. */
 @Target(AnnotationTarget.CLASS)
 annotation class Icon(val path: String)

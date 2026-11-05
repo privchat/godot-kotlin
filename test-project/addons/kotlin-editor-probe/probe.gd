@@ -259,6 +259,20 @@ func _verify_tool() -> void:
 		_check(script != null and script.can_instantiate(), "a tool script cannot instantiate in the editor")
 		var state := str(node.call("kotlin_state"))
 		print("EDITOR_TOOL_STATE=", state)
+		# P5-36 — the tool button: CALLABLE + PROPERTY_HINT_TOOL_BUTTON + EDITOR-only, a method Callable on the node.
+		var button_info := {}
+		for property in node.get_property_list():
+			if property["name"] == "kotlin_bump":
+				button_info = property
+		_check(button_info.get("type") == TYPE_CALLABLE and button_info.get("hint") == PROPERTY_HINT_TOOL_BUTTON
+				and button_info.get("hint_string") == "Bump,Add" and button_info.get("usage") == PROPERTY_USAGE_EDITOR,
+			"the tool button metadata is %s" % str(button_info))
+		var action = node.get("kotlin_bump")
+		_check(action is Callable and action.is_valid() and action.get_method() == &"kotlin_bump" and action.get_object() == node,
+			"the tool button value is %s" % str(action))
+		if action is Callable and action.is_valid():
+			action.call()
+		_check(int(node.call("kotlin_bumped")) == 1, "calling the tool button's Callable did not run Kotlin")
 		_check(state == "script=ToolStore enter=1 ready=1 label=from-scene", "the tool instance answered %s" % state)
 		var processed_before := int(node.call("kotlin_processed"))
 		for i in 10:
@@ -802,7 +816,7 @@ func _gui_phase() -> void:
 	await _frames(10)
 	var root := Node2D.new()
 	root.name = "EditorGui"
-	for spec in [["Player", "res://scripts/player.kt"], ["Holder", "res://scripts/export_holder.kt"], ["Loadout", "res://scripts/loadout.kt"]]:
+	for spec in [["Player", "res://scripts/player.kt"], ["Holder", "res://scripts/export_holder.kt"], ["Loadout", "res://scripts/loadout.kt"], ["Tool", "res://scripts/tool_store.kt"]]:
 		var node := Node2D.new()
 		node.name = spec[0]
 		root.add_child(node)
@@ -838,7 +852,7 @@ func _gui_phase() -> void:
 	await _until(func(): return not fs.is_scanning(), 1200)
 	await _frames(30)
 	var first_root := get_editor_interface().get_edited_scene_root()
-	for step in [_gui_connect, _gui_resource_picker, _gui_node_picker, _gui_array_rows, _gui_scalars]:
+	for step in [_gui_connect, _gui_resource_picker, _gui_node_picker, _gui_array_rows, _gui_scalars, _gui_tool_button]:
 		await _until(func(): return not fs.is_scanning(), 1200)
 		var current_root := get_editor_interface().get_edited_scene_root()
 		if current_root != first_root:
@@ -1252,6 +1266,29 @@ func _gui_scalars(edited: Node) -> void:
 	await _shortcut(KEY_Z, true, true)
 	await _until(func(): return loadout.get("stance") == 2)
 	_check(loadout.get("stance") == 2, "Shift+Cmd+Z did not redo the stance choice: %s" % str(loadout.get("stance")))
+
+# P5-36 — the tool button drawn by the Inspector for `@ExportToolButton`, clicked like a person would.
+func _gui_tool_button(edited: Node) -> void:
+	var tool := edited.get_node("Tool")
+	get_editor_interface().edit_node(tool)
+	await _frames(10)
+	var find := func() -> Button:
+		for b in get_editor_interface().get_inspector().find_children("*", "Button", true, false):
+			if b.is_visible_in_tree() and b.text == "Bump":
+				return b
+		return null
+	await _until(func(): return find.call() != null)
+	var button: Button = find.call()
+	_check(button != null, "the Inspector shows no Bump button for the tool script")
+	if button == null:
+		return
+	get_editor_interface().get_inspector().ensure_control_visible(button)
+	await _frames(5)
+	var before := int(tool.call("kotlin_bumped"))
+	await _gui_click(button)
+	await _until(func(): return int(tool.call("kotlin_bumped")) == before + 1)
+	print("EDITOR_GUI tool button bumped ", before, " -> ", tool.call("kotlin_bumped"))
+	_check(int(tool.call("kotlin_bumped")) == before + 1, "clicking Bump did not run kotlin_bump")
 
 func _gui_done() -> void:
 	print("EDITOR_GUI_RESULT failures=", failures)

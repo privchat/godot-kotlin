@@ -5,6 +5,7 @@
 package test.project
 
 import godot.scripting.Export
+import godot.scripting.ExportToolButton
 import godot.scripting.GodotScript
 import godot.scripting.Tool
 
@@ -31,6 +32,16 @@ class ToolStore : GodotScript() {
     }
 
     fun kotlin_processed(): Long = processed
+
+    // P5-36 — an Inspector button (GDScript's `@export_tool_button`) that runs this method in the editor.
+    var bumped = 0L
+
+    @ExportToolButton("Bump", "Add")
+    fun kotlin_bump() {
+        bumped += 1L
+    }
+
+    fun kotlin_bumped(): Long = bumped
 
     fun kotlin_state(): String = "script=ToolStore enter=$enterCount ready=$readyCount label=$label"
 }

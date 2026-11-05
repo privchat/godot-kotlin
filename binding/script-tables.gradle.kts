@@ -348,6 +348,9 @@ class ParsedMethod(
      */
     var rpc: RpcSpec? = null
 
+    /** P5-36 — `@ExportToolButton("text"[, "icon"])`: the Inspector button's hint string, or null. */
+    var toolButton: String? = null
+
     /**
      * The `vararg` parameter, which [parseFunction] only ever accepts as the last one, or null.
      *
@@ -3241,7 +3244,7 @@ val modifierWords = setOf(
  * `@GlobalClass` and `@Rpc` are not inert — each asks the engine for something — so they stay refused until the
  * feature exists rather than parsing as a no-op the author believes worked.
  */
-val knownAnnotations = setOf("Export", "Signal", "GlobalClass", "Icon", "Tool", "Rpc")
+val knownAnnotations = setOf("Export", "Signal", "GlobalClass", "Icon", "Tool", "Rpc", "ExportToolButton")
 
 /**
  * The two annotations that describe a whole script class rather than one of its members (P1-8): `@GlobalClass`
@@ -5142,6 +5145,31 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                 annotations.firstOrNull { it.name == "Rpc" }?.let { rpcAnnotation ->
                     method.rpc = readRpc(body, rpcAnnotation, method.name) ?: return null
                 }
+                // P5-36 — GDScript's `@export_tool_button`: an Inspector button that calls this method. Like GDScript,
+                // only on a tool script (the call needs a real instance in the editor) and only a method the button
+                // can call with nothing.
+                annotations.firstOrNull { it.name == "ExportToolButton" }?.let { button ->
+                    val anchor = if (button.at >= 0) body.toks[button.at] else parsed.nameToken
+                    val texts = body.annotationArguments(button).filter { it.kind == TokKind.STR }
+                    val others = body.annotationArguments(button).filter { it.kind != TokKind.STR && it.text != "," }
+                    if (texts.isEmpty() || texts.size > 2 || others.isNotEmpty() || texts.any { !it.plain }) {
+                        body.failAt(anchor, "@ExportToolButton on `${method.name}` takes a plain button text and an " +
+                            "optional icon name: `@ExportToolButton(\"Reset\")` or `@ExportToolButton(\"Reset\", \"Reload\")`")
+                        return null
+                    }
+                    if (!shape.tool) {
+                        body.failAt(anchor, "@ExportToolButton on `${method.name}` needs a `@Tool` script class — the " +
+                            "button calls the method in the editor, where only a tool script has a real instance " +
+                            "(GDScript's `@export_tool_button` has the same rule)")
+                        return null
+                    }
+                    if (method.arguments.isNotEmpty() || signaled) {
+                        body.failAt(anchor, "@ExportToolButton on `${method.name}` needs a method without parameters — " +
+                            "the Inspector calls it with none")
+                        return null
+                    }
+                    method.toolButton = texts.joinToString(",") { body.slice(it).removeSurrounding("\"") }
+                }
                 if (signaled) {
                     if (method.returnType != null) {
                         body.failAt(parsed.nameToken, "a signal declaration must return Unit")
@@ -5295,7 +5323,10 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
 fun ParsedMethod.ownedBy(
     owner: String, fileName: String, line: Int, open: Boolean, overrides: Boolean, final: Boolean,
 ): ParsedMethod =
-    ParsedMethod(name, arguments, returnType, open, overrides, final, owner, fileName, line).also { it.rpc = rpc }
+    ParsedMethod(name, arguments, returnType, open, overrides, final, owner, fileName, line).also {
+        it.rpc = rpc
+        it.toolButton = toolButton
+    }
 
 /** The same for an exported property. */
 fun ParsedProperty.ownedBy(
@@ -5528,7 +5559,10 @@ fun carryInheritedDefaults(leaf: ParsedMethod, ancestor: ParsedMethod): ParsedMe
     return ParsedMethod(
         leaf.name, arguments, leaf.returnType, leaf.open, leaf.overrides, leaf.final, leaf.owner, leaf.fileName,
         leaf.line,
-    ).also { it.rpc = leaf.rpc }
+    ).also {
+        it.rpc = leaf.rpc
+        it.toolButton = leaf.toolButton
+    }
 }
 
 fun describeSignature(method: ParsedMethod): String =
@@ -6069,6 +6103,21 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
     }
     line("    ),")
     line("    properties = listOf(")
+    // P5-36 — one editor-only CALLABLE property per `@ExportToolButton` method: the Inspector draws a button for it
+    // (`EditorInspectorToolButtonPlugin` matches CALLABLE + PROPERTY_HINT_TOOL_BUTTON + EDITOR) and calls the value,
+    // a method Callable on the owner. Not stored, never written.
+    for (method in script.methods.filter { it.toolButton != null }) {
+        line("        ScriptProperty(")
+        line("            name = \"${method.name}\",")
+        line("            type = GDEXTENSION_VARIANT_TYPE_CALLABLE,")
+        line("            hint = PROPERTY_HINT_TOOL_BUTTON,")
+        line("            hintString = \"${method.toolButton}\",")
+        line("            usage = PROPERTY_USAGE_EDITOR,")
+        line("            read = { state -> MethodCallableValue(state.instanceId, \"${method.name}\") },")
+        line("            write = { _, _ -> false },")
+        line("            default = MethodCallableValue(0L, \"${method.name}\"),")
+        line("        ),")
+    }
     for (property in script.properties) {
         val engine = types.getValue(property.type)
         val shape = requireNotNull(exportShape(property.type)) { "no export metadata for ${property.type}" }

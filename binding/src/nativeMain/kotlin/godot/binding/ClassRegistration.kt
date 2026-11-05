@@ -300,6 +300,9 @@ internal const val PROPERTY_HINT_RANGE: UInt = 1u
 /** `PROPERTY_HINT_ENUM` — the third member; `hint_string` is "A:0,B:1", the Inspector's drop-down (P5-14). */
 internal const val PROPERTY_HINT_ENUM: UInt = 2u
 
+/** `PROPERTY_HINT_TOOL_BUTTON` (39 in the pinned dump): a CALLABLE drawn as an Inspector button (P5-36). */
+internal const val PROPERTY_HINT_TOOL_BUTTON: UInt = 39u
+
 /**
  * The three hints an object or container export needs, restated from the same enum
  * ([core/object/property_info.h:41-76](file:///Users/brian/projects/MMORPG/godot/core/object/property_info.h#L41)).

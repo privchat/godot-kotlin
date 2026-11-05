@@ -613,6 +613,16 @@
       "tmp_enum_with_constructor.kt"
     ]
   },
+  "tool-button-not-tool": {
+    "file": "tmp_tool_button_not_tool.kt",
+    "line": 9,
+    "phrase": "needs a `@Tool` script class",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_tool_button_not_tool.kt"
+    ]
+  },
   "wrapped-singleton-parameter": {
     "file": "tmp_wrapped_singleton_parameter.kt",
     "line": 9,

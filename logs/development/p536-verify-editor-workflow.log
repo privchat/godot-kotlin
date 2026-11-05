@@ -1,0 +1,5 @@
+Build and deployment verified: 52fae413f3ab8d20
+editor-workflow-a: passed (editor-workflow-a.png, 395175 B)
+editor-workflow-b: passed (editor-workflow-b.png, 295210 B)
+editor-workflow-run: passed
+verify-editor-workflow: created, edited, undone/redone, connected, saved, reopened and run

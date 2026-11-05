@@ -1345,6 +1345,13 @@ CASE_REFUSALS = [
      "    fun kotlin_take(mode: TmpRichMode): Long = mode.speed\n"
      "}\n",
      "parameter `mode: TmpRichMode` of `kotlin_take` needs a supported type"),
+    # P5-36 — a tool button needs a @Tool script and a method without parameters.
+    ("tool-button-not-tool",
+     "import godot.scripting.ExportToolButton\n"
+     "class TmpToolButtonNotTool : Node2D() {\n"
+     "    @ExportToolButton(\"Go\") fun kotlin_go() {}\n"
+     "}\n",
+     "needs a `@Tool` script class"),
     ("wrapped-singleton-parameter",
      "import godot.api.Engine\n"
      "class TmpWrappedSingletonParameter : GodotScript() {\n"
@@ -3698,7 +3705,7 @@ def verify_editor_build():
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "build"
     env["GODOT_KOTLIN_SHOT_DIR"] = str(LOGS)
     try:
-        output = execute([str(ENGINE), "--editor", "--path", str(PROJECT), "--quit-after", "400000"],
+        output = execute([str(ENGINE), "--editor", "--single-window", "--path", str(PROJECT), "--quit-after", "400000"],
                          "editor-build", env=env, timeout=1500)
     finally:
         if probe_source.exists():
@@ -3745,7 +3752,7 @@ def verify_editor_loop():
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "loop"
     env["GODOT_KOTLIN_SHOT_DIR"] = str(LOGS)
     try:
-        output = execute([str(ENGINE), "--editor", "--path", str(PROJECT), "--quit-after", "400000"],
+        output = execute([str(ENGINE), "--editor", "--single-window", "--path", str(PROJECT), "--quit-after", "400000"],
                          "editor-loop", env=env, timeout=1500)
         # Editor B is the restart editor A asked for: a new process that does not share this pipe. Wait for its
         # report, then for it to be gone, before anything it uses is cleaned up.
@@ -3875,7 +3882,7 @@ def verify_editor_new_script():
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "newscript"
     env["GODOT_KOTLIN_SHOT_DIR"] = str(LOGS)
     try:
-        output = execute([str(ENGINE), "--editor", "--path", str(PROJECT), "--quit-after", "400000"],
+        output = execute([str(ENGINE), "--editor", "--single-window", "--path", str(PROJECT), "--quit-after", "400000"],
                          "editor-new-script", env=env, timeout=1200)
     finally:
         for stale in (source, SCRIPT_COPIES / source.name):
@@ -3911,7 +3918,7 @@ def verify_editor_workflow():
     try:
         for phase in ("a", "b"):
             env["GODOT_KOTLIN_EDITOR_PROBE"] = "workflow_" + phase
-            output = execute([str(ENGINE), "--editor", "--path", str(PROJECT), "--quit-after", "1200"],
+            output = execute([str(ENGINE), "--editor", "--single-window", "--path", str(PROJECT), "--quit-after", "1200"],
                              "editor-workflow-" + phase, env=env, timeout=120)
             marker = f"EDITOR_WORKFLOW_{phase.upper()}_RESULT failures=0"
             if marker not in output or re.search(r"ERROR:|EDITOR_PLACEHOLDER_FAIL|Required virtual method", output):
@@ -3955,6 +3962,12 @@ TASKBAR_PROGRESS_ERROR = re.compile(
     r'\s+at: window_set_taskbar_progress_value \(platform/macos/display_server_macos\.mm:\d+\)\n')
 
 
+# P5-36 — every windowed editor phase runs with `--single-window`. Their clicks are input events pushed into the
+# editor's viewport; with native windows, hover follows the *OS* pointer's window (`Viewport::_update_mouse_over`,
+# `windowmanager_window_over`), so a click landed only while the real mouse happened to rest over the editor. With
+# the dialogs and docks embedded, hover is computed from the event position, and the outcome no longer depends on
+# where the person at this machine left the mouse (`editor-new-script` failed once this way: "a real click on Build
+# Kotlin did not start a build").
 def without_taskbar_progress_error(output, name):
     """Drop one engine-side error pair, and only that one, from a windowed editor phase's output.
 

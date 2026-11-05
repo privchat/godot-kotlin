@@ -115,6 +115,27 @@ internal sealed class PropValue(val type: GDExtensionVariantType) {
     abstract fun writeInto(slot: GDExtensionVariantPtr?): Boolean
 }
 
+/**
+ * P5-36 — a method Callable (`Callable(owner, method)`), the value of an `@ExportToolButton` property. Built with the
+ * engine's own two-argument CALLABLE constructor, so the button calls the method through the ordinary script dispatch.
+ */
+internal class MethodCallableValue(val objectId: Long, val method: String) : PropValue(GDEXTENSION_VARIANT_TYPE_CALLABLE) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean {
+        if (slot == null || objectId == 0L) return false
+        val construct = Gd.variantConstruct ?: return false
+        return memScoped {
+            val target = CValue.Instance(objectId).build(this) ?: return@memScoped false
+            val name = CValue.Name(method).build(this) ?: run { target.destroy(); return@memScoped false }
+            val argv = allocArray<GDExtensionConstVariantPtrVar>(2).also { it[0] = target.pointer; it[1] = name.pointer }
+            val callError = alloc<GDExtensionCallError>()
+            construct.invoke(GDEXTENSION_VARIANT_TYPE_CALLABLE, slot, argv, 2, callError.ptr)
+            target.destroy()
+            name.destroy()
+            callError.error == GDEXTENSION_CALL_OK
+        }
+    }
+}
+
 /** P5-27 — an exported `StringName`: written as a real STRING_NAME Variant. */
 internal class StringNameValue(val value: godot.scripting.StringName) : PropValue(GDEXTENSION_VARIANT_TYPE_STRING_NAME) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean = variantWriteStringName(slot, value.text)
