@@ -1459,11 +1459,12 @@ CASE_REFUSALS = [
      "    @Export var handle: RID = RID(0)\n"
      "}\n",
      "`@Export …: RID` has no Inspector widget on this boundary yet"),
+    # P5-39 — a math struct default is accepted when it is the struct's literal; a malformed one is still refused.
     ("math-parameter-default",
      "class TmpMathParameterDefault : GodotScript() {\n"
-     "    fun kotlin_move(by: Vector2 = Vector2(0.0, 0.0)): Long = 1L\n"
+     "    fun kotlin_move(by: Vector2 = Vector2(0.0)): Long = 1L\n"
      "}\n",
-     "parameter defaults are limited to the four literal families"),
+     "default for `by` of `kotlin_move` must be `Vector2(…)`"),
     ("icon-not-res-path",
      "@Icon(\"/tmp/icon.svg\")\n"
      "class TmpIconNotResPath : GodotScript() {\n"

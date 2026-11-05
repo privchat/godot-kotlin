@@ -319,4 +319,5 @@ ERROR: Failed to open '/Users/brian/projects/MMORPG/godot-kotlin/test-project/ad
 [92m[ DONE ][39m [1mexport[22m
 [0m
 GODOT_KOTLIN_EXPORT skipped_kt_sources=46
+cannot connect to daemon at tcp:5037: Connection refused
 DEVELOPMENT_EXIT_CODE=0

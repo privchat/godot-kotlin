@@ -816,7 +816,7 @@
   "math-parameter-default": {
     "file": "tmp_math_parameter_default.kt",
     "line": 8,
-    "phrase": "parameter defaults are limited to the four literal families",
+    "phrase": "default for `by` of `kotlin_move` must be `Vector2(\u2026)`",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [

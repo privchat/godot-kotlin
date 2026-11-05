@@ -4519,6 +4519,18 @@ fun readParameterDefault(c: Cursor, type: String, parameterName: String, methodN
         c.failAt(token, "default `$spelled` for `$parameterName` of `$methodName` $message")
         return null
     }
+    // P5-39 — a math struct default, `Vector2(1.5, -2.0)`: the same literal an export may default to, substituted at
+    // the call site and published through the struct's own value class.
+    if (type in mathTypes) {
+        if (negative) c.pos--
+        val literal = readMathLiteral(c, type, "default for `$parameterName` of `$methodName`") ?: return null
+        if (!c.isPunct(",") && !c.isPunct(")")) {
+            c.failAt(token, "default for `$parameterName` of `$methodName` is only part of an expression — the table " +
+                "publishes a value it can name without running anything")
+            return null
+        }
+        return literal
+    }
     if (isScriptEnum(type)) {
         if (negative) {
             c.failAt(equals, "default for `$parameterName` of `$methodName` negates an enum entry")
@@ -4550,11 +4562,6 @@ fun readParameterDefault(c: Cursor, type: String, parameterName: String, methodN
         type.startsWith("List<") || type.startsWith("Map<") -> refuse(
             "names a container — the metadata array this value is published into holds plain Variants, and an " +
                 "element would have to be built when the table is built",
-        )
-        type in mathTypes -> refuse(
-            "is a ${type} — a struct default would have to be published as a Variant built when the table is " +
-                "built; parameter defaults are limited to the four literal families for now (an exported property " +
-                "may default to `$type(…)`)",
         )
         type in setOf("StringName", "Callable") -> refuse(
             "has no literal form at all — `&\"x\"` and a callable are expressions, and this table publishes a " +

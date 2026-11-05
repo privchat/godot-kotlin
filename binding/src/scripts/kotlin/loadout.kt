@@ -145,6 +145,9 @@ class Loadout : Node2D() {
 
     fun kotlin_int_math(a: Int, b: Int = 4): Int = a * b
 
+    // P5-39 — a math struct as a parameter default.
+    fun kotlin_offset(by: Vector2 = Vector2(1.5, -2.0)): String = "${by.x},${by.y}"
+
     fun kotlin_float_half(x: Float): Float = x / 2f
 
     fun kotlin_narrow(): String = "lives=$lives pace=$pace"

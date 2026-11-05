@@ -482,6 +482,13 @@ func _group_script_enums() -> void:
 			found_info = entry
 	_check(found_info.has("args") and found_info["args"][0]["type"] == TYPE_OBJECT and found_info["args"][1]["type"] == TYPE_NIL, "H",
 		"the found signal metadata %s" % str(found_info))
+	# P5-39 — a Vector2 parameter default: substituted when omitted, published in the method metadata.
+	_check(loadout.call("kotlin_offset") == "1.5,-2.0" and loadout.call("kotlin_offset", Vector2(3, 4)) == "3.0,4.0", "H",
+		"kotlin_offset answered %s / %s" % [loadout.call("kotlin_offset"), loadout.call("kotlin_offset", Vector2(3, 4))])
+	for entry in loadout.get_method_list():
+		if entry["name"] == "kotlin_offset":
+			_check(entry["default_args"] == [Vector2(1.5, -2.0)] and entry["args"][0]["type"] == TYPE_VECTOR2, "H",
+				"kotlin_offset metadata %s" % str(entry))
 	# Save → reload: the scene file stores the ordinal.
 	var root := Node2D.new()
 	var copy := Node2D.new()
