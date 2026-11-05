@@ -140,6 +140,11 @@ def ensure_editor_import():
     print("Editor import complete: extension cache built")
 
 
+# P5-4 — Gradle steps get 900 s on a warm machine; a clean checkout first downloads Gradle and the Kotlin/Native
+# toolchain (hundreds of MB), which measured longer than that on a slow link. ci.py raises it for clean runs.
+GRADLE_TIMEOUT = int(os.environ.get("GODOT_KOTLIN_BUILD_TIMEOUT", "900"))
+
+
 def java_env():
     env = os.environ.copy()
     fallback = Path("/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home")
@@ -331,7 +336,7 @@ def link_debug(name="build", sources=True):
     """
     tasks = ["linkDebugSharedMacosArm64"] + (["deployScriptSources"] if sources else [])
     execute([str(BINDING / "gradlew"), "-p", str(BINDING), "--console=plain", *tasks], name,
-            env=java_env(), timeout=900)
+            env=java_env(), timeout=GRADLE_TIMEOUT)
 
 
 def build(release=False, staged=False):
@@ -371,7 +376,7 @@ def build(release=False, staged=False):
     else:
         # The deployment task's source-copy dependency also waits for a successful link.
         execute([str(BINDING / "gradlew"), "-p", str(BINDING), "--console=plain", task],
-                "build-release" if release else "build", env=env, timeout=900)
+                "build-release" if release else "build", env=env, timeout=GRADLE_TIMEOUT)
     if digest(built) != digest(deployed):
         raise RuntimeError(f"Deployed {task} dylib differs from the build output")
     originals = {p.name: digest(p) for p in SCRIPT_SOURCES.glob("*.kt")}

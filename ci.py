@@ -32,6 +32,9 @@ def main():
     args = parser.parse_args()
     logs = ROOT / "logs/development"
     logs.mkdir(parents=True, exist_ok=True)
+    # A clean checkout downloads Gradle and the Kotlin/Native toolchain on its first build.
+    import os
+    os.environ.setdefault("GODOT_KOTLIN_BUILD_TIMEOUT", "7200")
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     results = {"commit": head, "steps": []}
     ok = True
