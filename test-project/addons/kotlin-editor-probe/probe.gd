@@ -852,8 +852,15 @@ func _gui_phase() -> void:
 	await _until(func(): return not fs.is_scanning(), 1200)
 	await _frames(30)
 	var first_root := get_editor_interface().get_edited_scene_root()
-	for step in [_gui_connect, _gui_resource_picker, _gui_node_picker, _gui_array_rows, _gui_scalars, _gui_tool_button]:
+	for step in [_gui_connect, _gui_resource_picker, _gui_node_picker, _gui_array_rows, _gui_dictionary_rows, _gui_scalars, _gui_tool_button]:
 		await _until(func(): return not fs.is_scanning(), 1200)
+		# A layout restored late (its open scenes) can bring another scene tab to the front during that scan.
+		var front := get_editor_interface().get_edited_scene_root()
+		if front == null or front.scene_file_path != GUI_SCENE:
+			print("EDITOR_GUI another scene tab came to the front before ", step.get_method(), ": ", front.scene_file_path if front else "none")
+			get_editor_interface().open_scene_from_path(GUI_SCENE)
+			await _until(func(): return get_editor_interface().get_edited_scene_root() != null and get_editor_interface().get_edited_scene_root().scene_file_path == GUI_SCENE)
+			await _frames(10)
 		var current_root := get_editor_interface().get_edited_scene_root()
 		if current_root != first_root:
 			print("EDITOR_GUI the edited scene was reloaded before ", step.get_method())
@@ -1186,6 +1193,160 @@ func _gui_array_rows(edited: Node) -> void:
 
 # P5-34 — scalar edits the way a person makes them (matrix 3.2/3.5/3.6): type a number into `lives`' spin slider and
 # press Enter, pick an entry of `stance`'s enum drop-down with the keyboard, then undo with the editor's own shortcut.
+# Matrix 3.4 — dictionary rows edited through the Inspector the way a person does: unfold the property, type a key and
+# a value into the "New Key"/"New Value" fields, press Add Key/Value Pair, retype an existing row's value, remove the
+# row with its Remove button, and undo with Cmd+Z. `posts` (Map<String, Node?>) then takes a key with an empty value.
+func _dict_property_toggle(path: String) -> Button:
+	var property := _inspector_property(path)
+	if property == null:
+		return null
+	for b in _buttons(property):
+		if b.text.begins_with("Dictionary"):
+			return b
+	return null
+
+func _dict_add_panel(path: String) -> Control:
+	var property := _inspector_property(path)
+	if property == null:
+		return null
+	# The innermost panel holding the button: the property's own frame is a PanelContainer around everything.
+	var found: Control = null
+	for panel in property.find_children("*", "PanelContainer", true, false):
+		if panel.is_visible_in_tree() and _buttons(panel).any(func(b): return b.text == "Add Key/Value Pair"):
+			if found == null or found.is_ancestor_of(panel):
+				found = panel
+	return found
+
+func _visible_line_edits(root: Node) -> Array:
+	return root.find_children("*", "LineEdit", true, false).filter(func(e): return e.is_visible_in_tree())
+
+func _retype(edit: LineEdit, text: String) -> void:
+	get_editor_interface().get_inspector().ensure_control_visible(edit)
+	await _frames(3)
+	await _gui_click(edit)
+	await _frames(3)
+	await _shortcut(KEY_A, true)
+	await _type_text(text)
+	await _shortcut(KEY_ENTER)
+	await _frames(3)
+
+func _gui_dictionary_rows(edited: Node) -> void:
+	var loadout := edited.get_node("Loadout")
+	get_editor_interface().edit_node(loadout)
+	await _frames(10)
+	await _until(func(): return _dict_property_toggle("nicknames") != null)
+	var toggle := _dict_property_toggle("nicknames")
+	_check(toggle != null, "the Inspector shows no Dictionary[...] button for `nicknames`")
+	if toggle == null:
+		return
+	get_editor_interface().get_inspector().ensure_control_visible(toggle)
+	await _frames(5)
+	await _gui_click(toggle)
+	await _until(func(): return _dict_add_panel("nicknames") != null)
+	var panel := _dict_add_panel("nicknames")
+	_check(panel != null, "unfolding `nicknames` shows no Add Key/Value Pair panel")
+	if panel == null:
+		return
+	var fields := _visible_line_edits(panel)
+	_check(fields.size() == 2, "the new-pair panel has %d text fields, not key and value" % fields.size())
+	if fields.size() != 2:
+		return
+	await _retype(fields[0], "ace")
+	await _retype(_visible_line_edits(_dict_add_panel("nicknames"))[1], "pilot")
+	var add: Button = _buttons(_dict_add_panel("nicknames")).filter(func(b): return b.text == "Add Key/Value Pair")[0]
+	get_editor_interface().get_inspector().ensure_control_visible(add)
+	await _frames(5)
+	await _gui_click(add)
+	await _until(func(): return loadout.get("nicknames").size() == 1)
+	var after_add: Dictionary = loadout.get("nicknames")
+	print("EDITOR_GUI nicknames after Add Key/Value Pair: ", after_add, " value type ", typeof(after_add.get("ace")))
+	_check(after_add.size() == 1 and after_add.get("ace") == &"pilot" and typeof(after_add.get("ace")) == TYPE_STRING_NAME, "Add Key/Value Pair stored %s" % str(after_add))
+	# The row itself: its value field (outside the new-pair panel) is retyped in place.
+	var row_value := func() -> LineEdit:
+		var property := _inspector_property("nicknames")
+		var add_panel := _dict_add_panel("nicknames")
+		if property == null:
+			return null
+		for e in _visible_line_edits(property):
+			if (add_panel == null or not add_panel.is_ancestor_of(e)) and e.text == "pilot":
+				return e
+		return null
+	await _until(func(): return row_value.call() != null)
+	var row: LineEdit = row_value.call()
+	_check(row != null, "the new row shows no `pilot` value field")
+	if row == null:
+		return
+	await _retype(row, "captain")
+	await _until(func(): return loadout.get("nicknames").get("ace") == &"captain")
+	print("EDITOR_GUI nicknames after retyping the row: ", loadout.get("nicknames"))
+	_check(loadout.get("nicknames") == {"ace": &"captain"}, "retyping the row left %s" % str(loadout.get("nicknames")))
+	# A second row, then its Remove button (rows are slots in order; the new-pair panel's own buttons are not rows).
+	await _retype(_visible_line_edits(_dict_add_panel("nicknames"))[0], "bob")
+	await _retype(_visible_line_edits(_dict_add_panel("nicknames"))[1], "x")
+	var add2: Button = _buttons(_dict_add_panel("nicknames")).filter(func(b): return b.text == "Add Key/Value Pair")[0]
+	get_editor_interface().get_inspector().ensure_control_visible(add2)
+	await _frames(5)
+	await _gui_click(add2)
+	await _until(func(): return loadout.get("nicknames").size() == 2)
+	print("EDITOR_GUI nicknames after the second pair: ", loadout.get("nicknames"))
+	_check(loadout.get("nicknames") == {"ace": &"captain", "bob": &"x"}, "the second pair left %s" % str(loadout.get("nicknames")))
+	var row_removes := func() -> Array:
+		var property := _inspector_property("nicknames")
+		var add_panel := _dict_add_panel("nicknames")
+		if property == null:
+			return []
+		return _buttons(property).filter(func(b): return b.get_accessibility_name() == "Remove" and (add_panel == null or not add_panel.is_ancestor_of(b)))
+	await _until(func(): return row_removes.call().size() == 2)
+	var removes: Array = row_removes.call()
+	_check(removes.size() == 2, "two rows show %d Remove buttons" % removes.size())
+	if removes.size() != 2:
+		return
+	get_editor_interface().get_inspector().ensure_control_visible(removes[1])
+	await _frames(5)
+	await _gui_click(removes[1])
+	await _until(func(): return loadout.get("nicknames").size() == 1)
+	print("EDITOR_GUI nicknames after Remove on the second row: ", loadout.get("nicknames"))
+	_check(loadout.get("nicknames") == {"ace": &"captain"}, "Remove on the second row left %s" % str(loadout.get("nicknames")))
+	# The Inspector merges consecutive edits of one property into one undo step (UndoRedo MERGE_ENDS), so Cmd+Z goes
+	# back to before the first pair and Shift+Cmd+Z forward to the last state. Nothing holds focus once the removed
+	# row's button is gone: a click on the property's label gives the shortcut a focused editor, as a person would.
+	var history := get_undo_redo().get_history_undo_redo(get_undo_redo().get_object_history_id(edited))
+	var label_property := _inspector_property("nicknames")
+	await _press_at(label_property.get_viewport(), label_property.get_global_rect().position + Vector2(20, 12))
+	await _frames(5)
+	await _shortcut(KEY_Z, true)
+	await _until(func(): return loadout.get("nicknames").is_empty())
+	print("EDITOR_GUI nicknames after Cmd+Z: ", loadout.get("nicknames"), " history now at ", history.get_current_action_name())
+	_check(loadout.get("nicknames").is_empty(), "Cmd+Z did not undo the merged dictionary edits: %s" % str(loadout.get("nicknames")))
+	await _shortcut(KEY_Z, true, true)
+	await _until(func(): return loadout.get("nicknames").size() == 1)
+	print("EDITOR_GUI nicknames after Shift+Cmd+Z: ", loadout.get("nicknames"))
+	_check(loadout.get("nicknames") == {"ace": &"captain"}, "Shift+Cmd+Z did not redo the dictionary edits: %s" % str(loadout.get("nicknames")))
+	# posts: Map<String, Node?> — a key whose value is left empty is a null slot, as GDScript's Dictionary[String, Node].
+	await _until(func(): return _dict_property_toggle("posts") != null)
+	var posts_toggle := _dict_property_toggle("posts")
+	_check(posts_toggle != null, "the Inspector shows no Dictionary[...] button for `posts`")
+	if posts_toggle == null:
+		return
+	get_editor_interface().get_inspector().ensure_control_visible(posts_toggle)
+	await _frames(5)
+	await _gui_click(posts_toggle)
+	await _until(func(): return _dict_add_panel("posts") != null)
+	var posts_panel := _dict_add_panel("posts")
+	_check(posts_panel != null and _visible_line_edits(posts_panel).size() >= 1, "unfolding `posts` shows no new-key field")
+	if posts_panel == null or _visible_line_edits(posts_panel).is_empty():
+		return
+	await _retype(_visible_line_edits(posts_panel)[0], "gate")
+	var posts_add: Button = _buttons(_dict_add_panel("posts")).filter(func(b): return b.text == "Add Key/Value Pair")[0]
+	get_editor_interface().get_inspector().ensure_control_visible(posts_add)
+	await _frames(5)
+	await _gui_click(posts_add)
+	await _until(func(): return loadout.get("posts").size() == 1)
+	print("EDITOR_GUI posts after Add Key/Value Pair: ", loadout.get("posts"))
+	# A typed Dictionary[String, Node] holds an empty slot as a null Object, as GDScript's does.
+	var posts: Dictionary = loadout.get("posts")
+	_check(posts.size() == 1 and posts.has("gate") and posts["gate"] == null, "posts did not take an empty slot: %s" % str(posts))
+
 func _type_text(text: String) -> void:
 	for ch in text:
 		for pressed in [true, false]:

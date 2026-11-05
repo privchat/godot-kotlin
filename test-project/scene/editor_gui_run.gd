@@ -30,6 +30,10 @@ func _ready() -> void:
 	_check(loadout.call("kotlin_body_name") == "Rider" and loadout.get("body") == scene.get_node("Rider"),
 		"the node-picked body is %s" % loadout.call("kotlin_body_name"))
 	_check(loadout.call("kotlin_squad") == "Rider", "the Inspector-edited squad row is %s" % loadout.call("kotlin_squad"))
+	var nick = loadout.get("nicknames")
+	print("EDITOR_GUI_RUN nicknames=", nick, " posts=", loadout.call("kotlin_posts"))
+	_check(nick == {"ace": &"captain"} and typeof(nick.get("ace")) == TYPE_STRING_NAME, "the Inspector-edited nicknames row is %s" % str(nick))
+	_check(loadout.call("kotlin_posts") == "gate=<empty>", "the Inspector-added posts slot is %s" % loadout.call("kotlin_posts"))
 	scene.queue_free()
 	await get_tree().process_frame
 	_done()
