@@ -16,6 +16,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 
 import dev
 
@@ -102,8 +103,24 @@ def export():
                "pck_bytes": (PRODUCT / "Contents/Resources/Kotlin Dodge.pck").stat().st_size
                if (PRODUCT / "Contents/Resources/Kotlin Dodge.pck").exists() else None,
                "result": [line for line in result.splitlines() if line.startswith("DEMO_")]}
+    # P5-37 (matrix 7.1/7.9) — the same product opened with a real window: what a player sees when they double-click
+    # the app. The first drawn frame is timed from engine start, and the window's own rendered image is checked.
+    window_env = os.environ.copy()
+    window_env["GODOT_KOTLIN_DEMO_WINDOW"] = str(dev.LOGS)
+    shot = dev.LOGS / "demo-window-title.png"
+    shot.unlink(missing_ok=True)
+    started = time.monotonic()
+    windowed = dev.execute([str(binary), "--quit-after", "3000"], "demo-window", env=window_env, timeout=120)
+    window_seconds = round(time.monotonic() - started, 2)
+    first = re.search(r"DEMO_WINDOW first_frame_ms=(\d+) headless=false", windowed)
+    if "DEMO_WINDOW_RESULT failures=0" not in windowed or not first or not shot.exists() or shot.stat().st_size < 3000:
+        raise RuntimeError("demo: the windowed product did not show the title; see logs/development/demo-window.log")
+    summary["window_first_frame_ms"] = int(first.group(1))
+    summary["window_run_seconds"] = window_seconds
     (dev.LOGS / "demo-product.json").write_text(json.dumps(summary, indent=2) + "\n")
     print("demo product:", " / ".join(summary["result"]))
+    print(f"demo window: first frame {first.group(1)} ms after engine start, title captured ({shot.stat().st_size} B), "
+          f"whole windowed run {window_seconds}s")
 
 
 if __name__ == "__main__":

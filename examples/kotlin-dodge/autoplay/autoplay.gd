@@ -13,12 +13,43 @@ extends Node
 var failures := 0
 
 func _ready() -> void:
+	# P5-37 — the windowed product check: the exported app opened with a real window (not --headless). It measures
+	# the first drawn frame since engine start, waits for the Kotlin-built title screen, and captures the window's own
+	# image, so "the app opens and shows the game" is a measurement rather than an assumption.
+	var window_dir := OS.get_environment("GODOT_KOTLIN_DEMO_WINDOW")
+	if window_dir != "":
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		_window_check.call_deferred(window_dir)
+		return
 	if OS.get_environment("GODOT_KOTLIN_DEMO_AUTOPLAY") != "1":
 		queue_free()
 		return
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://kotlin_dodge_best.tres"))
 	_play.call_deferred()
+
+func _window_check(dir: String) -> void:
+	await RenderingServer.frame_post_draw
+	var first_frame_ms := Time.get_ticks_msec()
+	print("DEMO_WINDOW first_frame_ms=", first_frame_ms, " headless=", DisplayServer.get_name() == "headless",
+		" size=", get_window().size, " mode=", DisplayServer.window_get_mode())
+	var title := await _scene_named("Title")
+	_check(title != null, "window", "the title scene never appeared in the window")
+	for i in 10:
+		await RenderingServer.frame_post_draw
+	var image := get_viewport().get_texture().get_image()
+	var colours := {}
+	if image != null:
+		for y in range(0, image.get_height(), 8):
+			for x in range(0, image.get_width(), 8):
+				colours[image.get_pixel(x, y).to_html(false)] = true
+		image.save_png(dir.path_join("demo-window-title.png"))
+	print("DEMO_WINDOW title_ms=", Time.get_ticks_msec(), " image=", image.get_size() if image != null else Vector2i.ZERO,
+		" colours=", colours.size())
+	_check(DisplayServer.get_name() != "headless", "window", "the window check ran headless")
+	_check(image != null and colours.size() >= 3, "window", "the window shows a blank image (%d colours)" % colours.size())
+	print("DEMO_WINDOW_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)
 
 func _check(condition: bool, step: String, detail: String) -> void:
 	if not condition:
