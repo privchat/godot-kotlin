@@ -42,7 +42,7 @@
 | 3.1 | 从编辑器创建 .kt | 部分 | `dev.py verify-editor-new-script` | Create 由按钮 `pressed` 触发（P5-15 的 `--single-window` 注入法尚未用于此对话框） |
 | 3.2 | Inspector 标量属性 | 部分 | `desktop:editor-placeholder-check`；`verify-editor-workflow` | 标量编辑的 Inspector GUI 实点未做（机器写入＋UndoRedo） |
 | 3.3 | Inspector 对象/资源属性 | 完整 | `dev.py verify-editor-gui`（P5-15）；`base_probe` F |  |
-| 3.4 | Inspector 容器属性 | 部分 | `container_export_probe`（P5-18）；`export_probe` e/f | 对象容器拒绝 null 空槽；数组/字典行编辑 GUI 未测 |
+| 3.4 | Inspector 容器属性 | 部分 | `container_export_probe`（P5-18）；`base_probe` F＋`verify-editor-gui` 行编辑（P5-23） | 非可空声明的对象容器仍拒空槽（声明 `List<W?>` 可用）；字典行编辑 GUI 未点 |
 | 3.5 | 提示与默认值 | 部分 | `desktop:editor-placeholder-check` | enum 下拉/range 的 GUI 点选未测 |
 | 3.6 | 撤销重做 | 部分 | `dev.py verify-editor-workflow` | Ctrl-Z/鼠标路径未测（编辑器 API 驱动） |
 | 3.7 | 保存重开 | 完整 | `dev.py verify-editor-workflow`（两进程） |  |
@@ -57,11 +57,11 @@
 | 4.4 | 产物/源码/符号一致 | 完整 | `dev.py check` 部署摘要；`export-macos` UUID 比对 |  |
 | 4.5 | 编辑器打开时重编译 | 完整 | `dev.py verify-editor-rebuild`、`verify-editor-loop` |  |
 | 4.6 | 运行态换码 | 部分 | `dev.py verify-editor-hot-reload`（P5-16） | 只迁移导出属性；运行中游戏不做进程内换码 |
-| 5.1 | 用户源码断点 | 部分 | `dev.py verify-ide-debug`（LLDB） | Godot 自带调试面板断点：GDExtension 侧无法发起中断（需引擎改动） |
-| 5.2 | 单步 | 部分 | `dev.py verify-ide-debug`（LLDB 单步） | 同 5.1 |
+| 5.1 | 用户源码断点 | 部分 | `dev.py verify-debugger-break`（Godot 终端调试器，P5-25）；`verify-ide-debug`（LLDB） | 只在方法声明行（入口）停；编辑器调试面板下断点的 GUI 未测 |
+| 5.2 | 单步 | 部分 | `dev.py verify-debugger-break`（step 进入下一个 Kotlin 方法，P5-25）；`verify-ide-debug` | 单步粒度为方法入口 |
 | 5.3 | 调用栈 | 完整 | `desktop:debugger_probe`；产物同场 |  |
 | 5.4 | 参数/局部变量 | 部分 | `desktop:debugger_probe` B/C | 复合表达式不支持；产物内行号证据弱一档（已点名） |
-| 5.5 | 对象字段展开 | 部分 | `desktop:debugger_probe` B | 嵌套展开（`p_max_subitems`/`p_max_depth`）未做；`_get_member_line` 非真源码行 |
+| 5.5 | 对象字段展开 | 部分 | `desktop:debugger_probe` B（P5-24 嵌套 Array/Dictionary/对象）；`verify-editor-gui` go to method | 非导出 Kotlin 字段不在成员表 |
 | 5.6 | 异常诊断 | 完整 | `desktop:debugger_probe`；产物同场 |  |
 | 5.7 | Godot 调试器/IDE 路径 | 部分 | `desktop:debugger_probe`（机器侧） | 编辑器调试面板 GUI 半未点 |
 | 6.1 | 引用责任 | 完整 | `desktop:refcount_probe` 等 |  |

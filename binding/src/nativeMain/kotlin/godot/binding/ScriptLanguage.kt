@@ -72,7 +72,7 @@ internal object KotlinLanguage {
     }
 
     /** The locked read of [lastScriptError]: a worker thread may be writing it while the debugger reads it. */
-    fun scriptError(): String = withBindingLock { lastScriptError }
+    fun scriptError(): String = withBindingLock { ScriptBreaks.reason ?: lastScriptError }
 
     fun probeState(instance: LanguageInstance?): String = withBindingLock {
         val alt = instance?.alternate == true

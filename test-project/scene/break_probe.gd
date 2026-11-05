@@ -1,0 +1,20 @@
+extends Node
+
+# P5-25 — run by `dev.py verify-debugger-break` under `-d --breakpoints res://scripts/break_store.kt:<line>`: one
+# engine→Kotlin call whose body calls back into GDScript, which calls a second Kotlin method. The debugger session
+# (driven over stdin) decides where this stops; the scene only checks that the calls completed with their results.
+
+var failures := 0
+
+func _ready() -> void:
+	var store = load("res://scripts/break_store.kt").new()
+	store.set("label", "under-debugger")
+	var hook := func(value): return store.call("kotlin_inner", value)
+	var answer: String = store.call("kotlin_outer", "probe", 3, hook)
+	print("BREAK_ANSWER ", answer, " state=", store.call("kotlin_state"))
+	if answer != "outer:probe:3:true":
+		failures += 1
+		print("BREAK_FAIL the calls answered %s" % answer)
+	store.free()
+	print("BREAK_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)

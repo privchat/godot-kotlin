@@ -4007,6 +4007,45 @@ def verify_editor_gui():
     print("verify-editor-gui: connected and assigned through the editor GUI, saved, and run")
 
 
+def verify_debugger_break(log_name="debugger-break"):
+    """P5-25: Godot's own debugger stops in Kotlin (matrix 5.1/5.2).
+
+    The terminal debugger (`-d`) is driven over stdin with a breakpoint on `kotlin_outer`'s declaration line, read
+    from the deployed `break_store.kt` rather than hard-coded. It must stop in the Kotlin frame with its arguments and
+    the script's members; "step" goes to the next executed line (the GDScript lambda the Kotlin body calls), and the
+    next "step" into `kotlin_inner`, with `kotlin_outer` still the caller frame; after "c" the scene completes. The
+    terminal and the editor's debugger panel are two front ends of one `ScriptDebugger::debug` call, which the
+    language reaches through `EngineDebugger.script_debug`.
+    """
+    source = (SCRIPT_COPIES / "break_store.kt").read_text().splitlines()
+    outer = next(i + 1 for i, line in enumerate(source) if "fun kotlin_outer(" in line)
+    inner = next(i + 1 for i, line in enumerate(source) if "fun kotlin_inner(" in line)
+    commands = "bt\nlv\nmv\ns\ns\nbt\nlv\nmv\nc\nc\nc\n"
+    log = LOGS / f"{log_name}.log"
+    result = subprocess.run([str(ENGINE), "--headless", "-d", "-b", f"res://scripts/break_store.kt:{outer}", "--path",
+                             str(PROJECT), "res://scene/break_probe.tscn"], cwd=ROOT, input=commands, text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    log.write_text(result.stdout)
+    out = result.stdout
+    needed = [
+        "Debugger Break, Reason: 'Breakpoint'",
+        f"*Frame 0 - res://scripts/break_store.kt:{outer} in function 'kotlin_outer'",
+        "note: probe\ntimes: 3",
+        "label: under-debugger\nhits: 0",
+        "*Frame 0 - res://scene/break_probe.gd:",
+        f"*Frame 0 - res://scripts/break_store.kt:{inner} in function 'kotlin_inner'\n"
+        f" Frame 1 - res://scripts/break_store.kt:{outer} in function 'kotlin_outer'",
+        "value: 3",
+        "label: under-debugger\nhits: 3",
+        "BREAK_ANSWER outer:probe:3:true",
+        "BREAK_RESULT failures=0",
+    ]
+    missing = [n for n in needed if n not in out]
+    if missing or result.returncode != 0:
+        raise RuntimeError(f"{log_name}: exit {result.returncode}, missing {missing[:2]}; see {log}")
+    print(f"{log_name}: passed (breakpoint at break_store.kt:{outer}, locals/members, step into kotlin_inner:{inner})")
+
+
 def verify_editor_hot_reload():
     """P5-16: an open editor reloads a rebuilt Kotlin library in place.
 
@@ -5521,7 +5560,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -5552,6 +5591,8 @@ def main():
         verify_editor_gui()
     elif args.command == "verify-editor-hot-reload":
         verify_editor_hot_reload()
+    elif args.command == "verify-debugger-break":
+        verify_debugger_break()
     elif args.command == "verify-editor-build":
         verify_editor_build()
     elif args.command == "verify-editor-loop":
@@ -5686,6 +5727,7 @@ def main():
         verify_editor_workflow()
         verify_editor_gui()
         verify_editor_hot_reload()
+        verify_debugger_break()
         verify_editor_build()
         verify_editor_loop()
         verify_editor_new_script()

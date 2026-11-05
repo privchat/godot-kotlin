@@ -1,0 +1,28 @@
+// P5-25 — the target of `dev.py verify-debugger-break`: Godot's own debugger (the terminal debugger under `-d`)
+// stops at a breakpoint on `kotlin_outer`'s declaration line, and a "step" from there stops at the next Kotlin
+// method the engine calls — `kotlin_inner`, reached through a GDScript callable while `kotlin_outer` is still on the
+// stack. Line numbers matter: the driver reads them from this file rather than hard-coding them.
+package test.project
+
+import godot.scripting.Callable
+import godot.scripting.Export
+import godot.scripting.GodotScript
+
+class BreakStore : GodotScript() {
+    @Export var label: String = "breakstore"
+
+    @Export var hits: Long = 0
+
+    fun kotlin_outer(note: String, times: Long, hook: Callable): String {
+        hits += times
+        val inner = hook.callWith(times)
+        return "outer:$note:$times:$inner"
+    }
+
+    fun kotlin_inner(value: Long): String {
+        hits += value
+        return "inner:$value"
+    }
+
+    fun kotlin_state(): String = "script=BreakStore label=$label hits=$hits"
+}

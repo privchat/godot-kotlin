@@ -1790,11 +1790,14 @@ private fun siCall(
                 ),
             )
             val completed = try {
+                // P5-25 — Godot's debugger may stop here (a breakpoint on the declaration line, or a step).
+                ScriptBreaks.enter(answer.method)
                 userBoundary("${instance.scriptClass.name}.${answer.method.name}", false) {
                     answer.method.invoke(instance.state, frame)
                     true
                 }
             } finally {
+                ScriptBreaks.exit()
                 ScriptDebugStack.pop()
             }
             // On the throwing path too: a body that wrote a field and then raised left the same stale lease behind,
