@@ -7,19 +7,19 @@
   "binary": "godot-kotlin-phase1",
   "binary_arch": "arm64",
   "binary_bytes": 72615104,
-  "project_state": "592eae07c7456d098091a05fc8278320e7267349e2967f53a1b6439dd72b6856",
-  "app_kb": 88397,
-  "pck_bytes": 547304,
-  "pck_sha256": "5b927cc448e5feb55463b6f829c27b32a23798a5a8ad8d380b8887c1de2bd314",
+  "project_state": "cc7111258324ac31fbcf56326ad990e84297ce4006478daae7dfb0fd9f94947b",
+  "app_kb": 88476,
+  "pck_bytes": 550660,
+  "pck_sha256": "f4ab7c9fe2340a920273cfeeba6c4e073f778d29d113369821938e6cb1a521a4",
   "smoke_seconds": 1.13,
-  "deployed_dylib_sha256": "dc4af8cedee1fb46119846684153e60c38b55cd7f975c2b66e4c2b4b67dde135",
-  "product_dylib_sha256": "476c4b03214c17bc2c6cfe33fd29c25bceae1045a142053406024c994a6bee92",
-  "product_dylib_uuid": "8617CC42-E26F-3EFA-9777-699C0B01306E",
+  "deployed_dylib_sha256": "9a0a059f1d1c720ac7de99c6790192ec764f37660e821ef4026c8bedd15d21d6",
+  "product_dylib_sha256": "a2e6b7b21df4553240eb98a4aa6ddb6480d5aa5fab1d90ddb328c0eeccb0ee1f",
+  "product_dylib_uuid": "59E31727-36B3-396D-8C16-B029AD5E3C9C",
   "other_variant_uuid": "E371CA30-64F2-3BDA-B2FB-ACB50AF461E3",
   "other_variant_pck_sha256": null,
-  "cross_variant_checks": "skipped: project 84519552c6e02659 against a current 592eae07c7456d09 \u2014 re-export both variants after touching a source to keep the compare live",
+  "cross_variant_checks": "skipped: project 592eae07c7456d09 against a current cc7111258324ac31 \u2014 re-export both variants after touching a source to keep the compare live",
   "packed_script_sources": [],
-  "deployed_script_sources": 43,
+  "deployed_script_sources": 44,
   "engine_error_lines": {
     "defect_probe": 0,
     "callable_probe": 2,
@@ -40,7 +40,8 @@
     "base_probe": 7,
     "thread_signal_probe": 0,
     "lifecycle_probe": 0,
-    "container_export_probe": 0
+    "container_export_probe": 0,
+    "bind_probe": 0
   },
   "engine_error_lines_total": 57,
   "scenes": [
@@ -63,7 +64,8 @@
     "base_probe",
     "thread_signal_probe",
     "lifecycle_probe",
-    "container_export_probe"
+    "container_export_probe",
+    "bind_probe"
   ],
   "results": [
     {
@@ -385,6 +387,22 @@
       "failures": 0,
       "platform": "macOS",
       "scene": "container_export_probe"
+    },
+    {
+      "arm64": true,
+      "callables_balanced": true,
+      "cleanup": {
+        "cb_held_live": 0,
+        "conn_handout_live": 0,
+        "conn_live": 0,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      },
+      "failures": 0,
+      "platform": "macOS",
+      "scene": "bind_probe"
     }
   ]
 }

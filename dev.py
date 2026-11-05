@@ -3865,6 +3865,7 @@ def verify_editor_new_script():
             if stale.exists():
                 stale.unlink()
         build()
+    output = without_taskbar_progress_error(output, "editor-new-script")
     if "EDITOR_NEW_SCRIPT_RESULT failures=0" not in output or re.search(
             r"ERROR:|EDITOR_PLACEHOLDER_FAIL|Required virtual method", output):
         raise RuntimeError("editor-new-script: see logs/development/editor-new-script.log")
@@ -3930,6 +3931,26 @@ class preserved_editor_layout:
         elif self.path.exists():
             self.path.unlink()
         return False
+
+
+TASKBAR_PROGRESS_ERROR = re.compile(
+    r'ERROR: Condition "p_window != DisplayServerEnums::MAIN_WINDOW_ID" is true\.\n'
+    r'\s+at: window_set_taskbar_progress_value \(platform/macos/display_server_macos\.mm:\d+\)\n')
+
+
+def without_taskbar_progress_error(output, name):
+    """Drop one engine-side error pair, and only that one, from a windowed editor phase's output.
+
+    `ProgressDialog` sets the dock-tile progress on its *base* window (editor/gui/progress_dialog.cpp:138/259); when a
+    filesystem-scan progress starts while a native editor dialog (the New Script dialog) is that base window,
+    `DisplayServerMacOS::window_set_taskbar_progress_value` refuses every window but the main one
+    (display_server_macos.mm:2732) and prints this pair. It depends on when the scan lands relative to the dialog —
+    reruns print none — and involves no Kotlin code (`logs/qoder-parity/p520-editor-new-script-taskbar-error.log`).
+    Counted and printed, so its presence stays visible; every other ERROR still fails the phase."""
+    cleaned, count = TASKBAR_PROGRESS_ERROR.subn("", output)
+    if count:
+        print(f"{name}: tolerated {count} engine taskbar-progress error pair(s) (macOS dock progress on a dialog window)")
+    return cleaned
 
 
 def verify_editor_gui():
@@ -4168,6 +4189,8 @@ PROBES = {
     "lifecycle_probe": "LIFECYCLE_RESULT failures=0",
     # P5-18 (matrix 3.4): the eight container export spellings no scene had run before.
     "container_export_probe": "CONTAINER_EXPORT_RESULT failures=0",
+    # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
+    "bind_probe": "BIND_RESULT failures=0",
 }
 
 # How many engine diagnostic lines the release product prints per probe scene, measured against
@@ -4223,6 +4246,7 @@ RELEASE_ERROR_LINES = {
     "thread_signal_probe": 0,
     "lifecycle_probe": 0,
     "container_export_probe": 0,
+    "bind_probe": 0,
     # Measured from logs/development/macos-release-product-debugger_probe.log, and the one line is case E's
     # `push_error`. Case F's `SCRIPT ERROR: Invalid call. Nonexistent function 'debug_throw (via call)'` is absent
     # from this variant and present in the debug one, because that wording is `GDScriptFunction::_get_call_error`'s
@@ -5612,6 +5636,7 @@ def main():
         run_scene("thread_signal_probe", "thread-signal-probe", expected="THREAD_SIGNAL_RESULT failures=0")
         run_scene("lifecycle_probe", "lifecycle-probe", expected="LIFECYCLE_RESULT failures=0")
         run_scene("container_export_probe", "container-export-probe", expected="CONTAINER_EXPORT_RESULT failures=0")
+        run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding
         # reclaims it before unregistering the class; the run has to exit 0 and say so with balanced counters.
         output = run_scene("leaked_loader_probe", "leaked-loader", expected="LEAKED_LOADER_RESULT failures=0")
