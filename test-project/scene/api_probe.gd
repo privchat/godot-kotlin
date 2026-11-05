@@ -451,6 +451,23 @@ func _ready() -> void:
 		"Kotlin read back %s" % math)
 	_check(_ledger("S"), "S", "the math case escaped to the boundary")
 
+	# T (P2-5): the newly generated classes on real instances. Kotlin writes through the generated wrappers, the engine
+	# answers through its own properties, and Kotlin's read-back has to agree.
+	var classes := str(store.call("api_classes"))
+	print("API_CLASSES=", classes)
+	_check(classes == "sprite=true/Vector2(x=3.0, y=-4.0)/2 zoom=Vector2(x=2.0, y=0.5) monitoring=false button=Go/true"
+			+ " layer=7 volume=-6.0 speed=1.5 font=22/3 texture_width=0", "T", "Kotlin read back %s" % classes)
+	var sprite = host.get_node_or_null("ProbeSprite")
+	_check(sprite is Sprite2D and sprite.flip_h and not sprite.centered and sprite.offset == Vector2(3, -4)
+			and sprite.hframes == 4 and sprite.frame == 2, "T", "the engine's Sprite2D reads %s" % str(sprite))
+	var camera = host.get_node_or_null("ProbeCamera")
+	_check(camera is Camera2D and camera.zoom == Vector2(2, 0.5), "T", "the engine's Camera2D zoom is %s" % str(camera.zoom if camera else null))
+	var button = host.get_node_or_null("ProbeButton")
+	_check(button is Button and button.text == "Go" and button.toggle_mode, "T", "the engine's Button reads %s" % str(button))
+	var layer = host.get_node_or_null("ProbeLayer")
+	_check(layer is CanvasLayer and layer.layer == 7, "T", "the engine's CanvasLayer layer is %s" % str(layer.layer if layer else null))
+	_check(_ledger("T"), "T", "the classes case escaped to the boundary")
+
 	# R (P2-3): a reference counted return from a generated call. `Resource.duplicate(owner)` hands back an owning
 	# wrapper — one reference, taken before the engine's returned Variant died — so the copy survives into a later
 	# frame, and releasing it is what frees it.
@@ -473,7 +490,8 @@ func _ready() -> void:
 
 	# L: give everything back and read the ledger at rest.
 	for who in ["ProbeTimer", "ProbeLabel", "ProbePanel", "branch", "ProbeWrongTimer", "ProbeObject",
-			"ProbeFlagTimer1", "ProbeFlagTimer2", "ProbeSlotLabel", "ProbeSlotTimer", "ProbeMathLabel"]:
+			"ProbeFlagTimer1", "ProbeFlagTimer2", "ProbeSlotLabel", "ProbeSlotTimer", "ProbeMathLabel",
+			"ProbeSprite", "ProbeCamera", "ProbeArea", "ProbeButton", "ProbeLayer", "ProbeAudio", "ProbeAnim"]:
 		_free_child(who)
 	await get_tree().process_frame
 	var tail_before := _probe()

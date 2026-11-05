@@ -100,7 +100,13 @@ val coverageReport = rootProject.file("../logs/development/api-coverage.json")
  * The classes this batch generates for, base-first: a generated wrapper's ancestor has to appear earlier in this
  * list, or in [handWrittenWrappers]. A later batch widens it; the report is per class either way.
  */
-val apiClasses = listOf("Object", "RefCounted", "Resource", "Node", "Node2D", "CanvasItem", "Control", "Label", "Timer")
+val apiClasses = listOf(
+    "Object", "RefCounted", "Resource", "Node", "Node2D", "CanvasItem", "Control", "Label", "Timer",
+    // P2-5 — same order as [generatedWrappers].
+    "Texture", "Texture2D", "Font", "Material", "StyleBox", "Theme", "LabelSettings", "AudioStream", "InputEvent",
+    "Tween", "Sprite2D", "Camera2D", "CollisionObject2D", "Area2D", "CanvasLayer", "AudioStreamPlayer",
+    "AnimationMixer", "AnimationPlayer", "BaseButton", "Button",
+)
 
 /**
  * Engine class → the Kotlin wrapper that already exists in `godot.scripting`.
@@ -118,7 +124,14 @@ val handWrittenWrappers = mapOf(
 )
 
 /** The engine classes this task generates a wrapper class for, with their own members inside. */
-val generatedWrappers = listOf("Resource", "CanvasItem", "Control", "Label", "Timer")
+val generatedWrappers = listOf(
+    "Resource", "CanvasItem", "Control", "Label", "Timer",
+    // P2-5 — the classes that blocked the most members (Font/Texture2D arguments) and the first game-node set.
+    // Base-first, as the list has to be: every entry's parent is earlier here or hand-written.
+    "Texture", "Texture2D", "Font", "Material", "StyleBox", "Theme", "LabelSettings", "AudioStream", "InputEvent",
+    "Tween", "Sprite2D", "Camera2D", "CollisionObject2D", "Area2D", "CanvasLayer", "AudioStreamPlayer",
+    "AnimationMixer", "AnimationPlayer", "BaseButton", "Button",
+)
 
 val apiScalarToKotlin = mapOf(
     "bool" to "Boolean",
@@ -165,6 +178,8 @@ val knownObjectTypes = setOf(
     "Object", "RefCounted", "Resource", "Node", "Node2D", "CanvasItem", "Control", "Label", "Timer",
     "Texture2D", "Font", "Material", "StyleBox", "AudioStream", "InputEvent", "Theme", "LabelSettings",
     "Tween", "SceneTree", "Viewport", "Window", "Mesh", "World2D", "CanvasLayer", "MultiplayerAPI",
+    "Texture", "Sprite2D", "Camera2D", "CollisionObject2D", "Area2D", "AudioStreamPlayer", "AnimationMixer",
+    "AnimationPlayer", "BaseButton", "Button",
 )
 
 // --- reading the dump ---------------------------------------------------------------------------------

@@ -1,0 +1,29 @@
+# Red evidence for P2-5 (API class expansion), coverage report committed at HEAD 3a505bc:
+7 Font has no wrapper yet
+6 Texture2D has no wrapper yet
+2 return Window has no wrapper yet
+2 StyleBox has no wrapper yet
+2 AudioStream has no wrapper yet
+2 return Font has no wrapper yet
+1 return MultiplayerAPI has no wrapper yet
+1 return SceneTree has no wrapper yet
+1 return Tween has no wrapper yet
+1 return Viewport has no wrapper yet
+1 type MultiplayerAPI has no wrapper yet
+1 Material has no wrapper yet
+1 Mesh has no wrapper yet
+1 return CanvasLayer has no wrapper yet
+1 return InputEvent has no wrapper yet
+1 return Material has no wrapper yet
+1 return World2D has no wrapper yet
+1 Theme has no wrapper yet
+1 return AudioStream has no wrapper yet
+1 return StyleBox has no wrapper yet
+1 return Texture2D has no wrapper yet
+1 return Theme has no wrapper yet
+1 type Theme has no wrapper yet
+1 LabelSettings has no wrapper yet
+1 return LabelSettings has no wrapper yet
+1 type LabelSettings has no wrapper yet
+classes ['Object', 'RefCounted', 'Resource', 'Node', 'Node2D', 'CanvasItem', 'Control', 'Label', 'Timer']
+totals {'classes': 9, 'membersListed': 753, 'methodsTotal': 612, 'methodsGenerated': 230, 'methodsCoveredByProperty': 207, 'methodsSkipped': 175, 'propertiesTotal': 141, 'propertiesGenerated': 105, 'propertiesSkipped': 36}

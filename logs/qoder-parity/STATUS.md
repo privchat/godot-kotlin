@@ -12,6 +12,8 @@
 
 ## 当前批次
 
+**P2-5 引擎 API 扩类 9→29 已闭合@2026-11-05（部署摘要 `f6291bc91a9a3fc3`）**：verify-coverage exit 0；check exit 0（64）；iOS exit 0（14）；Android exit 0（28）；export-macos/-release exit 0（各 14）。未推送。
+
 **P2-4 数学结构体进引擎 API 生成面已闭合@2026-11-05（部署摘要 `c45e50b883f5c04c`）**：verify-coverage exit 0；check exit 0（64）；iOS exit 0（14）；Android exit 0（28）；export-macos/-release exit 0（各 14）。未推送。
 
 **P2-3 引擎 API 引用计数返回所有权已闭合@2026-11-05（部署摘要 `e6715821f225758f`）**：verify-coverage exit 0；check exit 0（64）；iOS exit 0（14）；Android exit 0（28）；export-macos/-release exit 0（各 14）。未推送。

@@ -159,6 +159,59 @@ class ApiStore : Node2D() {
             " size=" + label.getSize() + " rect=" + label.getRect() + " xf=" + label.getGlobalTransform()
     }
 
+    /**
+     * P2-5 — members of the classes this batch added to the generated surface, on real instances: game nodes added
+     * to the tree (written here, read back by GDScript through the engine), and two resources owned by this instance.
+     */
+    fun api_classes(): String {
+        val sprite = Godot.instantiate("Sprite2D").asSprite2D()
+        sprite.name = "ProbeSprite"
+        addChild(sprite)
+        sprite.centered = false
+        sprite.flipH = true
+        sprite.offset = godot.scripting.Vector2(3.0, -4.0)
+        sprite.hframes = 4
+        sprite.frame = 2
+        val camera = Godot.instantiate("Camera2D").asCamera2D()
+        camera.name = "ProbeCamera"
+        addChild(camera)
+        camera.zoom = godot.scripting.Vector2(2.0, 0.5)
+        val area = Godot.instantiate("Area2D").asArea2D()
+        area.name = "ProbeArea"
+        addChild(area)
+        area.monitoring = false
+        val button = Godot.instantiate("Button").asButton()
+        button.name = "ProbeButton"
+        addChild(button)
+        button.text = "Go"
+        button.toggleMode = true
+        val layer = Godot.instantiate("CanvasLayer").asCanvasLayer()
+        layer.name = "ProbeLayer"
+        addChild(layer)
+        layer.layer = 7
+        val player = Godot.instantiate("AudioStreamPlayer").asAudioStreamPlayer()
+        player.name = "ProbeAudio"
+        addChild(player)
+        player.volumeDb = -6.0
+        val anim = Godot.instantiate("AnimationPlayer").asAnimationPlayer()
+        anim.name = "ProbeAnim"
+        addChild(anim)
+        anim.speedScale = 1.5
+        val settings = Godot.instantiateRef("LabelSettings", this)
+        val labelSettings = settings.asLabelSettings()
+        labelSettings.fontSize = 22
+        labelSettings.outlineSize = 3
+        val texture = Godot.instantiateRef("ImageTexture", this)
+        val width = texture.asTexture2D().getWidth()
+        val answer = "sprite=" + sprite.flipH + "/" + sprite.offset + "/" + sprite.frame + " zoom=" + camera.zoom +
+            " monitoring=" + area.monitoring + " button=" + button.text + "/" + button.toggleMode +
+            " layer=" + layer.layer + " volume=" + player.volumeDb + " speed=" + anim.speedScale +
+            " font=" + labelSettings.fontSize + "/" + labelSettings.outlineSize + " texture_width=" + width
+        settings.release()
+        texture.release()
+        return answer
+    }
+
     fun api_label(text: String, alignment: Long): String {
         val label = Godot.instantiate("Label").asLabel()
         label.name = "ProbeLabel"
