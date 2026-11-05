@@ -30,6 +30,7 @@ func _ready() -> void:
 	_group_wrong_host()
 	await _group_typed_exports()
 	_group_nullable_values()
+	_group_script_enums()
 	print("BASE_RESULT failures=", failures)
 	preload("res://scene/probe_result.gd").finish(get_tree(), "base_probe", failures)
 
@@ -377,6 +378,53 @@ func _group_typed_exports() -> void:
 	body.free()
 	stray.free()
 	zone.free()
+
+# H — a script enum class (P5-14): INT on the engine side, the entry's ordinal; the export is the Inspector's enum
+# drop-down; an ordinal the enum lacks is refused as an argument and as a write.
+func _group_script_enums() -> void:
+	var loadout := Node2D.new()
+	loadout.set_script(load("res://scripts/loadout.kt"))
+	add_child(loadout)
+	var info := _prop(loadout, "stance")
+	_check(info.get("type") == TYPE_INT and info.get("hint") == PROPERTY_HINT_ENUM
+			and info.get("hint_string") == "IDLE:0,GUARD:1,CHARGE:2", "H", "stance metadata %s" % str(info))
+	_check(loadout.get("stance") == 1 and loadout.call("kotlin_stance") == "GUARD", "H", "the default reads %s" % str(loadout.get("stance")))
+	_check(loadout.property_get_revert("stance") == 1, "H", "the revert is %s" % str(loadout.property_get_revert("stance")))
+	loadout.set("stance", 2)
+	_check(loadout.call("kotlin_stance") == "CHARGE" and loadout.get("stance") == 2, "H", "set 2 reads %s" % loadout.call("kotlin_stance"))
+	loadout.set("stance", 3)
+	loadout.set("stance", -1)
+	loadout.set("stance", "GUARD")
+	_check(loadout.call("kotlin_stance") == "CHARGE", "H", "an ordinal the enum lacks was written: %s" % loadout.call("kotlin_stance"))
+	_check(loadout.call("kotlin_next_stance", 0) == 1 and loadout.call("kotlin_next_stance", 2) == 0
+			and loadout.call("kotlin_next_stance", 1, 2) == 0, "H", "kotlin_next_stance answered %s" % str(loadout.call("kotlin_next_stance", 0)))
+	_check(typeof(loadout.call("kotlin_next_stance", 0)) == TYPE_INT, "H", "the return is not an int")
+	_check(loadout.call("kotlin_stance_or") == "CHARGE" and loadout.call("kotlin_stance_or", 0) == "IDLE", "H",
+		"kotlin_stance_or answered %s" % loadout.call("kotlin_stance_or"))
+	var refused = loadout.callv("kotlin_next_stance", [7])
+	_check(refused == null, "H", "an ordinal the enum lacks reached the body: %s" % str(refused))
+	var method := {}
+	for entry in loadout.get_method_list():
+		if entry["name"] == "kotlin_stance_or":
+			method = entry
+	_check(method.get("default_args", []) == [2] and method["args"][0]["type"] == TYPE_INT and method["return"]["type"] == TYPE_STRING,
+		"H", "kotlin_stance_or metadata %s" % str(method))
+	# Save → reload: the scene file stores the ordinal.
+	var root := Node2D.new()
+	var copy := Node2D.new()
+	copy.name = "Loadout"
+	copy.set_script(load("res://scripts/loadout.kt"))
+	root.add_child(copy)
+	copy.owner = root
+	copy.set("stance", 0)
+	var packed := PackedScene.new()
+	_check(packed.pack(root) == OK and ResourceSaver.save(packed, "user://base_probe_stance.tscn") == OK, "H", "saving failed")
+	root.free()
+	var reloaded = ResourceLoader.load("user://base_probe_stance.tscn", "", ResourceLoader.CACHE_MODE_IGNORE).instantiate()
+	_check(reloaded.get_node("Loadout").call("kotlin_stance") == "IDLE", "H", "the stance reloaded as %s" % reloaded.get_node("Loadout").call("kotlin_stance"))
+	reloaded.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://base_probe_stance.tscn"))
+	loadout.free()
 
 # G — nullable values (P5-10): NIL arrives as Kotlin null, a value arrives as itself, a wrong type is still refused,
 # a null return answers NIL, and the published types are Variant.

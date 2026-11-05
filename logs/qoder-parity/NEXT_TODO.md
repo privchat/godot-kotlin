@@ -101,7 +101,7 @@
   - [x] **脚本边界 NodePath 与数学元素列表（P2-10）**（已闭合@2026-11-05，部署摘要 `fc4a504d5d0bc7be`）。
   - [x] **类型化枚举常量（P2-14）**（已闭合@2026-11-05，部署摘要 `f88b3a5c1bf5cbe0`）。
   - [x] **RID（P2-15）**（已闭合@2026-11-05，部署摘要 `2ec388be9c0637a5`）。
-  - [ ] 其余单例与类（RenderingServer/PhysicsServer、Tree/ItemList/TabContainer 等）、强类型 enum class 参数；数学元素列表导出。
+  - [ ] 其余单例与类（RenderingServer/PhysicsServer、Tree/ItemList/TabContainer 等）；引擎 API 枚举参数的强类型 `enum class` 形态（脚本自定义 `enum class` 作参数/返回/导出已于 **P5-14** 闭合@2026-11-05）；数学元素列表导出。
   - [ ] （引擎侧，记录不修）无头 Dummy 音频驱动下播放过的流在 AudioServer 残留导致退出泄漏，需 stop + 清 stream + 等帧（`p2-15-audio-leak-attribution.log`）。
 - [ ] 按真实游戏路径逐批验收：资源加载/文件→输入与2D/3D→动画→物理信号和查询→音频→UI。至少各一条完整创建/加载→调用→引擎读回→销毁/切场景链；生成数量不等于行为通过。
   - [x] **物理步/触发器/碰撞（P2-11）**（已闭合@2026-11-05，部署摘要 `f8c7fa231344fed7`）：game_probe 进 PROBES，三端 Debug/Release 同一结果。

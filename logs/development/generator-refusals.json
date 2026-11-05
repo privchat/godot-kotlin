@@ -573,6 +573,26 @@
       "tmp_export_node_container_on_object.kt"
     ]
   },
+  "enum-export-bare-entry": {
+    "file": "tmp_enum_export_bare_entry.kt",
+    "line": 9,
+    "phrase": "must name one entry of `TmpBareMode` as `TmpBareMode.<ENTRY>` (one of SLOW, FAST)",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_enum_export_bare_entry.kt"
+    ]
+  },
+  "enum-with-constructor": {
+    "file": "tmp_enum_with_constructor.kt",
+    "line": 9,
+    "phrase": "parameter `mode: TmpRichMode` of `kotlin_take` needs a supported type",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_enum_with_constructor.kt"
+    ]
+  },
   "wrapped-singleton-parameter": {
     "file": "tmp_wrapped_singleton_parameter.kt",
     "line": 9,

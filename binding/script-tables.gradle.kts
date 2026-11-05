@@ -291,6 +291,7 @@ val engineTypes = mapOf(
 
 val supportedBoundaryTypes =
     "Long, Double, Boolean, String, StringName, Node, Node2D, RefCounted, GodotObject, Callable, " +
+        "a top-level plain `enum class` of the script sources (as INT), " +
         "a generated engine wrapper class (InputEvent, CharacterBody2D, Texture2D, …; method parameters and returns), " +
         "List<Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>, " +
         "Map<String, Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>"
@@ -647,7 +648,62 @@ fun scriptContainerType(type: String): EngineType? {
 
 /** The boundary type for [type] — a fixed entry, a wrapped engine class (P3-2c), or a script class (P3-2e). */
 fun boundaryType(type: String): EngineType? =
-    engineTypes[type] ?: wrappedEngineTypes[type] ?: scriptEngineType(type) ?: scriptContainerType(type)
+    engineTypes[type] ?: wrappedEngineTypes[type] ?: scriptEngineType(type) ?: scriptContainerType(type) ?:
+        scriptEnumType(type)
+
+/**
+ * P5-14 — a top-level `enum class` declared in a script source file, used as a method parameter, a return or an
+ * `@Export` type. It crosses as the engine's INT, the value being the entry's **ordinal** — the same numbering a
+ * GDScript `enum { A, B, C }` gets and the one `PROPERTY_HINT_ENUM` "A:0,B:1,C:2" draws in the Inspector. An
+ * integer outside `0 until entries.size` is a refused argument (or a refused write), never a clamped one.
+ *
+ * Only the plain form is indexed: entries without constructor arguments or bodies, declared at the top level of a
+ * file and not `private`. Anything else is ordinary Kotlin to this generator and therefore not a boundary type.
+ */
+class ScriptEnumRef(val name: String, val packageName: String, val entries: List<String>, val fileName: String) {
+    val qualified: String get() = if (packageName.isEmpty()) name else "$packageName.$name"
+}
+
+val scriptEnumIndex = LinkedHashMap<String, ScriptEnumRef>()
+
+fun scriptEnumType(type: String): EngineType? = scriptEnumIndex[type]?.let { ref ->
+    EngineType("GDEXTENSION_VARIANT_TYPE_INT", null, "enumArg(%i, ${ref.qualified}.entries)", "returnEnum", true)
+}
+
+fun isScriptEnum(type: String): Boolean = type in scriptEnumIndex
+
+private val enumDeclaration =
+    Regex("""^(?:public\s+|internal\s+)?enum\s+class\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{([^{}()]*)\}""", RegexOption.MULTILINE)
+private val enumPackage = Regex("""^package\s+([A-Za-z_][A-Za-z0-9_.]*)""", RegexOption.MULTILINE)
+
+/** Comments out of the way, line breaks kept, so the index never reads an enum from commented-out code. */
+fun stripComments(text: String): String = text
+    .replace(Regex("""/\*[\s\S]*?\*/""")) { match -> match.value.replace(Regex("[^\n]"), " ") }
+    .replace(Regex("""//[^\n]*"""), "")
+
+/** Reads the plain enum classes of one source file into [scriptEnumIndex], reporting a name that collides. */
+fun indexScriptEnums(text: String, fileName: String, report: GeneratorReport) {
+    val clean = stripComments(text)
+    val packageName = enumPackage.find(clean)?.groupValues?.get(1) ?: ""
+    for (match in enumDeclaration.findAll(clean)) {
+        val name = match.groupValues[1]
+        val line = clean.substring(0, match.range.first).count { it == '\n' }
+        val entries = match.groupValues[2].substringBefore(";").split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        if (entries.isEmpty() || entries.any { !Regex("[A-Za-z_][A-Za-z0-9_]*").matches(it) }) continue
+        val clash = when {
+            name in engineTypes || name in wrappedClassTypes || name in setOf("Node", "Node2D", "RefCounted", "GodotObject") ->
+                "an engine type the boundary already knows"
+            name in scriptEnumIndex -> "an enum class in `${scriptEnumIndex.getValue(name).fileName}`"
+            else -> null
+        }
+        if (clash != null) {
+            report.add(fileName, line, "enum class `$name` has the same name as $clash — the generated tables name " +
+                "boundary types by their simple name, so one of the two would be unreachable")
+            continue
+        }
+        scriptEnumIndex[name] = ScriptEnumRef(name, packageName, entries, fileName)
+    }
+}
 
 /** The Kotlin spelling of a declared object type in generated code. */
 fun qualifiedObjectType(type: String): String {
@@ -830,6 +886,9 @@ fun exportShape(type: String): ExportShape? = when {
     type !in engineTypes && isScriptExport(type) -> scriptClassIndex.getValue(type).globalName!!.let { global ->
         ExportShape(if (isNodeExport(type)) "PROPERTY_HINT_NODE_TYPE" else "PROPERTY_HINT_RESOURCE_TYPE", global, global, "", "")
     }
+    isScriptEnum(type) -> ExportShape("PROPERTY_HINT_ENUM",
+        scriptEnumIndex.getValue(type).entries.withIndex().joinToString(",") { (index, entry) -> "$entry:$index" },
+        "", "", "")
     type.startsWith("List<") || type.startsWith("Map<") -> {
         val element = containerElementType(type)
         if (element !in scalarExportTypes && !isObjectElement(element)) null
@@ -2895,6 +2954,11 @@ tasks.register("generateScriptTables") {
         // Pass 1 — headers only. A chain cannot be answered file by file: `class Child : Base()` says nothing
         // about `Base` until Base's own file has been read, so every file is parsed before any member is.
         val rawFiles = ArrayList<RawFile>()
+        // P5-14 — the enum classes first: a member of any file may name one as its type.
+        scriptEnumIndex.clear()
+        for (source in sources) {
+            indexScriptEnums(source.readText(), source.name, report)
+        }
         for (source in sources) {
             parseScriptFile(source.readText(), source.name, report)?.let { rawFiles.add(it) }
         }
@@ -2956,6 +3020,7 @@ tasks.register("generateScriptTables") {
         for (script in scripts) {
             File(generatedScriptDir, "${script.className.lowercase()}-script.generated.kt")
                 .writeText(render(script, engineTypes + wrappedEngineTypes +
+                    scriptEnumIndex.keys.associateWith { scriptEnumType(it)!! } +
                     scriptClassIndex.keys.associateWith { scriptEngineType(it)!! } +
                     scriptClassIndex.keys.flatMap { listOf("List<$it>", "Map<String, $it>") }
                         .associateWith { scriptContainerType(it)!! }, scriptResRoot))
@@ -4416,6 +4481,19 @@ fun readParameterDefault(c: Cursor, type: String, parameterName: String, methodN
         c.failAt(token, "default `$spelled` for `$parameterName` of `$methodName` $message")
         return null
     }
+    if (isScriptEnum(type)) {
+        if (negative) {
+            c.failAt(equals, "default for `$parameterName` of `$methodName` negates an enum entry")
+            return null
+        }
+        val entry = readEnumLiteral(c, type, "default for `$parameterName` of `$methodName`") ?: return null
+        if (!c.isPunct(",") && !c.isPunct(")")) {
+            c.failAt(token, "default for `$parameterName` of `$methodName` is only part of an expression — the table " +
+                "publishes a value it can name without running anything")
+            return null
+        }
+        return entry
+    }
     val literal: String = when {
         // `= null` on a nullable object is the one object default that names no object: it publishes NIL, which
         // keeps no id in the permanent table, and the call site substitutes Kotlin's own `null`.
@@ -4540,7 +4618,8 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
         )
         return null
     }
-    val engine = if (isObjectExport(type)) boundaryType(type) else engineTypes[type] ?: wrappedEngineTypes[type]
+    val engine = if (isObjectExport(type)) boundaryType(type)
+        else engineTypes[type] ?: wrappedEngineTypes[type] ?: scriptEnumType(type)
     if (engine == null) {
         c.failAt(
             nameToken,
@@ -4709,6 +4788,25 @@ fun readExportRange(c: Cursor, export: Annotation): String {
  * engine FLOAT, `true`/`false`, a plain (non-interpolated) string, `null` for a reference, and the empty
  * `listOf()`/`mapOf()` for a container.
  */
+/**
+ * P5-14 — `Mode.FAST` (or the bare `FAST` after an import of the entries is *not* read: the table names the entry
+ * qualified, so the source has to as well). Answers the qualified spelling and leaves the cursor past the entry.
+ */
+fun readEnumLiteral(c: Cursor, type: String, what: String): String? {
+    val ref = scriptEnumIndex.getValue(type)
+    val head = c.cur()
+    val dot = c.at(1)
+    val entry = c.at(2)
+    if (head.kind != TokKind.ID || head.text != type || dot?.text != "." || entry == null || entry.kind != TokKind.ID ||
+        entry.text !in ref.entries
+    ) {
+        c.fail("$what must name one entry of `$type` as `$type.<ENTRY>` (one of ${ref.entries.joinToString(", ")})")
+        return null
+    }
+    c.pos += 3
+    return "${ref.qualified}.${entry.text}"
+}
+
 fun readExportLiteral(c: Cursor, type: String, name: String): String? {
     if (!c.eatPunct("=")) {
         c.fail("exported property `$name` needs a literal initializer — that value is the revert default")
@@ -4723,6 +4821,7 @@ fun readExportLiteral(c: Cursor, type: String, name: String): String? {
     val token = c.cur()
     val spelled = if (negative) "-${c.slice(token)}" else c.slice(token)
     val result: String = when {
+        isScriptEnum(type) -> readEnumLiteral(c, type, "exported default for `$name`") ?: return null
         type in mathTypes -> {
             if (negative) c.pos--
             readMathLiteral(c, type, "exported default for `$name`") ?: return null
@@ -5404,6 +5503,7 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
     val element = containerElementType(property.type)
     return when {
         engine.propValueClass != null -> "${engine.propValueClass}($field)"
+        isScriptEnum(property.type) -> "IntValue($field.ordinal.toLong())"
         isObjectExport(property.type) -> "ObjectValue($field?.instanceId ?: 0L)"
         property.type.startsWith("List<") -> {
             val reader = if (isObjectElement(element)) "ObjectValue(it.instanceId)" else "${elementValueClass(element)}(it)"
@@ -5436,6 +5536,14 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
             "    } else {",
             "        false",
             "    }",
+        )
+        // P5-14 — an ordinal outside the entries is refused; the field keeps its entry.
+        isScriptEnum(property.type) -> listOf(
+            "    val raw = (value as? IntValue)?.value ?: return false",
+            "    val entries = ${scriptEnumIndex.getValue(property.type).qualified}.entries",
+            "    if (raw < 0L || raw >= entries.size.toLong()) return false",
+            "    $field = entries[raw.toInt()]",
+            "    return true",
         )
         isScriptExport(property.type) -> listOf(
             // P3-2e — the object must carry *this* script class; its script object is what the field holds.
@@ -5550,6 +5658,7 @@ fun seedLiteral(property: ParsedProperty): String = when {
  */
 fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape: ExportShape): String = when {
     engine.propValueClass != null -> "${engine.propValueClass}(${property.literal})"
+    isScriptEnum(property.type) -> "IntValue(${property.literal}.ordinal.toLong())"
     isObjectExport(property.type) -> "ObjectValue(0L)"
     property.type.startsWith("List<") -> "ArrayValue(emptyList(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
     else -> "DictionaryValue(emptyMap(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
@@ -5805,6 +5914,10 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
                 if (isNullableObject(argument.type)) {
                     // Id 0 is the binding's "no object", and `ObjectValue.writeInto` writes it as NIL.
                     line("                ObjectValue(0L),")
+                    continue
+                }
+                if (isScriptEnum(argument.type)) {
+                    line("                IntValue(${argument.default}.ordinal.toLong()),")
                     continue
                 }
                 val valueClass = requireNotNull(types.getValue(argument.type).propValueClass) {

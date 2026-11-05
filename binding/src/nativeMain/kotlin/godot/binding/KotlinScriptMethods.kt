@@ -564,6 +564,15 @@ internal class ScriptCallFrame(
      * so an 8-byte destination is the whole job. A type mismatch answers null and the caller reports
      * `INVALID_ARGUMENT` rather than reinterpreting a Variant it does not hold.
      */
+    /**
+     * P5-14 — a script `enum class` argument: the engine INT read as the entry with that ordinal. An INT outside
+     * `0 until entries.size` is refused like a wrong Variant type, so the body never sees a value its enum lacks.
+     */
+    fun <E : Enum<E>> enumArg(index: Int, entries: List<E>): E? {
+        val raw = longArg(index) ?: return null
+        return if (raw >= 0L && raw < entries.size.toLong()) entries[raw.toInt()] else null
+    }
+
     fun longArg(index: Int): Long? {
         val arguments = args ?: return null
         if (index < 0 || index.toLong() >= argumentCount) return null
@@ -1158,6 +1167,9 @@ internal class ScriptCallFrame(
         }
         ok(rError)
     }
+
+    /** P5-14 — a script `enum class` return: the entry's ordinal, as the engine INT. */
+    fun returnEnum(value: Enum<*>) = returnLong(value.ordinal.toLong())
 
     fun returnLong(value: Long) {
         variantWriteInt(rReturn, value)

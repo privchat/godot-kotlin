@@ -297,6 +297,9 @@ internal const val PROPERTY_USAGE_EDITOR: UInt = 4u
 /** `PropertyHint::PROPERTY_HINT_RANGE` — property_info.h:39-41, the second member of the enum. */
 internal const val PROPERTY_HINT_RANGE: UInt = 1u
 
+/** `PROPERTY_HINT_ENUM` — the third member; `hint_string` is "A:0,B:1", the Inspector's drop-down (P5-14). */
+internal const val PROPERTY_HINT_ENUM: UInt = 2u
+
 /**
  * The three hints an object or container export needs, restated from the same enum
  * ([core/object/property_info.h:41-76](file:///Users/brian/projects/MMORPG/godot/core/object/property_info.h#L41)).

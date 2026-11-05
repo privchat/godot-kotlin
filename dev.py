@@ -430,7 +430,9 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
                        r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_icon_widths': Cannot convert argument 1 from Array to Array",
                        r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_items_power': Cannot convert argument 1 from Array to Array",
                        r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_maybe_count': Cannot convert argument 1 from String to int",
-                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_total_width': Cannot convert argument 2 from Object to Object"],
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_total_width': Cannot convert argument 2 from Object to Object",
+                       # P5-14 — group H hands an ordinal the enum lacks; the refusal names the INT it expected.
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_next_stance': Cannot convert argument 1 from int to int"],
         "phase1b": [r"Cannot get class 'NativeNode2D'", r"Class 'NativeNode2D' can only be instantiated by editor", r"Class type: 'NativeNode2D' is not instantiable"],
         "phase1c": [r"A script language with extension 'kt' is already registered"],
         "phase1f": [r"No loader found for resource: res://scripts/player\.kt", r"Error loading resource: 'res://scripts/player\.kt'"],
@@ -1273,6 +1275,19 @@ CASE_REFUSALS = [
      "    @Export var riders: List<CharacterBody2D> = listOf()\n"
      "}\n",
      "needs a `Node`-derived script class, and this one derives from Object"),
+    # P5-14 — a script enum's default names one entry, qualified; an enum with a constructor is not a boundary type.
+    ("enum-export-bare-entry",
+     "enum class TmpBareMode { SLOW, FAST }\n"
+     "class TmpEnumExportBareEntry : Node2D() {\n"
+     "    @Export var mode: TmpBareMode = TmpBareMode.WARP\n"
+     "}\n",
+     "must name one entry of `TmpBareMode` as `TmpBareMode.<ENTRY>` (one of SLOW, FAST)"),
+    ("enum-with-constructor",
+     "enum class TmpRichMode(val speed: Long) { SLOW(1), FAST(2) }\n"
+     "class TmpEnumWithConstructor : Node2D() {\n"
+     "    fun kotlin_take(mode: TmpRichMode): Long = mode.speed\n"
+     "}\n",
+     "parameter `mode: TmpRichMode` of `kotlin_take` needs a supported type"),
     ("wrapped-singleton-parameter",
      "import godot.api.Engine\n"
      "class TmpWrappedSingletonParameter : GodotScript() {\n"
@@ -3992,7 +4007,7 @@ RELEASE_ERROR_LINES = {
     "game_probe": 0,
     "scene_change_probe": 0,
     # P3-2c: the deliberate wrong-class `callv` in case B (Object::callv's ERR_FAIL_V_MSG, core/object/object.cpp).
-    "base_probe": 6,
+    "base_probe": 7,
     "thread_signal_probe": 0,
     # Measured from logs/development/macos-release-product-debugger_probe.log, and the one line is case E's
     # `push_error`. Case F's `SCRIPT ERROR: Invalid call. Nonexistent function 'debug_throw (via call)'` is absent

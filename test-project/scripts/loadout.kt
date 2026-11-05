@@ -30,6 +30,8 @@ class Loadout : Node2D() {
     // dictionary of `Area2D`; the scene file stores NodePaths and the loader turns them back into typed elements.
     @Export var riders: List<CharacterBody2D> = listOf()
     @Export var zones: Map<String, Area2D> = mapOf()
+    // P5-14 — a script enum class as an export: INT with the Inspector drop-down `IDLE:0,GUARD:1,CHARGE:2`.
+    @Export var stance: Stance = Stance.GUARD
 
     var spawned = 0L
 
@@ -116,7 +118,18 @@ class Loadout : Node2D() {
     fun kotlin_zones(): String =
         zones.entries.sortedBy { it.key }.joinToString(",") { it.key + "=" + it.value.name + ":" + it.value.monitoring }
 
+    fun kotlin_stance(): String = stance.name
+
+    // P5-14 — as a parameter (with and without a default) and as a return: the entry's ordinal on the engine side.
+    fun kotlin_next_stance(from: Stance, step: Long = 1): Stance =
+        Stance.entries[(from.ordinal + step.toInt()).mod(Stance.entries.size)]
+
+    fun kotlin_stance_or(given: Stance = Stance.CHARGE): String = given.name
+
     fun kotlin_state(): String =
         "script=Loadout icon=${icon?.instanceId ?: 0L} level=${level?.instanceId ?: 0L} " +
             "settings=${settings?.instanceId ?: 0L} body=${kotlin_body_name()} spawned=$spawned"
 }
+
+/** P5-14 — a plain top-level enum class: a boundary type for every script, crossing as its ordinal. */
+enum class Stance { IDLE, GUARD, CHARGE }
