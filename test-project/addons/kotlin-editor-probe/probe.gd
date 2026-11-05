@@ -838,7 +838,7 @@ func _gui_phase() -> void:
 	await _until(func(): return not fs.is_scanning(), 1200)
 	await _frames(30)
 	var first_root := get_editor_interface().get_edited_scene_root()
-	for step in [_gui_connect, _gui_resource_picker, _gui_node_picker, _gui_array_rows]:
+	for step in [_gui_connect, _gui_resource_picker, _gui_node_picker, _gui_array_rows, _gui_scalars]:
 		await _until(func(): return not fs.is_scanning(), 1200)
 		var current_root := get_editor_interface().get_edited_scene_root()
 		if current_root != first_root:
@@ -1169,6 +1169,89 @@ func _gui_array_rows(edited: Node) -> void:
 	_check(undone == [] or (undone.size() == 1 and undone[0] == null), "undo did not return to a prior state: %s" % str(undone))
 	history.redo()
 	_check(loadout.get("squad").size() == 1 and loadout.get("squad")[0] == edited.get_node("Rider"), "redo did not refill the row")
+
+# P5-34 — scalar edits the way a person makes them (matrix 3.2/3.5/3.6): type a number into `lives`' spin slider and
+# press Enter, pick an entry of `stance`'s enum drop-down with the keyboard, then undo with the editor's own shortcut.
+func _type_text(text: String) -> void:
+	for ch in text:
+		for pressed in [true, false]:
+			var key := InputEventKey.new()
+			key.unicode = ch.unicode_at(0)
+			key.keycode = OS.find_keycode_from_string(ch)
+			key.pressed = pressed
+			get_tree().root.push_input(key, true)
+			await _frames(1)
+
+func _shortcut(keycode: Key, meta := false, shift := false) -> void:
+	for pressed in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = keycode
+		key.physical_keycode = keycode
+		key.meta_pressed = meta
+		key.shift_pressed = shift
+		key.pressed = pressed
+		get_tree().root.push_input(key, true)
+		await _frames(2)
+
+func _gui_scalars(edited: Node) -> void:
+	var loadout := edited.get_node("Loadout")
+	get_editor_interface().edit_node(loadout)
+	await _frames(10)
+	# lives: Int — an EditorSpinSlider; a click without dragging opens its text field.
+	var lives := _inspector_property("lives")
+	_check(lives != null, "the Inspector has no `lives` property")
+	if lives == null:
+		return
+	get_editor_interface().get_inspector().ensure_control_visible(lives)
+	await _frames(5)
+	var sliders := lives.find_children("*", "EditorSpinSlider", true, false)
+	_check(not sliders.is_empty(), "`lives` shows no spin slider")
+	if sliders.is_empty():
+		return
+	await _gui_click(sliders[0])
+	await _frames(5)
+	await _shortcut(KEY_A, true)  # select the old text (Cmd+A on macOS)
+	await _type_text("42")
+	await _shortcut(KEY_ENTER)
+	await _until(func(): return loadout.get("lives") == 42)
+	print("EDITOR_GUI lives after typing: ", loadout.get("lives"))
+	_check(loadout.get("lives") == 42, "typing 42 into lives left %s" % str(loadout.get("lives")))
+	# stance: a Kotlin enum class — PROPERTY_HINT_ENUM, an OptionButton.
+	var stance := _inspector_property("stance")
+	_check(stance != null, "the Inspector has no `stance` property")
+	if stance == null:
+		return
+	get_editor_interface().get_inspector().ensure_control_visible(stance)
+	await _frames(5)
+	var options := stance.find_children("*", "OptionButton", true, false)
+	_check(not options.is_empty(), "`stance` shows no drop-down")
+	if options.is_empty():
+		return
+	var option: OptionButton = options[0]
+	var labels := []
+	for i in option.item_count:
+		labels.append(option.get_item_text(i))
+	print("EDITOR_GUI stance offers ", labels)
+	_check(labels == ["Idle", "Guard", "Charge"] or labels == ["IDLE", "GUARD", "CHARGE"], "the stance drop-down offers %s" % str(labels))
+	await _gui_click(option)
+	await _frames(5)
+	var popup := option.get_popup()
+	_check(popup.visible, "a click on the stance drop-down did not open it")
+	for step in 5:
+		if popup.get_focused_item() == 2:
+			break
+		await _key(popup, KEY_DOWN)
+	await _key(popup, KEY_ENTER)
+	await _until(func(): return loadout.get("stance") == 2)
+	_check(loadout.get("stance") == 2, "choosing Charge left stance at %s" % str(loadout.get("stance")))
+	# Undo through the shortcut the editor binds (Cmd+Z on macOS), not through the history API.
+	await _shortcut(KEY_Z, true)
+	await _until(func(): return loadout.get("stance") == 1)
+	print("EDITOR_GUI stance after Cmd+Z: ", loadout.get("stance"))
+	_check(loadout.get("stance") == 1, "Cmd+Z did not undo the stance choice: %s" % str(loadout.get("stance")))
+	await _shortcut(KEY_Z, true, true)
+	await _until(func(): return loadout.get("stance") == 2)
+	_check(loadout.get("stance") == 2, "Shift+Cmd+Z did not redo the stance choice: %s" % str(loadout.get("stance")))
 
 func _gui_done() -> void:
 	print("EDITOR_GUI_RESULT failures=", failures)

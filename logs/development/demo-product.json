@@ -1,12 +1,12 @@
 {
   "product": "/Users/brian/projects/MMORPG/godot-kotlin/binding/build-dodge/macos/KotlinDodge.app",
-  "library_uuid": "89AA5783-1FA9-30C3-940A-84A6DF47A1AA",
+  "library_uuid": "8F975AAB-5961-3BB6-A9BB-29AEEE533284",
   "packed_kotlin_sources": [],
   "pck_bytes": 29744,
   "result": [
     "DEMO_BEGIN godot=4.8-beta2 (official)",
     "DEMO_GAME script=GameRoot score=11 spawned=1 over=false",
-    "DEMO_OVER Score 11  Best 11",
+    "DEMO_OVER Score 12  Best 12",
     "DEMO_HITS 3",
     "DEMO_RESULT failures=0"
   ]
