@@ -22,6 +22,7 @@ const SOURCE_SETTING := "godot_kotlin/build/source_dir"
 const EXTERNAL_SETTING := "godot_kotlin/editor/external_command"
 
 var build_button: Button
+var restart_button: Button
 var status: Label
 var items: ItemList
 var errors: Array = []
@@ -41,6 +42,14 @@ func _init() -> void:
 	build_button.text = "Build Kotlin"
 	build_button.pressed.connect(build)
 	row.add_child(build_button)
+	restart_button = Button.new()
+	restart_button.text = "Restart Editor"
+	restart_button.tooltip_text = "Load the new library in the editor: saves open scenes and restarts (the editor keeps the image it started with)."
+	restart_button.disabled = true
+	restart_button.pressed.connect(func():
+		if Engine.has_meta("godot_kotlin_plugin"):
+			Engine.get_meta("godot_kotlin_plugin").restart_editor_after_build())
+	row.add_child(restart_button)
 	status = Label.new()
 	status.text = "Not built in this session."
 	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -92,7 +101,8 @@ func _finish(code: int, output: String) -> void:
 	for error in errors:
 		items.add_item("%s:%d:%d  %s" % [error["file"], error["line"], error["col"], error["message"]])
 	if last_ok:
-		status.text = "Build succeeded — deployed."
+		status.text = "Build succeeded — deployed. Games restart on the new library; the editor keeps its own until restarted."
+		restart_button.disabled = false
 		_rerun_game()
 	else:
 		status.text = "Build failed (exit %d), %d error(s); the previous build stays deployed." % [code, errors.size()]
@@ -166,13 +176,23 @@ func _rerun_game() -> void:
 		return
 	var scene := EditorInterface.get_playing_scene()
 	EditorInterface.stop_playing_scene()
+	# A play request made while the previous process is still being stopped is dropped (measured in P3-4: the
+	# "restarted" game never reached _ready), so wait for the stop to land, then for the new run to start.
+	for i in 600:
+		if not EditorInterface.is_playing_scene():
+			break
+		await get_tree().process_frame
 	await get_tree().process_frame
 	if scene != "":
 		EditorInterface.play_custom_scene(scene)
 	else:
 		EditorInterface.play_main_scene()
+	for i in 600:
+		if EditorInterface.is_playing_scene():
+			break
+		await get_tree().process_frame
 	rerun_count += 1
-	print("GODOT_KOTLIN_RERUN scene=", scene, " count=", rerun_count)
+	print("GODOT_KOTLIN_RERUN scene=", scene, " count=", rerun_count, " playing=", EditorInterface.is_playing_scene())
 
 func _exit_tree() -> void:
 	if _thread != null:

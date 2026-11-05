@@ -1,0 +1,24 @@
+# P3-4 red evidence, measured in this batch (verbatim probe lines).
+#
+# 1. Product defect in P3-3's "restart the running game after a successful build": the panel stopped the game and
+#    requested a new run one frame later; the request was dropped, so no new game process ever reached _ready.
+#    P3-3's own check (rerun_count == 1 and is_playing_scene) could not see it. The game scene now appends one line
+#    per process (pid + whether its library knows the newly built script):
+#      GODOT_KOTLIN_RERUN scene=res://scene/editor_build_game.tscn count=1
+#      EDITOR_LOOP_GAMES ["pid=45809 loop=absent"]
+#      EDITOR_PLACEHOLDER_FAIL: the restarted game is not a new process on the new library: ["pid=45809 loop=absent"]
+#    Fix: wait for the stop to land, then play, then wait for the run to start. After:
+#      EDITOR_LOOP_GAMES ["pid=48512 loop=absent", "pid=48592 loop=v2"]
+#
+# 2. Editor restart losing an unsaved edit (the first two runs of the restart cell):
+#      EDITOR_PLACEHOLDER_FAIL: the edit did not survive the restart: 1.0
+#      EDITOR_LOOP_UNSAVED open=[…, "res://scene/editor_loop.tscn"] unsaved_before=[]
+#    Two changes were made together, so the attribution between them is not separated: the plugin now saves all
+#    scenes and lets the save land before `restart_editor(false)` (instead of `restart_editor(true)`, which saves and
+#    restarts in one call), and the probe flags the scene after its UndoRedo commit (an action committed with a
+#    custom context leaves `get_unsaved_scenes()` empty, as P3-1 already found; the Inspector's own write flags it).
+#    After: EDITOR_LOOP_SAVED speed_line=true … / EDITOR_LOOP_B_RESULT failures=0.
+#
+# 3. Harness: the restarted editor is a new process that does not inherit the harness's stdout, so the first runs'
+#    cleanup deleted its scene while it was still starting; it now reports to logs/development/editor-loop-b.txt and
+#    the harness waits for that report and for the process to release the library.

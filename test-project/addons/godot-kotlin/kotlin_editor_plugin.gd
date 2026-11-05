@@ -28,6 +28,19 @@ func _enter_tree() -> void:
 	Engine.set_meta("godot_kotlin_build_panel", _build_panel)
 	Engine.set_meta("godot_kotlin_plugin", self)
 
+# P3-4 — a running editor keeps the library image it mapped (the staged build replaces the file by rename, and an
+# in-process extension reload is not shipped), so a new script or method reaches the editor through a restart:
+# unsaved scenes are saved and reopened by the new process. The build panel's "Restart Editor" button calls this.
+func restart_editor_after_build() -> void:
+	if EditorInterface.is_playing_scene():
+		EditorInterface.stop_playing_scene()
+	# `restart_editor(true)` saves through `_save_scene_with_preview` and restarts in the same call, which measured as
+	# losing the edit (P3-4: speed reopened as 1.0). Save first, let the save land, then restart.
+	EditorInterface.save_all_scenes()
+	for i in 10:
+		await get_tree().process_frame
+	EditorInterface.restart_editor(false)
+
 func show_build_panel() -> void:
 	if _build_panel != null:
 		make_bottom_panel_item_visible(_build_panel)

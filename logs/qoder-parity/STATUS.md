@@ -12,6 +12,8 @@
 
 ## 当前批次
 
+**P3-4 编辑器保持打开的构建循环三格（游戏重启新库/编辑器保留旧映像/重启编辑器保留编辑并载入新表）已闭合@2026-11-05（部署摘要 `6afeb7067785f0aa`）**：verify-generator exit 0；verify-coverage exit 0；check exit 0（71＋editor-build＋editor-loop）；iOS exit 0（17）；Android exit 0（34）；export-macos/-release exit 0（各 17，PCK 518,592 B）。未推送。
+
 **P3-3 编辑器一键构建/错误 `.kt:行` 列表/外部编辑器跳转/成功重启游戏已闭合@2026-11-05（部署摘要 `6afeb7067785f0aa`）**：verify-generator exit 0；verify-coverage exit 0；check exit 0（71＋editor-build）；iOS exit 0（17）；Android exit 0（34）；export-macos/-release exit 0（各 17，PCK 516,976 B）。未推送。
 
 **P3-2e 脚本类作参数/返回/类型化导出已闭合@2026-11-05（部署摘要 `c078db4581443473`）**：verify-generator exit 0；verify-coverage exit 0；check exit 0（71）；iOS exit 0（17）；Android exit 0（34）；export-macos/-release exit 0（各 17，PCK 509,260 B）。未推送。

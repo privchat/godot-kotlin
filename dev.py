@@ -3568,6 +3568,58 @@ def verify_editor_build():
           f"deployment {start[:16]} → {end[:16]})")
 
 
+def verify_editor_loop():
+    """P3-4: the build loop with the editor kept open, each cell recorded on its own (probe `_loop_phase`).
+
+    Editor A edits a scene without saving, runs a game, and builds a change that adds a script: the restarted game must
+    be a new process that can use it, while editor A itself must still lack its table (the image it mapped). The
+    panel's restart then saves and restarts; editor B — a new process, which inherits this pipe — must reopen the
+    scene with the edit and see the new table. The added source and scene are removed and the deployment rebuilt.
+    """
+    probe_source = SCRIPT_SOURCES / "tmp_loop_probe.kt"
+    scene = PROJECT / "scene/editor_loop.tscn"
+    marker = LOGS / "editor-loop-phase.txt"
+    b_result = LOGS / "editor-loop-b.txt"
+    for stale in (marker, b_result, probe_source, SCRIPT_COPIES / probe_source.name, scene, Path(str(scene) + ".uid")):
+        if stale.exists():
+            stale.unlink()
+    # A known baseline: the deployed library must not already carry the script this run adds.
+    build()
+    env = os.environ.copy()
+    env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "loop"
+    env["GODOT_KOTLIN_SHOT_DIR"] = str(LOGS)
+    try:
+        output = execute([str(ENGINE), "--editor", "--path", str(PROJECT), "--quit-after", "400000"],
+                         "editor-loop", env=env, timeout=1500)
+        # Editor B is the restart editor A asked for: a new process that does not share this pipe. Wait for its
+        # report, then for it to be gone, before anything it uses is cleaned up.
+        deadline = time.time() + 300
+        while time.time() < deadline and not b_result.exists():
+            time.sleep(1)
+        while time.time() < deadline and library_holders(DEPLOYED):
+            time.sleep(1)
+        if not b_result.exists():
+            raise RuntimeError("editor-loop: the restarted editor never reported (logs/development/editor-loop-b.txt)")
+        output += b_result.read_text()
+        (LOGS / "editor-loop.log").write_text((LOGS / "editor-loop.log").read_text() + "\n# editor B\n" + b_result.read_text())
+    finally:
+        for stale in (probe_source, SCRIPT_COPIES / probe_source.name, scene, Path(str(scene) + ".uid"), marker):
+            if stale.exists():
+                stale.unlink()
+        build()
+    for needed in ("EDITOR_LOOP_A_RESULT failures=0", "EDITOR_LOOP_B_RESULT failures=0", "EDITOR_LOOP_B pid="):
+        if needed not in output:
+            raise RuntimeError(f"editor-loop: missing {needed!r}; see logs/development/editor-loop.log")
+    if re.search(r"ERROR:|EDITOR_PLACEHOLDER_FAIL|Required virtual method", output):
+        raise RuntimeError("editor-loop: an engine error or probe failure; see logs/development/editor-loop.log")
+    pids = re.findall(r"EDITOR_LOOP_B pid=(\d+) restarted from pid (\d+)", output)
+    if not pids or pids[0][0] == pids[0][1]:
+        raise RuntimeError(f"editor-loop: editor B is not a new process: {pids}")
+    print(f"editor-loop: game restarted onto the new library, editor kept its image, editor restart (pid "
+          f"{pids[0][1]} → {pids[0][0]}) kept the unsaved edit and loaded the new table")
+
+
 def verify_editor_workflow():
     """P3-1: create → edit → undo/redo → connect → save in one editor, reopen in another, then run the saved scene.
 
@@ -4869,7 +4921,7 @@ def export_android(release=False, probe=None, apk=None, summary_name=None, negat
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-build",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-build", "verify-editor-loop",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
                                             "export-macos-release", "symbolicate", "build-android",
@@ -4893,6 +4945,8 @@ def main():
         verify_editor_workflow()
     elif args.command == "verify-editor-build":
         verify_editor_build()
+    elif args.command == "verify-editor-loop":
+        verify_editor_loop()
     elif args.command == "verify-path-lifecycle":
         verify_path_lifecycle()
     elif args.command == "verify-failure":
@@ -5007,6 +5061,7 @@ def main():
         verify_path_lifecycle()
         verify_editor_workflow()
         verify_editor_build()
+        verify_editor_loop()
 
 
 if __name__ == "__main__":

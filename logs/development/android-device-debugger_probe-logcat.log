@@ -1,76 +1,76 @@
 --------- beginning of main
-11-05 18:21:58.028 27617 27617 V Godot   : Initializing Godot plugin registry
-11-05 18:21:58.031 27617 27617 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=debugger_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
-11-05 18:21:58.046 27617 27617 V Godot   : Godot native layer initialization completed: true
-11-05 18:21:58.046 27617 27617 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=debugger_probe, --xr-mode, off, --fullscreen]
-11-05 18:21:58.080 27617 27617 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
-11-05 18:21:58.087 27617 27617 V Godot   : Godot native layer setup completed
-11-05 18:21:58.087 27617 27617 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (27b008c8-46df-4435-bf9a-f0a59e333039 id=0x7f07002c)
-11-05 18:21:58.144 27617 27617 D Godot   : Render view should be transparent: false
-11-05 18:21:58.144 27617 27617 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
-11-05 18:21:58.144 27617 27617 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
-11-05 18:21:58.144 27617 27617 D Godot   : renderingDevice: opengl3 (ProjectSettings)
-11-05 18:21:58.144 27617 27617 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
-11-05 18:21:58.161 27617 27617 V Godot   : OnStart: GodotFragment{d4f9531} (27b008c8-46df-4435-bf9a-f0a59e333039 id=0x7f07002c)
-11-05 18:21:58.166 27617 27617 V Godot   : OnResume: GodotFragment{d4f9531} (27b008c8-46df-4435-bf9a-f0a59e333039 id=0x7f07002c)
-11-05 18:21:58.231 27617 27652 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
-11-05 18:21:58.464 27617 27652 E godot   : WARNING: Failed to load cached shader, recompiling.
-11-05 18:21:58.464 27617 27652 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
-11-05 18:21:59.372 27617 27652 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
-11-05 18:21:59.379 27617 27652 I godot   :
-11-05 18:21:59.433 27617 27652 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
-11-05 18:21:59.433 27617 27652 I Konan_main: [godot-kotlin] registered NativeHello
-11-05 18:21:59.433 27617 27652 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
-11-05 18:21:59.433 27617 27652 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
-11-05 18:21:59.434 27617 27652 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
-11-05 18:21:59.434 27617 27652 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
-11-05 18:21:59.435 27617 27652 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
-11-05 18:21:59.435 27617 27652 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
-11-05 18:21:59.435 27617 27652 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
-11-05 18:21:59.435 27617 27652 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
-11-05 18:21:59.435 27617 27652 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
-11-05 18:21:59.435 27617 27652 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
-11-05 18:21:59.543 27617 27652 V Godot   : OnGodotSetupCompleted
-11-05 18:21:59.544 27617 27652 I godot   : PROBE_REQUEST channel=argv scene=debugger_probe
-11-05 18:21:59.549 27617 27652 I godot   : DEBUGGER_BEGIN godot=4.8-beta2 (official)
-11-05 18:21:59.549 27617 27652 I godot   : DEBUGGER_SOURCE packed=1 source_text=0
-11-05 18:21:59.549 27617 27652 I godot   : DEBUGGER_LANGUAGE index=1 class=KotlinScriptLanguage
-11-05 18:21:59.558 27617 27652 I godot   : DEBUGGER_STATE_BASE=depth=0 key_error=0  script_error=
-11-05 18:21:59.563 27617 27652 I godot   : DEBUGGER_A frames=0 empty=true globals=0 state=depth=0 key_error=0 current_stack_info=1 globals=1 script_error=
-11-05 18:21:59.568 27617 27652 I godot   : DEBUGGER_B answer=fired=true note=borrowed times=3
-11-05 18:21:59.568 27617 27652 I godot   : DEBUGGER_B frames=1 func=debug_capture file=res://scripts/debug_store.kt line=33 declared=-1
-11-05 18:21:59.569 27617 27652 I godot   : DEBUGGER_B_FORMAT=Kotlin backtrace (most recent call first): |     [0] debug_capture (res://scripts/debug_store.kt:33)
-11-05 18:21:59.572 27617 27652 I godot   : DEBUGGER_C answer=fired=true note=outer times=1
-11-05 18:21:59.572 27617 27652 I godot   : DEBUGGER_C frames=2
-11-05 18:21:59.576 27617 27652 I godot   : DEBUGGER_D worker_frames=0
-11-05 18:21:59.578 27617 27652 E godot   : ERROR: debugger_probe: deliberate engine error inside a Kotlin frame
-11-05 18:21:59.578 27617 27652 E godot   :    at: push_error (core/variant/variant_utility.cpp:1024)
-11-05 18:21:59.578 27617 27652 E godot   :    GDScript backtrace (most recent call first):
-11-05 18:21:59.578 27617 27652 E godot   :        [0] gd_error (res://scene/debugger_probe.gd:275)
-11-05 18:21:59.578 27617 27652 E godot   :        [1] _case_error_path (res://scene/debugger_probe.gd:212)
-11-05 18:21:59.578 27617 27652 E godot   :        [2] _ready (res://scene/debugger_probe.gd:85)
-11-05 18:21:59.578 27617 27652 E godot   :        [3] _ready (res://scene/simulator_acceptance.gd:13)
-11-05 18:21:59.578 27617 27652 E godot   :    Kotlin backtrace (most recent call first):
-11-05 18:21:59.578 27617 27652 E godot   :        [0] debug_capture (res://scripts/debug_store.kt:33)
-11-05 18:21:59.578 27617 27652 I godot   : DEBUGGER_E error_path_delta=1
-11-05 18:21:59.582 27617 27652 I Konan_main: [godot-kotlin] Kotlin script DebugStore.debug_throw failed: debug-boom
-11-05 18:21:59.583 27617 27652 E godot   : SCRIPT ERROR: Invalid call. Nonexistent function 'debug_throw (via call)' in base 'Node (debug_store.kt)'.
-11-05 18:21:59.583 27617 27652 E godot   :    at: _throwing_call (res://scene/debugger_probe.gd:253)
-11-05 18:21:59.583 27617 27652 E godot   :    GDScript backtrace (most recent call first):
-11-05 18:21:59.583 27617 27652 E godot   :        [0] _throwing_call (res://scene/debugger_probe.gd:253)
-11-05 18:21:59.583 27617 27652 E godot   :        [1] _case_throw (res://scene/debugger_probe.gd:234)
-11-05 18:21:59.583 27617 27652 E godot   :        [2] _ready (res://scene/debugger_probe.gd:86)
-11-05 18:21:59.583 27617 27652 E godot   :        [3] _ready (res://scene/simulator_acceptance.gd:13)
-11-05 18:21:59.583 27617 27652 I godot   : DEBUGGER_F answer=<null>
-11-05 18:21:59.583 27617 27652 I godot   : DEBUGGER_F state=depth=0 key_error=0 current_stack_info=9 globals=7 level_locals=6 level_members=6 script_error=Kotlin script DebugStore.debug_throw failed: debug-boom
-11-05 18:21:59.583 27617 27652 I godot   : DEBUGGER_F frames=1 line=43 case_b_line=33
-11-05 18:21:59.585 27617 27652 I godot   : DEBUGGER_RESULT failures=0
-11-05 18:21:59.585 27617 27652 I godot   : PROBE_REQUEST channel=argv scene=debugger_probe
-11-05 18:21:59.585 27617 27652 V Godot   : OnGodotMainLoopStarted
-11-05 18:21:59.707 27617 27652 I godot   : PROBE_CLEANUP scene=debugger_probe failures=0
-11-05 18:21:59.714 27617 27652 I Konan_main: [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
-11-05 18:21:59.714 27617 27652 I Konan_main: [godot-kotlin] script counters: created=2 freed=2 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=9 ready=1 last_notification=3 has_method=6 call=17 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=6 table_miss=17 hits=debug_capture:5,debug_throw:1 miss_names=call:6,set:2,_enter_tree:1,_ready:1,_exit_tree:1 arg_reads=17 dispatch_error=12 instances_alive=0 err_invalid_method=12 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=1 boundary_sites=DebugStore.debug_throw:1 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=3 ref_destroy=2 pending_release=0 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_
-11-05 18:21:59.715 27617 27652 I Konan_main: [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=9 thread_enter=1 thread_exit=1 name_calls=11 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
-11-05 18:21:59.715 27617 27652 I Konan_main: [godot-kotlin] unregister_script_language returned 0
-11-05 18:21:59.729 27617 27652 V Godot   : OnGodotTerminating
+11-05 18:45:25.555 31395 31395 V Godot   : Initializing Godot plugin registry
+11-05 18:45:25.559 31395 31395 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=debugger_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+11-05 18:45:25.569 31395 31395 V Godot   : Godot native layer initialization completed: true
+11-05 18:45:25.569 31395 31395 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=debugger_probe, --xr-mode, off, --fullscreen]
+11-05 18:45:25.630 31395 31395 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+11-05 18:45:25.632 31395 31395 V Godot   : Godot native layer setup completed
+11-05 18:45:25.632 31395 31395 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (87530320-4a18-4a80-91ff-fc29052567a2 id=0x7f07002c)
+11-05 18:45:25.666 31395 31395 D Godot   : Render view should be transparent: false
+11-05 18:45:25.667 31395 31395 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
+11-05 18:45:25.667 31395 31395 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
+11-05 18:45:25.667 31395 31395 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+11-05 18:45:25.667 31395 31395 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+11-05 18:45:25.697 31395 31395 V Godot   : OnStart: GodotFragment{d4f9531} (87530320-4a18-4a80-91ff-fc29052567a2 id=0x7f07002c)
+11-05 18:45:25.702 31395 31395 V Godot   : OnResume: GodotFragment{d4f9531} (87530320-4a18-4a80-91ff-fc29052567a2 id=0x7f07002c)
+11-05 18:45:25.787 31395 31423 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+11-05 18:45:25.923 31395 31423 E godot   : WARNING: Failed to load cached shader, recompiling.
+11-05 18:45:25.923 31395 31423 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
+11-05 18:45:26.934 31395 31423 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
+11-05 18:45:26.940 31395 31423 I godot   :
+11-05 18:45:26.993 31395 31423 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+11-05 18:45:26.996 31395 31423 I Konan_main: [godot-kotlin] registered NativeHello
+11-05 18:45:26.997 31395 31423 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
+11-05 18:45:26.997 31395 31423 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
+11-05 18:45:26.998 31395 31423 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
+11-05 18:45:27.001 31395 31423 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+11-05 18:45:27.002 31395 31423 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+11-05 18:45:27.004 31395 31423 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
+11-05 18:45:27.004 31395 31423 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+11-05 18:45:27.005 31395 31423 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+11-05 18:45:27.005 31395 31423 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+11-05 18:45:27.006 31395 31423 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
+11-05 18:45:27.115 31395 31423 V Godot   : OnGodotSetupCompleted
+11-05 18:45:27.116 31395 31423 I godot   : PROBE_REQUEST channel=argv scene=debugger_probe
+11-05 18:45:27.120 31395 31423 I godot   : DEBUGGER_BEGIN godot=4.8-beta2 (official)
+11-05 18:45:27.120 31395 31423 I godot   : DEBUGGER_SOURCE packed=1 source_text=0
+11-05 18:45:27.120 31395 31423 I godot   : DEBUGGER_LANGUAGE index=1 class=KotlinScriptLanguage
+11-05 18:45:27.135 31395 31423 I godot   : DEBUGGER_STATE_BASE=depth=0 key_error=0  script_error=
+11-05 18:45:27.141 31395 31423 I godot   : DEBUGGER_A frames=0 empty=true globals=0 state=depth=0 key_error=0 current_stack_info=1 globals=1 script_error=
+11-05 18:45:27.147 31395 31423 I godot   : DEBUGGER_B answer=fired=true note=borrowed times=3
+11-05 18:45:27.147 31395 31423 I godot   : DEBUGGER_B frames=1 func=debug_capture file=res://scripts/debug_store.kt line=33 declared=-1
+11-05 18:45:27.147 31395 31423 I godot   : DEBUGGER_B_FORMAT=Kotlin backtrace (most recent call first): |     [0] debug_capture (res://scripts/debug_store.kt:33)
+11-05 18:45:27.150 31395 31423 I godot   : DEBUGGER_C answer=fired=true note=outer times=1
+11-05 18:45:27.150 31395 31423 I godot   : DEBUGGER_C frames=2
+11-05 18:45:27.155 31395 31423 I godot   : DEBUGGER_D worker_frames=0
+11-05 18:45:27.157 31395 31423 E godot   : ERROR: debugger_probe: deliberate engine error inside a Kotlin frame
+11-05 18:45:27.157 31395 31423 E godot   :    at: push_error (core/variant/variant_utility.cpp:1024)
+11-05 18:45:27.157 31395 31423 E godot   :    GDScript backtrace (most recent call first):
+11-05 18:45:27.157 31395 31423 E godot   :        [0] gd_error (res://scene/debugger_probe.gd:275)
+11-05 18:45:27.157 31395 31423 E godot   :        [1] _case_error_path (res://scene/debugger_probe.gd:212)
+11-05 18:45:27.157 31395 31423 E godot   :        [2] _ready (res://scene/debugger_probe.gd:85)
+11-05 18:45:27.157 31395 31423 E godot   :        [3] _ready (res://scene/simulator_acceptance.gd:13)
+11-05 18:45:27.157 31395 31423 E godot   :    Kotlin backtrace (most recent call first):
+11-05 18:45:27.157 31395 31423 E godot   :        [0] debug_capture (res://scripts/debug_store.kt:33)
+11-05 18:45:27.157 31395 31423 I godot   : DEBUGGER_E error_path_delta=1
+11-05 18:45:27.167 31395 31423 I Konan_main: [godot-kotlin] Kotlin script DebugStore.debug_throw failed: debug-boom
+11-05 18:45:27.168 31395 31423 E godot   : SCRIPT ERROR: Invalid call. Nonexistent function 'debug_throw (via call)' in base 'Node (debug_store.kt)'.
+11-05 18:45:27.168 31395 31423 E godot   :    at: _throwing_call (res://scene/debugger_probe.gd:253)
+11-05 18:45:27.168 31395 31423 E godot   :    GDScript backtrace (most recent call first):
+11-05 18:45:27.168 31395 31423 E godot   :        [0] _throwing_call (res://scene/debugger_probe.gd:253)
+11-05 18:45:27.168 31395 31423 E godot   :        [1] _case_throw (res://scene/debugger_probe.gd:234)
+11-05 18:45:27.168 31395 31423 E godot   :        [2] _ready (res://scene/debugger_probe.gd:86)
+11-05 18:45:27.168 31395 31423 E godot   :        [3] _ready (res://scene/simulator_acceptance.gd:13)
+11-05 18:45:27.168 31395 31423 I godot   : DEBUGGER_F answer=<null>
+11-05 18:45:27.168 31395 31423 I godot   : DEBUGGER_F state=depth=0 key_error=0 current_stack_info=9 globals=7 level_locals=6 level_members=6 script_error=Kotlin script DebugStore.debug_throw failed: debug-boom
+11-05 18:45:27.168 31395 31423 I godot   : DEBUGGER_F frames=1 line=43 case_b_line=33
+11-05 18:45:27.170 31395 31423 I godot   : DEBUGGER_RESULT failures=0
+11-05 18:45:27.170 31395 31423 I godot   : PROBE_REQUEST channel=argv scene=debugger_probe
+11-05 18:45:27.170 31395 31423 V Godot   : OnGodotMainLoopStarted
+11-05 18:45:27.291 31395 31423 I godot   : PROBE_CLEANUP scene=debugger_probe failures=0
+11-05 18:45:27.297 31395 31423 I Konan_main: [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
+11-05 18:45:27.298 31395 31423 I Konan_main: [godot-kotlin] script counters: created=2 freed=2 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=9 ready=1 last_notification=3 has_method=6 call=17 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=6 table_miss=17 hits=debug_capture:5,debug_throw:1 miss_names=call:6,set:2,_enter_tree:1,_ready:1,_exit_tree:1 arg_reads=17 dispatch_error=12 instances_alive=0 err_invalid_method=12 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=1 boundary_sites=DebugStore.debug_throw:1 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=3 ref_destroy=2 pending_release=0 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_
+11-05 18:45:27.298 31395 31423 I Konan_main: [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=9 thread_enter=1 thread_exit=1 name_calls=11 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+11-05 18:45:27.298 31395 31423 I Konan_main: [godot-kotlin] unregister_script_language returned 0
+11-05 18:45:27.313 31395 31423 V Godot   : OnGodotTerminating
 DEVELOPMENT_EXIT_CODE=0

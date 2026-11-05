@@ -17,9 +17,11 @@ ERROR: Can't open GDExtension dynamic library: 'res://addons/godot-kotlin/godot_
 [  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
 [  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
 SCRIPT ERROR: Parse Error: Identifier "KotlinScript" not declared in the current scope.
-          at: GDScript::reload (res://addons/kotlin-editor-probe/probe.gd:266)
+          at: GDScript::reload (res://addons/kotlin-editor-probe/probe.gd:268)
 SCRIPT ERROR: Parse Error: Identifier "KotlinScript" not declared in the current scope.
-          at: GDScript::reload (res://addons/kotlin-editor-probe/probe.gd:321)
+          at: GDScript::reload (res://addons/kotlin-editor-probe/probe.gd:323)
+SCRIPT ERROR: Parse Error: Identifier "KotlinScript" not declared in the current scope.
+          at: GDScript::reload (res://addons/kotlin-editor-probe/probe.gd:550)
 ERROR: Failed to load script "res://addons/kotlin-editor-probe/probe.gd" with error "Parse error".
    at: load (modules/gdscript/gdscript_resource_format.cpp:50)
 [  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m

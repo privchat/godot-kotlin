@@ -12,6 +12,8 @@ func _enter_tree() -> void:
 		call_deferred("_workflow_a")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "workflow_b":
 		call_deferred("_workflow_b")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "loop":
+		call_deferred("_loop_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "build":
 		call_deferred("_build_loop")
 
@@ -330,6 +332,7 @@ func _check(condition: bool, detail: String) -> void:
 	if not condition:
 		failures += 1
 		print("EDITOR_PLACEHOLDER_FAIL: ", detail)
+		_loop_lines.append("EDITOR_PLACEHOLDER_FAIL: " + detail)
 
 func _property_rows(node: Node) -> PackedStringArray:
 	var rows := PackedStringArray()
@@ -464,4 +467,137 @@ func _build_loop() -> void:
 
 func _build_done() -> void:
 	print("EDITOR_BUILD_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)
+
+
+# P3-4 — the build loop with the editor kept open, three cells recorded separately:
+#   game restart   — a build that adds a script, while a game runs; the restarted game is a new process on the new
+#                    library and can use the script, the game it replaced could not;
+#   editor (stale) — this editor process keeps the image it mapped: the new script is on disk and its table is not in
+#                    this process (an in-process extension reload is not shipped, `reloadable = false`);
+#   editor restart — "Restart Editor" saves the unsaved scene edit, the new editor process reopens the scene with the
+#                    edit and sees the new script's table. Running-instance migration is not shipped (matrix 4.6).
+const LOOP_PROBE_FILE := "tmp_loop_probe.kt"
+const LOOP_SCENE := "res://scene/editor_loop.tscn"
+
+func _loop_marker() -> String:
+	return OS.get_environment("GODOT_KOTLIN_SHOT_DIR").path_join("editor-loop-phase.txt")
+
+func _loop_phase() -> void:
+	await _frames(20)
+	if FileAccess.file_exists(_loop_marker()):
+		await _loop_after_restart()
+		return
+	var panel = Engine.get_meta("godot_kotlin_build_panel") if Engine.has_meta("godot_kotlin_build_panel") else null
+	_check(panel != null, "no build panel")
+	if panel == null:
+		_loop_done("A")
+		return
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://editor-loop-game.txt"))
+	# The scene the restart has to keep: one Kotlin node with an unsaved edit.
+	var root := Node2D.new()
+	root.name = "EditorLoop"
+	var player := Node2D.new()
+	player.name = "Player"
+	root.add_child(player)
+	player.owner = root
+	player.set_script(load("res://scripts/player.kt"))
+	var packed := PackedScene.new()
+	packed.pack(root)
+	ResourceSaver.save(packed, LOOP_SCENE)
+	root.free()
+	get_editor_interface().get_resource_filesystem().update_file(LOOP_SCENE)
+	await _frames(10)
+	get_editor_interface().open_scene_from_path(LOOP_SCENE)
+	await _frames(20)
+	var edited = get_editor_interface().get_edited_scene_root()
+	_check(edited != null and edited.scene_file_path == LOOP_SCENE, "the loop scene did not open")
+	if edited == null:
+		_loop_done("A")
+		return
+	var manager := get_undo_redo()
+	manager.create_action("Kotlin loop edit", 0, edited, false, false)
+	manager.add_do_property(edited.get_node("Player"), "speed", 4.25)
+	manager.add_undo_property(edited.get_node("Player"), "speed", 1.0)
+	manager.commit_action()
+	# As in P3-1: an action committed with a custom context does not flag the scene; the Inspector's own write does.
+	get_editor_interface().mark_scene_as_unsaved()
+	# Game on the old library.
+	EditorInterface.play_custom_scene("res://scene/editor_build_game.tscn")
+	await _frames(90)
+	# A build that adds a script.
+	var source: String = panel.source_dir().path_join(LOOP_PROBE_FILE)
+	var file := FileAccess.open(source, FileAccess.WRITE)
+	file.store_string("package test.project\n\nimport godot.scripting.GodotScript\n\nclass TmpLoopProbe : GodotScript() {\n    fun kotlin_version(): String = \"v2\"\n    fun kotlin_state(): String = \"script=TmpLoopProbe\"\n}\n")
+	file.close()
+	var result: Array = await _run_build(panel)
+	_check(result.size() > 1 and result[0] == true, "the build that adds a script failed: %s" % panel.last_output.right(1500))
+	var games := PackedStringArray()
+	var started := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - started < 20000:
+		games = FileAccess.get_file_as_string("user://editor-loop-game.txt").strip_edges().split("\n")
+		if games.size() >= 2:
+			break
+		await get_tree().process_frame
+	print("EDITOR_LOOP_GAMES ", games)
+	_check(games.size() == 2 and games[0].ends_with("loop=absent") and games[1].ends_with("loop=v2")
+			and games[0].get_slice(" ", 0) != games[1].get_slice(" ", 0),
+		"the restarted game is not a new process on the new library: %s" % str(games))
+	EditorInterface.stop_playing_scene()
+	await _frames(20)
+	# This editor process: the file is deployed, its table is not in the image this process mapped.
+	var deployed := FileAccess.file_exists("res://scripts/".path_join(LOOP_PROBE_FILE))
+	var stale_probe = KotlinScript.new()
+	var bound: bool = stale_probe.kotlin_bind_path("res://scripts/".path_join(LOOP_PROBE_FILE))
+	print("EDITOR_LOOP_STALE deployed=", deployed, " bound_in_this_editor=", bound)
+	_check(deployed and not bound, "expected the new script deployed but unknown to this editor's image (deployed=%s bound=%s)" % [deployed, bound])
+	_check(get_editor_interface().get_edited_scene_root().get_node("Player").get("speed") == 4.25, "the unsaved edit is gone before the restart")
+	print("EDITOR_LOOP_UNSAVED open=", EditorInterface.get_open_scenes(), " unsaved_before=", EditorInterface.get_unsaved_scenes())
+	EditorInterface.save_all_scenes()
+	await _frames(10)
+	var saved_text := FileAccess.get_file_as_string(LOOP_SCENE)
+	print("EDITOR_LOOP_SAVED speed_line=", saved_text.contains("speed = 4.25"), " unsaved_after=", EditorInterface.get_unsaved_scenes(),
+		" exists=", FileAccess.file_exists(LOOP_SCENE), " len=", saved_text.length(), " err=", FileAccess.get_open_error())
+	_check(saved_text.contains("speed = 4.25"), "saving all scenes did not write the edit:\n%s" % saved_text)
+	var marker := FileAccess.open(_loop_marker(), FileAccess.WRITE)
+	marker.store_string("restarted from pid %d\n" % OS.get_process_id())
+	marker.close()
+	print("EDITOR_LOOP_A_RESULT failures=", failures)
+	if failures:
+		DirAccess.remove_absolute(_loop_marker())
+		get_tree().quit(1)
+		return
+	Engine.get_meta("godot_kotlin_plugin").restart_editor_after_build()
+
+# Editor B is started by the editor's own restart (a new process with the parent's environment but not its stdout),
+# so everything it reports goes to a file the harness reads.
+var _loop_lines := PackedStringArray()
+
+func _loop_say(text: String) -> void:
+	print(text)
+	_loop_lines.append(text)
+
+func _loop_after_restart() -> void:
+	_loop_say("EDITOR_LOOP_B pid=%d %s" % [OS.get_process_id(), FileAccess.get_file_as_string(_loop_marker()).strip_edges()])
+	DirAccess.remove_absolute(_loop_marker())
+	await _frames(30)
+	var edited = get_editor_interface().get_edited_scene_root()
+	_check(edited != null and edited.scene_file_path == LOOP_SCENE, "the restarted editor did not reopen %s" % LOOP_SCENE)
+	if edited != null:
+		_check(edited.get_node("Player").get("speed") == 4.25, "the edit did not survive the restart: %s" % str(edited.get_node("Player").get("speed")))
+	var script = load("res://scripts/".path_join(LOOP_PROBE_FILE))
+	var names := []
+	if script != null:
+		for method in script.get_script_method_list():
+			names.append(method["name"])
+	_loop_say("EDITOR_LOOP_B_METHODS %s" % str(names))
+	_check(names.has("kotlin_version"), "the restarted editor does not see the new script's table")
+	_loop_done("B")
+
+func _loop_done(phase: String) -> void:
+	_loop_say("EDITOR_LOOP_%s_RESULT failures=%d" % [phase, failures])
+	if phase == "B":
+		var out := FileAccess.open(OS.get_environment("GODOT_KOTLIN_SHOT_DIR").path_join("editor-loop-b.txt"), FileAccess.WRITE)
+		out.store_string("\n".join(_loop_lines) + "\n")
+		out.close()
 	get_tree().quit(1 if failures else 0)

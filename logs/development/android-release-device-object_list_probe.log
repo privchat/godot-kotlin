@@ -4,14 +4,14 @@ Godot native layer initialization completed: true
 Setting up native layer with params: [++, --acceptance-exit, --probe=object_list_probe, --xr-mode, off, --fullscreen]
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{124fd4a} (abd022d2-1baf-499f-8d93-9a6052c79d8b id=0x7f07002c)
+OnInitRenderView: GodotFragment{124fd4a} (421a5f2a-5717-4782-b8bb-52032961557c id=0x7f07002c)
 Render view should be transparent: false
 WARNING: Property not found: 'xr/shaders/enabled'.
    at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{124fd4a} (abd022d2-1baf-499f-8d93-9a6052c79d8b id=0x7f07002c)
-OnResume: GodotFragment{124fd4a} (abd022d2-1baf-499f-8d93-9a6052c79d8b id=0x7f07002c)
+OnStart: GodotFragment{124fd4a} (421a5f2a-5717-4782-b8bb-52032961557c id=0x7f07002c)
+OnResume: GodotFragment{124fd4a} (421a5f2a-5717-4782-b8bb-52032961557c id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
