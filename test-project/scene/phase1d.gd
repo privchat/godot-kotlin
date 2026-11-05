@@ -43,7 +43,10 @@ func _ready() -> void:
 	_check(base == &"Node2D", "S2-b", "_get_instance_base_type returned the wrong StringName")
 	var src: String = script.get_source_code()
 	print("PHASE1D_SOURCE_CODE_LEN=", src.length())
-	_check(script.has_source_code() == false, "S2-b", "_has_source_code said true")
+	# P3-3: a bound script serves the `.kt` its table was generated from (the editor shows the author's text), and the
+	# answer is the file itself, byte for byte — not a reconstruction.
+	_check(script.has_source_code() and src == FileAccess.get_file_as_string("res://scripts/player.kt"), "S2-b",
+		"the bound script's source is not res://scripts/player.kt (has=%s len=%d)" % [script.has_source_code(), src.length()])
 
 	var state0: String = script.probe_state()
 	print("PHASE1D_STATE_BEFORE=", state0)

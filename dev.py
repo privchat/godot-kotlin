@@ -3522,6 +3522,52 @@ def verify_deploy_transaction():
           "both leave library, dSYM, script copies, manifest and inode exactly as they were, with no temp siblings")
 
 
+def verify_editor_build():
+    """P3-3: the editor's Kotlin build panel, driven in a windowed editor (see the probe's `_build_loop`).
+
+    Three real staged builds run from inside the editor: a generator refusal and a compiler error (each must be listed
+    at its `.kt:line`, open in the external-editor command at that line, and leave the deployed library unchanged),
+    then a clean build that must restart the game the editor is running. Finally a fresh script opens in Godot's
+    script editor at a line. The temporary source is removed whatever happens, and a final build restores the
+    deployment if the run left it different from where it started.
+    """
+    probe_source = SCRIPT_SOURCES / "tmp_build_probe.kt"
+    opened_log = LOGS / "editor-opened.marker"
+    if opened_log.exists():
+        opened_log.unlink()
+    for shot in ("editor-build-errors.png", "editor-build-open.png"):
+        if (LOGS / shot).exists():
+            (LOGS / shot).unlink()
+    start = json.loads((LOGS / "deployment.json").read_text())["dylib_sha256"]
+    env = os.environ.copy()
+    env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "build"
+    env["GODOT_KOTLIN_SHOT_DIR"] = str(LOGS)
+    try:
+        output = execute([str(ENGINE), "--editor", "--path", str(PROJECT), "--quit-after", "400000"],
+                         "editor-build", env=env, timeout=1500)
+    finally:
+        if probe_source.exists():
+            probe_source.unlink()
+    if "EDITOR_BUILD_RESULT failures=0" not in output or re.search(
+            r"ERROR:|EDITOR_PLACEHOLDER_FAIL|Required virtual method", output):
+        raise RuntimeError("editor-build: see logs/development/editor-build.log")
+    for shot in ("editor-build-errors.png", "editor-build-open.png"):
+        if not (LOGS / shot).exists() or (LOGS / shot).stat().st_size < 10000:
+            raise RuntimeError(f"editor-build: no screenshot {shot}")
+    opened = opened_log.read_text().split() if opened_log.exists() else []
+    if len(opened) != 2 or not opened[0].endswith("/tmp_build_probe.kt:6:1") or "/player.kt:" not in opened[1]:
+        raise RuntimeError(f"editor-build: the external editor got {opened}, expected the probe file at 6:1 then player.kt")
+    end = json.loads((LOGS / "deployment.json").read_text())["dylib_sha256"]
+    originals = {p.name: digest(p) for p in SCRIPT_SOURCES.glob("*.kt")}
+    copies = {p.name: digest(p) for p in SCRIPT_COPIES.glob("*.kt")}
+    if originals != copies:
+        raise RuntimeError("editor-build: the deployed .kt set differs from the build inputs after the run")
+    print(f"editor-build: generator and compiler errors listed at .kt:line, deployment kept on failure, clean build "
+          f"restarted the game, .kt opened externally at the build input (opened: {' '.join(opened)}; "
+          f"deployment {start[:16]} → {end[:16]})")
+
+
 def verify_editor_workflow():
     """P3-1: create → edit → undo/redo → connect → save in one editor, reopen in another, then run the saved scene.
 
@@ -4823,7 +4869,7 @@ def export_android(release=False, probe=None, apk=None, summary_name=None, negat
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-build",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
                                             "export-macos-release", "symbolicate", "build-android",
@@ -4845,6 +4891,8 @@ def main():
         subprocess.run([str(ENGINE), "--path", str(PROJECT), "res://scene/preview.tscn"], check=True)
     elif args.command == "verify-editor-workflow":
         verify_editor_workflow()
+    elif args.command == "verify-editor-build":
+        verify_editor_build()
     elif args.command == "verify-path-lifecycle":
         verify_path_lifecycle()
     elif args.command == "verify-failure":
@@ -4958,6 +5006,7 @@ def main():
         # P1-12: the add → rename → delete regression, last because it rebuilds three times and restores the set.
         verify_path_lifecycle()
         verify_editor_workflow()
+        verify_editor_build()
 
 
 if __name__ == "__main__":

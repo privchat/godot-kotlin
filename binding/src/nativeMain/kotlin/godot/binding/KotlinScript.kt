@@ -1076,8 +1076,10 @@ private fun scriptVirtuals(): List<NativeVirtual> {
         NativeVirtual("_placeholder_instance_create", staticCFunction(::gdVirtualPlaceholderCreate)),
         NativeVirtual("_is_valid", staticCFunction(::gdVirtualReturnTrue)),
         NativeVirtual("_has_method", staticCFunction(::gdVirtualScriptHasMethod)),
-        NativeVirtual("_has_source_code", staticCFunction(::gdVirtualReturnFalse)),
-        NativeVirtual("_get_source_code", staticCFunction(::gdVirtualEmptyString)),
+        // P3-3 — the editor shows the `.kt` the table was built from, so "open the script at line N" lands on the
+        // author's text. Read-only for now: `_set_source_code` stays a no-op and there is no `.kt` saver yet.
+        NativeVirtual("_has_source_code", staticCFunction(::gdVirtualScriptHasSource)),
+        NativeVirtual("_get_source_code", staticCFunction(::gdVirtualScriptGetSource)),
         NativeVirtual("_set_source_code", noOp),
         NativeVirtual("_is_tool", staticCFunction(::gdVirtualIsTool)),
         NativeVirtual("_get_script_method_list", staticCFunction(::gdVirtualGetScriptMethodList)),
@@ -1235,6 +1237,50 @@ private fun gdVirtualGetRpcConfig(
         copy.invoke(rRet?.reinterpret(), built.pointer)
         built.destroy()
     }
+}
+
+/** P3-3 — the `res://` path a bound table was generated from (the registry is exact, so the reverse is too). */
+internal fun sourcePathOf(table: ScriptClass): String? =
+    generatedScriptPaths.entries.firstOrNull { it.value === table }?.key
+
+/**
+ * P3-3 — the source text of a bound script, read from the project directory, or null when the file is not there
+ * (an exported product packs no `.kt`).
+ */
+internal fun readScriptSource(table: ScriptClass): String? {
+    val path = sourcePathOf(table) ?: return null
+    val global = godot.api.ProjectSettings.globalizePath(path)
+    val file = platform.posix.fopen(global, "rb") ?: return null
+    try {
+        val bytes = ArrayList<Byte>()
+        memScoped {
+            val buffer = allocArray<ByteVar>(4096)
+            while (true) {
+                val read = platform.posix.fread(buffer, 1u, 4096u, file).toInt()
+                if (read <= 0) break
+                for (i in 0 until read) bytes.add(buffer[i])
+            }
+        }
+        return bytes.toByteArray().decodeToString()
+    } finally {
+        platform.posix.fclose(file)
+    }
+}
+
+private fun gdVirtualScriptHasSource(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    writeBoolSlot(rRet, boundClassOf(instance)?.let { readScriptSource(it) } != null)
+}
+
+private fun gdVirtualScriptGetSource(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    stringConstructInPlace(rRet, boundClassOf(instance)?.let { readScriptSource(it) } ?: "")
 }
 
 /** P1-9 — `bool Script::is_tool()`: the `@Tool` flag; an unbound script is not a tool. */

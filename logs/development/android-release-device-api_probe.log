@@ -4,14 +4,14 @@ Godot native layer initialization completed: true
 Setting up native layer with params: [++, --acceptance-exit, --probe=api_probe, --xr-mode, off, --fullscreen]
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{124fd4a} (4c7a172e-494b-4d75-8103-7e92ce798ebb id=0x7f07002c)
+OnInitRenderView: GodotFragment{124fd4a} (21525cd8-a8ab-4bcf-b795-b69539b6d204 id=0x7f07002c)
 Render view should be transparent: false
 WARNING: Property not found: 'xr/shaders/enabled'.
    at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{124fd4a} (4c7a172e-494b-4d75-8103-7e92ce798ebb id=0x7f07002c)
-OnResume: GodotFragment{124fd4a} (4c7a172e-494b-4d75-8103-7e92ce798ebb id=0x7f07002c)
+OnStart: GodotFragment{124fd4a} (21525cd8-a8ab-4bcf-b795-b69539b6d204 id=0x7f07002c)
+OnResume: GodotFragment{124fd4a} (21525cd8-a8ab-4bcf-b795-b69539b6d204 id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
@@ -65,7 +65,7 @@ API_STALE_TRIPLE=ERROR Missing Godot method Label.get_text
 API_LEDGER J obj_gone=0.0 delta=0.0 boundary=0.0
 API_TYPE_MISMATCH=ERROR Generated API call Timer.get_wait_time expected STRING but the engine answered FLOAT
 API_LEDGER K obj_gone=0.0 delta=0.0 boundary=0.0
-API_SLOTS M0 alloc=4717.0 destroyed=4717.0 skipped=0.0 repeat=0.0 ret=84.0 ret_unconstructed=0.0
+API_SLOTS M0 alloc=4786.0 destroyed=4786.0 skipped=0.0 repeat=0.0 ret=84.0 ret_unconstructed=0.0
 API_SLOT_CALL M1 slots=1/1/0/0 ret=1/0 answer=slot
 API_SLOT_CALL M2 slots=0/0/0/0 ret=0/0 answer=ERROR Godot object 27682407850 is not a Label
 API_SLOT_CALL M3 slots=0/0/0/0 ret=0/0 answer=ERROR Godot object 27699185068 is no longer alive
@@ -77,7 +77,7 @@ API_SLOT_CALL M4 slots=9/9/0/0 ret=0/0 answer=ERROR Missing Godot method Label.g
 API_SLOT_CALL M5 slots=3/3/0/0 ret=1/0 answer=ERROR Godot could not call Object.call on object 27632076200 (engine call error 1)
 API_SLOT_CALL M6 slots=0/0/0/0 ret=0/0 answer=ERROR Godot method Label.set_text declares 1 argument(s) but this call site passed 0; the engine's own arity check is DEBUG-only, so the call is refused here
 API_ARITY_REFUSED=1
-API_SLOTS M7 alloc=5852.0 destroyed=5852.0 skipped=0.0 repeat=0.0 ret=86.0 ret_unconstructed=0.0
+API_SLOTS M7 alloc=5921.0 destroyed=5921.0 skipped=0.0 repeat=0.0 ret=86.0 ret_unconstructed=0.0
 API_LEDGER M obj_gone=0.0 delta=0.0 boundary=0.0
 API_MATH=min=Vector2(x=64.0, y=16.0) pivot=Vector2(x=2.5, y=-1.0) modulate=Color(r=1.0, g=0.5, b=0.25, a=0.75) size=Vector2(x=120.0, y=40.0) rect=Rect2(position=Vector2(x=0.0, y=0.0), size=Vector2(x=120.0, y=40.0)) xf=Transform2D(x=Vector2(x=1.0, y=0.0), y=Vector2(x=0.0, y=1.0), origin=Vector2(x=0.0, y=0.0))
 API_LEDGER S obj_gone=0.0 delta=0.0 boundary=0.0

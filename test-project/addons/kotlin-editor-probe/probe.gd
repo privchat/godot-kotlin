@@ -12,6 +12,8 @@ func _enter_tree() -> void:
 		call_deferred("_workflow_a")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "workflow_b":
 		call_deferred("_workflow_b")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "build":
+		call_deferred("_build_loop")
 
 # P3-1 — the editor workflow a developer performs, driven through the editor's own APIs (not the runtime ones):
 # editor A builds a scene with two Kotlin scripts, edits scalar/object/resource/container exports through the editor
@@ -336,3 +338,130 @@ func _property_rows(node: Node) -> PackedStringArray:
 	for child in node.get_children():
 		rows.append_array(_property_rows(child))
 	return rows
+
+
+# P3-3 — the build panel driven the way a developer drives it: a real click on "Build Kotlin", a generator error and
+# a compiler error each listed at their `.kt:line` with the previous build still deployed, an error opened in the
+# external editor (the project copy is stale after a failed build), a clean build that restarts the game the editor
+# is running, and a fresh script opened in Godot's own script editor at a line.
+const BUILD_PROBE_FILE := "tmp_build_probe.kt"
+
+func _deployed_digest() -> String:
+	var manifest := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../logs/development/deployment.json"))
+	var parsed = JSON.parse_string(manifest)
+	return str(parsed.get("dylib_sha256", "")) if parsed is Dictionary else ""
+
+func _click(button: BaseButton) -> void:
+	var at := button.get_global_rect().get_center()
+	for pressed in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = at
+		click.global_position = at
+		button.get_viewport().push_input(click, true)
+		await _frames(2)
+
+func _run_build(panel) -> Array:
+	var result := []
+	var done := func(ok, errs): result.append_array([ok, errs])
+	panel.build_finished.connect(done, CONNECT_ONE_SHOT)
+	# Running a game switches the bottom dock to the Debugger; bring the build panel back before clicking it.
+	Engine.get_meta("godot_kotlin_plugin").show_build_panel()
+	await _frames(10)
+	await _click(panel.build_button)
+	_check(panel.building, "a real click on Build Kotlin did not start a build")
+	var waited := 0
+	while result.is_empty() and waited < 60 * 600:
+		await get_tree().process_frame
+		waited += 1
+	_check(not result.is_empty(), "the build did not finish")
+	return result
+
+func _write_probe_source(panel, body: String) -> String:
+	var path: String = panel.source_dir().path_join(BUILD_PROBE_FILE)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(body)
+	file.close()
+	return path
+
+func _build_loop() -> void:
+	await _frames(20)
+	var panel = Engine.get_meta("godot_kotlin_build_panel") if Engine.has_meta("godot_kotlin_build_panel") else null
+	_check(panel != null, "the godot-kotlin plugin did not add its build panel")
+	if panel == null:
+		_build_done()
+		return
+	Engine.get_meta("godot_kotlin_plugin").show_build_panel()
+	await _frames(10)
+	var marker_dir := OS.get_environment("GODOT_KOTLIN_SHOT_DIR")
+	var opened_log := marker_dir.path_join("editor-opened.marker")
+	ProjectSettings.set_setting("godot_kotlin/editor/external_command",
+		["/bin/sh", "-c", "echo \"$0:$1:$2\" >> \"$3\"", "{file}", "{line}", "{col}", opened_log])
+	var before := _deployed_digest()
+	# 1 — a generator refusal: an `Int` parameter, line 6.
+	var source := _write_probe_source(panel, "package test.project\n\nimport godot.scripting.GodotScript\n\nclass TmpBuildProbe : GodotScript() {\n    fun kotlin_bad(count: Int): Long = 1L\n    fun kotlin_state(): String = \"x\"\n}\n")
+	var first: Array = await _run_build(panel)
+	var errs: Array = first[1] if first.size() > 1 else []
+	print("EDITOR_BUILD_GENERATOR ok=", first[0] if first.size() > 0 else "?", " errors=", errs)
+	_check(first.size() > 1 and first[0] == false, "a refused script built successfully")
+	_check(errs.any(func(e): return e["file"] == BUILD_PROBE_FILE and e["line"] == 6 and str(e["message"]).contains("Int")),
+		"the generator error is not listed at %s:6: %s" % [BUILD_PROBE_FILE, str(errs)])
+	_check(_deployed_digest() == before, "a failed build changed the deployed library")
+	_check(panel.items.item_count == errs.size() and panel.items.item_count > 0, "the panel lists %d rows for %d errors" % [panel.items.item_count, errs.size()])
+	await _frames(10)
+	_shot("editor-build-errors.png")
+	var index := -1
+	for i in errs.size():
+		if errs[i]["file"] == BUILD_PROBE_FILE:
+			index = i
+	panel.items.select(index)
+	panel.items.item_activated.emit(index)
+	await _frames(30)
+	_check(panel.opened.size() == 1 and panel.opened[0]["how"] == "external" and panel.opened[0]["line"] == 6,
+		"activating the error did not open the external editor at line 6: %s" % str(panel.opened))
+	_check(FileAccess.get_file_as_string(opened_log).contains("%s:6:1" % source), "the external editor did not get %s:6:1: %s" % [source, FileAccess.get_file_as_string(opened_log)])
+	# 2 — a compiler error: the generator accepts the shape, kotlinc refuses the body at line 6 column 37.
+	_write_probe_source(panel, "package test.project\n\nimport godot.scripting.GodotScript\n\nclass TmpBuildProbe : GodotScript() {\n    fun kotlin_bad(count: Long): Long = \"text\"\n    fun kotlin_state(): String = \"x\"\n}\n")
+	var second: Array = await _run_build(panel)
+	errs = second[1] if second.size() > 1 else []
+	print("EDITOR_BUILD_COMPILER ok=", second[0] if second.size() > 0 else "?", " errors=", errs)
+	_check(second.size() > 1 and second[0] == false, "a type error built successfully")
+	_check(errs.any(func(e): return e["file"] == BUILD_PROBE_FILE and e["line"] == 6 and e["source"] == source),
+		"the compiler error is not listed at %s:6: %s" % [BUILD_PROBE_FILE, str(errs)])
+	_check(_deployed_digest() == before, "a failed compile changed the deployed library")
+	# 3 — clean build with a game running: the game is restarted as a new process.
+	DirAccess.remove_absolute(source)
+	EditorInterface.play_custom_scene("res://scene/editor_build_game.tscn")
+	await _frames(60)
+	_check(EditorInterface.is_playing_scene(), "the editor did not start the game")
+	var third: Array = await _run_build(panel)
+	print("EDITOR_BUILD_CLEAN ok=", third[0] if third.size() > 0 else "?", " errors=", third[1] if third.size() > 1 else "?")
+	_check(third.size() > 1 and third[0] == true and third[1].is_empty(), "the clean build did not succeed: %s" % panel.last_output.right(2000))
+	await _frames(60)
+	_check(panel.rerun_count == 1 and EditorInterface.is_playing_scene(), "the running game was not restarted (reruns=%d)" % panel.rerun_count)
+	EditorInterface.stop_playing_scene()
+	# 4 — opening a deployed `.kt` the way the editor does (double-click, debugger jump, `edit_script`) goes to the
+	# Kotlin language, which opens the *build input* at that line in the external editor; Godot's text editor stays out.
+	var player_source: String = panel.source_dir().path_join("player.kt")
+	var text := FileAccess.get_file_as_string(player_source)
+	var target_line := 0
+	var lines := text.split("\n")
+	for i in lines.size():
+		if lines[i].contains("fun kotlin_state"):
+			target_line = i + 1
+	EditorInterface.edit_script(load("res://scripts/player.kt"), target_line, 5)
+	await _frames(60)
+	var opened_text := FileAccess.get_file_as_string(opened_log)
+	print("EDITOR_BUILD_OPEN line=", target_line, " log=", opened_text.strip_edges().replace("\n", " | "))
+	_check(opened_text.contains("%s:%d:5" % [player_source.simplify_path(), target_line]),
+		"edit_script did not open %s:%d:5 externally: %s" % [player_source.simplify_path(), target_line, opened_text])
+	_check(EditorInterface.get_script_editor().get_open_scripts().all(func(s): return not s.resource_path.ends_with(".kt")),
+		"a .kt was opened in Godot's own script editor")
+	await _frames(10)
+	_shot("editor-build-open.png")
+	_build_done()
+
+func _build_done() -> void:
+	print("EDITOR_BUILD_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)

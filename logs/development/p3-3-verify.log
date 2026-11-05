@@ -1,0 +1,2 @@
+Build and deployment verified: 6afeb7067785f0aa
+editor-build: generator and compiler errors listed at .kt:line, deployment kept on failure, clean build restarted the game, .kt opened externally at the build input (opened: /Users/brian/projects/MMORPG/godot-kotlin/binding/src/scripts/kotlin/tmp_build_probe.kt:6:1 /Users/brian/projects/MMORPG/godot-kotlin/binding/src/scripts/kotlin/player.kt:240:5; deployment 6afeb7067785f0aa → 6afeb7067785f0aa)

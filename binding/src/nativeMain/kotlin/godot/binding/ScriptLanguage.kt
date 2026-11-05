@@ -106,7 +106,11 @@ internal object KotlinLanguage {
                 NativeVirtual("_has_named_classes", staticCFunction(::gdVirtualReturnFalse)),
                 NativeVirtual("_supports_builtin_mode", staticCFunction(::gdVirtualReturnFalse)),
                 NativeVirtual("_can_inherit_from_file", staticCFunction(::gdVirtualReturnFalse)),
-                NativeVirtual("_overrides_external_editor", staticCFunction(::gdVirtualReturnFalse)),
+                // P3-3 — like C# (CSharpLanguage::overrides_external_editor), a `.kt` always opens in the developer's own
+                // editor, at the *build input* the compiler reads, never in Godot's text editor over the project copy:
+                // that copy is a deployment artefact (stale after a failed build), and Godot's save path would rewrite
+                // Kotlin's space indentation by the editor's indent settings. See [gdVirtualOpenInExternalEditor].
+                NativeVirtual("_overrides_external_editor", staticCFunction(::gdVirtualReturnTrue)),
                 // P3-1 — required bool virtuals the editor asks for as soon as a scene with a Kotlin script is opened
                 // or a script is inspected (measured: "Required virtual method KotlinScriptLanguage::_supports_documentation
                 // must be overridden" in logs/development/editor-workflow-a.log before this). Kotlin sources carry no
@@ -114,7 +118,36 @@ internal object KotlinLanguage {
                 NativeVirtual("_supports_documentation", staticCFunction(::gdVirtualReturnFalse)),
                 NativeVirtual("_can_make_function", staticCFunction(::gdVirtualReturnFalse)),
                 NativeVirtual("_is_using_templates", staticCFunction(::gdVirtualReturnFalse)),
-                NativeVirtual("_is_control_flow_keyword", staticCFunction(::gdVirtualReturnFalse)),
+                NativeVirtual("_is_control_flow_keyword", staticCFunction(::gdVirtualIsControlFlowKeyword)),
+                // P3-3 — the script editor's half of the language: what it asks for while a `.kt` is open. Each is a
+                // required virtual (an unregistered one prints "Required virtual method … must be overridden"), and
+                // each answer is the honest one for a language whose compiler is the Gradle build: words and
+                // delimiters for highlighting and comment toggling, a function finder for "go to method", "no
+                // completion / no lookup" as ERR_UNAVAILABLE in the shape the engine reads, and the code itself back
+                // from auto-indent (an empty answer would replace the author's text).
+                NativeVirtual("_get_reserved_words", staticCFunction(::gdVirtualReservedWords)),
+                NativeVirtual("_get_comment_delimiters", staticCFunction(::gdVirtualCommentDelimiters)),
+                NativeVirtual("_get_doc_comment_delimiters", staticCFunction(::gdVirtualDocCommentDelimiters)),
+                NativeVirtual("_get_string_delimiters", staticCFunction(::gdVirtualStringDelimiters)),
+                NativeVirtual("_validate", staticCFunction(::gdVirtualValidate)),
+                NativeVirtual("_validate_path", staticCFunction(::gdVirtualEmptyStringReturn)),
+                NativeVirtual("_find_function", staticCFunction(::gdVirtualFindFunction)),
+                NativeVirtual("_make_function", staticCFunction(::gdVirtualEmptyStringReturn)),
+                NativeVirtual("_complete_code", staticCFunction(::gdVirtualCompleteCode)),
+                NativeVirtual("_lookup_code", staticCFunction(::gdVirtualLookupCode)),
+                NativeVirtual("_auto_indent_code", staticCFunction(::gdVirtualAutoIndent)),
+                NativeVirtual("_make_template", staticCFunction(::gdVirtualNullObject)),
+                NativeVirtual("_get_built_in_templates", staticCFunction(::gdVirtualLeaveContainer)),
+                NativeVirtual("_get_public_functions", staticCFunction(::gdVirtualLeaveContainer)),
+                NativeVirtual("_get_public_constants", staticCFunction(::gdVirtualLeaveContainer)),
+                NativeVirtual("_get_public_annotations", staticCFunction(::gdVirtualLeaveContainer)),
+                NativeVirtual("_open_in_external_editor", staticCFunction(::gdVirtualOpenInExternalEditor)),
+                NativeVirtual("_add_global_constant", staticCFunction(::gdVirtualLeaveContainer)),
+                NativeVirtual("_add_named_global_constant", staticCFunction(::gdVirtualLeaveContainer)),
+                NativeVirtual("_remove_named_global_constant", staticCFunction(::gdVirtualLeaveContainer)),
+                NativeVirtual("_reload_all_scripts", staticCFunction(::gdVirtualLeaveContainer)),
+                NativeVirtual("_reload_scripts", staticCFunction(::gdVirtualLeaveContainer)),
+                NativeVirtual("_reload_tool_script", staticCFunction(::gdVirtualLeaveContainer)),
                 // Both halves of the global-class pair are required virtuals, and the editor's filesystem
                 // scan asks `_handles_global_class_type` for every registered language as soon as a new
                 // script file appears in res:// — measured (logs/spike4-editor-import.log, the first run
@@ -856,4 +889,168 @@ internal fun registerKotlinLanguage(): Boolean = KotlinLanguage.register()
 internal fun unregisterKotlinLanguage() {
     report("language counters: ${KotlinLanguage.probeState(null)}")
     KotlinLanguage.unregister()
+}
+
+
+// --- P3-3: script-editor virtuals -------------------------------------------------------------------------------
+
+/** Kotlin's hard and soft keywords, plus the modifiers the editor should colour. */
+private val kotlinReservedWords = listOf(
+    "as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface", "is", "null",
+    "object", "package", "return", "super", "this", "throw", "true", "try", "typealias", "typeof", "val", "var",
+    "when", "while", "by", "catch", "constructor", "delegate", "dynamic", "field", "file", "finally", "get", "import",
+    "init", "param", "property", "receiver", "set", "setparam", "value", "where", "abstract", "actual", "annotation",
+    "companion", "const", "crossinline", "data", "enum", "expect", "external", "final", "infix", "inline", "inner",
+    "internal", "lateinit", "noinline", "open", "operator", "out", "override", "private", "protected", "public",
+    "reified", "sealed", "suspend", "tailrec", "vararg",
+)
+
+private val kotlinControlFlow = setOf(
+    "if", "else", "when", "for", "while", "do", "return", "break", "continue", "throw", "try", "catch", "finally",
+)
+
+/**
+ * Writes [items] into a `PackedStringArray` return slot. The slot is the engine's default-constructed (empty)
+ * array — `ZeroInitializer` leaves non-scalars alone — so constructing in place over it releases nothing.
+ */
+internal fun writePackedStrings(slot: GDExtensionTypePtr?, items: List<String>) {
+    if (slot == null) return
+    val toType = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) ?: return
+    memScoped {
+        val packed = buildPacked(this, GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY, items.map { CValue.Text(it) })
+            ?: return
+        toType.invoke(slot, packed.pointer)
+        packed.destroy()
+    }
+}
+
+private fun gdVirtualReservedWords(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) =
+    writePackedStrings(rRet, kotlinReservedWords)
+
+private fun gdVirtualCommentDelimiters(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) =
+    writePackedStrings(rRet, listOf("//", "/* */"))
+
+private fun gdVirtualDocCommentDelimiters(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) =
+    writePackedStrings(rRet, listOf("/** */"))
+
+private fun gdVirtualStringDelimiters(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) =
+    writePackedStrings(rRet, listOf("\"\"\" \"\"\"", "\" \"", "' '"))
+
+private fun gdVirtualIsControlFlowKeyword(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) =
+    writeBoolSlot(rRet, stringFromSlot(args?.get(0)) in kotlinControlFlow)
+
+/**
+ * `validate` — `{valid: true}`. The compiler for this language is the Gradle build, so the live editor does not
+ * re-check a buffer; build errors are shown by the editor plugin's build panel with their `.kt:line`.
+ */
+private fun gdVirtualValidate(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {
+    fillDictionary(rRet, listOf("valid" to CValue.Flag(true)))
+}
+
+private fun gdVirtualEmptyStringReturn(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {
+    stringConstructInPlace(rRet, "")
+}
+
+/**
+ * `find_function(name, code)` — the 1-based line of `fun name(`, or -1. GDScript answers its token's 1-based
+ * `start_line` (modules/gdscript/gdscript_editor.cpp:271-294), and the script editor puts the caret on that index,
+ * i.e. the line under the declaration (editor/script/script_text_editor.cpp:429-443).
+ */
+private fun gdVirtualFindFunction(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {
+    val name = stringFromSlot(args?.get(0))
+    val code = stringFromSlot(args?.get(1))
+    var found = -1L
+    if (name != null && code != null) {
+        val pattern = Regex("""\bfun\s+(?:<[^>]*>\s*)?""" + Regex.escape(name) + """\s*\(""")
+        code.lineSequence().forEachIndexed { index, line -> if (found < 0 && pattern.containsMatchIn(line)) found = index + 1L }
+    }
+    writeIntSlot(rRet, found)
+}
+
+private const val ERR_UNAVAILABLE_CODE = 2L
+
+private fun gdVirtualCompleteCode(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {
+    fillDictionary(rRet, listOf(
+        "result" to CValue.Number(ERR_UNAVAILABLE_CODE),
+        "force" to CValue.Flag(false),
+        "call_hint" to CValue.Text(""),
+    ))
+}
+
+private fun gdVirtualLookupCode(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {
+    fillDictionary(rRet, listOf("result" to CValue.Number(ERR_UNAVAILABLE_CODE), "type" to CValue.Number(0L)))
+}
+
+/** `auto_indent_code` returns the code it was given: the engine assigns the answer back over the buffer. */
+private fun gdVirtualAutoIndent(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {
+    stringConstructInPlace(rRet, stringFromSlot(args?.get(0)) ?: "")
+}
+
+/** An object return the engine reads as a pointer: written as null explicitly rather than left to whatever is there. */
+private fun gdVirtualNullObject(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {
+    writeIntSlot(rRet, 0L)
+}
+
+/** A container return (left as the engine's empty default) or a void virtual (no slot). */
+private fun gdVirtualLeaveContainer(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {
+}
+
+private fun gdVirtualUnavailable(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {
+    writeIntSlot(rRet, ERR_UNAVAILABLE_CODE)
+}
+
+
+private fun gdVirtualReturnTrue(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) =
+    writeBoolSlot(rRet, true)
+
+/** P3-3 — opens per editor-open call, for the probe's ledger. */
+internal var externalOpens = 0L
+
+/**
+ * `Error open_in_external_editor(Ref<Script>, int line, int col)` — the line and column arrive 0-based
+ * (EditorInterface::edit_script passes `p_line - 1`, editor/editor_interface.cpp:716-718), and the command gets them
+ * 1-based, as C#'s does. The file is the build input: `godot_kotlin/build/source_dir` (default
+ * `res://../binding/src/scripts/kotlin`) plus the script's file name, falling back to the project copy when that
+ * directory does not hold it. The command is the project setting `godot_kotlin/editor/external_command`, an argv
+ * with `{file}`/`{line}`/`{col}` placeholders (e.g. `["code", "-g", "{file}:{line}:{col}"]`); without one the OS
+ * opens the file with its default application, which cannot be given a line.
+ */
+private fun gdVirtualOpenInExternalEditor(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {
+    val scriptPtr = args?.get(0)?.reinterpret<COpaquePointerVar>()?.pointed?.value
+    val table = scriptClassOf(scriptPtr)
+    val projectPath = table?.let { sourcePathOf(it) }
+    if (projectPath == null) {
+        writeIntSlot(rRet, 2L) // ERR_UNAVAILABLE: an unbound script has no file to open
+        return
+    }
+    val line = (args?.get(1)?.reinterpret<LongVar>()?.pointed?.value ?: 0L) + 1L
+    val col = (args?.get(2)?.reinterpret<LongVar>()?.pointed?.value ?: 0L) + 1L
+    val file = buildInputPathOf(projectPath)
+    val command = (godot.api.ProjectSettings.getSetting("godot_kotlin/editor/external_command", null) as? List<*>)
+        ?.map { it.toString() }.orEmpty()
+    externalOpens++
+    val result = if (command.isEmpty()) {
+        godot.api.OS.shellOpen(file)
+    } else {
+        val argv = command.map { it.replace("{file}", file).replace("{line}", line.toString()).replace("{col}", col.toString()) }
+        if (godot.api.OS.createProcess(argv[0], argv.drop(1)) > 0L) 0L else 1L
+    }
+    report("open_in_external_editor file=$file line=$line col=$col result=$result")
+    writeIntSlot(rRet, result)
+}
+
+/** The file the build compiles for a project path `res://scripts/x.kt`. */
+internal fun buildInputPathOf(projectPath: String): String {
+    val configured = godot.api.ProjectSettings.getSetting("godot_kotlin/build/source_dir", "")?.toString().orEmpty()
+    val dir = if (configured.isNotEmpty()) godot.api.ProjectSettings.globalizePath(configured)
+        else godot.api.ProjectSettings.globalizePath("res://") + "../binding/src/scripts/kotlin"
+    val candidate = dir.trimEnd('/') + "/" + projectPath.substringAfterLast('/')
+    val chosen = if (platform.posix.access(candidate, platform.posix.F_OK) == 0) candidate
+        else godot.api.ProjectSettings.globalizePath(projectPath)
+    val resolved = platform.posix.realpath(chosen, null) ?: return chosen
+    try {
+        return resolved.toKString()
+    } finally {
+        platform.posix.free(resolved)
+    }
 }

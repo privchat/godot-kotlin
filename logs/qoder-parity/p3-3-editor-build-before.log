@@ -1,0 +1,21 @@
+# P3-3 red evidence, measured in this batch (verbatim output lines).
+#
+# 1. Before this batch there was no build entry in the editor at all: test-project/addons/godot-kotlin had only the
+#    export plugin (HEAD 67e40c0: kotlin_editor_plugin.gd registers one EditorExportPlugin, nothing else), so a
+#    build, its errors and their .kt:line existed only on the command line (`dev.py build`, `verify-failure`).
+#
+# 2. With KotlinScript serving its source to Godot's own script editor (the first shape tried here), opening a .kt and
+#    quitting the editor printed two engine errors that the same flow with a .gd file does not:
+#      GODOT_KOTLIN_EDITOR_PROBE=openscript … OPEN_ONLY version=2 saved=2 len=7257
+#      ERROR: Parent node is busy setting up children, `add_child()` failed. Consider using `add_child.call_deferred(child)` instead.
+#      ERROR: Condition "!is_inside_tree()" is true.   at: popup_centered_clamped (scene/main/window.cpp:2164)
+#    (control with res://scene/editor_build_game.gd: OPEN_ONLY version=2 saved=2 len=217, no ERROR line).
+#    Attribution (engine source): on exit save_all_scripts → _auto_format_text marks the tab modified (indent
+#    conversion) → EditorNode::save_resource → no ResourceFormatSaver for .kt → show_warning popup during teardown
+#    (editor/script/script_editor_plugin.cpp:2778-2830, editor/editor_node.cpp:1811-1832, 6425-6432). A saver would
+#    have fixed the popup but made Godot rewrite Kotlin's space indentation on save, so the fix taken is C#'s:
+#    the language overrides the external editor and opens the *build input* at the line (verify-editor-build step 4).
+#
+# 3. The compiler reports the generator's line-preserving rewritten copy, not the author's file:
+#      "source": "/Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/tmp_build_probe.kt"
+#    The panel maps it back to the same-named build input (same line numbers by construction).
