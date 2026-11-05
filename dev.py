@@ -5363,6 +5363,11 @@ def main():
             if "Kotlin resource loaders at shutdown: created=2 freed=2 reclaimed=1" not in leaked_log:
                 raise RuntimeError("leaked-loader: the shutdown reclaim did not balance; see logs/development/leaked-loader.log")
         print("leaked-loader: shutdown reclaimed the user loader and exited 0")
+        # P5-7 (NEXT_TODO line 56): the same rule for the .kt saver a user scene registers and never removes.
+        run_scene("leaked_saver_probe", "leaked-saver", expected="LEAKED_SAVER_RESULT failures=0")
+        if "Kotlin resource savers at shutdown: created=1 freed=1 reclaimed=1" not in (LOGS / "leaked-saver.log").read_text():
+            raise RuntimeError("leaked-saver: the shutdown reclaim did not balance; see logs/development/leaked-saver.log")
+        print("leaked-saver: shutdown reclaimed the user saver and exited 0")
         # #32: each of these is its own process, because the question is what the *shutdown* does with the
         # residue, and a crash in one shape of leak must not be reported as a clean exit for the others.
         for case, counts in LEAK_RESIDUE.items():

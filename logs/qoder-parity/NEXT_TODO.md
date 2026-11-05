@@ -53,7 +53,7 @@
 
 - [x] **P2-12 用户遗留的 KotlinFormatLoader 不再让退出 SIGSEGV**（已闭合@2026-11-05，部署摘要 `26c5adf4ca1d4734`）：卸载前回收用户残留实例并点名报告；`check` 常设 `leaked-loader`。
 - [x] **其它扩展对象遗留引用的退出测量（P2-12b）**（已测@2026-11-05，`logs/qoder-parity/p2-12b-leftover-references-survey.log`）：GDScript static var / Engine 元数据持有 KotlinScript、已加载脚本、未注册的 KotlinFormatLoader、挂 Kotlin 脚本的 RefCounted 均 exit 0；唯一崩溃形状是 P2-12 已修的“注册进引擎服务器列表”。
-- [ ] 将来新增的服务器注册路径（Kotlin 写的 ResourceSaver 格式、语言持有的对象）需同样在 deinitialize 前回收；移动端产物中的 leaked-loader 场景。
+- [x] 将来新增的服务器注册路径（Kotlin 写的 ResourceSaver 格式、语言持有的对象）需同样在 deinitialize 前回收。**P5-7 已闭合@2026-11-05**：P3-5 新增的 `KotlinFormatSaver` 被用户注册后不移除时，退出 SIGSEGV（2/2 exit 139，`logs/qoder-parity/p5-7-leaked-saver-before.log`）；现按 P2-12 同法在卸载类之前回收并点名，`check` 常设 `leaked-saver`（exit 0、`created=1 freed=1 reclaimed=1`）。移动端产物中的 leaked-loader 场景未做。
 
 ## P1：标准 Kotlin 源码与可扩展绑定地基（接续B5）
 

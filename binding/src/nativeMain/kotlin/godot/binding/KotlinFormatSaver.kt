@@ -64,13 +64,48 @@ internal object KotlinFormatSaverType {
         return true
     }
 
+    /**
+     * P5-7 (NEXT_TODO line 56) — the P2-12 rule for the saver: a `KotlinFormatSaver` user code created and left in
+     * `ResourceSaver` would be released after this class is gone, through a destructor ClassDB no longer has (measured:
+     * exit 139, logs/qoder-parity/p5-7-leaked-saver-before.log). Before the class goes, every live saver other than
+     * the extension's own is taken out of `ResourceSaver` and named.
+     */
+    private val liveSavers = LinkedHashSet<SaverState>()
+    var objectsCreated = 0L
+        private set
+    var objectsFreed = 0L
+        private set
+    var objectsReclaimed = 0L
+        private set
+
+    fun noteCreated(state: SaverState) = withBindingLock { liveSavers.add(state); objectsCreated++ }
+
+    fun noteFreed(state: SaverState) = withBindingLock { liveSavers.remove(state); objectsFreed++ }
+
+    private fun reclaimUserSavers() {
+        val stranded = withBindingLock { liveSavers.mapNotNull { it.objectPtr }.filter { it != ownedSaver } }
+        for (saver in stranded) {
+            val removed = changeSaver("remove_resource_format_saver", 3373026878L, saver)
+            withBindingLock { objectsReclaimed++ }
+            report("WARNING: a KotlinFormatSaver created by user code was still registered at shutdown; " +
+                "removed it from ResourceSaver before unregistering the class (removed=$removed)")
+        }
+    }
+
     fun unregister() {
+        reclaimUserSavers()
         ownedSaver?.let { saver ->
             if (changeSaver("remove_resource_format_saver", 3373026878L, saver)) {
                 ownedSaver = null
                 RefCountBridge.release(saver)
                 report("Kotlin resource saver stopped: saves=$saves refused=$refusals")
             }
+        }
+        val survivors = withBindingLock { liveSavers.size }
+        report("Kotlin resource savers at shutdown: created=$objectsCreated freed=$objectsFreed reclaimed=$objectsReclaimed")
+        if (survivors > 0) {
+            report("ERROR: $survivors KotlinFormatSaver object(s) are still referenced after shutdown removal; " +
+                "their last release will run after the class is gone")
         }
         handle?.let { unregisterNativeClass(it.className) }
         handle = null
@@ -96,18 +131,31 @@ internal object KotlinFormatSaverType {
     fun noteSave(ok: Boolean) = withBindingLock { if (ok) saves++ else refusals++ }
 }
 
-private class SaverState
+internal class SaverState {
+    /** P5-7 — the engine object this state belongs to, so shutdown can find the savers still registered. */
+    var objectPtr: GDExtensionObjectPtr? = null
+}
 
-private fun saverCreate(userdata: COpaquePointer?, notifyPostinitialize: GDExtensionBool): GDExtensionObjectPtr? =
-    createWithParent(
+private fun saverCreate(userdata: COpaquePointer?, notifyPostinitialize: GDExtensionBool): GDExtensionObjectPtr? {
+    val state = SaverState()
+    val created = createWithParent(
         parent = KotlinFormatSaverType.PARENT_NAME,
         className = KotlinFormatSaverType.CLASS_NAME,
-        state = SaverState(),
+        state = state,
         notifyPostinitialize = notifyPostinitialize,
     )
+    if (created != null) {
+        state.objectPtr = created
+        KotlinFormatSaverType.noteCreated(state)
+    }
+    return created
+}
 
 private fun saverFree(userdata: COpaquePointer?, instance: GDExtensionClassInstancePtr?) {
-    instance?.asStableRef<SaverState>()?.dispose()
+    if (instance == null) return
+    val ref = instance.asStableRef<SaverState>()
+    KotlinFormatSaverType.noteFreed(ref.get())
+    ref.dispose()
 }
 
 /** The `Object*` inside a `Ref<Resource>` argument slot (its first and only member). */
