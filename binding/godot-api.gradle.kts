@@ -179,7 +179,7 @@ fun packedEnum(type: String): String =
 
 /** A type that crosses as a value, not a wrapper: the scalars, math structs, enums, Packed arrays and NodePath. */
 fun isValueType(type: String): Boolean = type in apiScalarToKotlin.keys || type in apiMathTypes || isEnumLike(type) ||
-    type in apiPackedTypes || type == "NodePath"
+    type in apiPackedTypes || type == "NodePath" || type == "Variant"
 
 /** The `MathKind` constant for one math type (`Transform2D` → `TRANSFORM2D`). */
 fun mathKindOf(type: String): String = "godot.binding.MathKind." + type.uppercase()
@@ -405,6 +405,7 @@ class GenMethod(
     val hash: Long,
     /** The dump's own `arguments.size` for this bind, emitted at the call site for `EngineCall`'s arity guard. */
     val declaredArgs: Int,
+    // (P2-8 adds isStatic at the end, so every existing construction keeps its positional order.)
     val kotlinName: String,
     val parameters: List<String>,
     val writers: List<String>,
@@ -416,6 +417,13 @@ class GenMethod(
      * and answers a wrapper that owns that reference until `release()` or the owner's death.
      */
     val ownedReturn: Boolean = false,
+    /**
+     * P2-8 — a static bind: no receiver. Emitted inside the wrapper's `companion object` and called with the
+     * receiver id `0L`, which `NodeAccess.callGenerated` turns into a null receiver **only** for the
+     * `(class, method)` pairs listed in the generated `GeneratedStaticCalls` set — so a zero-initialised wrapper
+     * calling an instance method is still refused by `objectOf`, never quietly sent as a static call.
+     */
+    val isStatic: Boolean = false,
 )
 
 /** A property read and written through an accessor pair, which is what every ClassDB property is. */
@@ -502,7 +510,6 @@ val refCountingMethods = setOf("reference", "unreference", "init_ref", "dispose"
 /** Whether a *method*'s whole signature crosses the boundary, answering the reason it does not. */
 fun methodShapeBlocker(api: Map<String, ApiClass>, method: ApiMethod): String? {
     if (method.isVararg) return "vararg"
-    if (method.isStatic) return "static (no receiver)"
     if (method.isVirtual) return "virtual (an override, not a call)"
     if (method.isEditor) return "editor-only"
     if (method.deprecated.isNotEmpty()) return "deprecated"
@@ -561,6 +568,8 @@ fun kotlinDefault(type: String, literal: String?): String? = when {
     isEnumLike(type) && literal.matches(Regex("-?\\d+")) -> "${literal}L"
     // P2-7 — an empty Packed array and a literal NodePath.
     type in apiPackedTypes && literal == "$type()" -> "emptyList()"
+    // P2-8 — a Variant parameter defaulted to nothing.
+    type == "Variant" && literal == "null" -> "null"
     type == "NodePath" && literal.matches(Regex("""NodePath\("[^"\\$]*"\)""")) -> "godot.scripting.$literal"
     else -> null
 }
@@ -587,6 +596,7 @@ fun sArgFor(type: String, expression: String, nullable: Boolean): String = when 
     isEnumLike(type) -> "SArg.Number($expression)"
     type in apiPackedTypes -> "godot.binding.packedSArg(${packedEnum(type)}, $expression)"
     type == "NodePath" -> "godot.binding.nodePathSArg($expression)"
+    type == "Variant" -> "godot.binding.variantSArg($expression)"
     type == "bool" -> "SArg.Flag($expression)"
     type == "int" -> "SArg.Number($expression)"
     type == "float" -> "SArg.Decimal($expression)"
@@ -602,13 +612,15 @@ fun sArgFor(type: String, expression: String, nullable: Boolean): String = when 
 fun kotlinParameterType(type: String, defaultLiteral: String?): String = apiScalarToKotlin[type]
     ?: apiMathTypes[type]?.let { "godot.scripting.$type" }
     ?: apiPackedTypes[type]?.first ?: (if (type == "NodePath") "godot.scripting.NodePath" else null)
+    ?: (if (type == "Variant") "Any?" else null)
     ?: if (isEnumLike(type)) "Long" else if (defaultLiteral == "null") "${wrapperName(type)}?" else "${wrapperName(type)}"
 
 /** The Kotlin type a return value or property is declared with. Objects are nullable; the dump promises less. */
 fun kotlinResultType(type: String): String? =
     apiScalarToKotlin[type] ?: apiMathTypes[type]?.let { "godot.scripting.$type" }
         ?: (if (isEnumLike(type)) "Long" else null) ?: apiPackedTypes[type]?.first
-        ?: (if (type == "NodePath") "godot.scripting.NodePath" else null) ?: wrapperName(type)?.plus("?")
+        ?: (if (type == "NodePath") "godot.scripting.NodePath" else null) ?: (if (type == "Variant") "Any?" else null)
+        ?: wrapperName(type)?.plus("?")
 
 fun resolveMethod(api: Map<String, ApiClass>, from: String, name: String): Pair<String, ApiMethod>? {
     var current: String? = from
@@ -648,7 +660,7 @@ fun generatedMethod(
     }
     return GenMethod(
         receiver, declaring, method.name, method.hash, method.arguments.size, kotlinName, parameters, writers,
-        method.returnType, ownedReturn,
+        method.returnType, ownedReturn, method.isStatic,
     )
 }
 
@@ -794,6 +806,8 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
             val kotlinName = camelCase(method.name)
             val reason = when {
                 blocker != null -> blocker
+                // A hand-written wrapper is extended, not regenerated, so it has no companion to put a static in.
+                method.isStatic && className in handWrittenWrappers -> "static on a hand-written wrapper"
                 kotlinName in reservedKotlinNames -> "reserved Kotlin name"
                 kotlinName in occupied -> "already on the hand-written wrapper"
                 methods.any { it.receiver == receiver && it.kotlinName == kotlinName && it.parameters.size == method.arguments.size } ->
@@ -999,6 +1013,7 @@ fun callExpression(triple: String, writers: List<String>, returnType: String?, o
         "StringName" -> "EngineCall.stringName($arguments)"
         in apiMathTypes -> "EngineCall.math(${mathKindOf(returnType!!)}, $arguments) as godot.scripting.$returnType"
         "NodePath" -> "EngineCall.nodePath($arguments)"
+        "Variant" -> "EngineCall.variant($arguments)"
         in apiPackedTypes -> {
             val (kotlin, reader) = apiPackedTypes.getValue(returnType!!)
             if (reader.startsWith("packed")) "EngineCall.$reader($arguments)"
@@ -1019,7 +1034,7 @@ fun renderMethod(member: GenMethod, extension: Boolean): String {
     val signature = "fun $target${member.kotlinName}(${member.parameters.joinToString(", ")})" +
         (if (returnType == null) "" else ": $returnType")
     val body = callExpression(
-        triple("instanceId", member.declaring, member.engineName, member.hash, member.declaredArgs),
+        triple(if (member.isStatic) "0L" else "instanceId", member.declaring, member.engineName, member.hash, member.declaredArgs),
         member.writers,
         member.returnType,
         member.ownedReturn,
@@ -1089,17 +1104,34 @@ fun emit(result: GenerationResult, api: Map<String, ApiClass>, outDir: File): Ap
                 append(" * really returned.\n")
                 append(" */\n")
                 append("open class $receiver : ${nearestWrappedAncestor(api, className)}() {\n")
+            }
+            for (property in classProperties) append(renderProperty(property, extension)).append('\n')
+            for (member in classMethods.filter { !it.isStatic }) append(renderMethod(member, extension)).append('\n')
+            if (!extension) {
                 append("    companion object {\n")
                 append("        /** A borrowed wrapper for [id]. No class test: the caller says what it holds. */\n")
                 append("        fun wrap(id: Long): $receiver = $receiver().also { it.instanceId = id }\n")
-                append("    }\n\n")
+                // P2-8 — the dump's static binds, called on the class: `Resource.generateSceneUniqueId()`.
+                for (member in classMethods.filter { it.isStatic }) {
+                    append('\n').append(renderMethod(member, false).prependIndent("    "))
+                }
+                append("    }\n")
+                append("}\n")
             }
-            for (property in classProperties) append(renderProperty(property, extension)).append('\n')
-            for (member in classMethods) append(renderMethod(member, extension)).append('\n')
-            if (!extension) append("}\n")
         }
         File(outDir, "engine-${className.lowercase()}.kt").writeText(text)
     }
+    // P2-8 — the static set the dispatcher checks before sending a null receiver.
+    File(outDir, "engine-statics.kt").writeText(buildString {
+        append(generationHeader)
+        append("package godot.api\n\n")
+        append("/** P2-8 — every `(class, method)` the dump marks static and this table generated. */\n")
+        append("internal val generatedStaticCalls: Set<String> = setOf(\n")
+        for (member in result.methods.filter { it.isStatic }.sortedBy { it.declaring + "." + it.engineName }) {
+            append("    \"").append(member.declaring).append('.').append(member.engineName).append("\",\n")
+        }
+        append(")\n")
+    })
     // The member files are all on disk now, so their digest is the one the stats file gets compiled with: a
     // member added, removed or re-spelled moves `EngineApiStats.MANIFEST`, and the running product prints it.
     val manifest = ApiManifest(sha256Hex(inputManifest(api).toByteArray()), sha256Hex(generatedManifest(outDir).toByteArray()))

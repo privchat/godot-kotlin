@@ -509,7 +509,9 @@ internal object NodeAccess {
                 for (index in built.indices) array[index.toLong()] = built[index].pointer
             }
             val bind = method(type, name, hash)
-            val receiver = objectOf(id, type)
+            // P2-8 — a static bind has no receiver. Only the generated static set may ask for one, so a wrapper whose
+            // id is still 0 calling an instance method is refused by `objectOf` exactly as before.
+            val receiver = if (id == 0L && "$type.$name" in godot.api.generatedStaticCalls) null else objectOf(id, type)
             val result = VariantSlot.returnSlot(this)
             val callError = alloc<GDExtensionCallError>()
             try {

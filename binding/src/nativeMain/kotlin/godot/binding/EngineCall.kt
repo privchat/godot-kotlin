@@ -182,6 +182,15 @@ internal object EngineCall {
             else -> mismatch(type, name, "NODE_PATH", answer)
         }
 
+    /**
+     * P2-8 — a `Variant` answer as the Kotlin value its shape names ([variantValue]). An object inside it comes
+     * back as a borrowed [godot.scripting.GodotObject] — except a reference counted one, which is refused: the
+     * Variant's reference dies with this call and there is no owner here to hand a new one to (the typed members
+     * that answer a RefCounted take an `owner` for exactly that reason).
+     */
+    fun variant(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Any? =
+        variantValue(call(id, type, name, hash, declaredArgs, *args)) { site(type, name) }
+
     fun objectId(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Long =
         when (val answer = call(id, type, name, hash, declaredArgs, *args)) {
             is SArg.Object -> answer.instanceId

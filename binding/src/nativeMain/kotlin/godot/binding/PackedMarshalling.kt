@@ -84,3 +84,48 @@ internal fun mathPropOf(kind: MathKind, components: DoubleArray): PropValue = ob
 
 /** The `SArg` a generated call writes for a `NodePath` parameter. */
 internal fun nodePathSArg(path: godot.scripting.NodePath): SArg = SArg.Path(path.path)
+
+/**
+ * P2-8 — a Kotlin value as the `SArg` a `Variant` parameter of a generated call writes: `null` is NIL, everything
+ * else goes through the same mapping a signal argument does ([signalArgument]: the four scalars, StringName, objects,
+ * containers, math structs), plus `NodePath`. A value with no Variant spelling is refused by name.
+ */
+internal fun variantSArg(value: Any?): SArg = when (value) {
+    null -> SArg.Nil
+    is godot.scripting.NodePath -> SArg.Path(value.path)
+    else -> signalArgument(value) ?: error("${value::class.simpleName} has no Variant spelling on this boundary")
+}
+
+/** P2-8 — a read answer as the Kotlin value of its shape. */
+internal fun variantValue(answer: SArg, site: () -> String): Any? = when (answer) {
+    is SArg.Nil -> null
+    is SArg.Number -> answer.value
+    is SArg.Decimal -> answer.value
+    is SArg.Flag -> answer.value
+    is SArg.Text -> answer.value
+    is SArg.Name -> godot.scripting.StringName(answer.value)
+    is SArg.Path -> godot.scripting.NodePath(answer.path)
+    is SArg.Math -> mathValue(answer.mathKind, answer.components)
+    is SArg.Object -> borrowedObject(answer.instanceId, site)
+    is SArg.Items -> answer.values.map { cvalueToKotlin(it, site) }
+    is SArg.Entries -> answer.values.associate { (key, value) -> cvalueToKotlin(key, site) to cvalueToKotlin(value, site) }
+    else -> error("${site()} answered a ${answer.kind()} Variant, which has no Kotlin value here")
+}
+
+private fun borrowedObject(id: Long, site: () -> String): godot.scripting.GodotObject {
+    if (NodeAccess.isRefCounted(id)) {
+        error("${site()} answered a RefCounted inside a Variant; with no owner to take its reference, use a typed member")
+    }
+    return godot.scripting.GodotObject.wrap(id)
+}
+
+private fun cvalueToKotlin(value: CValue, site: () -> String): Any? = when (value) {
+    is CValue.Number -> value.value
+    is CValue.Decimal -> value.value
+    is CValue.Flag -> value.value
+    is CValue.Text -> value.value
+    is CValue.Instance -> borrowedObject(value.value, site)
+    is CValue.Prop -> (value.value as? MathPropValue)?.let { mathValue(it.kind, it.components()) }
+    is CValue.Nil -> null
+    else -> error("${site()} answered an element with no Kotlin value here")
+}

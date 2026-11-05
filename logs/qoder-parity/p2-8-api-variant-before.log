@@ -1,0 +1,15 @@
+# Red evidence for P2-8 (Variant arguments/returns and static binds), coverage report committed at HEAD e2b54de:
+9 methods: return type Variant
+8 methods: argument value: Variant
+4 methods: static (no receiver)
+2 properties: type Font is reference counted: the Variant path keeps no reference
+2 properties: type Texture2D is reference counted: the Variant path keeps no reference
+1 methods: argument script: Variant
+1 methods: argument config: Variant
+1 methods: argument data: Variant
+1 properties: type Theme is reference counted: the Variant path keeps no reference
+1 properties: type LabelSettings is reference counted: the Variant path keeps no reference
+1 properties: type Material is reference counted: the Variant path keeps no reference
+1 properties: type AudioStream is reference counted: the Variant path keeps no reference
+total 32
+totals {'classes': 29, 'membersListed': 1514, 'methodsTotal': 1224, 'methodsGenerated': 564, 'methodsCoveredByProperty': 463, 'methodsSkipped': 197, 'propertiesTotal': 290, 'propertiesGenerated': 234, 'propertiesSkipped': 56}

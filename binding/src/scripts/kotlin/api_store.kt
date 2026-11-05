@@ -250,6 +250,28 @@ class ApiStore : Node2D() {
             " colors=" + colors
     }
 
+    /** P2-8 — Variant arguments/returns (meta round trip of several shapes) and two static binds. */
+    fun api_variant(): String {
+        val holder = Godot.instantiate("Node")
+        holder.name = "ProbeVariantHolder"
+        addChild(holder)
+        holder.setMeta(StringName("n"), 42L)
+        holder.setMeta(StringName("d"), 2.5)
+        holder.setMeta(StringName("s"), "text")
+        holder.setMeta(StringName("v"), godot.scripting.Vector2(1.0, -1.0))
+        holder.setMeta(StringName("l"), listOf(1L, 2L, 3L))
+        holder.setMeta(StringName("o"), holder)
+        val read = listOf("n", "d", "s", "v", "l").joinToString(" ") { key ->
+            val value = holder.getMeta(StringName(key))
+            key + "=" + value + ":" + (value?.let { it::class.simpleName } ?: "null")
+        }
+        val self = (holder.getMeta(StringName("o")) as? godot.scripting.GodotObject)?.instanceId == holder.instanceId
+        val missing = holder.getMeta(StringName("absent"), "fallback")
+        val id = Resource.generateSceneUniqueId()
+        val mid = Tween.interpolateValue(0.0, 10.0, 0.5, 1.0, 0L, 0L)
+        return read + " self=" + self + " missing=" + missing + " uid_len=" + id.length + " tween=" + mid
+    }
+
     fun api_label(text: String, alignment: Long): String {
         val label = Godot.instantiate("Label").asLabel()
         label.name = "ProbeLabel"

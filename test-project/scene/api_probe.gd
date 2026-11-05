@@ -491,6 +491,20 @@ func _ready() -> void:
 		"the engine's tab_stops is %s" % str(packed_label.tab_stops if packed_label else null))
 	_check(_ledger("V"), "V", "the packed case escaped to the boundary")
 
+	# W (P2-8): Variant arguments and returns (a meta round trip of six shapes, the engine sees them) and two static
+	# binds called with no receiver.
+	var variant := str(store.call("api_variant"))
+	print("API_VARIANT=", variant)
+	var vparts := variant.split(" uid_len=")
+	_check(vparts[0] == "n=42:Long d=2.5:Double s=text:String v=Vector2(x=1.0, y=-1.0):Vector2 l=[1, 2, 3]:ArrayList self=true missing=fallback",
+		"W", "Kotlin read back %s" % variant)
+	_check(variant.ends_with(" tween=5.0") and not variant.contains("uid_len=0 "), "W", "the static calls answered %s" % variant)
+	var vholder = host.get_node_or_null("ProbeVariantHolder")
+	_check(vholder != null and vholder.get_meta("n") == 42 and vholder.get_meta("v") == Vector2(1, -1)
+			and vholder.get_meta("l") == [1, 2, 3] and vholder.get_meta("o") == vholder, "W",
+		"the engine's metadata reads %s" % (str(vholder.get_meta_list()) if vholder else "no holder"))
+	_check(_ledger("W"), "W", "the variant case escaped to the boundary")
+
 	# R (P2-3): a reference counted return from a generated call. `Resource.duplicate(owner)` hands back an owning
 	# wrapper — one reference, taken before the engine's returned Variant died — so the copy survives into a later
 	# frame, and releasing it is what frees it.
@@ -515,7 +529,7 @@ func _ready() -> void:
 	for who in ["ProbeTimer", "ProbeLabel", "ProbePanel", "branch", "ProbeWrongTimer", "ProbeObject",
 			"ProbeFlagTimer1", "ProbeFlagTimer2", "ProbeSlotLabel", "ProbeSlotTimer", "ProbeMathLabel",
 			"ProbeSprite", "ProbeCamera", "ProbeArea", "ProbeButton", "ProbeLayer", "ProbeAudio", "ProbeAnim",
-			"ProbeEnumPanel", "ProbePackedPanel", "ProbePackedLabel"]:
+			"ProbeEnumPanel", "ProbePackedPanel", "ProbePackedLabel", "ProbeVariantHolder"]:
 		_free_child(who)
 	await get_tree().process_frame
 	var tail_before := _probe()
