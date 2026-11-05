@@ -25,7 +25,9 @@
 package test.project
 
 import godot.scripting.Export
+import godot.scripting.GlobalClass
 import godot.scripting.GodotScript
+import godot.scripting.Icon
 import godot.scripting.Signal
 
 /** A top-level helper: shared code, no engine meaning. The parser reads the declaration and skips the body. */
@@ -33,6 +35,9 @@ fun syntaxTag(): String = "top-level-helper"
 
 private val syntaxPairs = mapOf("a" to 1L, "b" to 2L)
 
+/** P1-8 — published as a global class with an icon; `syntax_probe.gd` group L reads both back. */
+@GlobalClass
+@Icon("res://icon.svg")
 class SyntaxStore : GodotScript() {
     @Export var label: String = "syntax"
 

@@ -1073,7 +1073,7 @@ private fun scriptVirtuals(): List<NativeVirtual> {
         NativeVirtual("_get_member_line", staticCFunction(::gdVirtualMemberLine)),
         NativeVirtual("_is_placeholder_fallback_enabled", falseReturn),
         NativeVirtual("_get_base_script", staticCFunction(::gdVirtualGetBaseScript)),
-        NativeVirtual("_get_global_name", noOp),
+        NativeVirtual("_get_global_name", staticCFunction(::gdVirtualGetGlobalName)),
         NativeVirtual("_inherits_script", falseReturn),
         NativeVirtual("_reload", staticCFunction(::gdVirtualReturnOk)),
         NativeVirtual("_editor_can_reload_from_file", falseReturn),
@@ -1081,7 +1081,7 @@ private fun scriptVirtuals(): List<NativeVirtual> {
         NativeVirtual("_has_static_method", falseReturn),
         NativeVirtual("_instance_has", staticCFunction(::gdVirtualReturnFalse)),
         NativeVirtual("_is_abstract", falseReturn),
-        NativeVirtual("_get_class_icon_path", staticCFunction(::gdVirtualEmptyString)),
+        NativeVirtual("_get_class_icon_path", staticCFunction(::gdVirtualGetClassIconPath)),
         NativeVirtual("_get_script_method_argument_count", noOp),
     )
 }
@@ -1177,6 +1177,32 @@ private fun gdVirtualGetInstanceBaseType(
     // answer that refuses nothing.
     val base = scriptClassOf(scriptState(instance)?.objectPtr)?.baseType ?: "Object"
     memScoped { construct.invoke(slot, base.cstr.getPointer(memScope), 0.toUByte()) }
+}
+
+/**
+ * P1-8 — `StringName Script::get_global_name()`: the `@GlobalClass` name, or the empty name. The slot is a live,
+ * default-constructed `StringName` (`PtrToArg<StringName>::EncodeT` is the name itself), constructed in place exactly
+ * as [gdVirtualGetInstanceBaseType] does; an unbound script or a class without the annotation leaves it empty, which
+ * is the engine's own "not a global class" answer.
+ */
+private fun gdVirtualGetGlobalName(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    val name = boundClassOf(instance)?.globalName ?: return
+    val construct = Gd.stringNameNewLatin1 ?: return
+    val slot = rRet?.reinterpret<COpaquePointerVar>() ?: return
+    memScoped { construct.invoke(slot, name.cstr.getPointer(memScope), 0.toUByte()) }
+}
+
+/** P1-8 — `String Script::get_class_icon_path()`: the `@Icon` path, or `""`. */
+private fun gdVirtualGetClassIconPath(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    stringConstructInPlace(rRet, boundClassOf(instance)?.iconPath ?: "")
 }
 
 private fun gdVirtualGetLanguage(

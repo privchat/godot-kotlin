@@ -12,6 +12,8 @@
 
 ## 当前批次
 
+**P1-8 `@GlobalClass`/`@Icon` 源码工程已闭合@2026-11-05（部署摘要 `6dfa129ef43f6203`），导出产物里全局类丢失已测定为阻塞**：命令 verify-generator exit 0；check exit 0（56 场，含新的 `global-class-import`）；iOS probes exit 0（13）；Android probes exit 0（26）；export-macos/-release exit 0（各 13）。红例 `p1-8-global-class-before.log`。未推送。
+
 **P1-7 导出属性自定义访问器已闭合@2026-11-05（部署摘要 `7316f820f40c43e4`）**：`readExportAccessors` + `customAccessors` 跳过播种；矩阵 2.9 转已验证。命令：verify-generator exit 0；check exit 0（56 场）；iOS probes exit 0（13）；Android probes exit 0（26）；export-macos/-release exit 0（各 13）。红例 `p1-7-accessor-before.log`，绿例 `logs/development/p1-7-*.log`。未推送。
 
 **P1-6 可空对象参数/返回已闭合@2026-11-05（部署摘要 `58bef1d7b16ed4aa`）**：生成器接受 `Node?`/`Node2D?`/`RefCounted?`/`GodotObject?` 参数、`= null` 默认值与可空返回，`ScriptCallFrame.isNilArg` + `nil_args` 账；矩阵 2.8 转已验证。命令：verify-generator exit 0；check exit 0（56 场）；iOS probes exit 0（13）；Android probes exit 0（26）；export-macos/-release exit 0（各 13，诊断 49/13）。红例 `p1-6-nullable-before.log`，绿例 `logs/development/p1-6-*.log`。未推送。

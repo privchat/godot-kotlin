@@ -46,7 +46,7 @@ func _ready() -> void:
 	_check(not recognized.has("kt"), "G-b", "an unanswered _get_recognized_extensions listed kt")
 	_check(ResourceLoader.exists(KT_PATH), "G-b", "exists() false with the Kotlin loader registered (FileAccess fallback did not serve it)")
 	print("PHASE1G_TYPE=", str(ResourceLoader.get_resource_type(KT_PATH)))
-	_check(ResourceLoader.get_resource_type(KT_PATH) == "Script", "G-b", "_get_resource_type did not answer Script")
+	_check(ResourceLoader.get_resource_type(KT_PATH) == "KotlinScript", "G-b", "_get_resource_type did not answer KotlinScript (P1-8: the concrete type, as GDScript reports GDScript)")
 
 	var script = ResourceLoader.load(KT_PATH)
 	print("PHASE1G_LOADED=", str(script))

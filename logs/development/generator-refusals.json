@@ -433,6 +433,56 @@
       "tmp_accessor_on_refcounted.kt"
     ]
   },
+  "globalclass-on-member": {
+    "file": "tmp_globalclass_on_member.kt",
+    "line": 8,
+    "phrase": "@GlobalClass annotates a script class, not one of its members",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_globalclass_on_member.kt"
+    ]
+  },
+  "globalclass-with-args": {
+    "file": "tmp_globalclass_with_args.kt",
+    "line": 7,
+    "phrase": "@GlobalClass takes no arguments",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_globalclass_with_args.kt"
+    ]
+  },
+  "globalclass-hides-engine": {
+    "file": "tmp_globalclass_hides_engine.kt",
+    "line": 8,
+    "phrase": "@GlobalClass `Sprite2D` would hide the engine class of the same name",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_globalclass_hides_engine.kt"
+    ]
+  },
+  "icon-not-res-path": {
+    "file": "tmp_icon_not_res_path.kt",
+    "line": 7,
+    "phrase": "must be a `res://` path",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_icon_not_res_path.kt"
+    ]
+  },
+  "icon-computed": {
+    "file": "tmp_icon_computed.kt",
+    "line": 7,
+    "phrase": "@Icon takes exactly one plain string literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_icon_computed.kt"
+    ]
+  },
   "vararg-on-signal": {
     "file": "tmp_vararg_on_signal.kt",
     "line": 8,

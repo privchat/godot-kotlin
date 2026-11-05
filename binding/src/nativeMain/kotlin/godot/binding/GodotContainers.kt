@@ -487,6 +487,28 @@ internal fun fillDictionaryArray(arraySlot: GDExtensionTypePtr?, values: List<CV
 }
 
 /**
+ * Writes [entries] into the engine's own `Dictionary` return slot — the same in-place handle [fillVariableDictionary]
+ * documents: `PtrToArg<Dictionary>::EncodeT` is the dictionary itself, and a Variant built over it shares it.
+ * Answers how many keys landed, or -1 when the slot could not be wrapped.
+ */
+internal fun fillDictionary(slot: GDExtensionTypePtr?, entries: List<Pair<String, CValue>>): Int {
+    if (slot == null) return -1
+    val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_DICTIONARY) ?: return -1
+    memScoped {
+        val dict = VariantSlot.uninitialized(this)
+        toVariant.invoke(dict.pointer, slot)
+        var assigned = 0
+        for ((key, value) in entries) {
+            val child = value.build(this) ?: break
+            if (dictAssign(dict, key, child)) assigned++
+            child.destroy()
+        }
+        dict.destroy()
+        return assigned
+    }
+}
+
+/**
  * Writes the `{namesKey: [...], "values": [...]}` shape the three variable virtuals of
  * `ScriptLanguageExtension` answer with, into the engine's own `Dictionary` return slot.
  *

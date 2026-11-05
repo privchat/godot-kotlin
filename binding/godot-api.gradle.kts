@@ -86,7 +86,7 @@
 import java.io.File
 import java.lang.reflect.Method
 
-val apiVersion = "4.8-beta2"
+val apiVersion = project.extra["godotApiVersion"] as String
 
 /**
  * The dump is addressed *by* the version the binding is pinned to, so bumping [apiVersion] moves the file too and

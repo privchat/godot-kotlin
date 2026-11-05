@@ -112,8 +112,10 @@ internal object KotlinLanguage {
                 // script file appears in res:// — measured (logs/spike4-editor-import.log, the first run
                 // with scripts/player.kt present). A registered no-op answers "no global class here"
                 // without the `Required virtual method … must be overridden` error line.
-                NativeVirtual("_handles_global_class_type", staticCFunction(::gdVirtualReturnFalse)),
-                NativeVirtual("_get_global_class_name", staticCFunction(::gdVirtualNoOp)),
+                // P1-8: the pair now answers for real — a `KotlinScript` file is ours to describe, and a path
+                // whose compiled table carries `@GlobalClass` answers its name, base, icon and flags.
+                NativeVirtual("_handles_global_class_type", staticCFunction(::gdVirtualHandlesGlobalClassType)),
+                NativeVirtual("_get_global_class_name", staticCFunction(::gdVirtualGetGlobalClassName)),
                 // B7b — every debug and profiling virtual `ScriptLanguageExtension` declares is REQUIRED
                 // (each `EXBIND*` in core/object/script_language_extension.h expands to a `GDVIRTUAL*_REQUIRED`,
                 // tools/godot-simulator-source/core/extension/ext_wrappers.gen.h:30-38), so an unregistered one
@@ -356,6 +358,50 @@ private fun gdVirtualGetExtension(
 ) {
     KotlinLanguage.countExtension()
     writeStringSlot(rRet, languageInstance(instance)?.extension ?: LanguageInstance().extension)
+}
+
+/**
+ * P1-8 — `bool handles_global_class_type(const String &type)`: true for the resource type our loader reports for a
+ * `.kt` file. The editor asks every language with the file's *resource type* before it asks for the class name
+ * (editor/file_system/editor_file_system.cpp:2097-2099), so answering for `KotlinScript` only is what keeps another
+ * language's files out of this answer.
+ */
+private fun gdVirtualHandlesGlobalClassType(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    writeBoolSlot(rRet, stringFromSlot(args?.get(0)) == KotlinScriptType.CLASS_NAME)
+}
+
+/**
+ * P1-8 — `Dictionary _get_global_class_name(const String &path)`. The engine's wrapper reads `name`, `base_type`,
+ * `icon_path`, `is_abstract` and `is_tool` out of the answer and treats a dictionary with no `name` as "no global
+ * class here" (core/object/script_language_extension.h:756-775).
+ *
+ * The answer comes from the compiled path registry ([generatedScriptPaths]) and nothing else — the same exact map a
+ * load resolves through, so a `.kt` on disk with no table behind it is not a global class either, and the name the
+ * editor registers is the name the binary can actually instantiate. The slot is a live default-constructed
+ * `Dictionary` (see [fillVariableDictionary]), so leaving it empty is the "no" answer.
+ */
+private fun gdVirtualGetGlobalClassName(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    val path = stringFromSlot(args?.get(0)) ?: return
+    val table = generatedScriptPaths[path] ?: return
+    val name = table.globalName ?: return
+    fillDictionary(
+        rRet,
+        listOf(
+            "name" to CValue.Text(name),
+            "base_type" to CValue.Text(table.baseType),
+            "icon_path" to CValue.Text(table.iconPath),
+            "is_abstract" to CValue.Flag(false),
+            "is_tool" to CValue.Flag(false),
+        ),
+    )
 }
 
 /** Void virtuals get `r_ret == nullptr` (make_virtuals.py `$CALLPTRRETPASS` → "nullptr"). */

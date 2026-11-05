@@ -9,6 +9,11 @@ version = "0.1.0"
 
 val libBaseName = "godot_kotlin_binding"
 
+// The one pin of the Godot API this build targets, read by both applied scripts below: `godot-api.gradle.kts`
+// generates the engine API from `godot-api/<version>/extension_api.json`, and `script-tables.gradle.kts` reads the
+// same dump's class names to refuse a `@GlobalClass` that would shadow an engine class (P1-8).
+extra["godotApiVersion"] = "4.8-beta2"
+
 // #17 — the engine-facing script table is generated from the script sources, and the dispatch layer reads
 // that table through `scriptObjectToClass`, keyed by the load path in `generatedScriptPaths`.
 // `script-tables.gradle.kts` registers `generateScriptTables` and nothing else; it stays a separate script

@@ -55,6 +55,34 @@ def execute(command, name, *, env=None, timeout=180):
     return result.stdout
 
 
+# P1-8: the classes the compiled tables publish with `@GlobalClass`, as `ProjectSettings.get_global_class_list()` has
+# to carry them. Only the editor's filesystem scan writes that cache, and it asks this binding's language
+# (`get_global_class_name(path)`), so the entry is the binding's answer, not a file this script writes.
+EXPECTED_GLOBAL_CLASSES = {
+    "SyntaxStore": {"path": "res://scripts/syntax_store.kt", "base": "Object", "icon": "res://icon.svg",
+                    "language": "Kotlin"},
+}
+
+
+def refresh_global_classes():
+    """Run the editor's import scan so `.godot/global_script_class_cache.cfg` reflects the current tables, then
+    check it carries exactly the expected Kotlin entries — a stale cache would let a scene pass on the last build's
+    answer."""
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT), "--import"], "global-class-import")
+    if re.search(r"(?:SCRIPT )?ERROR:", output):
+        raise RuntimeError("global-class-import: the import scan printed an engine error")
+    text = (PROJECT / ".godot" / "global_script_class_cache.cfg").read_text()
+    found = {}
+    for block in re.findall(r"\{(.*?)\}", text, re.S):
+        fields = dict(re.findall(r'"(\w+)":\s*&?"([^"]*)"', block))
+        if fields.get("language") == "Kotlin":
+            found[fields.get("class")] = {k: fields.get(k) for k in ("path", "base", "icon", "language")}
+    if found != EXPECTED_GLOBAL_CLASSES:
+        raise RuntimeError(f"global-class-import: the cache carries Kotlin classes {found}, expected "
+                           f"{EXPECTED_GLOBAL_CLASSES}")
+    print(f"global-class-import: cache carries {', '.join(sorted(found))}")
+
+
 def ensure_editor_import():
     """Run Godot in editor mode once to import the extension and build the .godot cache.
 
@@ -1097,6 +1125,33 @@ CASE_REFUSALS = [
      "        set(value) { field = value }\n"
      "}\n",
      "holds a RefCounted reference and declares its own accessor"),
+    # P1-8 — class-level annotations: each misuse is refused at the annotation.
+    ("globalclass-on-member",
+     "class TmpGlobalclassOnMember : GodotScript() {\n"
+     "    @GlobalClass fun kotlin_x(): Long = 1L\n"
+     "}\n",
+     "@GlobalClass annotates a script class, not one of its members"),
+    ("globalclass-with-args",
+     "@GlobalClass(\"Other\")\n"
+     "class TmpGlobalclassWithArgs : GodotScript() {\n"
+     "}\n",
+     "@GlobalClass takes no arguments"),
+    ("globalclass-hides-engine",
+     "@GlobalClass\n"
+     "class Sprite2D : GodotScript() {\n"
+     "    fun kotlin_state(): String = \"x\"\n"
+     "}\n",
+     "@GlobalClass `Sprite2D` would hide the engine class of the same name"),
+    ("icon-not-res-path",
+     "@Icon(\"/tmp/icon.svg\")\n"
+     "class TmpIconNotResPath : GodotScript() {\n"
+     "}\n",
+     "must be a `res://` path"),
+    ("icon-computed",
+     "@Icon(ICON_PATH)\n"
+     "class TmpIconComputed : GodotScript() {\n"
+     "}\n",
+     "@Icon takes exactly one plain string literal"),
     # Neighbouring shapes the same parser branch has to keep refusing, each with its own reason.
     ("vararg-on-signal",
      "class TmpVarargOnSignal : GodotScript() {\n"
@@ -1732,6 +1787,18 @@ CASE_ACCEPTED_VARARGS = (
     "TmpAcceptedVarargs(5 methods, 0 properties)",
 )
 
+# P1-8's positive control: both class annotations on one class, in either order with a modifier between.
+CASE_ACCEPTED_GLOBAL = (
+    "accepted-global-class",
+    [("tmp_accepted_global_class.kt",
+      "@Icon(\"res://icon.svg\")\n"
+      "@GlobalClass\n"
+      "open class TmpAcceptedGlobalClass : GodotScript() {\n"
+      "    fun kotlin_state(): String = \"ok\"\n"
+      "}\n")],
+    "TmpAcceptedGlobalClass(1 methods, 0 properties)",
+)
+
 # P1-7's positive control: a setter block, a getter expression followed by a setter, a read-only getter, a `public set`
 # with no body, and a getter on an object export (no ownership accessor is appended to a Node).
 CASE_ACCEPTED_ACCESSORS = (
@@ -2282,7 +2349,7 @@ def verify_generator():
     # …and the positive controls, on the same generator run, so the list above cannot be satisfied by a scanner that
     # refuses everything.
     for accepted in (CASE_ACCEPTED, CASE_ACCEPTED_CHAIN, CASE_ACCEPTED_DEFAULTS, CASE_ACCEPTED_VARARGS, CASE_ACCEPTED_NULLABLE,
-                     CASE_ACCEPTED_ACCESSORS,
+                     CASE_ACCEPTED_ACCESSORS, CASE_ACCEPTED_GLOBAL,
                      CASE_ACCEPTED_INHERITED,
                         CASE_ACCEPTED_CHAIN_WINDOWS, CASE_ACCEPTED_IMPLICIT_OPEN, CASE_ACCEPTED_FINAL_OVERRIDE):
         case, expected = accepted[0], accepted[-1]
@@ -4386,6 +4453,7 @@ def main():
         build_android()
         export_android(release=True)
     elif args.command == "check":
+        refresh_global_classes()
         run_scene("defect_probe", "defect-probe", expected="DEFECT_RESULT failures=0 cases=5")
         run_scene("ownership_smoke", "ownership-smoke", expected="OWNERSHIP_RESULT failures=0")
         run_scene("preview_smoke", "preview-smoke", expected="PREVIEW_RESULT failures=0")

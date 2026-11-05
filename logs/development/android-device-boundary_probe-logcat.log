@@ -1,114 +1,114 @@
 --------- beginning of main
-11-05 08:49:56.482  7101  7101 V Godot   : Initializing Godot plugin registry
-11-05 08:49:56.485  7101  7101 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=boundary_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
-11-05 08:49:56.501  7101  7101 V Godot   : Godot native layer initialization completed: true
-11-05 08:49:56.501  7101  7101 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=boundary_probe, --xr-mode, off, --fullscreen]
-11-05 08:49:56.537  7101  7101 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
-11-05 08:49:56.544  7101  7101 V Godot   : Godot native layer setup completed
-11-05 08:49:56.544  7101  7101 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (bc8ab8b4-7aba-4259-a8b4-c5b9f112c6a4 id=0x7f07002c)
-11-05 08:49:56.571  7101  7101 D Godot   : Render view should be transparent: false
-11-05 08:49:56.572  7101  7101 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
-11-05 08:49:56.572  7101  7101 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
-11-05 08:49:56.572  7101  7101 D Godot   : renderingDevice: opengl3 (ProjectSettings)
-11-05 08:49:56.572  7101  7101 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
-11-05 08:49:56.602  7101  7101 V Godot   : OnStart: GodotFragment{d4f9531} (bc8ab8b4-7aba-4259-a8b4-c5b9f112c6a4 id=0x7f07002c)
-11-05 08:49:56.606  7101  7101 V Godot   : OnResume: GodotFragment{d4f9531} (bc8ab8b4-7aba-4259-a8b4-c5b9f112c6a4 id=0x7f07002c)
-11-05 08:49:56.655  7101  7133 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
-11-05 08:49:56.789  7101  7133 E godot   : WARNING: Failed to load cached shader, recompiling.
-11-05 08:49:56.789  7101  7133 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
-11-05 08:49:57.759  7101  7133 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
-11-05 08:49:57.767  7101  7133 I godot   :
-11-05 08:49:57.822  7101  7133 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
-11-05 08:49:57.824  7101  7133 I Konan_main: [godot-kotlin] registered NativeHello
-11-05 08:49:57.825  7101  7133 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
-11-05 08:49:57.825  7101  7133 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
-11-05 08:49:57.826  7101  7133 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
-11-05 08:49:57.828  7101  7133 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
-11-05 08:49:57.829  7101  7133 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
-11-05 08:49:57.831  7101  7133 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
-11-05 08:49:57.831  7101  7133 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
-11-05 08:49:57.832  7101  7133 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
-11-05 08:49:57.832  7101  7133 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
-11-05 08:49:57.833  7101  7133 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
-11-05 08:49:57.927  7101  7133 V Godot   : OnGodotSetupCompleted
-11-05 08:49:57.928  7101  7133 I godot   : PROBE_REQUEST channel=argv scene=boundary_probe
-11-05 08:49:57.935  7101  7133 I godot   : BOUNDARY_BEGIN godot=4.8-beta2 (official)
-11-05 08:49:57.947  7101  7133 I godot   : BOUNDARY_HEAD_STATE=created=2 freed=0 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=0 table_miss=0 hits= miss_names= arg_reads=0 dispatch_error=0 instances_alive=1 err_invalid_method=0 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_handout_live=0 conn_slot_bad=0 c
-11-05 08:49:57.951  7101  7133 I godot   : BOUNDARY_NAME_STATE=created=4 freed=2 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=6 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=3 table_miss=3 hits=kotlin_text:1,kotlin_track:2 miss_names=call:3 arg_reads=3 dispatch_error=3 instances_alive=1 err_invalid_method=3 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 con
-11-05 08:49:57.960  7101  7133 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_track (via call)' in base 'Resource (boundary_store.kt)'. Cannot convert argument 2 from int to StringName.
-11-05 08:49:57.960  7101  7133 E godot   :    at: _call1 (res://scene/boundary_probe.gd:394)
-11-05 08:49:57.960  7101  7133 E godot   :    GDScript backtrace (most recent call first):
-11-05 08:49:57.960  7101  7133 E godot   :        [0] _call1 (res://scene/boundary_probe.gd:394)
-11-05 08:49:57.960  7101  7133 E godot   :        [1] _ready (res://scene/boundary_probe.gd:123)
-11-05 08:49:57.960  7101  7133 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
-11-05 08:49:57.961  7101  7133 I godot   : BOUNDARY_NAME_REFUSAL=created=6 freed=4 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=18 ref_inc=1 ref_dec=1 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=9 table_miss=9 hits=kotlin_compose:1,kotlin_state:3,kotlin_text:1,kotlin_track:4 miss_names=call:9 arg_reads=6 dispatch_error=10 instances_alive=1 err_invalid_method=9 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn
-11-05 08:49:57.964  7101  7133 I godot   : BOUNDARY_OBJECT_NODE=class=Node2D alive=true id=27061650838
-11-05 08:49:57.965  7101  7133 I godot   : BOUNDARY_OBJECT_REF=class=LabelSettings alive=true id=-9223372009742793312
-11-05 08:49:57.966  7101  7133 I godot   : BOUNDARY_SHAPE_NODE=node=alpha ref=no refcount=-1
-11-05 08:49:57.968  7101  7133 I godot   : BOUNDARY_SHAPE_REF=node=no ref=LabelSettings refcount=1
-11-05 08:49:57.969  7101  7133 I godot   : BOUNDARY_LOOKED=alpha:<Node2D#27061650838>
-11-05 08:49:57.972  7101  7133 I godot   : BOUNDARY_DEAD_STATE=created=8 freed=6 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=36 ref_inc=1 ref_dec=1 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=18 table_miss=18 hits=kotlin_compose:1,kotlin_keep:1,kotlin_object_class:2,kotlin_object_of:2,kotlin_object_shape:2,kotlin_state:4,kotlin_text:2,kotlin_track:4 miss_names=call:18 arg_reads=15 dispatch_error=19 instances_alive=1 err_invalid_method=18 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_m
-11-05 08:49:57.973  7101  7133 I godot   : BOUNDARY_KEPT=kept=27246200227 alive=false cast=true
-11-05 08:49:57.977  7101  7133 I godot   : BOUNDARY_MIXED=size=3 classes=Node2D,LabelSettings,Node
-11-05 08:49:57.981  7101  7133 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_mixed (via call)' in base 'Resource (boundary_store.kt)'. The array of argument 2 (Array) does not have the same element type as the expected typed array argument.
-11-05 08:49:57.981  7101  7133 E godot   :    at: _call1 (res://scene/boundary_probe.gd:394)
-11-05 08:49:57.981  7101  7133 E godot   :    GDScript backtrace (most recent call first):
-11-05 08:49:57.981  7101  7133 E godot   :        [0] _call1 (res://scene/boundary_probe.gd:394)
-11-05 08:49:57.981  7101  7133 E godot   :        [1] _ready (res://scene/boundary_probe.gd:187)
-11-05 08:49:57.981  7101  7133 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
-11-05 08:49:57.982  7101  7133 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_mixed_map (via call)' in base 'Resource (boundary_store.kt)'. The dictionary of argument 2 (Dictionary) does not have the same element type as the expected typed dictionary argument.
-11-05 08:49:57.982  7101  7133 E godot   :    at: _call1 (res://scene/boundary_probe.gd:394)
-11-05 08:49:57.982  7101  7133 E godot   :    GDScript backtrace (most recent call first):
-11-05 08:49:57.982  7101  7133 E godot   :        [0] _call1 (res://scene/boundary_probe.gd:394)
-11-05 08:49:57.982  7101  7133 E godot   :        [1] _ready (res://scene/boundary_probe.gd:188)
-11-05 08:49:57.982  7101  7133 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
-11-05 08:49:57.984  7101  7133 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_mixed_map (via call)' in base 'Resource (boundary_store.kt)'. The dictionary of argument 2 (Dictionary) does not have the same element type as the expected typed dictionary argument.
-11-05 08:49:57.984  7101  7133 E godot   :    at: _call1 (res://scene/boundary_probe.gd:394)
-11-05 08:49:57.984  7101  7133 E godot   :    GDScript backtrace (most recent call first):
-11-05 08:49:57.984  7101  7133 E godot   :        [0] _call1 (res://scene/boundary_probe.gd:394)
-11-05 08:49:57.984  7101  7133 E godot   :        [1] _ready (res://scene/boundary_probe.gd:189)
-11-05 08:49:57.984  7101  7133 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
-11-05 08:49:57.984  7101  7133 I godot   : BOUNDARY_MIXED_REFUSAL=created=10 freed=8 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=54 ref_inc=4 ref_dec=4 to_string=0 owner=0 script=4 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=27 table_miss=27 hits=kotlin_compose:1,kotlin_keep:1,kotlin_kept_state:1,kotlin_mixed:2,kotlin_mixed_map:4,kotlin_object_class:3,kotlin_object_of:2,kotlin_object_shape:2,kotlin_state:5,kotlin_text:2,kotlin_track:4 miss_names=call:27 arg_reads=21 dispatch_error=31 instances_alive=1 err_invalid_method=27 err_invalid_argument=4 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_fre
-11-05 08:49:57.995  7101  7133 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_typed_nodes (via call)' in base 'Resource (boundary_store.kt)'. The array of argument 2 (Array[Node]) does not have the same element type as the expected typed array argument.
-11-05 08:49:57.995  7101  7133 E godot   :    at: _call1 (res://scene/boundary_probe.gd:394)
-11-05 08:49:57.995  7101  7133 E godot   :    GDScript backtrace (most recent call first):
-11-05 08:49:57.995  7101  7133 E godot   :        [0] _call1 (res://scene/boundary_probe.gd:394)
-11-05 08:49:57.995  7101  7133 E godot   :        [1] _ready (res://scene/boundary_probe.gd:209)
-11-05 08:49:57.995  7101  7133 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
-11-05 08:49:57.996  7101  7133 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_typed_nodes (via call)' in base 'Resource (boundary_store.kt)'. The array of argument 2 (Array[Resource]) does not have the same element type as the expected typed array argument.
-11-05 08:49:57.996  7101  7133 E godot   :    at: _call1 (res://scene/boundary_probe.gd:394)
-11-05 08:49:57.996  7101  7133 E godot   :    GDScript backtrace (most recent call first):
-11-05 08:49:57.996  7101  7133 E godot   :        [0] _call1 (res://scene/boundary_probe.gd:394)
-11-05 08:49:57.996  7101  7133 E godot   :        [1] _ready (res://scene/boundary_probe.gd:210)
-11-05 08:49:57.996  7101  7133 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
-11-05 08:49:57.997  7101  7133 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_typed_nodes (via call)' in base 'Resource (boundary_store.kt)'. The array of argument 2 (Array) does not have the same element type as the expected typed array argument.
-11-05 08:49:57.997  7101  7133 E godot   :    at: _call1 (res://scene/boundary_probe.gd:394)
-11-05 08:49:57.997  7101  7133 E godot   :    GDScript backtrace (most recent call first):
-11-05 08:49:57.997  7101  7133 E godot   :        [0] _call1 (res://scene/boundary_probe.gd:394)
-11-05 08:49:57.997  7101  7133 E godot   :        [1] _ready (res://scene/boundary_probe.gd:211)
-11-05 08:49:57.997  7101  7133 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
-11-05 08:49:57.998  7101  7133 I godot   : BOUNDARY_TYPED_REFUSAL=created=12 freed=10 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=76 ref_inc=7 ref_dec=7 to_string=0 owner=0 script=7 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=38 table_miss=38 hits=kotlin_compose:1,kotlin_keep:1,kotlin_kept_state:1,kotlin_mixed:2,kotlin_mixed_map:4,kotlin_object_class:3,kotlin_object_of:2,kotlin_object_shape:2,kotlin_state:7,kotlin_text:2,kotlin_track:4,kotlin_typed_nodes:9 miss_names=call:38 arg_reads=30 dispatch_error=45 instances_alive=1 err_invalid_method=38 err_invalid_argument=7 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected
-11-05 08:49:58.006  7101  7133 I godot   : BOUNDARY_LISTEN=conn=1 connected=true
-11-05 08:49:58.012  7101  7133 I godot   : BOUNDARY_RECALL=hits=2 kinds=STRING_NAME|INT values=idle|6
-11-05 08:49:58.012  7101  7133 I godot   : BOUNDARY_EMIT_STATE=created=14 freed=12 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=98 ref_inc=10 ref_dec=10 to_string=0 owner=0 script=9 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=48 table_miss=50 hits=kotlin_any:1,kotlin_compose:1,kotlin_keep:3,kotlin_kept_state:1,kotlin_listen:1,kotlin_mixed:2,kotlin_mixed_map:4,kotlin_mixed_map_out:1,kotlin_mixed_out:1,kotlin_object_class:3,kotlin_object_of:2,kotlin_object_shape:2,kotlin_recall:1,kotlin_renamed:2,kotlin_state:8,kotlin_text:2,kotlin_track:4,kotlin_typed_nodes:9 miss_names=call:48,connect:2 arg_reads=42 dispatch_error=57 instances_alive=1 err_invalid_method=50 err_invalid_argument=7 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owne
-11-05 08:49:58.014  7101  7133 I godot   : BOUNDARY_CONTAINERS=conn=2
-11-05 08:49:58.015  7101  7133 I godot   : BOUNDARY_CONTAINER_STATE=id=-9223372009826679397 script=BoundaryStore label=boundarystore calls=27 name=still here mixed=Node2D:true,LabelSettings:true|a=Node2D
-11-05 08:49:58.017  7101  7133 I godot   : BOUNDARY_REFUSE_CONN=conn=3
-11-05 08:49:58.022  7101  7133 I Konan_main: [godot-kotlin] Kotlin script Callable.gd_bad failed: signal argument 0 is INT, not STRING_NAME
-11-05 08:49:58.022  7101  7133 E godot   : ERROR: Error calling from signal 'gd_bad' to callable: 'Resource(boundary_store.kt)::': Method not found.
-11-05 08:49:58.022  7101  7133 E godot   :    at: emit_signalp (core/object/object.cpp:1384)
-11-05 08:49:58.022  7101  7133 E godot   :    GDScript backtrace (most recent call first):
-11-05 08:49:58.022  7101  7133 E godot   :        [0] _ready (res://scene/boundary_probe.gd:281)
-11-05 08:49:58.022  7101  7133 E godot   :        [1] _ready (res://scene/simulator_acceptance.gd:13)
-11-05 08:49:58.023  7101  7133 I godot   : BOUNDARY_REFUSE_STATE=created=16 freed=14 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=104 ref_inc=10 ref_dec=10 to_string=0 owner=0 script=10 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=51 table_miss=53 hits=kotlin_any:1,kotlin_compose:1,kotlin_keep:3,kotlin_kept_state:1,kotlin_listen:1,kotlin_listen_containers:1,kotlin_listen_refuse:1,kotlin_mixed:2,kotlin_mixed_map:4,kotlin_mixed_map_out:1,kotlin_mixed_out:1,kotlin_object_class:3,kotlin_object_of:2,kotlin_object_shape:2,kotlin_recall:1,kotlin_renamed:2,kotlin_state:9,kotlin_text:2,kotlin_track:4,kotlin_typed_nodes:9 miss_names=call:51,connect:2 arg_reads=46 dispatch_error=60 instances_alive=1 err_invalid_method=53 err_invalid_argument=7 err_too_few=0 err_too_many=0 boundary=1 boundary_sites=Callable.gd_bad:1 script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 r
-11-05 08:49:58.033  7101  7133 V Godot   : OnGodotMainLoopStarted
-11-05 08:49:58.039  7101  7133 I godot   : BOUNDARY_TAIL_STATE=created=17 freed=16 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=2 ready=0 last_notification=3 has_method=0 call=114 ref_inc=10 ref_dec=11 to_string=0 owner=0 script=11 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=55 table_miss=59 hits=kotlin_any:1,kotlin_compose:1,kotlin_keep:3,kotlin_kept_state:1,kotlin_listen:1,kotlin_listen_containers:1,kotlin_listen_refuse:1,kotlin_mixed:2,kotlin_mixed_map:4,kotlin_mixed_map_out:1,kotlin_mixed_out:1,kotlin_object_class:3,kotlin_object_of:2,kotlin_object_shape:2,kotlin_recall:1,kotlin_release:3,kotlin_renamed:2,kotlin_state:9,kotlin_text:3,kotlin_track:4,kotlin_typed_nodes:9 miss_names=call:55,connect:2,get_method_list:1,get_signal_list:1 arg_reads=50 dispatch_error=66 instances_alive=0 err_invalid_method=59 err_invalid_argument=7 err_too_few=0 err_too_many=0 boundary=1 boundary_sites=Callable.gd_bad:1 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 r
-11-05 08:49:58.039  7101  7133 I godot   : BOUNDARY_RESULT failures=0
-11-05 08:49:58.039  7101  7133 I godot   : PROBE_REQUEST channel=argv scene=boundary_probe
-11-05 08:49:58.176  7101  7133 I godot   : PROBE_CLEANUP scene=boundary_probe failures=0
-11-05 08:49:58.181  7101  7133 I Konan_main: [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
-11-05 08:49:58.182  7101  7133 I Konan_main: [godot-kotlin] script counters: created=18 freed=18 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=2 ready=0 last_notification=3 has_method=0 call=114 ref_inc=10 ref_dec=11 to_string=0 owner=0 script=11 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=55 table_miss=59 hits=kotlin_any:1,kotlin_compose:1,kotlin_keep:3,kotlin_kept_state:1,kotlin_listen:1,kotlin_listen_containers:1,kotlin_listen_refuse:1,kotlin_mixed:2,kotlin_mixed_map:4,kotlin_mixed_map_out:1,kotlin_mixed_out:1,kotlin_object_class:3,kotlin_object_of:2,kotlin_object_shape:2,kotlin_recall:1,kotlin_release:3,kotlin_renamed:2,kotlin_state:9,kotlin_text:3,kotlin_track:4,kotlin_typed_nodes:9 miss_names=call:55,connect:2,get_method_list:1,get_signal_list:1 arg_reads=50 dispatch_error=66 instances_alive=0 err_invalid_method=59 err_invalid_argument=7 err_too_few=0 err_too_many=0 boundary=1 boundary_sites=Callable.gd_bad:1 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_scr
-11-05 08:49:58.182  7101  7133 I Konan_main: [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=11 thread_enter=0 thread_exit=0 name_calls=9 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
-11-05 08:49:58.182  7101  7133 I Konan_main: [godot-kotlin] unregister_script_language returned 0
-11-05 08:49:58.198  7101  7133 V Godot   : OnGodotTerminating
+11-05 09:18:53.182 11263 11263 V Godot   : Initializing Godot plugin registry
+11-05 09:18:53.187 11263 11263 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=boundary_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+11-05 09:18:53.212 11263 11263 V Godot   : Godot native layer initialization completed: true
+11-05 09:18:53.212 11263 11263 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=boundary_probe, --xr-mode, off, --fullscreen]
+11-05 09:18:53.241 11263 11263 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+11-05 09:18:53.245 11263 11263 V Godot   : Godot native layer setup completed
+11-05 09:18:53.245 11263 11263 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (419613df-9a96-4cf4-9227-ff27dcfb8ddb id=0x7f07002c)
+11-05 09:18:53.257 11263 11263 D Godot   : Render view should be transparent: false
+11-05 09:18:53.257 11263 11263 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
+11-05 09:18:53.257 11263 11263 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
+11-05 09:18:53.257 11263 11263 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+11-05 09:18:53.257 11263 11263 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+11-05 09:18:53.268 11263 11263 V Godot   : OnStart: GodotFragment{d4f9531} (419613df-9a96-4cf4-9227-ff27dcfb8ddb id=0x7f07002c)
+11-05 09:18:53.271 11263 11263 V Godot   : OnResume: GodotFragment{d4f9531} (419613df-9a96-4cf4-9227-ff27dcfb8ddb id=0x7f07002c)
+11-05 09:18:53.352 11263 11292 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+11-05 09:18:53.532 11263 11292 E godot   : WARNING: Failed to load cached shader, recompiling.
+11-05 09:18:53.532 11263 11292 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
+11-05 09:18:54.461 11263 11292 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
+11-05 09:18:54.468 11263 11292 I godot   :
+11-05 09:18:54.522 11263 11292 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+11-05 09:18:54.523 11263 11292 I Konan_main: [godot-kotlin] registered NativeHello
+11-05 09:18:54.523 11263 11292 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
+11-05 09:18:54.523 11263 11292 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
+11-05 09:18:54.523 11263 11292 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
+11-05 09:18:54.524 11263 11292 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+11-05 09:18:54.525 11263 11292 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+11-05 09:18:54.525 11263 11292 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
+11-05 09:18:54.525 11263 11292 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+11-05 09:18:54.525 11263 11292 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+11-05 09:18:54.525 11263 11292 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+11-05 09:18:54.525 11263 11292 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
+11-05 09:18:54.629 11263 11292 V Godot   : OnGodotSetupCompleted
+11-05 09:18:54.629 11263 11292 I godot   : PROBE_REQUEST channel=argv scene=boundary_probe
+11-05 09:18:54.635 11263 11292 I godot   : BOUNDARY_BEGIN godot=4.8-beta2 (official)
+11-05 09:18:54.642 11263 11292 I godot   : BOUNDARY_HEAD_STATE=created=2 freed=0 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=0 table_miss=0 hits= miss_names= arg_reads=0 dispatch_error=0 instances_alive=1 err_invalid_method=0 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_handout_live=0 conn_slot_bad=0 c
+11-05 09:18:54.646 11263 11292 I godot   : BOUNDARY_NAME_STATE=created=4 freed=2 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=6 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=3 table_miss=3 hits=kotlin_text:1,kotlin_track:2 miss_names=call:3 arg_reads=3 dispatch_error=3 instances_alive=1 err_invalid_method=3 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 con
+11-05 09:18:54.654 11263 11292 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_track (via call)' in base 'Resource (boundary_store.kt)'. Cannot convert argument 2 from int to StringName.
+11-05 09:18:54.654 11263 11292 E godot   :    at: _call1 (res://scene/boundary_probe.gd:394)
+11-05 09:18:54.654 11263 11292 E godot   :    GDScript backtrace (most recent call first):
+11-05 09:18:54.654 11263 11292 E godot   :        [0] _call1 (res://scene/boundary_probe.gd:394)
+11-05 09:18:54.654 11263 11292 E godot   :        [1] _ready (res://scene/boundary_probe.gd:123)
+11-05 09:18:54.654 11263 11292 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
+11-05 09:18:54.655 11263 11292 I godot   : BOUNDARY_NAME_REFUSAL=created=6 freed=4 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=18 ref_inc=1 ref_dec=1 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=9 table_miss=9 hits=kotlin_compose:1,kotlin_state:3,kotlin_text:1,kotlin_track:4 miss_names=call:9 arg_reads=6 dispatch_error=10 instances_alive=1 err_invalid_method=9 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn
+11-05 09:18:54.658 11263 11292 I godot   : BOUNDARY_OBJECT_NODE=class=Node2D alive=true id=27061650838
+11-05 09:18:54.659 11263 11292 I godot   : BOUNDARY_OBJECT_REF=class=LabelSettings alive=true id=-9223372009742793312
+11-05 09:18:54.660 11263 11292 I godot   : BOUNDARY_SHAPE_NODE=node=alpha ref=no refcount=-1
+11-05 09:18:54.661 11263 11292 I godot   : BOUNDARY_SHAPE_REF=node=no ref=LabelSettings refcount=1
+11-05 09:18:54.661 11263 11292 I godot   : BOUNDARY_LOOKED=alpha:<Node2D#27061650838>
+11-05 09:18:54.665 11263 11292 I godot   : BOUNDARY_DEAD_STATE=created=8 freed=6 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=36 ref_inc=1 ref_dec=1 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=18 table_miss=18 hits=kotlin_compose:1,kotlin_keep:1,kotlin_object_class:2,kotlin_object_of:2,kotlin_object_shape:2,kotlin_state:4,kotlin_text:2,kotlin_track:4 miss_names=call:18 arg_reads=15 dispatch_error=19 instances_alive=1 err_invalid_method=18 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_m
+11-05 09:18:54.666 11263 11292 I godot   : BOUNDARY_KEPT=kept=27246200227 alive=false cast=true
+11-05 09:18:54.668 11263 11292 I godot   : BOUNDARY_MIXED=size=3 classes=Node2D,LabelSettings,Node
+11-05 09:18:54.674 11263 11292 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_mixed (via call)' in base 'Resource (boundary_store.kt)'. The array of argument 2 (Array) does not have the same element type as the expected typed array argument.
+11-05 09:18:54.674 11263 11292 E godot   :    at: _call1 (res://scene/boundary_probe.gd:394)
+11-05 09:18:54.674 11263 11292 E godot   :    GDScript backtrace (most recent call first):
+11-05 09:18:54.674 11263 11292 E godot   :        [0] _call1 (res://scene/boundary_probe.gd:394)
+11-05 09:18:54.674 11263 11292 E godot   :        [1] _ready (res://scene/boundary_probe.gd:187)
+11-05 09:18:54.674 11263 11292 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
+11-05 09:18:54.675 11263 11292 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_mixed_map (via call)' in base 'Resource (boundary_store.kt)'. The dictionary of argument 2 (Dictionary) does not have the same element type as the expected typed dictionary argument.
+11-05 09:18:54.675 11263 11292 E godot   :    at: _call1 (res://scene/boundary_probe.gd:394)
+11-05 09:18:54.675 11263 11292 E godot   :    GDScript backtrace (most recent call first):
+11-05 09:18:54.675 11263 11292 E godot   :        [0] _call1 (res://scene/boundary_probe.gd:394)
+11-05 09:18:54.675 11263 11292 E godot   :        [1] _ready (res://scene/boundary_probe.gd:188)
+11-05 09:18:54.675 11263 11292 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
+11-05 09:18:54.676 11263 11292 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_mixed_map (via call)' in base 'Resource (boundary_store.kt)'. The dictionary of argument 2 (Dictionary) does not have the same element type as the expected typed dictionary argument.
+11-05 09:18:54.676 11263 11292 E godot   :    at: _call1 (res://scene/boundary_probe.gd:394)
+11-05 09:18:54.676 11263 11292 E godot   :    GDScript backtrace (most recent call first):
+11-05 09:18:54.676 11263 11292 E godot   :        [0] _call1 (res://scene/boundary_probe.gd:394)
+11-05 09:18:54.676 11263 11292 E godot   :        [1] _ready (res://scene/boundary_probe.gd:189)
+11-05 09:18:54.676 11263 11292 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
+11-05 09:18:54.676 11263 11292 I godot   : BOUNDARY_MIXED_REFUSAL=created=10 freed=8 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=54 ref_inc=4 ref_dec=4 to_string=0 owner=0 script=4 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=27 table_miss=27 hits=kotlin_compose:1,kotlin_keep:1,kotlin_kept_state:1,kotlin_mixed:2,kotlin_mixed_map:4,kotlin_object_class:3,kotlin_object_of:2,kotlin_object_shape:2,kotlin_state:5,kotlin_text:2,kotlin_track:4 miss_names=call:27 arg_reads=21 dispatch_error=31 instances_alive=1 err_invalid_method=27 err_invalid_argument=4 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_fre
+11-05 09:18:54.687 11263 11292 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_typed_nodes (via call)' in base 'Resource (boundary_store.kt)'. The array of argument 2 (Array[Node]) does not have the same element type as the expected typed array argument.
+11-05 09:18:54.687 11263 11292 E godot   :    at: _call1 (res://scene/boundary_probe.gd:394)
+11-05 09:18:54.687 11263 11292 E godot   :    GDScript backtrace (most recent call first):
+11-05 09:18:54.687 11263 11292 E godot   :        [0] _call1 (res://scene/boundary_probe.gd:394)
+11-05 09:18:54.687 11263 11292 E godot   :        [1] _ready (res://scene/boundary_probe.gd:209)
+11-05 09:18:54.687 11263 11292 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
+11-05 09:18:54.688 11263 11292 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_typed_nodes (via call)' in base 'Resource (boundary_store.kt)'. The array of argument 2 (Array[Resource]) does not have the same element type as the expected typed array argument.
+11-05 09:18:54.689 11263 11292 E godot   :    at: _call1 (res://scene/boundary_probe.gd:394)
+11-05 09:18:54.689 11263 11292 E godot   :    GDScript backtrace (most recent call first):
+11-05 09:18:54.689 11263 11292 E godot   :        [0] _call1 (res://scene/boundary_probe.gd:394)
+11-05 09:18:54.689 11263 11292 E godot   :        [1] _ready (res://scene/boundary_probe.gd:210)
+11-05 09:18:54.689 11263 11292 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
+11-05 09:18:54.690 11263 11292 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_typed_nodes (via call)' in base 'Resource (boundary_store.kt)'. The array of argument 2 (Array) does not have the same element type as the expected typed array argument.
+11-05 09:18:54.690 11263 11292 E godot   :    at: _call1 (res://scene/boundary_probe.gd:394)
+11-05 09:18:54.690 11263 11292 E godot   :    GDScript backtrace (most recent call first):
+11-05 09:18:54.690 11263 11292 E godot   :        [0] _call1 (res://scene/boundary_probe.gd:394)
+11-05 09:18:54.690 11263 11292 E godot   :        [1] _ready (res://scene/boundary_probe.gd:211)
+11-05 09:18:54.690 11263 11292 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
+11-05 09:18:54.691 11263 11292 I godot   : BOUNDARY_TYPED_REFUSAL=created=12 freed=10 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=76 ref_inc=7 ref_dec=7 to_string=0 owner=0 script=7 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=38 table_miss=38 hits=kotlin_compose:1,kotlin_keep:1,kotlin_kept_state:1,kotlin_mixed:2,kotlin_mixed_map:4,kotlin_object_class:3,kotlin_object_of:2,kotlin_object_shape:2,kotlin_state:7,kotlin_text:2,kotlin_track:4,kotlin_typed_nodes:9 miss_names=call:38 arg_reads=30 dispatch_error=45 instances_alive=1 err_invalid_method=38 err_invalid_argument=7 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected
+11-05 09:18:54.699 11263 11292 I godot   : BOUNDARY_LISTEN=conn=1 connected=true
+11-05 09:18:54.704 11263 11292 I godot   : BOUNDARY_RECALL=hits=2 kinds=STRING_NAME|INT values=idle|6
+11-05 09:18:54.705 11263 11292 I godot   : BOUNDARY_EMIT_STATE=created=14 freed=12 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=98 ref_inc=10 ref_dec=10 to_string=0 owner=0 script=9 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=48 table_miss=50 hits=kotlin_any:1,kotlin_compose:1,kotlin_keep:3,kotlin_kept_state:1,kotlin_listen:1,kotlin_mixed:2,kotlin_mixed_map:4,kotlin_mixed_map_out:1,kotlin_mixed_out:1,kotlin_object_class:3,kotlin_object_of:2,kotlin_object_shape:2,kotlin_recall:1,kotlin_renamed:2,kotlin_state:8,kotlin_text:2,kotlin_track:4,kotlin_typed_nodes:9 miss_names=call:48,connect:2 arg_reads=42 dispatch_error=57 instances_alive=1 err_invalid_method=50 err_invalid_argument=7 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owne
+11-05 09:18:54.707 11263 11292 I godot   : BOUNDARY_CONTAINERS=conn=2
+11-05 09:18:54.708 11263 11292 I godot   : BOUNDARY_CONTAINER_STATE=id=-9223372009826679397 script=BoundaryStore label=boundarystore calls=27 name=still here mixed=Node2D:true,LabelSettings:true|a=Node2D
+11-05 09:18:54.710 11263 11292 I godot   : BOUNDARY_REFUSE_CONN=conn=3
+11-05 09:18:54.711 11263 11292 I Konan_main: [godot-kotlin] Kotlin script Callable.gd_bad failed: signal argument 0 is INT, not STRING_NAME
+11-05 09:18:54.711 11263 11292 E godot   : ERROR: Error calling from signal 'gd_bad' to callable: 'Resource(boundary_store.kt)::': Method not found.
+11-05 09:18:54.711 11263 11292 E godot   :    at: emit_signalp (core/object/object.cpp:1384)
+11-05 09:18:54.711 11263 11292 E godot   :    GDScript backtrace (most recent call first):
+11-05 09:18:54.711 11263 11292 E godot   :        [0] _ready (res://scene/boundary_probe.gd:281)
+11-05 09:18:54.711 11263 11292 E godot   :        [1] _ready (res://scene/simulator_acceptance.gd:13)
+11-05 09:18:54.712 11263 11292 I godot   : BOUNDARY_REFUSE_STATE=created=16 freed=14 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=104 ref_inc=10 ref_dec=10 to_string=0 owner=0 script=10 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=51 table_miss=53 hits=kotlin_any:1,kotlin_compose:1,kotlin_keep:3,kotlin_kept_state:1,kotlin_listen:1,kotlin_listen_containers:1,kotlin_listen_refuse:1,kotlin_mixed:2,kotlin_mixed_map:4,kotlin_mixed_map_out:1,kotlin_mixed_out:1,kotlin_object_class:3,kotlin_object_of:2,kotlin_object_shape:2,kotlin_recall:1,kotlin_renamed:2,kotlin_state:9,kotlin_text:2,kotlin_track:4,kotlin_typed_nodes:9 miss_names=call:51,connect:2 arg_reads=46 dispatch_error=60 instances_alive=1 err_invalid_method=53 err_invalid_argument=7 err_too_few=0 err_too_many=0 boundary=1 boundary_sites=Callable.gd_bad:1 script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 r
+11-05 09:18:54.721 11263 11292 V Godot   : OnGodotMainLoopStarted
+11-05 09:18:54.725 11263 11292 I godot   : BOUNDARY_TAIL_STATE=created=17 freed=16 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=2 ready=0 last_notification=3 has_method=0 call=114 ref_inc=10 ref_dec=11 to_string=0 owner=0 script=11 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=55 table_miss=59 hits=kotlin_any:1,kotlin_compose:1,kotlin_keep:3,kotlin_kept_state:1,kotlin_listen:1,kotlin_listen_containers:1,kotlin_listen_refuse:1,kotlin_mixed:2,kotlin_mixed_map:4,kotlin_mixed_map_out:1,kotlin_mixed_out:1,kotlin_object_class:3,kotlin_object_of:2,kotlin_object_shape:2,kotlin_recall:1,kotlin_release:3,kotlin_renamed:2,kotlin_state:9,kotlin_text:3,kotlin_track:4,kotlin_typed_nodes:9 miss_names=call:55,connect:2,get_method_list:1,get_signal_list:1 arg_reads=50 dispatch_error=66 instances_alive=0 err_invalid_method=59 err_invalid_argument=7 err_too_few=0 err_too_many=0 boundary=1 boundary_sites=Callable.gd_bad:1 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 r
+11-05 09:18:54.725 11263 11292 I godot   : BOUNDARY_RESULT failures=0
+11-05 09:18:54.725 11263 11292 I godot   : PROBE_REQUEST channel=argv scene=boundary_probe
+11-05 09:18:54.875 11263 11292 I godot   : PROBE_CLEANUP scene=boundary_probe failures=0
+11-05 09:18:54.882 11263 11292 I Konan_main: [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
+11-05 09:18:54.882 11263 11292 I Konan_main: [godot-kotlin] script counters: created=18 freed=18 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=2 ready=0 last_notification=3 has_method=0 call=114 ref_inc=10 ref_dec=11 to_string=0 owner=0 script=11 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=55 table_miss=59 hits=kotlin_any:1,kotlin_compose:1,kotlin_keep:3,kotlin_kept_state:1,kotlin_listen:1,kotlin_listen_containers:1,kotlin_listen_refuse:1,kotlin_mixed:2,kotlin_mixed_map:4,kotlin_mixed_map_out:1,kotlin_mixed_out:1,kotlin_object_class:3,kotlin_object_of:2,kotlin_object_shape:2,kotlin_recall:1,kotlin_release:3,kotlin_renamed:2,kotlin_state:9,kotlin_text:3,kotlin_track:4,kotlin_typed_nodes:9 miss_names=call:55,connect:2,get_method_list:1,get_signal_list:1 arg_reads=50 dispatch_error=66 instances_alive=0 err_invalid_method=59 err_invalid_argument=7 err_too_few=0 err_too_many=0 boundary=1 boundary_sites=Callable.gd_bad:1 script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_scr
+11-05 09:18:54.882 11263 11292 I Konan_main: [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=11 thread_enter=0 thread_exit=0 name_calls=9 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+11-05 09:18:54.882 11263 11292 I Konan_main: [godot-kotlin] unregister_script_language returned 0
+11-05 09:18:54.897 11263 11292 V Godot   : OnGodotTerminating
 DEVELOPMENT_EXIT_CODE=0

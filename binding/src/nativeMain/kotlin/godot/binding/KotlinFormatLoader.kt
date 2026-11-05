@@ -38,7 +38,16 @@ internal object KotlinFormatLoaderType {
     const val CLASS_NAME = "KotlinFormatLoader"
     const val PARENT_NAME = "ResourceFormatLoader"
     const val SCRIPT_EXTENSION = "kt"
-    const val RESOURCE_TYPE = "Script"
+    /**
+     * The resource type a `.kt` file reports — the concrete class the load produces, as GDScript's loader reports
+     * `GDScript` (modules/gdscript/gdscript.cpp, `ResourceFormatLoaderGDScript::get_resource_type`). It used to be the
+     * generic `Script`, which was harmless until P1-8: the editor's filesystem scan hands *this* string to every
+     * language's `handles_global_class_type` and stops at the first yes
+     * (editor/file_system/editor_file_system.cpp:2095-2103), so a language can only claim its own files by its own
+     * type name. [gdVirtualLoaderHandlesType] still accepts the generic `Script` hint, so `load(path, "Script")`
+     * and `get_recognized_extensions_for_type("Script")` are unchanged.
+     */
+    const val RESOURCE_TYPE = "KotlinScript"
 
     var handle: NativeClassHandle? = null
         private set
@@ -327,6 +336,7 @@ private fun gdVirtualLoaderHandlesType(
     KotlinFormatLoaderType.count("handles_type")
     val name = args?.get(0)
     val handled = stringNameEquals(name, cachedStringName(KotlinFormatLoaderType.RESOURCE_TYPE).address) ||
+        stringNameEquals(name, cachedStringName("Script").address) ||
         stringNameEquals(name, cachedStringName("Resource").address)
     writeBoolSlot(rRet, handled)
 }

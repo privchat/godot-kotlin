@@ -1,0 +1,26 @@
+# Red capture for P1-8 (@GlobalClass/@Icon), generator at HEAD 426bcc6 before any change.
+# tmp_global_before.kt (deleted after the run) annotates its class with @GlobalClass and @Icon("res://icon.svg").
+# Runtime side at HEAD (read from the source, not re-run): _get_global_name/_get_global_class_name are no-ops and
+# _handles_global_class_type answers false, and the cache read list=[]. Mid-batch measurement: with the new answers but the
+# loader still reporting resource type "Script", an editor --import scan *still* left list=[] — the editor hands the
+# resource type to handles_global_class_type and stops at the first yes, which is why RESOURCE_TYPE became "KotlinScript".
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  tmp_global_before.kt:5: `@GlobalClass` is not one of the annotations this generator reads (Export, Signal) — an unrecognised annotation is refused instead of ignored, because the likely cause is a typo in `@Export` or `@Signal`, and the silent version is a member the engine never lists
+  tmp_global_before.kt:6: `@Icon` is not one of the annotations this generator reads (Export, Signal) — an unrecognised annotation is refused instead of ignored, because the likely cause is a typo in `@Export` or `@Signal`, and the silent version is a member the engine never lists
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 596ms
+1 actionable task: 1 executed
+# :generateScriptTables exit code: 1

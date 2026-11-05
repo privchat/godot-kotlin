@@ -1,7 +1,7 @@
 Initializing Godot plugin registry
-InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+InitEngine with params: [++, --acceptance-exit, --probe=signal_args_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
 Godot native layer initialization completed: true
-Setting up native layer with params: [--xr-mode, off, --fullscreen]
+Setting up native layer with params: [++, --acceptance-exit, --probe=signal_args_probe, --xr-mode, off, --fullscreen]
 ERROR: Can't open dynamic library: addons/godot-kotlin/bin/debug/libNOT_BUILT_kotlin_binding.so. Error: dlopen failed: file offset for the library "libNOT_BUILT_kotlin_binding.so" >= file size: 0 >= 0.
    at: open_dynamic_library (platform/android/os_android.cpp:264)
 ERROR: Can't open GDExtension dynamic library: 'res://addons/godot-kotlin/godot_kotlin.gdextension'.
@@ -9,12 +9,14 @@ ERROR: Can't open GDExtension dynamic library: 'res://addons/godot-kotlin/godot_
 ERROR: Error loading extension: 'res://addons/godot-kotlin/godot_kotlin.gdextension'.
    at: load_extensions (core/extension/gdextension_manager.cpp:339)
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{d4f9531} (fc1c851a-1c1a-468f-acda-71968bfff959 id=0x7f07002c)
+OnInitRenderView: GodotFragment{d4f9531} (b2b516ad-b132-45aa-8ff7-e5cee37f0e31 id=0x7f07002c)
 Render view should be transparent: false
+WARNING: Property not found: 'xr/shaders/enabled'.
+   at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{d4f9531} (fc1c851a-1c1a-468f-acda-71968bfff959 id=0x7f07002c)
-OnResume: GodotFragment{d4f9531} (fc1c851a-1c1a-468f-acda-71968bfff959 id=0x7f07002c)
+OnStart: GodotFragment{d4f9531} (b2b516ad-b132-45aa-8ff7-e5cee37f0e31 id=0x7f07002c)
+OnResume: GodotFragment{d4f9531} (b2b516ad-b132-45aa-8ff7-e5cee37f0e31 id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)

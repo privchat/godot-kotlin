@@ -19,6 +19,18 @@ import kotlin.reflect.KFunction4
 annotation class Export(val range: String = "")
 
 /**
+ * Publishes the script class under its own name as a global class (P1-8) — the Kotlin spelling of GDScript's
+ * `class_name` and C#'s `[GlobalClass]`. The editor's filesystem scan registers it, so it appears in the type
+ * pickers and other scripts can name it.
+ */
+@Target(AnnotationTarget.CLASS)
+annotation class GlobalClass
+
+/** The `res://` icon a global class shows in the editor (P1-8) — GDScript's `@icon`, C#'s `[Icon]`. */
+@Target(AnnotationTarget.CLASS)
+annotation class Icon(val path: String)
+
+/**
  * Base class of a script class.
  */
 open class GodotScript {

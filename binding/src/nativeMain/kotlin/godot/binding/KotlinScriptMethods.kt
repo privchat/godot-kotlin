@@ -250,6 +250,14 @@ internal class ScriptClass(
     val properties: List<ScriptProperty> = emptyList(),
     val signals: List<ScriptSignal> = emptyList(),
     val newState: (className: String, instanceId: Long) -> ScriptObject,
+    /**
+     * P1-8 — the global name `@GlobalClass` publishes, or null. It is the class's own name, answered by
+     * `Script::get_global_name` and by the language's `get_global_class_name(path)` — the second is the one the
+     * editor's filesystem scan registers a global class through (editor/file_system/editor_file_system.cpp:2098).
+     */
+    val globalName: String? = null,
+    /** P1-8 — the `@Icon` path (`Script::get_class_icon_path` and the global-class answer's `icon_path`), or empty. */
+    val iconPath: String = "",
 ) {
     /** StringNames built once per method: `stringNameEquals` allocates two Variants per comparison. */
     private val nameRefs = methods.map { cachedStringName(it.name) }

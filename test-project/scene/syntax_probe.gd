@@ -61,6 +61,7 @@ func _ready() -> void:
 	_not_mounted()
 	_exports()
 	_accessors()
+	_global_class()
 	_signal()
 
 	var tail := _probe()
@@ -187,6 +188,44 @@ func _accessors() -> void:
 			"%s is missing from the Script property list or lost its usage: %s" % [name, str(entry)])
 	store.set("hp", 10)
 	store.set("title", "Knight")
+
+# L (P1-8): `@GlobalClass` + `@Icon`. The script answers its own global name; the project's global class list — which
+# only the editor's filesystem scan writes, through this language's `get_global_class_name(path)` — carries the
+# class, its language, base and icon; and a GDScript compiled *now* can name the class as a type, which is the
+# consumer the whole feature exists for. A script without the annotation answers the empty name.
+func _global_class() -> void:
+	_check(script_res.get_global_name() == &"SyntaxStore", "L",
+		"get_global_name() answered '%s', expected SyntaxStore" % str(script_res.get_global_name()))
+	var plain = ResourceLoader.load("res://scripts/player.kt")
+	_check(plain != null and plain.get_global_name() == &"", "L",
+		"a script without @GlobalClass answered global name '%s'" % ("<null>" if plain == null else str(plain.get_global_name())))
+	var found = null
+	for entry in ProjectSettings.get_global_class_list():
+		if str(entry["class"]) == "SyntaxStore":
+			found = entry
+	print("SYNTAX_GLOBAL_CLASS=", str(found))
+	if OS.has_feature("template"):
+		# Measured gap, not a pass: an export writes the global-class cache filtered down to the files it packs
+		# (editor/export/editor_export_platform.cpp:1851-1868), and a source-free export packs no `.kt`, so the
+		# entry is dropped. The script-level answer above is compiled into the binary and does hold here. The fix
+		# (an export plugin that keeps the path with a stub body) is tracked in TODO; this marker makes the
+		# absence visible in every product log instead of silently skipping the assertion.
+		_check(found == null, "L", "an exported product unexpectedly carries the Kotlin global class — update the TODO gap")
+		print("SYNTAX_GLOBAL_EXPORT_GAP=filtered_by_packed_paths")
+		return
+	_check(found != null, "L", "SyntaxStore is not in ProjectSettings.get_global_class_list()")
+	if found != null:
+		_check(str(found["path"]) == STORE_PATH and str(found["language"]) == "Kotlin" and str(found["base"]) == "Object"
+				and str(found["icon"]) == "res://icon.svg" and not bool(found["is_tool"]), "L",
+			"the global class entry is %s" % str(found))
+	var consumer := GDScript.new()
+	consumer.source_code = "extends RefCounted\nfunc is_store(o) -> bool:\n\treturn o is SyntaxStore\n"
+	var compiled := consumer.reload()
+	_check(compiled == OK, "L", "a GDScript naming SyntaxStore did not compile: error %d" % compiled)
+	if compiled == OK:
+		var helper = consumer.new()
+		_check(helper.is_store(store), "L", "`store is SyntaxStore` answered false for the mounted SyntaxStore")
+		_check(not helper.is_store(Resource.new()), "L", "`is SyntaxStore` answered true for a plain Resource")
 
 # I: a `@Signal` whose parameter list spans lines.
 func _signal() -> void:

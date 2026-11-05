@@ -2564,6 +2564,10 @@ class ParsedScript(
     val signals: List<ParsedMethod>,
     val parent: String? = null,
     val chain: List<String> = emptyList(),
+    /** P1-8 — the published global name (`@GlobalClass`), or null. Not inherited: GDScript's `class_name` is not. */
+    val globalName: String? = null,
+    /** P1-8 — the `@Icon` path, or empty. */
+    val iconPath: String = "",
 )
 
 tasks.register("generateScriptTables") {
@@ -2823,7 +2827,28 @@ val modifierWords = setOf(
  * `@GlobalClass` and `@Rpc` are not inert — each asks the engine for something — so they stay refused until the
  * feature exists rather than parsing as a no-op the author believes worked.
  */
-val knownAnnotations = setOf("Export", "Signal")
+val knownAnnotations = setOf("Export", "Signal", "GlobalClass", "Icon")
+
+/**
+ * The two annotations that describe a whole script class rather than one of its members (P1-8): `@GlobalClass`
+ * publishes the class under its own name through `ScriptLanguage::get_global_class_name` — the one route the
+ * editor's filesystem scan registers a global class through (editor/file_system/editor_file_system.cpp:2098-2099) —
+ * and `@Icon("res://…")` is the icon path that same answer and `Script::get_class_icon_path` carry.
+ */
+val classAnnotations = setOf("GlobalClass", "Icon")
+
+/**
+ * Every engine class name in the pinned API dump — a `@GlobalClass` may not reuse one. The engine refuses the same
+ * thing for GDScript (`Class "X" hides a native class`), because `ScriptServer`'s global names and `ClassDB`'s share
+ * one namespace in every place a script names a type. Read lazily: only a build with a `@GlobalClass` pays for it.
+ */
+val engineClassNames: Set<String> by lazy {
+    val dump = file("../godot-api/${project.extra["godotApiVersion"]}/extension_api.json")
+    val text = dump.readText()
+    val start = text.indexOf("\"classes\"")
+    Regex("""\{\s*"name":\s*"([A-Za-z0-9_]+)",\s*"is_refcounted"""").findAll(text, maxOf(start, 0))
+        .map { it.groupValues[1] }.toSet()
+}
 val inertAnnotations = setOf("Suppress", "Deprecated")
 
 /** Just past the block comment starting at [from]; -1 when it never closes. Kotlin block comments nest. */
@@ -3091,7 +3116,7 @@ fun tokenize(text: String, fileName: String, report: GeneratorReport): List<Tok>
 }
 
 /** One `@Name(arguments)` in declaration position. The argument range is in token indices, empty when written bare. */
-class Annotation(val name: String, val argsStart: Int, val argsEnd: Int, val line: Int)
+class Annotation(val name: String, val argsStart: Int, val argsEnd: Int, val line: Int, val at: Int = -1)
 
 /**
  * The token cursor both the file pass and the member pass share. [end] bounds it so the member pass cannot
@@ -3280,7 +3305,7 @@ fun readAnnotations(c: Cursor): List<Annotation> {
                     "in `@Export` or `@Signal`, and the silent version is a member the engine never lists",
             )
         }
-        out.add(Annotation(name, argsStart, argsEnd, at.line))
+        out.add(Annotation(name, argsStart, argsEnd, at.line, c.toks.indexOf(at)))
     }
     return out
 }
@@ -3368,6 +3393,10 @@ class ClassShape(
     val bodyEnd: Int,
     /** `open` decides whether another script class may derive from this one — see [resolveChain]. */
     val modifiers: List<String> = emptyList(),
+    /** P1-8 — `@GlobalClass` on the header: the class is published under [className] as a global name. */
+    val globalClass: Boolean = false,
+    /** P1-8 — the `@Icon("res://…")` path, or empty. */
+    val iconPath: String = "",
 )
 
 /** One entry of a `: A(), B()` list — the last name segment, plus the text it was invoked with. */
@@ -3380,8 +3409,44 @@ class SuperShape(val name: String, val arguments: String, val line: Int)
  * through `ScriptClass.newState(name, instanceId)`, so a parameter nobody can fill is a class that compiles and
  * never mounts.
  */
-fun parseClassShape(c: Cursor, modifiers: List<String>): ClassShape? {
+fun parseClassShape(c: Cursor, modifiers: List<String>, annotations: List<Annotation> = emptyList()): ClassShape? {
     val classToken = c.cur()
+    // P1-8 — the class-level annotations, read before anything else so a refusal points at the annotation.
+    var globalClass = false
+    var iconPath = ""
+    for (annotation in annotations) {
+        val anchor = if (annotation.at >= 0) c.toks[annotation.at] else classToken
+        when (annotation.name) {
+            "GlobalClass" -> {
+                if (annotation.argsEnd > annotation.argsStart) {
+                    c.failAt(anchor, "@GlobalClass takes no arguments — the global name is the class's own name, " +
+                        "exactly as GDScript's `class_name` is the one identifier it names")
+                    return null
+                }
+                globalClass = true
+            }
+            "Icon" -> {
+                val arguments = c.annotationArguments(annotation)
+                val literal = arguments.singleOrNull()
+                if (literal == null || literal.kind != TokKind.STR || !literal.plain) {
+                    c.failAt(anchor, "@Icon takes exactly one plain string literal, the icon's `res://` path — " +
+                        "the path is published when the table is built, so it cannot be computed")
+                    return null
+                }
+                val text = c.slice(literal).removeSurrounding("\"")
+                if (!text.startsWith("res://")) {
+                    c.failAt(literal, "@Icon(\"$text\") must be a `res://` path — the editor resolves the icon " +
+                        "through the project's own resource tree, and any other path is a file the export leaves behind")
+                    return null
+                }
+                iconPath = text
+            }
+            "Export", "Signal" -> {
+                c.failAt(anchor, "@${annotation.name} annotates a member, not a class")
+                return null
+            }
+        }
+    }
     if (!c.eatWord("class")) return null
     val nameToken = c.cur()
     val name = c.word()
@@ -3462,7 +3527,7 @@ fun parseClassShape(c: Cursor, modifiers: List<String>): ClassShape? {
         bodyEnd = c.pos
         c.pos++
     }
-    return ClassShape(name, classToken, supertypes, bodyStart, bodyEnd, modifiers)
+    return ClassShape(name, classToken, supertypes, bodyStart, bodyEnd, modifiers, globalClass, iconPath)
 }
 
 /**
@@ -3514,11 +3579,16 @@ fun parseScriptFile(text: String, fileName: String, report: GeneratorReport): Fi
                 if ("annotation" in modifiers || "enum" in modifiers) {
                     file.skipMember()
                 } else {
-                    scriptClasses.add(parseClassShape(file, modifiers) ?: return null)
+                    scriptClasses.add(parseClassShape(file, modifiers, annotations) ?: return null)
                 }
             }
             keyword == "interface" || keyword == "object" || keyword == "typealias" ||
                 keyword == "fun" || keyword == "val" || keyword == "var" -> {
+                annotations.firstOrNull { it.name in classAnnotations }?.let { misplaced ->
+                    file.failAt(if (misplaced.at >= 0) file.toks[misplaced.at] else token,
+                        "@${misplaced.name} annotates a script class, not a top-level `$keyword`")
+                    return null
+                }
                 // A top-level helper: compiled with the file, never mounted, so nothing reads it beyond
                 // recognising the declaration and stepping over it.
                 file.pos++
@@ -4275,6 +4345,11 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
         }
         val keyword = body.word()
         val visibility = modifiers.firstOrNull { it == "private" || it == "internal" || it == "protected" }
+        annotations.firstOrNull { it.name in classAnnotations }?.let { misplaced ->
+            body.failAt(if (misplaced.at >= 0) body.toks[misplaced.at] else body.cur(),
+                "@${misplaced.name} annotates a script class, not one of its members")
+            return null
+        }
         val export = annotations.firstOrNull { it.name == "Export" }
         val signaled = annotations.any { it.name == "Signal" }
         when {
@@ -4421,10 +4496,20 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
         }
     }
 
+    if (shape.globalClass && shape.className in engineClassNames) {
+        report.add(
+            fileName,
+            shape.headerToken.line - 1,
+            "@GlobalClass `${shape.className}` would hide the engine class of the same name — global script names " +
+                "and ClassDB names share one namespace, which is why GDScript refuses the same `class_name`",
+        )
+        return null
+    }
     val state = methods.firstOrNull { it.name == "kotlin_state" && it.arguments.isEmpty() && it.returnType == "String" }
     return ParsedScript(
         fileName, packageName, shape.className, baseType, methods, properties, state?.name, signals,
         chain.parent, chain.ancestors.map { it.shape.className },
+        globalName = shape.className.takeIf { shape.globalClass }, iconPath = shape.iconPath,
     )
 }
 
@@ -4635,7 +4720,7 @@ fun mergeInherited(script: ParsedScript, ancestors: List<ParsedScript>, report: 
     val state = methods.firstOrNull { it.name == "kotlin_state" && it.arguments.isEmpty() && it.returnType == "String" }
     return ParsedScript(
         script.fileName, script.packageName, script.className, script.baseType, methods, properties,
-        state?.name, signals, script.parent, script.chain,
+        state?.name, signals, script.parent, script.chain, script.globalName, script.iconPath,
     )
 }
 
@@ -5052,6 +5137,9 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
     line("    name = \"${script.className}\",")
     line("    baseType = \"${script.baseType}\",")
     line("    newState = ::${instance}State,")
+    // P1-8 — only a class that asked for them carries these, so every other table is byte-identical.
+    script.globalName?.let { line("    globalName = \"$it\",") }
+    if (script.iconPath.isNotEmpty()) line("    iconPath = \"${script.iconPath}\",")
     line("    methods = listOf(")
     for (method in script.methods) {
         line("        ScriptMethod(")
