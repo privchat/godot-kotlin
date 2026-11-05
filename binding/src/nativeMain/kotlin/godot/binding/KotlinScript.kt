@@ -1407,6 +1407,25 @@ private fun gdVirtualGetLanguage(
  * `reload_from_file` has no bind at all), so that direction stays unverified and needs the editor's
  * script plugin.
  */
+/** P5-41 — `ResourceLoader.load(path)` through the Variant path; the answer is a constructed slot the caller destroys. */
+private fun loadResourceVariant(mem: MemScope, path: String): VariantSlot? = with(mem) {
+    val singleton = Gd.globalGetSingleton?.invoke(cachedStringName("ResourceLoader").address) ?: return null
+    val bind = Gd.getMethodBind?.invoke(cachedStringName("ResourceLoader").address, cachedStringName("load").address, 3358495409L)
+        ?: return null
+    val argument = CValue.Text(path).build(this) ?: return null
+    val argv = allocArray<GDExtensionConstVariantPtrVar>(1).also { it[0] = argument.pointer }
+    val result = VariantSlot.raw(this)
+    val callError = alloc<GDExtensionCallError>()
+    requireNotNull(Gd.methodBindCall).invoke(bind, singleton, argv, 1L, result.pointer, callError.ptr)
+    result.markConstructed()
+    argument.destroy()
+    if (callError.error != GDEXTENSION_CALL_OK) {
+        result.destroy()
+        return null
+    }
+    result
+}
+
 private fun gdVirtualGetBaseScript(
     instance: GDExtensionClassInstancePtr?,
     args: CPointer<GDExtensionConstTypePtrVar>?,
@@ -1416,6 +1435,24 @@ private fun gdVirtualGetBaseScript(
     val getRef = Gd.refGetObject
     if (rRet != null && getRef != null && getRef.invoke(rRet) == null) KotlinScriptType.count("ref_empty")
     val self = scriptState(instance)?.objectPtr
+    // P5-41 — a script class deriving from another script class answers that script (GDScript's `get_base_script`
+    // is the `extends` script), loaded through the engine's ResourceLoader so the cached resource is the one handed
+    // back; the Ref slot takes its own reference while the loading Variant is still alive.
+    val parentPath = scriptClassOf(self)?.parentPath.orEmpty()
+    if (parentPath.isNotEmpty() && rRet != null) {
+        val setParent = Gd.refSetObject ?: return
+        memScoped {
+            val loaded = loadResourceVariant(this, parentPath) ?: return@memScoped
+            val pointer = Gd.variantGetObjectInstanceId?.invoke(loaded.pointer)?.toLong()?.takeIf { it != 0L }
+                ?.let { Gd.objectFromId?.invoke(it.toULong()) }
+            if (pointer != null) {
+                setParent.invoke(rRet, pointer)
+                KotlinScriptType.count("base_sets")
+            }
+            loaded.destroy()
+        }
+        return
+    }
     val base = KotlinScriptType.baseScript
     val setRef = Gd.refSetObject
     if (self == null || base == null || setRef == null || self == base || rRet == null) return

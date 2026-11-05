@@ -282,6 +282,15 @@ func _on_pinged(amount) -> void:
 	pinged = [amount]
 
 func _finish() -> void:
+	# P5-41 — `get_base_script()` names the parent *script* (GDScript's `extends` script), not the engine base:
+	# child → middle → base → null, each the very resource `load()` answers.
+	var child_script = load("res://scripts/chain_child.kt")
+	var middle_script = load("res://scripts/chain_middle.kt")
+	var base_script = load("res://scripts/chain_base.kt")
+	_check(child_script.get_base_script() == middle_script and middle_script.get_base_script() == base_script
+			and base_script.get_base_script() == null, "P",
+		"base scripts: child→%s middle→%s base→%s" % [child_script.get_base_script(), middle_script.get_base_script(),
+			base_script.get_base_script()])
 	print("CHAIN_RESULT failures=", failures)
 	# The shared finisher is what makes this scene iOS-visible: it frees the driver (and with it the three mounted
 	# nodes), waits out the frames the loader's construction reference needs, and writes `user://probe-result.json`.

@@ -629,6 +629,9 @@ class ScriptClassRef(val name: String, val packageName: String, val baseType: St
 
 val scriptClassIndex = HashMap<String, ScriptClassRef>()
 
+/** P5-41 — each script class's own file, so a child's table can name its parent script's `res://` path. */
+val scriptFileByClass = HashMap<String, String>()
+
 /**
  * A script class crosses as the OBJECT its instance is attached to. Reading one is "this object, if the script on it
  * is that class" — the instance table answers, so another class (or a plain engine object) is a refused argument;
@@ -3024,6 +3027,8 @@ tasks.register("generateScriptTables") {
         val declared = LinkedHashMap<String, ParsedScript>()
         // P3-2e — every chain first, so a member of one file can name another file's script class as its type.
         scriptClassIndex.clear()
+        scriptFileByClass.clear()
+        for (file in files) scriptFileByClass[file.shape.className] = file.fileName
         val resolved = LinkedHashMap<FileShape, Chain>()
         for (file in files) {
             val chain = resolveChain(file, index, report) ?: continue
@@ -6042,6 +6047,8 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
     script.globalName?.let { line("    globalName = \"$it\",") }
     if (script.iconPath.isNotEmpty()) line("    iconPath = \"${script.iconPath}\",")
     if (script.isTool) line("    isTool = true,")
+    // P5-41 — the parent *script* (not the engine base), which `_get_base_script` answers with.
+    script.parent?.let { parent -> scriptFileByClass[parent] }?.let { line("    parentPath = \"$scriptResRoot$it\",") }
     line("    methods = listOf(")
     for (method in script.methods) {
         line("        ScriptMethod(")

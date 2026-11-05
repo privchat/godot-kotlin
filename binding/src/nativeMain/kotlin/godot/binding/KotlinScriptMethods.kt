@@ -271,6 +271,8 @@ internal class ScriptClass(
      * GDScript applies (`GDScript::can_instantiate`: `valid && (tool || ScriptServer::is_scripting_enabled())`).
      */
     val isTool: Boolean = false,
+    /** P5-41 — the `res://` path of the parent script class's file, or empty for a class on an engine base. */
+    val parentPath: String = "",
 ) {
     /** StringNames built once per method: `stringNameEquals` allocates two Variants per comparison. */
     private val nameRefs = methods.map { cachedStringName(it.name) }

@@ -233,3 +233,5 @@ B3仍在上下文整理阶段，尚无生产改动/新验收。界面无正在�
 用户明确要求产品保持 Kotlin/Native，并指出不应出现 `@JvmInline`。P5-31 的 `generic_helpers.kt` 及其部署副本使用了该注解，P5-29 的 `binding/godot-api.gradle.kts` 也会为引擎枚举与位标志生成 `@kotlin.jvm.JvmInline`。本机已检查 Debug、Release 扩展均为 arm64 Mach-O，动态依赖未列出 JVM。P5-32 正在执行 macOS 回归，待整轮结束后优先交 Claude 修正。
 
 验收：手写、生成和部署源码都改用 Native 的 `value class`，清掉相应导入，保留值类、强类型枚举与位标志、普通辅助注解的既有语义。构建检查覆盖 Native 产品源码与生成产物，防止引入 JVM 专用注解、JVM 目标或运行时依赖。复跑辅助代码、枚举与位运算的行为探针，核验 macOS Debug／Release 原生导出。
+
+用户随后明确排序：等当前回归收尾，先修 Kotlin/Native 约束，确认 macOS Debug 和 Release 通过后再推进矩阵。剩余 macOS 判据作为同一批连续完成并做最终整体验收，逐项本地提交。按最新矩阵和证据核销，外部阻塞单列，避免把覆盖计数或旧产物当作版本完成。
