@@ -37,6 +37,9 @@ class Loadout : Node2D() {
     @Export var tag: StringName = StringName("idle")
     // P5-28 — StringName elements: a typed `Array[StringName]` and a dictionary of names.
     @Export var moods: List<StringName> = listOf()
+    // P5-30 — Kotlin's Int and Float, as C#'s int and float: range-checked and narrowed at the boundary.
+    @Export var lives: Int = 3
+    @Export var pace: Float = 1.5f
     @Export var nicknames: Map<String, StringName> = mapOf()
     // P5-23 — nullable node elements: an empty slot (what the Inspector's "Add Element" creates) is a Kotlin null.
     @Export var squad: List<CharacterBody2D?> = listOf()
@@ -130,6 +133,12 @@ class Loadout : Node2D() {
     fun kotlin_stance(): String = stance.name
 
     fun kotlin_tag(): String = "tag=" + tag.text
+
+    fun kotlin_int_math(a: Int, b: Int = 4): Int = a * b
+
+    fun kotlin_float_half(x: Float): Float = x / 2f
+
+    fun kotlin_narrow(): String = "lives=$lives pace=$pace"
 
     fun kotlin_moods(): String =
         moods.joinToString(",") { it.text } + "|" + nicknames.entries.sortedBy { it.key }.joinToString(",") { it.key + "=" + it.value.text }

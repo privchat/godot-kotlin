@@ -578,6 +578,12 @@ internal class ScriptCallFrame(
         return if (raw >= 0L && raw < entries.size.toLong()) entries[raw.toInt()] else null
     }
 
+    /** P5-30 — a declared `Int`: an INT inside Int's range; outside it the argument is refused, never truncated. */
+    fun intArg(index: Int): Int? = longArg(index)?.takeIf { it >= Int.MIN_VALUE.toLong() && it <= Int.MAX_VALUE.toLong() }?.toInt()
+
+    /** P5-30 — a declared `Float`: [doubleArg]'s rule, narrowed to single precision as C#'s `float` is. */
+    fun floatArg(index: Int): Float? = doubleArg(index)?.toFloat()
+
     fun longArg(index: Int): Long? {
         val arguments = args ?: return null
         if (index < 0 || index.toLong() >= argumentCount) return null
@@ -1183,6 +1189,11 @@ internal class ScriptCallFrame(
 
     /** P5-14 — a script `enum class` return: the entry's ordinal, as the engine INT. */
     fun returnEnum(value: Enum<*>) = returnLong(value.ordinal.toLong())
+
+    /** P5-30 — a declared `Int`/`Float` return, widened to the engine's INT/FLOAT. */
+    fun returnInt(value: Int) = returnLong(value.toLong())
+
+    fun returnFloat(value: Float) = returnDouble(value.toDouble())
 
     fun returnLong(value: Long) {
         variantWriteInt(rReturn, value)

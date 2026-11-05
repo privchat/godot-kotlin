@@ -27,7 +27,7 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
 > Task :convertSyntheticImportProjectIntoDefFileMacosx UP-TO-DATE
 
 > Task :linkDebugSharedMacosArm64
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:56922:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:56922:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  56922 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  56923 |               /* Type for Companion = */  _konan_function_449_type,
@@ -38,10 +38,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  56926 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:56927:48: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:56927:48: note: first non-designated initializer is here
  56927 |             /* Type for AnimatedSprite2D = */  _konan_function_420_type,
        |                                                ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:56958:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:56958:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  56958 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  56959 |               /* Type for Companion = */  _konan_function_488_type,
@@ -52,10 +52,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  56962 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:56963:46: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:56963:46: note: first non-designated initializer is here
  56963 |             /* Type for AnimationMixer = */  _konan_function_451_type,
        |                                              ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57002:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57002:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57002 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57003 |               /* Type for Companion = */  _konan_function_548_type,
@@ -66,10 +66,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57006 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57007:47: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57007:47: note: first non-designated initializer is here
  57007 |             /* Type for AnimationPlayer = */  _konan_function_490_type,
        |                                               ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57067:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57067:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57067 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57068 |               /* Type for Companion = */  _konan_function_558_type,
@@ -80,10 +80,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57071 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57072:45: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57072:45: note: first non-designated initializer is here
  57072 |             /* Type for AnimationTree = */  _konan_function_550_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57093:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57093:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57093 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57094 |               /* Type for Companion = */  _konan_function_606_type,
@@ -94,10 +94,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57097 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57098:38: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57098:38: note: first non-designated initializer is here
  57098 |             /* Type for Area2D = */  _konan_function_568_type,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57138:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57138:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57138 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57139 |               /* Type for Companion = */  _konan_function_660_type,
@@ -108,10 +108,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57142 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57143:38: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57143:38: note: first non-designated initializer is here
  57143 |             /* Type for Area3D = */  _konan_function_608_type,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57253:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57253:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57253 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57254 |               /* Type for Companion = */  _konan_function_721_type,
@@ -122,10 +122,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57257 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57258:43: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57258:43: note: first non-designated initializer is here
  57258 |             /* Type for AudioStream = */  _konan_function_715_type,
        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57266:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57266:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57266 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57267 |               /* Type for Companion = */  _konan_function_752_type,
@@ -136,10 +136,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57270 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57271:49: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57271:49: note: first non-designated initializer is here
  57271 |             /* Type for AudioStreamPlayer = */  _konan_function_723_type,
        |                                                 ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57302:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57302:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57302 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57303 |               /* Type for Companion = */  _konan_function_776_type,
@@ -150,10 +150,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57306 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57307:42: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57307:42: note: first non-designated initializer is here
  57307 |             /* Type for BaseButton = */  _konan_function_754_type,
        |                                          ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57331:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57331:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57331 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57332 |               /* Type for Companion = */  _konan_function_787_type,
@@ -164,10 +164,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57335 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57336:44: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57336:44: note: first non-designated initializer is here
  57336 |             /* Type for BoxContainer = */  _konan_function_778_type,
        |                                            ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57347:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57347:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57347 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57348 |               /* Type for Companion = */  _konan_function_799_type,
@@ -178,10 +178,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57351 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57352:39: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57352:39: note: first non-designated initializer is here
  57352 |             /* Type for BoxMesh = */  _konan_function_789_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57364:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57364:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57364 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57365 |               /* Type for Companion = */  _konan_function_805_type,
@@ -192,10 +192,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57368 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57369:42: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57369:42: note: first non-designated initializer is here
  57369 |             /* Type for BoxShape3D = */  _konan_function_801_type,
        |                                          ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57375:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57375:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57375 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57376 |               /* Type for Companion = */  _konan_function_835_type,
@@ -206,10 +206,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57379 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57380:38: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57380:38: note: first non-designated initializer is here
  57380 |             /* Type for Button = */  _konan_function_807_type,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57410:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57410:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57410 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57411 |               /* Type for Companion = */  _konan_function_891_type,
@@ -220,10 +220,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57414 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57415:40: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57415:40: note: first non-designated initializer is here
  57415 |             /* Type for Camera2D = */  _konan_function_837_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57471:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57471:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57471 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57472 |               /* Type for Companion = */  _konan_function_938_type,
@@ -234,10 +234,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57475 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57476:40: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57476:40: note: first non-designated initializer is here
  57476 |             /* Type for Camera3D = */  _konan_function_893_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57523:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57523:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57523 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57524 |               /* Type for Companion = */  _konan_function_1034_type,
@@ -248,10 +248,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57527 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57528:42: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57528:42: note: first non-designated initializer is here
  57528 |             /* Type for CanvasItem = */  _konan_function_940_type,
        |                                          ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57624:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57624:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57624 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57625 |               /* Type for Companion = */  _konan_function_1060_type,
@@ -262,10 +262,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57628 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57629:43: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57629:43: note: first non-designated initializer is here
  57629 |             /* Type for CanvasLayer = */  _konan_function_1036_type,
        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57655:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57655:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57655 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57656 |               /* Type for Companion = */  _konan_function_1112_type,
@@ -276,10 +276,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57659 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57660:47: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57660:47: note: first non-designated initializer is here
  57660 |             /* Type for CharacterBody2D = */  _konan_function_1062_type,
        |                                               ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57712:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57712:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57712 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57713 |               /* Type for Companion = */  _konan_function_1163_type,
@@ -290,10 +290,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57716 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57717:47: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57717:47: note: first non-designated initializer is here
  57717 |             /* Type for CharacterBody3D = */  _konan_function_1114_type,
        |                                               ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57768:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57768:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57768 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57769 |               /* Type for Companion = */  _konan_function_1167_type,
@@ -304,10 +304,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57772 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57773:40: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57773:40: note: first non-designated initializer is here
  57773 |             /* Type for CheckBox = */  _konan_function_1165_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57777:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57777:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57777 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57778 |               /* Type for Companion = */  _konan_function_1173_type,
@@ -318,10 +318,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57781 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57782:45: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57782:45: note: first non-designated initializer is here
  57782 |             /* Type for CircleShape2D = */  _konan_function_1169_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57788:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57788:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57788 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57789 |               /* Type for Companion = */  _konan_function_1212_type,
@@ -332,10 +332,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57792 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57793:49: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57793:49: note: first non-designated initializer is here
  57793 |             /* Type for CollisionObject2D = */  _konan_function_1175_type,
        |                                                 ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57832:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57832:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57832 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57833 |               /* Type for Companion = */  _konan_function_1247_type,
@@ -346,10 +346,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57836 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57837:49: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57837:49: note: first non-designated initializer is here
  57837 |             /* Type for CollisionObject3D = */  _konan_function_1214_type,
        |                                                 ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57872:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57872:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57872 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57873 |               /* Type for Companion = */  _konan_function_1263_type,
@@ -360,10 +360,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57876 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57877:48: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57877:48: note: first non-designated initializer is here
  57877 |             /* Type for CollisionShape2D = */  _konan_function_1249_type,
        |                                                ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57893:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57893:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57893 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57894 |               /* Type for Companion = */  _konan_function_1277_type,
@@ -374,10 +374,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57897 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57898:48: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57898:48: note: first non-designated initializer is here
  57898 |             /* Type for CollisionShape3D = */  _konan_function_1265_type,
        |                                                ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57912:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57912:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57912 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57913 |               /* Type for Companion = */  _konan_function_1283_type,
@@ -388,10 +388,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57916 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57917:41: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57917:41: note: first non-designated initializer is here
  57917 |             /* Type for ColorRect = */  _konan_function_1279_type,
        |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57923:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57923:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57923 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57924 |               /* Type for Companion = */  _konan_function_1291_type,
@@ -402,10 +402,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57927 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57928:41: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57928:41: note: first non-designated initializer is here
  57928 |             /* Type for Container = */  _konan_function_1285_type,
        |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57936:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57936:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  57936 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  57937 |               /* Type for Companion = */  _konan_function_1477_type,
@@ -416,10 +416,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  57940 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:57941:39: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:57941:39: note: first non-designated initializer is here
  57941 |             /* Type for Control = */  _konan_function_1293_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58127:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58127:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  58127 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  58128 |               /* Type for Companion = */  _konan_function_1509_type,
@@ -452,10 +452,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  58142 |               /* removeAbsolute = */ _konan_function_1522_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58146:41: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58146:41: note: first non-designated initializer is here
  58146 |             /* Type for DirAccess = */  _konan_function_1479_type,
        |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58178:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58178:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  58178 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  58179 |               /* Type for Companion = */  _konan_function_1533_type,
@@ -466,10 +466,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  58182 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58183:50: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58183:50: note: first non-designated initializer is here
  58183 |             /* Type for DirectionalLight3D = */  _konan_function_1525_type,
        |                                                  ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58492:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58492:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  58492 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  58493 |               /* Type for Companion = */  _konan_function_1872_type,
@@ -502,10 +502,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  58507 |               /* getReadOnlyAttribute = */ _konan_function_1885_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58523:42: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58523:42: note: first non-designated initializer is here
  58523 |             /* Type for FileAccess = */  _konan_function_1828_type,
        |                                          ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58569:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58569:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  58569 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  58570 |               /* Type for Companion = */  _konan_function_1937_type,
@@ -516,10 +516,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  58573 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58574:36: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58574:36: note: first non-designated initializer is here
  58574 |             /* Type for Font = */  _konan_function_1900_type,
        |                                    ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58613:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58613:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  58613 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  58614 |               /* Type for Companion = */  _konan_function_1975_type,
@@ -530,10 +530,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  58617 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58618:50: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58618:50: note: first non-designated initializer is here
  58618 |             /* Type for GeometryInstance3D = */  _konan_function_1939_type,
        |                                                  ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58656:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58656:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  58656 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  58657 |               /* Type for Companion = */  _konan_function_1979_type,
@@ -544,10 +544,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  58660 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58661:45: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58661:45: note: first non-designated initializer is here
  58661 |             /* Type for HBoxContainer = */  _konan_function_1977_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58665:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58665:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  58665 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  58666 |               /* Type for Companion = */  _konan_function_1983_type,
@@ -558,10 +558,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  58669 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58670:39: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58670:39: note: first non-designated initializer is here
  58670 |             /* Type for HSlider = */  _konan_function_1981_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58762:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58762:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  58762 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  58763 |               /* Type for Companion = */  _konan_function_2087_type,
@@ -572,10 +572,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  58766 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58767:42: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58767:42: note: first non-designated initializer is here
  58767 |             /* Type for InputEvent = */  _konan_function_2070_type,
        |                                          ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58786:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58786:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  58786 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  58787 |               /* Type for Companion = */  _konan_function_2093_type,
@@ -586,10 +586,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  58790 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58791:52: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58791:52: note: first non-designated initializer is here
  58791 |             /* Type for InputEventFromWindow = */  _konan_function_2089_type,
        |                                                    ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58797:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58797:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  58797 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  58798 |               /* Type for Companion = */  _konan_function_2103_type,
@@ -600,10 +600,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  58801 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58802:54: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58802:54: note: first non-designated initializer is here
  58802 |             /* Type for InputEventJoypadButton = */  _konan_function_2095_type,
        |                                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58812:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58812:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  58812 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  58813 |               /* Type for Companion = */  _konan_function_2111_type,
@@ -614,10 +614,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  58816 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58817:54: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58817:54: note: first non-designated initializer is here
  58817 |             /* Type for InputEventJoypadMotion = */  _konan_function_2105_type,
        |                                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58825:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58825:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  58825 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  58826 |               /* Type for Companion = */  _konan_function_2136_type,
@@ -628,10 +628,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  58829 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58830:45: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58830:45: note: first non-designated initializer is here
  58830 |             /* Type for InputEventKey = */  _konan_function_2113_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58855:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58855:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  58855 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  58856 |               /* Type for Companion = */  _konan_function_2146_type,
@@ -642,10 +642,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  58859 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58860:47: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58860:47: note: first non-designated initializer is here
  58860 |             /* Type for InputEventMouse = */  _konan_function_2138_type,
        |                                               ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58870:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58870:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  58870 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  58871 |               /* Type for Companion = */  _konan_function_2160_type,
@@ -656,10 +656,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  58874 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58875:53: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58875:53: note: first non-designated initializer is here
  58875 |             /* Type for InputEventMouseButton = */  _konan_function_2148_type,
        |                                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58889:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58889:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  58889 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  58890 |               /* Type for Companion = */  _konan_function_2182_type,
@@ -670,10 +670,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  58893 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58894:52: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58894:52: note: first non-designated initializer is here
  58894 |             /* Type for InputEventScreenDrag = */  _konan_function_2162_type,
        |                                                    ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58916:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58916:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  58916 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  58917 |               /* Type for Companion = */  _konan_function_2198_type,
@@ -684,10 +684,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  58920 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58921:53: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58921:53: note: first non-designated initializer is here
  58921 |             /* Type for InputEventScreenTouch = */  _konan_function_2184_type,
        |                                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58937:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58937:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  58937 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  58938 |               /* Type for Companion = */  _konan_function_2214_type,
@@ -698,10 +698,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  58941 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58942:55: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58942:55: note: first non-designated initializer is here
  58942 |             /* Type for InputEventWithModifiers = */  _konan_function_2200_type,
        |                                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58976:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58976:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  58976 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  58977 |               /* Type for Companion = */  _konan_function_2243_type,
@@ -712,10 +712,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  58980 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58981:52: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58981:52: note: first non-designated initializer is here
  58981 |             /* Type for KinematicCollision2D = */  _konan_function_2231_type,
        |                                                    ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:58995:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:58995:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  58995 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  58996 |               /* Type for Companion = */  _konan_function_2302_type,
@@ -726,10 +726,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  58999 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59000:37: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59000:37: note: first non-designated initializer is here
  59000 |             /* Type for Label = */  _konan_function_2245_type,
        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59059:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59059:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59059 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59060 |               /* Type for Companion = */  _konan_function_2346_type,
@@ -740,10 +740,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59063 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59064:45: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59064:45: note: first non-designated initializer is here
  59064 |             /* Type for LabelSettings = */  _konan_function_2304_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59108:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59108:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59108 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59109 |               /* Type for Companion = */  _konan_function_2383_type,
@@ -754,10 +754,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59112 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59113:39: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59113:39: note: first non-designated initializer is here
  59113 |             /* Type for Light3D = */  _konan_function_2348_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59150:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59150:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59150 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59151 |               /* Type for Companion = */  _konan_function_2482_type,
@@ -768,10 +768,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59154 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59155:40: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59155:40: note: first non-designated initializer is here
  59155 |             /* Type for LineEdit = */  _konan_function_2385_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59254:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59254:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59254 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59255 |               /* Type for Companion = */  _konan_function_2486_type,
@@ -782,10 +782,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59258 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59259:40: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59259:40: note: first non-designated initializer is here
  59259 |             /* Type for MainLoop = */  _konan_function_2484_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59263:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59263:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59263 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59264 |               /* Type for Companion = */  _konan_function_2490_type,
@@ -796,10 +796,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59267 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59268:47: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59268:47: note: first non-designated initializer is here
  59268 |             /* Type for MarginContainer = */  _konan_function_2488_type,
        |                                               ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59272:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59272:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59272 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59273 |               /* Type for Companion = */  _konan_function_2500_type,
@@ -810,10 +810,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59276 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59277:40: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59277:40: note: first non-designated initializer is here
  59277 |             /* Type for Material = */  _konan_function_2492_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59287:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59287:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59287 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59288 |               /* Type for Companion = */  _konan_function_2515_type,
@@ -824,10 +824,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59291 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59292:36: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59292:36: note: first non-designated initializer is here
  59292 |             /* Type for Mesh = */  _konan_function_2502_type,
        |                                    ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59307:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59307:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59307 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59308 |               /* Type for Companion = */  _konan_function_2534_type,
@@ -838,10 +838,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59311 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59312:46: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59312:46: note: first non-designated initializer is here
  59312 |             /* Type for MeshInstance3D = */  _konan_function_2517_type,
        |                                              ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59331:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59331:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59331 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59332 |               /* Type for Companion = */  _konan_function_2606_type,
@@ -852,10 +852,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59335 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59336:38: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59336:38: note: first non-designated initializer is here
  59336 |             /* Type for Node3D = */  _konan_function_2536_type,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59493:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59493:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59493 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59494 |               /* Type for Companion = */  _konan_function_2695_type,
@@ -866,10 +866,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59497 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59498:43: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59498:43: note: first non-designated initializer is here
  59498 |             /* Type for PackedScene = */  _konan_function_2690_type,
        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59505:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59505:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59505 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59506 |               /* Type for Companion = */  _konan_function_2699_type,
@@ -880,10 +880,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59509 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59510:37: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59510:37: note: first non-designated initializer is here
  59510 |             /* Type for Panel = */  _konan_function_2697_type,
        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59514:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59514:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59514 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59515 |               /* Type for Companion = */  _konan_function_2709_type,
@@ -894,10 +894,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59518 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59519:45: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59519:45: note: first non-designated initializer is here
  59519 |             /* Type for PhysicsBody2D = */  _konan_function_2701_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59529:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59529:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59529 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59530 |               /* Type for Companion = */  _konan_function_2719_type,
@@ -908,10 +908,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59533 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59534:45: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59534:45: note: first non-designated initializer is here
  59534 |             /* Type for PhysicsBody3D = */  _konan_function_2711_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59544:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59544:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59544 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59545 |               /* Type for Companion = */  _konan_function_2724_type,
@@ -922,10 +922,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59548 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59549:57: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59549:57: note: first non-designated initializer is here
  59549 |             /* Type for PhysicsDirectSpaceState2D = */  _konan_function_2721_type,
        |                                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59554:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59554:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59554 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59555 |               /* Type for Companion = */  _konan_function_2741_type,
@@ -936,10 +936,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59558 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59559:59: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59559:59: note: first non-designated initializer is here
  59559 |             /* Type for PhysicsRayQueryParameters2D = */  _konan_function_2726_type,
        |                                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59576:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59576:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59576 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59577 |               /* Type for Companion = */  _konan_function_2757_type,
@@ -950,10 +950,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59580 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59581:45: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59581:45: note: first non-designated initializer is here
  59581 |             /* Type for PrimitiveMesh = */  _konan_function_2743_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59597:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59597:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59597 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59598 |               /* Type for Companion = */  _konan_function_2769_type,
@@ -964,10 +964,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59601 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59602:43: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59602:43: note: first non-designated initializer is here
  59602 |             /* Type for ProgressBar = */  _konan_function_2759_type,
        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59638:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59638:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59638 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59639 |               /* Type for Companion = */  _konan_function_2817_type,
@@ -978,10 +978,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59642 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59643:37: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59643:37: note: first non-designated initializer is here
  59643 |             /* Type for Range = */  _konan_function_2792_type,
        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59670:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59670:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59670 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59671 |               /* Type for Companion = */  _konan_function_2823_type,
@@ -992,10 +992,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59674 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59675:48: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59675:48: note: first non-designated initializer is here
  59675 |             /* Type for RectangleShape2D = */  _konan_function_2819_type,
        |                                                ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59681:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59681:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59681 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59682 |               /* Type for Companion = */  _konan_function_2848_type,
@@ -1008,10 +1008,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59686 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59687:40: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59687:40: note: first non-designated initializer is here
  59687 |             /* Type for Resource = */  _konan_function_2825_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59736:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59736:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59736 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59737 |               /* Type for Companion = */  _konan_function_2929_type,
@@ -1022,10 +1022,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59740 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59741:43: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59741:43: note: first non-designated initializer is here
  59741 |             /* Type for RigidBody2D = */  _konan_function_2869_type,
        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59803:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59803:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59803 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59804 |               /* Type for Companion = */  _konan_function_2975_type,
@@ -1036,10 +1036,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59807 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59808:41: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59808:41: note: first non-designated initializer is here
  59808 |             /* Type for SceneTree = */  _konan_function_2931_type,
        |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59854:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59854:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59854 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59855 |               /* Type for Companion = */  _konan_function_2998_type,
@@ -1050,10 +1050,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59858 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59859:38: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59859:38: note: first non-designated initializer is here
  59859 |             /* Type for Script = */  _konan_function_2977_type,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59882:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59882:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59882 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59883 |               /* Type for Companion = */  _konan_function_3010_type,
@@ -1064,10 +1064,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59886 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59887:39: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59887:39: note: first non-designated initializer is here
  59887 |             /* Type for Shape2D = */  _konan_function_3000_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59899:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59899:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59899 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59900 |               /* Type for Companion = */  _konan_function_3018_type,
@@ -1078,10 +1078,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59903 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59904:39: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59904:39: note: first non-designated initializer is here
  59904 |             /* Type for Shape3D = */  _konan_function_3012_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59912:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59912:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59912 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59913 |               /* Type for Companion = */  _konan_function_3032_type,
@@ -1092,10 +1092,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59916 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59917:38: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59917:38: note: first non-designated initializer is here
  59917 |             /* Type for Slider = */  _konan_function_3020_type,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59931:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59931:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59931 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59932 |               /* Type for Companion = */  _konan_function_3062_type,
@@ -1106,10 +1106,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59935 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59936:40: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59936:40: note: first non-designated initializer is here
  59936 |             /* Type for Sprite2D = */  _konan_function_3034_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59966:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59966:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59966 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59967 |               /* Type for Companion = */  _konan_function_3086_type,
@@ -1120,10 +1120,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59970 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59971:44: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59971:44: note: first non-designated initializer is here
  59971 |             /* Type for SpriteFrames = */  _konan_function_3064_type,
        |                                            ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:59995:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:59995:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  59995 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  59996 |               /* Type for Companion = */  _konan_function_3094_type,
@@ -1134,10 +1134,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  59999 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60000:44: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60000:44: note: first non-designated initializer is here
  60000 |             /* Type for StaticBody2D = */  _konan_function_3088_type,
        |                                            ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60008:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60008:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  60008 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  60009 |               /* Type for Companion = */  _konan_function_3102_type,
@@ -1148,10 +1148,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  60012 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60013:44: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60013:44: note: first non-designated initializer is here
  60013 |             /* Type for StaticBody3D = */  _konan_function_3096_type,
        |                                            ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60021:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60021:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  60021 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  60022 |               /* Type for Companion = */  _konan_function_3115_type,
@@ -1162,10 +1162,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  60025 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60026:40: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60026:40: note: first non-designated initializer is here
  60026 |             /* Type for StyleBox = */  _konan_function_3104_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60039:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60039:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  60039 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  60040 |               /* Type for Companion = */  _konan_function_3119_type,
@@ -1176,10 +1176,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  60043 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60044:39: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60044:39: note: first non-designated initializer is here
  60044 |             /* Type for Texture = */  _konan_function_3117_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60048:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60048:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  60048 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  60049 |               /* Type for Companion = */  _konan_function_3134_type,
@@ -1190,10 +1190,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  60052 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60053:41: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60053:41: note: first non-designated initializer is here
  60053 |             /* Type for Texture2D = */  _konan_function_3121_type,
        |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60068:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60068:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  60068 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  60069 |               /* Type for Companion = */  _konan_function_3148_type,
@@ -1204,10 +1204,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  60072 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60073:43: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60073:43: note: first non-designated initializer is here
  60073 |             /* Type for TextureRect = */  _konan_function_3136_type,
        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60087:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60087:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  60087 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  60088 |               /* Type for Companion = */  _konan_function_3228_type,
@@ -1218,10 +1218,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  60091 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60092:37: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60092:37: note: first non-designated initializer is here
  60092 |             /* Type for Theme = */  _konan_function_3150_type,
        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60195:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60195:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  60195 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  60196 |               /* Type for Companion = */  _konan_function_3268_type,
@@ -1232,10 +1232,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  60199 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60200:37: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60200:37: note: first non-designated initializer is here
  60200 |             /* Type for Timer = */  _konan_function_3250_type,
        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60220:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60220:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  60220 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  60221 |               /* Type for Companion = */  _konan_function_3293_type,
@@ -1248,10 +1248,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  60225 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60226:37: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60226:37: note: first non-designated initializer is here
  60226 |             /* Type for Tween = */  _konan_function_3270_type,
        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60251:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60251:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  60251 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  60252 |               /* Type for Companion = */  _konan_function_3298_type,
@@ -1262,10 +1262,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  60255 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60256:45: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60256:45: note: first non-designated initializer is here
  60256 |             /* Type for VBoxContainer = */  _konan_function_3296_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60260:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60260:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  60260 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  60261 |               /* Type for Companion = */  _konan_function_3426_type,
@@ -1276,10 +1276,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  60264 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60265:40: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60265:40: note: first non-designated initializer is here
  60265 |             /* Type for Viewport = */  _konan_function_3300_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60393:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60393:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  60393 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  60394 |               /* Type for Companion = */  _konan_function_3442_type,
@@ -1290,10 +1290,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  60397 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60398:48: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60398:48: note: first non-designated initializer is here
  60398 |             /* Type for VisualInstance3D = */  _konan_function_3428_type,
        |                                                ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60414:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60414:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  60414 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  60415 |               /* Type for Companion = */  _konan_function_3586_type,
@@ -1306,10 +1306,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  60419 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60420:38: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60420:38: note: first non-designated initializer is here
  60420 |             /* Type for Window = */  _konan_function_3444_type,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60564:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60564:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  60564 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  60565 |               /* Type for Companion = */  _konan_function_3595_type,
@@ -1320,10 +1320,10 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  60568 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60569:39: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60569:39: note: first non-designated initializer is here
  60569 |             /* Type for World2D = */  _konan_function_3589_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:56921:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:56921:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  56921 |           .AnimatedSprite2D = {
        |           ^~~~~~~~~~~~~~~~~~~~~
  56922 |             .Companion = {
@@ -1356,27 +1356,27 @@ generateScriptTables: 1 source file(s) carry 2 ownership accessor(s) and 0 carry
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  56936 |             /* <set-flipV> = */ _konan_function_429_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60576:38: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60576:38: note: first non-designated initializer is here
  60576 |           /* engineApiStatsLine = */ _konan_function_64_impl,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60958:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60958:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  60958 |             .ANY_PEER = {
        |             ^~~~~~~~~~~~~
  60959 |               /* enum entry getter ANY_PEER = */  _konan_function_3617_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  60960 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60964:39: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60964:39: note: first non-designated initializer is here
  60964 |             /* Type for RpcMode = */  _konan_function_3616_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60967:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60967:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  60967 |             .UNRELIABLE = {
        |             ^~~~~~~~~~~~~~~
  60968 |               /* enum entry getter UNRELIABLE = */  _konan_function_3620_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  60969 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp4047143553985865961/api.cpp:60976:44: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp11406921671231325916/api.cpp:60976:44: note: first non-designated initializer is here
  60976 |             /* Type for TransferMode = */  _konan_function_3619_type,
        |                                            ^~~~~~~~~~~~~~~~~~~~~~~~~
 92 warnings generated.

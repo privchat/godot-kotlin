@@ -450,6 +450,25 @@ func _group_script_enums() -> void:
 	_check(reversed == [&"y", &"x"] and typeof(reversed[0]) == TYPE_STRING_NAME, "H", "kotlin_reverse_names answered %s" % str(reversed))
 	var upper: Dictionary = loadout.call("kotlin_name_map", {"k": "v"})
 	_check(upper.get("k") == &"V" and typeof(upper.get("k")) == TYPE_STRING_NAME, "H", "kotlin_name_map answered %s" % str(upper))
+	# P5-30 — Int and Float: INT/FLOAT on the engine side, an out-of-range INT refused, a FLOAT narrowed.
+	_check(_prop(loadout, "lives").get("type") == TYPE_INT and _prop(loadout, "pace").get("type") == TYPE_FLOAT, "H",
+		"Int/Float metadata %s / %s" % [_prop(loadout, "lives"), _prop(loadout, "pace")])
+	_check(loadout.get("lives") == 3 and loadout.get("pace") == 1.5, "H", "the Int/Float defaults read %s / %s" % [loadout.get("lives"), loadout.get("pace")])
+	loadout.set("lives", 7)
+	loadout.set("lives", 1 << 40)
+	_check(loadout.get("lives") == 7, "H", "an INT outside Int's range was written: %s" % str(loadout.get("lives")))
+	loadout.set("pace", 0.1)
+	_check(loadout.get("pace") != 0.1 and is_equal_approx(loadout.get("pace"), 0.1), "H", "the Float was not narrowed: %s" % str(loadout.get("pace")))
+	_check(loadout.call("kotlin_int_math", 6) == 24 and loadout.call("kotlin_int_math", 6, 5) == 30, "H",
+		"kotlin_int_math answered %s / %s" % [loadout.call("kotlin_int_math", 6), loadout.call("kotlin_int_math", 6, 5)])
+	var too_big = loadout.callv("kotlin_int_math", [1 << 40])
+	_check(too_big == null, "H", "an INT outside Int's range reached the body: %s" % str(too_big))
+	_check(loadout.call("kotlin_float_half", 3.0) == 1.5 and typeof(loadout.call("kotlin_float_half", 3.0)) == TYPE_FLOAT, "H",
+		"kotlin_float_half answered %s" % str(loadout.call("kotlin_float_half", 3.0)))
+	for entry in loadout.get_method_list():
+		if entry["name"] == "kotlin_int_math":
+			_check(entry["default_args"] == [4] and entry["args"][0]["type"] == TYPE_INT and entry["return"]["type"] == TYPE_INT, "H",
+				"kotlin_int_math metadata %s" % str(entry))
 	# Save → reload: the scene file stores the ordinal.
 	var root := Node2D.new()
 	var copy := Node2D.new()

@@ -205,6 +205,12 @@ val engineTypes = mapOf(
     "List<Vector3>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "vector3ListArg", "returnVector3List", false),
     "List<Color>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "colorListArg", "returnColorList", false),
     "Long" to EngineType("GDEXTENSION_VARIANT_TYPE_INT", "IntValue", "longArg", "returnLong", true),
+    // P5-30 — Kotlin's 32-bit `Int` and `Float`, as C#'s `int`/`float` cross: the engine still carries INT (int64)
+    // and FLOAT (double); an INT argument outside Int's range is *refused*, never truncated, and a Float is the
+    // double narrowed to single precision. `propValueClass` is null because the field is not the value class's type;
+    // the export read/write/default are spelled per type below ([narrowScalar]).
+    "Int" to EngineType("GDEXTENSION_VARIANT_TYPE_INT", null, "intArg", "returnInt", true),
+    "Float" to EngineType("GDEXTENSION_VARIANT_TYPE_FLOAT", null, "floatArg", "returnFloat", true),
     "Double" to EngineType("GDEXTENSION_VARIANT_TYPE_FLOAT", "FloatValue", "doubleArg", "returnDouble", true),
     "Boolean" to EngineType("GDEXTENSION_VARIANT_TYPE_BOOL", "BoolValue", "boolArg", "returnBoolean", true),
     "String" to EngineType("GDEXTENSION_VARIANT_TYPE_STRING", "StringValue", "stringArg", "returnString", true),
@@ -676,6 +682,15 @@ fun scriptEnumType(type: String): EngineType? = scriptEnumIndex[type]?.let { ref
 
 fun isScriptEnum(type: String): Boolean = type in scriptEnumIndex
 
+/** P5-30 — `Int`/`Float`: carried as the engine's INT/FLOAT, narrowed on the Kotlin side. */
+fun narrowScalar(type: String): Boolean = type == "Int" || type == "Float"
+
+/** Kotlin's `Int` literal: an integer without the `L` suffix. */
+fun isIntLiteral(spelled: String): Boolean = Regex("-?(0|[1-9][0-9_]*)").matches(spelled)
+
+/** Kotlin's `Float` literal: a number with the `f`/`F` suffix. */
+fun isFloatLiteral(spelled: String): Boolean = Regex("-?[0-9][0-9_]*(\\.[0-9_]+)?([eE][+-]?[0-9]+)?[fF]").matches(spelled)
+
 private val enumDeclaration =
     Regex("""^(?:public\s+|internal\s+)?enum\s+class\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{([^{}()]*)\}""", RegexOption.MULTILINE)
 private val enumPackage = Regex("""^package\s+([A-Za-z_][A-Za-z0-9_.]*)""", RegexOption.MULTILINE)
@@ -883,7 +898,8 @@ class ExportShape(
 
 /** The shape for [type], or null when the type is outside the export subset. */
 fun exportShape(type: String): ExportShape? = when {
-    type in scalarExportTypes || type in mathTypes || type == "NodePath" || type == "StringName" -> ExportShape("", "", "", "", "")
+    type in scalarExportTypes || type in mathTypes || type == "NodePath" || type == "StringName" || narrowScalar(type) ->
+        ExportShape("", "", "", "", "")
     type in objectExportTypes -> ExportShape(elementHintConstant(type), type, type, "", "")
     // Evaluated only for a name the fixed table does not know, so the configuration-time drift check below never
     // reaches the lazily read wrapper list.
@@ -4422,12 +4438,6 @@ fun parseFunction(c: Cursor): MethodShape? {
     var rejected = false
     val returnType = when {
         declaredReturn == null || declaredReturn.isEmpty() || declaredReturn == "Unit" -> null
-        declaredReturn == "Int" || declaredReturn == "Float" -> {
-            c.fail("`$name` returns $declaredReturn — engine INT is int64 and engine FLOAT is double, so declare " +
-                "Long or Double")
-            rejected = true
-            null
-        }
         declaredReturn.endsWith("?") && !isNullableObject(declaredReturn) && !isNullableValue(declaredReturn) -> {
             c.fail("`$name` returns `$declaredReturn` — only an object or value return may be nullable " +
                 "(objects keep their type and answer NIL; values are published as Variant); a nullable object " +
@@ -4548,6 +4558,14 @@ fun readParameterDefault(c: Cursor, type: String, parameterName: String, methodN
             )
             else c.slice(token)
         }
+        type == "Int" -> {
+            if (token.kind != TokKind.NUM || !isIntLiteral(spelled)) refuse("must be an Int literal (no `L` suffix)")
+            else spelled
+        }
+        type == "Float" -> {
+            if (token.kind != TokKind.NUM || !isFloatLiteral(spelled)) refuse("must be a Float literal (an `f` suffix)")
+            else spelled
+        }
         type == "Long" -> {
             if (token.kind != TokKind.NUM || !isIntegerLiteral(spelled)) refuse(
                 "must be an integer literal (engine INT is int64; a decimal belongs to a Double and anything else " +
@@ -4652,8 +4670,7 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
         c.failAt(
             nameToken,
             "`@Export …: $type` is outside the property subset — supported boundary types are " +
-                "$supportedBoundaryTypes, and engine INT is int64 while engine FLOAT is double, so Int/Float are " +
-                "rejected rather than widened",
+                "$supportedBoundaryTypes (Int/Float cross as INT/FLOAT, range-checked and narrowed)",
         )
         return null
     }
@@ -4683,7 +4700,7 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
     // that ends the declaration. Inserting rather than replacing is what keeps every line number in the file — see
     // [rewriteSources].
     val declarationEnd = c.toks[c.pos - 1].end
-    if (range.isNotEmpty() && type !in listOf("Long", "Double")) {
+    if (range.isNotEmpty() && type !in listOf("Long", "Double", "Int", "Float")) {
         c.failAt(keywordToken, "range hints require a numeric property")
         return null
     }
@@ -4925,6 +4942,22 @@ fun readExportLiteral(c: Cursor, type: String, name: String): String? {
             if (!token.plain) {
                 c.fail("exported default for `$name` must be a plain string literal, not interpolated text — the " +
                     "revert value is built when the table is, not when the scene runs")
+                return null
+            }
+            c.pos++
+            spelled
+        }
+        type == "Int" -> {
+            if (token.kind != TokKind.NUM || !isIntLiteral(spelled)) {
+                c.fail("exported default `$spelled` for `$name` must be an Int literal (no `L` suffix)")
+                return null
+            }
+            c.pos++
+            spelled
+        }
+        type == "Float" -> {
+            if (token.kind != TokKind.NUM || !isFloatLiteral(spelled)) {
+                c.fail("exported default `$spelled` for `$name` must be a Float literal (an `f` suffix)")
                 return null
             }
             c.pos++
@@ -5549,6 +5582,8 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
     return when {
         engine.propValueClass != null -> "${engine.propValueClass}($field)"
         isScriptEnum(property.type) -> "IntValue($field.ordinal.toLong())"
+        property.type == "Int" -> "IntValue($field.toLong())"
+        property.type == "Float" -> "FloatValue($field.toDouble())"
         isObjectExport(property.type) -> "ObjectValue($field?.instanceId ?: 0L)"
         property.type.startsWith("List<") -> {
             val reader = if (property.elementNullable) "ObjectValue(it?.instanceId ?: 0L)"
@@ -5583,6 +5618,18 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
             "    } else {",
             "        false",
             "    }",
+        )
+        // P5-30 — an INT outside Int's range is refused (the field keeps its value); a FLOAT is narrowed.
+        property.type == "Int" -> listOf(
+            "    val raw = (value as? IntValue)?.value ?: return false",
+            "    if (raw < Int.MIN_VALUE.toLong() || raw > Int.MAX_VALUE.toLong()) return false",
+            "    $field = raw.toInt()",
+            "    return true",
+        )
+        property.type == "Float" -> listOf(
+            "    val raw = (value as? FloatValue)?.value ?: return false",
+            "    $field = raw.toFloat()",
+            "    return true",
         )
         // P5-14 — an ordinal outside the entries is refused; the field keeps its entry.
         isScriptEnum(property.type) -> listOf(
@@ -5719,6 +5766,8 @@ fun seedLiteral(property: ParsedProperty): String = when {
 fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape: ExportShape): String = when {
     engine.propValueClass != null -> "${engine.propValueClass}(${property.literal})"
     isScriptEnum(property.type) -> "IntValue(${property.literal}.ordinal.toLong())"
+    property.type == "Int" -> "IntValue(${property.literal}.toLong())"
+    property.type == "Float" -> "FloatValue(${property.literal}.toDouble())"
     isObjectExport(property.type) -> "ObjectValue(0L)"
     property.type.startsWith("List<") -> "ArrayValue(emptyList(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
     else -> "DictionaryValue(emptyMap(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
@@ -5978,6 +6027,14 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
                 }
                 if (isScriptEnum(argument.type)) {
                     line("                IntValue(${argument.default}.ordinal.toLong()),")
+                    continue
+                }
+                if (argument.type == "Int") {
+                    line("                IntValue(${argument.default}.toLong()),")
+                    continue
+                }
+                if (argument.type == "Float") {
+                    line("                FloatValue(${argument.default}.toDouble()),")
                     continue
                 }
                 val valueClass = requireNotNull(types.getValue(argument.type).propValueClass) {

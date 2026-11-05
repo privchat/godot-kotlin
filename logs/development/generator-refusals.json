@@ -323,14 +323,14 @@
       "tmp_nested_container.kt"
     ]
   },
-  "int-parameter": {
-    "file": "tmp_int_parameter.kt",
+  "short-parameter": {
+    "file": "tmp_short_parameter.kt",
     "line": 8,
-    "phrase": "parameter `n: Int` of `kotlin_count` needs a supported type",
+    "phrase": "parameter `n: Short` of `kotlin_count` needs a supported type",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [
-      "tmp_int_parameter.kt"
+      "tmp_short_parameter.kt"
     ]
   },
   "vararg-callable-element": {
