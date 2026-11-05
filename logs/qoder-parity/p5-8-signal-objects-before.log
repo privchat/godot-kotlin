@@ -1,0 +1,16 @@
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  loadout.kt:54: signal argument `gear: KotlinItem` of `equipped` cannot be emitted — a signal argument is snapshotted into a Variant of its own, and the writers are the four scalars, the name and the object types (Long/Double/Boolean/String/StringName/Node/Node2D/RefCounted/GodotObject/NodePath/RID/Vector2/Vector2i/Vector3/Rect2/Color/Vector3i/Vector4/Vector4i/Rect2i/Quaternion/Plane/AABB/Transform2D/Basis/Transform3D/Projection). A method parameter may carry more than a signal can.
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 982ms

@@ -115,6 +115,8 @@ kotlin {
 
     compilerOptions {
         allWarningsAsErrors = false
+        // P4-4's PlatformMutex is an expect/actual class (Beta in Kotlin 2.4); stated, not warned about every build.
+        freeCompilerArgs.add("-Xexpect-actual-classes")
         optIn.addAll(
             "kotlinx.cinterop.ExperimentalForeignApi",
             // The GDExtension ABI uses uint32_t/uint64_t, which map to UInt/ULong.

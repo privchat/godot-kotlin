@@ -171,6 +171,9 @@ internal fun signalArgument(value: Any?): SArg? = when (value) {
     // The unclassed object: any live engine object the script is holding without promising what it is. Checked
     // last of the four because [Node]/[Node2D]/[RefCounted] all derive from it, and the answer is the same id.
     is GodotObject -> SArg.Object(value.instanceId)
+    // P5-8 — a script object whose script derives from GodotScript (an `Object` script) is not a GodotObject wrapper,
+    // but it is attached to one: the emission carries that object's id, as for any other object argument.
+    is godot.scripting.GodotScript -> SArg.Object(value.instanceId)
     is Callable -> SArg.CallableArg(value)
     is List<*> -> {
         val items = ArrayList<CValue>(value.size)

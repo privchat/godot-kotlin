@@ -239,6 +239,24 @@ func _group_typed_exports() -> void:
 	_check(refused_item == null and loadout.call("kotlin_item_back") == item, "F", "kotlin_equip accepted a plain Resource")
 	_check(loadout.call("kotlin_equip", null) == "none" and item.get_reference_count() == item_before, "F",
 		"equipping null left %d references" % item.get_reference_count())
+	# P5-8 — the same three kinds as signal arguments, emitted from Kotlin and received by GDScript as themselves.
+	loadout.set("item", item)
+	loadout.set("icon", texture)
+	loadout.set("body", body)
+	var announced := []
+	loadout.connect("equipped", func(gear, picture, rider): announced.append([gear, picture, rider]))
+	_check(loadout.call("kotlin_announce") == true, "F", "kotlin_announce had something unset")
+	_check(announced.size() == 1 and announced[0][0] == item and announced[0][1] == texture and announced[0][2] == body,
+		"F", "the equipped signal delivered %s" % str(announced))
+	announced.clear()  # the array holds a reference to each delivered object; the count checks below are the property's
+	var signal_args := []
+	for info in loadout.get_signal_list():
+		if info["name"] == "equipped":
+			for arg in info["args"]:
+				signal_args.append([arg["name"], arg["type"]])
+	_check(signal_args == [["gear", TYPE_OBJECT], ["picture", TYPE_OBJECT], ["rider", TYPE_OBJECT]], "F",
+		"equipped publishes %s" % str(signal_args))
+	loadout.set("item", null)
 	var hero := CharacterBody2D.new()
 	hero.set_script(load("res://scripts/hero_body.kt"))
 	hero.set("speed", 33.0)

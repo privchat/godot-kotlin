@@ -4919,7 +4919,10 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         return null
                     }
                     for (argument in method.arguments) {
-                        if (argument.type !in signalArgumentTypes) {
+                        // P5-8 — a wrapped engine class or a script class is an OBJECT argument like `Node`: the
+                        // emission writes its instance id, and the published metadata type is OBJECT.
+                        val objectArgument = argument.type in wrappedClassTypes || argument.type in scriptClassIndex
+                        if (argument.type !in signalArgumentTypes && !objectArgument) {
                             body.failAt(
                                 parsed.nameToken,
                                 "signal argument `${argument.name}: ${argument.type}` of `${method.name}` cannot be " +

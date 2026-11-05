@@ -10,6 +10,7 @@ import godot.api.PackedScene
 import godot.api.Texture2D
 import godot.scripting.Export
 import godot.scripting.Node2D
+import godot.scripting.Signal
 
 class Loadout : Node2D() {
     @Export var icon: Texture2D? = null
@@ -48,6 +49,18 @@ class Loadout : Node2D() {
     fun kotlin_item_back(): KotlinItem? = item
 
     fun kotlin_hero_speed(hero: HeroBody): Double = hero.speed
+
+    /** P5-8 — a signal whose parameters are a script class, a resource wrapper and a node wrapper. */
+    @Signal fun equipped(gear: KotlinItem, picture: Texture2D, rider: CharacterBody2D) {}
+
+    /** Emits [equipped] with the current exports; answers false when one of them is unset. */
+    fun kotlin_announce(): Boolean {
+        val gear = item ?: return false
+        val picture = icon ?: return false
+        val rider = body ?: return false
+        emitSignal(::equipped, gear, picture, rider)
+        return true
+    }
 
     fun kotlin_state(): String =
         "script=Loadout icon=${icon?.instanceId ?: 0L} level=${level?.instanceId ?: 0L} " +
