@@ -246,6 +246,12 @@ internal object KotlinScriptType {
     var nilArgs = 0L
         private set
 
+    /** P1-8c — `KotlinScript.new()` answers that attached a Kotlin instance, and the ones that refused. */
+    var newOk = 0L
+        private set
+    var newFail = 0L
+        private set
+
     /**
      * M2-B 收尾 — the method and signal channels. `method_list`/`method_free` are the two instance callbacks,
      * `signal_list`/`has_signal` the two `ScriptExtension` virtuals; `signal_appended` counts the dictionaries
@@ -534,6 +540,14 @@ internal object KotlinScriptType {
             call = staticCFunction(::gdScriptBindPathCall),
             ptrcall = staticCFunction(::gdScriptBindPathPtrCall),
         )
+        // P1-8c — `Script.new()` for a Kotlin script, the call GDScript makes for `SomeGlobalClass.new()`.
+        registerNativeMethod(
+            classHandle,
+            "new",
+            returnType = GDEXTENSION_VARIANT_TYPE_OBJECT,
+            call = staticCFunction(::gdScriptNewCall),
+            ptrcall = staticCFunction(::gdScriptNewPtrCall),
+        )
         // The artificial base resource is an ABI probe, not script inheritance in a normal project.
         baseScript = if (platform.posix.getenv("GODOT_KOTLIN_MANUAL_LOADER")?.toKString() == "1")
             Gd.constructObject3?.invoke(classHandle.nameRef.address) else null
@@ -623,6 +637,8 @@ internal object KotlinScriptType {
             "defaults_applied" -> defaultsApplied++
             "arity_ambiguous" -> arityAmbiguous++
             "nil_args" -> nilArgs++
+            "new_ok" -> newOk++
+            "new_fail" -> newFail++
             "method_list" -> methodListCalls++
             "method_free" -> methodFreeCalls++
             "signal_list" -> signalListCalls++
@@ -839,7 +855,7 @@ internal object KotlinScriptType {
             "prop_set_ok=$propSetOk prop_set_fail=$propSetFail prop_get_ok=$propGetOk prop_get_fail=$propGetFail " +
             "method_get_ok=$methodGetOk method_get_fail=$methodGetFail " +
             "signal_get_ok=$signalGetOk signal_get_fail=$signalGetFail " +
-            "arity_ok=$arityOk arity_miss=$arityMiss arity_ambiguous=$arityAmbiguous nil_args=$nilArgs " +
+            "arity_ok=$arityOk arity_miss=$arityMiss arity_ambiguous=$arityAmbiguous nil_args=$nilArgs new_ok=$newOk new_fail=$newFail " +
             "defaults_applied=$defaultsApplied variant_longs=$engineVariantLongs " +
             "${SlotLedger.state()} " +
             "props=${propNamesText()} " +
@@ -2109,6 +2125,69 @@ private fun gdScriptBindClassCall(
     KotlinScriptType.count(if (bound) "bind_ok" else "bind_miss")
     if (!bound) KotlinScriptType.noteBindMiss(className)
     variantWriteBool(rReturn, bound)
+}
+
+/**
+ * P1-8c — `KotlinScript.new()`: an instance of the script's declared native base with this script attached.
+ *
+ * An unbound script, or an attach the engine refused, answers NIL with `INVALID_METHOD` and counts `new_fail`
+ * rather than handing back an object without the class the caller named. The base is [ScriptClass.baseType] —
+ * `Object` for a `: GodotScript()` class, exactly as GDScript's `extends Object` makes a plain object the caller
+ * frees.
+ */
+private fun gdScriptNewCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    argumentCount: GDExtensionInt,
+    rReturn: GDExtensionVariantPtr?,
+    rError: CPointer<GDExtensionCallError>?,
+) {
+    val self = scriptState(instance)?.objectPtr
+    val table = scriptClassOf(self)
+    val built = self != null && table != null && NodeAccess.instantiateScripted(table.baseType, self, rReturn)
+    KotlinScriptType.count(if (built) "new_ok" else "new_fail")
+    if (!built) {
+        variantWriteNil(rReturn)
+        rError?.pointed?.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+    }
+}
+
+/** The ptrcall twin: the OBJECT slot gets the new object's pointer, or null when [gdScriptNewCall] would refuse. */
+private fun gdScriptNewPtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rReturn: GDExtensionTypePtr?,
+) {
+    val self = scriptState(instance)?.objectPtr
+    val table = scriptClassOf(self)
+    memScoped {
+        val slot = VariantSlot.raw(this)
+        val built = self != null && table != null && NodeAccess.instantiateScripted(table.baseType, self, slot.pointer)
+        KotlinScriptType.count(if (built) "new_ok" else "new_fail")
+        val out = rReturn?.reinterpret<COpaquePointerVar>()
+        if (!built) {
+            out?.pointed?.value = null
+            return
+        }
+        slot.markConstructed()
+        val toObject = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_OBJECT)
+        val holder = alloc<COpaquePointerVar>().also { it.value = null }
+        toObject?.invoke(holder.ptr, slot.pointer)
+        // A ptrcall OBJECT return carries no reference, so a RefCounted answer would die with `slot` below before
+        // the caller could take one. The generator only produces `Object` and `Node2D` bases today; this guard keeps
+        // a future RefCounted base from turning into a dangling pointer — it refuses instead.
+        val id = holder.value?.let { Gd.objectGetId?.invoke(it)?.toLong() } ?: 0L
+        if (id == 0L || NodeAccess.isClassOf(id, "RefCounted")) {
+            KotlinScriptType.count("new_fail")
+            out?.pointed?.value = null
+            slot.destroy()
+            return
+        }
+        out?.pointed?.value = holder.value
+        slot.destroy()
+    }
 }
 
 /** `KotlinScript.kotlin_bind_path(path)` — binds by the exact load path [generatedScriptPaths] is keyed on. */

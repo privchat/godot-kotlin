@@ -156,6 +156,60 @@ internal object NodeAccess {
         }
     }
 
+    /**
+     * P1-8c — `KotlinScript.new()`: the same two steps GDScript's `Script.new()` takes
+     * (modules/gdscript/gdscript.cpp, `GDScript::_new`): instantiate the script's declared native base through
+     * `ClassDB.instantiate` (so `_initialize`/`_postinitialize` run, see [withInstantiated]), then attach [script]
+     * with `Object.set_script`, which reaches this language's `_instance_create`. The answer is copied into
+     * [rReturn] while the instantiate Variant is still alive, so a `RefCounted` base leaves here with exactly the
+     * caller's reference and an `Object`/`Node` base is the caller's to free, as it is for GDScript.
+     *
+     * Refusals roll back: an attach that did not produce a Kotlin instance (the engine refused the base, or the
+     * table is unbound) frees a non-refcounted object instead of handing back a script-less one.
+     */
+    fun instantiateScripted(className: String, script: GDExtensionObjectPtr, rReturn: GDExtensionVariantPtr?): Boolean =
+        memScoped {
+            val singleton = Gd.globalGetSingleton?.invoke(cachedStringName("ClassDB").address) ?: return false
+            val invoke = Gd.methodBindCall ?: return false
+            val nameVariant = stringNameVariant(this, className)
+            val instantiate = method("ClassDB", "instantiate", 2760726917L)
+            val setScript = method("Object", "set_script", 1114965689L)
+            val result = VariantSlot.raw(this)
+            val scriptVariant = VariantSlot.raw(this)
+            val callError = alloc<GDExtensionCallError>()
+            var created: GDExtensionObjectPtr? = null
+            var ok = false
+            try {
+                invoke.invoke(instantiate, singleton, argsOf(this, nameVariant.pointer), 1, result.pointer, callError.ptr)
+                result.markConstructed()
+                if (callError.error != GDEXTENSION_CALL_OK) return false
+                if (requireNotNull(Gd.variantGetType).invoke(result.pointer) != GDEXTENSION_VARIANT_TYPE_OBJECT) return false
+                val toObject = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_OBJECT) ?: return false
+                val holder = alloc<COpaquePointerVar>().also { it.value = null }
+                toObject.invoke(holder.ptr, result.pointer)
+                created = holder.value ?: return false
+                val fromObject = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_OBJECT) ?: return false
+                val scriptHolder = alloc<COpaquePointerVar>().also { it.value = script }
+                fromObject.invoke(scriptVariant.pointer, scriptHolder.ptr)
+                scriptVariant.markConstructed()
+                val ignored = VariantSlot.raw(this)
+                invoke.invoke(setScript, created, argsOf(this, scriptVariant.pointer), 1, ignored.pointer, callError.ptr)
+                ignored.markConstructed()
+                ignored.destroy()
+                if (callError.error != GDEXTENSION_CALL_OK) return false
+                if (KotlinScriptType.instanceState(idOf(created)) == null) return false
+                val copy = Gd.variantNewCopy ?: return false
+                copy.invoke(rReturn, result.pointer)
+                ok = true
+                return true
+            } finally {
+                if (!ok) created?.let { if (!isClass(idOf(it), "RefCounted")) Gd.objectDestroy?.invoke(it) }
+                scriptVariant.destroy()
+                result.destroy()
+                nameVariant.destroy()
+            }
+        }
+
     private fun argsOf(mem: MemScope, first: GDExtensionConstVariantPtr): CArrayPointer<GDExtensionConstVariantPtrVar> =
         mem.allocArray<GDExtensionConstVariantPtrVar>(1).also { it[0] = first }
 

@@ -63,7 +63,8 @@
 - [ ] 标准注解与声明生成：Export/Signal/Tool/GlobalClass/Icon/Rpc；业务逻辑只来自实际编入库的用户代码，不回手写镜像表。
   - [x] **`@GlobalClass`/`@Icon`（P1-8）**（源码工程已闭合@2026-11-05，部署摘要 `6dfa129ef43f6203`）：生成器类级注解 + 五条拒绝；脚本/语言 virtual 真答；资源类型改 `KotlinScript`；`check` 开头重扫缓存并比对；`syntax_probe` L 组。
   - [x] **导出产物保留 Kotlin 全局类（P1-8b）**（已闭合@2026-11-05）：`include_filter="scripts/*.kt"` 进导出集合 + `addons/godot-kotlin` 导出插件 `skip()` 每份 `.kt`（计数 27＝部署数，PCK/APK 零 `.kt`）；三端 Debug/Release 产物 L 组严格断言全绿。
-  - [ ] `KotlinScript.new()`（GDScript `SyntaxStore.new()`）、类型选择器 GUI 实点、`@Tool`、`@Rpc`。
+  - [x] **`KotlinScript.new()`（P1-8c）**（已闭合@2026-11-05，部署摘要 `1dd3ad1d1a5a30d3`）：GDScript `SyntaxStore.new()` 无类型/静态类型两路径 + Node2D 基类，三端 Debug/Release 产物全绿。
+  - [ ] 类型选择器 GUI 实点、`@Tool`、`@Rpc`；未绑定脚本 `new()` 的拒绝用例。
 - [ ] 编译负例确保错误类型/歧义/不支持边界确实失败，且不会部署半生成产物；新增/删除/改名/重复类路径回归保留。
 
 ## P2：补全类型系统并批量扩 API

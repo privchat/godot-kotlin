@@ -4,14 +4,14 @@ Godot native layer initialization completed: true
 Setting up native layer with params: [++, --acceptance-exit, --probe=signal_args_probe, --xr-mode, off, --fullscreen]
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{d4f9531} (326f44e0-2b5b-4d0a-81c8-580626c0145c id=0x7f07002c)
+OnInitRenderView: GodotFragment{d4f9531} (710455af-771d-460e-aea6-5379b57ad809 id=0x7f07002c)
 Render view should be transparent: false
 WARNING: Property not found: 'xr/shaders/enabled'.
    at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{d4f9531} (326f44e0-2b5b-4d0a-81c8-580626c0145c id=0x7f07002c)
-OnResume: GodotFragment{d4f9531} (326f44e0-2b5b-4d0a-81c8-580626c0145c id=0x7f07002c)
+OnStart: GodotFragment{d4f9531} (710455af-771d-460e-aea6-5379b57ad809 id=0x7f07002c)
+OnResume: GodotFragment{d4f9531} (710455af-771d-460e-aea6-5379b57ad809 id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
@@ -83,6 +83,6 @@ PROBE_REQUEST channel=argv scene=signal_args_probe
 PROBE_CLEANUP scene=signal_args_probe failures=0
 [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
 [godot-kotlin] script counters: created=47 freed=47 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=11 ready=1 last_notification=3 has_method=6 call=188 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=4 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=92 table_miss=102 hits=kotlin_call_late:1,kotlin_defer:1,kotlin_defer_round:1,kotlin_detail:28,kotlin_emit_held:2,kotlin_fire:2,kotlin_give:1,kotlin_held_state:1,kotlin_listen:6,kotlin_listen_array_objects:1,kotlin_listen_callable:1,kotlin_listen_deep:1,kotlin_listen_engine:1,kotlin_listen_gone:1,kotlin_listen_legacy:2,kotlin_listen_lists:1,kotlin_listen_map_objects:1,kotlin_listen_maps:1,kotlin_listen_objects:1,kotlin_listen_refuse:1,kotlin_listen_round:1,kotlin_listen_widened:1,kotlin_recall:13,kotlin_release:20,kotlin_state:2 miss_names=call:92,_enter_tree:1,_ready:1,add_child:1,_exit_tree:1 arg_reads=68 dispatch_error=96 instances_alive=0 err_invalid_method=96 err_invalid_argument=0 err_too_few=0 
-[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=16 thread_enter=0 thread_exit=0 name_calls=5 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=15 thread_enter=0 thread_exit=0 name_calls=5 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
 [godot-kotlin] unregister_script_language returned 0
 OnGodotTerminating

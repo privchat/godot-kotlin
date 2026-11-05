@@ -210,13 +210,40 @@ func _global_class() -> void:
 				and str(found["icon"]) == "res://icon.svg" and not bool(found["is_tool"]), "L",
 			"the global class entry is %s" % str(found))
 	var consumer := GDScript.new()
-	consumer.source_code = "extends RefCounted\nfunc is_store(o) -> bool:\n\treturn o is SyntaxStore\n"
+	# `make` is untyped (Variant call path), `make_typed` is statically typed (the analyzer resolves `new` on the
+	# KotlinScript class and may take the validated/ptrcall path) — P1-8c covers both.
+	consumer.source_code = ("extends RefCounted\nfunc is_store(o) -> bool:\n\treturn o is SyntaxStore\n"
+		+ "func make():\n\treturn SyntaxStore.new()\n"
+		+ "func make_typed() -> Object:\n\tvar made: SyntaxStore = SyntaxStore.new()\n\treturn made\n")
 	var compiled := consumer.reload()
 	_check(compiled == OK, "L", "a GDScript naming SyntaxStore did not compile: error %d" % compiled)
 	if compiled == OK:
 		var helper = consumer.new()
 		_check(helper.is_store(store), "L", "`store is SyntaxStore` answered false for the mounted SyntaxStore")
 		_check(not helper.is_store(Resource.new()), "L", "`is SyntaxStore` answered true for a plain Resource")
+		# P1-8c: `SyntaxStore.new()` from GDScript — the declared base (`Object` for a `: GodotScript()` class) with
+		# the Kotlin script attached and answering; the caller frees it, as for GDScript's `extends Object`.
+		var before := _probe()
+		for maker in ["make", "make_typed"]:
+			var made = helper.call(maker)
+			_check(made != null and made.get_script() == script_res, "L",
+				"%s() answered %s, expected an object carrying syntax_store.kt" % [maker, str(made)])
+			if made != null:
+				var state := str(made.call("kotlin_state"))
+				_check(state.contains("script=SyntaxStore"), "L", "%s()'s object answered %s" % [maker, state])
+				_check(helper.is_store(made), "L", "%s()'s object is not `is SyntaxStore`" % maker)
+				made.free()
+		var after := _probe()
+		_check(_value(after, "new_ok=") - _value(before, "new_ok=") == 2.0 and _value(after, "new_fail=") == 0.0,
+			"L", "KotlinScript.new() ledger moved new_ok by %d (new_fail=%d), expected 2/0"
+				% [int(_value(after, "new_ok=") - _value(before, "new_ok=")), int(_value(after, "new_fail="))])
+	# The same call on a Node2D-based script straight from the loaded resource: the base is Node2D.
+	var player_res = ResourceLoader.load("res://scripts/player.kt")
+	var node = player_res.new() if player_res != null else null
+	_check(node is Node2D and node.get_script() == player_res, "L",
+		"player.kt.new() answered %s, expected a Node2D carrying player.kt" % str(node))
+	if node is Node2D:
+		node.free()
 
 # I: a `@Signal` whose parameter list spans lines.
 func _signal() -> void:
