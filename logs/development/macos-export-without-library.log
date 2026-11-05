@@ -51,10 +51,6 @@ ERROR: Can't open GDExtension dynamic library: 'res://addons/godot-kotlin/godot_
 [   9% ] [90m[1msavepack[22m | Storing File: res://scene/base_probe.gdc[39m[0m
 [   9% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-70947606a192f3b09da39c2a4ce8aa05-base_probe.scn[39m[0m
 [  10% ] [90m[1msavepack[22m | Storing File: res://scene/bind_probe.gdc[39m[0m
-SCRIPT ERROR: Parse Error: Identifier "KotlinScript" not declared in the current scope.
-          at: GDScript::reload (res://scene/bind_probe.gd:40)
-ERROR: Failed to load script "res://scene/bind_probe.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
 [  10% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-ee73955b8af86ec300c7400319207b76-bind_probe.scn[39m[0m
 [  11% ] [90m[1msavepack[22m | Storing File: res://scene/boundary_probe.gdc[39m[0m
 [  11% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-26b6f89a371f49ce9a6a3f680329f7a7-boundary_probe.scn[39m[0m

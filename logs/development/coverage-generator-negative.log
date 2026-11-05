@@ -1,6 +1,6 @@
 
 > Task :verifyEngineApi
-verifyEngineApi: 25 hand-written method hashes match the pinned 4.8-beta2 dump
+verifyEngineApi: 41 hand-written method hashes match the pinned 4.8-beta2 dump
 
 > Task :generateEngineApi FAILED
 
@@ -20,5 +20,5 @@ Execution failed for task ':generateEngineApi' (registered in script 'godot-api.
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
 > Get more help at https://help.gradle.org.
 
-BUILD FAILED in 3s
+BUILD FAILED in 1s
 2 actionable tasks: 2 executed

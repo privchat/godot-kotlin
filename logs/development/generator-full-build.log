@@ -5,7 +5,7 @@ FAILED: build: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/develo
 > Task :downloadKotlinNativeDistribution UP-TO-DATE
 
 > Task :verifyEngineApi
-verifyEngineApi: 25 hand-written method hashes match the pinned 4.8-beta2 dump
+verifyEngineApi: 41 hand-written method hashes match the pinned 4.8-beta2 dump
 
 > Task :generateEngineApi UP-TO-DATE
 > Task :generateScriptTables FAILED
