@@ -1,0 +1,13 @@
+Build and deployment verified: f88b3a5c1bf5cbe0
+verify-coverage/baseline: report, dump and generated sources agree
+verify-coverage: 2589 member(s) listed one by one across 56 classes (input 49e0d79bd173e069, generated e32cedd2ec699b60)
+verify-coverage/edited-source restored: report, dump and generated sources agree
+verify-coverage/edited-source: caught — the generated sources on disk digest to 485fcb5c53e3c3440c1368e6d35e80205761079a3615010cd91f7725b79947dd but the report recorded e32cedd2ec699b602812f
+verify-coverage/inflated-total: caught — totals.methodsGenerated is 1026 but the per-class summaries add to 1025
+verify-coverage/dropped-member: caught — the classes list 2588 member(s) but totals.membersListed says 2589
+verify-coverage/malformed: caught — verify-coverage/malformed: logs/development/api-coverage.json is not valid JSON (Expecting ':' delimiter: line 10 column 13 (char 919))
+verify-coverage/unlisted-member: caught — the report lists 1022 generated method(s) but this build emitted 1025; emitted and not listed: fun Timer.isStopped(): Boolean, fun Timer.start(timeSec
+Build and deployment verified: f88b3a5c1bf5cbe0
+verify-coverage/recovered: report, dump and generated sources agree
+coverage-api-probe: passed
+verify-coverage/product: the binary states API_STATS=classes=56 methods=1025 properties=414 skipped=331 manifest=e32cedd2ec699b60

@@ -22,7 +22,7 @@ class LevelStore : GodotScript() {
         source.asResource().resourceName = name
         val path = "user://kotlin_level_save.tres"
         val saved = ResourceSaver.save(source.asResource(), path)
-        val loaded = ResourceLoader.load(this, path, "", 0L) // CACHE_MODE_IGNORE
+        val loaded = ResourceLoader.load(this, path, "", ResourceLoader.CacheMode.IGNORE)
         val answer = "saved=" + saved + " name=" + loaded?.resourceName + " distinct=" +
             (loaded != null && loaded.instanceId != source.instanceId) + " owns=" + loaded?.ownsReference
         loaded?.release()
@@ -38,17 +38,17 @@ class LevelStore : GodotScript() {
         val released = !Input.isActionPressed(StringName("ui_accept"))
         val key = Godot.instantiateRef("InputEventKey", this)
         val event = key.asInputEventKey()
-        event.keycode = 65L // KEY_A
+        event.keycode = Key.A
         event.pressed = true
         // `parse_input_event` buffers (Input::parse_input_event → buffered_events); the key state changes when
         // the buffer is flushed, which a frame does — or this call, measured the same in plain GDScript.
         Input.parseInputEvent(event)
         Input.flushBufferedEvents()
-        val down = Input.isKeyPressed(65L)
+        val down = Input.isKeyPressed(Key.A)
         event.pressed = false
         Input.parseInputEvent(event)
         Input.flushBufferedEvents()
-        val up = !Input.isKeyPressed(65L)
+        val up = !Input.isKeyPressed(Key.A)
         key.release()
         return "action=" + pressed + "/" + released + " key=" + down + "/" + up
     }
@@ -72,10 +72,10 @@ class LevelStore : GodotScript() {
         for (down in listOf(true, false)) {
             val click = Godot.instantiateRef("InputEventMouseButton", this)
             val event = click.asInputEventMouseButton()
-            event.buttonIndex = 1L // MOUSE_BUTTON_LEFT
+            event.buttonIndex = MouseButton.LEFT
             event.position = at
             event.pressed = down
-            if (down) event.buttonMask = 1L // MOUSE_BUTTON_MASK_LEFT
+            if (down) event.buttonMask = MouseButtonMask.LEFT
             // Local coordinates: headless, the default path maps through a window transform that is not there, and
             // plain GDScript measures the same — `push_input(e)` presses nothing, `push_input(e, true)` presses once.
             viewport.pushInput(event, true)

@@ -1,0 +1,9 @@
+# Red evidence for P2-14 (typed enum constants), generated sources at HEAD c02b39d:
+# The HEAD build emitted no enum constant objects; every enum argument was a bare Long literal at the call site, e.g. HEAD's api_store.kt:
+220:        panel.setOffset(0L, 12.0) // SIDE_LEFT
+221:        panel.setAnchor(2L, 1.0) // SIDE_RIGHT, keepOffset/pushOppositeAnchor from the dump's defaults
+25:        val loaded = ResourceLoader.load(this, path, "", 0L) // CACHE_MODE_IGNORE
+41:        event.keycode = 65L // KEY_A
+75:            event.buttonIndex = 1L // MOUSE_BUTTON_LEFT
+# and the HEAD generator has no global_enums reader:
+0

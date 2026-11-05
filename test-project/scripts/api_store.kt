@@ -217,8 +217,8 @@ class ApiStore : Node2D() {
         val panel = Godot.instantiate("Control").asControl()
         panel.name = "ProbeEnumPanel"
         addChild(panel)
-        panel.setOffset(0L, 12.0) // SIDE_LEFT
-        panel.setAnchor(2L, 1.0) // SIDE_RIGHT, keepOffset/pushOppositeAnchor from the dump's defaults
+        panel.setOffset(Side.LEFT, 12.0)
+        panel.setAnchor(Side.RIGHT, 1.0) // keepOffset/pushOppositeAnchor from the dump's defaults
         val source = Godot.instantiateRef("Resource", this)
         val target = Godot.instantiateRef("Resource", this)
         source.asResource().resourceName = "enum-source"
@@ -226,7 +226,7 @@ class ApiStore : Node2D() {
         val copied = target.asResource().resourceName
         source.release()
         target.release()
-        return "offset=" + panel.getOffset(0L) + " error=" + error + " copied=" + copied
+        return "offset=" + panel.getOffset(Side.LEFT) + " error=" + error + " copied=" + copied
     }
 
     /** P2-7 — NodePath and Packed-array arguments, returns and properties through generated members. */
@@ -304,6 +304,14 @@ class ApiStore : Node2D() {
         shapeRef.release()
         return answer
     }
+
+    /** P2-14 — generated enum constants, whose values the driver compares with GDScript's own names. */
+    fun api_enum_constants(): String =
+        "side_right=" + Side.RIGHT + " key_a=" + Key.A + " key_0=" + Key.KEY_0 + " mouse_left=" + MouseButton.LEFT +
+            " focus_all=" + Control.FocusMode.ALL + " preset_full=" + Control.LayoutPreset.FULL_RECT +
+            " process_always=" + NodeProcessMode.ALWAYS + " cache_ignore=" + ResourceLoader.CacheMode.IGNORE +
+            " error_ok=" + GodotError.OK + " ok_is_zero=" + (GodotError.OK == 0L) +
+            " kotlin_error=" + (runCatching { throw Error("still kotlin.Error") }.exceptionOrNull()?.message)
 
     fun api_label(text: String, alignment: Long): String {
         val label = Godot.instantiate("Label").asLabel()

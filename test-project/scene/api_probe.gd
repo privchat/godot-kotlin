@@ -517,6 +517,13 @@ func _ready() -> void:
 	_check(spatial is Node3D and spatial.position == Vector3(1, 2, 3), "X", "the engine's Node3D reads %s" % str(spatial))
 	_check(_ledger("X"), "X", "the singleton case escaped to the boundary")
 
+	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
+	var consts := str(store.call("api_enum_constants"))
+	print("API_ENUMS_NAMED=", consts)
+	_check(consts == "side_right=%d key_a=%d key_0=%d mouse_left=%d focus_all=%d preset_full=%d process_always=%d cache_ignore=%d error_ok=%d ok_is_zero=true kotlin_error=still kotlin.Error"
+			% [SIDE_RIGHT, KEY_A, KEY_0, MOUSE_BUTTON_LEFT, Control.FOCUS_ALL, Control.PRESET_FULL_RECT, Node.PROCESS_MODE_ALWAYS,
+				ResourceLoader.CACHE_MODE_IGNORE, OK], "Y", "Kotlin's constants read %s" % consts)
+
 	# R (P2-3): a reference counted return from a generated call. `Resource.duplicate(owner)` hands back an owning
 	# wrapper — one reference, taken before the engine's returned Variant died — so the copy survives into a later
 	# frame, and releasing it is what frees it.

@@ -4,14 +4,14 @@ Godot native layer initialization completed: true
 Setting up native layer with params: [++, --acceptance-exit, --probe=export_probe, --xr-mode, off, --fullscreen]
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{d4f9531} (3ae10da0-0d4c-463f-95b2-671aca258586 id=0x7f07002c)
+OnInitRenderView: GodotFragment{d4f9531} (8a222906-fdea-49b3-8885-3f0d74715c51 id=0x7f07002c)
 Render view should be transparent: false
 WARNING: Property not found: 'xr/shaders/enabled'.
    at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{d4f9531} (3ae10da0-0d4c-463f-95b2-671aca258586 id=0x7f07002c)
-OnResume: GodotFragment{d4f9531} (3ae10da0-0d4c-463f-95b2-671aca258586 id=0x7f07002c)
+OnStart: GodotFragment{d4f9531} (8a222906-fdea-49b3-8885-3f0d74715c51 id=0x7f07002c)
+OnResume: GodotFragment{d4f9531} (8a222906-fdea-49b3-8885-3f0d74715c51 id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
@@ -45,7 +45,7 @@ EXPORT_SAVED_TEXT<<<
 
 [sub_resource type="LabelSettings" id="LabelSettings_ylotf"]
 
-[node name="Bag" type="Node2D" unique_id=1757459023 node_paths=PackedStringArray("target", "anchor", "allies", "buddies")]
+[node name="Bag" type="Node2D" unique_id=18421036 node_paths=PackedStringArray("target", "anchor", "allies", "buddies")]
 script = ExtResource("1")
 label = "saved"
 count = 21
@@ -68,7 +68,7 @@ styles = Dictionary[String, RefCounted]({
 "k": SubResource("LabelSettings_ylotf")
 })
 
-[node name="A" type="Node2D"
+[node name="A" type="Node2D" p
 EXPORT_SAVED_TEXT>>>
 EXPORT_REOPENED_STATE=id=28470936992 script=ExportHolder hits=0 calls=0 label=saved count=21 ratio=0.25 armed=false target=28487714216 anchor=28504491431 style=-9223372008484502106 refs=2 queue=2:15 rates=1:1.5 allies=28487714216-28521268649 pack=-9223372008467724891/2--9223372008450947678/2 buddies=lead:28487714216-rear:28521268649 styles=k:-9223372008434170463/2
 OnGodotMainLoopStarted

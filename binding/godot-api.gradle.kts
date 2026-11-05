@@ -260,6 +260,65 @@ class ApiClass(
     val isInstantiable: Boolean,
 )
 
+/** P2-14 — one engine enum or bitfield, as the dump states it. */
+class ApiEnum(val name: String, val values: List<Pair<String, Long>>, val isBitfield: Boolean)
+
+/** P2-14 — the dump's global enums and every class's own, read once per generation. */
+class ApiEnums(val global: List<ApiEnum>, val byClass: Map<String, List<ApiEnum>>)
+
+@Suppress("UNCHECKED_CAST")
+fun parseEngineEnums(jsonFile: File): ApiEnums {
+    val slurper = Class.forName("groovy.json.JsonSlurper").getDeclaredConstructor().newInstance()
+    val parse: Method = slurper.javaClass.getMethod("parse", File::class.java)
+    val root = parse.invoke(slurper, jsonFile) as Map<*, *>
+    fun read(raw: Any?): ApiEnum {
+        val json = raw as Map<*, *>
+        val values = (json["values"] as List<*>).map { value ->
+            val entry = value as Map<*, *>
+            (entry["name"] as String) to (entry["value"] as Number).toLong()
+        }
+        return ApiEnum(json["name"] as String, values, json["is_bitfield"] == true)
+    }
+    val global = (root["global_enums"] as List<*>).map { read(it) }
+    val byClass = LinkedHashMap<String, List<ApiEnum>>()
+    for (entry in root["classes"] as List<*>) {
+        val json = entry as Map<*, *>
+        val enums = (json["enums"] as List<*>?)?.map { read(it) } ?: emptyList()
+        if (enums.isNotEmpty()) byClass[json["name"] as String] = enums
+    }
+    return ApiEnums(global, byClass)
+}
+
+/**
+ * P2-14 — an enum as a Kotlin `object` of `Long` constants: the parameters stay `Long` (the engine's int64, P2-6),
+ * and these give the values their names, the way C#'s enums and GDScript's `Control.FOCUS_ALL` do. Each value drops
+ * the prefix every value shares (`SIDE_LEFT` → `LEFT`) unless that would not leave a Kotlin identifier (`KEY_0`).
+ * `Variant.Type`-style dotted names become `VariantType`.
+ */
+fun renderEnum(enum: ApiEnum, objectName: String, indent: String): String = buildString {
+    val names = enum.values.map { it.first }
+    var prefix = names.firstOrNull()?.substringBefore('_', "")?.plus("_") ?: ""
+    if (prefix.isEmpty() || names.any { !it.startsWith(prefix) }) prefix = ""
+    // A longer shared prefix (`MOUSE_BUTTON_`) is taken whole, one segment at a time.
+    while (prefix.isNotEmpty()) {
+        val longer = names.first().removePrefix(prefix).substringBefore('_', "")
+        val candidate = prefix + longer + "_"
+        if (longer.isEmpty() || names.any { !it.startsWith(candidate) }) break
+        prefix = candidate
+    }
+    append(indent).append("/** `").append(enum.name).append("`").append(if (enum.isBitfield) " (bitfield)" else "")
+    append(" — engine values as `Long`, from the pinned ").append(apiVersion).append(" dump (P2-14). */\n")
+    append(indent).append("object ").append(objectName).append(" {\n")
+    val seen = HashSet<String>()
+    for ((name, value) in enum.values) {
+        var constant = name.removePrefix(prefix)
+        if (constant.isEmpty() || !constant[0].isLetter() || constant in reservedKotlinNames) constant = name
+        if (!seen.add(constant)) continue
+        append(indent).append("    const val ").append(constant).append(": Long = ").append(value).append("L\n")
+    }
+    append(indent).append("}\n")
+}
+
 @Suppress("UNCHECKED_CAST")
 fun parseEngineApi(jsonFile: File): Map<String, ApiClass> {
     check(jsonFile.isFile) { "the pinned API dump is missing at $jsonFile" }
@@ -1111,7 +1170,7 @@ fun renderProperty(property: GenProperty, extension: Boolean): String {
     }
 }
 
-fun emit(result: GenerationResult, api: Map<String, ApiClass>, outDir: File): ApiManifest {
+fun emit(result: GenerationResult, api: Map<String, ApiClass>, outDir: File, enums: ApiEnums? = null): ApiManifest {
     outDir.deleteRecursively()
     outDir.mkdirs()
     val imports = "package godot.api\n\n" +
@@ -1142,6 +1201,12 @@ fun emit(result: GenerationResult, api: Map<String, ApiClass>, outDir: File): Ap
                 append(" */\n")
                 append("open class $receiver : ${nearestWrappedAncestor(api, className)}() {\n")
             }
+            // P2-14 — the class's enums: nested in a generated class or singleton, top-level `ClassEnum` otherwise.
+            for (enum in enums?.byClass?.get(className).orEmpty()) {
+                if (extension) append(renderEnum(enum, className + enum.name.replace(".", ""), ""))
+                else append(renderEnum(enum, enum.name.replace(".", ""), "    "))
+                append('\n')
+            }
             for (property in classProperties) append(renderProperty(property, extension)).append('\n')
             for (member in classMethods.filter { !it.isStatic }) append(renderMethod(member, extension)).append('\n')
             if (className in apiSingletons) {
@@ -1162,7 +1227,21 @@ fun emit(result: GenerationResult, api: Map<String, ApiClass>, outDir: File): Ap
         }
         File(outDir, "engine-${className.lowercase()}.kt").writeText(text)
     }
-    // P2-8 — the static set the dispatcher checks before sending a null receiver.
+    // P2-14 — the global enums.
+    if (enums != null) {
+        File(outDir, "engine-global-enums.kt").writeText(buildString {
+            append(generationHeader)
+            append("package godot.api\n\n")
+            // `Error` would shadow Kotlin's own `kotlin.Error` in every file that imports `godot.api.*`, so a script's
+            // `throw Error("…")` would stop compiling; it is the one global enum named after a Kotlin default import.
+            val renamed = mapOf("Error" to "GodotError")
+            for (enum in enums.global) {
+                val name = renamed[enum.name] ?: enum.name.replace(".", "")
+                append(renderEnum(enum, name, "")).append('\n')
+            }
+        })
+    }
+        // P2-8 — the static set the dispatcher checks before sending a null receiver.
     File(outDir, "engine-statics.kt").writeText(buildString {
         append(generationHeader)
         append("package godot.api\n\n")
@@ -1365,7 +1444,7 @@ tasks.register("generateEngineApi") {
     doLast {
         val api = parseEngineApi(apiDump)
         val result = buildModel(api, handWrittenMemberNames(scriptingDir))
-        val manifest = emit(result, api, generatedApiDir)
+        val manifest = emit(result, api, generatedApiDir, parseEngineEnums(apiDump))
         val problems = reconcile(result)
         if (problems.isNotEmpty()) {
             throw org.gradle.api.GradleException(
