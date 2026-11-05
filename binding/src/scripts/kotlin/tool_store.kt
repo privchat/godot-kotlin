@@ -1,0 +1,27 @@
+// P1-9 acceptance for `@Tool`: the editor builds a real instance of this script and runs its lifecycle, where every
+// other script in the project gets a placeholder. `addons/kotlin-editor-probe/probe.gd` (GODOT_KOTLIN_EDITOR_PROBE=tool)
+// opens `scene/tool_preview.tscn` in a headless editor and reads the counters below back through the instance;
+// `dev.py verify-editor` then requires the editor to exit with the instance freed and nothing leaked.
+package test.project
+
+import godot.scripting.Export
+import godot.scripting.GodotScript
+import godot.scripting.Tool
+
+@Tool
+class ToolStore : GodotScript() {
+    @Export var label: String = "tool"
+
+    var enterCount = 0L
+    var readyCount = 0L
+
+    fun _enter_tree() {
+        enterCount += 1L
+    }
+
+    fun _ready() {
+        readyCount += 1L
+    }
+
+    fun kotlin_state(): String = "script=ToolStore enter=$enterCount ready=$readyCount label=$label"
+}

@@ -6,6 +6,34 @@ var failures := 0
 func _enter_tree() -> void:
 	if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "1":
 		call_deferred("_verify")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "tool":
+		call_deferred("_verify_tool")
+
+# P1-9: `@Tool` — scene/tool_preview.tscn's node carries a real Kotlin instance in the editor, its lifecycle ran
+# once, the scene's saved value reached it, and an Inspector-style write lands on the instance (not a placeholder).
+func _verify_tool() -> void:
+	for i in 10:
+		await get_tree().process_frame
+	var root = get_editor_interface().get_edited_scene_root()
+	_check(root != null, "no edited scene")
+	if root != null:
+		var node = root.get_node("Tool")
+		var script = node.get_script()
+		_check(script != null and script.is_tool(), "tool_store.kt does not answer is_tool()")
+		_check(script != null and script.can_instantiate(), "a tool script cannot instantiate in the editor")
+		var state := str(node.call("kotlin_state"))
+		print("EDITOR_TOOL_STATE=", state)
+		_check(state == "script=ToolStore enter=1 ready=1 label=from-scene", "the tool instance answered %s" % state)
+		node.set("label", "edited")
+		var after := str(node.call("kotlin_state"))
+		_check(after.ends_with("label=edited"), "an editor write did not reach the tool instance: %s" % after)
+		var probe = KotlinScript.new()
+		var counters: String = probe.probe_state()
+		print("EDITOR_TOOL_COUNTERS=", counters)
+		_check(counters.contains("instance_create=1 ") and counters.contains("ready=1 "), "the editor did not build exactly one tool instance: %s" % counters)
+		probe = null
+	print("EDITOR_TOOL_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)
 
 func _verify() -> void:
 	for i in 10:

@@ -916,12 +916,12 @@ CASE_REFUSALS = [
      "    @Exportt var lives: Long = 0\n"
      "}\n",
      "`@Exportt` is not one of the annotations this generator reads"),
+    # `@Rpc` is still unimplemented (P1-9 made `@Tool` real), so it is the annotation this case refuses by name.
     ("unknown-annotation",
-     "@Tool\n"
      "class TmpUnknownAnnotation : GodotScript() {\n"
-     "    fun kotlin_tool(): String = \"tool\"\n"
+     "    @Rpc fun kotlin_sync(): String = \"rpc\"\n"
      "}\n",
-     "`@Tool` is not one of the annotations this generator reads"),
+     "`@Rpc` is not one of the annotations this generator reads"),
     ("second-script-class",
      "class TmpFirst : GodotScript() {\n"
      "    fun kotlin_one(): Long = 1L\n"
@@ -1142,6 +1142,17 @@ CASE_REFUSALS = [
      "    fun kotlin_state(): String = \"x\"\n"
      "}\n",
      "@GlobalClass `Sprite2D` would hide the engine class of the same name"),
+    # P1-9 — `@Tool` is a class-level flag with no arguments.
+    ("tool-with-args",
+     "@Tool(true)\n"
+     "class TmpToolWithArgs : GodotScript() {\n"
+     "}\n",
+     "@Tool takes no arguments"),
+    ("tool-on-member",
+     "class TmpToolOnMember : GodotScript() {\n"
+     "    @Tool fun kotlin_x(): Long = 1L\n"
+     "}\n",
+     "@Tool annotates a script class, not one of its members"),
     ("icon-not-res-path",
      "@Icon(\"/tmp/icon.svg\")\n"
      "class TmpIconNotResPath : GodotScript() {\n"
@@ -1793,6 +1804,7 @@ CASE_ACCEPTED_GLOBAL = (
     [("tmp_accepted_global_class.kt",
       "@Icon(\"res://icon.svg\")\n"
       "@GlobalClass\n"
+      "@Tool\n"
       "open class TmpAcceptedGlobalClass : GodotScript() {\n"
       "    fun kotlin_state(): String = \"ok\"\n"
       "}\n")],
@@ -3184,6 +3196,19 @@ def verify_editor():
     if "EDITOR_PLACEHOLDER_RESULT failures=0" not in output or re.search(r"(?:SCRIPT )?ERROR:|Leaked instance|leaked at exit|EDITOR_PLACEHOLDER_FAIL", output):
         raise RuntimeError("Editor placeholder acceptance failed; see logs/development/editor-placeholder.log")
     print("Editor placeholders: passed")
+    # P1-9: `@Tool`. The same editor, a scene whose only script is a tool script: a real instance, its lifecycle run
+    # once, and — the "closing cleanup" half — the binding's own exit ledger shows that instance created and freed,
+    # with no leak line from the engine.
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "tool"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+                      "--quit-after", "600", "res://scene/tool_preview.tscn"], "editor-tool", env=env, timeout=60)
+    if "EDITOR_TOOL_RESULT failures=0" not in output or re.search(r"(?:SCRIPT )?ERROR:|Leaked instance|leaked at exit|EDITOR_PLACEHOLDER_FAIL", output):
+        raise RuntimeError("Editor tool-script acceptance failed; see logs/development/editor-tool.log")
+    exit_ledger = re.findall(r"script counters: .*?instance_create=(\d+) .*?instance_free=(\d+) .*?instances_alive=(\d+)", output)
+    if not exit_ledger or exit_ledger[-1] != ("1", "1", "0"):
+        raise RuntimeError(f"Editor tool-script exit ledger is {exit_ledger[-1] if exit_ledger else None}, expected one "
+                           f"instance created, one freed, none alive; see logs/development/editor-tool.log")
+    print("Editor tool script: passed")
 
 
 # --------------------------------------------------------------------------- B6a: the exported product

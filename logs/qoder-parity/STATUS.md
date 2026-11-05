@@ -12,6 +12,8 @@
 
 ## 当前批次
 
+**P1-9 `@Tool` 已闭合@2026-11-05（部署摘要 `b227b4690b513ea5`）**：verify-generator exit 0；check exit 0（57，含 `editor-tool`）；iOS exit 0（13）；Android exit 0（26）；export-macos/-release exit 0（各 13）。未推送。
+
 **P1-8c `KotlinScript.new()` 已闭合@2026-11-05（部署摘要 `1dd3ad1d1a5a30d3`）**：check exit 0（56）；iOS exit 0（13）；Android exit 0（26）；export-macos/-release exit 0（各 13）。未推送。
 
 **P1-8b 导出产物保留 Kotlin 全局类已闭合@2026-11-05**：GDScript 导出插件 `skip()` `.kt` + 预设 include_filter；check exit 0（56）；iOS exit 0（13）；Android exit 0（26）；export-macos/-release exit 0（各 13，`skipped_kt_sources=27`）。未推送。

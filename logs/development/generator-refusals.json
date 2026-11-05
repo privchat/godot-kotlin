@@ -174,8 +174,8 @@
   },
   "unknown-annotation": {
     "file": "tmp_unknown_annotation.kt",
-    "line": 7,
-    "phrase": "`@Tool` is not one of the annotations this generator reads",
+    "line": 8,
+    "phrase": "`@Rpc` is not one of the annotations this generator reads",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [
@@ -461,6 +461,26 @@
     "own_refusal_lines": null,
     "files": [
       "tmp_globalclass_hides_engine.kt"
+    ]
+  },
+  "tool-with-args": {
+    "file": "tmp_tool_with_args.kt",
+    "line": 7,
+    "phrase": "@Tool takes no arguments",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_tool_with_args.kt"
+    ]
+  },
+  "tool-on-member": {
+    "file": "tmp_tool_on_member.kt",
+    "line": 8,
+    "phrase": "@Tool annotates a script class, not one of its members",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_tool_on_member.kt"
     ]
   },
   "icon-not-res-path": {

@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/tool_store.kt" id="1"]
+
+[node name="ToolPreview" type="Node2D"]
+
+[node name="Tool" type="Node2D" parent="."]
+script = ExtResource("1")
+label = "from-scene"

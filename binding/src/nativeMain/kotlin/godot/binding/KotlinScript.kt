@@ -1011,7 +1011,9 @@ private fun editorHint(): Boolean = memScoped {
 }
 
 private fun gdVirtualCanInstantiate(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, ret: GDExtensionTypePtr?) {
-    writeBoolSlot(ret, boundClassOf(instance) != null && !editorHint())
+    // P1-9: a tool script instantiates in the editor too; every other script keeps the placeholder there.
+    val table = boundClassOf(instance)
+    writeBoolSlot(ret, table != null && (table.isTool || !editorHint()))
 }
 
 private fun gdVirtualPlaceholderCreate(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, ret: GDExtensionTypePtr?) {
@@ -1072,7 +1074,7 @@ private fun scriptVirtuals(): List<NativeVirtual> {
         NativeVirtual("_has_source_code", staticCFunction(::gdVirtualReturnFalse)),
         NativeVirtual("_get_source_code", staticCFunction(::gdVirtualEmptyString)),
         NativeVirtual("_set_source_code", noOp),
-        NativeVirtual("_is_tool", falseReturn),
+        NativeVirtual("_is_tool", staticCFunction(::gdVirtualIsTool)),
         NativeVirtual("_get_script_method_list", staticCFunction(::gdVirtualGetScriptMethodList)),
         NativeVirtual("_get_script_property_list", staticCFunction(::gdVirtualScriptPropertyList)),
         NativeVirtual("_get_script_signal_list", staticCFunction(::gdVirtualGetScriptSignalList)),
@@ -1210,6 +1212,15 @@ private fun gdVirtualGetGlobalName(
     val construct = Gd.stringNameNewLatin1 ?: return
     val slot = rRet?.reinterpret<COpaquePointerVar>() ?: return
     memScoped { construct.invoke(slot, name.cstr.getPointer(memScope), 0.toUByte()) }
+}
+
+/** P1-9 — `bool Script::is_tool()`: the `@Tool` flag; an unbound script is not a tool. */
+private fun gdVirtualIsTool(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    writeBoolSlot(rRet, boundClassOf(instance)?.isTool == true)
 }
 
 /** P1-8 — `String Script::get_class_icon_path()`: the `@Icon` path, or `""`. */

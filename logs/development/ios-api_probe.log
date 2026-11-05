@@ -71,4 +71,4 @@ PROBE_CLEANUP scene=api_probe failures=0
 [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
 [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
 [godot-kotlin] automatic Kotlin resource loader started
-2026-11-05 09:39:04.958 KotlinPreview[77632:10736730] Setting up an OpenGL ES 3.0 context.
+2026-11-05 09:53:00.151 KotlinPreview[85582:10789397] Setting up an OpenGL ES 3.0 context.

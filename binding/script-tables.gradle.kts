@@ -2568,6 +2568,8 @@ class ParsedScript(
     val globalName: String? = null,
     /** P1-8 — the `@Icon` path, or empty. */
     val iconPath: String = "",
+    /** P1-9 — `@Tool`. Not inherited, as GDScript's `@tool` is not: each script that runs in the editor says so. */
+    val isTool: Boolean = false,
 )
 
 tasks.register("generateScriptTables") {
@@ -2827,7 +2829,7 @@ val modifierWords = setOf(
  * `@GlobalClass` and `@Rpc` are not inert — each asks the engine for something — so they stay refused until the
  * feature exists rather than parsing as a no-op the author believes worked.
  */
-val knownAnnotations = setOf("Export", "Signal", "GlobalClass", "Icon")
+val knownAnnotations = setOf("Export", "Signal", "GlobalClass", "Icon", "Tool")
 
 /**
  * The two annotations that describe a whole script class rather than one of its members (P1-8): `@GlobalClass`
@@ -2835,7 +2837,7 @@ val knownAnnotations = setOf("Export", "Signal", "GlobalClass", "Icon")
  * editor's filesystem scan registers a global class through (editor/file_system/editor_file_system.cpp:2098-2099) —
  * and `@Icon("res://…")` is the icon path that same answer and `Script::get_class_icon_path` carry.
  */
-val classAnnotations = setOf("GlobalClass", "Icon")
+val classAnnotations = setOf("GlobalClass", "Icon", "Tool")
 
 /**
  * Every engine class name in the pinned API dump — a `@GlobalClass` may not reuse one. The engine refuses the same
@@ -3397,6 +3399,8 @@ class ClassShape(
     val globalClass: Boolean = false,
     /** P1-8 — the `@Icon("res://…")` path, or empty. */
     val iconPath: String = "",
+    /** P1-9 — `@Tool`: the script runs in the editor (a real instance instead of a placeholder). */
+    val tool: Boolean = false,
 )
 
 /** One entry of a `: A(), B()` list — the last name segment, plus the text it was invoked with. */
@@ -3414,6 +3418,7 @@ fun parseClassShape(c: Cursor, modifiers: List<String>, annotations: List<Annota
     // P1-8 — the class-level annotations, read before anything else so a refusal points at the annotation.
     var globalClass = false
     var iconPath = ""
+    var tool = false
     for (annotation in annotations) {
         val anchor = if (annotation.at >= 0) c.toks[annotation.at] else classToken
         when (annotation.name) {
@@ -3440,6 +3445,13 @@ fun parseClassShape(c: Cursor, modifiers: List<String>, annotations: List<Annota
                     return null
                 }
                 iconPath = text
+            }
+            "Tool" -> {
+                if (annotation.argsEnd > annotation.argsStart) {
+                    c.failAt(anchor, "@Tool takes no arguments — it only says the script runs in the editor")
+                    return null
+                }
+                tool = true
             }
             "Export", "Signal" -> {
                 c.failAt(anchor, "@${annotation.name} annotates a member, not a class")
@@ -3527,7 +3539,7 @@ fun parseClassShape(c: Cursor, modifiers: List<String>, annotations: List<Annota
         bodyEnd = c.pos
         c.pos++
     }
-    return ClassShape(name, classToken, supertypes, bodyStart, bodyEnd, modifiers, globalClass, iconPath)
+    return ClassShape(name, classToken, supertypes, bodyStart, bodyEnd, modifiers, globalClass, iconPath, tool)
 }
 
 /**
@@ -4509,7 +4521,7 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
     return ParsedScript(
         fileName, packageName, shape.className, baseType, methods, properties, state?.name, signals,
         chain.parent, chain.ancestors.map { it.shape.className },
-        globalName = shape.className.takeIf { shape.globalClass }, iconPath = shape.iconPath,
+        globalName = shape.className.takeIf { shape.globalClass }, iconPath = shape.iconPath, isTool = shape.tool,
     )
 }
 
@@ -4720,7 +4732,7 @@ fun mergeInherited(script: ParsedScript, ancestors: List<ParsedScript>, report: 
     val state = methods.firstOrNull { it.name == "kotlin_state" && it.arguments.isEmpty() && it.returnType == "String" }
     return ParsedScript(
         script.fileName, script.packageName, script.className, script.baseType, methods, properties,
-        state?.name, signals, script.parent, script.chain, script.globalName, script.iconPath,
+        state?.name, signals, script.parent, script.chain, script.globalName, script.iconPath, script.isTool,
     )
 }
 
@@ -5140,6 +5152,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
     // P1-8 — only a class that asked for them carries these, so every other table is byte-identical.
     script.globalName?.let { line("    globalName = \"$it\",") }
     if (script.iconPath.isNotEmpty()) line("    iconPath = \"${script.iconPath}\",")
+    if (script.isTool) line("    isTool = true,")
     line("    methods = listOf(")
     for (method in script.methods) {
         line("        ScriptMethod(")

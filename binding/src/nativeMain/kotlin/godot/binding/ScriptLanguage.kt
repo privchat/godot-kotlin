@@ -399,7 +399,7 @@ private fun gdVirtualGetGlobalClassName(
             "base_type" to CValue.Text(table.baseType),
             "icon_path" to CValue.Text(table.iconPath),
             "is_abstract" to CValue.Flag(false),
-            "is_tool" to CValue.Flag(false),
+            "is_tool" to CValue.Flag(table.isTool),
         ),
     )
 }

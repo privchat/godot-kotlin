@@ -26,6 +26,13 @@ annotation class Export(val range: String = "")
 @Target(AnnotationTarget.CLASS)
 annotation class GlobalClass
 
+/**
+ * The script runs in the editor (P1-9) — GDScript's `@tool`, C#'s `[Tool]`: the editor builds a real instance and
+ * calls its lifecycle methods instead of showing a placeholder. Not inherited; each tool script declares it.
+ */
+@Target(AnnotationTarget.CLASS)
+annotation class Tool
+
 /** The `res://` icon a global class shows in the editor (P1-8) — GDScript's `@icon`, C#'s `[Icon]`. */
 @Target(AnnotationTarget.CLASS)
 annotation class Icon(val path: String)

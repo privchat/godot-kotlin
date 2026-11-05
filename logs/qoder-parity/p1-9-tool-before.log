@@ -1,0 +1,22 @@
+# Red capture for P1-9 (@Tool), generator at HEAD 60ac35a before any change.
+# tmp_tool_before.kt (deleted after the run) annotates its class with @Tool. Runtime side at HEAD (source): _is_tool
+# registered as falseReturn and _can_instantiate answered false whenever editorHint() — no script could run in the editor.
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  tmp_tool_before.kt:5: `@Tool` is not one of the annotations this generator reads (Export, Signal, GlobalClass, Icon) — an unrecognised annotation is refused instead of ignored, because the likely cause is a typo in `@Export` or `@Signal`, and the silent version is a member the engine never lists
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 944ms
+1 actionable task: 1 executed
+# :generateScriptTables exit code: 1

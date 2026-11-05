@@ -258,6 +258,12 @@ internal class ScriptClass(
     val globalName: String? = null,
     /** P1-8 — the `@Icon` path (`Script::get_class_icon_path` and the global-class answer's `icon_path`), or empty. */
     val iconPath: String = "",
+    /**
+     * P1-9 — `@Tool`. `Script::is_tool` answers it, the global-class answer carries it, and `_can_instantiate` lets a
+     * tool script build a real instance in the editor where every other script gets a placeholder — the same rule
+     * GDScript applies (`GDScript::can_instantiate`: `valid && (tool || ScriptServer::is_scripting_enabled())`).
+     */
+    val isTool: Boolean = false,
 ) {
     /** StringNames built once per method: `stringNameEquals` allocates two Variants per comparison. */
     private val nameRefs = methods.map { cachedStringName(it.name) }
