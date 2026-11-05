@@ -4,14 +4,14 @@ Godot native layer initialization completed: true
 Setting up native layer with params: [++, --acceptance-exit, --probe=api_probe, --xr-mode, off, --fullscreen]
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{124fd4a} (981fbbad-4276-436f-a065-199d5af03522 id=0x7f07002c)
+OnInitRenderView: GodotFragment{124fd4a} (affcb23e-a9dd-445d-a4d8-e5e86a24c05b id=0x7f07002c)
 Render view should be transparent: false
 WARNING: Property not found: 'xr/shaders/enabled'.
    at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{124fd4a} (981fbbad-4276-436f-a065-199d5af03522 id=0x7f07002c)
-OnResume: GodotFragment{124fd4a} (981fbbad-4276-436f-a065-199d5af03522 id=0x7f07002c)
+OnStart: GodotFragment{124fd4a} (affcb23e-a9dd-445d-a4d8-e5e86a24c05b id=0x7f07002c)
+OnResume: GodotFragment{124fd4a} (affcb23e-a9dd-445d-a4d8-e5e86a24c05b id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
@@ -33,7 +33,7 @@ OnGodotSetupCompleted
 PROBE_REQUEST channel=argv scene=api_probe
 API_BEGIN godot=4.8-beta2 (official)
 API_HEAD_STATE=created=2 freed=0 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=7 ready=1 last_notification=13 has_method=6 call=2 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=0 table_miss=8 hits= miss_names=_enter_tree:1,_ready:1 arg_reads=0 dispatch_error=2 instances_alive=1 err_invalid_method=2 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_handout_live=0 
-API_STATS=classes=9 methods=172 properties=90 skipped=312 manifest=bd152fb8611934ab
+API_STATS=classes=9 methods=230 properties=105 skipped=211 manifest=261eee394d154115
 API_TIMER=wait=2.5 one_shot=true autostart=true paused=false callback=1 stopped=false left_positive=true stopped_after=true autostart_after_stop=false
 API_LEDGER B obj_gone=0.0 delta=0.0 boundary=0.0
 API_FLAGS1=one_shot=true autostart=false paused=true
@@ -60,33 +60,35 @@ API_LEDGER I obj_gone=0.0 delta=0.0 boundary=0.0
 ERROR: Method 'Label.get_text' has changed and no compatibility fallback has been provided. Please open an issue.
    at: gdextension_classdb_get_method_bind (core/extension/gdextension_interface.cpp:1650)
    Kotlin backtrace (most recent call first):
-       [0] api_stale_triple (res://scripts/api_store.kt:307)
+       [0] api_stale_triple (res://scripts/api_store.kt:323)
 API_STALE_TRIPLE=ERROR Missing Godot method Label.get_text
 API_LEDGER J obj_gone=0.0 delta=0.0 boundary=0.0
 API_TYPE_MISMATCH=ERROR Generated API call Timer.get_wait_time expected STRING but the engine answered FLOAT
 API_LEDGER K obj_gone=0.0 delta=0.0 boundary=0.0
-API_SLOTS M0 alloc=3463.0 destroyed=3463.0 skipped=0.0 repeat=0.0 ret=84.0 ret_unconstructed=0.0
+API_SLOTS M0 alloc=3601.0 destroyed=3601.0 skipped=0.0 repeat=0.0 ret=84.0 ret_unconstructed=0.0
 API_SLOT_CALL M1 slots=1/1/0/0 ret=1/0 answer=slot
 API_SLOT_CALL M2 slots=0/0/0/0 ret=0/0 answer=ERROR Godot object 27682407850 is not a Label
 API_SLOT_CALL M3 slots=0/0/0/0 ret=0/0 answer=ERROR Godot object 27699185068 is no longer alive
 ERROR: Method 'Label.get_text' has changed and no compatibility fallback has been provided. Please open an issue.
    at: gdextension_classdb_get_method_bind (core/extension/gdextension_interface.cpp:1650)
    Kotlin backtrace (most recent call first):
-       [0] slot_stale_hash (res://scripts/api_store.kt:372)
+       [0] slot_stale_hash (res://scripts/api_store.kt:388)
 API_SLOT_CALL M4 slots=9/9/0/0 ret=0/0 answer=ERROR Missing Godot method Label.get_text
 API_SLOT_CALL M5 slots=3/3/0/0 ret=1/0 answer=ERROR Godot could not call Object.call on object 27632076200 (engine call error 1)
 API_SLOT_CALL M6 slots=0/0/0/0 ret=0/0 answer=ERROR Godot method Label.set_text declares 1 argument(s) but this call site passed 0; the engine's own arity check is DEBUG-only, so the call is refused here
 API_ARITY_REFUSED=1
-API_SLOTS M7 alloc=4274.0 destroyed=4274.0 skipped=0.0 repeat=0.0 ret=86.0 ret_unconstructed=0.0
+API_SLOTS M7 alloc=4448.0 destroyed=4448.0 skipped=0.0 repeat=0.0 ret=86.0 ret_unconstructed=0.0
 API_LEDGER M obj_gone=0.0 delta=0.0 boundary=0.0
+API_MATH=min=Vector2(x=64.0, y=16.0) pivot=Vector2(x=2.5, y=-1.0) modulate=Color(r=1.0, g=0.5, b=0.25, a=0.75) size=Vector2(x=120.0, y=40.0) rect=Rect2(position=Vector2(x=0.0, y=0.0), size=Vector2(x=120.0, y=40.0)) xf=Transform2D(x=Vector2(x=1.0, y=0.0), y=Vector2(x=0.0, y=1.0), origin=Vector2(x=0.0, y=0.0))
+API_LEDGER S obj_gone=0.0 delta=0.0 boundary=0.0
 OnGodotMainLoopStarted
 API_LEDGER R obj_gone=0.0 delta=0.0 boundary=0.0
-API_TAIL_STATE=created=27 freed=26 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=29 ready=1 last_notification=24 has_method=6 call=76 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=26 table_miss=56 hits=api_control:1,api_dead_object:1,api_duplicate:1,api_duplicate_later:1,api_duplicate_release:1,api_flags:2,api_label:1,api_object:1,api_resource:1,api_resource_alone:1,api_resource_read:1,api_resource_release:1,api_stale_triple:1,api_stats:1,api_timer:1,api_tree:1,api_type_mismatch:1,api_wrong_class:1,kotlin_state:1,slot_arity_refused:1,slot_engine_refused:1,slot_read:3,slot_stale_hash:1 miss_names=call:26,get_node_or_null:17,add_child:2,_enter_tree:1,_ready:1,_draw:1,_top_level_raise_self:1,set_script:1 arg_reads=24 dispatch_error=50 instances_alive=0 err_invalid_method=50 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 scr
+API_TAIL_STATE=created=28 freed=27 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=31 ready=1 last_notification=24 has_method=6 call=80 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=27 table_miss=59 hits=api_control:1,api_dead_object:1,api_duplicate:1,api_duplicate_later:1,api_duplicate_release:1,api_flags:2,api_label:1,api_math:1,api_object:1,api_resource:1,api_resource_alone:1,api_resource_read:1,api_resource_release:1,api_stale_triple:1,api_stats:1,api_timer:1,api_tree:1,api_type_mismatch:1,api_wrong_class:1,kotlin_state:1,slot_arity_refused:1,slot_engine_refused:1,slot_read:3,slot_stale_hash:1 miss_names=call:27,get_node_or_null:19,add_child:2,_enter_tree:1,_ready:1,_draw:1,_top_level_raise_self:1,set_script:1 arg_reads=24 dispatch_error=53 instances_alive=0 err_invalid_method=53 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_dest
 API_RESULT failures=0
 PROBE_REQUEST channel=argv scene=api_probe
 PROBE_CLEANUP scene=api_probe failures=0
 [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
-[godot-kotlin] script counters: created=28 freed=28 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=29 ready=1 last_notification=24 has_method=6 call=76 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=26 table_miss=56 hits=api_control:1,api_dead_object:1,api_duplicate:1,api_duplicate_later:1,api_duplicate_release:1,api_flags:2,api_label:1,api_object:1,api_resource:1,api_resource_alone:1,api_resource_read:1,api_resource_release:1,api_stale_triple:1,api_stats:1,api_timer:1,api_tree:1,api_type_mismatch:1,api_wrong_class:1,kotlin_state:1,slot_arity_refused:1,slot_engine_refused:1,slot_read:3,slot_stale_hash:1 miss_names=call:26,get_node_or_null:17,add_child:2,_enter_tree:1,_ready:1,_draw:1,_top_level_raise_self:1,set_script:1 arg_reads=24 dispatch_error=50 instances_alive=0 err_invalid_method=50 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_ref
+[godot-kotlin] script counters: created=29 freed=29 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=31 ready=1 last_notification=24 has_method=6 call=80 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=27 table_miss=59 hits=api_control:1,api_dead_object:1,api_duplicate:1,api_duplicate_later:1,api_duplicate_release:1,api_flags:2,api_label:1,api_math:1,api_object:1,api_resource:1,api_resource_alone:1,api_resource_read:1,api_resource_release:1,api_stale_triple:1,api_stats:1,api_timer:1,api_tree:1,api_type_mismatch:1,api_wrong_class:1,kotlin_state:1,slot_arity_refused:1,slot_engine_refused:1,slot_read:3,slot_stale_hash:1 miss_names=call:27,get_node_or_null:19,add_child:2,_enter_tree:1,_ready:1,_draw:1,_top_level_raise_self:1,set_script:1 arg_reads=24 dispatch_error=53 instances_alive=0 err_invalid_method=53 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0
 [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=14 thread_enter=0 thread_exit=0 name_calls=3 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
 [godot-kotlin] unregister_script_language returned 0
 OnGodotTerminating

@@ -253,3 +253,27 @@ internal object MathMarshallingAccess {
     fun DoubleArray.asTransform3D(): Transform3D = toTransform3D()
     fun DoubleArray.asProjection(): Projection = toProjection()
 }
+
+/** P2-4 — a math value as the `SArg` a generated engine call writes. */
+internal fun mathSArg(value: Any): SArg = mathComponents(value)?.let { (kind, components) -> SArg.Math(kind, components) }
+    ?: error("${value::class.simpleName} is not a math struct")
+
+/** P2-4 — the Kotlin value of one kind, from its components. */
+internal fun mathValue(kind: MathKind, c: DoubleArray): Any = when (kind) {
+    MathKind.VECTOR2 -> c.toVector2()
+    MathKind.VECTOR2I -> c.toVector2i()
+    MathKind.VECTOR3 -> c.toVector3()
+    MathKind.RECT2 -> c.toRect2()
+    MathKind.COLOR -> c.toColor()
+    MathKind.VECTOR3I -> c.toVector3i()
+    MathKind.VECTOR4 -> c.toVector4()
+    MathKind.VECTOR4I -> c.toVector4i()
+    MathKind.RECT2I -> c.toRect2i()
+    MathKind.QUATERNION -> c.toQuaternion()
+    MathKind.PLANE -> c.toPlane()
+    MathKind.AABB -> c.toAABB()
+    MathKind.TRANSFORM2D -> c.toTransform2D()
+    MathKind.BASIS -> c.toBasis()
+    MathKind.TRANSFORM3D -> c.toTransform3D()
+    MathKind.PROJECTION -> c.toProjection()
+}

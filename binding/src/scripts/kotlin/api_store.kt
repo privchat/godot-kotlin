@@ -143,6 +143,22 @@ class ApiStore : Node2D() {
     }
 
     /** `Label` — the property an over-broad name harvest used to delete, plus an INT/enum round trip. */
+    /**
+     * P2-4 — generated engine members whose arguments, returns and properties are math structs: three properties
+     * written and read back, a method whose second argument comes from the dump's default, and two getters.
+     */
+    fun api_math(): String {
+        val label = Godot.instantiate("Label").asLabel()
+        label.name = "ProbeMathLabel"
+        addChild(label)
+        label.customMinimumSize = godot.scripting.Vector2(64.0, 16.0)
+        label.pivotOffset = godot.scripting.Vector2(2.5, -1.0)
+        label.modulate = godot.scripting.Color(1.0, 0.5, 0.25, 0.75)
+        label.setSize(godot.scripting.Vector2(120.0, 40.0))
+        return "min=" + label.customMinimumSize + " pivot=" + label.pivotOffset + " modulate=" + label.modulate +
+            " size=" + label.getSize() + " rect=" + label.getRect() + " xf=" + label.getGlobalTransform()
+    }
+
     fun api_label(text: String, alignment: Long): String {
         val label = Godot.instantiate("Label").asLabel()
         label.name = "ProbeLabel"

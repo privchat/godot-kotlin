@@ -1,0 +1,25 @@
+# Red evidence for P2-4 (math structs in the generated engine API), coverage report committed at HEAD 93218e1:
+1 methods: argument at_position: Vector2
+2 methods: argument center: Vector2
+1 methods: argument color: Color
+2 methods: argument from: Vector2
+1 methods: argument modulate: Color
+4 methods: argument offset: Vector2
+2 methods: argument pivot: Vector2
+1 methods: argument pivot_offset: Vector2
+2 methods: argument point: Vector2
+10 methods: argument position: Vector2
+2 methods: argument ratio: Vector2
+1 methods: argument rect: Rect2
+4 methods: argument scale: Vector2
+1 methods: argument self_modulate: Color
+3 methods: argument size: Vector2
+3 methods: argument xform: Transform2D
+3 methods: return type Color
+4 methods: return type Rect2
+7 methods: return type Transform2D
+32 methods: return type Vector2
+2 properties: type Color
+2 properties: type Transform2D
+14 properties: type Vector2
+totals {'classes': 9, 'membersListed': 753, 'methodsTotal': 612, 'methodsGenerated': 172, 'methodsCoveredByProperty': 179, 'methodsSkipped': 261, 'propertiesTotal': 141, 'propertiesGenerated': 90, 'propertiesSkipped': 51}

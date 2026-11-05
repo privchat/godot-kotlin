@@ -12,7 +12,7 @@ Execution failed for task ':generateEngineApi' (registered in script 'godot-api.
     - Timer: the member list carries 13 method(s), the summary says methodsTotal=16
     - Timer: 0 generated method(s) listed, summary says 3
     - Timer: methodsTotal=16 is not generated(0) + coveredByProperty(13) + skipped(0)
-    - the report lists 169 generated method(s) but this build emitted 172; emitted and not listed: fun Timer.isStopped(): Boolean, fun Timer.start(timeSec: Double = -1.0), fun Timer.stop()
+    - the report lists 227 generated method(s) but this build emitted 230; emitted and not listed: fun Timer.isStopped(): Boolean, fun Timer.start(timeSec: Double = -1.0), fun Timer.stop()
 
 * Try:
 > Run with --stacktrace option to get the stack trace.

@@ -128,6 +128,26 @@ val apiScalarToKotlin = mapOf(
     "StringName" to "StringName",
 )
 
+/**
+ * P2-4 — the builtin structs the script boundary already marshals (P2-1/P2-2), now usable by generated engine calls
+ * too: each maps to the `godot.scripting` value class of the same name and crosses the Variant path as `SArg.Math`
+ * through the one codec in MathMarshalling.kt. The value is the Kotlin constructor's component count, which is what
+ * a dump default like `Vector2(0, 0)` has to match to be transcribed, and whether the components are integers.
+ */
+val apiMathTypes = mapOf(
+    "Vector2" to (2 to false), "Vector2i" to (2 to true), "Vector3" to (3 to false), "Vector3i" to (3 to true),
+    "Vector4" to (4 to false), "Vector4i" to (4 to true), "Rect2" to (4 to false), "Rect2i" to (4 to true),
+    "Color" to (4 to false), "Quaternion" to (4 to false), "Plane" to (4 to false), "AABB" to (6 to false),
+    "Transform2D" to (6 to false), "Basis" to (9 to false), "Transform3D" to (12 to false),
+    "Projection" to (16 to false),
+)
+
+/** A type that crosses as a value, not a wrapper: the scalars and the math structs. */
+fun isValueType(type: String): Boolean = type in apiScalarToKotlin.keys || type in apiMathTypes
+
+/** The `MathKind` constant for one math type (`Transform2D` → `TRANSFORM2D`). */
+fun mathKindOf(type: String): String = "godot.binding.MathKind." + type.uppercase()
+
 /** Names Kotlin reserves, plus the `Any` members a generated member may not re-declare. */
 val reservedKotlinNames = setOf(
     "as", "break", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface", "is", "null",
@@ -452,7 +472,7 @@ fun methodShapeBlocker(api: Map<String, ApiClass>, method: ApiMethod): String? {
     val type = method.returnType
     when {
         type == null -> Unit
-        type in apiScalarToKotlin.keys -> Unit
+        isValueType(type) -> Unit
         type in knownObjectTypes -> {
             if (wrapperName(type) == null) return "return $type has no wrapper yet"
             // The ownership gap, stated rather than papered over: `callGenerated` reads the returned Variant as an id
@@ -470,7 +490,7 @@ fun methodShapeBlocker(api: Map<String, ApiClass>, method: ApiMethod): String? {
     }
     for (argument in method.arguments) {
         when {
-            argument.type in apiScalarToKotlin.keys -> Unit
+            isValueType(argument.type) -> Unit
             argument.type in knownObjectTypes -> {
                 if (wrapperName(argument.type) == null) {
                     return "argument ${argument.name}: ${argument.type} has no wrapper yet"
@@ -495,10 +515,31 @@ fun kotlinDefault(type: String, literal: String?): String? = when {
     type == "String" && literal.matches(Regex(""""[^"\\$]*"""")) -> literal
     type == "StringName" && literal.matches(Regex(""""[^"\\$]*"""")) -> "StringName(${literal})"
     type in knownObjectTypes && literal == "null" -> "null"
+    // P2-4 — `Vector2(0, 0)`, `Color(1, 1, 1, 1)`, `Transform2D(1, 0, 0, 1, 0, 0)`: transcribed only when the dump's
+    // component count is exactly the Kotlin flat constructor's and every component is a plain number. Anything else
+    // leaves the parameter required, which is safe: the arity guard demands every declared argument anyway.
+    type in apiMathTypes -> mathDefault(type, literal)
     else -> null
 }
 
+fun mathDefault(type: String, literal: String): String? {
+    val (count, integer) = apiMathTypes.getValue(type)
+    val match = Regex("""^$type\((.*)\)$""").find(literal) ?: return null
+    val parts = match.groupValues[1].split(",").map { it.trim() }
+    if (parts.size != count) return null
+    val written = parts.map { part ->
+        when {
+            integer && part.matches(Regex("-?\\d+")) -> part
+            !integer && part.matches(Regex("-?\\d+")) -> "$part.0"
+            !integer && part.matches(Regex("-?\\d+\\.\\d+(e-?\\d+)?")) -> part
+            else -> return null
+        }
+    }
+    return "godot.scripting.$type(${written.joinToString(", ")})"
+}
+
 fun sArgFor(type: String, expression: String, nullable: Boolean): String = when {
+    type in apiMathTypes -> "godot.binding.mathSArg($expression)"
     type == "bool" -> "SArg.Flag($expression)"
     type == "int" -> "SArg.Number($expression)"
     type == "float" -> "SArg.Decimal($expression)"
@@ -512,10 +553,12 @@ fun sArgFor(type: String, expression: String, nullable: Boolean): String = when 
 
 /** The Kotlin type an argument is declared with; an object the dump defaults to `null` is nullable. */
 fun kotlinParameterType(type: String, defaultLiteral: String?): String = apiScalarToKotlin[type]
+    ?: apiMathTypes[type]?.let { "godot.scripting.$type" }
     ?: if (defaultLiteral == "null") "${wrapperName(type)}?" else "${wrapperName(type)}"
 
 /** The Kotlin type a return value or property is declared with. Objects are nullable; the dump promises less. */
-fun kotlinResultType(type: String): String? = apiScalarToKotlin[type] ?: wrapperName(type)?.plus("?")
+fun kotlinResultType(type: String): String? =
+    apiScalarToKotlin[type] ?: apiMathTypes[type]?.let { "godot.scripting.$type" } ?: wrapperName(type)?.plus("?")
 
 fun resolveMethod(api: Map<String, ApiClass>, from: String, name: String): Pair<String, ApiMethod>? {
     var current: String? = from
@@ -633,7 +676,7 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                 property.getter == null -> "no getter"
                 kotlinName in reservedKotlinNames -> "reserved Kotlin name"
                 kotlinName in occupied -> "already on the hand-written wrapper"
-                property.type in apiScalarToKotlin.keys -> null
+                isValueType(property.type) -> null
                 property.type in knownObjectTypes && wrapperName(property.type) == null ->
                     "type ${property.type} has no wrapper yet"
                 // The same ownership gap [methodShapeBlocker] states for a return value — and a property read *is* a
@@ -904,6 +947,7 @@ fun callExpression(triple: String, writers: List<String>, returnType: String?, o
         "float" -> "EngineCall.double($arguments)"
         "String" -> "EngineCall.string($arguments)"
         "StringName" -> "EngineCall.stringName($arguments)"
+        in apiMathTypes -> "EngineCall.math(${mathKindOf(returnType!!)}, $arguments) as godot.scripting.$returnType"
         else -> {
             val wrapper = wrapperName(returnType)
             "EngineCall.objectIdOrNull($arguments)?.let { $wrapper().also { value -> value.instanceId = it } }"
@@ -945,7 +989,7 @@ fun renderProperty(property: GenProperty, extension: Boolean): String {
     val written = property.setter?.let { accessor ->
         // Every object property is declared nullable here, so its setter writes the NIL form the engine's own
         // `set_owner(null)` spelling reaches.
-        val writer = sArgFor(property.engineType, "value", property.engineType !in apiScalarToKotlin.keys)
+        val writer = sArgFor(property.engineType, "value", !isValueType(property.engineType))
         val arguments =
             triple("instanceId", accessor.first, accessor.second.name, accessor.second.hash, accessor.second.arguments.size) +
                 ", $writer"

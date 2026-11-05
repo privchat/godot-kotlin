@@ -135,6 +135,16 @@ internal object EngineCall {
         }
     }
 
+    /**
+     * P2-4 — a math struct answer, refused unless it is exactly [kind]. The Kotlin value comes back as `Any` and the
+     * generated call site casts it to the declared class, which [mathValue] always produces for that kind.
+     */
+    fun math(kind: MathKind, id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Any =
+        when (val answer = call(id, type, name, hash, declaredArgs, *args)) {
+            is SArg.Math -> if (answer.mathKind == kind) mathValue(kind, answer.components) else mismatch(type, name, kind.label, answer)
+            else -> mismatch(type, name, kind.label, answer)
+        }
+
     fun objectId(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Long =
         when (val answer = call(id, type, name, hash, declaredArgs, *args)) {
             is SArg.Object -> answer.instanceId

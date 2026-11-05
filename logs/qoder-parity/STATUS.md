@@ -12,6 +12,8 @@
 
 ## 当前批次
 
+**P2-4 数学结构体进引擎 API 生成面已闭合@2026-11-05（部署摘要 `c45e50b883f5c04c`）**：verify-coverage exit 0；check exit 0（64）；iOS exit 0（14）；Android exit 0（28）；export-macos/-release exit 0（各 14）。未推送。
+
 **P2-3 引擎 API 引用计数返回所有权已闭合@2026-11-05（部署摘要 `e6715821f225758f`）**：verify-coverage exit 0；check exit 0（64）；iOS exit 0（14）；Android exit 0（28）；export-macos/-release exit 0（各 14）。未推送。
 
 **P2-2 数学结构体第二批已闭合@2026-11-05（部署摘要 `c50e16fbb3e90b34`）**：verify-generator exit 0；check exit 0（64）；iOS exit 0（14）；Android exit 0（28）；export-macos/-release exit 0（各 14）。未推送。

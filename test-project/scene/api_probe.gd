@@ -434,6 +434,23 @@ func _ready() -> void:
 			"proc spent plus the nine the stale-hash diagnostic spent") % (slotsAfter.alloc - slotsBefore.alloc))
 	_check(_ledger("M"), "M", "a measured slot case escaped to the boundary")
 
+	# S (P2-4): generated engine members with math-struct arguments, returns and properties. The engine's own view
+	# of the label (read by GDScript) and Kotlin's read-back both have to show the values written.
+	var math := str(store.call("api_math"))
+	print("API_MATH=", math)
+	var math_label = host.get_node_or_null("ProbeMathLabel")
+	_check(math_label != null, "S", "api_math did not add its label")
+	if math_label != null:
+		_check(math_label.custom_minimum_size == Vector2(64, 16) and math_label.pivot_offset == Vector2(2.5, -1)
+				and math_label.modulate == Color(1, 0.5, 0.25, 0.75) and math_label.size == Vector2(120, 40), "S",
+			"the engine sees min=%s pivot=%s modulate=%s size=%s" % [math_label.custom_minimum_size,
+				math_label.pivot_offset, math_label.modulate, math_label.size])
+	_check(math == "min=Vector2(x=64.0, y=16.0) pivot=Vector2(x=2.5, y=-1.0) modulate=Color(r=1.0, g=0.5, b=0.25, a=0.75)"
+			+ " size=Vector2(x=120.0, y=40.0) rect=Rect2(position=Vector2(x=0.0, y=0.0), size=Vector2(x=120.0, y=40.0))"
+			+ " xf=Transform2D(x=Vector2(x=1.0, y=0.0), y=Vector2(x=0.0, y=1.0), origin=Vector2(x=0.0, y=0.0))", "S",
+		"Kotlin read back %s" % math)
+	_check(_ledger("S"), "S", "the math case escaped to the boundary")
+
 	# R (P2-3): a reference counted return from a generated call. `Resource.duplicate(owner)` hands back an owning
 	# wrapper — one reference, taken before the engine's returned Variant died — so the copy survives into a later
 	# frame, and releasing it is what frees it.
@@ -456,7 +473,7 @@ func _ready() -> void:
 
 	# L: give everything back and read the ledger at rest.
 	for who in ["ProbeTimer", "ProbeLabel", "ProbePanel", "branch", "ProbeWrongTimer", "ProbeObject",
-			"ProbeFlagTimer1", "ProbeFlagTimer2", "ProbeSlotLabel", "ProbeSlotTimer"]:
+			"ProbeFlagTimer1", "ProbeFlagTimer2", "ProbeSlotLabel", "ProbeSlotTimer", "ProbeMathLabel"]:
 		_free_child(who)
 	await get_tree().process_frame
 	var tail_before := _probe()
