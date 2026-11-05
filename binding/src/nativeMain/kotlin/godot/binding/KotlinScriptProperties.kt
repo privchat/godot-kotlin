@@ -76,6 +76,8 @@ internal class ScriptProperty(
     val elementClass: String = "",
     /** P5-23 — the declared node elements are nullable: an empty slot is accepted as a null element. */
     val elementNullable: Boolean = false,
+    /** P5-24 — the 1-based line of the `@Export` declaration in its `.kt`, or 0 when unknown. */
+    val line: Int = 0,
     /**
      * P3-2d/P3-2e — the *engine* class an incoming object is tested against. Defaults to [className]; a script-class
      * export publishes its global name (`KotlinItem`) as [className], which `ClassDB` does not know, so the generator

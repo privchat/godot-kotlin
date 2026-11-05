@@ -832,10 +832,20 @@ func _gui_phase() -> void:
 	if edited == null:
 		_gui_done()
 		return
-	await _gui_connect(edited)
-	await _gui_resource_picker(edited)
-	await _gui_node_picker(edited)
-	await _gui_array_rows(edited)
+	# The first editor start after a library change can still be scanning (and re-reading script classes) when the
+	# scene opens, and the editor may then reload the open scene: wait for the scan, and take the edited root afresh
+	# before each step so no step works on nodes a reload has replaced.
+	await _until(func(): return not fs.is_scanning(), 1200)
+	await _frames(30)
+	var first_root := get_editor_interface().get_edited_scene_root()
+	for step in [_gui_connect, _gui_resource_picker, _gui_node_picker, _gui_array_rows]:
+		await _until(func(): return not fs.is_scanning(), 1200)
+		var current_root := get_editor_interface().get_edited_scene_root()
+		if current_root != first_root:
+			print("EDITOR_GUI the edited scene was reloaded before ", step.get_method())
+			first_root = current_root
+		await step.call(current_root)
+	edited = get_editor_interface().get_edited_scene_root()
 	get_editor_interface().mark_scene_as_unsaved()
 	_check(get_editor_interface().save_scene() == OK, "saving the GUI scene failed")
 	# Close the tab: dev.py deletes the scene afterwards, and a layout whose current scene is gone makes the next
@@ -937,6 +947,33 @@ func _gui_connect(edited: Node) -> void:
 	_check(not connected.call(), "undo did not remove the connection")
 	history.redo()
 	_check(connected.call(), "redo did not restore the connection")
+	await _gui_goto_method(tree)
+
+# P5-24 — "go to method" on the Kotlin connection: activating its row in the Connections dock asks the script for
+# `get_member_line("kotlin_hit")` (`script_goto_method`) and opens the external editor there. The command is a marker
+# writer, so the file and line the developer's editor would get are read back and compared with the declaration.
+func _gui_goto_method(tree: Tree) -> void:
+	var marker := OS.get_environment("GODOT_KOTLIN_SHOT_DIR").path_join("editor-gui-goto.marker")
+	if FileAccess.file_exists(marker):
+		DirAccess.remove_absolute(marker)
+	var previous = ProjectSettings.get_setting("godot_kotlin/editor/external_command", [])
+	ProjectSettings.set_setting("godot_kotlin/editor/external_command",
+		["/bin/sh", "-c", "echo \"$0:$1:$2\" >> \"$3\"", "{file}", "{line}", "{col}", marker])
+	await _until(func(): return _tree_find(tree, func(item): return item.get_text(0).contains("kotlin_hit")) != null)
+	var row := _tree_find(tree, func(item): return item.get_text(0).contains("kotlin_hit"))
+	_check(row != null, "the Connections dock does not show the kotlin_hit connection")
+	if row != null:
+		await _click_tree_item(tree, row, true)
+		await _until(func(): return FileAccess.file_exists(marker), 300)
+		var opened := FileAccess.get_file_as_string(marker).strip_edges()
+		var declared := -1
+		var lines := FileAccess.get_file_as_string("res://scripts/export_holder.kt").split("\n")
+		for i in lines.size():
+			if lines[i].strip_edges().begins_with("fun kotlin_hit("):
+				declared = i + 1
+		print("EDITOR_GUI goto method opened=", opened, " declared_line=", declared)
+		_check(opened.ends_with("export_holder.kt:%d:1" % declared), "go to method opened %s, expected export_holder.kt:%d:1" % [opened, declared])
+	ProjectSettings.set_setting("godot_kotlin/editor/external_command", previous)
 
 func _inspector_property(path: String) -> EditorProperty:
 	for property in get_editor_interface().get_inspector().find_children("*", "EditorProperty", true, false):

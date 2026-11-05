@@ -1223,12 +1223,28 @@ private fun gdVirtualEmptyString(
     stringConstructInPlace(rRet, "")
 }
 
+/**
+ * P5-24 — `int _get_member_line(StringName member)`: the declaration line of a method, an exported property or a
+ * signal of this script's class, for the editor's "go to method" (`DocumentEditorContainer::script_goto_method`,
+ * editor/script/script_editor_plugin.cpp:3873-3880, used by the Connections dock). That consumer hands the answer to
+ * `ScriptEditor::edit` unchanged, whose line is 0-based (`EditorInterface::edit_script` passes `p_line - 1`), and our
+ * `_open_in_external_editor` adds the 1 back — so this answers the 0-based line and the developer's editor lands on
+ * the declaration itself. -1 for a name the class does not declare, as GDScript answers.
+ */
 private fun gdVirtualMemberLine(
     instance: GDExtensionClassInstancePtr?,
     args: CPointer<GDExtensionConstTypePtrVar>?,
     rRet: GDExtensionTypePtr?,
 ) {
-    rRet?.reinterpret<LongVar>()?.pointed?.value = -1L
+    val out = rRet?.reinterpret<LongVar>()?.pointed ?: return
+    out.value = -1L
+    val table = scriptClassOf(scriptState(instance)?.objectPtr) ?: return
+    val name = args?.get(0) ?: return
+    val line = table.lookup(name)?.line
+        ?: stringNameText(name)?.let { member ->
+            table.properties.firstOrNull { it.name == member }?.line ?: table.signals.firstOrNull { it.name == member }?.line
+        }
+    if (line != null && line > 0) out.value = (line - 1).toLong()
 }
 
 private fun gdVirtualReturnOk(

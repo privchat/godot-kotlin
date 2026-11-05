@@ -44,6 +44,7 @@ var failures := 0
 var lang = null
 var store = null
 var captured = null
+var gear = null
 var source_text := false
 var frame_line_b := -1
 var worker_frames := -1
@@ -76,6 +77,11 @@ func _ready() -> void:
 	add_child(store)
 	store.set("label", "captured")
 	store.set("count", 42)
+	store.set("trail", [3, 5, 8])
+	store.set("tags", {"hp": "full", "mode": "debug"})
+	gear = Resource.new()
+	gear.resource_name = "gear-item"
+	store.set("gear", gear)
 	print("DEBUGGER_STATE_BASE=", lang.probe_debug_state())
 
 	_case_empty()
@@ -149,9 +155,19 @@ func _case_frame() -> void:
 	_check(_local(trace, 0, "hook") is Callable, "B", "the Callable argument read back as %s" % str(_local(trace, 0, "hook")))
 	_check(_local(trace, 0, "note") == "borrowed", "B", "the String argument read back as %s" % str(_local(trace, 0, "note")))
 	_check(_local(trace, 0, "times") == 3, "B", "the Int argument read back as %s" % str(_local(trace, 0, "times")))
-	var members := [["label", "captured"], ["count", 42]]
+	var members := [["label", "captured"], ["count", 42], ["trail", [3, 5, 8]], ["tags", {"hp": "full", "mode": "debug"}],
+		["gear", gear]]
 	_check(trace.get_member_variable_count(0) == members.size(), "B",
 		"%d members for a script with %d @Export" % [trace.get_member_variable_count(0), members.size()])
+	# P5-24 — nested members arrive as the Variants the debugger front end expands: an Array with its elements, a
+	# Dictionary with its keys and values, the very Object the field holds (its own properties then readable).
+	var trail_value = trace.get_member_variable_value(0, 2)
+	_check(trail_value is Array and trail_value.size() == 3 and trail_value[2] == 8, "B", "the List member arrived as %s" % str(trail_value))
+	var tags_value = trace.get_member_variable_value(0, 3)
+	_check(tags_value is Dictionary and tags_value.get("mode") == "debug", "B", "the Map member arrived as %s" % str(tags_value))
+	var gear_value = trace.get_member_variable_value(0, 4)
+	_check(gear_value is Resource and gear_value == gear and gear_value.resource_name == "gear-item", "B",
+		"the object member arrived as %s" % str(gear_value))
 	for index in members.size():
 		_check(trace.get_member_variable_name(0, index) == members[index][0], "B",
 			"member %d is '%s'" % [index, trace.get_member_variable_name(0, index)])

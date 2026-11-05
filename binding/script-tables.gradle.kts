@@ -6009,6 +6009,9 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         if (property.elementNullable) {
             line("            elementNullable = true,")
         }
+        if (property.line > 0) {
+            line("            line = ${property.line},")
+        }
         if (shape.elementClass.isNotEmpty()) {
             line("            elementClass = \"${shape.elementClass}\",")
         }
@@ -6018,7 +6021,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
     line("    signals = listOf(")
     for (signal in script.signals) {
         val args = signal.arguments.joinToString(", ") { "ScriptArg(\"${it.name}\", ${types.getValue(it.type).variantEnum})" }
-        line("        ScriptSignal(\"${signal.name}\", listOf($args)),")
+        line("        ScriptSignal(\"${signal.name}\", listOf($args), line = ${signal.line}),")
     }
     line("    ),")
     line(")")

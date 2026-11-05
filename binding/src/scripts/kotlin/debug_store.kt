@@ -44,4 +44,13 @@ class DebugStore : GodotScript() {
         hook.callWith(note)
         error("debug-boom")
     }
+
+    // P5-24 — nested members for the debugger (matrix 5.5). Declared after the methods so the breakpoint lines the
+    // IDE check uses (:33-36, :43-46) do not move. The engine's debugger front end expands these from the Variants
+    // `_debug_get_stack_level_members` reports, the same way it expands a GDScript member.
+    @Export var trail: List<Long> = listOf()
+
+    @Export var tags: Map<String, String> = mapOf()
+
+    @Export var gear: godot.scripting.RefCounted? = null
 }

@@ -116,7 +116,12 @@ internal class ScriptMethod(
  * The only channel is `ScriptExtension`'s `_get_script_signal_list` / `_has_script_signal`
  * ([core/object/script_language_extension.h:150-160](file:///Users/brian/projects/MMORPG/godot/core/object/script_language_extension.h#L150)).
  */
-internal class ScriptSignal(val name: String, val arguments: List<ScriptArg> = emptyList())
+internal class ScriptSignal(
+    val name: String,
+    val arguments: List<ScriptArg> = emptyList(),
+    /** P5-24 — the 1-based line of the `@Signal` declaration in its `.kt`, or 0 when unknown. */
+    val line: Int = 0,
+)
 
 /**
  * What a dispatch meets when it looks a name up *with* the argument count the call carried.

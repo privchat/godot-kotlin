@@ -1,0 +1,4 @@
+Build and deployment verified: 371527e68cdd5e1e
+editor-gui: passed (Connections dock, KotlinItem picker, CharacterBody2D picker)
+editor-gui-run: passed
+verify-editor-gui: connected and assigned through the editor GUI, saved, and run
