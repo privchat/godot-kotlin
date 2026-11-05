@@ -68,6 +68,17 @@ class SignalArgs internal constructor(internal val values: List<SArg>) {
     fun vector3(index: Int): Vector3 = math(index, godot.binding.MathKind.VECTOR3).let { Vector3(it[0], it[1], it[2]) }
     fun rect2(index: Int): Rect2 = math(index, godot.binding.MathKind.RECT2).let { Rect2(it[0], it[1], it[2], it[3]) }
     fun color(index: Int): Color = math(index, godot.binding.MathKind.COLOR).let { Color(it[0], it[1], it[2], it[3]) }
+    fun vector3i(index: Int): Vector3i = with(godot.binding.MathMarshallingAccess) { math(index, godot.binding.MathKind.VECTOR3I).asVector3i() }
+    fun vector4(index: Int): Vector4 = with(godot.binding.MathMarshallingAccess) { math(index, godot.binding.MathKind.VECTOR4).asVector4() }
+    fun vector4i(index: Int): Vector4i = with(godot.binding.MathMarshallingAccess) { math(index, godot.binding.MathKind.VECTOR4I).asVector4i() }
+    fun rect2i(index: Int): Rect2i = with(godot.binding.MathMarshallingAccess) { math(index, godot.binding.MathKind.RECT2I).asRect2i() }
+    fun quaternion(index: Int): Quaternion = with(godot.binding.MathMarshallingAccess) { math(index, godot.binding.MathKind.QUATERNION).asQuaternion() }
+    fun plane(index: Int): Plane = with(godot.binding.MathMarshallingAccess) { math(index, godot.binding.MathKind.PLANE).asPlane() }
+    fun aabb(index: Int): AABB = with(godot.binding.MathMarshallingAccess) { math(index, godot.binding.MathKind.AABB).asAABB() }
+    fun transform2D(index: Int): Transform2D = with(godot.binding.MathMarshallingAccess) { math(index, godot.binding.MathKind.TRANSFORM2D).asTransform2D() }
+    fun basis(index: Int): Basis = with(godot.binding.MathMarshallingAccess) { math(index, godot.binding.MathKind.BASIS).asBasis() }
+    fun transform3D(index: Int): Transform3D = with(godot.binding.MathMarshallingAccess) { math(index, godot.binding.MathKind.TRANSFORM3D).asTransform3D() }
+    fun projection(index: Int): Projection = with(godot.binding.MathMarshallingAccess) { math(index, godot.binding.MathKind.PROJECTION).asProjection() }
 
     fun boolean(index: Int): Boolean {
         val argument = values.getOrNull(index)

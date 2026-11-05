@@ -12,6 +12,8 @@
 
 ## 当前批次
 
+**P2-2 数学结构体第二批已闭合@2026-11-05（部署摘要 `c50e16fbb3e90b34`）**：verify-generator exit 0；check exit 0（64）；iOS exit 0（14）；Android exit 0（28）；export-macos/-release exit 0（各 14）。未推送。
+
 **P2-1 数学结构体第一批已闭合@2026-11-05（部署摘要 `049f95014dd7e49b`）**：verify-generator exit 0；check exit 0（64）；iOS exit 0（14）；Android exit 0（28）；export-macos/-release exit 0（各 14，诊断 50/13）。未推送。
 
 **P1-12 路径生命周期回归已闭合@2026-11-05**：verify-path-lifecycle exit 0；check exit 0（63）；恢复后部署摘要 `0bead7ecf6889ad3` 不变。未推送。

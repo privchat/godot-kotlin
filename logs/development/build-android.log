@@ -30,7 +30,7 @@ verifyEngineApi: 24 hand-written method hashes match the pinned 4.8-beta2 dump
 > Task :linkReleaseSharedAndroidNativeArm64 UP-TO-DATE
 > Task :deployReleaseAndroid UP-TO-DATE
 
-BUILD SUCCESSFUL in 850ms
+BUILD SUCCESSFUL in 944ms
 21 actionable tasks: 3 executed, 18 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
 DEVELOPMENT_EXIT_CODE=0

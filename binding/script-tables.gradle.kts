@@ -185,6 +185,18 @@ val engineTypes = mapOf(
     "Vector3" to EngineType("GDEXTENSION_VARIANT_TYPE_VECTOR3", "Vector3Value", "vector3Arg", "returnVector3", true),
     "Rect2" to EngineType("GDEXTENSION_VARIANT_TYPE_RECT2", "Rect2Value", "rect2Arg", "returnRect2", true),
     "Color" to EngineType("GDEXTENSION_VARIANT_TYPE_COLOR", "ColorValue", "colorArg", "returnColor", true),
+    // P2-2 — the second batch, same codec.
+    "Vector3i" to EngineType("GDEXTENSION_VARIANT_TYPE_VECTOR3I", "Vector3iValue", "vector3iArg", "returnVector3i", true),
+    "Vector4" to EngineType("GDEXTENSION_VARIANT_TYPE_VECTOR4", "Vector4Value", "vector4Arg", "returnVector4", true),
+    "Vector4i" to EngineType("GDEXTENSION_VARIANT_TYPE_VECTOR4I", "Vector4iValue", "vector4iArg", "returnVector4i", true),
+    "Rect2i" to EngineType("GDEXTENSION_VARIANT_TYPE_RECT2I", "Rect2iValue", "rect2iArg", "returnRect2i", true),
+    "Quaternion" to EngineType("GDEXTENSION_VARIANT_TYPE_QUATERNION", "QuaternionValue", "quaternionArg", "returnQuaternion", true),
+    "Plane" to EngineType("GDEXTENSION_VARIANT_TYPE_PLANE", "PlaneValue", "planeArg", "returnPlane", true),
+    "AABB" to EngineType("GDEXTENSION_VARIANT_TYPE_AABB", "AABBValue", "aabbArg", "returnAABB", true),
+    "Transform2D" to EngineType("GDEXTENSION_VARIANT_TYPE_TRANSFORM2D", "Transform2DValue", "transform2DArg", "returnTransform2D", true),
+    "Basis" to EngineType("GDEXTENSION_VARIANT_TYPE_BASIS", "BasisValue", "basisArg", "returnBasis", true),
+    "Transform3D" to EngineType("GDEXTENSION_VARIANT_TYPE_TRANSFORM3D", "Transform3DValue", "transform3DArg", "returnTransform3D", true),
+    "Projection" to EngineType("GDEXTENSION_VARIANT_TYPE_PROJECTION", "ProjectionValue", "projectionArg", "returnProjection", true),
     "Long" to EngineType("GDEXTENSION_VARIANT_TYPE_INT", "IntValue", "longArg", "returnLong", true),
     "Double" to EngineType("GDEXTENSION_VARIANT_TYPE_FLOAT", "FloatValue", "doubleArg", "returnDouble", true),
     "Boolean" to EngineType("GDEXTENSION_VARIANT_TYPE_BOOL", "BoolValue", "boolArg", "returnBoolean", true),
@@ -476,7 +488,7 @@ fun overlappingArity(left: ParsedMethod, right: ParsedMethod): Int =
  */
 val signalArgumentTypes =
     setOf("Long", "Double", "Boolean", "String", "StringName", "Node", "Node2D", "RefCounted", "GodotObject",
-        "Vector2", "Vector2i", "Vector3", "Rect2", "Color")
+        "Vector2", "Vector2i", "Vector3", "Rect2", "Color", "Vector3i", "Vector4", "Vector4i", "Rect2i", "Quaternion", "Plane", "AABB", "Transform2D", "Basis", "Transform3D", "Projection")
 val MAX_SIGNAL_ARGUMENTS = 4
 val supportedSignalTypes = signalArgumentTypes.joinToString("/")
 
@@ -582,6 +594,17 @@ val mathTypes = mapOf(
     "Vector3" to MathLiteral(3, 3, false),
     "Rect2" to MathLiteral(4, 4, false),
     "Color" to MathLiteral(3, 4, false),
+    "Vector3i" to MathLiteral(3, 3, true),
+    "Vector4" to MathLiteral(4, 4, false),
+    "Vector4i" to MathLiteral(4, 4, true),
+    "Rect2i" to MathLiteral(4, 4, true),
+    "Quaternion" to MathLiteral(4, 4, false),
+    "Plane" to MathLiteral(4, 4, false),
+    "AABB" to MathLiteral(6, 6, false),
+    "Transform2D" to MathLiteral(6, 6, false),
+    "Basis" to MathLiteral(9, 9, false),
+    "Transform3D" to MathLiteral(12, 12, false),
+    "Projection" to MathLiteral(16, 16, false),
 )
 val objectExportTypes = setOf("Node", "Node2D", "RefCounted")
 

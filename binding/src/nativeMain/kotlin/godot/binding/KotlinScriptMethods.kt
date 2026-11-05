@@ -1016,6 +1016,17 @@ internal class ScriptCallFrame(
     fun vector3Arg(index: Int): godot.scripting.Vector3? = mathArg(index, MathKind.VECTOR3)?.toVector3()
     fun rect2Arg(index: Int): godot.scripting.Rect2? = mathArg(index, MathKind.RECT2)?.toRect2()
     fun colorArg(index: Int): godot.scripting.Color? = mathArg(index, MathKind.COLOR)?.toColor()
+    fun vector3iArg(index: Int): godot.scripting.Vector3i? = mathArg(index, MathKind.VECTOR3I)?.toVector3i()
+    fun vector4Arg(index: Int): godot.scripting.Vector4? = mathArg(index, MathKind.VECTOR4)?.toVector4()
+    fun vector4iArg(index: Int): godot.scripting.Vector4i? = mathArg(index, MathKind.VECTOR4I)?.toVector4i()
+    fun rect2iArg(index: Int): godot.scripting.Rect2i? = mathArg(index, MathKind.RECT2I)?.toRect2i()
+    fun quaternionArg(index: Int): godot.scripting.Quaternion? = mathArg(index, MathKind.QUATERNION)?.toQuaternion()
+    fun planeArg(index: Int): godot.scripting.Plane? = mathArg(index, MathKind.PLANE)?.toPlane()
+    fun aabbArg(index: Int): godot.scripting.AABB? = mathArg(index, MathKind.AABB)?.toAABB()
+    fun transform2DArg(index: Int): godot.scripting.Transform2D? = mathArg(index, MathKind.TRANSFORM2D)?.toTransform2D()
+    fun basisArg(index: Int): godot.scripting.Basis? = mathArg(index, MathKind.BASIS)?.toBasis()
+    fun transform3DArg(index: Int): godot.scripting.Transform3D? = mathArg(index, MathKind.TRANSFORM3D)?.toTransform3D()
+    fun projectionArg(index: Int): godot.scripting.Projection? = mathArg(index, MathKind.PROJECTION)?.toProjection()
 
     private fun returnMath(value: Any) {
         val (kind, components) = mathComponents(value) ?: run {
@@ -1032,6 +1043,17 @@ internal class ScriptCallFrame(
     fun returnVector3(value: godot.scripting.Vector3) = returnMath(value)
     fun returnRect2(value: godot.scripting.Rect2) = returnMath(value)
     fun returnColor(value: godot.scripting.Color) = returnMath(value)
+    fun returnVector3i(value: godot.scripting.Vector3i) = returnMath(value)
+    fun returnVector4(value: godot.scripting.Vector4) = returnMath(value)
+    fun returnVector4i(value: godot.scripting.Vector4i) = returnMath(value)
+    fun returnRect2i(value: godot.scripting.Rect2i) = returnMath(value)
+    fun returnQuaternion(value: godot.scripting.Quaternion) = returnMath(value)
+    fun returnPlane(value: godot.scripting.Plane) = returnMath(value)
+    fun returnAABB(value: godot.scripting.AABB) = returnMath(value)
+    fun returnTransform2D(value: godot.scripting.Transform2D) = returnMath(value)
+    fun returnBasis(value: godot.scripting.Basis) = returnMath(value)
+    fun returnTransform3D(value: godot.scripting.Transform3D) = returnMath(value)
+    fun returnProjection(value: godot.scripting.Projection) = returnMath(value)
 
     fun returnLong(value: Long) {
         variantWriteInt(rReturn, value)

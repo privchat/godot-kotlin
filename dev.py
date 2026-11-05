@@ -1226,6 +1226,17 @@ CASE_REFUSALS = [
      "    @Export var at: Vector2i = Vector2i(1 + 1, 2)\n"
      "}\n",
      "the arguments are literals separated by commas"),
+    # P2-2 — the same literal rule for the structured kinds.
+    ("math-default-basis-arity",
+     "class TmpMathDefaultBasisArity : GodotScript() {\n"
+     "    @Export var turn: Basis = Basis(1.0, 0.0, 0.0, 0.0, 1.0, 0.0)\n"
+     "}\n",
+     "must be `Basis(…)` with 9 decimal literal(s) — 6 given"),
+    ("math-default-int-kind-decimal",
+     "class TmpMathDefaultIntKindDecimal : GodotScript() {\n"
+     "    @Export var cell: Vector3i = Vector3i(1.0, 2, 3)\n"
+     "}\n",
+     "`1.0` is not a plain integer literal"),
     ("math-parameter-default",
      "class TmpMathParameterDefault : GodotScript() {\n"
      "    fun kotlin_move(by: Vector2 = Vector2(0.0, 0.0)): Long = 1L\n"
@@ -1888,6 +1899,8 @@ CASE_ACCEPTED_MATH = (
       "    @Export var d: Rect2 = Rect2(0.0, 0.0, 1.0, 1.0)\n"
       "    @Export var e: Color = Color(1.0, 0.0, 0.0)\n"
       "    @Export var f: Color = Color(0.0, 0.0, 0.0, 0.5)\n"
+      "    @Export var g: Transform3D = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0)\n"
+      "    @Export var h: Rect2i = Rect2i(0, 0, -1, 2)\n"
       "\n"
       "    fun kotlin_all(a: Vector2, b: Vector2i, c: Vector3, d: Rect2): Color = e\n"
       "\n"
@@ -1895,7 +1908,7 @@ CASE_ACCEPTED_MATH = (
       "\n"
       "    fun kotlin_state(): String = \"ok\"\n"
       "}\n")],
-    "TmpAcceptedMath(3 methods, 6 properties)",
+    "TmpAcceptedMath(3 methods, 8 properties)",
 )
 
 # P1-11's positive control: a file holding a script class *and* ordinary generic Kotlin beside it — a generic class with

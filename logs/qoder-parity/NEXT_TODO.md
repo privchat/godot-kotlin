@@ -75,7 +75,8 @@
 
 - [ ] 数学和Variant族：Vector2/2i/3/3i/4/4i、Rect2、Color、Quaternion、Basis、Transform2D/3D、Projection、Plane/AABB、RID、NodePath、Packed数组等，覆盖方法参数/返回、属性和信号；尺寸/精度按ABI验证。double构建拒绝分支真实执行，或实现正确支持。
   - [x] **数学结构体第一批（P2-1）**（已闭合@2026-11-05，部署摘要 `049f95014dd7e49b`）：Vector2/Vector2i/Vector3/Rect2/Color 在参数/返回/导出/信号双向全通道，`math_probe` 进 PROBES，三端 Debug/Release 全绿。
-  - [ ] 第二批：Transform2D/Transform3D/Basis/Quaternion/Plane/AABB/Projection/Vector4/Vector3i/Rect2i/RID/NodePath/Packed 数组；数学类型容器元素与参数默认值。
+  - [x] **数学结构体第二批（P2-2）**（已闭合@2026-11-05，部署摘要 `c50e16fbb3e90b34`）：11 种，Basis 按列呈现并与 GDScript 运算对照，三端 Debug/Release 全绿。
+  - [ ] RID/NodePath/Packed 数组；数学类型容器元素（`List<Vector2>`）与参数默认值；引擎 API 生成面上的数学参数。
 - [ ] 正确的Resource/RefCounted返回所有权：返回Variant销毁前取得有效凭证；duplicate()/加载新资源后跨帧仍活，释放/换装归还。不可把“跳过资源返回”当最终完成。
 - [ ] Variant、StringName/Callable/Signal值、枚举/bitfield、可空对象、嵌套与类型化容器；Callable容器/导出需对应借用留存/销毁规则。List/Map快照与变更语义写明并测，不冒充共享可变引擎容器。
 - [ ] API生成扩到全部目标ClassDB面：继承、属性、方法、信号、虚方法、静态方法、单例、默认参数、枚举/常量；按输入逐成员报告差额，不用少数代表类声明全覆盖。

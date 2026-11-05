@@ -603,6 +603,26 @@
       "tmp_math_default_computed.kt"
     ]
   },
+  "math-default-basis-arity": {
+    "file": "tmp_math_default_basis_arity.kt",
+    "line": 8,
+    "phrase": "must be `Basis(\u2026)` with 9 decimal literal(s) \u2014 6 given",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_math_default_basis_arity.kt"
+    ]
+  },
+  "math-default-int-kind-decimal": {
+    "file": "tmp_math_default_int_kind_decimal.kt",
+    "line": 8,
+    "phrase": "`1.0` is not a plain integer literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_math_default_int_kind_decimal.kt"
+    ]
+  },
   "math-parameter-default": {
     "file": "tmp_math_parameter_default.kt",
     "line": 8,

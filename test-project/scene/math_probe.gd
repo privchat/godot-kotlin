@@ -72,6 +72,8 @@ func _ready() -> void:
 	_check(heard == "VECTOR3|RECT2|COLOR Vector3(x=1.0, y=-2.0, z=0.5) Rect2(position=Vector2(x=1.0, y=2.0), size=Vector2(x=3.0, y=4.0)) Color(r=0.25, g=0.5, b=0.75, a=1.0)",
 		"D", "the closure heard %s" % heard)
 
+	_second_batch()
+
 	# E: the wrong struct is refused at its index, not converted. One engine line, which dev.py whitelists.
 	_refuse_wrong_kind()
 	var tail := _probe()
@@ -80,6 +82,57 @@ func _ready() -> void:
 	store.queue_free()
 	await get_tree().process_frame
 	_finish()
+
+# F/G (P2-2): the second batch. Every value is float32-exact; the transforms are compared against GDScript's own
+# operator on the same inputs, so a column/row mix-up in the codec shows up as a different vector.
+func _second_batch() -> void:
+	_check(store.call("kotlin_echo_vector3i", Vector3i(1, -2, 3)) == Vector3i(2, -1, 4), "F", "Vector3i round trip")
+	_check(store.call("kotlin_echo_vector4", Vector4(1, 2, 3, 4)) == Vector4(4, 3, 2, 1), "F", "Vector4 round trip")
+	_check(store.call("kotlin_echo_vector4i", Vector4i(1, 2, 3, 4)) == Vector4i(4, 3, 2, 1), "F", "Vector4i round trip")
+	_check(store.call("kotlin_echo_rect2i", Rect2i(1, 2, 3, 4)) == 12, "F", "Rect2i area")
+	_check(store.call("kotlin_echo_quaternion", Quaternion(0.5, -0.5, 0.25, 0.75)) == Quaternion(-0.5, 0.5, -0.25, 0.75), "F", "Quaternion round trip")
+	_check(is_equal_approx(store.call("kotlin_plane_distance", Plane(Vector3(0, 1, 0), 2), Vector3(5, 7, -1)), 5.0), "F", "Plane distance")
+	_check(is_equal_approx(store.call("kotlin_echo_aabb", AABB(Vector3(1, 2, 3), Vector3(2, 3, 4))), 24.0), "F", "AABB volume")
+	var t2 := Transform2D(Vector2(0, 1), Vector2(-1, 0), Vector2(5, -3))
+	var p2 := Vector2(2, 0.5)
+	var k2 = store.call("kotlin_xform2", t2, p2)
+	_check(k2 == t2 * p2, "F", "Transform2D xform: Kotlin %s, GDScript %s" % [str(k2), str(t2 * p2)])
+	var b := Basis(Vector3(0, 1, 0), Vector3(-1, 0, 0), Vector3(0, 0, 2))
+	var v := Vector3(1, 2, 3)
+	var kb = store.call("kotlin_basis", b, v)
+	_check(kb == b * v, "F", "Basis xform: Kotlin %s, GDScript %s (a row/column mix-up answers the transpose)" % [str(kb), str(b * v)])
+	_check(store.call("kotlin_echo_basis", b) == b, "F", "Basis round trip answered %s" % str(store.call("kotlin_echo_basis", b)))
+	var t3 := Transform3D(b, Vector3(1, -2, 0.5))
+	var k3 = store.call("kotlin_xform3", t3, v)
+	_check(k3 == t3 * v, "F", "Transform3D xform: Kotlin %s, GDScript %s" % [str(k3), str(t3 * v)])
+	_check(store.call("kotlin_echo_transform3d", t3) == t3, "F", "Transform3D round trip")
+	var proj := Projection(Vector4(1, 2, 3, 4), Vector4(5, 6, 7, 8), Vector4(9, 10, 11, 12), Vector4(13, 14, 15, 16))
+	_check(store.call("kotlin_echo_projection", proj) == proj, "F", "Projection round trip")
+
+	var expected := {"grid": [TYPE_VECTOR3I, Vector3i(1, -2, 3)], "quad": [TYPE_VECTOR4, Vector4(1, 2, 3, 4)],
+		"quadi": [TYPE_VECTOR4I, Vector4i(-1, 0, 1, 2)], "tile": [TYPE_RECT2I, Rect2i(0, 0, 16, 8)],
+		"spin": [TYPE_QUATERNION, Quaternion(0, 0, 0, 1)], "ground": [TYPE_PLANE, Plane(Vector3(0, 1, 0), 2)],
+		"box": [TYPE_AABB, AABB(Vector3(0, 0, 0), Vector3(1, 2, 3))],
+		"place2": [TYPE_TRANSFORM2D, Transform2D(Vector2(1, 0), Vector2(0, 1), Vector2(5, -3))],
+		"turn": [TYPE_BASIS, Basis(Vector3(0, 1, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1))],
+		"place3": [TYPE_TRANSFORM3D, Transform3D(Basis.IDENTITY, Vector3(1, 2, 3))],
+		"lens": [TYPE_PROJECTION, Projection.IDENTITY]}
+	var listed := {}
+	for entry in store.get_property_list():
+		listed[str(entry["name"])] = entry
+	for name in expected:
+		var want = expected[name]
+		_check(listed.has(name) and int(listed[name]["type"]) == want[0], "G", "%s is listed as %s" % [name, str(listed.get(name))])
+		_check(store.get(name) == want[1], "G", "%s reads %s, expected %s" % [name, str(store.get(name)), str(want[1])])
+		_check(store.property_get_revert(name) == want[1], "G", "%s reverts to %s" % [name, str(store.property_get_revert(name))])
+	store.set("turn", b)
+	_check(store.get("turn") == b, "G", "a Basis write read back as %s" % str(store.get("turn")))
+	var placed := []
+	store.connect("placed", func(at, box, spin): placed.append([at, box, spin]))
+	store.call("kotlin_emit_placed")
+	_check(placed.size() == 1 and placed[0][0] == Transform3D(Basis.IDENTITY, Vector3(1, 2, 3))
+			and placed[0][1] == AABB(Vector3(0, 0, 0), Vector3(1, 2, 3)) and placed[0][2] == Quaternion(0, 0, 0, 1), "G",
+		"the placed signal delivered %s" % str(placed))
 
 func _refuse_wrong_kind() -> void:
 	var before := _probe()

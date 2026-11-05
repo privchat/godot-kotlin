@@ -36,3 +36,90 @@ data class Color(val r: Double, val g: Double, val b: Double, val a: Double = 1.
     fun lerp(to: Color, weight: Double) =
         Color(r + (to.r - r) * weight, g + (to.g - g) * weight, b + (to.b - b) * weight, a + (to.a - a) * weight)
 }
+
+// P2-2 — the second batch, same rules. The structured types keep Godot's own member shape (columns, rows, basis +
+// origin) and add a flat-component constructor, which is the spelling an `@Export` default is written in and the
+// order the engine stores the components in.
+
+/** Engine `Vector3i`: three int32 components. */
+data class Vector3i(val x: Int, val y: Int, val z: Int) {
+    operator fun plus(other: Vector3i) = Vector3i(x + other.x, y + other.y, z + other.z)
+}
+
+/** Engine `Vector4`: four real_t components. */
+data class Vector4(val x: Double, val y: Double, val z: Double, val w: Double)
+
+/** Engine `Vector4i`: four int32 components. */
+data class Vector4i(val x: Int, val y: Int, val z: Int, val w: Int)
+
+/** Engine `Rect2i`: an int32 position and size. */
+data class Rect2i(val position: Vector2i, val size: Vector2i) {
+    constructor(x: Int, y: Int, width: Int, height: Int) : this(Vector2i(x, y), Vector2i(width, height))
+
+    val area: Int get() = size.x * size.y
+}
+
+/** Engine `Quaternion`: x, y, z, w; the identity is `Quaternion(0.0, 0.0, 0.0, 1.0)`. */
+data class Quaternion(val x: Double, val y: Double, val z: Double, val w: Double)
+
+/** Engine `Plane`: a normal and the distance `d` along it. */
+data class Plane(val normal: Vector3, val d: Double) {
+    constructor(a: Double, b: Double, c: Double, d: Double) : this(Vector3(a, b, c), d)
+
+    fun distanceTo(point: Vector3): Double = normal.dot(point) - d
+}
+
+/** Engine `AABB`: a position and a size. */
+data class AABB(val position: Vector3, val size: Vector3) {
+    constructor(x: Double, y: Double, z: Double, width: Double, height: Double, depth: Double) :
+        this(Vector3(x, y, z), Vector3(width, height, depth))
+
+    val volume: Double get() = size.x * size.y * size.z
+}
+
+/** Engine `Transform2D`: the `x` and `y` axis columns and the `origin`, as Godot stores them. */
+data class Transform2D(val x: Vector2, val y: Vector2, val origin: Vector2) {
+    constructor(xx: Double, xy: Double, yx: Double, yy: Double, ox: Double, oy: Double) :
+        this(Vector2(xx, xy), Vector2(yx, yy), Vector2(ox, oy))
+
+    /** `Transform2D.xform`: `x * p.x + y * p.y + origin`. */
+    fun xform(point: Vector2): Vector2 = x * point.x + y * point.y + origin
+}
+
+/**
+ * Engine `Basis`, as GDScript and C# present it: `x`, `y`, `z` are the three **axis columns** —
+ * `Basis(Vector3(1, 0, 0), …)` means the same matrix in all three languages. The engine stores rows
+ * (`Basis::rows`, core/math/basis.h:41); the transpose happens once, in the codec, never in user code.
+ */
+data class Basis(val x: Vector3, val y: Vector3, val z: Vector3) {
+    constructor(
+        xx: Double, xy: Double, xz: Double,
+        yx: Double, yy: Double, yz: Double,
+        zx: Double, zy: Double, zz: Double,
+    ) : this(Vector3(xx, xy, xz), Vector3(yx, yy, yz), Vector3(zx, zy, zz))
+
+    /** `Basis.xform`: `x * v.x + y * v.y + z * v.z`. */
+    fun xform(v: Vector3): Vector3 = x * v.x + y * v.y + z * v.z
+}
+
+/** Engine `Transform3D`: a basis and an origin. */
+data class Transform3D(val basis: Basis, val origin: Vector3) {
+    constructor(
+        xx: Double, xy: Double, xz: Double,
+        yx: Double, yy: Double, yz: Double,
+        zx: Double, zy: Double, zz: Double,
+        ox: Double, oy: Double, oz: Double,
+    ) : this(Basis(xx, xy, xz, yx, yy, yz, zx, zy, zz), Vector3(ox, oy, oz))
+
+    fun xform(v: Vector3): Vector3 = basis.xform(v) + origin
+}
+
+/** Engine `Projection`: four Vector4 columns, as Godot stores them (`Projection::columns`). */
+data class Projection(val x: Vector4, val y: Vector4, val z: Vector4, val w: Vector4) {
+    constructor(
+        xx: Double, xy: Double, xz: Double, xw: Double,
+        yx: Double, yy: Double, yz: Double, yw: Double,
+        zx: Double, zy: Double, zz: Double, zw: Double,
+        wx: Double, wy: Double, wz: Double, ww: Double,
+    ) : this(Vector4(xx, xy, xz, xw), Vector4(yx, yy, yz, yw), Vector4(zx, zy, zz, zw), Vector4(wx, wy, wz, ww))
+}
