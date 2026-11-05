@@ -478,7 +478,10 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
                        # P5-14 — group H hands an ordinal the enum lacks; the refusal names the INT it expected.
                        r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_next_stance': Cannot convert argument 1 from int to int",
                        # P5-30 — group H hands kotlin_int_math an INT outside Int's range.
-                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_int_math': Cannot convert argument 1 from int to int"],
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_int_math': Cannot convert argument 1 from int to int",
+                       # Matrix 2.6 — group H hands Short/Byte parameters an INT outside their range.
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_short_sum': Cannot convert argument 1 from int to int",
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_byte_negate': Cannot convert argument 1 from int to int"],
         "phase1b": [r"Cannot get class 'NativeNode2D'", r"Class 'NativeNode2D' can only be instantiated by editor", r"Class type: 'NativeNode2D' is not instantiable"],
         "phase1c": [r"A script language with extension 'kt' is already registered"],
         "phase1f": [r"No loader found for resource: res://scripts/player\.kt", r"Error loading resource: 'res://scripts/player\.kt'"],
@@ -1165,12 +1168,18 @@ CASE_REFUSALS = [
      "    fun kotlin_rows(grid: List<List<Long>>): Long = 1L\n"
      "}\n",
      "parameter `grid: List<List<Long>>` of `kotlin_rows` needs a supported type"),
-    # P5-30 — `Int`/`Float` cross now (range-checked, narrowed); a 16-bit `Short` still has no boundary rule.
-    ("short-parameter",
-     "class TmpShortParameter : GodotScript() {\n"
-     "    fun kotlin_count(n: Short): Long = 1L\n"
+    # P5-30/matrix 2.6 — `Int`/`Float`/`Short`/`Byte` cross (range-checked, narrowed); a default that does not fit
+    # the declared width is refused at the declaration rather than left to the compiler.
+    ("byte-default-out-of-range",
+     "class TmpByteDefault : GodotScript() {\n"
+     "    @Export var flags: Byte = 300\n"
      "}\n",
-     "parameter `n: Short` of `kotlin_count` needs a supported type"),
+     "exported default `300` for `flags` must be Byte literal in range"),
+    ("short-parameter-default-out-of-range",
+     "class TmpShortParameterDefault : GodotScript() {\n"
+     "    fun kotlin_count(n: Short = 40000): Long = 1L\n"
+     "}\n",
+     "must be Short literal in range"),
     # P1-5 — `vararg` is accepted for the four value element types and refused, each for a reason of its own, on the
     # shapes the boundary cannot serve. A single blanket "varargs are outside the subset" message used to cover all
     # of these and the two accepted ones in CASE_ACCEPTED_VARARGS alike.
@@ -4350,7 +4359,7 @@ RELEASE_ERROR_LINES = {
     "game_probe": 0,
     "scene_change_probe": 0,
     # P3-2c: the deliberate wrong-class `callv` in case B (Object::callv's ERR_FAIL_V_MSG, core/object/object.cpp).
-    "base_probe": 8,
+    "base_probe": 10,
     "thread_signal_probe": 0,
     "lifecycle_probe": 0,
     "container_export_probe": 0,

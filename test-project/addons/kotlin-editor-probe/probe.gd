@@ -428,13 +428,13 @@ func _build_loop() -> void:
 	ProjectSettings.set_setting("godot_kotlin/editor/external_command",
 		["/bin/sh", "-c", "echo \"$0:$1:$2\" >> \"$3\"", "{file}", "{line}", "{col}", opened_log])
 	var before := _deployed_digest()
-	# 1 — a generator refusal: a `Short` parameter, line 6.
-	var source := _write_probe_source(panel, "package test.project\n\nimport godot.scripting.GodotScript\n\nclass TmpBuildProbe : GodotScript() {\n    fun kotlin_bad(count: Short): Long = 1L\n    fun kotlin_state(): String = \"x\"\n}\n")
+	# 1 — a generator refusal: a `Char` parameter (no engine type carries a UTF-16 unit), line 6.
+	var source := _write_probe_source(panel, "package test.project\n\nimport godot.scripting.GodotScript\n\nclass TmpBuildProbe : GodotScript() {\n    fun kotlin_bad(count: Char): Long = 1L\n    fun kotlin_state(): String = \"x\"\n}\n")
 	var first: Array = await _run_build(panel)
 	var errs: Array = first[1] if first.size() > 1 else []
 	print("EDITOR_BUILD_GENERATOR ok=", first[0] if first.size() > 0 else "?", " errors=", errs)
 	_check(first.size() > 1 and first[0] == false, "a refused script built successfully")
-	_check(errs.any(func(e): return e["file"] == BUILD_PROBE_FILE and e["line"] == 6 and str(e["message"]).contains("Short")),
+	_check(errs.any(func(e): return e["file"] == BUILD_PROBE_FILE and e["line"] == 6 and str(e["message"]).contains("Char")),
 		"the generator error is not listed at %s:6: %s" % [BUILD_PROBE_FILE, str(errs)])
 	_check(_deployed_digest() == before, "a failed build changed the deployed library")
 	_check(panel.items.item_count == errs.size() and panel.items.item_count > 0, "the panel lists %d rows for %d errors" % [panel.items.item_count, errs.size()])

@@ -211,6 +211,10 @@ val engineTypes = mapOf(
     // the export read/write/default are spelled per type below ([narrowScalar]).
     "Int" to EngineType("GDEXTENSION_VARIANT_TYPE_INT", null, "intArg", "returnInt", true),
     "Float" to EngineType("GDEXTENSION_VARIANT_TYPE_FLOAT", null, "floatArg", "returnFloat", true),
+    // Matrix 2.6 — `Short`/`Byte`, as C#'s `short`/`sbyte`: P5-30's `Int` rule at a narrower width (an INT outside
+    // the type's range is refused, never truncated).
+    "Short" to EngineType("GDEXTENSION_VARIANT_TYPE_INT", null, "shortArg", "returnShort", true),
+    "Byte" to EngineType("GDEXTENSION_VARIANT_TYPE_INT", null, "byteArg", "returnByte", true),
     "Double" to EngineType("GDEXTENSION_VARIANT_TYPE_FLOAT", "FloatValue", "doubleArg", "returnDouble", true),
     "Boolean" to EngineType("GDEXTENSION_VARIANT_TYPE_BOOL", "BoolValue", "boolArg", "returnBoolean", true),
     "String" to EngineType("GDEXTENSION_VARIANT_TYPE_STRING", "StringValue", "stringArg", "returnString", true),
@@ -688,8 +692,22 @@ fun scriptEnumType(type: String): EngineType? = scriptEnumIndex[type]?.let { ref
 
 fun isScriptEnum(type: String): Boolean = type in scriptEnumIndex
 
-/** P5-30 — `Int`/`Float`: carried as the engine's INT/FLOAT, narrowed on the Kotlin side. */
-fun narrowScalar(type: String): Boolean = type == "Int" || type == "Float"
+/** P5-30 — `Int`/`Float` (and matrix 2.6 `Short`/`Byte`): carried as the engine's INT/FLOAT, narrowed in Kotlin. */
+fun narrowScalar(type: String): Boolean = type == "Float" || narrowInteger(type)
+
+/** `Int`/`Short`/`Byte` — an engine INT checked against the type's range on the way in. */
+fun narrowInteger(type: String): Boolean = type == "Int" || type == "Short" || type == "Byte"
+
+/** The inclusive range a narrow integer type holds. */
+fun narrowIntegerRange(type: String): LongRange = when (type) {
+    "Short" -> Short.MIN_VALUE.toLong()..Short.MAX_VALUE.toLong()
+    "Byte" -> Byte.MIN_VALUE.toLong()..Byte.MAX_VALUE.toLong()
+    else -> Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()
+}
+
+/** A narrow integer literal: an `Int` literal whose value fits [type] (Kotlin itself refuses `val b: Byte = 300`). */
+fun fitsNarrowInteger(spelled: String, type: String): Boolean =
+    isIntLiteral(spelled) && spelled.replace("_", "").toLongOrNull()?.let { it in narrowIntegerRange(type) } == true
 
 /** Kotlin's `Int` literal: an integer without the `L` suffix. */
 fun isIntLiteral(spelled: String): Boolean = Regex("-?(0|[1-9][0-9_]*)").matches(spelled)
@@ -4655,8 +4673,8 @@ fun readParameterDefault(c: Cursor, type: String, parameterName: String, methodN
             )
             else c.slice(token)
         }
-        type == "Int" -> {
-            if (token.kind != TokKind.NUM || !isIntLiteral(spelled)) refuse("must be an Int literal (no `L` suffix)")
+        narrowInteger(type) -> {
+            if (token.kind != TokKind.NUM || !fitsNarrowInteger(spelled, type)) refuse("must be $type literal in range (no `L` suffix)")
             else spelled
         }
         type == "Float" -> {
@@ -4797,7 +4815,7 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
     // that ends the declaration. Inserting rather than replacing is what keeps every line number in the file — see
     // [rewriteSources].
     val declarationEnd = c.toks[c.pos - 1].end
-    if (range.isNotEmpty() && type !in listOf("Long", "Double", "Int", "Float")) {
+    if (range.isNotEmpty() && type !in listOf("Long", "Double", "Int", "Float", "Short", "Byte")) {
         c.failAt(keywordToken, "range hints require a numeric property")
         return null
     }
@@ -5044,9 +5062,9 @@ fun readExportLiteral(c: Cursor, type: String, name: String): String? {
             c.pos++
             spelled
         }
-        type == "Int" -> {
-            if (token.kind != TokKind.NUM || !isIntLiteral(spelled)) {
-                c.fail("exported default `$spelled` for `$name` must be an Int literal (no `L` suffix)")
+        narrowInteger(type) -> {
+            if (token.kind != TokKind.NUM || !fitsNarrowInteger(spelled, type)) {
+                c.fail("exported default `$spelled` for `$name` must be $type literal in range (no `L` suffix)")
                 return null
             }
             c.pos++
@@ -5723,7 +5741,7 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
     return when {
         engine.propValueClass != null -> "${engine.propValueClass}($field)"
         isScriptEnum(property.type) -> "IntValue($field.ordinal.toLong())"
-        property.type == "Int" -> "IntValue($field.toLong())"
+        narrowInteger(property.type) -> "IntValue($field.toLong())"
         property.type == "Float" -> "FloatValue($field.toDouble())"
         isObjectExport(property.type) -> "ObjectValue($field?.instanceId ?: 0L)"
         property.type.startsWith("List<") -> {
@@ -5761,10 +5779,10 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
             "    }",
         )
         // P5-30 — an INT outside Int's range is refused (the field keeps its value); a FLOAT is narrowed.
-        property.type == "Int" -> listOf(
+        narrowInteger(property.type) -> listOf(
             "    val raw = (value as? IntValue)?.value ?: return false",
-            "    if (raw < Int.MIN_VALUE.toLong() || raw > Int.MAX_VALUE.toLong()) return false",
-            "    $field = raw.toInt()",
+            "    if (raw < ${property.type}.MIN_VALUE.toLong() || raw > ${property.type}.MAX_VALUE.toLong()) return false",
+            "    $field = raw.to${property.type}()",
             "    return true",
         )
         property.type == "Float" -> listOf(
@@ -5907,7 +5925,7 @@ fun seedLiteral(property: ParsedProperty): String = when {
 fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape: ExportShape): String = when {
     engine.propValueClass != null -> "${engine.propValueClass}(${property.literal})"
     isScriptEnum(property.type) -> "IntValue(${property.literal}.ordinal.toLong())"
-    property.type == "Int" -> "IntValue(${property.literal}.toLong())"
+    narrowInteger(property.type) -> "IntValue(${property.literal}.toLong())"
     property.type == "Float" -> "FloatValue(${property.literal}.toDouble())"
     isObjectExport(property.type) -> "ObjectValue(0L)"
     property.type.startsWith("List<") -> "ArrayValue(emptyList(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
@@ -6183,7 +6201,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
                     line("                IntValue(${argument.default}.ordinal.toLong()),")
                     continue
                 }
-                if (argument.type == "Int") {
+                if (narrowInteger(argument.type)) {
                     line("                IntValue(${argument.default}.toLong()),")
                     continue
                 }

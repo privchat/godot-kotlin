@@ -150,7 +150,15 @@ class Loadout : Node2D() {
 
     fun kotlin_float_half(x: Float): Float = x / 2f
 
-    fun kotlin_narrow(): String = "lives=$lives pace=$pace"
+    fun kotlin_narrow(): String = "lives=$lives pace=$pace tier=$tier flags=$flags"
+
+    // Matrix 2.6 — `Short`/`Byte` as C#'s `short`/`sbyte`: engine INT, an out-of-range value refused.
+    @Export var tier: Short = 2
+    @Export var flags: Byte = -3
+
+    fun kotlin_short_sum(a: Short, b: Short = 100): Short = (a + b).toShort()
+
+    fun kotlin_byte_negate(b: Byte): Byte = (-b).toByte()
 
     fun kotlin_moods(): String =
         moods.joinToString(",") { it.text } + "|" + nicknames.entries.sortedBy { it.key }.joinToString(",") { it.key + "=" + it.value.text }

@@ -469,6 +469,27 @@ func _group_script_enums() -> void:
 		if entry["name"] == "kotlin_int_math":
 			_check(entry["default_args"] == [4] and entry["args"][0]["type"] == TYPE_INT and entry["return"]["type"] == TYPE_INT, "H",
 				"kotlin_int_math metadata %s" % str(entry))
+	# Matrix 2.6 — Short and Byte: INT metadata, defaults, an out-of-range INT refused on the property and the call.
+	_check(_prop(loadout, "tier").get("type") == TYPE_INT and _prop(loadout, "flags").get("type") == TYPE_INT, "H",
+		"Short/Byte metadata %s / %s" % [_prop(loadout, "tier"), _prop(loadout, "flags")])
+	_check(loadout.get("tier") == 2 and loadout.get("flags") == -3, "H", "the Short/Byte defaults read %s / %s" % [loadout.get("tier"), loadout.get("flags")])
+	loadout.set("tier", 32767)
+	loadout.set("tier", 32768)
+	loadout.set("flags", -128)
+	loadout.set("flags", 128)
+	_check(loadout.get("tier") == 32767 and loadout.get("flags") == -128, "H",
+		"Short/Byte edges or out-of-range writes left %s / %s" % [loadout.get("tier"), loadout.get("flags")])
+	_check(loadout.call("kotlin_narrow").ends_with("tier=32767 flags=-128"), "H", "Kotlin read %s" % loadout.call("kotlin_narrow"))
+	_check(loadout.call("kotlin_short_sum", 5) == 105 and loadout.call("kotlin_short_sum", 5, -10) == -5, "H",
+		"kotlin_short_sum answered %s / %s" % [loadout.call("kotlin_short_sum", 5), loadout.call("kotlin_short_sum", 5, -10)])
+	_check(loadout.callv("kotlin_short_sum", [40000]) == null, "H", "an INT outside Short's range reached the body")
+	var byte_refused = loadout.callv("kotlin_byte_negate", [200])
+	_check(loadout.call("kotlin_byte_negate", 7) == -7 and byte_refused == null, "H",
+		"kotlin_byte_negate answered %s / %s" % [loadout.call("kotlin_byte_negate", 7), str(byte_refused)])
+	for entry in loadout.get_method_list():
+		if entry["name"] == "kotlin_short_sum":
+			_check(entry["default_args"] == [100] and entry["args"][0]["type"] == TYPE_INT and entry["return"]["type"] == TYPE_INT, "H",
+				"kotlin_short_sum metadata %s" % str(entry))
 	# P5-32 — nullable signal arguments: the published types, and both a full and an all-null emission.
 	var heard := []
 	loadout.connect("found", func(target, count): heard.append([target, count]))

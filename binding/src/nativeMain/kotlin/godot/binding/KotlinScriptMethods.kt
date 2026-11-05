@@ -588,6 +588,11 @@ internal class ScriptCallFrame(
     /** P5-30 — a declared `Int`: an INT inside Int's range; outside it the argument is refused, never truncated. */
     fun intArg(index: Int): Int? = longArg(index)?.takeIf { it >= Int.MIN_VALUE.toLong() && it <= Int.MAX_VALUE.toLong() }?.toInt()
 
+    /** Matrix 2.6 — a declared `Short`/`Byte`: [intArg]'s rule at that width (out of range is refused). */
+    fun shortArg(index: Int): Short? = longArg(index)?.takeIf { it >= Short.MIN_VALUE.toLong() && it <= Short.MAX_VALUE.toLong() }?.toShort()
+
+    fun byteArg(index: Int): Byte? = longArg(index)?.takeIf { it >= Byte.MIN_VALUE.toLong() && it <= Byte.MAX_VALUE.toLong() }?.toByte()
+
     /** P5-30 — a declared `Float`: [doubleArg]'s rule, narrowed to single precision as C#'s `float` is. */
     fun floatArg(index: Int): Float? = doubleArg(index)?.toFloat()
 
@@ -1201,6 +1206,10 @@ internal class ScriptCallFrame(
     fun returnInt(value: Int) = returnLong(value.toLong())
 
     fun returnFloat(value: Float) = returnDouble(value.toDouble())
+
+    fun returnShort(value: Short) = returnLong(value.toLong())
+
+    fun returnByte(value: Byte) = returnLong(value.toLong())
 
     fun returnLong(value: Long) {
         variantWriteInt(rReturn, value)

@@ -333,14 +333,24 @@
       "tmp_nested_container.kt"
     ]
   },
-  "short-parameter": {
-    "file": "tmp_short_parameter.kt",
+  "byte-default-out-of-range": {
+    "file": "tmp_byte_default_out_of_range.kt",
     "line": 8,
-    "phrase": "parameter `n: Short` of `kotlin_count` needs a supported type",
+    "phrase": "exported default `300` for `flags` must be Byte literal in range",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [
-      "tmp_short_parameter.kt"
+      "tmp_byte_default_out_of_range.kt"
+    ]
+  },
+  "short-parameter-default-out-of-range": {
+    "file": "tmp_short_parameter_default_out_of_range.kt",
+    "line": 8,
+    "phrase": "must be Short literal in range",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_short_parameter_default_out_of_range.kt"
     ]
   },
   "vararg-callable-element": {
