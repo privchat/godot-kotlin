@@ -6,8 +6,8 @@
   "variants": {
     "debug": {
       "path": "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.so",
-      "sha256": "8fff205a2c07465d535e58e16ab269cd3a3c85e6c20880ea0dd72cc0f43a1c87",
-      "bytes": 16332760,
+      "sha256": "771289f0c12c7f50d317b20d16c28b1e8460ac2988b4af77f370fbe80d6b7c02",
+      "bytes": 16346256,
       "file_format": "elf64-littleaarch64",
       "sections": [
         "00000000",
@@ -50,13 +50,13 @@
       ],
       "has_debug_info": true,
       "has_build_id": false,
-      "kfun_symbols": 9395,
+      "kfun_symbols": 9403,
       "entry_symbol_in_dynsym": true
     },
     "release": {
       "path": "test-project/addons/godot-kotlin/bin/release/libgodot_kotlin_binding.so",
-      "sha256": "51485b9e84ccd7e96a6c63751f2e03a90984ba8346bb089c4c9bbbcdb5cd4517",
-      "bytes": 8662096,
+      "sha256": "fe4b061c3139feabc729a15785a6b68dc8ed172fa5cfd01973d6ec908cc24fae",
+      "bytes": 8670480,
       "file_format": "elf64-littleaarch64",
       "sections": [
         "00000000",

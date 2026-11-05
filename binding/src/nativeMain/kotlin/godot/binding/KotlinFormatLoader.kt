@@ -32,7 +32,10 @@ import kotlinx.cinterop.*
  * `FileAccess::exists(p_path)` (resource_loader.cpp:147-153), which is the same question as "is the source in the
  * package"; a release package that carries no `.kt` has to be told that its scripts still exist.
  */
-internal class LoaderState
+internal class LoaderState {
+    /** P2-12 — the engine object this state belongs to, so shutdown can find the instances still alive. */
+    var objectPtr: GDExtensionObjectPtr? = null
+}
 
 internal object KotlinFormatLoaderType {
     const val CLASS_NAME = "KotlinFormatLoader"
@@ -170,6 +173,7 @@ internal object KotlinFormatLoaderType {
             when (field) {
                 "created" -> objectsCreated++
                 "freed" -> objectsFreed++
+                "reclaimed" -> objectsReclaimed++
                 "recognize_path" -> recognizePathCalls++
                 "handles_type" -> handlesTypeCalls++
                 "get_resource_type" -> getResourceTypeCalls++
@@ -268,8 +272,49 @@ internal object KotlinFormatLoaderType {
      * registered, so the driver has to call `remove_resource_format_loader` before the class can go.
      * Unregistering a class with live instances is what ClassDB refuses (see KotlinScript.unregister).
      */
+    /**
+     * P2-12 — every KotlinFormatLoader object still alive, the extension's own one included. A script may create one
+     * and register it with `ResourceLoader` itself (phase1f/g/l do); when that script fails before its own cleanup,
+     * `ResourceLoader` still holds the object at shutdown — *after* this extension has unregistered the class — and
+     * its last release then runs a destructor ClassDB no longer has, which was a SIGSEGV at exit
+     * (logs/qoder-parity/p2-12-leaked-loader-before.log, exit 139).
+     */
+    private val liveLoaders = LinkedHashSet<LoaderState>()
+
+    /** P2-12 — user loaders taken out of `ResourceLoader` at shutdown. */
+    var objectsReclaimed = 0L
+        private set
+
+    fun noteCreated(state: LoaderState) = withBindingLock { liveLoaders.add(state) }
+
+    fun noteFreed(state: LoaderState) = withBindingLock { liveLoaders.remove(state) }
+
+    /**
+     * Takes every loader user code left registered out of `ResourceLoader` while the class is still registered, so
+     * the engine's reference is released here, through a destructor that still exists. Each removal is reported by
+     * name — a leak the user caused stays visible — and an object that survives even this (something else still
+     * holds it) is reported as the one remaining hazard rather than silently left.
+     */
+    private fun reclaimUserLoaders() {
+        val stranded = withBindingLock { liveLoaders.mapNotNull { it.objectPtr } }
+        if (stranded.isEmpty()) return
+        for (loader in stranded) {
+            val removed = changeResourceLoader("remove_resource_format_loader", 405397102L, loader)
+            count("reclaimed")
+            report("WARNING: a KotlinFormatLoader created by user code was still registered at shutdown; " +
+                "removed it from ResourceLoader before unregistering the class (removed=$removed)")
+        }
+        val survivors = withBindingLock { liveLoaders.size }
+        report("Kotlin resource loaders at shutdown: created=$objectsCreated freed=$objectsFreed reclaimed=$objectsReclaimed")
+        if (survivors > 0) {
+            report("ERROR: $survivors KotlinFormatLoader object(s) are still referenced after shutdown removal; " +
+                "their last release will run after the class is gone")
+        }
+    }
+
     fun unregister() {
         stop()
+        reclaimUserLoaders()
         handle?.let { unregisterNativeClass(it.className) }
         handle = null
     }
@@ -288,17 +333,25 @@ private fun loaderCreate(
     notifyPostinitialize: GDExtensionBool,
 ): GDExtensionObjectPtr? {
     KotlinFormatLoaderType.count("created")
-    return createWithParent(
+    val state = LoaderState()
+    val created = createWithParent(
         parent = KotlinFormatLoaderType.PARENT_NAME,
         className = KotlinFormatLoaderType.CLASS_NAME,
-        state = LoaderState(),
+        state = state,
         notifyPostinitialize = notifyPostinitialize,
     )
+    if (created != null) {
+        state.objectPtr = created
+        KotlinFormatLoaderType.noteCreated(state)
+    }
+    return created
 }
 
 private fun loaderFree(userdata: COpaquePointer?, instance: GDExtensionClassInstancePtr?) {
     if (instance == null) return
-    instance.asStableRef<LoaderState>().dispose()
+    val ref = instance.asStableRef<LoaderState>()
+    KotlinFormatLoaderType.noteFreed(ref.get())
+    ref.dispose()
     KotlinFormatLoaderType.count("freed")
 }
 

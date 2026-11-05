@@ -51,6 +51,9 @@
 - [x] **P0-5 续：长状态行被平台日志截断，计数格必须走独立短标记**（已闭合@2026-11-05）：Apple 统一日志会截断超长行（`logs/development/ios-api_probe.log` 里的 `<…>` 就是通道自己的截断标记），~3000 字符的 `API_TAIL_STATE` 因此丢掉尾部若干格；**Android logcat 同样截断**（11-04 那条 `API_TAIL_STATE` 停在 `owned[owned_o`）。凡 `dev.py` 要独立读的格都必须有自己的短标记：`test-project/scene/api_probe.gd` 的 M6 块末尾加 `print("API_ARITY_REFUSED=", int(...))`，`dev.py` 以 `^API_ARITY_REFUSED=(-?\d+)$` 读取并断言等于 1；三端产物均实测到该标记（release `macos-release-product-api_probe.log:66`、debug `macos-product-api_probe.log:68`、iOS `ios-api_probe.log:54`）。负例 `logs/qoder-parity/p0-5-arity-marker-negative.log` 三条：去掉标记／把值改成 0／把 M6 的 `declaredArgs` 改回 0，验收都必须红。
 - [x] **P0-5 续二：Android 产品不得打进旧库；失败报文只能引本次运行自己的捕获**（已闭合@2026-11-05，红例 `logs/qoder-parity/p0-5-android-stale-library.log`）：① `android_emulator.prepare()` 原来只 `export_android` 不构建，而 Android `.so` 没有 build-id、身份只有 sha256，`export_android` 拿部署目录的 sha 去比 `deployment-android.json`（`dev.py:3931-3935`）**查不出陈旧**——一份旧库配一份旧记录是完美自洽的。实测后果：产品打进的是 P0-1 之前链接的库（`f0b711b971ed4c3e`、10,859,592 B、6005 个 kfun，对新库 `19c478fc7bb33da0`、11,741,888 B、6656 个 kfun），设备答 `SCRIPT ERROR: Invalid call. Nonexistent function 'slot_read (via call)'`、`api_probe` 180 s 超时。修法是让 `prepare()` 先 `dev.build()` + `dev.build_android()` 再导出（`android_emulator.py:178-179`），与 `ios_simulator.build()` 完全对称；重跑 24/24 全绿。② `run_scene()` 原来在 `wait_for_file()` 之后才 `logcat()`，超时路径上 `logs/development/<name>.log` 还是**上一次**同名场景留下的文件，于是 `scenes()` 拿着前一天的 1 行去描述本次印了 4 行的产品。现把 `logcat` 移进 `finally`（`android_emulator.py:214`），并让 `scenes()` 的那段"记进 `ANDROID_RELEASE_ERROR_LINES`"建议只在**比较本身失败**时才出现（`:254-259`），否则会把读者引向错误的原因。
 
+- [x] **P2-12 用户遗留的 KotlinFormatLoader 不再让退出 SIGSEGV**（已闭合@2026-11-05，部署摘要 `26c5adf4ca1d4734`）：卸载前回收用户残留实例并点名报告；`check` 常设 `leaked-loader`。
+- [ ] 其它扩展类（KotlinScript、语言对象）被用户代码遗留引用时的同类回收；移动端产物中的同场景。
+
 ## P1：标准 Kotlin 源码与可扩展绑定地基（接续B5）
 
 - [ ] 用Kotlin编译器语义或等价可靠分析替代逐行/花括号计数；覆盖lambda、嵌套作用域、字符串/注释、表达式体、跨行声明、import别名及多包同名类。语法解析通过不等于类型语义通过。

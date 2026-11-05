@@ -1,0 +1,8 @@
+# P2-12 green: the same scene after the fix (binding built from the working tree on top of 65c5261).
+[godot-kotlin] automatic Kotlin resource loader started
+LEAKED_LOADER registered=true
+LEAKED_LOADER_RESULT failures=0
+[godot-kotlin] automatic Kotlin resource loader stopped: created=2 freed=1
+[godot-kotlin] WARNING: a KotlinFormatLoader created by user code was still registered at shutdown; removed it from ResourceLoader before unregistering the class (removed=true)
+[godot-kotlin] Kotlin resource loaders at shutdown: created=2 freed=2 reclaimed=1
+# exit code: 0

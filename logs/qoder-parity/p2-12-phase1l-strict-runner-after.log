@@ -1,0 +1,4 @@
+# P2-12 original trigger, re-run after the fix: runner.kt temporarily back to the strict asCharacterBody2D() in kotlin_state (the P2-11 first-run shape), phase1l under the manual loader.
+[godot-kotlin] WARNING: a KotlinFormatLoader created by user code was still registered at shutdown; removed it from ResourceLoader before unregistering the class (removed=true)
+[godot-kotlin] Kotlin resource loaders at shutdown: created=1 freed=1 reclaimed=1
+# exit code: 0

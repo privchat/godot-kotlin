@@ -4764,6 +4764,14 @@ def main():
         run_scene("debugger_probe", "debugger-probe", expected="DEBUGGER_RESULT failures=0")
         run_scene("math_probe", "math-probe", expected="MATH_RESULT failures=0")
         run_scene("game_probe", "game-probe", expected="GAME_RESULT failures=0")
+        # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding
+        # reclaims it before unregistering the class; the run has to exit 0 and say so with balanced counters.
+        output = run_scene("leaked_loader_probe", "leaked-loader", expected="LEAKED_LOADER_RESULT failures=0")
+        if "Kotlin resource loaders at shutdown: created=2 freed=2 reclaimed=1" not in (output or ""):
+            leaked_log = (LOGS / "leaked-loader.log").read_text()
+            if "Kotlin resource loaders at shutdown: created=2 freed=2 reclaimed=1" not in leaked_log:
+                raise RuntimeError("leaked-loader: the shutdown reclaim did not balance; see logs/development/leaked-loader.log")
+        print("leaked-loader: shutdown reclaimed the user loader and exited 0")
         # #32: each of these is its own process, because the question is what the *shutdown* does with the
         # residue, and a crash in one shape of leak must not be reported as a clean exit for the others.
         for case, counts in LEAK_RESIDUE.items():
