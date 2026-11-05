@@ -1,6 +1,6 @@
 {
   "device": "DA8F0B02-6B14-4DE3-B1ED-AF9A9FF0CE0F",
-  "simulator_library_sha256": "59ac94a9f7a20dfb7e91a15a53a6f5b273cfb7088ba8a4c4d2cad4133157b61b",
+  "simulator_library_sha256": "8e4e7a8161654aecbaf19009bf054215bdad131606698bd23cdc9da0211bd945",
   "results": [
     {
       "arm64": true,

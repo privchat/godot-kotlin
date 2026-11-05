@@ -1,0 +1,4 @@
+# Red evidence for P2-9 (singletons + class set), coverage report committed at HEAD e7be142:
+classes 29 ['Object', 'RefCounted', 'Resource', 'Node', 'Node2D', 'CanvasItem', 'Control', 'Label', 'Timer', 'Texture', 'Texture2D', 'Font', 'Material', 'StyleBox', 'Theme', 'LabelSettings', 'AudioStream', 'InputEvent', 'Tween', 'Sprite2D', 'Camera2D', 'CollisionObject2D', 'Area2D', 'CanvasLayer', 'AudioStreamPlayer', 'AnimationMixer', 'AnimationPlayer', 'BaseButton', 'Button']
+no Engine/OS/Time/Input/InputMap/ResourceLoader object and no SceneTree/Viewport/Window/Node3D/physics-body/shape wrapper existed
+totals {'classes': 29, 'membersListed': 1514, 'methodsTotal': 1224, 'methodsGenerated': 583, 'methodsCoveredByProperty': 463, 'methodsSkipped': 178, 'propertiesTotal': 290, 'propertiesGenerated': 234, 'propertiesSkipped': 56}

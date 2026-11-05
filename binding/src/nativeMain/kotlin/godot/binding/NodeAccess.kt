@@ -8,6 +8,13 @@ import kotlinx.cinterop.*
 
 /** Minimal API bridge for the pinned float32 Godot API snapshot. Hashes come from extension_api.json. */
 internal object NodeAccess {
+    /** P2-9 — the instance id of the engine singleton [name] (`Engine`, `OS`, …), for the generated `object`s. */
+    fun singletonId(name: String): Long {
+        val pointer = Gd.globalGetSingleton?.invoke(cachedStringName(name).address)
+            ?: error("The engine has no singleton named $name")
+        return idOf(pointer)
+    }
+
     fun isAlive(id: Long): Boolean = Gd.objectFromId?.invoke(id.toULong()) != null
 
     /** The live pointer behind an id, or null once the object is gone — the form the Variant writers need. */

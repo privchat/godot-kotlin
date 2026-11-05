@@ -1,30 +1,30 @@
 {
   "baseline": {
-    "classes": 29,
-    "membersListed": 1514,
-    "methodsTotal": 1224,
-    "methodsGenerated": 583,
-    "methodsCoveredByProperty": 463,
-    "methodsSkipped": 178,
-    "propertiesTotal": 290,
-    "propertiesGenerated": 234,
-    "propertiesSkipped": 56,
-    "input": "62979f3b8f4231d7f754b0082db8032d14d126104570cf4cbf0ced4d7c880241",
-    "generated": "696d0ed209e0beedcfb7d0a016bf716b0b65f7f2a8869d7fca74933abf2e020c",
-    "distinctSkipReasons": 80
+    "classes": 52,
+    "membersListed": 2557,
+    "methodsTotal": 2069,
+    "methodsGenerated": 1017,
+    "methodsCoveredByProperty": 805,
+    "methodsSkipped": 247,
+    "propertiesTotal": 488,
+    "propertiesGenerated": 406,
+    "propertiesSkipped": 82,
+    "input": "07998b21595366a75caba5ef3c026027e8663d5607867dbe99788c63a70f2a31",
+    "generated": "f394aa57beb575ca81791348ba393dcb86d1248c674ec35e5b4ff88455cc1a4c",
+    "distinctSkipReasons": 109
   },
   "negatives": [
     {
       "step": "edited-source",
-      "problem": "the generated sources on disk digest to fca0f8194403adb55538e08e98a64085a95f0f66f2d1dfca92bd3db41ba7073d but the report recorded 696d0ed209e0beedcfb7d0a016bf716b0b65f7f2a8869d7fca74933abf2e020c"
+      "problem": "the generated sources on disk digest to 68f1d8f0980f4c0dc3e87869ca7aa0436e652a51fded4f5cfbc0711e93c14273 but the report recorded f394aa57beb575ca81791348ba393dcb86d1248c674ec35e5b4ff88455cc1a4c"
     },
     {
       "step": "inflated-total",
-      "problem": "totals.methodsGenerated is 584 but the per-class summaries add to 583"
+      "problem": "totals.methodsGenerated is 1018 but the per-class summaries add to 1017"
     },
     {
       "step": "dropped-member",
-      "problem": "the classes list 1513 member(s) but totals.membersListed says 1514"
+      "problem": "the classes list 2556 member(s) but totals.membersListed says 2557"
     },
     {
       "step": "malformed",
@@ -32,12 +32,12 @@
     },
     {
       "step": "unlisted-member",
-      "problem": "the report lists 580 generated method(s) but this build emitted 583; emitted and not listed: fun Timer.isStopped(): Boolean, fun Timer.start(timeSec: Double = -1.0), fun Timer.stop()"
+      "problem": "the report lists 1014 generated method(s) but this build emitted 1017; emitted and not listed: fun Timer.isStopped(): Boolean, fun Timer.start(timeSec: Double = -1.0), fun Timer.stop()"
     }
   ],
   "recovered": {
-    "input": "62979f3b8f4231d7f754b0082db8032d14d126104570cf4cbf0ced4d7c880241",
-    "generated": "696d0ed209e0beedcfb7d0a016bf716b0b65f7f2a8869d7fca74933abf2e020c"
+    "input": "07998b21595366a75caba5ef3c026027e8663d5607867dbe99788c63a70f2a31",
+    "generated": "f394aa57beb575ca81791348ba393dcb86d1248c674ec35e5b4ff88455cc1a4c"
   },
-  "product": "API_STATS=classes=29 methods=583 properties=234 skipped=234 manifest=696d0ed209e0beed"
+  "product": "API_STATS=classes=52 methods=1017 properties=406 skipped=329 manifest=f394aa57beb575ca"
 }

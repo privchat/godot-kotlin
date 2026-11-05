@@ -272,6 +272,39 @@ class ApiStore : Node2D() {
         return read + " self=" + self + " missing=" + missing + " uid_len=" + id.length + " tween=" + mid
     }
 
+    /** P2-9 — the singletons, the scene tree, a physics body, a shape, a 3D node, and a resource loaded for this owner. */
+    fun api_singletons(): String {
+        val previous = Engine.timeScale
+        Engine.timeScale = 0.75
+        val scale = Engine.timeScale
+        Engine.timeScale = previous
+        val tree = getTree() ?: return "no tree"
+        val root = tree.getRoot()
+        val body = Godot.instantiate("CharacterBody2D").asCharacterBody2D()
+        body.name = "ProbeBody"
+        addChild(body)
+        body.velocity = godot.scripting.Vector2(30.0, 0.0)
+        val collided = body.moveAndSlide()
+        val shapeRef = Godot.instantiateRef("RectangleShape2D", this)
+        val shape = shapeRef.asRectangleShape2D()
+        shape.size = godot.scripting.Vector2(8.0, 4.0)
+        val spatial = Godot.instantiate("Node3D").asNode3D()
+        spatial.name = "ProbeSpatial"
+        addChild(spatial)
+        spatial.position = godot.scripting.Vector3(1.0, 2.0, 3.0)
+        val loaded = ResourceLoader.load(this, "res://icon.svg")
+        val answer = "scale=" + scale + " frames_ok=" + (Engine.getFramesDrawn() >= 0) + " editor=" + Engine.isEditorHint() +
+            " os=" + OS.getName() + " ticks_ok=" + (Time.getTicksMsec() > 0) +
+            " action=" + InputMap.hasAction(StringName("ui_accept")) + "/" + Input.isActionPressed(StringName("ui_accept")) +
+            " nodes_ok=" + (tree.getNodeCount() > 2) + " root=" + root?.getName()?.text +
+            " floor=" + body.isOnFloor() + " collided=" + collided + " velocity=" + body.velocity + " shape=" + shape.size +
+            " spatial=" + spatial.position + " icon=" + (loaded != null) + "/" + (loaded?.ownsReference) +
+            "/" + ResourceLoader.exists("res://icon.svg")
+        loaded?.release()
+        shapeRef.release()
+        return answer
+    }
+
     fun api_label(text: String, alignment: Long): String {
         val label = Godot.instantiate("Label").asLabel()
         label.name = "ProbeLabel"

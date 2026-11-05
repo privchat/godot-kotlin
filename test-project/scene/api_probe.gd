@@ -505,6 +505,18 @@ func _ready() -> void:
 		"the engine's metadata reads %s" % (str(vholder.get_meta_list()) if vholder else "no holder"))
 	_check(_ledger("W"), "W", "the variant case escaped to the boundary")
 
+	# X (P2-9): singletons as Kotlin objects, the scene tree, a CharacterBody2D moving, a shape, a Node3D, and a
+	# resource loaded through ResourceLoader for an owner. The OS name is compared with GDScript's own answer.
+	var single := str(store.call("api_singletons"))
+	print("API_SINGLETONS=", single)
+	_check(single == ("scale=0.75 frames_ok=true editor=false os=%s ticks_ok=true action=true/false nodes_ok=true root=root" % OS.get_name())
+			+ " floor=false collided=false velocity=Vector2(x=30.0, y=0.0) shape=Vector2(x=8.0, y=4.0) spatial=Vector3(x=1.0, y=2.0, z=3.0) icon=true/true/true",
+		"X", "Kotlin answered %s" % single)
+	_check(Engine.time_scale == 1.0, "X", "the time scale was not restored: %s" % Engine.time_scale)
+	var spatial = host.get_node_or_null("ProbeSpatial")
+	_check(spatial is Node3D and spatial.position == Vector3(1, 2, 3), "X", "the engine's Node3D reads %s" % str(spatial))
+	_check(_ledger("X"), "X", "the singleton case escaped to the boundary")
+
 	# R (P2-3): a reference counted return from a generated call. `Resource.duplicate(owner)` hands back an owning
 	# wrapper — one reference, taken before the engine's returned Variant died — so the copy survives into a later
 	# frame, and releasing it is what frees it.
@@ -529,7 +541,8 @@ func _ready() -> void:
 	for who in ["ProbeTimer", "ProbeLabel", "ProbePanel", "branch", "ProbeWrongTimer", "ProbeObject",
 			"ProbeFlagTimer1", "ProbeFlagTimer2", "ProbeSlotLabel", "ProbeSlotTimer", "ProbeMathLabel",
 			"ProbeSprite", "ProbeCamera", "ProbeArea", "ProbeButton", "ProbeLayer", "ProbeAudio", "ProbeAnim",
-			"ProbeEnumPanel", "ProbePackedPanel", "ProbePackedLabel", "ProbeVariantHolder"]:
+			"ProbeEnumPanel", "ProbePackedPanel", "ProbePackedLabel", "ProbeVariantHolder",
+			"ProbeBody", "ProbeSpatial"]:
 		_free_child(who)
 	await get_tree().process_frame
 	var tail_before := _probe()

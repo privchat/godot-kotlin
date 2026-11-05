@@ -106,6 +106,12 @@ val apiClasses = listOf(
     "Texture", "Texture2D", "Font", "Material", "StyleBox", "Theme", "LabelSettings", "AudioStream", "InputEvent",
     "Tween", "Sprite2D", "Camera2D", "CollisionObject2D", "Area2D", "CanvasLayer", "AudioStreamPlayer",
     "AnimationMixer", "AnimationPlayer", "BaseButton", "Button",
+    // P2-9 — singletons (emitted as Kotlin `object`s) and the next class set: the scene tree and windows, 3D's root
+    // node, 2D physics bodies and shapes, the key event chain.
+    "Engine", "OS", "Time", "Input", "InputMap", "ResourceLoader",
+    "MainLoop", "SceneTree", "Viewport", "Window", "Node3D", "PhysicsBody2D", "StaticBody2D", "CharacterBody2D",
+    "RigidBody2D", "CollisionShape2D", "Shape2D", "RectangleShape2D", "CircleShape2D", "KinematicCollision2D",
+    "InputEventFromWindow", "InputEventWithModifiers", "InputEventKey",
 )
 
 /**
@@ -131,6 +137,12 @@ val generatedWrappers = listOf(
     "Texture", "Texture2D", "Font", "Material", "StyleBox", "Theme", "LabelSettings", "AudioStream", "InputEvent",
     "Tween", "Sprite2D", "Camera2D", "CollisionObject2D", "Area2D", "CanvasLayer", "AudioStreamPlayer",
     "AnimationMixer", "AnimationPlayer", "BaseButton", "Button",
+    // P2-9 — singletons (emitted as Kotlin `object`s) and the next class set: the scene tree and windows, 3D's root
+    // node, 2D physics bodies and shapes, the key event chain.
+    "Engine", "OS", "Time", "Input", "InputMap", "ResourceLoader",
+    "MainLoop", "SceneTree", "Viewport", "Window", "Node3D", "PhysicsBody2D", "StaticBody2D", "CharacterBody2D",
+    "RigidBody2D", "CollisionShape2D", "Shape2D", "RectangleShape2D", "CircleShape2D", "KinematicCollision2D",
+    "InputEventFromWindow", "InputEventWithModifiers", "InputEventKey",
 )
 
 val apiScalarToKotlin = mapOf(
@@ -203,6 +215,12 @@ val knownObjectTypes = setOf(
     "Tween", "SceneTree", "Viewport", "Window", "Mesh", "World2D", "CanvasLayer", "MultiplayerAPI",
     "Texture", "Sprite2D", "Camera2D", "CollisionObject2D", "Area2D", "AudioStreamPlayer", "AnimationMixer",
     "AnimationPlayer", "BaseButton", "Button",
+    // P2-9 — singletons (emitted as Kotlin `object`s) and the next class set: the scene tree and windows, 3D's root
+    // node, 2D physics bodies and shapes, the key event chain.
+    "Engine", "OS", "Time", "Input", "InputMap", "ResourceLoader",
+    "MainLoop", "SceneTree", "Viewport", "Window", "Node3D", "PhysicsBody2D", "StaticBody2D", "CharacterBody2D",
+    "RigidBody2D", "CollisionShape2D", "Shape2D", "RectangleShape2D", "CircleShape2D", "KinematicCollision2D",
+    "InputEventFromWindow", "InputEventWithModifiers", "InputEventKey",
 )
 
 // --- reading the dump ---------------------------------------------------------------------------------
@@ -483,7 +501,16 @@ fun camelCase(snake: String): String {
 fun isEnumLike(type: String): Boolean = type.startsWith("enum::") || type.startsWith("bitfield::")
 
 /** The Kotlin wrapper name for an engine class, or null when this binding has no wrapper for it yet. */
-fun wrapperName(type: String): String? = handWrittenWrappers[type] ?: type.takeIf { it in generatedWrappers }
+fun wrapperName(type: String): String? =
+    handWrittenWrappers[type] ?: type.takeIf { it in generatedWrappers && it !in apiSingletons }
+
+/**
+ * P2-9 — engine singletons, emitted as a Kotlin `object` named after the class: `Engine.getFramesDrawn()`. The
+ * object's `instanceId` is the singleton's, resolved once through `global_get_singleton`. A singleton is never a
+ * value — nothing constructs, wraps or downcasts to one — so [wrapperName] answers null for these and a member that
+ * takes or answers one stays skipped with the usual "no wrapper" reason.
+ */
+val apiSingletons = setOf("Engine", "OS", "Time", "Input", "InputMap", "ResourceLoader")
 
 /** Whether an engine class's instances are reference counted, walking `inherits` because the dump states the flag once. */
 fun isRefCountedClass(api: Map<String, ApiClass>, type: String): Boolean {
@@ -1094,7 +1121,11 @@ fun emit(result: GenerationResult, api: Map<String, ApiClass>, outDir: File): Ap
         val text = buildString {
             append(generationHeader)
             append(imports)
-            if (!extension) {
+            if (className in apiSingletons) {
+                append("/** The engine singleton `$className`, from the pinned $apiVersion dump (P2-9). */\n")
+                append("object $receiver : ${nearestWrappedAncestor(api, className)}() {\n")
+                append("    init { instanceId = NodeAccess.singletonId(\"$className\") }\n\n")
+            } else if (!extension) {
                 append("/**\n")
                 append(" * The generated wrapper for the engine's `$className`, from the pinned $apiVersion dump.\n")
                 append(" *\n")
@@ -1107,7 +1138,11 @@ fun emit(result: GenerationResult, api: Map<String, ApiClass>, outDir: File): Ap
             }
             for (property in classProperties) append(renderProperty(property, extension)).append('\n')
             for (member in classMethods.filter { !it.isStatic }) append(renderMethod(member, extension)).append('\n')
-            if (!extension) {
+            if (className in apiSingletons) {
+                // A singleton's statics (rare) are ordinary members of the object.
+                for (member in classMethods.filter { it.isStatic }) append(renderMethod(member, false)).append('\n')
+                append("}\n")
+            } else if (!extension) {
                 append("    companion object {\n")
                 append("        /** A borrowed wrapper for [id]. No class test: the caller says what it holds. */\n")
                 append("        fun wrap(id: Long): $receiver = $receiver().also { it.instanceId = id }\n")
@@ -1188,7 +1223,7 @@ fun renderStats(reports: List<ClassReport>, manifest: ApiManifest): String {
         append("    \" properties=\" + EngineApiStats.PROPERTIES_GENERATED +\n")
         append("    \" skipped=\" + (EngineApiStats.METHODS_SKIPPED + EngineApiStats.PROPERTIES_SKIPPED) +\n")
         append("    \" manifest=\" + EngineApiStats.MANIFEST.take(16)\n\n")
-        for (name in generatedWrappers) {
+        for (name in generatedWrappers.filter { it !in apiSingletons }) {
             append("/** The runtime downcast for a generated wrapper: the engine's own class test, not a declared type. */\n")
             append("fun GodotObject.as").append(name).append("OrNull(): ").append(name).append("? =\n")
             append("    if (NodeAccess.isClassOf(instanceId, \"").append(name).append("\")) ").append(name).append(".wrap(instanceId) else null\n\n")
