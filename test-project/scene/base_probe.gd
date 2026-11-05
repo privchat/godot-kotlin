@@ -511,6 +511,18 @@ func _group_script_enums() -> void:
 	for entry in loadout.get_method_list():
 		if entry["name"] == "kotlin_byte_list_double":
 			_check(entry["args"][0]["type"] == TYPE_ARRAY and entry["return"]["type"] == TYPE_ARRAY, "H", "kotlin_byte_list_double metadata %s" % str(entry))
+	# Matrix 2.6 — nullable Int/Float/List<Byte>: null both ways, a value by the non-null rule, published as Variant.
+	_check(loadout.call("kotlin_maybe_int", null) == null and loadout.call("kotlin_maybe_int", 4) == 5, "H",
+		"kotlin_maybe_int answered %s / %s" % [str(loadout.call("kotlin_maybe_int", null)), str(loadout.call("kotlin_maybe_int", 4))])
+	var maybe_refused = loadout.callv("kotlin_maybe_int", [1 << 40])
+	_check(maybe_refused == null, "H", "an out-of-range Int? reached the body: %s" % str(maybe_refused))
+	_check(loadout.call("kotlin_maybe_bytes", null) == -1 and loadout.call("kotlin_maybe_bytes", [1, 2]) == 2, "H",
+		"kotlin_maybe_bytes answered %s / %s" % [loadout.call("kotlin_maybe_bytes", null), loadout.call("kotlin_maybe_bytes", [1, 2])])
+	_check(loadout.call("kotlin_maybe_float") == "none" and loadout.call("kotlin_maybe_float", 0.5) == "0.5", "H",
+		"kotlin_maybe_float answered %s / %s" % [loadout.call("kotlin_maybe_float"), loadout.call("kotlin_maybe_float", 0.5)])
+	for entry in loadout.get_method_list():
+		if entry["name"] == "kotlin_maybe_int":
+			_check(entry["args"][0]["type"] == TYPE_NIL and entry["return"]["type"] == TYPE_NIL, "H", "kotlin_maybe_int metadata %s" % str(entry))
 	# P5-32 — nullable signal arguments: the published types, and both a full and an all-null emission.
 	var heard := []
 	loadout.connect("found", func(target, count): heard.append([target, count]))

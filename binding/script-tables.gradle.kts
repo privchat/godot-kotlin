@@ -592,7 +592,9 @@ val supportedNullableTypes = nullableObjectTypes.joinToString("/") { "$it?" }
  */
 val nullableValueBases: Set<String> by lazy {
     setOf("Long", "Double", "Boolean", "String", "StringName", "NodePath") + mathTypes.keys +
-        listOf("Long", "Double", "Boolean", "String").flatMap { listOf("List<$it>", "Map<String, $it>") }
+        // Matrix 2.6 — the narrow numerics (P5-30/P5-45) and their method-channel containers (P5-46) as well.
+        setOf("Int", "Float", "Short", "Byte") +
+        listOf("Long", "Double", "Boolean", "String", "Int", "Float", "Short", "Byte").flatMap { listOf("List<$it>", "Map<String, $it>") }
 }
 
 fun isNullableValue(type: String): Boolean = type.endsWith("?") && type.removeSuffix("?") in nullableValueBases
@@ -4657,6 +4659,16 @@ fun readParameterDefault(c: Cursor, type: String, parameterName: String, methodN
             )
             else "null"
         }
+        // Matrix 2.6 — `= null` on a nullable value (`Int?`, `Float?`, `List<Byte>?` …): published as NIL, and an
+        // omitted argument is already Kotlin's `null` at the call site. Any other default would make the published
+        // value and the substituted one disagree, so it is refused rather than read by the non-null rule.
+        isNullableValue(type) -> {
+            if (negative || token.kind != TokKind.ID || token.text != "null") refuse(
+                "on a nullable value parameter must be `null` — an omitted argument arrives as Kotlin's `null`, " +
+                    "so any other default would be published but never used",
+            )
+            else "null"
+        }
         type in setOf("Node", "Node2D", "RefCounted", "GodotObject") -> refuse(
             "names an object — a published default lives in the class's permanent method table, so an object one " +
                 "would be an id the table keeps after the object is gone, and a script call cannot be handed a " +
@@ -6203,8 +6215,9 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
             line("            requiredCount = ${method.requiredCount},")
             line("            defaults = listOf(")
             for (argument in defaulted) {
-                if (isNullableObject(argument.type)) {
-                    // Id 0 is the binding's "no object", and `ObjectValue.writeInto` writes it as NIL.
+                if (isNullableObject(argument.type) || isNullableValue(argument.type)) {
+                    // Id 0 is the binding's "no object", and `ObjectValue.writeInto` writes it as NIL — the published
+                    // `null` of a nullable object or (matrix 2.6) a nullable value alike.
                     line("                ObjectValue(0L),")
                     continue
                 }

@@ -343,6 +343,16 @@
       "tmp_byte_default_out_of_range.kt"
     ]
   },
+  "nullable-value-default": {
+    "file": "tmp_nullable_value_default.kt",
+    "line": 8,
+    "phrase": "on a nullable value parameter must be `null`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_value_default.kt"
+    ]
+  },
   "short-parameter-default-out-of-range": {
     "file": "tmp_short_parameter_default_out_of_range.kt",
     "line": 8,

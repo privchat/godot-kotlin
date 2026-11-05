@@ -1,0 +1,16 @@
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  loadout.kt:177: parameter `x: Int?` of `kotlin_maybe_int` is a nullable type the boundary has no absent value for — an object parameter (Node?/Node2D?/RefCounted?/GodotObject? or a wrapped/script class) or a value (scalars, StringName, math structs, NodePath, scalar containers; published as Variant) may be nullable, but a nullable object container or Callable has no absent value this table can publish
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 1s

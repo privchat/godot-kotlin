@@ -173,6 +173,13 @@ class Loadout : Node2D() {
 
     fun kotlin_float_map_echo(m: Map<String, Float>): Map<String, Float> = m
 
+    // Matrix 2.6 — nullable narrow numerics: NIL is Kotlin's null, anything else is the non-null rule.
+    fun kotlin_maybe_int(x: Int?): Int? = x?.let { it + 1 }
+
+    fun kotlin_maybe_bytes(xs: List<Byte>?): Int = xs?.size ?: -1
+
+    fun kotlin_maybe_float(x: Float? = null): String = x?.toString() ?: "none"
+
     fun kotlin_moods(): String =
         moods.joinToString(",") { it.text } + "|" + nicknames.entries.sortedBy { it.key }.joinToString(",") { it.key + "=" + it.value.text }
 
