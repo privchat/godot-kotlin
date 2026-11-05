@@ -426,7 +426,9 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # P3-2c — case B hands a Node2D to a `CharacterBody2D?` parameter on purpose; `Object::callv` reports the
         # refusal with an ERR_FAIL that is not debug-gated, so both variants print this one line.
         "base_probe": [r"Error calling method from 'callv': 'Control\(hud_panel\.kt\)::kotlin_body_name': Cannot convert argument 1 from Object to Object",
-                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_equip': Cannot convert argument 1 from Object to Object"],
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_equip': Cannot convert argument 1 from Object to Object",
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_icon_widths': Cannot convert argument 1 from Array to Array",
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_items_power': Cannot convert argument 1 from Array to Array"],
         "phase1b": [r"Cannot get class 'NativeNode2D'", r"Class 'NativeNode2D' can only be instantiated by editor", r"Class type: 'NativeNode2D' is not instantiable"],
         "phase1c": [r"A script language with extension 'kt' is already registered"],
         "phase1f": [r"No loader found for resource: res://scripts/player\.kt", r"Error loading resource: 'res://scripts/player\.kt'"],
@@ -3970,7 +3972,7 @@ RELEASE_ERROR_LINES = {
     "game_probe": 0,
     "scene_change_probe": 0,
     # P3-2c: the deliberate wrong-class `callv` in case B (Object::callv's ERR_FAIL_V_MSG, core/object/object.cpp).
-    "base_probe": 2,
+    "base_probe": 4,
     "thread_signal_probe": 0,
     # Measured from logs/development/macos-release-product-debugger_probe.log, and the one line is case E's
     # `push_error`. Case F's `SCRIPT ERROR: Invalid call. Nonexistent function 'debug_throw (via call)'` is absent

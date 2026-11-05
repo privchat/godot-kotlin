@@ -566,6 +566,14 @@ val wrappedEngineTypes: Map<String, EngineType> by lazy {
     wrappedClassTypes.associateWith {
         EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "classArg(%i, \"$it\") { godot.api.$it() }",
             "returnGodotObject", engineDerives(it, "RefCounted") || engineDerives(it, "Node"))
+    } + wrappedClassTypes.flatMap {
+        // P5-9 — containers of a wrapper class, for method parameters and returns (not exports yet).
+        listOf(
+            "List<$it>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null,
+                "classListArg(%i, \"$it\") { godot.api.$it() }", "returnScriptObjectList", false),
+            "Map<String, $it>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
+                "classMapArg(%i, \"$it\") { godot.api.$it() }", "returnScriptObjectMap", false),
+        )
     }
 }
 
@@ -592,8 +600,25 @@ fun scriptEngineType(type: String): EngineType? = scriptClassIndex[type]?.let { 
     )
 }
 
+/** P5-9 — `List<S>` / `Map<String, S>` of a script class, for method parameters and returns. */
+fun scriptContainerType(type: String): EngineType? {
+    val element = when {
+        type.startsWith("List<") && type.endsWith(">") -> type.removePrefix("List<").removeSuffix(">")
+        type.startsWith("Map<String, ") && type.endsWith(">") -> type.removePrefix("Map<String, ").removeSuffix(">")
+        else -> return null
+    }
+    val ref = scriptClassIndex[element] ?: return null
+    val find = "{ id -> (KotlinScriptType.instanceState(id) as? ${ref.name}State)?.user }"
+    return if (type.startsWith("List<")) {
+        EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "scriptListArg(%i) $find", "returnScriptObjectList", false)
+    } else {
+        EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "scriptMapArg(%i) $find", "returnScriptObjectMap", false)
+    }
+}
+
 /** The boundary type for [type] — a fixed entry, a wrapped engine class (P3-2c), or a script class (P3-2e). */
-fun boundaryType(type: String): EngineType? = engineTypes[type] ?: wrappedEngineTypes[type] ?: scriptEngineType(type)
+fun boundaryType(type: String): EngineType? =
+    engineTypes[type] ?: wrappedEngineTypes[type] ?: scriptEngineType(type) ?: scriptContainerType(type)
 
 /** The Kotlin spelling of a declared object type in generated code. */
 fun qualifiedObjectType(type: String): String {
@@ -2886,7 +2911,9 @@ tasks.register("generateScriptTables") {
         for (script in scripts) {
             File(generatedScriptDir, "${script.className.lowercase()}-script.generated.kt")
                 .writeText(render(script, engineTypes + wrappedEngineTypes +
-                    scriptClassIndex.keys.associateWith { scriptEngineType(it)!! }, scriptResRoot))
+                    scriptClassIndex.keys.associateWith { scriptEngineType(it)!! } +
+                    scriptClassIndex.keys.flatMap { listOf("List<$it>", "Map<String, $it>") }
+                        .associateWith { scriptContainerType(it)!! }, scriptResRoot))
         }
         File(generatedScriptDir, "generated-script-registry.kt").writeText(renderRegistry(scripts, scriptResRoot))
 

@@ -257,6 +257,34 @@ func _group_typed_exports() -> void:
 	_check(signal_args == [["gear", TYPE_OBJECT], ["picture", TYPE_OBJECT], ["rider", TYPE_OBJECT]], "F",
 		"equipped publishes %s" % str(signal_args))
 	loadout.set("item", null)
+	# P5-9 — containers of wrapper and script classes cross as method parameters and returns.
+	var small := PlaceholderTexture2D.new()
+	small.size = Vector2(8, 8)
+	_check(loadout.call("kotlin_icon_widths", [texture, small]) == [48, 8], "F", "icon widths %s" % str(loadout.call("kotlin_icon_widths", [texture, small])))
+	var reversed_icons = loadout.call("kotlin_icons_reversed", [texture, small])
+	_check(reversed_icons is Array and reversed_icons.size() == 2 and reversed_icons[0] == small and reversed_icons[1] == texture,
+		"F", "reversed icons %s" % str(reversed_icons))
+	reversed_icons = null
+	var refused_icons = loadout.callv("kotlin_icon_widths", [[texture, LabelSettings.new()]])
+	_check(refused_icons == null, "F", "a LabelSettings inside List<Texture2D> was accepted: %s" % str(refused_icons))
+	var second_body := CharacterBody2D.new()
+	second_body.name = "Pillion"
+	add_child(second_body)
+	_check(loadout.call("kotlin_body_names", {"front": body, "back": second_body}) == "back=Pillion,front=Rider", "F",
+		"body names %s" % loadout.call("kotlin_body_names", {"front": body, "back": second_body}))
+	second_body.free()
+	var bow = load("res://scripts/kotlin_item.kt").new()
+	bow.set("title", "bow")
+	bow.set("power", 3)
+	var axe = load("res://scripts/kotlin_item.kt").new()
+	axe.set("title", "axe")
+	axe.set("power", 5)
+	_check(loadout.call("kotlin_items_power", [bow, axe]) == 8, "F", "items power %s" % str(loadout.call("kotlin_items_power", [bow, axe])))
+	var by_title = loadout.call("kotlin_items_by_title", [bow, axe])
+	_check(by_title is Dictionary and by_title.get("bow") == bow and by_title.get("axe") == axe, "F", "items by title %s" % str(by_title))
+	by_title = null
+	var refused_items = loadout.callv("kotlin_items_power", [[bow, Resource.new()]])
+	_check(refused_items == null, "F", "a plain Resource inside List<KotlinItem> was accepted: %s" % str(refused_items))
 	var hero := CharacterBody2D.new()
 	hero.set_script(load("res://scripts/hero_body.kt"))
 	hero.set("speed", 33.0)

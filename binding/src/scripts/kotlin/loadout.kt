@@ -62,6 +62,18 @@ class Loadout : Node2D() {
         return true
     }
 
+    /** P5-9 — containers of wrapper and script classes as parameters and returns. */
+    fun kotlin_icon_widths(icons: List<Texture2D>): List<Long> = icons.map { it.getWidth() }
+
+    fun kotlin_icons_reversed(icons: List<Texture2D>): List<Texture2D> = icons.reversed()
+
+    fun kotlin_body_names(bodies: Map<String, CharacterBody2D>): String =
+        bodies.entries.sortedBy { it.key }.joinToString(",") { it.key + "=" + it.value.name }
+
+    fun kotlin_items_power(items: List<KotlinItem>): Long = items.sumOf { it.power }
+
+    fun kotlin_items_by_title(items: List<KotlinItem>): Map<String, KotlinItem> = items.associateBy { it.title }
+
     fun kotlin_state(): String =
         "script=Loadout icon=${icon?.instanceId ?: 0L} level=${level?.instanceId ?: 0L} " +
             "settings=${settings?.instanceId ?: 0L} body=${kotlin_body_name()} spawned=$spawned"

@@ -904,6 +904,33 @@ internal class ScriptCallFrame(
      * engine can address reads through here, and the script decides per element
      * ([godot.scripting.GodotObject.asNode] and its siblings).
      */
+    /**
+     * P5-9 — `List<W>` / `Map<String, W>` of a generated wrapper class: every element must be a live object of class
+     * [className] (or a subclass), or the whole container is refused, as for `List<Node2D>`; each element arrives as
+     * a borrowed wrapper built by [make].
+     */
+    fun <T : GodotObject> classListArg(index: Int, className: String, make: () -> T): List<T>? =
+        arrayElements(index)?.let { ContainerRules.memberIds(it) { id -> NodeAccess.isClassOf(id, className) } }
+            ?.map { id -> make().also { wrapped -> wrapped.instanceId = id } }
+
+    fun <T : GodotObject> classMapArg(index: Int, className: String, make: () -> T): Map<String, T>? =
+        dictionaryPairs(index)?.let { ContainerRules.memberValues(it) { id -> NodeAccess.isClassOf(id, className) } }
+            ?.mapValues { entry -> make().also { wrapped -> wrapped.instanceId = entry.value } }
+
+    /**
+     * P5-9 — `List<S>` / `Map<String, S>` of a script class: every element must be a live object whose script is
+     * that class ([find] is the generated instance-table lookup); it arrives as the script object itself.
+     */
+    fun <T> scriptListArg(index: Int, find: (Long) -> T?): List<T>? {
+        val ids = arrayElements(index)?.let { ContainerRules.ids(it) } ?: return null
+        return ids.map { id -> find(id) ?: return null }
+    }
+
+    fun <T> scriptMapArg(index: Int, find: (Long) -> T?): Map<String, T>? {
+        val ids = dictionaryPairs(index)?.let { ContainerRules.idMap(it) } ?: return null
+        return ids.mapValues { entry -> find(entry.value) ?: return null }
+    }
+
     fun objectListArg(index: Int): List<GodotObject>? =
         arrayElements(index)?.let { ContainerRules.ids(it) }?.map { id -> GodotObject.wrap(id) }
 
@@ -1321,6 +1348,13 @@ internal class ScriptCallFrame(
      * for the node. A declared element class would have promised a test this type does not make, which is the
      * difference between `List<Node2D>` and `List<GodotObject>` on this side of the boundary too.
      */
+    /** P5-9 — a container of wrapper or script objects, written as the objects they are attached to. */
+    fun returnScriptObjectList(value: List<godot.scripting.GodotScript>) =
+        returnContainer(CValue.Items(value.map { CValue.Instance(it.instanceId) }))
+
+    fun returnScriptObjectMap(value: Map<String, godot.scripting.GodotScript>) =
+        returnContainer(CValue.Entries(value.entries.map { (key, value) -> key to CValue.Instance(value.instanceId) }))
+
     fun returnObjectList(value: List<GodotObject>) =
         returnContainer(CValue.Items(value.map { CValue.Instance(it.instanceId) }))
 
