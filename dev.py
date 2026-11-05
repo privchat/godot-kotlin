@@ -481,7 +481,11 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
                        r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_int_math': Cannot convert argument 1 from int to int",
                        # Matrix 2.6 — group H hands Short/Byte parameters an INT outside their range.
                        r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_short_sum': Cannot convert argument 1 from int to int",
-                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_byte_negate': Cannot convert argument 1 from int to int"],
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_byte_negate': Cannot convert argument 1 from int to int",
+                       # Matrix 2.6 — narrow numeric containers with one out-of-range element.
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_int_list_sum': Cannot convert argument 1 from Array to Array",
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_byte_list_double': Cannot convert argument 1 from Array to Array",
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_short_map_bump': Cannot convert argument 1 from Dictionary to Dictionary"],
         "phase1b": [r"Cannot get class 'NativeNode2D'", r"Class 'NativeNode2D' can only be instantiated by editor", r"Class type: 'NativeNode2D' is not instantiable"],
         "phase1c": [r"A script language with extension 'kt' is already registered"],
         "phase1f": [r"No loader found for resource: res://scripts/player\.kt", r"Error loading resource: 'res://scripts/player\.kt'"],
@@ -4359,7 +4363,7 @@ RELEASE_ERROR_LINES = {
     "game_probe": 0,
     "scene_change_probe": 0,
     # P3-2c: the deliberate wrong-class `callv` in case B (Object::callv's ERR_FAIL_V_MSG, core/object/object.cpp).
-    "base_probe": 10,
+    "base_probe": 13,
     "thread_signal_probe": 0,
     "lifecycle_probe": 0,
     "container_export_probe": 0,

@@ -160,6 +160,19 @@ class Loadout : Node2D() {
 
     fun kotlin_byte_negate(b: Byte): Byte = (-b).toByte()
 
+    // Matrix 2.6 — narrow numeric container elements on the method channel.
+    fun kotlin_int_list_sum(xs: List<Int>): Int = xs.sum()
+
+    fun kotlin_byte_list_double(xs: List<Byte>): List<Byte> = xs.map { (it * 2).toByte() }
+
+    fun kotlin_short_map_bump(m: Map<String, Short>): Map<String, Short> = m.mapValues { (it.value + 1).toShort() }
+
+    fun kotlin_float_list_half(xs: List<Float>): List<Float> = xs.map { it / 2f }
+
+    fun kotlin_int_map_total(m: Map<String, Int>): Int = m.values.sum()
+
+    fun kotlin_float_map_echo(m: Map<String, Float>): Map<String, Float> = m
+
     fun kotlin_moods(): String =
         moods.joinToString(",") { it.text } + "|" + nicknames.entries.sortedBy { it.key }.joinToString(",") { it.key + "=" + it.value.text }
 

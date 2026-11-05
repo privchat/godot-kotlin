@@ -1,0 +1,16 @@
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  loadout.kt:164: parameter `xs: List<Int>` of `kotlin_int_list_sum` needs a supported type (Long, Double, Boolean, String, StringName, Node, Node2D, RefCounted, GodotObject, Callable, a top-level plain `enum class` of the script sources (as INT), a generated engine wrapper class (InputEvent, CharacterBody2D, Texture2D, …; method parameters and returns), List<Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>, Map<String, Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>) — a container carries either the four scalars or one declared object class, so List<Callable>, List<List<Long>> and Map<String, List<Long>> are refused; a map's keys are always text
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 1s

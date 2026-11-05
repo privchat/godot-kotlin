@@ -490,6 +490,27 @@ func _group_script_enums() -> void:
 		if entry["name"] == "kotlin_short_sum":
 			_check(entry["default_args"] == [100] and entry["args"][0]["type"] == TYPE_INT and entry["return"]["type"] == TYPE_INT, "H",
 				"kotlin_short_sum metadata %s" % str(entry))
+	# Matrix 2.6 — List/Map of Int, Short, Byte, Float on the method channel: values in, values out, one
+	# out-of-range element refusing the whole container.
+	_check(loadout.call("kotlin_int_list_sum", [1, 2, 3]) == 6, "H", "kotlin_int_list_sum answered %s" % str(loadout.call("kotlin_int_list_sum", [1, 2, 3])))
+	var int_list_refused = loadout.callv("kotlin_int_list_sum", [[1, 1 << 40]])
+	_check(int_list_refused == null, "H", "an out-of-range Int element reached the body: %s" % str(int_list_refused))
+	var doubled = loadout.call("kotlin_byte_list_double", [1, -3, 60])
+	_check(doubled == [2, -6, 120] and typeof(doubled[0]) == TYPE_INT, "H", "kotlin_byte_list_double answered %s" % str(doubled))
+	var byte_list_refused = loadout.callv("kotlin_byte_list_double", [[1, 200]])
+	_check(byte_list_refused == null, "H", "an out-of-range Byte element reached the body: %s" % str(byte_list_refused))
+	var bumped = loadout.call("kotlin_short_map_bump", {"a": 1, "b": -2})
+	_check(bumped == {"a": 2, "b": -1}, "H", "kotlin_short_map_bump answered %s" % str(bumped))
+	var short_map_refused = loadout.callv("kotlin_short_map_bump", [{"a": 40000}])
+	_check(short_map_refused == null, "H", "an out-of-range Short value reached the body: %s" % str(short_map_refused))
+	var halves = loadout.call("kotlin_float_list_half", [3.0, 1])
+	_check(halves == [1.5, 0.5] and typeof(halves[1]) == TYPE_FLOAT, "H", "kotlin_float_list_half answered %s" % str(halves))
+	_check(loadout.call("kotlin_int_map_total", {"x": 4, "y": 5}) == 9, "H", "kotlin_int_map_total answered %s" % str(loadout.call("kotlin_int_map_total", {"x": 4, "y": 5})))
+	var echoed = loadout.call("kotlin_float_map_echo", {"p": 0.1})
+	_check(echoed is Dictionary and echoed["p"] != 0.1 and is_equal_approx(echoed["p"], 0.1), "H", "the Float map was not narrowed: %s" % str(echoed))
+	for entry in loadout.get_method_list():
+		if entry["name"] == "kotlin_byte_list_double":
+			_check(entry["args"][0]["type"] == TYPE_ARRAY and entry["return"]["type"] == TYPE_ARRAY, "H", "kotlin_byte_list_double metadata %s" % str(entry))
 	# P5-32 — nullable signal arguments: the published types, and both a full and an all-null emission.
 	var heard := []
 	loadout.connect("found", func(target, count): heard.append([target, count]))

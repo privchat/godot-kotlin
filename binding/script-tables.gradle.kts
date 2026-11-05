@@ -269,6 +269,17 @@ val engineTypes = mapOf(
     "Map<String, Double>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "doubleMapArg", "returnDoubleMap", true),
     "Map<String, Boolean>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "booleanMapArg", "returnBooleanMap", true),
     "Map<String, String>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "stringMapArg", "returnStringMap", true),
+    // Matrix 2.6 — narrow numeric elements on the method channel: INT/FLOAT elements, each checked against the
+    // declared width (one out-of-range element refuses the container). Not exportable yet (the export accessors and
+    // revert defaults are spelled per element class), so an `@Export` of these is refused by name.
+    "List<Int>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "intListArg", "returnIntList", false),
+    "Map<String, Int>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "intMapArg", "returnIntMap", false),
+    "List<Short>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "shortListArg", "returnShortList", false),
+    "Map<String, Short>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "shortMapArg", "returnShortMap", false),
+    "List<Byte>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "byteListArg", "returnByteList", false),
+    "Map<String, Byte>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "byteMapArg", "returnByteMap", false),
+    "List<Float>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "floatListArg", "returnFloatList", false),
+    "Map<String, Float>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "floatMapArg", "returnFloatMap", false),
     // P5-28 — StringName elements: either text spelling read, a real STRING_NAME written (typed `Array[StringName]`).
     "List<StringName>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "stringNameListArg", "returnStringNameList", true),
     "Map<String, StringName>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "stringNameMapArg", "returnStringNameMap", true),

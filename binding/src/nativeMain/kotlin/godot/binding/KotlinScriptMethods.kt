@@ -849,6 +849,33 @@ internal class ScriptCallFrame(
     /** A declared `List<Long>` parameter. One FLOAT or STRING element refuses the whole array — no truncation. */
     fun longListArg(index: Int): List<Long>? = arrayElements(index)?.let { items -> ContainerRules.longs(items) }
 
+    /**
+     * Matrix 2.6 — `List<Int|Short|Byte>` / `Map<String, Int|Short|Byte>` parameters: [longListArg]'s INT-only element
+     * rule, then every element checked against the declared width; one out-of-range element refuses the whole
+     * container, as one wrong-typed element does. `Float` elements are [doubleListArg]'s, narrowed.
+     */
+    private fun <T> narrowed(values: List<Long>?, range: LongRange, convert: (Long) -> T): List<T>? =
+        values?.takeIf { list -> list.all { it in range } }?.map(convert)
+
+    private fun <T> narrowedMap(values: Map<String, Long>?, range: LongRange, convert: (Long) -> T): Map<String, T>? =
+        values?.takeIf { map -> map.values.all { it in range } }?.mapValues { convert(it.value) }
+
+    fun intListArg(index: Int): List<Int>? = narrowed(longListArg(index), Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) { it.toInt() }
+
+    fun shortListArg(index: Int): List<Short>? = narrowed(longListArg(index), Short.MIN_VALUE.toLong()..Short.MAX_VALUE.toLong()) { it.toShort() }
+
+    fun byteListArg(index: Int): List<Byte>? = narrowed(longListArg(index), Byte.MIN_VALUE.toLong()..Byte.MAX_VALUE.toLong()) { it.toByte() }
+
+    fun floatListArg(index: Int): List<Float>? = doubleListArg(index)?.map { it.toFloat() }
+
+    fun intMapArg(index: Int): Map<String, Int>? = narrowedMap(longMapArg(index), Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) { it.toInt() }
+
+    fun shortMapArg(index: Int): Map<String, Short>? = narrowedMap(longMapArg(index), Short.MIN_VALUE.toLong()..Short.MAX_VALUE.toLong()) { it.toShort() }
+
+    fun byteMapArg(index: Int): Map<String, Byte>? = narrowedMap(longMapArg(index), Byte.MIN_VALUE.toLong()..Byte.MAX_VALUE.toLong()) { it.toByte() }
+
+    fun floatMapArg(index: Int): Map<String, Float>? = doubleMapArg(index)?.mapValues { it.value.toDouble().toFloat() }
+
     /** A declared `List<String>` parameter; STRING_NAME elements are accepted as text, as [stringArg] does. */
     fun stringListArg(index: Int): List<String>? = arrayElements(index)?.let { items -> ContainerRules.texts(items) }
 
@@ -1320,6 +1347,23 @@ internal class ScriptCallFrame(
 
     /** A declared `List<Long>` return value. */
     fun returnLongList(value: List<Long>) = returnContainer(CValue.Items(value.map { CValue.Number(it) }))
+
+    /** Matrix 2.6 — narrow numeric containers return as the engine's INT/FLOAT elements. */
+    fun returnIntList(value: List<Int>) = returnLongList(value.map { it.toLong() })
+
+    fun returnShortList(value: List<Short>) = returnLongList(value.map { it.toLong() })
+
+    fun returnByteList(value: List<Byte>) = returnLongList(value.map { it.toLong() })
+
+    fun returnFloatList(value: List<Float>) = returnDoubleList(value.map { it.toDouble() })
+
+    fun returnIntMap(value: Map<String, Int>) = returnLongMap(value.mapValues { it.value.toLong() })
+
+    fun returnShortMap(value: Map<String, Short>) = returnLongMap(value.mapValues { it.value.toLong() })
+
+    fun returnByteMap(value: Map<String, Byte>) = returnLongMap(value.mapValues { it.value.toLong() })
+
+    fun returnFloatMap(value: Map<String, Float>) = returnDoubleMap(value.mapValues { it.value.toDouble() })
 
     /** A declared `List<String>` return value; GDScript receives an untyped `Array` of `String`s. */
     fun returnStringList(value: List<String>) = returnContainer(CValue.Items(value.map { CValue.Text(it) }))
