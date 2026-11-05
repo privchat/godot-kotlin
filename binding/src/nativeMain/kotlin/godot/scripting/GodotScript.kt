@@ -33,6 +33,25 @@ annotation class GlobalClass
 @Target(AnnotationTarget.CLASS)
 annotation class Tool
 
+/** P1-10 — who may call an `@Rpc` method: `MultiplayerAPI.RPC_MODE_ANY_PEER` / `RPC_MODE_AUTHORITY`. */
+enum class RpcMode { ANY_PEER, AUTHORITY }
+
+/** P1-10 — `MultiplayerPeer.TransferMode`. */
+enum class TransferMode { UNRELIABLE, UNRELIABLE_ORDERED, RELIABLE }
+
+/**
+ * A method peers may call through `rpc()`/`rpc_id()` (P1-10) — GDScript's `@rpc`, C#'s `[Rpc]`. The defaults are the
+ * engine's: authority only, reliable, not called locally, channel 0. The generator reads the arguments as written,
+ * so they have to be literals.
+ */
+@Target(AnnotationTarget.FUNCTION)
+annotation class Rpc(
+    val mode: RpcMode = RpcMode.AUTHORITY,
+    val callLocal: Boolean = false,
+    val transferMode: TransferMode = TransferMode.RELIABLE,
+    val channel: Int = 0,
+)
+
 /** The `res://` icon a global class shows in the editor (P1-8) — GDScript's `@icon`, C#'s `[Icon]`. */
 @Target(AnnotationTarget.CLASS)
 annotation class Icon(val path: String)

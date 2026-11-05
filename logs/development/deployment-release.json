@@ -1,6 +1,6 @@
 {
-  "dylib_sha256": "7daf64927d970cbf8913811b69519a78a513f224a8e8a08f93653a6ad242ebce",
-  "release_uuid": "3EFC5ABB-B464-3D1E-8168-40230F3CEFE5",
+  "dylib_sha256": "db5b7b1c9d19ee1f37b51995ea1d30dc9fd8b8cf1c1f85c4772c3727e3fbf6c7",
+  "release_uuid": "DC92E504-7F5B-3E08-9660-D391B2BA1A39",
   "scripts": {
     "array_store.kt": "8ded0a0d12ab857f388724efbba20a9e801c1a77df934e19196fe9bfe40f458e",
     "arity_base.kt": "a3077a106b8b72698e5eef1a24c83af2f9cfe5bbcefd9aa7d9bc9ffec865c622",
@@ -26,6 +26,7 @@
     "boundary_store.kt": "d5b78d5d3b55760d23bded33fa4eb73d4e02fabcbe23a4649b59ffbadb11ac9d",
     "signal_args_store.kt": "8e00ad910d772f7980258fbd84bf07d80a2e8f043f7478f2874c60a77718d791",
     "stress_store.kt": "4d68a1f98df3a28c2bc5d0e712db523ffefeeee0033e5b39156b1207d6cccf24",
+    "rpc_store.kt": "fc39a371cb640264f3a0524c9caec588bb53ab0fb66a6825956ff70f8a3f52c2",
     "signal_store.kt": "aa0667a4ab88cf8ad1dbddfd173ce42e3eca47129d5cda9025f5d892bc52e2ea",
     "api_store.kt": "b769195203a5ed7a84658514a09ea6bd8fb6e135cfe3f423fce2b4aa737ac87f",
     "closure_store.kt": "bb7e42f29bf004b46e034f79b13f1b70dbbb2755523e8fe355a01c3878c48965",

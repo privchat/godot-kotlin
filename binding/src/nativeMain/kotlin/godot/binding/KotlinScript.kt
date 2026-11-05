@@ -1084,7 +1084,7 @@ private fun scriptVirtuals(): List<NativeVirtual> {
         NativeVirtual("_update_exports", noOp),
         NativeVirtual("_get_constants", noOp),
         NativeVirtual("_get_members", noOp),
-        NativeVirtual("_get_rpc_config", noOp),
+        NativeVirtual("_get_rpc_config", staticCFunction(::gdVirtualGetRpcConfig)),
         NativeVirtual("_get_method_info", noOp),
         NativeVirtual("_get_doc_class_name", noOp),
         NativeVirtual("_get_documentation", noOp),
@@ -1212,6 +1212,24 @@ private fun gdVirtualGetGlobalName(
     val construct = Gd.stringNameNewLatin1 ?: return
     val slot = rRet?.reinterpret<COpaquePointerVar>() ?: return
     memScoped { construct.invoke(slot, name.cstr.getPointer(memScope), 0.toUByte()) }
+}
+
+/**
+ * P1-10 — `Variant Script::get_rpc_config()`. The slot is a live NIL Variant (`PtrToArg<Variant>::EncodeT` is the
+ * Variant itself), so a class without `@Rpc` leaves it alone and a class with one gets the dictionary copied in.
+ */
+private fun gdVirtualGetRpcConfig(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    val config = boundClassOf(instance)?.rpcConfig() ?: return
+    val copy = Gd.variantNewCopy ?: return
+    memScoped {
+        val built = config.build(this) ?: return
+        copy.invoke(rRet?.reinterpret(), built.pointer)
+        built.destroy()
+    }
 }
 
 /** P1-9 — `bool Script::is_tool()`: the `@Tool` flag; an unbound script is not a tool. */

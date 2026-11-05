@@ -70,6 +70,8 @@ internal class ScriptMethod(
      * (editor/scene/connections_dialog.cpp:341).
      */
     val varargType: GDExtensionVariantType? = null,
+    /** P1-10 — this entry's `@Rpc` configuration, or null. See [ScriptClass.rpcConfig]. */
+    val rpc: ScriptRpc? = null,
     /**
      * Where this entry is declared, as the `res://` path and 1-based line the engine's debugger reports.
      *
@@ -417,6 +419,26 @@ internal class ScriptClass(
      * so a language that leaves it empty is claiming its script defines no methods while its instances list
      * seven; GDScript's own answer includes engine overrides like `_ready`, so this mirror does too.
      */
+    /**
+     * P1-10 — `Script::get_rpc_config`: `{method_name: {rpc_mode, transfer_mode, call_local, channel}}` for every entry
+     * that carries `@Rpc`, or null when none does (NIL is the parser's "no configuration", :76-78). A name with several
+     * entries answers once: the network call carries a name, and the configuration belongs to the name.
+     */
+    fun rpcConfig(): CValue? {
+        val entries = methods.filter { it.rpc != null }.distinctBy { it.name }.map { method ->
+            val rpc = method.rpc!!
+            method.name to CValue.Entries(
+                listOf(
+                    "rpc_mode" to CValue.Number(rpc.mode.toLong()),
+                    "transfer_mode" to CValue.Number(rpc.transferMode.toLong()),
+                    "call_local" to CValue.Flag(rpc.callLocal),
+                    "channel" to CValue.Number(rpc.channel.toLong()),
+                ),
+            )
+        }
+        return if (entries.isEmpty()) null else CValue.Entries(entries)
+    }
+
     fun methodValues(): List<CValue> = methods.map { method ->
         methodDict(
             name = method.name,
@@ -435,6 +457,12 @@ internal class ScriptClass(
         )
     }
 }
+
+/**
+ * P1-10 — one `@Rpc`, in the four keys `SceneRPCInterface::_parse_rpc_config` reads
+ * (modules/multiplayer/scene_rpc_interface.cpp:92-95).
+ */
+internal class ScriptRpc(val mode: Int, val transferMode: Int, val callLocal: Boolean, val channel: Int)
 
 /**
  * A published default in dictionary form.

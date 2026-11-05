@@ -5,7 +5,7 @@ FAILURE: Build failed with an exception.
 * What went wrong:
 Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
 > script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
-  tmp_annotation_typo.kt:8: `@Exportt` is not one of the annotations this generator reads (Export, Signal, GlobalClass, Icon, Tool) — an unrecognised annotation is refused instead of ignored, because the likely cause is a typo in `@Export` or `@Signal`, and the silent version is a member the engine never lists
+  tmp_annotation_typo.kt:8: `@Exportt` is not one of the annotations this generator reads (Export, Signal, GlobalClass, Icon, Tool, Rpc) — an unrecognised annotation is refused instead of ignored, because the likely cause is a typo in `@Export` or `@Signal`, and the silent version is a member the engine never lists
 
 
 * Try:
@@ -14,5 +14,5 @@ Execution failed for task ':generateScriptTables' (registered in script 'script-
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
 > Get more help at https://help.gradle.org.
 
-BUILD FAILED in 630ms
+BUILD FAILED in 644ms
 1 actionable task: 1 executed

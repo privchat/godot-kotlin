@@ -304,6 +304,13 @@ class ParsedMethod(
     val line: Int = 0,
 ) {
     /**
+     * P1-10 — the `@Rpc` configuration, or null. A property rather than a constructor parameter so the copies this
+     * file makes ([ownedBy], [carryInheritedDefaults]) carry it explicitly; an inherited entry keeps its ancestor's
+     * configuration, the way GDScript's `get_rpc_config` merges the base script's.
+     */
+    var rpc: RpcSpec? = null
+
+    /**
      * The `vararg` parameter, which [parseFunction] only ever accepts as the last one, or null.
      *
      * Kotlin itself allows a parameter *after* a `vararg`, but only when the caller names it — and a script call
@@ -351,6 +358,79 @@ class ParsedMethod(
         requiredCount == publishedArguments.size -> "${publishedArguments.size} args"
         else -> "$requiredCount..${publishedArguments.size} args of ${publishedArguments.size}"
     }
+}
+
+/**
+ * One `@Rpc(...)` as `SceneRPCInterface::_parse_rpc_config` reads it (modules/multiplayer/scene_rpc_interface.cpp:75-103):
+ * `rpc_mode` (MultiplayerAPI.RPCMode: ANY_PEER=1, AUTHORITY=2), `transfer_mode` (MultiplayerPeer.TransferMode:
+ * UNRELIABLE=0, UNRELIABLE_ORDERED=1, RELIABLE=2), `call_local`, `channel`. The defaults are the engine's own — the
+ * ones that parser falls back to and GDScript's `@rpc` matches (modules/gdscript/gdscript_parser.cpp:5259-5261):
+ * authority, reliable, call_remote, channel 0.
+ */
+class RpcSpec(val mode: Int = 2, val transfer: Int = 2, val callLocal: Boolean = false, val channel: Int = 0)
+
+val rpcModes = mapOf("ANY_PEER" to 1, "AUTHORITY" to 2)
+val rpcTransferModes = mapOf("UNRELIABLE" to 0, "UNRELIABLE_ORDERED" to 1, "RELIABLE" to 2)
+
+/**
+ * The arguments of one `@Rpc`, read as named `name = value` pairs and refused by name otherwise. A positional
+ * argument is refused too: a misread `true` in the wrong slot would be a network contract the author did not write.
+ */
+fun readRpc(c: Cursor, annotation: Annotation, methodName: String): RpcSpec? {
+    val tokens = c.annotationArguments(annotation)
+    val anchor = if (annotation.at >= 0) c.toks[annotation.at] else c.cur()
+    var mode = 2
+    var transfer = 2
+    var callLocal = false
+    var channel = 0
+    val seen = HashSet<String>()
+    var index = 0
+    fun refuse(message: String): RpcSpec? {
+        c.failAt(anchor, "@Rpc on `$methodName`: $message")
+        return null
+    }
+    while (index < tokens.size) {
+        val name = tokens[index]
+        if (name.kind != TokKind.ID || index + 1 >= tokens.size ||
+            tokens[index + 1].kind != TokKind.PUNCT || tokens[index + 1].text != "="
+        ) return refuse("arguments are named — `mode = RpcMode.ANY_PEER`, `callLocal = true`, " +
+            "`transferMode = TransferMode.UNRELIABLE`, `channel = 1`")
+        if (!seen.add(name.text)) return refuse("`${name.text}` is given twice")
+        index += 2
+        val value = ArrayList<Tok>()
+        while (index < tokens.size && !(tokens[index].kind == TokKind.PUNCT && tokens[index].text == ",")) {
+            value.add(tokens[index])
+            index++
+        }
+        index++
+        val last = value.lastOrNull()?.text
+        val qualifier = if (value.size == 3 && value[1].text == ".") value[0].text else null
+        when (name.text) {
+            "mode" -> {
+                if ((value.size != 1 && qualifier != "RpcMode") || last !in rpcModes) {
+                    return refuse("`mode` is `RpcMode.ANY_PEER` or `RpcMode.AUTHORITY`")
+                }
+                mode = rpcModes.getValue(last!!)
+            }
+            "transferMode" -> {
+                if ((value.size != 1 && qualifier != "TransferMode") || last !in rpcTransferModes) {
+                    return refuse("`transferMode` is `TransferMode.UNRELIABLE`, `UNRELIABLE_ORDERED` or `RELIABLE`")
+                }
+                transfer = rpcTransferModes.getValue(last!!)
+            }
+            "callLocal" -> {
+                if (value.size != 1 || (last != "true" && last != "false")) return refuse("`callLocal` is `true` or `false`")
+                callLocal = last == "true"
+            }
+            "channel" -> {
+                val number = if (value.size == 1 && value[0].kind == TokKind.NUM) value[0].text.toIntOrNull() else null
+                if (number == null || number < 0) return refuse("`channel` is a non-negative integer literal")
+                channel = number
+            }
+            else -> return refuse("`${name.text}` is not one of mode/callLocal/transferMode/channel")
+        }
+    }
+    return RpcSpec(mode, transfer, callLocal, channel)
 }
 
 /**
@@ -2829,7 +2909,7 @@ val modifierWords = setOf(
  * `@GlobalClass` and `@Rpc` are not inert — each asks the engine for something — so they stay refused until the
  * feature exists rather than parsing as a no-op the author believes worked.
  */
-val knownAnnotations = setOf("Export", "Signal", "GlobalClass", "Icon", "Tool")
+val knownAnnotations = setOf("Export", "Signal", "GlobalClass", "Icon", "Tool", "Rpc")
 
 /**
  * The two annotations that describe a whole script class rather than one of its members (P1-8): `@GlobalClass`
@@ -4370,6 +4450,15 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     body.fail("@Export annotates a property, not a method")
                     return null
                 }
+                val rpcAnnotation = annotations.firstOrNull { it.name == "Rpc" }
+                if (rpcAnnotation != null && (visibility != null || signaled)) {
+                    body.failAt(
+                        if (rpcAnnotation.at >= 0) body.toks[rpcAnnotation.at] else body.cur(),
+                        if (signaled) "@Rpc and @Signal on one declaration — a signal is emitted, not called remotely"
+                        else "@Rpc on a `$visibility` method — the method is not mounted, so no peer could reach it",
+                    )
+                    return null
+                }
                 if (visibility != null) {
                     // A visibility-hidden helper: compiled with the class, never mounted, so its types are the
                     // compiler's business and the parser only steps over it.
@@ -4386,6 +4475,9 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     overrides = "override" in modifiers,
                     final = "final" in modifiers,
                 )
+                annotations.firstOrNull { it.name == "Rpc" }?.let { rpcAnnotation ->
+                    method.rpc = readRpc(body, rpcAnnotation, method.name) ?: return null
+                }
                 if (signaled) {
                     if (method.returnType != null) {
                         body.failAt(parsed.nameToken, "a signal declaration must return Unit")
@@ -4460,6 +4552,10 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     body.fail("@Signal annotates a function, not a property")
                     return null
                 }
+                if (annotations.any { it.name == "Rpc" }) {
+                    body.fail("@Rpc annotates a method, not a property — a peer calls a method by name")
+                    return null
+                }
                 if (export == null) {
                     // A plain field never crosses the boundary, so only `@Export` properties are type-constrained.
                     body.pos++
@@ -4529,7 +4625,7 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
 fun ParsedMethod.ownedBy(
     owner: String, fileName: String, line: Int, open: Boolean, overrides: Boolean, final: Boolean,
 ): ParsedMethod =
-    ParsedMethod(name, arguments, returnType, open, overrides, final, owner, fileName, line)
+    ParsedMethod(name, arguments, returnType, open, overrides, final, owner, fileName, line).also { it.rpc = rpc }
 
 /** The same for an exported property. */
 fun ParsedProperty.ownedBy(
@@ -4762,7 +4858,7 @@ fun carryInheritedDefaults(leaf: ParsedMethod, ancestor: ParsedMethod): ParsedMe
     return ParsedMethod(
         leaf.name, arguments, leaf.returnType, leaf.open, leaf.overrides, leaf.final, leaf.owner, leaf.fileName,
         leaf.line,
-    )
+    ).also { it.rpc = leaf.rpc }
 }
 
 fun describeSignature(method: ParsedMethod): String =
@@ -5197,6 +5293,10 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
                 line("                $valueClass(${argument.default}),")
             }
             line("            ),")
+        }
+        method.rpc?.let { rpc ->
+            line("            rpc = ScriptRpc(mode = ${rpc.mode}, transferMode = ${rpc.transfer}, callLocal = ${rpc.callLocal}, " +
+                "channel = ${rpc.channel}),")
         }
         line("            invoke = ::${entryName(method)},")
         line("        ),")

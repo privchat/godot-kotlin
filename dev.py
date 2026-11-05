@@ -916,12 +916,12 @@ CASE_REFUSALS = [
      "    @Exportt var lives: Long = 0\n"
      "}\n",
      "`@Exportt` is not one of the annotations this generator reads"),
-    # `@Rpc` is still unimplemented (P1-9 made `@Tool` real), so it is the annotation this case refuses by name.
+    # A real Kotlin annotation this generator does not read (P1-9/P1-10 made `@Tool` and `@Rpc` real).
     ("unknown-annotation",
      "class TmpUnknownAnnotation : GodotScript() {\n"
-     "    @Rpc fun kotlin_sync(): String = \"rpc\"\n"
+     "    @JvmStatic fun kotlin_sync(): String = \"x\"\n"
      "}\n",
-     "`@Rpc` is not one of the annotations this generator reads"),
+     "`@JvmStatic` is not one of the annotations this generator reads"),
     ("second-script-class",
      "class TmpFirst : GodotScript() {\n"
      "    fun kotlin_one(): Long = 1L\n"
@@ -1153,6 +1153,37 @@ CASE_REFUSALS = [
      "    @Tool fun kotlin_x(): Long = 1L\n"
      "}\n",
      "@Tool annotates a script class, not one of its members"),
+    # P1-10 — `@Rpc` arguments are named literals, and the annotation belongs on a mounted method.
+    ("rpc-positional",
+     "class TmpRpcPositional : GodotScript() {\n"
+     "    @Rpc(RpcMode.ANY_PEER) fun kotlin_sync() {}\n"
+     "}\n",
+     "@Rpc on `kotlin_sync`: arguments are named"),
+    ("rpc-unknown-argument",
+     "class TmpRpcUnknownArgument : GodotScript() {\n"
+     "    @Rpc(sync = true) fun kotlin_sync() {}\n"
+     "}\n",
+     "`sync` is not one of mode/callLocal/transferMode/channel"),
+    ("rpc-bad-mode",
+     "class TmpRpcBadMode : GodotScript() {\n"
+     "    @Rpc(mode = RpcMode.EVERYONE) fun kotlin_sync() {}\n"
+     "}\n",
+     "`mode` is `RpcMode.ANY_PEER` or `RpcMode.AUTHORITY`"),
+    ("rpc-on-property",
+     "class TmpRpcOnProperty : GodotScript() {\n"
+     "    @Rpc var count: Long = 0\n"
+     "}\n",
+     "@Rpc annotates a method, not a property"),
+    ("rpc-on-private",
+     "class TmpRpcOnPrivate : GodotScript() {\n"
+     "    @Rpc private fun kotlin_sync() {}\n"
+     "}\n",
+     "@Rpc on a `private` method"),
+    ("rpc-on-signal",
+     "class TmpRpcOnSignal : GodotScript() {\n"
+     "    @Rpc @Signal fun kotlin_pinged() {}\n"
+     "}\n",
+     "@Rpc and @Signal on one declaration"),
     ("icon-not-res-path",
      "@Icon(\"/tmp/icon.svg\")\n"
      "class TmpIconNotResPath : GodotScript() {\n"
@@ -1798,6 +1829,23 @@ CASE_ACCEPTED_VARARGS = (
     "TmpAcceptedVarargs(5 methods, 0 properties)",
 )
 
+# P1-10's positive control: bare `@Rpc`, every named argument, bare and qualified enum spellings.
+CASE_ACCEPTED_RPC = (
+    "accepted-rpc",
+    [("tmp_accepted_rpc.kt",
+      "class TmpAcceptedRpc : GodotScript() {\n"
+      "    @Rpc fun kotlin_a() {}\n"
+      "\n"
+      "    @Rpc(mode = RpcMode.ANY_PEER, callLocal = true, transferMode = TransferMode.UNRELIABLE, channel = 2)\n"
+      "    fun kotlin_b(amount: Long) {}\n"
+      "\n"
+      "    @Rpc(transferMode = UNRELIABLE_ORDERED) fun kotlin_c() {}\n"
+      "\n"
+      "    fun kotlin_state(): String = \"ok\"\n"
+      "}\n")],
+    "TmpAcceptedRpc(4 methods, 0 properties)",
+)
+
 # P1-8's positive control: both class annotations on one class, in either order with a modifier between.
 CASE_ACCEPTED_GLOBAL = (
     "accepted-global-class",
@@ -2361,7 +2409,7 @@ def verify_generator():
     # …and the positive controls, on the same generator run, so the list above cannot be satisfied by a scanner that
     # refuses everything.
     for accepted in (CASE_ACCEPTED, CASE_ACCEPTED_CHAIN, CASE_ACCEPTED_DEFAULTS, CASE_ACCEPTED_VARARGS, CASE_ACCEPTED_NULLABLE,
-                     CASE_ACCEPTED_ACCESSORS, CASE_ACCEPTED_GLOBAL,
+                     CASE_ACCEPTED_ACCESSORS, CASE_ACCEPTED_GLOBAL, CASE_ACCEPTED_RPC,
                      CASE_ACCEPTED_INHERITED,
                         CASE_ACCEPTED_CHAIN_WINDOWS, CASE_ACCEPTED_IMPLICIT_OPEN, CASE_ACCEPTED_FINAL_OVERRIDE):
         case, expected = accepted[0], accepted[-1]

@@ -175,7 +175,7 @@
   "unknown-annotation": {
     "file": "tmp_unknown_annotation.kt",
     "line": 8,
-    "phrase": "`@Rpc` is not one of the annotations this generator reads",
+    "phrase": "`@JvmStatic` is not one of the annotations this generator reads",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [
@@ -481,6 +481,66 @@
     "own_refusal_lines": null,
     "files": [
       "tmp_tool_on_member.kt"
+    ]
+  },
+  "rpc-positional": {
+    "file": "tmp_rpc_positional.kt",
+    "line": 8,
+    "phrase": "@Rpc on `kotlin_sync`: arguments are named",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_rpc_positional.kt"
+    ]
+  },
+  "rpc-unknown-argument": {
+    "file": "tmp_rpc_unknown_argument.kt",
+    "line": 8,
+    "phrase": "`sync` is not one of mode/callLocal/transferMode/channel",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_rpc_unknown_argument.kt"
+    ]
+  },
+  "rpc-bad-mode": {
+    "file": "tmp_rpc_bad_mode.kt",
+    "line": 8,
+    "phrase": "`mode` is `RpcMode.ANY_PEER` or `RpcMode.AUTHORITY`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_rpc_bad_mode.kt"
+    ]
+  },
+  "rpc-on-property": {
+    "file": "tmp_rpc_on_property.kt",
+    "line": 8,
+    "phrase": "@Rpc annotates a method, not a property",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_rpc_on_property.kt"
+    ]
+  },
+  "rpc-on-private": {
+    "file": "tmp_rpc_on_private.kt",
+    "line": 8,
+    "phrase": "@Rpc on a `private` method",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_rpc_on_private.kt"
+    ]
+  },
+  "rpc-on-signal": {
+    "file": "tmp_rpc_on_signal.kt",
+    "line": 8,
+    "phrase": "@Rpc and @Signal on one declaration",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_rpc_on_signal.kt"
     ]
   },
   "icon-not-res-path": {

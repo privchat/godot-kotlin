@@ -64,6 +64,8 @@ func _ready() -> void:
 	_global_class()
 	_signal()
 
+	await _rpc()
+
 	var tail := _probe()
 	print("SYNTAX_TAIL=", tail)
 	_check(_value(tail, "boundary=") == 0.0, "J", "a Kotlin exception escaped: %s" % tail)
@@ -244,6 +246,98 @@ func _global_class() -> void:
 		"player.kt.new() answered %s, expected a Node2D carrying player.kt" % str(node))
 	if node is Node2D:
 		node.free()
+
+# M (P1-10): `@Rpc`. The published configuration, a local `call_local` call through `rpc()`, and a real ENet
+# loopback between two `SceneMultiplayer` branches of this process: the client's `rpc_id(1, …)` has to run in the
+# server branch's instance (any_peer), and the server's `rpc()` of an authority-only method has to run in the client's.
+func _rpc() -> void:
+	var rpc_res = ResourceLoader.load("res://scripts/rpc_store.kt")
+	_check(rpc_res != null, "M", "rpc_store.kt did not load")
+	if rpc_res == null:
+		return
+	var config = rpc_res.get_rpc_config()
+	print("SYNTAX_RPC_CONFIG=", str(config))
+	var ping = config.get("kotlin_ping") if config is Dictionary else null
+	var auth = config.get("kotlin_authority_only") if config is Dictionary else null
+	_check(ping is Dictionary and int(ping["rpc_mode"]) == MultiplayerAPI.RPC_MODE_ANY_PEER
+			and int(ping["transfer_mode"]) == MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED
+			and bool(ping["call_local"]) and int(ping["channel"]) == 1, "M", "kotlin_ping config is %s" % str(ping))
+	_check(auth is Dictionary and int(auth["rpc_mode"]) == MultiplayerAPI.RPC_MODE_AUTHORITY
+			and int(auth["transfer_mode"]) == MultiplayerPeer.TRANSFER_MODE_RELIABLE
+			and not bool(auth["call_local"]) and int(auth["channel"]) == 0, "M",
+		"kotlin_authority_only config is %s, expected the engine defaults" % str(auth))
+	_check(config is Dictionary and config.size() == 2, "M", "the config lists %s, expected exactly the two @Rpc methods" % str(config))
+	var local := Node.new()
+	local.name = "RpcLocal"
+	local.set_script(rpc_res)
+	add_child(local)
+	local.rpc("kotlin_ping", 3)
+	_check(str(local.call("kotlin_state")) == "script=RpcStore received=3 calls=1 authority=0", "M",
+		"a call_local rpc() answered %s" % str(local.call("kotlin_state")))
+	local.queue_free()
+
+	var server_root := Node.new()
+	server_root.name = "RpcServer"
+	var client_root := Node.new()
+	client_root.name = "RpcClient"
+	add_child(server_root)
+	add_child(client_root)
+	var server_store := Node.new()
+	server_store.name = "Store"
+	server_store.set_script(rpc_res)
+	server_root.add_child(server_store)
+	var client_store := Node.new()
+	client_store.name = "Store"
+	client_store.set_script(rpc_res)
+	client_root.add_child(client_store)
+	var server_api := SceneMultiplayer.new()
+	var client_api := SceneMultiplayer.new()
+	get_tree().set_multiplayer(server_api, server_root.get_path())
+	get_tree().set_multiplayer(client_api, client_root.get_path())
+	var server_peer := ENetMultiplayerPeer.new()
+	var client_peer := ENetMultiplayerPeer.new()
+	var port := 0
+	var created := ERR_CANT_CREATE
+	for attempt in 8:
+		port = 21000 + randi() % 20000
+		created = server_peer.create_server(port, 1)
+		if created == OK:
+			break
+	_check(created == OK, "M", "no loopback ENet server could be created: error %d" % created)
+	if created == OK:
+		server_api.multiplayer_peer = server_peer
+		_check(client_peer.create_client("127.0.0.1", port) == OK, "M", "the ENet client could not be created")
+		client_api.multiplayer_peer = client_peer
+		var connected := false
+		for frame in 600:
+			await get_tree().process_frame
+			if client_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED and server_api.get_peers().size() == 1:
+				connected = true
+				break
+		_check(connected, "M", "the loopback client never connected (status %d)" % client_peer.get_connection_status())
+		if connected:
+			client_store.rpc_id(1, "kotlin_ping", 5)
+			server_store.rpc("kotlin_authority_only")
+			var arrived := false
+			for frame in 600:
+				await get_tree().process_frame
+				if str(server_store.call("kotlin_state")).contains("received=5") and str(client_store.call("kotlin_state")).contains("authority=1"):
+					arrived = true
+					break
+			var server_state := str(server_store.call("kotlin_state"))
+			var client_state := str(client_store.call("kotlin_state"))
+			print("SYNTAX_RPC_NETWORK server=", server_state, " client=", client_state)
+			_check(arrived and server_state == "script=RpcStore received=5 calls=1 authority=0", "M",
+				"the server branch answered %s after the client's rpc_id(1, kotlin_ping, 5)" % server_state)
+			_check(client_state == "script=RpcStore received=0 calls=0 authority=1", "M",
+				"the client branch answered %s (a call_remote authority rpc from the server, nothing local)" % client_state)
+		client_peer.close()
+		server_peer.close()
+	get_tree().set_multiplayer(null, server_root.get_path())
+	get_tree().set_multiplayer(null, client_root.get_path())
+	server_root.queue_free()
+	client_root.queue_free()
+	await get_tree().process_frame
 
 # I: a `@Signal` whose parameter list spans lines.
 func _signal() -> void:
