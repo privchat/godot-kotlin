@@ -1,0 +1,23 @@
+Build and deployment verified: 7a392553c8b4fa13
+Release and deployment verified: 5b10b082c1cd02df
+macos-release export negative pass: exit 0 with an unloadable extension, caught by the log scan
+macos-release-product-defect_probe: passed
+macos-release-product-callable_probe: passed
+macos-release-product-object_list_probe: passed
+macos-release-product-signal_args_probe: passed
+macos-release-product-boundary_probe: passed
+macos-release-product-member_probe: passed
+macos-release-product-api_probe: passed
+macos-release-product-syntax_probe: passed
+macos-release-product-chain_probe: passed
+macos-release-product-arity_probe: passed
+macos-release-product-sourceless_probe: passed
+macos-release-product-export_probe: passed
+macos-release-product-debugger_probe: passed
+macos-release-product-math_probe: passed
+macos-release-product-game_probe: passed
+macos-release-product-scene_change_probe: passed
+macos-release-product-base_probe: passed
+macos-release-product-thread_signal_probe: passed
+macos-release-product-lifecycle_probe: passed
+macos-release product: godot-kotlin-phase1 (arm64, 70231072 B template binary) runs the game preview and 19 probe scenes from the packed PCK with the extension loaded from Contents/Frameworks and no 42-file Kotlin source set in it; 77 MB, PCK 541100 B, smoke 1.3s -> logs/development/macos-release-export.json

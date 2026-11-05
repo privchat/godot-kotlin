@@ -116,6 +116,8 @@ internal object KotlinScriptType {
     var notificationCalls = 0L
         private set
     var readyNotifications = 0L
+    var userNotifications = 0L
+    var userNotificationFails = 0L
         private set
     var hasMethodCalls = 0L
         private set
@@ -601,6 +603,8 @@ internal object KotlinScriptType {
             "instance_free" -> instanceFreeCalls++
             "notification" -> notificationCalls++
             "ready" -> readyNotifications++
+            "user_notification" -> userNotifications++
+            "user_notification_fail" -> userNotificationFails++
             "has_method" -> hasMethodCalls++
             "call" -> callCalls++
             "ref_inc" -> refIncremented++
@@ -845,7 +849,8 @@ internal object KotlinScriptType {
             "instance_create=$instanceCreateCalls instance_create_fail=$instanceCreateFails " +
             "base_refused=$baseRefused " +
             "instance_free=$instanceFreeCalls " +
-            "notification=$notificationCalls ready=$readyNotifications last_notification=$lastNotification " +
+            "notification=$notificationCalls ready=$readyNotifications user_notification=$userNotifications " +
+            "user_notification_fail=$userNotificationFails last_notification=$lastNotification " +
             "has_method=$hasMethodCalls call=$callCalls " +
             "ref_inc=$refIncremented ref_dec=$refDecremented to_string=$toStringCalls " +
             "owner=$ownerCalls script=$scriptCalls language=$languageCalls " +
@@ -2132,13 +2137,34 @@ private fun siPropertyGetRevert(
  * tree, predelete) and M1B proved `NOTIFICATION_READY(13)` reaches Kotlin through it.
  */
 private fun siNotification(data: GDExtensionScriptInstanceDataPtr?, what: Int, reversed: GDExtensionBool) {
-    if (instanceData(data) == null) {
+    val instance = instanceData(data)
+    if (instance == null) {
         KotlinScriptType.count("null_instance")
         return
     }
     KotlinScriptType.count("notification")
     KotlinScriptType.noteNotification(what)
     if (what == NOTIFICATION_READY) KotlinScriptType.count("ready")
+    // P5-17 — `Object::notification` hands every notification to the script instance, and GDScript and C# answer it
+    // with the script's own `_notification(what)`. The class's flattened table already holds the one body the
+    // inheritance chain resolves to (a Kotlin override calls `super` itself), so `reversed` changes nothing here.
+    // Dispatched through [siCall], the path a script call takes, so arity, the debug stack and [userBoundary] apply.
+    val name = cachedStringName("_notification").address
+    if (instance.scriptClass.lookup(name) == null) return
+    memScoped {
+        val argument = VariantSlot.raw(this)
+        variantWriteInt(argument.pointer, what.toLong())
+        argument.markConstructed()
+        val argv = allocArray<GDExtensionConstVariantPtrVar>(1).also { it[0] = argument.pointer }
+        val result = VariantSlot.raw(this)
+        variantWriteNil(result.pointer)
+        result.markConstructed()
+        val callError = alloc<GDExtensionCallError>()
+        siCall(data, name, argv, 1L, result.pointer, callError.ptr)
+        KotlinScriptType.count(if (callError.error == GDEXTENSION_CALL_OK) "user_notification" else "user_notification_fail")
+        result.destroy()
+        argument.destroy()
+    }
 }
 
 private fun siToString(data: GDExtensionScriptInstanceDataPtr?, rIsValid: CPointer<UByteVar>?, rOut: GDExtensionStringPtr?) {

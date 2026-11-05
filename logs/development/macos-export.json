@@ -7,19 +7,19 @@
   "binary": "godot-kotlin-phase1",
   "binary_arch": "arm64",
   "binary_bytes": 72615104,
-  "project_state": "4973d93884d3fd21f2f0c627196cbb710389337eb2fe55b3420e9e3cf6d3b3e5",
-  "app_kb": 88166,
-  "pck_bytes": 538072,
-  "pck_sha256": "cc47bc99c36a0fc5a3995e3239fbbc45689747833a1f9645e91cfb57efb958ca",
-  "smoke_seconds": 1.04,
-  "deployed_dylib_sha256": "c1735d222d990ea496af29740e323904a28b6c2a602eac2b115db9d1968d2b9d",
-  "product_dylib_sha256": "a0dfe585027a09d4d6cb638327fb33425313a7295380ace742bc15031c52f9f5",
-  "product_dylib_uuid": "AA15DE09-E97D-38EE-87AC-FF9C532A29AA",
-  "other_variant_uuid": "D2353096-1F78-3705-A32C-EF763C887574",
+  "project_state": "f8698dcbee9107958881839ebd7f4521d996a88417b6eac9c91c556fc8cf5b2f",
+  "app_kb": 88253,
+  "pck_bytes": 541100,
+  "pck_sha256": "fce8fb3b7c72e3201873a2987444a641365d7f4c43c1504c5b37f74883ab1d4f",
+  "smoke_seconds": 1.12,
+  "deployed_dylib_sha256": "7a392553c8b4fa133bba333356df7ebc910224b06e821e6a46e6fa7fed1316dd",
+  "product_dylib_sha256": "6a91a2c8123a059c1bad61d71053dcf5ed6abc41638f7235dd32d8b6c0f81341",
+  "product_dylib_uuid": "86F011DA-C236-3E8D-BFB3-91115D6D9E53",
+  "other_variant_uuid": "34A60954-0247-329F-ABF6-621B0B9DF5B5",
   "other_variant_pck_sha256": null,
-  "cross_variant_checks": "skipped: project 30b88333403d1e8a against a current 4973d93884d3fd21 \u2014 re-export both variants after touching a source to keep the compare live",
+  "cross_variant_checks": "skipped: library a60093ffa6092082 against a deployed da54492ce8ee40f8, project 4973d93884d3fd21 against a current f8698dcbee910795 \u2014 re-export both variants after touching a source to keep the compare live",
   "packed_script_sources": [],
-  "deployed_script_sources": 41,
+  "deployed_script_sources": 42,
   "engine_error_lines": {
     "defect_probe": 0,
     "callable_probe": 2,
@@ -38,7 +38,8 @@
     "game_probe": 0,
     "scene_change_probe": 0,
     "base_probe": 7,
-    "thread_signal_probe": 0
+    "thread_signal_probe": 0,
+    "lifecycle_probe": 0
   },
   "engine_error_lines_total": 57,
   "scenes": [
@@ -59,7 +60,8 @@
     "game_probe",
     "scene_change_probe",
     "base_probe",
-    "thread_signal_probe"
+    "thread_signal_probe",
+    "lifecycle_probe"
   ],
   "results": [
     {
@@ -349,6 +351,22 @@
       "failures": 0,
       "platform": "macOS",
       "scene": "thread_signal_probe"
+    },
+    {
+      "arm64": true,
+      "callables_balanced": true,
+      "cleanup": {
+        "cb_held_live": 0,
+        "conn_handout_live": 0,
+        "conn_live": 0,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      },
+      "failures": 0,
+      "platform": "macOS",
+      "scene": "lifecycle_probe"
     }
   ]
 }
