@@ -24,6 +24,9 @@ func _ready() -> void:
 	_check(int(holder.call("kotlin_target_id")) == player.get_instance_id(), "the holder's target is not the player")
 	_check(int(holder.call("kotlin_style_id")) != 0, "the holder's style resource did not arrive")
 	_check(holder.get("queue") == [1, 2, 3], "the holder's queue is %s" % str(holder.get("queue")))
+	var item = holder.get("style")
+	_check(item is Resource and item.resource_path == "res://scene/editor_workflow_item.tres" and str(item.call("kotlin_describe")) == "shield:4",
+		"the external KotlinItem the editor assigned did not load: %s" % str(item))
 	player.call("kotlin_damaged", 5)
 	var after := str(holder.call("kotlin_state"))
 	_check(after.contains("hits=5 calls=1"), "the editor-made connection did not call kotlin_hit: %s" % after)

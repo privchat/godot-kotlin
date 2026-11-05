@@ -23,5 +23,14 @@ class ToolStore : GodotScript() {
         readyCount += 1L
     }
 
+    // P3-2b — a tool script's per-frame callback runs in the editor, which is what a tool script is for.
+    var processed = 0L
+
+    fun _process(delta: Double) {
+        processed += 1L
+    }
+
+    fun kotlin_processed(): Long = processed
+
     fun kotlin_state(): String = "script=ToolStore enter=$enterCount ready=$readyCount label=$label"
 }

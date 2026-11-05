@@ -12,6 +12,8 @@
 
 ## 当前批次
 
+**P3-2b 编辑器资源选择器（真实点击，截图）/外部 .tres 存盘重开运行/revert 基线/工具脚本 `_process` 已闭合@2026-11-05（部署摘要 `357b2c91bf4815f4`）**：verify-generator exit 0；check exit 0（71）；iOS exit 0（17）；Android exit 0（34）；export-macos/-release exit 0（各 17，PCK 504,060 B）。未推送。
+
 **P3-2a 脚本类继承任意已包装引擎类（CharacterBody2D/Control/Node3D/自定义 Resource）已闭合@2026-11-05（部署摘要 `f3c83dd3c5a37931`）**：verify-generator exit 0；verify-coverage exit 0；check exit 0（71）；iOS exit 0（17）；Android exit 0（34）；export-macos/-release exit 0（各 17，PCK 503,820 B）。未推送。
 
 **P3-1 编辑器工作流（创建→UndoRedo 编辑→连接→保存→另一编辑器重开→运行，含截图）已闭合@2026-11-05（部署摘要 `926b2cea9f3e2a54`）**：verify-generator exit 0；verify-coverage exit 0；check exit 0（70，末尾 `verify-editor-workflow`）；iOS exit 0（16）；Android exit 0（32）；export-macos/-release exit 0（各 16，PCK 496,992 B）。截图 `logs/development/editor-workflow-{a,b}.png`。未推送。

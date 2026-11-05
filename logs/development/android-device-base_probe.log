@@ -4,14 +4,14 @@ Godot native layer initialization completed: true
 Setting up native layer with params: [++, --acceptance-exit, --probe=base_probe, --xr-mode, off, --fullscreen]
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{d4f9531} (abd49b04-2cf8-4a87-903d-2bccf23258f7 id=0x7f07002c)
+OnInitRenderView: GodotFragment{d4f9531} (48fffa7e-3c55-47b3-80ec-2863419496ec id=0x7f07002c)
 Render view should be transparent: false
 WARNING: Property not found: 'xr/shaders/enabled'.
    at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{d4f9531} (abd49b04-2cf8-4a87-903d-2bccf23258f7 id=0x7f07002c)
-OnResume: GodotFragment{d4f9531} (abd49b04-2cf8-4a87-903d-2bccf23258f7 id=0x7f07002c)
+OnStart: GodotFragment{d4f9531} (48fffa7e-3c55-47b3-80ec-2863419496ec id=0x7f07002c)
+OnResume: GodotFragment{d4f9531} (48fffa7e-3c55-47b3-80ec-2863419496ec id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
@@ -35,7 +35,7 @@ BASE_BEGIN godot=4.8-beta2 (official)
 OnGodotMainLoopStarted
 BASE_A script=HeroBody ready=1 steps=9 speed=60.0 x=9.0
 BASE_B script=HudPanel ready=1 caption=hud target=Marker
-BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.28814750909805
+BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.2513769865036
 BASE_D script=KotlinItem title=sword power=7 weight=2.25 describes=2
 [godot-kotlin] Kotlin script HudPanel inherits from Control, so it cannot attach to object 27984397729
 BASE_RESULT failures=0
@@ -43,6 +43,6 @@ PROBE_REQUEST channel=argv scene=base_probe
 PROBE_CLEANUP scene=base_probe failures=0
 [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
 [godot-kotlin] script counters: created=7 freed=7 instance_create=6 instance_create_fail=1 base_refused=1 instance_free=6 notification=86 ready=4 last_notification=3 has_method=24 call=69 ref_inc=13 ref_dec=15 to_string=3 owner=0 script=12 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=32 table_miss=59 hits=_physics_process:9,_process:10,_ready:2,kotlin_describe:2,kotlin_min_width:1,kotlin_state:4,kotlin_style_id:1,kotlin_velocity_x:2,kotlin_yaw:1 miss_names=call:5,_enter_tree:4,_exit_tree:4,set:4,_get_minimum_size:4,_draw:3,get_script:3,_get_maximum_size:2,_ready:2,_set_path_cache:2,get:2,get_property_list:1,get_instance_id:1 arg_reads=19 dispatch_error=37 instances_alive=0 err_invalid_method=37 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=7 ref_take_fail=0 ref_release=14 ref_destroy=5 pending_release=0 ref_bind_fail=0] owned[owned_open=1 owned_relea
-[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=23 thread_enter=0 thread_exit=0 name_calls=1 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=26 thread_enter=0 thread_exit=0 name_calls=1 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
 [godot-kotlin] unregister_script_language returned 0
 OnGodotTerminating

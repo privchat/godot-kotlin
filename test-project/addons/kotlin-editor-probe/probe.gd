@@ -50,6 +50,64 @@ func _open_workflow_scene():
 		await get_tree().process_frame
 	return null
 
+const WORKFLOW_ITEM := "res://scene/editor_workflow_item.tres"
+
+func _picker_new_item():
+	var picker := EditorResourcePicker.new()
+	picker.base_type = "KotlinItem"
+	picker.custom_minimum_size = Vector2(240, 32)
+	picker.position = Vector2(400, 300)
+	get_editor_interface().get_base_control().add_child(picker)
+	await _frames(5)
+	var edit_button: Button = null
+	for child in picker.get_children():
+		if child is Button and child.toggle_mode:
+			edit_button = child
+	_check(edit_button != null, "the picker has no edit button")
+	if edit_button == null:
+		picker.queue_free()
+		return null
+	var at_local := edit_button.get_global_rect().get_center()
+	for pressed in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = at_local
+		click.global_position = at_local
+		edit_button.get_viewport().push_input(click, true)
+		await _frames(2)
+	var menu: PopupMenu = null
+	for child in picker.get_children(true):
+		if child is PopupMenu:
+			menu = child
+	_check(menu != null and menu.visible, "a real click on the picker's edit button did not open its menu")
+	var id := -1
+	var labels := []
+	if menu != null:
+		for i in menu.item_count:
+			labels.append(menu.get_item_text(i))
+			if menu.get_item_text(i).contains("KotlinItem"):
+				id = menu.get_item_id(i)
+	print("EDITOR_WORKFLOW_PICKER items=", labels)
+	_check(id >= 0, "the picker menu does not offer KotlinItem: %s" % str(labels))
+	if id >= 0:
+		await _frames(5)
+		_shot_window(menu, "editor-workflow-picker.png")
+		menu.id_pressed.emit(id)
+		menu.hide()
+	await _frames(2)
+	var made = picker.edited_resource
+	picker.queue_free()
+	return made
+
+func _shot_window(window: Window, name: String) -> void:
+	var dir := OS.get_environment("GODOT_KOTLIN_SHOT_DIR")
+	var img = window.get_texture().get_image() if window.get_texture() != null else null
+	_check(img != null and img.get_width() > 0, "the window gave no image for %s" % name)
+	if img != null and dir != "":
+		_check(img.save_png(dir.path_join(name)) == OK, "could not save %s" % name)
+		print("EDITOR_WORKFLOW_SHOT ", name, " ", img.get_width(), "x", img.get_height())
+
 func _workflow_a() -> void:
 	await _frames(10)
 	var root := Node2D.new()
@@ -107,6 +165,37 @@ func _workflow_a() -> void:
 		"connecting kotlin_damaged → kotlin_hit failed")
 	get_editor_interface().mark_scene_as_unsaved()
 	_check(get_editor_interface().save_scene() == OK, "EditorInterface.save_scene failed")
+	# Revert: in the editor a non-tool script is a placeholder, and the engine's PlaceHolderScriptInstance answers
+	# property_can_revert=false for every language (core/object/script_language.h); the Inspector's revert arrow is
+	# PropertyUtils::get_property_default_value, which asks Script::get_property_default_value. That is the answer
+	# checked here, against the defaults declared in player.kt.
+	var player_script = player.get_script()
+	_check(player_script.get_property_default_value("speed") == 1.0 and player_script.get_property_default_value("lives") == 3
+			and player_script.get_property_default_value("title") == "Player",
+		"the revert baseline is %s / %s / %s" % [player_script.get_property_default_value("speed"),
+			player_script.get_property_default_value("lives"), player_script.get_property_default_value("title")])
+	# P3-2b — the editor's own resource picker, base type KotlinItem: its menu is opened with a real mouse click on the
+	# picker's edit button, offers "New KotlinItem" from the global-class list, and creating through it builds a
+	# Kotlin-scripted Resource the same way the Inspector does (EditorData.script_class_instance).
+	var item = await _picker_new_item()
+	_check(item != null and item.get_script() != null and item.get_script().get_global_name() == &"KotlinItem",
+		"the resource picker did not create a KotlinItem: %s" % str(item))
+	if item != null:
+		item.set("title", "shield")
+		item.set("power", 4)
+		_check(ResourceSaver.save(item, WORKFLOW_ITEM) == OK, "saving the item as .tres failed")
+		get_editor_interface().get_resource_filesystem().update_file(WORKFLOW_ITEM)
+		var external = load(WORKFLOW_ITEM)
+		manager.create_action("Kotlin workflow item", 0, edited, false, false)
+		manager.add_do_property(holder, "style", external)
+		manager.add_undo_property(holder, "style", holder.get("style"))
+		manager.commit_action()
+		_check(holder.get("style") == external, "the external item did not land on the holder")
+		get_editor_interface().mark_scene_as_unsaved()
+		_check(get_editor_interface().save_scene() == OK, "saving the scene with the external item failed")
+		await _frames(10)
+		var text := FileAccess.get_file_as_string(WORKFLOW_SCENE)
+		_check(text.contains('path="%s"' % WORKFLOW_ITEM), "the scene does not reference the external .tres:\n%s" % text)
 	# Show what was edited: the 2D screen and the holder in the Inspector (target / style / queue visible there).
 	get_editor_interface().set_main_screen_editor("2D")
 	get_editor_interface().edit_node(holder)
@@ -126,7 +215,7 @@ func _workflow_b() -> void:
 	_check(player.get("speed") == 7.5 and player.get("title") == "Hero" and player.get("lives") == 9, "the scalar edits did not persist")
 	_check(holder.get("target") == player, "the object export did not persist: %s" % str(holder.get("target")))
 	var style = holder.get("style")
-	_check(style is Resource and style.resource_name == "workflow-style", "the resource export did not persist: %s" % str(style))
+	_check(style is Resource, "the resource export did not persist: %s" % str(style))
 	_check(holder.get("queue") == [1, 2, 3], "the container export did not persist: %s" % str(holder.get("queue")))
 	var persisted := false
 	for connection in player.get_signal_connection_list("kotlin_damaged"):
@@ -134,6 +223,10 @@ func _workflow_b() -> void:
 				and int(connection["flags"]) & CONNECT_PERSIST:
 			persisted = true
 	_check(persisted, "the kotlin_damaged → kotlin_hit connection did not persist")
+	_check(style is Resource and style.resource_path == WORKFLOW_ITEM and style.get("title") == "shield"
+			and style.get("power") == 4, "the external KotlinItem did not come back: %s" % str(style))
+	# In the editor KotlinItem is not @Tool, so it is a placeholder like a non-tool GDScript resource: its exported
+	# values are there, its methods are not. The game phase calls kotlin_describe on the real instance.
 	get_editor_interface().set_main_screen_editor("2D")
 	get_editor_interface().edit_node(player)
 	await _frames(20)
@@ -159,6 +252,12 @@ func _verify_tool() -> void:
 		var state := str(node.call("kotlin_state"))
 		print("EDITOR_TOOL_STATE=", state)
 		_check(state == "script=ToolStore enter=1 ready=1 label=from-scene", "the tool instance answered %s" % state)
+		var processed_before := int(node.call("kotlin_processed"))
+		for i in 10:
+			await get_tree().process_frame
+		var processed_after := int(node.call("kotlin_processed"))
+		print("EDITOR_TOOL_PROCESS before=", processed_before, " after=", processed_after)
+		_check(processed_after >= processed_before + 5, "the tool script's _process does not run in the editor: %d → %d" % [processed_before, processed_after])
 		node.set("label", "edited")
 		var after := str(node.call("kotlin_state"))
 		_check(after.ends_with("label=edited"), "an editor write did not reach the tool instance: %s" % after)

@@ -3468,7 +3468,9 @@ def verify_editor_workflow():
     from nothing.
     """
     scene = PROJECT / "scene/editor_workflow.tscn"
-    for stale in (scene, Path(str(scene) + ".uid")):
+    item = PROJECT / "scene/editor_workflow_item.tres"
+    produced = (scene, Path(str(scene) + ".uid"), item, Path(str(item) + ".uid"))
+    for stale in produced:
         if stale.exists():
             stale.unlink()
     env = os.environ.copy()
@@ -3480,15 +3482,18 @@ def verify_editor_workflow():
             output = execute([str(ENGINE), "--editor", "--path", str(PROJECT), "--quit-after", "1200"],
                              "editor-workflow-" + phase, env=env, timeout=120)
             marker = f"EDITOR_WORKFLOW_{phase.upper()}_RESULT failures=0"
-            if marker not in output or re.search(r"SCRIPT ERROR:|EDITOR_PLACEHOLDER_FAIL|Required virtual method", output):
+            if marker not in output or re.search(r"ERROR:|EDITOR_PLACEHOLDER_FAIL|Required virtual method", output):
                 raise RuntimeError(f"editor-workflow-{phase}: see logs/development/editor-workflow-{phase}.log")
             shot = LOGS / f"editor-workflow-{phase}.png"
             if not shot.exists() or shot.stat().st_size < 10000:
                 raise RuntimeError(f"editor-workflow-{phase}: no editor screenshot at {shot}")
             print(f"editor-workflow-{phase}: passed ({shot.name}, {shot.stat().st_size} B)")
+        picker = LOGS / "editor-workflow-picker.png"
+        if not picker.exists() or picker.stat().st_size < 1000:
+            raise RuntimeError("editor-workflow-a: no screenshot of the resource picker's menu")
         run_scene("editor_workflow_run", "editor-workflow-run", expected="EDITOR_WORKFLOW_RUN_RESULT failures=0")
     finally:
-        for stale in (scene, Path(str(scene) + ".uid")):
+        for stale in produced:
             if stale.exists():
                 stale.unlink()
     print("verify-editor-workflow: created, edited, undone/redone, connected, saved, reopened and run")

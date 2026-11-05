@@ -5,7 +5,7 @@ PROBE_REQUEST channel=env scene=base_probe
 BASE_BEGIN godot=4.8-beta2 (custom_build)
 BASE_A script=HeroBody ready=1 steps=9 speed=60.0 x=9.0
 BASE_B script=HudPanel ready=1 caption=hud target=Marker
-BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.25894102454185
+BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.24621751904488
 BASE_D script=KotlinItem title=sword power=7 weight=2.25 describes=2
 BASE_RESULT failures=0
 PROBE_REQUEST channel=env scene=base_probe
@@ -24,4 +24,4 @@ PROBE_CLEANUP scene=base_probe failures=0
 [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
 [godot-kotlin] automatic Kotlin resource loader started
 [godot-kotlin] Kotlin script HudPanel inherits from Control, so it cannot attach to object 27078427995
-2026-11-05 16:24:06.814 KotlinPreview[96921:12301178] Setting up an OpenGL ES 3.0 context.
+2026-11-05 16:45:53.634 KotlinPreview[91394:12548926] Setting up an OpenGL ES 3.0 context.

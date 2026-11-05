@@ -4,14 +4,14 @@ Godot native layer initialization completed: true
 Setting up native layer with params: [++, --acceptance-exit, --probe=base_probe, --xr-mode, off, --fullscreen]
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{124fd4a} (6d6ae203-af7d-4aea-8354-8e2e1414ad80 id=0x7f07002c)
+OnInitRenderView: GodotFragment{124fd4a} (6c7dbd3d-9a4e-43f3-b193-b3ac65d3d6a5 id=0x7f07002c)
 Render view should be transparent: false
 WARNING: Property not found: 'xr/shaders/enabled'.
    at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{124fd4a} (6d6ae203-af7d-4aea-8354-8e2e1414ad80 id=0x7f07002c)
-OnResume: GodotFragment{124fd4a} (6d6ae203-af7d-4aea-8354-8e2e1414ad80 id=0x7f07002c)
+OnStart: GodotFragment{124fd4a} (6c7dbd3d-9a4e-43f3-b193-b3ac65d3d6a5 id=0x7f07002c)
+OnResume: GodotFragment{124fd4a} (6c7dbd3d-9a4e-43f3-b193-b3ac65d3d6a5 id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
@@ -35,7 +35,7 @@ BASE_BEGIN godot=4.8-beta2 (official)
 OnGodotMainLoopStarted
 BASE_A script=HeroBody ready=1 steps=9 speed=60.0 x=9.0
 BASE_B script=HudPanel ready=1 caption=hud target=Marker
-BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.23890569806099
+BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.24935001134872
 BASE_D script=KotlinItem title=sword power=7 weight=2.25 describes=2
 [godot-kotlin] Kotlin script HudPanel inherits from Control, so it cannot attach to object 27984397729
 BASE_RESULT failures=0

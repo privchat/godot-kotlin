@@ -22,7 +22,7 @@ PROBE_REQUEST channel=env scene=base_probe
 BASE_BEGIN godot=4.8-beta2 (official)
 BASE_A script=HeroBody ready=1 steps=9 speed=60.0 x=9.0
 BASE_B script=HudPanel ready=1 caption=hud target=Marker
-BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.10202083736658
+BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.10000000149012
 BASE_D script=KotlinItem title=sword power=7 weight=2.25 describes=2
 BASE_RESULT failures=0
 PROBE_REQUEST channel=env scene=base_probe
