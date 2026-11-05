@@ -40,6 +40,14 @@ def sha256(path):
     return h.hexdigest()
 
 
+def extract(tar, target):
+    """`extractall` with the "data" safety filter where this Python has it (3.12+; Xcode's python3 is 3.9)."""
+    if hasattr(tarfile, "data_filter"):
+        tar.extractall(target, filter="data")
+    else:
+        tar.extractall(target)
+
+
 def git(*args):
     return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()
 
@@ -62,7 +70,7 @@ def pack():
     (stage / "source").mkdir(parents=True)
     archive = subprocess.run(["git", "archive", "--format=tar", "HEAD"], cwd=ROOT, check=True, capture_output=True).stdout
     with tarfile.open(fileobj=__import__("io").BytesIO(archive)) as tar:
-        tar.extractall(stage / "source", filter="tar")
+        extract(tar, stage / "source")
     (stage / "addon/godot-kotlin").mkdir(parents=True)
     for file in ADDON_FILES:
         shutil.copyfile(ROOT / "test-project/addons/godot-kotlin" / file, stage / "addon/godot-kotlin" / file)
@@ -105,7 +113,7 @@ def verify(tools):
         raise RuntimeError("release: the archive does not match its .sha256")
     work = Path(tempfile.mkdtemp(prefix="godot-kotlin-release-"))
     with tarfile.open(tarball) as tar:
-        tar.extractall(work, filter="tar")
+        extract(tar, work)
     root = next(work.iterdir())
     manifest = json.loads((root / "MANIFEST.json").read_text())
     bad = [name for name, digest in manifest["files"].items() if sha256(root / name) != digest]
