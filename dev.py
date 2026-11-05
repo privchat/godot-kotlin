@@ -4249,6 +4249,9 @@ PROBES = {
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
     "query_probe": "QUERY_RESULT failures=0",
+    # P5-33 (matrix 6.8): the 200-round lifecycle, 100 re-mounts and 200 orphans, with bounded RSS and static memory,
+    # inside the exported products (the Release one included), not only on the desktop.
+    "stress_probe": "STRESS_RESULT failures=0",
 }
 
 # How many engine diagnostic lines the release product prints per probe scene, measured against
@@ -4306,6 +4309,7 @@ RELEASE_ERROR_LINES = {
     "container_export_probe": 0,
     "bind_probe": 0,
     "query_probe": 0,
+    "stress_probe": 0,
     # Measured from logs/development/macos-release-product-debugger_probe.log, and the one line is case E's
     # `push_error`. Case F's `SCRIPT ERROR: Invalid call. Nonexistent function 'debug_throw (via call)'` is absent
     # from this variant and present in the debug one, because that wording is `GDScriptFunction::_get_call_error`'s

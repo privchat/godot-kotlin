@@ -191,8 +191,7 @@ func _ready() -> void:
 		"Callables outlived their connections: %s" % _conn_text(final_state))
 	_check(_value(final_state, "boundary=") == 0.0, "S-z", "a stress round threw: %s" % final_state)
 	print("STRESS_TAIL_STATE=", final_state)
-	print("STRESS_RESULT failures=", failures)
-	get_tree().quit(1 if failures > 0 else 0)
+	_finish()
 
 func _connections(target) -> float:
 	return float(target.get_signal_connection_list("kotlin_damaged").size())
@@ -241,7 +240,9 @@ func _conn_text(state: String) -> String:
 
 func _finish() -> void:
 	print("STRESS_RESULT failures=", failures)
-	get_tree().quit(1 if failures > 0 else 0)
+	# P5-33 — the same closing ledger the product runs read (seven cells, all zero), so this scene can run inside
+	# the exported Debug and Release products as well as on the desktop.
+	preload("res://scene/probe_result.gd").finish(get_tree(), "stress_probe", failures)
 
 func _check(condition: bool, case: String, detail: String) -> void:
 	if not condition:
