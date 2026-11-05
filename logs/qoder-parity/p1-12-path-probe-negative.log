@@ -1,0 +1,8 @@
+# P1-12 negative control: path_probe given a wrong expectation (res://scripts/tmp_path_life_a.kt=TmpPathLife while no such source exists).
+# The probe must fail by itself — this is what makes the three green steps of verify-path-lifecycle a measurement.
+PATH_FAIL res://scripts/tmp_path_life_a.kt exists=false on_disk=false, expected both
+ERROR: Failed loading resource: res://scripts/tmp_path_life_a.kt.
+ERROR: Error loading resource: 'res://scripts/tmp_path_life_a.kt'.
+PATH_FAIL res://scripts/tmp_path_life_a.kt loaded as <Object#null>
+PATH_RESULT failures=2
+# exit code: 1

@@ -12,6 +12,8 @@
 
 ## 当前批次
 
+**P1-12 路径生命周期回归已闭合@2026-11-05**：verify-path-lifecycle exit 0；check exit 0（63）；恢复后部署摘要 `0bead7ecf6889ad3` 不变。未推送。
+
 **P1-11 泛型业务代码已闭合@2026-11-05（部署摘要 `0bead7ecf6889ad3`）**：verify-generator exit 0；check exit 0（57）；iOS exit 0（13）；Android exit 0（26）；export-macos/-release exit 0（各 13）。未推送。
 
 **P1-10 `@Rpc` 已闭合@2026-11-05（部署摘要 `ece1e4b6ddbca1ca`）**：verify-generator exit 0；check exit 0（57）；iOS exit 0（13）；Android exit 0（26）；export-macos/-release exit 0（各 13）；三端产物 ENet 回环 RPC 双向落地。未推送。

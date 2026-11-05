@@ -3169,6 +3169,64 @@ def verify_editor_rebuild():
           "the in-place Copy poisons the path for the next process and is what the guard refuses")
 
 
+PATH_LIFECYCLE_SOURCE = """// P1-12 — written, renamed and deleted by `dev.py verify-path-lifecycle`; never committed.
+package test.project
+
+import godot.scripting.GodotScript
+
+class TmpPathLife : GodotScript() {
+    fun kotlin_state(): String = "script=TmpPathLife"
+}
+"""
+
+
+def verify_path_lifecycle():
+    """P1-12: add → rename → delete a script source, a real build after each step, and the engine's view after each.
+
+    Every step checks both halves: the deployed copies under res://scripts (exactly the source set, no stale file
+    left behind by the rename or the delete) and a fresh Godot process asked about the old and new paths
+    (`scene/path_probe.gd`). A rename that left the old copy deployed, or a registry still answering for it, is
+    the failure this exists to catch — the path would load the previous generation's table.
+    """
+    sources = BINDING / "src/scripts/kotlin"
+    first, second = sources / "tmp_path_life_a.kt", sources / "tmp_path_life_b.kt"
+    old_path, new_path = "res://scripts/tmp_path_life_a.kt", "res://scripts/tmp_path_life_b.kt"
+    evidence = {}
+
+    def step(label, expect, deployed_present, deployed_absent):
+        build()
+        for name in deployed_present:
+            if not (SCRIPT_COPIES / name).exists():
+                raise RuntimeError(f"path-lifecycle-{label}: {name} was not deployed")
+        for name in deployed_absent:
+            if (SCRIPT_COPIES / name).exists():
+                raise RuntimeError(f"path-lifecycle-{label}: {name} is still deployed — a stale copy survived")
+        wanted = sorted(p.name for p in sources.glob("*.kt"))
+        copies = sorted(p.name for p in SCRIPT_COPIES.glob("*.kt"))
+        if wanted != copies:
+            raise RuntimeError(f"path-lifecycle-{label}: deployed copies {copies} differ from the sources {wanted}")
+        run_scene("path_probe", "path-lifecycle-" + label, expected="PATH_RESULT failures=0",
+                  extra_env={"GODOT_KOTLIN_PATH_EXPECT": expect})
+        evidence[label] = {"expect": expect, "deployed": len(copies)}
+        print(f"path-lifecycle-{label}: passed ({expect})")
+
+    if first.exists() or second.exists():
+        raise RuntimeError("verify-path-lifecycle expects no tmp_path_life_*.kt before it starts")
+    try:
+        first.write_text(PATH_LIFECYCLE_SOURCE)
+        step("added", f"{old_path}=TmpPathLife;{new_path}=-", [first.name], [second.name])
+        first.rename(second)
+        step("renamed", f"{old_path}=-;{new_path}=TmpPathLife", [second.name], [first.name])
+        second.unlink()
+        step("deleted", f"{old_path}=-;{new_path}=-", [], [first.name, second.name])
+    finally:
+        first.unlink(missing_ok=True)
+        second.unlink(missing_ok=True)
+        build()
+    (LOGS / "path-lifecycle.json").write_text(json.dumps(evidence, indent=2) + "\n")
+    print("verify-path-lifecycle: add, rename and delete each left exactly the source set deployed and resolvable")
+
+
 def verify_deploy_transaction():
     """#66: a deploy that cannot finish has to leave the old library, symbols, sources and manifest behind.
 
@@ -4526,7 +4584,7 @@ def export_android(release=False, probe=None, apk=None, summary_name=None, negat
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
                                             "export-macos-release", "symbolicate", "build-android",
@@ -4546,6 +4604,8 @@ def main():
         run_scene("automatic_loader", "automatic-loader", expected="AUTOMATIC_LOADER_RESULT failures=0")
     elif args.command == "preview":
         subprocess.run([str(ENGINE), "--path", str(PROJECT), "res://scene/preview.tscn"], check=True)
+    elif args.command == "verify-path-lifecycle":
+        verify_path_lifecycle()
     elif args.command == "verify-failure":
         verify_failed_build()
         verify_failed_build(type_error=True)
@@ -4640,6 +4700,8 @@ def main():
                 raise RuntimeError("Unexpected error in editor startup/shutdown")
             print(f"editor-{i + 1}: passed")
         verify_editor()
+        # P1-12: the add → rename → delete regression, last because it rebuilds three times and restores the set.
+        verify_path_lifecycle()
 
 
 if __name__ == "__main__":
