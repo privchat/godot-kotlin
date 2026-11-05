@@ -17,6 +17,13 @@ const THREAD_PATH := "res://scripts/thread_ref_store.kt"
 const ROUNDS := 40
 const HELD := 3
 
+const CONCURRENT := 8
+const CONCURRENT_ROUNDS := 50
+
+var concurrent_owners := []
+var concurrent_target = null
+var concurrent_flags := []
+
 var failures := 0
 var store = null
 var store_script = null
@@ -153,6 +160,8 @@ func _ready() -> void:
 	_check(_value(await _settled(), "owned_live=") == 0.0, "T-e", "an off-thread release stayed registered")
 	target3 = null
 
+	await _concurrent_case()
+
 	# T-z: closing invariants for the whole run.
 	var tail: String = await _settled()
 	var totals: String = store.call("kotlin_totals")
@@ -175,6 +184,59 @@ func _worker_rounds(count: int) -> void:
 	task_flags.append(Thread.is_main_thread())
 	for index in range(count):
 		task_answers.append(store.call("kotlin_worker_round", index))
+
+# T-f in its own function, so its owners and locals are gone when it returns and T-z sees only `store`.
+func _concurrent_case() -> void:
+	# T-f (P5-19, matrix 6.6): the same edges taken *concurrently*. Eight WorkerThreadPool tasks run at once, each
+	# driving its own Kotlin owner: per round it takes a reference on ONE shared LabelSettings, gives it back, and
+	# creates and drops a resource of its own. The engine's count on the shared object, the ledger and every owner's
+	# own totals must all agree afterwards — a lost update in the binding's registry would show as a live entry, a
+	# count that is not back to its base, or totals that do not add up.
+	var shared = LabelSettings.new()
+	concurrent_owners.clear()
+	for i in CONCURRENT:
+		var owner = Resource.new()
+		owner.set_script(store_script)
+		concurrent_owners.append(owner)
+	concurrent_target = shared
+	# Read after the member above took its own (legitimate) reference.
+	var shared_base := int(shared.get_reference_count())
+	concurrent_flags.resize(CONCURRENT)
+	concurrent_flags.fill(true)
+	var before_f := await _settled()
+	var group := WorkerThreadPool.add_group_task(_concurrent_rounds, CONCURRENT, CONCURRENT, true)
+	WorkerThreadPool.wait_for_group_task_completion(group)
+	var after_f := await _settled()
+	var off_thread := not concurrent_flags.has(true)
+	print("THREADREF_CONCURRENT off_thread=", off_thread, " shared_count=", shared.get_reference_count(), " ledger=",
+		after_f.get_slice("owned[", 1).get_slice("]", 0))
+	_check(off_thread, "T-f", "a concurrent task ran on the main thread: %s" % [concurrent_flags])
+	_check(int(shared.get_reference_count()) == shared_base, "T-f",
+		"the shared object's count is %d after balanced concurrent take/give, not %d" % [int(shared.get_reference_count()), shared_base])
+	var sums := 0
+	for owner in concurrent_owners:
+		var totals: String = owner.call("kotlin_totals")
+		if totals != "rounds=%d worker_died=%d kept=%d returned=%d leaked=0 held=0" % [CONCURRENT_ROUNDS, CONCURRENT_ROUNDS, CONCURRENT_ROUNDS, CONCURRENT_ROUNDS]:
+			_check(false, "T-f", "an owner's totals do not add up: %s" % totals)
+		sums += 1
+	_check(sums == CONCURRENT, "T-f", "only %d owners answered" % sums)
+	_check(_value(after_f, "owned_live=") == _value(before_f, "owned_live="), "T-f", "concurrent edges left live ledger entries: %s" % after_f)
+	_check(_value(after_f, "pending_release=") == 0.0 and _value(after_f, "ref_bind_fail=") == 0.0
+		and _value(after_f, "ref_take_fail=") == _value(before_f, "ref_take_fail="), "T-f", "the concurrent run failed a bind or left releases pending: %s" % after_f)
+	_check(_delta(before_f, after_f, "owned_open=") == float(CONCURRENT * CONCURRENT_ROUNDS * 2), "T-f",
+		"expected %d ledger opens (a take and a worker round per round per task), got %d" % [CONCURRENT * CONCURRENT_ROUNDS * 2,
+		int(_delta(before_f, after_f, "owned_open="))])
+	concurrent_owners.clear()
+	concurrent_target = null
+	shared = null
+
+func _concurrent_rounds(index: int) -> void:
+	concurrent_flags[index] = Thread.is_main_thread()
+	var owner = concurrent_owners[index]
+	for round in CONCURRENT_ROUNDS:
+		owner.call("kotlin_hold", concurrent_target)
+		owner.call("kotlin_return_all")
+		owner.call("kotlin_worker_round", round)
 
 func _hold_many() -> void:
 	task_flags.append(Thread.is_main_thread())

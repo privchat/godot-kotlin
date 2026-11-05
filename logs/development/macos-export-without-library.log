@@ -59,12 +59,6 @@ ERROR: Can't open GDExtension dynamic library: 'res://addons/godot-kotlin/godot_
 [  13% ] [90m[1msavepack[22m | Storing File: res://scene/closure_probe.gdc[39m[0m
 [  14% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-5595616a031e594694ae3afdc341f6c0-closure_probe.scn[39m[0m
 [  15% ] [90m[1msavepack[22m | Storing File: res://scene/container_export_probe.gdc[39m[0m
-SCRIPT ERROR: Parse Error: Identifier "KotlinScript" not declared in the current scope.
-          at: GDScript::reload (res://scene/probe_result.gd:33)
-SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
-          at: GDScript::reload (res://scene/container_export_probe.gd:0)
-ERROR: Failed to load script "res://scene/container_export_probe.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
 [  15% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-e469abc5088b956b1e2c5d4629d187a8-container_export_probe.scn[39m[0m
 [  16% ] [90m[1msavepack[22m | Storing File: res://scene/creation_smoke.gdc[39m[0m
 [  16% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-1b6b6ae63b87634b0ea9427e70649105-creation_smoke.scn[39m[0m
