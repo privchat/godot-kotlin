@@ -105,6 +105,7 @@ internal fun variantValue(answer: SArg, site: () -> String): Any? = when (answer
     is SArg.Text -> answer.value
     is SArg.Name -> godot.scripting.StringName(answer.value)
     is SArg.Path -> godot.scripting.NodePath(answer.path)
+    is SArg.Rid -> godot.scripting.RID(answer.id)
     is SArg.Math -> mathValue(answer.mathKind, answer.components)
     is SArg.Object -> borrowedObject(answer.instanceId, site)
     is SArg.Items -> answer.values.map { cvalueToKotlin(it, site) }
@@ -142,3 +143,27 @@ internal class NodePathValue(val value: godot.scripting.NodePath) : PropValue(GD
         return true
     }
 }
+
+/** P2-15 — an RID out of a Variant (its 8-byte id), or null when the Variant is not an RID. */
+internal fun readRid(slot: GDExtensionConstVariantPtr?): Long? {
+    if (slot == null || variantTypeOf(slot) != GDEXTENSION_VARIANT_TYPE_RID) return null
+    val toType = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_RID) ?: return null
+    return memScoped {
+        val out = alloc<LongVar>()
+        toType.invoke(out.ptr, slot)
+        out.value
+    }
+}
+
+/** P2-15 — an RID Variant written into [slot]. */
+internal fun writeRid(slot: GDExtensionVariantPtr?, id: Long): Boolean {
+    if (slot == null) return false
+    val fromType = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_RID) ?: return false
+    memScoped {
+        val data = alloc<LongVar>().also { it.value = id }
+        fromType.invoke(slot, data.ptr)
+    }
+    return true
+}
+
+internal fun ridSArg(value: godot.scripting.RID): SArg = SArg.Rid(value.id)

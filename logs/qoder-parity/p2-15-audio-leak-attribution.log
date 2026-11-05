@@ -1,0 +1,10 @@
+# P2-15 side finding — game_probe "2 ObjectDB instances were leaked at exit" (check run 1 of P2-15).
+# Not a binding defect. Measured in plain GDScript with no Kotlin in the scene, headless (AudioServer driver = Dummy):
+#   play AudioStreamGenerator, queue_free player, quit           -> AudioStreamGenerator + AudioStreamGeneratorPlayback leaked, 4/4 runs
+#   same, stop() + 3 frames before free                           -> same leak, 4/4
+#   AudioStreamWAV instead of the generator                       -> AudioStreamWAV + AudioStreamPlaybackWAV leaked, 4/4
+#   stop() + stream = null + 60 frames before free                -> no leak, 3/3
+# game_probe group G hit it intermittently (6 verbose runs: 5 leaked, 1 clean), which is why P2-13/P2-14 checks passed.
+# Remedy in the probe: stop(), clear the stream, wait 60 frames, then free — game_probe 5/5 verbose runs leak-free.
+# Attribution (three-way): engine behaviour under the headless Dummy audio driver; recorded in TODO, not worked around
+# in the binding.

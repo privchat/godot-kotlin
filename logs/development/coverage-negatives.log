@@ -1,5 +1,5 @@
-edited-source: the generated sources on disk digest to 485fcb5c53e3c3440c1368e6d35e80205761079a3615010cd91f7725b79947dd but the report recorded e32cedd2ec699b602812faa2f93e2f612335e168aaee5c38e2843b9ae2977915
-inflated-total: totals.methodsGenerated is 1026 but the per-class summaries add to 1025
+edited-source: the generated sources on disk digest to aa46a8aa0ed5a5f12eb37374c35ce65448fbcc1f7297a515e53038756dfdda0e but the report recorded 99539d2b99743e8beb36ea6971ae7108d93a14f97727ae6f5246d3597da45c84
+inflated-total: totals.methodsGenerated is 1045 but the per-class summaries add to 1044
 dropped-member: the classes list 2588 member(s) but totals.membersListed says 2589
 malformed: verify-coverage/malformed: logs/development/api-coverage.json is not valid JSON (Expecting ':' delimiter: line 10 column 13 (char 919))
-unlisted-member: the report lists 1022 generated method(s) but this build emitted 1025; emitted and not listed: fun Timer.isStopped(): Boolean, fun Timer.start(timeSec: Double = -1.0), fun Timer.stop()
+unlisted-member: the report lists 1041 generated method(s) but this build emitted 1044; emitted and not listed: fun Timer.isStopped(): Boolean, fun Timer.start(timeSec: Double = -1.0), fun Timer.stop()

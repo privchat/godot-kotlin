@@ -176,6 +176,12 @@ internal object EngineCall {
             mathValue(kind, prop.components())
         }
 
+    fun rid(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): godot.scripting.RID =
+        when (val answer = call(id, type, name, hash, declaredArgs, *args)) {
+            is SArg.Rid -> godot.scripting.RID(answer.id)
+            else -> mismatch(type, name, "RID", answer)
+        }
+
     fun nodePath(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): godot.scripting.NodePath =
         when (val answer = call(id, type, name, hash, declaredArgs, *args)) {
             is SArg.Path -> godot.scripting.NodePath(answer.path)

@@ -199,6 +199,8 @@ val engineTypes = mapOf(
     "Projection" to EngineType("GDEXTENSION_VARIANT_TYPE_PROJECTION", "ProjectionValue", "projectionArg", "returnProjection", true),
     // P2-10 — NodePath (an Inspector node-path field when exported) and the math-element lists.
     "NodePath" to EngineType("GDEXTENSION_VARIANT_TYPE_NODE_PATH", "NodePathValue", "nodePathArg", "returnNodePath", true),
+    // P2-15 — an opaque server handle; not exportable (GDScript refuses an RID export as well).
+    "RID" to EngineType("GDEXTENSION_VARIANT_TYPE_RID", null, "ridArg", "returnRid", false),
     "List<Vector2>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "vector2ListArg", "returnVector2List", false),
     "List<Vector3>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "vector3ListArg", "returnVector3List", false),
     "List<Color>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "colorListArg", "returnColorList", false),
@@ -493,7 +495,7 @@ fun overlappingArity(left: ParsedMethod, right: ParsedMethod): Int =
  */
 val signalArgumentTypes =
     setOf("Long", "Double", "Boolean", "String", "StringName", "Node", "Node2D", "RefCounted", "GodotObject",
-        "NodePath", "Vector2", "Vector2i", "Vector3", "Rect2", "Color", "Vector3i", "Vector4", "Vector4i", "Rect2i", "Quaternion", "Plane", "AABB", "Transform2D", "Basis", "Transform3D", "Projection")
+        "NodePath", "RID", "Vector2", "Vector2i", "Vector3", "Rect2", "Color", "Vector3i", "Vector4", "Vector4i", "Rect2i", "Quaternion", "Plane", "AABB", "Transform2D", "Basis", "Transform3D", "Projection")
 val MAX_SIGNAL_ARGUMENTS = 4
 val supportedSignalTypes = signalArgumentTypes.joinToString("/")
 

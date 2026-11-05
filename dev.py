@@ -1248,6 +1248,12 @@ CASE_REFUSALS = [
      "    @Export var path: List<Vector2> = listOf()\n"
      "}\n",
      "`@Export …: List<Vector2>` has no Inspector widget on this boundary yet"),
+    # P2-15 — an RID is a parameter/return/signal shape only; GDScript refuses an RID export as well.
+    ("rid-export",
+     "class TmpRidExport : GodotScript() {\n"
+     "    @Export var handle: RID = RID(0)\n"
+     "}\n",
+     "`@Export …: RID` has no Inspector widget on this boundary yet"),
     ("math-parameter-default",
      "class TmpMathParameterDefault : GodotScript() {\n"
      "    fun kotlin_move(by: Vector2 = Vector2(0.0, 0.0)): Long = 1L\n"
@@ -1916,12 +1922,13 @@ CASE_ACCEPTED_MATH = (
       "    @Export var p: NodePath = NodePath(\"../X\")\n"
       "    fun kotlin_all(a: Vector2, b: Vector2i, c: Vector3, d: Rect2): Color = e\n"
       "    fun kotlin_lists(a: List<Vector2>, b: List<Vector3>, c: List<Color>, d: NodePath): List<Vector2> = a\n"
+      "    fun kotlin_rid(r: RID): RID = r\n"
       "\n"
       "    @Signal fun kotlin_moved(to: Vector2, area: Rect2) {}\n"
       "\n"
       "    fun kotlin_state(): String = \"ok\"\n"
       "}\n")],
-    "TmpAcceptedMath(4 methods, 9 properties)",
+    "TmpAcceptedMath(5 methods, 9 properties)",
 )
 
 # P1-11's positive control: a file holding a script class *and* ordinary generic Kotlin beside it — a generic class with

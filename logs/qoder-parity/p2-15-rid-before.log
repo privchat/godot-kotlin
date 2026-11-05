@@ -1,0 +1,7 @@
+# Red evidence for P2-15 (RID), coverage report committed at HEAD eb3380b:
+11 methods: argument canvas_item: RID
+9 methods: return type RID
+1 methods: return type typedarray::RID
+total 21
+# and the HEAD script generator has no RID boundary type:
+0

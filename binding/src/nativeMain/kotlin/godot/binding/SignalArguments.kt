@@ -97,6 +97,9 @@ internal sealed class SArg {
     /** P2-7 — a Packed array argument being written (generated engine calls only); see PackedMarshalling.kt. */
     class Packed(val packedType: GDExtensionVariantType, val items: List<CValue>) : SArg()
 
+    /** P2-15 — an `RID`, as its id, in either direction. */
+    class Rid(val id: Long) : SArg()
+
     /** P2-7 — a `NodePath`, as its text, in either direction. */
     class Path(val path: String) : SArg()
 
@@ -118,6 +121,7 @@ internal sealed class SArg {
         is Math -> mathKind.label
         is Packed -> "PACKED_ARRAY"
         is Path -> "NODE_PATH"
+        is Rid -> "RID"
         is Unsupported -> typeName
     }
 }
@@ -156,6 +160,7 @@ internal fun signalArgument(value: Any?): SArg? = when (value) {
     is Boolean -> SArg.Flag(value)
     is String -> SArg.Text(value)
     is godot.scripting.NodePath -> SArg.Path(value.path)
+    is godot.scripting.RID -> SArg.Rid(value.id)
     is godot.scripting.Vector2, is godot.scripting.Vector2i, is godot.scripting.Vector3, is godot.scripting.Rect2,
     is godot.scripting.Color, is godot.scripting.Vector3i, is godot.scripting.Vector4, is godot.scripting.Vector4i, is godot.scripting.Rect2i, is godot.scripting.Quaternion, is godot.scripting.Plane, is godot.scripting.AABB, is godot.scripting.Transform2D, is godot.scripting.Basis, is godot.scripting.Transform3D, is godot.scripting.Projection ->
         mathComponents(value)!!.let { (kind, components) -> SArg.Math(kind, components) }
@@ -323,6 +328,10 @@ internal fun SArg.build(mem: MemScope): VariantSlot? = when (this) {
     }
     is SArg.Packed -> buildPacked(mem, packedType, items)
     is SArg.Path -> buildNodePath(mem, path)
+    is SArg.Rid -> {
+        val slot = VariantSlot.uninitialized(mem)
+        if (writeRid(slot.pointer, id)) slot else null
+    }
     is SArg.Math -> {
         val slot = VariantSlot.uninitialized(mem)
         if (writeMath(slot.pointer, mathKind, components)) {
@@ -434,6 +443,7 @@ internal fun readSignalArgument(value: GDExtensionConstVariantPtr?, borrows: Mut
         }
         GDEXTENSION_VARIANT_TYPE_NIL -> SArg.Nil
         GDEXTENSION_VARIANT_TYPE_NODE_PATH -> variantText(value)?.let { SArg.Path(it) } ?: SArg.Unsupported("NODE_PATH")
+        GDEXTENSION_VARIANT_TYPE_RID -> readRid(value)?.let { SArg.Rid(it) } ?: SArg.Unsupported("RID")
         in packedTypes -> memScoped { walkIndexed(this, value) }?.let { SArg.Items(it) } ?: SArg.Unsupported("PACKED_ARRAY")
         else -> MathKind.of(type)?.let { kind -> readMath(value, kind)?.let { SArg.Math(kind, it) } }
             ?: SArg.Unsupported(variantChannelName(type))

@@ -313,6 +313,19 @@ class ApiStore : Node2D() {
             " error_ok=" + GodotError.OK + " ok_is_zero=" + (GodotError.OK == 0L) +
             " kotlin_error=" + (runCatching { throw Error("still kotlin.Error") }.exceptionOrNull()?.message)
 
+    /** P2-15 — an RID from a generated getter, through a Variant (meta) round trip, and as a script parameter/return. */
+    fun api_rid(): String {
+        val label = Godot.instantiate("Label").asLabel()
+        label.name = "ProbeRidLabel"
+        addChild(label)
+        val rid = label.getCanvasItem()
+        label.setMeta(StringName("rid"), rid)
+        val back = label.getMeta(StringName("rid")) as? godot.scripting.RID
+        return "valid=" + rid.isValid + " id=" + rid.id + " meta_same=" + (back == rid)
+    }
+
+    fun api_rid_echo(r: godot.scripting.RID): godot.scripting.RID = r
+
     fun api_label(text: String, alignment: Long): String {
         val label = Godot.instantiate("Label").asLabel()
         label.name = "ProbeLabel"

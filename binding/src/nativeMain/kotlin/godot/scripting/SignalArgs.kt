@@ -80,6 +80,12 @@ class SignalArgs internal constructor(internal val values: List<SArg>) {
     fun transform3D(index: Int): Transform3D = with(godot.binding.MathMarshallingAccess) { math(index, godot.binding.MathKind.TRANSFORM3D).asTransform3D() }
     fun projection(index: Int): Projection = with(godot.binding.MathMarshallingAccess) { math(index, godot.binding.MathKind.PROJECTION).asProjection() }
 
+    /** P2-15 — an `RID` argument. */
+    fun rid(index: Int): RID {
+        val argument = values.getOrNull(index)
+        return if (argument is SArg.Rid) RID(argument.id) else refused(index, "RID", argument)
+    }
+
     /** P2-10 — a `NODE_PATH` argument. */
     fun nodePath(index: Int): NodePath {
         val argument = values.getOrNull(index)

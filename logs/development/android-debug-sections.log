@@ -10,34 +10,34 @@ Idx Name                Size     VMA              Type
   4 .dynstr             00004607 0000000000006c40 DATA
   5 .gnu.version        00000594 000000000000b248 DATA
   6 .gnu.version_r      00000040 000000000000b7e0 DATA
-  7 .rela.dyn           0013a1c0 000000000000b820 DATA
-  8 .rela.plt           000012a8 00000000001459e0 DATA
-  9 .plt                00000c90 0000000000146c90 TEXT
- 10 .text               0054e5f8 0000000000147920 TEXT
- 11 .rodata             00016bc1 0000000000695f20 DATA
- 12 .eh_frame_hdr       0002a20c 00000000006acae4 DATA
- 13 .eh_frame           000c3230 00000000006d6cf0 DATA
- 14 .gcc_except_table   00035b70 0000000000799f20 DATA
- 15 .note.android.ident 00000098 00000000007cfa90 DATA
- 16 .init_array         00000028 00000000007e0748 DATA
- 17 .fini_array         00000010 00000000007e0770 DATA
- 18 .data.rel.ro        00113eb0 00000000007e0780 DATA
- 19 .dynamic            00000220 00000000008f4630 DATA
- 20 .got                000007a8 00000000008f4850 DATA
- 21 .data               000099f8 00000000008f5000 DATA
- 22 .bss                00002510 00000000008fea00 BSS
+  7 .rela.dyn           0013b048 000000000000b820 DATA
+  8 .rela.plt           000012a8 0000000000146868 DATA
+  9 .plt                00000c90 0000000000147b10 TEXT
+ 10 .text               00558660 00000000001487a0 TEXT
+ 11 .rodata             00016c21 00000000006a0e00 DATA
+ 12 .eh_frame_hdr       0002a574 00000000006b7a24 DATA
+ 13 .eh_frame           000c4288 00000000006e1f98 DATA
+ 14 .gcc_except_table   0003622c 00000000007a6220 DATA
+ 15 .note.android.ident 00000098 00000000007dc44c DATA
+ 16 .init_array         00000028 00000000007ecbc8 DATA
+ 17 .fini_array         00000010 00000000007ecbf0 DATA
+ 18 .data.rel.ro        00114a30 00000000007ecc00 DATA
+ 19 .dynamic            00000220 0000000000901630 DATA
+ 20 .got                000007a8 0000000000901850 DATA
+ 21 .data               00009af0 0000000000902000 DATA
+ 22 .bss                00002510 000000000090baf0 BSS
  23 .comment            00000196 0000000000000000
  24 .debug_aranges      000001b0 0000000000000000 DEBUG
- 25 .debug_pubnames     0002fda8 0000000000000000 DEBUG
- 26 .debug_info         00156ef3 0000000000000000 DEBUG
+ 25 .debug_pubnames     0002fed5 0000000000000000 DEBUG
+ 26 .debug_info         00158252 0000000000000000 DEBUG
  27 .debug_abbrev       00007c28 0000000000000000 DEBUG
- 28 .debug_line         000fbba2 0000000000000000 DEBUG
- 29 .debug_str          0013fbc7 0000000000000000 DEBUG
+ 28 .debug_line         000fd047 0000000000000000 DEBUG
+ 29 .debug_str          00140c31 0000000000000000 DEBUG
  30 .debug_loc          00058258 0000000000000000 DEBUG
  31 .debug_macinfo      0000001a 0000000000000000 DEBUG
  32 .debug_pubtypes     000044e6 0000000000000000 DEBUG
- 33 .debug_ranges       00022ce0 0000000000000000 DEBUG
+ 33 .debug_ranges       00022dd0 0000000000000000 DEBUG
  34 .shstrtab           00000180 0000000000000000
- 35 .symtab             00132c60 0000000000000000
- 36 .strtab             002a69c3 0000000000000000
+ 35 .symtab             00133f98 0000000000000000
+ 36 .strtab             002a9ec9 0000000000000000
 DEVELOPMENT_EXIT_CODE=0

@@ -643,6 +643,16 @@
       "tmp_vector_list_export.kt"
     ]
   },
+  "rid-export": {
+    "file": "tmp_rid_export.kt",
+    "line": 8,
+    "phrase": "`@Export \u2026: RID` has no Inspector widget on this boundary yet",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_rid_export.kt"
+    ]
+  },
   "math-parameter-default": {
     "file": "tmp_math_parameter_default.kt",
     "line": 8,

@@ -41,6 +41,14 @@ data class Color(val r: Double, val g: Double, val b: Double, val a: Double = 1.
 // origin) and add a flat-component constructor, which is the spelling an `@Export` default is written in and the
 // order the engine stores the components in.
 
+/**
+ * P2-15 — engine `RID`: an opaque server handle, carried as its 64-bit id. `RID(0)` is the invalid handle, as
+ * `RID()` is in GDScript. It owns nothing: the server that issued it decides its lifetime.
+ */
+data class RID(val id: Long) {
+    val isValid: Boolean get() = id != 0L
+}
+
 /** P2-7 — engine `NodePath`, carried as its text; the engine parses it when the Variant is built. */
 data class NodePath(val path: String) {
     override fun toString(): String = path

@@ -524,6 +524,16 @@ func _ready() -> void:
 			% [SIDE_RIGHT, KEY_A, KEY_0, MOUSE_BUTTON_LEFT, Control.FOCUS_ALL, Control.PRESET_FULL_RECT, Node.PROCESS_MODE_ALWAYS,
 				ResourceLoader.CACHE_MODE_IGNORE, OK], "Y", "Kotlin's constants read %s" % consts)
 
+	# Z (P2-15): RID — the id Kotlin reads is the engine's for the same node, survives a Variant, and round-trips
+	# through a script method parameter and return.
+	var rid_text := str(store.call("api_rid"))
+	print("API_RID=", rid_text)
+	var rid_label = host.get_node_or_null("ProbeRidLabel")
+	var engine_rid: RID = rid_label.get_canvas_item() if rid_label else RID()
+	_check(rid_text == "valid=true id=%d meta_same=true" % engine_rid.get_id(), "Z", "Kotlin read %s, the engine's id is %d" % [rid_text, engine_rid.get_id()])
+	var echoed = store.call("api_rid_echo", engine_rid)
+	_check(typeof(echoed) == TYPE_RID and echoed == engine_rid, "Z", "the RID echo answered %s" % str(echoed))
+
 	# R (P2-3): a reference counted return from a generated call. `Resource.duplicate(owner)` hands back an owning
 	# wrapper — one reference, taken before the engine's returned Variant died — so the copy survives into a later
 	# frame, and releasing it is what frees it.
@@ -549,7 +559,7 @@ func _ready() -> void:
 			"ProbeFlagTimer1", "ProbeFlagTimer2", "ProbeSlotLabel", "ProbeSlotTimer", "ProbeMathLabel",
 			"ProbeSprite", "ProbeCamera", "ProbeArea", "ProbeButton", "ProbeLayer", "ProbeAudio", "ProbeAnim",
 			"ProbeEnumPanel", "ProbePackedPanel", "ProbePackedLabel", "ProbeVariantHolder",
-			"ProbeBody", "ProbeSpatial"]:
+			"ProbeBody", "ProbeSpatial", "ProbeRidLabel"]:
 		_free_child(who)
 	await get_tree().process_frame
 	var tail_before := _probe()

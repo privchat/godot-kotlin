@@ -129,6 +129,14 @@ func _level_paths() -> void:
 	_check(rooms.get_child_count() == 1 and rooms.get_child(0).name == "RoomB", "I",
 		"after the change the rooms node holds %s" % str(rooms.get_children()))
 
+	# Engine attribution, measured in plain GDScript (no Kotlin involved): under the headless Dummy audio driver a
+	# stream that has played leaves its playback (AudioStreamGenerator + AudioStreamGeneratorPlayback, or the WAV
+	# pair) registered with AudioServer, and freeing the player leaks both at exit in most runs — stop() alone is
+	# not enough. stop(), clearing the stream and letting ~60 frames pass is what retires it (3/3 runs clean).
+	audio.stop()
+	audio.stream = null
+	for i in 60:
+		await get_tree().process_frame
 	for node in [level, mover, audio, ui, rooms]:
 		node.queue_free()
 	await get_tree().process_frame

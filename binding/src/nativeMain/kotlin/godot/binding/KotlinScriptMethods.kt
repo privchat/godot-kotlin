@@ -1089,6 +1089,20 @@ internal class ScriptCallFrame(
         return variantText(value)?.let { godot.scripting.NodePath(it) }
     }
 
+    /** P2-15 — an `RID` parameter and return. */
+    fun ridArg(index: Int): godot.scripting.RID? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val id = readRid(arguments[index.toLong()]) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return godot.scripting.RID(id)
+    }
+
+    fun returnRid(value: godot.scripting.RID) {
+        writeRid(rReturn, value.id)
+        ok(rError)
+    }
+
     fun returnNodePath(value: godot.scripting.NodePath) {
         memScoped {
             val built = buildNodePath(this, value.path)

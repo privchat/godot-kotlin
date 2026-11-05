@@ -195,7 +195,7 @@ fun packedEnum(type: String): String =
 
 /** A type that crosses as a value, not a wrapper: the scalars, math structs, enums, Packed arrays and NodePath. */
 fun isValueType(type: String): Boolean = type in apiScalarToKotlin.keys || type in apiMathTypes || isEnumLike(type) ||
-    type in apiPackedTypes || type == "NodePath" || type == "Variant"
+    type in apiPackedTypes || type == "NodePath" || type == "Variant" || type == "RID"
 
 /** The `MathKind` constant for one math type (`Transform2D` → `TRANSFORM2D`). */
 fun mathKindOf(type: String): String = "godot.binding.MathKind." + type.uppercase()
@@ -689,6 +689,7 @@ fun sArgFor(type: String, expression: String, nullable: Boolean): String = when 
     type in apiPackedTypes -> "godot.binding.packedSArg(${packedEnum(type)}, $expression)"
     type == "NodePath" -> "godot.binding.nodePathSArg($expression)"
     type == "Variant" -> "godot.binding.variantSArg($expression)"
+    type == "RID" -> "godot.binding.ridSArg($expression)"
     type == "bool" -> "SArg.Flag($expression)"
     type == "int" -> "SArg.Number($expression)"
     type == "float" -> "SArg.Decimal($expression)"
@@ -704,7 +705,7 @@ fun sArgFor(type: String, expression: String, nullable: Boolean): String = when 
 fun kotlinParameterType(type: String, defaultLiteral: String?): String = apiScalarToKotlin[type]
     ?: apiMathTypes[type]?.let { "godot.scripting.$type" }
     ?: apiPackedTypes[type]?.first ?: (if (type == "NodePath") "godot.scripting.NodePath" else null)
-    ?: (if (type == "Variant") "Any?" else null)
+    ?: (if (type == "Variant") "Any?" else null) ?: (if (type == "RID") "godot.scripting.RID" else null)
     ?: if (isEnumLike(type)) "Long" else if (defaultLiteral == "null") "${wrapperName(type)}?" else "${wrapperName(type)}"
 
 /** The Kotlin type a return value or property is declared with. Objects are nullable; the dump promises less. */
@@ -712,6 +713,7 @@ fun kotlinResultType(type: String): String? =
     apiScalarToKotlin[type] ?: apiMathTypes[type]?.let { "godot.scripting.$type" }
         ?: (if (isEnumLike(type)) "Long" else null) ?: apiPackedTypes[type]?.first
         ?: (if (type == "NodePath") "godot.scripting.NodePath" else null) ?: (if (type == "Variant") "Any?" else null)
+        ?: (if (type == "RID") "godot.scripting.RID" else null)
         ?: wrapperName(type)?.plus("?")
 
 fun resolveMethod(api: Map<String, ApiClass>, from: String, name: String): Pair<String, ApiMethod>? {
@@ -1106,6 +1108,7 @@ fun callExpression(triple: String, writers: List<String>, returnType: String?, o
         in apiMathTypes -> "EngineCall.math(${mathKindOf(returnType!!)}, $arguments) as godot.scripting.$returnType"
         "NodePath" -> "EngineCall.nodePath($arguments)"
         "Variant" -> "EngineCall.variant($arguments)"
+        "RID" -> "EngineCall.rid($arguments)"
         in apiPackedTypes -> {
             val (kotlin, reader) = apiPackedTypes.getValue(returnType!!)
             if (reader.startsWith("packed")) "EngineCall.$reader($arguments)"
