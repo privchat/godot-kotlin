@@ -127,6 +127,9 @@ val apiClasses = listOf(
     "FileAccess", "DirAccess",
     // P5-12 — `Script` as a value and an export type (a script held by a property, C#'s `Script` export).
     "Script",
+    // P5-26 — sprite animation, the animation tree, and 2D physics queries (matrix 1.5/1.6).
+    "SpriteFrames", "AnimatedSprite2D", "AnimationTree", "World2D", "PhysicsDirectSpaceState2D",
+    "PhysicsRayQueryParameters2D",
 )
 
 /**
@@ -173,6 +176,9 @@ val generatedWrappers = listOf(
     "FileAccess", "DirAccess",
     // P5-12 — `Script` as a value and an export type (a script held by a property, C#'s `Script` export).
     "Script",
+    // P5-26 — sprite animation, the animation tree, and 2D physics queries (matrix 1.5/1.6).
+    "SpriteFrames", "AnimatedSprite2D", "AnimationTree", "World2D", "PhysicsDirectSpaceState2D",
+    "PhysicsRayQueryParameters2D",
 )
 
 val apiScalarToKotlin = mapOf(
@@ -266,6 +272,9 @@ val knownObjectTypes = setOf(
     "FileAccess", "DirAccess",
     // P5-12 — `Script` as a value and an export type (a script held by a property, C#'s `Script` export).
     "Script",
+    // P5-26 — sprite animation, the animation tree, and 2D physics queries (matrix 1.5/1.6).
+    "SpriteFrames", "AnimatedSprite2D", "AnimationTree", "World2D", "PhysicsDirectSpaceState2D",
+    "PhysicsRayQueryParameters2D",
 )
 
 // --- reading the dump ---------------------------------------------------------------------------------
@@ -669,6 +678,8 @@ fun methodShapeBlocker(api: Map<String, ApiClass>, method: ApiMethod): String? {
                 return "return $type: the class is unknown, so whether the answer carries a reference is unknown"
             }
         }
+        // P5-26 — Variant containers as answers: read through the Variant path into Kotlin collections.
+        isContainerResult(type) -> Unit
         else -> return "return type $type"
     }
     for (argument in method.arguments) {
@@ -754,12 +765,27 @@ fun kotlinParameterType(type: String, defaultLiteral: String?): String = apiScal
     ?: (if (type == "Variant") "Any?" else null) ?: (if (type == "RID") "godot.scripting.RID" else null)
     ?: if (isEnumLike(type)) "Long" else if (defaultLiteral == "null") "${wrapperName(type)}?" else "${wrapperName(type)}"
 
+/**
+ * P5-26 — an engine `Dictionary`, `Array` or `typedarray::X` answer, read through the same Variant path a `Variant`
+ * answer takes (`EngineCall.variant`, which already turns ARRAY into a `List` and DICTIONARY into a `Map`, RID/NodePath/
+ * math/object elements included). A RefCounted element has no owner to take its reference and is refused at the
+ * call with that reason, exactly as for a `Variant` answer.
+ */
+/** The `typedarray::X` spellings, for a `when` over the answer type (a `when` branch cannot call a predicate). */
+object TypedArrayResults {
+    operator fun contains(type: String?): Boolean = type != null && type.startsWith("typedarray::")
+}
+
+fun isContainerResult(type: String): Boolean = type == "Dictionary" || type == "Array" || type.startsWith("typedarray::")
+
 /** The Kotlin type a return value or property is declared with. Objects are nullable; the dump promises less. */
 fun kotlinResultType(type: String): String? =
     apiScalarToKotlin[type] ?: apiMathTypes[type]?.let { "godot.scripting.$type" }
         ?: (if (isEnumLike(type)) "Long" else null) ?: apiPackedTypes[type]?.first
         ?: (if (type == "NodePath") "godot.scripting.NodePath" else null) ?: (if (type == "Variant") "Any?" else null)
         ?: (if (type == "RID") "godot.scripting.RID" else null)
+        ?: (if (type == "Dictionary") "Map<Any?, Any?>" else null)
+        ?: (if (type == "Array" || type.startsWith("typedarray::")) "List<Any?>" else null)
         ?: wrapperName(type)?.plus("?")
 
 fun resolveMethod(api: Map<String, ApiClass>, from: String, name: String): Pair<String, ApiMethod>? {
@@ -1154,6 +1180,9 @@ fun callExpression(triple: String, writers: List<String>, returnType: String?, o
         in apiMathTypes -> "EngineCall.math(${mathKindOf(returnType!!)}, $arguments) as godot.scripting.$returnType"
         "NodePath" -> "EngineCall.nodePath($arguments)"
         "Variant" -> "EngineCall.variant($arguments)"
+        "Dictionary" -> "EngineCall.dictionary($arguments)"
+        "Array" -> "EngineCall.array($arguments)"
+        in TypedArrayResults -> "EngineCall.array($arguments)"
         "RID" -> "EngineCall.rid($arguments)"
         in apiPackedTypes -> {
             val (kotlin, reader) = apiPackedTypes.getValue(returnType!!)

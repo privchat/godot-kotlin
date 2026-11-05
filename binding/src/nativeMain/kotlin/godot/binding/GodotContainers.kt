@@ -385,6 +385,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     // P2-1: a math struct is written by its own value class, through the shared codec.
                     is MathPropValue -> CValue.Prop(default)
                     is NodePathValue -> CValue.Prop(default)
+                    is RidPropValue -> CValue.Prop(default)
                     // A null object gets no entry at all: `PlaceHolderScriptInstance::get` answers NIL for a name
                     // the map does not hold, which is the value the property has, and there is no pointer to write.
                     is ObjectValue -> if (default.instanceId == 0L) return@mapNotNull null else CValue.Instance(default.instanceId)
@@ -777,6 +778,9 @@ internal fun containerElement(slot: VariantSlot): CValue? = when (variantTypeOf(
     // P5-23 — an empty slot (a NIL, or an OBJECT Variant holding no object) reads as [CValue.Nil]. Every existing
     // rule refuses it exactly as it refused the failed walk before; only the nullable-element rules accept it.
     GDEXTENSION_VARIANT_TYPE_NIL -> CValue.Nil
+    // P5-26 — an RID or NodePath element (a physics query's `rid`, a typed path array) keeps its own type.
+    GDEXTENSION_VARIANT_TYPE_RID -> readRid(slot.pointer)?.let { CValue.Prop(RidPropValue(it)) }
+    GDEXTENSION_VARIANT_TYPE_NODE_PATH -> variantText(slot.pointer)?.let { CValue.Prop(NodePathValue(godot.scripting.NodePath(it))) }
     GDEXTENSION_VARIANT_TYPE_OBJECT ->
         if (Gd.variantGetObjectInstanceId?.invoke(slot.pointer)?.toLong() == 0L) CValue.Nil
         else liveObjectId(slot.pointer)?.let { CValue.Instance(it) }

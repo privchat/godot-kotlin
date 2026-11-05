@@ -4237,6 +4237,8 @@ PROBES = {
     "container_export_probe": "CONTAINER_EXPORT_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
+    # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
+    "query_probe": "QUERY_RESULT failures=0",
 }
 
 # How many engine diagnostic lines the release product prints per probe scene, measured against
@@ -4293,6 +4295,7 @@ RELEASE_ERROR_LINES = {
     "lifecycle_probe": 0,
     "container_export_probe": 0,
     "bind_probe": 0,
+    "query_probe": 0,
     # Measured from logs/development/macos-release-product-debugger_probe.log, and the one line is case E's
     # `push_error`. Case F's `SCRIPT ERROR: Invalid call. Nonexistent function 'debug_throw (via call)'` is absent
     # from this variant and present in the debug one, because that wording is `GDScriptFunction::_get_call_error`'s
@@ -5685,6 +5688,7 @@ def main():
         run_scene("lifecycle_probe", "lifecycle-probe", expected="LIFECYCLE_RESULT failures=0")
         run_scene("container_export_probe", "container-export-probe", expected="CONTAINER_EXPORT_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
+        run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding
         # reclaims it before unregistering the class; the run has to exit 0 and say so with balanced counters.
         output = run_scene("leaked_loader_probe", "leaked-loader", expected="LEAKED_LOADER_RESULT failures=0")

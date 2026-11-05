@@ -197,6 +197,22 @@ internal object EngineCall {
     fun variant(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Any? =
         variantValue(call(id, type, name, hash, declaredArgs, *args)) { site(type, name) }
 
+    /** P5-26 — a `Dictionary` answer as a Kotlin map (keys and values through the Variant path). */
+    fun dictionary(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Map<Any?, Any?> =
+        when (val value = variant(id, type, name, hash, declaredArgs, *args)) {
+            is Map<*, *> -> value.entries.associate { it.key to it.value }
+            null -> emptyMap()
+            else -> error("Generated API call ${site(type, name)} expected DICTIONARY but the engine answered $value")
+        }
+
+    /** P5-26 — an `Array`/`typedarray::X` answer as a Kotlin list (elements through the Variant path). */
+    fun array(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): List<Any?> =
+        when (val value = variant(id, type, name, hash, declaredArgs, *args)) {
+            is List<*> -> value.toList()
+            null -> emptyList()
+            else -> error("Generated API call ${site(type, name)} expected ARRAY but the engine answered $value")
+        }
+
     fun objectId(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Long =
         when (val answer = call(id, type, name, hash, declaredArgs, *args)) {
             is SArg.Object -> answer.instanceId

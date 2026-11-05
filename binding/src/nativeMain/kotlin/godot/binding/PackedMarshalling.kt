@@ -126,7 +126,12 @@ private fun cvalueToKotlin(value: CValue, site: () -> String): Any? = when (valu
     is CValue.Flag -> value.value
     is CValue.Text -> value.value
     is CValue.Instance -> borrowedObject(value.value, site)
-    is CValue.Prop -> (value.value as? MathPropValue)?.let { mathValue(it.kind, it.components()) }
+    is CValue.Prop -> when (val inner = value.value) {
+        is MathPropValue -> mathValue(inner.kind, inner.components())
+        is RidPropValue -> godot.scripting.RID(inner.id)
+        is NodePathValue -> inner.value
+        else -> null
+    }
     is CValue.Nil -> null
     else -> error("${site()} answered an element with no Kotlin value here")
 }
@@ -167,3 +172,8 @@ internal fun writeRid(slot: GDExtensionVariantPtr?, id: Long): Boolean {
 }
 
 internal fun ridSArg(value: godot.scripting.RID): SArg = SArg.Rid(value.id)
+
+/** P5-26 — an RID inside a container, written back as a real RID Variant. */
+internal class RidPropValue(val id: Long) : PropValue(GDEXTENSION_VARIANT_TYPE_RID) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean = writeRid(slot, id)
+}
