@@ -245,6 +245,9 @@ internal class MethodInfoTable(methods: List<ScriptMethod>) {
  * A compiled script class as the language sees it. `newState` runs once per attached instance, which is
  * what makes state per-instance rather than per-`KotlinScript` object.
  */
+/** Matrix 5.5 — one debugger member row for a plain field: its name, its 1-based declaration line, its reader. */
+internal class ScriptDebugField(val name: String, val line: Int, val read: (ScriptObject) -> PropValue?)
+
 internal class ScriptClass(
     val name: String,
     /**
@@ -273,6 +276,8 @@ internal class ScriptClass(
     val isTool: Boolean = false,
     /** P5-41 — the `res://` path of the parent script class's file, or empty for a class on an engine base. */
     val parentPath: String = "",
+    /** Matrix 5.5 — plain public scalar fields, listed by the debugger after the exports; never written. */
+    val debugFields: List<ScriptDebugField> = emptyList(),
 ) {
     /** StringNames built once per method: `stringNameEquals` allocates two Variants per comparison. */
     private val nameRefs = methods.map { cachedStringName(it.name) }

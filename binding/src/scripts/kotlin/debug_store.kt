@@ -53,4 +53,25 @@ class DebugStore : GodotScript() {
     @Export var tags: Map<String, String> = mapOf()
 
     @Export var gear: godot.scripting.RefCounted? = null
+
+    // Matrix 5.5 — plain fields, no `@Export`: public scalars get a read-only debugger member row after the exports
+    // (declared type or a lone literal's type); a private one, a delegate and a non-literal initializer get none.
+    var hits = 0L
+    var ratio: Double = 0.25
+    var mode = "idle"
+    var armed: Boolean = true
+    var small = 3
+    var note: String? = null
+    private var secret = 9L
+    val lazyTotal by lazy { 11L }
+    var derived = listOf(1L).size
+
+    /** Changes the plain fields, so the debugger has to read live state rather than the initializers. */
+    fun debug_bump(): Long {
+        hits += 5
+        mode = "busy"
+        note = "seen"
+        small = secret.toInt() + derived
+        return hits
+    }
 }

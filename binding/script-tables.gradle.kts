@@ -2965,7 +2965,76 @@ class ParsedScript(
     val iconPath: String = "",
     /** P1-9 — `@Tool`. Not inherited, as GDScript's `@tool` is not: each script that runs in the editor says so. */
     val isTool: Boolean = false,
+    /** Matrix 5.5 — plain public fields the debugger lists as members after the exports (see [readDebugField]). */
+    val debugFields: List<DebugField> = emptyList(),
 )
+
+/** A plain (non-`@Export`) public field with a scalar type the debugger's member list can show. Never written. */
+class DebugField(val name: String, val type: String, val line: Int)
+
+/** The Kotlin scalars a debug field may be (with or without `?`), and how each becomes a [PropValue] expression. */
+val debugFieldConversions = mapOf(
+    "Long" to "IntValue(%s)",
+    "Int" to "IntValue(%s.toLong())",
+    "Short" to "IntValue(%s.toLong())",
+    "Byte" to "IntValue(%s.toLong())",
+    "Double" to "FloatValue(%s)",
+    "Float" to "FloatValue(%s.toDouble())",
+    "Boolean" to "BoolValue(%s)",
+    "String" to "StringValue(%s)",
+)
+
+/**
+ * Matrix 5.5 — the debugger member row for `var|val name[: T] [= literal]`, read without moving [c].
+ *
+ * C#'s debugger lists every field; this one can only list what generated code can read from outside the class, so a
+ * `private`/`protected` field is left out (the caller does not ask), and so is anything whose type the table cannot
+ * name without the compiler: the type is the declared one, or — with no declaration — the type of a lone literal
+ * initializer (`0L`, `0`, `0.5`, `1f`, `true`, a plain string). A delegate (`by lazy`) is left out too: reading it
+ * would run the initializer from inside a breakpoint. Nothing here refuses — a plain field stays outside the subset's
+ * rules — it only decides whether the field gets a member row.
+ */
+fun readDebugField(c: Cursor): DebugField? {
+    val keyword = c.toks[c.pos]
+    var index = c.pos + 1
+    if (index >= c.end || c.toks[index].kind != TokKind.ID) return null
+    val name = c.toks[index].text
+    index++
+    var type: String? = null
+    if (index < c.end && c.toks[index].kind == TokKind.PUNCT && c.toks[index].text == ":") {
+        val read = readTypeAt(c.text, c.toks.subList(0, c.end), c.fileName, index + 1) ?: return null
+        type = read.first
+        index = read.second
+    }
+    if (index < c.end && c.toks[index].kind == TokKind.ID && c.toks[index].text == "by") return null
+    if (type == null) {
+        if (index >= c.end || c.toks[index].kind != TokKind.PUNCT || c.toks[index].text != "=") return null
+        val literal = c.toks.getOrNull(index + 1)?.takeIf { index + 1 < c.end } ?: return null
+        type = when {
+            literal.kind == TokKind.NUM -> {
+                val text = literal.text.lowercase()
+                when {
+                    text.startsWith("0x") || text.startsWith("0b") -> if (text.endsWith("l")) "Long" else "Int"
+                    text.endsWith("l") -> "Long"
+                    text.endsWith("f") -> "Float"
+                    text.contains('.') || text.contains('e') -> "Double"
+                    else -> "Int"
+                }
+            }
+            literal.kind == TokKind.ID && (literal.text == "true" || literal.text == "false") -> "Boolean"
+            literal.kind == TokKind.STR && !c.slice(literal).contains('$') -> "String"
+            else -> return null
+        }
+        // Only a lone literal: `0 + 1L` or `0.also { … }` has a type this reading cannot name.
+        val after = c.pos
+        c.pos = index + 2
+        val alone = c.atEnd || c.startsDeclaration() || c.isPunct(";") || c.isPunct("}")
+        c.pos = after
+        if (!alone) return null
+    }
+    if (type.removeSuffix("?") !in debugFieldConversions) return null
+    return DebugField(name, type, keyword.line)
+}
 
 tasks.register("generateScriptTables") {
     group = "godot-kotlin"
@@ -5090,6 +5159,7 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
     val methods = ArrayList<ParsedMethod>()
     val signals = ArrayList<ParsedMethod>()
     val properties = ArrayList<ParsedProperty>()
+    val debugFields = ArrayList<DebugField>()
     // Name → every declaration under it, each with the token that made it. The engine dispatches by name and the
     // call carries an argument count, so a name may hold several entries only while no count reaches two of them.
     val declarations = HashMap<String, MutableList<Pair<Tok, ParsedMethod>>>()
@@ -5268,6 +5338,8 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                 }
                 if (export == null) {
                     // A plain field never crosses the boundary, so only `@Export` properties are type-constrained.
+                    // Matrix 5.5 — a public scalar one still gets a read-only debugger member row.
+                    if (visibility == null) readDebugField(body)?.let { debugFields.add(it) }
                     body.pos++
                     body.skipMember()
                     continue
@@ -5328,6 +5400,7 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
         fileName, packageName, shape.className, baseType, methods, properties, state?.name, signals,
         chain.parent, chain.ancestors.map { it.shape.className },
         globalName = shape.className.takeIf { shape.globalClass }, iconPath = shape.iconPath, isTool = shape.tool,
+        debugFields = debugFields,
     )
 }
 
@@ -5539,9 +5612,15 @@ fun mergeInherited(script: ParsedScript, ancestors: List<ParsedScript>, report: 
 
     // Declaration order first, inherited entries after — the table's order is what the Connections panel lists.
     val state = methods.firstOrNull { it.name == "kotlin_state" && it.arguments.isEmpty() && it.returnType == "String" }
+    // Matrix 5.5 — the leaf's own fields first, then each ancestor's (nearest first), one row per name.
+    val debugFields = ArrayList(script.debugFields)
+    for (ancestor in ancestors) {
+        for (field in ancestor.debugFields) if (debugFields.none { it.name == field.name }) debugFields.add(field)
+    }
     return ParsedScript(
         script.fileName, script.packageName, script.className, script.baseType, methods, properties,
         state?.name, signals, script.parent, script.chain, script.globalName, script.iconPath, script.isTool,
+        debugFields,
     )
 }
 
@@ -6032,6 +6111,17 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         }
     }
 
+    for (field in script.debugFields) {
+        val accessor = field.name.replaceFirstChar { it.uppercase() }
+        val read = "(state as $holder).user.${field.name}"
+        val conversion = debugFieldConversions.getValue(field.type.removeSuffix("?"))
+        blank()
+        line("/** Debugger member `${field.name}` (matrix 5.5) — a plain field, read only, never written. */")
+        line("private fun ${instance}Field${accessor}Read(state: ScriptObject): PropValue? =")
+        if (field.type.endsWith("?")) line("    $read?.let { ${conversion.format("it")} }")
+        else line("    ${conversion.format(read)}")
+    }
+
     blank()
     line("/**")
     line(" * The table the engine sees, generated from `${script.fileName}` — every method and every exported")
@@ -6190,6 +6280,15 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         line("        ScriptSignal(\"${signal.name}\", listOf($args), line = ${signal.line}),")
     }
     line("    ),")
+    // Only a class with plain public scalar fields carries the list, so every other table is byte-identical.
+    if (script.debugFields.isNotEmpty()) {
+        line("    debugFields = listOf(")
+        for (field in script.debugFields) {
+            val accessor = field.name.replaceFirstChar { it.uppercase() }
+            line("        ScriptDebugField(\"${field.name}\", ${field.line}, ::${instance}Field${accessor}Read),")
+        }
+        line("    ),")
+    }
     line(")")
     return out.toString()
 }

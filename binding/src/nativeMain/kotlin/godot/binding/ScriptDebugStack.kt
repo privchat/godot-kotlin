@@ -77,11 +77,20 @@ internal class ScriptStackFrame(
             argument.name to if (slot == null) CValue.Nil else CValue.Copy(slot)
         }
 
-    /** The instance's `@Export` values, read through the property channel's own readers. */
+    /**
+     * The instance's `@Export` values, read through the property channel's own readers, then its plain public
+     * scalar fields (matrix 5.5) through the generated read-only readers.
+     */
     fun members(): List<Pair<String, CValue>> =
         scriptClass.properties.map { property ->
             property.name to (property.read(state)?.let { CValue.Prop(it) } ?: CValue.Nil)
+        } + scriptClass.debugFields.map { field ->
+            field.name to (field.read(state)?.let { CValue.Prop(it) } ?: CValue.Nil)
         }
+
+    private fun memberValue(name: String): PropValue? =
+        scriptClass.properties.firstOrNull { it.name == name }?.read(state)
+            ?: scriptClass.debugFields.firstOrNull { it.name == name }?.read(state)
 
     /**
      * `_debug_parse_stack_level_expression` for the one expression shape this binding can answer honestly: a bare
@@ -98,8 +107,7 @@ internal class ScriptStackFrame(
         if (name.isEmpty() || name.any { !it.isLetterOrDigit() && it != '_' }) return null
         val localIndex = method.arguments.take(supplied).indexOfFirst { it.name == name }
         if (localIndex >= 0) return variantText(arguments?.get(localIndex.toLong()))
-        val property = scriptClass.properties.firstOrNull { it.name == name } ?: return null
-        val value = property.read(state) ?: return null
+        val value = memberValue(name) ?: return null
         return memScoped {
             val slot = VariantSlot.uninitialized(this)
             val written = value.writeInto(slot.pointer)
