@@ -4074,6 +4074,35 @@ def verify_debugger_break(log_name="debugger-break"):
     print(f"{log_name}: passed (breakpoint at break_store.kt:{outer}, locals/members, step into kotlin_inner:{inner})")
 
 
+def verify_editor_debug_panel():
+    """Matrix 5.1/5.7: the editor's own Debugger panel over a Kotlin stop, driven through its GUI.
+
+    The editor plays `break_panel_probe.tscn` under its remote debugger; the probe plugin sets breakpoints on
+    `kotlin_outer` and `kotlin_inner` through `EditorDebuggerSession.set_breakpoint` (the script editor gutter's call),
+    reads the panel's "Stack Frames" rows and variables inspector at each stop, clicks the caller frame row and the
+    Continue button with injected events, and the played scene must finish with both Kotlin calls answered.
+    """
+    layout = preserved_editor_layout().__enter__()
+    env = os.environ.copy()
+    env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+    env["GODOT_KOTLIN_SHOT_DIR"] = str(LOGS)
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "debugpanel"
+    command = [str(ENGINE), "--editor", "--single-window", "--path", str(PROJECT), "--quit-after", "6000"]
+    try:
+        output = execute(command, "editor-debug-panel", env=env, timeout=240)
+        needed = ["DEBUG_PANEL_RESULT failures=0", "BREAK_PANEL_ANSWER outer:panel:4:true", "BREAK_PANEL_RESULT failures=0"]
+        missing = [n for n in needed if n not in output]
+        if missing or re.search(r"EDITOR_PLACEHOLDER_FAIL|BREAK_PANEL_FAIL|Leaked instance", output):
+            raise RuntimeError(f"editor-debug-panel: missing {missing[:2]}; see logs/development/editor-debug-panel.log")
+        for shot in ("editor-debug-panel-stop1.png", "editor-debug-panel-caller.png"):
+            path = LOGS / shot
+            if not path.exists() or path.stat().st_size < 20000:
+                raise RuntimeError(f"editor-debug-panel: no screenshot {shot}")
+    finally:
+        layout.__exit__(None, None, None)
+    print("verify-editor-debug-panel: two Kotlin stops shown in the editor's Debugger panel, caller frame clicked, continued")
+
+
 def verify_editor_hot_reload():
     """P5-16: an open editor reloads a rebuilt Kotlin library in place.
 
@@ -5595,7 +5624,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -5628,6 +5657,8 @@ def main():
         verify_editor_hot_reload()
     elif args.command == "verify-debugger-break":
         verify_debugger_break()
+    elif args.command == "verify-editor-debug-panel":
+        verify_editor_debug_panel()
     elif args.command == "verify-editor-build":
         verify_editor_build()
     elif args.command == "verify-editor-loop":
@@ -5764,6 +5795,7 @@ def main():
         verify_editor_gui()
         verify_editor_hot_reload()
         verify_debugger_break()
+        verify_editor_debug_panel()
         verify_editor_build()
         verify_editor_loop()
         verify_editor_new_script()

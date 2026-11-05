@@ -20,6 +20,8 @@ func _enter_tree() -> void:
 		call_deferred("_build_loop")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "gui":
 		call_deferred("_gui_phase")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "debugpanel":
+		call_deferred("_debug_panel_phase")
 
 # P3-1 — the editor workflow a developer performs, driven through the editor's own APIs (not the runtime ones):
 # editor A builds a scene with two Kotlin scripts, edits scalar/object/resource/container exports through the editor
@@ -1528,4 +1530,158 @@ func _process(_delta: float) -> void:
 
 func _hot_done() -> void:
 	print("EDITOR_HOT_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)
+
+
+# Matrix 5.1/5.7 — the editor's own Debugger panel over a Kotlin stop. An EditorDebuggerPlugin hands over the session;
+# breakpoints go in through `EditorDebuggerSession.set_breakpoint` (what the script editor's gutter calls) once the
+# played scene has connected. At each stop the panel's own widgets are read — the "Stack Frames" tree rows and the
+# variables inspector's rows — and driven with injected clicks: a caller frame row, then the Continue button.
+const PANEL_SCENE := "res://scene/break_panel_probe.tscn"
+const PANEL_STORE := "res://scripts/break_store.kt"
+
+class PanelPlugin extends EditorDebuggerPlugin:
+	var session: EditorDebuggerSession = null
+	var breaks := 0
+	var output := PackedStringArray()
+	func _has_capture(prefix: String) -> bool:
+		return false
+	func _setup_session(id: int) -> void:
+		session = get_session(id)
+		session.breaked.connect(func(_can_debug): breaks += 1)
+
+func _panel_line(needle: String) -> int:
+	var lines := FileAccess.get_file_as_string(PANEL_STORE).split("\n")
+	for i in lines.size():
+		if lines[i].contains(needle):
+			return i + 1
+	return -1
+
+func _panel_debugger() -> Node:
+	for d in get_editor_interface().get_base_control().find_children("*", "ScriptEditorDebugger", true, false):
+		if d.is_visible_in_tree():
+			return d
+	var all := get_editor_interface().get_base_control().find_children("*", "ScriptEditorDebugger", true, false)
+	return all[0] if not all.is_empty() else null
+
+func _panel_stack_rows(debugger: Node) -> Array:
+	for tree in debugger.find_children("*", "Tree", true, false):
+		if tree.get_column_title(0) == "Stack Frames" and tree.get_root() != null:
+			return _tree_items(tree.get_root(), []).filter(func(i): return i != tree.get_root())
+	return []
+
+func _panel_stack_tree(debugger: Node) -> Tree:
+	for tree in debugger.find_children("*", "Tree", true, false):
+		if tree.get_column_title(0) == "Stack Frames":
+			return tree
+	return null
+
+# The variables inspector's rows as {"Locals/note": value, …}: the property names the panel lists, each read off the
+# object the panel is showing.
+func _panel_variables(debugger: Node) -> Dictionary:
+	var rows := {}
+	for inspector in debugger.find_children("*", "EditorDebuggerInspector", true, false):
+		var shown = inspector.get_edited_object()
+		for property in inspector.find_children("*", "EditorProperty", true, false):
+			var name := String(property.get_edited_property())
+			if name != "" and shown != null:
+				rows[name] = shown.get(name)
+	return rows
+
+func _panel_continue(debugger: Node) -> Button:
+	for b in debugger.find_children("*", "Button", true, false):
+		if b.tooltip_text == "Continue":
+			return b
+	return null
+
+func _debug_panel_phase() -> void:
+	await _frames(30)
+	var plugin := PanelPlugin.new()
+	add_debugger_plugin(plugin)
+	var outer := _panel_line("fun kotlin_outer(")
+	var inner := _panel_line("fun kotlin_inner(")
+	print("DEBUG_PANEL breakpoints at ", PANEL_STORE, ":", outer, " and :", inner)
+	get_editor_interface().play_custom_scene(PANEL_SCENE)
+	await _until(func(): return plugin.session != null and plugin.session.is_active(), 1200)
+	_check(plugin.session != null and plugin.session.is_active(), "the played scene never connected to the editor's debugger")
+	if plugin.session == null or not plugin.session.is_active():
+		_debug_panel_done(plugin)
+		return
+	# The played scene's prints reach the editor as the debugger's "output" messages (what the Output panel shows).
+	var listening := _panel_debugger()
+	if listening != null:
+		listening.debug_data.connect(func(msg, data):
+			if msg == "output" and data.size() > 0:
+				for text in data[0]:
+					plugin.output.append(str(text)))
+	plugin.session.set_breakpoint(PANEL_STORE, outer, true)
+	plugin.session.set_breakpoint(PANEL_STORE, inner, true)
+	# Stop 1: kotlin_outer's entry.
+	await _until(func(): return plugin.breaks >= 1, 1200)
+	_check(plugin.breaks >= 1 and plugin.session.is_breaked(), "the Kotlin breakpoint never stopped the played scene")
+	if plugin.breaks < 1:
+		_debug_panel_done(plugin)
+		return
+	var debugger := _panel_debugger()
+	_check(debugger != null and debugger.is_visible_in_tree(), "the Debugger panel is not shown at the stop")
+	if debugger == null:
+		_debug_panel_done(plugin)
+		return
+	await _until(func(): return not _panel_stack_rows(debugger).is_empty() and _panel_variables(debugger).has("Members/hits"), 600)
+	var rows := _panel_stack_rows(debugger).map(func(i): return i.get_text(0))
+	var vars := _panel_variables(debugger)
+	print("DEBUG_PANEL stop 1 frames: ", rows)
+	print("DEBUG_PANEL stop 1 variables: ", vars)
+	_check(not rows.is_empty() and rows[0] == "0 - %s:%d - at function: kotlin_outer" % [PANEL_STORE, outer], "stop 1's top frame row is %s" % str(rows.slice(0, 1)))
+	_check(vars.get("Locals/note") == "panel" and vars.get("Locals/times") == 4 and vars.has("Locals/hook"), "stop 1's locals are %s" % str(vars))
+	_check(vars.get("Members/label") == "under-editor" and vars.get("Members/hits") == 0, "stop 1's members are %s" % str(vars))
+	_shot_window(get_tree().root, "editor-debug-panel-stop1.png")
+	var go := _panel_continue(debugger)
+	_check(go != null and not go.disabled, "the Continue button is missing or disabled at the stop")
+	if go == null:
+		_debug_panel_done(plugin)
+		return
+	await _gui_click(go)
+	# Stop 2: kotlin_inner's entry, reached through the GDScript callable while kotlin_outer is on the stack.
+	await _until(func(): return plugin.breaks >= 2, 1200)
+	_check(plugin.breaks >= 2, "Continue did not run on to the second Kotlin breakpoint")
+	if plugin.breaks < 2:
+		_debug_panel_done(plugin)
+		return
+	# The remote stack dump lists the breaking language's frames only (`RemoteDebugger::debug` walks
+	# `get_break_language()`'s levels), so the GDScript lambda between the two Kotlin calls is not a row — as a
+	# GDScript stop lists no Kotlin frames.
+	await _until(func(): return _panel_stack_rows(debugger).size() == 2 and _panel_variables(debugger).has("Members/hits"), 600)
+	rows = _panel_stack_rows(debugger).map(func(i): return i.get_text(0))
+	vars = _panel_variables(debugger)
+	print("DEBUG_PANEL stop 2 frames: ", rows)
+	print("DEBUG_PANEL stop 2 variables: ", vars)
+	_check(rows == ["0 - %s:%d - at function: kotlin_inner" % [PANEL_STORE, inner], "1 - %s:%d - at function: kotlin_outer" % [PANEL_STORE, outer]],
+		"stop 2's frame rows are %s" % str(rows))
+	_check(vars.get("Locals/value") == 4 and vars.get("Members/hits") == 4, "stop 2's variables are %s" % str(vars))
+	# A click on the kotlin_outer row asks the game for that frame's variables, as a person inspecting the caller would.
+	var tree := _panel_stack_tree(debugger)
+	var outer_item := _tree_find(tree, func(i): return i.get_text(0).ends_with("at function: kotlin_outer"))
+	_check(outer_item != null, "stop 2 lists no kotlin_outer caller frame: %s" % str(rows))
+	if outer_item != null:
+		await _click_tree_item(tree, outer_item)
+		await _until(func(): return _panel_variables(debugger).get("Locals/note") == "panel" and _panel_variables(debugger).has("Members/hits"), 600)
+		vars = _panel_variables(debugger)
+		print("DEBUG_PANEL stop 2 after clicking the caller frame: ", vars)
+		_check(vars.get("Locals/note") == "panel" and vars.get("Locals/times") == 4 and not vars.has("Locals/value") and vars.get("Members/hits") == 4, "the caller frame's variables are %s" % str(vars))
+		_shot_window(get_tree().root, "editor-debug-panel-caller.png")
+	go = _panel_continue(debugger)
+	await _gui_click(go)
+	await _until(func(): return not plugin.session.is_active(), 1200)
+	_check(not plugin.session.is_active(), "the played scene did not finish after Continue")
+	_check(plugin.breaks == 2, "the scene stopped %d times, not twice" % plugin.breaks)
+	_debug_panel_done(plugin)
+
+func _debug_panel_done(plugin: EditorDebuggerPlugin) -> void:
+	if get_editor_interface().is_playing_scene():
+		get_editor_interface().stop_playing_scene()
+	for text in plugin.output:
+		print("DEBUG_PANEL_GAME ", text.strip_edges())
+	remove_debugger_plugin(plugin)
+	print("DEBUG_PANEL_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)
