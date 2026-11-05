@@ -1,50 +1,50 @@
 --------- beginning of main
-11-05 10:12:40.136 23384 23384 V Godot   : Initializing Godot plugin registry
-11-05 10:12:40.142 23384 23384 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=syntax_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
-11-05 10:12:40.166 23384 23384 V Godot   : Godot native layer initialization completed: true
-11-05 10:12:40.166 23384 23384 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=syntax_probe, --xr-mode, off, --fullscreen]
-11-05 10:12:40.209 23384 23384 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
-11-05 10:12:40.213 23384 23384 V Godot   : Godot native layer setup completed
-11-05 10:12:40.214 23384 23384 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (bb756883-42ae-4a19-9395-8fe87fcf6dba id=0x7f07002c)
-11-05 10:12:40.238 23384 23384 D Godot   : Render view should be transparent: false
-11-05 10:12:40.239 23384 23384 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
-11-05 10:12:40.239 23384 23384 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
-11-05 10:12:40.239 23384 23384 D Godot   : renderingDevice: opengl3 (ProjectSettings)
-11-05 10:12:40.239 23384 23384 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
-11-05 10:12:40.256 23384 23384 V Godot   : OnStart: GodotFragment{d4f9531} (bb756883-42ae-4a19-9395-8fe87fcf6dba id=0x7f07002c)
-11-05 10:12:40.265 23384 23384 V Godot   : OnResume: GodotFragment{d4f9531} (bb756883-42ae-4a19-9395-8fe87fcf6dba id=0x7f07002c)
-11-05 10:12:40.321 23384 23414 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
-11-05 10:12:40.505 23384 23414 E godot   : WARNING: Failed to load cached shader, recompiling.
-11-05 10:12:40.505 23384 23414 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
-11-05 10:12:41.447 23384 23414 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
-11-05 10:12:41.458 23384 23414 I godot   :
-11-05 10:12:41.508 23384 23414 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
-11-05 10:12:41.508 23384 23414 I Konan_main: [godot-kotlin] registered NativeHello
-11-05 10:12:41.509 23384 23414 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
-11-05 10:12:41.509 23384 23414 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
-11-05 10:12:41.509 23384 23414 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
-11-05 10:12:41.510 23384 23414 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
-11-05 10:12:41.510 23384 23414 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
-11-05 10:12:41.510 23384 23414 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
-11-05 10:12:41.511 23384 23414 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
-11-05 10:12:41.511 23384 23414 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
-11-05 10:12:41.511 23384 23414 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
-11-05 10:12:41.511 23384 23414 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
-11-05 10:12:41.632 23384 23414 V Godot   : OnGodotSetupCompleted
-11-05 10:12:41.633 23384 23414 I godot   : PROBE_REQUEST channel=argv scene=syntax_probe
-11-05 10:12:41.640 23384 23414 I godot   : SYNTAX_BEGIN godot=4.8-beta2 (official)
-11-05 10:12:41.648 23384 23414 I godot   : SYNTAX_HEAD_STATE=script=SyntaxStore label=syntax ratio=1.5 emissions=0 secret=41 tag=top-level-helper
-11-05 10:12:41.702 23384 23414 I godot   : SYNTAX_GLOBAL_CLASS={ "base": &"Object", "class": &"SyntaxStore", "icon": "res://icon.svg", "is_abstract": false, "is_tool": false, "language": &"Kotlin", "path": "res://scripts/syntax_store.kt" }
-11-05 10:12:41.721 23384 23414 I godot   : SYNTAX_RPC_CONFIG={ "kotlin_ping": { "rpc_mode": 1, "transfer_mode": 1, "call_local": true, "channel": 1 }, "kotlin_authority_only": { "rpc_mode": 2, "transfer_mode": 2, "call_local": false, "channel": 0 } }
-11-05 10:12:41.726 23384 23414 V Godot   : OnGodotMainLoopStarted
-11-05 10:12:41.775 23384 23414 I godot   : SYNTAX_RPC_NETWORK server=script=RpcStore received=5 calls=1 authority=0 client=script=RpcStore received=0 calls=0 authority=1
-11-05 10:12:41.791 23384 23414 I godot   : SYNTAX_TAIL=created=7 freed=4 instance_create=7 instance_create_fail=0 base_refused=0 instance_free=6 notification=33 ready=3 last_notification=3 has_method=24 call=100 ref_inc=4 ref_dec=4 to_string=3 owner=0 script=12 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=25 table_miss=97 hits=kotlin_accessors:2,kotlin_authority_only:1,kotlin_brace:1,kotlin_lambdas:3,kotlin_ping:2,kotlin_spanned:1,kotlin_spanned_signal:3,kotlin_state:9,kotlin_text:1,kotlin_try:2 miss_names=get:24,call:16,property_get_revert:9,set:7,get_script:3,_enter_tree:3,_ready:3,_exit_tree:3,has_method:2,get_signal_list:2,get_method_list:1,connect:1,disconnect:1 arg_reads=16 dispatch_error=75 instances_alive=1 err_invalid_method=75 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=7 ref_take_fail=0 ref_release=9 ref_destroy=1 pending_release=0 ref_bind_fail=0] owned[owned_open=0 owned_releas
-11-05 10:12:41.792 23384 23414 I godot   : SYNTAX_RESULT failures=0
-11-05 10:12:41.792 23384 23414 I godot   : PROBE_REQUEST channel=argv scene=syntax_probe
-11-05 10:12:41.943 23384 23414 I godot   : PROBE_CLEANUP scene=syntax_probe failures=0
-11-05 10:12:41.949 23384 23414 I Konan_main: [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
-11-05 10:12:41.950 23384 23414 I Konan_main: [godot-kotlin] script counters: created=8 freed=8 instance_create=7 instance_create_fail=0 base_refused=0 instance_free=7 notification=35 ready=3 last_notification=3 has_method=24 call=100 ref_inc=4 ref_dec=5 to_string=3 owner=0 script=12 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=25 table_miss=97 hits=kotlin_accessors:2,kotlin_authority_only:1,kotlin_brace:1,kotlin_lambdas:3,kotlin_ping:2,kotlin_spanned:1,kotlin_spanned_signal:3,kotlin_state:9,kotlin_text:1,kotlin_try:2 miss_names=get:24,call:16,property_get_revert:9,set:7,get_script:3,_enter_tree:3,_ready:3,_exit_tree:3,has_method:2,get_signal_list:2,get_method_list:1,connect:1,disconnect:1 arg_reads=16 dispatch_error=75 instances_alive=0 err_invalid_method=75 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=7 ref_take_fail=0 ref_release=11 ref_destroy=2 pending_release=0 ref_bind_fail=0] owned[owne
-11-05 10:12:41.950 23384 23414 I Konan_main: [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=15 thread_enter=0 thread_exit=0 name_calls=1 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
-11-05 10:12:41.950 23384 23414 I Konan_main: [godot-kotlin] unregister_script_language returned 0
-11-05 10:12:41.967 23384 23414 V Godot   : OnGodotTerminating
+11-05 10:30:24.980 26342 26342 V Godot   : Initializing Godot plugin registry
+11-05 10:30:24.985 26342 26342 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=syntax_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+11-05 10:30:25.006 26342 26342 V Godot   : Godot native layer initialization completed: true
+11-05 10:30:25.006 26342 26342 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=syntax_probe, --xr-mode, off, --fullscreen]
+11-05 10:30:25.049 26342 26342 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+11-05 10:30:25.050 26342 26342 V Godot   : Godot native layer setup completed
+11-05 10:30:25.051 26342 26342 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (5be567f7-5ac4-4fcf-821b-582ab58d5b9e id=0x7f07002c)
+11-05 10:30:25.065 26342 26342 D Godot   : Render view should be transparent: false
+11-05 10:30:25.065 26342 26342 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
+11-05 10:30:25.065 26342 26342 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
+11-05 10:30:25.065 26342 26342 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+11-05 10:30:25.065 26342 26342 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+11-05 10:30:25.074 26342 26342 V Godot   : OnStart: GodotFragment{d4f9531} (5be567f7-5ac4-4fcf-821b-582ab58d5b9e id=0x7f07002c)
+11-05 10:30:25.077 26342 26342 V Godot   : OnResume: GodotFragment{d4f9531} (5be567f7-5ac4-4fcf-821b-582ab58d5b9e id=0x7f07002c)
+11-05 10:30:25.155 26342 26371 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+11-05 10:30:25.308 26342 26371 E godot   : WARNING: Failed to load cached shader, recompiling.
+11-05 10:30:25.308 26342 26371 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
+11-05 10:30:26.309 26342 26371 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
+11-05 10:30:26.316 26342 26371 I godot   :
+11-05 10:30:26.368 26342 26371 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+11-05 10:30:26.369 26342 26371 I Konan_main: [godot-kotlin] registered NativeHello
+11-05 10:30:26.369 26342 26371 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
+11-05 10:30:26.369 26342 26371 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
+11-05 10:30:26.369 26342 26371 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
+11-05 10:30:26.370 26342 26371 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+11-05 10:30:26.371 26342 26371 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+11-05 10:30:26.371 26342 26371 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
+11-05 10:30:26.371 26342 26371 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+11-05 10:30:26.371 26342 26371 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+11-05 10:30:26.371 26342 26371 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+11-05 10:30:26.371 26342 26371 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
+11-05 10:30:26.475 26342 26371 V Godot   : OnGodotSetupCompleted
+11-05 10:30:26.476 26342 26371 I godot   : PROBE_REQUEST channel=argv scene=syntax_probe
+11-05 10:30:26.481 26342 26371 I godot   : SYNTAX_BEGIN godot=4.8-beta2 (official)
+11-05 10:30:26.488 26342 26371 I godot   : SYNTAX_HEAD_STATE=script=SyntaxStore label=syntax ratio=1.5 emissions=0 secret=41 tag=top-level-helper
+11-05 10:30:26.537 26342 26371 I godot   : SYNTAX_GLOBAL_CLASS={ "base": &"Object", "class": &"SyntaxStore", "icon": "res://icon.svg", "is_abstract": false, "is_tool": false, "language": &"Kotlin", "path": "res://scripts/syntax_store.kt" }
+11-05 10:30:26.554 26342 26371 I godot   : SYNTAX_RPC_CONFIG={ "kotlin_ping": { "rpc_mode": 1, "transfer_mode": 1, "call_local": true, "channel": 1 }, "kotlin_authority_only": { "rpc_mode": 2, "transfer_mode": 2, "call_local": false, "channel": 0 } }
+11-05 10:30:26.559 26342 26371 V Godot   : OnGodotMainLoopStarted
+11-05 10:30:26.609 26342 26371 I godot   : SYNTAX_RPC_NETWORK server=script=RpcStore received=5 calls=1 authority=0 client=script=RpcStore received=0 calls=0 authority=1
+11-05 10:30:26.625 26342 26371 I godot   : SYNTAX_TAIL=created=8 freed=5 instance_create=8 instance_create_fail=0 base_refused=0 instance_free=7 notification=35 ready=3 last_notification=3 has_method=24 call=102 ref_inc=4 ref_dec=5 to_string=3 owner=0 script=12 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=27 table_miss=97 hits=kotlin_accessors:2,kotlin_authority_only:1,kotlin_brace:1,kotlin_lambdas:3,kotlin_ping:2,kotlin_spanned:1,kotlin_spanned_signal:3,kotlin_state:9,kotlin_tally:1,kotlin_text:1,kotlin_top:1,kotlin_try:2 miss_names=get:24,call:16,property_get_revert:9,set:7,get_script:3,_enter_tree:3,_ready:3,_exit_tree:3,has_method:2,get_signal_list:2,get_method_list:1,connect:1,disconnect:1 arg_reads=16 dispatch_error=75 instances_alive=1 err_invalid_method=75 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=8 ref_take_fail=0 ref_release=11 ref_destroy=2 pending_release=0 ref_bind_fail=0] ow
+11-05 10:30:26.625 26342 26371 I godot   : SYNTAX_RESULT failures=0
+11-05 10:30:26.625 26342 26371 I godot   : PROBE_REQUEST channel=argv scene=syntax_probe
+11-05 10:30:26.775 26342 26371 I godot   : PROBE_CLEANUP scene=syntax_probe failures=0
+11-05 10:30:26.781 26342 26371 I Konan_main: [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
+11-05 10:30:26.782 26342 26371 I Konan_main: [godot-kotlin] script counters: created=9 freed=9 instance_create=8 instance_create_fail=0 base_refused=0 instance_free=8 notification=37 ready=3 last_notification=3 has_method=24 call=102 ref_inc=4 ref_dec=6 to_string=3 owner=0 script=12 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=27 table_miss=97 hits=kotlin_accessors:2,kotlin_authority_only:1,kotlin_brace:1,kotlin_lambdas:3,kotlin_ping:2,kotlin_spanned:1,kotlin_spanned_signal:3,kotlin_state:9,kotlin_tally:1,kotlin_text:1,kotlin_top:1,kotlin_try:2 miss_names=get:24,call:16,property_get_revert:9,set:7,get_script:3,_enter_tree:3,_ready:3,_exit_tree:3,has_method:2,get_signal_list:2,get_method_list:1,connect:1,disconnect:1 arg_reads=16 dispatch_error=75 instances_alive=0 err_invalid_method=75 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=8 ref_take_fail=0 ref_release=13 ref_destroy=3 pending_release=0
+11-05 10:30:26.782 26342 26371 I Konan_main: [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=15 thread_enter=0 thread_exit=0 name_calls=1 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+11-05 10:30:26.782 26342 26371 I Konan_main: [godot-kotlin] unregister_script_language returned 0
+11-05 10:30:26.800 26342 26371 V Godot   : OnGodotTerminating
 DEVELOPMENT_EXIT_CODE=0

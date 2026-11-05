@@ -2670,10 +2670,12 @@ tasks.register("generateScriptTables") {
 
         // Pass 1 — headers only. A chain cannot be answered file by file: `class Child : Base()` says nothing
         // about `Base` until Base's own file has been read, so every file is parsed before any member is.
-        val files = ArrayList<FileShape>()
+        val rawFiles = ArrayList<RawFile>()
         for (source in sources) {
-            parseScriptFile(source.readText(), source.name, report)?.let { files.add(it) }
+            parseScriptFile(source.readText(), source.name, report)?.let { rawFiles.add(it) }
         }
+        report.raiseIfFailed()
+        val files = selectScriptFiles(rawFiles, report)
         report.raiseIfFailed()
         // Both registries are keyed by something a second file can collide with, and a `mapOf` with duplicate
         // keys is a runtime `IllegalArgumentException` at first access — inside the dylib, during a load. It is also
@@ -3287,6 +3289,30 @@ class Cursor(
     }
 
     /** Consumes the bracket group at the cursor. Angle brackets are not counted: `a < b` has no matching partner. */
+    /**
+     * Steps over one `<…>` type-argument or type-parameter list, nesting included. `->`, `>=` and `?:` are single
+     * tokens in this lexer, so every `<`/`>` seen here is an angle; a `(…)` inside (a function type) is skipped whole.
+     */
+    fun skipAngles() {
+        var depth = 0
+        while (pos < end) {
+            val token = toks[pos]
+            if (token.kind == TokKind.PUNCT) {
+                when (token.text) {
+                    "<" -> depth++
+                    ">" -> depth--
+                    "(", "[" -> {
+                        skipGroup()
+                        continue
+                    }
+                    else -> Unit
+                }
+            }
+            pos++
+            if (depth == 0) return
+        }
+    }
+
     fun skipGroup() {
         var depth = 0
         while (pos < end) {
@@ -3481,6 +3507,13 @@ class ClassShape(
     val iconPath: String = "",
     /** P1-9 — `@Tool`: the script runs in the editor (a real instance instead of a placeholder). */
     val tool: Boolean = false,
+    /**
+     * P1-11 — the first header shape a *script* class may not have (type parameters, constructor parameters, a generic
+     * supertype, a `where` clause), with the token to point at. Recorded rather than raised, because the header is read
+     * before anyone knows whether this class is a script class at all: `class ArrayPool<T>(make: () -> T) : Pool<T>` is
+     * ordinary Kotlin business code, and only a class whose chain reaches GodotScript/Node2D is held to these rules.
+     */
+    val deferredRefusal: Pair<Tok, String>? = null,
 )
 
 /** One entry of a `: A(), B()` list — the last name segment, plus the text it was invoked with. */
@@ -3547,19 +3580,26 @@ fun parseClassShape(c: Cursor, modifiers: List<String>, annotations: List<Annota
         return null
     }
     c.pos++
-    if (c.isPunct("<")) {
-        c.failAt(nameToken, "`$name` has type parameters — the engine instantiates a script class and has no way " +
-            "to name a type argument")
-        return null
+    var deferred: Pair<Tok, String>? = null
+    fun defer(at: Tok, message: String) {
+        if (deferred == null) deferred = at to message
     }
+    if (c.isPunct("<")) {
+        defer(nameToken, "`$name` has type parameters — the engine instantiates a script class and has no way " +
+            "to name a type argument")
+        c.skipAngles()
+    }
+    // `private constructor(...)`, `@Inject constructor(...)` and plain `constructor(...)` all put a primary
+    // constructor here; the modifiers are stepped over so the parameter list is still found.
+    while (!c.atEnd && c.cur().kind == TokKind.ID && c.cur().text in setOf("private", "protected", "internal", "public")) c.pos++
+    if (c.isWord("constructor")) c.pos++
     if (c.isPunct("(")) {
         val open = c.cur()
         c.skipGroup()
         val arguments = c.between(open, c.toks[(c.pos - 1).coerceAtLeast(0)]).trim()
         if (arguments.isNotEmpty()) {
-            c.failAt(nameToken, "`$name($arguments)` — a script class takes no constructor parameters; the engine " +
+            defer(nameToken, "`$name($arguments)` — a script class takes no constructor parameters; the engine " +
                 "constructs it through `newState(name, instanceId)` and per-instance state is assigned after")
-            return null
         }
     }
     val supertypes = ArrayList<SuperShape>()
@@ -3571,9 +3611,9 @@ fun parseClassShape(c: Cursor, modifiers: List<String>, annotations: List<Annota
                 return null
             }
             if (c.isPunct("<")) {
-                c.fail("a generic supertype is outside the script subset — `$superName` would need a type argument " +
-                    "the engine cannot supply")
-                return null
+                defer(c.cur(), "a generic supertype is outside the script subset — `$superName` would need a type " +
+                    "argument the engine cannot supply")
+                c.skipAngles()
             }
             val open = if (c.isPunct("(")) c.cur() else null
             var arguments = ""
@@ -3581,9 +3621,15 @@ fun parseClassShape(c: Cursor, modifiers: List<String>, annotations: List<Annota
                 c.skipGroup()
                 arguments = c.between(open, c.toks[(c.pos - 1).coerceAtLeast(0)]).trim()
                 if (arguments.isNotEmpty()) {
-                    c.failAt(open, "`$superName($arguments)` — a script base class is constructed by the engine " +
+                    defer(open, "`$superName($arguments)` — a script base class is constructed by the engine " +
                         "with no arguments")
-                    return null
+                }
+            }
+            // `by delegate` after an interface supertype is ordinary Kotlin delegation.
+            if (c.isWord("by")) {
+                c.pos++
+                while (!c.atEnd && !c.isPunct(",") && !c.isPunct("{") && !c.isWord("where") && !c.startsDeclaration()) {
+                    if (c.isPunct("(") || c.isPunct("[")) c.skipGroup() else c.pos++
                 }
             }
             supertypes.add(SuperShape(superName.substringAfterLast("."), arguments, (open ?: classToken).line))
@@ -3592,8 +3638,8 @@ fun parseClassShape(c: Cursor, modifiers: List<String>, annotations: List<Annota
         }
     }
     if (c.isWord("where")) {
-        c.fail("a `where` clause is outside the script subset")
-        return null
+        defer(c.cur(), "a `where` clause is outside the script subset")
+        while (!c.atEnd && !c.isPunct("{") && !c.startsDeclaration()) c.pos++
     }
     var bodyStart = c.pos
     var bodyEnd = c.pos
@@ -3619,7 +3665,9 @@ fun parseClassShape(c: Cursor, modifiers: List<String>, annotations: List<Annota
         bodyEnd = c.pos
         c.pos++
     }
-    return ClassShape(name, classToken, supertypes, bodyStart, bodyEnd, modifiers, globalClass, iconPath, tool)
+    return ClassShape(
+        name, classToken, supertypes, bodyStart, bodyEnd, modifiers, globalClass, iconPath, tool, deferred,
+    )
 }
 
 /**
@@ -3644,7 +3692,7 @@ class FileShape(
  * Returns null for a file that declares no script class (shared data or helpers) and reports every rule it had to
  * refuse at the line of the declaration that triggered it.
  */
-fun parseScriptFile(text: String, fileName: String, report: GeneratorReport): FileShape? {
+fun parseScriptFile(text: String, fileName: String, report: GeneratorReport): RawFile? {
     val tokens = tokenize(text, fileName, report) ?: return null
     val file = Cursor(fileName, text, tokens, report, tokens.size)
     var packageName: String? = null
@@ -3698,24 +3746,93 @@ fun parseScriptFile(text: String, fileName: String, report: GeneratorReport): Fi
         }
     }
 
-    if (scriptClasses.isEmpty()) return null
-    if (scriptClasses.size > 1) {
-        val extra = scriptClasses[1]
-        report.add(
-            fileName,
-            extra.headerToken.line - 1,
-            "a second script class in one file is outside the subset: `res://scripts/$fileName` resolves to " +
-                "exactly one table through the path registry, so a loader could not choose which class to mount " +
-                "(this file declares ${scriptClasses.joinToString(", ") { it.className }})",
-        )
-        return null
+    return RawFile(fileName, packageName, scriptClasses, text, tokens)
+}
+
+/** P1-11 — one file after the header pass: every top-level class in it, script or not. */
+class RawFile(
+    val fileName: String,
+    val packageName: String?,
+    val classes: List<ClassShape>,
+    val text: String,
+    val tokens: List<Tok>,
+)
+
+/**
+ * P1-11 — which top-level classes are script classes, decided across the whole file set.
+ *
+ * A script class is one whose supertype chain reaches `GodotScript` or `Node2D` through classes this build reads —
+ * the only classes the engine can mount. Everything else (`class ArrayPool<T>(make: () -> T) : Pool<T>`, a data
+ * class, an exception type) is ordinary Kotlin that the compiler checks and nothing mounts, so the script-header
+ * rules ([ClassShape.deferredRefusal]) are not applied to it and it does not count towards "one script class per
+ * file". The one exception keeps a misused base from turning silently into a helper: a class that derives directly
+ * from an engine class name the binding cannot mount a script on (`: Node()`, `: Node3D()`) is still treated as an
+ * attempted script, so [resolveChain] refuses it at its own line.
+ */
+fun selectScriptFiles(raw: List<RawFile>, report: GeneratorReport): List<FileShape> {
+    val byName = raw.flatMap { it.classes }.groupBy { it.className }
+    val bases = setOf("GodotScript", "Node2D")
+    fun reaches(shape: ClassShape, seen: Set<String>): Boolean = shape.supertypes.any { superType ->
+        superType.name in bases || superType.name in engineClassNames ||
+            (superType.name !in seen && byName[superType.name].orEmpty().any { reaches(it, seen + superType.name) })
     }
-    val shape = scriptClasses[0]
-    if (packageName == null) {
-        report.addRaw("$fileName: a script file must declare a package, so the generated table can name the class\n")
-        return null
+    // A class that uses an annotation only a script can mean is an attempted script whatever its base says — so an
+    // unresolved base on it stays this generator's refusal (resolveChain names it) instead of a silent helper.
+    fun claimsScript(file: RawFile, shape: ClassShape): Boolean {
+        if (shape.globalClass || shape.iconPath.isNotEmpty() || shape.tool) return true
+        var index = shape.bodyStart
+        while (index + 1 < shape.bodyEnd) {
+            val at = file.tokens[index]
+            val name = file.tokens[index + 1]
+            if (at.kind == TokKind.PUNCT && at.text == "@" && name.kind == TokKind.ID &&
+                name.text in setOf("Export", "Signal", "Rpc")
+            ) return true
+            index++
+        }
+        return false
     }
-    return FileShape(fileName, packageName, shape, text, tokens)
+    // Script-ness also propagates *upward*: a class another (attempted) script derives from is held to the script
+    // rules too, so a broken chain is reported as the chain it is (a cycle, a missing `open`) rather than as "not a
+    // script class".
+    val claimed = HashSet<ClassShape>()
+    for (file in raw) for (shape in file.classes) {
+        if (reaches(shape, setOf(shape.className)) || claimsScript(file, shape)) claimed.add(shape)
+    }
+    var grew = true
+    while (grew) {
+        grew = false
+        for (shape in claimed.toList()) for (superType in shape.supertypes) {
+            for (parent in byName[superType.name].orEmpty()) if (claimed.add(parent)) grew = true
+        }
+    }
+    val out = ArrayList<FileShape>()
+    for (file in raw) {
+        val scripts = file.classes.filter { it in claimed }
+        if (scripts.isEmpty()) continue
+        if (scripts.size > 1) {
+            val extra = scripts[1]
+            report.add(
+                file.fileName,
+                extra.headerToken.line - 1,
+                "a second script class in one file is outside the subset: `res://scripts/${file.fileName}` resolves " +
+                    "to exactly one table through the path registry, so a loader could not choose which class to " +
+                    "mount (this file declares ${scripts.joinToString(", ") { it.className }})",
+            )
+            continue
+        }
+        val shape = scripts[0]
+        val refusal = shape.deferredRefusal
+        if (refusal != null) {
+            report.add(file.fileName, refusal.first.line - 1, refusal.second)
+            continue
+        }
+        if (file.packageName == null) {
+            report.addRaw("${file.fileName}: a script file must declare a package, so the generated table can name the class\n")
+            continue
+        }
+        out.add(FileShape(file.fileName, file.packageName, shape, file.text, file.tokens))
+    }
+    return out
 }
 
 /**

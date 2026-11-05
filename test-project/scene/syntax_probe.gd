@@ -62,6 +62,7 @@ func _ready() -> void:
 	_exports()
 	_accessors()
 	_global_class()
+	_generics()
 	_signal()
 
 	await _rpc()
@@ -338,6 +339,24 @@ func _rpc() -> void:
 	server_root.queue_free()
 	client_root.queue_free()
 	await get_tree().process_frame
+
+# N (P1-11): generic business code. generic_store.kt calls a generic class with a constructor parameter, a
+# `where`-bounded function, an inline reified extension, a typealias, private generic members and a local generic
+# function — every value below comes out of that code. generic_helpers.kt holds no script class, so the path registry
+# must not answer for it.
+func _generics() -> void:
+	var generic_res = ResourceLoader.load("res://scripts/generic_store.kt")
+	_check(generic_res != null, "N", "generic_store.kt did not load")
+	if generic_res == null:
+		return
+	var holder := Resource.new()
+	holder.set_script(generic_res)
+	var top := str(holder.call("kotlin_top"))
+	_check(top == "b q 2 2 s", "N", "kotlin_top answered '%s', expected 'b q 2 2 s'" % top)
+	var tally := str(holder.call("kotlin_tally"))
+	_check(tally == "a=2,b=1", "N", "kotlin_tally answered '%s', expected 'a=2,b=1'" % tally)
+	_check(not ResourceLoader.exists("res://scripts/generic_helpers.kt"), "N",
+		"the helper-only file generic_helpers.kt answers as a script resource")
 
 # I: a `@Signal` whose parameter list spans lines.
 func _signal() -> void:

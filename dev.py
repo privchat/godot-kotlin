@@ -931,8 +931,11 @@ CASE_REFUSALS = [
      "    fun kotlin_two(): Long = 2L\n"
      "}\n",
      "a second script class in one file is outside the subset"),
+    # P1-11: a class with no script annotation and an unknown base is ordinary Kotlin (the compiler names an
+    # unresolved base at file:line), so this case carries the `@Export` that makes it an attempted script.
     ("chain-missing-base",
      "class TmpChainMissingBase : TmpChainNothingHere() {\n"
+     "    @Export var level: Long = 1\n"
      "    fun kotlin_child(): Long = 1L\n"
      "}\n",
      "which is neither an engine base (GodotScript, Node2D) nor a script class in",
@@ -950,8 +953,11 @@ CASE_REFUSALS = [
        "}\n")]),
     # Both files are open and each derives from the other, so *neither* has an engine base and the walk has to say
     # so rather than recurse until the JVM stack is gone.
+    # P1-11: like chain-missing-base, the `@Export` is what marks this as an attempted script; a bare cycle of plain
+    # classes is the Kotlin compiler's error.
     ("chain-cycle",
      "open class TmpChainCycleA : TmpChainCycleB() {\n"
+     "    @Export var level: Long = 1\n"
      "    fun kotlin_a(): Long = 1L\n"
      "}\n",
      "which leads back to a class already in this chain",
@@ -1184,6 +1190,16 @@ CASE_REFUSALS = [
      "    @Rpc @Signal fun kotlin_pinged() {}\n"
      "}\n",
      "@Rpc and @Signal on one declaration"),
+    # P1-11 — the script-header rules still hold for a *script* class, now applied after script-ness is known.
+    ("generic-supertype-script",
+     "class TmpGenericSupertypeScript : GodotScript(), Comparable<TmpGenericSupertypeScript> {\n"
+     "    override fun compareTo(other: TmpGenericSupertypeScript): Int = 0\n"
+     "}\n",
+     "a generic supertype is outside the script subset"),
+    ("where-clause-script",
+     "class TmpWhereClauseScript<T> : GodotScript() where T : Any {\n"
+     "}\n",
+     "`TmpWhereClauseScript` has type parameters"),
     ("icon-not-res-path",
      "@Icon(\"/tmp/icon.svg\")\n"
      "class TmpIconNotResPath : GodotScript() {\n"
@@ -1829,6 +1845,32 @@ CASE_ACCEPTED_VARARGS = (
     "TmpAcceptedVarargs(5 methods, 0 properties)",
 )
 
+# P1-11's positive control: a file holding a script class *and* ordinary generic Kotlin beside it — a generic class with
+# a constructor parameter and a generic supertype, a `where` function, a delegating class, an exception type with a
+# library base. Only the script class mounts, so the count is one class with its own members.
+CASE_ACCEPTED_GENERIC_HELPERS = (
+    "accepted-generic-helpers",
+    [("tmp_accepted_generic_helpers.kt",
+      "interface Source<out T> { fun next(): T }\n"
+      "\n"
+      "class Repeat<T>(private val value: T) : Source<T> { override fun next(): T = value }\n"
+      "\n"
+      "class Wrapped(inner: Source<Long>) : Source<Long> by inner\n"
+      "\n"
+      "class GameError(message: String) : RuntimeException(message)\n"
+      "\n"
+      "fun <T : Comparable<T>> maxOf3(a: T, b: T, c: T): T where T : Any = maxOf(a, maxOf(b, c))\n"
+      "\n"
+      "class TmpAcceptedGenericHelpers : GodotScript() {\n"
+      "    private val source: Source<Long> = Wrapped(Repeat(4L))\n"
+      "\n"
+      "    fun kotlin_next(): Long = maxOf3(source.next(), 1L, 2L)\n"
+      "\n"
+      "    fun kotlin_state(): String = \"ok\"\n"
+      "}\n")],
+    "TmpAcceptedGenericHelpers(2 methods, 0 properties)",
+)
+
 # P1-10's positive control: bare `@Rpc`, every named argument, bare and qualified enum spellings.
 CASE_ACCEPTED_RPC = (
     "accepted-rpc",
@@ -2410,6 +2452,7 @@ def verify_generator():
     # refuses everything.
     for accepted in (CASE_ACCEPTED, CASE_ACCEPTED_CHAIN, CASE_ACCEPTED_DEFAULTS, CASE_ACCEPTED_VARARGS, CASE_ACCEPTED_NULLABLE,
                      CASE_ACCEPTED_ACCESSORS, CASE_ACCEPTED_GLOBAL, CASE_ACCEPTED_RPC,
+                     CASE_ACCEPTED_GENERIC_HELPERS,
                      CASE_ACCEPTED_INHERITED,
                         CASE_ACCEPTED_CHAIN_WINDOWS, CASE_ACCEPTED_IMPLICIT_OPEN, CASE_ACCEPTED_FINAL_OVERRIDE):
         case, expected = accepted[0], accepted[-1]

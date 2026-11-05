@@ -60,6 +60,8 @@
   - [x] **可空对象参数/返回（P1-6）**（已闭合@2026-11-05，部署摘要 `58bef1d7b16ed4aa`）：`Node?` 等四种对象可空拼写 + `= null` 默认值 + 可空返回；只有 NIL 才是 null，错类/死对象仍拒绝；三条点名拒绝 + `TmpAcceptedNullable(6 methods)`；`arity_probe` N 组三端 Debug/Release 全绿。未闭合尾巴：可空标量/容器（Variant 类型槽）、可空信号参数、C# 对照。
   - [x] **导出属性自定义访问器（P1-7）**（已闭合@2026-11-05，部署摘要 `7316f820f40c43e4`）：`@Export` 后的 `get()`/`set(value)` 被接受并真跑，构造不重复播种；三条点名拒绝 + `TmpAcceptedAccessors`；`syntax_probe` K 组三端 Debug/Release 全绿。未闭合尾巴：RefCounted 导出的访问器组合、Inspector GUI 实点。
 - [ ] 泛型业务代码正常编译；只对不可跨边界声明给出精确文件行号错误。普通辅助类/函数不应被当作注册脚本。多文件共享逻辑遵循Kotlin语义，不伪造Kotlin不存在的partial class。
+  - [x] **泛型辅助代码与脚本类判定（P1-11）**（已闭合@2026-11-05，部署摘要 `0bead7ecf6889ad3`）：脚本类按跨文件链/脚本注解判定，头部规则只施加于脚本类；泛型类/构造参数/泛型超类型/where/by/库基类辅助类按普通 Kotlin 编译；三端 Debug/Release 全绿。
+  - [ ] 辅助类上的非脚本注解（`@JvmInline`、`@Serializable`）放行；多文件共享逻辑的更多形状（`object`/`companion`/扩展属性跨文件）。
 - [ ] 标准注解与声明生成：Export/Signal/Tool/GlobalClass/Icon/Rpc；业务逻辑只来自实际编入库的用户代码，不回手写镜像表。
   - [x] **`@GlobalClass`/`@Icon`（P1-8）**（源码工程已闭合@2026-11-05，部署摘要 `6dfa129ef43f6203`）：生成器类级注解 + 五条拒绝；脚本/语言 virtual 真答；资源类型改 `KotlinScript`；`check` 开头重扫缓存并比对；`syntax_probe` L 组。
   - [x] **导出产物保留 Kotlin 全局类（P1-8b）**（已闭合@2026-11-05）：`include_filter="scripts/*.kt"` 进导出集合 + `addons/godot-kotlin` 导出插件 `skip()` 每份 `.kt`（计数 27＝部署数，PCK/APK 零 `.kt`）；三端 Debug/Release 产物 L 组严格断言全绿。

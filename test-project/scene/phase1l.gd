@@ -21,6 +21,9 @@ extends Node
 const SCRIPT_DIR := "res://scripts"
 const STRAY_NAME := "stray_unknown.kt"
 const STRAY_PATH := "res://scripts/stray_unknown.kt"
+# P1-11: files of ordinary Kotlin that hold no script class (generic helpers beside the scripts). They are compiled
+# into the binary and deployed like every source, and the path registry must *not* answer for them.
+const HELPER_FILES := ["generic_helpers.kt"]
 
 var failures := 0
 var loader = null
@@ -50,6 +53,9 @@ func _ready() -> void:
 	var mapping := {}
 	for file in files:
 		var path: String = SCRIPT_DIR + "/" + file
+		if HELPER_FILES.has(file):
+			_check(not ResourceLoader.exists(path), "L-c", "the helper-only %s answers as a script resource" % path)
+			continue
 		_check(ResourceLoader.exists(path), "L-c", "%s is on disk but the engine does not see it" % path)
 		var script = ResourceLoader.load(path)
 		_check(script != null and is_instance_valid(script), "L-c", "%s loaded as nothing" % path)
@@ -76,7 +82,10 @@ func _ready() -> void:
 		var klass: String = mapping[file]
 		_check(not seen.has(klass), "L-c", "%s and %s both resolved to %s — the registry is mapping paths to one class" % [seen.get(klass, "?"), file, klass])
 		seen[klass] = file
-	_check(mapping.size() == files.size(), "L-c", "only %d of %d files resolved to a class" % [mapping.size(), files.size()])
+	var helpers_on_disk := files.filter(func(f): return HELPER_FILES.has(f)).size()
+	_check(helpers_on_disk == HELPER_FILES.size(), "L-c", "expected the helper files %s on disk, found %d" % [str(HELPER_FILES), helpers_on_disk])
+	_check(mapping.size() == files.size() - helpers_on_disk, "L-c",
+		"only %d of %d script files resolved to a class" % [mapping.size(), files.size() - helpers_on_disk])
 
 	# The harness diffs this line against the generator's own `generatedScriptPaths` map.
 	var pairs := []

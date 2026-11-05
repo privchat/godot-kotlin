@@ -543,6 +543,26 @@
       "tmp_rpc_on_signal.kt"
     ]
   },
+  "generic-supertype-script": {
+    "file": "tmp_generic_supertype_script.kt",
+    "line": 7,
+    "phrase": "a generic supertype is outside the script subset",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_generic_supertype_script.kt"
+    ]
+  },
+  "where-clause-script": {
+    "file": "tmp_where_clause_script.kt",
+    "line": 7,
+    "phrase": "`TmpWhereClauseScript` has type parameters",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_where_clause_script.kt"
+    ]
+  },
   "icon-not-res-path": {
     "file": "tmp_icon_not_res_path.kt",
     "line": 7,

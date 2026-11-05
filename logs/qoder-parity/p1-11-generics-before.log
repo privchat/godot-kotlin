@@ -1,0 +1,21 @@
+# Red capture for P1-11 (generic business code), generator at HEAD 09ceb62 with this batch's generic_helpers.kt + generic_store.kt deployed as sources.
+# generic_helpers.kt holds no script class — only a generic interface/class, a where-bounded function, an inline reified extension and a typealias.
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  generic_helpers.kt:13: `ArrayPool` has type parameters — the engine instantiates a script class and has no way to name a type argument
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 870ms
+1 actionable task: 1 executed
+# :generateScriptTables exit code: 1
