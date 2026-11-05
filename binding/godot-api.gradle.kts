@@ -125,6 +125,8 @@ val apiClasses = listOf(
     "ProjectSettings", "AudioServer", "DisplayServer",
     // P5-5 — files and directories (matrix 1.9).
     "FileAccess", "DirAccess",
+    // P5-12 — `Script` as a value and an export type (a script held by a property, C#'s `Script` export).
+    "Script",
 )
 
 /**
@@ -169,6 +171,8 @@ val generatedWrappers = listOf(
     "ProjectSettings", "AudioServer", "DisplayServer",
     // P5-5 — files and directories (matrix 1.9).
     "FileAccess", "DirAccess",
+    // P5-12 — `Script` as a value and an export type (a script held by a property, C#'s `Script` export).
+    "Script",
 )
 
 val apiScalarToKotlin = mapOf(
@@ -260,6 +264,8 @@ val knownObjectTypes = setOf(
     "ProjectSettings", "AudioServer", "DisplayServer",
     // P5-5 — files and directories (matrix 1.9).
     "FileAccess", "DirAccess",
+    // P5-12 — `Script` as a value and an export type (a script held by a property, C#'s `Script` export).
+    "Script",
 )
 
 // --- reading the dump ---------------------------------------------------------------------------------

@@ -3,8 +3,8 @@
   "apiVersion": "4.8-beta2",
   "handWrittenHashesChecked": 25,
   "manifest": {
-    "input": "8296fd5fb705a33c3f3246670122308399ef1a571f8e680f068eeed3a8345484",
-    "generated": "1f7c8c76d05f6dc51acb8b2a121bd70274532bd1677ce8d574798882f2029f7d",
+    "input": "f4591fb45b0dcfb99aca9479fe5d0f06e871206bfa3f5f5a8551d270ce363b20",
+    "generated": "f6683736caaab13ee6fd4cfc2a45f84b7eabe221a1cfe449236b9a0797c7021b",
     "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
   },
   "classes": [
@@ -4841,12 +4841,42 @@
         { "kind": "method", "name": "set_include_hidden", "status": "coveredByProperty", "signature": "method DirAccess.set_include_hidden(bool enable): void #2586408642", "reason": "accessor of the generated property `include_hidden`", "kotlin": null },
         { "kind": "method", "name": "set_include_navigational", "status": "coveredByProperty", "signature": "method DirAccess.set_include_navigational(bool enable): void #2586408642", "reason": "accessor of the generated property `include_navigational`", "kotlin": null }
       ]
+    },
+    {
+      "name": "Script",
+      "wrapper": "Script",
+      "wrapperKind": "class",
+      "inherits": "Resource",
+      "methods": { "total": 19, "generated": 13, "coveredByProperty": 2, "skipped": { "return type Dictionary": 1, "return type typedarray::Dictionary": 3 } },
+      "properties": { "total": 1, "generated": 1, "skipped": {} },
+      "members": [
+        { "kind": "property", "name": "source_code", "status": "generated", "signature": "property Script.source_code: String get=get_source_code set=set_source_code", "reason": null, "kotlin": "var Script.sourceCode: String" },
+        { "kind": "method", "name": "can_instantiate", "status": "generated", "signature": "method Script.can_instantiate(): bool #36873697 [const]", "reason": null, "kotlin": "fun Script.canInstantiate(): Boolean" },
+        { "kind": "method", "name": "get_base_script", "status": "generated", "signature": "method Script.get_base_script(): Script #278624046 [const]", "reason": null, "kotlin": "fun Script.getBaseScript(owner: godot.scripting.GodotScript): Script?" },
+        { "kind": "method", "name": "get_global_name", "status": "generated", "signature": "method Script.get_global_name(): StringName #2002593661 [const]", "reason": null, "kotlin": "fun Script.getGlobalName(): StringName" },
+        { "kind": "method", "name": "get_instance_base_type", "status": "generated", "signature": "method Script.get_instance_base_type(): StringName #2002593661 [const]", "reason": null, "kotlin": "fun Script.getInstanceBaseType(): StringName" },
+        { "kind": "method", "name": "get_property_default_value", "status": "generated", "signature": "method Script.get_property_default_value(StringName property): Variant #2138907829", "reason": null, "kotlin": "fun Script.getPropertyDefaultValue(property: StringName): Any?" },
+        { "kind": "method", "name": "get_rpc_config", "status": "generated", "signature": "method Script.get_rpc_config(): Variant #1214101251 [const]", "reason": null, "kotlin": "fun Script.getRpcConfig(): Any?" },
+        { "kind": "method", "name": "get_script_constant_map", "status": "skipped", "signature": "method Script.get_script_constant_map(): Dictionary #2382534195", "reason": "return type Dictionary", "kotlin": null },
+        { "kind": "method", "name": "get_script_method_list", "status": "skipped", "signature": "method Script.get_script_method_list(): typedarray::Dictionary #2915620761", "reason": "return type typedarray::Dictionary", "kotlin": null },
+        { "kind": "method", "name": "get_script_property_list", "status": "skipped", "signature": "method Script.get_script_property_list(): typedarray::Dictionary #2915620761", "reason": "return type typedarray::Dictionary", "kotlin": null },
+        { "kind": "method", "name": "get_script_signal_list", "status": "skipped", "signature": "method Script.get_script_signal_list(): typedarray::Dictionary #2915620761", "reason": "return type typedarray::Dictionary", "kotlin": null },
+        { "kind": "method", "name": "get_source_code", "status": "coveredByProperty", "signature": "method Script.get_source_code(): String #201670096 [const]", "reason": "accessor of the generated property `source_code`", "kotlin": null },
+        { "kind": "method", "name": "has_script_method", "status": "generated", "signature": "method Script.has_script_method(StringName method_name): bool #2619796661 [const]", "reason": null, "kotlin": "fun Script.hasScriptMethod(methodName: StringName): Boolean" },
+        { "kind": "method", "name": "has_script_signal", "status": "generated", "signature": "method Script.has_script_signal(StringName signal_name): bool #2619796661 [const]", "reason": null, "kotlin": "fun Script.hasScriptSignal(signalName: StringName): Boolean" },
+        { "kind": "method", "name": "has_source_code", "status": "generated", "signature": "method Script.has_source_code(): bool #36873697 [const]", "reason": null, "kotlin": "fun Script.hasSourceCode(): Boolean" },
+        { "kind": "method", "name": "instance_has", "status": "generated", "signature": "method Script.instance_has(Object base_object): bool #397768994 [const]", "reason": null, "kotlin": "fun Script.instanceHas(baseObject: GodotObject): Boolean" },
+        { "kind": "method", "name": "is_abstract", "status": "generated", "signature": "method Script.is_abstract(): bool #36873697 [const]", "reason": null, "kotlin": "fun Script.isAbstract(): Boolean" },
+        { "kind": "method", "name": "is_tool", "status": "generated", "signature": "method Script.is_tool(): bool #36873697 [const]", "reason": null, "kotlin": "fun Script.isTool(): Boolean" },
+        { "kind": "method", "name": "reload", "status": "generated", "signature": "method Script.reload(bool keep_state = false): enum::Error #1633102583", "reason": null, "kotlin": "fun Script.reload(keepState: Boolean = false): Long" },
+        { "kind": "method", "name": "set_source_code", "status": "coveredByProperty", "signature": "method Script.set_source_code(String source): void #83702148", "reason": "accessor of the generated property `source_code`", "kotlin": null }
+      ]
     }
   ],
   "totals": {
-    "classes": 96,
-    "membersListed": 3874,
-    "methodsTotal": 3142, "methodsGenerated": 1605, "methodsCoveredByProperty": 1208, "methodsSkipped": 329,
-    "propertiesTotal": 732, "propertiesGenerated": 610, "propertiesSkipped": 122
+    "classes": 97,
+    "membersListed": 3894,
+    "methodsTotal": 3161, "methodsGenerated": 1618, "methodsCoveredByProperty": 1210, "methodsSkipped": 333,
+    "propertiesTotal": 733, "propertiesGenerated": 611, "propertiesSkipped": 122
   }
 }

@@ -291,6 +291,21 @@ func _group_typed_exports() -> void:
 	hero.set("speed", 33.0)
 	_check(float(loadout.call("kotlin_hero_speed", hero)) == 33.0, "F", "a HeroBody argument read speed %s" % loadout.call("kotlin_hero_speed", hero))
 	hero.free()
+	# P5-12 — a Script export: metadata, a Kotlin read through the typed field, a refused non-script, and a lease.
+	var behaviour_info := _prop(loadout, "behaviour")
+	_check(behaviour_info.get("hint") == PROPERTY_HINT_RESOURCE_TYPE and behaviour_info.get("hint_string") == "Script", "F",
+		"behaviour metadata %s" % str(behaviour_info))
+	var player_script = load("res://scripts/player.kt")
+	var script_refs: int = player_script.get_reference_count()
+	loadout.set("behaviour", player_script)
+	_check(player_script.get_reference_count() == script_refs + 1, "F", "the Script export took %d references" % (player_script.get_reference_count() - script_refs))
+	_check(loadout.call("kotlin_behaviour") == "base=Node2D global= tool=false", "F", "behaviour answered %s" % loadout.call("kotlin_behaviour"))
+	loadout.set("behaviour", load("res://scripts/syntax_store.kt"))
+	_check(loadout.call("kotlin_behaviour") == "base=Object global=SyntaxStore tool=false", "F", "behaviour answered %s" % loadout.call("kotlin_behaviour"))
+	loadout.set("behaviour", texture)
+	_check(str(loadout.call("kotlin_behaviour")).ends_with("global=SyntaxStore tool=false"), "F", "a Texture2D was accepted as a Script")
+	loadout.set("behaviour", null)
+	_check(loadout.call("kotlin_behaviour") == "none" and player_script.get_reference_count() == script_refs, "F", "clearing the Script export")
 	# Save → reload: the resource is embedded, the node reference is a NodePath, both come back typed.
 	var root := Node2D.new()
 	root.name = "Root"

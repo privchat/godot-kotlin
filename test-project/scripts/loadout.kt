@@ -7,6 +7,7 @@ package test.project
 import godot.api.CharacterBody2D
 import godot.api.LabelSettings
 import godot.api.PackedScene
+import godot.api.Script
 import godot.api.Texture2D
 import godot.scripting.Export
 import godot.scripting.Node
@@ -22,6 +23,8 @@ class Loadout : Node2D() {
     // P3-2e — a script class as a type: the Inspector filters by the global name `KotlinItem`, and the field is the
     // Kotlin object itself, so `item.kotlin_describe()` is a direct call with no engine dispatch.
     @Export var item: KotlinItem? = null
+    // P5-12 — a script held by a property; the field is the generated `Script` wrapper.
+    @Export var behaviour: Script? = null
 
     var spawned = 0L
 
@@ -95,6 +98,12 @@ class Loadout : Node2D() {
     fun kotlin_total_width(vararg icons: Texture2D): Long = icons.sumOf { it.getWidth() }
 
     fun kotlin_titles(prefix: String, vararg items: KotlinItem): String = prefix + items.joinToString("+") { it.title }
+
+    fun kotlin_behaviour(): String {
+        val script = behaviour ?: return "none"
+        return "base=" + script.getInstanceBaseType().text + " global=" + script.getGlobalName().text +
+            " tool=" + script.isTool()
+    }
 
     fun kotlin_state(): String =
         "script=Loadout icon=${icon?.instanceId ?: 0L} level=${level?.instanceId ?: 0L} " +
