@@ -3620,6 +3620,91 @@ def verify_editor_loop():
           f"{pids[0][1]} → {pids[0][0]}) kept the unsaved edit and loaded the new table")
 
 
+DEBUGGABLE_ENGINE = ROOT / "tools/Godot-debuggable.app"
+
+
+def konan_lldb_script():
+    """Kotlin/Native's own LLDB formatters, from the distribution this build compiles with."""
+    version = re.search(r'kotlin\("multiplatform"\) version "([^"]+)"', (BINDING / "build.gradle.kts").read_text()).group(1)
+    script = Path.home() / f".konan/kotlin-native-prebuilt-macos-aarch64-{version}/tools/konan_lldb.py"
+    if not script.exists():
+        raise RuntimeError(f"no konan_lldb.py for Kotlin {version} at {script}")
+    return script
+
+
+def debuggable_engine():
+    """P5-1: a local copy of the official editor binary that a debugger may attach to.
+
+    The official build is signed with the hardened runtime and without `get-task-allow`, so LLDB is refused
+    ("Not allowed to attach to process", measured). The copy keeps every entitlement the official signature carries
+    and adds that one, ad-hoc signed. It is a development tool under tools/ (never shipped, never exported); it is
+    rebuilt whenever the official binary changes.
+    """
+    official = ENGINE
+    stamp = DEBUGGABLE_ENGINE.parent / "Godot-debuggable.json"
+    want = {"official_sha256": digest(official)}
+    if DEBUGGABLE_ENGINE.exists() and stamp.exists() and json.loads(stamp.read_text()) == want:
+        return DEBUGGABLE_ENGINE / "Contents/MacOS/Godot"
+    if DEBUGGABLE_ENGINE.exists():
+        shutil.rmtree(DEBUGGABLE_ENGINE)  # exclusively this function's output
+    shutil.copytree(ENGINE.parents[2], DEBUGGABLE_ENGINE, symlinks=True)
+    import plistlib
+    raw = subprocess.run(["codesign", "-d", "--entitlements", "-", "--xml", str(ENGINE.parents[2])],
+                         capture_output=True).stdout
+    entitlements = plistlib.loads(raw[raw.index(b"<?xml"):])
+    entitlements["com.apple.security.get-task-allow"] = True
+    plist = LOGS / "godot-debuggable-entitlements.plist"
+    plist.write_bytes(plistlib.dumps(entitlements))
+    subprocess.run(["codesign", "--force", "--sign", "-", "--options", "runtime", "--entitlements", str(plist),
+                    str(DEBUGGABLE_ENGINE)], check=True, capture_output=True)
+    stamp.write_text(json.dumps(want, indent=2) + "\n")
+    return DEBUGGABLE_ENGINE / "Contents/MacOS/Godot"
+
+
+def lldb_session(name, commands, scene):
+    engine = debuggable_engine()
+    argv = ["lldb", "--batch", "-o", f"command script import {konan_lldb_script()}"]
+    for command in commands:
+        argv += ["-o", command]
+    argv += ["-o", "kill", "--", str(engine), "--headless", "--path", str(PROJECT), "--quit-after", "600",
+             f"res://scene/{scene}.tscn"]
+    return execute(argv, name, timeout=300)
+
+
+def verify_ide_debug():
+    """P5-1: breakpoints, stepping, arguments/locals, object fields, the call stack and the throw site of user Kotlin
+    code, in a running Godot, through LLDB (the debugger Kotlin/Native's DWARF targets; VS Code's CodeLLDB drives the
+    same one — `.vscode/launch.json`). The debugger_probe scene is the driver: it calls `DebugStore.debug_capture`
+    (debug_store.kt:33-36) and `debug_throw` (:43-46)."""
+    source = (SCRIPT_SOURCES / "debug_store.kt").read_text().splitlines()
+    call_line = next(i + 1 for i, text in enumerate(source) if "val fired = hook.callWith(note, times)" in text)
+    throw_line = next(i + 1 for i, text in enumerate(source) if 'error("debug-boom")' in text)
+    first = lldb_session("ide-debug-step", [
+        f"breakpoint set --file debug_store.kt --line {call_line}", "run",
+        "frame variable", "bt 3", "next", "frame variable", "frame variable -P 1 _this"], "debugger_probe")
+    checks = {
+        "stopped at the .kt line": f"-> {call_line}" in first and "stop reason = breakpoint 1.1" in first,
+        "arguments read": "(long) times = 3" in first and "note = borrowed" in first,
+        "local before the step": "(bool) fired = false" in first,
+        "stack names the .kt frame and the generated bridge": f"debug_store.kt:{call_line}" in first
+                                                              and "debugstore-script.generated.kt" in first,
+        "step over lands on the next line": f"-> {call_line + 1}" in first and "stop reason = step over" in first,
+        "local after the step": "(bool) fired = true" in first,
+        "object fields": re.search(r"_this = test\.project\.DebugStore@\w+ \{", first) is not None
+                         and "scriptName = DebugStore" in first and "label = " in first,
+    }
+    second = lldb_session("ide-debug-throw", [
+        "breakpoint set -n ThrowException -s libgodot_kotlin_binding.dylib", "run", "bt 4"], "debugger_probe")
+    checks["throw site located"] = f"debug_throw(" in second and f"debug_store.kt:{throw_line}" in second
+    failed = [name for name, ok in checks.items() if not ok]
+    (LOGS / "ide-debug.json").write_text(json.dumps({"engine": str(DEBUGGABLE_ENGINE), "call_line": call_line,
+                                                     "throw_line": throw_line, "checks": checks}, indent=2) + "\n")
+    if failed:
+        raise RuntimeError(f"ide-debug: {failed}; see logs/development/ide-debug-step.log / ide-debug-throw.log")
+    print(f"ide-debug: breakpoint at debug_store.kt:{call_line}, locals and arguments, step over to "
+          f":{call_line + 1}, object fields, stack through the generated bridge, Kotlin throw at :{throw_line}")
+
+
 def verify_editor_new_script():
     """Matrix 3.1: a `.kt` created through the editor's "New Script" dialog, then built (probe `_new_script`)."""
     source = SCRIPT_SOURCES / "tmp_new_hero.kt"
@@ -5062,7 +5147,7 @@ def export_android(release=False, probe=None, apk=None, summary_name=None, negat
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -5091,6 +5176,8 @@ def main():
         verify_editor_loop()
     elif args.command == "verify-editor-new-script":
         verify_editor_new_script()
+    elif args.command == "verify-ide-debug":
+        verify_ide_debug()
     elif args.command in ("export-linux", "export-linux-release", "export-windows", "export-windows-release"):
         export_desktop(args.command.split("-")[1], release=args.command.endswith("-release"))
     elif args.command == "verify-path-lifecycle":
@@ -5209,6 +5296,7 @@ def main():
         verify_editor_build()
         verify_editor_loop()
         verify_editor_new_script()
+        verify_ide_debug()
 
 
 if __name__ == "__main__":

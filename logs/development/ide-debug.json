@@ -1,0 +1,15 @@
+{
+  "engine": "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot-debuggable.app",
+  "call_line": 34,
+  "throw_line": 45,
+  "checks": {
+    "stopped at the .kt line": true,
+    "arguments read": true,
+    "local before the step": true,
+    "stack names the .kt frame and the generated bridge": true,
+    "step over lands on the next line": true,
+    "local after the step": true,
+    "object fields": true,
+    "throw site located": true
+  }
+}

@@ -242,3 +242,14 @@ SDK 实体必须住在**没有空格**的路径 `tools/android-sdk`，而 Godot 
 
 负例两层都有：导出侧（manifest 指向不存在的库 → 退出 0、包里是一个 0 字节且名字被破坏过的文件、日志点名它）与设备侧（装上它，等 20 s，断引擎亲口说 `Can't open dynamic library: addons/godot-kotlin/<entry_dir>/libNOT_BUILT_kotlin_binding.so`、加载器解释这个占位文件 `dlopen failed`、扩展管理器报 `Error loading extension: 'res://addons/godot-kotlin/godot_kotlin.gdextension'`，并且**任何一条通过行都不许出现**、两个结果文件都不许存在）。注意"负例不是崩溃"：坏产品照样坐着打印，`am start` 成功；debug 的驱动到不了 `_ready`，release 的驱动会跑 `_ready` 并逐条失败（实测 8 条 `SIMULATOR_FAIL`），那是失败报告而不是判决，所以它不在禁止清单里，被禁止的是**通过**的行长与结果文件。
 
+## 调试 Kotlin 脚本（P5-1）
+
+官方编辑器二进制不允许调试器附加，`python3 dev.py verify-ide-debug` 会生成本地副本 `tools/Godot-debuggable.app`（保留原 entitlement、加 `get-task-allow`、ad-hoc 签名，只用于开发）并跑一遍验收会话。手动使用：
+
+```sh
+lldb -o "command script import ~/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/tools/konan_lldb.py" \
+     -o "breakpoint set --file player.kt --line 40" -o run \
+     -- tools/Godot-debuggable.app/Contents/MacOS/Godot --path test-project
+```
+
+在 Kotlin 异常抛出处停：`breakpoint set -n ThrowException -s libgodot_kotlin_binding.dylib`。VS Code（CodeLLDB）用仓库里的 `.vscode/launch.json`（图形界面未在本机实测）。

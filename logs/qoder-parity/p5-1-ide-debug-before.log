@@ -1,0 +1,12 @@
+# P5-1 red evidence (measured in this batch).
+# The official editor binary refuses a debugger: lldb against tools/Godot.app (hardened runtime, no get-task-allow):
+#   error: process exited with status -1 (attach failed (Not allowed to attach to process.  Look in the console
+#   messages (Console.app), near the debugserver entries, when the attach failed.  The subsystem …
+# So before this batch there was no way to stop at a .kt line in a running Godot: the matrix rows 5.1/5.2 read
+# "unreachable from GDExtension", which is true of Godot's own script debugger protocol but not of the native one.
+# After (logs/development/ide-debug.json, ide-debug-step.log, ide-debug-throw.log), on tools/Godot-debuggable.app:
+#   stop reason = breakpoint 1.1 / -> 34  val fired = hook.callWith(note, times)
+#   (long) times = 3 / (bool) fired = false  → next →  -> 35 … (bool) fired = true
+#   _this = test.project.DebugStore@… { … scriptName = DebugStore  label = … }
+#   frame #1 … debugstore-script.generated.kt:71
+#   ThrowException ← kotlin.error ← DebugStore#debug_throw(…) at debug_store.kt:45:9

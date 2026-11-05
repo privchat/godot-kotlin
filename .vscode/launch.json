@@ -1,0 +1,38 @@
+{
+    // P5-1 — debug Kotlin scripts inside a running Godot with CodeLLDB (the `vadimcn.vscode-lldb` extension).
+    // `python3 dev.py verify-ide-debug` creates tools/Godot-debuggable.app (the official editor binary, ad-hoc
+    // re-signed with `get-task-allow`, which the official signature lacks) and checks the same LLDB session from the
+    // command line: a breakpoint on a .kt line, arguments and locals, step over, object fields, the stack, and the
+    // throw site of a Kotlin exception. Only that command-line session is verified on this machine.
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Godot game (Kotlin scripts) - LLDB",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceFolder}/tools/Godot-debuggable.app/Contents/MacOS/Godot",
+            "args": ["--path", "${workspaceFolder}/test-project"],
+            "initCommands": [
+                "command script import ~/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/tools/konan_lldb.py"
+            ],
+            // The compiler reads the generator's line-preserving copy; map it back to the files you edit.
+            "sourceMap": {
+                "${workspaceFolder}/binding/build/generated/godotScriptSources": "${workspaceFolder}/binding/src/scripts/kotlin"
+            }
+        },
+        {
+            "name": "Kotlin exceptions: break on throw",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceFolder}/tools/Godot-debuggable.app/Contents/MacOS/Godot",
+            "args": ["--path", "${workspaceFolder}/test-project"],
+            "initCommands": [
+                "command script import ~/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/tools/konan_lldb.py",
+                "breakpoint set -n ThrowException -s libgodot_kotlin_binding.dylib"
+            ],
+            "sourceMap": {
+                "${workspaceFolder}/binding/build/generated/godotScriptSources": "${workspaceFolder}/binding/src/scripts/kotlin"
+            }
+        }
+    ]
+}
