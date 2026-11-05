@@ -115,6 +115,11 @@ internal sealed class PropValue(val type: GDExtensionVariantType) {
     abstract fun writeInto(slot: GDExtensionVariantPtr?): Boolean
 }
 
+/** P5-27 — an exported `StringName`: written as a real STRING_NAME Variant. */
+internal class StringNameValue(val value: godot.scripting.StringName) : PropValue(GDEXTENSION_VARIANT_TYPE_STRING_NAME) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean = variantWriteStringName(slot, value.text)
+}
+
 internal class FloatValue(val value: Double) : PropValue(GDEXTENSION_VARIANT_TYPE_FLOAT) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean = variantWriteFloat(slot, value)
 }
@@ -621,6 +626,12 @@ internal fun readPropValue(slot: GDExtensionConstVariantPtr?, want: GDExtensionV
         // Keep integer-to-double conversion lossless for every accepted integer.
         if (integer !in -9007199254740992L..9007199254740992L) return null
         return FloatValue(integer.toDouble())
+    }
+    // P5-27 — a StringName property takes either text spelling: the Inspector's field writes a String.
+    if (want == GDEXTENSION_VARIANT_TYPE_STRING_NAME &&
+        (actual == GDEXTENSION_VARIANT_TYPE_STRING || actual == GDEXTENSION_VARIANT_TYPE_STRING_NAME)
+    ) {
+        return variantText(slot)?.let { StringNameValue(godot.scripting.StringName(it)) }
     }
     if (actual != want) return null
     MathKind.of(want)?.let { kind -> return readMathPropValue(slot, kind) }

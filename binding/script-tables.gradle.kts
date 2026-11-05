@@ -211,9 +211,10 @@ val engineTypes = mapOf(
     // The engine's interned name. It reads like `String` and is not the same Variant: the reader accepts either
     // spelling (a driver writes `"hero"`, the engine writes `&"hero"`), while the *writer* builds a real
     // `TYPE_STRING_NAME` through `variant_construct`, and the published metadata says STRING_NAME — which is what
-    // lets GDScript assign the answer to a `StringName` variable without a conversion. `propValueClass` is null
-    // because the Inspector's text widget hands over a String, not a name (task #21).
-    "StringName" to EngineType("GDEXTENSION_VARIANT_TYPE_STRING_NAME", null, "stringNameArg", "returnStringName", false),
+    // lets GDScript assign the answer to a `StringName` variable without a conversion. P5-27 — exportable, as
+    // GDScript's `@export var n: StringName` is: the property is STRING_NAME, a write may arrive as either spelling
+    // (the Inspector's text field hands over a String), and the read answers a real StringName.
+    "StringName" to EngineType("GDEXTENSION_VARIANT_TYPE_STRING_NAME", "StringNameValue", "stringNameArg", "returnStringName", true),
     // The object boundary. Both directions carry an OBJECT Variant; the *class* distinction is enforced
     // twice — statically at the generated call site (the readers and writers are typed per declared class)
     // and at run time by `object_cast` in `ScriptCallFrame.nodeArg/node2DArg`. `propValueClass` is null
@@ -877,7 +878,7 @@ class ExportShape(
 
 /** The shape for [type], or null when the type is outside the export subset. */
 fun exportShape(type: String): ExportShape? = when {
-    type in scalarExportTypes || type in mathTypes || type == "NodePath" -> ExportShape("", "", "", "", "")
+    type in scalarExportTypes || type in mathTypes || type == "NodePath" || type == "StringName" -> ExportShape("", "", "", "", "")
     type in objectExportTypes -> ExportShape(elementHintConstant(type), type, type, "", "")
     // Evaluated only for a name the fixed table does not know, so the configuration-time drift check below never
     // reaches the lazily read wrapper list.
@@ -4847,6 +4848,20 @@ fun readExportLiteral(c: Cursor, type: String, name: String): String? {
         type in mathTypes -> {
             if (negative) c.pos--
             readMathLiteral(c, type, "exported default for `$name`") ?: return null
+        }
+        // P5-27 — `StringName("…")` with a plain string literal.
+        type == "StringName" -> {
+            val open = c.at(1)
+            val text = c.at(2)
+            val close = c.at(3)
+            if (negative || token.kind != TokKind.ID || token.text != "StringName" || open?.text != "(" ||
+                text == null || text.kind != TokKind.STR || !text.plain || close?.text != ")"
+            ) {
+                c.fail("exported default for `$name` must be `StringName(\"…\")` with a plain string literal")
+                return null
+            }
+            c.pos += 4
+            "godot.scripting.StringName(${c.slice(text)})"
         }
         // P2-10 — `NodePath("…")` with a plain string literal.
         type == "NodePath" -> {

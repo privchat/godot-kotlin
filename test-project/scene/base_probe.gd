@@ -424,6 +424,17 @@ func _group_script_enums() -> void:
 			method = entry
 	_check(method.get("default_args", []) == [2] and method["args"][0]["type"] == TYPE_INT and method["return"]["type"] == TYPE_STRING,
 		"H", "kotlin_stance_or metadata %s" % str(method))
+	# P5-27 — a StringName export: STRING_NAME metadata with no hint (GDScript's own), either text spelling written,
+	# a real StringName read back, anything else refused.
+	var tag_info := _prop(loadout, "tag")
+	_check(tag_info.get("type") == TYPE_STRING_NAME and tag_info.get("hint") == PROPERTY_HINT_NONE, "H", "tag metadata %s" % str(tag_info))
+	_check(typeof(loadout.get("tag")) == TYPE_STRING_NAME and loadout.get("tag") == &"idle", "H", "the default tag reads %s" % str(loadout.get("tag")))
+	_check(loadout.property_get_revert("tag") == &"idle", "H", "the tag revert is %s" % str(loadout.property_get_revert("tag")))
+	loadout.set("tag", "run")
+	_check(loadout.call("kotlin_tag") == "tag=run" and typeof(loadout.get("tag")) == TYPE_STRING_NAME, "H", "a String write read back as %s" % str(loadout.get("tag")))
+	loadout.set("tag", &"walk")
+	loadout.set("tag", 5)
+	_check(loadout.call("kotlin_tag") == "tag=walk", "H", "the tag is %s after a StringName and an int write" % loadout.call("kotlin_tag"))
 	# Save → reload: the scene file stores the ordinal.
 	var root := Node2D.new()
 	var copy := Node2D.new()
@@ -432,10 +443,13 @@ func _group_script_enums() -> void:
 	root.add_child(copy)
 	copy.owner = root
 	copy.set("stance", 0)
+	copy.set("tag", &"saved")
 	var packed := PackedScene.new()
 	_check(packed.pack(root) == OK and ResourceSaver.save(packed, "user://base_probe_stance.tscn") == OK, "H", "saving failed")
 	root.free()
 	var reloaded = ResourceLoader.load("user://base_probe_stance.tscn", "", ResourceLoader.CACHE_MODE_IGNORE).instantiate()
+	_check(reloaded.get_node("Loadout").call("kotlin_tag") == "tag=saved" and typeof(reloaded.get_node("Loadout").get("tag")) == TYPE_STRING_NAME,
+		"H", "the tag reloaded as %s" % reloaded.get_node("Loadout").call("kotlin_tag"))
 	_check(reloaded.get_node("Loadout").call("kotlin_stance") == "IDLE", "H", "the stance reloaded as %s" % reloaded.get_node("Loadout").call("kotlin_stance"))
 	reloaded.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://base_probe_stance.tscn"))

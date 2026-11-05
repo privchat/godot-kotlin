@@ -386,6 +386,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is MathPropValue -> CValue.Prop(default)
                     is NodePathValue -> CValue.Prop(default)
                     is RidPropValue -> CValue.Prop(default)
+                    is StringNameValue -> CValue.Name(default.value.text)
                     // A null object gets no entry at all: `PlaceHolderScriptInstance::get` answers NIL for a name
                     // the map does not hold, which is the value the property has, and there is no pointer to write.
                     is ObjectValue -> if (default.instanceId == 0L) return@mapNotNull null else CValue.Instance(default.instanceId)

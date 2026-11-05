@@ -14,6 +14,7 @@ import godot.scripting.Export
 import godot.scripting.Node
 import godot.scripting.Node2D
 import godot.scripting.Signal
+import godot.scripting.StringName
 import godot.scripting.Vector2
 
 class Loadout : Node2D() {
@@ -32,6 +33,8 @@ class Loadout : Node2D() {
     @Export var zones: Map<String, Area2D> = mapOf()
     // P5-14 — a script enum class as an export: INT with the Inspector drop-down `IDLE:0,GUARD:1,CHARGE:2`.
     @Export var stance: Stance = Stance.GUARD
+    // P5-27 — a StringName export, as GDScript's `@export var tag: StringName`.
+    @Export var tag: StringName = StringName("idle")
     // P5-23 — nullable node elements: an empty slot (what the Inspector's "Add Element" creates) is a Kotlin null.
     @Export var squad: List<CharacterBody2D?> = listOf()
     @Export var posts: Map<String, Node?> = mapOf()
@@ -122,6 +125,8 @@ class Loadout : Node2D() {
         zones.entries.sortedBy { it.key }.joinToString(",") { it.key + "=" + it.value.name + ":" + it.value.monitoring }
 
     fun kotlin_stance(): String = stance.name
+
+    fun kotlin_tag(): String = "tag=" + tag.text
 
     fun kotlin_squad(): String = squad.joinToString(",") { it?.name ?: "<empty>" }
 

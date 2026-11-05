@@ -133,12 +133,6 @@ ERROR: Can't open GDExtension dynamic library: 'res://addons/godot-kotlin/godot_
 [  53% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-1ce2606f43c6984cae501dccd66bd5a1-preview_smoke.scn[39m[0m
 [  53% ] [90m[1msavepack[22m | Storing File: res://scene/probe_result.gdc[39m[0m
 [  54% ] [90m[1msavepack[22m | Storing File: res://scene/query_probe.gdc[39m[0m
-SCRIPT ERROR: Parse Error: Identifier "KotlinScript" not declared in the current scope.
-          at: GDScript::reload (res://scene/probe_result.gd:33)
-SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
-          at: GDScript::reload (res://scene/query_probe.gd:0)
-ERROR: Failed to load script "res://scene/query_probe.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
 [  55% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-097762d72b28a30b153eabff7bbf104b-query_probe.scn[39m[0m
 [  55% ] [90m[1msavepack[22m | Storing File: res://scene/refcount_probe.gdc[39m[0m
 [  56% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-95377375cd5929edf15ee027ba76ed5f-refcount_probe.scn[39m[0m
