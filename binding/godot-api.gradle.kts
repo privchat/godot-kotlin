@@ -114,6 +114,10 @@ val apiClasses = listOf(
     "InputEventFromWindow", "InputEventWithModifiers", "InputEventKey",
     // P2-13 — what the item-70 game paths need from Kotlin: saving resources, instancing scenes, mouse input.
     "ResourceSaver", "PackedScene", "InputEventMouse", "InputEventMouseButton",
+    // P2-16 — the 3D game path: visuals, camera and light, 3D physics bodies and shapes, a primitive mesh.
+    "Mesh", "VisualInstance3D", "GeometryInstance3D", "MeshInstance3D", "Camera3D", "Light3D", "DirectionalLight3D",
+    "CollisionObject3D", "PhysicsBody3D", "StaticBody3D", "CharacterBody3D", "Area3D", "CollisionShape3D",
+    "Shape3D", "BoxShape3D", "PrimitiveMesh", "BoxMesh",
 )
 
 /**
@@ -147,6 +151,10 @@ val generatedWrappers = listOf(
     "InputEventFromWindow", "InputEventWithModifiers", "InputEventKey",
     // P2-13 — what the item-70 game paths need from Kotlin: saving resources, instancing scenes, mouse input.
     "ResourceSaver", "PackedScene", "InputEventMouse", "InputEventMouseButton",
+    // P2-16 — the 3D game path: visuals, camera and light, 3D physics bodies and shapes, a primitive mesh.
+    "Mesh", "VisualInstance3D", "GeometryInstance3D", "MeshInstance3D", "Camera3D", "Light3D", "DirectionalLight3D",
+    "CollisionObject3D", "PhysicsBody3D", "StaticBody3D", "CharacterBody3D", "Area3D", "CollisionShape3D",
+    "Shape3D", "BoxShape3D", "PrimitiveMesh", "BoxMesh",
 )
 
 val apiScalarToKotlin = mapOf(
@@ -227,6 +235,10 @@ val knownObjectTypes = setOf(
     "InputEventFromWindow", "InputEventWithModifiers", "InputEventKey",
     // P2-13 — what the item-70 game paths need from Kotlin: saving resources, instancing scenes, mouse input.
     "ResourceSaver", "PackedScene", "InputEventMouse", "InputEventMouseButton",
+    // P2-16 — the 3D game path: visuals, camera and light, 3D physics bodies and shapes, a primitive mesh.
+    "VisualInstance3D", "GeometryInstance3D", "MeshInstance3D", "Camera3D", "Light3D", "DirectionalLight3D",
+    "CollisionObject3D", "PhysicsBody3D", "StaticBody3D", "CharacterBody3D", "Area3D", "CollisionShape3D",
+    "Shape3D", "BoxShape3D", "PrimitiveMesh", "BoxMesh",
 )
 
 // --- reading the dump ---------------------------------------------------------------------------------

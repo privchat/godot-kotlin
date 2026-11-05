@@ -3529,6 +3529,8 @@ PROBES = {
     "math_probe": "MATH_RESULT failures=0",
     # P2-11: a game path — physics step, trigger signal, wall collision — on every target.
     "game_probe": "GAME_RESULT failures=0",
+    # P2-16: a whole-scene change requested from Kotlin, reported by the scene that replaced the caller.
+    "scene_change_probe": "SCENE_CHANGE_RESULT failures=0",
 }
 
 # How many engine diagnostic lines the release product prints per probe scene, measured against
@@ -3578,6 +3580,7 @@ RELEASE_ERROR_LINES = {
     # P2-1: case E's refusal text is `_get_call_error`, debug-only, so the release template prints nothing here.
     "math_probe": 0,
     "game_probe": 0,
+    "scene_change_probe": 0,
     # Measured from logs/development/macos-release-product-debugger_probe.log, and the one line is case E's
     # `push_error`. Case F's `SCRIPT ERROR: Invalid call. Nonexistent function 'debug_throw (via call)'` is absent
     # from this variant and present in the debug one, because that wording is `GDScriptFunction::_get_call_error`'s
@@ -4770,7 +4773,10 @@ def main():
         # the half the driver cannot see: the Kotlin backtrace the engine printed under case E's error line.
         run_scene("debugger_probe", "debugger-probe", expected="DEBUGGER_RESULT failures=0")
         run_scene("math_probe", "math-probe", expected="MATH_RESULT failures=0")
-        run_scene("game_probe", "game-probe", expected="GAME_RESULT failures=0")
+        # The game paths run several hundred real frames (physics, animation, audio teardown, the 3D fall), so the
+        # watchdog sits above them; the scene quits itself through probe_result.finish long before it.
+        run_scene("game_probe", "game-probe", expected="GAME_RESULT failures=0", quit_after=3000)
+        run_scene("scene_change_probe", "scene-change", expected="SCENE_CHANGE_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding
         # reclaims it before unregistering the class; the run has to exit 0 and say so with balanced counters.
         output = run_scene("leaked_loader_probe", "leaked-loader", expected="LEAKED_LOADER_RESULT failures=0")

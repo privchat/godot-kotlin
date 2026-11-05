@@ -1,0 +1,6 @@
+# P2-16 negative control: scene_change_probe with GODOT_KOTLIN_SCENE_NEGATIVE=1 (target scene does not exist). The probe must fail by itself.
+SCENE_CHANGE_BEGIN godot=4.8-beta2 (official)
+SCENE_CHANGE_REQUESTED error=-1
+SCENE_CHANGE_FAIL A: change_scene_to_packed answered -1
+SCENE_CHANGE_RESULT failures=1
+# exit code: 1

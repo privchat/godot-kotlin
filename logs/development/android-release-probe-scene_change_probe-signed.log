@@ -1,0 +1,5 @@
+Signer #1 certificate DN: CN=Godot Kotlin test release, OU=Godot Kotlin, O=local, C=NL
+Signer #1 certificate SHA-256 digest: c93afb56e4e6df6853d4955102f2f3a67b9718a16f20841591eaff0a38611467
+Signer #1 certificate SHA-1 digest: 5d9b17b01b6f12f99af60a6c2943a342e16772f8
+Signer #1 certificate MD5 digest: 6fc9b9930dc3484e86d43f3ef24b8c46
+DEVELOPMENT_EXIT_CODE=0

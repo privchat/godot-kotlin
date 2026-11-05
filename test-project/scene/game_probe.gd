@@ -50,7 +50,52 @@ func _ready() -> void:
 	wall.queue_free()
 	await get_tree().process_frame
 	await _level_paths()
+	await _three_d()
 	_finish()
+
+# J (P2-16): the 3D path. A box body at y=3 falls onto a floor whose top is at y=0 (box half height 0.5, so it rests at
+# y≈0.5), through an Area3D trigger spanning y∈[1, 2].
+func _three_d() -> void:
+	var script = ResourceLoader.load("res://scripts/runner3d.kt")
+	_check(script != null, "J", "runner3d.kt did not load")
+	if script == null:
+		return
+	var world := Node3D.new()
+	world.name = "World3D"
+	add_child(world)
+	var floor := StaticBody3D.new()
+	floor.name = "Floor"
+	floor.position = Vector3(0, -0.5, 0)
+	floor.add_child(_box(Vector3(10, 1, 10)))
+	world.add_child(floor)
+	var trigger := Area3D.new()
+	trigger.name = "Trigger3D"
+	trigger.position = Vector3(0, 1.5, 0)
+	trigger.add_child(_box(Vector3(4, 1, 4)))
+	world.add_child(trigger)
+	var body := CharacterBody3D.new()
+	body.name = "Faller"
+	body.position = Vector3(0, 3, 0)
+	body.add_child(_box(Vector3(1, 1, 1)))
+	body.set_script(script)
+	world.add_child(body)
+	body.call("kotlin_watch", trigger)
+	for i in 180:
+		await get_tree().physics_frame
+	var state := str(body.call("kotlin_state"))
+	print("GAME_3D=", state)
+	_check(state.contains("floor=true"), "J", "the body is not on the floor: %s" % state)
+	_check(abs(body.position.y - 0.5) < 0.05, "J", "the body rests at y=%s, expected ≈0.5" % body.position.y)
+	_check(state.ends_with("entered=Faller;"), "J", "the 3D trigger was heard as %s" % state)
+	world.queue_free()
+	await get_tree().process_frame
+
+func _box(size: Vector3) -> CollisionShape3D:
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	return shape
 
 # D–I (P2-13): the rest of item 70, driven by level_store.kt through the generated engine API.
 func _level_paths() -> void:

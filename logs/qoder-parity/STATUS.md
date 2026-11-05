@@ -12,6 +12,8 @@
 
 ## 当前批次
 
+**P2-16 3D 路径与整场景切换已闭合@2026-11-05（部署摘要 `8b22e1cd63748f94`）**：verify-coverage exit 0；check exit 0（67）；iOS exit 0（16）；Android exit 0（32）；export-macos/-release exit 0（各 16）。未推送。
+
 **P2-15 RID 已闭合@2026-11-05（部署摘要 `2ec388be9c0637a5`）**：verify-generator/verify-coverage exit 0；check exit 0（66）；iOS exit 0（15）；Android exit 0（30）；export-macos/-release exit 0（各 15）。另：game_probe 音频退出泄漏归因为引擎行为并记录。未推送。
 
 **P2-14 类型化枚举常量已闭合@2026-11-05（部署摘要 `f88b3a5c1bf5cbe0`）**：verify-coverage exit 0；check exit 0（66）；iOS exit 0（15）；Android exit 0（30）；export-macos/-release exit 0（各 15）。未推送。

@@ -1,0 +1,12 @@
+# Red evidence for P2-16 (3D path + whole-scene change), coverage report committed at HEAD 6f7c299:
+CharacterBody3D ABSENT
+StaticBody3D ABSENT
+Area3D ABSENT
+CollisionShape3D ABSENT
+BoxShape3D ABSENT
+MeshInstance3D ABSENT
+Camera3D ABSENT
+Mesh ABSENT
+BoxMesh ABSENT
+totals {'classes': 56, 'membersListed': 2589, 'methodsTotal': 2093, 'methodsGenerated': 1044, 'methodsCoveredByProperty': 819, 'methodsSkipped': 230, 'propertiesTotal': 496, 'propertiesGenerated': 414, 'propertiesSkipped': 82}
+# SceneTree.change_scene_to_packed was generated at HEAD but no probe ever exercised a whole-scene change from Kotlin.

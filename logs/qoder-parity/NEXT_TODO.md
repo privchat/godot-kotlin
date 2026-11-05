@@ -99,7 +99,8 @@
 - [ ] 按真实游戏路径逐批验收：资源加载/文件→输入与2D/3D→动画→物理信号和查询→音频→UI。至少各一条完整创建/加载→调用→引擎读回→销毁/切场景链；生成数量不等于行为通过。
   - [x] **物理步/触发器/碰撞（P2-11）**（已闭合@2026-11-05，部署摘要 `f8c7fa231344fed7`）：game_probe 进 PROBES，三端 Debug/Release 同一结果。
   - [x] **资源存读/输入注入/动画/音频/UI 点击/换关卡（P2-13）**（已闭合@2026-11-05，部署摘要 `56b4e6bf79cb7b40`）：game_probe D–I 三端 Debug/Release 全绿。
-  - [ ] 3D 路径（Node3D 物理/相机）、`change_scene_to_*` 整场景切换（需要探针存活方案）、多点触控/手柄输入。
+  - [x] **3D 路径与整场景切换（P2-16）**（已闭合@2026-11-05，部署摘要 `8b22e1cd63748f94`）：game_probe J 组 + scene_change_probe 进 PROBES，三端 Debug/Release 全绿。
+  - [ ] 多点触控/手柄输入、3D 相机/渲染可见结果（需要非无头截图）。
 - [ ] bind尾参进入SignalArgs、deferred/one-shot/persist组合、信号Callable retainFor；非主线程引擎调用明确拒绝或安全投递，补并发取还与压力场景。
 
 ## P3：编辑器日常工作流

@@ -36,20 +36,21 @@ class LevelStore : GodotScript() {
         val pressed = Input.isActionPressed(StringName("ui_accept"))
         Input.actionRelease(StringName("ui_accept"))
         val released = !Input.isActionPressed(StringName("ui_accept"))
-        val key = Godot.instantiateRef("InputEventKey", this)
-        val event = key.asInputEventKey()
-        event.keycode = Key.A
-        event.pressed = true
         // `parse_input_event` buffers (Input::parse_input_event → buffered_events); the key state changes when
-        // the buffer is flushed, which a frame does — or this call, measured the same in plain GDScript.
-        Input.parseInputEvent(event)
-        Input.flushBufferedEvents()
-        val down = Input.isKeyPressed(Key.A)
-        event.pressed = false
-        Input.parseInputEvent(event)
-        Input.flushBufferedEvents()
-        val up = !Input.isKeyPressed(Key.A)
-        key.release()
+        // the buffer is flushed, which a frame does — or this call, measured the same in plain GDScript. One event
+        // object per parse: the engine warns that re-parsing the same object in a frame is unsafe (input.cpp:1648).
+        fun key(pressed: Boolean): Boolean {
+            val held = Godot.instantiateRef("InputEventKey", this)
+            val event = held.asInputEventKey()
+            event.keycode = Key.A
+            event.pressed = pressed
+            Input.parseInputEvent(event)
+            Input.flushBufferedEvents()
+            held.release()
+            return Input.isKeyPressed(Key.A)
+        }
+        val down = key(true)
+        val up = !key(false)
         return "action=" + pressed + "/" + released + " key=" + down + "/" + up
     }
 
