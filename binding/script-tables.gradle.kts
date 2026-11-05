@@ -291,6 +291,7 @@ val engineTypes = mapOf(
 
 val supportedBoundaryTypes =
     "Long, Double, Boolean, String, StringName, Node, Node2D, RefCounted, GodotObject, Callable, " +
+        "a generated engine wrapper class (InputEvent, CharacterBody2D, Texture2D, …; method parameters and returns), " +
         "List<Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>, " +
         "Map<String, Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>"
 
@@ -546,7 +547,37 @@ val nullableObjectTypes = setOf("Node", "Node2D", "RefCounted", "GodotObject")
 val supportedNullableTypes = nullableObjectTypes.joinToString("/") { "$it?" }
 
 /** Whether [type] is one of the nullable object spellings this table accepts. */
-fun isNullableObject(type: String): Boolean = type.endsWith("?") && type.removeSuffix("?") in nullableObjectTypes
+fun isNullableObject(type: String): Boolean = type.endsWith("?") &&
+    (type.removeSuffix("?") in nullableObjectTypes || type.removeSuffix("?") in wrappedClassTypes)
+
+/**
+ * P3-2c — the generated wrapper classes as method parameters and returns: `fun _gui_input(event: InputEvent)`,
+ * `fun kotlin_hit(body: CharacterBody2D?)`, `fun kotlin_texture(): Texture2D?`. Every one crosses as the OBJECT
+ * Variant the hand-written Node/RefCounted types already use: a parameter is a **borrowed** wrapper built after a
+ * runtime class test (`ClassDB::is_parent_class` on the live object), so a wrong class or a freed object is the same
+ * `INVALID_ARGUMENT` as for `Node2D`; a return is written through `Variant(Object *)`, which takes the engine's own
+ * reference for a counted object. Exports of these classes are not in this set yet (their property channel needs the
+ * per-class lease rules the RefCounted export has).
+ */
+val wrappedClassTypes: Set<String> by lazy { scriptBaseClasses - setOf("Node", "Node2D", "RefCounted") }
+
+val wrappedEngineTypes: Map<String, EngineType> by lazy {
+    wrappedClassTypes.associateWith {
+        EngineType("GDEXTENSION_VARIANT_TYPE_OBJECT", null, "classArg(%i, \"$it\") { godot.api.$it() }",
+            "returnGodotObject", false)
+    }
+}
+
+/** The boundary type for [type] — a fixed entry, or a wrapped engine class (P3-2c). */
+fun boundaryType(type: String): EngineType? = engineTypes[type] ?: wrappedEngineTypes[type]
+
+/** The Kotlin spelling of a declared object type in generated code. */
+fun qualifiedObjectType(type: String): String =
+    if (type.removeSuffix("?") in wrappedClassTypes) "godot.api.$type" else "godot.scripting.$type"
+
+/** `frame.<reader>(index)`, or the reader's own `%i` placeholder for a reader that takes more than the index. */
+fun readerCall(engine: EngineType, index: String): String =
+    if (engine.reader.contains("%i")) engine.reader.replace("%i", index) else "${engine.reader}($index)"
 
 /**
  * The export-metadata table, assembled exactly the way GDScript assembles its own.
@@ -2777,7 +2808,7 @@ tasks.register("generateScriptTables") {
 
         for (script in scripts) {
             File(generatedScriptDir, "${script.className.lowercase()}-script.generated.kt")
-                .writeText(render(script, engineTypes, scriptResRoot))
+                .writeText(render(script, engineTypes + wrappedEngineTypes, scriptResRoot))
         }
         File(generatedScriptDir, "generated-script-registry.kt").writeText(renderRegistry(scripts, scriptResRoot))
 
@@ -4126,7 +4157,7 @@ fun parseFunction(c: Cursor): MethodShape? {
                 )
                 return null
             }
-            if (!isNullableObject(type) && !engineTypes.containsKey(type)) {
+            if (!isNullableObject(type) && boundaryType(type) == null) {
                 c.fail(
                     "parameter `$parameterName: $type` of `$name` needs a supported type ($supportedBoundaryTypes)" +
                         if (type.contains("<")) {
@@ -4177,7 +4208,7 @@ fun parseFunction(c: Cursor): MethodShape? {
             rejected = true
             null
         }
-        !isNullableObject(declaredReturn) && !engineTypes.containsKey(declaredReturn) -> {
+        !isNullableObject(declaredReturn) && boundaryType(declaredReturn) == null -> {
             c.fail("`$name` returns `$declaredReturn`, which is outside the subset ($supportedBoundaryTypes)")
             rejected = true
             null
@@ -5415,8 +5446,8 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
                 // be a live object of the declared class, so a wrong class or a freed object is refused exactly as
                 // for the non-null spelling. An omitted defaulted argument takes the declared `null`.
                 val omitted = if (argument.default == null) "" else "!frame.hasArgument($index) || "
-                line("    val ${argument.name}: godot.scripting.${argument.type} = if (${omitted}frame.isNilArg($index)) null else {")
-                line("        val given = frame.${engine.reader}($index)")
+                line("    val ${argument.name}: ${qualifiedObjectType(argument.type)} = if (${omitted}frame.isNilArg($index)) null else {")
+                line("        val given = frame.${readerCall(engine, index.toString())}")
                 line("        if (given == null) {")
                 line("            frame.invalidArgument($index, ${engine.variantEnum})")
                 line("            return")
@@ -5424,7 +5455,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
                 line("        given")
                 line("    }")
             } else if (argument.default == null) {
-                line("    val ${argument.name} = frame.${engine.reader}($index)")
+                line("    val ${argument.name} = frame.${readerCall(engine, index.toString())}")
                 line("    if (${argument.name} == null) {")
                 line("        frame.invalidArgument($index, ${engine.variantEnum})")
                 line("        return")
@@ -5435,7 +5466,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
                 // the engine side knows this parameter was omitted — the same arithmetic `MethodBind` uses for a
                 // native method (`method_bind.h:71`, trailing-only) is this branch.
                 line("    val ${argument.name} = if (frame.hasArgument($index)) {")
-                line("        val given = frame.${engine.reader}($index)")
+                line("        val given = frame.${readerCall(engine, index.toString())}")
                 line("        if (given == null) {")
                 line("            frame.invalidArgument($index, ${engine.variantEnum})")
                 line("            return")
@@ -5463,7 +5494,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
             line("        val collected = " + (if (text) "arrayOfNulls<String>(count)" else "$arrayType(count)"))
             val index = if (start == 0) "slot" else "$start + slot"
             line("        for (slot in 0 until count) {")
-            line("            val given = frame.${engine.reader}($index)")
+            line("            val given = frame.${readerCall(engine, index.toString())}")
             line("            if (given == null) {")
             line("                frame.invalidArgument($index, ${engine.variantEnum})")
             line("                return")

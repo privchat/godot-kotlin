@@ -503,6 +503,26 @@
       "tmp_base_unwrapped.kt"
     ]
   },
+  "export-wrapped-class": {
+    "file": "tmp_export_wrapped_class.kt",
+    "line": 9,
+    "phrase": "only an object export (`Node?`, `Node2D?`, `RefCounted?`) may be nullable",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_wrapped_class.kt"
+    ]
+  },
+  "wrapped-singleton-parameter": {
+    "file": "tmp_wrapped_singleton_parameter.kt",
+    "line": 9,
+    "phrase": "parameter `engine: Engine` of `kotlin_take` needs a supported type",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_wrapped_singleton_parameter.kt"
+    ]
+  },
   "node-export-on-resource": {
     "file": "tmp_node_export_on_resource.kt",
     "line": 10,

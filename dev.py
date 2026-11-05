@@ -390,6 +390,9 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
     if re.search(failure, output):
         raise RuntimeError(f"{name}: failed checks or leaked objects; see {LOGS / (name + '.log')}")
     expected_errors = {
+        # P3-2c — case B hands a Node2D to a `CharacterBody2D?` parameter on purpose; `Object::callv` reports the
+        # refusal with an ERR_FAIL that is not debug-gated, so both variants print this one line.
+        "base_probe": [r"Error calling method from 'callv': 'Control\(hud_panel\.kt\)::kotlin_body_name': Cannot convert argument 1 from Object to Object"],
         "phase1b": [r"Cannot get class 'NativeNode2D'", r"Class 'NativeNode2D' can only be instantiated by editor", r"Class type: 'NativeNode2D' is not instantiable"],
         "phase1c": [r"A script language with extension 'kt' is already registered"],
         "phase1f": [r"No loader found for resource: res://scripts/player\.kt", r"Error loading resource: 'res://scripts/player\.kt'"],
@@ -1180,6 +1183,20 @@ CASE_REFUSALS = [
      "    fun kotlin_state(): String = \"x\"\n"
      "}\n",
      "derives from the engine class `Path2D`, which has no Kotlin wrapper class in this binding"),
+    # P3-2c — wrapper classes cross as method parameters and returns; as an export they are not in the property
+    # channel yet, and the refusal says which exports are.
+    ("export-wrapped-class",
+     "import godot.api.Texture2D\n"
+     "class TmpExportWrappedClass : GodotScript() {\n"
+     "    @Export var icon: Texture2D? = null\n"
+     "}\n",
+     "only an object export (`Node?`, `Node2D?`, `RefCounted?`) may be nullable"),
+    ("wrapped-singleton-parameter",
+     "import godot.api.Engine\n"
+     "class TmpWrappedSingletonParameter : GodotScript() {\n"
+     "    fun kotlin_take(engine: Engine): Long = 1L\n"
+     "}\n",
+     "parameter `engine: Engine` of `kotlin_take` needs a supported type"),
     ("node-export-on-resource",
      "import godot.api.Resource\n"
      "import godot.scripting.Node\n"
@@ -2012,6 +2029,23 @@ CASE_ACCEPTED_ENGINE_BASE = (
     "TmpAcceptedEngineBase(2 methods, 1 properties)",
 )
 
+# P3-2c's positive control: wrapper classes as parameters (plain, nullable with a `null` default) and returns, and an
+# engine virtual whose parameter is one.
+CASE_ACCEPTED_WRAPPED_PARAMS = (
+    "accepted-wrapped-params",
+    [("tmp_accepted_wrapped_params.kt",
+      "import godot.api.InputEvent\n"
+      "import godot.api.Area2D\n"
+      "import godot.api.LabelSettings\n"
+      "class TmpAcceptedWrappedParams : GodotScript() {\n"
+      "    fun _unhandled_input(event: InputEvent) {}\n"
+      "    fun kotlin_area(area: Area2D, other: Area2D? = null): Area2D? = other ?: area\n"
+      "    fun kotlin_settings(settings: LabelSettings): LabelSettings = settings\n"
+      "    fun kotlin_state(): String = \"ok\"\n"
+      "}\n")],
+    "TmpAcceptedWrappedParams(4 methods, 0 properties)",
+)
+
 # P1-8's positive control: both class annotations on one class, in either order with a modifier between.
 CASE_ACCEPTED_GLOBAL = (
     "accepted-global-class",
@@ -2576,6 +2610,7 @@ def verify_generator():
     # refuses everything.
     for accepted in (CASE_ACCEPTED, CASE_ACCEPTED_CHAIN, CASE_ACCEPTED_DEFAULTS, CASE_ACCEPTED_VARARGS, CASE_ACCEPTED_NULLABLE,
                      CASE_ACCEPTED_ACCESSORS, CASE_ACCEPTED_GLOBAL, CASE_ACCEPTED_RPC, CASE_ACCEPTED_ENGINE_BASE,
+                     CASE_ACCEPTED_WRAPPED_PARAMS,
                      CASE_ACCEPTED_GENERIC_HELPERS, CASE_ACCEPTED_MATH,
                      CASE_ACCEPTED_INHERITED,
                         CASE_ACCEPTED_CHAIN_WINDOWS, CASE_ACCEPTED_IMPLICIT_OPEN, CASE_ACCEPTED_FINAL_OVERRIDE):
@@ -3660,7 +3695,8 @@ RELEASE_ERROR_LINES = {
     "math_probe": 0,
     "game_probe": 0,
     "scene_change_probe": 0,
-    "base_probe": 0,
+    # P3-2c: the deliberate wrong-class `callv` in case B (Object::callv's ERR_FAIL_V_MSG, core/object/object.cpp).
+    "base_probe": 1,
     # Measured from logs/development/macos-release-product-debugger_probe.log, and the one line is case E's
     # `push_error`. Case F's `SCRIPT ERROR: Invalid call. Nonexistent function 'debug_throw (via call)'` is absent
     # from this variant and present in the debug one, because that wording is `GDScriptFunction::_get_call_error`'s

@@ -12,6 +12,8 @@
 
 ## 当前批次
 
+**P3-2c 包装类作脚本方法参数/返回、`_gui_input`/`_draw` 到达 Kotlin 已闭合@2026-11-05（部署摘要 `471712434a715682`）**：verify-generator exit 0；verify-coverage exit 0；check exit 0（71）；iOS exit 0（17）；Android exit 0（34）；export-macos/-release exit 0（各 17，PCK 505,340 B）。未推送。
+
 **P3-2b 编辑器资源选择器（真实点击，截图）/外部 .tres 存盘重开运行/revert 基线/工具脚本 `_process` 已闭合@2026-11-05（部署摘要 `357b2c91bf4815f4`）**：verify-generator exit 0；check exit 0（71）；iOS exit 0（17）；Android exit 0（34）；export-macos/-release exit 0（各 17，PCK 504,060 B）。未推送。
 
 **P3-2a 脚本类继承任意已包装引擎类（CharacterBody2D/Control/Node3D/自定义 Resource）已闭合@2026-11-05（部署摘要 `f3c83dd3c5a37931`）**：verify-generator exit 0；verify-coverage exit 0；check exit 0（71）；iOS exit 0（17）；Android exit 0（34）；export-macos/-release exit 0（各 17，PCK 503,820 B）。未推送。

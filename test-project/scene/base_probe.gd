@@ -70,6 +70,37 @@ func _group_control() -> void:
 	_check(state.contains("ready=1") and state.contains("target=Marker"), "B", state)
 	_check(panel.custom_minimum_size == Vector2(64, 32) and float(panel.call("kotlin_min_width")) == 64.0, "B",
 		"custom_minimum_size is %s" % str(panel.custom_minimum_size))
+	# P3-2c — the engine calls the Kotlin `_gui_input(event: InputEvent)` for a click on this control, and `_draw`.
+	panel.size = Vector2(64, 32)
+	panel.position = Vector2(10, 10)
+	panel.queue_redraw()
+	await get_tree().process_frame
+	for pressed in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_RIGHT
+		click.pressed = pressed
+		click.position = Vector2(20, 20)
+		click.global_position = Vector2(20, 20)
+		get_viewport().push_input(click, true)
+		await get_tree().process_frame
+	var input := str(panel.call("kotlin_input"))
+	print("BASE_B_INPUT ", input)
+	_check(input.begins_with("clicks=1 button=%d" % MOUSE_BUTTON_RIGHT), "B", "the Kotlin _gui_input did not see the click: %s" % input)
+	_check(int(input.get_slice("draws=", 1)) >= 1, "B", "the Kotlin _draw did not run: %s" % input)
+	# Wrapper classes as plain parameters and returns: the right class, null, the wrong class, and a counted object
+	# handed back (the caller's reference keeps it alive across the call).
+	var probe_body := CharacterBody2D.new()
+	probe_body.name = "ProbeBody"
+	_check(panel.call("kotlin_body_name", probe_body) == "ProbeBody", "B", "a CharacterBody2D argument did not arrive")
+	_check(panel.call("kotlin_body_name", null) == "none", "B", "a null CharacterBody2D? argument did not arrive as null")
+	var wrong := Node2D.new()
+	var refused = panel.callv("kotlin_body_name", [wrong])
+	_check(refused == null, "B", "a Node2D was accepted as a CharacterBody2D: %s" % str(refused))
+	wrong.free()
+	probe_body.free()
+	var texture := PlaceholderTexture2D.new()
+	_check(panel.call("kotlin_echo_texture", texture) == texture, "B", "a Texture2D did not come back as itself")
+	_check(texture.get_reference_count() == 1, "B", "the echoed texture keeps %d references" % texture.get_reference_count())
 	var hint := -1
 	for property in panel.get_property_list():
 		if property["name"] == "target":

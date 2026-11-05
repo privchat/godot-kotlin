@@ -765,6 +765,15 @@ internal class ScriptCallFrame(
         objectArgId(index)?.let { GodotObject.wrap(it) }
 
     /**
+     * P3-2c — a declared parameter of a generated wrapper class (`InputEvent`, `CharacterBody2D`, `Texture2D`, …):
+     * a live object whose engine class is [className] or derives from it, handed over as a borrowed wrapper built by
+     * [make]. Anything else answers null, which the generated table turns into `INVALID_ARGUMENT` — the same runtime
+     * half of the class contract [node2DArg] states for `Node2D`.
+     */
+    fun <T : GodotObject> classArg(index: Int, className: String, make: () -> T): T? =
+        objectArgId(index)?.takeIf { NodeAccess.isClassOf(it, className) }?.let { id -> make().also { it.instanceId = id } }
+
+    /**
      * An ARRAY argument, walked element by element, or null when the Variant is not an array or holds anything
      * outside the scalar set.
      *

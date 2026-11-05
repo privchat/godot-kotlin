@@ -5,7 +5,7 @@ FAILURE: Build failed with an exception.
 * What went wrong:
 Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
 > script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
-  tmp_nested_container.kt:8: parameter `grid: List<List<Long>>` of `kotlin_rows` needs a supported type (Long, Double, Boolean, String, StringName, Node, Node2D, RefCounted, GodotObject, Callable, List<Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>, Map<String, Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>) — a container carries either the four scalars or one declared object class, so List<Callable>, List<List<Long>> and Map<String, List<Long>> are refused; a map's keys are always text
+  tmp_nested_container.kt:8: parameter `grid: List<List<Long>>` of `kotlin_rows` needs a supported type (Long, Double, Boolean, String, StringName, Node, Node2D, RefCounted, GodotObject, Callable, a generated engine wrapper class (InputEvent, CharacterBody2D, Texture2D, …; method parameters and returns), List<Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>, Map<String, Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>) — a container carries either the four scalars or one declared object class, so List<Callable>, List<List<Long>> and Map<String, List<Long>> are refused; a map's keys are always text
 
 
 * Try:
@@ -14,5 +14,5 @@ Execution failed for task ':generateScriptTables' (registered in script 'script-
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
 > Get more help at https://help.gradle.org.
 
-BUILD FAILED in 735ms
+BUILD FAILED in 799ms
 1 actionable task: 1 executed

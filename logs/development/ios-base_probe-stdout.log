@@ -11,4 +11,4 @@
 [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
 [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
 [godot-kotlin] automatic Kotlin resource loader started
-[godot-kotlin] Kotlin script HudPanel inherits from Control, so it cannot attach to object 27078427995
+[godot-kotlin] Kotlin script HudPanel inherits from Control, so it cannot attach to object 27430749531
