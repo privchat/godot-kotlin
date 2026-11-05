@@ -113,7 +113,8 @@
   - [x] **P3-2b**（已闭合@2026-11-05，部署摘要 `357b2c91bf4815f4`）：编辑器资源选择器真实点击列出并创建 KotlinItem（截图）、外部 .tres 赋给导出并存盘重开运行、revert 基线（脚本默认值；占位实例 can_revert 恒 false 为引擎行为）、工具脚本 `_process` 在编辑器内运行（8→18）。
   - [x] **P3-2c 包装类作方法参数/返回，`_gui_input(event: InputEvent)`/`_draw` 由引擎调到 Kotlin**（已闭合@2026-11-05，部署摘要 `471712434a715682`，三端 Debug/Release 全绿）。
   - [x] **P3-2d 包装类（资源类/PackedScene/节点类）作类型化导出**（已闭合@2026-11-05，部署摘要 `e21b58eec0619cb9`，三端 Debug/Release 全绿）。
-  - [ ] P3-2e：脚本类（`@Export var item: KotlinItem?`、`fun f(item: KotlinItem)`）、`Script` 类型导出；包装类作信号参数与容器元素；Inspector 类型化选择器 GUI 实测。
+  - [x] **P3-2e 脚本类作参数/返回/类型化导出**（已闭合@2026-11-05，部署摘要 `c078db4581443473`，三端 Debug/Release 全绿；顺带修属性通道对全局脚本类的 ClassDB 误拒）。
+  - [ ] P3-2f：`Script` 类型导出（需 Script 包装类）、包装类/脚本类作容器元素与信号参数、Inspector 类型化选择器 GUI 实点。
 - [ ] 编辑器一键构建、错误显示并跳转.kt:line、外部IDE工程/补全入口；成功后自动安全重跑，失败保留旧产物。
 - [ ] 编辑器保持打开的构建循环：先测新库路径/版本替换及对象清理。分开记录游戏重启、编辑器场景保留、运行实例迁移；安全换码需要旧函数指针/回调/StableRef/线程全部退出，不凭_reload存在判定。
 

@@ -4,14 +4,14 @@ Godot native layer initialization completed: true
 Setting up native layer with params: [++, --acceptance-exit, --probe=base_probe, --xr-mode, off, --fullscreen]
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{124fd4a} (671d162b-59bd-4144-b6f5-56b6882bdfc8 id=0x7f07002c)
+OnInitRenderView: GodotFragment{124fd4a} (f08ab1a7-fb5f-4981-9021-5fee346a427b id=0x7f07002c)
 Render view should be transparent: false
 WARNING: Property not found: 'xr/shaders/enabled'.
    at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{124fd4a} (671d162b-59bd-4144-b6f5-56b6882bdfc8 id=0x7f07002c)
-OnResume: GodotFragment{124fd4a} (671d162b-59bd-4144-b6f5-56b6882bdfc8 id=0x7f07002c)
+OnStart: GodotFragment{124fd4a} (f08ab1a7-fb5f-4981-9021-5fee346a427b id=0x7f07002c)
+OnResume: GodotFragment{124fd4a} (f08ab1a7-fb5f-4981-9021-5fee346a427b id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
@@ -38,16 +38,18 @@ BASE_B script=HudPanel ready=1 caption=hud target=Marker
 BASE_B_INPUT clicks=1 button=2 draws=3
 ERROR: Error calling method from 'callv': 'Control(hud_panel.kt)::kotlin_body_name': Cannot convert argument 1 from Object to Object.
    at: callv (core/object/object.cpp:846)
-BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.24976849555969
+BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.25006404519081
 BASE_D script=KotlinItem title=sword power=7 weight=2.25 describes=2
 [godot-kotlin] Kotlin script HudPanel inherits from Control, so it cannot attach to object 28353496481
-BASE_F reloaded script=Loadout icon=-9223372007813413457 level=0 settings=0 body=Rider spawned=0
+ERROR: Error calling method from 'callv': 'Node2D(loadout.kt)::kotlin_equip': Cannot convert argument 1 from Object to Object.
+   at: callv (core/object/object.cpp:846)
+BASE_F reloaded script=Loadout icon=-9223372007662418512 level=0 settings=0 body=Rider spawned=0
 BASE_F script=Loadout icon=-9223372008367061603 level=-9223372008249621080 settings=-9223372008350284385 body=Rider spawned=1
 BASE_RESULT failures=0
 PROBE_REQUEST channel=argv scene=base_probe
 PROBE_CLEANUP scene=base_probe failures=0
 [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
-[godot-kotlin] script counters: created=8 freed=8 instance_create=9 instance_create_fail=1 base_refused=1 instance_free=9 notification=122 ready=6 last_notification=3 has_method=36 call=108 ref_inc=13 ref_dec=15 to_string=3 owner=0 script=48 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=53 table_miss=89 hits=_draw:3,_gui_input:2,_physics_process:9,_process:10,_ready:2,kotlin_body_name:6,kotlin_describe:2,kotlin_echo_texture:1,kotlin_icon_width:3,kotlin_input:1,kotlin_min_width:1,kotlin_set_icon:2,kotlin_spawn:1,kotlin_state:6,kotlin_style_id:1,kotlin_velocity_x:2,kotlin_yaw:1 miss_names=call:12,_enter_tree:6,_exit_tree:6,set:4,_get_minimum_size:4,_ready:4,get:4,get_script:3,_has_point:3,_get_maximum_size:2,_set_path_cache:2,_draw:1,queue_redraw:1,callv:1,get_property_list:1,get_instance_id:1 arg_reads=27 dispatch_error=56 instances_alive=0 err_invalid_method=55 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0
-[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=31 thread_enter=0 thread_exit=0 name_calls=2 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] script counters: created=9 freed=9 instance_create=11 instance_create_fail=1 base_refused=1 instance_free=11 notification=126 ready=6 last_notification=3 has_method=36 call=123 ref_inc=17 ref_dec=20 to_string=3 owner=0 script=50 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=62 table_miss=95 hits=_draw:3,_gui_input:2,_physics_process:9,_process:10,_ready:2,kotlin_body_name:6,kotlin_describe:2,kotlin_echo_texture:1,kotlin_equip:2,kotlin_hero_speed:2,kotlin_icon_width:3,kotlin_input:1,kotlin_item_back:3,kotlin_item_describe:2,kotlin_min_width:1,kotlin_set_icon:2,kotlin_spawn:1,kotlin_state:6,kotlin_style_id:1,kotlin_velocity_x:2,kotlin_yaw:1 miss_names=call:12,_enter_tree:6,_exit_tree:6,set:6,_get_minimum_size:4,_ready:4,get:4,get_reference_count:4,get_script:3,_has_point:3,_get_maximum_size:2,_set_path_cache:2,_draw:1,queue_redraw:1,callv:1,get_property_list:1,get_instance_id:1 arg_reads=31 dispatch_error=63 instances_alive=0 err_invalid_method=61 err_invalid_argument
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=30 thread_enter=0 thread_exit=0 name_calls=3 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
 [godot-kotlin] unregister_script_language returned 0
 OnGodotTerminating

@@ -548,7 +548,8 @@ val supportedNullableTypes = nullableObjectTypes.joinToString("/") { "$it?" }
 
 /** Whether [type] is one of the nullable object spellings this table accepts. */
 fun isNullableObject(type: String): Boolean = type.endsWith("?") &&
-    (type.removeSuffix("?") in nullableObjectTypes || type.removeSuffix("?") in wrappedClassTypes)
+    (type.removeSuffix("?") in nullableObjectTypes || type.removeSuffix("?") in wrappedClassTypes ||
+        type.removeSuffix("?") in scriptClassIndex)
 
 /**
  * P3-2c — the generated wrapper classes as method parameters and returns: `fun _gui_input(event: InputEvent)`,
@@ -568,12 +569,42 @@ val wrappedEngineTypes: Map<String, EngineType> by lazy {
     }
 }
 
-/** The boundary type for [type] — a fixed entry, or a wrapped engine class (P3-2c). */
-fun boundaryType(type: String): EngineType? = engineTypes[type] ?: wrappedEngineTypes[type]
+/**
+ * P3-2e — a script class used as a *type* by another script (`fun equip(item: KotlinItem)`,
+ * `@Export var item: KotlinItem?`). Filled once per generator run, after every chain has resolved and before any
+ * member is parsed, because a member of one file names a class declared in another.
+ */
+class ScriptClassRef(val name: String, val packageName: String, val baseType: String, val globalName: String?)
+
+val scriptClassIndex = HashMap<String, ScriptClassRef>()
+
+/**
+ * A script class crosses as the OBJECT its instance is attached to. Reading one is "this object, if the script on it
+ * is that class" — the instance table answers, so another class (or a plain engine object) is a refused argument;
+ * the value the Kotlin side receives is the *script object itself*, the same one the engine dispatches to.
+ */
+fun scriptEngineType(type: String): EngineType? = scriptClassIndex[type]?.let { ref ->
+    EngineType(
+        "GDEXTENSION_VARIANT_TYPE_OBJECT", null,
+        "scriptArg(%i) { id -> (KotlinScriptType.instanceState(id) as? ${ref.name}State)?.user }",
+        "returnScript",
+        ref.globalName != null && (engineDerives(ref.baseType, "RefCounted") || engineDerives(ref.baseType, "Node")),
+    )
+}
+
+/** The boundary type for [type] — a fixed entry, a wrapped engine class (P3-2c), or a script class (P3-2e). */
+fun boundaryType(type: String): EngineType? = engineTypes[type] ?: wrappedEngineTypes[type] ?: scriptEngineType(type)
 
 /** The Kotlin spelling of a declared object type in generated code. */
-fun qualifiedObjectType(type: String): String =
-    if (type.removeSuffix("?") in wrappedClassTypes) "godot.api.$type" else "godot.scripting.$type"
+fun qualifiedObjectType(type: String): String {
+    val bare = type.removeSuffix("?")
+    val suffix = if (type.endsWith("?")) "?" else ""
+    return when {
+        bare in wrappedClassTypes -> "godot.api.$type"
+        bare in scriptClassIndex -> "${scriptClassIndex.getValue(bare).packageName}.$bare$suffix"
+        else -> "godot.scripting.$type"
+    }
+}
 
 /** `frame.<reader>(index)`, or the reader's own `%i` placeholder for a reader that takes more than the index. */
 fun readerCall(engine: EngineType, index: String): String =
@@ -658,11 +689,21 @@ val exportableWrapped: Set<String> by lazy {
 
 /** A scalar object export: one of the three hand-written types or an exportable wrapper class. */
 fun isObjectExport(type: String): Boolean =
-    type in objectExportTypes || (type !in engineTypes && type in exportableWrapped)
+    type in objectExportTypes || (type !in engineTypes && type in exportableWrapped) || isScriptExport(type)
+
+/**
+ * P3-2e — a script class an `@Export` may be typed as: a `@GlobalClass` (the Inspector and GDScript filter by the
+ * global name, as GDScript needs `class_name` for the same export) whose engine base is Resource-like or a Node.
+ */
+fun isScriptExport(type: String): Boolean = type !in engineTypes && scriptEngineType(type)?.exportable == true
+
+/** The engine class an object export's script or wrapper type ultimately is. */
+fun exportEngineBase(type: String): String = scriptClassIndex[type]?.baseType ?: type
 
 /** Whether an object export is filtered by the node picker rather than the resource picker. */
 fun isNodeExport(type: String): Boolean =
-    type == "Node" || type == "Node2D" || (type in exportableWrapped && engineDerives(type, "Node"))
+    type == "Node" || type == "Node2D" || (type in exportableWrapped && engineDerives(type, "Node")) ||
+        (isScriptExport(type) && engineDerives(exportEngineBase(type), "Node"))
 
 /** The element's `Variant::Type` *number*, which is what goes into a `hint_string`. */
 fun elementBuiltinNumber(type: String): Long = when (type) {
@@ -720,6 +761,9 @@ fun exportShape(type: String): ExportShape? = when {
     // reaches the lazily read wrapper list.
     type !in engineTypes && type in exportableWrapped -> ExportShape(
         if (isNodeExport(type)) "PROPERTY_HINT_NODE_TYPE" else "PROPERTY_HINT_RESOURCE_TYPE", type, type, "", "")
+    type !in engineTypes && isScriptExport(type) -> scriptClassIndex.getValue(type).globalName!!.let { global ->
+        ExportShape(if (isNodeExport(type)) "PROPERTY_HINT_NODE_TYPE" else "PROPERTY_HINT_RESOURCE_TYPE", global, global, "", "")
+    }
     type.startsWith("List<") || type.startsWith("Map<") -> {
         val element = containerElementType(type)
         if (element !in scalarExportTypes && element !in objectExportTypes) null
@@ -794,7 +838,7 @@ class ParsedProperty(
  */
 fun ParsedProperty.holdsReferences(): Boolean =
     writable && (type == "RefCounted" || containerElementType(type) == "RefCounted" ||
-        (isObjectExport(type) && type !in objectExportTypes && engineDerives(type, "RefCounted")))
+        (isObjectExport(type) && type !in objectExportTypes && engineDerives(exportEngineBase(type), "RefCounted")))
 
 /**
  * The accessors appended to one reference-bearing export declaration, spelling out the ownership rule at the point
@@ -2813,8 +2857,18 @@ tasks.register("generateScriptTables") {
         // so one build reports every class that needs a fix.
         val chains = HashMap<String, Chain>()
         val declared = LinkedHashMap<String, ParsedScript>()
+        // P3-2e — every chain first, so a member of one file can name another file's script class as its type.
+        scriptClassIndex.clear()
+        val resolved = LinkedHashMap<FileShape, Chain>()
         for (file in files) {
             val chain = resolveChain(file, index, report) ?: continue
+            resolved[file] = chain
+            scriptClassIndex[file.shape.className] = ScriptClassRef(
+                file.shape.className, file.packageName, chain.baseType,
+                file.shape.className.takeIf { file.shape.globalClass },
+            )
+        }
+        for ((file, chain) in resolved) {
             val script = buildScript(file, chain, report) ?: continue
             chains[file.shape.className] = chain
             declared[file.shape.className] = script
@@ -2831,7 +2885,8 @@ tasks.register("generateScriptTables") {
 
         for (script in scripts) {
             File(generatedScriptDir, "${script.className.lowercase()}-script.generated.kt")
-                .writeText(render(script, engineTypes + wrappedEngineTypes, scriptResRoot))
+                .writeText(render(script, engineTypes + wrappedEngineTypes +
+                    scriptClassIndex.keys.associateWith { scriptEngineType(it)!! }, scriptResRoot))
         }
         File(generatedScriptDir, "generated-script-registry.kt").writeText(renderRegistry(scripts, scriptResRoot))
 
@@ -4392,6 +4447,18 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
     if (c.failed) return null
     val nullable = declared.endsWith("?")
     val type = declared.removeSuffix("?")
+    if (type in scriptClassIndex && !isScriptExport(type)) {
+        val ref = scriptClassIndex.getValue(type)
+        c.failAt(
+            nameToken,
+            "`@Export …: $declared` names the script class `$type`, which " +
+                (if (ref.globalName == null) "is not a `@GlobalClass` — the Inspector filters an object export by a " +
+                    "global class name, which is why GDScript needs `class_name` for the same export"
+                else "derives from ${ref.baseType}, which has no Inspector picker (a script-typed export has to be a " +
+                    "Resource-like or a Node class)"),
+        )
+        return null
+    }
     if (nullable && !isObjectExport(type)) {
         c.failAt(
             nameToken,
@@ -5294,6 +5361,13 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
             "        false",
             "    }",
         )
+        isScriptExport(property.type) -> listOf(
+            // P3-2e — the object must carry *this* script class; its script object is what the field holds.
+            "    val id = (value as? ObjectValue)?.instanceId ?: return false",
+            "    if (id == 0L) { $field = null; return true }",
+            "    $field = (KotlinScriptType.instanceState(id) as? ${property.type}State)?.user ?: return false",
+            "    return true",
+        )
         isObjectExport(property.type) && property.type !in objectExportTypes -> listOf(
             // P3-2d — the engine's `set` is not filtered by the Inspector's class picker, so the class is checked
             // here: a wrong class refuses the write and leaves the field as it was.
@@ -5672,6 +5746,12 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         line("            default = ${exportDefaultExpression(property, engine, shape)},")
         if (shape.className.isNotEmpty()) {
             line("            className = \"${shape.className}\",")
+        }
+        if (isScriptExport(property.type)) {
+            line("            checkClass = \"${exportEngineBase(property.type)}\",")
+        }
+        if (property.holdsReferences() && property.type != "RefCounted" && containerElementType(property.type) != "RefCounted") {
+            line("            refBearing = true,")
         }
         if (shape.elementBuiltin.isNotEmpty()) {
             line("            elementBuiltin = ${shape.elementBuiltin},")

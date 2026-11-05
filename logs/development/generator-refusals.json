@@ -513,6 +513,26 @@
       "tmp_export_wrapped_object.kt"
     ]
   },
+  "export-script-not-global": {
+    "file": "tmp_export_script_not_global.kt",
+    "line": 9,
+    "phrase": "names the script class `HeroBody`, which is not a `@GlobalClass`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_script_not_global.kt"
+    ]
+  },
+  "export-script-object-base": {
+    "file": "tmp_export_script_object_base.kt",
+    "line": 8,
+    "phrase": "names the script class `SyntaxStore`, which derives from Object, which has no Inspector picker",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_script_object_base.kt"
+    ]
+  },
   "export-wrapped-not-null": {
     "file": "tmp_export_wrapped_not_null.kt",
     "line": 9,

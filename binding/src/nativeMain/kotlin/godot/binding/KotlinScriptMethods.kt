@@ -770,6 +770,12 @@ internal class ScriptCallFrame(
      * [make]. Anything else answers null, which the generated table turns into `INVALID_ARGUMENT` — the same runtime
      * half of the class contract [node2DArg] states for `Node2D`.
      */
+    /**
+     * P3-2e — a declared parameter whose type is a script class: the live object, if the script on it is that class
+     * ([find] is the generated instance-table lookup), answered as the script object itself.
+     */
+    fun <T> scriptArg(index: Int, find: (Long) -> T?): T? = objectArgId(index)?.let(find)
+
     fun <T : GodotObject> classArg(index: Int, className: String, make: () -> T): T? =
         objectArgId(index)?.takeIf { NodeAccess.isClassOf(it, className) }?.let { id -> make().also { it.instanceId = id } }
 
@@ -957,6 +963,9 @@ internal class ScriptCallFrame(
      * the id back through `ObjectDB`). A wrapper whose object died answers NIL, like every other object return.
      */
     fun returnGodotObject(value: GodotObject?) = returnObjectId(value?.instanceId)
+
+    /** P3-2e — a declared script-class return: the object its instance is attached to. */
+    fun returnScript(value: godot.scripting.GodotScript?) = returnObjectId(value?.instanceId)
 
     /**
      * A declared `Callable` return value — the boundary GDScript could not reach before #42, when the only

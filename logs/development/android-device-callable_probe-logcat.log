@@ -1,72 +1,72 @@
 --------- beginning of main
-11-05 17:27:06.474 18834 18834 V Godot   : Initializing Godot plugin registry
-11-05 17:27:06.484 18834 18834 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=callable_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
-11-05 17:27:06.515 18834 18834 V Godot   : Godot native layer initialization completed: true
-11-05 17:27:06.515 18834 18834 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=callable_probe, --xr-mode, off, --fullscreen]
-11-05 17:27:06.555 18834 18834 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
-11-05 17:27:06.561 18834 18834 V Godot   : Godot native layer setup completed
-11-05 17:27:06.562 18834 18834 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (d4dca09f-3273-4288-92b2-ae293940a39e id=0x7f07002c)
-11-05 17:27:06.594 18834 18834 D Godot   : Render view should be transparent: false
-11-05 17:27:06.595 18834 18834 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
-11-05 17:27:06.595 18834 18834 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
-11-05 17:27:06.595 18834 18834 D Godot   : renderingDevice: opengl3 (ProjectSettings)
-11-05 17:27:06.595 18834 18834 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
-11-05 17:27:06.611 18834 18834 V Godot   : OnStart: GodotFragment{d4f9531} (d4dca09f-3273-4288-92b2-ae293940a39e id=0x7f07002c)
-11-05 17:27:06.616 18834 18834 V Godot   : OnResume: GodotFragment{d4f9531} (d4dca09f-3273-4288-92b2-ae293940a39e id=0x7f07002c)
-11-05 17:27:06.664 18834 18874 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
-11-05 17:27:06.787 18834 18874 E godot   : WARNING: Failed to load cached shader, recompiling.
-11-05 17:27:06.787 18834 18874 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
-11-05 17:27:07.728 18834 18874 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
-11-05 17:27:07.737 18834 18874 I godot   :
-11-05 17:27:07.789 18834 18874 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
-11-05 17:27:07.789 18834 18874 I Konan_main: [godot-kotlin] registered NativeHello
-11-05 17:27:07.789 18834 18874 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
-11-05 17:27:07.790 18834 18874 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
-11-05 17:27:07.790 18834 18874 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
-11-05 17:27:07.791 18834 18874 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
-11-05 17:27:07.791 18834 18874 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
-11-05 17:27:07.791 18834 18874 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
-11-05 17:27:07.792 18834 18874 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
-11-05 17:27:07.792 18834 18874 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
-11-05 17:27:07.792 18834 18874 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
-11-05 17:27:07.792 18834 18874 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
-11-05 17:27:07.906 18834 18874 V Godot   : OnGodotSetupCompleted
-11-05 17:27:07.907 18834 18874 I godot   : PROBE_REQUEST channel=argv scene=callable_probe
-11-05 17:27:07.911 18834 18874 I godot   : CALLABLE_BEGIN godot=4.8-beta2 (official)
-11-05 17:27:07.931 18834 18874 I godot   : CALLABLE_BASE=created=3 freed=0 instance_create=2 instance_create_fail=0 base_refused=0 instance_free=0 notification=12 ready=2 last_notification=13 has_method=12 call=4 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=2 table_miss=13 hits=_enter_tree:1,_ready:1 miss_names=_enter_tree:1,_ready:1 arg_reads=0 dispatch_error=2 instances_alive=2 err_invalid_method=2 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=2 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=2 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drop
-11-05 17:27:07.932 18834 18874 I godot   : CALLABLE_FIRE=called=true valid=true borrowed=true
-11-05 17:27:07.933 18834 18874 I godot   : CALLABLE_LAMBDA=called=true valid=true borrowed=true
-11-05 17:27:07.936 18834 18874 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_fire (via call)' in base 'Node (callable_store.kt)'. Cannot convert argument 2 from int to Callable.
-11-05 17:27:07.936 18834 18874 E godot   :    at: _fire_wrong_type (res://scene/callable_probe.gd:292)
-11-05 17:27:07.936 18834 18874 E godot   :    GDScript backtrace (most recent call first):
-11-05 17:27:07.936 18834 18874 E godot   :        [0] _fire_wrong_type (res://scene/callable_probe.gd:292)
-11-05 17:27:07.936 18834 18874 E godot   :        [1] _ready (res://scene/callable_probe.gd:87)
-11-05 17:27:07.936 18834 18874 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
-11-05 17:27:07.937 18834 18874 I godot   : CALLABLE_WRONGTYPE_STATE=<null> created=6 freed=3 instance_create=2 instance_create_fail=0 base_refused=0 instance_free=0 notification=12 ready=2 last_notification=13 has_method=12 call=10 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=5 table_miss=16 hits=_enter_tree:1,_ready:1,kotlin_fire:3 miss_names=call:3,_enter_tree:1,_ready:1 arg_reads=4 dispatch_error=6 instances_alive=2 err_invalid_method=5 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=2 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=2 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_
-11-05 17:27:07.938 18834 18874 I godot   : CALLABLE_STASH=stashed borrowed=true retained=false
-11-05 17:27:07.938 18834 18874 I godot   : CALLABLE_STALE=valid=false called=false
-11-05 17:27:07.940 18834 18874 I godot   : CALLABLE_RETAIN=retained=true valid=true
-11-05 17:27:07.940 18834 18874 V Godot   : OnGodotMainLoopStarted
-11-05 17:27:07.944 18834 18874 I godot   : CALLABLE_KEPT_FIRE=called=true valid=true retained=true
-11-05 17:27:07.946 18834 18874 I godot   : CALLABLE_RELEASE=released=true again=false
-11-05 17:27:07.949 18834 18874 I godot   : CALLABLE_MADE=<CallableCustom> fires=0 total=0 state=created=10 freed=7 instance_create=2 instance_create_fail=0 base_refused=0 instance_free=0 notification=14 ready=2 last_notification=30 has_method=12 call=28 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=12 table_miss=27 hits=_enter_tree:1,_ready:1,kotlin_counts:1,kotlin_fire:3,kotlin_fire_kept:1,kotlin_make:1,kotlin_release_kept:1,kotlin_retain:1,kotlin_stale:1,kotlin_stash:1 miss_names=call:10,get_instance_id:2,_enter_tree:1,_ready:1,_draw:1,_top_level_raise_self:1 arg_reads=7 dispatch_error=17 instances_alive=2 err_invalid_method=16 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=2 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=2 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[
-11-05 17:27:07.956 18834 18874 I godot   : CALLABLE_HANDOUT_FIRED=fires=2 total=10
-11-05 17:27:07.973 18834 18874 I godot   : CALLABLE_HOST_RETAIN=retained=true valid=true
-11-05 17:27:07.974 18834 18874 E godot   : SCRIPT ERROR: Attempt to call function '<CallableCustom> (Callable)' on a null instance.
-11-05 17:27:07.974 18834 18874 E godot   :    at: _call_dead (res://scene/callable_probe.gd:295)
-11-05 17:27:07.974 18834 18874 E godot   :    GDScript backtrace (most recent call first):
-11-05 17:27:07.974 18834 18874 E godot   :        [0] _call_dead (res://scene/callable_probe.gd:295)
-11-05 17:27:07.974 18834 18874 E godot   :        [1] _ready (res://scene/callable_probe.gd:199)
-11-05 17:27:07.978 18834 18874 I godot   : CALLABLE_HOST_FREED_STATE=created=14 freed=11 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=1 notification=23 ready=3 last_notification=3 has_method=19 call=62 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=2 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=24 table_miss=55 hits=_enter_tree:1,_ready:1,kotlin_counts:4,kotlin_fire:3,kotlin_fire_kept:2,kotlin_make:3,kotlin_release_kept:1,kotlin_retain:2,kotlin_reuse:2,kotlin_stale:1,kotlin_stash:1,kotlin_state:3 miss_names=call:22,get_instance_id:3,get_signal_connection_list:3,_enter_tree:2,_ready:2,_draw:1,_top_level_raise_self:1,connect:1,emit_signal:1,disconnect:1,_exit_tree:1 arg_reads=9 dispatch_error=39 instances_alive=2 err_invalid_method=38 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=2 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=3 ref_destroy=0 pending_release=0 ref_bind_fail=0] owned[owne
-11-05 17:27:07.980 18834 18874 I godot   : CALLABLE_NESTED=first=true valid=true second=true inner=called=true valid=true borrowed=true
-11-05 17:27:07.983 18834 18874 I godot   : CALLABLE_TAIL_STATE=created=18 freed=15 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=3 notification=32 ready=3 last_notification=3 has_method=19 call=72 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=2 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=29 table_miss=60 hits=_enter_tree:1,_exit_tree:1,_ready:1,kotlin_counts:4,kotlin_fire:5,kotlin_fire_kept:2,kotlin_fire_nested:1,kotlin_make:3,kotlin_release_kept:1,kotlin_release_made:1,kotlin_retain:2,kotlin_reuse:2,kotlin_stale:1,kotlin_stash:1,kotlin_state:3 miss_names=call:26,get_instance_id:3,get_signal_connection_list:3,_enter_tree:2,_ready:2,_exit_tree:2,_draw:1,_top_level_raise_self:1,connect:1,emit_signal:1,disconnect:1 arg_reads=15 dispatch_error=44 instances_alive=0 err_invalid_method=43 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=5 ref_dest
-11-05 17:27:07.983 18834 18874 I godot   : CALLABLE_LEDGER host_id=27363640736
-11-05 17:27:07.983 18834 18874 I godot   : CALLABLE_RESULT failures=0
-11-05 17:27:07.983 18834 18874 I godot   : PROBE_REQUEST channel=argv scene=callable_probe
-11-05 17:27:08.124 18834 18874 I godot   : PROBE_CLEANUP scene=callable_probe failures=0
-11-05 17:27:08.131 18834 18874 I Konan_main: [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
-11-05 17:27:08.132 18834 18874 I Konan_main: [godot-kotlin] script counters: created=19 freed=19 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=3 notification=32 ready=3 last_notification=3 has_method=19 call=72 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=2 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=29 table_miss=60 hits=_enter_tree:1,_exit_tree:1,_ready:1,kotlin_counts:4,kotlin_fire:5,kotlin_fire_kept:2,kotlin_fire_nested:1,kotlin_make:3,kotlin_release_kept:1,kotlin_release_made:1,kotlin_retain:2,kotlin_reuse:2,kotlin_stale:1,kotlin_stash:1,kotlin_state:3 miss_names=call:26,get_instance_id:3,get_signal_connection_list:3,_enter_tree:2,_ready:2,_exit_tree:2,_draw:1,_top_level_raise_self:1,connect:1,emit_signal:1,disconnect:1 arg_reads=15 dispatch_error=44 instances_alive=0 err_invalid_method=43 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_releas
-11-05 17:27:08.132 18834 18874 I Konan_main: [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=11 thread_enter=0 thread_exit=0 name_calls=3 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
-11-05 17:27:08.132 18834 18874 I Konan_main: [godot-kotlin] unregister_script_language returned 0
-11-05 17:27:08.146 18834 18874 V Godot   : OnGodotTerminating
+11-05 17:47:02.481 22641 22641 V Godot   : Initializing Godot plugin registry
+11-05 17:47:02.496 22641 22641 V Godot   : InitEngine with params: [++, --acceptance-exit, --probe=callable_probe, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+11-05 17:47:02.523 22641 22641 V Godot   : Godot native layer initialization completed: true
+11-05 17:47:02.524 22641 22641 V Godot   : Setting up native layer with params: [++, --acceptance-exit, --probe=callable_probe, --xr-mode, off, --fullscreen]
+11-05 17:47:02.584 22641 22641 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+11-05 17:47:02.585 22641 22641 V Godot   : Godot native layer setup completed
+11-05 17:47:02.585 22641 22641 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (d5f47c50-9760-4bba-8574-cb9769431c9c id=0x7f07002c)
+11-05 17:47:02.633 22641 22641 D Godot   : Render view should be transparent: false
+11-05 17:47:02.633 22641 22641 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
+11-05 17:47:02.633 22641 22641 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
+11-05 17:47:02.633 22641 22641 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+11-05 17:47:02.633 22641 22641 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+11-05 17:47:02.648 22641 22641 V Godot   : OnStart: GodotFragment{d4f9531} (d5f47c50-9760-4bba-8574-cb9769431c9c id=0x7f07002c)
+11-05 17:47:02.654 22641 22641 V Godot   : OnResume: GodotFragment{d4f9531} (d5f47c50-9760-4bba-8574-cb9769431c9c id=0x7f07002c)
+11-05 17:47:02.735 22641 22674 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+11-05 17:47:02.906 22641 22674 E godot   : WARNING: Failed to load cached shader, recompiling.
+11-05 17:47:02.906 22641 22674 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
+11-05 17:47:03.915 22641 22674 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
+11-05 17:47:03.922 22641 22674 I godot   :
+11-05 17:47:03.978 22641 22674 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+11-05 17:47:03.979 22641 22674 I Konan_main: [godot-kotlin] registered NativeHello
+11-05 17:47:03.979 22641 22674 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
+11-05 17:47:03.979 22641 22674 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
+11-05 17:47:03.979 22641 22674 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
+11-05 17:47:03.980 22641 22674 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+11-05 17:47:03.980 22641 22674 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+11-05 17:47:03.981 22641 22674 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
+11-05 17:47:03.981 22641 22674 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+11-05 17:47:03.981 22641 22674 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+11-05 17:47:03.981 22641 22674 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+11-05 17:47:03.981 22641 22674 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
+11-05 17:47:04.076 22641 22674 V Godot   : OnGodotSetupCompleted
+11-05 17:47:04.077 22641 22674 I godot   : PROBE_REQUEST channel=argv scene=callable_probe
+11-05 17:47:04.081 22641 22674 I godot   : CALLABLE_BEGIN godot=4.8-beta2 (official)
+11-05 17:47:04.100 22641 22674 I godot   : CALLABLE_BASE=created=3 freed=0 instance_create=2 instance_create_fail=0 base_refused=0 instance_free=0 notification=12 ready=2 last_notification=13 has_method=12 call=4 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=2 table_miss=13 hits=_enter_tree:1,_ready:1 miss_names=_enter_tree:1,_ready:1 arg_reads=0 dispatch_error=2 instances_alive=2 err_invalid_method=2 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=2 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=2 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drop
+11-05 17:47:04.101 22641 22674 I godot   : CALLABLE_FIRE=called=true valid=true borrowed=true
+11-05 17:47:04.102 22641 22674 I godot   : CALLABLE_LAMBDA=called=true valid=true borrowed=true
+11-05 17:47:04.105 22641 22674 E godot   : SCRIPT ERROR: Invalid type in function 'kotlin_fire (via call)' in base 'Node (callable_store.kt)'. Cannot convert argument 2 from int to Callable.
+11-05 17:47:04.105 22641 22674 E godot   :    at: _fire_wrong_type (res://scene/callable_probe.gd:292)
+11-05 17:47:04.105 22641 22674 E godot   :    GDScript backtrace (most recent call first):
+11-05 17:47:04.105 22641 22674 E godot   :        [0] _fire_wrong_type (res://scene/callable_probe.gd:292)
+11-05 17:47:04.105 22641 22674 E godot   :        [1] _ready (res://scene/callable_probe.gd:87)
+11-05 17:47:04.105 22641 22674 E godot   :        [2] _ready (res://scene/simulator_acceptance.gd:13)
+11-05 17:47:04.106 22641 22674 I godot   : CALLABLE_WRONGTYPE_STATE=<null> created=6 freed=3 instance_create=2 instance_create_fail=0 base_refused=0 instance_free=0 notification=12 ready=2 last_notification=13 has_method=12 call=10 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=5 table_miss=16 hits=_enter_tree:1,_ready:1,kotlin_fire:3 miss_names=call:3,_enter_tree:1,_ready:1 arg_reads=4 dispatch_error=6 instances_alive=2 err_invalid_method=5 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=2 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=2 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_
+11-05 17:47:04.107 22641 22674 I godot   : CALLABLE_STASH=stashed borrowed=true retained=false
+11-05 17:47:04.107 22641 22674 I godot   : CALLABLE_STALE=valid=false called=false
+11-05 17:47:04.109 22641 22674 I godot   : CALLABLE_RETAIN=retained=true valid=true
+11-05 17:47:04.109 22641 22674 V Godot   : OnGodotMainLoopStarted
+11-05 17:47:04.113 22641 22674 I godot   : CALLABLE_KEPT_FIRE=called=true valid=true retained=true
+11-05 17:47:04.114 22641 22674 I godot   : CALLABLE_RELEASE=released=true again=false
+11-05 17:47:04.118 22641 22674 I godot   : CALLABLE_MADE=<CallableCustom> fires=0 total=0 state=created=10 freed=7 instance_create=2 instance_create_fail=0 base_refused=0 instance_free=0 notification=14 ready=2 last_notification=30 has_method=12 call=28 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=12 table_miss=27 hits=_enter_tree:1,_ready:1,kotlin_counts:1,kotlin_fire:3,kotlin_fire_kept:1,kotlin_make:1,kotlin_release_kept:1,kotlin_retain:1,kotlin_stale:1,kotlin_stash:1 miss_names=call:10,get_instance_id:2,_enter_tree:1,_ready:1,_draw:1,_top_level_raise_self:1 arg_reads=7 dispatch_error=17 instances_alive=2 err_invalid_method=16 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=2 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=2 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=2 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[
+11-05 17:47:04.121 22641 22674 I godot   : CALLABLE_HANDOUT_FIRED=fires=2 total=10
+11-05 17:47:04.140 22641 22674 I godot   : CALLABLE_HOST_RETAIN=retained=true valid=true
+11-05 17:47:04.141 22641 22674 E godot   : SCRIPT ERROR: Attempt to call function '<CallableCustom> (Callable)' on a null instance.
+11-05 17:47:04.141 22641 22674 E godot   :    at: _call_dead (res://scene/callable_probe.gd:295)
+11-05 17:47:04.141 22641 22674 E godot   :    GDScript backtrace (most recent call first):
+11-05 17:47:04.141 22641 22674 E godot   :        [0] _call_dead (res://scene/callable_probe.gd:295)
+11-05 17:47:04.141 22641 22674 E godot   :        [1] _ready (res://scene/callable_probe.gd:199)
+11-05 17:47:04.145 22641 22674 I godot   : CALLABLE_HOST_FREED_STATE=created=14 freed=11 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=1 notification=23 ready=3 last_notification=3 has_method=19 call=62 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=2 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=24 table_miss=55 hits=_enter_tree:1,_ready:1,kotlin_counts:4,kotlin_fire:3,kotlin_fire_kept:2,kotlin_make:3,kotlin_release_kept:1,kotlin_retain:2,kotlin_reuse:2,kotlin_stale:1,kotlin_stash:1,kotlin_state:3 miss_names=call:22,get_instance_id:3,get_signal_connection_list:3,_enter_tree:2,_ready:2,_draw:1,_top_level_raise_self:1,connect:1,emit_signal:1,disconnect:1,_exit_tree:1 arg_reads=9 dispatch_error=39 instances_alive=2 err_invalid_method=38 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=2 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=3 ref_destroy=0 pending_release=0 ref_bind_fail=0] owned[owne
+11-05 17:47:04.147 22641 22674 I godot   : CALLABLE_NESTED=first=true valid=true second=true inner=called=true valid=true borrowed=true
+11-05 17:47:04.150 22641 22674 I godot   : CALLABLE_TAIL_STATE=created=18 freed=15 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=3 notification=32 ready=3 last_notification=3 has_method=19 call=72 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=2 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=29 table_miss=60 hits=_enter_tree:1,_exit_tree:1,_ready:1,kotlin_counts:4,kotlin_fire:5,kotlin_fire_kept:2,kotlin_fire_nested:1,kotlin_make:3,kotlin_release_kept:1,kotlin_release_made:1,kotlin_retain:2,kotlin_reuse:2,kotlin_stale:1,kotlin_stash:1,kotlin_state:3 miss_names=call:26,get_instance_id:3,get_signal_connection_list:3,_enter_tree:2,_ready:2,_exit_tree:2,_draw:1,_top_level_raise_self:1,connect:1,emit_signal:1,disconnect:1 arg_reads=15 dispatch_error=44 instances_alive=0 err_invalid_method=43 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=5 ref_dest
+11-05 17:47:04.150 22641 22674 I godot   : CALLABLE_LEDGER host_id=27363640736
+11-05 17:47:04.150 22641 22674 I godot   : CALLABLE_RESULT failures=0
+11-05 17:47:04.150 22641 22674 I godot   : PROBE_REQUEST channel=argv scene=callable_probe
+11-05 17:47:04.274 22641 22674 I godot   : PROBE_CLEANUP scene=callable_probe failures=0
+11-05 17:47:04.280 22641 22674 I Konan_main: [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
+11-05 17:47:04.280 22641 22674 I Konan_main: [godot-kotlin] script counters: created=19 freed=19 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=3 notification=32 ready=3 last_notification=3 has_method=19 call=72 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=2 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=29 table_miss=60 hits=_enter_tree:1,_exit_tree:1,_ready:1,kotlin_counts:4,kotlin_fire:5,kotlin_fire_kept:2,kotlin_fire_nested:1,kotlin_make:3,kotlin_release_kept:1,kotlin_release_made:1,kotlin_retain:2,kotlin_reuse:2,kotlin_stale:1,kotlin_stash:1,kotlin_state:3 miss_names=call:26,get_instance_id:3,get_signal_connection_list:3,_enter_tree:2,_ready:2,_exit_tree:2,_draw:1,_top_level_raise_self:1,connect:1,emit_signal:1,disconnect:1 arg_reads=15 dispatch_error=44 instances_alive=0 err_invalid_method=43 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_releas
+11-05 17:47:04.280 22641 22674 I Konan_main: [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=11 thread_enter=0 thread_exit=0 name_calls=3 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+11-05 17:47:04.280 22641 22674 I Konan_main: [godot-kotlin] unregister_script_language returned 0
+11-05 17:47:04.296 22641 22674 V Godot   : OnGodotTerminating
 DEVELOPMENT_EXIT_CODE=0

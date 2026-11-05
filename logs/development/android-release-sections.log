@@ -10,24 +10,24 @@ Idx Name                Size     VMA              Type
   4 .dynstr             000044c8 0000000000006a60 DATA
   5 .gnu.version        00000576 000000000000af28 DATA
   6 .gnu.version_r      00000040 000000000000b4a0 DATA
-  7 .rela.dyn           001216e0 000000000000b4e0 DATA
-  8 .rela.plt           00001230 000000000012cbc0 DATA
-  9 .plt                00000c40 000000000012ddf0 TEXT
- 10 .text               0040cd70 000000000012ea30 TEXT
- 11 .rodata             00007bf1 000000000053b7a0 DATA
- 12 .eh_frame_hdr       0002106c 0000000000543394 DATA
- 13 .eh_frame           000aa6e0 0000000000564400 DATA
- 14 .gcc_except_table   000457fc 000000000060eae0 DATA
- 15 .note.android.ident 00000098 00000000006542dc DATA
- 16 .init_array         00000018 0000000000665028 DATA
- 17 .fini_array         00000010 0000000000665040 DATA
- 18 .data.rel.ro        00120610 0000000000665050 DATA
- 19 .dynamic            00000220 0000000000785660 DATA
- 20 .got                00000780 0000000000785880 DATA
- 21 .data               0000caa0 0000000000786000 DATA
- 22 .bss                00001550 0000000000792aa0 BSS
+  7 .rela.dyn           00122d00 000000000000b4e0 DATA
+  8 .rela.plt           00001230 000000000012e1e0 DATA
+  9 .plt                00000c40 000000000012f410 TEXT
+ 10 .text               0040dc00 0000000000130050 TEXT
+ 11 .rodata             00007c01 000000000053dc50 DATA
+ 12 .eh_frame_hdr       0002110c 0000000000545854 DATA
+ 13 .eh_frame           000aaa10 0000000000566960 DATA
+ 14 .gcc_except_table   0004591c 0000000000611370 DATA
+ 15 .note.android.ident 00000098 0000000000656c8c DATA
+ 16 .init_array         00000018 00000000006677a8 DATA
+ 17 .fini_array         00000010 00000000006677c0 DATA
+ 18 .data.rel.ro        00121e90 00000000006677d0 DATA
+ 19 .dynamic            00000220 0000000000789660 DATA
+ 20 .got                00000780 0000000000789880 DATA
+ 21 .data               0000cad0 000000000078a000 DATA
+ 22 .bss                00001550 0000000000796ad0 BSS
  23 .comment            00000196 0000000000000000
  24 .shstrtab           000000f8 0000000000000000
- 25 .symtab             0017cc58 0000000000000000
- 26 .strtab             00202a4a 0000000000000000
+ 25 .symtab             0017d8d0 0000000000000000
+ 26 .strtab             00204465 0000000000000000
 DEVELOPMENT_EXIT_CODE=0

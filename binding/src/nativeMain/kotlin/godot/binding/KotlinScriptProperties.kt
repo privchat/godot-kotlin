@@ -74,6 +74,17 @@ internal class ScriptProperty(
     val className: String = "",
     val elementBuiltin: Long = 0,
     val elementClass: String = "",
+    /**
+     * P3-2d/P3-2e — the *engine* class an incoming object is tested against. Defaults to [className]; a script-class
+     * export publishes its global name (`KotlinItem`) as [className], which `ClassDB` does not know, so the generator
+     * names the script's engine base here and the generated write checks the script itself.
+     */
+    val checkClass: String = className,
+    /**
+     * P3-2d — set by the generator for every reference-bearing export whose declared class is not spelled
+     * `RefCounted` (`Texture2D?`, `PackedScene?`, `KotlinItem?`), so the prefilter below stays exact.
+     */
+    val refBearing: Boolean = false,
 ) {
     /**
      * Whether this property's *declared* type can name a `RefCounted`, which is the only thing that can owe a
@@ -92,7 +103,7 @@ internal class ScriptProperty(
      * whose object is already gone costs no reference here either.
      */
     val holdsReferences: Boolean
-        get() = className == "RefCounted" || elementClass == "RefCounted"
+        get() = refBearing || className == "RefCounted" || elementClass == "RefCounted"
 }
 
 /** The value side of the boundary. `type` is what the engine's `Variant` will report. */
@@ -326,7 +337,7 @@ internal fun readPropertyValue(slot: GDExtensionConstVariantPtr?, property: Scri
         GDEXTENSION_VARIANT_TYPE_OBJECT -> when (actual) {
             GDEXTENSION_VARIANT_TYPE_NIL -> ObjectValue(0L)
             GDEXTENSION_VARIANT_TYPE_OBJECT -> liveObjectId(slot)?.let { id ->
-                if (property.className.isEmpty() || NodeAccess.isClassOf(id, property.className)) ObjectValue(id) else null
+                if (property.checkClass.isEmpty() || NodeAccess.isClassOf(id, property.checkClass)) ObjectValue(id) else null
             }
             else -> null
         }

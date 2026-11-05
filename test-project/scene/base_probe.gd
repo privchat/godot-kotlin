@@ -219,6 +219,31 @@ func _group_typed_exports() -> void:
 	_check(loadout.get("body") == null, "F", "a Node2D was accepted as a CharacterBody2D")
 	loadout.set("body", body)
 	_check(loadout.call("kotlin_body_name") == "Rider", "F", "the body export reads %s" % loadout.call("kotlin_body_name"))
+	# P3-2e — a script class as an export and as parameters/returns.
+	var item_info := _prop(loadout, "item")
+	_check(item_info.get("hint") == PROPERTY_HINT_RESOURCE_TYPE and item_info.get("hint_string") == "KotlinItem"
+			and item_info.get("class_name") == &"KotlinItem", "F", "item metadata %s" % str(item_info))
+	var item = load("res://scripts/kotlin_item.kt").new()
+	item.set("title", "bow")
+	item.set("power", 3)
+	var item_before: int = item.get_reference_count()
+	loadout.set("item", item)
+	var item_leased: int = item.get_reference_count()
+	_check(item_leased == item_before + 1, "F", "the item lease: %d → %d" % [item_before, item_leased])
+	_check(loadout.call("kotlin_item_describe") == "bow:3", "F", "Kotlin called the item as %s" % loadout.call("kotlin_item_describe"))
+	_check(loadout.call("kotlin_item_back") == item, "F", "the item did not come back as itself")
+	var plain := Resource.new()
+	loadout.set("item", plain)
+	_check(loadout.call("kotlin_item_back") == item, "F", "a plain Resource was accepted as a KotlinItem")
+	var refused_item = loadout.callv("kotlin_equip", [plain])
+	_check(refused_item == null and loadout.call("kotlin_item_back") == item, "F", "kotlin_equip accepted a plain Resource")
+	_check(loadout.call("kotlin_equip", null) == "none" and item.get_reference_count() == item_before, "F",
+		"equipping null left %d references" % item.get_reference_count())
+	var hero := CharacterBody2D.new()
+	hero.set_script(load("res://scripts/hero_body.kt"))
+	hero.set("speed", 33.0)
+	_check(float(loadout.call("kotlin_hero_speed", hero)) == 33.0, "F", "a HeroBody argument read speed %s" % loadout.call("kotlin_hero_speed", hero))
+	hero.free()
 	# Save → reload: the resource is embedded, the node reference is a NodePath, both come back typed.
 	var root := Node2D.new()
 	root.name = "Root"

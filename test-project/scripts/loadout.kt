@@ -16,6 +16,9 @@ class Loadout : Node2D() {
     @Export var level: PackedScene? = null
     @Export var settings: LabelSettings? = null
     @Export var body: CharacterBody2D? = null
+    // P3-2e — a script class as a type: the Inspector filters by the global name `KotlinItem`, and the field is the
+    // Kotlin object itself, so `item.kotlin_describe()` is a direct call with no engine dispatch.
+    @Export var item: KotlinItem? = null
 
     var spawned = 0L
 
@@ -34,6 +37,17 @@ class Loadout : Node2D() {
     fun kotlin_set_icon(texture: Texture2D?) {
         icon = texture
     }
+
+    fun kotlin_item_describe(): String = item?.kotlin_describe() ?: "none"
+
+    fun kotlin_equip(next: KotlinItem?): String {
+        item = next
+        return kotlin_item_describe()
+    }
+
+    fun kotlin_item_back(): KotlinItem? = item
+
+    fun kotlin_hero_speed(hero: HeroBody): Double = hero.speed
 
     fun kotlin_state(): String =
         "script=Loadout icon=${icon?.instanceId ?: 0L} level=${level?.instanceId ?: 0L} " +

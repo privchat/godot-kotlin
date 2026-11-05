@@ -392,7 +392,8 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
     expected_errors = {
         # P3-2c — case B hands a Node2D to a `CharacterBody2D?` parameter on purpose; `Object::callv` reports the
         # refusal with an ERR_FAIL that is not debug-gated, so both variants print this one line.
-        "base_probe": [r"Error calling method from 'callv': 'Control\(hud_panel\.kt\)::kotlin_body_name': Cannot convert argument 1 from Object to Object"],
+        "base_probe": [r"Error calling method from 'callv': 'Control\(hud_panel\.kt\)::kotlin_body_name': Cannot convert argument 1 from Object to Object",
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_equip': Cannot convert argument 1 from Object to Object"],
         "phase1b": [r"Cannot get class 'NativeNode2D'", r"Class 'NativeNode2D' can only be instantiated by editor", r"Class type: 'NativeNode2D' is not instantiable"],
         "phase1c": [r"A script language with extension 'kt' is already registered"],
         "phase1f": [r"No loader found for resource: res://scripts/player\.kt", r"Error loading resource: 'res://scripts/player\.kt'"],
@@ -1193,6 +1194,18 @@ CASE_REFUSALS = [
      "    @Export var loop: MainLoop? = null\n"
      "}\n",
      "may be nullable"),
+    # P3-2e — a script class as an export type needs a global name and a Resource/Node engine base.
+    ("export-script-not-global",
+     "import godot.scripting.Node2D\n"
+     "class TmpExportScriptNotGlobal : Node2D() {\n"
+     "    @Export var hero: HeroBody? = null\n"
+     "}\n",
+     "names the script class `HeroBody`, which is not a `@GlobalClass`"),
+    ("export-script-object-base",
+     "class TmpExportScriptObjectBase : GodotScript() {\n"
+     "    @Export var store: SyntaxStore? = null\n"
+     "}\n",
+     "names the script class `SyntaxStore`, which derives from Object, which has no Inspector picker"),
     ("export-wrapped-not-null",
      "import godot.api.Texture2D\n"
      "class TmpExportWrappedNotNull : GodotScript() {\n"
@@ -3710,7 +3723,7 @@ RELEASE_ERROR_LINES = {
     "game_probe": 0,
     "scene_change_probe": 0,
     # P3-2c: the deliberate wrong-class `callv` in case B (Object::callv's ERR_FAIL_V_MSG, core/object/object.cpp).
-    "base_probe": 1,
+    "base_probe": 2,
     # Measured from logs/development/macos-release-product-debugger_probe.log, and the one line is case E's
     # `push_error`. Case F's `SCRIPT ERROR: Invalid call. Nonexistent function 'debug_throw (via call)'` is absent
     # from this variant and present in the debug one, because that wording is `GDScriptFunction::_get_call_error`'s
