@@ -524,6 +524,16 @@ func _ready() -> void:
 			% [SIDE_RIGHT, KEY_A, KEY_0, MOUSE_BUTTON_LEFT, Control.FOCUS_ALL, Control.PRESET_FULL_RECT, Node.PROCESS_MODE_ALWAYS,
 				ResourceLoader.CACHE_MODE_IGNORE, OK], "Y", "Kotlin's constants read %s" % consts)
 
+	# Y2 (P5-29): typed enums — bitfield operations and a typed property write, against GDScript's own constants.
+	var typed_label := Label.new()
+	add_child(typed_label)
+	var typed := str(store.call("api_typed_enums", typed_label.get_instance_id()))
+	print("API_ENUMS_TYPED=", typed)
+	_check(typed == "mask=%d has_left=true has_middle=false and=%d side=%d equal=true align_back=true"
+			% [MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT, MOUSE_BUTTON_MASK_RIGHT, SIDE_BOTTOM], "Y", "the typed enums read %s" % typed)
+	_check(typed_label.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT, "Y", "the typed write reached the engine as %d" % typed_label.horizontal_alignment)
+	typed_label.free()
+
 	# Z (P2-15): RID — the id Kotlin reads is the engine's for the same node, survives a Variant, and round-trips
 	# through a script method parameter and return.
 	var rid_text := str(store.call("api_rid"))

@@ -1036,7 +1036,7 @@ private fun gdVirtualOpenInExternalEditor(instance: GDExtensionClassInstancePtr?
         ?.map { it.toString() }.orEmpty()
     externalOpens++
     val result = if (command.isEmpty()) {
-        godot.api.OS.shellOpen(file)
+        godot.api.OS.shellOpen(file).value
     } else {
         val argv = command.map { it.replace("{file}", file).replace("{line}", line.toString()).replace("{col}", col.toString()) }
         if (godot.api.OS.createProcess(argv[0], argv.drop(1)) > 0L) 0L else 1L

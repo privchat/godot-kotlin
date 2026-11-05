@@ -355,15 +355,30 @@ fun renderEnum(enum: ApiEnum, objectName: String, indent: String): String = buil
         prefix = candidate
     }
     append(indent).append("/** `").append(enum.name).append("`").append(if (enum.isBitfield) " (bitfield)" else "")
-    append(" — engine values as `Long`, from the pinned ").append(apiVersion).append(" dump (P2-14). */\n")
-    append(indent).append("object ").append(objectName).append(" {\n")
+    append(" — a typed engine value from the pinned ").append(apiVersion).append(" dump (P2-14, typed since P5-29). ")
+    append("[value] is the engine integer. */\n")
+    append(indent).append("@kotlin.jvm.JvmInline\n")
+    append(indent).append("value class ").append(objectName).append("(val value: Long) {\n")
+    // The engine integer, as the `Long` printed before P5-29 and as GDScript prints an enum value.
+    append(indent).append("    override fun toString(): String = value.toString()\n")
+    if (enum.isBitfield) {
+        // Flags combine: `MouseButtonMask.LEFT or MouseButtonMask.RIGHT`, and `in` tests one.
+        append(indent).append("    infix fun or(other: ").append(objectName).append("): ").append(objectName)
+            .append(" = ").append(objectName).append("(value or other.value)\n")
+        append(indent).append("    infix fun and(other: ").append(objectName).append("): ").append(objectName)
+            .append(" = ").append(objectName).append("(value and other.value)\n")
+        append(indent).append("    operator fun contains(flag: ").append(objectName)
+            .append("): Boolean = (value and flag.value) == flag.value\n")
+    }
+    append(indent).append("    companion object {\n")
     val seen = HashSet<String>()
     for ((name, value) in enum.values) {
         var constant = name.removePrefix(prefix)
         if (constant.isEmpty() || !constant[0].isLetter() || constant in reservedKotlinNames) constant = name
         if (!seen.add(constant)) continue
-        append(indent).append("    const val ").append(constant).append(": Long = ").append(value).append("L\n")
+        append(indent).append("        val ").append(constant).append(" = ").append(objectName).append("(").append(value).append("L)\n")
     }
+    append(indent).append("    }\n")
     append(indent).append("}\n")
 }
 
@@ -613,6 +628,26 @@ fun camelCase(snake: String): String {
 
 fun isEnumLike(type: String): Boolean = type.startsWith("enum::") || type.startsWith("bitfield::")
 
+/**
+ * P5-29 — the Kotlin type an engine enum or bitfield is declared with: the value class [renderEnum] emits for it, or
+ * null when it has none (an enum of a class outside the generated surface), which keeps the engine's `Long`. The
+ * placement mirrors [emit]: a global enum is top-level (`Error` as `GodotError`, `Variant.Type` as `VariantType`), a
+ * generated class's enum is nested (`Control.FocusMode`), a hand-written base's enum is top-level `NodeProcessMode`.
+ */
+fun enumKotlinType(type: String): String? {
+    if (!isEnumLike(type)) return null
+    val name = type.substringAfter("::")
+    if (!name.contains('.')) return if (name == "Error") "GodotError" else name
+    val owner = name.substringBefore('.')
+    val inner = name.substringAfter('.')
+    return when {
+        owner == "Variant" -> "Variant$inner"
+        owner !in apiClasses -> null
+        owner in handWrittenWrappers -> owner + inner
+        else -> "$owner.$inner"
+    }
+}
+
 /** The Kotlin wrapper name for an engine class, or null when this binding has no wrapper for it yet. */
 fun wrapperName(type: String): String? =
     handWrittenWrappers[type] ?: type.takeIf { it in generatedWrappers && it !in apiSingletons }
@@ -714,7 +749,8 @@ fun kotlinDefault(type: String, literal: String?): String? = when {
     // leaves the parameter required, which is safe: the arity guard demands every declared argument anyway.
     type in apiMathTypes -> mathDefault(type, literal)
     // P2-6 — an enum/bitfield default is the engine's integer, as the dump writes it.
-    isEnumLike(type) && literal.matches(Regex("-?\\d+")) -> "${literal}L"
+    isEnumLike(type) && literal.matches(Regex("-?\\d+")) ->
+        enumKotlinType(type)?.let { "$it(${literal}L)" } ?: "${literal}L"
     // P2-7 — an empty Packed array and a literal NodePath.
     type in apiPackedTypes && literal == "$type()" -> "emptyList()"
     // P2-8 — a Variant parameter defaulted to nothing.
@@ -742,7 +778,7 @@ fun mathDefault(type: String, literal: String): String? {
 fun sArgFor(type: String, expression: String, nullable: Boolean): String = when {
     type in apiMathTypes -> "godot.binding.mathSArg($expression)"
     // P2-6 — an enum or bitfield crosses as the engine's int64, the shape its Variant has (`Variant::INT`).
-    isEnumLike(type) -> "SArg.Number($expression)"
+    isEnumLike(type) -> if (enumKotlinType(type) != null) "SArg.Number($expression.value)" else "SArg.Number($expression)"
     type in apiPackedTypes -> "godot.binding.packedSArg(${packedEnum(type)}, $expression)"
     type == "NodePath" -> "godot.binding.nodePathSArg($expression)"
     type == "Variant" -> "godot.binding.variantSArg($expression)"
@@ -763,7 +799,7 @@ fun kotlinParameterType(type: String, defaultLiteral: String?): String = apiScal
     ?: apiMathTypes[type]?.let { "godot.scripting.$type" }
     ?: apiPackedTypes[type]?.first ?: (if (type == "NodePath") "godot.scripting.NodePath" else null)
     ?: (if (type == "Variant") "Any?" else null) ?: (if (type == "RID") "godot.scripting.RID" else null)
-    ?: if (isEnumLike(type)) "Long" else if (defaultLiteral == "null") "${wrapperName(type)}?" else "${wrapperName(type)}"
+    ?: if (isEnumLike(type)) (enumKotlinType(type) ?: "Long") else if (defaultLiteral == "null") "${wrapperName(type)}?" else "${wrapperName(type)}"
 
 /**
  * P5-26 — an engine `Dictionary`, `Array` or `typedarray::X` answer, read through the same Variant path a `Variant`
@@ -781,7 +817,7 @@ fun isContainerResult(type: String): Boolean = type == "Dictionary" || type == "
 /** The Kotlin type a return value or property is declared with. Objects are nullable; the dump promises less. */
 fun kotlinResultType(type: String): String? =
     apiScalarToKotlin[type] ?: apiMathTypes[type]?.let { "godot.scripting.$type" }
-        ?: (if (isEnumLike(type)) "Long" else null) ?: apiPackedTypes[type]?.first
+        ?: (if (isEnumLike(type)) (enumKotlinType(type) ?: "Long") else null) ?: apiPackedTypes[type]?.first
         ?: (if (type == "NodePath") "godot.scripting.NodePath" else null) ?: (if (type == "Variant") "Any?" else null)
         ?: (if (type == "RID") "godot.scripting.RID" else null)
         ?: (if (type == "Dictionary") "Map<Any?, Any?>" else null)
@@ -943,7 +979,10 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                 setter = found
                 coveredAccessors[property.setter] = property.name
             }
-            val generated = GenProperty(receiver, kotlinName, property.type, getter, setter)
+            // P5-29 — the dump states an enum property as `int` and its getter as `enum::X`; the property takes the
+            // getter's (typed) enum, so `event.keycode = Key.A` is checked by the compiler.
+            val engineType = getter.second.returnType?.takeIf { property.type == "int" && isEnumLike(it) } ?: property.type
+            val generated = GenProperty(receiver, kotlinName, engineType, getter, setter)
             properties.add(generated)
             coveredAccessors[property.getter] = property.name
             propertiesGenerated++
@@ -1189,7 +1228,9 @@ fun callExpression(triple: String, writers: List<String>, returnType: String?, o
             if (reader.startsWith("packed")) "EngineCall.$reader($arguments)"
             else "EngineCall.packedMath(${mathKindOf(reader)}, $arguments).map { it as godot.scripting.$reader }"
         }
-        else -> if (isEnumLike(returnType)) "EngineCall.long($arguments)" else objectReturn(arguments, returnType)
+        else -> if (isEnumLike(returnType)) {
+            enumKotlinType(returnType)?.let { "$it(EngineCall.long($arguments))" } ?: "EngineCall.long($arguments)"
+        } else objectReturn(arguments, returnType)
     }
 }
 

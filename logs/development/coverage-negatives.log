@@ -1,4 +1,4 @@
-edited-source: the generated sources on disk digest to 156b150649f7fc1a14ecbb0d71d85d9f63422cd5944473afad04e7d9d11a4fb5 but the report recorded 670434c0e680c67893edb462a638658bd2516f364918735364cecb073e632b00
+edited-source: the generated sources on disk digest to 02323d0762125cba7a1075adee115f49114bb85136083639cfa0196c6a6ac699 but the report recorded c458013a308420aa44b3be1aafc1e9328d0dba437daeb11aa522005523b9d8d9
 inflated-total: totals.methodsGenerated is 1726 but the per-class summaries add to 1725
 dropped-member: the classes list 4004 member(s) but totals.membersListed says 4005
 malformed: verify-coverage/malformed: logs/development/api-coverage.json is not valid JSON (Expecting ':' delimiter: line 10 column 13 (char 919))

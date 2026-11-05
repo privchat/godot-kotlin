@@ -30,7 +30,7 @@ class LifecycleStore : Node2D() {
         val key = event.asInputEventKeyOrNull() ?: return
         if (key.pressed) {
             inputs += 1L
-            lastKey = key.keycode
+            lastKey = key.keycode.value
         }
     }
 

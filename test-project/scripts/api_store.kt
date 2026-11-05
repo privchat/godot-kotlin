@@ -107,7 +107,7 @@ class ApiStore : Node2D() {
         timer.waitTime = seconds
         timer.oneShot = one_shot
         timer.autostart = true
-        timer.processCallback = callback
+        timer.processCallback = Timer.TimerProcessCallback(callback)
         // The three bools are read *before* the start/stop pair, because `Timer::stop()` writes
         // `autostart = false` ([scene/main/timer.cpp:129-133](file:///Users/brian/projects/MMORPG/godot/scene/main/timer.cpp#L129)) —
         // the engine's own rule, which the first api_probe run mistook for a channel disagreement. The post-`stop()`
@@ -234,7 +234,7 @@ class ApiStore : Node2D() {
         val panel = Godot.instantiate("Control").asControl()
         panel.name = "ProbePackedPanel"
         addChild(panel)
-        panel.setFocusNeighbor(0L, godot.scripting.NodePath("../ProbeEnumPanel"))
+        panel.setFocusNeighbor(Side.LEFT, godot.scripting.NodePath("../ProbeEnumPanel"))
         val label = Godot.instantiate("Label").asLabel()
         label.name = "ProbePackedLabel"
         addChild(label)
@@ -245,7 +245,7 @@ class ApiStore : Node2D() {
         theme.setColor(StringName("outline_color"), StringName("Label"), godot.scripting.Color(0.0, 1.0, 0.0))
         val colors = theme.getColorList("Label").sorted()
         themeRef.release()
-        return "neighbor=" + panel.getFocusNeighbor(0L) + " path_ends=" + panel.getPath().path.endsWith("/ProbePackedPanel") +
+        return "neighbor=" + panel.getFocusNeighbor(Side.LEFT) + " path_ends=" + panel.getPath().path.endsWith("/ProbePackedPanel") +
             " has=" + hasNode(godot.scripting.NodePath("ProbeEnumPanel")) + " tabs=" + label.tabStops +
             " colors=" + colors
     }
@@ -268,7 +268,7 @@ class ApiStore : Node2D() {
         val self = (holder.getMeta(StringName("o")) as? godot.scripting.GodotObject)?.instanceId == holder.instanceId
         val missing = holder.getMeta(StringName("absent"), "fallback")
         val id = Resource.generateSceneUniqueId()
-        val mid = Tween.interpolateValue(0.0, 10.0, 0.5, 1.0, 0L, 0L)
+        val mid = Tween.interpolateValue(0.0, 10.0, 0.5, 1.0, Tween.TransitionType.LINEAR, Tween.EaseType.IN)
         return read + " self=" + self + " missing=" + missing + " uid_len=" + id.length + " tween=" + mid
     }
 
@@ -306,11 +306,22 @@ class ApiStore : Node2D() {
     }
 
     /** P2-14 — generated enum constants, whose values the driver compares with GDScript's own names. */
+    // P5-29 — typed engine enums: a bitfield combines and tests flags, a value class compares by value, and a typed
+    // property write is what the engine reads back.
+    fun api_typed_enums(labelId: Long): String {
+        val both = MouseButtonMask.LEFT or MouseButtonMask.RIGHT
+        val label = godot.scripting.GodotObject.wrap(labelId).asLabel()
+        label.horizontalAlignment = HorizontalAlignment.RIGHT
+        return "mask=${both.value} has_left=${MouseButtonMask.LEFT in both} has_middle=${MouseButtonMask.MIDDLE in both} " +
+            "and=${(both and MouseButtonMask.RIGHT).value} side=${Side.BOTTOM} equal=${Side.BOTTOM == Side(3L)} " +
+            "align_back=${label.horizontalAlignment == HorizontalAlignment.RIGHT}"
+    }
+
     fun api_enum_constants(): String =
         "side_right=" + Side.RIGHT + " key_a=" + Key.A + " key_0=" + Key.KEY_0 + " mouse_left=" + MouseButton.LEFT +
             " focus_all=" + Control.FocusMode.ALL + " preset_full=" + Control.LayoutPreset.FULL_RECT +
             " process_always=" + NodeProcessMode.ALWAYS + " cache_ignore=" + ResourceLoader.CacheMode.IGNORE +
-            " error_ok=" + GodotError.OK + " ok_is_zero=" + (GodotError.OK == 0L) +
+            " error_ok=" + GodotError.OK + " ok_is_zero=" + (GodotError.OK.value == 0L) +
             " kotlin_error=" + (runCatching { throw Error("still kotlin.Error") }.exceptionOrNull()?.message)
 
     /** P2-15 — an RID from a generated getter, through a Variant (meta) round trip, and as a script parameter/return. */
@@ -332,13 +343,13 @@ class ApiStore : Node2D() {
         addChild(label)
         label.text = text
         label.uppercase = false
-        label.horizontalAlignment = alignment
+        label.horizontalAlignment = HorizontalAlignment(alignment)
         label.visibleRatio = 0.25
         label.clipText = true
         // Control's property, reached through a Label wrapper: the inheritance the generator emitted as a Kotlin
         // class chain rather than as a second copy of the member.
         label.tooltipText = "hover"
-        label.focusMode = 2L
+        label.focusMode = Control.FocusMode.ALL
         return "text=" + label.text + " align=" + label.horizontalAlignment +
             " ratio=" + label.visibleRatio + " clip=" + label.clipText +
             " tip=" + label.tooltipText + " focus=" + label.focusMode +
@@ -350,8 +361,8 @@ class ApiStore : Node2D() {
         val panel = Godot.instantiate("Panel").asControl()
         panel.name = "ProbePanel"
         addChild(panel)
-        panel.mouseFilter = filter
-        panel.mouseDefaultCursorShape = cursor
+        panel.mouseFilter = Control.MouseFilter(filter)
+        panel.mouseDefaultCursorShape = Control.CursorShape(cursor)
         panel.clipContents = true
         panel.tooltipText = "panel"
         panel.addThemeFontSizeOverride(StringName("font_size"), 22L)

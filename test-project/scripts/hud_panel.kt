@@ -32,7 +32,7 @@ class HudPanel : Control() {
         val button = event.asInputEventMouseButtonOrNull() ?: return
         if (button.pressed) {
             clicks += 1L
-            lastButton = button.buttonIndex
+            lastButton = button.buttonIndex.value
         }
     }
 

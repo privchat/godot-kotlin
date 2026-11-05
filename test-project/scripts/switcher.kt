@@ -24,7 +24,7 @@ class Switcher : Node2D() {
         val tree = getTree() ?: return -2L
         val error = tree.changeSceneToPacked(loaded.asPackedScene())
         loaded.release()
-        return error
+        return error.value
     }
 
     fun kotlin_state(): String = "script=Switcher role=$role ready=$readyCount"

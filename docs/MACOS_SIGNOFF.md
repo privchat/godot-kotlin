@@ -13,15 +13,15 @@
 | 1.2 | 类覆盖：Object/RefCounted/Node/Resource/Control | 部分 | `desktop:api_probe` 双通道逐格；`verify-coverage` 97 类/1618 方法/611 属性 | 生成面 97 类，其余 ClassDB 类未生成（经 `GodotObject` 通用调用） |
 | 1.3 | 2D/3D 节点与变换类型 | 部分 | `desktop:game_probe` A–C、J；`creation_smoke` | 同 1.2：仅生成面内的 2D/3D 类 |
 | 1.4 | 数学/内置结构体 | 部分 | `desktop:math_probe`（16 种结构体全通道）；P2-4 生成面参数/返回；P2-7/P2-15 Packed/NodePath/RID | 数学结构体作**参数默认值**仍拒绝 |
-| 1.5 | 动画 | 部分 | `desktop:game_probe` F；`demo.py check` | `AnimatedSprite2D`/`AnimationTree` 未生成 |
-| 1.6 | 物理 | 部分 | `desktop:game_probe` A–C、J；`demo.py check` | `PhysicsDirectSpaceState` 射线/形状查询未生成 |
+| 1.5 | 动画 | 部分 | `game_probe` F；`query_probe`（P5-26 AnimatedSprite2D）；`demo.py check` | `AnimationTree` 状态机行为未实测 |
+| 1.6 | 物理 | 部分 | `game_probe` A–C、J；`query_probe`（P5-26 射线查询）；`demo.py check` | 形状/点/3D 查询未实测 |
 | 1.7 | 音频 | 完整 | `desktop:game_probe` G；`demo.py check` 命中音效 |  |
 | 1.8 | 输入 | 完整 | `desktop:game_probe` E/H/K；`base_probe` B；`lifecycle_probe` |  |
 | 1.9 | 文件与资源 | 完整 | `desktop:game_probe` D/L（P5-5 FileAccess/DirAccess）；`base_probe` D |  |
 | 1.10 | 容器 API | 完整 | `desktop:array_probe`、`object_list_probe` |  |
 | 1.11 | 容器扩展 | 完整 | `desktop:array_probe`；`base_probe` F（P5-9 包装类/脚本类容器参数） |  |
-| 1.12 | 枚举 | 部分 | `desktop:base_probe` H（P5-14 脚本 enum class）；`api_probe` 引擎枚举属性 | 引擎 API 的枚举参数仍是 `Long` |
-| 1.13 | StringName / Callable / Signal 类型 | 部分 | `desktop:callable_probe`、`boundary_probe` | `Callable`/`StringName` 作容器元素与 `@Export` 未支持；引擎 `Signal` 作值未开始 |
+| 1.12 | 枚举 | 部分 | `base_probe` H（P5-14 脚本 enum class）；`api_probe` Y/Y2（P5-29 引擎枚举强类型）；`p5-29-raw-long-refused.log` 编译期负例 | 生成面外类的枚举仍为 `Long` |
+| 1.13 | StringName / Callable / Signal 类型 | 部分 | `callable_probe`、`boundary_probe`；`base_probe` H（P5-27 StringName 导出、P5-28 StringName 容器） | `Callable` 作容器元素与导出（`@export_tool_button`）未支持；引擎 `Signal` 作值未开始 |
 | 1.14 | 单例 | 部分 | `desktop:api_probe` X、`game_probe` K | 其余单例（RenderingServer/PhysicsServer 等）未生成 |
 | 1.15 | 虚方法/override | 部分 | `desktop:lifecycle_probe`（P5-17）；`base_probe` B | 按名分发覆盖全部虚方法，逐个实测的只有生命周期/输入/`_notification`/`_draw`/`_gui_input` |
 | 1.16 | 覆盖率与不支持原因报告 | 完整 | `dev.py verify-coverage`（逐成员拒绝原因） |  |
