@@ -835,6 +835,7 @@ func _gui_phase() -> void:
 	await _gui_connect(edited)
 	await _gui_resource_picker(edited)
 	await _gui_node_picker(edited)
+	await _gui_array_rows(edited)
 	get_editor_interface().mark_scene_as_unsaved()
 	_check(get_editor_interface().save_scene() == OK, "saving the GUI scene failed")
 	# Close the tab: dev.py deletes the scene afterwards, and a layout whose current scene is gone makes the next
@@ -857,6 +858,7 @@ func _gui_connect(edited: Node) -> void:
 		_check(await _click_dock_tab(dock), "clicking the Node tab did not show the Connections dock")
 	await _frames(10)
 	var tree := _find_tree(dock)
+	await _until(func(): return _tree_find(tree, func(item): return item.get_text(0).begins_with("kotlin_damaged")) != null)
 	var signal_item := _tree_find(tree, func(item): return item.get_text(0).begins_with("kotlin_damaged"))
 	_check(signal_item != null, "the Connections dock does not list kotlin_damaged: %s" % str(_tree_items(tree.get_root(), []).map(func(i): return i.get_text(0))))
 	if signal_item == null:
@@ -1024,6 +1026,7 @@ func _gui_node_picker(edited: Node) -> void:
 	if dialog == null:
 		return
 	var tree := _find_tree(dialog)
+	await _until(func(): return _tree_find(tree, func(item): return item.get_text(0) == "Rider") != null)
 	var offered := _tree_items(tree.get_root(), []).filter(func(i): return i.is_selectable(0)).map(func(i): return i.get_text(0))
 	print("EDITOR_GUI node picker offers ", offered)
 	_check(offered == ["Rider"], "the node picker for CharacterBody2D offers %s" % str(offered))
@@ -1035,6 +1038,100 @@ func _gui_node_picker(edited: Node) -> void:
 	await _gui_click(dialog.get_ok_button())
 	await _frames(10)
 	_check(loadout.get("body") == edited.get_node("Rider"), "the node picker did not assign Rider: %s" % str(loadout.get("body")))
+
+# P5-23 — the Inspector's array editor on `squad: List<CharacterBody2D?>`: expand it, "Add Element" (the engine puts a
+# null in the new row, which a nullable-element container accepts), then the row's own node picker fills it.
+# Poll (bounded) until `ready` answers true: a dock or dialog fills its tree a few frames after it is shown.
+func _until(ready: Callable, frames := 120) -> bool:
+	for i in frames:
+		if ready.call():
+			return true
+		await get_tree().process_frame
+	return ready.call()
+
+func _buttons(root: Node) -> Array:
+	return root.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree())
+
+func _gui_array_rows(edited: Node) -> void:
+	var loadout := edited.get_node("Loadout")
+	var property := _inspector_property("squad")
+	_check(property != null, "the Inspector has no `squad` property for loadout.kt")
+	if property == null:
+		return
+	get_editor_interface().get_inspector().ensure_control_visible(property)
+	await _frames(5)
+	var labels := _buttons(property).map(func(b): return b.text)
+	print("EDITOR_GUI squad buttons before expand: ", labels)
+	var toggle: Button = null
+	for b in _buttons(property):
+		if b.text.begins_with("Array["):
+			toggle = b
+	_check(toggle != null, "the squad property shows no Array[...] button: %s" % str(labels))
+	if toggle == null:
+		return
+	await _gui_click(toggle)
+	# The Inspector rebuilds a property's editor when it unfolds, so the editor is looked up again each time.
+	var find_add := func() -> Button:
+		var current := _inspector_property("squad")
+		if current == null:
+			return null
+		for b in _buttons(current):
+			if b.text == "Add Element":
+				return b
+		return null
+	await _until(func(): return find_add.call() != null)
+	property = _inspector_property("squad")
+	var add: Button = find_add.call()
+	_check(add != null, "expanding the squad array shows no Add Element: %s" % str(_buttons(property).map(func(b): return b.text)))
+	if add == null:
+		return
+	get_editor_interface().get_inspector().ensure_control_visible(add)
+	await _frames(5)
+	await _gui_click(add)
+	await _until(func(): return loadout.get("squad") is Array and loadout.get("squad").size() == 1)
+	var after_add = loadout.get("squad")
+	print("EDITOR_GUI squad after Add Element: ", after_add)
+	_check(after_add is Array and after_add.size() == 1 and after_add[0] == null, "Add Element did not store one empty slot: %s" % str(after_add))
+	var find_assign := func() -> Button:
+		var current := _inspector_property("squad")
+		if current == null:
+			return null
+		for b in _buttons(current):
+			if b.text.contains("Assign"):
+				return b
+		return null
+	await _until(func(): return find_assign.call() != null)
+	property = _inspector_property("squad")
+	var assign: Button = find_assign.call()
+	_check(assign != null, "the new row has no Assign button: %s" % str(_buttons(property).map(func(b): return b.text)))
+	if assign == null:
+		return
+	get_editor_interface().get_inspector().ensure_control_visible(assign)
+	await _frames(5)
+	await _gui_click(assign)
+	await _frames(10)
+	var dialog := _find_class(get_editor_interface().get_base_control(), "SceneTreeDialog", true) as ConfirmationDialog
+	_check(dialog != null, "the row's Assign click did not open the node picker")
+	if dialog == null:
+		return
+	var tree := _find_tree(dialog)
+	await _until(func(): return _tree_find(tree, func(item): return item.get_text(0) == "Rider") != null)
+	var rider_item := _tree_find(tree, func(item): return item.get_text(0) == "Rider")
+	_check(rider_item != null and await _select_tree_item(tree, rider_item), "the row's node picker did not select Rider")
+	_shot_window(dialog, "editor-gui-array-row.png")
+	await _gui_click(dialog.get_ok_button())
+	await _frames(10)
+	var filled = loadout.get("squad")
+	print("EDITOR_GUI squad after Assign: ", filled)
+	_check(filled is Array and filled.size() == 1 and filled[0] == edited.get_node("Rider"), "the row was not filled with Rider: %s" % str(filled))
+	var history := get_undo_redo().get_history_undo_redo(get_undo_redo().get_object_history_id(edited))
+	history.undo()
+	# The editor may merge "Add Element" and the assignment into one step on this array; either prior state is right.
+	var undone = loadout.get("squad")
+	print("EDITOR_GUI squad after undo: ", undone)
+	_check(undone == [] or (undone.size() == 1 and undone[0] == null), "undo did not return to a prior state: %s" % str(undone))
+	history.redo()
+	_check(loadout.get("squad").size() == 1 and loadout.get("squad")[0] == edited.get_node("Rider"), "redo did not refill the row")
 
 func _gui_done() -> void:
 	print("EDITOR_GUI_RESULT failures=", failures)

@@ -953,6 +953,12 @@ class ParsedProperty(
      * ever would.
      */
     val customAccessors: Boolean = false,
+    /**
+     * P5-23 — a node container declared with nullable elements (`List<CharacterBody2D?>`, `Map<String, Node?>`):
+     * an empty slot — the null the Inspector puts in a newly added row — is a Kotlin `null` element instead of a
+     * refused write. [type] holds the container with the element's `?` removed, so every existing check applies.
+     */
+    val elementNullable: Boolean = false,
 )
 
 /**
@@ -4596,7 +4602,23 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
     val range = readExportRange(c, export)
     if (c.failed) return null
     val nullable = declared.endsWith("?")
-    val type = declared.removeSuffix("?")
+    val rawType = declared.removeSuffix("?")
+    // P5-23 — `List<W?>` / `Map<String, W?>` for a Node element: the element's `?` becomes a flag and the container
+    // is checked from here on exactly as its non-null spelling.
+    val elementNullable = (rawType.startsWith("List<") || rawType.startsWith("Map<")) &&
+        containerElementType(rawType).endsWith("?")
+    val type = if (elementNullable) rawType.replace("?>", ">") else rawType
+    if (elementNullable) {
+        val element = containerElementType(type)
+        if (element != "Node" && element != "Node2D" && !isNodeWrapperElement(element)) {
+            c.failAt(
+                nameToken,
+                "`@Export …: $declared` — only a container of a Node class may declare nullable elements (an empty " +
+                    "Inspector slot is a null node); a value or resource element has no absent value this table can hold",
+            )
+            return null
+        }
+    }
     if (type in scriptClassIndex && !isScriptExport(type)) {
         val ref = scriptClassIndex.getValue(type)
         c.failAt(
@@ -4678,7 +4700,7 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
     }
     return ParsedProperty(
         name, type, literal, range.takeIf { it.isNotEmpty() }, writable, declarationEnd = declarationEnd,
-        customAccessors = accessors,
+        customAccessors = accessors, elementNullable = elementNullable,
     )
 }
 
@@ -5212,7 +5234,7 @@ fun ParsedProperty.ownedBy(
 ): ParsedProperty =
     ParsedProperty(
         name, type, literal, range, writable, open, overrides, final, owner, fileName, line, declarationEnd,
-        customAccessors,
+        customAccessors, elementNullable,
     )
 
 /**
@@ -5506,11 +5528,13 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
         isScriptEnum(property.type) -> "IntValue($field.ordinal.toLong())"
         isObjectExport(property.type) -> "ObjectValue($field?.instanceId ?: 0L)"
         property.type.startsWith("List<") -> {
-            val reader = if (isObjectElement(element)) "ObjectValue(it.instanceId)" else "${elementValueClass(element)}(it)"
+            val reader = if (property.elementNullable) "ObjectValue(it?.instanceId ?: 0L)"
+                else if (isObjectElement(element)) "ObjectValue(it.instanceId)" else "${elementValueClass(element)}(it)"
             "ArrayValue($field.map { $reader }, ${elementBuiltinConstant(element)}.toLong(), \"${if (isObjectElement(element)) element else ""}\")"
         }
         else -> {
-            val reader = if (isObjectElement(element)) "ObjectValue(it.value.instanceId)" else "${elementValueClass(element)}(it.value)"
+            val reader = if (property.elementNullable) "ObjectValue(it.value?.instanceId ?: 0L)"
+                else if (isObjectElement(element)) "ObjectValue(it.value.instanceId)" else "${elementValueClass(element)}(it.value)"
             "DictionaryValue($field.mapValues { $reader }, ${elementBuiltinConstant(element)}.toLong(), \"${if (isObjectElement(element)) element else ""}\")"
         }
     }
@@ -5563,6 +5587,19 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
         property.type in objectExportTypes -> listOf(
             "    val id = (value as? ObjectValue)?.instanceId ?: return false",
             "    $field = if (id == 0L) null else ${referenceConstructor(property.type, "id")}",
+            "    return true",
+        )
+        // P5-23 — nullable node elements: an empty slot (id 0) is a Kotlin null; every live element is class-checked.
+        property.elementNullable && property.type.startsWith("List<") -> listOf(
+            "    val ids = (value as? ArrayValue)?.objects() ?: return false",
+            "    if (ids.any { it != 0L && !NodeAccess.isClassOf(it, \"$element\") }) return false",
+            "    $field = ids.map { if (it == 0L) null else ${referenceConstructor(element, "it")} }",
+            "    return true",
+        )
+        property.elementNullable -> listOf(
+            "    val values = (value as? DictionaryValue)?.objectMap() ?: return false",
+            "    if (values.values.any { it != 0L && !NodeAccess.isClassOf(it, \"$element\") }) return false",
+            "    $field = values.mapValues { if (it.value == 0L) null else ${referenceConstructor(element, "it.value")} }",
             "    return true",
         )
         property.type.startsWith("List<") && isNodeWrapperElement(element) -> listOf(
@@ -5968,6 +6005,9 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         }
         if (shape.elementBuiltin.isNotEmpty()) {
             line("            elementBuiltin = ${shape.elementBuiltin},")
+        }
+        if (property.elementNullable) {
+            line("            elementNullable = true,")
         }
         if (shape.elementClass.isNotEmpty()) {
             line("            elementClass = \"${shape.elementClass}\",")

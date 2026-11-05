@@ -239,6 +239,18 @@ func _group_typed_exports() -> void:
 	# The same rule every object-container export has (List<Node> included): an empty slot is refused, not stored.
 	loadout.set("riders", [body, null])
 	_check(loadout.call("kotlin_riders") == "Rider:7", "F", "a null slot was accepted into List<CharacterBody2D>: %s" % loadout.call("kotlin_riders"))
+	# P5-23 — declared nullable elements: the empty slot is kept as a Kotlin null, a wrong class is still refused.
+	var squad_info := _prop(loadout, "squad")
+	_check(squad_info.get("hint_string") == "24/34:CharacterBody2D", "F", "squad metadata %s" % str(squad_info))
+	loadout.set("squad", [body, null])
+	_check(loadout.call("kotlin_squad") == "Rider,<empty>", "F", "Kotlin read the squad as %s" % loadout.call("kotlin_squad"))
+	var squad_back: Array = loadout.get("squad")
+	_check(squad_back.size() == 2 and squad_back[0] == body and squad_back[1] == null and squad_back.is_typed(), "F",
+		"the squad read back as %s" % str(squad_back))
+	loadout.set("squad", [null, stray])
+	_check(loadout.call("kotlin_squad") == "Rider,<empty>", "F", "a Node2D was accepted into List<CharacterBody2D?>: %s" % loadout.call("kotlin_squad"))
+	loadout.set("posts", {"a": null, "b": stray})
+	_check(loadout.call("kotlin_posts") == "a=<empty>,b=" + str(stray.name), "F", "Kotlin read the posts as %s" % loadout.call("kotlin_posts"))
 	var zone := Area2D.new()
 	zone.name = "Gate"
 	add_child(zone)
@@ -354,6 +366,7 @@ func _group_typed_exports() -> void:
 	gate.owner = root
 	gate.monitoring = false
 	copy.set("riders", [rider])
+	copy.set("squad", [null, rider])
 	copy.set("zones", {"gate": gate})
 	var packed := PackedScene.new()
 	_check(packed.pack(root) == OK, "F", "packing failed")
@@ -366,6 +379,8 @@ func _group_typed_exports() -> void:
 	print("BASE_F reloaded ", again.call("kotlin_state"))
 	_check(again.get("icon") is Texture2D and int(again.call("kotlin_icon_width")) == 48, "F", "the icon did not reload")
 	_check(again.call("kotlin_body_name") == "Rider" and again.get("body") == reloaded.get_node("Rider"), "F", "the body did not reload")
+	_check(again.call("kotlin_squad") == "<empty>,Rider" and again.get("squad")[1] == reloaded.get_node("Rider"), "F",
+		"the squad reloaded as %s" % again.call("kotlin_squad"))
 	_check(again.call("kotlin_riders") == "Rider:0" and again.get("riders")[0] == reloaded.get_node("Rider"), "F",
 		"the riders reloaded as %s" % again.call("kotlin_riders"))
 	_check(again.call("kotlin_zones") == "gate=Gate:false" and again.get("zones")["gate"] == reloaded.get_node("Gate"), "F",

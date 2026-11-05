@@ -32,6 +32,9 @@ class Loadout : Node2D() {
     @Export var zones: Map<String, Area2D> = mapOf()
     // P5-14 — a script enum class as an export: INT with the Inspector drop-down `IDLE:0,GUARD:1,CHARGE:2`.
     @Export var stance: Stance = Stance.GUARD
+    // P5-23 — nullable node elements: an empty slot (what the Inspector's "Add Element" creates) is a Kotlin null.
+    @Export var squad: List<CharacterBody2D?> = listOf()
+    @Export var posts: Map<String, Node?> = mapOf()
 
     var spawned = 0L
 
@@ -119,6 +122,11 @@ class Loadout : Node2D() {
         zones.entries.sortedBy { it.key }.joinToString(",") { it.key + "=" + it.value.name + ":" + it.value.monitoring }
 
     fun kotlin_stance(): String = stance.name
+
+    fun kotlin_squad(): String = squad.joinToString(",") { it?.name ?: "<empty>" }
+
+    fun kotlin_posts(): String =
+        posts.entries.sortedBy { it.key }.joinToString(",") { it.key + "=" + (it.value?.name ?: "<empty>") }
 
     // P5-14 — as a parameter (with and without a default) and as a return: the entry's ordinal on the engine side.
     fun kotlin_next_stance(from: Stance, step: Long = 1): Stance =

@@ -1309,6 +1309,13 @@ CASE_REFUSALS = [
      "    @Export var icons: List<Texture2D> = listOf()\n"
      "}\n",
      "a container of a Resource class is not exportable yet"),
+    # P5-23 — nullable elements only for a container of a Node class.
+    ("export-resource-container-nullable",
+     "import godot.api.Texture2D\n"
+     "class TmpExportResourceContainerNullable : Node2D() {\n"
+     "    @Export var icons: List<Texture2D?> = listOf()\n"
+     "}\n",
+     "only a container of a Node class may declare nullable elements"),
     ("export-node-container-on-object",
      "import godot.api.CharacterBody2D\n"
      "class TmpExportNodeContainerOnObject : GodotScript() {\n"
@@ -3982,7 +3989,7 @@ def verify_editor_gui():
                 r"(?:SCRIPT )?ERROR:|EDITOR_PLACEHOLDER_FAIL|Leaked instance", output):
             raise RuntimeError("editor-gui: see logs/development/editor-gui.log")
         for shot, least in (("editor-gui-connect.png", 20000), ("editor-gui-picker.png", 3000),
-                            ("editor-gui-node-picker.png", 10000)):
+                            ("editor-gui-node-picker.png", 10000), ("editor-gui-array-row.png", 10000)):
             path = LOGS / shot
             if not path.exists() or path.stat().st_size < least:
                 raise RuntimeError(f"editor-gui: no screenshot {shot}")

@@ -563,6 +563,16 @@
       "tmp_export_resource_container.kt"
     ]
   },
+  "export-resource-container-nullable": {
+    "file": "tmp_export_resource_container_nullable.kt",
+    "line": 9,
+    "phrase": "only a container of a Node class may declare nullable elements",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_resource_container_nullable.kt"
+    ]
+  },
   "export-node-container-on-object": {
     "file": "tmp_export_node_container_on_object.kt",
     "line": 9,

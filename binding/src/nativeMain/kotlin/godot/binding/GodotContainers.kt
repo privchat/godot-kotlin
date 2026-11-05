@@ -670,6 +670,34 @@ internal object ContainerRules {
         return found
     }
 
+    /**
+     * P5-23 — [memberIds] for a container declared with nullable node elements: an empty slot answers 0, every live
+     * element must still be a member. A dead element is still a refusal (`obj_gone`), never a null.
+     */
+    fun nullableMemberIds(items: List<CValue>, isMember: (Long) -> Boolean): List<Long>? {
+        val out = ArrayList<Long>(items.size)
+        for (item in items) {
+            out.add(
+                when (item) {
+                    is CValue.Nil -> 0L
+                    is CValue.Instance -> if (isMember(item.value)) item.value else return null
+                    else -> return null
+                },
+            )
+        }
+        return out
+    }
+
+    /** [nullableMemberIds] for a dictionary's values, keyed by the text key [readDictionary] insisted on. */
+    fun nullableMemberValues(pairs: List<Pair<CValue, CValue>>, isMember: (Long) -> Boolean): Map<String, Long>? {
+        val out = LinkedHashMap<String, Long>(pairs.size)
+        for ((key, value) in pairs) {
+            val name = (key as? CValue.Text)?.value ?: return null
+            out[name] = nullableMemberIds(listOf(value), isMember)?.get(0) ?: return null
+        }
+        return out
+    }
+
     /** [memberIds] for a dictionary's values. */
     fun memberValues(pairs: List<Pair<CValue, CValue>>, isMember: (Long) -> Boolean): Map<String, Long>? {
         val found = idMap(pairs) ?: return null
@@ -746,8 +774,12 @@ internal fun containerElement(slot: VariantSlot): CValue? = when (variantTypeOf(
     }
     GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_STRING_NAME ->
         variantText(slot.pointer)?.let { CValue.Text(it) }
+    // P5-23 — an empty slot (a NIL, or an OBJECT Variant holding no object) reads as [CValue.Nil]. Every existing
+    // rule refuses it exactly as it refused the failed walk before; only the nullable-element rules accept it.
+    GDEXTENSION_VARIANT_TYPE_NIL -> CValue.Nil
     GDEXTENSION_VARIANT_TYPE_OBJECT ->
-        liveObjectId(slot.pointer)?.let { CValue.Instance(it) }
+        if (Gd.variantGetObjectInstanceId?.invoke(slot.pointer)?.toLong() == 0L) CValue.Nil
+        else liveObjectId(slot.pointer)?.let { CValue.Instance(it) }
     // P2-7 — the element of a Packed vector/colour array is a math struct; read it through the P2-1 codec.
     else -> variantTypeOf(slot.pointer)?.let { MathKind.of(it) }?.let { kind -> readMathPropValue(slot.pointer, kind) }
         ?.let { CValue.Prop(it) }

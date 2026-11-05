@@ -74,6 +74,8 @@ internal class ScriptProperty(
     val className: String = "",
     val elementBuiltin: Long = 0,
     val elementClass: String = "",
+    /** P5-23 — the declared node elements are nullable: an empty slot is accepted as a null element. */
+    val elementNullable: Boolean = false,
     /**
      * P3-2d/P3-2e — the *engine* class an incoming object is tested against. Defaults to [className]; a script-class
      * export publishes its global name (`KotlinItem`) as [className], which `ClassDB` does not know, so the generator
@@ -305,7 +307,8 @@ internal fun PropValue.toContainerElement(): CValue? = when (this) {
     is FloatValue -> CValue.Decimal(value)
     is StringValue -> CValue.Text(value)
     is BoolValue -> CValue.Flag(value)
-    is ObjectValue -> CValue.Instance(instanceId)
+    // P5-23 — id 0 is an empty slot of a nullable-element container; it goes back to the engine as a NIL element.
+    is ObjectValue -> if (instanceId == 0L) CValue.Nil else CValue.Instance(instanceId)
     else -> null
 }
 
@@ -360,8 +363,9 @@ private fun readArrayProperty(
         GDEXTENSION_VARIANT_TYPE_FLOAT.toLong() -> ContainerRules.doubles(items)?.map { FloatValue(it) }
         GDEXTENSION_VARIANT_TYPE_BOOL.toLong() -> ContainerRules.booleans(items)?.map { BoolValue(it) }
         GDEXTENSION_VARIANT_TYPE_STRING.toLong() -> ContainerRules.texts(items)?.map { StringValue(it) }
-        GDEXTENSION_VARIANT_TYPE_OBJECT.toLong() -> ContainerRules
-            .memberIds(items) { id -> NodeAccess.isClassOf(id, property.elementClass) }
+        GDEXTENSION_VARIANT_TYPE_OBJECT.toLong() -> (if (property.elementNullable) ContainerRules
+            .nullableMemberIds(items) { id -> NodeAccess.isClassOf(id, property.elementClass) }
+            else ContainerRules.memberIds(items) { id -> NodeAccess.isClassOf(id, property.elementClass) })
             ?.map { ObjectValue(it) }
         else -> null
     } ?: return null
@@ -381,8 +385,9 @@ private fun readDictionaryProperty(
         GDEXTENSION_VARIANT_TYPE_FLOAT.toLong() -> ContainerRules.doubleMap(pairs)?.mapValues { FloatValue(it.value) }
         GDEXTENSION_VARIANT_TYPE_BOOL.toLong() -> ContainerRules.booleanMap(pairs)?.mapValues { BoolValue(it.value) }
         GDEXTENSION_VARIANT_TYPE_STRING.toLong() -> ContainerRules.textMap(pairs)?.mapValues { StringValue(it.value) }
-        GDEXTENSION_VARIANT_TYPE_OBJECT.toLong() -> ContainerRules
-            .memberValues(pairs) { id -> NodeAccess.isClassOf(id, property.elementClass) }
+        GDEXTENSION_VARIANT_TYPE_OBJECT.toLong() -> (if (property.elementNullable) ContainerRules
+            .nullableMemberValues(pairs) { id -> NodeAccess.isClassOf(id, property.elementClass) }
+            else ContainerRules.memberValues(pairs) { id -> NodeAccess.isClassOf(id, property.elementClass) })
             ?.mapValues { ObjectValue(it.value) }
         else -> null
     } ?: return null

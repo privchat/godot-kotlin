@@ -29,6 +29,7 @@ func _ready() -> void:
 		"the Inspector-picked KotlinItem did not arrive: %s" % describe)
 	_check(loadout.call("kotlin_body_name") == "Rider" and loadout.get("body") == scene.get_node("Rider"),
 		"the node-picked body is %s" % loadout.call("kotlin_body_name"))
+	_check(loadout.call("kotlin_squad") == "Rider", "the Inspector-edited squad row is %s" % loadout.call("kotlin_squad"))
 	scene.queue_free()
 	await get_tree().process_frame
 	_done()
