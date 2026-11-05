@@ -308,6 +308,20 @@ class ApiStore : Node2D() {
     /** P2-14 — generated enum constants, whose values the driver compares with GDScript's own names. */
     // P5-29 — typed engine enums: a bitfield combines and tests flags, a value class compares by value, and a typed
     // property write is what the engine reads back.
+    // P5-40 — three more singletons: an engine monitor, a physics-server body created, set, read and freed, and a
+    // rendering-server canvas item created and freed — each compared with GDScript's own answer by the driver.
+    fun api_more_singletons(): String {
+        val objects = Performance.getMonitor(Performance.Monitor.OBJECT_COUNT).toLong()
+        val body = PhysicsServer2D.bodyCreate()
+        PhysicsServer2D.bodySetMode(body, PhysicsServer2D.BodyMode.KINEMATIC)
+        val mode = PhysicsServer2D.bodyGetMode(body)
+        PhysicsServer2D.freeRid(body)
+        val item = RenderingServer.canvasItemCreate()
+        val itemValid = item.id != 0L
+        RenderingServer.freeRid(item)
+        return "objects=$objects body=${body.id != 0L} mode=$mode item=$itemValid"
+    }
+
     fun api_typed_enums(labelId: Long): String {
         val both = MouseButtonMask.LEFT or MouseButtonMask.RIGHT
         val label = godot.scripting.GodotObject.wrap(labelId).asLabel()

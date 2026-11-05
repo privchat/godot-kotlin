@@ -130,6 +130,8 @@ val apiClasses = listOf(
     // P5-26 — sprite animation, the animation tree, and 2D physics queries (matrix 1.5/1.6).
     "SpriteFrames", "AnimatedSprite2D", "AnimationTree", "World2D", "PhysicsDirectSpaceState2D",
     "PhysicsRayQueryParameters2D",
+    // P5-40 — three more singletons (matrix 1.14): engine monitors and the 2D physics and rendering servers.
+    "Performance", "PhysicsServer2D", "RenderingServer",
 )
 
 /**
@@ -179,6 +181,8 @@ val generatedWrappers = listOf(
     // P5-26 — sprite animation, the animation tree, and 2D physics queries (matrix 1.5/1.6).
     "SpriteFrames", "AnimatedSprite2D", "AnimationTree", "World2D", "PhysicsDirectSpaceState2D",
     "PhysicsRayQueryParameters2D",
+    // P5-40 — three more singletons (matrix 1.14): engine monitors and the 2D physics and rendering servers.
+    "Performance", "PhysicsServer2D", "RenderingServer",
 )
 
 val apiScalarToKotlin = mapOf(
@@ -275,6 +279,8 @@ val knownObjectTypes = setOf(
     // P5-26 — sprite animation, the animation tree, and 2D physics queries (matrix 1.5/1.6).
     "SpriteFrames", "AnimatedSprite2D", "AnimationTree", "World2D", "PhysicsDirectSpaceState2D",
     "PhysicsRayQueryParameters2D",
+    // P5-40 — three more singletons (matrix 1.14): engine monitors and the 2D physics and rendering servers.
+    "Performance", "PhysicsServer2D", "RenderingServer",
 )
 
 // --- reading the dump ---------------------------------------------------------------------------------
@@ -661,6 +667,8 @@ fun wrapperName(type: String): String? =
 val apiSingletons = setOf(
     "Engine", "OS", "Time", "Input", "InputMap", "ResourceLoader", "ResourceSaver",
     "ProjectSettings", "AudioServer", "DisplayServer",
+    // P5-40
+    "Performance", "PhysicsServer2D", "RenderingServer",
 )
 
 // P3-2a — the classes a script class may derive from: every wrapper class there is, singletons excepted (they are

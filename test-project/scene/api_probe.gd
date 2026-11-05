@@ -517,6 +517,14 @@ func _ready() -> void:
 	_check(spatial is Node3D and spatial.position == Vector3(1, 2, 3), "X", "the engine's Node3D reads %s" % str(spatial))
 	_check(_ledger("X"), "X", "the singleton case escaped to the boundary")
 
+	# X2 (P5-40): Performance / PhysicsServer2D / RenderingServer from Kotlin, against GDScript's own calls.
+	var gd_objects := int(Performance.get_monitor(Performance.OBJECT_COUNT))
+	var more := str(store.call("api_more_singletons"))
+	print("API_MORE_SINGLETONS=", more, " gdscript_objects=", gd_objects)
+	var reported := int(more.get_slice("objects=", 1).get_slice(" ", 0))
+	_check(abs(reported - gd_objects) <= 2 and more.ends_with("body=true mode=%d item=true" % PhysicsServer2D.BODY_MODE_KINEMATIC), "X",
+		"the singletons answered %s (GDScript counts %d objects)" % [more, gd_objects])
+
 	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
 	var consts := str(store.call("api_enum_constants"))
 	print("API_ENUMS_NAMED=", consts)
