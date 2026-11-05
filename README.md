@@ -1,6 +1,6 @@
 # Godot Kotlin 开发预览
 
-Kotlin/Native + GDExtension，固定 Godot 4.8-beta2。当前是可执行的集成预览，不是已经与 C# 全面对等的发布版。整体任务和验收门槛见 [TODO.md](TODO.md)。
+Kotlin/Native + GDExtension，固定 Godot 4.8-beta2。**支持平台：仅 macOS（Apple Silicon）**——2026-11-05 起的范围决定；仓库里的 iOS/Android/Linux/Windows 流水线与其历史验收记录保留，但不在当前支持与验收范围内。当前是可执行的集成预览，不是已经与 C# 全面对等的发布版。整体任务和验收门槛见 [TODO.md](TODO.md)。
 
 ## 引擎版本策略
 
@@ -150,6 +150,8 @@ Android/iOS 构建与真机验收分开记录。生成 ARM64 库不代表 APK/IP
 
 ## iOS 模拟器
 
+> 不在当前范围（用户决定 macOS only，2026-11-05）。以下为历史记录，流水线保留但不进当前验收。
+
 本机已验证 iOS 27.2 / iPhone 18 Pro / ARM64，无需开发者账号或签名：
 
 ```sh
@@ -187,6 +189,8 @@ PYTHONPATH="$PWD/tools/python-build" GODOT_VERSION_STATUS=beta2 \
 `probes` 以十三个独立 iOS 进程运行桌面同一份十三场探针的断言：`defect_probe`、`callable_probe`、`object_list_probe`、`signal_args_probe`、`boundary_probe`、`member_probe`、`api_probe`、`syntax_probe`、`chain_probe`、`arity_probe`、`sourceless_probe`、`export_probe`、`debugger_probe`（场景按 `GODOT_KOTLIN_PROBE` 的后缀分发，不再维护写死的白名单；`export_probe` 原先在名单外，因为它自己退出、不调 `probe_result.finish`，七格清理账本从来没被读过——现在它的 `_finish` 走共同尾部，于是和其余十二场同一份名单）。模拟器装的同样是**导出产物**（`KotlinPreview.app/KotlinPreview.pck`，`Storing File:` 里只有 `.gdc`/`.gd.remap`，包字节里没有 `package game` 这行源码），所以 `SOURCELESS_EXISTS player=true` 在 iOS 上也是注册表独自答出来的，不是磁盘上那份文件蒙对的。按本次启动的 PID 读取 Apple 统一日志，要求原始成功标记、无非预期错误，以及应用生成的新结果 JSON 同时成立。**统一日志会把长消息截断**（`logs/development/ios-api_probe.log` 里的 `<…>` 是通道自己的标记），所以 `dev.py` 要独立复核的那一格计数不由场景打在 `API_TAIL_STATE` 那条约三千字符的行里，而是另打一条短标记 `API_ARITY_REFUSED=`；这条通道在模拟器上是被观测到的（`ios-api_probe.log:54`），不是被跳过。每场结束先让调用帧返回，再释放场景、排空待释放队列；实例、持有引用和 Callable 登记必须归零，Callable 创建与实际释放计数相等。最后由 Simulator 结束剩余 UIKit 进程；这验证场景级清理，不等于验证 iOS 系统终止时的完整引擎 shutdown。证据保存在 `logs/development/ios-probes.json` 和各场日志。
 
 ## Android 模拟器/设备
+
+> 不在当前范围（用户决定 macOS only，2026-11-05）。以下为历史记录，流水线保留但不进当前验收。
 
 本机已验证 Android 16（API 36）/ `google_apis` arm64-v8a / 无窗口软件渲染，无需开发者账号或正式签名：
 

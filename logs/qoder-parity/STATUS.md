@@ -12,6 +12,8 @@
 
 ## 当前批次
 
+**范围决定（2026-11-05 13:56Z，用户）：只支持 macOS**。iOS/Android/Linux/Windows 标“不在当前范围（用户决定 macOS only，2026-11-05）”，历史记录保留；Android Release 复验与 C# .NET 安装不再在本轮做（后者仍等用户决定）。
+
 **P5-3 示例游戏 Kotlin Dodge（编辑器内＋macOS 产物内自动游玩全过）与绑定构建工程参数化已完成；首次导入退出崩溃符号化归因为引擎缺陷并显式处理（部署摘要 `59cd54d05778ef8b`）**：demo.py check exit 0；verify-generator/check/iOS Debug/iOS Release/export-macos/-release 全 exit 0；Android Debug 17 场过、Release 被用户环境 adb 重启打断。C# 对照环境：下载已核验，执行安装被权限拒绝待用户决定。未推送。
 
 **P5-1 Kotlin 源码 LLDB 调试（断点/单步/局部/字段/栈/抛出点）已闭合@2026-11-05**：`dev.py verify-ide-debug` 8 项全过；check exit 0。未推送。

@@ -17,6 +17,12 @@
 - 取消 4.7.2 兼容要求；仅面向新版本向前升级。当前固定 4.8-beta2 基线，升级时同步头文件/API dump/导出模板并验收 Debug/Release 与目标平台；不维护旧版兼容或旧 ABI 回退，不承诺未经验证的新版本自动兼容。
 - 已读 Claude 的只读评审：Release 边界安全、语义分析成本和现行 spec 漂移需纳入后续批次；其基于 Demo 工期建议缩减对标范围不自动成为用户决策，原完整对标目标保持。
 
+## 用户决策更新（2026-11-05 13:56Z）：平台范围收窄为 macOS
+
+- godot-kotlin 当前只支持 macOS（ARM64 为主；现有工具链能做的 x86_64/universal 可一并做）。验收判据仅对 macOS 保持不变，不放宽。
+- iOS（模拟器/真机）、Android（含 Release 复验、移动端触摸激活 Button）、Linux/Windows 导出与运行：标“不在当前范围（用户决定 macOS only，2026-11-05）”。历史实测与已完成提交的结果原样保留，不删除；这些平台的流水线脚本（`ios_simulator.py`、`android_emulator.py`、`dev.py export-{linux,windows}*`）留在仓库里但不进验收，也不再要求复跑。
+- CI 与版本化本地发布包只针对 macOS。C# .NET 安装仍等用户决定。
+
 ## 基线与执行规则
 
 - [x] B1 fea9b4b、B2 39fbec2、B3 9b413ae、B4 46ff262 已提交。限定覆盖为：脚本/信号基础、对象与部分容器导出、9 类成员面、171 方法、90 属性。不是全部 C# 能力。
@@ -123,9 +129,9 @@
 - [x] macOS独立Debug/Release应用导出运行；iOS模拟器Debug/Release实际安装运行相关完整探针；Android SDK/模拟器+APK构建安装运行，不能以.so/.a编译代替。**已闭合@2026-11-05**：macOS 两变体（`export-macos{,-release}`）、Android 两变体（`android_emulator.py probes`）此前已在产物内跑全探针；**P4-1** 补上 iOS 模拟器 Release（`ios_simulator.py probes --release`，17 场，按 release 引擎行数判）。
 - [ ] 不打包完整.kt源码仍能挂载场景：保留合法路径/类元数据和资源加载契约，测试导出后新增进程冷启动。
 - [ ] 真正崩溃符号化、异常源文件行号、启动耗时/包体；Debug/Release产物与符号逐一对应。
-- [ ] iOS真机缺设备/签名如实标阻塞；Windows/Linux目标列出构建与运行证据要求，在可用环境实现验收，禁止直接“不适用”。
+- [—] 不在当前范围（用户决定 macOS only，2026-11-05）：iOS真机缺设备/签名如实标阻塞；Windows/Linux目标列出构建与运行证据要求（P4-4 已交叉构建＋导出并写明运行要求，记录保留）。
   - [x] **P4-4（构建＋导出部分已闭合@2026-11-05）**：Linux/Windows x86_64 Debug/Release 四个产物交叉构建并用官方模板导出、逐项核对（`dev.py export-{linux,windows}[-release]`）；**运行外部阻塞**（本机无 x86_64 Linux/Windows 主机/VM/容器/Wine），所需环境写入各产物摘要 `run.requirements`；iOS 真机仍为外部阻塞（无设备与签名）。
-  - [ ] 环境就绪后：在 x86_64 Linux（glibc 2.34+）与 Windows 10/11 上逐场运行四个产物；Android 两变体在用户环境空闲后复跑（本轮被外部 adb 重启打断）。
+  - [—] 不在当前范围（用户决定 macOS only，2026-11-05）：Linux/Windows 产物运行、Android 两变体复跑（原为“环境就绪后”）。
 
 ## P5：调试、C#对照与最终交付
 
@@ -134,7 +140,7 @@
   - **阻塞（需用户决定）@2026-11-05**：已下载并核对官方 `Godot_v4.8-beta2_mono_macos.arm64.zip`（SHA-512 与发布的 SHA512-SUMS 一致，存 `tools/godot-mono/`，未解压）；执行官方 `dotnet-install.sh` 安装 .NET SDK 到 `tools/dotnet` 被本会话权限分类器以“执行外部下载代码”拒绝，后续运行 .NET 编辑器同属此类，故停在此处。
 - [ ] 独立小型示例游戏覆盖输入、运动、碰撞、动画、音频、UI、资源保存与切场景，桌面/移动实际运行；不把探针项目等同于教程式成品。
   - [x] **P5-3 桌面部分已闭合@2026-11-05**：`examples/kotlin-dodge` 独立工程，`demo.py check` 编辑器内与 macOS 产物内自动游玩全过；绑定构建可指向任意工程（`-Pgodot.project/scripts/buildDir`）；首次导入退出崩溃已符号化归因为引擎缺陷并在导入步骤显式处理。
-  - [ ] 示例在 iOS 模拟器与 Android 上运行（移动端流水线参数化到示例工程）。
+  - [—] 不在当前范围（用户决定 macOS only，2026-11-05）：示例在 iOS 模拟器与 Android 上运行。
 - [ ] 干净副本初始化→构建→运行→导出复现、CI与版本化本地发布包，依赖版本/安装步骤明确，二进制缓存不混进源码仓库。
 - [ ] 逐格核销原矩阵所有要求；真实外部阻塞单列。保持未完成项，不能靠改状态、聚合计数、移出清单或堆文档宣布全面对等。
 
