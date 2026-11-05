@@ -4,30 +4,30 @@
 Sections:
 Idx Name                Size     VMA              Type
   0                     00000000 0000000000000000
-  1 .hash               0000132c 00000000000001c8 DATA
+  1 .hash               00001330 00000000000001c8 DATA
   2 .gnu.hash           000013f4 00000000000014f8 DATA
-  3 .dynsym             00004200 00000000000028f0 DATA
-  4 .dynstr             000044e6 0000000000006af0 DATA
-  5 .gnu.version        00000580 000000000000afd6 DATA
-  6 .gnu.version_r      00000040 000000000000b558 DATA
-  7 .rela.dyn           00136200 000000000000b598 DATA
-  8 .rela.plt           000012a8 0000000000141798 DATA
-  9 .plt                00000c90 0000000000142a40 TEXT
- 10 .text               00447f54 00000000001436d0 TEXT
- 11 .rodata             000166e1 000000000058b630 DATA
- 12 .eh_frame_hdr       00022234 00000000005a1d14 DATA
- 13 .eh_frame           000af130 00000000005c3f48 DATA
- 14 .gcc_except_table   00045f08 0000000000673078 DATA
- 15 .note.android.ident 00000098 00000000006b8f80 DATA
- 16 .init_array         00000018 00000000006c9838 DATA
- 17 .fini_array         00000010 00000000006c9850 DATA
- 18 .data.rel.ro        00135dd0 00000000006c9860 DATA
- 19 .dynamic            00000220 00000000007ff630 DATA
- 20 .got                000007a8 00000000007ff850 DATA
- 21 .data               0000cad0 0000000000800000 DATA
- 22 .bss                00001680 000000000080cad0 BSS
+  3 .dynsym             00004218 00000000000028f0 DATA
+  4 .dynstr             000044ed 0000000000006b08 DATA
+  5 .gnu.version        00000582 000000000000aff6 DATA
+  6 .gnu.version_r      00000040 000000000000b578 DATA
+  7 .rela.dyn           00136b48 000000000000b5b8 DATA
+  8 .rela.plt           000012c0 0000000000142100 DATA
+  9 .plt                00000ca0 00000000001433c0 TEXT
+ 10 .text               0044d4d4 0000000000144060 TEXT
+ 11 .rodata             00016731 0000000000591540 DATA
+ 12 .eh_frame_hdr       000223ac 00000000005a7c74 DATA
+ 13 .eh_frame           000af760 00000000005ca020 DATA
+ 14 .gcc_except_table   000461b8 0000000000679780 DATA
+ 15 .note.android.ident 00000098 00000000006bf938 DATA
+ 16 .init_array         00000018 00000000006cfc38 DATA
+ 17 .fini_array         00000010 00000000006cfc50 DATA
+ 18 .data.rel.ro        001369d0 00000000006cfc60 DATA
+ 19 .dynamic            00000220 0000000000806630 DATA
+ 20 .got                000007b0 0000000000806850 DATA
+ 21 .data               0000cad0 0000000000807000 DATA
+ 22 .bss                00001690 0000000000813ad0 BSS
  23 .comment            00000196 0000000000000000
  24 .shstrtab           000000f8 0000000000000000
- 25 .symtab             0018be38 0000000000000000
- 26 .strtab             0021c49e 0000000000000000
+ 25 .symtab             0018cea0 0000000000000000
+ 26 .strtab             0021f4b9 0000000000000000
 DEVELOPMENT_EXIT_CODE=0

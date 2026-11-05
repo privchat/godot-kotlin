@@ -4,14 +4,14 @@ Godot native layer initialization completed: true
 Setting up native layer with params: [++, --acceptance-exit, --probe=base_probe, --xr-mode, off, --fullscreen]
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{124fd4a} (f26c0573-f0f5-4b45-b204-7b0501d09652 id=0x7f07002c)
+OnInitRenderView: GodotFragment{124fd4a} (02101497-d05f-497e-aa46-9510e2575bba id=0x7f07002c)
 Render view should be transparent: false
 WARNING: Property not found: 'xr/shaders/enabled'.
    at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{124fd4a} (f26c0573-f0f5-4b45-b204-7b0501d09652 id=0x7f07002c)
-OnResume: GodotFragment{124fd4a} (f26c0573-f0f5-4b45-b204-7b0501d09652 id=0x7f07002c)
+OnStart: GodotFragment{124fd4a} (02101497-d05f-497e-aa46-9510e2575bba id=0x7f07002c)
+OnResume: GodotFragment{124fd4a} (02101497-d05f-497e-aa46-9510e2575bba id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
@@ -28,6 +28,7 @@ OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) 
 [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
 [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
 [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
 [godot-kotlin] automatic Kotlin resource loader started
 OnGodotSetupCompleted
 PROBE_REQUEST channel=argv scene=base_probe
@@ -38,13 +39,13 @@ BASE_B script=HudPanel ready=1 caption=hud target=Marker
 BASE_B_INPUT clicks=1 button=2 draws=3
 ERROR: Error calling method from 'callv': 'Control(hud_panel.kt)::kotlin_body_name': Cannot convert argument 1 from Object to Object.
    at: callv (core/object/object.cpp:846)
-BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.24971701204777
+BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.24969598650932
 BASE_D script=KotlinItem title=sword power=7 weight=2.25 describes=2
-[godot-kotlin] Kotlin script HudPanel inherits from Control, so it cannot attach to object 28353496481
+[godot-kotlin] Kotlin script HudPanel inherits from Control, so it cannot attach to object 28370273698
 ERROR: Error calling method from 'callv': 'Node2D(loadout.kt)::kotlin_equip': Cannot convert argument 1 from Object to Object.
    at: callv (core/object/object.cpp:846)
-BASE_F reloaded script=Loadout icon=-9223372007662418512 level=0 settings=0 body=Rider spawned=0
-BASE_F script=Loadout icon=-9223372008367061603 level=-9223372008249621080 settings=-9223372008350284385 body=Rider spawned=1
+BASE_F reloaded script=Loadout icon=-9223372007645641295 level=0 settings=0 body=Rider spawned=0
+BASE_F script=Loadout icon=-9223372008350284386 level=-9223372008232843863 settings=-9223372008333507168 body=Rider spawned=1
 BASE_RESULT failures=0
 PROBE_REQUEST channel=argv scene=base_probe
 PROBE_CLEANUP scene=base_probe failures=0

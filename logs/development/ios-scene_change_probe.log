@@ -20,5 +20,6 @@ PROBE_CLEANUP scene=scene_change_probe failures=0
 [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
 [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
 [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
 [godot-kotlin] automatic Kotlin resource loader started
-2026-11-05 18:41:35.364 KotlinPreview[52260:12995788] Setting up an OpenGL ES 3.0 context.
+2026-11-05 19:03:01.666 KotlinPreview[62397:13078877] Setting up an OpenGL ES 3.0 context.

@@ -3620,6 +3620,34 @@ def verify_editor_loop():
           f"{pids[0][1]} → {pids[0][0]}) kept the unsaved edit and loaded the new table")
 
 
+def verify_editor_new_script():
+    """Matrix 3.1: a `.kt` created through the editor's "New Script" dialog, then built (probe `_new_script`)."""
+    source = SCRIPT_SOURCES / "tmp_new_hero.kt"
+    shot = LOGS / "editor-new-script.png"
+    for stale in (source, SCRIPT_COPIES / source.name, shot):
+        if stale.exists():
+            stale.unlink()
+    env = os.environ.copy()
+    env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "newscript"
+    env["GODOT_KOTLIN_SHOT_DIR"] = str(LOGS)
+    try:
+        output = execute([str(ENGINE), "--editor", "--path", str(PROJECT), "--quit-after", "400000"],
+                         "editor-new-script", env=env, timeout=1200)
+    finally:
+        for stale in (source, SCRIPT_COPIES / source.name):
+            if stale.exists():
+                stale.unlink()
+        build()
+    if "EDITOR_NEW_SCRIPT_RESULT failures=0" not in output or re.search(
+            r"ERROR:|EDITOR_PLACEHOLDER_FAIL|Required virtual method", output):
+        raise RuntimeError("editor-new-script: see logs/development/editor-new-script.log")
+    if not shot.exists():
+        raise RuntimeError("editor-new-script: no screenshot of the dialog")
+    print("editor-new-script: the New Script dialog created a Kotlin class in the build input and the project, "
+          "and the next build compiled it")
+
+
 def verify_editor_workflow():
     """P3-1: create → edit → undo/redo → connect → save in one editor, reopen in another, then run the saved scene.
 
@@ -4921,7 +4949,7 @@ def export_android(release=False, probe=None, apk=None, summary_name=None, negat
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-build", "verify-editor-loop",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
                                             "export-macos-release", "symbolicate", "build-android",
@@ -4947,6 +4975,8 @@ def main():
         verify_editor_build()
     elif args.command == "verify-editor-loop":
         verify_editor_loop()
+    elif args.command == "verify-editor-new-script":
+        verify_editor_new_script()
     elif args.command == "verify-path-lifecycle":
         verify_path_lifecycle()
     elif args.command == "verify-failure":
@@ -5062,6 +5092,7 @@ def main():
         verify_editor_workflow()
         verify_editor_build()
         verify_editor_loop()
+        verify_editor_new_script()
 
 
 if __name__ == "__main__":

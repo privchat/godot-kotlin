@@ -4,14 +4,14 @@ Godot native layer initialization completed: true
 Setting up native layer with params: [++, --acceptance-exit, --probe=boundary_probe, --xr-mode, off, --fullscreen]
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{d4f9531} (d281d2d7-7ef0-4edd-9670-d556edd57996 id=0x7f07002c)
+OnInitRenderView: GodotFragment{d4f9531} (d5e4eab2-72c4-4998-b356-cd21e8818dbf id=0x7f07002c)
 Render view should be transparent: false
 WARNING: Property not found: 'xr/shaders/enabled'.
    at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{d4f9531} (d281d2d7-7ef0-4edd-9670-d556edd57996 id=0x7f07002c)
-OnResume: GodotFragment{d4f9531} (d281d2d7-7ef0-4edd-9670-d556edd57996 id=0x7f07002c)
+OnStart: GodotFragment{d4f9531} (d5e4eab2-72c4-4998-b356-cd21e8818dbf id=0x7f07002c)
+OnResume: GodotFragment{d4f9531} (d5e4eab2-72c4-4998-b356-cd21e8818dbf id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
@@ -28,6 +28,7 @@ OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) 
 [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
 [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
 [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
 [godot-kotlin] automatic Kotlin resource loader started
 OnGodotSetupCompleted
 PROBE_REQUEST channel=argv scene=boundary_probe
@@ -41,13 +42,13 @@ SCRIPT ERROR: Invalid type in function 'kotlin_track (via call)' in base 'Resour
        [1] _ready (res://scene/boundary_probe.gd:123)
        [2] _ready (res://scene/simulator_acceptance.gd:13)
 BOUNDARY_NAME_REFUSAL=created=6 freed=4 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=18 ref_inc=1 ref_dec=1 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=9 table_miss=9 hits=kotlin_compose:1,kotlin_state:3,kotlin_text:1,kotlin_track:4 miss_names=call:9 arg_reads=6 dispatch_error=10 instances_alive=1 err_invalid_method=9 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn
-BOUNDARY_OBJECT_NODE=class=Node2D alive=true id=27061650838
-BOUNDARY_OBJECT_REF=class=LabelSettings alive=true id=-9223372009742793312
+BOUNDARY_OBJECT_NODE=class=Node2D alive=true id=27078428055
+BOUNDARY_OBJECT_REF=class=LabelSettings alive=true id=-9223372009726016095
 BOUNDARY_SHAPE_NODE=node=alpha ref=no refcount=-1
 BOUNDARY_SHAPE_REF=node=no ref=LabelSettings refcount=1
-BOUNDARY_LOOKED=alpha:<Node2D#27061650838>
+BOUNDARY_LOOKED=alpha:<Node2D#27078428055>
 BOUNDARY_DEAD_STATE=created=8 freed=6 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=36 ref_inc=1 ref_dec=1 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=18 table_miss=18 hits=kotlin_compose:1,kotlin_keep:1,kotlin_object_class:2,kotlin_object_of:2,kotlin_object_shape:2,kotlin_state:4,kotlin_text:2,kotlin_track:4 miss_names=call:18 arg_reads=15 dispatch_error=19 instances_alive=1 err_invalid_method=18 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_m
-BOUNDARY_KEPT=kept=27246200227 alive=false cast=true
+BOUNDARY_KEPT=kept=27262977444 alive=false cast=true
 BOUNDARY_MIXED=size=3 classes=Node2D,LabelSettings,Node
 SCRIPT ERROR: Invalid type in function 'kotlin_mixed (via call)' in base 'Resource (boundary_store.kt)'. The array of argument 2 (Array) does not have the same element type as the expected typed array argument.
    at: _call1 (res://scene/boundary_probe.gd:394)
@@ -91,7 +92,7 @@ BOUNDARY_LISTEN=conn=1 connected=true
 BOUNDARY_RECALL=hits=2 kinds=STRING_NAME|INT values=idle|6
 BOUNDARY_EMIT_STATE=created=14 freed=12 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=98 ref_inc=10 ref_dec=10 to_string=0 owner=0 script=9 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=48 table_miss=50 hits=kotlin_any:1,kotlin_compose:1,kotlin_keep:3,kotlin_kept_state:1,kotlin_listen:1,kotlin_mixed:2,kotlin_mixed_map:4,kotlin_mixed_map_out:1,kotlin_mixed_out:1,kotlin_object_class:3,kotlin_object_of:2,kotlin_object_shape:2,kotlin_recall:1,kotlin_renamed:2,kotlin_state:8,kotlin_text:2,kotlin_track:4,kotlin_typed_nodes:9 miss_names=call:48,connect:2 arg_reads=42 dispatch_error=57 instances_alive=1 err_invalid_method=50 err_invalid_argument=7 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owne
 BOUNDARY_CONTAINERS=conn=2
-BOUNDARY_CONTAINER_STATE=id=-9223372009826679397 script=BoundaryStore label=boundarystore calls=27 name=still here mixed=Node2D:true,LabelSettings:true|a=Node2D
+BOUNDARY_CONTAINER_STATE=id=-9223372009809902180 script=BoundaryStore label=boundarystore calls=27 name=still here mixed=Node2D:true,LabelSettings:true|a=Node2D
 BOUNDARY_REFUSE_CONN=conn=3
 [godot-kotlin] Kotlin script Callable.gd_bad failed: signal argument 0 is INT, not STRING_NAME
 ERROR: Error calling from signal 'gd_bad' to callable: 'Resource(boundary_store.kt)::': Method not found.

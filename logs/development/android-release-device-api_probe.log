@@ -4,14 +4,14 @@ Godot native layer initialization completed: true
 Setting up native layer with params: [++, --acceptance-exit, --probe=api_probe, --xr-mode, off, --fullscreen]
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{124fd4a} (d3072df4-51f0-4e83-9cea-2aa9d2c9390a id=0x7f07002c)
+OnInitRenderView: GodotFragment{124fd4a} (9137fe2d-3a7c-47c6-beb2-799b10c19ea3 id=0x7f07002c)
 Render view should be transparent: false
 WARNING: Property not found: 'xr/shaders/enabled'.
    at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{124fd4a} (d3072df4-51f0-4e83-9cea-2aa9d2c9390a id=0x7f07002c)
-OnResume: GodotFragment{124fd4a} (d3072df4-51f0-4e83-9cea-2aa9d2c9390a id=0x7f07002c)
+OnStart: GodotFragment{124fd4a} (9137fe2d-3a7c-47c6-beb2-799b10c19ea3 id=0x7f07002c)
+OnResume: GodotFragment{124fd4a} (9137fe2d-3a7c-47c6-beb2-799b10c19ea3 id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
@@ -28,6 +28,7 @@ OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) 
 [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
 [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
 [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
 [godot-kotlin] automatic Kotlin resource loader started
 OnGodotSetupCompleted
 PROBE_REQUEST channel=argv scene=api_probe
@@ -53,9 +54,9 @@ API_RESOURCE_ALONE=before=1 released=true alive=false
 API_LEDGER Fb obj_gone=0.0 delta=0.0 boundary=0.0
 API_OBJECT=class=Node id_matches=true has_free=true is_node=true meta=false args=3 args_child=2 args_count=1 can_revert=false is_control=false
 API_LEDGER G obj_gone=0.0 delta=0.0 boundary=0.0
-API_WRONG_CLASS=ERROR Godot object 27430749607 is not a Label nullable=null
+API_WRONG_CLASS=ERROR Godot object 27447526824 is not a Label nullable=null
 API_LEDGER H obj_gone=0.0 delta=0.0 boundary=0.0
-API_DEAD_OBJECT=ERROR Godot object 27464304040 is no longer alive alive=false
+API_DEAD_OBJECT=ERROR Godot object 27481081257 is no longer alive alive=false
 API_LEDGER I obj_gone=0.0 delta=0.0 boundary=0.0
 ERROR: Method 'Label.get_text' has changed and no compatibility fallback has been provided. Please open an issue.
    at: gdextension_classdb_get_method_bind (core/extension/gdextension_interface.cpp:1650)
@@ -65,19 +66,19 @@ API_STALE_TRIPLE=ERROR Missing Godot method Label.get_text
 API_LEDGER J obj_gone=0.0 delta=0.0 boundary=0.0
 API_TYPE_MISMATCH=ERROR Generated API call Timer.get_wait_time expected STRING but the engine answered FLOAT
 API_LEDGER K obj_gone=0.0 delta=0.0 boundary=0.0
-API_SLOTS M0 alloc=4786.0 destroyed=4786.0 skipped=0.0 repeat=0.0 ret=84.0 ret_unconstructed=0.0
+API_SLOTS M0 alloc=4790.0 destroyed=4790.0 skipped=0.0 repeat=0.0 ret=85.0 ret_unconstructed=0.0
 API_SLOT_CALL M1 slots=1/1/0/0 ret=1/0 answer=slot
-API_SLOT_CALL M2 slots=0/0/0/0 ret=0/0 answer=ERROR Godot object 27682407850 is not a Label
-API_SLOT_CALL M3 slots=0/0/0/0 ret=0/0 answer=ERROR Godot object 27699185068 is no longer alive
+API_SLOT_CALL M2 slots=0/0/0/0 ret=0/0 answer=ERROR Godot object 27699185067 is not a Label
+API_SLOT_CALL M3 slots=0/0/0/0 ret=0/0 answer=ERROR Godot object 27715962285 is no longer alive
 ERROR: Method 'Label.get_text' has changed and no compatibility fallback has been provided. Please open an issue.
    at: gdextension_classdb_get_method_bind (core/extension/gdextension_interface.cpp:1650)
    Kotlin backtrace (most recent call first):
        [0] slot_stale_hash (res://scripts/api_store.kt:555)
 API_SLOT_CALL M4 slots=9/9/0/0 ret=0/0 answer=ERROR Missing Godot method Label.get_text
-API_SLOT_CALL M5 slots=3/3/0/0 ret=1/0 answer=ERROR Godot could not call Object.call on object 27632076200 (engine call error 1)
+API_SLOT_CALL M5 slots=3/3/0/0 ret=1/0 answer=ERROR Godot could not call Object.call on object 27648853417 (engine call error 1)
 API_SLOT_CALL M6 slots=0/0/0/0 ret=0/0 answer=ERROR Godot method Label.set_text declares 1 argument(s) but this call site passed 0; the engine's own arity check is DEBUG-only, so the call is refused here
 API_ARITY_REFUSED=1
-API_SLOTS M7 alloc=5921.0 destroyed=5921.0 skipped=0.0 repeat=0.0 ret=86.0 ret_unconstructed=0.0
+API_SLOTS M7 alloc=5925.0 destroyed=5925.0 skipped=0.0 repeat=0.0 ret=87.0 ret_unconstructed=0.0
 API_LEDGER M obj_gone=0.0 delta=0.0 boundary=0.0
 API_MATH=min=Vector2(x=64.0, y=16.0) pivot=Vector2(x=2.5, y=-1.0) modulate=Color(r=1.0, g=0.5, b=0.25, a=0.75) size=Vector2(x=120.0, y=40.0) rect=Rect2(position=Vector2(x=0.0, y=0.0), size=Vector2(x=120.0, y=40.0)) xf=Transform2D(x=Vector2(x=1.0, y=0.0), y=Vector2(x=0.0, y=1.0), origin=Vector2(x=0.0, y=0.0))
 API_LEDGER S obj_gone=0.0 delta=0.0 boundary=0.0

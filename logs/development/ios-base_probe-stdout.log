@@ -10,5 +10,6 @@
 [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
 [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
 [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
 [godot-kotlin] automatic Kotlin resource loader started
-[godot-kotlin] Kotlin script HudPanel inherits from Control, so it cannot attach to object 27447526747
+[godot-kotlin] Kotlin script HudPanel inherits from Control, so it cannot attach to object 27481081180

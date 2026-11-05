@@ -136,7 +136,8 @@ internal object KotlinLanguage {
                 NativeVirtual("_complete_code", staticCFunction(::gdVirtualCompleteCode)),
                 NativeVirtual("_lookup_code", staticCFunction(::gdVirtualLookupCode)),
                 NativeVirtual("_auto_indent_code", staticCFunction(::gdVirtualAutoIndent)),
-                NativeVirtual("_make_template", staticCFunction(::gdVirtualNullObject)),
+                NativeVirtual("_make_template", staticCFunction(::gdVirtualMakeTemplate)),
+                NativeVirtual("_preferred_file_name_casing", staticCFunction(::gdVirtualSnakeCase)),
                 NativeVirtual("_get_built_in_templates", staticCFunction(::gdVirtualLeaveContainer)),
                 NativeVirtual("_get_public_functions", staticCFunction(::gdVirtualLeaveContainer)),
                 NativeVirtual("_get_public_constants", staticCFunction(::gdVirtualLeaveContainer)),
@@ -1052,5 +1053,74 @@ internal fun buildInputPathOf(projectPath: String): String {
         return resolved.toKString()
     } finally {
         platform.posix.free(resolved)
+    }
+}
+
+
+// --- matrix 3.1: a new `.kt` from the editor's "New Script" dialog ----------------------------------------------
+
+/** ScriptLanguage::SCRIPT_NAME_CASING_SNAKE_CASE — this project's `.kt` files are snake_case, the class PascalCase. */
+private fun gdVirtualSnakeCase(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) =
+    writeIntSlot(rRet, 2L)
+
+/** `player_controller` → `PlayerController`. */
+internal fun pascalCase(name: String): String =
+    name.split('_', '-', ' ').filter { it.isNotEmpty() }.joinToString("") { part -> part.replaceFirstChar { it.uppercase() } }
+
+/**
+ * The source a new script starts from. The base is the dialog's "Inherits" field: `Object` is spelled `GodotScript`,
+ * the hand-written `Node`/`Node2D`/`RefCounted` come from `godot.scripting`, everything else from the generated
+ * `godot.api`, and a quoted script path names that script's class. A Node base gets `_ready` and `_process`.
+ */
+internal fun kotlinTemplate(className: String, base: String): String {
+    val pkg = godot.api.ProjectSettings.getSetting("godot_kotlin/scripts/package", "game")?.toString()?.ifEmpty { "game" } ?: "game"
+    val (superName, import) = when {
+        base.startsWith("\"") -> {
+            val path = base.trim('"')
+            (generatedScriptPaths[path]?.name ?: pascalCase(path.substringAfterLast('/').substringBeforeLast('.'))) to null
+        }
+        base.isEmpty() || base == "Object" -> "GodotScript" to "godot.scripting.GodotScript"
+        base in setOf("Node", "Node2D", "RefCounted") -> base to "godot.scripting.$base"
+        else -> base to "godot.api.$base"
+    }
+    val isNode = base == "Node" || base == "Node2D" || classIsParent(base, "Node")
+    val body = if (isNode) {
+        "    override fun _ready() {\n    }\n\n    override fun _process(delta: Double) {\n    }\n"
+    } else ""
+    return buildString {
+        append("package $pkg\n\n")
+        if (import != null) append("import $import\n\n")
+        append("class $className : $superName() {\n")
+        append(body)
+        append("}\n")
+    }
+}
+
+/** P3 3.1 — `Ref<Script> make_template(template, class_name, base_class_name)`. */
+private fun gdVirtualMakeTemplate(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {
+    val className = pascalCase(stringFromSlot(args?.get(1)) ?: "NewScript")
+    val base = stringFromSlot(args?.get(2)) ?: "Object"
+    val scriptClassName = KotlinScriptType.handle?.nameRef?.address ?: return
+    val script = Gd.constructObject3?.invoke(scriptClassName) ?: return
+    setScriptSource(script, kotlinTemplate(className, base))
+    Gd.refSetObject?.invoke(rRet, script)
+    RefCountBridge.deferRelease(script)
+    report("make_template class=$className base=$base")
+}
+
+/** `ClassDB.is_parent_class(class, inherits)` by name — false for a name ClassDB does not know. */
+internal fun classIsParent(className: String, ancestor: String): Boolean {
+    val singleton = Gd.globalGetSingleton?.invoke(cachedStringName("ClassDB").address) ?: return false
+    val bind = Gd.getMethodBind?.invoke(
+        cachedStringName("ClassDB").address, cachedStringName("is_parent_class").address, 471820014L,
+    ) ?: return false
+    val call = Gd.methodBindPtrcall ?: return false
+    memScoped {
+        val args = allocArray<GDExtensionConstTypePtrVar>(2)
+        args[0] = cachedStringName(className).address
+        args[1] = cachedStringName(ancestor).address
+        val result = alloc<UByteVar>().also { it.value = 0u }
+        call.invoke(bind, singleton, args, result.ptr)
+        return result.value.toInt() != 0
     }
 }

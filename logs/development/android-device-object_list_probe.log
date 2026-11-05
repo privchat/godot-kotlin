@@ -4,14 +4,14 @@ Godot native layer initialization completed: true
 Setting up native layer with params: [++, --acceptance-exit, --probe=object_list_probe, --xr-mode, off, --fullscreen]
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{d4f9531} (4ed5e9a9-1b0e-4267-9ead-3f4d45ae317d id=0x7f07002c)
+OnInitRenderView: GodotFragment{d4f9531} (7315e217-b420-485d-9e78-dc1c795e2e06 id=0x7f07002c)
 Render view should be transparent: false
 WARNING: Property not found: 'xr/shaders/enabled'.
    at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{d4f9531} (4ed5e9a9-1b0e-4267-9ead-3f4d45ae317d id=0x7f07002c)
-OnResume: GodotFragment{d4f9531} (4ed5e9a9-1b0e-4267-9ead-3f4d45ae317d id=0x7f07002c)
+OnStart: GodotFragment{d4f9531} (7315e217-b420-485d-9e78-dc1c795e2e06 id=0x7f07002c)
+OnResume: GodotFragment{d4f9531} (7315e217-b420-485d-9e78-dc1c795e2e06 id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
@@ -28,13 +28,14 @@ OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) 
 [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
 [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
 [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
 [godot-kotlin] automatic Kotlin resource loader started
 OnGodotSetupCompleted
 PROBE_REQUEST channel=argv scene=object_list_probe
 OBJLIST_BEGIN godot=4.8-beta2 (official)
-OBJLIST_STATE_HEAD=id=-9223372009826679397 script=ObjectListStore label=objliststore calls=0 last_size=-1 last_ids=
+OBJLIST_STATE_HEAD=id=-9223372009809902180 script=ObjectListStore label=objliststore calls=0 last_size=-1 last_ids=
 OBJLIST_HEAD_STATE=created=2 freed=0 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=3 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=1 table_miss=2 hits=kotlin_state:1 miss_names=get_script:1,call:1 arg_reads=0 dispatch_error=2 instances_alive=1 err_invalid_method=2 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_
-OBJLIST_IDS=size=3 ids=27061650838,27078428062,27095205279
+OBJLIST_IDS=size=3 ids=27078428055,27095205279,27111982496
 OBJLIST_NAMES=size=2 names=alpha,beta
 OBJLIST_REFS=size=2 refs=LabelSettings:2,Gradient:2
 SCRIPT ERROR: Invalid type in function 'kotlin_names (via call)' in base 'Resource (object_list_store.kt)'. The array of argument 2 (Array) does not have the same element type as the expected typed array argument.
@@ -75,10 +76,10 @@ SCRIPT ERROR: Invalid type in function 'kotlin_ids (via call)' in base 'Resource
        [1] _ready (res://scene/object_list_probe.gd:124)
        [2] _ready (res://scene/simulator_acceptance.gd:13)
 OBJLIST_GONE_STATE=created=7 freed=5 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=31 ref_inc=6 ref_dec=6 to_string=0 owner=0 script=7 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=15 table_miss=16 hits=kotlin_ids:5,kotlin_names:2,kotlin_node_map:2,kotlin_refs:1,kotlin_state:5 miss_names=call:15,get_script:1 arg_reads=8 dispatch_error=22 instances_alive=1 err_invalid_method=16 err_invalid_argument=6 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_f
-OBJLIST_NODES_OUT=[alpha:<Node2D#27061650838>, beta:<Node2D#27078428062>]
-OBJLIST_MAP_OUT={ "a": alpha:<Node2D#27061650838>, "b": beta:<Node2D#27078428062> }
-OBJLIST_ROUND_MAP=size=2 keys=x,y ids=27061650838,27095205279
-OBJLIST_OWN=class=LabelSettings id=-9223372009390471773 count=1 class=Gradient id=-9223372009373694556 count=1
+OBJLIST_NODES_OUT=[alpha:<Node2D#27078428055>, beta:<Node2D#27095205279>]
+OBJLIST_MAP_OUT={ "a": alpha:<Node2D#27078428055>, "b": beta:<Node2D#27095205279> }
+OBJLIST_ROUND_MAP=size=2 keys=x,y ids=27078428055,27111982496
+OBJLIST_OWN=class=LabelSettings id=-9223372009373694556 count=1 class=Gradient id=-9223372009356917339 count=1
 OBJLIST_HANDOVER=base=1 walked=size=2 refs=LabelSettings:2,Gradient:2
 OBJLIST_MAP_HANDOVER=size=2 values=k0:LabelSettings:2,k1:Gradient:2
 OBJLIST_RELEASED=released=2 left=0

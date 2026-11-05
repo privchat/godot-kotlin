@@ -11,13 +11,13 @@ SCRIPT ERROR: res://scene/boundary_probe.gd:394:_call1(): Invalid type in functi
               [1] _ready (res://scene/boundary_probe.gd:123)
               [2] _ready (res://scene/simulator_acceptance.gd:13)
 BOUNDARY_NAME_REFUSAL=created=6 freed=4 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=18 ref_inc=1 ref_dec=1 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=9 table_miss=9 hits=kotlin_compose:1,kotlin_state:3,kotlin_text:1,kotlin_track:4 miss_names=call:9 arg_reads=6 dispatch_error=10 instances_alive=1 err_invalid_method=9 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fai<…>
-BOUNDARY_OBJECT_NODE=class=Node2D alive=true id=26155681104
-BOUNDARY_OBJECT_REF=class=LabelSettings alive=true id=-9223372010648763046
+BOUNDARY_OBJECT_NODE=class=Node2D alive=true id=26172458321
+BOUNDARY_OBJECT_REF=class=LabelSettings alive=true id=-9223372010631985829
 BOUNDARY_SHAPE_NODE=node=alpha ref=no refcount=-1
 BOUNDARY_SHAPE_REF=node=no ref=LabelSettings refcount=1
-BOUNDARY_LOOKED=alpha:<Node2D#26155681104>
+BOUNDARY_LOOKED=alpha:<Node2D#26172458321>
 BOUNDARY_DEAD_STATE=created=8 freed=6 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=36 ref_inc=1 ref_dec=1 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=18 table_miss=18 hits=kotlin_compose:1,kotlin_keep:1,kotlin_object_class:2,kotlin_object_of:2,kotlin_object_shape:2,kotlin_state:4,kotlin_text:2,kotlin_track:4 miss_names=call:18 arg_reads=15 dispatch_error=19 instances_alive=1 err_invalid_method=18 err_invalid_argument=1 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=<…>
-BOUNDARY_KEPT=kept=26340230493 alive=false cast=true
+BOUNDARY_KEPT=kept=26357007710 alive=false cast=true
 BOUNDARY_MIXED=size=3 classes=Node2D,LabelSettings,Node
 SCRIPT ERROR: res://scene/boundary_probe.gd:394:_call1(): Invalid type in function 'kotlin_mixed (via call)' in base 'Resource (boundary_store.kt)'. The array of argument 2 (Array) does not have the same element type as the expected typed array argument. Invalid type in function 'kotlin_mixed (via call)' in base 'Resource (boundary_store.kt)'. The array of argument 2 (Array) does not have the same element type as the expected typed array argument.
           GDScript backtrace (most recent call first):
@@ -55,7 +55,7 @@ BOUNDARY_LISTEN=conn=1 connected=true
 BOUNDARY_RECALL=hits=2 kinds=STRING_NAME|INT values=idle|6
 BOUNDARY_EMIT_STATE=created=14 freed=12 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 last_notification=-1 has_method=0 call=98 ref_inc=10 ref_dec=10 to_string=0 owner=0 script=9 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=48 table_miss=50 hits=kotlin_any:1,kotlin_compose:1,kotlin_keep:3,kotlin_kept_state:1,kotlin_listen:1,kotlin_mixed:2,kotlin_mixed_map:4,kotlin_mixed_map_out:1,kotlin_mixed_out:1,kotlin_object_class:3,kotlin_object_of:2,kotlin_object_shape:2,kotlin_recall:1,kotlin_renamed:2,kotlin_state:8,kotlin_text:2,kotlin_track:4,kotlin_typed_nodes:9 miss_names=call:48,connect:2 arg_reads=42 dispatch_error=57 instances_alive=1 err_invalid_method=50 err_invalid_argument=7 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_ope<…>
 BOUNDARY_CONTAINERS=conn=2
-BOUNDARY_CONTAINER_STATE=id=-9223372010732649131 script=BoundaryStore label=boundarystore calls=27 name=still here mixed=Node2D:true,LabelSettings:true|a=Node2D
+BOUNDARY_CONTAINER_STATE=id=-9223372010715871914 script=BoundaryStore label=boundarystore calls=27 name=still here mixed=Node2D:true,LabelSettings:true|a=Node2D
 BOUNDARY_REFUSE_CONN=conn=3
 ERROR: core/object/object.cpp:1384:emit_signalp(): Error calling from signal 'gd_bad' to callable: 'Resource(boundary_store.kt)::': Method not found. Error calling from signal 'gd_bad' to callable: 'Resource(boundary_store.kt)::': Method not found.
    GDScript backtrace (most recent call first):
@@ -78,6 +78,7 @@ PROBE_CLEANUP scene=boundary_probe failures=0
 [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
 [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
 [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
 [godot-kotlin] automatic Kotlin resource loader started
 [godot-kotlin] Kotlin script Callable.gd_bad failed: signal argument 0 is INT, not STRING_NAME
-2026-11-05 18:40:49.432 KotlinPreview[51843:12992995] Setting up an OpenGL ES 3.0 context.
+2026-11-05 19:02:15.234 KotlinPreview[61958:13075564] Setting up an OpenGL ES 3.0 context.

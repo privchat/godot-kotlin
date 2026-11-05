@@ -14,6 +14,8 @@ func _enter_tree() -> void:
 		call_deferred("_workflow_b")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "loop":
 		call_deferred("_loop_phase")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "newscript":
+		call_deferred("_new_script")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "build":
 		call_deferred("_build_loop")
 
@@ -600,4 +602,59 @@ func _loop_done(phase: String) -> void:
 		var out := FileAccess.open(OS.get_environment("GODOT_KOTLIN_SHOT_DIR").path_join("editor-loop-b.txt"), FileAccess.WRITE)
 		out.store_string("\n".join(_loop_lines) + "\n")
 		out.close()
+	get_tree().quit(1 if failures else 0)
+
+
+# Matrix 3.1 — a new `.kt` from the editor's own "New Script" dialog: Kotlin picked in its language menu, the Create
+# button clicked, the language's template saved through the `.kt` saver into the build input and the project copy, and
+# the next build compiling the new class.
+const NEW_SCRIPT := "res://scripts/tmp_new_hero.kt"
+
+func _new_script() -> void:
+	await _frames(20)
+	var dialog := ScriptCreateDialog.new()
+	get_editor_interface().get_base_control().add_child(dialog)
+	dialog.config("Node2D", NEW_SCRIPT, false, false)
+	var language_menu: OptionButton = null
+	for child in dialog.find_children("*", "OptionButton", true, false):
+		for i in child.item_count:
+			if child.get_item_text(i) == "Kotlin":
+				language_menu = child
+				child.select(i)
+				child.item_selected.emit(i)
+	_check(language_menu != null, "the New Script dialog does not offer Kotlin")
+	dialog.config("Node2D", NEW_SCRIPT, false, false)
+	var created := []
+	dialog.script_created.connect(func(script): created.append(script))
+	dialog.popup_centered()
+	await _frames(20)
+	_shot_window(dialog, "editor-new-script.png")
+	var ok := dialog.get_ok_button()
+	_check(not ok.disabled, "the dialog refuses the path (Create disabled)")
+	# Create is triggered through the OK button's own `pressed` signal, which runs the dialog's real path
+	# (AcceptDialog → ScriptCreateDialog::ok_pressed → _create_new → make_template → ResourceSaver::save). A synthetic
+	# mouse click does not reach a button in this native (non-embedded) dialog window: pushing the event into the
+	# window's viewport, adding a VP_MOUSE_ENTER first, and parsing it through Input addressed to the window id were
+	# each measured to leave the button untouched (no button_down), so this one step is not a mouse path.
+	ok.pressed.emit()
+	await _frames(20)
+	_check(created.size() == 1, "script_created was not emitted (%d)" % created.size())
+	var panel = Engine.get_meta("godot_kotlin_build_panel")
+	var input_path: String = panel.source_dir().path_join("tmp_new_hero.kt")
+	var input_text := FileAccess.get_file_as_string(input_path)
+	var project_text := FileAccess.get_file_as_string(NEW_SCRIPT)
+	print("EDITOR_NEW_SCRIPT text=\n", input_text)
+	_check(input_text != "" and input_text == project_text, "the build input and the project copy differ or are missing")
+	_check(input_text.contains("package test.project") and input_text.contains("import godot.scripting.Node2D")
+			and input_text.contains("class TmpNewHero : Node2D()") and input_text.contains("override fun _ready()"),
+		"the template is not the Kotlin class expected")
+	if created.size() == 1:
+		_check(created[0].resource_path == NEW_SCRIPT and created[0].get_class() == "KotlinScript", "the created script is %s at %s" % [created[0].get_class(), created[0].resource_path])
+	dialog.queue_free()
+	# The next build compiles it.
+	var result: Array = await _run_build(panel)
+	var registry := FileAccess.get_file_as_string(panel.project_root().path_join("binding/build/generated/godotScripts/generated-script-registry.kt"))
+	_check(result.size() > 1 and result[0] == true and registry.contains("\"res://scripts/tmp_new_hero.kt\" to tmpneweroScriptClass".replace("tmpnewero", "tmpnewhero")),
+		"the build did not compile the new class: %s" % panel.last_output.right(1500))
+	print("EDITOR_NEW_SCRIPT_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)

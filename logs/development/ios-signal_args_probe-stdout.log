@@ -10,6 +10,7 @@
 [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
 [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
 [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
 [godot-kotlin] automatic Kotlin resource loader started
 [godot-kotlin] Kotlin script Callable.gd_tricky failed: signal argument 0 is ARRAY, not INT
 [godot-kotlin] Kotlin script Callable.gd_deep failed: signal argument 0 is ARRAY, not ARRAY of INT

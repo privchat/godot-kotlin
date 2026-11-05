@@ -12,11 +12,12 @@ Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe alive
 [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
 [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
 PHASE1K_BEGIN godot=4.8-beta2 (official)
-PHASE1K_PLAYER_ID=-9223372009155590663
-PHASE1K_ENEMY_ID=-9223372009054927366
-PHASE1K_PLAYER_STATE=id=27850180093 script=Player ready=1 bumps=0 tag=player-ready enter=1 exit=0 warns=0 last_warn=none speed=1.0 lives=3
-PHASE1K_ENEMY_STATE=id=27866957310 script=Enemy health=100 speed=2.0 attack=15 target=player
+PHASE1K_PLAYER_ID=-9223372009138813446
+PHASE1K_ENEMY_ID=-9223372009038150149
+PHASE1K_PLAYER_STATE=id=27866957310 script=Player ready=1 bumps=0 tag=player-ready enter=1 exit=0 warns=0 last_warn=none speed=1.0 lives=3
+PHASE1K_ENEMY_STATE=id=27883734527 script=Enemy health=100 speed=2.0 attack=15 target=player
 PHASE1K_BUMP=bumps=5
 PHASE1K_ATTACK=enemy attacks for 15
 PHASE1K_TARGET=target=hero

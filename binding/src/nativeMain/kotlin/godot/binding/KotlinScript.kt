@@ -957,7 +957,28 @@ internal fun bindScriptObject(objectPtr: GDExtensionObjectPtr, table: ScriptClas
 
 /** Drops the entry with the object. [gdScriptFreeInstance] can run on whatever thread released the last reference. */
 internal fun forgetScriptObject(objectPtr: GDExtensionObjectPtr) {
-    withBindingLock { scriptObjectToClass.remove(objectPtr) }
+    withBindingLock {
+        scriptObjectToClass.remove(objectPtr)
+        scriptSourceOverrides.remove(objectPtr)
+    }
+}
+
+/**
+ * P3-3/3.1 — source text a script object carries in memory: what `make_template` generated for a new script, or what
+ * `_set_source_code` was given. It is what `_get_source_code` answers and what [KotlinFormatSaver] writes; a bound
+ * script without one answers the `.kt` its table was generated from.
+ */
+private val scriptSourceOverrides: MutableMap<GDExtensionObjectPtr, String> = mutableMapOf()
+
+internal fun setScriptSource(objectPtr: GDExtensionObjectPtr, text: String) {
+    withBindingLock { scriptSourceOverrides[objectPtr] = text }
+}
+
+/** The text a script object stands for: its in-memory source, else its bound table's file, else null. */
+internal fun scriptSourceOf(objectPtr: GDExtensionObjectPtr?): String? {
+    if (objectPtr == null) return null
+    withBindingLock { scriptSourceOverrides[objectPtr] }?.let { return it }
+    return scriptClassOf(objectPtr)?.let { readScriptSource(it) }
 }
 
 /** The table bound to a `KotlinScript` object, or null when nothing bound it. */
@@ -1080,7 +1101,7 @@ private fun scriptVirtuals(): List<NativeVirtual> {
         // author's text. Read-only for now: `_set_source_code` stays a no-op and there is no `.kt` saver yet.
         NativeVirtual("_has_source_code", staticCFunction(::gdVirtualScriptHasSource)),
         NativeVirtual("_get_source_code", staticCFunction(::gdVirtualScriptGetSource)),
-        NativeVirtual("_set_source_code", noOp),
+        NativeVirtual("_set_source_code", staticCFunction(::gdVirtualScriptSetSource)),
         NativeVirtual("_is_tool", staticCFunction(::gdVirtualIsTool)),
         NativeVirtual("_get_script_method_list", staticCFunction(::gdVirtualGetScriptMethodList)),
         NativeVirtual("_get_script_property_list", staticCFunction(::gdVirtualScriptPropertyList)),
@@ -1272,7 +1293,7 @@ private fun gdVirtualScriptHasSource(
     args: CPointer<GDExtensionConstTypePtrVar>?,
     rRet: GDExtensionTypePtr?,
 ) {
-    writeBoolSlot(rRet, boundClassOf(instance)?.let { readScriptSource(it) } != null)
+    writeBoolSlot(rRet, scriptSourceOf(scriptState(instance)?.objectPtr) != null)
 }
 
 private fun gdVirtualScriptGetSource(
@@ -1280,7 +1301,17 @@ private fun gdVirtualScriptGetSource(
     args: CPointer<GDExtensionConstTypePtrVar>?,
     rRet: GDExtensionTypePtr?,
 ) {
-    stringConstructInPlace(rRet, boundClassOf(instance)?.let { readScriptSource(it) } ?: "")
+    stringConstructInPlace(rRet, scriptSourceOf(scriptState(instance)?.objectPtr) ?: "")
+}
+
+private fun gdVirtualScriptSetSource(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    val self = scriptState(instance)?.objectPtr ?: return
+    val text = stringFromSlot(args?.get(0)) ?: return
+    setScriptSource(self, text)
 }
 
 /** P1-9 — `bool Script::is_tool()`: the `@Tool` flag; an unbound script is not a tool. */

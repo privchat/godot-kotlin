@@ -97,11 +97,15 @@ private fun onInitialize(userdata: COpaquePointer?, level: GDExtensionInitializa
             // Registered last: its `_load` virtual constructs a `KotlinScript`, so that class has to
             // exist before the loader can hand one back to `ResourceLoader`.
             kotlinFormatLoaderRegistered = KotlinFormatLoaderType.register()
+            // Matrix 3.1 — the `.kt` saver behind the editor's "New Script" dialog; added to ResourceSaver in the
+            // editor only (a game never saves source).
+            kotlinFormatSaverRegistered = KotlinFormatSaverType.register()
             // Legacy ABI probes install/remove their own loaders and explicitly opt out. Normal projects
             // need no bootstrap GDScript. This flag is for the test runner, never required by a game.
             val manualProbe = platform.posix.getenv("GODOT_KOTLIN_MANUAL_LOADER")?.toKString() == "1"
             if (kotlinLanguageRegistered && kotlinScriptRegistered && kotlinFormatLoaderRegistered && !manualProbe) {
                 if (!KotlinFormatLoaderType.start()) report("ERROR: automatic Kotlin resource loader startup failed")
+                if (kotlinFormatSaverRegistered && godot.api.Engine.isEditorHint()) KotlinFormatSaverType.start()
             }
         }
         else -> Unit
@@ -124,6 +128,9 @@ private var kotlinScriptRegistered = false
 private var kotlinFormatLoaderRegistered = false
 
 @OptIn(ExperimentalForeignApi::class)
+private var kotlinFormatSaverRegistered = false
+
+@OptIn(ExperimentalForeignApi::class)
 private fun onDeinitialize(userdata: COpaquePointer?, level: GDExtensionInitializationLevel) {
     if (level != GDEXTENSION_INITIALIZATION_SCENE) return
     // Deferred references first, while every class is still registered: an object whose last reference is
@@ -131,6 +138,8 @@ private fun onDeinitialize(userdata: COpaquePointer?, level: GDExtensionInitiali
     // is the failure mode `unregister` exists to avoid.
     RefCountBridge.drainDeferred()
     // Remove the extension-owned loader before unregistering its class (also done earlier in _finish).
+    if (kotlinFormatSaverRegistered) KotlinFormatSaverType.unregister()
+    kotlinFormatSaverRegistered = false
     if (kotlinFormatLoaderRegistered) KotlinFormatLoaderType.unregister()
     kotlinFormatLoaderRegistered = false
     if (kotlinScriptRegistered) unregisterKotlinScript()

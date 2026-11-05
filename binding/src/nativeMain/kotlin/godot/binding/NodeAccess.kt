@@ -47,7 +47,7 @@ internal object NodeAccess {
     private fun objectOf(id: Long): GDExtensionObjectPtr =
         Gd.objectFromId?.invoke(id.toULong()) ?: error("Godot object $id is no longer alive")
 
-    private fun idOf(pointer: GDExtensionObjectPtr): Long =
+    internal fun idOf(pointer: GDExtensionObjectPtr): Long =
         requireNotNull(Gd.objectGetId).invoke(pointer).toLong()
 
     private fun method(type: String, name: String, hash: Long): GDExtensionMethodBindPtr =

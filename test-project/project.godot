@@ -31,6 +31,10 @@ window/stretch/mode="canvas_items"
 
 enabled=PackedStringArray("res://addons/godot-kotlin/plugin.cfg", "res://addons/kotlin-editor-probe/plugin.cfg")
 
+[godot_kotlin]
+
+scripts/package="test.project"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

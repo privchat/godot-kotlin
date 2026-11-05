@@ -9,15 +9,15 @@ BASE_B_INPUT clicks=1 button=2 draws=3
 ERROR: core/object/object.cpp:846:callv(): Error calling method from 'callv': 'Control(hud_panel.kt)::kotlin_body_name': Cannot convert argument 1 from Object to Object. Method/function failed. Returning: Variant()
    GDScript backtrace (most recent call first):
        [0] _group_control (res://scene/base_probe.gd:98)
-BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.25128298997879
+BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.26241835951805
 BASE_D script=KotlinItem title=sword power=7 weight=2.25 describes=2
 ERROR: core/object/object.cpp:846:callv(): Error calling method from 'callv': 'Node2D(loadout.kt)::kotlin_equip': Cannot convert argument 1 from Object to Object. Method/function failed. Returning: Variant()
    GDScript backtrace (most recent call first):
        [0] _group_typed_exports (res://scene/base_probe.gd:238)
        [1] _ready (res://scene/base_probe.gd:31)
        [2] _group_3d (res://scene/base_probe.gd:125)
-BASE_F reloaded script=Loadout icon=-9223372008568388246 level=0 settings=0 body=Rider spawned=0
-BASE_F script=Loadout icon=-9223372009273031337 level=-9223372009155590814 settings=-9223372009256254119 body=Rider spawned=1
+BASE_F reloaded script=Loadout icon=-9223372008534833813 level=0 settings=0 body=Rider spawned=0
+BASE_F script=Loadout icon=-9223372009239476904 level=-9223372009122036381 settings=-9223372009222699686 body=Rider spawned=1
 BASE_RESULT failures=0
 PROBE_REQUEST channel=env scene=base_probe
 PROBE_CLEANUP scene=base_probe failures=0
@@ -33,6 +33,7 @@ PROBE_CLEANUP scene=base_probe failures=0
 [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
 [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
 [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
 [godot-kotlin] automatic Kotlin resource loader started
-[godot-kotlin] Kotlin script HudPanel inherits from Control, so it cannot attach to object 27447526747
-2026-11-05 18:41:38.648 KotlinPreview[52294:12996059] Setting up an OpenGL ES 3.0 context.
+[godot-kotlin] Kotlin script HudPanel inherits from Control, so it cannot attach to object 27481081180
+2026-11-05 19:03:05.149 KotlinPreview[62614:13079419] Setting up an OpenGL ES 3.0 context.
