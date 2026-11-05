@@ -1,0 +1,108 @@
+extends Node
+
+# P2-1 — Vector2/Vector2i/Vector3/Rect2/Color across every script boundary channel, on every target in dev.PROBES.
+#
+# Values are chosen to be exact in float32 so equality is meaningful (the build is single-precision: a Kotlin Double
+# component rounds to float32 crossing in, exactly as a GDScript Vector2 built from a 64-bit literal does).
+
+signal pinged(where: Vector3, area: Rect2, shade: Color)
+
+const STORE_PATH := "res://scripts/math_store.kt"
+var failures := 0
+var store = null
+var emitted := []
+
+func _ready() -> void:
+	print("MATH_BEGIN godot=", Engine.get_version_info().get("string", "?"))
+	var script = ResourceLoader.load(STORE_PATH)
+	_check(script != null, "A", "math_store.kt did not load")
+	if script == null:
+		_finish()
+		return
+	store = Node.new()
+	store.name = "MathStore"
+	store.set_script(script)
+	add_child(store)
+
+	# B: parameters and returns, one per kind, each value read back exactly.
+	var sum = store.call("kotlin_add", Vector2(1.5, 2.0), Vector2(-0.5, 4.25))
+	_check(typeof(sum) == TYPE_VECTOR2 and sum == Vector2(1.0, 6.25), "B", "kotlin_add answered %s" % str(sum))
+	var step = store.call("kotlin_step", Vector2i(3, -4), 2)
+	_check(typeof(step) == TYPE_VECTOR2I and step == Vector2i(5, -2), "B", "kotlin_step answered %s" % str(step))
+	var dot = store.call("kotlin_dot", Vector3(1, 2, 3), Vector3(4, -5, 0.5))
+	_check(typeof(dot) == TYPE_FLOAT and is_equal_approx(dot, -4.5), "B", "kotlin_dot answered %s" % str(dot))
+	_check(store.call("kotlin_contains", Rect2(0, 0, 4, 2), Vector2(3.5, 1)) == true, "B", "a point inside was outside")
+	_check(store.call("kotlin_contains", Rect2(0, 0, 4, 2), Vector2(4, 1)) == false, "B", "the end edge counted as inside")
+	var grown = store.call("kotlin_grow", Rect2(1, 2, 3, 4), 0.5)
+	_check(typeof(grown) == TYPE_RECT2 and grown == Rect2(0.5, 1.5, 4, 5), "B", "kotlin_grow answered %s" % str(grown))
+	var mixed = store.call("kotlin_lerp", Color(0, 0, 0, 1), Color(1, 0.5, 0.25, 0), 0.5)
+	_check(typeof(mixed) == TYPE_COLOR and mixed == Color(0.5, 0.25, 0.125, 0.5), "B", "kotlin_lerp answered %s" % str(mixed))
+
+	# C: exported properties — metadata type, the constructor-literal default (read and revert), an engine write.
+	var expected := {"offset": [TYPE_VECTOR2, Vector2(1.5, -2)], "cell": [TYPE_VECTOR2I, Vector2i(3, 4)],
+		"up": [TYPE_VECTOR3, Vector3(0, 1, 0)], "bounds": [TYPE_RECT2, Rect2(0, 0, 8, 4)],
+		"tint": [TYPE_COLOR, Color(1, 0.5, 0.25, 1)]}
+	var listed := {}
+	for entry in store.get_property_list():
+		listed[str(entry["name"])] = entry
+	for name in expected:
+		var want = expected[name]
+		_check(listed.has(name) and int(listed[name]["type"]) == want[0], "C", "%s is listed as %s" % [name, str(listed.get(name))])
+		_check(store.get(name) == want[1], "C", "%s reads %s, expected the default %s" % [name, str(store.get(name)), str(want[1])])
+		_check(store.property_can_revert(name) and store.property_get_revert(name) == want[1], "C",
+			"%s reverts to %s" % [name, str(store.property_get_revert(name))])
+	store.set("offset", Vector2(-3, 0.25))
+	store.set("cell", Vector2i(-7, 9))
+	store.set("tint", Color(0, 1, 0, 0.5))
+	var state := str(store.call("kotlin_state"))
+	_check(state.contains("offset=Vector2(x=-3.0, y=0.25)") and state.contains("cell=Vector2i(x=-7, y=9)")
+			and state.contains("tint=Color(r=0.0, g=1.0, b=0.0, a=0.5)"), "C", "the fields did not follow the writes: %s" % state)
+	store.set("offset", Vector3(1, 2, 3))
+	_check(store.get("offset") == Vector2(-3, 0.25), "C", "a Vector3 written to a Vector2 export changed it to %s" % str(store.get("offset")))
+
+	# D: a `@Signal` emitting three math values, and a Kotlin closure receiving three.
+	store.connect("moved", func(to, at, shade): emitted.append([to, at, shade]))
+	store.call("kotlin_emit")
+	_check(emitted.size() == 1 and emitted[0][0] == Vector2(-3, 0.25) and emitted[0][1] == Vector2i(-7, 9)
+			and emitted[0][2] == Color(0, 1, 0, 0.5), "D", "the moved signal delivered %s" % str(emitted))
+	var connection = store.call("kotlin_listen", self, "pinged")
+	_check(int(connection) > 0, "D", "kotlin_listen returned %s" % str(connection))
+	pinged.emit(Vector3(1, -2, 0.5), Rect2(1, 2, 3, 4), Color(0.25, 0.5, 0.75, 1))
+	var heard := str(store.call("kotlin_heard"))
+	_check(heard == "VECTOR3|RECT2|COLOR Vector3(x=1.0, y=-2.0, z=0.5) Rect2(position=Vector2(x=1.0, y=2.0), size=Vector2(x=3.0, y=4.0)) Color(r=0.25, g=0.5, b=0.75, a=1.0)",
+		"D", "the closure heard %s" % heard)
+
+	# E: the wrong struct is refused at its index, not converted. One engine line, which dev.py whitelists.
+	_refuse_wrong_kind()
+	var tail := _probe()
+	print("MATH_TAIL=", tail)
+	_check(_value(tail, "boundary=") == 0.0, "E", "a Kotlin exception escaped: %s" % tail)
+	store.queue_free()
+	await get_tree().process_frame
+	_finish()
+
+func _refuse_wrong_kind() -> void:
+	var before := _probe()
+	var answer = store.call("kotlin_add", Vector3(1, 2, 3), Vector2(0, 0))
+	var after := _probe()
+	_check(answer == null, "E", "a Vector3 for a Vector2 parameter answered %s" % str(answer))
+	_check(_value(after, "err_invalid_argument=") - _value(before, "err_invalid_argument=") == 1.0, "E",
+		"the refusal did not count as invalid argument: %s" % after)
+
+func _probe() -> String:
+	return KotlinScript.new().probe_state()
+
+func _value(state: String, key: String) -> float:
+	var index := state.find(key)
+	if index < 0:
+		return -1.0
+	return float(state.substr(index + key.length()).split(" ")[0])
+
+func _finish() -> void:
+	print("MATH_RESULT failures=", failures)
+	preload("res://scene/probe_result.gd").finish(get_tree(), "math_probe", failures)
+
+func _check(condition: bool, case: String, detail: String) -> void:
+	if not condition:
+		failures += 1
+		print("MATH_FAIL ", case, ": ", detail)

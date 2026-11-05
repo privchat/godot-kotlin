@@ -4,14 +4,14 @@ Godot native layer initialization completed: true
 Setting up native layer with params: [++, --acceptance-exit, --probe=signal_args_probe, --xr-mode, off, --fullscreen]
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
 Godot native layer setup completed
-OnInitRenderView: GodotFragment{d4f9531} (ab0e0592-150a-4087-9d8f-444d72e19297 id=0x7f07002c)
+OnInitRenderView: GodotFragment{d4f9531} (6009f62b-cc8b-462a-bbb5-9c840c442b41 id=0x7f07002c)
 Render view should be transparent: false
 WARNING: Property not found: 'xr/shaders/enabled'.
    at: get_setting_with_override (core/config/project_settings.cpp:439)
 renderingDevice: opengl3 (ProjectSettings)
 			renderer: gl_compatibility (ProjectSettings)
-OnStart: GodotFragment{d4f9531} (ab0e0592-150a-4087-9d8f-444d72e19297 id=0x7f07002c)
-OnResume: GodotFragment{d4f9531} (ab0e0592-150a-4087-9d8f-444d72e19297 id=0x7f07002c)
+OnStart: GodotFragment{d4f9531} (6009f62b-cc8b-462a-bbb5-9c840c442b41 id=0x7f07002c)
+OnResume: GodotFragment{d4f9531} (6009f62b-cc8b-462a-bbb5-9c840c442b41 id=0x7f07002c)
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 WARNING: Failed to load cached shader, recompiling.
    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:628)
@@ -62,17 +62,17 @@ ARGS_LATE=valid=false called=false borrowed=true created=32 freed=30 instance_cr
 ERROR: Error calling from signal 'gd_deep' to callable: 'Node(signal_args_store.kt)::': Method not found.
    at: emit_signalp (core/object/object.cpp:1384)
    GDScript backtrace (most recent call first):
-       [0] _ready (res://scene/signal_args_probe.gd:328)
+       [0] _ready (res://scene/signal_args_probe.gd:329)
        [1] _ready (res://scene/simulator_acceptance.gd:13)
-ARGS_DEEP=legacy_hits=1 legacy_total=12 widened=3.0 object_ids=27195868566,-9223372009642130018 ref_inside=1 given_hits=3 given_size=2 given_values=5|hand fired=2 list=1,2,3|a,b|1.5,2.5|true,false map=30|hero|0.5|true array=27548190111|2|1 map_obj=hero=27548190111;tex=2; kinds=CALLABLE|CALLABLE borrowed=true/true first=true second=true deep=ARRAY|VECTOR2 gone= engine= round=
+ARGS_DEEP=legacy_hits=1 legacy_total=12 widened=3.0 object_ids=27195868566,-9223372009642130018 ref_inside=1 given_hits=3 given_size=2 given_values=5|hand fired=2 list=1,2,3|a,b|1.5,2.5|true,false map=30|hero|0.5|true array=27548190111|2|1 map_obj=hero=27548190111;tex=2; kinds=CALLABLE|CALLABLE borrowed=true/true first=true second=true deep=ARRAY|TYPE_OTHER gone= engine= round=
 [godot-kotlin] Kotlin script Callable.gd_gone failed: signal argument 0 is ARRAY, not ARRAY of Node2D
 ERROR: Error calling from signal 'gd_gone' to callable: 'Node(signal_args_store.kt)::': Method not found.
    at: emit_signalp (core/object/object.cpp:1384)
    GDScript backtrace (most recent call first):
-       [0] _ready (res://scene/signal_args_probe.gd:349)
+       [0] _ready (res://scene/signal_args_probe.gd:350)
        [1] _ready (res://scene/simulator_acceptance.gd:13)
-ARGS_GONE=legacy_hits=1 legacy_total=12 widened=3.0 object_ids=27195868566,-9223372009642130018 ref_inside=1 given_hits=3 given_size=2 given_values=5|hand fired=2 list=1,2,3|a,b|1.5,2.5|true,false map=30|hero|0.5|true array=27548190111|2|1 map_obj=hero=27548190111;tex=2; kinds=CALLABLE|CALLABLE borrowed=true/true first=true second=true deep=ARRAY|VECTOR2 gone=ARRAY engine= round= created=36 freed=34 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=5 ready=1 last_notification=13 has_method=6 call=104 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=4 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=51 table_miss=59 hits=kotlin_call_late:1,kotlin_defer:1,kotlin_detail:20,kotlin_fire:2,kotlin_give:1,kotlin_listen:4,kotlin_listen_array_objects:1,kotlin_listen_callable:1,kotlin_listen_deep:1,kotlin_listen_gone:1,kotlin_listen_legacy:2,kotlin_listen_lists:1,kotlin_listen_map_objects:1,kotlin_listen_maps:1,kotlin_listen_objects:1,kotlin_listen_refuse:1,kotl
-ARGS_ENGINE=legacy_hits=1 legacy_total=12 widened=3.0 object_ids=27195868566,-9223372009642130018 ref_inside=1 given_hits=3 given_size=2 given_values=5|hand fired=2 list=1,2,3|a,b|1.5,2.5|true,false map=30|hero|0.5|true array=27548190111|2|1 map_obj=hero=27548190111;tex=2; kinds=CALLABLE|CALLABLE borrowed=true/true first=true second=true deep=ARRAY|VECTOR2 gone=ARRAY engine=OBJECT|engine_child|true|refused|1|0 round= recall=hits=17 size=0 kinds= values= created=38 freed=36 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=6 ready=1 last_notification=24 has_method=6 call=115 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=4 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=56 table_miss=65 hits=kotlin_call_late:1,kotlin_defer:1,kotlin_detail:23,kotlin_fire:2,kotlin_give:1,kotlin_listen:5,kotlin_listen_array_objects:1,kotlin_listen_callable:1,kotlin_listen_deep:1,kotlin_listen_engine:1,kotlin_listen_gone:1,kotlin_listen_legacy:2,kotlin_listen_lists:1,ko
+ARGS_GONE=legacy_hits=1 legacy_total=12 widened=3.0 object_ids=27195868566,-9223372009642130018 ref_inside=1 given_hits=3 given_size=2 given_values=5|hand fired=2 list=1,2,3|a,b|1.5,2.5|true,false map=30|hero|0.5|true array=27548190111|2|1 map_obj=hero=27548190111;tex=2; kinds=CALLABLE|CALLABLE borrowed=true/true first=true second=true deep=ARRAY|TYPE_OTHER gone=ARRAY engine= round= created=36 freed=34 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=5 ready=1 last_notification=13 has_method=6 call=104 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=4 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=51 table_miss=59 hits=kotlin_call_late:1,kotlin_defer:1,kotlin_detail:20,kotlin_fire:2,kotlin_give:1,kotlin_listen:4,kotlin_listen_array_objects:1,kotlin_listen_callable:1,kotlin_listen_deep:1,kotlin_listen_gone:1,kotlin_listen_legacy:2,kotlin_listen_lists:1,kotlin_listen_map_objects:1,kotlin_listen_maps:1,kotlin_listen_objects:1,kotlin_listen_refuse:1,k
+ARGS_ENGINE=legacy_hits=1 legacy_total=12 widened=3.0 object_ids=27195868566,-9223372009642130018 ref_inside=1 given_hits=3 given_size=2 given_values=5|hand fired=2 list=1,2,3|a,b|1.5,2.5|true,false map=30|hero|0.5|true array=27548190111|2|1 map_obj=hero=27548190111;tex=2; kinds=CALLABLE|CALLABLE borrowed=true/true first=true second=true deep=ARRAY|TYPE_OTHER gone=ARRAY engine=OBJECT|engine_child|true|refused|1|0 round= recall=hits=17 size=0 kinds= values= created=38 freed=36 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=6 ready=1 last_notification=24 has_method=6 call=115 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=4 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=56 table_miss=65 hits=kotlin_call_late:1,kotlin_defer:1,kotlin_detail:23,kotlin_fire:2,kotlin_give:1,kotlin_listen:5,kotlin_listen_array_objects:1,kotlin_listen_callable:1,kotlin_listen_deep:1,kotlin_listen_engine:1,kotlin_listen_gone:1,kotlin_listen_legacy:2,kotlin_listen_lists:1
 OnGodotMainLoopStarted
 ARGS_TIMER=hits=18 size=0 kinds= values=
 ARGS_HELD=called=true alive=true taken=[hero:<Node2D#27548190111>]

@@ -56,6 +56,19 @@ class SignalArgs internal constructor(internal val values: List<SArg>) {
         }
     }
 
+    // P2-1 — the math structs. Each getter accepts exactly its own kind, as a method parameter does.
+    private fun math(index: Int, kind: godot.binding.MathKind): DoubleArray {
+        val argument = values.getOrNull(index)
+        return if (argument is SArg.Math && argument.mathKind == kind) argument.components
+        else refused(index, kind.label, argument)
+    }
+
+    fun vector2(index: Int): Vector2 = math(index, godot.binding.MathKind.VECTOR2).let { Vector2(it[0], it[1]) }
+    fun vector2i(index: Int): Vector2i = math(index, godot.binding.MathKind.VECTOR2I).let { Vector2i(it[0].toInt(), it[1].toInt()) }
+    fun vector3(index: Int): Vector3 = math(index, godot.binding.MathKind.VECTOR3).let { Vector3(it[0], it[1], it[2]) }
+    fun rect2(index: Int): Rect2 = math(index, godot.binding.MathKind.RECT2).let { Rect2(it[0], it[1], it[2], it[3]) }
+    fun color(index: Int): Color = math(index, godot.binding.MathKind.COLOR).let { Color(it[0], it[1], it[2], it[3]) }
+
     fun boolean(index: Int): Boolean {
         val argument = values.getOrNull(index)
         return if (argument is SArg.Flag) argument.value else refused(index, "BOOL", argument)

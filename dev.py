@@ -456,6 +456,8 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # declared type refuses. Each line is GDScript's `_get_call_error` for a call this driver asked for; the
         # "(via call)" ones carry an argument index one higher than the direct twin (gdscript_vm.cpp:1984) and
         # `callv` reports through `Object::callv`'s own wrapper because that wrapper keeps its `CallError` local.
+        # P2-1 case E: a Vector3 handed to a Vector2 parameter, refused at its index (debug-only `_get_call_error`).
+        "math_probe": [r"Invalid type in function 'kotlin_add \(via call\)' in base 'Node \(math_store\.kt\)'\. Cannot convert argument 2 from Vector3 to Vector2"],
         "arity_probe": [
             r"Invalid call to function 'arity_\w+( \(via call\))?' in base 'Node2D \(arity_store\.kt\)'\. Expected [12] argument",
             r"Invalid call to function 'Node2D\(arity_store\.kt\)::arity_greet \(Callable\)'\. Expected 2 argument",
@@ -510,6 +512,9 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # wrong class for a nullable object parameter).
         if reported != 17:
             raise RuntimeError(f"{name}: {reported} refusal lines, expected the seventeen the cases ask for")
+    elif scene == "math_probe":
+        if reported != 1:
+            raise RuntimeError(f"{name}: {reported} engine error lines, expected the one wrong-kind refusal of case E")
     elif scene == "sourceless_probe":
         # Exactly the two lines the refused path asks for. A registered path that fell into the refusal branch would
         # add its own pair here, which is what makes this more than a whitelist.
@@ -1200,6 +1205,32 @@ CASE_REFUSALS = [
      "class TmpWhereClauseScript<T> : GodotScript() where T : Any {\n"
      "}\n",
      "`TmpWhereClauseScript` has type parameters"),
+    # P2-1 — a math export default is the type's own constructor with literal components.
+    ("math-default-arity",
+     "class TmpMathDefaultArity : GodotScript() {\n"
+     "    @Export var at: Vector2 = Vector2(1.0)\n"
+     "}\n",
+     "must be `Vector2(…)` with 2 decimal literal(s) — 1 given"),
+    ("math-default-int-component",
+     "class TmpMathDefaultIntComponent : GodotScript() {\n"
+     "    @Export var at: Vector2 = Vector2(1, 2)\n"
+     "}\n",
+     "`1` is not a decimal literal"),
+    ("math-default-wrong-type",
+     "class TmpMathDefaultWrongType : GodotScript() {\n"
+     "    @Export var at: Vector2 = Vector3(1.0, 2.0, 3.0)\n"
+     "}\n",
+     "`Vector3(…)` is not the declared type"),
+    ("math-default-computed",
+     "class TmpMathDefaultComputed : GodotScript() {\n"
+     "    @Export var at: Vector2i = Vector2i(1 + 1, 2)\n"
+     "}\n",
+     "the arguments are literals separated by commas"),
+    ("math-parameter-default",
+     "class TmpMathParameterDefault : GodotScript() {\n"
+     "    fun kotlin_move(by: Vector2 = Vector2(0.0, 0.0)): Long = 1L\n"
+     "}\n",
+     "parameter defaults are limited to the four literal families"),
     ("icon-not-res-path",
      "@Icon(\"/tmp/icon.svg\")\n"
      "class TmpIconNotResPath : GodotScript() {\n"
@@ -1845,6 +1876,28 @@ CASE_ACCEPTED_VARARGS = (
     "TmpAcceptedVarargs(5 methods, 0 properties)",
 )
 
+# P2-1's positive control: every math kind as a parameter, a return, an export with a constructor-literal default
+# (qualified and unqualified, Color with and without alpha, negative components) and a signal argument.
+CASE_ACCEPTED_MATH = (
+    "accepted-math",
+    [("tmp_accepted_math.kt",
+      "class TmpAcceptedMath : GodotScript() {\n"
+      "    @Export var a: Vector2 = Vector2(-1.5, 2.0)\n"
+      "    @Export var b: Vector2i = godot.scripting.Vector2i(-3, 4)\n"
+      "    @Export var c: Vector3 = Vector3(0.0, 1e3, -2.5)\n"
+      "    @Export var d: Rect2 = Rect2(0.0, 0.0, 1.0, 1.0)\n"
+      "    @Export var e: Color = Color(1.0, 0.0, 0.0)\n"
+      "    @Export var f: Color = Color(0.0, 0.0, 0.0, 0.5)\n"
+      "\n"
+      "    fun kotlin_all(a: Vector2, b: Vector2i, c: Vector3, d: Rect2): Color = e\n"
+      "\n"
+      "    @Signal fun kotlin_moved(to: Vector2, area: Rect2) {}\n"
+      "\n"
+      "    fun kotlin_state(): String = \"ok\"\n"
+      "}\n")],
+    "TmpAcceptedMath(3 methods, 6 properties)",
+)
+
 # P1-11's positive control: a file holding a script class *and* ordinary generic Kotlin beside it — a generic class with
 # a constructor parameter and a generic supertype, a `where` function, a delegating class, an exception type with a
 # library base. Only the script class mounts, so the count is one class with its own members.
@@ -2452,7 +2505,7 @@ def verify_generator():
     # refuses everything.
     for accepted in (CASE_ACCEPTED, CASE_ACCEPTED_CHAIN, CASE_ACCEPTED_DEFAULTS, CASE_ACCEPTED_VARARGS, CASE_ACCEPTED_NULLABLE,
                      CASE_ACCEPTED_ACCESSORS, CASE_ACCEPTED_GLOBAL, CASE_ACCEPTED_RPC,
-                     CASE_ACCEPTED_GENERIC_HELPERS,
+                     CASE_ACCEPTED_GENERIC_HELPERS, CASE_ACCEPTED_MATH,
                      CASE_ACCEPTED_INHERITED,
                         CASE_ACCEPTED_CHAIN_WINDOWS, CASE_ACCEPTED_IMPLICIT_OPEN, CASE_ACCEPTED_FINAL_OVERRIDE):
         case, expected = accepted[0], accepted[-1]
@@ -3439,14 +3492,16 @@ PROBES = {
     # ran and `validate_scene_output` re-derives the line from the build input on the host instead — which is a
     # *stronger* channel in one way, since it compares the compiled-in table against the source on disk now.
     "debugger_probe": "DEBUGGER_RESULT failures=0",
+    # P2-1: the math structs on every boundary channel.
+    "math_probe": "MATH_RESULT failures=0",
 }
 
 # How many engine diagnostic lines the release product prints per probe scene, measured against
-# logs/development/macos-release-product-*.log. The numbers are lower than the debug product's (49 lines there
-# since P1-5/P1-6 added arity_probe groups V and N's three refusals — 46 before — and 13 here) and the reason is the engine's own build configuration, not a change in what was refused: the
+# logs/development/macos-release-product-*.log. The numbers are lower than the debug product's (50 lines there
+# since P1-5/P1-6 added arity_probe groups V and N's three refusals and P2-1 math_probe's one — 46 before — and 13 here) and the reason is the engine's own build configuration, not a change in what was refused: the
 # `SCRIPT ERROR:` call texts are produced by `GDScriptFunction::_get_call_error`, which exists only under
 # `#ifdef DEBUG_ENABLED` (modules/gdscript/gdscript_vm.cpp:121-176), so a release template refuses the same
-# arity, type and null-instance calls in silence — those 36 lines (33 before P1-5) are the whole 49→13 difference. The plain
+# arity, type and null-instance calls in silence — those 37 lines (33 before P1-5) are the whole 50→13 difference. The plain
 # runtime diagnostics that are not debug-gated stay and stay identical: signal emissions (`emit_signalp`),
 # `callv`, `Label.get_text` compatibility, the two loader lines of sourceless_probe, and `Signal::connect`'s
 # `ERR_FAIL_NULL_V` on a dead host (`core/variant/callable.cpp:543`, the member_probe line below).
@@ -3485,6 +3540,8 @@ RELEASE_ERROR_LINES = {
     # not inside any `#ifdef DEBUG_ENABLED` (core/object/message_queue.cpp:206, :218-220), so this variant prints it
     # exactly as the debug one does. Its text is pinned by `expected_errors` above; this row is only the count.
     "export_probe": 1,
+    # P2-1: case E's refusal text is `_get_call_error`, debug-only, so the release template prints nothing here.
+    "math_probe": 0,
     # Measured from logs/development/macos-release-product-debugger_probe.log, and the one line is case E's
     # `push_error`. Case F's `SCRIPT ERROR: Invalid call. Nonexistent function 'debug_throw (via call)'` is absent
     # from this variant and present in the debug one, because that wording is `GDScriptFunction::_get_call_error`'s
@@ -4676,6 +4733,7 @@ def main():
         # thread's frames, the engine's own error-print path, and a body that throws. `validate_scene_output` adds
         # the half the driver cannot see: the Kotlin backtrace the engine printed under case E's error line.
         run_scene("debugger_probe", "debugger-probe", expected="DEBUGGER_RESULT failures=0")
+        run_scene("math_probe", "math-probe", expected="MATH_RESULT failures=0")
         # #32: each of these is its own process, because the question is what the *shutdown* does with the
         # residue, and a crash in one shape of leak must not be reported as a clean exit for the others.
         for case, counts in LEAK_RESIDUE.items():

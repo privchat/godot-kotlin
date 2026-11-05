@@ -1,6 +1,6 @@
 {
-  "dylib_sha256": "5ee176e98ea5f0788376bb0bcbb8b1890d9acef6122f30b7a287d913cb14e94d",
-  "release_uuid": "DCF172DB-D003-37D7-8754-BBBE656D1D15",
+  "dylib_sha256": "15ede6b8e5c43493fe5778383be64f24e2e9f1ad3956aaaced20201e0b79c290",
+  "release_uuid": "C477708E-727A-3DDB-A495-81561622A871",
   "scripts": {
     "array_store.kt": "8ded0a0d12ab857f388724efbba20a9e801c1a77df934e19196fe9bfe40f458e",
     "arity_base.kt": "a3077a106b8b72698e5eef1a24c83af2f9cfe5bbcefd9aa7d9bc9ffec865c622",
@@ -8,6 +8,7 @@
     "export_holder.kt": "144b84c05e9b91b36d1eff88ae254138b50aae2b9a5bcb64abf1ec6e987866e2",
     "ref_store.kt": "1459cc73f56a669b4bb4d99a288e13fa01c0c5122bed27042d503d78aabed436",
     "member_store_b.kt": "26a2889ce490cea0cc13ebe4e269c3781c0f39871b122647f0e5a5ce926b3703",
+    "math_store.kt": "0a7fb16dd42da90b5ea511d72a5ed65f3be7e6d1e7d1f13a66d9facd79e098af",
     "chain_child.kt": "e6f4e2714b04e22c697a9851a6ae3a73bfaa41ab923c41abde8e516d873f6e66",
     "arity_store.kt": "8cdaf03d881e669def9097a794c05eb66d5ef6f80242d96323edc49e2479f3ae",
     "thread_ref_store.kt": "e9ea278ec7ba35d209c0fe2b33839add129e3247d53c95e08dd2a885e657212b",

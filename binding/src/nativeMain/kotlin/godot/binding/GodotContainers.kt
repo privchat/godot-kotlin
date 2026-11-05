@@ -382,6 +382,8 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is FloatValue -> CValue.Decimal(default.value)
                     is StringValue -> CValue.Text(default.value)
                     is BoolValue -> CValue.Flag(default.value)
+                    // P2-1: a math struct is written by its own value class, through the shared codec.
+                    is MathPropValue -> CValue.Prop(default)
                     // A null object gets no entry at all: `PlaceHolderScriptInstance::get` answers NIL for a name
                     // the map does not hold, which is the value the property has, and there is no pointer to write.
                     is ObjectValue -> if (default.instanceId == 0L) return@mapNotNull null else CValue.Instance(default.instanceId)

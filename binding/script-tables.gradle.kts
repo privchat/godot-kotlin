@@ -178,6 +178,13 @@ class EngineType(
 )
 
 val engineTypes = mapOf(
+    // P2-1 — the engine's small value structs. Each is a plain Kotlin value that crosses as a copy through the one
+    // codec in MathMarshalling.kt; the property channel names a typed value class per kind, so the field stays typed.
+    "Vector2" to EngineType("GDEXTENSION_VARIANT_TYPE_VECTOR2", "Vector2Value", "vector2Arg", "returnVector2", true),
+    "Vector2i" to EngineType("GDEXTENSION_VARIANT_TYPE_VECTOR2I", "Vector2iValue", "vector2iArg", "returnVector2i", true),
+    "Vector3" to EngineType("GDEXTENSION_VARIANT_TYPE_VECTOR3", "Vector3Value", "vector3Arg", "returnVector3", true),
+    "Rect2" to EngineType("GDEXTENSION_VARIANT_TYPE_RECT2", "Rect2Value", "rect2Arg", "returnRect2", true),
+    "Color" to EngineType("GDEXTENSION_VARIANT_TYPE_COLOR", "ColorValue", "colorArg", "returnColor", true),
     "Long" to EngineType("GDEXTENSION_VARIANT_TYPE_INT", "IntValue", "longArg", "returnLong", true),
     "Double" to EngineType("GDEXTENSION_VARIANT_TYPE_FLOAT", "FloatValue", "doubleArg", "returnDouble", true),
     "Boolean" to EngineType("GDEXTENSION_VARIANT_TYPE_BOOL", "BoolValue", "boolArg", "returnBoolean", true),
@@ -468,7 +475,8 @@ fun overlappingArity(left: ParsedMethod, right: ParsedMethod): Int =
  * declared parameter type did.
  */
 val signalArgumentTypes =
-    setOf("Long", "Double", "Boolean", "String", "StringName", "Node", "Node2D", "RefCounted", "GodotObject")
+    setOf("Long", "Double", "Boolean", "String", "StringName", "Node", "Node2D", "RefCounted", "GodotObject",
+        "Vector2", "Vector2i", "Vector3", "Rect2", "Color")
 val MAX_SIGNAL_ARGUMENTS = 4
 val supportedSignalTypes = signalArgumentTypes.joinToString("/")
 
@@ -559,6 +567,22 @@ fun isNullableObject(type: String): Boolean = type.endsWith("?") && type.removeS
  * declared type just happens to be wider than GDScript allows.
  */
 val scalarExportTypes = setOf("Long", "Double", "Boolean", "String")
+
+/**
+ * P2-1 — the math structs a default may name with their constructor: how many components it takes (a range, for
+ * `Color`'s optional alpha) and whether each is an integer literal (`Vector2i`) or a decimal one (every real_t and
+ * Color channel is a Kotlin `Double`, and Kotlin does not widen `1` to `1.0`). The emitted text is fully qualified,
+ * because the generated table imports nothing from `godot.scripting`.
+ */
+class MathLiteral(val minArgs: Int, val maxArgs: Int, val integer: Boolean)
+
+val mathTypes = mapOf(
+    "Vector2" to MathLiteral(2, 2, false),
+    "Vector2i" to MathLiteral(2, 2, true),
+    "Vector3" to MathLiteral(3, 3, false),
+    "Rect2" to MathLiteral(4, 4, false),
+    "Color" to MathLiteral(3, 4, false),
+)
 val objectExportTypes = setOf("Node", "Node2D", "RefCounted")
 
 /** The element's `Variant::Type` *number*, which is what goes into a `hint_string`. */
@@ -611,7 +635,7 @@ class ExportShape(
 
 /** The shape for [type], or null when the type is outside the export subset. */
 fun exportShape(type: String): ExportShape? = when {
-    type in scalarExportTypes -> ExportShape("", "", "", "", "")
+    type in scalarExportTypes || type in mathTypes -> ExportShape("", "", "", "", "")
     type in objectExportTypes -> ExportShape(elementHintConstant(type), type, type, "", "")
     type.startsWith("List<") || type.startsWith("Map<") -> {
         val element = containerElementType(type)
@@ -4151,6 +4175,11 @@ fun readParameterDefault(c: Cursor, type: String, parameterName: String, methodN
             "names a container — the metadata array this value is published into holds plain Variants, and an " +
                 "element would have to be built when the table is built",
         )
+        type in mathTypes -> refuse(
+            "is a ${type} — a struct default would have to be published as a Variant built when the table is " +
+                "built; parameter defaults are limited to the four literal families for now (an exported property " +
+                "may default to `$type(…)`)",
+        )
         type in setOf("StringName", "Callable") -> refuse(
             "has no literal form at all — `&\"x\"` and a callable are expressions, and this table publishes a " +
                 "value, not code to run" +
@@ -4421,6 +4450,10 @@ fun readExportLiteral(c: Cursor, type: String, name: String): String? {
     val token = c.cur()
     val spelled = if (negative) "-${c.slice(token)}" else c.slice(token)
     val result: String = when {
+        type in mathTypes -> {
+            if (negative) c.pos--
+            readMathLiteral(c, type, "exported default for `$name`") ?: return null
+        }
         type in objectExportTypes -> {
             if (negative || token.kind != TokKind.ID || token.text != "null") {
                 c.fail("exported default for `$name` must be `null`: a reference is set by the scene, never by the " +
@@ -4489,6 +4522,46 @@ fun readExportLiteral(c: Cursor, type: String, name: String): String? {
         }
     }
     return result
+}
+
+/**
+ * P2-1 — `Vector2(1.0, -2.5)` and friends as an exported default: the type's own constructor, its component count,
+ * and one numeric literal per component (decimal for real_t/Color, integer for `Vector2i`). Answers the
+ * fully-qualified text the table emits, with the cursor left after the closing parenthesis, or null after a refusal.
+ */
+fun readMathLiteral(c: Cursor, type: String, what: String): String? {
+    val spec = mathTypes.getValue(type)
+    val start = c.cur()
+    fun refuse(detail: String): String? {
+        c.failAt(start, "$what must be `$type(…)` with ${if (spec.minArgs == spec.maxArgs) "${spec.minArgs}" else "${spec.minArgs} or ${spec.maxArgs}"} " +
+            "${if (spec.integer) "integer" else "decimal"} literal(s) — $detail")
+        return null
+    }
+    var name = c.word() ?: return refuse("found `${c.slice(start)}`")
+    c.pos++
+    // `godot.scripting.Vector2(...)` is the same constructor, spelled qualified.
+    while (c.isPunct(".")) {
+        c.pos++
+        name = c.word() ?: return refuse("the qualified name does not end in a type")
+        c.pos++
+    }
+    if (name != type) return refuse("`$name(…)` is not the declared type")
+    if (!c.eatPunct("(")) return refuse("the constructor needs its arguments")
+    val parts = ArrayList<String>()
+    while (!c.isPunct(")")) {
+        val negative = c.eatPunct("-")
+        val token = c.cur()
+        val text = (if (negative) "-" else "") + c.slice(token)
+        val valid = token.kind == TokKind.NUM &&
+            (if (spec.integer) isIntegerLiteral(text) && !text.endsWith("L") else isDoubleLiteral(text) && !text.endsWith("f") && !text.endsWith("F"))
+        if (!valid) return refuse("`$text` is not a ${if (spec.integer) "plain integer" else "decimal"} literal")
+        parts.add(text)
+        c.pos++
+        if (!c.eatPunct(",") && !c.isPunct(")")) return refuse("the arguments are literals separated by commas")
+    }
+    c.pos++
+    if (parts.size !in spec.minArgs..spec.maxArgs) return refuse("${parts.size} given")
+    return "godot.scripting.$type(${parts.joinToString(", ")})"
 }
 
 /** `42`, `-7`, `1_000`, `0x1f`, with an optional `L` — the shapes engine INT can be handed at construction. */

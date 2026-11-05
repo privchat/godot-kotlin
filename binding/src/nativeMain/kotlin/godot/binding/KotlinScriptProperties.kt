@@ -605,6 +605,7 @@ internal fun readPropValue(slot: GDExtensionConstVariantPtr?, want: GDExtensionV
         return FloatValue(integer.toDouble())
     }
     if (actual != want) return null
+    MathKind.of(want)?.let { kind -> return readMathPropValue(slot, kind) }
     return when (want) {
         GDEXTENSION_VARIANT_TYPE_FLOAT -> variantReadFloat(slot)?.takeIf { it.isFinite() }?.let { FloatValue(it) }
         GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(slot)?.let { IntValue(it) }

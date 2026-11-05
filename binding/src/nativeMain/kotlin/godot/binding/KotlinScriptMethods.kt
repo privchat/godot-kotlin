@@ -1000,6 +1000,39 @@ internal class ScriptCallFrame(
         }
     }
 
+    // P2-1 — the five math structs, all through the one codec in MathMarshalling.kt. A parameter accepts exactly its
+    // own Variant type: no Vector2i→Vector2 or Vector3→Vector2 conversion, so a caller that hands the wrong struct is
+    // refused at its index rather than silently truncated or widened.
+    private fun mathArg(index: Int, kind: MathKind): DoubleArray? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val components = readMath(arguments[index.toLong()], kind) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return components
+    }
+
+    fun vector2Arg(index: Int): godot.scripting.Vector2? = mathArg(index, MathKind.VECTOR2)?.toVector2()
+    fun vector2iArg(index: Int): godot.scripting.Vector2i? = mathArg(index, MathKind.VECTOR2I)?.toVector2i()
+    fun vector3Arg(index: Int): godot.scripting.Vector3? = mathArg(index, MathKind.VECTOR3)?.toVector3()
+    fun rect2Arg(index: Int): godot.scripting.Rect2? = mathArg(index, MathKind.RECT2)?.toRect2()
+    fun colorArg(index: Int): godot.scripting.Color? = mathArg(index, MathKind.COLOR)?.toColor()
+
+    private fun returnMath(value: Any) {
+        val (kind, components) = mathComponents(value) ?: run {
+            variantWriteNil(rReturn)
+            ok(rError)
+            return
+        }
+        writeMath(rReturn, kind, components)
+        ok(rError)
+    }
+
+    fun returnVector2(value: godot.scripting.Vector2) = returnMath(value)
+    fun returnVector2i(value: godot.scripting.Vector2i) = returnMath(value)
+    fun returnVector3(value: godot.scripting.Vector3) = returnMath(value)
+    fun returnRect2(value: godot.scripting.Rect2) = returnMath(value)
+    fun returnColor(value: godot.scripting.Color) = returnMath(value)
+
     fun returnLong(value: Long) {
         variantWriteInt(rReturn, value)
         ok(rError)

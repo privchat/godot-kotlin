@@ -94,6 +94,9 @@ internal sealed class SArg {
     /** A Variant this layer cannot name as a Kotlin value — a `Vector2`, a nested array, an array holding a dead object. */
     class Unsupported(val typeName: String) : SArg()
 
+    /** P2-1 — one math struct, by kind and components; read and written through the shared codec. */
+    class Math(val mathKind: MathKind, val components: DoubleArray) : SArg()
+
     /** The name a refusal message quotes, and the word a driver asserts on. */
     fun kind(): String = when (this) {
         is Number -> "INT"
@@ -106,6 +109,7 @@ internal sealed class SArg {
         is Entries -> "DICTIONARY"
         is CallableArg -> "CALLABLE"
         is Nil -> "NIL"
+        is Math -> mathKind.label
         is Unsupported -> typeName
     }
 }
@@ -143,6 +147,8 @@ internal fun signalArgument(value: Any?): SArg? = when (value) {
     is Double -> SArg.Decimal(value)
     is Boolean -> SArg.Flag(value)
     is String -> SArg.Text(value)
+    is godot.scripting.Vector2, is godot.scripting.Vector2i, is godot.scripting.Vector3, is godot.scripting.Rect2,
+    is godot.scripting.Color -> mathComponents(value)!!.let { (kind, components) -> SArg.Math(kind, components) }
     is StringName -> SArg.Name(value.text)
     is Node2D -> SArg.Object(value.instanceId)
     is Node -> SArg.Object(value.instanceId)
@@ -305,6 +311,13 @@ internal fun SArg.build(mem: MemScope): VariantSlot? = when (this) {
             }
         }
     }
+    is SArg.Math -> {
+        val slot = VariantSlot.uninitialized(mem)
+        if (writeMath(slot.pointer, mathKind, components)) {
+            slot.markConstructed()
+            slot
+        } else null
+    }
     // Only the receiving side ever builds one, and an argument the binding cannot name has no Variant spelling.
     is SArg.Unsupported -> null
 }
@@ -408,7 +421,8 @@ internal fun readSignalArgument(value: GDExtensionConstVariantPtr?, borrows: Mut
             }
         }
         GDEXTENSION_VARIANT_TYPE_NIL -> SArg.Nil
-        else -> SArg.Unsupported(variantChannelName(type))
+        else -> MathKind.of(type)?.let { kind -> readMath(value, kind)?.let { SArg.Math(kind, it) } }
+            ?: SArg.Unsupported(variantChannelName(type))
     }
 }
 

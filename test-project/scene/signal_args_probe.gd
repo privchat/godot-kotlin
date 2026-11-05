@@ -319,16 +319,17 @@ func _ready() -> void:
 		"the expired borrow still answered: %s" % late)
 	_check(_delta(after_p, after_late, "cb_stale=") == 1.0, "P", "the expired call was not counted: %s" % after_late)
 
-	# Q: an argument with a kind and no value. A nested array fails the *walk* — `container_fail` — and a `Vector2`
-	# was never walkable, so neither counts as a read; asking `longList` for the first one is the handler's own bug
-	# and lands on the boundary, attributed to this signal.
+	# Q: an argument with a kind and no value. A nested array fails the *walk* — `container_fail` — and a
+	# `Quaternion` has no value shape on this boundary yet, so neither counts as a read; asking `longList` for the
+	# first one is the handler's own bug and lands on the boundary, attributed to this signal. (Until P2-1 the second
+	# argument was a `Vector2`; it is a readable value now — math_probe case D — so it would count as a read.)
 	var deep: String = store.call("kotlin_listen_deep", self, "gd_deep")
 	handles.append(_id(deep))
 	var before_q: String = _probe()
-	emit_signal("gd_deep", [[1, 2], [3]], Vector2(1, 2))
+	emit_signal("gd_deep", [[1, 2], [3]], Quaternion(0, 0, 0, 1))
 	var after_q: String = _probe()
 	print("ARGS_DEEP=", store.call("kotlin_detail"))
-	_check(store.call("kotlin_detail").contains("deep=ARRAY|VECTOR2"), "Q",
+	_check(store.call("kotlin_detail").contains("deep=ARRAY|TYPE_OTHER"), "Q",
 		"the unnameable kinds: %s" % store.call("kotlin_detail"))
 	_check(_delta(before_q, after_q, "container_fail=") == 1.0, "Q", "the nested array did not fail the walk: %s" % after_q)
 	_check(_delta(before_q, after_q, "sig_reads=") == 0.0, "Q", "an argument the walk refused is not a read: %s" % after_q)

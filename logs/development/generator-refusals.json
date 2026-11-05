@@ -563,6 +563,56 @@
       "tmp_where_clause_script.kt"
     ]
   },
+  "math-default-arity": {
+    "file": "tmp_math_default_arity.kt",
+    "line": 8,
+    "phrase": "must be `Vector2(\u2026)` with 2 decimal literal(s) \u2014 1 given",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_math_default_arity.kt"
+    ]
+  },
+  "math-default-int-component": {
+    "file": "tmp_math_default_int_component.kt",
+    "line": 8,
+    "phrase": "`1` is not a decimal literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_math_default_int_component.kt"
+    ]
+  },
+  "math-default-wrong-type": {
+    "file": "tmp_math_default_wrong_type.kt",
+    "line": 8,
+    "phrase": "`Vector3(\u2026)` is not the declared type",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_math_default_wrong_type.kt"
+    ]
+  },
+  "math-default-computed": {
+    "file": "tmp_math_default_computed.kt",
+    "line": 8,
+    "phrase": "the arguments are literals separated by commas",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_math_default_computed.kt"
+    ]
+  },
+  "math-parameter-default": {
+    "file": "tmp_math_parameter_default.kt",
+    "line": 8,
+    "phrase": "parameter defaults are limited to the four literal families",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_math_parameter_default.kt"
+    ]
+  },
   "icon-not-res-path": {
     "file": "tmp_icon_not_res_path.kt",
     "line": 7,

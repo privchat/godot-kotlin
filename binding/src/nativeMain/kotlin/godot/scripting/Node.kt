@@ -142,7 +142,9 @@ open class Node : GodotObject() {
 
 data class Vector2(val x: Double, val y: Double) {
     operator fun plus(other: Vector2) = Vector2(x + other.x, y + other.y)
+    operator fun minus(other: Vector2) = Vector2(x - other.x, y - other.y)
     operator fun times(scale: Double) = Vector2(x * scale, y * scale)
+    fun length(): Double = kotlin.math.sqrt(x * x + y * y)
 }
 
 open class Node2D : Node() {
