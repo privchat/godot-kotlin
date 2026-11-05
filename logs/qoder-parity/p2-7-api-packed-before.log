@@ -1,0 +1,20 @@
+# Red evidence for P2-7 (Packed arrays and NodePath), coverage report committed at HEAD 24887af:
+19 methods: return type PackedStringArray
+8 methods: return type NodePath
+8 properties: type NodePath
+7 methods: argument path: NodePath
+7 methods: argument points: PackedVector2Array
+4 methods: argument node_path: typedarray::NodePath
+4 methods: return type typedarray::NodePath
+4 properties: type typedarray::NodePath
+1 methods: argument property_path: NodePath
+1 methods: argument neighbor: NodePath
+1 methods: argument next: NodePath
+1 methods: argument previous: NodePath
+1 methods: argument tab_stops: PackedFloat32Array
+1 methods: return type PackedFloat32Array
+1 properties: type PackedFloat32Array
+1 methods: return type PackedColorArray
+1 methods: return type PackedInt32Array
+total 70
+totals {'classes': 29, 'membersListed': 1514, 'methodsTotal': 1224, 'methodsGenerated': 528, 'methodsCoveredByProperty': 453, 'methodsSkipped': 243, 'propertiesTotal': 290, 'propertiesGenerated': 229, 'propertiesSkipped': 61}

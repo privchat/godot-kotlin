@@ -12,6 +12,8 @@
 
 ## 当前批次
 
+**P2-7 Packed 数组与 NodePath 已闭合@2026-11-05（部署摘要 `dcfd39e287db191a`）**：verify-coverage exit 0；check exit 0（64）；iOS exit 0（14）；Android exit 0（28）；export-macos/-release exit 0（各 14）。未推送。
+
 **P2-6 枚举/位域参数与返回已闭合@2026-11-05（部署摘要 `2381187685d877d6`）**：verify-coverage exit 0；check exit 0（64）；iOS exit 0（14）；Android exit 0（28）；export-macos/-release exit 0（各 14）。未推送。
 
 **P2-5 引擎 API 扩类 9→29 已闭合@2026-11-05（部署摘要 `f6291bc91a9a3fc3`）**：verify-coverage exit 0；check exit 0（64）；iOS exit 0（14）；Android exit 0（28）；export-macos/-release exit 0（各 14）。未推送。

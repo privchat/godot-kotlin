@@ -229,6 +229,27 @@ class ApiStore : Node2D() {
         return "offset=" + panel.getOffset(0L) + " error=" + error + " copied=" + copied
     }
 
+    /** P2-7 — NodePath and Packed-array arguments, returns and properties through generated members. */
+    fun api_packed(): String {
+        val panel = Godot.instantiate("Control").asControl()
+        panel.name = "ProbePackedPanel"
+        addChild(panel)
+        panel.setFocusNeighbor(0L, godot.scripting.NodePath("../ProbeEnumPanel"))
+        val label = Godot.instantiate("Label").asLabel()
+        label.name = "ProbePackedLabel"
+        addChild(label)
+        label.tabStops = listOf(10.0, 24.5)
+        val themeRef = Godot.instantiateRef("Theme", this)
+        val theme = themeRef.asTheme()
+        theme.setColor(StringName("font_color"), StringName("Label"), godot.scripting.Color(1.0, 0.0, 0.0))
+        theme.setColor(StringName("outline_color"), StringName("Label"), godot.scripting.Color(0.0, 1.0, 0.0))
+        val colors = theme.getColorList("Label").sorted()
+        themeRef.release()
+        return "neighbor=" + panel.getFocusNeighbor(0L) + " path_ends=" + panel.getPath().path.endsWith("/ProbePackedPanel") +
+            " has=" + hasNode(godot.scripting.NodePath("ProbeEnumPanel")) + " tabs=" + label.tabStops +
+            " colors=" + colors
+    }
+
     fun api_label(text: String, alignment: Long): String {
         val label = Godot.instantiate("Label").asLabel()
         label.name = "ProbeLabel"

@@ -94,6 +94,12 @@ internal sealed class SArg {
     /** A Variant this layer cannot name as a Kotlin value — a `Vector2`, a nested array, an array holding a dead object. */
     class Unsupported(val typeName: String) : SArg()
 
+    /** P2-7 — a Packed array argument being written (generated engine calls only); see PackedMarshalling.kt. */
+    class Packed(val packedType: GDExtensionVariantType, val items: List<CValue>) : SArg()
+
+    /** P2-7 — a `NodePath`, as its text, in either direction. */
+    class Path(val path: String) : SArg()
+
     /** P2-1 — one math struct, by kind and components; read and written through the shared codec. */
     class Math(val mathKind: MathKind, val components: DoubleArray) : SArg()
 
@@ -110,6 +116,8 @@ internal sealed class SArg {
         is CallableArg -> "CALLABLE"
         is Nil -> "NIL"
         is Math -> mathKind.label
+        is Packed -> "PACKED_ARRAY"
+        is Path -> "NODE_PATH"
         is Unsupported -> typeName
     }
 }
@@ -312,6 +320,8 @@ internal fun SArg.build(mem: MemScope): VariantSlot? = when (this) {
             }
         }
     }
+    is SArg.Packed -> buildPacked(mem, packedType, items)
+    is SArg.Path -> buildNodePath(mem, path)
     is SArg.Math -> {
         val slot = VariantSlot.uninitialized(mem)
         if (writeMath(slot.pointer, mathKind, components)) {
@@ -422,6 +432,8 @@ internal fun readSignalArgument(value: GDExtensionConstVariantPtr?, borrows: Mut
             }
         }
         GDEXTENSION_VARIANT_TYPE_NIL -> SArg.Nil
+        GDEXTENSION_VARIANT_TYPE_NODE_PATH -> variantText(value)?.let { SArg.Path(it) } ?: SArg.Unsupported("NODE_PATH")
+        in packedTypes -> memScoped { walkIndexed(this, value) }?.let { SArg.Items(it) } ?: SArg.Unsupported("PACKED_ARRAY")
         else -> MathKind.of(type)?.let { kind -> readMath(value, kind)?.let { SArg.Math(kind, it) } }
             ?: SArg.Unsupported(variantChannelName(type))
     }

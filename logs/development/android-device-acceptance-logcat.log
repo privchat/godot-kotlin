@@ -1,42 +1,42 @@
 --------- beginning of main
-11-05 12:14:20.861 15520 15520 V Godot   : Initializing Godot plugin registry
-11-05 12:14:20.872 15520 15520 V Godot   : InitEngine with params: [++, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
-11-05 12:14:20.901 15520 15520 V Godot   : Godot native layer initialization completed: true
-11-05 12:14:20.901 15520 15520 V Godot   : Setting up native layer with params: [++, --xr-mode, off, --fullscreen]
-11-05 12:14:20.943 15520 15520 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
-11-05 12:14:20.947 15520 15520 V Godot   : Godot native layer setup completed
-11-05 12:14:20.947 15520 15520 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (ec02c69f-5a5e-4bf9-beb8-ba96cba3677f id=0x7f07002c)
-11-05 12:14:20.972 15520 15520 D Godot   : Render view should be transparent: false
-11-05 12:14:20.977 15520 15520 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
-11-05 12:14:20.977 15520 15520 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
-11-05 12:14:20.977 15520 15520 D Godot   : renderingDevice: opengl3 (ProjectSettings)
-11-05 12:14:20.977 15520 15520 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
-11-05 12:14:20.997 15520 15520 V Godot   : OnStart: GodotFragment{d4f9531} (ec02c69f-5a5e-4bf9-beb8-ba96cba3677f id=0x7f07002c)
-11-05 12:14:21.001 15520 15520 V Godot   : OnResume: GodotFragment{d4f9531} (ec02c69f-5a5e-4bf9-beb8-ba96cba3677f id=0x7f07002c)
-11-05 12:14:21.053 15520 15562 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
-11-05 12:14:22.083 15520 15562 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
-11-05 12:14:22.090 15520 15562 I godot   :
-11-05 12:14:22.142 15520 15562 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
-11-05 12:14:22.142 15520 15562 I Konan_main: [godot-kotlin] registered NativeHello
-11-05 12:14:22.143 15520 15562 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
-11-05 12:14:22.143 15520 15562 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
-11-05 12:14:22.143 15520 15562 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
-11-05 12:14:22.145 15520 15562 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
-11-05 12:14:22.147 15520 15562 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
-11-05 12:14:22.148 15520 15562 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
-11-05 12:14:22.149 15520 15562 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
-11-05 12:14:22.150 15520 15562 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
-11-05 12:14:22.150 15520 15562 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
-11-05 12:14:22.151 15520 15562 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
-11-05 12:14:22.260 15520 15562 V Godot   : OnGodotSetupCompleted
-11-05 12:14:22.315 15520 15562 V Godot   : OnGodotMainLoopStarted
-11-05 12:14:22.393 15520 15562 E godot   : ERROR: Condition "!is_ancestor_of(p_node)" is true. Returning: false
-11-05 12:14:22.393 15520 15562 E godot   :    at: is_editable_instance (scene/main/node.cpp:2709)
-11-05 12:14:22.393 15520 15562 E godot   :    GDScript backtrace (most recent call first):
-11-05 12:14:22.393 15520 15562 E godot   :        [0] _ready (res://scene/simulator_acceptance.gd:45)
-11-05 12:14:22.394 15520 15562 E godot   : ERROR: Condition "!is_ancestor_of(p_node)" is true. Returning: false
-11-05 12:14:22.394 15520 15562 E godot   :    at: is_editable_instance (scene/main/node.cpp:2709)
-11-05 12:14:22.394 15520 15562 E godot   :    GDScript backtrace (most recent call first):
-11-05 12:14:22.394 15520 15562 E godot   :        [0] _ready (res://scene/simulator_acceptance.gd:45)
-11-05 12:14:22.399 15520 15562 I godot   : SIMULATOR_RESULT failures=0
+11-05 12:29:23.468 18677 18677 V Godot   : Initializing Godot plugin registry
+11-05 12:29:23.476 18677 18677 V Godot   : InitEngine with params: [++, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+11-05 12:29:23.501 18677 18677 V Godot   : Godot native layer initialization completed: true
+11-05 12:29:23.501 18677 18677 V Godot   : Setting up native layer with params: [++, --xr-mode, off, --fullscreen]
+11-05 12:29:23.547 18677 18677 I Konan_main: [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+11-05 12:29:23.549 18677 18677 V Godot   : Godot native layer setup completed
+11-05 12:29:23.549 18677 18677 V Godot   : OnInitRenderView: GodotFragment{d4f9531} (bc2c6809-b97a-4d91-833a-e547512e75e2 id=0x7f07002c)
+11-05 12:29:23.572 18677 18677 D Godot   : Render view should be transparent: false
+11-05 12:29:23.572 18677 18677 E godot   : WARNING: Property not found: 'xr/shaders/enabled'.
+11-05 12:29:23.572 18677 18677 E godot   :    at: get_setting_with_override (core/config/project_settings.cpp:439)
+11-05 12:29:23.572 18677 18677 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+11-05 12:29:23.572 18677 18677 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+11-05 12:29:23.583 18677 18677 V Godot   : OnStart: GodotFragment{d4f9531} (bc2c6809-b97a-4d91-833a-e547512e75e2 id=0x7f07002c)
+11-05 12:29:23.586 18677 18677 V Godot   : OnResume: GodotFragment{d4f9531} (bc2c6809-b97a-4d91-833a-e547512e75e2 id=0x7f07002c)
+11-05 12:29:23.653 18677 18711 I godot   : Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+11-05 12:29:24.773 18677 18711 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.1 git hash: fbf66f49c7cc)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0))
+11-05 12:29:24.780 18677 18711 I godot   :
+11-05 12:29:24.828 18677 18711 I Konan_main: [godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+11-05 12:29:24.829 18677 18711 I Konan_main: [godot-kotlin] registered NativeHello
+11-05 12:29:24.829 18677 18711 I Konan_main: [godot-kotlin] registered NativeNode2D : Node2D
+11-05 12:29:24.829 18677 18711 I Konan_main: [godot-kotlin] registered NativeCounter : RefCounted
+11-05 12:29:24.829 18677 18711 I Konan_main: [godot-kotlin] registered NativeSprite : Sprite2D
+11-05 12:29:24.830 18677 18711 I Konan_main: [godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+11-05 12:29:24.830 18677 18711 I Konan_main: [godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+11-05 12:29:24.831 18677 18711 I Konan_main: [godot-kotlin] registered KotlinScript : ScriptExtension
+11-05 12:29:24.831 18677 18711 I Konan_main: [godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+11-05 12:29:24.831 18677 18711 I Konan_main: [godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+11-05 12:29:24.831 18677 18711 I Konan_main: [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+11-05 12:29:24.831 18677 18711 I Konan_main: [godot-kotlin] automatic Kotlin resource loader started
+11-05 12:29:24.920 18677 18711 V Godot   : OnGodotSetupCompleted
+11-05 12:29:24.962 18677 18711 V Godot   : OnGodotMainLoopStarted
+11-05 12:29:25.038 18677 18711 E godot   : ERROR: Condition "!is_ancestor_of(p_node)" is true. Returning: false
+11-05 12:29:25.039 18677 18711 E godot   :    at: is_editable_instance (scene/main/node.cpp:2709)
+11-05 12:29:25.039 18677 18711 E godot   :    GDScript backtrace (most recent call first):
+11-05 12:29:25.039 18677 18711 E godot   :        [0] _ready (res://scene/simulator_acceptance.gd:45)
+11-05 12:29:25.040 18677 18711 E godot   : ERROR: Condition "!is_ancestor_of(p_node)" is true. Returning: false
+11-05 12:29:25.040 18677 18711 E godot   :    at: is_editable_instance (scene/main/node.cpp:2709)
+11-05 12:29:25.040 18677 18711 E godot   :    GDScript backtrace (most recent call first):
+11-05 12:29:25.040 18677 18711 E godot   :        [0] _ready (res://scene/simulator_acceptance.gd:45)
+11-05 12:29:25.044 18677 18711 I godot   : SIMULATOR_RESULT failures=0
 DEVELOPMENT_EXIT_CODE=0

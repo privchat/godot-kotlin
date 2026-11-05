@@ -41,6 +41,11 @@ data class Color(val r: Double, val g: Double, val b: Double, val a: Double = 1.
 // origin) and add a flat-component constructor, which is the spelling an `@Export` default is written in and the
 // order the engine stores the components in.
 
+/** P2-7 — engine `NodePath`, carried as its text; the engine parses it when the Variant is built. */
+data class NodePath(val path: String) {
+    override fun toString(): String = path
+}
+
 /** Engine `Vector3i`: three int32 components. */
 data class Vector3i(val x: Int, val y: Int, val z: Int) {
     operator fun plus(other: Vector3i) = Vector3i(x + other.x, y + other.y, z + other.z)

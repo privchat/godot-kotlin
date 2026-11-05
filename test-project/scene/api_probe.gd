@@ -478,6 +478,19 @@ func _ready() -> void:
 			enum_panel.anchor_right if enum_panel else null])
 	_check(_ledger("U"), "U", "the enum case escaped to the boundary")
 
+	# V (P2-7): NodePath and Packed arrays through generated members — the engine sees what Kotlin wrote.
+	var packed := str(store.call("api_packed"))
+	print("API_PACKED=", packed)
+	_check(packed == "neighbor=../ProbeEnumPanel path_ends=true has=true tabs=[10.0, 24.5] colors=[font_color, outline_color]",
+		"V", "Kotlin read back %s" % packed)
+	var packed_panel = host.get_node_or_null("ProbePackedPanel")
+	_check(packed_panel is Control and packed_panel.focus_neighbor_left == NodePath("../ProbeEnumPanel"), "V",
+		"the engine's focus_neighbor_left is %s" % str(packed_panel.focus_neighbor_left if packed_panel else null))
+	var packed_label = host.get_node_or_null("ProbePackedLabel")
+	_check(packed_label is Label and packed_label.tab_stops == PackedFloat32Array([10.0, 24.5]), "V",
+		"the engine's tab_stops is %s" % str(packed_label.tab_stops if packed_label else null))
+	_check(_ledger("V"), "V", "the packed case escaped to the boundary")
+
 	# R (P2-3): a reference counted return from a generated call. `Resource.duplicate(owner)` hands back an owning
 	# wrapper — one reference, taken before the engine's returned Variant died — so the copy survives into a later
 	# frame, and releasing it is what frees it.
@@ -502,7 +515,7 @@ func _ready() -> void:
 	for who in ["ProbeTimer", "ProbeLabel", "ProbePanel", "branch", "ProbeWrongTimer", "ProbeObject",
 			"ProbeFlagTimer1", "ProbeFlagTimer2", "ProbeSlotLabel", "ProbeSlotTimer", "ProbeMathLabel",
 			"ProbeSprite", "ProbeCamera", "ProbeArea", "ProbeButton", "ProbeLayer", "ProbeAudio", "ProbeAnim",
-			"ProbeEnumPanel"]:
+			"ProbeEnumPanel", "ProbePackedPanel", "ProbePackedLabel"]:
 		_free_child(who)
 	await get_tree().process_frame
 	var tail_before := _probe()

@@ -3,24 +3,24 @@
     "classes": 29,
     "membersListed": 1514,
     "methodsTotal": 1224,
-    "methodsGenerated": 528,
-    "methodsCoveredByProperty": 453,
-    "methodsSkipped": 243,
+    "methodsGenerated": 564,
+    "methodsCoveredByProperty": 463,
+    "methodsSkipped": 197,
     "propertiesTotal": 290,
-    "propertiesGenerated": 229,
-    "propertiesSkipped": 61,
+    "propertiesGenerated": 234,
+    "propertiesSkipped": 56,
     "input": "62979f3b8f4231d7f754b0082db8032d14d126104570cf4cbf0ced4d7c880241",
-    "generated": "1c17cf10b32544e24e7a1f66d212ccbd9e701b4d90fc0ed530ae78c25e1ae3db",
-    "distinctSkipReasons": 96
+    "generated": "cbc7b1bc3c010a2ec286380fc5ebb987b7152eaa2b847d332ef82bafd27f8dec",
+    "distinctSkipReasons": 83
   },
   "negatives": [
     {
       "step": "edited-source",
-      "problem": "the generated sources on disk digest to 2c525bed6022b69510ae3ff3ee705c678d8571e7c7558ad916a1a8c70d10f332 but the report recorded 1c17cf10b32544e24e7a1f66d212ccbd9e701b4d90fc0ed530ae78c25e1ae3db"
+      "problem": "the generated sources on disk digest to 3c1c1410b27b6fe5df6782c8aecb627efd30648fc462a15d40edb175eb5856aa but the report recorded cbc7b1bc3c010a2ec286380fc5ebb987b7152eaa2b847d332ef82bafd27f8dec"
     },
     {
       "step": "inflated-total",
-      "problem": "totals.methodsGenerated is 529 but the per-class summaries add to 528"
+      "problem": "totals.methodsGenerated is 565 but the per-class summaries add to 564"
     },
     {
       "step": "dropped-member",
@@ -32,12 +32,12 @@
     },
     {
       "step": "unlisted-member",
-      "problem": "the report lists 525 generated method(s) but this build emitted 528; emitted and not listed: fun Timer.isStopped(): Boolean, fun Timer.start(timeSec: Double = -1.0), fun Timer.stop()"
+      "problem": "the report lists 561 generated method(s) but this build emitted 564; emitted and not listed: fun Timer.isStopped(): Boolean, fun Timer.start(timeSec: Double = -1.0), fun Timer.stop()"
     }
   ],
   "recovered": {
     "input": "62979f3b8f4231d7f754b0082db8032d14d126104570cf4cbf0ced4d7c880241",
-    "generated": "1c17cf10b32544e24e7a1f66d212ccbd9e701b4d90fc0ed530ae78c25e1ae3db"
+    "generated": "cbc7b1bc3c010a2ec286380fc5ebb987b7152eaa2b847d332ef82bafd27f8dec"
   },
-  "product": "API_STATS=classes=29 methods=528 properties=229 skipped=304 manifest=1c17cf10b32544e2"
+  "product": "API_STATS=classes=29 methods=564 properties=234 skipped=253 manifest=cbc7b1bc3c010a2e"
 }

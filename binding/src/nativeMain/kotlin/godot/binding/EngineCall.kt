@@ -145,6 +145,43 @@ internal object EngineCall {
             else -> mismatch(type, name, kind.label, answer)
         }
 
+    // P2-7 — Packed array answers, read as the List each declares, and a NodePath. Each element has to be the shape
+    // the declared array holds; anything else refuses the whole answer rather than dropping an element.
+    private fun items(type: String, name: String, answer: SArg): List<CValue> =
+        if (answer is SArg.Items) answer.values else mismatch(type, name, "PACKED_ARRAY", answer)
+
+    fun packedStrings(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): List<String> =
+        items(type, name, call(id, type, name, hash, declaredArgs, *args)).map {
+            (it as? CValue.Text)?.value ?: error("${site(type, name)} answered a non-text element")
+        }
+
+    fun packedLongs(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): List<Long> =
+        items(type, name, call(id, type, name, hash, declaredArgs, *args)).map {
+            (it as? CValue.Number)?.value ?: error("${site(type, name)} answered a non-integer element")
+        }
+
+    fun packedDoubles(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): List<Double> =
+        items(type, name, call(id, type, name, hash, declaredArgs, *args)).map {
+            when (it) {
+                is CValue.Decimal -> it.value
+                is CValue.Number -> it.value.toDouble()
+                else -> error("${site(type, name)} answered a non-number element")
+            }
+        }
+
+    fun packedMath(kind: MathKind, id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): List<Any> =
+        items(type, name, call(id, type, name, hash, declaredArgs, *args)).map {
+            val prop = (it as? CValue.Prop)?.value as? MathPropValue
+            if (prop == null || prop.kind != kind) error("${site(type, name)} answered an element that is not ${kind.label}")
+            mathValue(kind, prop.components())
+        }
+
+    fun nodePath(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): godot.scripting.NodePath =
+        when (val answer = call(id, type, name, hash, declaredArgs, *args)) {
+            is SArg.Path -> godot.scripting.NodePath(answer.path)
+            else -> mismatch(type, name, "NODE_PATH", answer)
+        }
+
     fun objectId(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Long =
         when (val answer = call(id, type, name, hash, declaredArgs, *args)) {
             is SArg.Object -> answer.instanceId

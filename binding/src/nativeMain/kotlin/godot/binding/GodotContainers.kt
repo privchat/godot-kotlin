@@ -747,7 +747,9 @@ internal fun containerElement(slot: VariantSlot): CValue? = when (variantTypeOf(
         variantText(slot.pointer)?.let { CValue.Text(it) }
     GDEXTENSION_VARIANT_TYPE_OBJECT ->
         liveObjectId(slot.pointer)?.let { CValue.Instance(it) }
-    else -> null
+    // P2-7 — the element of a Packed vector/colour array is a math struct; read it through the P2-1 codec.
+    else -> variantTypeOf(slot.pointer)?.let { MathKind.of(it) }?.let { kind -> readMathPropValue(slot.pointer, kind) }
+        ?.let { CValue.Prop(it) }
 }
 
 /**
