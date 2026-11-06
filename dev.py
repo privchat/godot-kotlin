@@ -1032,17 +1032,17 @@ CASE_REFUSALS = [
      "`@Exportt` is not one of the annotations this generator reads"),
     # P5-31 — on a *script* class an unknown annotation is still refused (on a helper class it is Kotlin's own).
     ("unknown-annotation-on-script-class",
-     "@JvmInline\n"
+     "@Tagged(\"x\")\n"
      "class TmpUnknownAnnotationOnScript : GodotScript() {\n"
      "    fun kotlin_one(): Long = 1L\n"
      "}\n",
-     "`@JvmInline` is not one of the annotations this generator reads"),
+     "`@Tagged` is not one of the annotations this generator reads"),
     # A real Kotlin annotation this generator does not read (P1-9/P1-10 made `@Tool` and `@Rpc` real).
     ("unknown-annotation",
      "class TmpUnknownAnnotation : GodotScript() {\n"
-     "    @JvmStatic fun kotlin_sync(): String = \"x\"\n"
+     "    @Throws(IllegalStateException::class) fun kotlin_sync(): String = \"x\"\n"
      "}\n",
-     "`@JvmStatic` is not one of the annotations this generator reads"),
+     "`@Throws` is not one of the annotations this generator reads"),
     ("second-script-class",
      "class TmpFirst : GodotScript() {\n"
      "    fun kotlin_one(): Long = 1L\n"
@@ -4144,6 +4144,80 @@ def verify_editor_debug_panel():
     print("verify-editor-debug-panel: two Kotlin stops shown in the editor's Debugger panel, caller frame clicked, continued")
 
 
+def verify_native_only():
+    """Kotlin/Native only: the JVM-regression gate, its three negative cases, and the products' linkage.
+
+    `./gradlew verifyNativeOnly` runs before every compilation (build.gradle.kts). Here it is run once on the real
+    tree, then once per regression it must refuse — each injected into a real input and restored byte for byte:
+    (1a) a JVM-only annotation in hand-written Kotlin, (1b) the API generator emitting one again into generated
+    output, (2) a JVM compilation target, (3) a JVM runtime dependency. Finally the built Debug and Release
+    libraries are read with `otool -L`: neither may link anything of a JVM (libjvm, libjli, JavaVM, JavaNativeFoundation).
+    """
+    gradle = [str(BINDING / "gradlew"), "-p", str(BINDING), "--offline", "--console=plain", "verifyNativeOnly"]
+    evidence = {}
+
+    def run(label):
+        result = subprocess.run(gradle, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        (LOGS / f"native-only-{label}.log").write_text(result.stdout + f"\nEXIT={result.returncode}\n")
+        return result
+
+    clean = run("clean")
+    if clean.returncode != 0 or "verifyNativeOnly:" not in clean.stdout:
+        raise RuntimeError("verify-native-only: the real tree does not pass; see logs/development/native-only-clean.log")
+    evidence["clean"] = re.search(r"verifyNativeOnly: .*", clean.stdout).group(0)
+
+    probe = BINDING / "src/scripts/kotlin/tmp_jvm_probe.kt"
+    api_script = BINDING / "godot-api.gradle.kts"
+    build_script = BINDING / "build.gradle.kts"
+    api_text = api_script.read_text()
+    build_text = build_script.read_text()
+    cases = [
+        ("annotation-handwritten", lambda: probe.write_text(
+            "package test.project\n\n@JvmInline\nvalue class TmpJvmProbe(val value: Long)\n"),
+         lambda: probe.unlink(), "tmp_jvm_probe.kt:3: JVM-only annotation `@JvmInline`"),
+        ("annotation-generated", lambda: api_script.write_text(api_text.replace(
+            'append(indent).append("value class ")', 'append(indent).append("@kotlin.jvm.JvmInline\\n")\n    append(indent).append("value class ")', 1)),
+         lambda: api_script.write_text(api_text), "generated/godotApi/"),
+        ("jvm-target", lambda: build_script.write_text(build_text + "\nkotlin { jvm() }\n"),
+         lambda: build_script.write_text(build_text), "JVM compilation target `jvm`"),
+        ("jvm-dependency", lambda: build_script.write_text(build_text +
+            '\nkotlin { sourceSets { nativeMain { dependencies { implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.9.0") } } } }\n'),
+         lambda: build_script.write_text(build_text), "JVM runtime dependency `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm`"),
+    ]
+    for label, inject, restore, needle in cases:
+        inject()
+        try:
+            result = run(label)
+        finally:
+            restore()
+        if result.returncode == 0 or needle not in result.stdout:
+            raise RuntimeError(f"verify-native-only: the {label} regression was not refused with `{needle}`; "
+                               f"see logs/development/native-only-{label}.log")
+        evidence[label] = next(line.strip() for line in result.stdout.splitlines() if needle in line)
+        print(f"native-only-{label}: refused — {evidence[label]}")
+    if api_script.read_text() != api_text or build_script.read_text() != build_text or probe.exists():
+        raise RuntimeError("verify-native-only: a negative case did not restore its input")
+    after = run("restored")
+    if after.returncode != 0:
+        raise RuntimeError("verify-native-only: the restored tree does not pass; see logs/development/native-only-restored.log")
+
+    linked = {}
+    for label, library in (("debug", DEPLOYED), ("release", RELEASE_DEPLOYED)):
+        if not library.exists():
+            continue
+        otool = subprocess.run(["otool", "-L", str(library)], text=True, capture_output=True).stdout
+        jvm = [line.strip() for line in otool.splitlines() if re.search(r"libjvm|libjli|JavaVM|JavaNativeFoundation", line)]
+        if jvm:
+            raise RuntimeError(f"verify-native-only: the {label} library links a JVM: {jvm}")
+        linked[label] = [line.strip().split(" ")[0] for line in otool.splitlines()[1:]]
+    if "debug" not in linked:
+        raise RuntimeError("verify-native-only: no deployed debug library to inspect; run dev.py build first")
+    evidence["linked"] = linked
+    (LOGS / "native-only.json").write_text(json.dumps(evidence, indent=2) + "\n")
+    print("verify-native-only: clean tree passes; JVM annotation (hand-written and generated), JVM target and JVM "
+          "dependency each refused; products link no JVM (" + ", ".join(f"{k}: {len(v)} libraries" for k, v in linked.items()) + ")")
+
+
 def verify_editor_hot_reload():
     """P5-16: an open editor reloads a rebuilt Kotlin library in place.
 
@@ -5668,7 +5742,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -5703,6 +5777,8 @@ def main():
         verify_debugger_break()
     elif args.command == "verify-editor-debug-panel":
         verify_editor_debug_panel()
+    elif args.command == "verify-native-only":
+        verify_native_only()
     elif args.command == "verify-editor-build":
         verify_editor_build()
     elif args.command == "verify-editor-loop":
@@ -5848,6 +5924,7 @@ def main():
         verify_editor_hot_reload()
         verify_debugger_break()
         verify_editor_debug_panel()
+        verify_native_only()
         verify_editor_build()
         verify_editor_loop()
         verify_editor_new_script()

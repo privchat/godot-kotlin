@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parent
 STEPS = [
     ["dev.py", "setup", "--from", "{tools}"],
     ["dev.py", "build"],
+    # Kotlin/Native only: the JVM-regression gate on the real tree, its negative cases, and the products' linkage.
+    ["dev.py", "verify-native-only"],
     ["dev.py", "check"],
     ["dev.py", "export-macos"],
     ["dev.py", "export-macos-release"],

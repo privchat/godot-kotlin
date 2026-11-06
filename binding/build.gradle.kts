@@ -109,6 +109,8 @@ kotlin {
             compileTaskProvider.configure {
                 dependsOn("generateScriptTables")
                 dependsOn("generateEngineApi")
+                // Kotlin/Native only: no compilation runs before the JVM-regression gate has passed.
+                dependsOn("verifyNativeOnly")
             }
         }
     }
@@ -255,5 +257,95 @@ tasks.register<Copy>("deployScriptSources") {
             }
             logger.lifecycle("deployScriptSources: removed stale ${leftover.name} (no longer in src/scripts/kotlin)")
         }
+    }
+}
+
+
+/**
+ * Kotlin/Native only — the gate against JVM regressions, run before every Kotlin compilation (and on its own as
+ * `./gradlew verifyNativeOnly`, which `dev.py verify-native-only` and CI also exercise with negative cases).
+ *
+ * The product is a native GDExtension library: there is no JVM in the game process, so three things must never come
+ * back. (1) JVM-only annotations and APIs in Kotlin the product compiles — hand-written sources, the user scripts,
+ * their deployed copies, and the generated engine API, script tables and rewritten script sources (`@JvmInline`,
+ * `@JvmStatic`, `@JvmField`, `@Synchronized`, `@Transient`, `@Strictfp`, `kotlin.jvm.*`, `java.*`, `javax.*`).
+ * (2) A JVM compilation target (`jvm()`, `androidTarget()`): the target list here is read from the Kotlin model, not
+ * from text. (3) A JVM runtime dependency declared for any compilation (`*-jvm`, `kotlin-stdlib-jdk*`, `kotlin-reflect`,
+ * a `.jar` file): checked on the declared dependencies, so the gate needs no network. Gradle's own host JVM is the
+ * build tool and is out of scope. Comments are stripped before scanning, so documentation may name these.
+ */
+val jvmOnlyAnnotation = Regex("""@(?:kotlin\.jvm\.)?(Jvm[A-Za-z]+|Synchronized|Transient|Strictfp)\b""")
+val jvmOnlyReference = Regex("""\b(?:import\s+)?(kotlin\.jvm\.[A-Za-z]+|java\.[a-z]+\.[A-Za-z]+|javax\.[a-z]+\.[A-Za-z]+)""")
+
+fun stripKotlinComments(text: String): String {
+    val out = StringBuilder(text.length)
+    var i = 0
+    var inString = false
+    while (i < text.length) {
+        val c = text[i]
+        if (!inString && c == '/' && i + 1 < text.length && text[i + 1] == '/') {
+            while (i < text.length && text[i] != '\n') i++
+            continue
+        }
+        if (!inString && c == '/' && i + 1 < text.length && text[i + 1] == '*') {
+            val end = text.indexOf("*/", i + 2).let { if (it < 0) text.length else it + 2 }
+            for (k in i until end) if (text[k] == '\n') out.append('\n')
+            i = end
+            continue
+        }
+        if (c == '"' && (i == 0 || text[i - 1] != '\\')) inString = !inString
+        out.append(c)
+        i++
+    }
+    return out.toString()
+}
+
+fun isJvmArtifact(group: String?, name: String): Boolean =
+    name.endsWith("-jvm") || name.startsWith("kotlin-stdlib-jdk") || name == "kotlin-reflect" ||
+        name.endsWith("-android") || group?.startsWith("javax.") == true
+
+tasks.register("verifyNativeOnly") {
+    group = "godot-kotlin"
+    description = "Refuses JVM-only annotations/APIs, JVM targets and JVM runtime dependencies (Kotlin/Native only)"
+    dependsOn("generateScriptTables", "generateEngineApi")
+    doLast {
+        val problems = ArrayList<String>()
+        val roots = listOf(file("src"), file(godotScriptsPath), file("$godotProjectPath/scripts"),
+            generatedApiDir, generatedScriptDir, rewrittenScriptDir)
+        var scanned = 0
+        for (root in roots.filter { it.exists() }.distinct()) {
+            root.walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { source ->
+                scanned++
+                stripKotlinComments(source.readText()).lineSequence().forEachIndexed { index, line ->
+                    jvmOnlyAnnotation.find(line)?.let {
+                        problems += "${source.relativeTo(rootDir)}:${index + 1}: JVM-only annotation `${it.value}`"
+                    }
+                    jvmOnlyReference.find(line)?.let {
+                        problems += "${source.relativeTo(rootDir)}:${index + 1}: JVM-only API `${it.groupValues[1]}`"
+                    }
+                }
+            }
+        }
+        val targets = kotlin.targets.map { "${it.name}:${it.platformType.name}" }
+        for (target in kotlin.targets) {
+            if (target.platformType.name == "jvm" || target.platformType.name == "androidJvm") {
+                problems += "JVM compilation target `${target.name}` (${target.platformType.name}) — this product is Kotlin/Native only"
+            }
+        }
+        var declared = 0
+        for (configuration in configurations) {
+            for (dependency in configuration.dependencies) {
+                declared++
+                val jar = (dependency as? org.gradle.api.artifacts.FileCollectionDependency)?.files?.any { it.name.endsWith(".jar") } == true
+                if (jar || isJvmArtifact(dependency.group, dependency.name)) {
+                    problems += "JVM runtime dependency `${dependency.group}:${dependency.name}` in `${configuration.name}`"
+                }
+            }
+        }
+        if (problems.isNotEmpty()) {
+            throw GradleException("verifyNativeOnly refused ${problems.size} JVM regression(s):\n  " + problems.joinToString("\n  "))
+        }
+        logger.lifecycle("verifyNativeOnly: $scanned Kotlin file(s) clean; targets ${targets.joinToString(",")}; " +
+            "$declared declared dependency(ies), none JVM")
     }
 }
