@@ -52,24 +52,24 @@ Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 handle_crash: Program crashed with signal 11
 Engine version: Godot Engine v4.8.beta2.official (cafc17a192acf67903910a68aeb3c076c0907a4b)
 Dumping the backtrace. Please include this when reporting the bug on: https://github.com/godotengine/godot/issues
-Load address: 1024e4000
+Load address: 102c1c000
 
-[0] 1024f8400 (main+14400) - Godot + 82944
+[0] 102c30400 (main+14400) - Godot + 82944
 [1] 1949f6144 (libsystem_platform.dylib+4144) - _sigtramp + 56
-[2] 1049fc704 (main+2518704) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
-[3] 1049fe148 (main+251a148) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
-[4] 104a4a180 (main+2566180) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
-[5] 10762b1cc (main+51471cc) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
-[6] 10762b4ac (main+51474ac) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
-[7] 10284cde8 (main+368de8) - Godot + 3575272
-[8] 1024f10d8 (main+d0d8) - Godot + 53464
-[9] 10282ecb0 (main+34acb0) - Godot + 3452080
+[2] 105134704 (main+2518704) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[3] 105136148 (main+251a148) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[4] 105182180 (main+2566180) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[5] 107d631cc (main+51471cc) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[6] 107d634ac (main+51474ac) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[7] 102f84de8 (main+368de8) - Godot + 3575272
+[8] 102c290d8 (main+d0d8) - Godot + 53464
+[9] 102f66cb0 (main+34acb0) - Godot + 3452080
 [10] 18f958d7c (dyld+31d7c) - start + 6652
 -- END OF C++ BACKTRACE --
 ================================================================
 
 demo-import: the editor crashed while exiting after the import finished (Godot 4.8-beta2 _gen_extensions_docs after cleanup_doc, see dev.import_project); rerunning the import once
 demo build: 7 Kotlin files, library 3c3ae6b618fdb842
-demo play: DEMO_GAME script=GameRoot score=11 spawned=1 over=false / DEMO_OVER Score 12  Best 12
+demo play: DEMO_GAME script=GameRoot score=11 spawned=1 over=false / DEMO_OVER Score 11  Best 11
 demo product: DEMO_BEGIN godot=4.8-beta2 (official) / DEMO_GAME script=GameRoot score=11 spawned=1 over=false / DEMO_OVER Score 11  Best 11 / DEMO_HITS 3 / DEMO_RESULT failures=0
-demo window: first frame 540 ms after engine start, title captured (6900 B), whole windowed run 0.85s
+demo window: first frame 532 ms after engine start, title captured (6900 B), whole windowed run 0.84s
