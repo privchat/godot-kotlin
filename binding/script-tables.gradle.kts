@@ -6852,6 +6852,8 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         blank()
         line("/** Table entry `${method.name}` — a named function, so a `file:line` breakpoint sits on it (M2-F). */")
         line("private fun ${entryName(method)}(self: ScriptObject, frame: ScriptCallFrame) {")
+        // P5-129 — the argument locals are mangled (`kotlinArg_<name>`): a parameter named `state`, `self` or `frame`
+        // (the engine's own name for `_integrate_forces`' argument) would otherwise collide with the entry's locals.
         line("    val state = self as $holder")
         for ((index, argument) in method.publishedArguments.withIndex()) {
             val engine = types.getValue(argument.type.removeSuffix("?"))
@@ -6861,7 +6863,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
                 // for the non-null spelling. An omitted defaulted argument takes the declared `null`.
                 val omitted = if (argument.default == null) "" else "!frame.hasArgument($index) || "
                 val declared = if (isNullableValue(argument.type)) qualifiedValueType(argument.type) else qualifiedObjectType(argument.type)
-                line("    val ${argument.name}: $declared = if (${omitted}frame.isNilArg($index)) null else {")
+                line("    val kotlinArg_${argument.name}: $declared = if (${omitted}frame.isNilArg($index)) null else {")
                 line("        val given = frame.${readerCall(engine, index.toString())}")
                 line("        if (given == null) {")
                 line("            frame.invalidArgument($index, ${engine.variantEnum})")
@@ -6870,8 +6872,8 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
                 line("        given")
                 line("    }")
             } else if (argument.default == null) {
-                line("    val ${argument.name} = frame.${readerCall(engine, index.toString())}")
-                line("    if (${argument.name} == null) {")
+                line("    val kotlinArg_${argument.name} = frame.${readerCall(engine, index.toString())}")
+                line("    if (kotlinArg_${argument.name} == null) {")
                 line("        frame.invalidArgument($index, ${engine.variantEnum})")
                 line("        return")
                 line("    }")
@@ -6880,7 +6882,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
                 // `p_args/p_argcount` unchanged (core/object/script_language_extension.h:950-958), so nothing on
                 // the engine side knows this parameter was omitted — the same arithmetic `MethodBind` uses for a
                 // native method (`method_bind.h:71`, trailing-only) is this branch.
-                line("    val ${argument.name} = if (frame.hasArgument($index)) {")
+                line("    val kotlinArg_${argument.name} = if (frame.hasArgument($index)) {")
                 line("        val given = frame.${readerCall(engine, index.toString())}")
                 line("        if (given == null) {")
                 line("            frame.invalidArgument($index, ${engine.variantEnum})")
@@ -6906,7 +6908,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
             // Inside `run { }` so the loop's own locals cannot clash with a declared parameter's name: a parameter
             // the author called `count` is merely shadowed in this block, never redeclared. `return` inside the
             // inline lambda leaves the entry, which is exactly the refusal.
-            line("    val ${rest.name} = run {")
+            line("    val kotlinArg_${rest.name} = run {")
             line("        val count = " + (if (start == 0) "frame.argumentCount.toInt()"
                 else "(frame.argumentCount - $start).toInt().coerceAtLeast(0)"))
             line("        val collected = " + (if (text) "arrayOfNulls<$elementType>(count)" else "$arrayType(count)"))
@@ -6928,7 +6930,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
             }
             line("    }")
         }
-        val argList = method.arguments.joinToString(", ") { if (it.vararg) "*${it.name}" else it.name }
+        val argList = method.arguments.joinToString(", ") { if (it.vararg) "*kotlinArg_${it.name}" else "kotlinArg_${it.name}" }
         val call = "state.user.${method.name}($argList)"
         val writer = method.returnType?.let { types.getValue(it.removeSuffix("?")).writer }
         if (writer == null) {

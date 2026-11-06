@@ -4772,6 +4772,8 @@ PROBES = {
     # P5-116 (matrix 4.6): a running game cannot reload the extension in place — the engine refuses, in the source
     # project's game run and in both products alike, and the loaded library keeps answering.
     "reload_limit_probe": "RELOAD_LIMIT_RESULT failures=0",
+    # P5-129 (matrix 1.15): `_integrate_forces` called by the physics server, `_input_event` by physics picking.
+    "physics_virtuals_probe": "PHYSICS_VIRTUALS_RESULT failures=0",
     "lifecycle_probe": "LIFECYCLE_RESULT failures=0",
     # P5-18 (matrix 3.4): the eight container export spellings no scene had run before.
     "container_export_probe": "CONTAINER_EXPORT_RESULT failures=0",
@@ -4837,6 +4839,7 @@ RELEASE_ERROR_LINES = {
     "base_probe": 21,
     "thread_signal_probe": 0,
     "reload_limit_probe": 1,
+    "physics_virtuals_probe": 0,
     "lifecycle_probe": 0,
     "container_export_probe": 0,
     "bind_probe": 4,
@@ -6209,6 +6212,7 @@ def main():
         run_scene("closure_probe", "closure-probe", expected="CLOSURE_RESULT failures=0")
         run_scene("callable_probe", "callable-probe", expected="CALLABLE_RESULT failures=0")
         run_scene("reload_limit_probe", "reload-limit-probe", expected="RELOAD_LIMIT_RESULT failures=0")
+        run_scene("physics_virtuals_probe", "physics-virtuals-probe", expected="PHYSICS_VIRTUALS_RESULT failures=0")
         run_scene("signal_probe", "signal-probe", expected="SIGNAL_RESULT failures=0")
         run_scene("signal_args_probe", "signal-args-probe", expected="ARGS_RESULT failures=0")
         run_scene("stress_probe", "stress-probe", expected="STRESS_RESULT failures=0")

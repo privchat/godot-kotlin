@@ -137,6 +137,8 @@ val apiClasses = listOf(
     // Matrix 1.5 — the AnimationTree state machine's playback (travel / current state), reached as the tree's
     // `parameters/playback` value.
     "AnimationNodeStateMachinePlayback",
+    // Matrix 1.15 (P5-129) — the state a physics body's `_integrate_forces` virtual receives.
+    "PhysicsDirectBodyState2D", "PhysicsDirectBodyState3D",
     // Matrix 1.2/1.3 (P5-128) — the common 2D/3D game classes and their ancestors: lights, shapes, 3D sprites and
     // bodies, paths and curves, tile maps, lines/polygons, particles, markers, ray/shape casts, navigation agents and
     // regions, materials and shaders, environment, images, HTTP, sub-viewports, 2D lights and skeletons, animation
@@ -222,6 +224,8 @@ val generatedWrappers = listOf(
     // Matrix 1.5 — the AnimationTree state machine's playback (travel / current state), reached as the tree's
     // `parameters/playback` value.
     "AnimationNodeStateMachinePlayback",
+    // Matrix 1.15 (P5-129) — the state a physics body's `_integrate_forces` virtual receives.
+    "PhysicsDirectBodyState2D", "PhysicsDirectBodyState3D",
     // Matrix 1.2/1.3 (P5-128) — the common 2D/3D game classes and their ancestors: lights, shapes, 3D sprites and
     // bodies, paths and curves, tile maps, lines/polygons, particles, markers, ray/shape casts, navigation agents and
     // regions, materials and shaders, environment, images, HTTP, sub-viewports, 2D lights and skeletons, animation
@@ -354,6 +358,8 @@ val knownObjectTypes = setOf(
     // Matrix 1.5 — the AnimationTree state machine's playback (travel / current state), reached as the tree's
     // `parameters/playback` value.
     "AnimationNodeStateMachinePlayback",
+    // Matrix 1.15 (P5-129) — the state a physics body's `_integrate_forces` virtual receives.
+    "PhysicsDirectBodyState2D", "PhysicsDirectBodyState3D",
     // Matrix 1.2/1.3 (P5-128) — the common 2D/3D game classes and their ancestors: lights, shapes, 3D sprites and
     // bodies, paths and curves, tile maps, lines/polygons, particles, markers, ray/shape casts, navigation agents and
     // regions, materials and shaders, environment, images, HTTP, sub-viewports, 2D lights and skeletons, animation

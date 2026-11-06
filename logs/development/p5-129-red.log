@@ -1,0 +1,54 @@
+FAILED: build: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/build.log
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cinteropGodotMacosArm64 UP-TO-DATE
+> Task :downloadKotlinNativeDistribution UP-TO-DATE
+
+> Task :verifyEngineApi
+verifyEngineApi: 42 hand-written method hashes match the pinned 4.8-beta2 dump
+
+> Task :generateEngineApi UP-TO-DATE
+
+> Task :generateScriptTables
+generateScriptTables: 50 source file(s) → ApiStore(39 methods, 0 properties), ArityBase(5 methods, 1 properties), ArityChild(8 methods, 2 properties, inherits ArityBase), ArityStore(24 methods, 1 properties), ArrayStore(18 methods, 1 properties), BindStore(16 methods, 0 properties), BoundaryStore(22 methods, 1 properties), BreakStore(6 methods, 2 properties), CallableStore(34 methods, 7 properties), ChainBase(6 methods, 5 properties), ChainChild(9 methods, 7 properties, inherits ChainMiddle → ChainBase), ChainMiddle(8 methods, 6 properties, inherits ChainBase), ClosureStore(10 methods, 1 properties), ContainerExports(14 methods, 25 properties), ControlVirtuals(10 methods, 0 properties), DebugStore(4 methods, 5 properties), DefectProbeStore(12 methods, 0 properties), DynamicStore(4 methods, 1 properties), Enemy(8 methods, 2 properties), ExportHolder(54 methods, 13 properties), FaultProbe(3 methods, 1 properties), GenericStore(4 methods, 1 properties), HeroBody(4 methods, 1 properties), HudPanel(9 methods, 2 properties), KotlinItem(2 methods, 3 properties), LeakStore(8 methods, 1 properties), LevelStore(12 methods, 0 properties), LifecycleStore(7 methods, 0 properties), Loadout(78 methods, 30 properties), MathStore(33 methods, 17 properties), MemberStore(8 methods, 1 properties), MemberStoreB(2 methods, 0 properties), ObjectListStore(19 methods, 1 properties), PhysicsVirtuals(3 methods, 0 properties), PickArea(2 methods, 0 properties), Player(37 methods, 4 properties), QueryStore(13 methods, 0 properties), RefStore(13 methods, 1 properties), RpcStore(3 methods, 0 properties), Runner(3 methods, 1 properties), Runner3D(3 methods, 0 properties), SignalArgsStore(25 methods, 1 properties), SignalStore(9 methods, 1 properties), Spinner3D(3 methods, 1 properties), StressStore(7 methods, 1 properties), Switcher(3 methods, 1 properties), SyntaxStore(8 methods, 6 properties), ThreadRefStore(7 methods, 1 properties), ToolStore(9 methods, 1 properties)
+generateScriptTables: 5 source file(s) carry 21 ownership accessor(s) and 7 carry 34 owning-container factory call(s) in godotScriptSources/
+
+> Task :verifyNativeOnly
+verifyNativeOnly: 507 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM
+
+> Task :compileKotlinMacosArm64 FAILED
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/physicsvirtuals-script.generated.kt:47:9 Conflicting declarations:
+local val state: PhysicsVirtualsState
+local val state: PhysicsDirectBodyState2D?
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/physicsvirtuals-script.generated.kt:48:9 Conflicting declarations:
+local val state: PhysicsVirtualsState
+local val state: PhysicsDirectBodyState2D?
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/physicsvirtuals-script.generated.kt:53:11 Unresolved reference 'user' on receiver of type 'PhysicsDirectBodyState2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/physicsvirtuals-script.generated.kt:59:9 Conflicting declarations:
+local val state: PhysicsVirtualsState
+local val state: ??? (Unresolved name: longArg)
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/physicsvirtuals-script.generated.kt:67:15 Unresolved reference 'invalidArgument' on receiver of type 'Nothing?'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/physicsvirtuals-script.generated.kt:70:9 Conflicting declarations:
+local val state: PhysicsVirtualsState
+local val state: ??? (Unresolved name: longArg)
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/physicsvirtuals-script.generated.kt:70:23 Unresolved reference 'longArg' on receiver of type 'Long'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/physicsvirtuals-script.generated.kt:72:15 Unresolved reference 'invalidArgument' on receiver of type 'Long'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/physicsvirtuals-script.generated.kt:75:11 Unresolved reference 'returnLong' on receiver of type 'Long'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/physicsvirtuals-script.generated.kt:75:28 Unresolved reference 'user' on receiver of type 'Any'.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileKotlinMacosArm64' (registered in build file 'build.gradle.kts').
+> Compilation finished with errors
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 13s
+8 actionable tasks: 5 executed, 3 up-to-date
+
+EXIT=1
