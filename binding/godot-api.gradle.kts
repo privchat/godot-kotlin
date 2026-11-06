@@ -1033,6 +1033,22 @@ object TypedArrayResults {
 
 fun isContainerResult(type: String): Boolean = type == "Dictionary" || type == "Array" || type.startsWith("typedarray::")
 
+/**
+ * P5-144 — why a container *property* stays out, or null when it is generated. A typed array whose element has no
+ * Kotlin spelling (the dump's resource-hint forms such as `typedarray::24/17:Font`, nested arrays, Packed elements)
+ * keeps the old reason; a typed array of a reference counted class is refused because every read would hand out
+ * references with no owner to hold them (the same gap a RefCounted property states).
+ */
+fun containerPropertyBlocker(api: Map<String, ApiClass>, type: String): String? {
+    if (!type.startsWith("typedarray::")) return null
+    val element = type.removePrefix("typedarray::")
+    if (containerArgumentElement(element) == null) return "type $type"
+    if (element in knownObjectTypes && isRefCountedClass(api, element)) {
+        return "type $type: reference counted elements, the Variant path keeps no reference"
+    }
+    return null
+}
+
 /** The Kotlin type a return value or property is declared with. Objects are nullable; the dump promises less. */
 fun kotlinResultType(type: String): String? =
     apiScalarToKotlin[type] ?: apiMathTypes[type]?.let { "godot.scripting.$type" }
@@ -1167,6 +1183,9 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                 property.type in knownObjectTypes && isRefCountedClass(api, property.type) ->
                     "type ${property.type} is reference counted: the Variant path keeps no reference"
                 property.type in knownObjectTypes -> null
+                // P5-144 — an Array / Dictionary / typedarray property: read through the same Variant path a container
+                // answer takes (`EngineCall.array`/`dictionary`), written through the P5-137 container writer.
+                isContainerResult(property.type) -> containerPropertyBlocker(api, property.type)
                 else -> "type ${property.type}"
             }
             if (blocker != null) {

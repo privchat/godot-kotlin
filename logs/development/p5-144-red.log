@@ -1,0 +1,17 @@
+P5-144 red: HEAD 7d9bbd1b skipped every Array/Dictionary/typedarray property (git show HEAD:docs/API_SURFACE.md); api_probe X9 cannot compile against it (no Label.structuredTextBidiOverrideOptions, Control.accessibilityControlsNodes, PhysicsRayQueryParameters2D.exclude, CodeEdit.autoBraceCompletionPairs, RegExMatch.names).
+- Totals: {"classes": 974, "membersListed": 20331, "methodsTotal": 16102, "methodsGenerated": 8426, "methodsCoveredByProperty": 6691, "methodsSkipped": 985, "propertiesTotal": 4229, "propertiesGenerated": 3403, "propertiesSkipped": 826}
+- 50 × type Array — e.g. Label.structured_text_bidi_override_options, LineEdit.structured_text_bidi_override_options, SpriteFrames.animations, Polygon2D.bones
+- 20 × type Dictionary — e.g. AudioStreamWAV.tags, Image.data, FontFile.opentype_feature_overrides, AudioStreamOggVorbis.tags
+- 14 × type typedarray::RID — e.g. PhysicsRayQueryParameters2D.exclude, PhysicsPointQueryParameters2D.exclude, PhysicsShapeQueryParameters2D.exclude, PhysicsRayQueryParameters3D.exclude
+- 4 × type typedarray::NodePath — e.g. Control.accessibility_controls_nodes, Control.accessibility_described_by_nodes, Control.accessibility_flow_to_nodes, Control.accessibility_labeled_by_nodes
+- 2 × type typedarray::TextureLayered — e.g. LightmapGIData.lightmap_textures, LightmapGIData.shadowmask_textures
+- 1 × type typedarray::24/17:Font — e.g. Font.fallbacks
+- 1 × type typedarray::24/17:RichTextEffect — e.g. RichTextLabel.custom_effects
+- 1 × type ArrayMesh is reference counted: the Variant path keeps no reference — e.g. ArrayMesh.shadow_mesh
+- 1 × type typedarray::24/17:CompositorEffect — e.g. Compositor.compositor_effects
+- 1 × type typedarray::27/0: — e.g. GraphEdit.connections
+- 1 × type typedarray::PackedByteArray — e.g. OggPacketSequence.packet_data
+- 1 × type typedarray::RDPipelineColorBlendStateAttachment — e.g. RDPipelineColorBlendState.attachments
+- 1 × type typedarray::int — e.g. RDPipelineMultisampleState.sample_masks
+- 1 × type typedarray::RDPipelineSpecializationConstant — e.g. RDPipelineShader.specialization_constants
+- 1 × type typedarray::24/17:InputEvent — e.g. Shortcut.events

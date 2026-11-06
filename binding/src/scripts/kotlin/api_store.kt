@@ -330,7 +330,7 @@ class ApiStore : Node2D() {
         val body = PhysicsServer2D.bodyCreate()
         val query = requireNotNull(PhysicsRayQueryParameters2D.create(this, godot.scripting.Vector2(0.0, 0.0),
             godot.scripting.Vector2(10.0, 0.0), 1L, listOf(body)))
-        val excluded = query.getExclude()
+        val excluded = query.exclude
         val code = Godot.instantiate("CodeEdit").asCodeEdit()
         code.setCodeCompletionPrefixes(listOf(".", "("))
         val prefixes = code.getCodeCompletionPrefixes().size
@@ -343,6 +343,41 @@ class ApiStore : Node2D() {
         query.release()
         PhysicsServer2D.freeRid(body)
         return answer
+    }
+
+    // Matrix 1.2/1.3 (P5-144) — container *properties* of generated wrappers, on objects the driver made: an untyped
+    // Array (Label's bidi options), a typed NodePath array (Control accessibility), a typed RID array (a ray query's
+    // exclusions), a Dictionary read and rewritten (CodeEdit's brace pairs), and a read-only Dictionary (RegExMatch
+    // names). Negative: a Map with a non-String key has no Variant spelling and is refused before the call, leaving
+    // the engine's value as it was; a wrongly typed element is the engine's to reject (the driver compares with the
+    // same write from GDScript).
+    fun api_container_properties(labelId: Long, controlId: Long, queryId: Long, codeId: Long, body: godot.scripting.RID): String {
+        val label = godot.scripting.GodotObject.wrap(labelId).asLabel()
+        label.structuredTextBidiOverrideOptions = listOf("en", 3L)
+        val control = godot.scripting.GodotObject.wrap(controlId).asControl()
+        control.accessibilityControlsNodes = listOf(godot.scripting.NodePath("../Peer"), godot.scripting.NodePath("Child"))
+        val query = godot.scripting.GodotObject.wrap(queryId).asPhysicsRayQueryParameters2D()
+        query.exclude = listOf(body)
+        val code = godot.scripting.GodotObject.wrap(codeId).asCodeEdit()
+        val before = code.autoBraceCompletionPairs.keys.map { it.toString() }.sorted().joinToString(",")
+        code.autoBraceCompletionPairs = mapOf("<" to ">")
+        val refused = runCatching { code.autoBraceCompletionPairs = mapOf(1L to ">") }.exceptionOrNull()?.message
+        val after = code.autoBraceCompletionPairs.entries.joinToString(",") { "${it.key}${it.value}" }
+        val regex = requireNotNull(RegEx.createFromString(this, "(?<word>[a-z]+)-(?<num>\\d+)"))
+        val match = requireNotNull(regex.search(this, "id abc-42"))
+        val names = match.names.entries.map { "${it.key}=${it.value}" }.sorted().joinToString(",")
+        val answer = "options=${label.structuredTextBidiOverrideOptions} nodes=${control.accessibilityControlsNodes.map { (it as godot.scripting.NodePath).path }} " +
+            "exclude=${query.exclude.size}/${(query.exclude.firstOrNull() as? godot.scripting.RID)?.id == body.id} " +
+            "pairs_before=$before pairs_after=$after refused=${refused != null} names=$names"
+        match.release()
+        regex.release()
+        return answer
+    }
+
+    fun api_container_wrong_element(queryId: Long): String {
+        val query = godot.scripting.GodotObject.wrap(queryId).asPhysicsRayQueryParameters2D()
+        query.exclude = listOf("not-a-rid")
+        return "exclude=${query.exclude.size}"
     }
 
     // Matrix 1.2/1.3 (P5-136) — classes from the bulk batch (every core class of the dump), created, called and freed

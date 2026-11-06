@@ -601,6 +601,38 @@ func _ready() -> void:
 		{"year": 2026, "month": 11, "day": 6, "hour": 12, "minute": 0, "second": 0})
 	_check(containers == gd_containers, "X", "the container arguments answered %s, GDScript %s" % [containers, gd_containers])
 
+	# X9 (P5-144): container properties written from Kotlin and read back by GDScript's own getters, a Dictionary
+	# GDScript wrote read from Kotlin, a read-only Dictionary, a refused non-String key, and a wrongly typed element
+	# compared with the same write from GDScript.
+	var c_label := Label.new()
+	var c_control := Control.new()
+	var c_query := PhysicsRayQueryParameters2D.new()
+	var c_code := CodeEdit.new()
+	add_child(c_label)
+	add_child(c_control)
+	add_child(c_code)
+	c_code.auto_brace_completion_pairs = {"(": ")", "[": "]"}
+	var c_body := PhysicsServer2D.body_create()
+	var c_props := str(store.call("api_container_properties", c_label.get_instance_id(), c_control.get_instance_id(),
+		c_query.get_instance_id(), c_code.get_instance_id(), c_body))
+	print("API_CONTAINER_PROPERTIES=", c_props)
+	_check(c_props == "options=[en, 3] nodes=[../Peer, Child] exclude=1/true pairs_before=(,[ pairs_after=<> refused=true names=num=2,word=1",
+		"X", "the container properties answered %s" % c_props)
+	_check(c_label.structured_text_bidi_override_options == ["en", 3], "X", "GDScript reads the bidi options as %s" % str(c_label.structured_text_bidi_override_options))
+	_check(c_control.accessibility_controls_nodes == [NodePath("../Peer"), NodePath("Child")], "X", "GDScript reads the nodes as %s" % str(c_control.accessibility_controls_nodes))
+	_check(c_query.exclude == [c_body], "X", "GDScript reads the exclusions as %s" % str(c_query.exclude))
+	_check(c_code.auto_brace_completion_pairs == {"<": ">"}, "X", "GDScript reads the pairs as %s (the refused write must not have landed)" % str(c_code.auto_brace_completion_pairs))
+	var wrong := str(store.call("api_container_wrong_element", c_query.get_instance_id()))
+	var gd_query := PhysicsRayQueryParameters2D.new()
+	gd_query.exclude = [c_body]
+	gd_query.set("exclude", ["not-a-rid"])
+	print("API_CONTAINER_WRONG kotlin=", wrong, " gdscript=", gd_query.exclude)
+	_check(wrong == "exclude=%d" % gd_query.exclude.size(), "X",
+		"a wrongly typed element: Kotlin %s, GDScript %s" % [wrong, str(gd_query.exclude)])
+	PhysicsServer2D.free_rid(c_body)
+	for node in [c_label, c_control, c_code]:
+		node.free()
+
 	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
 	var consts := str(store.call("api_enum_constants"))
 	print("API_ENUMS_NAMED=", consts)

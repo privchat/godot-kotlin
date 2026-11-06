@@ -613,7 +613,10 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # miss prints twice — once per lookup. Nothing else may error: the first run of this case also carried 24
         # `Getting Variant conversion function with invalid type` lines, which were this binding asking the engine for
         # a NIL conversion function on every `void` return. The count below pins that these two are the only lines.
-        "api_probe": [r"Method 'Label\.get_text' has changed and no compatibility fallback has been provided"],
+        # P5-144 — X9's negative write of a String into a typed RID array, once from Kotlin and once from GDScript:
+        # the engine refuses each element conversion (core/variant/array.cpp `assign`) with one line apiece.
+        "api_probe": [r"Method 'Label\.get_text' has changed and no compatibility fallback has been provided",
+                      r"Unable to convert array index 0 from 'String' to 'RID'"],
         # Case C hands eleven counts that fall outside every window under the name and case I three values the
         # declared type refuses. Each line is GDScript's `_get_call_error` for a call this driver asked for; the
         # "(via call)" ones carry an argument index one higher than the direct twin (gdscript_vm.cpp:1984) and
@@ -686,9 +689,10 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         if reported != 2:
             raise RuntimeError(f"{name}: {reported} engine error lines, expected the two the refused path asks for")
     elif scene == "api_probe":
-        # Case J and case M4 each ask for a stale `Label.get_text` hash, and the engine prints the miss for each.
-        if reported != 2:
-            raise RuntimeError(f"{name}: {reported} engine error lines, expected the two stale-hash lookups ask for")
+        # Case J and case M4 each ask for a stale `Label.get_text` hash, and the engine prints the miss for each;
+        # X9 (P5-144) asks for two refused typed-array element conversions.
+        if reported != 4:
+            raise RuntimeError(f"{name}: {reported} engine error lines, expected the two stale-hash lookups and the two X9 refusals")
     if scene == "api_probe":
         # M is the Variant-slot accounting case, and the markers are what make it load-bearing — a driver that never
         # reached them would still print `failures=0`. The arithmetic is re-derived here rather than trusted from the
@@ -4889,7 +4893,8 @@ RELEASE_ERROR_LINES = {
     # of api_probe completed in between, because the one attempted this round died at M5 before the count was read.
     # Re-measured from logs/development/macos-release-product-api_probe.log: two `ERROR: Method 'Label.get_text' has
     # changed…` lines, the same two cases the debug side requires, and this variant prints no others.
-    "api_probe": 2,
+    # P5-144: plus X9's two refused typed-array element conversions (ERR_FAIL in core/variant/array.cpp, not debug-gated).
+    "api_probe": 4,
     "syntax_probe": 0,
     "chain_probe": 0,
     "arity_probe": 1,
