@@ -750,6 +750,23 @@ internal class ScriptCallFrame(
      * meaningful while the engine's `call_func` has the argument array alive, and [endCall] ends it. A script that
      * keeps the wrapper and calls it later gets a refused call, never a read of the caller's stack.
      */
+    /**
+     * Matrix 2.14 (P5-70) — a declared `Any?` parameter: the Variant read as its Kotlin value by the same mapping a
+     * signal argument uses (scalars, text, StringName, NodePath, RID, math structs, objects, containers). A Callable is
+     * borrowed for this call like a `Callable` parameter. Null for a Variant this boundary cannot carry, which the
+     * generated call site refuses as an invalid argument (a NIL never gets here: it is Kotlin's `null`).
+     */
+    fun variantArg(index: Int): Any? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val value = arguments[index.toLong()] ?: return null
+        KotlinScriptType.count("arg_reads")
+        val read = readSignalArgument(value, borrowIds)
+        if (read is SArg.Unsupported) return null
+        if (read is SArg.CallableArg) return read.value
+        return runCatching { variantValue(read) { "argument $index" } }.getOrNull()
+    }
+
     /** Matrix 1.13 — a declared `GodotSignal` parameter: a SIGNAL Variant only (no conversion from anything else). */
     fun signalArg(index: Int): godot.scripting.GodotSignal? {
         val arguments = args ?: return null
@@ -1091,6 +1108,20 @@ internal class ScriptCallFrame(
      * A wrapper whose registration is already gone answers NIL, like a dead object wrapper does: the callable was
      * freed with its script instance, and `null` is the value that says so.
      */
+    /** Matrix 2.14 (P5-70) — a declared `Any?` return: the Kotlin value written as its Variant. */
+    fun returnVariant(value: Any) {
+        val written = memScoped {
+            val slot = runCatching { variantSArg(value).build(this) }.getOrNull() ?: return@memScoped false
+            Gd.variantNewCopy?.invoke(rReturn, slot.pointer)
+            slot.destroy()
+            true
+        }
+        if (written) ok(rError) else {
+            variantWriteNil(rReturn)
+            rError?.pointed?.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+        }
+    }
+
     /** Matrix 1.13 — a declared `GodotSignal` return: a SIGNAL Variant naming the same object and signal. */
     fun returnSignal(value: godot.scripting.GodotSignal) {
         if (SignalBridge.write(rReturn, value)) ok(rError) else {

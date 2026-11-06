@@ -543,6 +543,19 @@ func _group_script_enums() -> void:
 	var signal_refused = loadout.callv("kotlin_signal_info", [Callable()])
 	_check(signal_refused == null, "H", "a Callable reached a GodotSignal parameter: %s" % str(signal_refused))
 	pinger.queue_free()
+	# Matrix 2.14 (P5-70) — Any? (Variant) in and out: each Variant arrives as its Kotlin value, and comes back equal.
+	var samples := [null, 7, 2.5, true, "text", &"name", Vector2(1, -2), [1, 2, 3], {"a": 1}, loadout]
+	var kinds := []
+	for sample in samples:
+		kinds.append(loadout.call("kotlin_variant_kind", sample))
+	_check(kinds == ["null", "Long:7", "Double:2.5", "Boolean:true", "String:text", "StringName:name", "Vector2:1.0,-2.0",
+			"List:3", "Map:1", "Object:Node2D"], "H", "the Any? parameter read %s" % str(kinds))
+	for sample in samples:
+		var back = loadout.call("kotlin_variant_echo", sample)
+		_check(typeof(back) == typeof(sample) and back == sample, "H", "Any? echo of %s came back as %s" % [str(sample), str(back)])
+	for entry in loadout.get_method_list():
+		if entry["name"] == "kotlin_variant_echo":
+			_check(entry["args"][0]["type"] == TYPE_NIL and entry["return"]["type"] == TYPE_NIL, "H", "kotlin_variant_echo metadata %s" % str(entry))
 	# P5-32 — nullable signal arguments: the published types, and both a full and an all-null emission.
 	var heard := []
 	loadout.connect("found", func(target, count): heard.append([target, count]))

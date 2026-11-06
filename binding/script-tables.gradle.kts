@@ -253,6 +253,9 @@ val engineTypes = mapOf(
     // directions cross as a CALLABLE Variant and neither is Inspector-visible, so `propValueClass` is null. See
     // `godot.scripting.Callable`.
     "Callable" to EngineType("GDEXTENSION_VARIANT_TYPE_CALLABLE", null, "callableArg", "returnCallable", false),
+    // Matrix 2.14 (P5-70) — `Any?`, C#'s `Variant`: any Variant this boundary can carry, read as its Kotlin value
+    // (the signal-argument mapping) and written back the same way; published as Variant (NIL). Not exportable.
+    "Any" to EngineType("GDEXTENSION_VARIANT_TYPE_NIL", null, "variantArg", "returnVariant", false),
     // Matrix 1.13 — Godot's `Signal` value (object + name); `@Signal` keeps the declaration spelling, so the value
     // type is `GodotSignal`. A plain value with no lifetime, so no borrow rule; not exportable (GDScript refuses a
     // Signal export as well).
@@ -597,7 +600,7 @@ val supportedNullableTypes = nullableObjectTypes.joinToString("/") { "$it?" }
 val nullableValueBases: Set<String> by lazy {
     setOf("Long", "Double", "Boolean", "String", "StringName", "NodePath") + mathTypes.keys +
         // Matrix 2.6 — the narrow numerics (P5-30/P5-45) and their method-channel containers (P5-46) as well.
-        setOf("Int", "Float", "Short", "Byte") +
+        setOf("Int", "Float", "Short", "Byte", "Any") +
         listOf("Long", "Double", "Boolean", "String", "Int", "Float", "Short", "Byte").flatMap { listOf("List<$it>", "Map<String, $it>") }
 }
 

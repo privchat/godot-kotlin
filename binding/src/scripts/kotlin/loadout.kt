@@ -196,6 +196,23 @@ class Loadout : Node2D() {
 
     fun kotlin_heard(): Long = heardPings
 
+    // Matrix 2.14 (P5-70) — `Any?` (C#'s `Variant`) as a parameter and a return: what arrives, and the same value back.
+    fun kotlin_variant_kind(value: Any?): String = when (value) {
+        null -> "null"
+        is Long -> "Long:$value"
+        is Double -> "Double:$value"
+        is Boolean -> "Boolean:$value"
+        is String -> "String:$value"
+        is StringName -> "StringName:${value.text}"
+        is godot.scripting.Vector2 -> "Vector2:${value.x},${value.y}"
+        is List<*> -> "List:${value.size}"
+        is Map<*, *> -> "Map:${value.size}"
+        is godot.scripting.GodotObject -> "Object:${value.className}"
+        else -> "other:${value::class.simpleName}"
+    }
+
+    fun kotlin_variant_echo(value: Any?): Any? = value
+
     fun kotlin_moods(): String =
         moods.joinToString(",") { it.text } + "|" + nicknames.entries.sortedBy { it.key }.joinToString(",") { it.key + "=" + it.value.text }
 
