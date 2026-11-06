@@ -258,6 +258,21 @@ class Loadout : Node2D() {
 
     fun kotlin_stance_or(given: Stance = Stance.CHARGE): String = given.name
 
+    // Matrix 1.12 (P5-100) — an enum nested in the script class, and one with a constructor and members: both cross
+    // as their ordinal, both are constants of this script.
+    enum class Gait { WALK, RUN }
+
+    @Export var gait: Gait = Gait.RUN
+    @Export var grade: Grade = Grade.SILVER
+
+    fun kotlin_faster(g: Gait): Gait = if (g == Gait.WALK) Gait.RUN else g
+
+    fun kotlin_grade_cost(g: Grade): Long = g.cost
+
+    fun kotlin_next_grade(g: Grade = Grade.BRONZE): Grade = g.next()
+
+    fun kotlin_grades(): String = "gait=${gait.name} grade=${grade.name}:${grade.cost}"
+
     fun kotlin_state(): String =
         "script=Loadout icon=${icon?.instanceId ?: 0L} level=${level?.instanceId ?: 0L} " +
             "settings=${settings?.instanceId ?: 0L} body=${kotlin_body_name()} spawned=$spawned"
@@ -265,3 +280,10 @@ class Loadout : Node2D() {
 
 /** P5-14 — a plain top-level enum class: a boundary type for every script, crossing as its ordinal. */
 enum class Stance { IDLE, GUARD, CHARGE }
+
+/** P5-100 — an enum with a constructor and a member: still crosses as its ordinal (C#/GDScript enums are ints). */
+enum class Grade(val cost: Long) {
+    BRONZE(1), SILVER(5), GOLD(20);
+
+    fun next(): Grade = entries[(ordinal + 1) % entries.size]
+}

@@ -838,8 +838,77 @@ fun isIntLiteral(spelled: String): Boolean = Regex("-?(0|[1-9][0-9_]*)").matches
 /** Kotlin's `Float` literal: a number with the `f`/`F` suffix. */
 fun isFloatLiteral(spelled: String): Boolean = Regex("-?[0-9][0-9_]*(\\.[0-9_]+)?([eE][+-]?[0-9]+)?[fF]").matches(spelled)
 
-private val enumDeclaration =
-    Regex("""^(?:public\s+|internal\s+)?enum\s+class\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{([^{}()]*)\}""", RegexOption.MULTILINE)
+private val enumHeader =
+    Regex("""^[ \t]*(?:public\s+|internal\s+)?enum\s+class\s+([A-Za-z_][A-Za-z0-9_]*)""", RegexOption.MULTILINE)
+
+/** One `enum class` found by [scanEnums]: its name, the text of its entry list, and where the declaration starts. */
+class EnumScan(val name: String, val entryText: String, val start: Int)
+
+/** The index just past the bracket that closes the one at [open] (`(`/`{`), or -1 when it never closes. */
+fun closingBracket(text: String, open: Int): Int {
+    val opener = text[open]
+    val closer = if (opener == '(') ')' else '}'
+    var depth = 0
+    var i = open
+    var inString = false
+    while (i < text.length) {
+        val c = text[i]
+        if (c == '"' && (i == 0 || text[i - 1] != '\\')) inString = !inString
+        if (!inString) {
+            if (c == opener) depth++
+            if (c == closer && --depth == 0) return i + 1
+        }
+        i++
+    }
+    return -1
+}
+
+/**
+ * Matrix 1.12 (P5-100) — every `enum class` of a source file, with or without a constructor and member bodies:
+ * `enum class Tier(val cost: Long) { BRONZE(1), SILVER(5); fun next() = … }`. The entry list is the body up to the
+ * first top-level `;` (or the whole body); each entry is the identifier before its arguments or class body.
+ */
+fun scanEnums(clean: String): List<EnumScan> = enumHeader.findAll(clean).mapNotNull { header ->
+    var at = header.range.last + 1
+    while (at < clean.length && clean[at].isWhitespace()) at++
+    if (at < clean.length && clean[at] == '(') {
+        at = closingBracket(clean, at).takeIf { it > 0 } ?: return@mapNotNull null
+        while (at < clean.length && clean[at].isWhitespace()) at++
+    }
+    if (at < clean.length && clean[at] == ':') {
+        // A supertype list (`: Labelled`) — skip to the body.
+        at = clean.indexOf('{', at).takeIf { it > 0 } ?: return@mapNotNull null
+    }
+    if (at >= clean.length || clean[at] != '{') return@mapNotNull null
+    val end = closingBracket(clean, at).takeIf { it > 0 } ?: return@mapNotNull null
+    val body = clean.substring(at + 1, end - 1)
+    // The entry list ends at the first `;` outside any bracket.
+    var depth = 0
+    var stop = body.length
+    for ((index, c) in body.withIndex()) {
+        if (c == '(' || c == '{') depth++
+        if (c == ')' || c == '}') depth--
+        if (c == ';' && depth == 0) { stop = index; break }
+    }
+    EnumScan(header.groupValues[1], body.substring(0, stop), header.range.first)
+}.toList()
+
+/** The entry names of an enum's entry list: split at top-level commas, each the identifier before `(` or `{`. */
+fun enumEntryNames(entryText: String): List<String> {
+    val names = ArrayList<String>()
+    var depth = 0
+    val current = StringBuilder()
+    for (c in entryText + ",") {
+        if (c == '(' || c == '{') depth++
+        if (c == ')' || c == '}') depth--
+        if (c == ',' && depth == 0) {
+            names += current.toString().trim().takeWhile { it.isLetterOrDigit() || it == '_' }
+            current.clear()
+        } else if (depth == 0 && c != ')' && c != '}') current.append(c)
+    }
+    return names.filter { it.isNotEmpty() }
+}
+private val topLevelClass = Regex("""^(?:public\s+|internal\s+|open\s+|abstract\s+)*class\s+([A-Za-z_][A-Za-z0-9_]*)""", RegexOption.MULTILINE)
 private val enumPackage = Regex("""^package\s+([A-Za-z_][A-Za-z0-9_.]*)""", RegexOption.MULTILINE)
 
 /** Comments out of the way, line breaks kept, so the index never reads an enum from commented-out code. */
@@ -851,10 +920,18 @@ fun stripComments(text: String): String = text
 fun indexScriptEnums(text: String, fileName: String, report: GeneratorReport) {
     val clean = stripComments(text)
     val packageName = enumPackage.find(clean)?.groupValues?.get(1) ?: ""
-    for (match in enumDeclaration.findAll(clean)) {
-        val name = match.groupValues[1]
-        val line = clean.substring(0, match.range.first).count { it == '\n' }
-        val entries = match.groupValues[2].substringBefore(";").split(",").map { it.trim() }.filter { it.isNotEmpty() }
+    for (match in scanEnums(clean)) {
+        val name = match.name
+        val line = clean.substring(0, match.start).count { it == '\n' }
+        // Matrix 1.12 (P5-100) — an enum declared directly in the file's top-level class body (one level down) is a
+        // boundary type too, as C#'s nested enum and GDScript's class-scoped `enum` are: qualified `pkg.Owner.Enum`,
+        // keyed by its simple name (how the class body spells it) and by `Owner.Enum` (how another file does).
+        // Deeper nesting (inside a method, a companion, a nested class) is ordinary Kotlin to this generator.
+        val before = clean.substring(0, match.start)
+        val depth = before.count { it == '{' } - before.count { it == '}' }
+        if (depth > 1) continue
+        val owner = if (depth == 1) topLevelClass.findAll(before).lastOrNull()?.groupValues?.get(1) ?: continue else null
+        val entries = enumEntryNames(match.entryText)
         if (entries.isEmpty() || entries.any { !Regex("[A-Za-z_][A-Za-z0-9_]*").matches(it) }) continue
         val clash = when {
             name in engineTypes || name in wrappedClassTypes || name in setOf("Node", "Node2D", "RefCounted", "GodotObject") ->
@@ -867,7 +944,10 @@ fun indexScriptEnums(text: String, fileName: String, report: GeneratorReport) {
                 "boundary types by their simple name, so one of the two would be unreachable")
             continue
         }
-        scriptEnumIndex[name] = ScriptEnumRef(name, packageName, entries, fileName)
+        val qualifier = if (owner == null) packageName else if (packageName.isEmpty()) owner else "$packageName.$owner"
+        val ref = ScriptEnumRef(name, qualifier, entries, fileName)
+        scriptEnumIndex[name] = ref
+        if (owner != null) scriptEnumIndex["$owner.$name"] = ref
     }
 }
 
@@ -5656,6 +5736,12 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     "instance through `newState(name, instanceId)`")
                 return null
             }
+            // Matrix 1.12 (P5-100) — a nested `enum class` is a boundary type of its own, read by [indexScriptEnums]
+            // (qualified `pkg.Owner.Enum`) and published as one of this script's constants; nothing here mounts it.
+            keyword == "class" && "enum" in modifiers && visibility != "private" -> {
+                body.pos++
+                body.skipMember()
+            }
             keyword != null && keyword in setOf("class", "interface", "object", "typealias", "enum") -> {
                 body.fail("a nested `$keyword` inside a script class is outside the subset: only the class's own " +
                     "members are mounted, so anything exported inside it would be invisible and anything the " +
@@ -6545,7 +6631,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
     // Matrix 5.7 — the class's own file, the source an exception in its constructor or one of its closures names.
     line("    sourcePath = \"$scriptResRoot${script.fileName}\",")
     // Matrix 1.12 (P5-99) — the enums declared in this script's file are its constants.
-    scriptEnumIndex.values.filter { it.fileName == script.fileName }.takeIf { it.isNotEmpty() }?.let { enums ->
+    scriptEnumIndex.values.distinct().filter { it.fileName == script.fileName }.takeIf { it.isNotEmpty() }?.let { enums ->
         line("    constants = mapOf(" + enums.joinToString(", ") { ref ->
             "\"${ref.name}\" to listOf(" + ref.entries.joinToString(", ") { "\"$it\"" } + ")"
         } + "),")

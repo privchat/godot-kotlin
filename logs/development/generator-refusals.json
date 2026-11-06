@@ -674,14 +674,14 @@
       "tmp_enum_export_bare_entry.kt"
     ]
   },
-  "enum-with-constructor": {
-    "file": "tmp_enum_with_constructor.kt",
-    "line": 9,
-    "phrase": "parameter `mode: TmpRichMode` of `kotlin_take` needs a supported type",
+  "enum-nested-too-deep": {
+    "file": "tmp_enum_nested_too_deep.kt",
+    "line": 13,
+    "phrase": "parameter `mode: TmpDeepMode` of `kotlin_take` needs a supported type",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [
-      "tmp_enum_with_constructor.kt"
+      "tmp_enum_nested_too_deep.kt"
     ]
   },
   "tool-button-not-tool": {

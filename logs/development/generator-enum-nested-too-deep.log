@@ -1,0 +1,18 @@
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  tmp_enum_nested_too_deep.kt:13: parameter `mode: TmpDeepMode` of `kotlin_take` needs a supported type (Long, Double, Boolean, String, StringName, Node, Node2D, RefCounted, GodotObject, Callable, a top-level plain `enum class` of the script sources (as INT), a generated engine wrapper class (InputEvent, CharacterBody2D, Texture2D, …; method parameters and returns), List<Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>, Map<String, Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>)
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 2s
+1 actionable task: 1 executed

@@ -434,6 +434,23 @@ func _group_script_enums() -> void:
 					and (entry["args"][1]["usage"] & PROPERTY_USAGE_CLASS_IS_ENUM) == 0, "H",
 					"kotlin_next_stance enum metadata %s" % str(entry))
 	_check(enum_channels == 2, "H", "kotlin_next_stance was found on %d method-list channels, expected 2" % enum_channels)
+	# Matrix 1.12 (P5-100) — a nested enum (`Loadout.Gait`) and one with a constructor (`Grade(val cost)`): ENUM
+	# exports, ordinal parameters/returns, refused out-of-range ordinals, and both in the constant map.
+	_check(constants.get("Gait") == {"WALK": 0, "RUN": 1} and constants.get("Grade") == {"BRONZE": 0, "SILVER": 1, "GOLD": 2}, "H",
+		"the nested/constructor enums are not constants: %s" % str(constants))
+	var gait_info := _prop(loadout, "gait")
+	var grade_info := _prop(loadout, "grade")
+	_check(gait_info.get("hint_string") == "WALK:0,RUN:1" and gait_info.get("class_name") == &"Loadout.Gait"
+		and grade_info.get("hint_string") == "BRONZE:0,SILVER:1,GOLD:2" and grade_info.get("class_name") == &"Loadout.Grade", "H",
+		"the nested/constructor enum exports are %s / %s" % [str(gait_info), str(grade_info)])
+	_check(loadout.get("gait") == 1 and loadout.get("grade") == 1, "H", "the enum defaults read %s / %s" % [loadout.get("gait"), loadout.get("grade")])
+	loadout.set("gait", 0)
+	loadout.set("grade", 2)
+	loadout.set("grade", 3)
+	_check(loadout.call("kotlin_grades") == "gait=WALK grade=GOLD:20", "H", "the enum writes left %s" % loadout.call("kotlin_grades"))
+	_check(loadout.call("kotlin_faster", 0) == 1 and loadout.call("kotlin_grade_cost", 2) == 20 and loadout.call("kotlin_next_grade") == 1
+		and loadout.call("kotlin_next_grade", 2) == 0, "H", "the enum calls answered %s / %s / %s" % [
+			loadout.call("kotlin_faster", 0), loadout.call("kotlin_grade_cost", 2), loadout.call("kotlin_next_grade")])
 	_check(loadout.call("kotlin_stance_or") == "CHARGE" and loadout.call("kotlin_stance_or", 0) == "IDLE", "H",
 		"kotlin_stance_or answered %s" % loadout.call("kotlin_stance_or"))
 	var refused = loadout.callv("kotlin_next_stance", [7])

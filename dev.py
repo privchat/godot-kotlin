@@ -1412,19 +1412,24 @@ CASE_REFUSALS = [
      "    @Export var riders: List<CharacterBody2D> = listOf()\n"
      "}\n",
      "needs a `Node`-derived script class, and this one derives from Object"),
-    # P5-14 — a script enum's default names one entry, qualified; an enum with a constructor is not a boundary type.
+    # P5-14 — a script enum's default names one entry, qualified. P5-100 — an enum with a constructor and one nested
+    # in the script class are boundary types; one nested deeper (a companion, a nested class) is ordinary Kotlin.
     ("enum-export-bare-entry",
      "enum class TmpBareMode { SLOW, FAST }\n"
      "class TmpEnumExportBareEntry : Node2D() {\n"
      "    @Export var mode: TmpBareMode = TmpBareMode.WARP\n"
      "}\n",
      "must name one entry of `TmpBareMode` as `TmpBareMode.<ENTRY>` (one of SLOW, FAST)"),
-    ("enum-with-constructor",
-     "enum class TmpRichMode(val speed: Long) { SLOW(1), FAST(2) }\n"
-     "class TmpEnumWithConstructor : Node2D() {\n"
-     "    fun kotlin_take(mode: TmpRichMode): Long = mode.speed\n"
+    ("enum-nested-too-deep",
+     "class TmpDeepHolder {\n"
+     "    class Inner {\n"
+     "        enum class TmpDeepMode { SLOW, FAST }\n"
+     "    }\n"
+     "}\n"
+     "class TmpEnumNestedTooDeep : Node2D() {\n"
+     "    fun kotlin_take(mode: TmpDeepMode): Long = 1L\n"
      "}\n",
-     "parameter `mode: TmpRichMode` of `kotlin_take` needs a supported type"),
+     "parameter `mode: TmpDeepMode` of `kotlin_take` needs a supported type"),
     # P5-36 — a tool button needs a @Tool script and a method without parameters.
     ("tool-button-not-tool",
      "import godot.scripting.ExportToolButton\n"

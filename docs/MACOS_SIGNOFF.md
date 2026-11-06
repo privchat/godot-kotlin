@@ -2,8 +2,8 @@
 
 矩阵 `docs/CSHARP_PARITY_MATRIX.md` 实有 **88 行**（1.x–7.x 82 行＋8.x 6 行；P5-21 版漏了 8.x 且把部分覆盖计作核销，本版取代之）。分类：
 
-- **完整行为验收**：64 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；
-- **部分**：18 行——已测部分与缺口逐行写明；
+- **完整行为验收**：65 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；
+- **部分**：17 行——已测部分与缺口逐行写明；
 - **真实阻塞**：1 行——本机缺前提，缺项写明；
 - **范围外**：5 行——用户决定仅 macOS（2026-11-05 13:56Z），历史记录保留。
 
@@ -20,7 +20,7 @@
 | 1.9 | 文件与资源 | 完整 | `desktop:game_probe` D/L（P5-5 FileAccess/DirAccess）；`base_probe` D |  |
 | 1.10 | 容器 API | 完整 | `desktop:array_probe`、`object_list_probe` |  |
 | 1.11 | 容器扩展 | 完整 | `desktop:array_probe`；`base_probe` F（P5-9 包装类/脚本类容器参数） |  |
-| 1.12 | 枚举 | 部分 | `base_probe` H（P5-14 脚本 enum class）；`api_probe` Y/Y2（P5-29 引擎枚举强类型）、Y3（P5-58 面外类枚举强类型，红例 p5-58）；`base_probe` H（P5-99 脚本常量 + `CLASS_IS_ENUM`/`Loadout.Stance`） | 类内嵌套枚举/带构造参数的枚举不是边界类型 |
+| 1.12 | 枚举 | 完整 | `base_probe` H（P5-14 脚本 enum class）；`api_probe` Y/Y2（P5-29 引擎枚举强类型）、Y3（P5-58 面外类枚举强类型，红例 p5-58）；`base_probe` H（P5-99 脚本常量 + `CLASS_IS_ENUM`/`Loadout.Stance`；P5-100 嵌套枚举与带构造参数枚举） |  |
 | 1.13 | StringName / Callable / Signal 类型 | 完整 | `callable_probe`（P5-92 N：`Callable?`/`GodotSignal?` 作 `@Export`；P5-95 O：Callable/Signal 作容器元素与信号参数；P5-96 P：Callable/Signal 容器作 `@Export`）、`boundary_probe`；`base_probe` H（P5-27/28 StringName；P5-49 `GodotSignal` 作值）；`editor-tool`＋`verify-editor-gui`（P5-36 `@ExportToolButton`） |  |
 | 1.14 | 单例 | 部分 | `desktop:api_probe` X/X2/X3（P5-40、P5-55：16 个单例）、`game_probe` K | 其余单例（NavigationServer3D、XRServer、CameraServer 等）未生成 |
 | 1.15 | 虚方法/override | 部分 | `desktop:lifecycle_probe`（P5-17 生命周期/输入/`_notification`/`_draw`；P5-57 `_get_minimum_size`/`_get_tooltip`/`_has_point` 经引擎调用方）；`base_probe` B | 其余 ClassDB 虚方法（`_get_configuration_warnings`、`_can_drop_data` 等）未逐个实测 |
