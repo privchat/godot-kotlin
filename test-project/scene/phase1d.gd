@@ -81,7 +81,8 @@ func _ready() -> void:
 	print("PHASE1D_TOSTRING=", text)
 	# P5-146 — a script without `_to_string` answers "not handled", so the engine prints its own `<Class#id>`, as for a
 	# GDScript or C# script (before P5-146 this binding answered `KotlinScriptInstance#id` itself).
-	_check(text.begins_with("<") and text.contains("#%d" % node.get_instance_id()), "S2-e", "to_string did not fall back to the engine's form: %s" % text)
+	# (A Node prints `name:<Class#id>`, Node::to_string, scene/main/node.cpp.)
+	_check(text.contains("<%s#%d>" % [node.get_class(), node.get_instance_id()]), "S2-e", "to_string did not fall back to the engine's form: %s" % text)
 	_check(_counter(script.probe_state(), "to_string=") >= 1.0, "S2-e", "Object.to_string() skipped the instance")
 
 	node.set_script(null)
