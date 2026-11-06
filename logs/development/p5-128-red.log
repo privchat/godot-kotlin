@@ -1,0 +1,2 @@
+previous report classes: 135
+absent before P5-128: ['Image', 'ImageTexture', 'Curve2D', 'Gradient', 'StyleBoxFlat', 'Line2D', 'RayCast2D', 'Marker3D', 'NavigationAgent2D']

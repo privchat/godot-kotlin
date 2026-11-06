@@ -137,6 +137,22 @@ val apiClasses = listOf(
     // Matrix 1.5 — the AnimationTree state machine's playback (travel / current state), reached as the tree's
     // `parameters/playback` value.
     "AnimationNodeStateMachinePlayback",
+    // Matrix 1.2/1.3 (P5-128) — the common 2D/3D game classes and their ancestors: lights, shapes, 3D sprites and
+    // bodies, paths and curves, tile maps, lines/polygons, particles, markers, ray/shape casts, navigation agents and
+    // regions, materials and shaders, environment, images, HTTP, sub-viewports, 2D lights and skeletons, animation
+    // libraries and the remaining everyday Controls and dialogs.
+    "OmniLight3D", "SpotLight3D", "CapsuleShape2D", "CapsuleShape3D", "AudioStreamPlayer2D", "AudioStreamPlayer3D",
+    "SpriteBase3D", "Sprite3D", "AnimatedSprite3D", "RigidBody3D", "Path2D", "PathFollow2D", "Path3D",
+    "PathFollow3D", "Curve2D", "Curve3D", "TileMapLayer", "TileSet", "Line2D", "Polygon2D", "GPUParticles2D",
+    "CPUParticles2D", "GPUParticles3D", "Marker2D", "Marker3D", "RayCast2D", "RayCast3D", "ShapeCast2D",
+    "NavigationAgent2D", "NavigationAgent3D", "NavigationRegion2D", "NavigationRegion3D", "PhysicsMaterial",
+    "BaseMaterial3D", "StandardMaterial3D", "ShaderMaterial", "Shader", "Environment", "WorldEnvironment",
+    "Gradient", "Curve", "AudioStreamWAV", "ImageTexture", "Image", "FontFile", "StyleBoxFlat", "HTTPRequest",
+    "SubViewport", "SubViewportContainer", "VisibleOnScreenNotifier2D", "RemoteTransform2D", "Skeleton2D", "Bone2D",
+    "CanvasModulate", "Parallax2D", "Light2D", "PointLight2D", "DirectionalLight2D", "LightOccluder2D",
+    "AnimationLibrary", "Animation", "TextureButton", "RichTextLabel", "ScrollContainer", "GridContainer",
+    "CenterContainer", "OptionButton", "ItemList", "Tree", "TabContainer", "SpinBox", "CheckButton", "Popup",
+    "PopupMenu", "AcceptDialog", "ConfirmationDialog", "FileDialog",
     // P5-40 — three more singletons (matrix 1.14): engine monitors and the 2D physics and rendering servers.
     "Performance", "PhysicsServer2D", "RenderingServer",
     // Matrix 1.14 — localisation, the 3D physics server and the 2D navigation server.
@@ -206,6 +222,22 @@ val generatedWrappers = listOf(
     // Matrix 1.5 — the AnimationTree state machine's playback (travel / current state), reached as the tree's
     // `parameters/playback` value.
     "AnimationNodeStateMachinePlayback",
+    // Matrix 1.2/1.3 (P5-128) — the common 2D/3D game classes and their ancestors: lights, shapes, 3D sprites and
+    // bodies, paths and curves, tile maps, lines/polygons, particles, markers, ray/shape casts, navigation agents and
+    // regions, materials and shaders, environment, images, HTTP, sub-viewports, 2D lights and skeletons, animation
+    // libraries and the remaining everyday Controls and dialogs.
+    "OmniLight3D", "SpotLight3D", "CapsuleShape2D", "CapsuleShape3D", "AudioStreamPlayer2D", "AudioStreamPlayer3D",
+    "SpriteBase3D", "Sprite3D", "AnimatedSprite3D", "RigidBody3D", "Path2D", "PathFollow2D", "Path3D",
+    "PathFollow3D", "Curve2D", "Curve3D", "TileMapLayer", "TileSet", "Line2D", "Polygon2D", "GPUParticles2D",
+    "CPUParticles2D", "GPUParticles3D", "Marker2D", "Marker3D", "RayCast2D", "RayCast3D", "ShapeCast2D",
+    "NavigationAgent2D", "NavigationAgent3D", "NavigationRegion2D", "NavigationRegion3D", "PhysicsMaterial",
+    "BaseMaterial3D", "StandardMaterial3D", "ShaderMaterial", "Shader", "Environment", "WorldEnvironment",
+    "Gradient", "Curve", "AudioStreamWAV", "ImageTexture", "Image", "FontFile", "StyleBoxFlat", "HTTPRequest",
+    "SubViewport", "SubViewportContainer", "VisibleOnScreenNotifier2D", "RemoteTransform2D", "Skeleton2D", "Bone2D",
+    "CanvasModulate", "Parallax2D", "Light2D", "PointLight2D", "DirectionalLight2D", "LightOccluder2D",
+    "AnimationLibrary", "Animation", "TextureButton", "RichTextLabel", "ScrollContainer", "GridContainer",
+    "CenterContainer", "OptionButton", "ItemList", "Tree", "TabContainer", "SpinBox", "CheckButton", "Popup",
+    "PopupMenu", "AcceptDialog", "ConfirmationDialog", "FileDialog",
     // P5-40 — three more singletons (matrix 1.14): engine monitors and the 2D physics and rendering servers.
     "Performance", "PhysicsServer2D", "RenderingServer",
     // Matrix 1.14 — localisation, the 3D physics server and the 2D navigation server.
@@ -322,6 +354,22 @@ val knownObjectTypes = setOf(
     // Matrix 1.5 — the AnimationTree state machine's playback (travel / current state), reached as the tree's
     // `parameters/playback` value.
     "AnimationNodeStateMachinePlayback",
+    // Matrix 1.2/1.3 (P5-128) — the common 2D/3D game classes and their ancestors: lights, shapes, 3D sprites and
+    // bodies, paths and curves, tile maps, lines/polygons, particles, markers, ray/shape casts, navigation agents and
+    // regions, materials and shaders, environment, images, HTTP, sub-viewports, 2D lights and skeletons, animation
+    // libraries and the remaining everyday Controls and dialogs.
+    "OmniLight3D", "SpotLight3D", "CapsuleShape2D", "CapsuleShape3D", "AudioStreamPlayer2D", "AudioStreamPlayer3D",
+    "SpriteBase3D", "Sprite3D", "AnimatedSprite3D", "RigidBody3D", "Path2D", "PathFollow2D", "Path3D",
+    "PathFollow3D", "Curve2D", "Curve3D", "TileMapLayer", "TileSet", "Line2D", "Polygon2D", "GPUParticles2D",
+    "CPUParticles2D", "GPUParticles3D", "Marker2D", "Marker3D", "RayCast2D", "RayCast3D", "ShapeCast2D",
+    "NavigationAgent2D", "NavigationAgent3D", "NavigationRegion2D", "NavigationRegion3D", "PhysicsMaterial",
+    "BaseMaterial3D", "StandardMaterial3D", "ShaderMaterial", "Shader", "Environment", "WorldEnvironment",
+    "Gradient", "Curve", "AudioStreamWAV", "ImageTexture", "Image", "FontFile", "StyleBoxFlat", "HTTPRequest",
+    "SubViewport", "SubViewportContainer", "VisibleOnScreenNotifier2D", "RemoteTransform2D", "Skeleton2D", "Bone2D",
+    "CanvasModulate", "Parallax2D", "Light2D", "PointLight2D", "DirectionalLight2D", "LightOccluder2D",
+    "AnimationLibrary", "Animation", "TextureButton", "RichTextLabel", "ScrollContainer", "GridContainer",
+    "CenterContainer", "OptionButton", "ItemList", "Tree", "TabContainer", "SpinBox", "CheckButton", "Popup",
+    "PopupMenu", "AcceptDialog", "ConfirmationDialog", "FileDialog",
     // P5-40 — three more singletons (matrix 1.14): engine monitors and the 2D physics and rendering servers.
     "Performance", "PhysicsServer2D", "RenderingServer",
     // Matrix 1.14 — localisation, the 3D physics server and the 2D navigation server.

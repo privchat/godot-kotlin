@@ -322,6 +322,39 @@ class ApiStore : Node2D() {
         return "objects=$objects body=${body.id != 0L} mode=$mode item=$itemValid"
     }
 
+    // Matrix 1.2/1.3 (P5-128) — classes the P5-128 batch generated, driven through their typed wrappers; the driver runs
+    // the identical calls in GDScript and compares the answers.
+    fun api_game_classes(): String {
+        val image = requireNotNull(Image.create(this, 4, 2, false, Image.Format.RGBA8))
+        image.fill(godot.scripting.Color(0.0, 1.0, 0.0, 1.0))
+        val pixel = image.getPixel(1, 1)
+        val texture = requireNotNull(ImageTexture.createFromImage(this, image))
+        val textureWidth = texture.getWidth()
+        val curve = Godot.instantiateRef("Curve2D", this).asCurve2D()
+        curve.addPoint(godot.scripting.Vector2(0.0, 0.0))
+        curve.addPoint(godot.scripting.Vector2(3.0, 4.0))
+        val length = curve.getBakedLength()
+        val gradient = Godot.instantiateRef("Gradient", this).asGradient()
+        val mid = gradient.sample(0.5)
+        val style = Godot.instantiateRef("StyleBoxFlat", this).asStyleBoxFlat()
+        style.bgColor = godot.scripting.Color(0.25, 0.5, 0.75, 1.0)
+        val line = Godot.instantiate("Line2D").asLine2D()
+        line.addPoint(godot.scripting.Vector2(0.0, 0.0))
+        line.addPoint(godot.scripting.Vector2(8.0, 0.0))
+        val ray = Godot.instantiate("RayCast2D").asRayCast2D()
+        val rayDefault = ray.targetPosition
+        ray.targetPosition = godot.scripting.Vector2(10.0, 20.0)
+        val marker = Godot.instantiate("Marker3D").asMarker3D()
+        marker.gizmoExtents = 2.5
+        val agent = Godot.instantiate("NavigationAgent2D").asNavigationAgent2D()
+        agent.radius = 12.0
+        val answer = "pixel=${pixel.g} tex=$textureWidth curve=$length gradient=${mid.r} style=${style.bgColor.b} " +
+            "line=${line.getPointCount()} ray=${rayDefault.y}/${ray.targetPosition.x} marker=${marker.gizmoExtents} agent=${agent.radius}"
+        for (node in listOf<godot.scripting.GodotObject>(line, ray, marker, agent)) node.asNode().queueFree()
+        for (ref in listOf(image, texture, curve, gradient, style)) ref.release()
+        return answer
+    }
+
     // Matrix 1.14 (P5-117) — WorkerThreadPool with a Kotlin Callable: the task runs on a pool thread (not the main
     // thread), the wait reports OK, the handout is released afterwards. Callable arguments of generated engine methods
     // (add_task, connect, tween callbacks, …) cross as the Variant the wrapper stands for.

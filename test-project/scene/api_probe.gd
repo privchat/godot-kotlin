@@ -562,6 +562,21 @@ func _ready() -> void:
 	print("API_WORKER_POOL=", pool)
 	_check(pool == "runs=1 waited=true off_main=true released=true", "X", "the worker pool answered %s" % pool)
 
+	# X6 (P5-128, matrix 1.2/1.3): newly generated game classes from Kotlin, against GDScript's identical calls.
+	var game := str(store.call("api_game_classes"))
+	print("API_GAME_CLASSES=", game)
+	var gd_image := Image.create(4, 2, false, Image.FORMAT_RGBA8)
+	gd_image.fill(Color(0, 1, 0, 1))
+	var gd_curve := Curve2D.new()
+	gd_curve.add_point(Vector2(0, 0))
+	gd_curve.add_point(Vector2(3, 4))
+	var gd_ray := RayCast2D.new()
+	var gd_game := "pixel=%s tex=%d curve=%s gradient=%s style=%s line=2 ray=%s/10.0 marker=2.5 agent=12.0" % [
+		str(gd_image.get_pixel(1, 1).g), ImageTexture.create_from_image(gd_image).get_width(), str(gd_curve.get_baked_length()),
+		str(Gradient.new().sample(0.5).r), str(0.75), str(gd_ray.target_position.y)]
+	gd_ray.free()
+	_check(game == gd_game, "X", "the P5-128 classes answered %s, GDScript %s" % [game, gd_game])
+
 	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
 	var consts := str(store.call("api_enum_constants"))
 	print("API_ENUMS_NAMED=", consts)
