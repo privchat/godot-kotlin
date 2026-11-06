@@ -818,7 +818,7 @@ func _gui_phase() -> void:
 	await _frames(10)
 	var root := Node2D.new()
 	root.name = "EditorGui"
-	for spec in [["Player", "res://scripts/player.kt"], ["Holder", "res://scripts/export_holder.kt"], ["Loadout", "res://scripts/loadout.kt"], ["Tool", "res://scripts/tool_store.kt"]]:
+	for spec in [["Player", "res://scripts/player.kt"], ["Holder", "res://scripts/export_holder.kt"], ["Loadout", "res://scripts/loadout.kt"], ["Tool", "res://scripts/tool_store.kt"], ["Chain", "res://scripts/chain_child.kt"]]:
 		var node := Node2D.new()
 		node.name = spec[0]
 		root.add_child(node)
@@ -854,7 +854,7 @@ func _gui_phase() -> void:
 	await _until(func(): return not fs.is_scanning(), 1200)
 	await _frames(30)
 	var first_root := get_editor_interface().get_edited_scene_root()
-	for step in [_gui_connect, _gui_resource_picker, _gui_node_picker, _gui_array_rows, _gui_dictionary_rows, _gui_scalars, _gui_tool_button]:
+	for step in [_gui_connect, _gui_resource_picker, _gui_node_picker, _gui_array_rows, _gui_dictionary_rows, _gui_scalars, _gui_tool_button, _gui_inherited_exports]:
 		await _until(func(): return not fs.is_scanning(), 1200)
 		# A layout restored late (its open scenes) can bring another scene tab to the front during that scan.
 		var front := get_editor_interface().get_edited_scene_root()
@@ -1348,6 +1348,46 @@ func _gui_dictionary_rows(edited: Node) -> void:
 	# A typed Dictionary[String, Node] holds an empty slot as a null Object, as GDScript's does.
 	var posts: Dictionary = loadout.get("posts")
 	_check(posts.size() == 1 and posts.has("gate") and posts["gate"] == null, "posts did not take an empty slot: %s" % str(posts))
+
+# Matrix 2.4 — a three-level Kotlin chain (ChainChild : ChainMiddle : ChainBase) in the Inspector: the exports each
+# ancestor declares are listed for the leaf, and the ones declared up the chain are edited through their own widgets
+# (`tier` in ChainBase via its spin slider, `note` in ChainMiddle via its text field). The categories the Inspector
+# draws are printed: since P5-41 `get_base_script()` answers the parent script, so the editor can see the chain.
+func _gui_inherited_exports(edited: Node) -> void:
+	var chain := edited.get_node("Chain")
+	get_editor_interface().edit_node(chain)
+	await _frames(10)
+	await _until(func(): return _inspector_property("tier") != null and _inspector_property("note") != null and _inspector_property("extra") != null)
+	var categories := get_editor_interface().get_inspector().find_children("*", "EditorInspectorCategory", true, false) \
+		.filter(func(c): return c.is_visible_in_tree()).map(func(c): return c.get("label") if "label" in c else c.get_tooltip_text())
+	print("EDITOR_GUI chain categories: ", categories)
+	for name in ["extra", "note", "tier", "tag"]:
+		_check(_inspector_property(name) != null, "the Inspector does not list the inherited export `%s` for ChainChild" % name)
+	var tier := _inspector_property("tier")
+	if tier == null:
+		return
+	get_editor_interface().get_inspector().ensure_control_visible(tier)
+	await _frames(5)
+	var sliders := tier.find_children("*", "EditorSpinSlider", true, false)
+	_check(not sliders.is_empty(), "`tier` (declared in ChainBase) shows no spin slider")
+	if sliders.is_empty():
+		return
+	await _gui_click(sliders[0])
+	await _frames(5)
+	await _shortcut(KEY_A, true)
+	await _type_text("9")
+	await _shortcut(KEY_ENTER)
+	await _until(func(): return chain.get("tier") == 9)
+	var note := _inspector_property("note")
+	var fields: Array = note.find_children("*", "LineEdit", true, false) if note != null else []
+	_check(not fields.is_empty(), "`note` (declared in ChainMiddle) shows no text field")
+	if not fields.is_empty():
+		await _retype(fields[0], "edited")
+		await _until(func(): return chain.get("note") == "edited")
+	# (No method call here: in the editor a non-tool script's node holds a placeholder, which answers properties only;
+	# the saved scene's run checks the Kotlin side.)
+	print("EDITOR_GUI chain after editing: tier=", chain.get("tier"), " note=", chain.get("note"))
+	_check(chain.get("tier") == 9 and chain.get("note") == "edited", "the inherited exports were not edited: tier=%s note=%s" % [chain.get("tier"), chain.get("note")])
 
 func _type_text(text: String) -> void:
 	for ch in text:

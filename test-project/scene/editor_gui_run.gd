@@ -34,6 +34,9 @@ func _ready() -> void:
 	print("EDITOR_GUI_RUN nicknames=", nick, " posts=", loadout.call("kotlin_posts"))
 	_check(nick == {"ace": &"captain"} and typeof(nick.get("ace")) == TYPE_STRING_NAME, "the Inspector-edited nicknames row is %s" % str(nick))
 	_check(loadout.call("kotlin_posts") == "gate=<empty>", "the Inspector-added posts slot is %s" % loadout.call("kotlin_posts"))
+	var chain_state := str(scene.get_node("Chain").call("kotlin_state"))
+	print("EDITOR_GUI_RUN chain=", chain_state)
+	_check(chain_state.contains("tier=9") and chain_state.contains("note=edited"), "the Inspector-edited inherited exports ran as %s" % chain_state)
 	scene.queue_free()
 	await get_tree().process_frame
 	_done()
