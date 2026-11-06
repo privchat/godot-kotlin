@@ -40,5 +40,31 @@ func _ready() -> void:
 	remove_child(node)
 	_check(str(node.call("kotlin_state")).begins_with("script=LifecycleStore notes=10,13,9001,11 "), "EXIT_TREE: %s" % node.call("kotlin_state"))
 	node.free()
+	# Matrix 1.15 — Control virtuals reached through the engine's own callers.
+	var control := Control.new()
+	control.set_script(load("res://scripts/control_virtuals.kt"))
+	control.mouse_filter = Control.MOUSE_FILTER_STOP
+	control.position = Vector2(0, 0)
+	control.size = Vector2(10, 10)
+	add_child(control)
+	await get_tree().process_frame
+	_check(control.get_combined_minimum_size() == Vector2(40, 30), "get_combined_minimum_size read %s" % str(control.get_combined_minimum_size()))
+	_check(control.get_tooltip(Vector2(3, 4)) == "kotlin tip at 3,4", "get_tooltip answered %s" % control.get_tooltip(Vector2(3, 4)))
+	# A press at (50,50) is outside the 10×10 rectangle but inside what `_has_point` claims, so the viewport's GUI
+	# picking must route it to this control (hover is not used: a headless window never reports the mouse inside).
+	for pressed in [true, false]:
+		var press := InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.pressed = pressed
+		press.position = Vector2(50, 50)
+		press.global_position = Vector2(50, 50)
+		get_viewport().push_input(press, true)
+		await get_tree().process_frame
+	var cstate := str(control.call("kotlin_state"))
+	print("LIFECYCLE_CONTROL ", cstate)
+	_check(cstate.contains(" clicks=1 "), "a press at (50,50), outside the rect but inside _has_point, was not routed here: %s" % cstate)
+	_check(not cstate.contains("size=0 ") and not cstate.contains("tooltip=0 ") and not cstate.contains("point=0 "),
+		"an engine-side caller did not reach Kotlin: %s" % cstate)
+	control.free()
 	print("LIFECYCLE_RESULT failures=", failures)
 	preload("res://scene/probe_result.gd").finish(get_tree(), "lifecycle_probe", failures)
