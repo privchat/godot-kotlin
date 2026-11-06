@@ -21,7 +21,7 @@ rows={
 '2.1':(F,'`desktop:syntax_probe`；`verify-generator`',''),
 '2.2':(F,'`verify-generator`',''),
 '2.3':(F,'`verify-generator:class-name-collision`；`regression-1l`（明确拒绝即设计答案）',''),
-'2.4':(P,'`desktop:chain_probe`（P5-41 `get_base_script()` 答父脚本，红例 p5-41）、`arity_probe` H','继承导出的 Inspector GUI 面未点'),
+'2.4':(F,'`desktop:chain_probe`（P5-41 `get_base_script()` 答父脚本；P5-64 Q 按脚本分节）、`arity_probe` H；`verify-editor-gui`（P5-63 继承导出 GUI 编辑；P5-64 Inspector 三个脚本分节，截图）',''),
 '2.5':(P,'`desktop:arity_probe` A–J','`get_script_method_argument_count` 按名只能答一条（引擎接口形状）；面板如何列同名多条未点'),
 '2.6':(P,'`arity_probe`、`base_probe` G/H（P5-30 Int/Float、P5-45 Short/Byte、P5-46 窄数值容器、P5-47 可空窄数值）、`container_export_probe`（P5-48）；vararg P5-11','无符号类型；vararg 的容器/Callable 元素；Inspector/Connections 的默认参数显示未点'),
 '2.7':(F,'`syntax_probe` N（P5-31 `@JvmInline`/自定义注解辅助类）；`verify-generator`','需编译器插件的注解（`@Serializable`）取决于用户构建是否启用插件'),
@@ -54,9 +54,9 @@ rows={
 '5.2':(P,'`verify-debugger-break`（step 进入下一个 Kotlin 方法）；`verify-ide-debug`','单步粒度为方法入口'),
 '5.3':(F,'`desktop:debugger_probe`；产物同场',''),
 '5.4':(P,'`desktop:debugger_probe` B/C','复合表达式不支持；产物内行号证据弱一档（已点名）'),
-'5.5':(P,'`debugger_probe` B（P5-24 嵌套；P5-43 非导出公有标量字段，红例 p5-43）；`verify-editor-gui` go to method','private/protected 字段、委托、对象/容器类型的非导出字段不在成员表'),
+'5.5':(P,'`debugger_probe` B（P5-24 嵌套；P5-43 公有标量、P5-66 private/protected、P5-67 对象/容器/数学字段，红例 p5-43/p5-66/p5-67）；`verify-editor-gui` go to method','`by lazy` 委托与无声明类型且初值非字面量的字段不在成员表'),
 '5.6':(F,'`desktop:debugger_probe`；产物同场',''),
-'5.7':(P,'`desktop:debugger_probe`（机器侧）；`verify-editor-debug-panel`（P5-44 面板 GUI；P5-52 Errors 页列 Kotlin 错误、双击开 `.kt` 行，红例 p5-52）','闭包/构造器抛出未报为脚本错误；混合栈的 Kotlin 帧不进 Errors 页'),
+'5.7':(P,'`desktop:debugger_probe`（机器侧）；`verify-editor-debug-panel`（P5-44 面板 GUI；P5-52 Errors 页；P5-65 构造器/闭包抛出，红例 p5-52/p5-65）','混合栈的 Kotlin 帧不进 Errors 页（引擎只取首个有栈语言）'),
 '6.1':(F,'`desktop:refcount_probe` 等',''),
 '6.2':(F,'`desktop:stress_probe`',''),
 '6.3':(F,'`desktop:closure_probe`、`callable_probe`',''),
@@ -96,7 +96,7 @@ assert set(titles)==set(rows),(set(titles)^set(rows))
 order=list(titles)
 cnt={k:0 for k in (F,P,B,O)}
 for r in order: cnt[rows[r][0]]+=1
-out=['# macOS 矩阵逐格核销（P5-62 更新，2026-11-06）','',
+out=['# macOS 矩阵逐格核销（P5-69 更新，2026-11-06）','',
 f'矩阵 `docs/CSHARP_PARITY_MATRIX.md` 实有 **{len(order)} 行**（1.x–7.x 82 行＋8.x 6 行；P5-21 版漏了 8.x 且把部分覆盖计作核销，本版取代之）。分类：',
 '',f'- **完整行为验收**：{cnt[F]} 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；',
 f'- **部分**：{cnt[P]} 行——已测部分与缺口逐行写明；',
@@ -114,6 +114,6 @@ out+=['','## 6.10 阻塞缺项（本机实查，2026-11-06）','',
 '- TODO.md：GUI 挂载/Inspector/撤销/存盘（P3-1、P5-15）、@Tool（P1-9）、Connections 面板（P5-15）、新建模板与诊断跳转（P3-3/3.1/3.12）、干净构建/CI/发布包（P5-4）——均已有验收，见上表对应行；iOS/Android 条目范围外。',
 '- NEXT_TODO.md：bind 尾参/并发（P5-19/P5-20）、类型选择器 GUI（P5-15）、热重载迁移（P5-16）、示例游戏（P5-3）、干净副本/CI/发布包（P5-4）已闭合。',
 '- 仍真实开着的条目即上表“部分/阻塞”各行的缺口列；STATUS.md 与 CODEX_REVIEW.md 无未勾选项。','',
-'## 上次全量运行','','最近一次：P5-61 提交的回归——verify-generator/check（81 行 passed）/export-macos 与 -release/demo.py check 全 exit 0（各编号的验收命令与退出码见 TODO.md 当日条目）。']
+'## 上次全量运行','','最近一次：P5-67/P5-68 的回归——verify-generator/check（81 行 passed）/export-macos 与 -release/demo.py check 全 exit 0（各编号的验收命令与退出码见 TODO.md 当日条目）。']
 open('docs/MACOS_SIGNOFF.md','w',encoding='utf-8').write('\n'.join(out)+'\n')
 print(len(order),cnt)
