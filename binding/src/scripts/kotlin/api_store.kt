@@ -322,6 +322,29 @@ class ApiStore : Node2D() {
         return "objects=$objects body=${body.id != 0L} mode=$mode item=$itemValid"
     }
 
+    // Matrix 1.2 (P5-137) — container arguments of generated members: a Dictionary (Time), a typed RID array (a ray
+    // query's exclusions), a typed String array (CodeEdit), an untyped Array (Object.callv).
+    fun api_container_arguments(): String {
+        val unix = Time.getUnixTimeFromDatetimeDict(mapOf("year" to 2026L, "month" to 11L, "day" to 6L,
+            "hour" to 12L, "minute" to 0L, "second" to 0L))
+        val body = PhysicsServer2D.bodyCreate()
+        val query = requireNotNull(PhysicsRayQueryParameters2D.create(this, godot.scripting.Vector2(0.0, 0.0),
+            godot.scripting.Vector2(10.0, 0.0), 1L, listOf(body)))
+        val excluded = query.getExclude()
+        val code = Godot.instantiate("CodeEdit").asCodeEdit()
+        code.setCodeCompletionPrefixes(listOf(".", "("))
+        val prefixes = code.getCodeCompletionPrefixes().size
+        val label = Godot.instantiate("Label").asLabel()
+        label.callv(StringName("set_text"), listOf("via callv"))
+        val answer = "unix=$unix excluded=${excluded.size}/${(excluded.firstOrNull() as? godot.scripting.RID)?.id == body.id} " +
+            "prefixes=$prefixes text=${label.text}"
+        code.free()
+        label.free()
+        query.release()
+        PhysicsServer2D.freeRid(body)
+        return answer
+    }
+
     // Matrix 1.2/1.3 (P5-136) — classes from the bulk batch (every core class of the dump), created, called and freed
     // from Kotlin through their typed wrappers: a noise generator, A* graph, regular expression and its match, JSON,
     // a text editor control, a 3D spring arm, a decal and a 3D skeleton. The driver runs GDScript's identical calls.

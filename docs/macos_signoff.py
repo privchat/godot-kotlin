@@ -3,7 +3,7 @@ import re
 F,P,B,O='完整','部分','阻塞','范围外'
 rows={
 '1.1':(F,'`dev.py verify-coverage`（manifest 与产物 `API_STATS` 一致）',''),
-'1.2':(P,'`desktop:api_probe` 双通道逐格；`verify-coverage` 974 类/8233 方法/3403 属性（P5-136 产物 `API_STATS`，数量只作清单依据；清单与阻断原因 `docs/API_SURFACE.md`）；X6（P5-128）、X7（P5-136 成批类与 GDScript 逐值相等）','dump 中未生成 95 类（编辑器 API、范围外单例、其它平台桥、单例派生，见 `docs/API_SURFACE.md`）；成员级跳过见同一清单'),
+'1.2':(P,'`desktop:api_probe` 双通道逐格；`verify-coverage` 974 类/8426 方法/3403 属性（P5-137 产物 `API_STATS`，数量只作清单依据；清单与阻断原因 `docs/API_SURFACE.md`）；X6（P5-128）、X7（P5-136 成批类与 GDScript 逐值相等）、X8（P5-137 Array/Dictionary/typedarray 参数）','dump 中未生成 95 类（编辑器 API、范围外单例、其它平台桥、单例派生，见 `docs/API_SURFACE.md`）；成员级跳过见同一清单'),
 '1.3':(P,'`desktop:game_probe` A–C、J；`creation_smoke`；`query_probe`（2D/3D 物理查询）','同 1.2：成员级跳过（如 `Array`/`Dictionary` 参数、RefCounted 类型属性）见 `docs/API_SURFACE.md`'),
 '1.4':(F,'`desktop:math_probe`（16 种结构体全通道）；P5-39 参数默认值；P5-56/P5-80 全部数学结构体作 `List<T>`、P5-85 作 `Map<String, T>`（方法与导出，`container_export_probe`）；P2-7/P2-15 Packed/NodePath/RID',''),
 '1.5':(F,'`game_probe` F；`query_probe`（P5-26 AnimatedSprite2D；P5-54 AnimationTree 状态机 travel/start，红例 p5-54；P5-61 BlendTree/BlendSpace1D 参数摆位，灵敏度 p5-61）；`demo.py check`',''),

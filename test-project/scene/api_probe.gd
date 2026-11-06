@@ -594,6 +594,13 @@ func _ready() -> void:
 		JSON.stringify({"k": 1})]
 	_check(bulk == gd_bulk, "X", "the bulk-batch classes answered %s, GDScript %s" % [bulk, gd_bulk])
 
+	# X8 (P5-137): container arguments of generated members, against GDScript's identical calls.
+	var containers := str(store.call("api_container_arguments"))
+	print("API_CONTAINER_ARGUMENTS=", containers)
+	var gd_containers := "unix=%d excluded=1/true prefixes=2 text=via callv" % Time.get_unix_time_from_datetime_dict(
+		{"year": 2026, "month": 11, "day": 6, "hour": 12, "minute": 0, "second": 0})
+	_check(containers == gd_containers, "X", "the container arguments answered %s, GDScript %s" % [containers, gd_containers])
+
 	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
 	var consts := str(store.call("api_enum_constants"))
 	print("API_ENUMS_NAMED=", consts)

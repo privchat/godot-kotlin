@@ -229,7 +229,15 @@ private fun containerValue(value: Any?): CValue? = when (value) {
     // P5-95 — Callable and Signal elements of an emitted container, written by their own property writers.
     is Callable -> CValue.Prop(CallableValue(value))
     is godot.scripting.GodotSignal -> CValue.Prop(SignalValue(value))
-    else -> null
+    // P5-137 — the element shapes a generated container argument names: names, paths, RIDs, math structs and one
+    // nested level of List/Map (a `typedarray::Dictionary` argument, an Array of Arrays).
+    null -> CValue.Nil
+    is StringName -> CValue.Name(value.text)
+    is godot.scripting.NodePath -> CValue.Prop(NodePathValue(value))
+    is godot.scripting.RID -> CValue.Prop(RidPropValue(value.id))
+    is List<*> -> CValue.Items(value.map { containerValue(it) ?: return null })
+    is Map<*, *> -> CValue.Entries(value.entries.map { (key, item) -> ((key as? String) ?: return null) to (containerValue(item) ?: return null) })
+    else -> mathComponents(value)?.let { (kind, components) -> CValue.Prop(mathPropOf(kind, components)) }
 }
 
 /**

@@ -1,0 +1,46 @@
+P5-137 red: HEAD e77f20d6 generator skipped container-argument methods (git show HEAD:docs/API_SURFACE.md):
+- Totals: {"classes": 974, "membersListed": 20331, "methodsTotal": 16102, "methodsGenerated": 8233, "methodsCoveredByProperty": 6691, "methodsSkipped": 1178, "propertiesTotal": 4229, "propertiesGenerated": 3403, "propertiesSkipped": 826}
+- 46 × argument type Array — e.g. Object.add_user_signal, Object.callv, Node.propagate_call, Label.set_structured_text_bidi_override_options
+- 39 × argument type Dictionary — e.g. Font.find_variation, Time.get_datetime_string_from_datetime_dict, Time.get_unix_time_from_datetime_dict, Input.set_joy_motion_sensors_calibration
+- 28 × argument type typedarray::RID — e.g. PhysicsRayQueryParameters2D.create, PhysicsRayQueryParameters2D.set_exclude, PhysicsPointQueryParameters2D.set_exclude, PhysicsShapeQueryParameters2D.set_exclude
+- 7 × argument type typedarray::String — e.g. CodeEdit.set_auto_indent_prefixes, CodeEdit.set_code_completion_prefixes, CodeEdit.set_comment_delimiters, CodeEdit.set_string_delimiters
+- 7 × argument type typedarray::OpenXRSpatialComponentData — e.g. OpenXRSpatialAnchorCapability.do_entity_update, OpenXRSpatialAnchorCapability.start_entity_discovery, OpenXRSpatialEntityExtension.discover_spatial_entities_with_component_data, OpenXRSpatialEntityExtension.query_snapshot
+- 6 × argument type typedarray::Vector2i — e.g. TileMapLayer.get_pattern, TileMapLayer.set_cells_terrain_connect, TileMapLayer.set_cells_terrain_path, TileMap.get_pattern
+- 6 × argument type typedarray::Image — e.g. RenderingServer.texture_2d_layered_create, RenderingServer.texture_3d_create, RenderingServer.texture_3d_update, ImageTextureLayered.create_from_images
+- 5 × argument type typedarray::NodePath — e.g. Control.set_accessibility_controls_nodes, Control.set_accessibility_described_by_nodes, Control.set_accessibility_flow_to_nodes, Control.set_accessibility_labeled_by_nodes
+- 4 × argument type typedarray::Plane — e.g. RenderingServer.instances_cull_convex, Geometry3D.compute_convex_mesh_points, Geometry3D.segment_intersects_convex, SurfaceTool.add_triangle_fan
+- 4 × argument type typedarray::int — e.g. CodeEdit.set_line_length_guidelines, PhysicsTestMotionParameters2D.set_exclude_objects, PhysicsTestMotionParameters3D.set_exclude_objects, RDPipelineMultisampleState.set_sample_masks
+- 4 × argument type typedarray::PackedVector2Array — e.g. NavigationMeshSourceGeometryData2D.append_obstruction_outlines, NavigationMeshSourceGeometryData2D.append_traversable_outlines, NavigationMeshSourceGeometryData2D.set_obstruction_outlines, NavigationMeshSourceGeometryData2D.set_traversable_outlines
+- 4 × argument type typedarray::StringName — e.g. PhysicalBoneSimulator3D.physical_bones_start_simulation, Skeleton3D.physical_bones_start_simulation, SkeletonModification2DPhysicalBones.start_simulation, SkeletonModification2DPhysicalBones.stop_simulation
+- 3 × argument type typedarray::Dictionary — e.g. DisplayServer.file_dialog_with_options_show, RenderingServer.mesh_create_from_surfaces, GraphEdit.set_connections
+- 3 × argument type typedarray::RDPipelineSpecializationConstant — e.g. RDPipelineShader.set_specialization_constants, RenderingDevice.compute_pipeline_create, RenderingDevice.render_pipeline_create
+- 2 × argument type typedarray::Transform3D — e.g. RenderingServer.particles_set_trail_bind_poses, GLTFSkin.set_inverse_binds
+- 2 × argument type typedarray::Texture2D — e.g. DrawableTexture2D.blit_rect_multi, GLTFState.set_images
+- 2 × argument type typedarray::PackedByteArray — e.g. GLTFState.set_buffers, RenderingDevice.texture_create
+- 2 × argument type typedarray::Material — e.g. GLTFState.set_materials, GLTFMesh.set_instance_materials
+- 2 × argument type typedarray::TextureLayered — e.g. LightmapGIData.set_lightmap_textures, LightmapGIData.set_shadowmask_textures
+- 2 × argument type typedarray::RDAttachmentFormat — e.g. RenderingDevice.framebuffer_format_create, RenderingDevice.framebuffer_format_create_multipass
+- 2 × argument type typedarray::RDUniform — e.g. RenderingDevice.uniform_set_create, UniformSetCacheRD.get_cache
+- 1 × argument type typedarray::Font — e.g. Font.set_fallbacks
+- 1 × argument type typedarray::Projection — e.g. RenderingServer.camera_set_xr_projections
+- 1 × argument type typedarray::CompositorEffect — e.g. Compositor.set_compositor_effects
+- 1 × argument type typedarray::GLTFAccessor — e.g. GLTFState.set_accessors
+- 1 × argument type typedarray::GLTFAnimation — e.g. GLTFState.set_animations
+- 1 × argument type typedarray::GLTFBufferView — e.g. GLTFState.set_buffer_views
+- 1 × argument type typedarray::GLTFCamera — e.g. GLTFState.set_cameras
+- 1 × argument type typedarray::GLTFLight — e.g. GLTFState.set_lights
+- 1 × argument type typedarray::GLTFMesh — e.g. GLTFState.set_meshes
+- 1 × argument type typedarray::GLTFNode — e.g. GLTFState.set_nodes
+- 1 × argument type typedarray::GLTFSkeleton — e.g. GLTFState.set_skeletons
+- 1 × argument type typedarray::GLTFSkin — e.g. GLTFState.set_skins
+- 1 × argument type typedarray::GLTFTextureSampler — e.g. GLTFState.set_texture_samplers
+- 1 × argument type typedarray::GLTFTexture — e.g. GLTFState.set_textures
+- 1 × argument type typedarray::PackedStringArray — e.g. GLTFObjectModelProperty.set_json_pointers
+- 1 × argument type typedarray::ImporterMesh — e.g. ImporterMesh.merge_importer_meshes
+- 1 × argument type typedarray::Array — e.g. OggPacketSequence.set_packet_data
+- 1 × argument type typedarray::OpenXRSpatialCapabilityConfigurationBaseHeader — e.g. OpenXRSpatialEntityExtension.create_spatial_context
+- 1 × argument type typedarray::RDPipelineColorBlendStateAttachment — e.g. RDPipelineColorBlendState.set_attachments
+- 1 × argument type typedarray::RDAccelerationStructureGeometry — e.g. RenderingDevice.blas_create
+- 1 × argument type typedarray::RDPipelineShader — e.g. RenderingDevice.raytracing_pipeline_create
+- 1 × argument type typedarray::RDAccelerationStructureInstance — e.g. RenderingDevice.tlas_build
+- 1 × argument type typedarray::RDVertexAttribute — e.g. RenderingDevice.vertex_format_create

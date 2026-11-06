@@ -903,6 +903,10 @@ fun methodShapeBlocker(api: Map<String, ApiClass>, method: ApiMethod): String? {
             // a borrowed copy), the writer `Callable.callWith`/`bind` already use. A Callable *answer* stays skipped:
             // it would need an owner to hold it past the call.
             argument.type == "Callable" -> Unit
+            // P5-137 — an Array / Dictionary / typedarray argument whose elements have a Kotlin spelling crosses as a
+            // List / Map built into the engine's container by the Variant path (a typed parameter is assigned from it
+            // by the engine, which checks every element).
+            containerArgumentType(argument.type) != null -> Unit
             argument.type in knownObjectTypes -> {
                 if (wrapperName(argument.type) == null) {
                     return "argument ${argument.name}: ${argument.type} has no wrapper yet"
@@ -915,6 +919,31 @@ fun methodShapeBlocker(api: Map<String, ApiClass>, method: ApiMethod): String? {
 }
 
 /** An engine default literal in Kotlin form, or null when there is none or it cannot be spelled here. */
+/**
+ * Matrix 1.2 (P5-137) — the Kotlin element spelling of a container *argument*'s element, or null when the element has
+ * none: scalars, text, names, math structs, RID, NodePath, a wrapped engine class, a Dictionary. Nested arrays and
+ * Packed elements stay out (the container writer carries one level of Variants).
+ */
+fun containerArgumentElement(type: String): String? = when {
+    type in apiScalarToKotlin -> apiScalarToKotlin.getValue(type)
+    type == "StringName" -> "godot.scripting.StringName"
+    type == "NodePath" -> "godot.scripting.NodePath"
+    type == "RID" -> "godot.scripting.RID"
+    type == "Dictionary" -> "Map<String, Any?>"
+    type == "Variant" -> "Any?"
+    type in apiMathTypes -> "godot.scripting.$type"
+    type in knownObjectTypes -> wrapperName(type)
+    else -> null
+}
+
+/** P5-137 — the Kotlin parameter type of an `Array`, `Dictionary` or `typedarray::X` argument, or null. */
+fun containerArgumentType(type: String): String? = when {
+    type == "Array" -> "List<Any?>"
+    type == "Dictionary" -> "Map<String, Any?>"
+    type.startsWith("typedarray::") -> containerArgumentElement(type.removePrefix("typedarray::"))?.let { "List<$it>" }
+    else -> null
+}
+
 fun kotlinDefault(type: String, literal: String?): String? = when {
     literal == null -> null
     type == "bool" && (literal == "true" || literal == "false") -> literal
@@ -939,6 +968,9 @@ fun kotlinDefault(type: String, literal: String?): String? = when {
     // P2-8 — a Variant parameter defaulted to nothing.
     type == "Variant" && literal == "null" -> "null"
     type == "NodePath" && literal.matches(Regex("""NodePath\("[^"\\$]*"\)""")) -> "godot.scripting.$literal"
+    // P5-137 — an empty container default (`[]`, `Array[RID]([])`, `{}`).
+    containerArgumentType(type) != null && (literal == "[]" || literal.matches(Regex("""Array\[[A-Za-z0-9_]+]\(\[]\)"""))) -> "emptyList()"
+    type == "Dictionary" && literal == "{}" -> "emptyMap()"
     else -> null
 }
 
@@ -966,6 +998,7 @@ fun sArgFor(type: String, expression: String, nullable: Boolean): String = when 
     type == "NodePath" -> "godot.binding.nodePathSArg($expression)"
     type == "Variant" -> "godot.binding.variantSArg($expression)"
     type == "Callable" -> "SArg.CallableArg($expression)"
+    containerArgumentType(type) != null -> "godot.binding.variantSArg($expression)"
     type == "RID" -> "godot.binding.ridSArg($expression)"
     type == "bool" -> "SArg.Flag($expression)"
     type == "int" -> "SArg.Number($expression)"
@@ -984,6 +1017,7 @@ fun kotlinParameterType(type: String, defaultLiteral: String?): String = apiScal
     ?: apiPackedTypes[type]?.first ?: (if (type == "NodePath") "godot.scripting.NodePath" else null)
     ?: (if (type == "Variant") "Any?" else null) ?: (if (type == "RID") "godot.scripting.RID" else null)
     ?: (if (type == "Callable") "godot.scripting.Callable" else null)
+    ?: containerArgumentType(type)
     ?: if (isEnumLike(type)) (enumKotlinType(type) ?: "Long") else if (defaultLiteral == "null") "${wrapperName(type)}?" else "${wrapperName(type)}"
 
 /**
