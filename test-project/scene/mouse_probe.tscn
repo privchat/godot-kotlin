@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://mouseprobe5110"]
+
+[ext_resource type="Script" path="res://scene/mouse_probe.gd" id="1"]
+
+[node name="MouseProbe" type="Node" unique_id=1755110110]
+script = ExtResource("1")

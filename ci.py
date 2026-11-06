@@ -4,7 +4,7 @@
   python3 ci.py --tools <dir with the archives tools.lock.json pins>
 
 Runs, in order and stopping at the first failure: dev.py setup → build → check → export-macos →
-export-macos-release → demo.py check. Each step's command, exit code and seconds go to
+export-macos-release → verify-macos-app → demo.py check. Each step's command, exit code and seconds go to
 logs/development/ci-results.json, which is the record a reviewer reads. The iOS-simulator, Android and
 Linux/Windows pipelines need host assets this list does not install (see tools.lock.json "not_covered_by_setup").
 """
@@ -24,6 +24,8 @@ STEPS = [
     ["dev.py", "check"],
     ["dev.py", "export-macos"],
     ["dev.py", "export-macos-release"],
+    # P5-110 — both exported .app bundles launched through LaunchServices into a real window (matrix 7.1).
+    ["dev.py", "verify-macos-app"],
     ["demo.py", "check"],
 ]
 

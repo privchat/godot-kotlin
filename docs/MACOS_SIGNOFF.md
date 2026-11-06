@@ -81,7 +81,7 @@
 | 6.15 | 非覆盖拼写的**可靠拒绝**与标准 Kotlin 语义保留（6.14 的子项 C） | 部分 | `verify-generator` C 组；`c3-*` 红绿 | 机器验证；Inspector 行编辑 GUI 未测 |
 | 6.16 | 引擎的 arity 检查是 DEBUG-only：少参数调用在 release 模板下必须**被拒绝**而不是 UB（P0-5） | 完整 | `export-macos-release` 产物内（P0-5） |  |
 | 6.17 | 用户代码未清理时退出不崩（P2-12） | 完整 | `leaked-loader`/`leaked-saver`（P2-12/P5-7）；`leaked-script`（P5-74：KotlinScript 与脚本实例遗留到退出，残留逐项钉住，exit 0） |  |
-| 7.1 | macOS 可运行应用 | 部分 | `dev.py export-macos`（产物内 18+ 场） | 双击打开的窗口外观与鼠标交互未验 |
+| 7.1 | macOS 可运行应用 | 部分 | `dev.py export-macos`（产物内 23 场）；`dev.py verify-macos-app`（P5-110 LaunchServices 启动两种 .app 到真实窗口，经 Input 入口点击/拖放 Kotlin 控件，自存帧） | OS 级指针事件需本机“发送事件”权限（实测未授予，须用户决定） |
 | 7.2 | iOS Simulator 应用 | 范围外 | 历史记录保留 |  |
 | 7.3 | iOS 完整探针 | 范围外 | 历史记录保留 |  |
 | 7.4 | iOS 真机 | 范围外 | 历史记录保留 |  |

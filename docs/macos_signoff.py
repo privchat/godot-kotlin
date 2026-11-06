@@ -74,7 +74,7 @@ rows={
 '6.15':(P,'`verify-generator` C 组；`c3-*` 红绿','机器验证；Inspector 行编辑 GUI 未测'),
 '6.16':(F,'`export-macos-release` 产物内（P0-5）',''),
 '6.17':(F,'`leaked-loader`/`leaked-saver`（P2-12/P5-7）；`leaked-script`（P5-74：KotlinScript 与脚本实例遗留到退出，残留逐项钉住，exit 0）',''),
-'7.1':(P,'`dev.py export-macos`（产物内 18+ 场）','双击打开的窗口外观与鼠标交互未验'),
+'7.1':(P,'`dev.py export-macos`（产物内 23 场）；`dev.py verify-macos-app`（P5-110 LaunchServices 启动两种 .app 到真实窗口，经 Input 入口点击/拖放 Kotlin 控件，自存帧）','OS 级指针事件需本机“发送事件”权限（实测未授予，须用户决定）'),
 '7.2':(O,'历史记录保留',''),'7.3':(O,'历史记录保留',''),'7.4':(O,'历史记录保留',''),'7.5':(O,'历史记录保留',''),
 '7.6':(F,'`dev.py export-macos-release`',''),
 '7.7':(F,'`dev.py export-macos{,-release}`（PCK 内无 `.kt`）',''),

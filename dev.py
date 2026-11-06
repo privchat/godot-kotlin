@@ -9,6 +9,7 @@ import re
 import shutil
 import struct
 import subprocess
+import tempfile
 import sys
 import time
 import zipfile
@@ -4289,6 +4290,77 @@ def verify_scene_uids():
           "(guard refused a uid-less scene and an id-less node)")
 
 
+POST_EVENT_CHECK = """import CoreGraphics
+print("post_event_access=\\(CGPreflightPostEventAccess()) screen_capture_access=\\(CGPreflightScreenCaptureAccess())")
+"""
+
+
+def verify_macos_app():
+    """P5-110 (matrix 7.1): each exported .app launched the way a double-click launches it, in a real window.
+
+    `open -g -n -W` goes through LaunchServices exactly as Finder does, but in the background (`-g`), so the user's
+    frontmost window keeps focus, and `-W` waits for the product to quit on its own verdict. The product runs
+    `mouse_probe`: a real macOS DisplayServer window, Kotlin controls clicked and dragged through
+    `Input.parse_input_event` (the entry DisplayServerMacOS feeds OS mouse events into), its own frame saved. Whether
+    this host may post *OS* pointer events is measured and recorded, never forced: without the permission no cursor
+    is moved. Each run is bounded and any leftover process of that app is terminated.
+    """
+    probe_dir = Path(tempfile.mkdtemp(prefix="godot-kotlin-perm-"))
+    (probe_dir / "check.swift").write_text(POST_EVENT_CHECK)
+    permission = subprocess.run(["swift", str(probe_dir / "check.swift")], text=True, capture_output=True).stdout.strip()
+    shutil.rmtree(probe_dir, ignore_errors=True)
+    print(f"verify-macos-app: host {permission}")
+    evidence = {"host_permissions": permission, "runs": {}}
+    user_dir = project_user_dir()
+    for variant, record_name in (("debug", "macos-export.json"), ("release", "macos-release-export.json")):
+        record = json.loads((LOGS / record_name).read_text())
+        app = ROOT / record["app"]
+        if not app.exists():
+            raise RuntimeError(f"verify-macos-app: no exported {variant} app at {app}; run dev.py export-macos first")
+        for stale in ("probe-result.json", "mouse_probe_frame.png"):
+            (user_dir / stale).unlink(missing_ok=True)
+        log = LOGS / f"macos-app-{variant}.log"
+        log.unlink(missing_ok=True)
+        command = ["open", "-g", "-n", "-W", "--stdout", str(log), "--stderr", str(log), str(app), "--args", "--", "--probe=mouse_probe"]
+        # Godot activates its own window at startup whatever `-g` asked, so the app the user had in front is noted and
+        # given focus back as soon as the product has quit.
+        front = subprocess.run(["lsappinfo", "front"], text=True, capture_output=True).stdout.strip()
+        front_bundle = re.search(r'"([^"]+)"', subprocess.run(["lsappinfo", "info", "-only", "bundlepath", front],
+                                                             text=True, capture_output=True).stdout or "")
+        started = time.monotonic()
+        try:
+            launched = subprocess.run(command, timeout=120)
+            code = launched.returncode
+        except subprocess.TimeoutExpired:
+            code = None
+        finally:
+            subprocess.run(["pkill", "-f", str(app / "Contents/MacOS")], capture_output=True)
+            if front_bundle and not front_bundle.group(1).endswith("KotlinPreview.app"):
+                subprocess.run(["open", "-a", front_bundle.group(1)], capture_output=True)
+        seconds = round(time.monotonic() - started, 2)
+        output = log.read_text() if log.exists() else ""
+        result_path = user_dir / "probe-result.json"
+        frame = user_dir / "mouse_probe_frame.png"
+        result = json.loads(result_path.read_text()) if result_path.exists() else None
+        if code != 0 or "PROBE_REQUEST channel=argv scene=mouse_probe" not in output or "MOUSE_RESULT failures=0" not in output \
+                or "PROBE_CLEANUP scene=mouse_probe failures=0" not in output or re.search(r"MOUSE_FAIL|Leaked instance", output):
+            raise RuntimeError(f"verify-macos-app: the {variant} app run did not pass (open exit {code}); see {log}")
+        if result is None or result.get("failures") != 0 or result.get("platform") != "macOS" or not result.get("callables_balanced"):
+            raise RuntimeError(f"verify-macos-app: the {variant} app wrote {result}")
+        if not frame.exists() or frame.stat().st_size < 1000:
+            raise RuntimeError(f"verify-macos-app: the {variant} app saved no frame")
+        shot = LOGS / f"macos-app-{variant}-frame.png"
+        shutil.copyfile(frame, shot)
+        window = re.search(r"MOUSE_WINDOW .*", output).group(0)
+        evidence["runs"][variant] = {"open_exit": code, "seconds": seconds, "window": window,
+                                     "click": re.search(r"MOUSE_CLICK .*", output).group(0),
+                                     "drag": re.search(r"MOUSE_DRAG .*", output).group(0),
+                                     "frame": shot.name, "frame_bytes": shot.stat().st_size,
+                                     "focus_returned_to": front_bundle.group(1) if front_bundle else None}
+        print(f"verify-macos-app: {variant} app launched by LaunchServices, {window}, Kotlin click and drag passed, frame saved ({seconds}s)")
+    (LOGS / "macos-app.json").write_text(json.dumps(evidence, indent=2) + "\n")
+
+
 def verify_native_only():
     """Kotlin/Native only: the JVM-regression gate, its three negative cases, and the products' linkage.
 
@@ -5906,7 +5978,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -5945,6 +6017,8 @@ def main():
         verify_native_only()
     elif args.command == "verify-scene-uids":
         verify_scene_uids()
+    elif args.command == "verify-macos-app":
+        verify_macos_app()
     elif args.command == "verify-editor-build":
         verify_editor_build()
     elif args.command == "verify-editor-loop":
