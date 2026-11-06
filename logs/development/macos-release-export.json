@@ -11,7 +11,7 @@
   "app_kb": 87179,
   "pck_bytes": 626008,
   "pck_sha256": "3417f51bfa3b5e9b5481c1a3240062dc899808756e6b64bfd937f852e8a4a590",
-  "smoke_seconds": 1.01,
+  "smoke_seconds": 1.03,
   "deployed_dylib_sha256": "93b3c0cb9f3492359eb79733ab1d8a56e55fbe158364052d765ea5cda88b0cdf",
   "product_dylib_sha256": "b9a308c138eb82c41c35fd718b104d4d97e1d23bd1d36b15a47992fd9aab3d5c",
   "product_dylib_uuid": "0245B585-949B-38D9-9D94-0DEA94AA8A46",

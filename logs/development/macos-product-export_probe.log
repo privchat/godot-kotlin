@@ -29,7 +29,7 @@ EXPORT_SAVED_TEXT<<<
 
 [sub_resource type="LabelSettings" id="LabelSettings_ylotf"]
 
-[node name="Bag" type="Node2D" unique_id=1376157828 node_paths=PackedStringArray("target", "anchor", "allies", "buddies")]
+[node name="Bag" type="Node2D" unique_id=1706964770 node_paths=PackedStringArray("target", "anchor", "allies", "buddies")]
 script = ExtResource("1")
 label = "saved"
 count = 21
@@ -52,13 +52,13 @@ styles = Dictionary[String, RefCounted]({
 "k": SubResource("LabelSettings_ylotf")
 })
 
-[node name="A" type="Node2D" parent="." unique_id=1522888235]
+[node name="A" type="Node2D" parent="." unique_id=2011067065]
 
-[node name="B" type="Node2D" parent="." unique_id=1019670824]
+[node name="B" type="Node2D" parent="." unique_id=1012834197]
 
-[node name="C" type="Node2D" parent="." unique_id=1674745230]
+[node name="C" type="Node2D" parent="." unique_id=129030372]
 
-[node name="Helper" type="Node2D" parent="." unique_id=537926976]
+[node name="Helper" type="Node2D" parent="." unique_id=162317135]
 script = ExtResource("1")
 
 [connection signal="joined" from="." to="." method="kotlin_hit"]
