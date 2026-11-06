@@ -460,7 +460,12 @@ private fun gdVirtualLoaderGetResourceType(
     KotlinFormatLoaderType.count("get_resource_type")
     val path = stringFromSlot(args?.get(0)) ?: ""
     if (path.isNotEmpty()) KotlinFormatLoaderType.count("string_read")
-    writeStringSlot(rRet, if (path.endsWith(".${KotlinFormatLoaderType.SCRIPT_EXTENSION}")) KotlinFormatLoaderType.RESOURCE_TYPE else "")
+    // P5-167 — `KotlinScript` only for a `.kt` the generated registry holds a script class for. A `.kt` with no script
+    // class in it (helper code beside the scripts, `generic_helpers.kt`) is Kotlin source, not a resource this loader
+    // can produce: answering "" is how a loader says so, and since P5-165 lists `.kt` files the editor's first scan
+    // otherwise tried to load each one ("Failed loading resource", measured on a fresh clone).
+    val script = path.endsWith(".${KotlinFormatLoaderType.SCRIPT_EXTENSION}") && generatedScriptPaths.containsKey(path)
+    writeStringSlot(rRet, if (script) KotlinFormatLoaderType.RESOURCE_TYPE else "")
 }
 
 /**

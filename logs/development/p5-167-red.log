@@ -1,0 +1,4 @@
+P5-167 red: ci.py on a fresh clone of 16c8ef45 — dev.py check exit 1 (editor-workflow-a):
+ERROR: Failed loading resource: res://scripts/generic_helpers.kt.
+The editor's first scan (no editor cache) loaded every .kt listed since P5-165; generic_helpers.kt holds no script class, so the load failed. The main checkout's cached scan did not show it.
+After: _get_resource_type answers KotlinScript only for a registered script path; a fresh-cache editor scan of a project copy prints no engine error (exit 0).

@@ -1,3 +1,3 @@
-EDITOR_LOOP_B pid=6706 restarted from pid 6513
+EDITOR_LOOP_B pid=31938 restarted from pid 30961
 EDITOR_LOOP_B_METHODS ["kotlin_version", "kotlin_state"]
 EDITOR_LOOP_B_RESULT failures=0
