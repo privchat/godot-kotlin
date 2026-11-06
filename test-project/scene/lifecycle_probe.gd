@@ -128,5 +128,67 @@ func _ready() -> void:
 	_check(str(source.call("kotlin_drag_state")).begins_with("drag=2 "), "the second drag did not ask the source: %s" % source.call("kotlin_drag_state"))
 	for c in [source, target, refuser]:
 		c.free()
+	await _object_and_widget_virtuals()
 	print("LIFECYCLE_RESULT failures=", failures)
 	preload("res://scene/probe_result.gd").finish(get_tree(), "lifecycle_probe", failures)
+
+# P5-146 — matrix 1.15: Object, BaseButton and Range virtuals reached through their engine callers, each compared with
+# what the engine itself reports (a plain object's default string, the signals the same change emits).
+func _object_and_widget_virtuals() -> void:
+	var holder := Node.new()
+	holder.set_script(load("res://scripts/object_virtuals.kt"))
+	var plain := Node.new()
+	var text := str(holder)
+	var listed := {}
+	for entry in holder.get_property_list():
+		if entry["name"] == "kotlin_speed":
+			listed = entry
+	var can_revert := holder.property_can_revert("kotlin_speed")
+	var cannot := holder.property_can_revert("not_a_property")
+	var revert = holder.property_get_revert("kotlin_speed")
+	print("LIFECYCLE_OBJECT str=", text, " plain=", str(plain).begins_with("<Node#"), " listed=", listed, " revert=", can_revert, "/", cannot, "/", revert,
+		" state=", holder.call("kotlin_state"))
+	_check(text == "ObjectVirtuals(asked=1)" and str(plain).begins_with("<Node#"), "str() did not ask _to_string: %s" % text)
+	_check(listed.get("type") == TYPE_FLOAT and listed.get("usage") == PROPERTY_USAGE_DEFAULT, "get_property_list did not carry the script's entry: %s" % str(listed))
+	_check(can_revert and not cannot and typeof(revert) == TYPE_FLOAT and revert == 2.5, "property_can_revert/get_revert answered %s/%s/%s" % [can_revert, cannot, revert])
+	holder.free()
+	plain.free()
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var button := Button.new()
+	button.set_script(load("res://scripts/button_virtuals.kt"))
+	button.toggle_mode = true
+	button.position = Vector2(10, 10)
+	button.size = Vector2(120, 40)
+	layer.add_child(button)
+	var signals := []
+	button.pressed.connect(func() -> void: signals.append("pressed"))
+	button.toggled.connect(func(on: bool) -> void: signals.append("toggled:%s" % on))
+	await get_tree().process_frame
+	for click in 2:
+		for down in [true, false]:
+			var event := InputEventMouseButton.new()
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.position = Vector2(40, 25)
+			event.pressed = down
+			if down:
+				event.button_mask = MOUSE_BUTTON_MASK_LEFT
+			get_viewport().push_input(event, true)
+			await get_tree().process_frame
+	var bstate := str(button.call("kotlin_state"))
+	print("LIFECYCLE_BUTTON ", bstate, " signals=", signals)
+	_check(bstate == "script=ButtonVirtuals presses=2 toggles=on;off;" and signals == ["toggled:true", "pressed", "toggled:false", "pressed"],
+		"two clicks on the toggle button reached _pressed/_toggled as %s (signals %s)" % [bstate, str(signals)])
+	var slider := HSlider.new()
+	slider.set_script(load("res://scripts/range_virtuals.kt"))
+	slider.max_value = 100
+	layer.add_child(slider)
+	var moved := []
+	slider.value_changed.connect(func(v: float) -> void: moved.append(int(v)))
+	slider.value = 30
+	slider.value = 30
+	slider.value = 70
+	var rstate := str(slider.call("kotlin_state"))
+	print("LIFECYCLE_RANGE ", rstate, " signals=", moved)
+	_check(rstate == "script=RangeVirtuals changes=30;70;" and moved == [30, 70], "Range._value_changed answered %s (signals %s)" % [rstate, str(moved)])
+	layer.free()

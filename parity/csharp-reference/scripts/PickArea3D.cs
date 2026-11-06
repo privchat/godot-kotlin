@@ -4,12 +4,14 @@ using Godot;
 
 public partial class PickArea3D : Area3D
 {
-    private long enters, picks;
+    private long enters, exits, picks;
     private long lastShape = -1;
     private bool cameraSeen;
     private double hitZ, normalZ;
 
     public override void _MouseEnter() => enters++;
+
+    public override void _MouseExit() => exits++;
 
     public override void _InputEvent(Camera3D camera, InputEvent @event, Vector3 eventPosition, Vector3 normal, int shapeIdx)
     {
@@ -23,6 +25,6 @@ public partial class PickArea3D : Area3D
 
     // Math.Round's default (to even) is kotlin.math.round's rule.
     public string kotlin_state() =>
-        $"script=PickArea3D enters={enters} picks={picks} shape={lastShape} camera={KFormat.B(cameraSeen)} " +
+        $"script=PickArea3D enters={enters} exits={exits} picks={picks} shape={lastShape} camera={KFormat.B(cameraSeen)} " +
         $"hitZ={KFormat.D(Math.Round(hitZ * 100) / 100)} normalZ={KFormat.D(Math.Round(normalZ))}";
 }

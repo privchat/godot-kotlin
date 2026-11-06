@@ -85,7 +85,9 @@ func _virtuals_3d() -> void:
 	area.add_child(box_shape)
 	world.add_child(area)
 	var signal_enters := [0]
+	var signal_exits := [0]
 	area.mouse_entered.connect(func() -> void: signal_enters[0] += 1)
+	area.mouse_exited.connect(func() -> void: signal_exits[0] += 1)
 	for i in 10:
 		await get_tree().physics_frame
 	var state := str(body.call("kotlin_state"))
@@ -109,11 +111,19 @@ func _virtuals_3d() -> void:
 		get_viewport().push_input(press, true)
 		for i in 3:
 			await get_tree().physics_frame
+	# P5-146 — the pointer moves off the area: `_mouse_exit`, counted against the engine's own `mouse_exited`.
+	var away := InputEventMouseMotion.new()
+	away.position = Vector2(4, 4)
+	away.global_position = Vector2(4, 4)
+	get_viewport().push_input(away, true)
+	for i in 3:
+		await get_tree().physics_frame
 	var picked := str(area.call("kotlin_state"))
-	print("PHYSICS_VIRTUALS area3d=", picked, " viewport=", get_viewport().get_visible_rect().size, " mouse_entered=", signal_enters[0])
+	print("PHYSICS_VIRTUALS area3d=", picked, " viewport=", get_viewport().get_visible_rect().size, " mouse_entered=", signal_enters[0], " mouse_exited=", signal_exits[0])
 	# `_mouse_enter` runs as often as the engine emits `mouse_entered` for the same hover (the viewport re-evaluates
 	# hover on the press and release too); the count is the engine's, compared with its own signal.
-	_check(signal_enters[0] >= 1 and picked == "script=PickArea3D enters=%d picks=1 shape=0 camera=true hitZ=1.0 normalZ=1.0" % signal_enters[0], "3D picking did not reach the Kotlin Area3D: %s (mouse_entered %d)" % [picked, signal_enters[0]])
+	_check(signal_enters[0] >= 1 and signal_exits[0] >= 1 and picked == "script=PickArea3D enters=%d exits=%d picks=1 shape=0 camera=true hitZ=1.0 normalZ=1.0" % [signal_enters[0], signal_exits[0]],
+		"3D picking did not reach the Kotlin Area3D: %s (mouse_entered %d, mouse_exited %d)" % [picked, signal_enters[0], signal_exits[0]])
 	world.free()
 
 func _texture_virtuals() -> void:

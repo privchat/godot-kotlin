@@ -17,8 +17,15 @@ class PickArea3D : Area3D() {
     var hitZ = 0.0
     var normalZ = 0.0
 
+    var exits = 0L
+
     fun _mouse_enter() {
         enters++
+    }
+
+    /** P5-146 — the pointer moving off the shape. */
+    fun _mouse_exit() {
+        exits++
     }
 
     fun _input_event(camera: Camera3D, event: InputEvent, eventPosition: Vector3, normal: Vector3, shapeIdx: Long) {
@@ -32,5 +39,5 @@ class PickArea3D : Area3D() {
     }
 
     fun kotlin_state(): String =
-        "script=PickArea3D enters=$enters picks=$picks shape=$lastShape camera=$cameraSeen hitZ=${kotlin.math.round(hitZ * 100) / 100} normalZ=${kotlin.math.round(normalZ)}"
+        "script=PickArea3D enters=$enters exits=$exits picks=$picks shape=$lastShape camera=$cameraSeen hitZ=${kotlin.math.round(hitZ * 100) / 100} normalZ=${kotlin.math.round(normalZ)}"
 }

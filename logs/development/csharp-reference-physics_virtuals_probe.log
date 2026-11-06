@@ -4,7 +4,7 @@ Godot Engine v4.8.beta2.mono.official.cafc17a19 - https://godotengine.org
 PHYSICS_VIRTUALS body=script=PhysicsVirtuals integrations=9 speed=30.0 velocity=(30.0, 0.0) position=(3.993334, 0.0)
 PHYSICS_VIRTUALS area=script=PickArea picks=1 shape=0 viewport=true
 PHYSICS_VIRTUALS body3d=script=PhysicsVirtuals3D integrations=10 speed=-4.0 velocity=(0.0, 0.0, -4.0) position=(20.0, 0.0, -0.599)
-PHYSICS_VIRTUALS area3d=script=PickArea3D enters=3 picks=1 shape=0 camera=true hitZ=1.0 normalZ=1.0 viewport=(960.0, 540.0) mouse_entered=3
+PHYSICS_VIRTUALS area3d=script=PickArea3D enters=3 exits=3 picks=1 shape=0 camera=true hitZ=1.0 normalZ=1.0 viewport=(960.0, 540.0) mouse_entered=3 mouse_exited=3
 PHYSICS_VIRTUALS texture=script=KotlinTexture sized=true opaque=true draws=true rect=48x32 alpha=1.0 canvas=true local=0 minimum=(24.0, 16.0) sprite_rect=[P: (-12.0, -8.0), S: (24.0, 16.0)] opaque=true/false alpha=true
 PHYSICS_VIRTUALS local_copy=script=KotlinTexture sized=false opaque=false draws=false rect= alpha=-1.0 canvas=false local=1 same=false
 PHYSICS_VIRTUALS_RESULT failures=0

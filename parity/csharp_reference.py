@@ -43,7 +43,8 @@ SCRIPTS = {
     "lifecycle_store": "LifecycleStore", "control_virtuals": "ControlVirtuals", "physics_virtuals": "PhysicsVirtuals",
     "pick_area": "PickArea", "physics_virtuals_3d": "PhysicsVirtuals3D", "pick_area_3d": "PickArea3D",
     "kotlin_texture": "KotlinTexture", "query_store": "QueryStore", "runner": "Runner", "runner3d": "Runner3D",
-    "level_store": "LevelStore",
+    "level_store": "LevelStore", "object_virtuals": "ObjectVirtuals", "button_virtuals": "ButtonVirtuals",
+    "range_virtuals": "RangeVirtuals",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [

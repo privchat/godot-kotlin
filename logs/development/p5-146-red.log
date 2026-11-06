@@ -1,0 +1,9 @@
+P5-146 red: the new lifecycle_probe section run against f87918af's runtime (instance callbacks not routed to the script's overrides); lifecycle_probe exit 1.
+LIFECYCLE_OBJECT str=KotlinScriptInstance#29225911814 plain=true listed={  } revert=false/false/<null> state=script=ObjectVirtuals strings=false lists=false reverts=false
+LIFECYCLE_FAIL str() did not ask _to_string: KotlinScriptInstance#29225911814
+LIFECYCLE_FAIL get_property_list did not carry the script's entry: {  }
+LIFECYCLE_FAIL property_can_revert/get_revert answered false/false/<null>
+LIFECYCLE_BUTTON script=ButtonVirtuals presses=2 toggles=on;off; signals=["toggled:true", "pressed", "toggled:false", "pressed"]
+LIFECYCLE_RANGE script=RangeVirtuals changes=30;70; signals=[30, 70]
+LIFECYCLE_RESULT failures=3
+(Second red, after routing to_string/revert: get_property_list still empty — an Array of Dictionaries answered by the script was read without container nesting and refused: "_get_property_list answered a ARRAY Variant, which has no Kotlin value here".)

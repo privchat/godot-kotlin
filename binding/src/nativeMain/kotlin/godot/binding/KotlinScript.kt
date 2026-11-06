@@ -2142,9 +2142,43 @@ private fun siGetPropertyList(
         return null
     }
     val table = instance.scriptClass.propertyList()
-    rCount?.pointed?.value = table.count
-    return table.array
+    // P5-146 — a script's own `_get_property_list()` (an Array of property Dictionaries, as GDScript's) is appended to
+    // the declared table, the order `GDScriptInstance::get_property_list` uses. That list is built per call; its
+    // array is released in [siFreePropertyList], and its names and hint strings come from the process-lifetime caches.
+    val extra = userCall(data, instance, "_get_property_list", emptyList()) { result ->
+        // An Array of Dictionaries is a nested container, read with nesting allowed as a generated call's answer is.
+        val read = ContainerNesting.allowing { readSignalArgument(result, ArrayList()) }
+        (runCatching { variantValue(read) { "_get_property_list" } }.getOrNull() as? List<*>)
+    }?.mapNotNull { it as? Map<*, *> }?.filter { (it["name"] as? String)?.isNotEmpty() == true }
+    if (extra.isNullOrEmpty()) {
+        rCount?.pointed?.value = table.count
+        return table.array
+    }
+    KotlinScriptType.count("user_prop_list")
+    val total = table.count.toInt() + extra.size
+    val array = nativeHeap.allocArray<GDExtensionPropertyInfo>(total)
+    for (index in 0 until table.count.toInt()) {
+        val from = table.array[index]
+        val to = array[index]
+        to.type = from.type; to.name = from.name; to.class_name = from.class_name
+        to.hint = from.hint; to.hint_string = from.hint_string; to.usage = from.usage
+    }
+    extra.forEachIndexed { offset, entry ->
+        val to = array[table.count.toInt() + offset]
+        to.type = ((entry["type"] as? Long) ?: 0L).toUInt()
+        to.name = cachedStringName(entry["name"] as String).address
+        to.class_name = cachedStringName((entry["class_name"] as? Any)?.toString() ?: "").address
+        to.hint = ((entry["hint"] as? Long) ?: 0L).toUInt()
+        to.hint_string = internedString((entry["hint_string"] as? String) ?: "")
+        to.usage = ((entry["usage"] as? Long) ?: 6L /* PROPERTY_USAGE_DEFAULT */).toUInt()
+    }
+    withBindingLock { userPropertyLists.add(array.rawValue) }
+    rCount?.pointed?.value = total.toUInt()
+    return array
 }
+
+/** P5-146 — the per-call arrays [siGetPropertyList] built from a user `_get_property_list`, until the engine frees them. */
+private val userPropertyLists = HashSet<NativePtr>()
 
 /** The engine already copied every element out of our array, so this only proves the callback is reached. */
 private fun siFreePropertyList(
@@ -2154,6 +2188,8 @@ private fun siFreePropertyList(
 ) {
     KotlinScriptType.count("prop_free")
     if (instanceData(data) == null) KotlinScriptType.count("null_instance")
+    // P5-146 — only a list built for this call is released; the declared table lives for the process.
+    if (list != null && withBindingLock { userPropertyLists.remove(list.rawValue) }) nativeHeap.free(list)
 }
 
 /**
@@ -2246,7 +2282,12 @@ private fun siValidateProperty(data: GDExtensionScriptInstanceDataPtr?, property
  */
 private fun siPropertyCanRevert(data: GDExtensionScriptInstanceDataPtr?, name: GDExtensionConstStringNamePtr?): GDExtensionBool {
     KotlinScriptType.count("prop_can_revert")
-    val known = instanceData(data)?.scriptClass?.lookupProperty(name) != null
+    val instance = instanceData(data) ?: return 0.toUByte()
+    // P5-146 — a script's own `_property_can_revert(property)` decides when it is declared, as in GDScript.
+    userCallWithName(data, instance, "_property_can_revert", name) { result ->
+        variantTypeOf(result) == GDEXTENSION_VARIANT_TYPE_BOOL && variantText(result) == "true"
+    }?.let { return if (it) 1.toUByte() else 0.toUByte() }
+    val known = instance.scriptClass.lookupProperty(name) != null
     return if (known) 1.toUByte() else 0.toUByte()
 }
 
@@ -2260,7 +2301,14 @@ private fun siPropertyGetRevert(
     rRet: GDExtensionVariantPtr?,
 ): GDExtensionBool {
     KotlinScriptType.count("prop_get_revert")
-    val property = instanceData(data)?.scriptClass?.lookupProperty(name)
+    val instance = instanceData(data) ?: return 0.toUByte()
+    // P5-146 — a script's own `_property_get_revert(property)`: a non-null answer is the revert value.
+    val user = userCallWithName(data, instance, "_property_get_revert", name) { result ->
+        if (variantTypeOf(result) == GDEXTENSION_VARIANT_TYPE_NIL || rRet == null) false
+        else Gd.variantNewCopy?.invoke(rRet, result) != null
+    }
+    if (user == true) return 1.toUByte()
+    val property = instance.scriptClass.lookupProperty(name)
     if (property == null || !property.default.writeInto(rRet)) {
         return 0.toUByte()
     }
@@ -2316,12 +2364,68 @@ private fun siNotification(data: GDExtensionScriptInstanceDataPtr?, what: Int, r
 
 private fun siToString(data: GDExtensionScriptInstanceDataPtr?, rIsValid: CPointer<UByteVar>?, rOut: GDExtensionStringPtr?) {
     KotlinScriptType.count("to_string")
-    rIsValid?.pointed?.value = 1.toUByte()
+    // P5-146 — a script's own `_to_string()` answers `str(obj)`, as GDScript's and C#'s do. Without one the answer is
+    // "not handled" and the engine prints its own `<Class#id>` (Object::to_string, core/object/object.cpp), which is
+    // what a GDScript or C# script without the override gives too; this used to be `KotlinScriptInstance#id`.
     val instance = instanceData(data)
-    stringConstructInPlace(
-        rOut,
-        if (instance == null) "KotlinScriptInstance(freed)" else "KotlinScriptInstance#${instance.state.instanceId}",
-    )
+    val text = instance?.let { userCall(data, it, "_to_string", emptyList()) { result ->
+        if (variantTypeOf(result) == GDEXTENSION_VARIANT_TYPE_STRING) variantText(result) else null
+    } }
+    if (text == null) {
+        rIsValid?.pointed?.value = 0.toUByte()
+        return
+    }
+    KotlinScriptType.count("user_to_string")
+    rIsValid?.pointed?.value = 1.toUByte()
+    stringConstructInPlace(rOut, text)
+}
+
+/**
+ * P5-146 — calls the user's [method] with [args] through [siCall] (arity, debugger frame, exception boundary), and
+ * hands the answer Variant to [read]; null when the class does not declare the method with that arity or the call
+ * failed.
+ */
+private fun <T> userCall(
+    data: GDExtensionScriptInstanceDataPtr?,
+    instance: ScriptInstanceData,
+    method: String,
+    args: List<GDExtensionConstVariantPtr?>,
+    read: (GDExtensionVariantPtr) -> T?,
+): T? {
+    val methodName = cachedStringName(method)
+    if (instance.scriptClass.resolve(methodName.address, args.size) !is ArityAnswer.Found) return null
+    return memScoped {
+        val argv = allocArray<GDExtensionConstVariantPtrVar>(args.size.coerceAtLeast(1))
+        args.forEachIndexed { index, arg -> argv[index] = arg }
+        val result = VariantSlot.uninitialized(this)
+        variantWriteNil(result.pointer)
+        val error = alloc<GDExtensionCallError>()
+        error.error = GDEXTENSION_CALL_OK
+        siCall(data, methodName.address, argv, args.size.toLong(), result.pointer, error.ptr)
+        val answer = if (error.error == GDEXTENSION_CALL_OK) read(result.pointer) else null
+        result.destroy()
+        answer
+    }
+}
+
+/** P5-146 — [userCall] with one StringName argument, the shape of `_property_can_revert` / `_property_get_revert`. */
+private fun <T> userCallWithName(
+    data: GDExtensionScriptInstanceDataPtr?,
+    instance: ScriptInstanceData,
+    method: String,
+    name: GDExtensionConstStringNamePtr?,
+    read: (GDExtensionVariantPtr) -> T?,
+): T? {
+    if (name == null) return null
+    if (instance.scriptClass.resolve(cachedStringName(method).address, 1) !is ArityAnswer.Found) return null
+    return memScoped {
+        val nameSlot = VariantSlot.uninitialized(this)
+        Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_STRING_NAME)?.invoke(nameSlot.pointer, name)
+            ?: return@memScoped null
+        val answer = userCall(data, instance, method, listOf(nameSlot.pointer), read)
+        nameSlot.destroy()
+        answer
+    }
 }
 
 private fun siRefcountIncremented(data: GDExtensionScriptInstanceDataPtr?) {
