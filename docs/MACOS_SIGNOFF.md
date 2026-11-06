@@ -58,7 +58,7 @@
 | 4.5 | 编辑器打开时重编译 | 完整 | `dev.py verify-editor-rebuild`、`verify-editor-loop` |  |
 | 4.6 | 运行态换码 | 部分 | `dev.py verify-editor-hot-reload`（P5-16）；`reload_limit_probe`（P5-116 运行中游戏调用 reload_extension 被引擎拒绝，源工程与两种产品实测） | 运行中游戏不做进程内换码（引擎限制：扩展重载只在编辑器进程开启，已实证） |
 | 5.1 | 用户源码断点 | 部分 | `verify-debugger-break`（P5-25 终端调试器）；`verify-editor-debug-panel`（P5-44 编辑器 Debugger 面板 GUI，红例 p5-44）；`verify-ide-debug`（LLDB）；P5-111 语句行钩子：函数体内的行断点（`verify-debugger-break` 第二段，红例 p5-111）；P5-127 无花括号体与 when 分支体（`kotlin.run` 包裹，红绿证明语义不变） | 跨多行的无花括号体、复合语句作无花括号体、when 分支条件行、续行不是断点位；内置脚本编辑器断点槽（`.kt` 走外部编辑器） |
-| 5.2 | 单步 | 部分 | `verify-debugger-break`（P5-111 step 逐语句行：入口→:17→:18→GDScript lambda→kotlin_inner；next 跨过含调用的行落到 :19）；`verify-ide-debug`；P5-127 无花括号体与 when 分支体 | 不可安插钩子的行（同 5.1）不计为单步落点 |
+| 5.2 | 单步 | 部分 | `verify-debugger-break`（P5-111 step 逐语句行：入口→:17→:18→GDScript lambda→kotlin_inner；next 跨过含调用的行落到 :19）；`verify-ide-debug`；P5-127 无花括号体与 when 分支体；`verify-editor-debug-panel`（P5-130 面板 Step Over 按钮逐行） | 不可安插钩子的行（同 5.1）不计为单步落点 |
 | 5.3 | 调用栈 | 完整 | `desktop:debugger_probe`；产物同场 |  |
 | 5.4 | 参数/局部变量 | 部分 | `desktop:debugger_probe` B/C；`verify-debugger-break`（P5-112 函数体局部变量 `inner` 在帧 Locals 中）；P5-113 复合表达式经引擎 Expression（只读调用）；P5-119 解构/循环变量/lambda 参数；P5-125 隐式 `it`（函数体引用时）；`verify-macos-app`（P5-126 Debug 导出产品内断点/next/局部/表达式，行号来自编译进库的钩子） | 委托与无初值声明的局部、未引用的隐式 `it` 不列 |
 | 5.5 | 对象字段展开 | 完整 | `debugger_probe` B（P5-24 嵌套；P5-43 公有标量、P5-66 private/protected、P5-67 对象/容器/数学字段，红例 p5-43/p5-66/p5-67）；`verify-editor-gui` go to method；`verify-debugger-break`（P5-114 动态读取无静态类型字段，`lateinit` 不列，修复读取未赋值 lateinit 的崩溃）；P5-115 `by lazy` 字段经 `DebugLazy.peek` 显示而不初始化 |  |

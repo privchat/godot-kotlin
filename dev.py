@@ -4330,7 +4330,8 @@ def verify_editor_debug_panel():
         if not opens or int(opens[-1]) != fail_line:
             raise RuntimeError(f"editor-debug-panel: the Errors page's double-click did not open break_store.kt:{fail_line} "
                                f"(opens were {opens}); see logs/development/editor-debug-panel.log")
-        for shot in ("editor-debug-panel-stop1.png", "editor-debug-panel-caller.png", "editor-debug-panel-errors.png"):
+        for shot in ("editor-debug-panel-stop1.png", "editor-debug-panel-step.png", "editor-debug-panel-caller.png",
+                     "editor-debug-panel-errors.png"):
             path = LOGS / shot
             if not path.exists() or path.stat().st_size < 20000:
                 raise RuntimeError(f"editor-debug-panel: no screenshot {shot}")

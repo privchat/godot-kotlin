@@ -2033,6 +2033,12 @@ func _panel_variables(debugger: Node) -> Dictionary:
 				rows[name] = shown.get(name)
 	return rows
 
+func _panel_button(debugger: Node, tooltip: String) -> Button:
+	for b in debugger.find_children("*", "Button", true, false):
+		if b.tooltip_text == tooltip and b.is_visible_in_tree():
+			return b
+	return null
+
 func _panel_continue(debugger: Node) -> Button:
 	for b in debugger.find_children("*", "Button", true, false):
 		if b.tooltip_text == "Continue":
@@ -2081,6 +2087,26 @@ func _debug_panel_phase() -> void:
 	_check(vars.get("Locals/note") == "panel" and vars.get("Locals/times") == 4 and vars.has("Locals/hook"), "stop 1's locals are %s" % str(vars))
 	_check(vars.get("Members/label") == "under-editor" and vars.get("Members/hits") == 0, "stop 1's members are %s" % str(vars))
 	_shot_window(get_tree().root, "editor-debug-panel-stop1.png")
+	# P5-130 — the panel's own "Step Over" button, clicked twice: since P5-111 a step lands on kotlin_outer's body
+	# lines (:entry+1, then :entry+2), each a new stop the panel shows with the frame's executing line and live members.
+	for expected in [[outer + 1, 0], [outer + 2, 4]]:
+		var before_step: int = plugin.breaks
+		var step := _panel_button(debugger, "Step Over")
+		_check(step != null, "the Step Over button is missing at the stop")
+		if step == null:
+			break
+		await _until(func(): return not step.disabled, 300)
+		await _frames(3)
+		await _gui_click(step)
+		await _until(func(): return plugin.breaks > before_step, 600)
+		await _until(func(): return not _panel_stack_rows(debugger).is_empty() and _panel_stack_rows(debugger)[0].get_text(0).contains(":%d " % expected[0]) and _panel_variables(debugger).has("Members/hits"), 600)
+		var step_rows := _panel_stack_rows(debugger).map(func(i): return i.get_text(0))
+		var step_vars := _panel_variables(debugger)
+		print("DEBUG_PANEL after Step Over: ", step_rows.slice(0, 1), " hits=", step_vars.get("Members/hits"))
+		_check(plugin.breaks == before_step + 1 and not step_rows.is_empty() and step_rows[0] == "0 - %s:%d - at function: kotlin_outer" % [PANEL_STORE, expected[0]]
+			and step_vars.get("Members/hits") == expected[1], "Step Over stopped at %s with hits=%s, expected :%d and %d" % [str(step_rows.slice(0, 1)), str(step_vars.get("Members/hits")), expected[0], expected[1]])
+	_shot_window(get_tree().root, "editor-debug-panel-step.png")
+	var breaks_before_continue: int = plugin.breaks
 	var go := _panel_continue(debugger)
 	_check(go != null, "the Continue button is missing at the stop")
 	if go == null:
@@ -2088,9 +2114,9 @@ func _debug_panel_phase() -> void:
 		return
 	await _panel_click_continue(debugger, plugin)
 	# Stop 2: kotlin_inner's entry, reached through the GDScript callable while kotlin_outer is on the stack.
-	await _until(func(): return plugin.breaks >= 2, 1200)
-	_check(plugin.breaks >= 2, "Continue did not run on to the second Kotlin breakpoint")
-	if plugin.breaks < 2:
+	await _until(func(): return plugin.breaks > breaks_before_continue, 1200)
+	_check(plugin.breaks > breaks_before_continue, "Continue did not run on to the second Kotlin breakpoint")
+	if plugin.breaks <= breaks_before_continue:
 		_debug_panel_done(plugin)
 		return
 	# The remote stack dump lists the breaking language's frames only (`RemoteDebugger::debug` walks
@@ -2121,7 +2147,7 @@ func _debug_panel_phase() -> void:
 	await _panel_click_continue(debugger, plugin)
 	await _until(func(): return not plugin.session.is_active(), 1200)
 	_check(not plugin.session.is_active(), "the played scene did not finish after Continue")
-	_check(plugin.breaks == 2, "the scene stopped %d times, not twice" % plugin.breaks)
+	_check(plugin.breaks == 4, "the scene stopped %d times, not four (two breakpoints, two Step Over stops)" % plugin.breaks)
 	await _debug_panel_errors(debugger)
 	_debug_panel_done(plugin)
 
