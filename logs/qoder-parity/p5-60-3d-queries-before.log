@@ -1,0 +1,50 @@
+FAILED: build: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/build.log
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cinteropGodotMacosArm64 UP-TO-DATE
+> Task :downloadKotlinNativeDistribution UP-TO-DATE
+
+> Task :verifyEngineApi
+verifyEngineApi: 42 hand-written method hashes match the pinned 4.8-beta2 dump
+
+> Task :generateEngineApi
+generateEngineApi: 115 classes, 2713 methods and 656 properties emitted; 342 methods and 134 properties skipped with reasons in api-coverage.json
+generateEngineApi: 5137 member(s) listed one by one (input aab74f64d566982d, generated c7ee6e9276050a51); the report's counts were re-derived from that list and from the emitted sources
+
+> Task :generateScriptTables
+generateScriptTables: 47 source file(s) → ApiStore(36 methods, 0 properties), ArityBase(5 methods, 1 properties), ArityChild(8 methods, 2 properties, inherits ArityBase), ArityStore(24 methods, 1 properties), ArrayStore(18 methods, 1 properties), BindStore(8 methods, 0 properties), BoundaryStore(22 methods, 1 properties), BreakStore(4 methods, 2 properties), CallableStore(14 methods, 1 properties), ChainBase(6 methods, 5 properties), ChainChild(9 methods, 7 properties, inherits ChainMiddle → ChainBase), ChainMiddle(8 methods, 6 properties, inherits ChainBase), ClosureStore(10 methods, 1 properties), ContainerExports(4 methods, 15 properties), ControlVirtuals(5 methods, 0 properties), DebugStore(4 methods, 5 properties), DefectProbeStore(12 methods, 0 properties), Enemy(8 methods, 2 properties), ExportHolder(54 methods, 13 properties), FaultProbe(3 methods, 1 properties), GenericStore(4 methods, 1 properties), HeroBody(4 methods, 1 properties), HudPanel(9 methods, 2 properties), KotlinItem(2 methods, 3 properties), LeakStore(8 methods, 1 properties), LevelStore(12 methods, 0 properties), LifecycleStore(7 methods, 0 properties), Loadout(59 methods, 18 properties), MathStore(33 methods, 17 properties), MemberStore(8 methods, 1 properties), MemberStoreB(2 methods, 0 properties), ObjectListStore(19 methods, 1 properties), Player(37 methods, 4 properties), QueryStore(12 methods, 0 properties), RefStore(13 methods, 1 properties), RpcStore(3 methods, 0 properties), Runner(3 methods, 1 properties), Runner3D(3 methods, 0 properties), SignalArgsStore(25 methods, 1 properties), SignalStore(9 methods, 1 properties), Spinner3D(3 methods, 1 properties), StressStore(7 methods, 1 properties), Switcher(3 methods, 1 properties), SyntaxStore(8 methods, 6 properties), ThreadRefStore(7 methods, 1 properties), ToolStore(7 methods, 1 properties)
+generateScriptTables: 4 source file(s) carry 10 ownership accessor(s) and 5 carry 21 owning-container factory call(s) in godotScriptSources/
+
+> Task :compileKotlinMacosArm64 FAILED
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/query_store.kt:13:18 Unresolved reference 'asPhysicsPointQueryParameters3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/query_store.kt:15:18 Unresolved reference 'asPhysicsShapeQueryParameters3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/query_store.kt:16:18 Unresolved reference 'asSphereShape3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/query_store.kt:113:14 Unresolved reference 'asPhysicsPointQueryParameters3D' on receiver of type 'RefCounted'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/query_store.kt:114:26 Unresolved reference 'intersectPoint' on receiver of type 'PhysicsDirectSpaceState3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/query_store.kt:114:46 Unresolved reference 'asPhysicsPointQueryParameters3D' on receiver of type 'RefCounted'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/query_store.kt:125:19 Unresolved reference 'asSphereShape3D' on receiver of type 'RefCounted'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/query_store.kt:127:26 Unresolved reference 'asPhysicsShapeQueryParameters3D' on receiver of type 'RefCounted'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/query_store.kt:128:34 Unresolved reference 'asSphereShape3D' on receiver of type 'RefCounted'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/query_store.kt:131:46 Unresolved reference 'intersectShape' on receiver of type 'PhysicsDirectSpaceState3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/query_store.kt:132:26 Unresolved reference 'castMotion' on receiver of type 'PhysicsDirectSpaceState3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/query_store.kt:132:58 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/query_store.kt:132:58 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/query_store.kt:132:58 Candidate 'fun <T, R> T.let(block: (T) -> R): R' is inapplicable because of a receiver type mismatch.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/query_store.kt:132:62 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/query_store.kt:132:68 Unresolved reference 'times' for operator '*'.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileKotlinMacosArm64' (registered in build file 'build.gradle.kts').
+> Compilation finished with errors
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 6s
+7 actionable tasks: 5 executed, 2 up-to-date
+

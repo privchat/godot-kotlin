@@ -133,6 +133,7 @@ val apiClasses = listOf(
     // Matrix 1.6 — the 2D point/shape queries' parameter classes, and the 3D world and ray query.
     "PhysicsPointQueryParameters2D", "PhysicsShapeQueryParameters2D",
     "World3D", "PhysicsDirectSpaceState3D", "PhysicsRayQueryParameters3D",
+    "PhysicsPointQueryParameters3D", "PhysicsShapeQueryParameters3D", "SphereShape3D",
     // Matrix 1.5 — the AnimationTree state machine's playback (travel / current state), reached as the tree's
     // `parameters/playback` value.
     "AnimationNodeStateMachinePlayback",
@@ -192,6 +193,7 @@ val generatedWrappers = listOf(
     // Matrix 1.6 — the 2D point/shape queries' parameter classes, and the 3D world and ray query.
     "PhysicsPointQueryParameters2D", "PhysicsShapeQueryParameters2D",
     "World3D", "PhysicsDirectSpaceState3D", "PhysicsRayQueryParameters3D",
+    "PhysicsPointQueryParameters3D", "PhysicsShapeQueryParameters3D", "SphereShape3D",
     // Matrix 1.5 — the AnimationTree state machine's playback (travel / current state), reached as the tree's
     // `parameters/playback` value.
     "AnimationNodeStateMachinePlayback",
@@ -298,6 +300,7 @@ val knownObjectTypes = setOf(
     // Matrix 1.6 — the 2D point/shape queries' parameter classes, and the 3D world and ray query.
     "PhysicsPointQueryParameters2D", "PhysicsShapeQueryParameters2D",
     "World3D", "PhysicsDirectSpaceState3D", "PhysicsRayQueryParameters3D",
+    "PhysicsPointQueryParameters3D", "PhysicsShapeQueryParameters3D", "SphereShape3D",
     // Matrix 1.5 — the AnimationTree state machine's playback (travel / current state), reached as the tree's
     // `parameters/playback` value.
     "AnimationNodeStateMachinePlayback",

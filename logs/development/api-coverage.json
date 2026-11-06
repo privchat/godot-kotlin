@@ -3,8 +3,8 @@
   "apiVersion": "4.8-beta2",
   "handWrittenHashesChecked": 42,
   "manifest": {
-    "input": "aab74f64d566982d87555a869d999eb1789643e89b4ed0f8e4c903ead95880c4",
-    "generated": "c7ee6e9276050a51aefe6eb4eda253830ab91fc0da335f6921007959a676c4c2",
+    "input": "30c1fc8b0a6160d69187da30267372438e90b19b2de8485c4dc4b4bea7d2e6fb",
+    "generated": "7367f82603c9e4effac14d63cd01cc8ab2a95398ab63b833767a50c9de4cd1bb",
     "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
   },
   "classes": [
@@ -5140,21 +5140,21 @@
       "wrapper": "PhysicsDirectSpaceState3D",
       "wrapperKind": "class",
       "inherits": "Object",
-      "methods": { "total": 12, "generated": 1, "coveredByProperty": 0, "skipped": { "argument parameters: PhysicsPointQueryParameters3D": 2, "argument parameters: PhysicsShapeQueryParameters3D": 8, "argument result: PhysicsIntersectRayResult3D": 1 } },
+      "methods": { "total": 12, "generated": 6, "coveredByProperty": 0, "skipped": { "argument result: PhysicsCastMotionResult3D": 1, "argument result: PhysicsCollideShapeResult3D": 1, "argument result: PhysicsGetRestInfoResult3D": 1, "argument result: PhysicsIntersectPointResult3D": 1, "argument result: PhysicsIntersectRayResult3D": 1, "argument result: PhysicsIntersectShapeResult3D": 1 } },
       "properties": { "total": 0, "generated": 0, "skipped": {} },
       "members": [
-        { "kind": "method", "name": "cast_motion", "status": "skipped", "signature": "method PhysicsDirectSpaceState3D.cast_motion(PhysicsShapeQueryParameters3D parameters): PackedFloat32Array #1778757334", "reason": "argument parameters: PhysicsShapeQueryParameters3D", "kotlin": null },
-        { "kind": "method", "name": "cast_motion_into", "status": "skipped", "signature": "method PhysicsDirectSpaceState3D.cast_motion_into(PhysicsShapeQueryParameters3D parameters, PhysicsCastMotionResult3D result): bool #1750186052", "reason": "argument parameters: PhysicsShapeQueryParameters3D", "kotlin": null },
-        { "kind": "method", "name": "collide_shape", "status": "skipped", "signature": "method PhysicsDirectSpaceState3D.collide_shape(PhysicsShapeQueryParameters3D parameters, int max_results = 32): typedarray::Vector3 #3762137681", "reason": "argument parameters: PhysicsShapeQueryParameters3D", "kotlin": null },
-        { "kind": "method", "name": "collide_shape_into", "status": "skipped", "signature": "method PhysicsDirectSpaceState3D.collide_shape_into(PhysicsShapeQueryParameters3D parameters, PhysicsCollideShapeResult3D result): bool #117908487", "reason": "argument parameters: PhysicsShapeQueryParameters3D", "kotlin": null },
-        { "kind": "method", "name": "get_rest_info", "status": "skipped", "signature": "method PhysicsDirectSpaceState3D.get_rest_info(PhysicsShapeQueryParameters3D parameters): Dictionary #1376751592", "reason": "argument parameters: PhysicsShapeQueryParameters3D", "kotlin": null },
-        { "kind": "method", "name": "get_rest_info_into", "status": "skipped", "signature": "method PhysicsDirectSpaceState3D.get_rest_info_into(PhysicsShapeQueryParameters3D parameters, PhysicsGetRestInfoResult3D result): bool #383425697", "reason": "argument parameters: PhysicsShapeQueryParameters3D", "kotlin": null },
-        { "kind": "method", "name": "intersect_point", "status": "skipped", "signature": "method PhysicsDirectSpaceState3D.intersect_point(PhysicsPointQueryParameters3D parameters, int max_results = 32): typedarray::Dictionary #975173756", "reason": "argument parameters: PhysicsPointQueryParameters3D", "kotlin": null },
-        { "kind": "method", "name": "intersect_point_into", "status": "skipped", "signature": "method PhysicsDirectSpaceState3D.intersect_point_into(PhysicsPointQueryParameters3D parameters, PhysicsIntersectPointResult3D result): bool #4224456912", "reason": "argument parameters: PhysicsPointQueryParameters3D", "kotlin": null },
+        { "kind": "method", "name": "cast_motion", "status": "generated", "signature": "method PhysicsDirectSpaceState3D.cast_motion(PhysicsShapeQueryParameters3D parameters): PackedFloat32Array #1778757334", "reason": null, "kotlin": "fun PhysicsDirectSpaceState3D.castMotion(parameters: PhysicsShapeQueryParameters3D): List<Double>" },
+        { "kind": "method", "name": "cast_motion_into", "status": "skipped", "signature": "method PhysicsDirectSpaceState3D.cast_motion_into(PhysicsShapeQueryParameters3D parameters, PhysicsCastMotionResult3D result): bool #1750186052", "reason": "argument result: PhysicsCastMotionResult3D", "kotlin": null },
+        { "kind": "method", "name": "collide_shape", "status": "generated", "signature": "method PhysicsDirectSpaceState3D.collide_shape(PhysicsShapeQueryParameters3D parameters, int max_results = 32): typedarray::Vector3 #3762137681", "reason": null, "kotlin": "fun PhysicsDirectSpaceState3D.collideShape(parameters: PhysicsShapeQueryParameters3D, maxResults: Long = 32L): List<Any?>" },
+        { "kind": "method", "name": "collide_shape_into", "status": "skipped", "signature": "method PhysicsDirectSpaceState3D.collide_shape_into(PhysicsShapeQueryParameters3D parameters, PhysicsCollideShapeResult3D result): bool #117908487", "reason": "argument result: PhysicsCollideShapeResult3D", "kotlin": null },
+        { "kind": "method", "name": "get_rest_info", "status": "generated", "signature": "method PhysicsDirectSpaceState3D.get_rest_info(PhysicsShapeQueryParameters3D parameters): Dictionary #1376751592", "reason": null, "kotlin": "fun PhysicsDirectSpaceState3D.getRestInfo(parameters: PhysicsShapeQueryParameters3D): Map<Any?, Any?>" },
+        { "kind": "method", "name": "get_rest_info_into", "status": "skipped", "signature": "method PhysicsDirectSpaceState3D.get_rest_info_into(PhysicsShapeQueryParameters3D parameters, PhysicsGetRestInfoResult3D result): bool #383425697", "reason": "argument result: PhysicsGetRestInfoResult3D", "kotlin": null },
+        { "kind": "method", "name": "intersect_point", "status": "generated", "signature": "method PhysicsDirectSpaceState3D.intersect_point(PhysicsPointQueryParameters3D parameters, int max_results = 32): typedarray::Dictionary #975173756", "reason": null, "kotlin": "fun PhysicsDirectSpaceState3D.intersectPoint(parameters: PhysicsPointQueryParameters3D, maxResults: Long = 32L): List<Any?>" },
+        { "kind": "method", "name": "intersect_point_into", "status": "skipped", "signature": "method PhysicsDirectSpaceState3D.intersect_point_into(PhysicsPointQueryParameters3D parameters, PhysicsIntersectPointResult3D result): bool #4224456912", "reason": "argument result: PhysicsIntersectPointResult3D", "kotlin": null },
         { "kind": "method", "name": "intersect_ray", "status": "generated", "signature": "method PhysicsDirectSpaceState3D.intersect_ray(PhysicsRayQueryParameters3D parameters): Dictionary #3957970750", "reason": null, "kotlin": "fun PhysicsDirectSpaceState3D.intersectRay(parameters: PhysicsRayQueryParameters3D): Map<Any?, Any?>" },
         { "kind": "method", "name": "intersect_ray_into", "status": "skipped", "signature": "method PhysicsDirectSpaceState3D.intersect_ray_into(PhysicsRayQueryParameters3D parameters, PhysicsIntersectRayResult3D result): bool #1101524092", "reason": "argument result: PhysicsIntersectRayResult3D", "kotlin": null },
-        { "kind": "method", "name": "intersect_shape", "status": "skipped", "signature": "method PhysicsDirectSpaceState3D.intersect_shape(PhysicsShapeQueryParameters3D parameters, int max_results = 32): typedarray::Dictionary #3762137681", "reason": "argument parameters: PhysicsShapeQueryParameters3D", "kotlin": null },
-        { "kind": "method", "name": "intersect_shape_into", "status": "skipped", "signature": "method PhysicsDirectSpaceState3D.intersect_shape_into(PhysicsShapeQueryParameters3D parameters, PhysicsIntersectShapeResult3D result): bool #2386936143", "reason": "argument parameters: PhysicsShapeQueryParameters3D", "kotlin": null }
+        { "kind": "method", "name": "intersect_shape", "status": "generated", "signature": "method PhysicsDirectSpaceState3D.intersect_shape(PhysicsShapeQueryParameters3D parameters, int max_results = 32): typedarray::Dictionary #3762137681", "reason": null, "kotlin": "fun PhysicsDirectSpaceState3D.intersectShape(parameters: PhysicsShapeQueryParameters3D, maxResults: Long = 32L): List<Any?>" },
+        { "kind": "method", "name": "intersect_shape_into", "status": "skipped", "signature": "method PhysicsDirectSpaceState3D.intersect_shape_into(PhysicsShapeQueryParameters3D parameters, PhysicsIntersectShapeResult3D result): bool #2386936143", "reason": "argument result: PhysicsIntersectShapeResult3D", "kotlin": null }
       ]
     },
     {
@@ -5190,6 +5190,81 @@
         { "kind": "method", "name": "set_hit_back_faces", "status": "coveredByProperty", "signature": "method PhysicsRayQueryParameters3D.set_hit_back_faces(bool enable): void #2586408642", "reason": "accessor of the generated property `hit_back_faces`", "kotlin": null },
         { "kind": "method", "name": "set_hit_from_inside", "status": "coveredByProperty", "signature": "method PhysicsRayQueryParameters3D.set_hit_from_inside(bool enable): void #2586408642", "reason": "accessor of the generated property `hit_from_inside`", "kotlin": null },
         { "kind": "method", "name": "set_to", "status": "coveredByProperty", "signature": "method PhysicsRayQueryParameters3D.set_to(Vector3 to): void #3460891852", "reason": "accessor of the generated property `to`", "kotlin": null }
+      ]
+    },
+    {
+      "name": "PhysicsPointQueryParameters3D",
+      "wrapper": "PhysicsPointQueryParameters3D",
+      "wrapperKind": "class",
+      "inherits": "RefCounted",
+      "methods": { "total": 10, "generated": 1, "coveredByProperty": 8, "skipped": { "argument exclude: typedarray::RID": 1 } },
+      "properties": { "total": 5, "generated": 4, "skipped": { "type typedarray::RID": 1 } },
+      "members": [
+        { "kind": "property", "name": "collide_with_areas", "status": "generated", "signature": "property PhysicsPointQueryParameters3D.collide_with_areas: bool get=is_collide_with_areas_enabled set=set_collide_with_areas", "reason": null, "kotlin": "var PhysicsPointQueryParameters3D.collideWithAreas: Boolean" },
+        { "kind": "property", "name": "collide_with_bodies", "status": "generated", "signature": "property PhysicsPointQueryParameters3D.collide_with_bodies: bool get=is_collide_with_bodies_enabled set=set_collide_with_bodies", "reason": null, "kotlin": "var PhysicsPointQueryParameters3D.collideWithBodies: Boolean" },
+        { "kind": "property", "name": "collision_mask", "status": "generated", "signature": "property PhysicsPointQueryParameters3D.collision_mask: int get=get_collision_mask set=set_collision_mask", "reason": null, "kotlin": "var PhysicsPointQueryParameters3D.collisionMask: Long" },
+        { "kind": "property", "name": "exclude", "status": "skipped", "signature": "property PhysicsPointQueryParameters3D.exclude: typedarray::RID get=get_exclude set=set_exclude", "reason": "type typedarray::RID", "kotlin": null },
+        { "kind": "property", "name": "position", "status": "generated", "signature": "property PhysicsPointQueryParameters3D.position: Vector3 get=get_position set=set_position", "reason": null, "kotlin": "var PhysicsPointQueryParameters3D.position: godot.scripting.Vector3" },
+        { "kind": "method", "name": "get_collision_mask", "status": "coveredByProperty", "signature": "method PhysicsPointQueryParameters3D.get_collision_mask(): int #3905245786 [const]", "reason": "accessor of the generated property `collision_mask`", "kotlin": null },
+        { "kind": "method", "name": "get_exclude", "status": "generated", "signature": "method PhysicsPointQueryParameters3D.get_exclude(): typedarray::RID #3995934104 [const]", "reason": null, "kotlin": "fun PhysicsPointQueryParameters3D.getExclude(): List<Any?>" },
+        { "kind": "method", "name": "get_position", "status": "coveredByProperty", "signature": "method PhysicsPointQueryParameters3D.get_position(): Vector3 #3360562783 [const]", "reason": "accessor of the generated property `position`", "kotlin": null },
+        { "kind": "method", "name": "is_collide_with_areas_enabled", "status": "coveredByProperty", "signature": "method PhysicsPointQueryParameters3D.is_collide_with_areas_enabled(): bool #36873697 [const]", "reason": "accessor of the generated property `collide_with_areas`", "kotlin": null },
+        { "kind": "method", "name": "is_collide_with_bodies_enabled", "status": "coveredByProperty", "signature": "method PhysicsPointQueryParameters3D.is_collide_with_bodies_enabled(): bool #36873697 [const]", "reason": "accessor of the generated property `collide_with_bodies`", "kotlin": null },
+        { "kind": "method", "name": "set_collide_with_areas", "status": "coveredByProperty", "signature": "method PhysicsPointQueryParameters3D.set_collide_with_areas(bool enable): void #2586408642", "reason": "accessor of the generated property `collide_with_areas`", "kotlin": null },
+        { "kind": "method", "name": "set_collide_with_bodies", "status": "coveredByProperty", "signature": "method PhysicsPointQueryParameters3D.set_collide_with_bodies(bool enable): void #2586408642", "reason": "accessor of the generated property `collide_with_bodies`", "kotlin": null },
+        { "kind": "method", "name": "set_collision_mask", "status": "coveredByProperty", "signature": "method PhysicsPointQueryParameters3D.set_collision_mask(int collision_mask): void #1286410249", "reason": "accessor of the generated property `collision_mask`", "kotlin": null },
+        { "kind": "method", "name": "set_exclude", "status": "skipped", "signature": "method PhysicsPointQueryParameters3D.set_exclude(typedarray::RID exclude): void #381264803", "reason": "argument exclude: typedarray::RID", "kotlin": null },
+        { "kind": "method", "name": "set_position", "status": "coveredByProperty", "signature": "method PhysicsPointQueryParameters3D.set_position(Vector3 position): void #3460891852", "reason": "accessor of the generated property `position`", "kotlin": null }
+      ]
+    },
+    {
+      "name": "PhysicsShapeQueryParameters3D",
+      "wrapper": "PhysicsShapeQueryParameters3D",
+      "wrapperKind": "class",
+      "inherits": "RefCounted",
+      "methods": { "total": 18, "generated": 3, "coveredByProperty": 14, "skipped": { "argument exclude: typedarray::RID": 1 } },
+      "properties": { "total": 9, "generated": 7, "skipped": { "type Shape3D is reference counted: the Variant path keeps no reference": 1, "type typedarray::RID": 1 } },
+      "members": [
+        { "kind": "property", "name": "collide_with_areas", "status": "generated", "signature": "property PhysicsShapeQueryParameters3D.collide_with_areas: bool get=is_collide_with_areas_enabled set=set_collide_with_areas", "reason": null, "kotlin": "var PhysicsShapeQueryParameters3D.collideWithAreas: Boolean" },
+        { "kind": "property", "name": "collide_with_bodies", "status": "generated", "signature": "property PhysicsShapeQueryParameters3D.collide_with_bodies: bool get=is_collide_with_bodies_enabled set=set_collide_with_bodies", "reason": null, "kotlin": "var PhysicsShapeQueryParameters3D.collideWithBodies: Boolean" },
+        { "kind": "property", "name": "collision_mask", "status": "generated", "signature": "property PhysicsShapeQueryParameters3D.collision_mask: int get=get_collision_mask set=set_collision_mask", "reason": null, "kotlin": "var PhysicsShapeQueryParameters3D.collisionMask: Long" },
+        { "kind": "property", "name": "exclude", "status": "skipped", "signature": "property PhysicsShapeQueryParameters3D.exclude: typedarray::RID get=get_exclude set=set_exclude", "reason": "type typedarray::RID", "kotlin": null },
+        { "kind": "property", "name": "margin", "status": "generated", "signature": "property PhysicsShapeQueryParameters3D.margin: float get=get_margin set=set_margin", "reason": null, "kotlin": "var PhysicsShapeQueryParameters3D.margin: Double" },
+        { "kind": "property", "name": "motion", "status": "generated", "signature": "property PhysicsShapeQueryParameters3D.motion: Vector3 get=get_motion set=set_motion", "reason": null, "kotlin": "var PhysicsShapeQueryParameters3D.motion: godot.scripting.Vector3" },
+        { "kind": "property", "name": "shape", "status": "skipped", "signature": "property PhysicsShapeQueryParameters3D.shape: Shape3D get=get_shape set=set_shape", "reason": "type Shape3D is reference counted: the Variant path keeps no reference", "kotlin": null },
+        { "kind": "property", "name": "shape_rid", "status": "generated", "signature": "property PhysicsShapeQueryParameters3D.shape_rid: RID get=get_shape_rid set=set_shape_rid", "reason": null, "kotlin": "var PhysicsShapeQueryParameters3D.shapeRid: godot.scripting.RID" },
+        { "kind": "property", "name": "transform", "status": "generated", "signature": "property PhysicsShapeQueryParameters3D.transform: Transform3D get=get_transform set=set_transform", "reason": null, "kotlin": "var PhysicsShapeQueryParameters3D.transform: godot.scripting.Transform3D" },
+        { "kind": "method", "name": "get_collision_mask", "status": "coveredByProperty", "signature": "method PhysicsShapeQueryParameters3D.get_collision_mask(): int #3905245786 [const]", "reason": "accessor of the generated property `collision_mask`", "kotlin": null },
+        { "kind": "method", "name": "get_exclude", "status": "generated", "signature": "method PhysicsShapeQueryParameters3D.get_exclude(): typedarray::RID #3995934104 [const]", "reason": null, "kotlin": "fun PhysicsShapeQueryParameters3D.getExclude(): List<Any?>" },
+        { "kind": "method", "name": "get_margin", "status": "coveredByProperty", "signature": "method PhysicsShapeQueryParameters3D.get_margin(): float #1740695150 [const]", "reason": "accessor of the generated property `margin`", "kotlin": null },
+        { "kind": "method", "name": "get_motion", "status": "coveredByProperty", "signature": "method PhysicsShapeQueryParameters3D.get_motion(): Vector3 #3360562783 [const]", "reason": "accessor of the generated property `motion`", "kotlin": null },
+        { "kind": "method", "name": "get_shape", "status": "generated", "signature": "method PhysicsShapeQueryParameters3D.get_shape(): Resource #121922552 [const]", "reason": null, "kotlin": "fun PhysicsShapeQueryParameters3D.getShape(owner: godot.scripting.GodotScript): Resource?" },
+        { "kind": "method", "name": "get_shape_rid", "status": "coveredByProperty", "signature": "method PhysicsShapeQueryParameters3D.get_shape_rid(): RID #2944877500 [const]", "reason": "accessor of the generated property `shape_rid`", "kotlin": null },
+        { "kind": "method", "name": "get_transform", "status": "coveredByProperty", "signature": "method PhysicsShapeQueryParameters3D.get_transform(): Transform3D #3229777777 [const]", "reason": "accessor of the generated property `transform`", "kotlin": null },
+        { "kind": "method", "name": "is_collide_with_areas_enabled", "status": "coveredByProperty", "signature": "method PhysicsShapeQueryParameters3D.is_collide_with_areas_enabled(): bool #36873697 [const]", "reason": "accessor of the generated property `collide_with_areas`", "kotlin": null },
+        { "kind": "method", "name": "is_collide_with_bodies_enabled", "status": "coveredByProperty", "signature": "method PhysicsShapeQueryParameters3D.is_collide_with_bodies_enabled(): bool #36873697 [const]", "reason": "accessor of the generated property `collide_with_bodies`", "kotlin": null },
+        { "kind": "method", "name": "set_collide_with_areas", "status": "coveredByProperty", "signature": "method PhysicsShapeQueryParameters3D.set_collide_with_areas(bool enable): void #2586408642", "reason": "accessor of the generated property `collide_with_areas`", "kotlin": null },
+        { "kind": "method", "name": "set_collide_with_bodies", "status": "coveredByProperty", "signature": "method PhysicsShapeQueryParameters3D.set_collide_with_bodies(bool enable): void #2586408642", "reason": "accessor of the generated property `collide_with_bodies`", "kotlin": null },
+        { "kind": "method", "name": "set_collision_mask", "status": "coveredByProperty", "signature": "method PhysicsShapeQueryParameters3D.set_collision_mask(int collision_mask): void #1286410249", "reason": "accessor of the generated property `collision_mask`", "kotlin": null },
+        { "kind": "method", "name": "set_exclude", "status": "skipped", "signature": "method PhysicsShapeQueryParameters3D.set_exclude(typedarray::RID exclude): void #381264803", "reason": "argument exclude: typedarray::RID", "kotlin": null },
+        { "kind": "method", "name": "set_margin", "status": "coveredByProperty", "signature": "method PhysicsShapeQueryParameters3D.set_margin(float margin): void #373806689", "reason": "accessor of the generated property `margin`", "kotlin": null },
+        { "kind": "method", "name": "set_motion", "status": "coveredByProperty", "signature": "method PhysicsShapeQueryParameters3D.set_motion(Vector3 motion): void #3460891852", "reason": "accessor of the generated property `motion`", "kotlin": null },
+        { "kind": "method", "name": "set_shape", "status": "generated", "signature": "method PhysicsShapeQueryParameters3D.set_shape(Resource shape): void #968641751", "reason": null, "kotlin": "fun PhysicsShapeQueryParameters3D.setShape(shape: Resource)" },
+        { "kind": "method", "name": "set_shape_rid", "status": "coveredByProperty", "signature": "method PhysicsShapeQueryParameters3D.set_shape_rid(RID shape): void #2722037293", "reason": "accessor of the generated property `shape_rid`", "kotlin": null },
+        { "kind": "method", "name": "set_transform", "status": "coveredByProperty", "signature": "method PhysicsShapeQueryParameters3D.set_transform(Transform3D transform): void #2952846383", "reason": "accessor of the generated property `transform`", "kotlin": null }
+      ]
+    },
+    {
+      "name": "SphereShape3D",
+      "wrapper": "SphereShape3D",
+      "wrapperKind": "class",
+      "inherits": "Shape3D",
+      "methods": { "total": 2, "generated": 0, "coveredByProperty": 2, "skipped": {} },
+      "properties": { "total": 1, "generated": 1, "skipped": {} },
+      "members": [
+        { "kind": "property", "name": "radius", "status": "generated", "signature": "property SphereShape3D.radius: float get=get_radius set=set_radius", "reason": null, "kotlin": "var SphereShape3D.radius: Double" },
+        { "kind": "method", "name": "get_radius", "status": "coveredByProperty", "signature": "method SphereShape3D.get_radius(): float #1740695150 [const]", "reason": "accessor of the generated property `radius`", "kotlin": null },
+        { "kind": "method", "name": "set_radius", "status": "coveredByProperty", "signature": "method SphereShape3D.set_radius(float radius): void #373806689", "reason": "accessor of the generated property `radius`", "kotlin": null }
       ]
     },
     {
@@ -6297,9 +6372,9 @@
     }
   ],
   "totals": {
-    "classes": 115,
-    "membersListed": 5137,
-    "methodsTotal": 4347, "methodsGenerated": 2713, "methodsCoveredByProperty": 1292, "methodsSkipped": 342,
-    "propertiesTotal": 790, "propertiesGenerated": 656, "propertiesSkipped": 134
+    "classes": 118,
+    "membersListed": 5182,
+    "methodsTotal": 4377, "methodsGenerated": 2722, "methodsCoveredByProperty": 1316, "methodsSkipped": 339,
+    "propertiesTotal": 805, "propertiesGenerated": 668, "propertiesSkipped": 137
   }
 }

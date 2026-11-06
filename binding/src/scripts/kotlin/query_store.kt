@@ -10,7 +10,10 @@ import godot.api.asAnimationNodeStateMachinePlayback
 import godot.api.Node3D
 import godot.api.asCircleShape2D
 import godot.api.asPhysicsPointQueryParameters2D
+import godot.api.asPhysicsPointQueryParameters3D
 import godot.api.asPhysicsRayQueryParameters3D
+import godot.api.asPhysicsShapeQueryParameters3D
+import godot.api.asSphereShape3D
 import godot.api.asPhysicsShapeQueryParameters2D
 import godot.api.asStaticBody3DOrNull
 import godot.api.asCanvasItem
@@ -21,7 +24,9 @@ import godot.scripting.GodotObject
 import godot.scripting.Node2D
 import godot.scripting.RID
 import godot.scripting.StringName
+import godot.scripting.Basis
 import godot.scripting.Transform2D
+import godot.scripting.Transform3D
 import godot.scripting.Vector2
 import godot.scripting.Vector3
 import kotlin.math.roundToLong
@@ -99,6 +104,42 @@ class QueryStore : Node2D() {
         val position = hit["position"] as? Vector3
         return "hit=$collider x=${position?.x?.roundToLong()}"
     }
+
+    /** Matrix 1.6 — a 3D point query: the colliders containing ([x], 0, 0), by name. */
+    fun kotlin_point3d(anchor: Node3D, x: Double): String {
+        val world = anchor.getWorld3d(this) ?: return "no-world"
+        val space = world.directSpaceState ?: return "no-space"
+        val held = Godot.instantiateRef("PhysicsPointQueryParameters3D", this)
+        held.asPhysicsPointQueryParameters3D().position = Vector3(x, 0.0, 0.0)
+        val hits = space.intersectPoint(held.asPhysicsPointQueryParameters3D())
+        held.release()
+        world.release()
+        return colliderNames3d(hits)
+    }
+
+    /** Matrix 1.6 — a sphere of [radius] at ([x], 0, 0) moving +[dx] on x: what it overlaps and its safe fraction. */
+    fun kotlin_shape3d(anchor: Node3D, x: Double, radius: Double, dx: Double): String {
+        val world = anchor.getWorld3d(this) ?: return "no-world"
+        val space = world.directSpaceState ?: return "no-space"
+        val sphereRef = Godot.instantiateRef("SphereShape3D", this)
+        sphereRef.asSphereShape3D().radius = radius
+        val held = Godot.instantiateRef("PhysicsShapeQueryParameters3D", this)
+        val query = held.asPhysicsShapeQueryParameters3D()
+        query.setShape(sphereRef.asSphereShape3D())
+        query.transform = Transform3D(Basis(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0), Vector3(x, 0.0, 0.0))
+        query.motion = Vector3(dx, 0.0, 0.0)
+        val overlaps = colliderNames3d(space.intersectShape(query))
+        val safe = space.castMotion(query).getOrNull(0)?.let { (it * 100).toLong() } ?: -1L
+        held.release()
+        sphereRef.release()
+        world.release()
+        return "overlaps=$overlaps safe=$safe%"
+    }
+
+    private fun colliderNames3d(hits: List<Any?>): String =
+        hits.mapNotNull { (it as? Map<*, *>)?.get("collider") as? GodotObject }
+            .map { it.asStaticBody3DOrNull()?.name ?: it.className }
+            .sorted().joinToString("+").ifEmpty { "none" }
 
     private fun colliderNames(hits: List<Any?>): String =
         hits.mapNotNull { (it as? Map<*, *>)?.get("collider") as? GodotObject }

@@ -1,6 +1,6 @@
 {
   "product": "/Users/brian/projects/MMORPG/godot-kotlin/binding/build-dodge/macos/KotlinDodge.app",
-  "library_uuid": "982D2490-10D8-365D-B0A1-34E3D6B69433",
+  "library_uuid": "9611654B-2761-31EB-9371-B5A184DC4E39",
   "packed_kotlin_sources": [],
   "pck_bytes": 31152,
   "result": [
@@ -10,6 +10,6 @@
     "DEMO_HITS 3",
     "DEMO_RESULT failures=0"
   ],
-  "window_first_frame_ms": 1101,
-  "window_run_seconds": 2.46
+  "window_first_frame_ms": 1407,
+  "window_run_seconds": 2.52
 }
