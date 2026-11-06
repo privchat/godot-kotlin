@@ -156,4 +156,19 @@ class BreakStore : GodotScript() {
         parity = n % 2L
         return tier * 100 + parity
     }
+
+    // Matrix 5.1/5.2 (P5-161) — a loop as a brace-less body is a breakpoint and step site; the loop's own break/continue
+    // still bind to it. n = 4: 1+2+3+4 = 10, doubled past 100 → 160; the labelled outer loop is left by `break@outer`.
+    fun kotlin_compound(n: Long): Long {
+        var total = 0L
+        if (n > 0)
+            for (i in 1..n) total += i
+        if (n > 2)
+            while (total < 100) total *= 2
+        outer@ for (round in 0 until 3) {
+            if (round == 1)
+                for (k in 0 until 5) if (k == 2) break@outer
+        }
+        return total
+    }
 }

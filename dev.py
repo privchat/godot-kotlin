@@ -4377,6 +4377,28 @@ def verify_debugger_break(log_name="debugger-break"):
     when_missing = [n for n in when_needed if n not in when_run.stdout.replace("\ndebug> ", "\ndebug>")]
     if when_missing or when_run.returncode != 0:
         raise RuntimeError(f"{log_name}: when-assigned locals exit {when_run.returncode}, missing {when_missing[:2]}; see {when_log}")
+    # P5-161 — a `for` and a `while` as brace-less bodies stop with their locals, and `n` steps over the whole loop.
+    for_line = next(i + 1 for i, line in enumerate(source) if line.strip() == "for (i in 1..n) total += i")
+    while_line = next(i + 1 for i, line in enumerate(source) if line.strip() == "while (total < 100) total *= 2")
+    compound_log = LOGS / f"{log_name}-compound.log"
+    compound_run = subprocess.run([str(ENGINE), "--headless", "-d", "-b",
+                                   f"res://scripts/break_store.kt:{for_line},res://scripts/break_store.kt:{while_line}",
+                                   "--path", str(PROJECT), "res://scene/break_probe.tscn"], cwd=ROOT,
+                                  input="lv\nn\nc\nlv\nc\n" + "c\n" * 10, text=True, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, timeout=120)
+    compound_log.write_text(compound_run.stdout)
+    compound_needed = [
+        f"*Frame 0 - res://scripts/break_store.kt:{for_line} in function 'kotlin_compound'",
+        "n: 4\ntotal: 0",
+        f"*Frame 0 - res://scripts/break_store.kt:{for_line + 1} in function 'kotlin_compound'",
+        f"*Frame 0 - res://scripts/break_store.kt:{while_line} in function 'kotlin_compound'",
+        "n: 4\ntotal: 10",
+        "BREAK_COMPOUND 160",
+        "BREAK_RESULT failures=0",
+    ]
+    compound_missing = [n for n in compound_needed if n not in compound_run.stdout]
+    if compound_missing or compound_run.returncode != 0:
+        raise RuntimeError(f"{log_name}: compound bodies exit {compound_run.returncode}, missing {compound_missing[:2]}; see {compound_log}")
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

@@ -1675,7 +1675,11 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
             } == true
             val bracelessBody = !lambdaArrow && (controlHeader || (previous.kind == TokKind.ID && previous.text in setOf("else", "do")) ||
                 (previous.text == "->" && open.lastOrNull() == 'W'))
-            if (bracelessBody && startsStatement && tok.text !in setOf("if", "when", "try", "for", "while", "do", "val", "var", "fun", "class")) {
+            // P5-161 — a `for`/`while` loop is itself a brace-less body that can be wrapped: `run` is inline, the loop's
+            // own `break`/`continue` still bind to it, and the wrap closes after the loop's whole (balanced) statement.
+            // An `if` stays out — wrapping `if (b) x` would hand an `else` on the next line to the outer `if` instead of
+            // the inner one — and so do `when`/`try`/`do` (a `do … while` spans its own continuation).
+            if (bracelessBody && startsStatement && tok.text !in setOf("if", "when", "try", "do", "val", "var", "fun", "class")) {
                 var e = index
                 while (e + 1 < toks.size && toks[e + 1].line == tok.line) e++
                 var depth = 0

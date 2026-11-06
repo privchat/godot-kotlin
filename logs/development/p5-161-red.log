@@ -1,0 +1,3 @@
+P5-161 red: generator at HEAD 99a2c772 with the new kotlin_compound probe; dev.py verify-debugger-break exit 1
+FAILED: debugger-break: compound bodies exit 0, missing ["*Frame 0 - res://scripts/break_store.kt:165 in function 'kotlin_compound'", 'n: 4\ntotal: 0']; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/debugger-break-compound.log
+--- the HEAD generator did not stop on the loop line (first stop listed below):

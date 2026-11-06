@@ -45,6 +45,12 @@ func _ready() -> void:
 	if when_assigned != 101:
 		failures += 1
 		print("BREAK_FAIL kotlin_when_assigned answered %s" % str(when_assigned))
+	# P5-161 — loops as brace-less bodies.
+	var compound = store.call("kotlin_compound", 4)
+	print("BREAK_COMPOUND ", compound)
+	if compound != 160:
+		failures += 1
+		print("BREAK_FAIL kotlin_compound answered %s" % str(compound))
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)
