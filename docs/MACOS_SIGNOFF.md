@@ -1,20 +1,20 @@
-# macOS 矩阵逐格核销（P5-59 更新，2026-11-06）
+# macOS 矩阵逐格核销（P5-62 更新，2026-11-06）
 
 矩阵 `docs/CSHARP_PARITY_MATRIX.md` 实有 **88 行**（1.x–7.x 82 行＋8.x 6 行；P5-21 版漏了 8.x 且把部分覆盖计作核销，本版取代之）。分类：
 
-- **完整行为验收**：56 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；
-- **部分**：26 行——已测部分与缺口逐行写明；
+- **完整行为验收**：58 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；
+- **部分**：24 行——已测部分与缺口逐行写明；
 - **真实阻塞**：1 行——本机缺前提，缺项写明；
 - **范围外**：5 行——用户决定仅 macOS（2026-11-05 13:56Z），历史记录保留。
 
 | 行 | 能力 | 分类 | 证据（可复跑） | 缺口 / 更正 |
 |---|---|---|---|---|
 | 1.1 | 生成器输入固定 API 描述 | 完整 | `dev.py verify-coverage`（manifest 与产物 `API_STATS` 一致） |  |
-| 1.2 | 类覆盖：Object/RefCounted/Node/Resource/Control | 部分 | `desktop:api_probe` 双通道逐格；`verify-coverage` 115 类/2713 方法/656 属性（P5-55） | 生成面 115 类，其余 ClassDB 类未生成（经 `GodotObject` 通用调用） |
+| 1.2 | 类覆盖：Object/RefCounted/Node/Resource/Control | 部分 | `desktop:api_probe` 双通道逐格；`verify-coverage` 118 类/2722 方法/668 属性（P5-60） | 生成面 118 类，其余 ClassDB 类未生成（经 `GodotObject` 通用调用） |
 | 1.3 | 2D/3D 节点与变换类型 | 部分 | `desktop:game_probe` A–C、J；`creation_smoke` | 同 1.2：仅生成面内的 2D/3D 类 |
 | 1.4 | 数学/内置结构体 | 部分 | `desktop:math_probe`（16 种结构体全通道）；P5-39 数学结构体作参数默认值；P5-56 `List<Vector2|Vector3|Color>` 作 `@Export`（`container_export_probe`）；P2-7/P2-15 Packed/NodePath/RID | 其余数学类型作列表元素；`Map<String, 数学类型>` |
-| 1.5 | 动画 | 部分 | `game_probe` F；`query_probe`（P5-26 AnimatedSprite2D；P5-54 AnimationTree 状态机 travel/start，红例 p5-54）；`demo.py check` | BlendTree/BlendSpace 参数未实测 |
-| 1.6 | 物理 | 部分 | `game_probe` A–C、J；`query_probe`（P5-26 射线；P5-53 点/形状查询与 3D 射线，红例 p5-53）；`demo.py check` | 3D 形状/点查询 |
+| 1.5 | 动画 | 完整 | `game_probe` F；`query_probe`（P5-26 AnimatedSprite2D；P5-54 AnimationTree 状态机 travel/start，红例 p5-54；P5-61 BlendTree/BlendSpace1D 参数摆位，灵敏度 p5-61）；`demo.py check` |  |
+| 1.6 | 物理 | 完整 | `game_probe` A–C、J；`query_probe`（P5-26 2D 射线；P5-53 2D 点/形状查询与 3D 射线，红例 p5-53；P5-60 3D 点/形状查询，红例 p5-60）；`demo.py check` |  |
 | 1.7 | 音频 | 完整 | `desktop:game_probe` G；`demo.py check` 命中音效 |  |
 | 1.8 | 输入 | 完整 | `desktop:game_probe` E/H/K；`base_probe` B；`lifecycle_probe` |  |
 | 1.9 | 文件与资源 | 完整 | `desktop:game_probe` D/L（P5-5 FileAccess/DirAccess）；`base_probe` D |  |
@@ -112,4 +112,4 @@
 
 ## 上次全量运行
 
-最近一次：P5-58 提交 77aff597 的回归——verify-generator/verify-coverage/check（81 行 passed）/export-macos 与 -release/demo.py check 全 exit 0（各编号的验收命令与退出码见 TODO.md 当日条目）。
+最近一次：P5-61 提交的回归——verify-generator/check（81 行 passed）/export-macos 与 -release/demo.py check 全 exit 0（各编号的验收命令与退出码见 TODO.md 当日条目）。
