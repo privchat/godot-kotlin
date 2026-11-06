@@ -1381,6 +1381,13 @@ CASE_REFUSALS = [
      "    @Export var spaces: List<PhysicsDirectSpaceState2D> = listOf()\n"
      "}\n",
      "a container of a wrapper class is exportable only when the class is a Node or a"),
+    # P5-94 — a container of a script class needs a `@GlobalClass` element (the picker filters by its global name).
+    ("export-script-container-not-global",
+     "class TmpExportScriptContainer : Node2D() {\n"
+     "    @Export var items: List<TmpPlainItem> = listOf()\n"
+     "}\n",
+     "a container of the script class `TmpPlainItem` is exportable only when",
+     [("tmp_plain_item.kt", "class TmpPlainItem : godot.api.Resource()\n")]),
     # P5-23/P5-93 — nullable elements only for a container of a Node or a Resource-like class.
     ("export-value-container-nullable",
      "class TmpExportValueContainerNullable : Node2D() {\n"

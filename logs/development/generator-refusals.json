@@ -623,6 +623,17 @@
       "tmp_export_object_wrapper_container.kt"
     ]
   },
+  "export-script-container-not-global": {
+    "file": "tmp_export_script_container_not_global.kt",
+    "line": 8,
+    "phrase": "a container of the script class `TmpPlainItem` is exportable only when",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_script_container_not_global.kt",
+      "tmp_plain_item.kt"
+    ]
+  },
   "export-value-container-nullable": {
     "file": "tmp_export_value_container_nullable.kt",
     "line": 8,

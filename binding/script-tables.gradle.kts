@@ -721,10 +721,12 @@ fun scriptContainerType(type: String): EngineType? {
     }
     val ref = scriptClassIndex[element] ?: return null
     val find = "{ id -> (KotlinScriptType.instanceState(id) as? ${ref.name}State)?.user }"
+    // P5-94 — exportable when the element is an exportable script class ([isScriptElement]).
+    val exportable = isScriptExport(element)
     return if (type.startsWith("List<")) {
-        EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "scriptListArg(%i) $find", "returnScriptObjectList", false)
+        EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "scriptListArg(%i) $find", "returnScriptObjectList", exportable)
     } else {
-        EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "scriptMapArg(%i) $find", "returnScriptObjectMap", false)
+        EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "scriptMapArg(%i) $find", "returnScriptObjectMap", exportable)
     }
 }
 
@@ -951,15 +953,28 @@ fun isNodeWrapperElement(type: String): Boolean =
  */
 fun isReferenceElement(type: String): Boolean {
     val bare = type.removePrefix("godot.api.").removePrefix("godot.scripting.")
-    return bare == "RefCounted" || isResourceWrapperElement(bare)
+    return bare == "RefCounted" || isResourceWrapperElement(bare) ||
+        (isScriptElement(bare) && engineDerives(exportEngineBase(bare), "RefCounted"))
 }
+
+/**
+ * P5-94 — an exportable script class (a `@GlobalClass` on a Resource-like or Node base) as a container element:
+ * `List<KotlinItem>`. Its `hint_string` names the global class (the Inspector picker filters by it, as for the scalar
+ * export), while the typed array and the per-element class test use the engine base ([exportElementClass]); the write
+ * then checks every element's *script* is this class.
+ */
+fun isScriptElement(type: String): Boolean = type !in engineTypes && type in scriptClassIndex && isScriptExport(type)
+
+/** The class a container element is typed and class-checked by: the engine base for a script element, else itself. */
+fun exportElementClass(type: String): String = if (isScriptElement(type)) exportEngineBase(type) else type
 
 /** P5-93 — a Resource-like wrapper class as a container element (`List<Texture2D>`), i.e. a reference element that is not `RefCounted`. */
 fun isResourceWrapperElement(type: String): Boolean =
     type !in engineTypes && type !in objectExportTypes && type in exportableWrapped && engineDerives(type, "RefCounted")
 
 /** A container export element that crosses as an object id. */
-fun isObjectElement(type: String): Boolean = type in objectExportTypes || isNodeWrapperElement(type) || isResourceWrapperElement(type)
+fun isObjectElement(type: String): Boolean =
+    type in objectExportTypes || isNodeWrapperElement(type) || isResourceWrapperElement(type) || isScriptElement(type)
 
 /** The element's `Variant::Type` *number*, which is what goes into a `hint_string`. */
 fun elementBuiltinNumber(type: String): Long = when (type) {
@@ -1015,12 +1030,14 @@ fun elementBuiltinConstant(type: String): String = when (type) {
 }
 
 /** A node element is filtered by `PROPERTY_HINT_NODE_TYPE`, a resource element by `…_RESOURCE_TYPE`. */
-fun elementHintNumber(type: String): Long =
-    if (type == "Node" || type == "Node2D" || isNodeWrapperElement(type)) 34L else 17L
+fun elementHintNumber(type: String): Long = if (isNodeElement(type)) 34L else 17L
 
 fun elementHintConstant(type: String): String =
-    if (type == "Node" || type == "Node2D" || isNodeWrapperElement(type)) "PROPERTY_HINT_NODE_TYPE"
-    else "PROPERTY_HINT_RESOURCE_TYPE"
+    if (isNodeElement(type)) "PROPERTY_HINT_NODE_TYPE" else "PROPERTY_HINT_RESOURCE_TYPE"
+
+/** A container element filtered by the node picker: Node, Node2D, a Node wrapper class or a Node-based script class. */
+fun isNodeElement(type: String): Boolean =
+    type == "Node" || type == "Node2D" || isNodeWrapperElement(type) || (isScriptElement(type) && isNodeExport(type))
 
 /** The element type out of `List<X>` or `Map<String, X>` — the last angle-bracket argument, whitespace-free. */
 fun containerElementType(type: String): String =
@@ -1029,7 +1046,8 @@ fun containerElementType(type: String): String =
 
 /** One container element rendered the way `gdscript_parser.cpp` renders it into `hint_string`. */
 fun containerPrefix(type: String): String =
-    if (isObjectElement(type)) "${elementBuiltinNumber(type)}/${elementHintNumber(type)}:$type"
+    if (isObjectElement(type)) "${elementBuiltinNumber(type)}/${elementHintNumber(type)}:" +
+        (if (isScriptElement(type)) scriptClassIndex.getValue(type).globalName!! else type)
     else "${elementBuiltinNumber(type)}:"
 
 /**
@@ -1074,7 +1092,7 @@ fun exportShape(type: String): ExportShape? = when {
             (if (type.startsWith("Map<")) "4:;" else "") + containerPrefix(element),
             "",
             "${elementBuiltinConstant(element)}.toLong()",
-            if (isObjectElement(element)) element else "",
+            if (isObjectElement(element)) exportElementClass(element) else "",
         )
     }
     else -> null
@@ -1082,6 +1100,10 @@ fun exportShape(type: String): ExportShape? = when {
 
 /** Why [type] is not exportable, in the message a script author sees. */
 fun exportRefusal(type: String): String = when {
+    (type.startsWith("List<") || type.startsWith("Map<")) && containerElementType(type) in scriptClassIndex ->
+        "`@Export …: $type` — a container of the script class `${containerElementType(type)}` is exportable only when " +
+            "that class is a `@GlobalClass` on a Resource-like or Node base: the Inspector filters each element by " +
+            "its global name, which is why GDScript needs `class_name` for the same `Array[…]` export"
     (type.startsWith("List<") || type.startsWith("Map<")) && containerElementType(type) in wrappedClassTypes ->
         "`@Export …: $type` — a container of a wrapper class is exportable only when the class is a Node or a " +
             "Resource-like class (the Inspector filters each element by one of the two pickers)"
@@ -4926,7 +4948,8 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
     val type = if (elementNullable) rawType.replace("?>", ">") else rawType
     if (elementNullable) {
         val element = containerElementType(type)
-        if (element != "Node" && element != "Node2D" && !isNodeWrapperElement(element) && !isReferenceElement(element)) {
+        if (element != "Node" && element != "Node2D" && !isNodeWrapperElement(element) && !isReferenceElement(element) &&
+            !isScriptElement(element)) {
             c.failAt(
                 nameToken,
                 "`@Export …: $declared` — only a container of a Node or Resource class may declare nullable elements " +
@@ -4965,7 +4988,7 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
         return null
     }
     val engine = if (isObjectExport(type)) boundaryType(type)
-        else engineTypes[type] ?: wrappedEngineTypes[type] ?: scriptEnumType(type)
+        else engineTypes[type] ?: wrappedEngineTypes[type] ?: scriptEnumType(type) ?: scriptContainerType(type)
     if (engine == null) {
         c.failAt(
             nameToken,
@@ -4978,7 +5001,7 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
         c.failAt(nameToken, exportRefusal(type))
         return null
     }
-    val nodeElement = containerElementType(type).let { it == "Node" || it == "Node2D" || isNodeWrapperElement(it) }
+    val nodeElement = isNodeElement(containerElementType(type))
     if ((isNodeExport(type) || nodeElement) && !engineDerives(baseType, "Node")) {
         c.failAt(
             nameToken,
@@ -5952,12 +5975,12 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
         property.type.startsWith("List<") -> {
             val reader = if (property.elementNullable) "ObjectValue(it?.instanceId ?: 0L)"
                 else if (isObjectElement(element)) "ObjectValue(it.instanceId)" else elementValueExpression(element, "it")
-            "ArrayValue($field.map { $reader }, ${elementBuiltinConstant(element)}.toLong(), \"${if (isObjectElement(element)) element else ""}\")"
+            "ArrayValue($field.map { $reader }, ${elementBuiltinConstant(element)}.toLong(), \"${if (isObjectElement(element)) exportElementClass(element) else ""}\")"
         }
         else -> {
             val reader = if (property.elementNullable) "ObjectValue(it.value?.instanceId ?: 0L)"
                 else if (isObjectElement(element)) "ObjectValue(it.value.instanceId)" else elementValueExpression(element, "it.value")
-            "DictionaryValue($field.mapValues { $reader }, ${elementBuiltinConstant(element)}.toLong(), \"${if (isObjectElement(element)) element else ""}\")"
+            "DictionaryValue($field.mapValues { $reader }, ${elementBuiltinConstant(element)}.toLong(), \"${if (isObjectElement(element)) exportElementClass(element) else ""}\")"
         }
     }
 }
@@ -6033,6 +6056,22 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
         property.type in objectExportTypes -> listOf(
             "    val id = (value as? ObjectValue)?.instanceId ?: return false",
             "    $field = if (id == 0L) null else ${referenceConstructor(property.type, "id")}",
+            "    return true",
+        )
+        // P5-94 — script-class elements: the read already class-checked the engine base; each element must also carry
+        // this script, and arrives as the script object itself. An empty slot is null only for `List<S?>`.
+        isScriptElement(element) && property.type.startsWith("List<") -> listOf(
+            "    val ids = (value as? ArrayValue)?.objects() ?: return false",
+            "    val items = ids.map { id -> " + (if (property.elementNullable) "if (id == 0L) null else " else "") +
+                "(KotlinScriptType.instanceState(id) as? ${element}State)?.user ?: return false }",
+            "    $field = ${owningList(element, "items")}",
+            "    return true",
+        )
+        isScriptElement(element) -> listOf(
+            "    val values = (value as? DictionaryValue)?.objectMap() ?: return false",
+            "    val items = values.mapValues { (_, id) -> " + (if (property.elementNullable) "if (id == 0L) null else " else "") +
+                "(KotlinScriptType.instanceState(id) as? ${element}State)?.user ?: return false }",
+            "    $field = ${owningList(element, "items", map = true)}",
             "    return true",
         )
         // P5-23 — nullable node elements: an empty slot (id 0) is a Kotlin null; every live element is class-checked.

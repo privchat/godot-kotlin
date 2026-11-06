@@ -179,6 +179,35 @@ func _ready() -> void:
 	_check(weak_t1.get_ref() != null, "the property did not keep t1 alive after GDScript dropped it")
 	var res_kept: String = holder.call("kotlin_resource_summary")
 	_check(res_kept == res_summary, "after GDScript dropped t1 Kotlin read %s" % res_kept)
+	# P5-94 (matrix 3.4) — script-class containers: `List<KotlinItem>` / `Map<String, KotlinItem?>`. The hint names the
+	# global class, the typed array is the engine base, an element without the script (a plain Resource) or a null in the
+	# non-nullable list refuses the whole write, and Kotlin reads each element as its own script object.
+	var gear_meta := {"gear": [TYPE_ARRAY, "24/17:KotlinItem"], "stash": [TYPE_DICTIONARY, "4:;24/17:KotlinItem"]}
+	for name in gear_meta:
+		var info := _prop(holder, name)
+		_check(info.get("type") == gear_meta[name][0] and info.get("hint") == PROPERTY_HINT_TYPE_STRING
+				and info.get("hint_string") == gear_meta[name][1], "%s metadata %s" % [name, str(info)])
+	var item_script = load("res://scripts/kotlin_item.kt")
+	var sword = item_script.new()
+	sword.set("title", "sword")
+	sword.set("power", 3)
+	var shield = item_script.new()
+	shield.set("title", "shield")
+	shield.set("power", 2)
+	var sword_refs: int = sword.get_reference_count()
+	holder.set("gear", [sword, shield])
+	holder.set("stash", {"a": sword, "b": null})
+	var gear_summary := "gear=sword:3+shield:2 stash=a:sword,b:-"
+	_check(holder.call("kotlin_gear_summary") == gear_summary, "Kotlin read the script containers as %s" % holder.call("kotlin_gear_summary"))
+	_check(sword.get_reference_count() == sword_refs + 2, "gear+stash did not take one reference each on sword: %d -> %d" % [sword_refs, sword.get_reference_count()])
+	var gear_back: Array = holder.get("gear")
+	_check(gear_back == [sword, shield] and gear_back.get_typed_builtin() == TYPE_OBJECT and gear_back.get_typed_class_name() == &"Resource",
+		"gear read back as %s typed %s" % [str(gear_back), gear_back.get_typed_class_name()])
+	gear_back = []
+	holder.set("gear", [sword, Resource.new()])
+	holder.set("gear", [sword, null])
+	holder.set("stash", {"a": LabelSettings.new()})
+	_check(holder.call("kotlin_gear_summary") == gear_summary, "a plain Resource or a null entered the script containers: %s" % holder.call("kotlin_gear_summary"))
 	var packed := PackedScene.new()
 	_check(packed.pack(root) == OK and ResourceSaver.save(packed, "user://container_exports.tscn") == OK, "saving failed")
 	root.free()
@@ -192,6 +221,8 @@ func _ready() -> void:
 	_check(reloaded.call("kotlin_narrow_summary") == narrow_summary, "after reload Kotlin read the narrow containers as %s" % reloaded.call("kotlin_narrow_summary"))
 	_check(reloaded.get("members")[0] == again.get_node("A") and reloaded.get("anchors")["home"] == again.get_node("A"),
 		"the node elements did not resolve into the reloaded scene")
+	# Script resources are saved inline with their script, so the reloaded elements are KotlinItem instances again.
+	_check(reloaded.call("kotlin_gear_summary") == gear_summary, "after reload Kotlin read the script containers as %s" % reloaded.call("kotlin_gear_summary"))
 	var res_again: String = reloaded.call("kotlin_resource_summary")
 	# Built-in resources are saved inline in the scene (names included), so the reloaded copies read the same.
 	_check(res_again == res_summary, "after reload Kotlin read the resource containers as %s" % res_again)

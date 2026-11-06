@@ -43,6 +43,15 @@ class ContainerExports : Node2D() {
         return "cleared"
     }
 
+    // P5-94 (matrix 3.4) — script-class containers as exports: the `@GlobalClass` Resource `KotlinItem` as list and
+    // map elements (`24/17:KotlinItem`); each element arrives as the Kotlin script object itself.
+    @Export var gear: List<KotlinItem> = listOf()
+    @Export var stash: Map<String, KotlinItem?> = mapOf()
+
+    fun kotlin_gear_summary(): String =
+        "gear=" + gear.joinToString("+") { it.kotlin_describe() } +
+            " stash=" + stash.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value?.title ?: "-"}" }
+
     // Matrix 2.6 — the narrow numeric containers as exports (typed `Array[int]`/`Array[float]` and Dictionary forms).
     @Export var tallies: List<Int> = listOf()
     @Export var octets: List<Byte> = listOf()
