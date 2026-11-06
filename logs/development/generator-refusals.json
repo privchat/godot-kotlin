@@ -343,6 +343,16 @@
       "tmp_byte_default_out_of_range.kt"
     ]
   },
+  "unsigned-default-without-suffix": {
+    "file": "tmp_unsigned_default_without_suffix.kt",
+    "line": 8,
+    "phrase": "must be UInt literal in range",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_unsigned_default_without_suffix.kt"
+    ]
+  },
   "nullable-value-default": {
     "file": "tmp_nullable_value_default.kt",
     "line": 8,

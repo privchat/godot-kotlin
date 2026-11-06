@@ -161,6 +161,18 @@ class Loadout : Node2D() {
 
     fun kotlin_byte_negate(b: Byte): Byte = (-b).toByte()
 
+    // Matrix 2.6 (P5-86) — the unsigned integers: engine INT, range-checked, `u`-suffixed defaults.
+    @Export var mask: UInt = 7u
+    @Export var big: ULong = 5uL
+
+    fun kotlin_uint_add(a: UInt, b: UInt = 10u): UInt = a + b
+
+    fun kotlin_ubyte_next(b: UByte): UByte = (b.toInt() + 1).toUByte()
+
+    fun kotlin_ulong_half(x: ULong): ULong = x / 2u
+
+    fun kotlin_unsigned(): String = "mask=$mask big=$big"
+
     // Matrix 2.6 — narrow numeric container elements on the method channel.
     fun kotlin_int_list_sum(xs: List<Int>): Int = xs.sum()
 

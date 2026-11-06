@@ -598,6 +598,15 @@ internal class ScriptCallFrame(
 
     fun byteArg(index: Int): Byte? = longArg(index)?.takeIf { it >= Byte.MIN_VALUE.toLong() && it <= Byte.MAX_VALUE.toLong() }?.toByte()
 
+    /** Matrix 2.6 (P5-86) — unsigned parameters: a negative or too-large INT is refused, never wrapped. */
+    fun uintArg(index: Int): UInt? = longArg(index)?.takeIf { it in 0L..UInt.MAX_VALUE.toLong() }?.toUInt()
+
+    fun ushortArg(index: Int): UShort? = longArg(index)?.takeIf { it in 0L..UShort.MAX_VALUE.toLong() }?.toUShort()
+
+    fun ubyteArg(index: Int): UByte? = longArg(index)?.takeIf { it in 0L..UByte.MAX_VALUE.toLong() }?.toUByte()
+
+    fun ulongArg(index: Int): ULong? = longArg(index)?.takeIf { it >= 0L }?.toULong()
+
     /** P5-30 — a declared `Float`: [doubleArg]'s rule, narrowed to single precision as C#'s `float` is. */
     fun floatArg(index: Int): Float? = doubleArg(index)?.toFloat()
 
@@ -1311,6 +1320,22 @@ internal class ScriptCallFrame(
     fun returnShort(value: Short) = returnLong(value.toLong())
 
     fun returnByte(value: Byte) = returnLong(value.toLong())
+
+    fun returnUInt(value: UInt) = returnLong(value.toLong())
+
+    fun returnUShort(value: UShort) = returnLong(value.toLong())
+
+    fun returnUByte(value: UByte) = returnLong(value.toLong())
+
+    /** An engine INT is signed: a ULong above Long.MAX cannot be answered and fails the call rather than wrap. */
+    fun returnULong(value: ULong) {
+        if (value > Long.MAX_VALUE.toULong()) {
+            variantWriteNil(rReturn)
+            rError?.pointed?.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+            return
+        }
+        returnLong(value.toLong())
+    }
 
     fun returnLong(value: Long) {
         variantWriteInt(rReturn, value)

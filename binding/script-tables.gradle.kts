@@ -247,6 +247,12 @@ val engineTypes = mapOf(
     // the type's range is refused, never truncated).
     "Short" to EngineType("GDEXTENSION_VARIANT_TYPE_INT", null, "shortArg", "returnShort", true),
     "Byte" to EngineType("GDEXTENSION_VARIANT_TYPE_INT", null, "byteArg", "returnByte", true),
+    // Matrix 2.6 (P5-86) — the unsigned integers (C#'s `uint`/`ushort`/`byte`/`ulong`): engine INT, range-checked;
+    // `ULong` holds only what a signed 64-bit INT can carry (0…Long.MAX), never a wrapped negative.
+    "UInt" to EngineType("GDEXTENSION_VARIANT_TYPE_INT", null, "uintArg", "returnUInt", true),
+    "UShort" to EngineType("GDEXTENSION_VARIANT_TYPE_INT", null, "ushortArg", "returnUShort", true),
+    "UByte" to EngineType("GDEXTENSION_VARIANT_TYPE_INT", null, "ubyteArg", "returnUByte", true),
+    "ULong" to EngineType("GDEXTENSION_VARIANT_TYPE_INT", null, "ulongArg", "returnULong", true),
     "Double" to EngineType("GDEXTENSION_VARIANT_TYPE_FLOAT", "FloatValue", "doubleArg", "returnDouble", true),
     "Boolean" to EngineType("GDEXTENSION_VARIANT_TYPE_BOOL", "BoolValue", "boolArg", "returnBoolean", true),
     "String" to EngineType("GDEXTENSION_VARIANT_TYPE_STRING", "StringValue", "stringArg", "returnString", true),
@@ -748,18 +754,33 @@ fun isScriptEnum(type: String): Boolean = type in scriptEnumIndex
 fun narrowScalar(type: String): Boolean = type == "Float" || narrowInteger(type)
 
 /** `Int`/`Short`/`Byte` — an engine INT checked against the type's range on the way in. */
-fun narrowInteger(type: String): Boolean = type == "Int" || type == "Short" || type == "Byte"
+fun narrowInteger(type: String): Boolean = type == "Int" || type == "Short" || type == "Byte" || isUnsignedInteger(type)
+
+/** Matrix 2.6 (P5-86) — Kotlin's unsigned integers. */
+fun isUnsignedInteger(type: String): Boolean = type == "UInt" || type == "UShort" || type == "UByte" || type == "ULong"
+
+/** The bounds a narrow integer write checks, as Kotlin source (`ULong` stops at Long.MAX: an engine INT is signed). */
+fun narrowBounds(type: String): Pair<String, String> =
+    if (type == "ULong") "0L" to "Long.MAX_VALUE" else "$type.MIN_VALUE.toLong()" to "$type.MAX_VALUE.toLong()"
 
 /** The inclusive range a narrow integer type holds. */
 fun narrowIntegerRange(type: String): LongRange = when (type) {
     "Short" -> Short.MIN_VALUE.toLong()..Short.MAX_VALUE.toLong()
     "Byte" -> Byte.MIN_VALUE.toLong()..Byte.MAX_VALUE.toLong()
+    "UInt" -> 0L..UInt.MAX_VALUE.toLong()
+    "UShort" -> 0L..UShort.MAX_VALUE.toLong()
+    "UByte" -> 0L..UByte.MAX_VALUE.toLong()
+    "ULong" -> 0L..Long.MAX_VALUE
     else -> Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()
 }
 
 /** A narrow integer literal: an `Int` literal whose value fits [type] (Kotlin itself refuses `val b: Byte = 300`). */
 fun fitsNarrowInteger(spelled: String, type: String): Boolean =
-    isIntLiteral(spelled) && spelled.replace("_", "").toLongOrNull()?.let { it in narrowIntegerRange(type) } == true
+    if (isUnsignedInteger(type)) {
+        // Kotlin needs the suffix for an unsigned literal (`b: UInt = 100u`), so the table does too.
+        Regex("(0|[1-9][0-9_]*)[uU][lL]?").matches(spelled) &&
+            spelled.replace("_", "").trimEnd('l', 'L').dropLast(1).toLongOrNull()?.let { it in narrowIntegerRange(type) } == true
+    } else isIntLiteral(spelled) && spelled.replace("_", "").toLongOrNull()?.let { it in narrowIntegerRange(type) } == true
 
 /** Kotlin's `Int` literal: an integer without the `L` suffix. */
 fun isIntLiteral(spelled: String): Boolean = Regex("-?(0|[1-9][0-9_]*)").matches(spelled)
@@ -3095,6 +3116,10 @@ val debugFieldConversions = mapOf(
     "Byte" to "IntValue(%s.toLong())",
     "Double" to "FloatValue(%s)",
     "Float" to "FloatValue(%s.toDouble())",
+    "UInt" to "IntValue(%s.toLong())",
+    "UShort" to "IntValue(%s.toLong())",
+    "UByte" to "IntValue(%s.toLong())",
+    "ULong" to "IntValue(%s.toLong())",
     "Boolean" to "BoolValue(%s)",
     "String" to "StringValue(%s)",
 )
@@ -3130,6 +3155,8 @@ fun readDebugField(c: Cursor): DebugField? {
                 val text = literal.text.lowercase()
                 when {
                     text.startsWith("0x") || text.startsWith("0b") -> if (text.endsWith("l")) "Long" else "Int"
+                    text.endsWith("ul") -> "ULong"
+                    text.endsWith("u") -> "UInt"
                     text.endsWith("l") -> "Long"
                     text.endsWith("f") -> "Float"
                     text.contains('.') || text.contains('e') -> "Double"
@@ -3668,6 +3695,12 @@ fun scanNumber(text: String, from: Int): Int {
             else -> return index
         }
         while (index < text.length && (text[index].isDigit() || text[index] == '_')) index++
+    }
+    // Matrix 2.6 (P5-86) — the unsigned suffix (`3u`, `3uL`) is part of the literal, as Kotlin lexes it.
+    if (index < text.length && (text[index] == 'u' || text[index] == 'U')) {
+        index++
+        if (index < text.length && (text[index] == 'L' || text[index] == 'l')) index++
+        return index
     }
     if (index < text.length && (text[index] == 'L' || text[index] == 'l' || text[index] == 'f' || text[index] == 'F')) index++
     return index
@@ -5920,7 +5953,7 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
         // P5-30 — an INT outside Int's range is refused (the field keeps its value); a FLOAT is narrowed.
         narrowInteger(property.type) -> listOf(
             "    val raw = (value as? IntValue)?.value ?: return false",
-            "    if (raw < ${property.type}.MIN_VALUE.toLong() || raw > ${property.type}.MAX_VALUE.toLong()) return false",
+            "    if (raw < ${narrowBounds(property.type).first} || raw > ${narrowBounds(property.type).second}) return false",
             "    $field = raw.to${property.type}()",
             "    return true",
         )
@@ -6034,7 +6067,7 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
 /** The range guard a narrow integer container write needs (none for `Float`, which narrows). */
 fun narrowCheck(element: String, values: String): Array<String> =
     if (narrowInteger(element)) arrayOf(
-        "    if ($values.any { it < $element.MIN_VALUE.toLong() || it > $element.MAX_VALUE.toLong() }) return false",
+        "    if ($values.any { it < ${narrowBounds(element).first} || it > ${narrowBounds(element).second} }) return false",
     ) else emptyArray()
 
 /**

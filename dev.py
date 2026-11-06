@@ -496,6 +496,10 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
                        r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_short_map_bump': Cannot convert argument 1 from Dictionary to Dictionary",
                        # Matrix 2.6 — a non-null value for `Int?` still has to fit Int.
                        r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_maybe_int': Cannot convert argument 1 from int to int",
+                       # Matrix 2.6 (P5-86) — group H hands unsigned parameters a negative or too-large INT.
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_uint_add': Cannot convert argument 1 from int to int",
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_ubyte_next': Cannot convert argument 1 from int to int",
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_ulong_half': Cannot convert argument 1 from int to int",
                        # Matrix 1.13 — group H hands a GodotSignal parameter a Callable.
                        r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_signal_info': Cannot convert argument 1 from Callable to Signal"],
         "phase1b": [r"Cannot get class 'NativeNode2D'", r"Class 'NativeNode2D' can only be instantiated by editor", r"Class type: 'NativeNode2D' is not instantiable"],
@@ -1197,6 +1201,12 @@ CASE_REFUSALS = [
      "    @Export var flags: Byte = 300\n"
      "}\n",
      "exported default `300` for `flags` must be Byte literal in range"),
+    # Matrix 2.6 (P5-86) — an unsigned default needs Kotlin's `u` suffix; a bare literal is refused at the declaration.
+    ("unsigned-default-without-suffix",
+     "class TmpUnsignedDefault : GodotScript() {\n"
+     "    @Export var mask: UInt = 7\n"
+     "}\n",
+     "must be UInt literal in range"),
     # Matrix 2.6 — a nullable value parameter may default only to `null` (an omitted argument is Kotlin's null).
     ("nullable-value-default",
      "class TmpNullableValueDefault : GodotScript() {\n"
@@ -4474,7 +4484,7 @@ RELEASE_ERROR_LINES = {
     "game_probe": 0,
     "scene_change_probe": 0,
     # P3-2c: the deliberate wrong-class `callv` in case B (Object::callv's ERR_FAIL_V_MSG, core/object/object.cpp).
-    "base_probe": 15,
+    "base_probe": 18,
     "thread_signal_probe": 0,
     "lifecycle_probe": 0,
     "container_export_probe": 0,

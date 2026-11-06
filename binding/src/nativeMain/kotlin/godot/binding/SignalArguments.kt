@@ -163,6 +163,11 @@ internal fun signalArgument(value: Any?): SArg? = when (value) {
     is Short -> SArg.Number(value.toLong())
     is Byte -> SArg.Number(value.toLong())
     is Float -> SArg.Decimal(value.toDouble())
+    // P5-86 — unsigned values; a ULong above Long.MAX has no INT spelling and is refused like any unwritable value.
+    is UInt -> SArg.Number(value.toLong())
+    is UShort -> SArg.Number(value.toLong())
+    is UByte -> SArg.Number(value.toLong())
+    is ULong -> if (value <= Long.MAX_VALUE.toULong()) SArg.Number(value.toLong()) else null
     is Boolean -> SArg.Flag(value)
     is String -> SArg.Text(value)
     is godot.scripting.NodePath -> SArg.Path(value.path)

@@ -572,6 +572,27 @@ func _group_script_enums() -> void:
 	_check(dynamic.get("real") == 3, "H", "the declared export stopped working beside _get/_set: %s" % str(dynamic.get("real")))
 	_check(dynamic.get("kotlin_bag") is Callable, "H", "a method name no longer answers its handle before _get")
 	dynamic.queue_free()
+	# Matrix 2.6 (P5-86) — UInt/UByte/ULong: INT metadata, defaults, bounds on writes and calls, a default argument.
+	_check(_prop(loadout, "mask").get("type") == TYPE_INT and loadout.get("mask") == 7 and loadout.get("big") == 5, "H",
+		"unsigned exports read %s / %s" % [str(loadout.get("mask")), str(loadout.get("big"))])
+	loadout.set("mask", 4294967295)
+	loadout.set("mask", -1)
+	loadout.set("mask", 4294967296)
+	loadout.set("big", 9000000000000000000)
+	loadout.set("big", -5)
+	_check(loadout.call("kotlin_unsigned") == "mask=4294967295 big=9000000000000000000", "H", "unsigned bounds left %s" % loadout.call("kotlin_unsigned"))
+	_check(loadout.call("kotlin_uint_add", 5) == 15 and loadout.call("kotlin_uint_add", 5, 6) == 11, "H",
+		"kotlin_uint_add answered %s / %s" % [loadout.call("kotlin_uint_add", 5), loadout.call("kotlin_uint_add", 5, 6)])
+	var uint_refused = loadout.callv("kotlin_uint_add", [-1])
+	var ubyte_refused = loadout.callv("kotlin_ubyte_next", [256])
+	var ulong_refused = loadout.callv("kotlin_ulong_half", [-2])
+	_check(uint_refused == null and ubyte_refused == null and ulong_refused == null, "H",
+		"a negative or too-large INT reached an unsigned parameter: %s / %s / %s" % [str(uint_refused), str(ubyte_refused), str(ulong_refused)])
+	_check(loadout.call("kotlin_ubyte_next", 255) == 0 and loadout.call("kotlin_ulong_half", 9000000000000000000) == 4500000000000000000, "H",
+		"unsigned arithmetic answered %s / %s" % [loadout.call("kotlin_ubyte_next", 255), loadout.call("kotlin_ulong_half", 9000000000000000000)])
+	for entry in loadout.get_method_list():
+		if entry["name"] == "kotlin_uint_add":
+			_check(entry["default_args"] == [10] and entry["args"][0]["type"] == TYPE_INT, "H", "kotlin_uint_add metadata %s" % str(entry))
 	# P5-32 — nullable signal arguments: the published types, and both a full and an all-null emission.
 	var heard := []
 	loadout.connect("found", func(target, count): heard.append([target, count]))
