@@ -256,6 +256,12 @@ tasks.register<Copy>("deployScriptSources") {
                 throw org.gradle.api.GradleException("could not remove the stale script copy ${leftover.name}")
             }
             logger.lifecycle("deployScriptSources: removed stale ${leftover.name} (no longer in src/scripts/kotlin)")
+            // P5-165 — since the editor lists `.kt` files it gives each one a `.uid` sidecar, as it does a `.gd`; a
+            // removed script takes its sidecar with it, so no UID of a script that is gone stays in the project.
+            val sidecar = File(deployedDir, leftover.name + ".uid")
+            if (sidecar.exists() && !sidecar.delete()) {
+                throw org.gradle.api.GradleException("could not remove the stale sidecar ${sidecar.name}")
+            }
         }
     }
 }

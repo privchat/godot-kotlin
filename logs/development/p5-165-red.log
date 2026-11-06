@@ -1,0 +1,6 @@
+P5-165 red: at 9a2e242a the Kotlin resource loader and language did not answer `_get_recognized_extensions`.
+Measured with the locked engine (`-s` script in test-project):
+EXT all_has_kt=false script_has_kt=false kotlin_script_has_kt=false exists=true
+and in the real editor (P5-164's tool-script surface, compared with the editor's own listing):
+EDITOR_TOOL_SURFACE=… files=1:kt_format_loader.gd …   — EditorFileSystem listed no `.kt` under res://scripts/ (the FileSystem dock showed none).
+After: EXT all_has_kt=true script_has_kt=true kotlin_script_has_kt=true exists=true; files=63 (every .kt listed; probe asserts tool_store.kt and player.kt).

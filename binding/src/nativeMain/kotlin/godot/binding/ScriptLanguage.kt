@@ -126,6 +126,9 @@ internal object KotlinLanguage {
                 // completion / no lookup" as ERR_UNAVAILABLE in the shape the engine reads, and the code itself back
                 // from auto-indent (an empty answer would replace the author's text).
                 NativeVirtual("_get_reserved_words", staticCFunction(::gdVirtualReservedWords)),
+                // P5-165 — the language's file extension, which the engine collects from every language (with the
+                // loaders') when it decides which files are scripts.
+                NativeVirtual("_get_recognized_extensions", staticCFunction(::gdVirtualRecognizedExtensions)),
                 NativeVirtual("_get_comment_delimiters", staticCFunction(::gdVirtualCommentDelimiters)),
                 NativeVirtual("_get_doc_comment_delimiters", staticCFunction(::gdVirtualDocCommentDelimiters)),
                 NativeVirtual("_get_string_delimiters", staticCFunction(::gdVirtualStringDelimiters)),
@@ -924,6 +927,9 @@ internal fun writePackedStrings(slot: GDExtensionTypePtr?, items: List<String>) 
         packed.destroy()
     }
 }
+
+private fun gdVirtualRecognizedExtensions(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) =
+    writePackedStrings(rRet, listOf(KotlinFormatLoaderType.SCRIPT_EXTENSION))
 
 private fun gdVirtualReservedWords(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) =
     writePackedStrings(rRet, kotlinReservedWords)

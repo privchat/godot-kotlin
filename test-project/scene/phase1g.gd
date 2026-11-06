@@ -38,12 +38,12 @@ func _ready() -> void:
 	_check(_value(state0, "created=") == 1.0, "G-a", "_create_instance_func did not run once: %s" % state0)
 
 	# G-b: register it with the engine's loader list and read the same path back as a Script resource.
-	# The recognized-extension list is the measured consequence of leaving `_get_recognized_extensions`
-	# unanswered: `kt` must NOT appear there, while `_recognize_path` still makes the path loadable.
+	# P5-165 — `_get_recognized_extensions` is answered now (it was left unanswered at first, and that kept every `.kt`
+	# out of the editor's filesystem), so `kt` must appear in the recognized list for the Script hint.
 	ResourceLoader.add_resource_format_loader(loader)
 	var recognized = ResourceLoader.get_recognized_extensions_for_type("Script")
 	print("PHASE1G_RECOGNIZED=", ",".join(recognized))
-	_check(not recognized.has("kt"), "G-b", "an unanswered _get_recognized_extensions listed kt")
+	_check(recognized.has("kt"), "G-b", "_get_recognized_extensions did not list kt: %s" % ",".join(recognized))
 	_check(ResourceLoader.exists(KT_PATH), "G-b", "exists() false with the Kotlin loader registered (FileAccess fallback did not serve it)")
 	print("PHASE1G_TYPE=", str(ResourceLoader.get_resource_type(KT_PATH)))
 	_check(ResourceLoader.get_resource_type(KT_PATH) == "KotlinScript", "G-b", "_get_resource_type did not answer KotlinScript (P1-8: the concrete type, as GDScript reports GDScript)")

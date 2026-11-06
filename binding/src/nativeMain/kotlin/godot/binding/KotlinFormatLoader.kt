@@ -22,11 +22,10 @@ import kotlinx.cinterop.*
  * call order there is what this table implements: `_handles_type`, `_get_recognized_extensions`,
  * `_recognize_path`, `_exists`, `_get_resource_type`, `_recognize_path`, `_load`.
  *
- * One deliberate absence, a measurement rather than an oversight:
- *  * `_get_recognized_extensions` is not answered. 4.8 exports no `packed_string_array` new/append/resize
- *    proc, so an extension cannot return a non-empty `PackedStringArray` (§6.4's third-class candidate).
- *    `ResourceFormatLoader::recognize_path` returns as soon as `_recognize_path` answers
- *    (resource_loader.cpp:64-67), so the extension never reaches that gap.
+ * `_get_recognized_extensions` was left unanswered here at first, on the reasoning that 4.8 exports no
+ * `packed_string_array` new/append proc. P2-7 later built Packed arrays through the engine's own constructor
+ * (`writePackedStrings`), and P5-165 measured what the absence cost: `get_recognized_extensions_for_type("")` had no
+ * `kt`, so the editor's filesystem listed no `.kt` file at all. It is answered now.
  *
  * `_exists` **is** answered, and the answer is the registry — see [gdVirtualLoaderExists]. The engine default is
  * `FileAccess::exists(p_path)` (resource_loader.cpp:147-153), which is the same question as "is the source in the
@@ -327,6 +326,10 @@ private fun loaderVirtuals(): List<NativeVirtual> = listOf(
     NativeVirtual("_exists", staticCFunction(::gdVirtualLoaderExists)),
     NativeVirtual("_get_resource_type", staticCFunction(::gdVirtualLoaderGetResourceType)),
     NativeVirtual("_load", staticCFunction(::gdVirtualLoaderLoad)),
+    // P5-165 — `kt`, for every type hint the loader handles (and the empty hint): what
+    // `ResourceLoader.get_recognized_extensions_for_type` answers, and what the editor's filesystem scan reads to
+    // decide which files it lists. Without it the FileSystem dock and EditorFileSystem skipped every `.kt`.
+    NativeVirtual("_get_recognized_extensions", staticCFunction(::gdVirtualLoaderRecognizedExtensions)),
 )
 
 private fun loaderCreate(
@@ -390,6 +393,15 @@ private fun gdVirtualLoaderRecognizePath(
 }
 
 /** `bool _handles_type(StringName type) const` — the type the driver hints with, not a path. */
+private fun gdVirtualLoaderRecognizedExtensions(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    KotlinFormatLoaderType.count("recognized_extensions")
+    writePackedStrings(rRet, listOf(KotlinFormatLoaderType.SCRIPT_EXTENSION))
+}
+
 private fun gdVirtualLoaderHandlesType(
     instance: GDExtensionClassInstancePtr?,
     args: CPointer<GDExtensionConstTypePtrVar>?,

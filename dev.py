@@ -3899,7 +3899,7 @@ def verify_editor_loop():
     scene = PROJECT / "scene/editor_loop.tscn"
     marker = LOGS / "editor-loop-phase.txt"
     b_result = LOGS / "editor-loop-b.txt"
-    for stale in (marker, b_result, probe_source, SCRIPT_COPIES / probe_source.name, scene, Path(str(scene) + ".uid")):
+    for stale in (marker, b_result, probe_source, SCRIPT_COPIES / probe_source.name, SCRIPT_COPIES / (probe_source.name + ".uid"), scene, Path(str(scene) + ".uid")):
         if stale.exists():
             stale.unlink()
     # A known baseline: the deployed library must not already carry the script this run adds.
@@ -3923,7 +3923,7 @@ def verify_editor_loop():
         output += b_result.read_text()
         (LOGS / "editor-loop.log").write_text((LOGS / "editor-loop.log").read_text() + "\n# editor B\n" + b_result.read_text())
     finally:
-        for stale in (probe_source, SCRIPT_COPIES / probe_source.name, scene, Path(str(scene) + ".uid"), marker):
+        for stale in (probe_source, SCRIPT_COPIES / probe_source.name, SCRIPT_COPIES / (probe_source.name + ".uid"), scene, Path(str(scene) + ".uid"), marker):
             if stale.exists():
                 stale.unlink()
         build()
@@ -4031,7 +4031,8 @@ def verify_editor_new_script():
     """Matrix 3.1: a `.kt` created through the editor's "New Script" dialog, then built (probe `_new_script`)."""
     source = SCRIPT_SOURCES / "tmp_new_hero.kt"
     shot = LOGS / "editor-new-script.png"
-    for stale in (source, SCRIPT_COPIES / source.name, shot):
+    # P5-165 — the editor gives a listed `.kt` a `.uid` sidecar; a temporary script's goes with it.
+    for stale in (source, SCRIPT_COPIES / source.name, SCRIPT_COPIES / (source.name + ".uid"), shot):
         if stale.exists():
             stale.unlink()
     env = os.environ.copy()
@@ -4042,7 +4043,7 @@ def verify_editor_new_script():
         output = execute([str(ENGINE), "--editor", "--single-window", "--path", str(PROJECT), "--quit-after", "400000"],
                          "editor-new-script", env=env, timeout=1200)
     finally:
-        for stale in (source, SCRIPT_COPIES / source.name):
+        for stale in (source, SCRIPT_COPIES / source.name, SCRIPT_COPIES / (source.name + ".uid")):
             if stale.exists():
                 stale.unlink()
         build()
