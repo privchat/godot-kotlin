@@ -7,12 +7,20 @@
 verifyEngineApi: 42 hand-written method hashes match the pinned 4.8-beta2 dump
 
 > Task :generateEngineApi UP-TO-DATE
-> Task :generateScriptTables UP-TO-DATE
+
+> Task :generateScriptTables
+generateScriptTables: 48 source file(s) → ApiStore(38 methods, 0 properties), ArityBase(5 methods, 1 properties), ArityChild(8 methods, 2 properties, inherits ArityBase), ArityStore(24 methods, 1 properties), ArrayStore(18 methods, 1 properties), BindStore(16 methods, 0 properties), BoundaryStore(22 methods, 1 properties), BreakStore(5 methods, 2 properties), CallableStore(34 methods, 7 properties), ChainBase(6 methods, 5 properties), ChainChild(9 methods, 7 properties, inherits ChainMiddle → ChainBase), ChainMiddle(8 methods, 6 properties, inherits ChainBase), ClosureStore(10 methods, 1 properties), ContainerExports(14 methods, 25 properties), ControlVirtuals(10 methods, 0 properties), DebugStore(4 methods, 5 properties), DefectProbeStore(12 methods, 0 properties), DynamicStore(4 methods, 1 properties), Enemy(8 methods, 2 properties), ExportHolder(54 methods, 13 properties), FaultProbe(3 methods, 1 properties), GenericStore(4 methods, 1 properties), HeroBody(4 methods, 1 properties), HudPanel(9 methods, 2 properties), KotlinItem(2 methods, 3 properties), LeakStore(8 methods, 1 properties), LevelStore(12 methods, 0 properties), LifecycleStore(7 methods, 0 properties), Loadout(77 methods, 29 properties), MathStore(33 methods, 17 properties), MemberStore(8 methods, 1 properties), MemberStoreB(2 methods, 0 properties), ObjectListStore(19 methods, 1 properties), Player(37 methods, 4 properties), QueryStore(13 methods, 0 properties), RefStore(13 methods, 1 properties), RpcStore(3 methods, 0 properties), Runner(3 methods, 1 properties), Runner3D(3 methods, 0 properties), SignalArgsStore(25 methods, 1 properties), SignalStore(9 methods, 1 properties), Spinner3D(3 methods, 1 properties), StressStore(7 methods, 1 properties), Switcher(3 methods, 1 properties), SyntaxStore(8 methods, 6 properties), ThreadRefStore(7 methods, 1 properties), ToolStore(9 methods, 1 properties)
+generateScriptTables: 5 source file(s) carry 20 ownership accessor(s) and 7 carry 32 owning-container factory call(s) in godotScriptSources/
 
 > Task :verifyNativeOnly
 verifyNativeOnly: 418 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM
 
-> Task :compileKotlinMacosArm64 UP-TO-DATE
+> Task :compileKotlinMacosArm64
+w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/callablestore-script.generated.kt:470:120 Cast is redundant.
+w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/callablestore-script.generated.kt:491:114 Cast is redundant.
+w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/callablestore-script.generated.kt:503:12 Cast is redundant.
+w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinScriptMethods.kt:991:98 Redundant call of conversion method.
+
 > Task :validateLocalSwiftPMDependencies
 > Task :computeLocalPackageDependencyInputFiles UP-TO-DATE
 > Task :fingerprintSyntheticPackage UP-TO-DATE
@@ -25,11 +33,1884 @@ verifyNativeOnly: 418 Kotlin file(s) clean; targets androidNativeArm64:native,io
 > Task :fingerprintXcodebuildMacosx UP-TO-DATE
 > Task :dumpXcodebuildArgsMacosx SKIPPED
 > Task :convertSyntheticImportProjectIntoDefFileMacosx UP-TO-DATE
-> Task :linkDebugSharedMacosArm64 UP-TO-DATE
-> Task :deployScriptSources UP-TO-DATE
-> Task :deployDebugMacos UP-TO-DATE
 
-BUILD SUCCESSFUL in 2s
-17 actionable tasks: 4 executed, 13 up-to-date
+> Task :linkDebugSharedMacosArm64
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:101745:15: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 101745 |               .WALK = {
+        |               ^~~~~~~~~
+ 101746 |                 /* enum entry getter WALK = */  _konan_function_847_impl,
+        |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 101747 |               },
+        |               ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:101751:38: note: first non-designated initializer is here
+ 101751 |               /* Type for Gait = */  _konan_function_846_type,
+        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:101744:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 101744 |             .Gait = {
+        |             ^~~~~~~~~
+ 101745 |               .WALK = {
+        |               ~~~~~~~~~
+ 101746 |                 /* enum entry getter WALK = */  _konan_function_847_impl,
+        |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 101747 |               },
+        |               ~~
+ 101748 |               .RUN = {
+        |               ~~~~~~~~
+ 101749 |                 /* enum entry getter RUN = */  _konan_function_848_impl,
+        |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 101750 |               },
+        |               ~~
+ 101751 |               /* Type for Gait = */  _konan_function_846_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 101752 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:101753:39: note: first non-designated initializer is here
+ 101753 |             /* Type for Loadout = */  _konan_function_701_type,
+        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:101900:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 101900 |             .IDLE = {
+        |             ^~~~~~~~~
+ 101901 |               /* enum entry getter IDLE = */  _konan_function_850_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 101902 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:101909:38: note: first non-designated initializer is here
+ 101909 |             /* Type for Stance = */  _konan_function_849_type,
+        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:101912:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 101912 |             .BRONZE = {
+        |             ^~~~~~~~~~~
+ 101913 |               /* enum entry getter BRONZE = */  _konan_function_856_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 101914 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:101921:37: note: first non-designated initializer is here
+ 101921 |             /* Type for Grade = */  _konan_function_853_type,
+        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:100987:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 100987 |           .ApiStore = {
+        |           ^~~~~~~~~~~~~
+ 100988 |             /* Type for ApiStore = */  _konan_function_1_type,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 100989 |             /* <init> = */ _konan_function_2_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 100990 |             /* <get-resourceHeld> = */ _konan_function_3_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 100991 |             /* <set-resourceHeld> = */ _konan_function_4_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 100992 |             /* api_classes = */ _konan_function_5_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 100993 |             /* api_control = */ _konan_function_6_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 100994 |             /* api_dead_object = */ _konan_function_7_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 100995 |             /* api_duplicate = */ _konan_function_8_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 100996 |             /* api_duplicate_later = */ _konan_function_9_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 100997 |             /* api_duplicate_release = */ _konan_function_10_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 100998 |             /* api_enum_constants = */ _konan_function_11_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 100999 |             /* api_enums = */ _konan_function_12_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 101000 |             /* api_flags = */ _konan_function_13_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 101001 |             /* api_foreign_enums = */ _konan_function_14_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 101002 |             /* api_label = */ _konan_function_15_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102445:29: note: first non-designated initializer is here
+ 102445 |           /* syntaxTag = */ _konan_function_0_impl,
+        |                             ^~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102554:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 102554 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 102555 |               /* Type for Companion = */  _konan_function_1845_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102556 |               /* Instance for Companion = */ _konan_function_1845_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102557 |               /* wrap = */ _konan_function_1846_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102558 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102559:48: note: first non-designated initializer is here
+ 102559 |             /* Type for AnimatedSprite2D = */  _konan_function_1816_type,
+        |                                                ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102590:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 102590 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 102591 |               /* Type for Companion = */  _konan_function_1884_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102592 |               /* Instance for Companion = */ _konan_function_1884_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102593 |               /* wrap = */ _konan_function_1885_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102594 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102595:46: note: first non-designated initializer is here
+ 102595 |             /* Type for AnimationMixer = */  _konan_function_1847_type,
+        |                                              ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102634:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 102634 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 102635 |               /* Type for Companion = */  _konan_function_1902_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102636 |               /* Instance for Companion = */ _konan_function_1902_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102637 |               /* wrap = */ _konan_function_1903_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102638 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102639:65: note: first non-designated initializer is here
+ 102639 |             /* Type for AnimationNodeStateMachinePlayback = */  _konan_function_1886_type,
+        |                                                                 ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102657:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 102657 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 102658 |               /* Type for Companion = */  _konan_function_1962_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102659 |               /* Instance for Companion = */ _konan_function_1962_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102660 |               /* wrap = */ _konan_function_1963_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102661 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102662:47: note: first non-designated initializer is here
+ 102662 |             /* Type for AnimationPlayer = */  _konan_function_1904_type,
+        |                                               ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102722:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 102722 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 102723 |               /* Type for Companion = */  _konan_function_1972_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102724 |               /* Instance for Companion = */ _konan_function_1972_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102725 |               /* wrap = */ _konan_function_1973_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102726 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102727:45: note: first non-designated initializer is here
+ 102727 |             /* Type for AnimationTree = */  _konan_function_1964_type,
+        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102748:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 102748 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 102749 |               /* Type for Companion = */  _konan_function_2020_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102750 |               /* Instance for Companion = */ _konan_function_2020_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102751 |               /* wrap = */ _konan_function_2021_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102752 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102753:38: note: first non-designated initializer is here
+ 102753 |             /* Type for Area2D = */  _konan_function_1982_type,
+        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102793:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 102793 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 102794 |               /* Type for Companion = */  _konan_function_2074_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102795 |               /* Instance for Companion = */ _konan_function_2074_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102796 |               /* wrap = */ _konan_function_2075_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102797 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102798:38: note: first non-designated initializer is here
+ 102798 |             /* Type for Area3D = */  _konan_function_2022_type,
+        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102908:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 102908 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 102909 |               /* Type for Companion = */  _konan_function_2135_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102910 |               /* Instance for Companion = */ _konan_function_2135_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102911 |               /* wrap = */ _konan_function_2136_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102912 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102913:43: note: first non-designated initializer is here
+ 102913 |             /* Type for AudioStream = */  _konan_function_2129_type,
+        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102921:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 102921 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 102922 |               /* Type for Companion = */  _konan_function_2166_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102923 |               /* Instance for Companion = */ _konan_function_2166_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102924 |               /* wrap = */ _konan_function_2167_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102925 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102926:49: note: first non-designated initializer is here
+ 102926 |             /* Type for AudioStreamPlayer = */  _konan_function_2137_type,
+        |                                                 ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102957:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 102957 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 102958 |               /* Type for Companion = */  _konan_function_2190_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102959 |               /* Instance for Companion = */ _konan_function_2190_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102960 |               /* wrap = */ _konan_function_2191_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102961 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102962:42: note: first non-designated initializer is here
+ 102962 |             /* Type for BaseButton = */  _konan_function_2168_type,
+        |                                          ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102986:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 102986 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 102987 |               /* Type for Companion = */  _konan_function_2201_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102988 |               /* Instance for Companion = */ _konan_function_2201_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102989 |               /* wrap = */ _konan_function_2202_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102990 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102991:44: note: first non-designated initializer is here
+ 102991 |             /* Type for BoxContainer = */  _konan_function_2192_type,
+        |                                            ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103002:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 103002 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 103003 |               /* Type for Companion = */  _konan_function_2213_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103004 |               /* Instance for Companion = */ _konan_function_2213_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103005 |               /* wrap = */ _konan_function_2214_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103006 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103007:39: note: first non-designated initializer is here
+ 103007 |             /* Type for BoxMesh = */  _konan_function_2203_type,
+        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103019:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 103019 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 103020 |               /* Type for Companion = */  _konan_function_2219_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103021 |               /* Instance for Companion = */ _konan_function_2219_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103022 |               /* wrap = */ _konan_function_2220_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103023 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103024:42: note: first non-designated initializer is here
+ 103024 |             /* Type for BoxShape3D = */  _konan_function_2215_type,
+        |                                          ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103030:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 103030 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 103031 |               /* Type for Companion = */  _konan_function_2249_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103032 |               /* Instance for Companion = */ _konan_function_2249_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103033 |               /* wrap = */ _konan_function_2250_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103034 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103035:38: note: first non-designated initializer is here
+ 103035 |             /* Type for Button = */  _konan_function_2221_type,
+        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103065:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 103065 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 103066 |               /* Type for Companion = */  _konan_function_2305_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103067 |               /* Instance for Companion = */ _konan_function_2305_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103068 |               /* wrap = */ _konan_function_2306_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103069 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103070:40: note: first non-designated initializer is here
+ 103070 |             /* Type for Camera2D = */  _konan_function_2251_type,
+        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103126:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 103126 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 103127 |               /* Type for Companion = */  _konan_function_2352_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103128 |               /* Instance for Companion = */ _konan_function_2352_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103129 |               /* wrap = */ _konan_function_2353_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103130 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103131:40: note: first non-designated initializer is here
+ 103131 |             /* Type for Camera3D = */  _konan_function_2307_type,
+        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103186:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 103186 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 103187 |               /* Type for Companion = */  _konan_function_2453_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103188 |               /* Instance for Companion = */ _konan_function_2453_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103189 |               /* wrap = */ _konan_function_2454_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103190 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103191:42: note: first non-designated initializer is here
+ 103191 |             /* Type for CanvasItem = */  _konan_function_2359_type,
+        |                                          ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103287:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 103287 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 103288 |               /* Type for Companion = */  _konan_function_2479_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103289 |               /* Instance for Companion = */ _konan_function_2479_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103290 |               /* wrap = */ _konan_function_2480_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103291 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103292:43: note: first non-designated initializer is here
+ 103292 |             /* Type for CanvasLayer = */  _konan_function_2455_type,
+        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103318:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 103318 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 103319 |               /* Type for Companion = */  _konan_function_2531_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103320 |               /* Instance for Companion = */ _konan_function_2531_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103321 |               /* wrap = */ _konan_function_2532_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103322 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103323:47: note: first non-designated initializer is here
+ 103323 |             /* Type for CharacterBody2D = */  _konan_function_2481_type,
+        |                                               ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103375:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 103375 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 103376 |               /* Type for Companion = */  _konan_function_2582_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103377 |               /* Instance for Companion = */ _konan_function_2582_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103378 |               /* wrap = */ _konan_function_2583_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103379 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103380:47: note: first non-designated initializer is here
+ 103380 |             /* Type for CharacterBody3D = */  _konan_function_2533_type,
+        |                                               ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103431:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 103431 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 103432 |               /* Type for Companion = */  _konan_function_2586_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103433 |               /* Instance for Companion = */ _konan_function_2586_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103434 |               /* wrap = */ _konan_function_2587_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103435 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103436:40: note: first non-designated initializer is here
+ 103436 |             /* Type for CheckBox = */  _konan_function_2584_type,
+        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103440:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 103440 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 103441 |               /* Type for Companion = */  _konan_function_2592_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103442 |               /* Instance for Companion = */ _konan_function_2592_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103443 |               /* wrap = */ _konan_function_2593_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103444 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103445:45: note: first non-designated initializer is here
+ 103445 |             /* Type for CircleShape2D = */  _konan_function_2588_type,
+        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103485:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 103485 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 103486 |               /* Type for Companion = */  _konan_function_2662_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103487 |               /* Instance for Companion = */ _konan_function_2662_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103488 |               /* wrap = */ _konan_function_2663_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103489 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103490:49: note: first non-designated initializer is here
+ 103490 |             /* Type for CollisionObject2D = */  _konan_function_2625_type,
+        |                                                 ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103529:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 103529 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 103530 |               /* Type for Companion = */  _konan_function_2697_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103531 |               /* Instance for Companion = */ _konan_function_2697_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103532 |               /* wrap = */ _konan_function_2698_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103533 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103534:49: note: first non-designated initializer is here
+ 103534 |             /* Type for CollisionObject3D = */  _konan_function_2664_type,
+        |                                                 ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103569:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 103569 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 103570 |               /* Type for Companion = */  _konan_function_2713_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103571 |               /* Instance for Companion = */ _konan_function_2713_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103572 |               /* wrap = */ _konan_function_2714_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103573 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103574:48: note: first non-designated initializer is here
+ 103574 |             /* Type for CollisionShape2D = */  _konan_function_2699_type,
+        |                                                ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103590:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 103590 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 103591 |               /* Type for Companion = */  _konan_function_2727_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103592 |               /* Instance for Companion = */ _konan_function_2727_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103593 |               /* wrap = */ _konan_function_2728_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103594 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103595:48: note: first non-designated initializer is here
+ 103595 |             /* Type for CollisionShape3D = */  _konan_function_2715_type,
+        |                                                ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103609:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 103609 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 103610 |               /* Type for Companion = */  _konan_function_2733_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103611 |               /* Instance for Companion = */ _konan_function_2733_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103612 |               /* wrap = */ _konan_function_2734_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103613 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103614:41: note: first non-designated initializer is here
+ 103614 |             /* Type for ColorRect = */  _konan_function_2729_type,
+        |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103620:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 103620 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 103621 |               /* Type for Companion = */  _konan_function_2741_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103622 |               /* Instance for Companion = */ _konan_function_2741_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103623 |               /* wrap = */ _konan_function_2742_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103624 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103625:41: note: first non-designated initializer is here
+ 103625 |             /* Type for Container = */  _konan_function_2735_type,
+        |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103633:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 103633 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 103634 |               /* Type for Companion = */  _konan_function_2928_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103635 |               /* Instance for Companion = */ _konan_function_2928_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103636 |               /* wrap = */ _konan_function_2929_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103637 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103638:39: note: first non-designated initializer is here
+ 103638 |             /* Type for Control = */  _konan_function_2743_type,
+        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103825:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 103825 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 103826 |               /* Type for Companion = */  _konan_function_2960_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103827 |               /* Instance for Companion = */ _konan_function_2960_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103828 |               /* copyAbsolute = */ _konan_function_2961_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103829 |               /* createTemp = */ _konan_function_2962_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103830 |               /* dirExistsAbsolute = */ _konan_function_2963_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103831 |               /* getDirectoriesAt = */ _konan_function_2964_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103832 |               /* getDriveCount = */ _konan_function_2965_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103833 |               /* getDriveLabel = */ _konan_function_2966_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103834 |               /* getDriveName = */ _konan_function_2967_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103835 |               /* getFilesAt = */ _konan_function_2968_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103836 |               /* getOpenError = */ _konan_function_2969_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103837 |               /* makeDirAbsolute = */ _konan_function_2970_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103838 |               /* makeDirRecursiveAbsolute = */ _konan_function_2971_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103839 |               /* open = */ _konan_function_2972_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103840 |               /* removeAbsolute = */ _konan_function_2973_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103844:41: note: first non-designated initializer is here
+ 103844 |             /* Type for DirAccess = */  _konan_function_2930_type,
+        |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103876:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 103876 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 103877 |               /* Type for Companion = */  _konan_function_2984_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103878 |               /* Instance for Companion = */ _konan_function_2984_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103879 |               /* wrap = */ _konan_function_2985_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 103880 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:103881:50: note: first non-designated initializer is here
+ 103881 |             /* Type for DirectionalLight3D = */  _konan_function_2976_type,
+        |                                                  ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104240:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 104240 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 104241 |               /* Type for Companion = */  _konan_function_3370_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104242 |               /* Instance for Companion = */ _konan_function_3370_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104243 |               /* createTemp = */ _konan_function_3371_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104244 |               /* fileExists = */ _konan_function_3372_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104245 |               /* getAccessTime = */ _konan_function_3373_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104246 |               /* getExtendedAttribute = */ _konan_function_3374_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104247 |               /* getExtendedAttributeString = */ _konan_function_3375_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104248 |               /* getExtendedAttributesList = */ _konan_function_3376_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104249 |               /* getFileAsBytes = */ _konan_function_3377_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104250 |               /* getFileAsString = */ _konan_function_3378_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104251 |               /* getHiddenAttribute = */ _konan_function_3379_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104252 |               /* getMd5 = */ _konan_function_3380_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104253 |               /* getModifiedTime = */ _konan_function_3381_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104254 |               /* getOpenError = */ _konan_function_3382_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104255 |               /* getReadOnlyAttribute = */ _konan_function_3383_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104271:42: note: first non-designated initializer is here
+ 104271 |             /* Type for FileAccess = */  _konan_function_3326_type,
+        |                                          ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104317:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 104317 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 104318 |               /* Type for Companion = */  _konan_function_3435_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104319 |               /* Instance for Companion = */ _konan_function_3435_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104320 |               /* wrap = */ _konan_function_3436_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104321 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104322:36: note: first non-designated initializer is here
+ 104322 |             /* Type for Font = */  _konan_function_3398_type,
+        |                                    ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104406:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 104406 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 104407 |               /* Type for Companion = */  _konan_function_3512_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104408 |               /* Instance for Companion = */ _konan_function_3512_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104409 |               /* wrap = */ _konan_function_3513_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104410 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104411:50: note: first non-designated initializer is here
+ 104411 |             /* Type for GeometryInstance3D = */  _konan_function_3476_type,
+        |                                                  ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104449:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 104449 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 104450 |               /* Type for Companion = */  _konan_function_3516_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104451 |               /* Instance for Companion = */ _konan_function_3516_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104452 |               /* wrap = */ _konan_function_3517_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104453 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104454:45: note: first non-designated initializer is here
+ 104454 |             /* Type for HBoxContainer = */  _konan_function_3514_type,
+        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104458:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 104458 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 104459 |               /* Type for Companion = */  _konan_function_3520_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104460 |               /* Instance for Companion = */ _konan_function_3520_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104461 |               /* wrap = */ _konan_function_3521_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104462 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104463:39: note: first non-designated initializer is here
+ 104463 |             /* Type for HSlider = */  _konan_function_3518_type,
+        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104555:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 104555 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 104556 |               /* Type for Companion = */  _konan_function_3624_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104557 |               /* Instance for Companion = */ _konan_function_3624_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104558 |               /* wrap = */ _konan_function_3625_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104559 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104560:42: note: first non-designated initializer is here
+ 104560 |             /* Type for InputEvent = */  _konan_function_3607_type,
+        |                                          ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104579:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 104579 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 104580 |               /* Type for Companion = */  _konan_function_3630_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104581 |               /* Instance for Companion = */ _konan_function_3630_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104582 |               /* wrap = */ _konan_function_3631_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104583 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104584:52: note: first non-designated initializer is here
+ 104584 |             /* Type for InputEventFromWindow = */  _konan_function_3626_type,
+        |                                                    ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104590:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 104590 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 104591 |               /* Type for Companion = */  _konan_function_3640_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104592 |               /* Instance for Companion = */ _konan_function_3640_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104593 |               /* wrap = */ _konan_function_3641_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104594 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104595:54: note: first non-designated initializer is here
+ 104595 |             /* Type for InputEventJoypadButton = */  _konan_function_3632_type,
+        |                                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104605:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 104605 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 104606 |               /* Type for Companion = */  _konan_function_3648_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104607 |               /* Instance for Companion = */ _konan_function_3648_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104608 |               /* wrap = */ _konan_function_3649_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104609 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104610:54: note: first non-designated initializer is here
+ 104610 |             /* Type for InputEventJoypadMotion = */  _konan_function_3642_type,
+        |                                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104618:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 104618 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 104619 |               /* Type for Companion = */  _konan_function_3673_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104620 |               /* Instance for Companion = */ _konan_function_3673_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104621 |               /* wrap = */ _konan_function_3674_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104622 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104623:45: note: first non-designated initializer is here
+ 104623 |             /* Type for InputEventKey = */  _konan_function_3650_type,
+        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104648:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 104648 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 104649 |               /* Type for Companion = */  _konan_function_3683_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104650 |               /* Instance for Companion = */ _konan_function_3683_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104651 |               /* wrap = */ _konan_function_3684_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104652 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104653:47: note: first non-designated initializer is here
+ 104653 |             /* Type for InputEventMouse = */  _konan_function_3675_type,
+        |                                               ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104663:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 104663 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 104664 |               /* Type for Companion = */  _konan_function_3697_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104665 |               /* Instance for Companion = */ _konan_function_3697_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104666 |               /* wrap = */ _konan_function_3698_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104667 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104668:53: note: first non-designated initializer is here
+ 104668 |             /* Type for InputEventMouseButton = */  _konan_function_3685_type,
+        |                                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104682:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 104682 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 104683 |               /* Type for Companion = */  _konan_function_3719_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104684 |               /* Instance for Companion = */ _konan_function_3719_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104685 |               /* wrap = */ _konan_function_3720_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104686 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104687:52: note: first non-designated initializer is here
+ 104687 |             /* Type for InputEventScreenDrag = */  _konan_function_3699_type,
+        |                                                    ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104709:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 104709 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 104710 |               /* Type for Companion = */  _konan_function_3735_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104711 |               /* Instance for Companion = */ _konan_function_3735_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104712 |               /* wrap = */ _konan_function_3736_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104713 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104714:53: note: first non-designated initializer is here
+ 104714 |             /* Type for InputEventScreenTouch = */  _konan_function_3721_type,
+        |                                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104730:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 104730 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 104731 |               /* Type for Companion = */  _konan_function_3751_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104732 |               /* Instance for Companion = */ _konan_function_3751_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104733 |               /* wrap = */ _konan_function_3752_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104734 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104735:55: note: first non-designated initializer is here
+ 104735 |             /* Type for InputEventWithModifiers = */  _konan_function_3737_type,
+        |                                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104783:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 104783 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 104784 |               /* Type for Companion = */  _konan_function_3791_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104785 |               /* Instance for Companion = */ _konan_function_3791_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104786 |               /* wrap = */ _konan_function_3792_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104787 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104788:52: note: first non-designated initializer is here
+ 104788 |             /* Type for KinematicCollision2D = */  _konan_function_3779_type,
+        |                                                    ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104802:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 104802 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 104803 |               /* Type for Companion = */  _konan_function_3850_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104804 |               /* Instance for Companion = */ _konan_function_3850_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104805 |               /* wrap = */ _konan_function_3851_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104806 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104807:37: note: first non-designated initializer is here
+ 104807 |             /* Type for Label = */  _konan_function_3793_type,
+        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104866:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 104866 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 104867 |               /* Type for Companion = */  _konan_function_3894_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104868 |               /* Instance for Companion = */ _konan_function_3894_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104869 |               /* wrap = */ _konan_function_3895_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104870 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104871:45: note: first non-designated initializer is here
+ 104871 |             /* Type for LabelSettings = */  _konan_function_3852_type,
+        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104915:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 104915 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 104916 |               /* Type for Companion = */  _konan_function_3931_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104917 |               /* Instance for Companion = */ _konan_function_3931_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104918 |               /* wrap = */ _konan_function_3932_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104919 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104920:39: note: first non-designated initializer is here
+ 104920 |             /* Type for Light3D = */  _konan_function_3896_type,
+        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104957:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 104957 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 104958 |               /* Type for Companion = */  _konan_function_4030_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104959 |               /* Instance for Companion = */ _konan_function_4030_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104960 |               /* wrap = */ _konan_function_4031_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 104961 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:104962:40: note: first non-designated initializer is here
+ 104962 |             /* Type for LineEdit = */  _konan_function_3933_type,
+        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105061:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 105061 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 105062 |               /* Type for Companion = */  _konan_function_4034_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105063 |               /* Instance for Companion = */ _konan_function_4034_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105064 |               /* wrap = */ _konan_function_4035_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105065 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105066:40: note: first non-designated initializer is here
+ 105066 |             /* Type for MainLoop = */  _konan_function_4032_type,
+        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105070:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 105070 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 105071 |               /* Type for Companion = */  _konan_function_4038_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105072 |               /* Instance for Companion = */ _konan_function_4038_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105073 |               /* wrap = */ _konan_function_4039_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105074 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105075:47: note: first non-designated initializer is here
+ 105075 |             /* Type for MarginContainer = */  _konan_function_4036_type,
+        |                                               ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105089:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 105089 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 105090 |               /* Type for Companion = */  _konan_function_4055_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105091 |               /* Instance for Companion = */ _konan_function_4055_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105092 |               /* wrap = */ _konan_function_4056_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105093 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105094:40: note: first non-designated initializer is here
+ 105094 |             /* Type for Material = */  _konan_function_4047_type,
+        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105104:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 105104 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 105105 |               /* Type for Companion = */  _konan_function_4070_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105106 |               /* Instance for Companion = */ _konan_function_4070_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105107 |               /* wrap = */ _konan_function_4071_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105108 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105109:36: note: first non-designated initializer is here
+ 105109 |             /* Type for Mesh = */  _konan_function_4057_type,
+        |                                    ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105124:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 105124 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 105125 |               /* Type for Companion = */  _konan_function_4089_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105126 |               /* Instance for Companion = */ _konan_function_4089_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105127 |               /* wrap = */ _konan_function_4090_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105128 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105129:46: note: first non-designated initializer is here
+ 105129 |             /* Type for MeshInstance3D = */  _konan_function_4072_type,
+        |                                              ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105509:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 105509 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 105510 |               /* Type for Companion = */  _konan_function_4511_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105511 |               /* Instance for Companion = */ _konan_function_4511_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105512 |               /* wrap = */ _konan_function_4512_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105513 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105514:38: note: first non-designated initializer is here
+ 105514 |             /* Type for Node3D = */  _konan_function_4440_type,
+        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105672:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 105672 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 105673 |               /* Type for Companion = */  _konan_function_4600_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105674 |               /* Instance for Companion = */ _konan_function_4600_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105675 |               /* wrap = */ _konan_function_4601_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105676 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105677:43: note: first non-designated initializer is here
+ 105677 |             /* Type for PackedScene = */  _konan_function_4595_type,
+        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105684:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 105684 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 105685 |               /* Type for Companion = */  _konan_function_4604_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105686 |               /* Instance for Companion = */ _konan_function_4604_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105687 |               /* wrap = */ _konan_function_4605_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105688 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105689:37: note: first non-designated initializer is here
+ 105689 |             /* Type for Panel = */  _konan_function_4602_type,
+        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105704:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 105704 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 105705 |               /* Type for Companion = */  _konan_function_4622_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105706 |               /* Instance for Companion = */ _konan_function_4622_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105707 |               /* wrap = */ _konan_function_4623_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105708 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105709:45: note: first non-designated initializer is here
+ 105709 |             /* Type for PhysicsBody2D = */  _konan_function_4614_type,
+        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105719:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 105719 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 105720 |               /* Type for Companion = */  _konan_function_4632_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105721 |               /* Instance for Companion = */ _konan_function_4632_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105722 |               /* wrap = */ _konan_function_4633_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105723 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105724:45: note: first non-designated initializer is here
+ 105724 |             /* Type for PhysicsBody3D = */  _konan_function_4624_type,
+        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105734:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 105734 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 105735 |               /* Type for Companion = */  _konan_function_4642_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105736 |               /* Instance for Companion = */ _konan_function_4642_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105737 |               /* wrap = */ _konan_function_4643_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105738 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105739:57: note: first non-designated initializer is here
+ 105739 |             /* Type for PhysicsDirectSpaceState2D = */  _konan_function_4634_type,
+        |                                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105749:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 105749 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 105750 |               /* Type for Companion = */  _konan_function_4652_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105751 |               /* Instance for Companion = */ _konan_function_4652_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105752 |               /* wrap = */ _konan_function_4653_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105753 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105754:57: note: first non-designated initializer is here
+ 105754 |             /* Type for PhysicsDirectSpaceState3D = */  _konan_function_4644_type,
+        |                                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105764:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 105764 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 105765 |               /* Type for Companion = */  _konan_function_4667_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105766 |               /* Instance for Companion = */ _konan_function_4667_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105767 |               /* wrap = */ _konan_function_4668_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105768 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105769:61: note: first non-designated initializer is here
+ 105769 |             /* Type for PhysicsPointQueryParameters2D = */  _konan_function_4654_type,
+        |                                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105784:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 105784 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 105785 |               /* Type for Companion = */  _konan_function_4680_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105786 |               /* Instance for Companion = */ _konan_function_4680_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105787 |               /* wrap = */ _konan_function_4681_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105788 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105789:61: note: first non-designated initializer is here
+ 105789 |             /* Type for PhysicsPointQueryParameters3D = */  _konan_function_4669_type,
+        |                                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105802:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 105802 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 105803 |               /* Type for Companion = */  _konan_function_4697_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105804 |               /* Instance for Companion = */ _konan_function_4697_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105805 |               /* wrap = */ _konan_function_4698_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105806 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105807:59: note: first non-designated initializer is here
+ 105807 |             /* Type for PhysicsRayQueryParameters2D = */  _konan_function_4682_type,
+        |                                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105824:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 105824 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 105825 |               /* Type for Companion = */  _konan_function_4716_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105826 |               /* Instance for Companion = */ _konan_function_4716_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105827 |               /* wrap = */ _konan_function_4717_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 105828 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:105829:59: note: first non-designated initializer is here
+ 105829 |             /* Type for PhysicsRayQueryParameters3D = */  _konan_function_4699_type,
+        |                                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:106147:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 106147 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 106148 |               /* Type for Companion = */  _konan_function_5030_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106149 |               /* Instance for Companion = */ _konan_function_5030_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106150 |               /* wrap = */ _konan_function_5031_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106151 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:106152:61: note: first non-designated initializer is here
+ 106152 |             /* Type for PhysicsShapeQueryParameters2D = */  _konan_function_5011_type,
+        |                                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:106173:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 106173 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 106174 |               /* Type for Companion = */  _konan_function_5051_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106175 |               /* Instance for Companion = */ _konan_function_5051_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106176 |               /* wrap = */ _konan_function_5052_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106177 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:106178:61: note: first non-designated initializer is here
+ 106178 |             /* Type for PhysicsShapeQueryParameters3D = */  _konan_function_5032_type,
+        |                                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:106199:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 106199 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 106200 |               /* Type for Companion = */  _konan_function_5067_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106201 |               /* Instance for Companion = */ _konan_function_5067_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106202 |               /* wrap = */ _konan_function_5068_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106203 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:106204:45: note: first non-designated initializer is here
+ 106204 |             /* Type for PrimitiveMesh = */  _konan_function_5053_type,
+        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:106220:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 106220 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 106221 |               /* Type for Companion = */  _konan_function_5079_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106222 |               /* Instance for Companion = */ _konan_function_5079_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106223 |               /* wrap = */ _konan_function_5080_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106224 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:106225:43: note: first non-designated initializer is here
+ 106225 |             /* Type for ProgressBar = */  _konan_function_5069_type,
+        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:106261:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 106261 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 106262 |               /* Type for Companion = */  _konan_function_5127_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106263 |               /* Instance for Companion = */ _konan_function_5127_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106264 |               /* wrap = */ _konan_function_5128_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106265 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:106266:37: note: first non-designated initializer is here
+ 106266 |             /* Type for Range = */  _konan_function_5102_type,
+        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:106293:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 106293 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 106294 |               /* Type for Companion = */  _konan_function_5133_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106295 |               /* Instance for Companion = */ _konan_function_5133_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106296 |               /* wrap = */ _konan_function_5134_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106297 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:106298:48: note: first non-designated initializer is here
+ 106298 |             /* Type for RectangleShape2D = */  _konan_function_5129_type,
+        |                                                ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:106828:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 106828 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 106829 |               /* Type for Companion = */  _konan_function_5679_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106830 |               /* Instance for Companion = */ _konan_function_5679_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106831 |               /* generateSceneUniqueId = */ _konan_function_5680_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106832 |               /* wrap = */ _konan_function_5681_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106833 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:106834:40: note: first non-designated initializer is here
+ 106834 |             /* Type for Resource = */  _konan_function_5656_type,
+        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:106899:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 106899 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 106900 |               /* Type for Companion = */  _konan_function_5773_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106901 |               /* Instance for Companion = */ _konan_function_5773_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106902 |               /* wrap = */ _konan_function_5774_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106903 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:106904:43: note: first non-designated initializer is here
+ 106904 |             /* Type for RigidBody2D = */  _konan_function_5713_type,
+        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:106966:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 106966 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 106967 |               /* Type for Companion = */  _konan_function_5819_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106968 |               /* Instance for Companion = */ _konan_function_5819_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106969 |               /* wrap = */ _konan_function_5820_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 106970 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:106971:41: note: first non-designated initializer is here
+ 106971 |             /* Type for SceneTree = */  _konan_function_5775_type,
+        |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107017:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107017 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107018 |               /* Type for Companion = */  _konan_function_5842_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107019 |               /* Instance for Companion = */ _konan_function_5842_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107020 |               /* wrap = */ _konan_function_5843_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107021 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107022:38: note: first non-designated initializer is here
+ 107022 |             /* Type for Script = */  _konan_function_5821_type,
+        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107045:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107045 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107046 |               /* Type for Companion = */  _konan_function_5854_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107047 |               /* Instance for Companion = */ _konan_function_5854_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107048 |               /* wrap = */ _konan_function_5855_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107049 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107050:39: note: first non-designated initializer is here
+ 107050 |             /* Type for Shape2D = */  _konan_function_5844_type,
+        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107062:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107062 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107063 |               /* Type for Companion = */  _konan_function_5862_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107064 |               /* Instance for Companion = */ _konan_function_5862_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107065 |               /* wrap = */ _konan_function_5863_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107066 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107067:39: note: first non-designated initializer is here
+ 107067 |             /* Type for Shape3D = */  _konan_function_5856_type,
+        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107075:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107075 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107076 |               /* Type for Companion = */  _konan_function_5876_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107077 |               /* Instance for Companion = */ _konan_function_5876_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107078 |               /* wrap = */ _konan_function_5877_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107079 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107080:38: note: first non-designated initializer is here
+ 107080 |             /* Type for Slider = */  _konan_function_5864_type,
+        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107094:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107094 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107095 |               /* Type for Companion = */  _konan_function_5882_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107096 |               /* Instance for Companion = */ _konan_function_5882_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107097 |               /* wrap = */ _konan_function_5883_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107098 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107099:45: note: first non-designated initializer is here
+ 107099 |             /* Type for SphereShape3D = */  _konan_function_5878_type,
+        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107105:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107105 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107106 |               /* Type for Companion = */  _konan_function_5912_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107107 |               /* Instance for Companion = */ _konan_function_5912_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107108 |               /* wrap = */ _konan_function_5913_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107109 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107110:40: note: first non-designated initializer is here
+ 107110 |             /* Type for Sprite2D = */  _konan_function_5884_type,
+        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107140:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107140 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107141 |               /* Type for Companion = */  _konan_function_5936_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107142 |               /* Instance for Companion = */ _konan_function_5936_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107143 |               /* wrap = */ _konan_function_5937_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107144 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107145:44: note: first non-designated initializer is here
+ 107145 |             /* Type for SpriteFrames = */  _konan_function_5914_type,
+        |                                            ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107169:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107169 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107170 |               /* Type for Companion = */  _konan_function_5944_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107171 |               /* Instance for Companion = */ _konan_function_5944_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107172 |               /* wrap = */ _konan_function_5945_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107173 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107174:44: note: first non-designated initializer is here
+ 107174 |             /* Type for StaticBody2D = */  _konan_function_5938_type,
+        |                                            ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107182:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107182 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107183 |               /* Type for Companion = */  _konan_function_5952_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107184 |               /* Instance for Companion = */ _konan_function_5952_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107185 |               /* wrap = */ _konan_function_5953_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107186 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107187:44: note: first non-designated initializer is here
+ 107187 |             /* Type for StaticBody3D = */  _konan_function_5946_type,
+        |                                            ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107195:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107195 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107196 |               /* Type for Companion = */  _konan_function_5965_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107197 |               /* Instance for Companion = */ _konan_function_5965_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107198 |               /* wrap = */ _konan_function_5966_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107199 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107200:40: note: first non-designated initializer is here
+ 107200 |             /* Type for StyleBox = */  _konan_function_5954_type,
+        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107219:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107219 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107220 |               /* Type for Companion = */  _konan_function_5972_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107221 |               /* Instance for Companion = */ _konan_function_5972_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107222 |               /* wrap = */ _konan_function_5973_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107223 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107224:39: note: first non-designated initializer is here
+ 107224 |             /* Type for Texture = */  _konan_function_5970_type,
+        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107228:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107228 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107229 |               /* Type for Companion = */  _konan_function_5987_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107230 |               /* Instance for Companion = */ _konan_function_5987_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107231 |               /* wrap = */ _konan_function_5988_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107232 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107233:41: note: first non-designated initializer is here
+ 107233 |             /* Type for Texture2D = */  _konan_function_5974_type,
+        |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107248:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107248 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107249 |               /* Type for Companion = */  _konan_function_6001_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107250 |               /* Instance for Companion = */ _konan_function_6001_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107251 |               /* wrap = */ _konan_function_6002_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107252 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107253:43: note: first non-designated initializer is here
+ 107253 |             /* Type for TextureRect = */  _konan_function_5989_type,
+        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107279:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107279 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107280 |               /* Type for Companion = */  _konan_function_6090_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107281 |               /* Instance for Companion = */ _konan_function_6090_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107282 |               /* wrap = */ _konan_function_6091_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107283 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107284:37: note: first non-designated initializer is here
+ 107284 |             /* Type for Theme = */  _konan_function_6012_type,
+        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107405:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107405 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107406 |               /* Type for Companion = */  _konan_function_6145_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107407 |               /* Instance for Companion = */ _konan_function_6145_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107408 |               /* wrap = */ _konan_function_6146_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107409 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107410:37: note: first non-designated initializer is here
+ 107410 |             /* Type for Timer = */  _konan_function_6127_type,
+        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107463:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107463 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107464 |               /* Type for Companion = */  _konan_function_6200_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107465 |               /* Instance for Companion = */ _konan_function_6200_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107466 |               /* interpolateValue = */ _konan_function_6201_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107467 |               /* wrap = */ _konan_function_6202_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107468 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107469:37: note: first non-designated initializer is here
+ 107469 |             /* Type for Tween = */  _konan_function_6177_type,
+        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107494:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107494 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107495 |               /* Type for Companion = */  _konan_function_6205_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107496 |               /* Instance for Companion = */ _konan_function_6205_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107497 |               /* wrap = */ _konan_function_6206_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107498 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107499:45: note: first non-designated initializer is here
+ 107499 |             /* Type for VBoxContainer = */  _konan_function_6203_type,
+        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107503:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107503 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107504 |               /* Type for Companion = */  _konan_function_6336_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107505 |               /* Instance for Companion = */ _konan_function_6336_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107506 |               /* wrap = */ _konan_function_6337_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107507 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107508:40: note: first non-designated initializer is here
+ 107508 |             /* Type for Viewport = */  _konan_function_6207_type,
+        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107639:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107639 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107640 |               /* Type for Companion = */  _konan_function_6352_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107641 |               /* Instance for Companion = */ _konan_function_6352_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107642 |               /* wrap = */ _konan_function_6353_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107643 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107644:48: note: first non-designated initializer is here
+ 107644 |             /* Type for VisualInstance3D = */  _konan_function_6338_type,
+        |                                                ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107660:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107660 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107661 |               /* Type for Companion = */  _konan_function_6496_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107662 |               /* Instance for Companion = */ _konan_function_6496_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107663 |               /* getFocusedWindow = */ _konan_function_6497_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107664 |               /* wrap = */ _konan_function_6498_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107665 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107666:38: note: first non-designated initializer is here
+ 107666 |             /* Type for Window = */  _konan_function_6354_type,
+        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107823:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107823 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107824 |               /* Type for Companion = */  _konan_function_6515_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107825 |               /* Instance for Companion = */ _konan_function_6515_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107826 |               /* wrap = */ _konan_function_6516_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107827 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107828:39: note: first non-designated initializer is here
+ 107828 |             /* Type for World2D = */  _konan_function_6509_type,
+        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107836:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 107836 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 107837 |               /* Type for Companion = */  _konan_function_6523_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107838 |               /* Instance for Companion = */ _konan_function_6523_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107839 |               /* wrap = */ _konan_function_6524_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 107840 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107841:39: note: first non-designated initializer is here
+ 107841 |             /* Type for World3D = */  _konan_function_6517_type,
+        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:102474:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 102474 |           .AccessibilityServer = {
+        |           ^~~~~~~~~~~~~~~~~~~~~~~~
+ 102475 |             /* Type for AccessibilityServer = */  _konan_function_1740_type,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102476 |             /* Instance for AccessibilityServer = */ _konan_function_1740_instance_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102477 |             /* createElement = */ _konan_function_1741_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102478 |             /* createSubElement = */ _konan_function_1742_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102479 |             /* createSubTextEditElements = */ _konan_function_1743_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102480 |             /* elementGetMeta = */ _konan_function_1744_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102481 |             /* elementSetMeta = */ _konan_function_1745_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102482 |             /* freeElement = */ _konan_function_1746_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102483 |             /* getWindowRoot = */ _konan_function_1747_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102484 |             /* hasElement = */ _konan_function_1748_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102485 |             /* isSupported = */ _konan_function_1749_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102486 |             /* setWindowFocused = */ _konan_function_1750_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102487 |             /* setWindowRect = */ _konan_function_1751_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102488 |             /* updateAddAction = */ _konan_function_1752_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 102489 |             /* updateAddChild = */ _konan_function_1753_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:107867:38: note: first non-designated initializer is here
+ 107867 |           /* engineApiStatsLine = */ _konan_function_1363_impl,
+        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:108246:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 108246 |           .DebugLazy = {
+        |           ^~~~~~~~~~~~~~
+ 108247 |             /* Type for DebugLazy = */  _konan_function_6589_type,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 108248 |             /* Instance for DebugLazy = */ _konan_function_6589_instance_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 108249 |             /* <get-NOT_INITIALIZED> = */ _konan_function_6590_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 108250 |             /* peek = */ _konan_function_6591_impl,
+        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 108251 |           },
+        |           ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:108252:30: note: first non-designated initializer is here
+ 108252 |           /* asApiStore = */ _konan_function_6541_impl,
+        |                              ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:108323:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 108323 |             .ANY_PEER = {
+        |             ^~~~~~~~~~~~~
+ 108324 |               /* enum entry getter ANY_PEER = */  _konan_function_6611_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 108325 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:108329:39: note: first non-designated initializer is here
+ 108329 |             /* Type for RpcMode = */  _konan_function_6610_type,
+        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:108332:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 108332 |             .UNRELIABLE = {
+        |             ^~~~~~~~~~~~~~~
+ 108333 |               /* enum entry getter UNRELIABLE = */  _konan_function_6614_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 108334 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:108341:44: note: first non-designated initializer is here
+ 108341 |             /* Type for TransferMode = */  _konan_function_6613_type,
+        |                                            ^~~~~~~~~~~~~~~~~~~~~~~~~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:108351:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+ 108351 |             .Companion = {
+        |             ^~~~~~~~~~~~~~
+ 108352 |               /* Type for Companion = */  _konan_function_6633_type,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 108353 |               /* Instance for Companion = */ _konan_function_6633_instance_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 108354 |               /* of = */ _konan_function_6634_impl,
+        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 108355 |             },
+        |             ~
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp15645233254393443115/api.cpp:108356:43: note: first non-designated initializer is here
+ 108356 |             /* Type for GodotSignal = */  _konan_function_6622_type,
+        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
+108 warnings generated.
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/org.jetbrains.kotlin.native.platform.posix-cache/bin/liborg.jetbrains.kotlin.native.platform.posix-cache.a(liborg.jetbrains.kotlin.native.platform.posix-cache.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.-s9rwn1/bin/libkotlinx.cinterop.-s9rwn1.a(libkotlinx.cinterop.-s9rwn1.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.c01mda/bin/libkotlin.c01mda.a(libkotlin.c01mda.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.vg3yc3/bin/libkotlin.vg3yc3.a(libkotlin.vg3yc3.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.mpi0cz/bin/libkotlin.mpi0cz.a(libkotlin.mpi0cz.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.-i6m2ga/bin/libkotlin.native.internal.-i6m2ga.a(libkotlin.native.internal.-i6m2ga.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.-g4189q/bin/libkotlin.reflect.-g4189q.a(libkotlin.reflect.-g4189q.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.-50ptsi/bin/libkotlin.reflect.-50ptsi.a(libkotlin.reflect.-50ptsi.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.gyvv7y/bin/libkotlin.reflect.gyvv7y.a(libkotlin.reflect.gyvv7y.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-ondbon/bin/libkotlin.-ondbon.a(libkotlin.-ondbon.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ojviqo/bin/libkotlin.ojviqo.a(libkotlin.ojviqo.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-vwtbw2/bin/libkotlin.-vwtbw2.a(libkotlin.-vwtbw2.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-x827e3/bin/libkotlin.-x827e3.a(libkotlin.-x827e3.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.ireg5v/bin/libkotlin.collections.ireg5v.a(libkotlin.collections.ireg5v.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-mb4jmg/bin/libkotlin.collections.-mb4jmg.a(libkotlin.collections.-mb4jmg.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.vpdqso/bin/libkotlin.collections.vpdqso.a(libkotlin.collections.vpdqso.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.kg782g/bin/libkotlin.collections.kg782g.a(libkotlin.collections.kg782g.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.jp9tt8/bin/libkotlin.collections.jp9tt8.a(libkotlin.collections.jp9tt8.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.mltahy/bin/libkotlin.collections.mltahy.a(libkotlin.collections.mltahy.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-aca0gl/bin/libkotlin.-aca0gl.a(libkotlin.-aca0gl.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-fz54u5/bin/libkotlin.-fz54u5.a(libkotlin.-fz54u5.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.i23212/bin/libkotlin.i23212.a(libkotlin.i23212.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-3kb28j/bin/libkotlin.collections.-3kb28j.a(libkotlin.collections.-3kb28j.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.i63puw/bin/libkotlin.native.internal.i63puw.a(libkotlin.native.internal.i63puw.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-gfu3hj/bin/libkotlin.-gfu3hj.a(libkotlin.-gfu3hj.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-32g36d/bin/libkotlin.-32g36d.a(libkotlin.-32g36d.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-7kifb8/bin/libkotlin.text.-7kifb8.a(libkotlin.text.-7kifb8.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-hlybgc/bin/libkotlin.text.-hlybgc.a(libkotlin.text.-hlybgc.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-z3p02r/bin/libkotlin.-z3p02r.a(libkotlin.-z3p02r.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-sxm5p1/bin/libkotlin.-sxm5p1.a(libkotlin.-sxm5p1.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-h3obxz/bin/libkotlin.collections.-h3obxz.a(libkotlin.collections.-h3obxz.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-yhefn3/bin/libkotlin.collections.-yhefn3.a(libkotlin.collections.-yhefn3.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-diqyw4/bin/libkotlin.collections.-diqyw4.a(libkotlin.collections.-diqyw4.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.l403go/bin/libkotlin.collections.l403go.a(libkotlin.collections.l403go.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.9pqd34/bin/libkotlin.collections.9pqd34.a(libkotlin.collections.9pqd34.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.wrv36f/bin/libkotlin.wrv36f.a(libkotlin.wrv36f.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-x1zy29/bin/libkotlin.text.-x1zy29.a(libkotlin.text.-x1zy29.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.internal.-hcnyvf/bin/libkotlin.internal.-hcnyvf.a(libkotlin.internal.-hcnyvf.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-w6pc7/bin/libkotlin.-w6pc7.a(libkotlin.-w6pc7.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-8f2w5n/bin/libkotlin.-8f2w5n.a(libkotlin.-8f2w5n.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.kktjiu/bin/libkotlin.collections.kktjiu.a(libkotlin.collections.kktjiu.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.j951n/bin/libkotlin.text.j951n.a(libkotlin.text.j951n.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-99wy86/bin/libkotlin.collections.-99wy86.a(libkotlin.collections.-99wy86.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-od4l9i/bin/libkotlin.collections.-od4l9i.a(libkotlin.collections.-od4l9i.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.-6zr570/bin/libkotlin.native.internal.-6zr570.a(libkotlin.native.internal.-6zr570.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.l4usvi/bin/libkotlin.reflect.l4usvi.a(libkotlin.reflect.l4usvi.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.vponay/bin/libkotlin.ranges.vponay.a(libkotlin.ranges.vponay.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.av6veh/bin/libkotlin.native.internal.av6veh.a(libkotlin.native.internal.av6veh.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-69rumd/bin/libkotlin.-69rumd.a(libkotlin.-69rumd.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.internal.3ezxg0/bin/libkotlin.internal.3ezxg0.a(libkotlin.internal.3ezxg0.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.-tkakqs/bin/libkotlin.native.internal.-tkakqs.a(libkotlin.native.internal.-tkakqs.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.771936/bin/libkotlin.771936.a(libkotlin.771936.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.comparisons.-v2mua/bin/libkotlin.comparisons.-v2mua.a(libkotlin.comparisons.-v2mua.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-shd0vl/bin/libkotlin.collections.-shd0vl.a(libkotlin.collections.-shd0vl.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-7yq8i/bin/libkotlin.text.-7yq8i.a(libkotlin.text.-7yq8i.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-796ic6/bin/libkotlin.text.-796ic6.a(libkotlin.text.-796ic6.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.p9cx6a/bin/libkotlin.ranges.p9cx6a.a(libkotlin.ranges.p9cx6a.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.-8fsjtf/bin/libkotlinx.cinterop.-8fsjtf.a(libkotlinx.cinterop.-8fsjtf.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.fk0l7m/bin/libkotlin.native.internal.fk0l7m.a(libkotlin.native.internal.fk0l7m.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.-50hlbp/bin/libkotlinx.cinterop.-50hlbp.a(libkotlinx.cinterop.-50hlbp.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.uzafr6/bin/libkotlin.collections.uzafr6.a(libkotlin.collections.uzafr6.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.q61exl/bin/libkotlin.collections.q61exl.a(libkotlin.collections.q61exl.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-wpn1qb/bin/libkotlin.-wpn1qb.a(libkotlin.-wpn1qb.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.owm3ne/bin/libkotlin.owm3ne.a(libkotlin.owm3ne.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.osn4ee/bin/libkotlin.osn4ee.a(libkotlin.osn4ee.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-5yh2e/bin/libkotlin.-5yh2e.a(libkotlin.-5yh2e.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-8iben9/bin/libkotlin.-8iben9.a(libkotlin.-8iben9.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.enums.-4ddm33/bin/libkotlin.enums.-4ddm33.a(libkotlin.enums.-4ddm33.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.fzg974/bin/libkotlin.fzg974.a(libkotlin.fzg974.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.jdchef/bin/libkotlin.collections.jdchef.a(libkotlin.collections.jdchef.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.math.-ysw9io/bin/libkotlin.math.-ysw9io.a(libkotlin.math.-ysw9io.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.6mbqc9/bin/libkotlin.6mbqc9.a(libkotlin.6mbqc9.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.5pp2e0/bin/libkotlin.5pp2e0.a(libkotlin.5pp2e0.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-ov97ky/bin/libkotlin.collections.-ov97ky.a(libkotlin.collections.-ov97ky.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.a8i0ia/bin/libkotlin.a8i0ia.a(libkotlin.a8i0ia.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.a9mb5s/bin/libkotlinx.cinterop.a9mb5s.a(libkotlinx.cinterop.a9mb5s.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.-t3fzw/bin/libkotlinx.cinterop.-t3fzw.a(libkotlinx.cinterop.-t3fzw.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.comparisons.knytyn/bin/libkotlin.comparisons.knytyn.a(libkotlin.comparisons.knytyn.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.ref.-ki4zsd/bin/libkotlin.native.ref.-ki4zsd.a(libkotlin.native.ref.-ki4zsd.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-lgl4ks/bin/libkotlin.collections.-lgl4ks.a(libkotlin.collections.-lgl4ks.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-5ppop1/bin/libkotlin.text.-5ppop1.a(libkotlin.text.-5ppop1.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.ppdy6t/bin/libkotlinx.cinterop.ppdy6t.a(libkotlinx.cinterop.ppdy6t.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-yl0gi3/bin/libkotlin.-yl0gi3.a(libkotlin.-yl0gi3.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.io.g3eo8x/bin/libkotlin.io.g3eo8x.a(libkotlin.io.g3eo8x.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.concurrent.qdptsv/bin/libkotlin.concurrent.qdptsv.a(libkotlin.concurrent.qdptsv.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.runtime.-mzaang/bin/libkotlin.native.runtime.-mzaang.a(libkotlin.native.runtime.-mzaang.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.runtime.-9quyre/bin/libkotlin.native.runtime.-9quyre.a(libkotlin.native.runtime.-9quyre.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.ceobx2/bin/libkotlin.text.ceobx2.a(libkotlin.text.ceobx2.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.sequences.-vfxmok/bin/libkotlin.sequences.-vfxmok.a(libkotlin.sequences.-vfxmok.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-28896l/bin/libkotlin.text.-28896l.a(libkotlin.text.-28896l.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.q0coko/bin/libkotlin.native.internal.q0coko.a(libkotlin.native.internal.q0coko.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.-lqt017/bin/libkotlinx.cinterop.-lqt017.a(libkotlinx.cinterop.-lqt017.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.-7c2jve/bin/libkotlinx.cinterop.-7c2jve.a(libkotlinx.cinterop.-7c2jve.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-k3h3y9/bin/libkotlin.-k3h3y9.a(libkotlin.-k3h3y9.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.concurrent.-do5h5a/bin/libkotlin.native.concurrent.-do5h5a.a(libkotlin.native.concurrent.-do5h5a.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.-6k8ls2/bin/libkotlin.native.internal.-6k8ls2.a(libkotlin.native.internal.-6k8ls2.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.mgzl16/bin/libkotlin.native.internal.mgzl16.a(libkotlin.native.internal.mgzl16.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.ref.w1flrh/bin/libkotlin.native.ref.w1flrh.a(libkotlin.native.ref.w1flrh.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.ref.kvoazc/bin/libkotlin.native.ref.kvoazc.a(libkotlin.native.ref.kvoazc.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.-653stg/bin/libkotlinx.cinterop.-653stg.a(libkotlinx.cinterop.-653stg.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.concurrent.-26gw33/bin/libkotlin.native.concurrent.-26gw33.a(libkotlin.native.concurrent.-26gw33.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.concurrent.2w7l7w/bin/libkotlin.native.concurrent.2w7l7w.a(libkotlin.native.concurrent.2w7l7w.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.coroutines.lhtik8/bin/libkotlin.coroutines.lhtik8.a(libkotlin.coroutines.lhtik8.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.coroutines.native.internal.-o5brpo/bin/libkotlin.coroutines.native.internal.-o5brpo.a(libkotlin.coroutines.native.internal.-o5brpo.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.io.-q6vd6x/bin/libkotlin.io.-q6vd6x.a(libkotlin.io.-q6vd6x.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.coroutines.intrinsics.7dvvel/bin/libkotlin.coroutines.intrinsics.7dvvel.a(libkotlin.coroutines.intrinsics.7dvvel.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.coroutines.xkrda0/bin/libkotlin.coroutines.xkrda0.a(libkotlin.coroutines.xkrda0.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.-9oo969/bin/libkotlin.native.-9oo969.a(libkotlin.native.-9oo969.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.coroutines.intrinsics.du6rdc/bin/libkotlin.coroutines.intrinsics.du6rdc.a(libkotlin.coroutines.intrinsics.du6rdc.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.coroutines.kh37io/bin/libkotlin.coroutines.kh37io.a(libkotlin.coroutines.kh37io.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.azlwpm/bin/libkotlin.native.internal.azlwpm.a(libkotlin.native.internal.azlwpm.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.concurrent.atomics.-arjg59/bin/libkotlin.concurrent.atomics.-arjg59.a(libkotlin.concurrent.atomics.-arjg59.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.coroutines.native.internal.1c7oa5/bin/libkotlin.coroutines.native.internal.1c7oa5.a(libkotlin.coroutines.native.internal.1c7oa5.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.coroutines.-4c098v/bin/libkotlin.coroutines.-4c098v.a(libkotlin.coroutines.-4c098v.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.coroutines.347p2w/bin/libkotlin.coroutines.347p2w.a(libkotlin.coroutines.347p2w.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.internal.m0d36o/bin/libkotlin.internal.m0d36o.a(libkotlin.internal.m0d36o.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.-psr8d/bin/libkotlin.native.internal.-psr8d.a(libkotlin.native.internal.-psr8d.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ihikrc/bin/libkotlin.ihikrc.a(libkotlin.ihikrc.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-ze2khx/bin/libkotlin.-ze2khx.a(libkotlin.-ze2khx.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.internal.b937vn/bin/libkotlin.internal.b937vn.a(libkotlin.internal.b937vn.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.zbcvri/bin/libkotlin.collections.zbcvri.a(libkotlin.collections.zbcvri.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.random.-ihoxbg/bin/libkotlin.random.-ihoxbg.a(libkotlin.random.-ihoxbg.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-vtrvvs/bin/libkotlin.collections.-vtrvvs.a(libkotlin.collections.-vtrvvs.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-am1y6n/bin/libkotlin.collections.-am1y6n.a(libkotlin.collections.-am1y6n.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.random.5o67yo/bin/libkotlin.random.5o67yo.a(libkotlin.random.5o67yo.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.random.d1ypgw/bin/libkotlin.random.d1ypgw.a(libkotlin.random.d1ypgw.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.zv3pj/bin/libkotlin.ranges.zv3pj.a(libkotlin.ranges.zv3pj.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.system.-pzxtwr/bin/libkotlin.system.-pzxtwr.a(libkotlin.system.-pzxtwr.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.t6zx9j/bin/libkotlin.ranges.t6zx9j.a(libkotlin.ranges.t6zx9j.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-ply7fc/bin/libkotlin.-ply7fc.a(libkotlin.-ply7fc.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-sm1sxm/bin/libkotlin.-sm1sxm.a(libkotlin.-sm1sxm.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.-7megwu/bin/libkotlin.native.internal.-7megwu.a(libkotlin.native.internal.-7megwu.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-dkd3cf/bin/libkotlin.collections.-dkd3cf.a(libkotlin.collections.-dkd3cf.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-uh2qsh/bin/libkotlin.collections.-uh2qsh.a(libkotlin.collections.-uh2qsh.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-t92pf3/bin/libkotlin.collections.-t92pf3.a(libkotlin.collections.-t92pf3.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-gilgsp/bin/libkotlin.collections.-gilgsp.a(libkotlin.collections.-gilgsp.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-69dyb8/bin/libkotlin.collections.-69dyb8.a(libkotlin.collections.-69dyb8.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-ynuemd/bin/libkotlin.collections.-ynuemd.a(libkotlin.collections.-ynuemd.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-erfemd/bin/libkotlin.-erfemd.a(libkotlin.-erfemd.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.2xh9hr/bin/libkotlin.collections.2xh9hr.a(libkotlin.collections.2xh9hr.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.abw3mt/bin/libkotlin.abw3mt.a(libkotlin.abw3mt.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.8349lk/bin/libkotlin.8349lk.a(libkotlin.8349lk.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-kmzxap/bin/libkotlin.-kmzxap.a(libkotlin.-kmzxap.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.icwuyy/bin/libkotlin.collections.icwuyy.a(libkotlin.collections.icwuyy.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-6cttvg/bin/libkotlin.collections.-6cttvg.a(libkotlin.collections.-6cttvg.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.k2enct/bin/libkotlin.collections.k2enct.a(libkotlin.collections.k2enct.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-ndsd1j/bin/libkotlin.collections.-ndsd1j.a(libkotlin.collections.-ndsd1j.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.wr2krj/bin/libkotlin.reflect.wr2krj.a(libkotlin.reflect.wr2krj.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.8qq3t/bin/libkotlin.reflect.8qq3t.a(libkotlin.reflect.8qq3t.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.-ip9mds/bin/libkotlin.reflect.-ip9mds.a(libkotlin.reflect.-ip9mds.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.89xvr5/bin/libkotlin.native.internal.89xvr5.a(libkotlin.native.internal.89xvr5.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.-r7f1fr/bin/libkotlin.native.internal.-r7f1fr.a(libkotlin.native.internal.-r7f1fr.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.sequences.-vm374/bin/libkotlin.sequences.-vm374.a(libkotlin.sequences.-vm374.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.2lm114/bin/libkotlin.text.2lm114.a(libkotlin.text.2lm114.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-9hppkb/bin/libkotlin.collections.-9hppkb.a(libkotlin.collections.-9hppkb.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-j1me9t/bin/libkotlin.collections.-j1me9t.a(libkotlin.collections.-j1me9t.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.sequences.-r6tydx/bin/libkotlin.sequences.-r6tydx.a(libkotlin.sequences.-r6tydx.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.7ky29t/bin/libkotlin.collections.7ky29t.a(libkotlin.collections.7ky29t.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.sequences.-gcphul/bin/libkotlin.sequences.-gcphul.a(libkotlin.sequences.-gcphul.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.sequences.r7vy8a/bin/libkotlin.sequences.r7vy8a.a(libkotlin.sequences.r7vy8a.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.kfzq5s/bin/libkotlin.text.kfzq5s.a(libkotlin.text.kfzq5s.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-jmw55c/bin/libkotlin.text.-jmw55c.a(libkotlin.text.-jmw55c.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-8zlpd/bin/libkotlin.text.-8zlpd.a(libkotlin.text.-8zlpd.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.x77mzo/bin/libkotlin.collections.x77mzo.a(libkotlin.collections.x77mzo.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-aj0avn/bin/libkotlin.text.-aj0avn.a(libkotlin.text.-aj0avn.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-oj6y6y/bin/libkotlin.collections.-oj6y6y.a(libkotlin.collections.-oj6y6y.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.uxy4yu/bin/libkotlin.collections.uxy4yu.a(libkotlin.collections.uxy4yu.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.ri69xa/bin/libkotlin.text.ri69xa.a(libkotlin.text.ri69xa.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.f9d75r/bin/libkotlin.text.f9d75r.a(libkotlin.text.f9d75r.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.x62igo/bin/libkotlin.text.x62igo.a(libkotlin.text.x62igo.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-x0gq6w/bin/libkotlin.text.-x0gq6w.a(libkotlin.text.-x0gq6w.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.kkcczh/bin/libkotlin.text.kkcczh.a(libkotlin.text.kkcczh.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-prb820/bin/libkotlin.text.-prb820.a(libkotlin.text.-prb820.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-5grz18/bin/libkotlin.text.-5grz18.a(libkotlin.text.-5grz18.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-nxg3el/bin/libkotlin.text.-nxg3el.a(libkotlin.text.-nxg3el.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-2ld23b/bin/libkotlin.text.-2ld23b.a(libkotlin.text.-2ld23b.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.v339ar/bin/libkotlin.collections.v339ar.a(libkotlin.collections.v339ar.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.xs1x6z/bin/libkotlin.text.xs1x6z.a(libkotlin.text.xs1x6z.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-ffoh31/bin/libkotlin.text.-ffoh31.a(libkotlin.text.-ffoh31.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-n02okd/bin/libkotlin.collections.-n02okd.a(libkotlin.collections.-n02okd.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-twmnke/bin/libkotlin.collections.-twmnke.a(libkotlin.collections.-twmnke.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-k3j7vn/bin/libkotlin.collections.-k3j7vn.a(libkotlin.collections.-k3j7vn.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-i5s6hk/bin/libkotlin.collections.-i5s6hk.a(libkotlin.collections.-i5s6hk.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.-hzwr7t/bin/libkotlin.native.internal.-hzwr7t.a(libkotlin.native.internal.-hzwr7t.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.-frnqw7/bin/libkotlin.reflect.-frnqw7.a(libkotlin.reflect.-frnqw7.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.cewbzg/bin/libkotlin.reflect.cewbzg.a(libkotlin.reflect.cewbzg.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.m563oh/bin/libkotlin.reflect.m563oh.a(libkotlin.reflect.m563oh.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.-jrdn2j/bin/libkotlin.reflect.-jrdn2j.a(libkotlin.reflect.-jrdn2j.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.-icc9qk/bin/libkotlin.ranges.-icc9qk.a(libkotlin.ranges.-icc9qk.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.internal.-3e4nts/bin/libkotlin.internal.-3e4nts.a(libkotlin.internal.-3e4nts.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.-lw5thc/bin/libkotlin.ranges.-lw5thc.a(libkotlin.ranges.-lw5thc.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.kxb5d/bin/libkotlin.reflect.kxb5d.a(libkotlin.reflect.kxb5d.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.concurrent.snhy3f/bin/libkotlin.native.concurrent.snhy3f.a(libkotlin.native.concurrent.snhy3f.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.concurrent.yx8g5g/bin/libkotlin.native.concurrent.yx8g5g.a(libkotlin.native.concurrent.yx8g5g.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.concurrent.atomics.-74hh71/bin/libkotlin.concurrent.atomics.-74hh71.a(libkotlin.concurrent.atomics.-74hh71.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.vx6zvt/bin/libkotlin.vx6zvt.a(libkotlin.vx6zvt.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-ed2ddr/bin/libkotlin.text.-ed2ddr.a(libkotlin.text.-ed2ddr.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.-tgvieo/bin/libkotlin.native.internal.-tgvieo.a(libkotlin.native.internal.-tgvieo.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.ajf14e/bin/libkotlin.native.internal.ajf14e.a(libkotlin.native.internal.ajf14e.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.e48lyy/bin/libkotlin.text.e48lyy.a(libkotlin.text.e48lyy.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.h46ihw/bin/libkotlinx.cinterop.h46ihw.a(libkotlinx.cinterop.h46ihw.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.xneu5w/bin/libkotlin.ranges.xneu5w.a(libkotlin.ranges.xneu5w.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.e2cd9v/bin/libkotlin.ranges.e2cd9v.a(libkotlin.ranges.e2cd9v.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.internal.27gde7/bin/libkotlin.internal.27gde7.a(libkotlin.internal.27gde7.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.4xan9n/bin/libkotlin.ranges.4xan9n.a(libkotlin.ranges.4xan9n.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.random.-ciolep/bin/libkotlin.random.-ciolep.a(libkotlin.random.-ciolep.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.experimental.o64m45/bin/libkotlin.experimental.o64m45.a(libkotlin.experimental.o64m45.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.enums.1yvr0e/bin/libkotlin.enums.1yvr0e.a(libkotlin.enums.1yvr0e.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.r0697h/bin/libkotlinx.cinterop.r0697h.a(libkotlinx.cinterop.r0697h.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.2woz83/bin/libkotlin.text.2woz83.a(libkotlin.text.2woz83.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.pt81ay/bin/libkotlin.text.regex.pt81ay.a(libkotlin.text.regex.pt81ay.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-2z5y1k/bin/libkotlin.text.regex.-2z5y1k.a(libkotlin.text.regex.-2z5y1k.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-8zeoiq/bin/libkotlin.text.regex.-8zeoiq.a(libkotlin.text.regex.-8zeoiq.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.2hxxgw/bin/libkotlin.text.2hxxgw.a(libkotlin.text.2hxxgw.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.zg3bzc/bin/libkotlin.text.regex.zg3bzc.a(libkotlin.text.regex.zg3bzc.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.8bvtpn/bin/libkotlin.text.regex.8bvtpn.a(libkotlin.text.regex.8bvtpn.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-nk8in6/bin/libkotlin.text.regex.-nk8in6.a(libkotlin.text.regex.-nk8in6.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-dlbbih/bin/libkotlin.text.regex.-dlbbih.a(libkotlin.text.regex.-dlbbih.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-rjxoo2/bin/libkotlin.text.regex.-rjxoo2.a(libkotlin.text.regex.-rjxoo2.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-xzxiz5/bin/libkotlin.text.regex.-xzxiz5.a(libkotlin.text.regex.-xzxiz5.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.i0rh36/bin/libkotlin.text.regex.i0rh36.a(libkotlin.text.regex.i0rh36.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.q66bnt/bin/libkotlin.text.regex.q66bnt.a(libkotlin.text.regex.q66bnt.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.3a8v54/bin/libkotlin.text.regex.3a8v54.a(libkotlin.text.regex.3a8v54.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-wp7xz2/bin/libkotlin.text.regex.-wp7xz2.a(libkotlin.text.regex.-wp7xz2.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.7bsa5w/bin/libkotlin.text.regex.7bsa5w.a(libkotlin.text.regex.7bsa5w.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-gwyb1b/bin/libkotlin.text.regex.-gwyb1b.a(libkotlin.text.regex.-gwyb1b.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-t5a1ny/bin/libkotlin.text.regex.-t5a1ny.a(libkotlin.text.regex.-t5a1ny.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-gunbbe/bin/libkotlin.text.regex.-gunbbe.a(libkotlin.text.regex.-gunbbe.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-ee4rtj/bin/libkotlin.text.regex.-ee4rtj.a(libkotlin.text.regex.-ee4rtj.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-lixh7w/bin/libkotlin.text.regex.-lixh7w.a(libkotlin.text.regex.-lixh7w.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.f5p7hq/bin/libkotlin.text.regex.f5p7hq.a(libkotlin.text.regex.f5p7hq.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-y833ji/bin/libkotlin.text.regex.-y833ji.a(libkotlin.text.regex.-y833ji.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.xnk2a1/bin/libkotlin.text.regex.xnk2a1.a(libkotlin.text.regex.xnk2a1.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.4xvj9j/bin/libkotlin.text.regex.4xvj9j.a(libkotlin.text.regex.4xvj9j.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.9i5r7i/bin/libkotlin.text.regex.9i5r7i.a(libkotlin.text.regex.9i5r7i.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.dylaka/bin/libkotlin.text.regex.dylaka.a(libkotlin.text.regex.dylaka.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.clying/bin/libkotlin.text.regex.clying.a(libkotlin.text.regex.clying.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.unvqm7/bin/libkotlin.text.regex.unvqm7.a(libkotlin.text.regex.unvqm7.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-1hytyg/bin/libkotlin.text.regex.-1hytyg.a(libkotlin.text.regex.-1hytyg.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-kw1ekq/bin/libkotlin.text.regex.-kw1ekq.a(libkotlin.text.regex.-kw1ekq.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-2awb0w/bin/libkotlin.text.regex.-2awb0w.a(libkotlin.text.regex.-2awb0w.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.c7p9yz/bin/libkotlin.text.regex.c7p9yz.a(libkotlin.text.regex.c7p9yz.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.kgzudi/bin/libkotlin.text.regex.kgzudi.a(libkotlin.text.regex.kgzudi.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.oz496w/bin/libkotlin.text.regex.oz496w.a(libkotlin.text.regex.oz496w.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-gzkbhv/bin/libkotlin.text.regex.-gzkbhv.a(libkotlin.text.regex.-gzkbhv.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-k623f1/bin/libkotlin.text.regex.-k623f1.a(libkotlin.text.regex.-k623f1.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.avkl6i/bin/libkotlin.text.regex.avkl6i.a(libkotlin.text.regex.avkl6i.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.36gkdo/bin/libkotlin.text.regex.36gkdo.a(libkotlin.text.regex.36gkdo.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.mxho50/bin/libkotlin.text.regex.mxho50.a(libkotlin.text.regex.mxho50.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.u6drop/bin/libkotlin.text.regex.u6drop.a(libkotlin.text.regex.u6drop.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.p19hwn/bin/libkotlin.text.regex.p19hwn.a(libkotlin.text.regex.p19hwn.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.pouw3c/bin/libkotlin.text.regex.pouw3c.a(libkotlin.text.regex.pouw3c.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.ppjzxm/bin/libkotlin.text.regex.ppjzxm.a(libkotlin.text.regex.ppjzxm.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-m5w2gi/bin/libkotlin.text.regex.-m5w2gi.a(libkotlin.text.regex.-m5w2gi.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.hui5et/bin/libkotlin.text.regex.hui5et.a(libkotlin.text.regex.hui5et.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-heqy3u/bin/libkotlin.text.regex.-heqy3u.a(libkotlin.text.regex.-heqy3u.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-3mg182/bin/libkotlin.text.regex.-3mg182.a(libkotlin.text.regex.-3mg182.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-wbuwql/bin/libkotlin.text.regex.-wbuwql.a(libkotlin.text.regex.-wbuwql.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.x6tp6d/bin/libkotlin.text.x6tp6d.a(libkotlin.text.x6tp6d.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.bzvwya/bin/libkotlin.native.bzvwya.a(libkotlin.native.bzvwya.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-6c48us/bin/libkotlin.text.regex.-6c48us.a(libkotlin.text.regex.-6c48us.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-9hnskq/bin/libkotlin.text.regex.-9hnskq.a(libkotlin.text.regex.-9hnskq.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.io.-dpv2l1/bin/libkotlin.io.-dpv2l1.a(libkotlin.io.-dpv2l1.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-wgp65y/bin/libkotlin.text.-wgp65y.a(libkotlin.text.-wgp65y.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.time.dqonot/bin/libkotlin.time.dqonot.a(libkotlin.time.dqonot.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.time.-6jbf0b/bin/libkotlin.time.-6jbf0b.a(libkotlin.time.-6jbf0b.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.time.vz8i1e/bin/libkotlin.time.vz8i1e.a(libkotlin.time.vz8i1e.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.time.qargzt/bin/libkotlin.time.qargzt.a(libkotlin.time.qargzt.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.gwbcko/bin/libkotlin.text.gwbcko.a(libkotlin.text.gwbcko.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.ywt2v3/bin/libkotlin.text.ywt2v3.a(libkotlin.text.ywt2v3.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-7fxvev/bin/libkotlin.text.-7fxvev.a(libkotlin.text.-7fxvev.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-c51yby/bin/libkotlin.text.-c51yby.a(libkotlin.text.-c51yby.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.-d7mte7/bin/libkotlin.native.internal.-d7mte7.a(libkotlin.native.internal.-d7mte7.a.o)'
+warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.21/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.-8k7o62/bin/libkotlin.reflect.-8k7o62.a(libkotlin.reflect.-8k7o62.a.o)'
+
+> Task :deployScriptSources
+> Task :deployDebugMacos
+
+BUILD SUCCESSFUL in 25s
+17 actionable tasks: 9 executed, 8 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
 DEVELOPMENT_EXIT_CODE=0

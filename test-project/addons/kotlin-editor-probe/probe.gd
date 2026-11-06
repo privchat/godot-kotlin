@@ -52,12 +52,22 @@ func _open_workflow_scene():
 		if fs.get_file_type(WORKFLOW_SCENE) != "" and not fs.is_scanning():
 			break
 		await get_tree().process_frame
-	get_editor_interface().open_scene_from_path(WORKFLOW_SCENE)
-	for i in 300:
-		var root = get_editor_interface().get_edited_scene_root()
-		if root != null and root.scene_file_path == WORKFLOW_SCENE:
-			return root
-		await get_tree().process_frame
+	# P5-122 — on a fresh checkout's first editor start the filesystem scan is still running, and when it ends the
+	# editor can bring another scene tab (the main scene) to the front: measured in the P5-121 clean-copy CI, where
+	# workflow A then edited `KotlinPreview`. The scene is (re)opened until the scan is over and it is in front.
+	for attempt in 4:
+		get_editor_interface().open_scene_from_path(WORKFLOW_SCENE)
+		for i in 300:
+			var root = get_editor_interface().get_edited_scene_root()
+			if root != null and root.scene_file_path == WORKFLOW_SCENE:
+				break
+			await get_tree().process_frame
+		await _until(func(): return not fs.is_scanning(), 1200)
+		await _frames(30)
+		var front = get_editor_interface().get_edited_scene_root()
+		if front != null and front.scene_file_path == WORKFLOW_SCENE:
+			return front
+		print("EDITOR_WORKFLOW another scene tab came to the front after the scan: ", front.scene_file_path if front else "none", "; reopening")
 	return null
 
 const WORKFLOW_ITEM := "res://scene/editor_workflow_item.tres"
