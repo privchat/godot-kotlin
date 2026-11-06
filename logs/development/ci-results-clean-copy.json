@@ -1,5 +1,5 @@
 {
-  "commit": "73d994b51b9ff3033958aed3b87fd5f77ed25353",
+  "commit": "65177d099b32b53faa9e877c20a01d028970526a",
   "steps": [
     {
       "command": "dev.py setup --from {tools}",
@@ -10,19 +10,19 @@
     {
       "command": "dev.py build",
       "exit": 0,
-      "seconds": 77,
+      "seconds": 65,
       "log": "logs/development/ci-dev-build.log"
     },
     {
       "command": "dev.py verify-native-only",
       "exit": 0,
-      "seconds": 36,
+      "seconds": 39,
       "log": "logs/development/ci-dev-verify-native-only.log"
     },
     {
       "command": "dev.py check",
       "exit": 0,
-      "seconds": 666,
+      "seconds": 518,
       "log": "logs/development/ci-dev-check.log"
     },
     {
@@ -34,19 +34,19 @@
     {
       "command": "dev.py export-macos-release",
       "exit": 0,
-      "seconds": 197,
+      "seconds": 175,
       "log": "logs/development/ci-dev-export-macos-release.log"
     },
     {
       "command": "dev.py verify-macos-app",
       "exit": 0,
-      "seconds": 5,
+      "seconds": 6,
       "log": "logs/development/ci-dev-verify-macos-app.log"
     },
     {
       "command": "demo.py check",
       "exit": 0,
-      "seconds": 67,
+      "seconds": 66,
       "log": "logs/development/ci-demo-check.log"
     }
   ],
