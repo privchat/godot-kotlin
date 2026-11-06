@@ -45,6 +45,13 @@ func _ready() -> void:
 	print("EDITOR_GUI_RUN accessor=", accessor, " looks=", looks)
 	_check(accessor.begins_with("themeSets=1 ") and accessor.contains(" theme=16 "), "the Inspector-assigned accessor export ran as %s" % accessor)
 	_check(looks == "looks=16 strict=0", "the Inspector-edited resource rows ran as %s" % looks)
+	# P5-124 — the Inspector-filled script-class row: Kotlin reads the element as its own KotlinItem object.
+	var kit := str(loadout.call("kotlin_kit"))
+	print("EDITOR_GUI_RUN kit=", kit)
+	_check(kit == "kit=item:1", "the Inspector-edited script rows ran as %s" % kit)
+	var kit_res: Resource = loadout.get("kit")[0]
+	var weak_kit: WeakRef = weakref(kit_res)
+	kit_res = null
 	var theme_res: LabelSettings = loadout.get("theme")
 	var row_res: LabelSettings = loadout.get("looks")[0]
 	packed = null
@@ -58,6 +65,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	print("EDITOR_GUI_RUN refs before clear theme=", theme_refs, " row=", row_refs, " alive after clear theme=", weak_theme.get_ref() != null, " row=", weak_row.get_ref() != null)
 	_check(weak_theme.get_ref() == null and weak_row.get_ref() == null, "clearing from Kotlin did not release the Inspector-assigned resources")
+	_check(weak_kit.get_ref() == null, "clearing from Kotlin did not release the Inspector-assigned KotlinItem")
 	scene.queue_free()
 	await get_tree().process_frame
 	_done()

@@ -926,7 +926,7 @@ func _gui_phase() -> void:
 	await _until(func(): return not fs.is_scanning(), 1200)
 	await _frames(30)
 	var first_root := get_editor_interface().get_edited_scene_root()
-	for step in [_gui_connect, _gui_resource_picker, _gui_node_picker, _gui_array_rows, _gui_dictionary_rows, _gui_scalars, _gui_tool_button, _gui_inherited_exports, _gui_accessor_export, _gui_resource_rows, _gui_method_display]:
+	for step in [_gui_connect, _gui_resource_picker, _gui_node_picker, _gui_array_rows, _gui_dictionary_rows, _gui_scalars, _gui_tool_button, _gui_inherited_exports, _gui_accessor_export, _gui_resource_rows, _gui_script_rows, _gui_method_display]:
 		await _until(func(): return not fs.is_scanning(), 1200)
 		# A layout restored late (its open scenes) can bring another scene tab to the front during that scan.
 		var front := get_editor_interface().get_edited_scene_root()
@@ -1443,6 +1443,66 @@ func _gui_method_display(edited: Node) -> void:
 	popup.hide()
 	dialog.hide()
 	await _frames(10)
+
+## Matrix 3.4 (P5-124) — script-class rows: `kit` (List<KotlinItem?>) takes Add Element's empty slot, then a new
+## KotlinItem from the row's own picker (typed by the global class name), the same way a person fills the row.
+func _gui_script_rows(edited: Node) -> void:
+	var loadout := edited.get_node("Loadout")
+	get_editor_interface().edit_node(loadout)
+	await _frames(10)
+	await _until(func(): return _inspector_property("kit") != null)
+	var property := _inspector_property("kit")
+	_check(property != null, "the Inspector has no `kit` property")
+	if property == null:
+		return
+	await _reveal(property)
+	var toggle: Button = null
+	for b in _buttons(property):
+		if b.text.begins_with("Array["):
+			toggle = b
+	_check(toggle != null and toggle.text.begins_with("Array[KotlinItem]"), "`kit` shows no Array[KotlinItem] button: %s" % str(_buttons(property).map(func(b): return b.text)))
+	if toggle == null:
+		return
+	await _reveal(toggle)
+	await _gui_click(toggle)
+	var find_add := func() -> Button:
+		var current := _inspector_property("kit")
+		if current == null:
+			return null
+		for b in _buttons(current):
+			if b.text == "Add Element":
+				return b
+		return null
+	await _until(func(): return find_add.call() != null)
+	var add: Button = find_add.call()
+	_check(add != null, "`kit` shows no Add Element")
+	if add == null:
+		return
+	await _reveal(add)
+	await _gui_click(add)
+	await _until(func(): return loadout.get("kit") is Array and loadout.get("kit").size() == 1)
+	var after = loadout.get("kit")
+	print("EDITOR_GUI kit after Add Element: ", after)
+	_check(after is Array and after.size() == 1 and after[0] == null, "Add Element did not store one empty slot in `kit`: %s" % str(after))
+	var find_row_picker := func() -> EditorResourcePicker:
+		var current := _inspector_property("kit")
+		if current == null:
+			return null
+		for p in current.find_children("*", "EditorResourcePicker", true, false):
+			if p.is_visible_in_tree() and p.base_type == "KotlinItem":
+				return p
+		return null
+	await _until(func(): return find_row_picker.call() != null)
+	var row_picker: EditorResourcePicker = find_row_picker.call()
+	_check(row_picker != null, "the new `kit` row has no KotlinItem picker")
+	if row_picker == null:
+		return
+	_check(await _pick_new_resource(row_picker, "KotlinItem", "editor-gui-script-row.png"), "the row picker did not offer New KotlinItem")
+	await _until(func(): return loadout.get("kit").size() == 1 and loadout.get("kit")[0] != null)
+	var filled = loadout.get("kit")
+	print("EDITOR_GUI kit after the row picker: ", filled)
+	_check(filled.size() == 1 and filled[0] is Resource and filled[0].get_script() != null
+		and filled[0].get_script().get_global_name() == &"KotlinItem", "the row was not filled with a KotlinItem: %s" % str(filled))
 
 func _buttons(root: Node) -> Array:
 	return root.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree())

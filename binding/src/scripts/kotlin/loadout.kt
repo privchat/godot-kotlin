@@ -308,8 +308,15 @@ class Loadout : Node2D() {
     fun kotlin_clear_looks(): String {
         looks = listOf()
         theme = null
+        kit = listOf()
         return "cleared"
     }
+
+    // Matrix 3.4 (P5-124) — a script-class container with nullable slots, edited row by row in the Inspector: each
+    // element is the Kotlin `KotlinItem` script object itself, owned by the property.
+    @Export var kit: List<KotlinItem?> = listOf()
+
+    fun kotlin_kit(): String = "kit=" + kit.joinToString("+") { it?.kotlin_describe() ?: "-" }
 
     fun kotlin_accessor_state(): String =
         "themeSets=$themeSets vetoed=$vetoed theme=${theme?.fontSize} plate=${plate?.fontSize} badge=${badge != null}"
