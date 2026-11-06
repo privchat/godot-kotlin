@@ -1635,14 +1635,18 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
     val nonEndingWords = setOf("else", "do", "try", "return", "throw", "to", "and", "or", "xor", "shl", "shr", "ushr",
         "until", "downTo", "step", "in", "is", "as", "fun", "val", "var", "if", "when", "while", "for", "by", "where",
         "private", "public", "internal", "protected", "override", "open", "inline", "suspend", "operator", "infix")
+    // P5-127 — the lexer has no `++`/`--` token: two touching `+`/`-` at a line's end are a postfix increment, which
+    // ends a statement (`k++`), not a binary operator continuing onto the next line.
+    fun postfixStep(at: Int): Boolean = at > 0 && toks[at].kind == TokKind.PUNCT && toks[at].text in setOf("+", "-") &&
+        toks[at - 1].text == toks[at].text && toks[at - 1].end == toks[at].start
     for ((index, tok) in toks.withIndex()) {
         val firstOnLine = index > 0 && toks[index - 1].line < tok.line
-        if (firstOnLine && statementContext()) {
+        if (firstOnLine && (statementContext() || open.lastOrNull() == 'W')) {
             val previous = toks[index - 1]
             // P5-119 — the `->` that closes the innermost lambda's parameter list ends a "statement" too: the next line
             // is the lambda body's first statement (a `when` branch's `->` is never a lambda arrow, so it stays out).
             val lambdaArrow = previous.text == "->" && arrows.lastOrNull() == index - 1
-            val previousEnds = lambdaArrow || when (previous.kind) {
+            val previousEnds = lambdaArrow || postfixStep(index - 1) || when (previous.kind) {
                 TokKind.PUNCT -> previous.text in endingPunct &&
                     !(previous.text == ")" && openOf[index - 1]?.let { openAt ->
                         toks.getOrNull(openAt - 1)?.let { it.kind == TokKind.ID && it.text in setOf("if", "for", "while", "catch") }
@@ -1655,7 +1659,46 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                 TokKind.ID -> tok.text !in continuationWords
                 else -> true
             }
-            if (previousEnds && startsStatement) {
+            // Matrix 5.1/5.2 (P5-127) — a brace-less body on a line of its own: the body of `if (…)`/`for (…)`/
+            // `while (…)`/`else`/`do`, or a `when` branch's body after its `->`. Inserting a statement there would
+            // change which statement the construct governs, so the body line is *wrapped* instead:
+            // `kotlin.run { <hook>; <statement> }`. `run` is inline, so the body keeps its value (an `if`/`when` used as
+            // an expression), `return` stays non-local and `break`/`continue` still reach the loop (Kotlin 2.2+). Only a
+            // body that is exactly one balanced line, ends a statement and is not itself a compound statement is wrapped.
+            val controlHeader = previous.text == ")" && openOf[index - 1]?.let { openAt ->
+                toks.getOrNull(openAt - 1)?.let { it.kind == TokKind.ID && it.text in setOf("if", "for", "while") }
+            } == true
+            val bracelessBody = !lambdaArrow && (controlHeader || (previous.kind == TokKind.ID && previous.text in setOf("else", "do")) ||
+                (previous.text == "->" && open.lastOrNull() == 'W'))
+            if (bracelessBody && startsStatement && tok.text !in setOf("if", "when", "try", "for", "while", "do", "val", "var", "fun", "class")) {
+                var e = index
+                while (e + 1 < toks.size && toks[e + 1].line == tok.line) e++
+                var depth = 0
+                var balanced = true
+                for (k in index..e) {
+                    val text = toks[k].text
+                    if (toks[k].kind != TokKind.PUNCT) continue
+                    if (text == "(" || text == "[" || text == "{") depth++
+                    if (text == ")" || text == "]" || text == "}") { depth--; if (depth < 0) balanced = false }
+                }
+                val last = toks[e]
+                val lastEnds = postfixStep(e) || when (last.kind) {
+                    TokKind.PUNCT -> last.text in endingPunct && last.text != "{" &&
+                        !(last.text == ")" && openOf[e]?.let { o -> toks.getOrNull(o - 1)?.text in setOf("if", "for", "while", "catch") } == true)
+                    TokKind.ID -> last.text !in nonEndingWords
+                    else -> true
+                }
+                val next = toks.getOrNull(e + 1)
+                val nextContinues = next != null && next.kind == TokKind.PUNCT && next.text in continuationStarts && next.text != "}"
+                if (balanced && depth == 0 && lastEnds && !nextContinues) {
+                    val inScope = localsInScope()
+                    val pairs = if (inScope.isEmpty()) "" else ", arrayOf<Any?>(" + inScope.joinToString(", ") { "\"$it\", $it" } + ")"
+                    edits.add(SourceEdit(tok.start, 0,
+                        "kotlin.run { if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(${tok.line}, \"$resPath\"$pairs); "))
+                    edits.add(SourceEdit(last.end, 0, " }"))
+                }
+            }
+            if (statementContext() && previousEnds && startsStatement) {
                 // The statement that ended here completes a pending declaration of this block.
                 val level = open.size - 1
                 pending[level]?.let { locals[level].addAll(it) }

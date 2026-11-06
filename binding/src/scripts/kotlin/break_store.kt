@@ -50,6 +50,37 @@ class BreakStore : GodotScript() {
         return total
     }
 
+    // Matrix 5.1/5.2 (P5-127) — brace-less bodies and `when` branch bodies on lines of their own: each becomes a
+    // breakpoint/step site, and the answer must be the same with and without the hooks (control flow and values kept:
+    // `if`/`when` as expressions, `continue`/`break` reaching the loop, a non-local `return`). n = 5 → "big:4:33".
+    fun kotlin_branches(n: Long): String {
+        var acc = 0L
+        for (i in 0 until n)
+            if (i % 2L == 0L)
+                acc += i
+            else
+                acc -= 1
+        val kind = when {
+            acc > 3 ->
+                "big"
+            else ->
+                "small"
+        }
+        var k = 0L
+        while (k < 3)
+            k++
+        for (i in 0 until 10) {
+            if (i == 2)
+                continue
+            if (i == 4)
+                break
+            k += 10
+        }
+        if (n < 0)
+            return "negative"
+        return "$kind:$acc:$k"
+    }
+
     // Matrix 5.5 (P5-114) — fields whose type the table cannot name statically, listed by a dynamic read: an
     // inferred `MutableList<String>`, a private `Pair` (no Variant form: its toString()), and a `lateinit` that is
     // left out (reading it unassigned would throw). Declared last so the breakpoint lines above do not move.

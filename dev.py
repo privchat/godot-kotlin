@@ -4269,6 +4269,33 @@ def verify_debugger_break(log_name="debugger-break"):
     scope_missing = [n for n in scope_needed if n not in scope_run.stdout]
     if scope_missing or scope_run.returncode != 0:
         raise RuntimeError(f"{log_name}: scope locals exit {scope_run.returncode}, missing {scope_missing[:2]}; see {scope_log}")
+    # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
+    # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
+    # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.
+    else_line = next(i + 1 for i, line in enumerate(source) if line.strip() == "acc -= 1")
+    big_line = next(i + 1 for i, line in enumerate(source) if line.strip() == '"big"')
+    step_line = next(i + 1 for i, line in enumerate(source) if line.strip() == "k++")
+    continue_line = next(i + 1 for i, line in enumerate(source) if line.strip() == "continue")
+    branch_log = LOGS / f"{log_name}-branches.log"
+    branch_run = subprocess.run([str(ENGINE), "--headless", "-d", "-b",
+                                 ",".join(f"res://scripts/break_store.kt:{n}" for n in (else_line, big_line, step_line, continue_line)),
+                                 "--path", str(PROJECT), "res://scene/break_probe.tscn"], cwd=ROOT,
+                                input="lv\nc\nc\nlv\nc\nlv\nc\nc\nc\nlv\n" + "c\n" * 20, text=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    branch_log.write_text(branch_run.stdout)
+    branch_needed = [
+        f"*Frame 0 - res://scripts/break_store.kt:{else_line} in function 'kotlin_branches'",
+        f"*Frame 0 - res://scripts/break_store.kt:{big_line} in function 'kotlin_branches'",
+        f"*Frame 0 - res://scripts/break_store.kt:{step_line} in function 'kotlin_branches'",
+        "acc: 4\nkind: big\nk: 0",
+        f"*Frame 0 - res://scripts/break_store.kt:{continue_line} in function 'kotlin_branches'",
+        "acc: 4\nkind: big\nk: 23\ni: 2",
+        'BREAK_BRANCHES ["big:4:33", "small:0:33", "negative"]',
+        "BREAK_RESULT failures=0",
+    ]
+    branch_missing = [n for n in branch_needed if n not in branch_run.stdout]
+    if branch_missing or branch_run.returncode != 0:
+        raise RuntimeError(f"{log_name}: brace-less bodies exit {branch_run.returncode}, missing {branch_missing[:2]}; see {branch_log}")
     print(f"{log_name}: passed (breakpoint at break_store.kt:{outer}, step through :{add_line}/:{call_line} into kotlin_inner:{inner}; "
           f"body-line breakpoint :{call_line}, next over the call to :{return_line})")
 

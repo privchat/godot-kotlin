@@ -7,12 +7,20 @@
 verifyEngineApi: 42 hand-written method hashes match the pinned 4.8-beta2 dump
 
 > Task :generateEngineApi UP-TO-DATE
-> Task :generateScriptTables UP-TO-DATE
+
+> Task :generateScriptTables
+generateScriptTables: 48 source file(s) → ApiStore(38 methods, 0 properties), ArityBase(5 methods, 1 properties), ArityChild(8 methods, 2 properties, inherits ArityBase), ArityStore(24 methods, 1 properties), ArrayStore(18 methods, 1 properties), BindStore(16 methods, 0 properties), BoundaryStore(22 methods, 1 properties), BreakStore(6 methods, 2 properties), CallableStore(34 methods, 7 properties), ChainBase(6 methods, 5 properties), ChainChild(9 methods, 7 properties, inherits ChainMiddle → ChainBase), ChainMiddle(8 methods, 6 properties, inherits ChainBase), ClosureStore(10 methods, 1 properties), ContainerExports(14 methods, 25 properties), ControlVirtuals(10 methods, 0 properties), DebugStore(4 methods, 5 properties), DefectProbeStore(12 methods, 0 properties), DynamicStore(4 methods, 1 properties), Enemy(8 methods, 2 properties), ExportHolder(54 methods, 13 properties), FaultProbe(3 methods, 1 properties), GenericStore(4 methods, 1 properties), HeroBody(4 methods, 1 properties), HudPanel(9 methods, 2 properties), KotlinItem(2 methods, 3 properties), LeakStore(8 methods, 1 properties), LevelStore(12 methods, 0 properties), LifecycleStore(7 methods, 0 properties), Loadout(78 methods, 30 properties), MathStore(33 methods, 17 properties), MemberStore(8 methods, 1 properties), MemberStoreB(2 methods, 0 properties), ObjectListStore(19 methods, 1 properties), Player(37 methods, 4 properties), QueryStore(13 methods, 0 properties), RefStore(13 methods, 1 properties), RpcStore(3 methods, 0 properties), Runner(3 methods, 1 properties), Runner3D(3 methods, 0 properties), SignalArgsStore(25 methods, 1 properties), SignalStore(9 methods, 1 properties), Spinner3D(3 methods, 1 properties), StressStore(7 methods, 1 properties), Switcher(3 methods, 1 properties), SyntaxStore(8 methods, 6 properties), ThreadRefStore(7 methods, 1 properties), ToolStore(9 methods, 1 properties)
+generateScriptTables: 5 source file(s) carry 21 ownership accessor(s) and 7 carry 34 owning-container factory call(s) in godotScriptSources/
 
 > Task :verifyNativeOnly
 verifyNativeOnly: 418 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM
 
-> Task :compileKotlinMacosArm64 UP-TO-DATE
+> Task :compileKotlinMacosArm64
+w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/callablestore-script.generated.kt:470:120 Cast is redundant.
+w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/callablestore-script.generated.kt:491:114 Cast is redundant.
+w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/callablestore-script.generated.kt:503:12 Cast is redundant.
+w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinScriptMethods.kt:991:98 Redundant call of conversion method.
+
 > Task :validateLocalSwiftPMDependencies
 > Task :computeLocalPackageDependencyInputFiles UP-TO-DATE
 > Task :fingerprintSyntheticPackage UP-TO-DATE
@@ -25,11 +33,11 @@ verifyNativeOnly: 418 Kotlin file(s) clean; targets androidNativeArm64:native,io
 > Task :fingerprintXcodebuildMacosx UP-TO-DATE
 > Task :dumpXcodebuildArgsMacosx SKIPPED
 > Task :convertSyntheticImportProjectIntoDefFileMacosx UP-TO-DATE
-> Task :linkDebugSharedMacosArm64 UP-TO-DATE
+> Task :linkDebugSharedMacosArm64 FROM-CACHE
 > Task :deployScriptSources UP-TO-DATE
-> Task :deployDebugMacos UP-TO-DATE
+> Task :deployDebugMacos
 
-BUILD SUCCESSFUL in 2s
-17 actionable tasks: 4 executed, 13 up-to-date
+BUILD SUCCESSFUL in 8s
+17 actionable tasks: 7 executed, 1 from cache, 9 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
 DEVELOPMENT_EXIT_CODE=0
