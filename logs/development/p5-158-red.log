@@ -1,0 +1,13 @@
+P5-158 red/negative: the same probe headless (the setting every earlier run used), process exit 1 — the headless display server has no global menu, which is why these six reads were not measured before:
+MENU_DISPLAY name=headless ds_global_menu=false native_menu=false window=(0, 0)
+MENU_FAIL not a real macOS display server with a global menu: headless false false
+MENU_FAIL ds_item: the held copy null ran false/false
+MENU_FAIL ds_item: the fresh read after the replacement answered fresh=null
+MENU_FAIL ds_item: the copies called []
+MENU_FAIL ds_item: the node-bound copy null stayed valid=false after its node was freed
+MENU_FAIL ds_item: release answered released=none
+MENU_FAIL ds_key: the held copy null ran false/false
+MENU_FAIL ds_key: the fresh read after the replacement answered fresh=null
+MENU_FAIL ds_key: the copies called []
+MENU_FAIL ds_key: the node-bound copy null stayed valid=false after its node was freed
+MENU_FAIL ds_key: release answered released=none

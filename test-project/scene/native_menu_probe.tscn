@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://nativemenu5158"]
+
+[ext_resource type="Script" path="res://scene/native_menu_probe.gd" id="1"]
+
+[node name="NativeMenuProbe" type="Node" unique_id=1755158158]
+script = ExtResource("1")

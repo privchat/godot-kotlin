@@ -4529,6 +4529,51 @@ print("post_event_access=\\(CGPreflightPostEventAccess()) screen_capture_access=
 """
 
 
+def verify_native_menu():
+    """P5-158 (matrix 1.2/1.3): the six generated Callable reads that need a real macOS display server.
+
+    Never headless: the locked editor binary runs `scene/native_menu_probe.tscn` in a small real window, in an
+    isolated copy of the project (an APFS clone under a temporary directory, renamed so its `user://` and editor
+    caches are its own). The probe drives DisplayServer's global menu (the dock menu root) and NativeMenu through their
+    public setters only — no macOS permission is involved, the real pointer passes through the window, and the app the
+    user had in front is given focus back. The process exit code is the probe's own verdict.
+    """
+    build()
+    work = Path(tempfile.mkdtemp(prefix="godot-kotlin-menu-"))
+    copy = work / "project"
+    subprocess.run(["cp", "-cR", str(PROJECT), str(copy)], check=True)
+    settings = copy / "project.godot"
+    settings.write_text(settings.read_text().replace('config/name="godot-kotlin-phase1"', 'config/name="godot-kotlin-native-menu-probe"'))
+    log = LOGS / "native-menu.log"
+    front = subprocess.run(["lsappinfo", "front"], text=True, capture_output=True).stdout.strip()
+    front_bundle = re.search(r'"([^"]+)"', subprocess.run(["lsappinfo", "info", "-only", "bundlepath", front],
+                                                         text=True, capture_output=True).stdout or "")
+    started = time.monotonic()
+    try:
+        result = subprocess.run([str(ENGINE), "--path", str(copy), "--resolution", "320x180", "--position", "40,40",
+                                 "res://scene/native_menu_probe.tscn"], text=True, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, timeout=120)
+        code, output = result.returncode, result.stdout
+    except subprocess.TimeoutExpired as expired:
+        code, output = None, (expired.stdout or b"").decode() if isinstance(expired.stdout, bytes) else (expired.stdout or "")
+    finally:
+        if front_bundle:
+            subprocess.run(["open", "-a", front_bundle.group(1)], capture_output=True)
+        shutil.rmtree(work, ignore_errors=True)
+    seconds = round(time.monotonic() - started, 2)
+    log.write_text(output + f"\n[exit {code}]\n")
+    cases = re.findall(r"^MENU_CASE (\w+) .*$", output, re.M)
+    if code != 0 or "MENU_RESULT failures=0" not in output or "MENU_FAIL" in output or "MENU_DISPLAY name=macOS" not in output \
+            or sorted(cases) != sorted(["ds_item", "ds_key", "nm_item", "nm_key", "nm_open", "nm_close"]):
+        raise RuntimeError(f"verify-native-menu: exit {code}, cases {cases}; see {log}")
+    evidence = {"exit": code, "seconds": seconds, "display": re.search(r"MENU_DISPLAY .*", output).group(0),
+                "cases": re.findall(r"^MENU_CASE .*$", output, re.M), "ledger": re.search(r"MENU_LEDGER .*", output).group(0),
+                "focus_returned_to": front_bundle.group(1) if front_bundle else None, "isolated_copy_removed": not work.exists()}
+    (LOGS / "native-menu.json").write_text(json.dumps(evidence, indent=2) + "\n")
+    print(f"verify-native-menu: six Callable reads in a real macOS window (exit {code}, {seconds}s); "
+          f"empty/held/replaced/expired/released each passed, held Callables balanced")
+
+
 def verify_macos_app():
     """P5-110 (matrix 7.1): each exported .app launched the way a double-click launches it, in a real window.
 
@@ -6254,7 +6299,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -6297,6 +6342,8 @@ def main():
         verify_macos_app()
     elif args.command == "verify-editor-opener":
         verify_editor_opener()
+    elif args.command == "verify-native-menu":
+        verify_native_menu()
     elif args.command == "verify-editor-build":
         verify_editor_build()
     elif args.command == "verify-editor-loop":
