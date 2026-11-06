@@ -291,6 +291,19 @@ func _finish() -> void:
 			and base_script.get_base_script() == null, "P",
 		"base scripts: child→%s middle→%s base→%s" % [child_script.get_base_script(), middle_script.get_base_script(),
 			base_script.get_base_script()])
+	# Matrix 2.4 (P5-64) — the property list carries a section header per declaring script, as GDScript's does: the
+	# middle's header right before `note`, the base's right before `tier` (the leaf's own header is the engine's to
+	# add, and only on a tools build, so it is not required here).
+	var listed := []
+	for property in child_node.get_property_list():
+		if property["usage"] & PROPERTY_USAGE_CATEGORY or property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			listed.append(property["name"] if not (property["usage"] & PROPERTY_USAGE_CATEGORY) else "#" + property["hint_string"])
+	var note_at := listed.find("note")
+	var tier_at := listed.find("tier")
+	print("CHAIN_PROPERTY_LIST ", listed)
+	_check(note_at > 0 and listed[note_at - 1] == "#res://scripts/chain_middle.kt" and tier_at > 0
+			and listed[tier_at - 1] == "#res://scripts/chain_base.kt" and listed.find("extra") < note_at and note_at < tier_at,
+		"Q", "the per-script sections are %s" % str(listed))
 	print("CHAIN_RESULT failures=", failures)
 	# The shared finisher is what makes this scene iOS-visible: it frees the driver (and with it the three mounted
 	# nodes), waits out the frames the loader's construction reference needs, and writes `user://probe-result.json`.

@@ -6328,6 +6328,8 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         // Inspector it still belongs to a real, saveable declaration — GDScript sets it on every `@export`,
         // which is where the measured `usage=4102` comes from.
         line("            usage = PROPERTY_USAGE_DEFAULT or PROPERTY_USAGE_SCRIPT_VARIABLE,")
+        // Matrix 2.4 — the declaring file, for the Inspector's per-script section (an inherited export names its own).
+        if (property.fileName.isNotEmpty()) line("            ownerPath = \"$scriptResRoot${property.fileName}\",")
         line("            read = ::${instance}Prop${accessor}Read,")
         line("            write = ::${instance}Prop${accessor}Write,")
         line("            default = ${exportDefaultExpression(property, engine, shape)},")

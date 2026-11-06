@@ -285,7 +285,10 @@ internal class ScriptClass(
     private val signalRefs = signals.map { cachedStringName(it.name) }
 
     /** The engine-facing mirror of [properties]; built on first use because it allocates outside the heap. */
-    private val propertyInfo: PropertyInfoTable by lazy { PropertyInfoTable(properties) }
+    private val propertyInfo: PropertyInfoTable by lazy { PropertyInfoTable(withScriptCategories(properties, includeLeaf = false)) }
+
+    /** Matrix 2.4 — [properties] with a section header per declaring script, for the engine's property lists. */
+    val listedProperties: List<ScriptProperty> by lazy { withScriptCategories(properties) }
 
     /**
      * The subset of [properties] whose declared type can name a `RefCounted`, which is the set

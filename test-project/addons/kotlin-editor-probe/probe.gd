@@ -1361,6 +1361,14 @@ func _gui_inherited_exports(edited: Node) -> void:
 	var categories := get_editor_interface().get_inspector().find_children("*", "EditorInspectorCategory", true, false) \
 		.filter(func(c): return c.is_visible_in_tree()).map(func(c): return c.get("label") if "label" in c else c.get_tooltip_text())
 	print("EDITOR_GUI chain categories: ", categories)
+	# P5-64 — a section per script in the chain, as GDScript's Inspector shows (leaf, middle, base).
+	# A script section's title is drawn, not exposed (its tooltip text reads `class||`); the engine classes' read
+	# `class|Node2D|`. So: three script sections, all before the first engine class — and the screenshot shows them.
+	var script_sections := categories.filter(func(c): return str(c) == "class||").size()
+	var first_engine := categories.find("class|Node2D|")
+	_check(script_sections == 3 and first_engine == 3,
+		"the Inspector shows %d per-script sections before the engine classes: %s" % [script_sections, str(categories)])
+	_shot_window(get_tree().root, "editor-gui-chain-sections.png")
 	for name in ["extra", "note", "tier", "tag"]:
 		_check(_inspector_property(name) != null, "the Inspector does not list the inherited export `%s` for ChainChild" % name)
 	var tier := _inspector_property("tier")

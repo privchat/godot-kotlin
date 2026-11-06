@@ -328,3 +328,6 @@ internal const val PROPERTY_HINT_NODE_TYPE: UInt = 34u
  * property that omits the bit advertises a shape GDScript's own properties do not have.
  */
 internal const val PROPERTY_USAGE_SCRIPT_VARIABLE: UInt = 4096u
+
+/** Matrix 2.4 — `PROPERTY_USAGE_CATEGORY` = 1 << 7 (core/object/property_info.h:100): an Inspector section header, not a property. */
+internal const val PROPERTY_USAGE_CATEGORY: UInt = 128u

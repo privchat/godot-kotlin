@@ -1076,7 +1076,7 @@ private fun gdVirtualPlaceholderCreate(instance: GDExtensionClassInstancePtr?, a
 }
 
 private fun gdVirtualScriptPropertyList(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, ret: GDExtensionTypePtr?) {
-    val properties = boundClassOf(instance)?.properties ?: return
+    val properties = boundClassOf(instance)?.listedProperties ?: return
     fillDictionaryArray(
         ret,
         properties.map {

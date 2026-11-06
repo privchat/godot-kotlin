@@ -78,6 +78,8 @@ internal class ScriptProperty(
     val elementNullable: Boolean = false,
     /** P5-24 — the 1-based line of the `@Export` declaration in its `.kt`, or 0 when unknown. */
     val line: Int = 0,
+    /** Matrix 2.4 — the `res://` path of the script file that declares it (the Inspector's per-script section). */
+    val ownerPath: String = "",
     /**
      * P3-2d/P3-2e — the *engine* class an incoming object is tested against. Defaults to [className]; a script-class
      * export publishes its global name (`KotlinItem`) as [className], which `ClassDB` does not know, so the generator
@@ -790,3 +792,41 @@ internal fun internedString(value: String): GDExtensionStringPtr {
         }
     }
 }
+
+
+/**
+ * Matrix 2.4 — [properties] as the engine lists them: a `PROPERTY_USAGE_CATEGORY` entry before each declaring
+ * script's group, leaf first, as GDScript's instance and placeholder lists do (`GDScriptInstance::get_property_list`,
+ * modules/gdscript/gdscript.cpp:1855; `Script::get_class_category`, core/object/script_language.cpp:140-158: the file
+ * name as the title, the path as `hint_string`). The entries name no property, so get/set never see them.
+ *
+ * [includeLeaf] is false for the *instance* list: on a tools build `ScriptInstanceExtension::get_property_list`
+ * already pushes the attached script's own category before ours (core/object/script_language_extension.h:820-833),
+ * so a header of our own for the leaf would print it twice. The placeholder and script property lists carry it.
+ */
+internal fun withScriptCategories(properties: List<ScriptProperty>, includeLeaf: Boolean = true): List<ScriptProperty> {
+    if (properties.none { it.ownerPath.isNotEmpty() }) return properties
+    val out = ArrayList<ScriptProperty>(properties.size + 4)
+    // The leaf is the first declaring file in table order (its own exports are listed before inherited ones).
+    val leaf = properties.firstOrNull { it.ownerPath.isNotEmpty() }?.ownerPath
+    for ((path, group) in properties.groupBy { it.ownerPath }) {
+        if (path.isNotEmpty() && (includeLeaf || path != leaf)) {
+            out.add(
+                ScriptProperty(
+                    name = path.substringAfterLast('/'),
+                    type = GDEXTENSION_VARIANT_TYPE_NIL,
+                    hintString = path,
+                    usage = PROPERTY_USAGE_CATEGORY,
+                    read = { null },
+                    write = { _, _ -> false },
+                    default = StringValue(""),
+                ),
+            )
+        }
+        out.addAll(group)
+    }
+    return out
+}
+
+/** Whether [property] is one of [withScriptCategories]'s section headers. */
+internal fun isScriptCategory(property: ScriptProperty): Boolean = property.usage == PROPERTY_USAGE_CATEGORY

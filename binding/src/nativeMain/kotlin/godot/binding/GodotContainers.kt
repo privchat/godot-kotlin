@@ -371,8 +371,10 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
     val update = requireNotNull(Gd.placeholderUpdate)
     val toArray = requireNotNull(Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_ARRAY))
     val toDict = requireNotNull(Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+    // Matrix 2.4 — the placeholder's list carries the per-script section headers too (the editor's Inspector reads
+    // this one for a non-tool script); its defaults below stay keyed by the real properties only.
     val metadata = CValue.Items(
-        properties.map { propertyDict(it.name, it.type, it.hint.toLong(), it.hintString, it.usage.toLong(), it.className) }
+        withScriptCategories(properties).map { propertyDict(it.name, it.type, it.hint.toLong(), it.hintString, it.usage.toLong(), it.className) }
     ).build(this) ?: error("Could not construct placeholder property list")
     try {
         val defaults = CValue.Entries(

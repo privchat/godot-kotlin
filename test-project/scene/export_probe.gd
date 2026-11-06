@@ -1728,9 +1728,15 @@ func _direct_field() -> void:
 # --- ⑤ the contract the Inspector and UndoRedo read, which is the same table ------------------------------
 
 func _editor_contract() -> void:
-	var listed = script_res.get_script_property_list()
+	var all_listed = script_res.get_script_property_list()
+	# P5-64 — like GDScript's, the Script-level list opens with the script's own section header (a
+	# PROPERTY_USAGE_CATEGORY entry naming the file); the properties follow it.
+	_check(all_listed.size() > 0 and int(all_listed[0]["usage"]) & PROPERTY_USAGE_CATEGORY
+			and str(all_listed[0]["hint_string"]) == script_res.resource_path, "h",
+		"the Script-level list does not open with its section header: %s" % str(all_listed.slice(0, 1)))
+	var listed = all_listed.filter(func(entry): return not (int(entry["usage"]) & PROPERTY_USAGE_CATEGORY))
 	_check(listed.size() == PAIRS.size(), "h",
-		"the Script-level list has %d entries, expected %d" % [listed.size(), PAIRS.size()])
+		"the Script-level list has %d properties, expected %d" % [listed.size(), PAIRS.size()])
 	for pair in PAIRS:
 		var ours = _prop(holder, pair[0])
 		var from_script = null

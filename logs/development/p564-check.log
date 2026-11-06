@@ -1,0 +1,103 @@
+Build and deployment verified: fc954155e891020a
+global-class-import: cache carries KotlinItem, SyntaxStore
+defect-probe: passed
+ownership-smoke: passed
+preview-smoke: passed
+typed-node: passed
+creation-smoke: passed
+array-probe: passed
+object-list-probe: passed
+boundary-probe: passed
+member-probe: passed
+refcount-probe: passed
+closure-probe: passed
+callable-probe: passed
+signal-probe: passed
+signal-args-probe: passed
+stress-probe: passed
+thread-ref: passed
+threaded-load: passed
+export-probe: passed
+api-probe: passed
+syntax-probe: passed
+chain-probe: passed
+arity-probe: passed
+sourceless-probe: passed
+debugger-probe: passed
+math-probe: passed
+game-probe: passed
+scene-change: passed
+base-probe: passed
+thread-signal-probe: passed
+lifecycle-probe: passed
+container-export-probe: passed
+bind-probe: passed
+query-probe: passed
+leaked-loader: passed
+leaked-loader: shutdown reclaimed the user loader and exited 0
+leaked-saver: passed
+leaked-saver: shutdown reclaimed the user saver and exited 0
+leak-none: passed
+leak-plain: passed
+leak-kotlin: passed
+leak-instance: passed
+leak-reference: passed
+leak-closure: passed
+fault-probe-baseline: passed
+fault-probe-1: passed
+fault-probe-2: passed
+fault-probe-3: passed
+automatic-loader-1: passed
+automatic-loader-2: passed
+automatic-loader-3: passed
+automatic-loader-4: passed
+automatic-loader-5: passed
+automatic-loader-6: passed
+regression-Main: passed
+regression-1b: passed
+regression-1c: passed
+regression-1d: passed
+regression-1e: passed
+regression-1f: passed
+regression-1g: passed
+regression-1h: passed
+regression-1i: passed
+regression-1j: passed
+regression-1k: passed
+regression-1l: passed
+editor-1: passed
+editor-2: passed
+editor-3: passed
+Editor placeholders: passed
+Editor tool script: passed
+Build and deployment verified: 8a8461fe28beb7a6
+path-lifecycle-added: passed
+path-lifecycle-added: passed (res://scripts/tmp_path_life_a.kt=TmpPathLife;res://scripts/tmp_path_life_b.kt=-)
+Build and deployment verified: c9a9679b77161722
+path-lifecycle-renamed: passed
+path-lifecycle-renamed: passed (res://scripts/tmp_path_life_a.kt=-;res://scripts/tmp_path_life_b.kt=TmpPathLife)
+Build and deployment verified: bd8853d92aff1ac6
+path-lifecycle-deleted: passed
+path-lifecycle-deleted: passed (res://scripts/tmp_path_life_a.kt=-;res://scripts/tmp_path_life_b.kt=-)
+Build and deployment verified: bd8853d92aff1ac6
+verify-path-lifecycle: add, rename and delete each left exactly the source set deployed and resolvable
+editor-workflow-a: passed (editor-workflow-a.png, 344089 B)
+editor-workflow-b: passed (editor-workflow-b.png, 274297 B)
+editor-workflow-run: passed
+verify-editor-workflow: created, edited, undone/redone, connected, saved, reopened and run
+editor-gui: passed (Connections dock, KotlinItem picker, CharacterBody2D picker)
+editor-gui-run: passed
+verify-editor-gui: connected and assigned through the editor GUI, saved, and run
+Build and deployment verified: bd8853d92aff1ac6
+Build and deployment verified: 9b5662a5ee4f1d25
+Build and deployment verified: bd8853d92aff1ac6
+editor-hot-reload: passed (tool instance on the rebuilt code with its edit, placeholder edit kept, unchanged focus-in did not reload)
+debugger-break: passed (breakpoint at break_store.kt:16, locals/members, step into kotlin_inner:22)
+verify-editor-debug-panel: two Kotlin stops shown in the editor's Debugger panel, caller frame clicked, continued
+editor-build: generator and compiler errors listed at .kt:line, deployment kept on failure, clean build restarted the game, .kt opened externally at the build input (opened: /Users/brian/projects/MMORPG/godot-kotlin/binding/src/scripts/kotlin/tmp_build_probe.kt:6:1 /Users/brian/projects/MMORPG/godot-kotlin/binding/src/scripts/kotlin/player.kt:240:5; deployment bd8853d92aff1ac6 → bd8853d92aff1ac6)
+Build and deployment verified: bd8853d92aff1ac6
+Build and deployment verified: bd8853d92aff1ac6
+editor-loop: game restarted onto the new library, editor kept its image, editor restart (pid 84288 → 84481) kept the unsaved edit and loaded the new table
+Build and deployment verified: bd8853d92aff1ac6
+editor-new-script: the New Script dialog created a Kotlin class in the build input and the project, and the next build compiled it
+ide-debug: breakpoint at debug_store.kt:34, locals and arguments, step over to :35, object fields, stack through the generated bridge, Kotlin throw at :45
