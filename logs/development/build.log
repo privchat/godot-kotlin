@@ -13,7 +13,7 @@ generateScriptTables: 48 source file(s) → ApiStore(37 methods, 0 properties), 
 generateScriptTables: 5 source file(s) carry 20 ownership accessor(s) and 7 carry 32 owning-container factory call(s) in godotScriptSources/
 
 > Task :verifyNativeOnly
-verifyNativeOnly: 413 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM
+verifyNativeOnly: 414 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM
 
 > Task :compileKotlinMacosArm64
 w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/callablestore-script.generated.kt:470:120 Cast is redundant.
@@ -37,7 +37,7 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
 > Task :deployScriptSources UP-TO-DATE
 > Task :deployDebugMacos
 
-BUILD SUCCESSFUL in 9s
+BUILD SUCCESSFUL in 7s
 17 actionable tasks: 7 executed, 1 from cache, 9 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
 DEVELOPMENT_EXIT_CODE=0

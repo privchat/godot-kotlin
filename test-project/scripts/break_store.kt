@@ -21,7 +21,7 @@ class BreakStore : GodotScript() {
 
     fun kotlin_inner(value: Long): String {
         hits += value
-        return "inner:$value"
+        return "inner:$value" + (if (warm == 42L) "" else "!")
     }
 
     fun kotlin_state(): String = "script=BreakStore label=$label hits=$hits"
@@ -32,4 +32,16 @@ class BreakStore : GodotScript() {
         hits += 100
         error("panel-fail:$note")
     }
+
+    // Matrix 5.5 (P5-114) — fields whose type the table cannot name statically, listed by a dynamic read: an
+    // inferred `MutableList<String>`, a private `Pair` (no Variant form: its toString()), and a `lateinit` that is
+    // left out (reading it unassigned would throw). Declared last so the breakpoint lines above do not move.
+    var recent = mutableListOf("first")
+    private val origin = Pair("spawn", 7)
+    lateinit var later: String
+
+    // Matrix 5.5 (P5-115) — `by lazy` fields: `warm` is initialized by kotlin_inner, `heavy` never; the debugger shows
+    // the first's value and a marker for the second, without running its initializer.
+    val warm by lazy { 42L }
+    private val heavy by lazy { "computed" }
 }

@@ -54,7 +54,7 @@ rows={
 '5.2':(P,'`verify-debugger-break`（P5-111 step 逐语句行：入口→:17→:18→GDScript lambda→kotlin_inner；next 跨过含调用的行落到 :19）；`verify-ide-debug`','不可安插钩子的行（同 5.1）不计为单步落点'),
 '5.3':(F,'`desktop:debugger_probe`；产物同场',''),
 '5.4':(P,'`desktop:debugger_probe` B/C；`verify-debugger-break`（P5-112 函数体局部变量 `inner` 在帧 Locals 中）；P5-113 复合表达式经引擎 Expression（只读调用）','解构/委托/无初值声明的局部不列；产物内行号证据弱一档（已点名）'),
-'5.5':(P,'`debugger_probe` B（P5-24 嵌套；P5-43 公有标量、P5-66 private/protected、P5-67 对象/容器/数学字段，红例 p5-43/p5-66/p5-67）；`verify-editor-gui` go to method；`verify-debugger-break`（P5-114 动态读取无静态类型字段，`lateinit` 不列，修复读取未赋值 lateinit 的崩溃）','`by lazy` 委托字段不列（读取会执行初始化器）'),
+'5.5':(F,'`debugger_probe` B（P5-24 嵌套；P5-43 公有标量、P5-66 private/protected、P5-67 对象/容器/数学字段，红例 p5-43/p5-66/p5-67）；`verify-editor-gui` go to method；`verify-debugger-break`（P5-114 动态读取无静态类型字段，`lateinit` 不列，修复读取未赋值 lateinit 的崩溃）；P5-115 `by lazy` 字段经 `DebugLazy.peek` 显示而不初始化',''),
 '5.6':(F,'`desktop:debugger_probe`；产物同场',''),
 '5.7':(P,'`desktop:debugger_probe`（机器侧）；`verify-editor-debug-panel`（P5-44 面板 GUI；P5-52 Errors 页；P5-65 构造器/闭包抛出，红例 p5-52/p5-65）','混合栈的 Kotlin 帧不进 Errors 页（引擎只取首个有栈语言）'),
 '6.1':(F,'`desktop:refcount_probe` 等',''),

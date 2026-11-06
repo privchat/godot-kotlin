@@ -3443,6 +3443,9 @@ class DebugField(val name: String, val type: String, val line: Int, val accessor
  */
 val DYNAMIC_DEBUG_TYPE = "<dynamic>"
 
+/** Matrix 5.5 (P5-115) — a `by lazy` field, read through `godot.binding.DebugLazy.peek` (never initialized by reading). */
+val LAZY_DEBUG_TYPE = "<lazy>"
+
 /**
  * Matrix 5.5 — per source file, the accessor insertions private debug fields need: each is placed just before the
  * class's closing brace **on the same line**, so the rewrite keeps every line number (the invariant
@@ -3488,7 +3491,31 @@ fun readDebugField(c: Cursor): DebugField? {
         type = read.first
         index = read.second
     }
-    if (index < c.end && c.toks[index].kind == TokKind.ID && c.toks[index].text == "by") return null
+    if (index < c.end && c.toks[index].kind == TokKind.ID && c.toks[index].text == "by") {
+        // Matrix 5.5 (P5-115) — `by lazy { … }`: the delegate is wrapped so the debugger can peek at it without
+        // initializing it; any other delegate stays out (reading it could run arbitrary code).
+        val lazyTok = c.toks.getOrNull(index + 1)?.takeIf { index + 1 < c.end && it.kind == TokKind.ID && it.text == "lazy" } ?: return null
+        var k = index + 2
+        if (k < c.end && c.toks[k].text == "(") {
+            var depth = 0
+            while (k < c.end) { if (c.toks[k].text == "(") depth++; if (c.toks[k].text == ")" && --depth == 0) break; k++ }
+            k++
+        }
+        if (k >= c.end || c.toks[k].text != "{") return null
+        var depth = 0
+        var close = -1
+        while (k < c.end) {
+            if (c.toks[k].text == "{") depth++
+            if (c.toks[k].text == "}" && --depth == 0) { close = k; break }
+            k++
+        }
+        if (close < 0) return null
+        privateDebugEdits.getOrPut(c.fileName) { mutableListOf() }.apply {
+            add(SourceEdit(lazyTok.start, 0, "godot.binding.DebugLazy.track(this, \"$name\", "))
+            add(SourceEdit(c.toks[close].end, 0, ")"))
+        }
+        return DebugField(name, LAZY_DEBUG_TYPE, keyword.line)
+    }
     if (type == null) {
         if (index >= c.end || c.toks[index].kind != TokKind.PUNCT || c.toks[index].text != "=") return null
         val literal = c.toks.getOrNull(index + 1)?.takeIf { index + 1 < c.end } ?: return null
@@ -6807,7 +6834,9 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         line("/** Debugger member `${field.name}` (matrix 5.5) — a plain field, read only, never written. */")
         line("private fun ${instance}Field${accessor}Read(state: ScriptObject): PropValue? =")
         val exportType = debugExportShape(field.type)
-        if (field.type == DYNAMIC_DEBUG_TYPE) {
+        if (field.type == LAZY_DEBUG_TYPE) {
+            line("    DynamicDebugValue(godot.binding.DebugLazy.peek((state as $holder).user, \"${field.name}\"))")
+        } else if (field.type == DYNAMIC_DEBUG_TYPE) {
             // P5-114 — read at run time; a read that throws becomes the exception's name, never a crash in a break.
             line("    DynamicDebugValue(runCatching<Any?> { $read }.getOrElse { \"<\" + (it::class.simpleName ?: \"error\") + \">\" })")
         } else if (exportType != null) {
