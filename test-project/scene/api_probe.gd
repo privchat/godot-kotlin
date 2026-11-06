@@ -791,6 +791,23 @@ func _ready() -> void:
 			and not Engine.is_editor_hint(),
 		"X", "the editor surface outside the editor answered %s" % e_answer)
 
+	# X15 (P5-169): the Kotlin EditorPlugin outside the editor. The plugin script loads (it is in the registry) and the
+	# engine knows its base; whether EditorPlugin exists depends on the binary, and Kotlin's calls are refused either way.
+	var p_script = load("res://scripts/kotlin_plugin_probe.kt")
+	var p_class := ClassDB.class_exists("EditorPlugin")
+	var p_target := Node.new()
+	add_child(p_target)
+	var p_before := _probe()
+	var p_answer := str(store.call("api_plugin_boundary", p_target.get_instance_id()))
+	var p_refused := _value(_probe(), "api_editor_refused=") - _value(p_before, "api_editor_refused=")
+	var p_can := ClassDB.can_instantiate("EditorPlugin") if p_class else false  # asking about an unregistered class prints an engine error
+	print("API_PLUGIN_BOUNDARY=", p_answer, " script_loaded=", p_script != null, " base=", p_script.get_instance_base_type() if p_script != null else "-",
+		" class_registered=", p_class, " engine_can_instantiate=", p_can, " refused_count=", p_refused)
+	_check(p_script != null and p_script.get_instance_base_type() == &"EditorPlugin", "X", "the plugin script did not load with its base: %s" % str(p_script))
+	_check(p_answer == "call_refused=true" and p_refused == 1.0 and not p_can, "X",
+		"the EditorPlugin boundary answered %s (refusals %s, engine can_instantiate %s)" % [p_answer, p_refused, p_can])
+	p_target.free()
+
 	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
 	var consts := str(store.call("api_enum_constants"))
 	print("API_ENUMS_NAMED=", consts)

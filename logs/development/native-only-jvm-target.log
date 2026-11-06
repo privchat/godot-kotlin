@@ -3,8 +3,8 @@
 verifyEngineApi: 42 hand-written method hashes match the pinned 4.8-beta2 dump
 
 > Task :generateEngineApi
-generateEngineApi: 981 classes, 8511 methods and 3451 properties emitted; 952 methods and 780 properties skipped with reasons in api-coverage.json
-generateEngineApi: 20478 member(s) listed one by one (input bc3c35850e427b05, generated d6d5bafc3fb12426); the report's counts were re-derived from that list and from the emitted sources
+generateEngineApi: 982 classes, 8536 methods and 3451 properties emitted; 1003 methods and 780 properties skipped with reasons in api-coverage.json
+generateEngineApi: 20554 member(s) listed one by one (input 7d61b699c805c3a0, generated 1cd5f81e3cff4e81); the report's counts were re-derived from that list and from the emitted sources
 
 > Task :generateScriptTables UP-TO-DATE
 > Task :verifyNativeOnly FAILED

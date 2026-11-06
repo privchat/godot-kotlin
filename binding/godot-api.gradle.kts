@@ -438,6 +438,8 @@ val bulkCoreClasses: List<String> by lazy {
 val editorApiClasses = listOf(
     "EditorInterface", "EditorSelection", "EditorFileSystemDirectory", "EditorFileSystem", "EditorPaths",
     "EditorUndoRedoManager", "EditorSettings",
+    // P5-169 — the base a Kotlin editor plugin derives from (its callbacks are script virtuals; its calls are editor API).
+    "EditorPlugin",
 )
 
 val apiClasses: List<String> by lazy { explicitApiClasses + bulkCoreClasses + editorApiClasses }

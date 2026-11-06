@@ -30,6 +30,7 @@ var loader = null
 var nodes := []
 var values := []
 var scripts := []
+var editor_only := []
 
 func _ready() -> void:
 	print("PHASE1L_BEGIN godot=", Engine.get_version_info().get("string", "?"))
@@ -67,6 +68,13 @@ func _ready() -> void:
 
 		# P3-2a: a script mounts on its own engine base — a Node one in the tree, any other one held as a value.
 		var base: String = script.get_instance_base_type()
+		# P5-169 — an editor-only base (EditorPlugin) cannot be instantiated in a game: the engine refuses it
+		# ("can only be instantiated by editor"), so such a script is loaded and checked here but mounted only by the
+		# editor (verify-editor-plugin). Exactly the one Kotlin editor plugin may take this branch.
+		if ClassDB.class_exists(base) and not ClassDB.can_instantiate(base):
+			editor_only.append(file)
+			_check(_names(script.get_script_method_list()).contains("kotlin_state"), "L-c", "%s does not publish kotlin_state" % path)
+			continue
 		var node
 		if ClassDB.is_parent_class(base, "Node"):
 			node = ClassDB.instantiate(base)
@@ -90,6 +98,8 @@ func _ready() -> void:
 		_check(_names(script.get_script_method_list()).contains("kotlin_state"), "L-c",
 			"%s does not publish kotlin_state even though its source declares it" % path)
 
+	print("PHASE1L_EDITOR_ONLY=", ",".join(editor_only))
+	_check(editor_only == ["kotlin_plugin_probe.kt"], "L-c", "editor-only bases: %s" % str(editor_only))
 	var seen := {}
 	for file in mapping:
 		var klass: String = mapping[file]
@@ -97,8 +107,8 @@ func _ready() -> void:
 		seen[klass] = file
 	var helpers_on_disk := files.filter(func(f): return HELPER_FILES.has(f)).size()
 	_check(helpers_on_disk == HELPER_FILES.size(), "L-c", "expected the helper files %s on disk, found %d" % [str(HELPER_FILES), helpers_on_disk])
-	_check(mapping.size() == files.size() - helpers_on_disk, "L-c",
-		"only %d of %d script files resolved to a class" % [mapping.size(), files.size() - helpers_on_disk])
+	_check(mapping.size() == files.size() - helpers_on_disk - editor_only.size(), "L-c",
+		"only %d of %d script files resolved to a class" % [mapping.size(), files.size() - helpers_on_disk - editor_only.size()])
 
 	# The harness diffs this line against the generator's own `generatedScriptPaths` map.
 	var pairs := []

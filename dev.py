@@ -4552,6 +4552,51 @@ print("post_event_access=\\(CGPreflightPostEventAccess()) screen_capture_access=
 """
 
 
+def verify_editor_plugin():
+    """P5-169: a Kotlin EditorPlugin enabled and disabled through the engine's normal addon path.
+
+    In an isolated APFS clone of the project (renamed, so its `user://` and editor caches are its own; removed
+    afterwards), an addon `res://addons/kotlin_probe_plugin/plugin.cfg` names the Kotlin `@Tool` script
+    `res://scripts/kotlin_plugin_probe.kt` (relative, as plugin.cfg's `script` field is resolved against the addon
+    folder). The editor probe enables it with `EditorInterface.set_plugin_enabled`, checks its callbacks, its toolbar
+    button and the script-instance / handout / owned-reference ledgers, disables it, and does it all twice. The copy
+    is a separate project because enabling a plugin writes `editor_plugins/enabled` into project.godot.
+    """
+    build()
+    work = Path(tempfile.mkdtemp(prefix="godot-kotlin-plugin-"))
+    copy = work / "project"
+    subprocess.run(["cp", "-cR", str(PROJECT), str(copy)], check=True)
+    settings = copy / "project.godot"
+    settings.write_text(settings.read_text().replace('config/name="godot-kotlin-phase1"', 'config/name="godot-kotlin-plugin-probe"'))
+    shutil.rmtree(copy / ".godot" / "exported", ignore_errors=True)
+    addon = copy / "addons" / "kotlin_probe_plugin"
+    addon.mkdir(parents=True)
+    (addon / "plugin.cfg").write_text('[plugin]\n\nname="Kotlin probe plugin"\ndescription="P5-169"\nauthor="godot-kotlin"\n'
+                                      'version="1.0"\nscript="../../scripts/kotlin_plugin_probe.kt"\n')
+    # The negative: an addon naming a Kotlin script that is not an EditorPlugin (player.kt derives from Node2D); the
+    # engine refuses it ("Base type is not 'EditorPlugin'") and it stays disabled.
+    wrong = copy / "addons" / "kotlin_wrong_plugin"
+    wrong.mkdir(parents=True)
+    (wrong / "plugin.cfg").write_text('[plugin]\n\nname="Kotlin wrong plugin"\ndescription="P5-169 negative"\nauthor="godot-kotlin"\n'
+                                      'version="1.0"\nscript="../../scripts/player.kt"\n')
+    env = os.environ.copy()
+    env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "kplugin"
+    log = LOGS / "editor-plugin.log"
+    try:
+        result = subprocess.run([str(ENGINE), "--headless", "--editor", "--path", str(copy), "--quit-after", "2000"],
+                                env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
+        code, output = result.returncode, result.stdout
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    log.write_text(output + f"\n[exit {code}]\n")
+    unexpected = [l for l in output.splitlines() if re.search(r"(?:SCRIPT )?ERROR:|EDITOR_PLACEHOLDER_FAIL|Leaked instance", l)]
+    if code != 0 or "EDITOR_PLUGIN_RESULT failures=0" not in output or unexpected:
+        raise RuntimeError(f"verify-editor-plugin: exit {code}; see {log}")
+    print("verify-editor-plugin: a Kotlin EditorPlugin enabled, called back, disabled and re-enabled through plugin.cfg; "
+          f"ledgers balanced, isolated copy removed (exit {code})")
+
+
 def verify_native_menu():
     """P5-158 (matrix 1.2/1.3): the six generated Callable reads that need a real macOS display server.
 
@@ -6322,7 +6367,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -6367,6 +6412,8 @@ def main():
         verify_editor_opener()
     elif args.command == "verify-native-menu":
         verify_native_menu()
+    elif args.command == "verify-editor-plugin":
+        verify_editor_plugin()
     elif args.command == "verify-editor-build":
         verify_editor_build()
     elif args.command == "verify-editor-loop":
@@ -6518,6 +6565,7 @@ def main():
         verify_debugger_break()
         verify_editor_debug_panel()
         verify_editor_opener()
+        verify_editor_plugin()
         verify_native_only()
         verify_scene_uids()
         verify_editor_build()

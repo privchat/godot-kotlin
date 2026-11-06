@@ -1,0 +1,8 @@
+P5-169 red / boundary evidence.
+1) At HEAD fcf755cd EditorPlugin had no generated wrapper, so a Kotlin class deriving from it was refused by
+   the script generator (the rule verify-generator's base-unwrapped case pins): "`KotlinPluginProbe` derives from the engine
+   class `EditorPlugin`, which has no Kotlin wrapper class in this binding" — no Kotlin editor plugin could exist.
+2) Measured while building the runtime boundary (both recorded, neither silenced in the product path):
+   - a tools-build game: "ERROR: Class 'EditorPlugin' can only be instantiated by editor." (core/object/class_db.cpp:591) —
+     the engine's own refusal, so no plugin instance can exist in a game; X15 now asks ClassDB.can_instantiate instead.
+   - an export template: "ERROR: Cannot get class 'EditorPlugin'." — the class is not registered there at all.

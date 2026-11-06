@@ -555,6 +555,16 @@ class ApiStore : Node2D() {
         return "singleton=$singleton refused=${refused?.contains("is editor API") == true}"
     }
 
+    // Matrix 3.x (P5-169) — EditorPlugin outside the editor. The engine itself refuses to instantiate the class there
+    // (ClassDB: "can only be instantiated by editor"; the driver reads `ClassDB.can_instantiate`), so no plugin
+    // instance can exist in a game; the binding's rule is the second line: a wrapper pointed at an ordinary node and
+    // called is refused by name before anything is looked up or sent to the engine.
+    fun api_plugin_boundary(nodeId: Long): String {
+        val pointed = EditorPlugin().also { it.instanceId = nodeId }
+        val refused = runCatching { pointed.removeToolMenuItem("x") }.exceptionOrNull()?.message
+        return "call_refused=${refused?.contains("is editor API") == true}"
+    }
+
     fun api_container_wrong_element(queryId: Long): String {
         val query = godot.scripting.GodotObject.wrap(queryId).asPhysicsRayQueryParameters2D()
         query.exclude = listOf("not-a-rid")

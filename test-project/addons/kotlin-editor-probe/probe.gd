@@ -24,6 +24,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_opener")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "debugpanel":
 		call_deferred("_debug_panel_phase")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kplugin":
+		call_deferred("_kotlin_plugin_phase")
 
 # P3-1 — the editor workflow a developer performs, driven through the editor's own APIs (not the runtime ones):
 # editor A builds a scene with two Kotlin scripts, edits scalar/object/resource/container exports through the editor
@@ -2291,4 +2293,61 @@ func _debug_panel_done(plugin: EditorDebuggerPlugin) -> void:
 		print("DEBUG_PANEL_GAME ", text.strip_edges())
 	remove_debugger_plugin(plugin)
 	print("DEBUG_PANEL_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)
+
+
+# P5-169 — a Kotlin EditorPlugin through the engine's normal addon path, in an isolated project copy (dev.py
+# verify-editor-plugin adds res://addons/kotlin_probe_plugin/plugin.cfg there): enabled, its callbacks recorded, its
+# toolbar button and Tool-menu item present, disabled (both removed, the instance freed), re-enabled as a new script
+# instance, disabled again — with the script-instance, Callable-handout and owned-reference ledgers equal before/after.
+func _plugin_ledger() -> Dictionary:
+	var state := str(KotlinScript.new().probe_state())
+	var out := {}
+	for key in ["instances_alive", "instance_create", "instance_free", "conn_handout_live", "owned_live", "cb_held_live"]:
+		var tail := state.get_slice(key + "=", 1)
+		out[key] = int(tail.get_slice(" ", 0).get_slice("]", 0)) if tail != "" else -1
+	return out
+
+func _toolbar_button() -> Node:
+	return get_editor_interface().get_base_control().find_child("KotlinPluginButton", true, false)
+
+func _kotlin_plugin_phase() -> void:
+	await _frames(20)
+	var addon := "kotlin_probe_plugin"
+	Engine.set_meta("kotlin_plugin_events", "")
+	var before := _plugin_ledger()
+	var rounds := []
+	for round in 2:
+		get_editor_interface().set_plugin_enabled(addon, true)
+		await _frames(5)
+		var enabled := get_editor_interface().is_plugin_enabled(addon)
+		var button := _toolbar_button()
+		var button_ok: bool = button != null and button is Button and button.text == "Kotlin"
+		var during := _plugin_ledger()
+		get_editor_interface().set_plugin_enabled(addon, false)
+		await _frames(5)
+		var disabled := not get_editor_interface().is_plugin_enabled(addon)
+		var gone := _toolbar_button() == null
+		rounds.append({"enabled": enabled, "button": button_ok, "alive_during": during["instances_alive"] - before["instances_alive"],
+			"disabled": disabled, "button_gone": gone})
+	var events := str(Engine.get_meta("kotlin_plugin_events"))
+	# The negative: a Kotlin script that is not an EditorPlugin, named by an addon, is refused by the engine.
+	get_editor_interface().set_plugin_enabled("kotlin_wrong_plugin", true)
+	await _frames(5)
+	var wrong_enabled := get_editor_interface().is_plugin_enabled("kotlin_wrong_plugin")
+	print("EDITOR_PLUGIN_WRONG enabled=", wrong_enabled)
+	_check(not wrong_enabled, "an addon naming a non-EditorPlugin Kotlin script was enabled")
+	await _frames(5)
+	var after := _plugin_ledger()
+	print("EDITOR_PLUGIN_ROUNDS=", rounds)
+	print("EDITOR_PLUGIN_EVENTS=", events)
+	print("EDITOR_PLUGIN_LEDGER before=", before, " after=", after)
+	for r in rounds:
+		_check(r["enabled"] and r["button"] and r["alive_during"] == 1 and r["disabled"] and r["button_gone"], "a plugin round answered %s" % str(r))
+	_check(events == "enter;enable;disable;exit;enter;enable;disable;exit", "the Kotlin plugin's callbacks ran as %s" % events)
+	_check(after["instance_create"] - before["instance_create"] == 2 and after["instance_free"] - before["instance_free"] == 2,
+		"two enables did not make and free two script instances: %s -> %s" % [str(before), str(after)])
+	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live"]:
+		_check(after[key] == before[key], "%s moved %s -> %s across enable/disable" % [key, before[key], after[key]])
+	print("EDITOR_PLUGIN_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)

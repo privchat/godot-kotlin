@@ -15,6 +15,9 @@ internal object NodeAccess {
         return idOf(pointer)
     }
 
+    /** P5-169 — whether this process is the editor (asked once; the answer does not change while a process runs). */
+    private val insideEditor: Boolean by lazy { godot.api.Engine.isEditorHint() }
+
     /** P5-164 — [singletonId] for an editor singleton: 0 where the process has none (an exported game). */
     fun singletonIdOrZero(name: String): Long {
         // Asked only inside the editor: elsewhere the engine answers an editor singleton with
@@ -508,8 +511,10 @@ internal object NodeAccess {
         // P5-164 — editor API outside the editor is refused by name before anything is built or looked up: in an
         // exported game the class is not registered at all (templates are built without the editor), and in a game run
         // from the editor binary the class exists but the editor singleton does not (its object resolved to id 0).
+        // P5-169 — and outside the editor at all: a game run of the tools binary registers the editor classes (an
+        // `EditorPlugin` can even be instantiated there) but has no editor behind them, and their binds reach for it.
         if (type in godot.api.generatedEditorClasses &&
-            (id == 0L || Gd.classTag?.invoke(cachedStringName(type).address) == null)) {
+            (id == 0L || !insideEditor || Gd.classTag?.invoke(cachedStringName(type).address) == null)) {
             KotlinScriptType.count("api_editor_refused")
             error("$type is editor API: it is available only inside the Godot editor, not in this process")
         }
