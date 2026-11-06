@@ -18,7 +18,7 @@ func _ready() -> void:
 	# P5-119 — a body with a destructuring declaration, a loop variable and a lambda parameter, for the locals view.
 	var tally = store.call("kotlin_tally", 3)
 	print("BREAK_TALLY ", tally)
-	if tally != 13:
+	if tally != 15:
 		failures += 1
 		print("BREAK_FAIL kotlin_tally answered %s" % str(tally))
 	store.free()

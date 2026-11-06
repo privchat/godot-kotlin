@@ -4247,18 +4247,23 @@ def verify_debugger_break(log_name="debugger-break"):
     # (the lambda body's first line is a breakpoint site too). Breakpoints inside the loop and inside the lambda.
     loop_line = next(i + 1 for i, line in enumerate(source) if "total += step * first - second" in line)
     lambda_line = next(i + 1 for i, line in enumerate(source) if "total += unit" in line)
+    it_line = next(i + 1 for i, line in enumerate(source) if "total += it" in line)
     scope_log = LOGS / f"{log_name}-scopes.log"
     scope_run = subprocess.run([str(ENGINE), "--headless", "-d", "-b",
-                                f"res://scripts/break_store.kt:{loop_line},res://scripts/break_store.kt:{lambda_line}",
+                                f"res://scripts/break_store.kt:{loop_line},res://scripts/break_store.kt:{lambda_line},"
+                                f"res://scripts/break_store.kt:{it_line}",
                                 "--path", str(PROJECT), "res://scene/break_probe.tscn"], cwd=ROOT,
-                               input="lv\nc\nc\nc\nlv\nc\nc\n", text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+                               input="lv\nc\nc\nc\nlv\nc\nlv\nc\nc\n", text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
     scope_log.write_text(scope_run.stdout)
     scope_needed = [
         f"*Frame 0 - res://scripts/break_store.kt:{loop_line} in function 'kotlin_tally'",
         "n: 3\nfirst: 3\nsecond: 2\ntotal: 0\nstep: 1",
         f"*Frame 0 - res://scripts/break_store.kt:{lambda_line} in function 'kotlin_tally'",
         "n: 3\nfirst: 3\nsecond: 2\ntotal: 12\nunit: 1",
-        "BREAK_TALLY 13",
+        # P5-125 — the implicit `it` of a lambda whose body uses it.
+        f"*Frame 0 - res://scripts/break_store.kt:{it_line} in function 'kotlin_tally'",
+        "n: 3\nfirst: 3\nsecond: 2\ntotal: 13\nit: 2",
+        "BREAK_TALLY 15",
         "BREAK_RESULT failures=0",
     ]
     scope_missing = [n for n in scope_needed if n not in scope_run.stdout]

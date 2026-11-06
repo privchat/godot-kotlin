@@ -1539,6 +1539,43 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
             if (tok.text == ")" && parens.isNotEmpty()) openOf[index] = parens.removeAt(parens.size - 1)
         }
     }
+    // P5-125 — matching braces, and which `{` opens a lambda (not a control-flow block or a declaration body), so the
+    // implicit `it` can be named exactly where it certainly exists.
+    val closeOf = HashMap<Int, Int>()
+    run {
+        val braces = ArrayList<Int>()
+        for ((index, tok) in toks.withIndex()) {
+            if (tok.kind != TokKind.PUNCT) continue
+            if (tok.text == "{") braces.add(index)
+            if (tok.text == "}" && braces.isNotEmpty()) closeOf[braces.removeAt(braces.size - 1)] = index
+        }
+    }
+    fun opensLambda(index: Int): Boolean {
+        val before = toks.getOrNull(index - 1) ?: return false
+        if (before.kind == TokKind.ID && before.text in setOf("else", "try", "finally", "do", "init", "get", "set", "object")) return false
+        if (before.text == "->" || before.text == "=" && toks.getOrNull(index - 2)?.text == ")") return false
+        if (before.text == ")") {
+            val openAt = openOf[index - 1] ?: return false
+            val head = toks.getOrNull(openAt - 1)
+            if (head != null && head.kind == TokKind.ID && head.text in setOf("if", "for", "while", "catch", "when", "fun", "get", "set", "constructor", "init")) return false
+            // `fun name(...)` and an annotated/typed declaration header are not calls: look for `fun` before the name.
+            if (toks.getOrNull(openAt - 2)?.text == "fun") return false
+        }
+        if (before.kind == TokKind.ID && toks.getOrNull(index - 2)?.text == ":") return false  // `fun f(): T {`
+        return true
+    }
+    /** Whether the lambda opened at [index] (no explicit parameters) refers to `it` outside any nested lambda. */
+    fun usesImplicitIt(index: Int): Boolean {
+        val close = closeOf[index] ?: return false
+        var k = index + 1
+        while (k < close) {
+            val t2 = toks[k]
+            if (t2.text == "{" && opensLambda(k)) { k = (closeOf[k] ?: close) + 1; continue }
+            if (t2.kind == TokKind.ID && t2.text == "it" && toks.getOrNull(k - 1)?.text != ".") return true
+            k++
+        }
+        return false
+    }
     // Open brackets: '(' / '[' / 'F' function body / 'B' statement block / 'W' when block / 'C' class body / 'X' other.
     val open = ArrayList<Char>()
     // Matrix 5.4 (P5-112) — per open bracket, the locals declared in it so far, and the one whose declaration
@@ -1681,6 +1718,9 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                     while (arrow < toks.size && toks[arrow].line == tok.line && toks[arrow].text != "->" &&
                         (toks[arrow].kind == TokKind.ID || toks[arrow].text in setOf(",", "(", ")", ":"))) arrow++
                     val lambdaArrowAt = if (arrow < toks.size && toks[arrow].text == "->" && arrow > index + 1) arrow else -1
+                    // P5-125 — a lambda with no parameter list whose own body uses `it`: `it` exists there (the source
+                    // would not compile otherwise), so it is a local of that block.
+                    if (lambdaArrowAt < 0 && (kind == 'B') && opensLambda(index) && usesImplicitIt(index)) bound.add("it")
                     if (lambdaArrowAt >= 0) {
                         var k = index + 1
                         var expectName = true

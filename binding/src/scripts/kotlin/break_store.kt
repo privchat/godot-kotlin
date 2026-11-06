@@ -34,7 +34,7 @@ class BreakStore : GodotScript() {
     }
 
     // Matrix 5.4 (P5-119) — locals the debugger lists in a body: a destructuring declaration, a loop variable, a
-    // lambda parameter. For n = 3: (first, second) = (3, 2), the loop adds Σ(step·3 − 2) over 1..3 = 12, the lambda 1.
+    // lambda parameter. For n = 3: (first, second) = (3, 2), the loop adds Σ(step·3 − 2) over 1..3 = 12, the lambdas 1 and 2 (the second through the implicit `it`, P5-125).
     fun kotlin_tally(n: Long): Long {
         val (first, second) = Pair(n, n - 1)
         var total = 0L
@@ -43,6 +43,9 @@ class BreakStore : GodotScript() {
         }
         listOf(1L).forEach { unit ->
             total += unit
+        }
+        listOf(2L).forEach {
+            total += it
         }
         return total
     }
