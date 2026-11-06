@@ -1239,6 +1239,16 @@ internal class ScriptCallFrame(
     fun vector3ListArg(index: Int): List<godot.scripting.Vector3>? = mathListArg(index, MathKind.VECTOR3)?.map { it.toVector3() }
     fun colorListArg(index: Int): List<godot.scripting.Color>? = mathListArg(index, MathKind.COLOR)?.map { it.toColor() }
 
+    /** Matrix 1.4 (P5-80) — a `List<T>` of any math struct, each element exactly [kind]. */
+    @Suppress("UNCHECKED_CAST")
+    fun <T> mathListArgOf(index: Int, kind: MathKind): List<T>? = mathListArg(index, kind)?.map { mathValue(kind, it) as T }
+
+    /** The matching return: each element written by its own math property writer. */
+    fun returnMathList(value: List<Any>) = returnContainer(CValue.Items(value.map { element ->
+        val (kind, components) = requireNotNull(mathComponents(element)) { "$element is not a math struct" }
+        CValue.Prop(mathPropOf(kind, components))
+    }))
+
     fun returnVector2List(value: List<godot.scripting.Vector2>) = returnContainer(CValue.Items(value.map { CValue.Prop(Vector2Value(it)) }))
     fun returnVector3List(value: List<godot.scripting.Vector3>) = returnContainer(CValue.Items(value.map { CValue.Prop(Vector3Value(it)) }))
     fun returnColorList(value: List<godot.scripting.Color>) = returnContainer(CValue.Items(value.map { CValue.Prop(ColorValue(it)) }))

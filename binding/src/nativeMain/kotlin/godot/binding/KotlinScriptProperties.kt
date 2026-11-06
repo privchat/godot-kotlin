@@ -408,7 +408,7 @@ private fun readArrayProperty(
             else ContainerRules.memberIds(items) { id -> NodeAccess.isClassOf(id, property.elementClass) })
             ?.map { ObjectValue(it) }
         // Matrix 1.4 — math elements: each must be exactly the declared kind (a Vector2 export takes no Vector2i).
-        GDEXTENSION_VARIANT_TYPE_VECTOR2.toLong(), GDEXTENSION_VARIANT_TYPE_VECTOR3.toLong(), GDEXTENSION_VARIANT_TYPE_COLOR.toLong() ->
+        in mathElementBuiltins -> // Matrix 1.4 (P5-80): every math kind.
             items.map { element ->
                 ((element as? CValue.Prop)?.value as? MathPropValue)
                     ?.takeIf { it.kind.variantType.toLong() == property.elementBuiltin } ?: return null
@@ -830,3 +830,7 @@ internal fun withScriptCategories(properties: List<ScriptProperty>, includeLeaf:
 
 /** Whether [property] is one of [withScriptCategories]'s section headers. */
 internal fun isScriptCategory(property: ScriptProperty): Boolean = property.usage == PROPERTY_USAGE_CATEGORY
+
+
+/** Matrix 1.4 (P5-80) — the Variant type numbers of every math struct, as an exported list's element builtin. */
+internal val mathElementBuiltins: Set<Long> by lazy { MathKind.entries.map { it.variantType.toLong() }.toSet() }

@@ -1477,13 +1477,13 @@ CASE_REFUSALS = [
      "    @Export var target: NodePath = NodePath(\"a\" + \"b\")\n"
      "}\n",
      "must be `NodePath(\"…\")` with a plain string literal"),
-    # Matrix 1.4 (P5-56) — `List<Vector2|Vector3|Color>` exports are accepted; a math type the method channel has no
-    # list form for is still refused at the declaration.
+    # Matrix 1.4 (P5-56/P5-80) — a list of any math struct is exportable now; a list of an opaque server handle has
+    # no Inspector widget (GDScript refuses an RID export too) and is still refused at the declaration.
     ("vector-list-export",
      "class TmpVectorListExport : GodotScript() {\n"
-     "    @Export var path: List<Vector2i> = listOf()\n"
+     "    @Export var path: List<RID> = listOf()\n"
      "}\n",
-     "List<Vector2i>"),
+     "List<RID>"),
     # P2-15 — an RID is a parameter/return/signal shape only; GDScript refuses an RID export as well.
     ("rid-export",
      "class TmpRidExport : GodotScript() {\n"

@@ -816,7 +816,7 @@
   "vector-list-export": {
     "file": "tmp_vector_list_export.kt",
     "line": 8,
-    "phrase": "List<Vector2i>",
+    "phrase": "List<RID>",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [

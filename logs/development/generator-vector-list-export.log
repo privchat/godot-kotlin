@@ -5,7 +5,7 @@ FAILURE: Build failed with an exception.
 * What went wrong:
 Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
 > script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
-  tmp_vector_list_export.kt:8: `@Export …: List<Vector2i>` is outside the property subset — supported boundary types are Long, Double, Boolean, String, StringName, Node, Node2D, RefCounted, GodotObject, Callable, a top-level plain `enum class` of the script sources (as INT), a generated engine wrapper class (InputEvent, CharacterBody2D, Texture2D, …; method parameters and returns), List<Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>, Map<String, Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject> (Int/Float cross as INT/FLOAT, range-checked and narrowed)
+  tmp_vector_list_export.kt:8: `@Export …: List<RID>` is outside the property subset — supported boundary types are Long, Double, Boolean, String, StringName, Node, Node2D, RefCounted, GodotObject, Callable, a top-level plain `enum class` of the script sources (as INT), a generated engine wrapper class (InputEvent, CharacterBody2D, Texture2D, …; method parameters and returns), List<Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>, Map<String, Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject> (Int/Float cross as INT/FLOAT, range-checked and narrowed)
 
 
 * Try:

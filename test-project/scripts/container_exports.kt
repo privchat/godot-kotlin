@@ -32,6 +32,22 @@ class ContainerExports : Node2D() {
             " corners=" + corners.joinToString("+") { "${it.x},${it.y},${it.z}" } +
             " palette=" + palette.joinToString("+") { "${it.r},${it.g},${it.b},${it.a}" }
 
+    // Matrix 1.4 (P5-80) — the other math structs as list elements: exports and method parameters/returns.
+    @Export var cells: List<godot.scripting.Vector2i> = listOf()
+    @Export var areas: List<godot.scripting.Rect2> = listOf()
+    @Export var frames: List<godot.scripting.Transform2D> = listOf()
+
+    fun kotlin_more_math(): String =
+        "cells=" + cells.joinToString("+") { "${it.x},${it.y}" } +
+            " areas=" + areas.joinToString("+") { "${it.position.x},${it.position.y},${it.size.x},${it.size.y}" } +
+            " frames=" + frames.joinToString("+") { "${it.origin.x},${it.origin.y}" }
+
+    fun kotlin_cells_total(points: List<godot.scripting.Vector2i>): String =
+        "${points.sumOf { it.x }},${points.sumOf { it.y }}"
+
+    fun kotlin_turns(count: Long): List<godot.scripting.Quaternion> =
+        (0 until count.toInt()).map { godot.scripting.Quaternion(0.0, 0.0, it.toDouble(), 1.0) }
+
     fun kotlin_narrow_summary(): String =
         "tallies=${tallies.sum()} octets=${octets.joinToString("+")} " +
             "levels=${levels.entries.sortedBy { it.key }.joinToString(",") { it.key + ":" + it.value }} " +

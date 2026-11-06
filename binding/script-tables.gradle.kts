@@ -204,6 +204,21 @@ val engineTypes = mapOf(
     "List<Vector2>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "vector2ListArg", "returnVector2List", true),
     "List<Vector3>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "vector3ListArg", "returnVector3List", true),
     "List<Color>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "colorListArg", "returnColorList", true),
+    // Matrix 1.4 (P5-80) — every other math struct as a list element too (method channel and `@Export`), through
+    // one generic reader/writer keyed by the struct's kind.
+    "List<Vector2i>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "mathListArgOf<godot.scripting.Vector2i>(%i, MathKind.VECTOR2I)", "returnMathList", true),
+    "List<Rect2>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "mathListArgOf<godot.scripting.Rect2>(%i, MathKind.RECT2)", "returnMathList", true),
+    "List<Rect2i>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "mathListArgOf<godot.scripting.Rect2i>(%i, MathKind.RECT2I)", "returnMathList", true),
+    "List<Vector3i>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "mathListArgOf<godot.scripting.Vector3i>(%i, MathKind.VECTOR3I)", "returnMathList", true),
+    "List<Transform2D>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "mathListArgOf<godot.scripting.Transform2D>(%i, MathKind.TRANSFORM2D)", "returnMathList", true),
+    "List<Vector4>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "mathListArgOf<godot.scripting.Vector4>(%i, MathKind.VECTOR4)", "returnMathList", true),
+    "List<Vector4i>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "mathListArgOf<godot.scripting.Vector4i>(%i, MathKind.VECTOR4I)", "returnMathList", true),
+    "List<Plane>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "mathListArgOf<godot.scripting.Plane>(%i, MathKind.PLANE)", "returnMathList", true),
+    "List<Quaternion>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "mathListArgOf<godot.scripting.Quaternion>(%i, MathKind.QUATERNION)", "returnMathList", true),
+    "List<AABB>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "mathListArgOf<godot.scripting.AABB>(%i, MathKind.AABB)", "returnMathList", true),
+    "List<Basis>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "mathListArgOf<godot.scripting.Basis>(%i, MathKind.BASIS)", "returnMathList", true),
+    "List<Transform3D>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "mathListArgOf<godot.scripting.Transform3D>(%i, MathKind.TRANSFORM3D)", "returnMathList", true),
+    "List<Projection>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "mathListArgOf<godot.scripting.Projection>(%i, MathKind.PROJECTION)", "returnMathList", true),
     "Long" to EngineType("GDEXTENSION_VARIANT_TYPE_INT", "IntValue", "longArg", "returnLong", true),
     // P5-30 — Kotlin's 32-bit `Int` and `Float`, as C#'s `int`/`float` cross: the engine still carries INT (int64)
     // and FLOAT (double); an INT argument outside Int's range is *refused*, never truncated, and a Float is the
@@ -899,6 +914,19 @@ fun elementBuiltinNumber(type: String): Long = when (type) {
     "Vector2" -> 5L
     "Vector3" -> 9L
     "Color" -> 20L
+    "Vector2i" -> 6L
+    "Rect2" -> 7L
+    "Rect2i" -> 8L
+    "Vector3i" -> 10L
+    "Transform2D" -> 11L
+    "Vector4" -> 12L
+    "Vector4i" -> 13L
+    "Plane" -> 14L
+    "Quaternion" -> 15L
+    "AABB" -> 16L
+    "Basis" -> 17L
+    "Transform3D" -> 18L
+    "Projection" -> 19L
     else -> if (isObjectElement(type)) 24L else 0L
 }
 
@@ -912,6 +940,19 @@ fun elementBuiltinConstant(type: String): String = when (type) {
     "Vector2" -> "GDEXTENSION_VARIANT_TYPE_VECTOR2"
     "Vector3" -> "GDEXTENSION_VARIANT_TYPE_VECTOR3"
     "Color" -> "GDEXTENSION_VARIANT_TYPE_COLOR"
+    "Vector2i" -> "GDEXTENSION_VARIANT_TYPE_VECTOR2I"
+    "Rect2" -> "GDEXTENSION_VARIANT_TYPE_RECT2"
+    "Rect2i" -> "GDEXTENSION_VARIANT_TYPE_RECT2I"
+    "Vector3i" -> "GDEXTENSION_VARIANT_TYPE_VECTOR3I"
+    "Transform2D" -> "GDEXTENSION_VARIANT_TYPE_TRANSFORM2D"
+    "Vector4" -> "GDEXTENSION_VARIANT_TYPE_VECTOR4"
+    "Vector4i" -> "GDEXTENSION_VARIANT_TYPE_VECTOR4I"
+    "Plane" -> "GDEXTENSION_VARIANT_TYPE_PLANE"
+    "Quaternion" -> "GDEXTENSION_VARIANT_TYPE_QUATERNION"
+    "AABB" -> "GDEXTENSION_VARIANT_TYPE_AABB"
+    "Basis" -> "GDEXTENSION_VARIANT_TYPE_BASIS"
+    "Transform3D" -> "GDEXTENSION_VARIANT_TYPE_TRANSFORM3D"
+    "Projection" -> "GDEXTENSION_VARIANT_TYPE_PROJECTION"
     else -> "GDEXTENSION_VARIANT_TYPE_OBJECT"
 }
 
@@ -5776,7 +5817,7 @@ fun elementValueClass(type: String): String = if (isObjectElement(type)) "Object
 }
 
 /** Matrix 1.4 — the math structs an exported `List<…>` may hold (the method channel's three math lists). */
-fun isMathListElement(type: String): Boolean = type == "Vector2" || type == "Vector3" || type == "Color"
+fun isMathListElement(type: String): Boolean = type in mathTypes
 
 /** One scalar element as a [PropValue] constructor call; the narrow numerics widen to the engine's INT/FLOAT. */
 fun elementValueExpression(type: String, value: String): String = when {

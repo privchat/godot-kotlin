@@ -107,6 +107,23 @@ func _ready() -> void:
 	holder.set("corners", ["x"])
 	holder.set("palette", [Vector3(1, 1, 1)])
 	_check(holder.call("kotlin_math_summary") == math_summary, "a wrong-kind math element was written: %s" % holder.call("kotlin_math_summary"))
+	# Matrix 1.4 (P5-80) — the other math structs as list elements.
+	var more := {"cells": "6:", "areas": "7:", "frames": "11:"}
+	for name in more:
+		var info := _prop(holder, name)
+		_check(info.get("hint") == PROPERTY_HINT_TYPE_STRING and info.get("hint_string") == more[name], "%s metadata %s" % [name, str(info)])
+	holder.set("cells", [Vector2i(1, 2), Vector2i(-3, 4)])
+	holder.set("areas", [Rect2(1, 2, 3, 4)])
+	holder.set("frames", [Transform2D(0.0, Vector2(5, 6))])
+	var more_summary := "cells=1,2+-3,4 areas=1.0,2.0,3.0,4.0 frames=5.0,6.0"
+	_check(holder.call("kotlin_more_math") == more_summary, "Kotlin read the other math lists as %s" % holder.call("kotlin_more_math"))
+	var cells_back: Array = holder.get("cells")
+	_check(cells_back == [Vector2i(1, 2), Vector2i(-3, 4)] and cells_back.get_typed_builtin() == TYPE_VECTOR2I, "cells read back as %s" % str(cells_back))
+	holder.set("cells", [Vector2(1, 2)])
+	_check(holder.call("kotlin_more_math") == more_summary, "a Vector2 entered a List<Vector2i>: %s" % holder.call("kotlin_more_math"))
+	_check(holder.call("kotlin_cells_total", [Vector2i(1, 2), Vector2i(10, 20)]) == "11,22", "kotlin_cells_total answered %s" % holder.call("kotlin_cells_total", [Vector2i(1, 2), Vector2i(10, 20)]))
+	var turns: Array = holder.call("kotlin_turns", 2)
+	_check(turns == [Quaternion(0, 0, 0, 1), Quaternion(0, 0, 1, 1)], "kotlin_turns answered %s" % str(turns))
 	var packed := PackedScene.new()
 	_check(packed.pack(root) == OK and ResourceSaver.save(packed, "user://container_exports.tscn") == OK, "saving failed")
 	root.free()
@@ -114,6 +131,7 @@ func _ready() -> void:
 	add_child(again)
 	var reloaded = again.get_node("Holder")
 	_check(reloaded.call("kotlin_summary") == summary, "after reload Kotlin read %s" % reloaded.call("kotlin_summary"))
+	_check(reloaded.call("kotlin_more_math") == more_summary, "after reload Kotlin read the other math lists as %s" % reloaded.call("kotlin_more_math"))
 	_check(reloaded.call("kotlin_math_summary") == math_summary, "after reload Kotlin read the math lists as %s" % reloaded.call("kotlin_math_summary"))
 	_check(reloaded.call("kotlin_narrow_summary") == narrow_summary, "after reload Kotlin read the narrow containers as %s" % reloaded.call("kotlin_narrow_summary"))
 	_check(reloaded.get("members")[0] == again.get_node("A") and reloaded.get("anchors")["home"] == again.get_node("A"),
