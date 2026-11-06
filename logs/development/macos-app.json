@@ -3,24 +3,24 @@
   "runs": {
     "debug": {
       "open_exit": 0,
-      "seconds": 1.14,
+      "seconds": 1.09,
       "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=true",
       "click": "MOUSE_CLICK script=ControlVirtuals size=3 tooltip=0 point=6 clicks=1 last=20.0,20.0=true",
-      "drag": "MOUSE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->686,598",
+      "drag": "MOUSE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->-782,378",
       "frame": "macos-app-debug-frame.png",
       "frame_bytes": 3318,
-      "focus_returned_to": "/Applications/Claude.app",
+      "focus_returned_to": "/Applications/Qoder.app",
       "breakpoint": "stopped at break_store.kt:18, next to :19, inner and an expression read"
     },
     "release": {
       "open_exit": 0,
-      "seconds": 1.07,
+      "seconds": 1.15,
       "window": "MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=true",
       "click": "MOUSE_CLICK script=ControlVirtuals size=3 tooltip=0 point=6 clicks=1 last=20.0,20.0=true",
-      "drag": "MOUSE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->686,598",
+      "drag": "MOUSE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->-782,378",
       "frame": "macos-app-release-frame.png",
       "frame_bytes": 3318,
-      "focus_returned_to": "/Applications/Claude.app",
+      "focus_returned_to": "/Applications/Qoder.app",
       "breakpoint": "the release template refuses -d at startup (exit 1): it has no debugger"
     }
   }
