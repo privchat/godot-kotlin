@@ -1,9 +1,9 @@
-# macOS 矩阵逐格核销（P5-73 更新，2026-11-06）
+# macOS 矩阵逐格核销（P5-75 更新，2026-11-06）
 
 矩阵 `docs/CSHARP_PARITY_MATRIX.md` 实有 **88 行**（1.x–7.x 82 行＋8.x 6 行；P5-21 版漏了 8.x 且把部分覆盖计作核销，本版取代之）。分类：
 
-- **完整行为验收**：60 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；
-- **部分**：22 行——已测部分与缺口逐行写明；
+- **完整行为验收**：61 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；
+- **部分**：21 行——已测部分与缺口逐行写明；
 - **真实阻塞**：1 行——本机缺前提，缺项写明；
 - **范围外**：5 行——用户决定仅 macOS（2026-11-05 13:56Z），历史记录保留。
 
@@ -38,7 +38,7 @@
 | 2.11 | 跨脚本调用 | 完整 | `desktop:base_probe`、`syntax_probe` |  |
 | 2.12 | 拒绝静默回退 | 完整 | `verify-generator` 全部拒绝用例 |  |
 | 2.13 | 业务类真编入库 | 完整 | `desktop:syntax_probe`（表由源码生成） |  |
-| 2.14 | `obj.method_name` 属性形态取句柄 | 部分 | `desktop:member_probe` I/E/M、`arity_probe` | `_get` 兜底无通道；`Callable` 其余方法面 |
+| 2.14 | `obj.method_name` 属性形态取句柄 | 部分 | `desktop:member_probe` I/E/M、`arity_probe`；`base_probe` H（P5-71 用户 `_get`/`_set`，红例 p5-71） | `Callable` 其余方法面 |
 | 3.1 | 从编辑器创建 .kt | 完整 | `dev.py verify-editor-new-script`（P5-72：语言下拉与 Create 全程注入输入，模板与构建输入一致、下一次构建编译出该类） |  |
 | 3.2 | Inspector 标量属性 | 完整 | `verify-editor-gui`（P5-34 键入数值）；`editor-placeholder-check` |  |
 | 3.3 | Inspector 对象/资源属性 | 完整 | `dev.py verify-editor-gui`（P5-15）；`base_probe` F |  |
@@ -80,7 +80,7 @@
 | 6.14 | 导出容器**可变别名**的变更时所有权 | 完整 | `desktop:export_probe`；`verify-generator` |  |
 | 6.15 | 非覆盖拼写的**可靠拒绝**与标准 Kotlin 语义保留（6.14 的子项 C） | 部分 | `verify-generator` C 组；`c3-*` 红绿 | 机器验证；Inspector 行编辑 GUI 未测 |
 | 6.16 | 引擎的 arity 检查是 DEBUG-only：少参数调用在 release 模板下必须**被拒绝**而不是 UB（P0-5） | 完整 | `export-macos-release` 产物内（P0-5） |  |
-| 6.17 | 用户代码未清理时退出不崩（P2-12） | 部分 | `leaked-loader`/`leaked-saver`（P2-12/P5-7） | KotlinScript/语言对象被用户代码遗留引用时的同类回收未测 |
+| 6.17 | 用户代码未清理时退出不崩（P2-12） | 完整 | `leaked-loader`/`leaked-saver`（P2-12/P5-7）；`leaked-script`（P5-74：KotlinScript 与脚本实例遗留到退出，残留逐项钉住，exit 0） |  |
 | 7.1 | macOS 可运行应用 | 部分 | `dev.py export-macos`（产物内 18+ 场） | 双击打开的窗口外观与鼠标交互未验 |
 | 7.2 | iOS Simulator 应用 | 范围外 | 历史记录保留 |  |
 | 7.3 | iOS 完整探针 | 范围外 | 历史记录保留 |  |
