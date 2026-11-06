@@ -322,6 +322,24 @@ class ApiStore : Node2D() {
         return "objects=$objects body=${body.id != 0L} mode=$mode item=$itemValid"
     }
 
+    // Matrix 1.14 — three more singletons: the locale and an untranslated message, a 3D physics body's mode, and a
+    // 2D navigation map's cell size, each created and freed from Kotlin.
+    fun api_server_singletons(): String {
+        val locale = TranslationServer.getLocale()
+        val echo = TranslationServer.translate(godot.scripting.StringName("kotlin-untranslated"), godot.scripting.StringName("")).text
+        val body = PhysicsServer3D.bodyCreate()
+        PhysicsServer3D.bodySetMode(body, PhysicsServer3D.BodyMode.RIGID)
+        val mode = PhysicsServer3D.bodyGetMode(body)
+        PhysicsServer3D.freeRid(body)
+        val map = NavigationServer2D.mapCreate()
+        NavigationServer2D.mapSetCellSize(map, 4.0)
+        NavigationServer2D.mapSetActive(map, true)
+        val cell = NavigationServer2D.mapGetCellSize(map)
+        val active = NavigationServer2D.mapIsActive(map)
+        NavigationServer2D.freeRid(map)
+        return "locale=$locale echo=$echo body=${body.id != 0L} mode=$mode map=${map.id != 0L} cell=$cell active=$active"
+    }
+
     fun api_typed_enums(labelId: Long): String {
         val both = MouseButtonMask.LEFT or MouseButtonMask.RIGHT
         val label = godot.scripting.GodotObject.wrap(labelId).asLabel()

@@ -138,6 +138,8 @@ val apiClasses = listOf(
     "AnimationNodeStateMachinePlayback",
     // P5-40 — three more singletons (matrix 1.14): engine monitors and the 2D physics and rendering servers.
     "Performance", "PhysicsServer2D", "RenderingServer",
+    // Matrix 1.14 — localisation, the 3D physics server and the 2D navigation server.
+    "TranslationServer", "PhysicsServer3D", "NavigationServer2D",
 )
 
 /**
@@ -195,6 +197,8 @@ val generatedWrappers = listOf(
     "AnimationNodeStateMachinePlayback",
     // P5-40 — three more singletons (matrix 1.14): engine monitors and the 2D physics and rendering servers.
     "Performance", "PhysicsServer2D", "RenderingServer",
+    // Matrix 1.14 — localisation, the 3D physics server and the 2D navigation server.
+    "TranslationServer", "PhysicsServer3D", "NavigationServer2D",
 )
 
 val apiScalarToKotlin = mapOf(
@@ -299,6 +303,8 @@ val knownObjectTypes = setOf(
     "AnimationNodeStateMachinePlayback",
     // P5-40 — three more singletons (matrix 1.14): engine monitors and the 2D physics and rendering servers.
     "Performance", "PhysicsServer2D", "RenderingServer",
+    // Matrix 1.14 — localisation, the 3D physics server and the 2D navigation server.
+    "TranslationServer", "PhysicsServer3D", "NavigationServer2D",
 )
 
 // --- reading the dump ---------------------------------------------------------------------------------
@@ -687,6 +693,8 @@ val apiSingletons = setOf(
     "ProjectSettings", "AudioServer", "DisplayServer",
     // P5-40
     "Performance", "PhysicsServer2D", "RenderingServer",
+    // Matrix 1.14 — localisation, the 3D physics server and the 2D navigation server.
+    "TranslationServer", "PhysicsServer3D", "NavigationServer2D",
 )
 
 // P3-2a — the classes a script class may derive from: every wrapper class there is, singletons excepted (they are

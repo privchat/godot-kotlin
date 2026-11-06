@@ -525,6 +525,20 @@ func _ready() -> void:
 	_check(abs(reported - gd_objects) <= 2 and more.ends_with("body=true mode=%d item=true" % PhysicsServer2D.BODY_MODE_KINEMATIC), "X",
 		"the singletons answered %s (GDScript counts %d objects)" % [more, gd_objects])
 
+	# X3 (matrix 1.14): TranslationServer / PhysicsServer3D / NavigationServer2D from Kotlin, against GDScript.
+	var servers := str(store.call("api_server_singletons"))
+	print("API_SERVER_SINGLETONS=", servers)
+	# NavigationServer2D queues its commands until its next sync, so an immediate read-back is whatever the engine
+	# answers then; GDScript runs the identical sequence and the two must agree.
+	var gd_map := NavigationServer2D.map_create()
+	NavigationServer2D.map_set_cell_size(gd_map, 4.0)
+	NavigationServer2D.map_set_active(gd_map, true)
+	var gd_nav := "cell=%s active=%s" % [str(NavigationServer2D.map_get_cell_size(gd_map)), str(NavigationServer2D.map_is_active(gd_map))]
+	NavigationServer2D.free_rid(gd_map)
+	_check(servers == "locale=%s echo=kotlin-untranslated body=true mode=%d map=true %s"
+			% [TranslationServer.get_locale(), PhysicsServer3D.BODY_MODE_RIGID, gd_nav], "X",
+		"the server singletons answered %s (GDScript's navigation read: %s)" % [servers, gd_nav])
+
 	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
 	var consts := str(store.call("api_enum_constants"))
 	print("API_ENUMS_NAMED=", consts)
