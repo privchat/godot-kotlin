@@ -1243,6 +1243,17 @@ internal class ScriptCallFrame(
     @Suppress("UNCHECKED_CAST")
     fun <T> mathListArgOf(index: Int, kind: MathKind): List<T>? = mathListArg(index, kind)?.map { mathValue(kind, it) as T }
 
+    /** Matrix 1.4 (P5-85) — a `Map<String, T>` of any math struct, each value exactly [kind]. */
+    @Suppress("UNCHECKED_CAST")
+    fun <T> mathMapArgOf(index: Int, kind: MathKind): Map<String, T>? =
+        dictionaryPairs(index)?.let { mathEntries(it, kind) }?.mapValues { mathValue(kind, it.value.components()) as T }
+
+    /** The matching return: each value written by its own math property writer. */
+    fun returnMathMap(value: Map<String, Any>) = returnContainer(CValue.Entries(value.entries.map { (key, element) ->
+        val (kind, components) = requireNotNull(mathComponents(element)) { "$element is not a math struct" }
+        key to CValue.Prop(mathPropOf(kind, components))
+    }))
+
     /** The matching return: each element written by its own math property writer. */
     fun returnMathList(value: List<Any>) = returnContainer(CValue.Items(value.map { element ->
         val (kind, components) = requireNotNull(mathComponents(element)) { "$element is not a math struct" }

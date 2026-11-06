@@ -124,6 +124,22 @@ func _ready() -> void:
 	_check(holder.call("kotlin_cells_total", [Vector2i(1, 2), Vector2i(10, 20)]) == "11,22", "kotlin_cells_total answered %s" % holder.call("kotlin_cells_total", [Vector2i(1, 2), Vector2i(10, 20)]))
 	var turns: Array = holder.call("kotlin_turns", 2)
 	_check(turns == [Quaternion(0, 0, 0, 1), Quaternion(0, 0, 1, 1)], "kotlin_turns answered %s" % str(turns))
+	# Matrix 1.4 (P5-85) — math structs as dictionary values.
+	var maps := {"anchorsAt": "4:;5:", "tints": "4:;20:"}
+	for name in maps:
+		var info := _prop(holder, name)
+		_check(info.get("type") == TYPE_DICTIONARY and info.get("hint_string") == maps[name], "%s metadata %s" % [name, str(info)])
+	holder.set("anchorsAt", {"home": Vector2(1, 2), "away": Vector2(-3, 4)})
+	holder.set("tints", {"red": Color(1, 0, 0, 1)})
+	var maps_summary := "anchorsAt=away:-3.0,4.0,home:1.0,2.0 tints=red:1.0,0.0,0.0,1.0"
+	_check(holder.call("kotlin_math_maps") == maps_summary, "Kotlin read the math maps as %s" % holder.call("kotlin_math_maps"))
+	holder.set("anchorsAt", {"home": Vector2i(1, 2)})
+	holder.set("tints", {"red": "crimson"})
+	_check(holder.call("kotlin_math_maps") == maps_summary, "a wrong-kind map value was written: %s" % holder.call("kotlin_math_maps"))
+	_check(holder.call("kotlin_cell_span", {"a": Vector2i(2, 3), "b": Vector2i(4, 5)}) == "a=6,b=20",
+		"kotlin_cell_span answered %s" % holder.call("kotlin_cell_span", {"a": Vector2i(2, 3), "b": Vector2i(4, 5)}))
+	var boxes: Dictionary = holder.call("kotlin_boxes")
+	_check(boxes == {"a": Rect2(1, 2, 3, 4)}, "kotlin_boxes answered %s" % str(boxes))
 	var packed := PackedScene.new()
 	_check(packed.pack(root) == OK and ResourceSaver.save(packed, "user://container_exports.tscn") == OK, "saving failed")
 	root.free()
@@ -131,6 +147,7 @@ func _ready() -> void:
 	add_child(again)
 	var reloaded = again.get_node("Holder")
 	_check(reloaded.call("kotlin_summary") == summary, "after reload Kotlin read %s" % reloaded.call("kotlin_summary"))
+	_check(reloaded.call("kotlin_math_maps") == maps_summary, "after reload Kotlin read the math maps as %s" % reloaded.call("kotlin_math_maps"))
 	_check(reloaded.call("kotlin_more_math") == more_summary, "after reload Kotlin read the other math lists as %s" % reloaded.call("kotlin_more_math"))
 	_check(reloaded.call("kotlin_math_summary") == math_summary, "after reload Kotlin read the math lists as %s" % reloaded.call("kotlin_math_summary"))
 	_check(reloaded.call("kotlin_narrow_summary") == narrow_summary, "after reload Kotlin read the narrow containers as %s" % reloaded.call("kotlin_narrow_summary"))

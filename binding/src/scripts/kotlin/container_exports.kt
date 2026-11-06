@@ -48,6 +48,20 @@ class ContainerExports : Node2D() {
     fun kotlin_turns(count: Long): List<godot.scripting.Quaternion> =
         (0 until count.toInt()).map { godot.scripting.Quaternion(0.0, 0.0, it.toDouble(), 1.0) }
 
+    // Matrix 1.4 (P5-85) — math structs as dictionary values: exports and method parameters/returns.
+    @Export var anchorsAt: Map<String, godot.scripting.Vector2> = mapOf()
+    @Export var tints: Map<String, godot.scripting.Color> = mapOf()
+
+    fun kotlin_math_maps(): String =
+        "anchorsAt=" + anchorsAt.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.x},${it.value.y}" } +
+            " tints=" + tints.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.r},${it.value.g},${it.value.b},${it.value.a}" }
+
+    fun kotlin_cell_span(cells: Map<String, godot.scripting.Vector2i>): String =
+        cells.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.x * it.value.y}" }
+
+    fun kotlin_boxes(): Map<String, godot.scripting.Rect2> =
+        mapOf("a" to godot.scripting.Rect2(godot.scripting.Vector2(1.0, 2.0), godot.scripting.Vector2(3.0, 4.0)))
+
     fun kotlin_narrow_summary(): String =
         "tallies=${tallies.sum()} octets=${octets.joinToString("+")} " +
             "levels=${levels.entries.sortedBy { it.key }.joinToString(",") { it.key + ":" + it.value }} " +

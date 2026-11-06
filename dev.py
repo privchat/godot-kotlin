@@ -409,6 +409,14 @@ def build(release=False, staged=False):
     uuid_key = "release_uuid" if release else "debug_uuid"
     manifest_name = "deployment-release.json" if release else "deployment.json"
     holders = library_holders(deployed) if deployed.exists() else []
+    # A game a previous step started may still be exiting when the next step deploys (measured: P5-85's check
+    # failed right after editor-loop on a pid that was gone a moment later). Give such a holder a short grace to
+    # exit; one still holding the library after it is a real resident process and is refused as before.
+    for _ in range(20):
+        if not holders or staged:
+            break
+        time.sleep(0.5)
+        holders = library_holders(deployed) if deployed.exists() else []
     if holders and not staged:
         raise RuntimeError(f"Godot (pid {' '.join(map(str, holders))}) is using the deployed library. "
                            "Close that Godot process before deploying, or use `dev.py build-staged`.")

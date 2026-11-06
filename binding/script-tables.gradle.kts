@@ -204,6 +204,23 @@ val engineTypes = mapOf(
     "List<Vector2>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "vector2ListArg", "returnVector2List", true),
     "List<Vector3>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "vector3ListArg", "returnVector3List", true),
     "List<Color>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "colorListArg", "returnColorList", true),
+    // Matrix 1.4 (P5-85) — every math struct as a `Map<String, T>` value (method channel and `@Export`).
+    "Map<String, Vector2>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "mathMapArgOf<godot.scripting.Vector2>(%i, MathKind.VECTOR2)", "returnMathMap", true),
+    "Map<String, Vector2i>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "mathMapArgOf<godot.scripting.Vector2i>(%i, MathKind.VECTOR2I)", "returnMathMap", true),
+    "Map<String, Vector3>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "mathMapArgOf<godot.scripting.Vector3>(%i, MathKind.VECTOR3)", "returnMathMap", true),
+    "Map<String, Rect2>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "mathMapArgOf<godot.scripting.Rect2>(%i, MathKind.RECT2)", "returnMathMap", true),
+    "Map<String, Color>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "mathMapArgOf<godot.scripting.Color>(%i, MathKind.COLOR)", "returnMathMap", true),
+    "Map<String, Vector3i>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "mathMapArgOf<godot.scripting.Vector3i>(%i, MathKind.VECTOR3I)", "returnMathMap", true),
+    "Map<String, Vector4>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "mathMapArgOf<godot.scripting.Vector4>(%i, MathKind.VECTOR4)", "returnMathMap", true),
+    "Map<String, Vector4i>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "mathMapArgOf<godot.scripting.Vector4i>(%i, MathKind.VECTOR4I)", "returnMathMap", true),
+    "Map<String, Rect2i>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "mathMapArgOf<godot.scripting.Rect2i>(%i, MathKind.RECT2I)", "returnMathMap", true),
+    "Map<String, Quaternion>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "mathMapArgOf<godot.scripting.Quaternion>(%i, MathKind.QUATERNION)", "returnMathMap", true),
+    "Map<String, Plane>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "mathMapArgOf<godot.scripting.Plane>(%i, MathKind.PLANE)", "returnMathMap", true),
+    "Map<String, AABB>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "mathMapArgOf<godot.scripting.AABB>(%i, MathKind.AABB)", "returnMathMap", true),
+    "Map<String, Transform2D>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "mathMapArgOf<godot.scripting.Transform2D>(%i, MathKind.TRANSFORM2D)", "returnMathMap", true),
+    "Map<String, Basis>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "mathMapArgOf<godot.scripting.Basis>(%i, MathKind.BASIS)", "returnMathMap", true),
+    "Map<String, Transform3D>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "mathMapArgOf<godot.scripting.Transform3D>(%i, MathKind.TRANSFORM3D)", "returnMathMap", true),
+    "Map<String, Projection>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "mathMapArgOf<godot.scripting.Projection>(%i, MathKind.PROJECTION)", "returnMathMap", true),
     // Matrix 1.4 (P5-80) — every other math struct as a list element too (method channel and `@Export`), through
     // one generic reader/writer keyed by the struct's kind.
     "List<Vector2i>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "mathListArgOf<godot.scripting.Vector2i>(%i, MathKind.VECTOR2I)", "returnMathList", true),
@@ -1006,7 +1023,7 @@ fun exportShape(type: String): ExportShape? = when {
     type.startsWith("List<") || type.startsWith("Map<") -> {
         val element = containerElementType(type)
         if (element !in scalarExportTypes && element != "StringName" && !narrowScalar(element) && !isObjectElement(element) &&
-            !(type.startsWith("List<") && isMathListElement(element))) null
+            !isMathListElement(element)) null
         else ExportShape(
             "PROPERTY_HINT_TYPE_STRING",
             (if (type.startsWith("Map<")) "4:;" else "") + containerPrefix(element),
@@ -5992,6 +6009,12 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
         element in objectExportTypes -> listOf(
             "    val values = (value as? DictionaryValue)?.objectMap() ?: return false",
             "    $field = ${owningList(element, "values.mapValues { ${referenceConstructor(element, "it.value")} }", map = true)}",
+            "    return true",
+        )
+        // Matrix 1.4 (P5-85) — the read already checked each value is exactly this math kind.
+        isMathListElement(element) -> listOf(
+            "    val values = (value as? DictionaryValue)?.entries ?: return false",
+            "    $field = values.mapValues { (_, item) -> (item as? MathPropValue)?.let { mathValue(it.kind, it.components()) } as? godot.scripting.$element ?: return false }",
             "    return true",
         )
         narrowScalar(element) -> listOf(

@@ -436,6 +436,8 @@ private fun readDictionaryProperty(
             .nullableMemberValues(pairs) { id -> NodeAccess.isClassOf(id, property.elementClass) }
             else ContainerRules.memberValues(pairs) { id -> NodeAccess.isClassOf(id, property.elementClass) })
             ?.mapValues { ObjectValue(it.value) }
+        // Matrix 1.4 (P5-85) — math values, each exactly the declared kind.
+        in mathElementBuiltins -> mathEntries(pairs, MathKind.entries.first { it.variantType.toLong() == property.elementBuiltin })
         else -> null
     } ?: return null
     return DictionaryValue(values, property.elementBuiltin, property.elementClass)
@@ -831,6 +833,16 @@ internal fun withScriptCategories(properties: List<ScriptProperty>, includeLeaf:
 /** Whether [property] is one of [withScriptCategories]'s section headers. */
 internal fun isScriptCategory(property: ScriptProperty): Boolean = property.usage == PROPERTY_USAGE_CATEGORY
 
+
+/** Matrix 1.4 (P5-85) — a dictionary's text-keyed math values, or null when a key is not text or a value not [kind]. */
+internal fun mathEntries(pairs: List<Pair<CValue, CValue>>, kind: MathKind): Map<String, MathPropValue>? {
+    val out = LinkedHashMap<String, MathPropValue>()
+    for ((key, value) in pairs) {
+        val text = (key as? CValue.Text)?.value ?: (key as? CValue.Name)?.value ?: return null
+        out[text] = ((value as? CValue.Prop)?.value as? MathPropValue)?.takeIf { it.kind == kind } ?: return null
+    }
+    return out
+}
 
 /** Matrix 1.4 (P5-80) — the Variant type numbers of every math struct, as an exported list's element builtin. */
 internal val mathElementBuiltins: Set<Long> by lazy { MathKind.entries.map { it.variantType.toLong() }.toSet() }
