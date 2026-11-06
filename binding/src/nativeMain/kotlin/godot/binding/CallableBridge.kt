@@ -359,6 +359,27 @@ internal object CallableBridge {
         return heldId
     }
 
+    /** [hold] for a Callable Variant this binding has in hand (a builtin's answer) rather than an incoming argument. */
+    fun holdVariant(source: GDExtensionConstVariantPtr, ownerId: Long): Long {
+        if (KotlinScriptType.instanceState(ownerId) == null) {
+            withBindingLock { holdFails++ }
+            return -1
+        }
+        val slot = VariantSlot.permanent()
+        if (!variantCopyInto(slot, source)) {
+            slot.destroy()
+            withBindingLock { holdFails++ }
+            return -1
+        }
+        val heldId = withBindingLock { nextId++ }
+        withBindingLock {
+            incoming[heldId] = Incoming(heldId, ownerId, slot, null)
+            incomingByOwner.getOrPut(ownerId) { mutableListOf() }.add(heldId)
+            held++
+        }
+        return heldId
+    }
+
     /** Gives back one retained copy. False when the id is unknown or already released. */
     fun releaseHeld(id: Long): Boolean {
         val entry = withBindingLock { detachIncoming(id) } ?: return false
@@ -429,7 +450,26 @@ internal object CallableBridge {
      * so it is wrapped in a Variant for the call; an incoming one already is one. Null when the callable is gone or the
      * engine refused the call.
      */
-    fun builtin(handoutId: Long, incomingId: Long, method: String, values: List<SArg>): SArg? = memScoped {
+    fun builtin(handoutId: Long, incomingId: Long, method: String, values: List<SArg>): SArg? =
+        withBuiltinResult(handoutId, incomingId, method, values) { result -> readSignalArgument(result, ArrayList()) }
+
+    /**
+     * Matrix 2.14 (P5-77) — a builtin that answers a new Callable (`bind`, `unbind`), kept for [ownerId] the way
+     * [hold] keeps a retained argument: the answer is copied into a permanent slot before the call's result dies.
+     * Answers the held id, or -1.
+     */
+    fun builtinHeld(handoutId: Long, incomingId: Long, method: String, values: List<SArg>, ownerId: Long): Long =
+        withBuiltinResult(handoutId, incomingId, method, values) { result ->
+            if (variantTypeOf(result) == GDEXTENSION_VARIANT_TYPE_CALLABLE) holdVariant(result, ownerId) else -1L
+        } ?: -1L
+
+    private fun <T> withBuiltinResult(
+        handoutId: Long,
+        incomingId: Long,
+        method: String,
+        values: List<SArg>,
+        read: (GDExtensionConstVariantPtr) -> T,
+    ): T? = memScoped {
         val call = Gd.variantCall ?: return@memScoped null
         var wrapper: VariantSlot? = null
         val self: COpaquePointer = if (handoutId != 0L) {
@@ -449,7 +489,7 @@ internal object CallableBridge {
             val error = alloc<GDExtensionCallError>()
             error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
             call.invoke(self.reinterpret(), cachedStringName(method).address, args, values.size.toLong(), result.pointer, error.ptr)
-            val answer = if (error.error == GDEXTENSION_CALL_OK) readSignalArgument(result.pointer, ArrayList()) else null
+            val answer = if (error.error == GDEXTENSION_CALL_OK) read(result.pointer) else null
             result.destroy()
             answer
         } finally {

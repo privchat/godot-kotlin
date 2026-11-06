@@ -75,6 +75,27 @@ class Callable internal constructor(
     }
 
     /**
+     * Matrix 2.14 (P5-77) — a new Callable with [values] bound after the caller's arguments (`Callable.bind`), kept
+     * for [owner]'s script instance like [retainFor]'s copy: it survives frames, is released with that instance, and
+     * [release] gives it back earlier.
+     */
+    fun bind(owner: GodotScript, vararg values: Any?): Callable {
+        godot.binding.OwnedRefs.requireOwner(owner)
+        val snapshots = values.mapIndexed { index, value -> signalArgumentAt(value, "callable bind", index) }
+        val id = CallableBridge.builtinHeld(handoutId, incomingId, "bind", snapshots, owner.instanceId)
+        if (id < 0) error("Callable could not be bound: it is gone or instance ${owner.instanceId} is not live")
+        return ofRetained(id)
+    }
+
+    /** [bind]'s opposite (`Callable.unbind`): a new Callable that drops the last [count] arguments a caller passes. */
+    fun unbind(owner: GodotScript, count: Int): Callable {
+        godot.binding.OwnedRefs.requireOwner(owner)
+        val id = CallableBridge.builtinHeld(handoutId, incomingId, "unbind", listOf(godot.binding.SArg.Number(count.toLong())), owner.instanceId)
+        if (id < 0) error("Callable could not be unbound: it is gone or instance ${owner.instanceId} is not live")
+        return ofRetained(id)
+    }
+
+    /**
      * Calls it with one argument. False means the callable is gone, was never valid, or the engine refused; a
      * refusal is counted (`cb_invoke_fail`, `cb_stale`) rather than thrown, so a deferred fire never aborts a frame.
      */

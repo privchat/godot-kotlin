@@ -101,6 +101,19 @@ func _ready() -> void:
 	_check(queued == true and store.call("kotlin_log") == "", "G: callDeferred ran at once or failed: %s / %s" % [str(queued), store.call("kotlin_log")])
 	await get_tree().process_frame
 	_check(store.call("kotlin_log") == "method:6:later:2", "G: the deferred call delivered %s" % store.call("kotlin_log"))
+	# H: bind/unbind from Kotlin (matrix 2.14) — a new Callable now, one kept across frames, and one that drops an
+	# argument.
+	store.call("kotlin_clear")
+	var now_answer: String = store.call("kotlin_bind_now", Callable(store, "kotlin_bound"))
+	_check(now_answer == "ran=true left=1" and store.call("kotlin_log") == "method:4:now:3", "H: Kotlin bind answered %s, log %s" % [now_answer, store.call("kotlin_log")])
+	store.call("kotlin_clear")
+	store.call("kotlin_keep_bound", Callable(store, "kotlin_bound"))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(store.call("kotlin_fire_kept", 8) == true and store.call("kotlin_log") == "method:8:kept:1", "H: the kept bound Callable delivered %s" % store.call("kotlin_log"))
+	store.call("kotlin_clear")
+	var unbind_answer: String = store.call("kotlin_unbind_one", Callable(store, "kotlin_bound"))
+	_check(unbind_answer == "ran=true" and store.call("kotlin_log") == "method:5:x:6", "H: Kotlin unbind answered %s, log %s" % [unbind_answer, store.call("kotlin_log")])
 	var handout_info: String = store.call("kotlin_handout_info")
 	_check(handout_info == "handout_object=true valid=true", "G: a Kotlin-made callable read %s" % handout_info)
 	store.free()

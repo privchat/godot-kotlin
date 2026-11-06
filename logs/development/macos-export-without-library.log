@@ -92,10 +92,6 @@ ERROR: Can't open GDExtension dynamic library: 'res://addons/godot-kotlin/godot_
 [  30% ] [90m[1msavepack[22m | Storing File: res://scene/leaked_saver_probe.gdc[39m[0m
 [  31% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-2e0187938ad8ad3ba77f55d755c0efc2-leaked_saver_probe.scn[39m[0m
 [  31% ] [90m[1msavepack[22m | Storing File: res://scene/leaked_script_probe.gdc[39m[0m
-SCRIPT ERROR: Parse Error: Identifier "KotlinScript" not declared in the current scope.
-          at: GDScript::reload (res://scene/leaked_script_probe.gd:11)
-ERROR: Failed to load script "res://scene/leaked_script_probe.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
 [  32% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-b23a7cdca263885a0515e14561cbdc63-leaked_script_probe.scn[39m[0m
 [  32% ] [90m[1msavepack[22m | Storing File: res://scene/leak_probe.gdc[39m[0m
 [  33% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-38d8f380db4167389a37b98d5e83d074-leak_probe.scn[39m[0m

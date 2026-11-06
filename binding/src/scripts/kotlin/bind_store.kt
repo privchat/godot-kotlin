@@ -52,6 +52,30 @@ class BindStore : GodotScript() {
         return "handout_object=${handout.objectId == instanceId} valid=${handout.isValid()}"
     }
 
+    // Matrix 2.14 (P5-77) — bind/unbind from Kotlin: new Callables kept for this instance.
+    private var kept: Callable? = null
+
+    fun kotlin_bind_now(c: Callable): String {
+        val bound = c.bind(this, "now", 3L)
+        val ran = bound.callWith(4L)
+        val left = bound.argumentCount
+        bound.release()
+        return "ran=$ran left=$left"
+    }
+
+    fun kotlin_keep_bound(c: Callable) {
+        kept = c.bind(this, "kept", 1L)
+    }
+
+    fun kotlin_fire_kept(value: Long): Boolean = kept?.callWith(value) ?: false
+
+    fun kotlin_unbind_one(c: Callable): String {
+        val loose = c.unbind(this, 1)
+        val ran = loose.callWith(5L, "x", 6L, "dropped")
+        loose.release()
+        return "ran=$ran"
+    }
+
     fun kotlin_log(): String = log.joinToString("|")
 
     fun kotlin_clear(): String {
