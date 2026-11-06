@@ -4231,6 +4231,7 @@ def verify_native_only():
     evidence["clean"] = re.search(r"verifyNativeOnly: .*", clean.stdout).group(0)
 
     probe = BINDING / "src/scripts/kotlin/tmp_jvm_probe.kt"
+    native_probe = BINDING / "src/nativeMain/kotlin/tmp_jvm_probe.kt"
     api_script = BINDING / "godot-api.gradle.kts"
     build_script = BINDING / "build.gradle.kts"
     api_text = api_script.read_text()
@@ -4239,6 +4240,22 @@ def verify_native_only():
         ("annotation-handwritten", lambda: probe.write_text(
             "package test.project\n\n@JvmInline\nvalue class TmpJvmProbe(val value: Long)\n"),
          lambda: probe.unlink(), "tmp_jvm_probe.kt:3: JVM-only annotation `@JvmInline`"),
+        # P5-91: the same annotations and APIs by other spellings — a use-site target, an annotation array, star imports.
+        ("annotation-use-site", lambda: probe.write_text(
+            'package test.project\n\nclass TmpJvmProbe {\n    @get:JvmName("probeValue")\n    val value: Long = 1\n}\n'),
+         lambda: probe.unlink(), "tmp_jvm_probe.kt:4: JVM-only annotation `@get:JvmName`"),
+        ("annotation-file-target", lambda: native_probe.write_text(
+            '@file:JvmName("TmpProbe")\npackage godot.binding\n\nclass TmpJvmProbe\n'),
+         lambda: native_probe.unlink(), "nativeMain/kotlin/tmp_jvm_probe.kt:1: JVM-only annotation `@file:JvmName`"),
+        ("annotation-array", lambda: native_probe.write_text(
+            'package godot.binding\n\nclass TmpJvmProbe {\n    @get:[JvmName("x") JvmSynthetic] val value: Long = 1\n}\n'),
+         lambda: native_probe.unlink(), "JVM-only annotation `JvmName` in `@get:[JvmName(\"x\") JvmSynthetic]`"),
+        ("star-import-kotlin-jvm", lambda: probe.write_text(
+            "package test.project\n\nimport kotlin.jvm.*\n\nclass TmpJvmProbe\n"),
+         lambda: probe.unlink(), "tmp_jvm_probe.kt:3: JVM-only API `kotlin.jvm.*`"),
+        ("star-import-java", lambda: probe.write_text(
+            "package test.project\n\nimport java.util.*\n\nclass TmpJvmProbe\n"),
+         lambda: probe.unlink(), "tmp_jvm_probe.kt:3: JVM-only API `java.util.*`"),
         ("annotation-generated", lambda: api_script.write_text(api_text.replace(
             'append(indent).append("value class ")', 'append(indent).append("@kotlin.jvm.JvmInline\\n")\n    append(indent).append("value class ")', 1)),
          lambda: api_script.write_text(api_text), "generated/godotApi/"),
@@ -4259,7 +4276,7 @@ def verify_native_only():
                                f"see logs/development/native-only-{label}.log")
         evidence[label] = next(line.strip() for line in result.stdout.splitlines() if needle in line)
         print(f"native-only-{label}: refused — {evidence[label]}")
-    if api_script.read_text() != api_text or build_script.read_text() != build_text or probe.exists():
+    if api_script.read_text() != api_text or build_script.read_text() != build_text or probe.exists() or native_probe.exists():
         raise RuntimeError("verify-native-only: a negative case did not restore its input")
     after = run("restored")
     if after.returncode != 0:
@@ -4278,7 +4295,8 @@ def verify_native_only():
         raise RuntimeError("verify-native-only: no deployed debug library to inspect; run dev.py build first")
     evidence["linked"] = linked
     (LOGS / "native-only.json").write_text(json.dumps(evidence, indent=2) + "\n")
-    print("verify-native-only: clean tree passes; JVM annotation (hand-written and generated), JVM target and JVM "
+    print("verify-native-only: clean tree passes; JVM annotation (hand-written, use-site, file target, array, generated), "
+          "kotlin.jvm/java star imports, JVM target and JVM "
           "dependency each refused; products link no JVM (" + ", ".join(f"{k}: {len(v)} libraries" for k, v in linked.items()) + ")")
 
 

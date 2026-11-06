@@ -274,8 +274,15 @@ tasks.register<Copy>("deployScriptSources") {
  * a `.jar` file): checked on the declared dependencies, so the gate needs no network. Gradle's own host JVM is the
  * build tool and is out of scope. Comments are stripped before scanning, so documentation may name these.
  */
-val jvmOnlyAnnotation = Regex("""@(?:kotlin\.jvm\.)?(Jvm[A-Za-z]+|Synchronized|Transient|Strictfp)\b""")
-val jvmOnlyReference = Regex("""\b(?:import\s+)?(kotlin\.jvm\.[A-Za-z]+|java\.[a-z]+\.[A-Za-z]+|javax\.[a-z]+\.[A-Za-z]+)""")
+// A use-site target (`@get:JvmName`, `@file:JvmName`, `@field:Transient`, …) and an annotation array
+// (`@[JvmStatic]`, `@get:[JvmName("x") JvmSynthetic]`) apply the same JVM-only annotation, so both forms are matched;
+// a star import (`import kotlin.jvm.*`, `import java.util.*`) brings the same JVM-only API in by another spelling.
+val jvmUseSite = """(?:file|get|set|field|param|setparam|property|receiver|delegate|all)\s*:\s*"""
+val jvmOnlyName = """(?:kotlin\.jvm\.)?(Jvm[A-Za-z]+|Synchronized|Transient|Strictfp)\b"""
+val jvmOnlyAnnotation = Regex("""@(?:$jvmUseSite)?$jvmOnlyName""")
+val jvmAnnotationArray = Regex("""@(?:$jvmUseSite)?\[([^\]]*)]""")
+val jvmOnlyArrayEntry = Regex("""(?:^|[\s,])$jvmOnlyName""")
+val jvmOnlyReference = Regex("""\b(?:import\s+)?(kotlin\.jvm\.(?:[A-Za-z]+|\*)|java\.[a-z]+\.(?:[A-Za-z]+|\*)|javax\.[a-z]+\.(?:[A-Za-z]+|\*))""")
 
 fun stripKotlinComments(text: String): String {
     val out = StringBuilder(text.length)
@@ -319,6 +326,11 @@ tasks.register("verifyNativeOnly") {
                 stripKotlinComments(source.readText()).lineSequence().forEachIndexed { index, line ->
                     jvmOnlyAnnotation.find(line)?.let {
                         problems += "${source.relativeTo(rootDir)}:${index + 1}: JVM-only annotation `${it.value}`"
+                    }
+                    jvmAnnotationArray.findAll(line).forEach { array ->
+                        jvmOnlyArrayEntry.find(array.groupValues[1])?.let {
+                            problems += "${source.relativeTo(rootDir)}:${index + 1}: JVM-only annotation `${it.groupValues[1]}` in `${array.value}`"
+                        }
                     }
                     jvmOnlyReference.find(line)?.let {
                         problems += "${source.relativeTo(rootDir)}:${index + 1}: JVM-only API `${it.groupValues[1]}`"
