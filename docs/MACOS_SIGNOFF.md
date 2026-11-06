@@ -1,4 +1,4 @@
-# macOS 矩阵逐格核销（P5-51 更新，2026-11-06）
+# macOS 矩阵逐格核销（P5-59 更新，2026-11-06）
 
 矩阵 `docs/CSHARP_PARITY_MATRIX.md` 实有 **88 行**（1.x–7.x 82 行＋8.x 6 行；P5-21 版漏了 8.x 且把部分覆盖计作核销，本版取代之）。分类：
 
@@ -10,20 +10,20 @@
 | 行 | 能力 | 分类 | 证据（可复跑） | 缺口 / 更正 |
 |---|---|---|---|---|
 | 1.1 | 生成器输入固定 API 描述 | 完整 | `dev.py verify-coverage`（manifest 与产物 `API_STATS` 一致） |  |
-| 1.2 | 类覆盖：Object/RefCounted/Node/Resource/Control | 部分 | `desktop:api_probe` 双通道逐格；`verify-coverage` 106 类/2358 方法/632 属性（P5-40） | 生成面 106 类，其余 ClassDB 类未生成（经 `GodotObject` 通用调用） |
+| 1.2 | 类覆盖：Object/RefCounted/Node/Resource/Control | 部分 | `desktop:api_probe` 双通道逐格；`verify-coverage` 115 类/2713 方法/656 属性（P5-55） | 生成面 115 类，其余 ClassDB 类未生成（经 `GodotObject` 通用调用） |
 | 1.3 | 2D/3D 节点与变换类型 | 部分 | `desktop:game_probe` A–C、J；`creation_smoke` | 同 1.2：仅生成面内的 2D/3D 类 |
-| 1.4 | 数学/内置结构体 | 部分 | `desktop:math_probe`（16 种结构体全通道）；P5-39 数学结构体作参数默认值（`base_probe` H）；P2-7/P2-15 Packed/NodePath/RID | 数学元素列表（`List<Vector2>` 等）作 `@Export` 仍点名拒绝 |
-| 1.5 | 动画 | 部分 | `game_probe` F；`query_probe`（P5-26 AnimatedSprite2D）；`demo.py check` | `AnimationTree` 状态机行为未实测 |
-| 1.6 | 物理 | 部分 | `game_probe` A–C、J；`query_probe`（P5-26 射线查询）；`demo.py check` | 形状/点/3D 查询未实测 |
+| 1.4 | 数学/内置结构体 | 部分 | `desktop:math_probe`（16 种结构体全通道）；P5-39 数学结构体作参数默认值；P5-56 `List<Vector2|Vector3|Color>` 作 `@Export`（`container_export_probe`）；P2-7/P2-15 Packed/NodePath/RID | 其余数学类型作列表元素；`Map<String, 数学类型>` |
+| 1.5 | 动画 | 部分 | `game_probe` F；`query_probe`（P5-26 AnimatedSprite2D；P5-54 AnimationTree 状态机 travel/start，红例 p5-54）；`demo.py check` | BlendTree/BlendSpace 参数未实测 |
+| 1.6 | 物理 | 部分 | `game_probe` A–C、J；`query_probe`（P5-26 射线；P5-53 点/形状查询与 3D 射线，红例 p5-53）；`demo.py check` | 3D 形状/点查询 |
 | 1.7 | 音频 | 完整 | `desktop:game_probe` G；`demo.py check` 命中音效 |  |
 | 1.8 | 输入 | 完整 | `desktop:game_probe` E/H/K；`base_probe` B；`lifecycle_probe` |  |
 | 1.9 | 文件与资源 | 完整 | `desktop:game_probe` D/L（P5-5 FileAccess/DirAccess）；`base_probe` D |  |
 | 1.10 | 容器 API | 完整 | `desktop:array_probe`、`object_list_probe` |  |
 | 1.11 | 容器扩展 | 完整 | `desktop:array_probe`；`base_probe` F（P5-9 包装类/脚本类容器参数） |  |
-| 1.12 | 枚举 | 部分 | `base_probe` H（P5-14 脚本 enum class）；`api_probe` Y/Y2（P5-29 引擎枚举强类型）；`p5-29-raw-long-refused.log` | 生成面外类的枚举仍为 `Long` |
+| 1.12 | 枚举 | 部分 | `base_probe` H（P5-14 脚本 enum class）；`api_probe` Y/Y2（P5-29 引擎枚举强类型）、Y3（P5-58 面外类枚举强类型，红例 p5-58） | 脚本嵌套枚举/带参枚举不是边界类型；未设 `PROPERTY_USAGE_CLASS_IS_ENUM`，GDScript 不能以 `Loadout.Stance` 静态类型接收 |
 | 1.13 | StringName / Callable / Signal 类型 | 部分 | `callable_probe`、`boundary_probe`；`base_probe` H（P5-27/28 StringName；P5-49 `GodotSignal` 作值）；`editor-tool`＋`verify-editor-gui`（P5-36 `@ExportToolButton`） | `Callable` 作容器元素；任意 `Callable` 作 `@Export`；`GodotSignal` 作导出/容器元素/信号参数 |
-| 1.14 | 单例 | 部分 | `desktop:api_probe` X/X2（P5-40 Performance/PhysicsServer2D/RenderingServer）、`game_probe` K | 其余单例（NavigationServer2D/3D、PhysicsServer3D、TranslationServer 等）未生成 |
-| 1.15 | 虚方法/override | 部分 | `desktop:lifecycle_probe`（P5-17）；`base_probe` B | 按名分发覆盖全部虚方法，逐个实测的只有生命周期/输入/`_notification`/`_draw`/`_gui_input` |
+| 1.14 | 单例 | 部分 | `desktop:api_probe` X/X2/X3（P5-40、P5-55：16 个单例）、`game_probe` K | 其余单例（NavigationServer3D、XRServer、CameraServer 等）未生成 |
+| 1.15 | 虚方法/override | 部分 | `desktop:lifecycle_probe`（P5-17 生命周期/输入/`_notification`/`_draw`；P5-57 `_get_minimum_size`/`_get_tooltip`/`_has_point` 经引擎调用方）；`base_probe` B | 其余 ClassDB 虚方法（`_get_configuration_warnings`、`_can_drop_data` 等）未逐个实测 |
 | 1.16 | 覆盖率与不支持原因报告 | 完整 | `dev.py verify-coverage`（逐成员拒绝原因） |  |
 | 2.1 | 声明来源 | 完整 | `desktop:syntax_probe`；`verify-generator` |  |
 | 2.2 | 每文件一行列约束 | 完整 | `verify-generator` |  |
@@ -63,7 +63,7 @@
 | 5.4 | 参数/局部变量 | 部分 | `desktop:debugger_probe` B/C | 复合表达式不支持；产物内行号证据弱一档（已点名） |
 | 5.5 | 对象字段展开 | 部分 | `debugger_probe` B（P5-24 嵌套；P5-43 非导出公有标量字段，红例 p5-43）；`verify-editor-gui` go to method | private/protected 字段、委托、对象/容器类型的非导出字段不在成员表 |
 | 5.6 | 异常诊断 | 完整 | `desktop:debugger_probe`；产物同场 |  |
-| 5.7 | Godot 调试器/IDE 路径 | 部分 | `desktop:debugger_probe`（机器侧）；`verify-editor-debug-panel`（P5-44：Stack Frames/变量检查器/帧切换/Continue 经注入点击） | Debugger 面板 Errors 页显示 Kotlin 脚本错误未经 GUI 读 |
+| 5.7 | Godot 调试器/IDE 路径 | 部分 | `desktop:debugger_probe`（机器侧）；`verify-editor-debug-panel`（P5-44 面板 GUI；P5-52 Errors 页列 Kotlin 错误、双击开 `.kt` 行，红例 p5-52） | 闭包/构造器抛出未报为脚本错误；混合栈的 Kotlin 帧不进 Errors 页 |
 | 6.1 | 引用责任 | 完整 | `desktop:refcount_probe` 等 |  |
 | 6.2 | 换装/回收 | 完整 | `desktop:stress_probe` |  |
 | 6.3 | 闭包/Callable/信号所有权 | 完整 | `desktop:closure_probe`、`callable_probe` |  |
@@ -112,4 +112,4 @@
 
 ## 上次全量运行
 
-最近一次：P5-50 提交 98802bf9 的回归——verify-generator/check（81 行 passed）/export-macos 与 -release/demo.py check 全 exit 0（各编号的验收命令与退出码见 TODO.md 当日条目）。
+最近一次：P5-58 提交 77aff597 的回归——verify-generator/verify-coverage/check（81 行 passed）/export-macos 与 -release/demo.py check 全 exit 0（各编号的验收命令与退出码见 TODO.md 当日条目）。
