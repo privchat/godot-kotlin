@@ -1,14 +1,14 @@
 {
   "added": {
     "expect": "res://scripts/tmp_path_life_a.kt=TmpPathLife;res://scripts/tmp_path_life_b.kt=-",
-    "deployed": 54
+    "deployed": 57
   },
   "renamed": {
     "expect": "res://scripts/tmp_path_life_a.kt=-;res://scripts/tmp_path_life_b.kt=TmpPathLife",
-    "deployed": 54
+    "deployed": 57
   },
   "deleted": {
     "expect": "res://scripts/tmp_path_life_a.kt=-;res://scripts/tmp_path_life_b.kt=-",
-    "deployed": 53
+    "deployed": 56
   }
 }

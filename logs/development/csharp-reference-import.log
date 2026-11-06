@@ -38,5 +38,24 @@ Godot Engine v4.8.beta2.mono.official.cafc17a19 - https://godotengine.org
 [  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
 [92m[ DONE ][39m [1mloading_editor_layout[22m
 [0m
+ERROR: Parameter "singleton" is null.
+   at: is_cmdline_mode (editor/editor_node.cpp:6774)
 
-[exit 0]
+================================================================
+handle_crash: Program crashed with signal 11
+Engine version: Godot Engine v4.8.beta2.mono.official (cafc17a192acf67903910a68aeb3c076c0907a4b)
+Dumping the backtrace. Please include this when reporting the bug on: https://github.com/godotengine/godot/issues
+Load address: 100a94000
+
+[0] 100aa8400 (main+14400) - Godot + 82944
+[1] 1182321a8 (libcoreclr.dylib+39e1a8) - invoke_previous_action(sigaction*, int, __siginfo*, void*, bool)
+[2] 1949f6144 (libsystem_platform.dylib+4144) - _sigtramp + 56
+[3] 1030721e8 (main+25de1e8) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[4] 103072030 (main+25de030) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[5] 102403568 (main+196f568) - Godot + 26670440
+[6] 18fa2cce4 (libsystem_pthread.dylib+6ce4) - _pthread_start + 136
+[7] 18fa27cd0 (libsystem_pthread.dylib+1cd0) - thread_start + 8
+-- END OF C++ BACKTRACE --
+================================================================
+
+[exit -6]

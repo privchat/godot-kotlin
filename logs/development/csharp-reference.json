@@ -66,15 +66,21 @@
     },
     {
       "step": "godot --headless --import",
+      "exit": -6,
+      "seconds": 2.0,
+      "known_engine_exit_crash": true
+    },
+    {
+      "step": "godot --headless --import (second run)",
       "exit": 0,
-      "seconds": 1.9
+      "seconds": 1.8
     }
   ],
   "probes": [
     {
       "scene": "lifecycle_probe",
       "csharp_exit": 0,
-      "csharp_seconds": 0.4,
+      "csharp_seconds": 0.5,
       "csharp_result": "LIFECYCLE_RESULT failures=0",
       "csharp_passed": true,
       "kotlin_error": null,
@@ -143,7 +149,7 @@
     {
       "scene": "game_probe",
       "csharp_exit": 0,
-      "csharp_seconds": 5.9,
+      "csharp_seconds": 5.8,
       "csharp_result": "GAME_RESULT failures=0",
       "csharp_passed": true,
       "kotlin_error": null,
