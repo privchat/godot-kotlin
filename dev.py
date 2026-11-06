@@ -500,6 +500,10 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
                        r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_uint_add': Cannot convert argument 1 from int to int",
                        r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_ubyte_next': Cannot convert argument 1 from int to int",
                        r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_ulong_half': Cannot convert argument 1 from int to int",
+                       # Matrix 2.6 (P5-97) — out-of-range unsigned elements, and a ULong element above Long.MAX in a return.
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_ubyte_list_next': Cannot convert argument 1 from Array to Array",
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_ulong_map_half': Cannot convert argument 1 from Dictionary to Dictionary",
+                       r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_ulong_list_overflow': Method not found",
                        # Matrix 1.13 — group H hands a GodotSignal parameter a Callable.
                        r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_signal_info': Cannot convert argument 1 from Callable to Signal"],
         "phase1b": [r"Cannot get class 'NativeNode2D'", r"Class 'NativeNode2D' can only be instantiated by editor", r"Class type: 'NativeNode2D' is not instantiable"],
@@ -4575,7 +4579,7 @@ RELEASE_ERROR_LINES = {
     "game_probe": 0,
     "scene_change_probe": 0,
     # P3-2c: the deliberate wrong-class `callv` in case B (Object::callv's ERR_FAIL_V_MSG, core/object/object.cpp).
-    "base_probe": 18,
+    "base_probe": 21,
     "thread_signal_probe": 0,
     "lifecycle_probe": 0,
     "container_export_probe": 0,

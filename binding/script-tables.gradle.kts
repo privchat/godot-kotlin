@@ -328,6 +328,15 @@ val engineTypes = mapOf(
     // declared width (one out-of-range element refuses the container). Exportable as typed `Array[int]`/`Array[float]`
     // (and the Dictionary forms), the write checking every element's width the same way.
     "List<Int>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "intListArg", "returnIntList", true),
+    // Matrix 2.6 (P5-97) — unsigned elements: range-checked INT elements (`2:`), as the scalar unsigned types are.
+    "List<UInt>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "uintListArg", "returnUIntList", true),
+    "Map<String, UInt>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "uintMapArg", "returnUIntMap", true),
+    "List<UShort>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "ushortListArg", "returnUShortList", true),
+    "Map<String, UShort>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "ushortMapArg", "returnUShortMap", true),
+    "List<UByte>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "ubyteListArg", "returnUByteList", true),
+    "Map<String, UByte>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "ubyteMapArg", "returnUByteMap", true),
+    "List<ULong>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "ulongListArg", "returnULongList", true),
+    "Map<String, ULong>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "ulongMapArg", "returnULongMap", true),
     "Map<String, Int>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "intMapArg", "returnIntMap", true),
     "List<Short>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "shortListArg", "returnShortList", true),
     "Map<String, Short>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "shortMapArg", "returnShortMap", true),
@@ -987,7 +996,7 @@ fun isObjectElement(type: String): Boolean =
 /** The element's `Variant::Type` *number*, which is what goes into a `hint_string`. */
 fun elementBuiltinNumber(type: String): Long = when (type) {
     "Boolean" -> 1L
-    "Long", "Int", "Short", "Byte" -> 2L
+    "Long", "Int", "Short", "Byte", "UInt", "UShort", "UByte", "ULong" -> 2L
     "Double", "Float" -> 3L
     "String" -> 4L
     "StringName" -> 21L
@@ -1017,7 +1026,7 @@ fun elementBuiltinNumber(type: String): Long = when (type) {
 /** The same number as the cinterop enum constant, which is what the generated Kotlin should read as. */
 fun elementBuiltinConstant(type: String): String = when (type) {
     "Boolean" -> "GDEXTENSION_VARIANT_TYPE_BOOL"
-    "Long", "Int", "Short", "Byte" -> "GDEXTENSION_VARIANT_TYPE_INT"
+    "Long", "Int", "Short", "Byte", "UInt", "UShort", "UByte", "ULong" -> "GDEXTENSION_VARIANT_TYPE_INT"
     "Double", "Float" -> "GDEXTENSION_VARIANT_TYPE_FLOAT"
     "String" -> "GDEXTENSION_VARIANT_TYPE_STRING"
     "StringName" -> "GDEXTENSION_VARIANT_TYPE_STRING_NAME"
@@ -5948,7 +5957,7 @@ fun elementValueExpression(type: String, value: String): String = when {
 
 /** `ArrayValue`'s element accessor name. */
 fun arrayAccessor(type: String): String = when (type) {
-    "Long", "Int", "Short", "Byte" -> "longs()"
+    "Long", "Int", "Short", "Byte", "UInt", "UShort", "UByte", "ULong" -> "longs()"
     "Double", "Float" -> "doubles()"
     "Boolean" -> "booleans()"
     "String" -> "texts()"
@@ -5958,7 +5967,7 @@ fun arrayAccessor(type: String): String = when (type) {
 
 /** `DictionaryValue`'s value accessor name. */
 fun dictionaryAccessor(type: String): String = when (type) {
-    "Long", "Int", "Short", "Byte" -> "longMap()"
+    "Long", "Int", "Short", "Byte", "UInt", "UShort", "UByte", "ULong" -> "longMap()"
     "Double", "Float" -> "doubleMap()"
     "Boolean" -> "booleanMap()"
     "String" -> "textMap()"

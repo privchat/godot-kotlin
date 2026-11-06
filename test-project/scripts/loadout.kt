@@ -173,6 +173,20 @@ class Loadout : Node2D() {
 
     fun kotlin_unsigned(): String = "mask=$mask big=$big"
 
+    // Matrix 2.6 (P5-97) — unsigned container elements: exports and method parameters/returns, range-checked.
+    @Export var masks: List<UInt> = listOf()
+    @Export var ports: Map<String, UShort> = mapOf()
+
+    fun kotlin_unsigned_containers(): String =
+        "masks=" + masks.joinToString("+") + " ports=" + ports.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
+
+    fun kotlin_ubyte_list_next(xs: List<UByte>): List<UByte> = xs.map { (it.toInt() + 1).toUByte() }
+
+    fun kotlin_ulong_map_half(xs: Map<String, ULong>): Map<String, ULong> = xs.mapValues { it.value / 2u }
+
+    /** An element with no INT spelling: the return is refused, as the scalar `ULong` return above Long.MAX is. */
+    fun kotlin_ulong_list_overflow(): List<ULong> = listOf(1uL, ULong.MAX_VALUE)
+
     // Matrix 2.6 — narrow numeric container elements on the method channel.
     fun kotlin_int_list_sum(xs: List<Int>): Int = xs.sum()
 

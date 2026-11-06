@@ -23,7 +23,7 @@ rows={
 '2.3':(F,'`verify-generator:class-name-collision`；`regression-1l`（明确拒绝即设计答案）',''),
 '2.4':(F,'`desktop:chain_probe`（P5-41 `get_base_script()` 答父脚本；P5-64 Q 按脚本分节）、`arity_probe` H；`verify-editor-gui`（P5-63 继承导出 GUI 编辑；P5-64 Inspector 三个脚本分节，截图）',''),
 '2.5':(P,'`desktop:arity_probe` A–J','`get_script_method_argument_count` 按名只能答一条（引擎接口形状）；面板如何列同名多条未点'),
-'2.6':(P,'`arity_probe`、`base_probe` G/H（P5-30/P5-45/P5-46/P5-47 窄数值与可空、P5-70 `Any?`、P5-86 无符号）、`container_export_probe`（P5-48）；vararg P5-11','无符号作容器元素；vararg 的容器/Callable 元素；Inspector/Connections 的默认参数显示未点'),
+'2.6':(P,'`arity_probe`、`base_probe` G/H（P5-30/P5-45/P5-46/P5-47 窄数值与可空、P5-70 `Any?`、P5-86 无符号、P5-97 无符号容器元素）、`container_export_probe`（P5-48）；vararg P5-11','vararg 的容器/Callable 元素；Inspector/Connections 的默认参数显示未点'),
 '2.7':(F,'`syntax_probe` N（P5-31 value class/自定义注解辅助类；P5-81 起不用 `@JvmInline`）；`verify-generator`','需编译器插件的注解（`@Serializable`）取决于用户构建是否启用插件'),
 '2.8':(F,'`base_probe` G（P5-10）、H（P5-32 可空信号参数）；P1-6 可空对象','C# 对照见“C# 对照环境”'),
 '2.9':(P,'`desktop:syntax_probe`（P1-7 访问器）、`chain_probe` E','RefCounted 导出的访问器组合；Inspector GUI'),

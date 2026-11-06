@@ -590,6 +590,24 @@ func _group_script_enums() -> void:
 		"a negative or too-large INT reached an unsigned parameter: %s / %s / %s" % [str(uint_refused), str(ubyte_refused), str(ulong_refused)])
 	_check(loadout.call("kotlin_ubyte_next", 255) == 0 and loadout.call("kotlin_ulong_half", 9000000000000000000) == 4500000000000000000, "H",
 		"unsigned arithmetic answered %s / %s" % [loadout.call("kotlin_ubyte_next", 255), loadout.call("kotlin_ulong_half", 9000000000000000000)])
+	# Matrix 2.6 (P5-97) — unsigned container elements: `2:` metadata, bounds on every element of a write or a call,
+	# Map values, returns, and a ULong element above Long.MAX refusing the return.
+	_check(_prop(loadout, "masks").get("hint_string") == "2:" and _prop(loadout, "ports").get("hint_string") == "4:;2:", "H",
+		"unsigned container metadata %s / %s" % [str(_prop(loadout, "masks")), str(_prop(loadout, "ports"))])
+	loadout.set("masks", [0, 4294967295])
+	loadout.set("ports", {"http": 80, "max": 65535})
+	loadout.set("masks", [1, -1])
+	loadout.set("masks", [4294967296])
+	loadout.set("ports", {"x": 65536})
+	_check(loadout.call("kotlin_unsigned_containers") == "masks=0+4294967295 ports=http:80,max:65535", "H",
+		"unsigned containers left %s" % loadout.call("kotlin_unsigned_containers"))
+	_check(loadout.call("kotlin_ubyte_list_next", [0, 254]) == [1, 255] and loadout.call("kotlin_ulong_map_half", {"a": 9000000000000000000}) == {"a": 4500000000000000000}, "H",
+		"unsigned container calls answered %s / %s" % [str(loadout.call("kotlin_ubyte_list_next", [0, 254])), str(loadout.call("kotlin_ulong_map_half", {"a": 9000000000000000000}))])
+	var ubytes_refused = loadout.callv("kotlin_ubyte_list_next", [[1, 256]])
+	var ulongs_refused = loadout.callv("kotlin_ulong_map_half", [{"a": -2}])
+	var overflow_refused = loadout.callv("kotlin_ulong_list_overflow", [])
+	_check(ubytes_refused == null and ulongs_refused == null and overflow_refused == null, "H",
+		"an out-of-range unsigned element was not refused: %s / %s / %s" % [str(ubytes_refused), str(ulongs_refused), str(overflow_refused)])
 	for entry in loadout.get_method_list():
 		if entry["name"] == "kotlin_uint_add":
 			_check(entry["default_args"] == [10] and entry["args"][0]["type"] == TYPE_INT, "H", "kotlin_uint_add metadata %s" % str(entry))

@@ -949,6 +949,18 @@ internal class ScriptCallFrame(
 
     fun intListArg(index: Int): List<Int>? = narrowed(longListArg(index), Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) { it.toInt() }
 
+    // Matrix 2.6 (P5-97) — unsigned elements: every INT element checked against the type's range (no wrap-around; a
+    // negative element or one above the maximum refuses the whole container). `ULong` stops at Long.MAX: an engine
+    // INT is signed.
+    fun uintListArg(index: Int): List<UInt>? = narrowed(longListArg(index), 0L..UInt.MAX_VALUE.toLong()) { it.toUInt() }
+    fun ushortListArg(index: Int): List<UShort>? = narrowed(longListArg(index), 0L..UShort.MAX_VALUE.toLong()) { it.toUShort() }
+    fun ubyteListArg(index: Int): List<UByte>? = narrowed(longListArg(index), 0L..UByte.MAX_VALUE.toLong()) { it.toUByte() }
+    fun ulongListArg(index: Int): List<ULong>? = narrowed(longListArg(index), 0L..Long.MAX_VALUE) { it.toULong() }
+    fun uintMapArg(index: Int): Map<String, UInt>? = narrowedMap(longMapArg(index), 0L..UInt.MAX_VALUE.toLong()) { it.toUInt() }
+    fun ushortMapArg(index: Int): Map<String, UShort>? = narrowedMap(longMapArg(index), 0L..UShort.MAX_VALUE.toLong()) { it.toUShort() }
+    fun ubyteMapArg(index: Int): Map<String, UByte>? = narrowedMap(longMapArg(index), 0L..UByte.MAX_VALUE.toLong()) { it.toUByte() }
+    fun ulongMapArg(index: Int): Map<String, ULong>? = narrowedMap(longMapArg(index), 0L..Long.MAX_VALUE) { it.toULong() }
+
     fun shortListArg(index: Int): List<Short>? = narrowed(longListArg(index), Short.MIN_VALUE.toLong()..Short.MAX_VALUE.toLong()) { it.toShort() }
 
     fun byteListArg(index: Int): List<Byte>? = narrowed(longListArg(index), Byte.MIN_VALUE.toLong()..Byte.MAX_VALUE.toLong()) { it.toByte() }
@@ -1520,6 +1532,28 @@ internal class ScriptCallFrame(
     fun returnFloatList(value: List<Float>) = returnDoubleList(value.map { it.toDouble() })
 
     fun returnIntMap(value: Map<String, Int>) = returnLongMap(value.mapValues { it.value.toLong() })
+
+    // Matrix 2.6 (P5-97) — unsigned element returns. A `ULong` element above Long.MAX has no INT spelling: the call is
+    // answered NIL with INVALID_METHOD, as the scalar `returnULong` does.
+    fun returnUIntList(value: List<UInt>) = returnLongList(value.map { it.toLong() })
+    fun returnUShortList(value: List<UShort>) = returnLongList(value.map { it.toLong() })
+    fun returnUByteList(value: List<UByte>) = returnLongList(value.map { it.toLong() })
+    fun returnULongList(value: List<ULong>) {
+        if (value.any { it > Long.MAX_VALUE.toULong() }) return refuseUnsignedReturn()
+        returnLongList(value.map { it.toLong() })
+    }
+    fun returnUIntMap(value: Map<String, UInt>) = returnLongMap(value.mapValues { it.value.toLong() })
+    fun returnUShortMap(value: Map<String, UShort>) = returnLongMap(value.mapValues { it.value.toLong() })
+    fun returnUByteMap(value: Map<String, UByte>) = returnLongMap(value.mapValues { it.value.toLong() })
+    fun returnULongMap(value: Map<String, ULong>) {
+        if (value.values.any { it > Long.MAX_VALUE.toULong() }) return refuseUnsignedReturn()
+        returnLongMap(value.mapValues { it.value.toLong() })
+    }
+
+    private fun refuseUnsignedReturn() {
+        variantWriteNil(rReturn)
+        rError?.pointed?.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+    }
 
     fun returnShortMap(value: Map<String, Short>) = returnLongMap(value.mapValues { it.value.toLong() })
 
