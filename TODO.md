@@ -345,3 +345,4 @@
 - 2026-11-07：**P5-142 真实 C# 对照**（官方 .NET 编辑器＋SDK 10.0.403，`parity/csharp_reference.py`）；**P5-143 双精度 ABI 拒绝实跑**（SCons 自建 `cafc17a19` 双/单精度编辑器，`parity/abi_precision.py`；6.10 完整）。
 - 2026-11-07：**P5-144 容器属性**（X9）；**P5-145 RefCounted 属性 setter 可空清除**（X10）（矩阵 1.2/1.3）；**P5-146 Object/BaseButton/Range 虚方法与实例回调转发**（矩阵 1.15）；**P5-147 跨行无花括号体为断点/单步位**（矩阵 5.1/5.2）；**P5-148 if/else 各分支赋值的局部**（矩阵 5.4）；P5-149 整批复验。
 - 2026-11-07：**P5-150 RefCounted 元素类型化数组按 owner 显式规则生成**（owned 列表读全有或全无、资源提示 accessor 类型化；清单 `logs/development/refcounted-array-signatures.json`；X11）（矩阵 1.2/1.3）；**P5-151 `_validate_property` 经受控可写 PropertyInfo 桥**（矩阵 1.15）；**P5-152 带 else 的 when 各分支赋值的局部**（矩阵 5.4）。
+- 2026-11-07：P5-153 verify-generator 未包装基类负例改用 `JavaClass`；P5-154 整批复验。**P5-155 `Object`/`Callable` 返回经 owner 生成**（Object 按存活期判定 owned 或借用、Callable 为保留副本；清单 `logs/development/callable-object-signatures.json`；X12）；**P5-156 vararg 绑定生成**（X13），并修复 Variant 答复在返回槽销毁后才读、RefCounted 拒绝落空的缺陷（矩阵 1.2/1.3）。
