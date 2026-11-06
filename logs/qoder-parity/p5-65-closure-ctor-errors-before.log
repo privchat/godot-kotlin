@@ -1,0 +1,4 @@
+== HEAD:logs/development/closure-probe.log
+25:[godot-kotlin] Kotlin script Callable.kotlin_damaged failed: NumberFormatException
+== HEAD:logs/development/fault-probe-1.log
+18:[godot-kotlin] Kotlin script FaultProbe.<init> failed: NumberFormatException

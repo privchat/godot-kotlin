@@ -93,7 +93,7 @@ export dylib: /Users/brian/projects/MMORPG/godot-kotlin/examples/kotlin-dodge/ad
 using xcode codesign...
 codesign (/Users/brian/projects/MMORPG/godot-kotlin/binding/build-dodge/macos/KotlinDodge.app/Contents/Frameworks/libgodot_kotlin_binding.dylib):
 /Users/brian/projects/MMORPG/godot-kotlin/binding/build-dodge/macos/KotlinDodge.app/Contents/Frameworks/libgodot_kotlin_binding.dylib: replacing existing signature
-/Users/brian/projects/MMORPG/godot-kotlin/binding/build-dodge/macos/KotlinDodge.app/Contents/Frameworks/libgodot_kotlin_binding.dylib: signed Mach-O thin (arm64) [libgodot_kotlin_binding-55554944eae9a7337fc63ddaa62738c952f53ed2]
+/Users/brian/projects/MMORPG/godot-kotlin/binding/build-dodge/macos/KotlinDodge.app/Contents/Frameworks/libgodot_kotlin_binding.dylib: signed Mach-O thin (arm64) [libgodot_kotlin_binding-5555494472dbe68a698e3b5da9b8d15bb2f884a8]
 
 [  50% ] [90m[1mexport[22m | Code signing bundle[39m[0m
 using xcode codesign...

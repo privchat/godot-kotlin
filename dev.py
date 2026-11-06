@@ -504,8 +504,8 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
                            r"Invalid type in function 'kotlin_take_(node|any) \(via call\)"],
         # Matrix 5.7 — a Kotlin script method that throws is also reported as an engine script error naming the
         # `.kt` declaration (`print_script_error`, not debug-gated): one more line per deliberate throw in these five.
-        "ownership_smoke": [r"Kotlin script \w+\.\w+ failed: ", r"Error calling deferred method: 'Node2D\(player\.kt\)::kotlin_use_captured': Method not found"],
-        "fault_probe": [r"Kotlin script \w+\.\w+ failed: ", r"Invalid call\. Nonexistent function 'kotlin_(state|ping) \(via call\)' in base 'Node2D \(fault_probe\.kt\)'"],
+        "ownership_smoke": [r"Kotlin script \w+\.\S+ failed: ", r"Error calling deferred method: 'Node2D\(player\.kt\)::kotlin_use_captured': Method not found"],
+        "fault_probe": [r"Kotlin script \w+\.\S+ failed: ", r"Invalid call\. Nonexistent function 'kotlin_(state|ping) \(via call\)' in base 'Node2D \(fault_probe\.kt\)'"],
         "refcount_probe": [r"Invalid type in function 'kotlin_(take_node|count) \(via call\)"],
         # A-h hands nine arguments the container boundary refuses. Each one is the engine reporting a refusal we
         # asked for; the wording for an ARRAY/DICTIONARY-vs-ARRAY miss is gdscript_vm.cpp:138-143's own.
@@ -516,7 +516,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # D hands an INT to a StringName parameter, H three element/key misses, I three typed arrays whose element
         # fails the class test. M then asks a name getter for an INT *inside* a closure, which raises at the boundary
         # and is reported by `emit_signalp`. All are refusals this driver asks for.
-        "boundary_probe": [r"Invalid type in function 'kotlin_\w+ \(via call\)'",
+        "boundary_probe": [r"Kotlin script \w+\.\S+ failed: ", r"Invalid type in function 'kotlin_\w+ \(via call\)'",
                            r"Error calling from signal 'gd_\w+' to callable"],
         # The leak cases leave a `Script` pinned by the instance that never got its siFree, so the engine
         # reports one resource still in use. `residue` below pins the count, so listing it here cannot hide a
@@ -524,7 +524,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         "leak_probe": [r"\d+ resources? still in use at exit"],
         # G deliberately faults a connected closure twice — wrong arity, then a handler that throws — and H
         # connects a signal that does not exist. Each one is the engine reporting a refusal it made itself.
-        "closure_probe": [r"Error calling from signal 'kotlin_damaged' to callable",
+        "closure_probe": [r"Kotlin script \w+\.\S+ failed: ", r"Error calling from signal 'kotlin_damaged' to callable",
                           r"Attempt to connect nonexistent signal 'no_such_signal'"],
         # D hands an INT where the table declares a `Callable`; K calls a handout whose owner already died, which
         # `Callable::callp` refuses before the function pointer (core/variant/callable.cpp:51-58). Both wordings
@@ -533,7 +533,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
                            r"Attempt to call function '<CallableCustom> \(Callable\)' on a null instance"],
         # F asks a typed getter for the wrong shape and G1 emits zero arguments at a legacy closure. Each refusal is
         # raised in Kotlin, and `emit_signalp` reports the callable that answered an error.
-        "signal_args_probe": [r"Error calling from signal 'gd_\w+' to callable"],
+        "signal_args_probe": [r"Kotlin script \w+\.\S+ failed: ", r"Error calling from signal 'gd_\w+' to callable"],
         # B2 asks for exactly five refusals, one per case: H hands an argument to a zero-argument handle and a
         # StringName where the table declares int; K calls and connects through a handle whose object was freed
         # (the engine's own answers — gdscript's null-instance wording, and `Signal::connect`'s
@@ -550,7 +550,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # w5 asks a Kotlin method to throw after it has written an exported field: the boundary catches it, answers
         # INVALID_METHOD, and the engine reports the deferred call it could not complete. The lease the write took has
         # to survive that unwind, which is what the case measures.
-        "export_probe": [r"Kotlin script \w+\.\w+ failed: ", r"Error calling deferred method: 'Node2D\(export_holder\.kt\)::kotlin_write_then_fail': Method not found"],
+        "export_probe": [r"Kotlin script \w+\.\S+ failed: ", r"Error calling deferred method: 'Node2D\(export_holder\.kt\)::kotlin_write_then_fail': Method not found"],
         # J asks for a hash this engine has no bind for, and the engine itself prints the miss before our reader turns
         # it into "Missing Godot method". M4 asks for the same stale triple with nothing else in the call, so the
         # miss prints twice — once per lookup. Nothing else may error: the first run of this case also carried 24
@@ -591,8 +591,8 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # `RELEASE_ERROR_LINES`, so a third failure cannot ride along in either.
         # Matrix 6.11 — case E's bound handler throws on purpose, once per emission (two emissions); the engine's
         # emit loop prints it with an ERR_PRINT that is not debug-gated and carries on to the next connection.
-        "bind_probe": [r"Kotlin script \w+\.\w+ failed: ", r"Error calling from signal 'pinged' to callable: 'Object\(bind_store\.kt\)::kotlin_bound_throw': Method not found\."],
-        "debugger_probe": [r"Kotlin script \w+\.\w+ failed: ", r"debugger_probe: deliberate engine error inside a Kotlin frame",
+        "bind_probe": [r"Kotlin script \w+\.\S+ failed: ", r"Error calling from signal 'pinged' to callable: 'Object\(bind_store\.kt\)::kotlin_bound_throw': Method not found\."],
+        "debugger_probe": [r"Kotlin script \w+\.\S+ failed: ", r"debugger_probe: deliberate engine error inside a Kotlin frame",
                            r"Invalid call\. Nonexistent function 'debug_throw \(via call\)' in base 'Node \(debug_store\.kt\)'"],
     }
     # Both scans below go through `engine_diagnostic_lines`, so a diagnostic the merged stdout/stderr pipe glued to
@@ -4366,8 +4366,9 @@ RELEASE_ERROR_LINES = {
     "defect_probe": 0,
     "callable_probe": 0,
     "object_list_probe": 0,
-    "signal_args_probe": 4,
-    "boundary_probe": 1,
+    # Matrix 5.7 — each deliberate closure fault also prints its Kotlin script error (`print_script_error`): +3 / +1.
+    "signal_args_probe": 7,
+    "boundary_probe": 2,
     "member_probe": 1,
     # Two, and it was 1 until this round: the row was measured in B6c/#55, when case J was the only place that asked
     # the engine for a stale `Label.get_text` hash. P0-1/#61 added M4 (`slot_stale_hash`), which asks for the same

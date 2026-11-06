@@ -276,6 +276,8 @@ internal class ScriptClass(
     val isTool: Boolean = false,
     /** P5-41 — the `res://` path of the parent script class's file, or empty for a class on an engine base. */
     val parentPath: String = "",
+    /** Matrix 5.7 — this class's own `res://` file: the source of a constructor or closure fault on the Errors page. */
+    val sourcePath: String = "",
     /** Matrix 5.5 — plain public scalar fields, listed by the debugger after the exports; never written. */
     val debugFields: List<ScriptDebugField> = emptyList(),
 ) {

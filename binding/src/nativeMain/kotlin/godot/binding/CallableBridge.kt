@@ -716,7 +716,9 @@ internal object CallableBridge {
     private fun invokeHandler(connection: Connection, values: List<SArg>): Boolean {
         // The last guard is the exception boundary: a closure that throws reaches a C function pointer, and an
         // exception unwinding out of one ends the process. §5quater's funnel is the same funnel here.
-        val ran = userBoundary("Callable.${connection.signal}", false) {
+        // Matrix 5.7 — a closure has no declaration line of its own; its owner's file is the source it reports.
+        val ownerFile = KotlinScriptType.instanceState(connection.ownerId)?.let { generatedScriptClasses[it.scriptName]?.sourcePath }.orEmpty()
+        val ran = userBoundary("Callable.${connection.signal}", false, ownerFile) {
             connection.handler(SignalArgs(values))
             true
         }

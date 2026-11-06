@@ -6226,6 +6226,8 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
     if (script.isTool) line("    isTool = true,")
     // P5-41 — the parent *script* (not the engine base), which `_get_base_script` answers with.
     script.parent?.let { parent -> scriptFileByClass[parent] }?.let { line("    parentPath = \"$scriptResRoot$it\",") }
+    // Matrix 5.7 — the class's own file, the source an exception in its constructor or one of its closures names.
+    line("    sourcePath = \"$scriptResRoot${script.fileName}\",")
     line("    methods = listOf(")
     for (method in script.methods) {
         line("        ScriptMethod(")

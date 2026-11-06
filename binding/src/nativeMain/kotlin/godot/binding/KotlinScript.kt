@@ -1609,7 +1609,7 @@ private fun gdVirtualInstanceCreate(
         rRet?.reinterpret<COpaquePointerVar>()?.pointed?.value = null
         return
     }
-    val state = userBoundary("${scriptClass.name}.<init>", null) {
+    val state = userBoundary("${scriptClass.name}.<init>", null, scriptClass.sourcePath) {
         scriptClass.newState(scriptClass.name, ownerId)
     }
     if (state == null) {
