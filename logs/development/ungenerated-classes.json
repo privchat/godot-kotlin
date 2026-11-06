@@ -1,0 +1,780 @@
+{
+ "runtime_measured_class_registered": {
+  "exported debug product": false,
+  "exported release product": false,
+  "desktop game run (tools binary)": true
+ },
+ "summary": {
+  "editor: editor object": 10,
+  "editor: extension point": 21,
+  "editor: editor UI (Control)": 14,
+  "editor: built-in importer / export platform": 31,
+  "editor: generated (P5-164)": 7,
+  "editor: singleton": 1,
+  "other platform bridge": 5,
+  "out of scope: server registry singleton": 4,
+  "generator limit: derives from a singleton": 2
+ },
+ "rows": [
+  {
+   "class": "EditorCommandPalette",
+   "api_type": "editor",
+   "kind": "editor: editor object",
+   "reason": "objects the editor hands to plugins and tools (sessions, presets, profiles, previews)",
+   "methods": 2,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorContextMenuPlugin",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 6,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorDebuggerPlugin",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 8,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorDebuggerSession",
+   "api_type": "editor",
+   "kind": "editor: editor object",
+   "reason": "objects the editor hands to plugins and tools (sessions, presets, profiles, previews)",
+   "methods": 8,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorDock",
+   "api_type": "editor",
+   "kind": "editor: editor UI (Control)",
+   "reason": "nodes of the editor's own UI, owned by the editor",
+   "methods": 33,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorExportPlatform",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 27,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorExportPlatformAndroid",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorExportPlatformAppleEmbedded",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorExportPlatformExtension",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 35,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorExportPlatformIOS",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorExportPlatformLinuxBSD",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorExportPlatformMacOS",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorExportPlatformPC",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorExportPlatformVisionOS",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorExportPlatformWeb",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorExportPlatformWindows",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorExportPlugin",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 48,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorExportPreset",
+   "api_type": "editor",
+   "kind": "editor: editor object",
+   "reason": "objects the editor hands to plugins and tools (sessions, presets, profiles, previews)",
+   "methods": 26,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorFeatureProfile",
+   "api_type": "editor",
+   "kind": "editor: editor object",
+   "reason": "objects the editor hands to plugins and tools (sessions, presets, profiles, previews)",
+   "methods": 11,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorFileDialog",
+   "api_type": "editor",
+   "kind": "editor: editor object",
+   "reason": "objects the editor hands to plugins and tools (sessions, presets, profiles, previews)",
+   "methods": 3,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorFileSystem",
+   "api_type": "editor",
+   "kind": "editor: generated (P5-164)",
+   "reason": "reached from EditorInterface; refused by name outside the editor",
+   "methods": 10,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorFileSystemDirectory",
+   "api_type": "editor",
+   "kind": "editor: generated (P5-164)",
+   "reason": "reached from EditorInterface; refused by name outside the editor",
+   "methods": 14,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorFileSystemImportFormatSupportQuery",
+   "api_type": "editor",
+   "kind": "editor: editor object",
+   "reason": "objects the editor hands to plugins and tools (sessions, presets, profiles, previews)",
+   "methods": 3,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorImportPlugin",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 15,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorInspector",
+   "api_type": "editor",
+   "kind": "editor: editor UI (Control)",
+   "reason": "nodes of the editor's own UI, owned by the editor",
+   "methods": 10,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorInspectorPlugin",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 9,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorInterface",
+   "api_type": "editor",
+   "kind": "editor: generated (P5-164)",
+   "reason": "reached from EditorInterface; refused by name outside the editor",
+   "methods": 74,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorNode3DGizmo",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 26,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorNode3DGizmoPlugin",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 24,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorPaths",
+   "api_type": "editor",
+   "kind": "editor: generated (P5-164)",
+   "reason": "reached from EditorInterface; refused by name outside the editor",
+   "methods": 6,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorPlugin",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 76,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorProperty",
+   "api_type": "editor",
+   "kind": "editor: editor UI (Control)",
+   "reason": "nodes of the editor's own UI, owned by the editor",
+   "methods": 37,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorResourceConversionPlugin",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 3,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorResourcePicker",
+   "api_type": "editor",
+   "kind": "editor: editor UI (Control)",
+   "reason": "nodes of the editor's own UI, owned by the editor",
+   "methods": 12,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorResourcePreview",
+   "api_type": "editor",
+   "kind": "editor: editor object",
+   "reason": "objects the editor hands to plugins and tools (sessions, presets, profiles, previews)",
+   "methods": 5,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorResourcePreviewGenerator",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 6,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorResourceTooltipPlugin",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 3,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorSceneFormatImporter",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 6,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorSceneFormatImporterBlend",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorSceneFormatImporterFBX2GLTF",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorSceneFormatImporterGLTF",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorSceneFormatImporterUFBX",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorScenePostImport",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 2,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorScenePostImportPlugin",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 11,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorScript",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 4,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorScriptPicker",
+   "api_type": "editor",
+   "kind": "editor: editor UI (Control)",
+   "reason": "nodes of the editor's own UI, owned by the editor",
+   "methods": 2,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorSelection",
+   "api_type": "editor",
+   "kind": "editor: generated (P5-164)",
+   "reason": "reached from EditorInterface; refused by name outside the editor",
+   "methods": 6,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorSettings",
+   "api_type": "editor",
+   "kind": "editor: generated (P5-164)",
+   "reason": "reached from EditorInterface; refused by name outside the editor",
+   "methods": 22,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorSpinSlider",
+   "api_type": "editor",
+   "kind": "editor: editor UI (Control)",
+   "reason": "nodes of the editor's own UI, owned by the editor",
+   "methods": 16,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorSyntaxHighlighter",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 3,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorToaster",
+   "api_type": "editor",
+   "kind": "editor: editor UI (Control)",
+   "reason": "nodes of the editor's own UI, owned by the editor",
+   "methods": 1,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorTranslationParserPlugin",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 3,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorUndoRedoManager",
+   "api_type": "editor",
+   "kind": "editor: generated (P5-164)",
+   "reason": "reached from EditorInterface; refused by name outside the editor",
+   "methods": 13,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "EditorVCSInterface",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 32,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "FileSystemDock",
+   "api_type": "editor",
+   "kind": "editor: editor UI (Control)",
+   "reason": "nodes of the editor's own UI, owned by the editor",
+   "methods": 3,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "GDScriptLanguageProtocol",
+   "api_type": "editor",
+   "kind": "editor: singleton",
+   "reason": "editor-process singleton (language server)",
+   "methods": 9,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "GDScriptSyntaxHighlighter",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "GDScriptTextDocument",
+   "api_type": "editor",
+   "kind": "editor: editor object",
+   "reason": "objects the editor hands to plugins and tools (sessions, presets, profiles, previews)",
+   "methods": 18,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "GDScriptWorkspace",
+   "api_type": "editor",
+   "kind": "editor: editor object",
+   "reason": "objects the editor hands to plugins and tools (sessions, presets, profiles, previews)",
+   "methods": 8,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "GridMapEditorPlugin",
+   "api_type": "editor",
+   "kind": "editor: extension point",
+   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "methods": 8,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "JavaClass",
+   "api_type": "core",
+   "kind": "other platform bridge",
+   "reason": "Android (Java) and Web (JavaScript) bridges; no macOS behaviour to bind",
+   "methods": 4,
+   "runtime": "registered in every build"
+  },
+  {
+   "class": "JavaClassWrapper",
+   "api_type": "core",
+   "kind": "other platform bridge",
+   "reason": "Android (Java) and Web (JavaScript) bridges; no macOS behaviour to bind",
+   "methods": 4,
+   "runtime": "registered in every build"
+  },
+  {
+   "class": "JavaObject",
+   "api_type": "core",
+   "kind": "other platform bridge",
+   "reason": "Android (Java) and Web (JavaScript) bridges; no macOS behaviour to bind",
+   "methods": 2,
+   "runtime": "registered in every build"
+  },
+  {
+   "class": "JavaScriptBridge",
+   "api_type": "core",
+   "kind": "other platform bridge",
+   "reason": "Android (Java) and Web (JavaScript) bridges; no macOS behaviour to bind",
+   "methods": 10,
+   "runtime": "registered in every build"
+  },
+  {
+   "class": "JavaScriptObject",
+   "api_type": "core",
+   "kind": "other platform bridge",
+   "reason": "Android (Java) and Web (JavaScript) bridges; no macOS behaviour to bind",
+   "methods": 0,
+   "runtime": "registered in every build"
+  },
+  {
+   "class": "NavigationServer2DManager",
+   "api_type": "core",
+   "kind": "out of scope: server registry singleton",
+   "reason": "registers server implementations; not a game API",
+   "methods": 2,
+   "runtime": "registered in every build"
+  },
+  {
+   "class": "NavigationServer3DManager",
+   "api_type": "core",
+   "kind": "out of scope: server registry singleton",
+   "reason": "registers server implementations; not a game API",
+   "methods": 2,
+   "runtime": "registered in every build"
+  },
+  {
+   "class": "OpenXRBindingModifierEditor",
+   "api_type": "editor",
+   "kind": "editor: editor UI (Control)",
+   "reason": "nodes of the editor's own UI, owned by the editor",
+   "methods": 2,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "OpenXRInteractionProfileEditor",
+   "api_type": "editor",
+   "kind": "editor: editor UI (Control)",
+   "reason": "nodes of the editor's own UI, owned by the editor",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "OpenXRInteractionProfileEditorBase",
+   "api_type": "editor",
+   "kind": "editor: editor UI (Control)",
+   "reason": "nodes of the editor's own UI, owned by the editor",
+   "methods": 1,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "PhysicsServer2DExtension",
+   "api_type": "core",
+   "kind": "generator limit: derives from a singleton",
+   "reason": "the singleton is a Kotlin object, which nothing can extend",
+   "methods": 140,
+   "runtime": "registered in every build"
+  },
+  {
+   "class": "PhysicsServer2DManager",
+   "api_type": "core",
+   "kind": "out of scope: server registry singleton",
+   "reason": "registers server implementations; not a game API",
+   "methods": 2,
+   "runtime": "registered in every build"
+  },
+  {
+   "class": "PhysicsServer3DExtension",
+   "api_type": "core",
+   "kind": "generator limit: derives from a singleton",
+   "reason": "the singleton is a Kotlin object, which nothing can extend",
+   "methods": 198,
+   "runtime": "registered in every build"
+  },
+  {
+   "class": "PhysicsServer3DManager",
+   "api_type": "core",
+   "kind": "out of scope: server registry singleton",
+   "reason": "registers server implementations; not a game API",
+   "methods": 2,
+   "runtime": "registered in every build"
+  },
+  {
+   "class": "ResourceImporterBMFont",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "ResourceImporterBitMap",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "ResourceImporterCSVTranslation",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "ResourceImporterDynamicFont",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "ResourceImporterImage",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "ResourceImporterImageFont",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "ResourceImporterLayeredTexture",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "ResourceImporterMP3",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "ResourceImporterOBJ",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "ResourceImporterOggVorbis",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 2,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "ResourceImporterSVG",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "ResourceImporterScene",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "ResourceImporterShaderFile",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "ResourceImporterStreamedTexture",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "ResourceImporterTexture",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "ResourceImporterTextureAtlas",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "ResourceImporterWAV",
+   "api_type": "editor",
+   "kind": "editor: built-in importer / export platform",
+   "reason": "engine-owned instances behind import and export; few or no methods",
+   "methods": 0,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "ScenePaint2DEditor",
+   "api_type": "editor",
+   "kind": "editor: editor UI (Control)",
+   "reason": "nodes of the editor's own UI, owned by the editor",
+   "methods": 4,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "ScriptCreateDialog",
+   "api_type": "editor",
+   "kind": "editor: editor object",
+   "reason": "objects the editor hands to plugins and tools (sessions, presets, profiles, previews)",
+   "methods": 1,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "ScriptEditor",
+   "api_type": "editor",
+   "kind": "editor: editor UI (Control)",
+   "reason": "nodes of the editor's own UI, owned by the editor",
+   "methods": 16,
+   "runtime": "editor process only"
+  },
+  {
+   "class": "ScriptEditorBase",
+   "api_type": "editor",
+   "kind": "editor: editor UI (Control)",
+   "reason": "nodes of the editor's own UI, owned by the editor",
+   "methods": 2,
+   "runtime": "editor process only"
+  }
+ ]
+}
