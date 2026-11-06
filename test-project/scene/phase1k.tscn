@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=2 format=3 uid="uid://bcssr5r1chr0t"]
 
 [ext_resource type="Script" path="res://scene/phase1k.gd" id="1"]
 

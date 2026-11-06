@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=2 format=3 uid="uid://cy4kwnf7y3nqj"]
 
 [ext_resource type="Script" path="res://scene/leaked_saver_probe.gd" id="1"]
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=2 format=3 uid="uid://ca1io365ure6k"]
 
 [ext_resource type="Script" path="res://scene/simulator_acceptance.gd" id="1"]
 

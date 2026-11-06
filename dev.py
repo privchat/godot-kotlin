@@ -4162,6 +4162,42 @@ def verify_editor_debug_panel():
     print("verify-editor-debug-panel: two Kotlin stops shown in the editor's Debugger panel, caller frame clicked, continued")
 
 
+def verify_scene_uids():
+    """P5-88 — every committed scene names its own UID in its header.
+
+    A `.tscn` without `uid="uid://…"` gets a random UID from each checkout's editor scan, and the exported `.scn`
+    embeds it, so two clones of one commit export different PCKs (measured: the clean-copy reproduction's Debug PCK
+    hashed e173fe30… against the repository's 54733074… — 69 converted scenes, same sizes, ~20 bytes each). With the UID
+    in the file the export is the same wherever the checkout lives. A scene without one, or two scenes sharing one, is
+    refused; the guard proves itself on a temporary scene first.
+    """
+    def problems(paths):
+        seen, bad = {}, []
+        for path in paths:
+            header = next((line for line in path.read_text(encoding="utf-8").splitlines() if line.startswith("[gd_scene")), "")
+            match = re.search(r'uid="(uid://[a-z0-9]+)"', header)
+            if not match:
+                bad.append(f"{path.relative_to(ROOT)}: no uid in its [gd_scene] header")
+            elif match.group(1) in seen:
+                bad.append(f"{path.relative_to(ROOT)}: uid {match.group(1)} is also {seen[match.group(1)]}")
+            else:
+                seen[match.group(1)] = path.relative_to(ROOT)
+        return bad
+    probe = ROOT / "test-project/scene/tmp_uid_guard.tscn"
+    probe.write_text('[gd_scene format=3]\n\n[node name="TmpUidGuard" type="Node"]\n')
+    try:
+        if not any("tmp_uid_guard.tscn" in item for item in problems([probe])):
+            raise RuntimeError("verify-scene-uids: the guard accepted a scene without a uid")
+    finally:
+        probe.unlink()
+    tracked = subprocess.run(["git", "ls-files", "*.tscn"], cwd=ROOT, text=True, capture_output=True).stdout.split()
+    scenes = [ROOT / name for name in tracked if (ROOT / name).exists()]
+    bad = problems(scenes)
+    if bad:
+        raise RuntimeError("verify-scene-uids: " + "; ".join(bad[:5]))
+    print(f"verify-scene-uids: {len(scenes)} committed scenes each carry their own uid (guard refused a uid-less scene)")
+
+
 def verify_native_only():
     """Kotlin/Native only: the JVM-regression gate, its three negative cases, and the products' linkage.
 
@@ -5760,7 +5796,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -5797,6 +5833,8 @@ def main():
         verify_editor_debug_panel()
     elif args.command == "verify-native-only":
         verify_native_only()
+    elif args.command == "verify-scene-uids":
+        verify_scene_uids()
     elif args.command == "verify-editor-build":
         verify_editor_build()
     elif args.command == "verify-editor-loop":
@@ -5943,6 +5981,7 @@ def main():
         verify_debugger_break()
         verify_editor_debug_panel()
         verify_native_only()
+        verify_scene_uids()
         verify_editor_build()
         verify_editor_loop()
         verify_editor_new_script()

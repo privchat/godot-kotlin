@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=2 format=3 uid="uid://2tdgx8sc8b1r"]
 
 [ext_resource type="Script" path="res://scene/closure_probe.gd" id="1"]
 

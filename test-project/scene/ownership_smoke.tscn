@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=2 format=3 uid="uid://c45830pa2178e"]
 
 [ext_resource type="Script" path="res://scene/ownership_smoke.gd" id="1"]
 

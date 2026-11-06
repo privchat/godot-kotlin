@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=3 format=3 uid="uid://dp57o8y6j0rgo"]
 
 [ext_resource type="Script" path="res://scene/scene_change_target.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/switcher.kt" id="2"]

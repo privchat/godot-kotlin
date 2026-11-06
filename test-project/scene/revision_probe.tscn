@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=2 format=3 uid="uid://du82guno2f71v"]
 
 [ext_resource type="Script" path="res://scene/revision_probe.gd" id="1"]
 

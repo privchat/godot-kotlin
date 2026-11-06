@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=2 format=3 uid="uid://b40ksv7af0ac2"]
 
 [ext_resource type="Script" path="res://scene/sourceless_probe.gd" id="1"]
 

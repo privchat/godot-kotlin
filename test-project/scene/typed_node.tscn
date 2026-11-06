@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=2 format=3 uid="uid://o22ehu55vg38"]
 
 [ext_resource type="Script" path="res://scene/typed_node.gd" id="1"]
 

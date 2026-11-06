@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=2 format=3 uid="uid://bvkfkfwr2w2is"]
 
 [ext_resource type="Script" path="res://scene/container_export_probe.gd" id="1"]
 

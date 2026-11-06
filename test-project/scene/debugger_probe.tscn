@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=2 format=3 uid="uid://bpnflw46ogr68"]
 
 [ext_resource type="Script" path="res://scene/debugger_probe.gd" id="1"]
 
