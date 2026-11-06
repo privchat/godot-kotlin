@@ -50,6 +50,44 @@ func _ready() -> void:
 	var hits_after := str(probe.probe_state()).get_slice("kotlin_bound:", 1).get_slice(",", 0).get_slice(" ", 0)
 	_check(hits_before == hits_after, "D: an emission reached the freed receiver's Kotlin body (%s → %s)" % [hits_before, hits_after])
 	_check(str(store.call("kotlin_log")).find("gone") < 0, "D: the store logged a call meant for the freed receiver")
+	for connection in store.get_signal_connection_list("pinged"):
+		store.disconnect("pinged", connection["callable"])
+	store.call("kotlin_clear")
+	# E: an interrupted emission — the middle of three bound Kotlin connections throws. The two around it still run,
+	# in order, with their own bound tails; the throwing body ran up to its error and nothing propagates to the emitter.
+	store.connect("pinged", Callable(store, "kotlin_bound").bind("first", 1))
+	store.connect("pinged", Callable(store, "kotlin_bound_throw").bind("boom", 2))
+	# (Two binds of one method are one callable to `connect`, so each connection names its own method.)
+	store.connect("pinged", Callable(store, "kotlin_bound_last").bind("third", 3))
+	var failed_before := int(str(probe.probe_state()).get_slice("sig_emit_handler_failed=", 1).get_slice(" ", 0))
+	var emitted = store.call("pinged", 8)
+	_check(store.call("kotlin_log") == "method:8:first:1|throw:8:boom:2|last:8:third:3",
+		"E: the interrupted emission delivered %s" % store.call("kotlin_log"))
+	_check(emitted == null and store.call("kotlin_state").begins_with("script=BindStore"),
+		"E: the emitting Kotlin method did not return normally: %s" % str(emitted))
+	store.call("pinged", 9)
+	_check(str(store.call("kotlin_log")).ends_with("method:9:first:1|throw:9:boom:2|last:9:third:3"),
+		"E: the emission after the interruption delivered %s" % store.call("kotlin_log"))
+	var failed_after := int(str(probe.probe_state()).get_slice("sig_emit_handler_failed=", 1).get_slice(" ", 0))
+	_check(failed_after == failed_before + 2, "E: sig_emit_handler_failed went %d → %d, not +2" % [failed_before, failed_after])
+	for connection in store.get_signal_connection_list("pinged"):
+		store.disconnect("pinged", connection["callable"])
+	store.call("kotlin_clear")
+	# F: a handler frees the receiver of a *later* bound Kotlin connection during the same emission. The later
+	# connection must not reach the freed receiver's body, and the emitter keeps working afterwards.
+	var victim = load("res://scripts/bind_store.kt").new()
+	var victim_id: int = victim.get_instance_id()
+	store.connect("pinged", (func(amount, tag): if is_instance_id_valid(victim_id): instance_from_id(victim_id).free()).bind("kill"))
+	store.connect("pinged", Callable(victim, "kotlin_bound").bind("victim", 4))
+	store.connect("pinged", Callable(store, "kotlin_bound").bind("after", 5))
+	var victim_hits_before := str(probe.probe_state()).get_slice("kotlin_bound:", 1).get_slice(",", 0).get_slice(" ", 0)
+	store.call("pinged", 10)
+	var victim_hits_after := str(probe.probe_state()).get_slice("kotlin_bound:", 1).get_slice(",", 0).get_slice(" ", 0)
+	_check(not is_instance_id_valid(victim_id), "F: the handler did not free the victim")
+	_check(store.call("kotlin_log") == "method:10:after:5", "F: the emission around the freed receiver delivered %s" % store.call("kotlin_log"))
+	_check(int(victim_hits_after) == int(victim_hits_before) + 1, "F: kotlin_bound ran %s → %s times (only the store's `after` should)" % [victim_hits_before, victim_hits_after])
+	store.call("pinged", 11)
+	_check(str(store.call("kotlin_log")).ends_with("method:11:after:5"), "F: the emitter stopped working: %s" % store.call("kotlin_log"))
 	store.free()
 	print("BIND_RESULT failures=", failures)
 	preload("res://scene/probe_result.gd").finish(get_tree(), "bind_probe", failures)

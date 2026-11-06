@@ -543,6 +543,8 @@ internal object NodeAccess {
 
     /** `core/error/error_list.h:49` — the third entry of the `Error` enum, so `OK` is 0 and this is 2. */
     private const val ERR_UNAVAILABLE = 2L
+    // `core/error/error_list.h:84`, the 38th entry of the enum (OK is 0).
+    private const val ERR_METHOD_NOT_FOUND = 37L
 
     /**
      * `Object.emit_signal` is a vararg MethodBind, so the Variant path is the only one that reaches it with an
@@ -619,6 +621,12 @@ internal object NodeAccess {
                         } else {
                             refused(name, "no script on this node declares it")
                         }
+                        // Matrix 6.11 — `ERR_METHOD_NOT_FOUND` (37) is `emit_signalp`'s answer when a *connected
+                        // handler* failed (core/object/object.cpp:1370-1386): the engine has already called every
+                        // other connection and printed that one's failure. The emission itself happened, so the
+                        // emitter carries on — as GDScript's `emit_signal` and C#'s `EmitSignal` both only return
+                        // the code. Throwing here made one failing listener abort the emitting Kotlin method.
+                        ERR_METHOD_NOT_FOUND -> KotlinScriptType.count("sig_emit_handler_failed")
                         else -> refused(name, "the engine answered error ${variantReadInt(result.pointer)}")
                     }
                 } finally { result.destroy() }

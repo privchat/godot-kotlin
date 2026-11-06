@@ -587,6 +587,9 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # (modules/gdscript/gdscript_vm.cpp:122-154) — the same wording fault_probe whitelists. That second line is
         # debug-only, so a release template prints one; the per-variant count is pinned below and in
         # `RELEASE_ERROR_LINES`, so a third failure cannot ride along in either.
+        # Matrix 6.11 — case E's bound handler throws on purpose, once per emission (two emissions); the engine's
+        # emit loop prints it with an ERR_PRINT that is not debug-gated and carries on to the next connection.
+        "bind_probe": [r"Error calling from signal 'pinged' to callable: 'Object\(bind_store\.kt\)::kotlin_bound_throw': Method not found\."],
         "debugger_probe": [r"debugger_probe: deliberate engine error inside a Kotlin frame",
                            r"Invalid call\. Nonexistent function 'debug_throw \(via call\)' in base 'Node \(debug_store\.kt\)'"],
     }
@@ -4377,7 +4380,7 @@ RELEASE_ERROR_LINES = {
     "thread_signal_probe": 0,
     "lifecycle_probe": 0,
     "container_export_probe": 0,
-    "bind_probe": 0,
+    "bind_probe": 2,
     "query_probe": 0,
     "stress_probe": 0,
     # Measured from logs/development/macos-release-product-debugger_probe.log, and the one line is case E's

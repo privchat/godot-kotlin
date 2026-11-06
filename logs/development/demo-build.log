@@ -29,7 +29,7 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
 > Task :convertSyntheticImportProjectIntoDefFileMacosx UP-TO-DATE
 
 > Task :linkDebugSharedMacosArm64
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66515:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66515:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  66515 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  66516 |               /* Type for Companion = */  _konan_function_449_type,
@@ -40,10 +40,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  66519 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66520:48: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66520:48: note: first non-designated initializer is here
  66520 |             /* Type for AnimatedSprite2D = */  _konan_function_420_type,
        |                                                ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66551:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66551:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  66551 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  66552 |               /* Type for Companion = */  _konan_function_488_type,
@@ -54,10 +54,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  66555 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66556:46: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66556:46: note: first non-designated initializer is here
  66556 |             /* Type for AnimationMixer = */  _konan_function_451_type,
        |                                              ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66595:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66595:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  66595 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  66596 |               /* Type for Companion = */  _konan_function_548_type,
@@ -68,10 +68,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  66599 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66600:47: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66600:47: note: first non-designated initializer is here
  66600 |             /* Type for AnimationPlayer = */  _konan_function_490_type,
        |                                               ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66660:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66660:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  66660 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  66661 |               /* Type for Companion = */  _konan_function_558_type,
@@ -82,10 +82,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  66664 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66665:45: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66665:45: note: first non-designated initializer is here
  66665 |             /* Type for AnimationTree = */  _konan_function_550_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66686:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66686:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  66686 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  66687 |               /* Type for Companion = */  _konan_function_606_type,
@@ -96,10 +96,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  66690 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66691:38: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66691:38: note: first non-designated initializer is here
  66691 |             /* Type for Area2D = */  _konan_function_568_type,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66731:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66731:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  66731 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  66732 |               /* Type for Companion = */  _konan_function_660_type,
@@ -110,10 +110,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  66735 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66736:38: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66736:38: note: first non-designated initializer is here
  66736 |             /* Type for Area3D = */  _konan_function_608_type,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66846:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66846:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  66846 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  66847 |               /* Type for Companion = */  _konan_function_721_type,
@@ -124,10 +124,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  66850 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66851:43: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66851:43: note: first non-designated initializer is here
  66851 |             /* Type for AudioStream = */  _konan_function_715_type,
        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66859:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66859:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  66859 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  66860 |               /* Type for Companion = */  _konan_function_752_type,
@@ -138,10 +138,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  66863 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66864:49: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66864:49: note: first non-designated initializer is here
  66864 |             /* Type for AudioStreamPlayer = */  _konan_function_723_type,
        |                                                 ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66895:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66895:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  66895 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  66896 |               /* Type for Companion = */  _konan_function_776_type,
@@ -152,10 +152,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  66899 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66900:42: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66900:42: note: first non-designated initializer is here
  66900 |             /* Type for BaseButton = */  _konan_function_754_type,
        |                                          ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66924:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66924:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  66924 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  66925 |               /* Type for Companion = */  _konan_function_787_type,
@@ -166,10 +166,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  66928 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66929:44: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66929:44: note: first non-designated initializer is here
  66929 |             /* Type for BoxContainer = */  _konan_function_778_type,
        |                                            ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66940:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66940:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  66940 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  66941 |               /* Type for Companion = */  _konan_function_799_type,
@@ -180,10 +180,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  66944 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66945:39: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66945:39: note: first non-designated initializer is here
  66945 |             /* Type for BoxMesh = */  _konan_function_789_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66957:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66957:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  66957 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  66958 |               /* Type for Companion = */  _konan_function_805_type,
@@ -194,10 +194,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  66961 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66962:42: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66962:42: note: first non-designated initializer is here
  66962 |             /* Type for BoxShape3D = */  _konan_function_801_type,
        |                                          ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66968:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66968:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  66968 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  66969 |               /* Type for Companion = */  _konan_function_835_type,
@@ -208,10 +208,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  66972 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66973:38: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66973:38: note: first non-designated initializer is here
  66973 |             /* Type for Button = */  _konan_function_807_type,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67003:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67003:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  67003 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  67004 |               /* Type for Companion = */  _konan_function_891_type,
@@ -222,10 +222,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  67007 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67008:40: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67008:40: note: first non-designated initializer is here
  67008 |             /* Type for Camera2D = */  _konan_function_837_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67064:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67064:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  67064 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  67065 |               /* Type for Companion = */  _konan_function_938_type,
@@ -236,10 +236,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  67068 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67069:40: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67069:40: note: first non-designated initializer is here
  67069 |             /* Type for Camera3D = */  _konan_function_893_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67116:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67116:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  67116 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  67117 |               /* Type for Companion = */  _konan_function_1034_type,
@@ -250,10 +250,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  67120 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67121:42: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67121:42: note: first non-designated initializer is here
  67121 |             /* Type for CanvasItem = */  _konan_function_940_type,
        |                                          ^~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67217:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67217:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  67217 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  67218 |               /* Type for Companion = */  _konan_function_1060_type,
@@ -264,10 +264,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  67221 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67222:43: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67222:43: note: first non-designated initializer is here
  67222 |             /* Type for CanvasLayer = */  _konan_function_1036_type,
        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67248:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67248:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  67248 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  67249 |               /* Type for Companion = */  _konan_function_1112_type,
@@ -278,10 +278,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  67252 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67253:47: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67253:47: note: first non-designated initializer is here
  67253 |             /* Type for CharacterBody2D = */  _konan_function_1062_type,
        |                                               ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67305:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67305:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  67305 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  67306 |               /* Type for Companion = */  _konan_function_1163_type,
@@ -292,10 +292,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  67309 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67310:47: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67310:47: note: first non-designated initializer is here
  67310 |             /* Type for CharacterBody3D = */  _konan_function_1114_type,
        |                                               ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67361:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67361:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  67361 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  67362 |               /* Type for Companion = */  _konan_function_1167_type,
@@ -306,10 +306,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  67365 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67366:40: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67366:40: note: first non-designated initializer is here
  67366 |             /* Type for CheckBox = */  _konan_function_1165_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67370:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67370:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  67370 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  67371 |               /* Type for Companion = */  _konan_function_1173_type,
@@ -320,10 +320,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  67374 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67375:45: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67375:45: note: first non-designated initializer is here
  67375 |             /* Type for CircleShape2D = */  _konan_function_1169_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67381:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67381:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  67381 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  67382 |               /* Type for Companion = */  _konan_function_1212_type,
@@ -334,10 +334,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  67385 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67386:49: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67386:49: note: first non-designated initializer is here
  67386 |             /* Type for CollisionObject2D = */  _konan_function_1175_type,
        |                                                 ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67425:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67425:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  67425 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  67426 |               /* Type for Companion = */  _konan_function_1247_type,
@@ -348,10 +348,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  67429 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67430:49: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67430:49: note: first non-designated initializer is here
  67430 |             /* Type for CollisionObject3D = */  _konan_function_1214_type,
        |                                                 ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67465:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67465:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  67465 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  67466 |               /* Type for Companion = */  _konan_function_1263_type,
@@ -362,10 +362,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  67469 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67470:48: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67470:48: note: first non-designated initializer is here
  67470 |             /* Type for CollisionShape2D = */  _konan_function_1249_type,
        |                                                ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67486:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67486:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  67486 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  67487 |               /* Type for Companion = */  _konan_function_1277_type,
@@ -376,10 +376,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  67490 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67491:48: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67491:48: note: first non-designated initializer is here
  67491 |             /* Type for CollisionShape3D = */  _konan_function_1265_type,
        |                                                ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67505:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67505:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  67505 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  67506 |               /* Type for Companion = */  _konan_function_1283_type,
@@ -390,10 +390,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  67509 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67510:41: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67510:41: note: first non-designated initializer is here
  67510 |             /* Type for ColorRect = */  _konan_function_1279_type,
        |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67516:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67516:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  67516 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  67517 |               /* Type for Companion = */  _konan_function_1291_type,
@@ -404,10 +404,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  67520 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67521:41: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67521:41: note: first non-designated initializer is here
  67521 |             /* Type for Container = */  _konan_function_1285_type,
        |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67529:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67529:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  67529 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  67530 |               /* Type for Companion = */  _konan_function_1477_type,
@@ -418,10 +418,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  67533 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67534:39: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67534:39: note: first non-designated initializer is here
  67534 |             /* Type for Control = */  _konan_function_1293_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67720:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67720:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  67720 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  67721 |               /* Type for Companion = */  _konan_function_1509_type,
@@ -454,10 +454,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  67735 |               /* removeAbsolute = */ _konan_function_1522_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67739:41: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67739:41: note: first non-designated initializer is here
  67739 |             /* Type for DirAccess = */  _konan_function_1479_type,
        |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67771:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67771:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  67771 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  67772 |               /* Type for Companion = */  _konan_function_1533_type,
@@ -468,10 +468,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  67775 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:67776:50: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:67776:50: note: first non-designated initializer is here
  67776 |             /* Type for DirectionalLight3D = */  _konan_function_1525_type,
        |                                                  ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68085:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68085:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68085 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68086 |               /* Type for Companion = */  _konan_function_1872_type,
@@ -504,10 +504,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68100 |               /* getReadOnlyAttribute = */ _konan_function_1885_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68116:42: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68116:42: note: first non-designated initializer is here
  68116 |             /* Type for FileAccess = */  _konan_function_1828_type,
        |                                          ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68162:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68162:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68162 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68163 |               /* Type for Companion = */  _konan_function_1937_type,
@@ -518,10 +518,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68166 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68167:36: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68167:36: note: first non-designated initializer is here
  68167 |             /* Type for Font = */  _konan_function_1900_type,
        |                                    ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68206:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68206:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68206 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68207 |               /* Type for Companion = */  _konan_function_1975_type,
@@ -532,10 +532,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68210 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68211:50: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68211:50: note: first non-designated initializer is here
  68211 |             /* Type for GeometryInstance3D = */  _konan_function_1939_type,
        |                                                  ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68249:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68249:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68249 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68250 |               /* Type for Companion = */  _konan_function_1979_type,
@@ -546,10 +546,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68253 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68254:45: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68254:45: note: first non-designated initializer is here
  68254 |             /* Type for HBoxContainer = */  _konan_function_1977_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68258:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68258:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68258 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68259 |               /* Type for Companion = */  _konan_function_1983_type,
@@ -560,10 +560,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68262 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68263:39: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68263:39: note: first non-designated initializer is here
  68263 |             /* Type for HSlider = */  _konan_function_1981_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68355:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68355:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68355 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68356 |               /* Type for Companion = */  _konan_function_2087_type,
@@ -574,10 +574,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68359 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68360:42: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68360:42: note: first non-designated initializer is here
  68360 |             /* Type for InputEvent = */  _konan_function_2070_type,
        |                                          ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68379:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68379:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68379 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68380 |               /* Type for Companion = */  _konan_function_2093_type,
@@ -588,10 +588,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68383 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68384:52: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68384:52: note: first non-designated initializer is here
  68384 |             /* Type for InputEventFromWindow = */  _konan_function_2089_type,
        |                                                    ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68390:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68390:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68390 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68391 |               /* Type for Companion = */  _konan_function_2103_type,
@@ -602,10 +602,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68394 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68395:54: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68395:54: note: first non-designated initializer is here
  68395 |             /* Type for InputEventJoypadButton = */  _konan_function_2095_type,
        |                                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68405:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68405:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68405 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68406 |               /* Type for Companion = */  _konan_function_2111_type,
@@ -616,10 +616,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68409 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68410:54: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68410:54: note: first non-designated initializer is here
  68410 |             /* Type for InputEventJoypadMotion = */  _konan_function_2105_type,
        |                                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68418:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68418:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68418 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68419 |               /* Type for Companion = */  _konan_function_2136_type,
@@ -630,10 +630,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68422 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68423:45: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68423:45: note: first non-designated initializer is here
  68423 |             /* Type for InputEventKey = */  _konan_function_2113_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68448:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68448:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68448 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68449 |               /* Type for Companion = */  _konan_function_2146_type,
@@ -644,10 +644,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68452 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68453:47: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68453:47: note: first non-designated initializer is here
  68453 |             /* Type for InputEventMouse = */  _konan_function_2138_type,
        |                                               ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68463:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68463:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68463 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68464 |               /* Type for Companion = */  _konan_function_2160_type,
@@ -658,10 +658,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68467 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68468:53: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68468:53: note: first non-designated initializer is here
  68468 |             /* Type for InputEventMouseButton = */  _konan_function_2148_type,
        |                                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68482:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68482:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68482 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68483 |               /* Type for Companion = */  _konan_function_2182_type,
@@ -672,10 +672,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68486 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68487:52: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68487:52: note: first non-designated initializer is here
  68487 |             /* Type for InputEventScreenDrag = */  _konan_function_2162_type,
        |                                                    ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68509:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68509:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68509 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68510 |               /* Type for Companion = */  _konan_function_2198_type,
@@ -686,10 +686,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68513 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68514:53: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68514:53: note: first non-designated initializer is here
  68514 |             /* Type for InputEventScreenTouch = */  _konan_function_2184_type,
        |                                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68530:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68530:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68530 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68531 |               /* Type for Companion = */  _konan_function_2214_type,
@@ -700,10 +700,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68534 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68535:55: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68535:55: note: first non-designated initializer is here
  68535 |             /* Type for InputEventWithModifiers = */  _konan_function_2200_type,
        |                                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68569:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68569:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68569 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68570 |               /* Type for Companion = */  _konan_function_2243_type,
@@ -714,10 +714,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68573 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68574:52: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68574:52: note: first non-designated initializer is here
  68574 |             /* Type for KinematicCollision2D = */  _konan_function_2231_type,
        |                                                    ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68588:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68588:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68588 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68589 |               /* Type for Companion = */  _konan_function_2302_type,
@@ -728,10 +728,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68592 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68593:37: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68593:37: note: first non-designated initializer is here
  68593 |             /* Type for Label = */  _konan_function_2245_type,
        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68652:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68652:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68652 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68653 |               /* Type for Companion = */  _konan_function_2346_type,
@@ -742,10 +742,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68656 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68657:45: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68657:45: note: first non-designated initializer is here
  68657 |             /* Type for LabelSettings = */  _konan_function_2304_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68701:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68701:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68701 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68702 |               /* Type for Companion = */  _konan_function_2383_type,
@@ -756,10 +756,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68705 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68706:39: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68706:39: note: first non-designated initializer is here
  68706 |             /* Type for Light3D = */  _konan_function_2348_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68743:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68743:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68743 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68744 |               /* Type for Companion = */  _konan_function_2482_type,
@@ -770,10 +770,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68747 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68748:40: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68748:40: note: first non-designated initializer is here
  68748 |             /* Type for LineEdit = */  _konan_function_2385_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68847:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68847:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68847 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68848 |               /* Type for Companion = */  _konan_function_2486_type,
@@ -784,10 +784,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68851 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68852:40: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68852:40: note: first non-designated initializer is here
  68852 |             /* Type for MainLoop = */  _konan_function_2484_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68856:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68856:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68856 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68857 |               /* Type for Companion = */  _konan_function_2490_type,
@@ -798,10 +798,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68860 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68861:47: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68861:47: note: first non-designated initializer is here
  68861 |             /* Type for MarginContainer = */  _konan_function_2488_type,
        |                                               ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68865:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68865:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68865 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68866 |               /* Type for Companion = */  _konan_function_2500_type,
@@ -812,10 +812,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68869 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68870:40: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68870:40: note: first non-designated initializer is here
  68870 |             /* Type for Material = */  _konan_function_2492_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68880:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68880:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68880 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68881 |               /* Type for Companion = */  _konan_function_2515_type,
@@ -826,10 +826,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68884 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68885:36: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68885:36: note: first non-designated initializer is here
  68885 |             /* Type for Mesh = */  _konan_function_2502_type,
        |                                    ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68900:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68900:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68900 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68901 |               /* Type for Companion = */  _konan_function_2534_type,
@@ -840,10 +840,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68904 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68905:46: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68905:46: note: first non-designated initializer is here
  68905 |             /* Type for MeshInstance3D = */  _konan_function_2517_type,
        |                                              ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68924:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68924:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  68924 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  68925 |               /* Type for Companion = */  _konan_function_2606_type,
@@ -854,10 +854,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  68928 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:68929:38: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:68929:38: note: first non-designated initializer is here
  68929 |             /* Type for Node3D = */  _konan_function_2536_type,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69086:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69086:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  69086 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  69087 |               /* Type for Companion = */  _konan_function_2695_type,
@@ -868,10 +868,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  69090 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69091:43: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69091:43: note: first non-designated initializer is here
  69091 |             /* Type for PackedScene = */  _konan_function_2690_type,
        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69098:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69098:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  69098 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  69099 |               /* Type for Companion = */  _konan_function_2699_type,
@@ -882,10 +882,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  69102 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69103:37: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69103:37: note: first non-designated initializer is here
  69103 |             /* Type for Panel = */  _konan_function_2697_type,
        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69118:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69118:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  69118 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  69119 |               /* Type for Companion = */  _konan_function_2717_type,
@@ -896,10 +896,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  69122 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69123:45: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69123:45: note: first non-designated initializer is here
  69123 |             /* Type for PhysicsBody2D = */  _konan_function_2709_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69133:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69133:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  69133 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  69134 |               /* Type for Companion = */  _konan_function_2727_type,
@@ -910,10 +910,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  69137 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69138:45: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69138:45: note: first non-designated initializer is here
  69138 |             /* Type for PhysicsBody3D = */  _konan_function_2719_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69148:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69148:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  69148 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  69149 |               /* Type for Companion = */  _konan_function_2732_type,
@@ -924,10 +924,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  69152 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69153:57: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69153:57: note: first non-designated initializer is here
  69153 |             /* Type for PhysicsDirectSpaceState2D = */  _konan_function_2729_type,
        |                                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69158:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69158:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  69158 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  69159 |               /* Type for Companion = */  _konan_function_2749_type,
@@ -938,10 +938,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  69162 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69163:59: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69163:59: note: first non-designated initializer is here
  69163 |             /* Type for PhysicsRayQueryParameters2D = */  _konan_function_2734_type,
        |                                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69297:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69297:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  69297 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  69298 |               /* Type for Companion = */  _konan_function_2879_type,
@@ -952,10 +952,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  69301 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69302:45: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69302:45: note: first non-designated initializer is here
  69302 |             /* Type for PrimitiveMesh = */  _konan_function_2865_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69318:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69318:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  69318 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  69319 |               /* Type for Companion = */  _konan_function_2891_type,
@@ -966,10 +966,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  69322 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69323:43: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69323:43: note: first non-designated initializer is here
  69323 |             /* Type for ProgressBar = */  _konan_function_2881_type,
        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69359:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69359:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  69359 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  69360 |               /* Type for Companion = */  _konan_function_2939_type,
@@ -980,10 +980,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  69363 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69364:37: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69364:37: note: first non-designated initializer is here
  69364 |             /* Type for Range = */  _konan_function_2914_type,
        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69391:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69391:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  69391 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  69392 |               /* Type for Companion = */  _konan_function_2945_type,
@@ -994,10 +994,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  69395 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69396:48: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69396:48: note: first non-designated initializer is here
  69396 |             /* Type for RectangleShape2D = */  _konan_function_2941_type,
        |                                                ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69921:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69921:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  69921 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  69922 |               /* Type for Companion = */  _konan_function_3486_type,
@@ -1010,10 +1010,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  69926 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69927:40: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69927:40: note: first non-designated initializer is here
  69927 |             /* Type for Resource = */  _konan_function_3463_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69976:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69976:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  69976 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  69977 |               /* Type for Companion = */  _konan_function_3567_type,
@@ -1024,10 +1024,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  69980 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:69981:43: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:69981:43: note: first non-designated initializer is here
  69981 |             /* Type for RigidBody2D = */  _konan_function_3507_type,
        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70043:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70043:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70043 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70044 |               /* Type for Companion = */  _konan_function_3613_type,
@@ -1038,10 +1038,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70047 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70048:41: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70048:41: note: first non-designated initializer is here
  70048 |             /* Type for SceneTree = */  _konan_function_3569_type,
        |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70094:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70094:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70094 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70095 |               /* Type for Companion = */  _konan_function_3636_type,
@@ -1052,10 +1052,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70098 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70099:38: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70099:38: note: first non-designated initializer is here
  70099 |             /* Type for Script = */  _konan_function_3615_type,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70122:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70122:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70122 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70123 |               /* Type for Companion = */  _konan_function_3648_type,
@@ -1066,10 +1066,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70126 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70127:39: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70127:39: note: first non-designated initializer is here
  70127 |             /* Type for Shape2D = */  _konan_function_3638_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70139:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70139:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70139 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70140 |               /* Type for Companion = */  _konan_function_3656_type,
@@ -1080,10 +1080,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70143 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70144:39: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70144:39: note: first non-designated initializer is here
  70144 |             /* Type for Shape3D = */  _konan_function_3650_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70152:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70152:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70152 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70153 |               /* Type for Companion = */  _konan_function_3670_type,
@@ -1094,10 +1094,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70156 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70157:38: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70157:38: note: first non-designated initializer is here
  70157 |             /* Type for Slider = */  _konan_function_3658_type,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70171:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70171:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70171 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70172 |               /* Type for Companion = */  _konan_function_3700_type,
@@ -1108,10 +1108,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70175 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70176:40: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70176:40: note: first non-designated initializer is here
  70176 |             /* Type for Sprite2D = */  _konan_function_3672_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70206:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70206:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70206 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70207 |               /* Type for Companion = */  _konan_function_3724_type,
@@ -1122,10 +1122,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70210 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70211:44: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70211:44: note: first non-designated initializer is here
  70211 |             /* Type for SpriteFrames = */  _konan_function_3702_type,
        |                                            ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70235:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70235:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70235 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70236 |               /* Type for Companion = */  _konan_function_3732_type,
@@ -1136,10 +1136,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70239 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70240:44: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70240:44: note: first non-designated initializer is here
  70240 |             /* Type for StaticBody2D = */  _konan_function_3726_type,
        |                                            ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70248:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70248:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70248 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70249 |               /* Type for Companion = */  _konan_function_3740_type,
@@ -1150,10 +1150,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70252 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70253:44: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70253:44: note: first non-designated initializer is here
  70253 |             /* Type for StaticBody3D = */  _konan_function_3734_type,
        |                                            ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70261:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70261:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70261 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70262 |               /* Type for Companion = */  _konan_function_3753_type,
@@ -1164,10 +1164,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70265 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70266:40: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70266:40: note: first non-designated initializer is here
  70266 |             /* Type for StyleBox = */  _konan_function_3742_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70279:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70279:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70279 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70280 |               /* Type for Companion = */  _konan_function_3757_type,
@@ -1178,10 +1178,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70283 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70284:39: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70284:39: note: first non-designated initializer is here
  70284 |             /* Type for Texture = */  _konan_function_3755_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70288:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70288:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70288 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70289 |               /* Type for Companion = */  _konan_function_3772_type,
@@ -1192,10 +1192,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70292 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70293:41: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70293:41: note: first non-designated initializer is here
  70293 |             /* Type for Texture2D = */  _konan_function_3759_type,
        |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70308:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70308:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70308 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70309 |               /* Type for Companion = */  _konan_function_3786_type,
@@ -1206,10 +1206,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70312 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70313:43: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70313:43: note: first non-designated initializer is here
  70313 |             /* Type for TextureRect = */  _konan_function_3774_type,
        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70327:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70327:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70327 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70328 |               /* Type for Companion = */  _konan_function_3866_type,
@@ -1220,10 +1220,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70331 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70332:37: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70332:37: note: first non-designated initializer is here
  70332 |             /* Type for Theme = */  _konan_function_3788_type,
        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70435:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70435:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70435 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70436 |               /* Type for Companion = */  _konan_function_3906_type,
@@ -1234,10 +1234,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70439 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70440:37: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70440:37: note: first non-designated initializer is here
  70440 |             /* Type for Timer = */  _konan_function_3888_type,
        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70460:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70460:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70460 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70461 |               /* Type for Companion = */  _konan_function_3931_type,
@@ -1250,10 +1250,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70465 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70466:37: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70466:37: note: first non-designated initializer is here
  70466 |             /* Type for Tween = */  _konan_function_3908_type,
        |                                     ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70491:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70491:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70491 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70492 |               /* Type for Companion = */  _konan_function_3936_type,
@@ -1264,10 +1264,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70495 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70496:45: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70496:45: note: first non-designated initializer is here
  70496 |             /* Type for VBoxContainer = */  _konan_function_3934_type,
        |                                             ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70500:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70500:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70500 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70501 |               /* Type for Companion = */  _konan_function_4064_type,
@@ -1278,10 +1278,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70504 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70505:40: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70505:40: note: first non-designated initializer is here
  70505 |             /* Type for Viewport = */  _konan_function_3938_type,
        |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70633:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70633:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70633 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70634 |               /* Type for Companion = */  _konan_function_4080_type,
@@ -1292,10 +1292,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70637 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70638:48: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70638:48: note: first non-designated initializer is here
  70638 |             /* Type for VisualInstance3D = */  _konan_function_4066_type,
        |                                                ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70654:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70654:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70654 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70655 |               /* Type for Companion = */  _konan_function_4224_type,
@@ -1308,10 +1308,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70659 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70660:38: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70660:38: note: first non-designated initializer is here
  70660 |             /* Type for Window = */  _konan_function_4082_type,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70804:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70804:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  70804 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  70805 |               /* Type for Companion = */  _konan_function_4233_type,
@@ -1322,10 +1322,10 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  70808 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70809:39: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70809:39: note: first non-designated initializer is here
  70809 |             /* Type for World2D = */  _konan_function_4227_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:66514:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:66514:11: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  66514 |           .AnimatedSprite2D = {
        |           ^~~~~~~~~~~~~~~~~~~~~
  66515 |             .Companion = {
@@ -1358,30 +1358,30 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  66529 |             /* <set-flipV> = */ _konan_function_429_impl,
        |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:70816:38: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:70816:38: note: first non-designated initializer is here
  70816 |           /* engineApiStatsLine = */ _konan_function_64_impl,
        |                                      ^~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:71198:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:71198:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  71198 |             .ANY_PEER = {
        |             ^~~~~~~~~~~~~
  71199 |               /* enum entry getter ANY_PEER = */  _konan_function_4255_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  71200 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:71204:39: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:71204:39: note: first non-designated initializer is here
  71204 |             /* Type for RpcMode = */  _konan_function_4254_type,
        |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:71207:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:71207:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  71207 |             .UNRELIABLE = {
        |             ^~~~~~~~~~~~~~~
  71208 |               /* enum entry getter UNRELIABLE = */  _konan_function_4258_impl,
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  71209 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:71216:44: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:71216:44: note: first non-designated initializer is here
  71216 |             /* Type for TransferMode = */  _konan_function_4257_type,
        |                                            ^~~~~~~~~~~~~~~~~~~~~~~~~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:71226:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:71226:13: warning: mixture of designated and non-designated initializers in the same initializer list is a C99 extension [-Wc99-designator]
  71226 |             .Companion = {
        |             ^~~~~~~~~~~~~~
  71227 |               /* Type for Companion = */  _konan_function_4277_type,
@@ -1392,7 +1392,7 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
        |               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  71230 |             },
        |             ~
-/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7823020107664333062/api.cpp:71231:43: note: first non-designated initializer is here
+/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/konan_temp7229454636329956250/api.cpp:71231:43: note: first non-designated initializer is here
  71231 |             /* Type for GodotSignal = */  _konan_function_4266_type,
        |                                           ^~~~~~~~~~~~~~~~~~~~~~~~~
 93 warnings generated.
@@ -1672,7 +1672,7 @@ warning: could not open '/Users/brian/.konan/kotlin-native-prebuilt-macos-aarch6
 > Task :deployScriptSources
 > Task :deployDebugMacos
 
-BUILD SUCCESSFUL in 13s
+BUILD SUCCESSFUL in 12s
 16 actionable tasks: 8 executed, 8 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
 DEVELOPMENT_EXIT_CODE=0

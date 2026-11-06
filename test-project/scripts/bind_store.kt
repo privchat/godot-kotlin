@@ -20,6 +20,17 @@ class BindStore : GodotScript() {
         log.add("method:$amount:$tag:$weight")
     }
 
+    // Matrix 6.11 — an emission interrupted in the middle: this bound handler throws, and the connections after it
+    // must still run (the engine's emit loop keeps going; the failure is reported, not propagated).
+    fun kotlin_bound_throw(amount: Long, tag: String, weight: Long) {
+        log.add("throw:$amount:$tag:$weight")
+        error("bind-interrupt")
+    }
+
+    fun kotlin_bound_last(amount: Long, tag: String, weight: Long) {
+        log.add("last:$amount:$tag:$weight")
+    }
+
     fun kotlin_make_args(): Callable = Godot.makeCallableArgs(this, "bound") { args ->
         log.add("closure:" + (0 until args.size).joinToString(":") { index ->
             when (args.kind(index)) {
