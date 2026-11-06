@@ -19,5 +19,5 @@ class PhysicsVirtuals : RigidBody2D() {
     /** P5-129 — parameters named like the generated entry's own locals (`self`, `frame`, `state`) must not collide. */
     fun kotlin_names(self: Long, frame: Long, state: Long): Long = self * 100 + frame * 10 + state
 
-    fun kotlin_state(): String = "integrations=$integrations speed=$lastSpeed"
+    fun kotlin_state(): String = "script=PhysicsVirtuals integrations=$integrations speed=$lastSpeed"
 }

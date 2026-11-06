@@ -14,8 +14,8 @@ Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
 [godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
 [godot-kotlin] automatic Kotlin resource loader started
-PHYSICS_VIRTUALS body=integrations=9 speed=30.0 velocity=(30.0, 0.0) position=(3.993334, 0.0)
-PHYSICS_VIRTUALS area=picks=1 shape=0 viewport=true
+PHYSICS_VIRTUALS body=script=PhysicsVirtuals integrations=9 speed=30.0 velocity=(30.0, 0.0) position=(3.993334, 0.0)
+PHYSICS_VIRTUALS area=script=PickArea picks=1 shape=0 viewport=true
 PHYSICS_VIRTUALS_RESULT failures=0
 [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
 [godot-kotlin] Kotlin resource savers at shutdown: created=0 freed=0 reclaimed=0

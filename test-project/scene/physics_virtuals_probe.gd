@@ -33,7 +33,7 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	var state := str(body.call("kotlin_state"))
 	print("PHYSICS_VIRTUALS body=", state, " velocity=", body.linear_velocity, " position=", body.position)
-	_check(not state.begins_with("integrations=0") and state.ends_with("speed=30.0"), "_integrate_forces did not run in Kotlin: %s" % state)
+	_check(state.begins_with("script=PhysicsVirtuals ") and not state.contains("integrations=0 ") and state.ends_with("speed=30.0"), "_integrate_forces did not run in Kotlin: %s" % state)
 	_check(is_equal_approx(body.linear_velocity.x, 30.0) and body.position.x > 1.0, "the state's velocity did not move the body: %s / %s" % [str(body.linear_velocity), str(body.position)])
 	for pressed in [true, false]:
 		var press := InputEventMouseButton.new()
@@ -47,7 +47,7 @@ func _ready() -> void:
 			await get_tree().physics_frame
 	var picked := str(area.call("kotlin_state"))
 	print("PHYSICS_VIRTUALS area=", picked)
-	_check(picked == "picks=1 shape=0 viewport=true", "_input_event did not reach the Kotlin Area2D: %s" % picked)
+	_check(picked == "script=PickArea picks=1 shape=0 viewport=true", "_input_event did not reach the Kotlin Area2D: %s" % picked)
 	_check(body.call("kotlin_names", 1, 2, 3) == 123, "parameters named self/frame/state answered %s" % str(body.call("kotlin_names", 1, 2, 3)))
 	body.free()
 	area.free()

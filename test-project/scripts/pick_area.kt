@@ -20,5 +20,5 @@ class PickArea : Area2D() {
         viewportSeen = viewport.instanceId != 0L
     }
 
-    fun kotlin_state(): String = "picks=$picks shape=$lastShape viewport=$viewportSeen"
+    fun kotlin_state(): String = "script=PickArea picks=$picks shape=$lastShape viewport=$viewportSeen"
 }
