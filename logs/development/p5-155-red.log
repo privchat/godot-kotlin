@@ -1,0 +1,6 @@
+P5-155 red: at HEAD d603f4da the 9 Callable answers and 21 Object answers were not generated, and two Object-typed properties were borrowed reads with no owner (git show HEAD:docs/API_SURFACE.md):
+- 21 × return Object: the class is unknown, so whether the answer carries a reference is unknown — e.g. CollisionObject2D.shape_owner_get_owner, Engine.get_singleton, KinematicCollision2D.get_collider, KinematicCollision2D.get_collider_shape
+- 9 × return type Callable — e.g. DisplayServer.global_menu_get_item_callback, DisplayServer.global_menu_get_item_key_callback, NativeMenu.get_item_callback, NativeMenu.get_item_key_callback
+"kotlin": "val PhysicsIntersectRayResult2D.collider: GodotObject?"
+"kotlin": "val PhysicsIntersectRayResult3D.collider: GodotObject?"
+api_probe X12 does not compile against HEAD (no RayCast2D.getCollider(owner), Engine.getSingleton(owner, …), CollisionObject2D.shapeOwnerGetOwner(owner, …), MultiplayerSpawner.getSpawnFunction(owner)).

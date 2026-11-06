@@ -457,6 +457,63 @@ class ApiStore : Node2D() {
         return "refused=${failure != null} named=${failure?.message?.contains("is not a InputEvent") == true}"
     }
 
+    // Matrix 1.2/1.3 (P5-155) — `Object` answers (class unknown until it arrives) and `Callable` answers, each kept
+    // under an owner. A RayCast2D's collider is a node, answered id-only and refused by name once freed; the Time
+    // singleton through Engine.get_singleton; a shape owner that is a Resource, answered owned (one ticket, released
+    // here). A MultiplayerSpawner's spawn function, kept as a retained copy across calls: empty, held, replaced on the
+    // engine side (the copy keeps calling what it copied), expired (its object freed: Godot's is_valid() answers
+    // false), and released.
+    private var lastCollider: godot.scripting.GodotObject? = null
+    private var heldSpawn: godot.scripting.Callable? = null
+
+    fun api_object_returns(rayId: Long, wallId: Long, bodyId: Long, shapeOwner: Long): String {
+        val ray = godot.scripting.GodotObject.wrap(rayId).asRayCast2D()
+        ray.forceRaycastUpdate()
+        val hit = ray.getCollider(this)
+        lastCollider = hit
+        val hitOk = hit?.instanceId == wallId && hit !is godot.scripting.RefCounted
+        val single = Engine.getSingleton(this, StringName("Time"))
+        val singleOk = single?.instanceId == Time.instanceId && single !is godot.scripting.RefCounted
+        val body = godot.scripting.GodotObject.wrap(bodyId).asCollisionObject2D()
+        val shapeOwnerObject = body.shapeOwnerGetOwner(this, shapeOwner) as? godot.scripting.RefCounted
+        val owned = shapeOwnerObject?.ownsReference
+        // `release()` answers whether the object died right there (GDScript still holds this one): the lease being
+        // gone is the release, and the driver checks the engine's count came back.
+        shapeOwnerObject?.release()
+        val released = shapeOwnerObject?.ownsReference == false
+        return "hit=$hitOk singleton=$singleOk owner_owned=$owned owner_released=$released"
+    }
+
+    fun api_object_expired(rayId: Long): String {
+        val stale = runCatching { lastCollider?.getClass() }.exceptionOrNull()?.message?.contains("no longer alive") == true
+        val ray = godot.scripting.GodotObject.wrap(rayId).asRayCast2D()
+        ray.forceRaycastUpdate()
+        return "stale_refused=$stale now=${ray.getCollider(this)}"
+    }
+
+    fun api_callable_returns(spawnerId: Long, phase: Long): String {
+        val spawner = godot.scripting.GodotObject.wrap(spawnerId).asMultiplayerSpawner()
+        return when (phase) {
+            0L -> "empty=${spawner.getSpawnFunction(this) == null}"
+            1L -> {
+                heldSpawn = spawner.getSpawnFunction(this)
+                "held=${heldSpawn?.isRetained} ran=${heldSpawn?.callWith(21L)} valid=${heldSpawn?.isValid()}"
+            }
+            2L -> {
+                val fresh = spawner.getSpawnFunction(this)
+                val answer = "old_ran=${heldSpawn?.callWith(5L)} new_ran=${fresh?.callWith(5L)} fresh_released=${fresh?.release()}"
+                answer
+            }
+            3L -> {
+                val expiring = spawner.getSpawnFunction(this)
+                heldSpawn?.release()
+                heldSpawn = expiring
+                "kept=${expiring?.isValid()}"
+            }
+            else -> "expired_valid=${heldSpawn?.isValid()} released=${heldSpawn?.release()} again=${heldSpawn?.release()}"
+        }
+    }
+
     fun api_container_wrong_element(queryId: Long): String {
         val query = godot.scripting.GodotObject.wrap(queryId).asPhysicsRayQueryParameters2D()
         query.exclude = listOf("not-a-rid")

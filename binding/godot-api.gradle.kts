@@ -888,12 +888,13 @@ fun methodShapeBlocker(api: Map<String, ApiClass>, method: ApiMethod): String? {
             // P2-3: a reference counted answer is now taken *while the returned Variant is alive* and registered to
             // an owner the caller names (see [GenMethod.ownedReturn]); `Object` stays refused, because with the
             // class unknown the call site cannot tell whether there is a reference to take.
-            if (type == "Object") {
-                return "return $type: the class is unknown, so whether the answer carries a reference is unknown"
-            }
+            // P5-155 — `Object` is generated with an owner: whether the answer carries a reference is decided while
+            // it is alive ([EngineCall.ownedObject]), owned when reference counted and id-only otherwise.
         }
         // P5-26 — Variant containers as answers: read through the Variant path into Kotlin collections.
         isContainerResult(type) -> Unit
+        // P5-155 — a Callable answer is kept for an owner ([EngineCall.heldCallable]).
+        type == "Callable" -> Unit
         else -> return "return type $type"
     }
     for (argument in method.arguments) {
@@ -1089,6 +1090,8 @@ fun withHintedArray(method: ApiMethod, typed: String): ApiMethod = when {
 /** The Kotlin type a return value or property is declared with. Objects are nullable; the dump promises less. */
 fun kotlinResultType(type: String, owned: Boolean = false): String? =
     if (owned && type.startsWith("typedarray::")) "List<${wrapperName(type.removePrefix("typedarray::"))}?>" else
+    if (owned && type == "Object") "godot.scripting.GodotObject?" else
+    if (type == "Callable") "godot.scripting.Callable?" else
     apiScalarToKotlin[type] ?: apiMathTypes[type]?.let { "godot.scripting.$type" }
         ?: (if (isEnumLike(type)) (enumKotlinType(type) ?: "Long") else null) ?: apiPackedTypes[type]?.first
         ?: (if (type == "NodePath") "godot.scripting.NodePath" else null) ?: (if (type == "Variant") "Any?" else null)
@@ -1229,6 +1232,9 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                     "type ${property.type} has no wrapper yet"
                 // The same ownership gap [methodShapeBlocker] states for a return value — and a property read *is* a
                 // return value: the getter's Variant is the only reference the engine hands this side.
+                // P5-155 — an `Object` property's class is unknown until it is read, so whether the answer carries a
+                // reference is too: property syntax has no place for the owner, the accessor takes one.
+                property.type == "Object" -> "type Object: the class is unknown, read through the accessor with an owner"
                 property.type in knownObjectTypes && isRefCountedClass(api, property.type) ->
                     "type ${property.type} is reference counted: the Variant path keeps no reference"
                 property.type in knownObjectTypes -> null
@@ -1323,7 +1329,8 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                 continue
             }
             val owned = method.returnType?.let {
-                (it in knownObjectTypes && isRefCountedClass(api, it)) || ownedListElement(api, it) != null
+                (it in knownObjectTypes && isRefCountedClass(api, it)) || ownedListElement(api, it) != null ||
+                    it == "Object" || it == "Callable"
             } == true
             val generated = generatedMethod(receiver, className, method, kotlinName, owned,
                 clearableObject = method.name in clearableSetters && method.arguments.size == 1)
@@ -1505,6 +1512,12 @@ fun triple(receiver: String, declaring: String, name: String, hash: Long, declar
 /** The reader for one declared return type, refusing anything else the engine might answer. */
 fun callExpression(triple: String, writers: List<String>, returnType: String?, ownedReturn: Boolean = false): String {
     val arguments = if (writers.isEmpty()) triple else "$triple, " + writers.joinToString(", ")
+    if (ownedReturn && returnType == "Callable") return "EngineCall.heldCallable(owner, $arguments)"
+    if (ownedReturn && returnType == "Object") {
+        return "EngineCall.ownedObject(owner, $arguments)?.let { (id, ticket) -> if (ticket == null) " +
+            "godot.scripting.GodotObject.wrap(id) else godot.scripting.RefCounted().also { value -> " +
+            "value.instanceId = id; value.referenceTicket = ticket } }"
+    }
     if (ownedReturn && returnType!!.startsWith("typedarray::")) {
         // P5-150 — every element's reference is taken for [owner] while the answer is alive (all or none).
         val element = returnType.removePrefix("typedarray::")

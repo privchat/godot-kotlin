@@ -689,6 +689,62 @@ func _ready() -> void:
 	_check(a_wrong == "refused=true named=true" and a_key.get_reference_count() == a_refs_before, "X",
 		"a wrongly classed element answered %s and left the first element's references at %d (was %d)" % [a_wrong, a_key.get_reference_count(), a_refs_before])
 
+	# X12 (P5-155): Object and Callable answers under an owner — present, empty, expired, held, replaced, released —
+	# each compared with the engine's own state, and the held-Callable and owned-reference ledgers balanced afterwards.
+	var o_wall := StaticBody2D.new()
+	o_wall.position = Vector2(100, 0)
+	var o_wall_shape := CollisionShape2D.new()
+	var o_rect := RectangleShape2D.new()
+	o_rect.size = Vector2(20, 100)
+	o_wall_shape.shape = o_rect
+	o_wall.add_child(o_wall_shape)
+	add_child(o_wall)
+	var o_ray := RayCast2D.new()
+	o_ray.target_position = Vector2(300, 0)
+	add_child(o_ray)
+	var o_body := StaticBody2D.new()
+	add_child(o_body)
+	var o_resource := Resource.new()
+	var o_owner_id := o_body.create_shape_owner(o_resource)
+	for i in 3:
+		await get_tree().physics_frame
+	var o_ledger_before := _probe()
+	var o_refs_before := o_resource.get_reference_count()
+	var o_answer := str(store.call("api_object_returns", o_ray.get_instance_id(), o_wall.get_instance_id(), o_body.get_instance_id(), o_owner_id))
+	print("API_OBJECT_RETURNS=", o_answer, " resource_refs=", o_refs_before, "->", o_resource.get_reference_count())
+	_check(o_answer == "hit=true singleton=true owner_owned=true owner_released=true" and o_resource.get_reference_count() == o_refs_before,
+		"X", "the Object answers read %s (resource references %d -> %d)" % [o_answer, o_refs_before, o_resource.get_reference_count()])
+	o_wall.free()
+	for i in 3:
+		await get_tree().physics_frame
+	var o_expired := str(store.call("api_object_expired", o_ray.get_instance_id()))
+	print("API_OBJECT_EXPIRED=", o_expired, " engine=", o_ray.get_collider())
+	_check(o_expired == "stale_refused=true now=null" and o_ray.get_collider() == null, "X", "after the collider was freed Kotlin read %s" % o_expired)
+	var c_spawner := MultiplayerSpawner.new()
+	add_child(c_spawner)
+	var c_calls := []
+	var c_empty := str(store.call("api_callable_returns", c_spawner.get_instance_id(), 0))
+	c_spawner.spawn_function = func(data): c_calls.append("old:%s" % data)
+	var c_held := str(store.call("api_callable_returns", c_spawner.get_instance_id(), 1))
+	c_spawner.spawn_function = func(data): c_calls.append("new:%s" % data)
+	var c_replaced := str(store.call("api_callable_returns", c_spawner.get_instance_id(), 2))
+	var c_target := Node.new()
+	c_spawner.spawn_function = Callable(c_target, "get_name")
+	var c_kept := str(store.call("api_callable_returns", c_spawner.get_instance_id(), 3))
+	c_target.free()
+	var c_expired := str(store.call("api_callable_returns", c_spawner.get_instance_id(), 4))
+	var o_ledger_after := _probe()
+	print("API_CALLABLE_RETURNS=", c_empty, " | ", c_held, " | ", c_replaced, " | ", c_kept, " | ", c_expired, " calls=", c_calls)
+	_check(c_empty == "empty=true" and c_held == "held=true ran=true valid=true" and c_replaced == "old_ran=true new_ran=true fresh_released=true"
+			and c_kept == "kept=true" and c_expired == "expired_valid=false released=true again=false", "X",
+		"the Callable answers read %s | %s | %s | %s | %s" % [c_empty, c_held, c_replaced, c_kept, c_expired])
+	_check(c_calls == ["old:21", "old:5", "new:5"], "X", "the held and fresh copies called %s" % str(c_calls))
+	for key in ["cb_held_live=", "owned_live="]:
+		_check(_value(o_ledger_after, key) == _value(o_ledger_before, key), "X", "%s moved %s -> %s across X12" % [key, _value(o_ledger_before, key), _value(o_ledger_after, key)])
+	o_ray.free()
+	o_body.free()
+	c_spawner.free()
+
 	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
 	var consts := str(store.call("api_enum_constants"))
 	print("API_ENUMS_NAMED=", consts)

@@ -136,6 +136,86 @@ internal object EngineCall {
     }
 
     /**
+     * P5-155 — an `Object` answer (class unknown until it arrives), decided while the engine's Variant is alive: a
+     * reference counted object has its reference taken and registered for [owner] (ticket non-null, released by
+     * `release()` or the owner's death), anything else is answered by id only (ticket null) — a borrowed wrapper the
+     * call boundary re-validates on every use, so a freed object is refused by name rather than dereferenced. NIL, or
+     * an object already gone when the engine answered, is null.
+     */
+    fun ownedObject(
+        owner: godot.scripting.GodotScript,
+        id: Long,
+        type: String,
+        name: String,
+        hash: Long,
+        declaredArgs: Int,
+        vararg args: SArg,
+    ): Pair<Long, Long?>? {
+        OwnedRefs.requireOwner(owner)
+        var taken: Pair<Long, Long?>? = null
+        val answer = NodeAccess.callGenerated(id, type, name, hash, declaredArgs, args.toList()) { result ->
+            if (result !is SArg.Object) return@callGenerated
+            if (!NodeAccess.isRefCounted(result.instanceId)) {
+                taken = result.instanceId to null
+                return@callGenerated
+            }
+            val pointer = RefCountBridge.pointerOf(result.instanceId)
+                ?: error("${site(type, name)} answered object ${result.instanceId}, which is already gone")
+            check(RefCountBridge.reference(pointer)) { "${site(type, name)}: the answer could not be referenced" }
+            val ticket = try {
+                OwnedRefs.register(owner, result.instanceId)
+            } catch (failure: Throwable) {
+                RefCountBridge.release(pointer)
+                throw failure
+            }
+            taken = result.instanceId to ticket
+            KotlinScriptType.count("api_owned_return")
+        }
+        return when (answer) {
+            is SArg.Object -> taken
+            is SArg.Nil -> null
+            else -> mismatch(type, name, "OBJECT", answer)
+        }
+    }
+
+    /**
+     * P5-155 — a `Callable` answer, copied into a hold registered for [owner] while the engine's returned Variant is
+     * alive ([CallableBridge.hold], the same retained copy `Callable.retainFor` makes), and the call's borrow ended
+     * before returning. An empty Callable (`is_null`) is null. The copy lives until `release()` or the owner's death
+     * ([CallableBridge.releaseOwner]); whether calling it still reaches anything is Godot's own `is_valid()`.
+     */
+    fun heldCallable(
+        owner: godot.scripting.GodotScript,
+        id: Long,
+        type: String,
+        name: String,
+        hash: Long,
+        declaredArgs: Int,
+        vararg args: SArg,
+    ): godot.scripting.Callable? {
+        OwnedRefs.requireOwner(owner)
+        var kept = 0L
+        val answer = NodeAccess.callGenerated(id, type, name, hash, declaredArgs, args.toList()) { result ->
+            if (result !is SArg.CallableArg) return@callGenerated
+            val borrowed = result.value.incomingId
+            try {
+                val empty = (CallableBridge.builtin(0L, borrowed, "is_null", emptyList()) as? SArg.Flag)?.value == true
+                if (!empty) {
+                    kept = CallableBridge.hold(borrowed, owner.instanceId)
+                    check(kept > 0L) { "${site(type, name)}: the answered Callable could not be kept for instance ${owner.instanceId}" }
+                }
+            } finally {
+                CallableBridge.endCall(listOf(borrowed))
+            }
+        }
+        return when (answer) {
+            is SArg.CallableArg -> if (kept > 0L) godot.scripting.Callable.ofRetained(kept) else null
+            is SArg.Nil -> null
+            else -> mismatch(type, name, "CALLABLE", answer)
+        }
+    }
+
+    /**
      * P5-150 — a `typedarray::X` answer whose elements are reference counted, taken over for [owner]: while the
      * engine's answer is alive, every element's reference is taken and registered (one ticket each), and an empty
      * slot answers null. All or none: if any element cannot be taken (gone, not an object, not an [elementClass], the

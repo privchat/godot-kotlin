@@ -1,0 +1,1733 @@
+{
+ "summary": {
+  "callable-argument": {
+   "generated": 106,
+   "class not generated": 14
+  },
+  "object-return": {
+   "generated": 23,
+   "skipped": 4
+  },
+  "callable-return": {
+   "generated": 9
+  }
+ },
+ "rows": [
+  {
+   "class": "AccessibilityServer",
+   "method": "update_add_action",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun AccessibilityServer.updateAddAction(id: godot.scripting.RID, action: AccessibilityServer.AccessibilityAction, callable: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "CollisionObject2D",
+   "method": "shape_owner_get_owner",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun CollisionObject2D.shapeOwnerGetOwner(owner: godot.scripting.GodotScript, ownerId: Long): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "CollisionObject3D",
+   "method": "shape_owner_get_owner",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun CollisionObject3D.shapeOwnerGetOwner(owner: godot.scripting.GodotScript, ownerId: Long): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "Control",
+   "method": "set_drag_forwarding",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun Control.setDragForwarding(dragFunc: godot.scripting.Callable, canDropFunc: godot.scripting.Callable, dropFunc: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "Control",
+   "method": "_make_custom_tooltip",
+   "kind": "object-return",
+   "virtual": true,
+   "status": [
+    "skipped",
+    "virtual (an override, not a call)",
+    null
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "help_set_search_callbacks",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.helpSetSearchCallbacks(searchCallback: godot.scripting.Callable, actionCallback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "global_menu_set_popup_callbacks",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.globalMenuSetPopupCallbacks(menuRoot: String, openCallback: godot.scripting.Callable, closeCallback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "global_menu_add_item",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.globalMenuAddItem(menuRoot: String, label: String, callback: godot.scripting.Callable, keyCallback: godot.scripting.Callable, tag: Any? = null, accelerator: Key = Key(0L), index: Long = -1L): Long"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "global_menu_add_check_item",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.globalMenuAddCheckItem(menuRoot: String, label: String, callback: godot.scripting.Callable, keyCallback: godot.scripting.Callable, tag: Any? = null, accelerator: Key = Key(0L), index: Long = -1L): Long"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "global_menu_add_icon_item",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.globalMenuAddIconItem(menuRoot: String, icon: Texture2D, label: String, callback: godot.scripting.Callable, keyCallback: godot.scripting.Callable, tag: Any? = null, accelerator: Key = Key(0L), index: Long = -1L): Long"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "global_menu_add_icon_check_item",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.globalMenuAddIconCheckItem(menuRoot: String, icon: Texture2D, label: String, callback: godot.scripting.Callable, keyCallback: godot.scripting.Callable, tag: Any? = null, accelerator: Key = Key(0L), index: Long = -1L): Long"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "global_menu_add_radio_check_item",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.globalMenuAddRadioCheckItem(menuRoot: String, label: String, callback: godot.scripting.Callable, keyCallback: godot.scripting.Callable, tag: Any? = null, accelerator: Key = Key(0L), index: Long = -1L): Long"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "global_menu_add_icon_radio_check_item",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.globalMenuAddIconRadioCheckItem(menuRoot: String, icon: Texture2D, label: String, callback: godot.scripting.Callable, keyCallback: godot.scripting.Callable, tag: Any? = null, accelerator: Key = Key(0L), index: Long = -1L): Long"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "global_menu_add_multistate_item",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.globalMenuAddMultistateItem(menuRoot: String, label: String, maxStates: Long, defaultState: Long, callback: godot.scripting.Callable, keyCallback: godot.scripting.Callable, tag: Any? = null, accelerator: Key = Key(0L), index: Long = -1L): Long"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "global_menu_get_item_callback",
+   "kind": "callable-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.globalMenuGetItemCallback(owner: godot.scripting.GodotScript, menuRoot: String, idx: Long): godot.scripting.Callable?"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "global_menu_get_item_key_callback",
+   "kind": "callable-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.globalMenuGetItemKeyCallback(owner: godot.scripting.GodotScript, menuRoot: String, idx: Long): godot.scripting.Callable?"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "global_menu_set_item_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.globalMenuSetItemCallback(menuRoot: String, idx: Long, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "global_menu_set_item_hover_callbacks",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.globalMenuSetItemHoverCallbacks(menuRoot: String, idx: Long, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "global_menu_set_item_key_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.globalMenuSetItemKeyCallback(menuRoot: String, idx: Long, keyCallback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "tts_set_utterance_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.ttsSetUtteranceCallback(event: DisplayServer.TTSUtteranceEvent, callable: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "set_system_theme_change_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.setSystemThemeChangeCallback(callable: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "window_set_rect_changed_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.windowSetRectChangedCallback(callback: godot.scripting.Callable, windowId: Long = 0L)"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "window_set_window_event_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.windowSetWindowEventCallback(callback: godot.scripting.Callable, windowId: Long = 0L)"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "window_set_input_event_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.windowSetInputEventCallback(callback: godot.scripting.Callable, windowId: Long = 0L)"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "window_set_input_text_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.windowSetInputTextCallback(callback: godot.scripting.Callable, windowId: Long = 0L)"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "window_set_drop_files_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.windowSetDropFilesCallback(callback: godot.scripting.Callable, windowId: Long = 0L)"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "accessibility_update_add_action",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.accessibilityUpdateAddAction(id: godot.scripting.RID, action: DisplayServer.AccessibilityAction, callable: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "set_hardware_keyboard_connection_change_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.setHardwareKeyboardConnectionChangeCallback(callable: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "send_toast_notification",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.sendToastNotification(title: String, text: String, image: Texture2D, callback: godot.scripting.Callable): Long"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "dialog_show",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.dialogShow(title: String, description: String, buttons: List<String>, callback: godot.scripting.Callable): GodotError"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "dialog_input_text",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.dialogInputText(title: String, description: String, existingText: String, callback: godot.scripting.Callable): GodotError"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "file_dialog_show",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.fileDialogShow(title: String, currentDirectory: String, filename: String, showHidden: Boolean, mode: DisplayServer.FileDialogMode, filters: List<String>, callback: godot.scripting.Callable, parentWindowId: Long = 0L): GodotError"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "file_dialog_with_options_show",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.fileDialogWithOptionsShow(title: String, currentDirectory: String, root: String, filename: String, showHidden: Boolean, mode: DisplayServer.FileDialogMode, filters: List<String>, options: List<Map<String, Any?>>, callback: godot.scripting.Callable, parentWindowId: Long = 0L): GodotError"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "color_picker",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.colorPicker(callback: godot.scripting.Callable): Boolean"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "create_status_indicator",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.createStatusIndicator(icon: Texture2D, tooltip: String, callback: godot.scripting.Callable): Long"
+   ]
+  },
+  {
+   "class": "DisplayServer",
+   "method": "status_indicator_set_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun DisplayServer.statusIndicatorSetCallback(id: Long, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "Engine",
+   "method": "get_singleton",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun Engine.getSingleton(owner: godot.scripting.GodotScript, name: StringName): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "EngineDebugger",
+   "method": "register_message_capture",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun EngineDebugger.registerMessageCapture(name: StringName, callable: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "FileDialog",
+   "method": "set_get_icon_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun FileDialog.setGetIconCallback(callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "FileDialog",
+   "method": "set_get_thumbnail_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun FileDialog.setGetThumbnailCallback(callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "JSONRPC",
+   "method": "set_method",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun JSONRPC.setMethod(name: String, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "JavaClassWrapper",
+   "method": "create_sam_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "class not generated",
+    null,
+    null
+   ]
+  },
+  {
+   "class": "JavaScriptBridge",
+   "method": "create_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "class not generated",
+    null,
+    null
+   ]
+  },
+  {
+   "class": "KinematicCollision2D",
+   "method": "get_local_shape",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun KinematicCollision2D.getLocalShape(owner: godot.scripting.GodotScript): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "KinematicCollision2D",
+   "method": "get_collider",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun KinematicCollision2D.getCollider(owner: godot.scripting.GodotScript): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "KinematicCollision2D",
+   "method": "get_collider_shape",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun KinematicCollision2D.getColliderShape(owner: godot.scripting.GodotScript): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "KinematicCollision3D",
+   "method": "get_local_shape",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun KinematicCollision3D.getLocalShape(owner: godot.scripting.GodotScript, collisionIndex: Long = 0L): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "KinematicCollision3D",
+   "method": "get_collider",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun KinematicCollision3D.getCollider(owner: godot.scripting.GodotScript, collisionIndex: Long = 0L): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "KinematicCollision3D",
+   "method": "get_collider_shape",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun KinematicCollision3D.getColliderShape(owner: godot.scripting.GodotScript, collisionIndex: Long = 0L): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "MultiplayerSpawner",
+   "method": "get_spawn_function",
+   "kind": "callable-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun MultiplayerSpawner.getSpawnFunction(owner: godot.scripting.GodotScript): godot.scripting.Callable?"
+   ]
+  },
+  {
+   "class": "MultiplayerSpawner",
+   "method": "set_spawn_function",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun MultiplayerSpawner.setSpawnFunction(spawnFunction: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "MultiplayerSynchronizer",
+   "method": "add_visibility_filter",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun MultiplayerSynchronizer.addVisibilityFilter(filter: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "MultiplayerSynchronizer",
+   "method": "remove_visibility_filter",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun MultiplayerSynchronizer.removeVisibilityFilter(filter: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "NativeMenu",
+   "method": "set_popup_open_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NativeMenu.setPopupOpenCallback(rid: godot.scripting.RID, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "NativeMenu",
+   "method": "get_popup_open_callback",
+   "kind": "callable-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NativeMenu.getPopupOpenCallback(owner: godot.scripting.GodotScript, rid: godot.scripting.RID): godot.scripting.Callable?"
+   ]
+  },
+  {
+   "class": "NativeMenu",
+   "method": "set_popup_close_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NativeMenu.setPopupCloseCallback(rid: godot.scripting.RID, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "NativeMenu",
+   "method": "get_popup_close_callback",
+   "kind": "callable-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NativeMenu.getPopupCloseCallback(owner: godot.scripting.GodotScript, rid: godot.scripting.RID): godot.scripting.Callable?"
+   ]
+  },
+  {
+   "class": "NativeMenu",
+   "method": "add_item",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NativeMenu.addItem(rid: godot.scripting.RID, label: String, callback: godot.scripting.Callable, keyCallback: godot.scripting.Callable, tag: Any? = null, accelerator: Key = Key(0L), index: Long = -1L): Long"
+   ]
+  },
+  {
+   "class": "NativeMenu",
+   "method": "add_check_item",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NativeMenu.addCheckItem(rid: godot.scripting.RID, label: String, callback: godot.scripting.Callable, keyCallback: godot.scripting.Callable, tag: Any? = null, accelerator: Key = Key(0L), index: Long = -1L): Long"
+   ]
+  },
+  {
+   "class": "NativeMenu",
+   "method": "add_icon_item",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NativeMenu.addIconItem(rid: godot.scripting.RID, icon: Texture2D, label: String, callback: godot.scripting.Callable, keyCallback: godot.scripting.Callable, tag: Any? = null, accelerator: Key = Key(0L), index: Long = -1L): Long"
+   ]
+  },
+  {
+   "class": "NativeMenu",
+   "method": "add_icon_check_item",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NativeMenu.addIconCheckItem(rid: godot.scripting.RID, icon: Texture2D, label: String, callback: godot.scripting.Callable, keyCallback: godot.scripting.Callable, tag: Any? = null, accelerator: Key = Key(0L), index: Long = -1L): Long"
+   ]
+  },
+  {
+   "class": "NativeMenu",
+   "method": "add_radio_check_item",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NativeMenu.addRadioCheckItem(rid: godot.scripting.RID, label: String, callback: godot.scripting.Callable, keyCallback: godot.scripting.Callable, tag: Any? = null, accelerator: Key = Key(0L), index: Long = -1L): Long"
+   ]
+  },
+  {
+   "class": "NativeMenu",
+   "method": "add_icon_radio_check_item",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NativeMenu.addIconRadioCheckItem(rid: godot.scripting.RID, icon: Texture2D, label: String, callback: godot.scripting.Callable, keyCallback: godot.scripting.Callable, tag: Any? = null, accelerator: Key = Key(0L), index: Long = -1L): Long"
+   ]
+  },
+  {
+   "class": "NativeMenu",
+   "method": "add_multistate_item",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NativeMenu.addMultistateItem(rid: godot.scripting.RID, label: String, maxStates: Long, defaultState: Long, callback: godot.scripting.Callable, keyCallback: godot.scripting.Callable, tag: Any? = null, accelerator: Key = Key(0L), index: Long = -1L): Long"
+   ]
+  },
+  {
+   "class": "NativeMenu",
+   "method": "get_item_callback",
+   "kind": "callable-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NativeMenu.getItemCallback(owner: godot.scripting.GodotScript, rid: godot.scripting.RID, idx: Long): godot.scripting.Callable?"
+   ]
+  },
+  {
+   "class": "NativeMenu",
+   "method": "get_item_key_callback",
+   "kind": "callable-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NativeMenu.getItemKeyCallback(owner: godot.scripting.GodotScript, rid: godot.scripting.RID, idx: Long): godot.scripting.Callable?"
+   ]
+  },
+  {
+   "class": "NativeMenu",
+   "method": "set_item_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NativeMenu.setItemCallback(rid: godot.scripting.RID, idx: Long, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "NativeMenu",
+   "method": "set_item_hover_callbacks",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NativeMenu.setItemHoverCallbacks(rid: godot.scripting.RID, idx: Long, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "NativeMenu",
+   "method": "set_item_key_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NativeMenu.setItemKeyCallback(rid: godot.scripting.RID, idx: Long, keyCallback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "NavigationMeshGenerator",
+   "method": "parse_source_geometry_data",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NavigationMeshGenerator.parseSourceGeometryData(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, rootNode: Node, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "NavigationMeshGenerator",
+   "method": "bake_from_source_geometry_data",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NavigationMeshGenerator.bakeFromSourceGeometryData(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "NavigationServer2D",
+   "method": "query_path",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NavigationServer2D.queryPath(parameters: NavigationPathQueryParameters2D, result: NavigationPathQueryResult2D, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "NavigationServer2D",
+   "method": "agent_set_avoidance_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NavigationServer2D.agentSetAvoidanceCallback(agent: godot.scripting.RID, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "NavigationServer2D",
+   "method": "parse_source_geometry_data",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NavigationServer2D.parseSourceGeometryData(navigationPolygon: NavigationPolygon, sourceGeometryData: NavigationMeshSourceGeometryData2D, rootNode: Node, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "NavigationServer2D",
+   "method": "bake_from_source_geometry_data",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NavigationServer2D.bakeFromSourceGeometryData(navigationPolygon: NavigationPolygon, sourceGeometryData: NavigationMeshSourceGeometryData2D, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "NavigationServer2D",
+   "method": "bake_from_source_geometry_data_async",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NavigationServer2D.bakeFromSourceGeometryDataAsync(navigationPolygon: NavigationPolygon, sourceGeometryData: NavigationMeshSourceGeometryData2D, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "NavigationServer2D",
+   "method": "source_geometry_parser_set_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NavigationServer2D.sourceGeometryParserSetCallback(parser: godot.scripting.RID, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "NavigationServer2DManager",
+   "method": "register_server",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "class not generated",
+    null,
+    null
+   ]
+  },
+  {
+   "class": "NavigationServer3D",
+   "method": "query_path",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NavigationServer3D.queryPath(parameters: NavigationPathQueryParameters3D, result: NavigationPathQueryResult3D, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "NavigationServer3D",
+   "method": "agent_set_avoidance_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NavigationServer3D.agentSetAvoidanceCallback(agent: godot.scripting.RID, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "NavigationServer3D",
+   "method": "parse_source_geometry_data",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NavigationServer3D.parseSourceGeometryData(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, rootNode: Node, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "NavigationServer3D",
+   "method": "bake_from_source_geometry_data",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NavigationServer3D.bakeFromSourceGeometryData(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "NavigationServer3D",
+   "method": "bake_from_source_geometry_data_async",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NavigationServer3D.bakeFromSourceGeometryDataAsync(navigationMesh: NavigationMesh, sourceGeometryData: NavigationMeshSourceGeometryData3D, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "NavigationServer3D",
+   "method": "source_geometry_parser_set_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun NavigationServer3D.sourceGeometryParserSetCallback(parser: godot.scripting.RID, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "NavigationServer3DManager",
+   "method": "register_server",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "class not generated",
+    null,
+    null
+   ]
+  },
+  {
+   "class": "Object",
+   "method": "connect",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun GodotObject.connect(signal: StringName, callable: godot.scripting.Callable, flags: Long = 0L): GodotError"
+   ]
+  },
+  {
+   "class": "Object",
+   "method": "disconnect",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun GodotObject.disconnect(signal: StringName, callable: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "Object",
+   "method": "is_connected",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun GodotObject.isConnected(signal: StringName, callable: godot.scripting.Callable): Boolean"
+   ]
+  },
+  {
+   "class": "OpenXRFutureExtension",
+   "method": "register_future",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun OpenXRFutureExtension.registerFuture(owner: godot.scripting.GodotScript, future: Long, onSuccess: godot.scripting.Callable): OpenXRFutureResult?"
+   ]
+  },
+  {
+   "class": "OpenXRSpatialAnchorCapability",
+   "method": "create_default_persistence_context",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun OpenXRSpatialAnchorCapability.createDefaultPersistenceContext(owner: godot.scripting.GodotScript, userCallback: godot.scripting.Callable): OpenXRFutureResult?"
+   ]
+  },
+  {
+   "class": "OpenXRSpatialAnchorCapability",
+   "method": "create_persistence_context",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun OpenXRSpatialAnchorCapability.createPersistenceContext(owner: godot.scripting.GodotScript, scope: OpenXRSpatialAnchorCapability.PersistenceScope, userCallback: godot.scripting.Callable): OpenXRFutureResult?"
+   ]
+  },
+  {
+   "class": "OpenXRSpatialAnchorCapability",
+   "method": "persist_anchor",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun OpenXRSpatialAnchorCapability.persistAnchor(owner: godot.scripting.GodotScript, anchorTracker: OpenXRAnchorTracker, persistenceContext: godot.scripting.RID, userCallback: godot.scripting.Callable): OpenXRFutureResult?"
+   ]
+  },
+  {
+   "class": "OpenXRSpatialAnchorCapability",
+   "method": "unpersist_anchor",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun OpenXRSpatialAnchorCapability.unpersistAnchor(owner: godot.scripting.GodotScript, anchorTracker: OpenXRAnchorTracker, persistenceContext: godot.scripting.RID, userCallback: godot.scripting.Callable): OpenXRFutureResult?"
+   ]
+  },
+  {
+   "class": "OpenXRSpatialAnchorCapability",
+   "method": "start_entity_discovery",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun OpenXRSpatialAnchorCapability.startEntityDiscovery(owner: godot.scripting.GodotScript, spatialContext: godot.scripting.RID, componentData: List<OpenXRSpatialComponentData>, nextSnapshotCreate: OpenXRStructureBase? = null, nextSnapshotQuery: OpenXRStructureBase? = null, userCallback: godot.scripting.Callable): OpenXRFutureResult?"
+   ]
+  },
+  {
+   "class": "OpenXRSpatialEntityExtension",
+   "method": "create_spatial_context",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun OpenXRSpatialEntityExtension.createSpatialContext(owner: godot.scripting.GodotScript, capabilityConfigurations: List<OpenXRSpatialCapabilityConfigurationBaseHeader>, next: OpenXRStructureBase? = null, userCallback: godot.scripting.Callable, failedCallback: godot.scripting.Callable): OpenXRFutureResult?"
+   ]
+  },
+  {
+   "class": "OpenXRSpatialEntityExtension",
+   "method": "discover_spatial_entities_with_component_data",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun OpenXRSpatialEntityExtension.discoverSpatialEntitiesWithComponentData(owner: godot.scripting.GodotScript, spatialContext: godot.scripting.RID, componentData: List<OpenXRSpatialComponentData>, next: OpenXRStructureBase? = null, userCallback: godot.scripting.Callable): OpenXRFutureResult?"
+   ]
+  },
+  {
+   "class": "OpenXRSpatialEntityExtension",
+   "method": "discover_spatial_entities",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun OpenXRSpatialEntityExtension.discoverSpatialEntities(owner: godot.scripting.GodotScript, spatialContext: godot.scripting.RID, componentTypes: List<Long>, next: OpenXRStructureBase? = null, userCallback: godot.scripting.Callable): OpenXRFutureResult?"
+   ]
+  },
+  {
+   "class": "OpenXRSpatialMarkerTrackingCapability",
+   "method": "start_entity_discovery",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun OpenXRSpatialMarkerTrackingCapability.startEntityDiscovery(owner: godot.scripting.GodotScript, spatialContext: godot.scripting.RID, componentData: List<OpenXRSpatialComponentData>, nextSnapshotCreate: OpenXRStructureBase? = null, nextSnapshotQuery: OpenXRStructureBase? = null, userCallback: godot.scripting.Callable): OpenXRFutureResult?"
+   ]
+  },
+  {
+   "class": "OpenXRSpatialPlaneTrackingCapability",
+   "method": "start_entity_discovery",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun OpenXRSpatialPlaneTrackingCapability.startEntityDiscovery(owner: godot.scripting.GodotScript, spatialContext: godot.scripting.RID, componentData: List<OpenXRSpatialComponentData>, nextSnapshotCreate: OpenXRStructureBase? = null, nextSnapshotQuery: OpenXRStructureBase? = null, userCallback: godot.scripting.Callable): OpenXRFutureResult?"
+   ]
+  },
+  {
+   "class": "Performance",
+   "method": "add_custom_monitor",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun Performance.addCustomMonitor(id: StringName, callable: godot.scripting.Callable, arguments: List<Any?> = emptyList(), type: Performance.MonitorType = Performance.MonitorType(0L))"
+   ]
+  },
+  {
+   "class": "PhysicsDirectBodyState2D",
+   "method": "get_contact_collider_object",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun PhysicsDirectBodyState2D.getContactColliderObject(owner: godot.scripting.GodotScript, contactIdx: Long): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "PhysicsDirectBodyState2DExtension",
+   "method": "_get_contact_collider_object",
+   "kind": "object-return",
+   "virtual": true,
+   "status": [
+    "skipped",
+    "virtual (an override, not a call)",
+    null
+   ]
+  },
+  {
+   "class": "PhysicsDirectBodyState3D",
+   "method": "get_contact_collider_object",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun PhysicsDirectBodyState3D.getContactColliderObject(owner: godot.scripting.GodotScript, contactIdx: Long): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "PhysicsDirectBodyState3DExtension",
+   "method": "_get_contact_collider_object",
+   "kind": "object-return",
+   "virtual": true,
+   "status": [
+    "skipped",
+    "virtual (an override, not a call)",
+    null
+   ]
+  },
+  {
+   "class": "PhysicsIntersectPointResult2D",
+   "method": "get_collider",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun PhysicsIntersectPointResult2D.getCollider(owner: godot.scripting.GodotScript, intersectionIndex: Long): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "PhysicsIntersectPointResult3D",
+   "method": "get_collider",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun PhysicsIntersectPointResult3D.getCollider(owner: godot.scripting.GodotScript, intersectionIndex: Long): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "PhysicsIntersectRayResult2D",
+   "method": "get_collider",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun PhysicsIntersectRayResult2D.getCollider(owner: godot.scripting.GodotScript): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "PhysicsIntersectRayResult3D",
+   "method": "get_collider",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun PhysicsIntersectRayResult3D.getCollider(owner: godot.scripting.GodotScript): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "PhysicsIntersectShapeResult2D",
+   "method": "get_collider",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun PhysicsIntersectShapeResult2D.getCollider(owner: godot.scripting.GodotScript, intersectionIndex: Long): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "PhysicsIntersectShapeResult3D",
+   "method": "get_collider",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun PhysicsIntersectShapeResult3D.getCollider(owner: godot.scripting.GodotScript, intersectionIndex: Long): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "PhysicsServer2D",
+   "method": "area_set_monitor_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun PhysicsServer2D.areaSetMonitorCallback(area: godot.scripting.RID, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "PhysicsServer2D",
+   "method": "area_set_area_monitor_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun PhysicsServer2D.areaSetAreaMonitorCallback(area: godot.scripting.RID, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "PhysicsServer2D",
+   "method": "body_set_state_sync_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun PhysicsServer2D.bodySetStateSyncCallback(body: godot.scripting.RID, callable: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "PhysicsServer2D",
+   "method": "body_set_force_integration_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun PhysicsServer2D.bodySetForceIntegrationCallback(body: godot.scripting.RID, callable: godot.scripting.Callable, userdata: Any? = null)"
+   ]
+  },
+  {
+   "class": "PhysicsServer2DExtension",
+   "method": "_area_set_monitor_callback",
+   "kind": "callable-argument",
+   "virtual": true,
+   "status": [
+    "class not generated",
+    null,
+    null
+   ]
+  },
+  {
+   "class": "PhysicsServer2DExtension",
+   "method": "_area_set_area_monitor_callback",
+   "kind": "callable-argument",
+   "virtual": true,
+   "status": [
+    "class not generated",
+    null,
+    null
+   ]
+  },
+  {
+   "class": "PhysicsServer2DExtension",
+   "method": "_body_set_state_sync_callback",
+   "kind": "callable-argument",
+   "virtual": true,
+   "status": [
+    "class not generated",
+    null,
+    null
+   ]
+  },
+  {
+   "class": "PhysicsServer2DExtension",
+   "method": "_body_set_force_integration_callback",
+   "kind": "callable-argument",
+   "virtual": true,
+   "status": [
+    "class not generated",
+    null,
+    null
+   ]
+  },
+  {
+   "class": "PhysicsServer2DManager",
+   "method": "register_server",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "class not generated",
+    null,
+    null
+   ]
+  },
+  {
+   "class": "PhysicsServer3D",
+   "method": "area_set_monitor_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun PhysicsServer3D.areaSetMonitorCallback(area: godot.scripting.RID, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "PhysicsServer3D",
+   "method": "area_set_area_monitor_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun PhysicsServer3D.areaSetAreaMonitorCallback(area: godot.scripting.RID, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "PhysicsServer3D",
+   "method": "body_set_state_sync_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun PhysicsServer3D.bodySetStateSyncCallback(body: godot.scripting.RID, callable: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "PhysicsServer3D",
+   "method": "body_set_force_integration_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun PhysicsServer3D.bodySetForceIntegrationCallback(body: godot.scripting.RID, callable: godot.scripting.Callable, userdata: Any? = null)"
+   ]
+  },
+  {
+   "class": "PhysicsServer3DExtension",
+   "method": "_area_set_monitor_callback",
+   "kind": "callable-argument",
+   "virtual": true,
+   "status": [
+    "class not generated",
+    null,
+    null
+   ]
+  },
+  {
+   "class": "PhysicsServer3DExtension",
+   "method": "_area_set_area_monitor_callback",
+   "kind": "callable-argument",
+   "virtual": true,
+   "status": [
+    "class not generated",
+    null,
+    null
+   ]
+  },
+  {
+   "class": "PhysicsServer3DExtension",
+   "method": "_body_set_state_sync_callback",
+   "kind": "callable-argument",
+   "virtual": true,
+   "status": [
+    "class not generated",
+    null,
+    null
+   ]
+  },
+  {
+   "class": "PhysicsServer3DExtension",
+   "method": "_body_set_force_integration_callback",
+   "kind": "callable-argument",
+   "virtual": true,
+   "status": [
+    "class not generated",
+    null,
+    null
+   ]
+  },
+  {
+   "class": "PhysicsServer3DManager",
+   "method": "register_server",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "class not generated",
+    null,
+    null
+   ]
+  },
+  {
+   "class": "PhysicsTestMotionResult2D",
+   "method": "get_collider",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun PhysicsTestMotionResult2D.getCollider(owner: godot.scripting.GodotScript): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "PhysicsTestMotionResult3D",
+   "method": "get_collider",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun PhysicsTestMotionResult3D.getCollider(owner: godot.scripting.GodotScript, collisionIndex: Long = 0L): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "PropertyTweener",
+   "method": "set_custom_interpolator",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun PropertyTweener.setCustomInterpolator(owner: godot.scripting.GodotScript, interpolatorMethod: godot.scripting.Callable): PropertyTweener?"
+   ]
+  },
+  {
+   "class": "RayCast2D",
+   "method": "get_collider",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun RayCast2D.getCollider(owner: godot.scripting.GodotScript): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "RayCast3D",
+   "method": "get_collider",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun RayCast3D.getCollider(owner: godot.scripting.GodotScript): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "RenderingDevice",
+   "method": "texture_get_data_async",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingDevice.textureGetDataAsync(texture: godot.scripting.RID, layer: Long, callback: godot.scripting.Callable): GodotError"
+   ]
+  },
+  {
+   "class": "RenderingDevice",
+   "method": "buffer_get_data_async",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingDevice.bufferGetDataAsync(buffer: godot.scripting.RID, callback: godot.scripting.Callable, offsetBytes: Long = 0L, sizeBytes: Long = 0L): GodotError"
+   ]
+  },
+  {
+   "class": "RenderingServer",
+   "method": "visibility_notifier_set_callbacks",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingServer.visibilityNotifierSetCallbacks(notifier: godot.scripting.RID, enterCallable: godot.scripting.Callable, exitCallable: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "RenderingServer",
+   "method": "compositor_effect_set_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingServer.compositorEffectSetCallback(effect: godot.scripting.RID, callbackType: RenderingServer.CompositorEffectCallbackType, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "RenderingServer",
+   "method": "canvas_item_set_visibility_notifier",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingServer.canvasItemSetVisibilityNotifier(item: godot.scripting.RID, enable: Boolean, area: godot.scripting.Rect2, enterCallable: godot.scripting.Callable, exitCallable: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "RenderingServer",
+   "method": "request_frame_drawn_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingServer.requestFrameDrawnCallback(callable: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "RenderingServer",
+   "method": "call_on_render_thread",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingServer.callOnRenderThread(callable: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "SceneMultiplayer",
+   "method": "set_auth_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun SceneMultiplayer.setAuthCallback(callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "SceneMultiplayer",
+   "method": "get_auth_callback",
+   "kind": "callable-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun SceneMultiplayer.getAuthCallback(owner: godot.scripting.GodotScript): godot.scripting.Callable?"
+   ]
+  },
+  {
+   "class": "ScriptLanguageExtension",
+   "method": "_create_script",
+   "kind": "object-return",
+   "virtual": true,
+   "status": [
+    "skipped",
+    "virtual (an override, not a call)",
+    null
+   ]
+  },
+  {
+   "class": "ShapeCast2D",
+   "method": "get_collider",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun ShapeCast2D.getCollider(owner: godot.scripting.GodotScript, index: Long): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "ShapeCast3D",
+   "method": "get_collider",
+   "kind": "object-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun ShapeCast3D.getCollider(owner: godot.scripting.GodotScript, index: Long): godot.scripting.GodotObject?"
+   ]
+  },
+  {
+   "class": "TextEdit",
+   "method": "set_tooltip_request_func",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun TextEdit.setTooltipRequestFunc(callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "TextEdit",
+   "method": "set_gutter_custom_draw",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun TextEdit.setGutterCustomDraw(column: Long, drawCallback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "Thread",
+   "method": "start",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun Thread.start(callable: godot.scripting.Callable, priority: Thread.Priority = Thread.Priority(1L)): GodotError"
+   ]
+  },
+  {
+   "class": "TreeItem",
+   "method": "set_custom_draw_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun TreeItem.setCustomDrawCallback(column: Long, callback: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "TreeItem",
+   "method": "get_custom_draw_callback",
+   "kind": "callable-return",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun TreeItem.getCustomDrawCallback(owner: godot.scripting.GodotScript, column: Long): godot.scripting.Callable?"
+   ]
+  },
+  {
+   "class": "Tween",
+   "method": "tween_callback",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun Tween.tweenCallback(owner: godot.scripting.GodotScript, callback: godot.scripting.Callable): CallbackTweener?"
+   ]
+  },
+  {
+   "class": "Tween",
+   "method": "tween_method",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun Tween.tweenMethod(owner: godot.scripting.GodotScript, method: godot.scripting.Callable, from: Any?, to: Any?, duration: Double): MethodTweener?"
+   ]
+  },
+  {
+   "class": "UndoRedo",
+   "method": "add_do_method",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun UndoRedo.addDoMethod(callable: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "UndoRedo",
+   "method": "add_undo_method",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun UndoRedo.addUndoMethod(callable: godot.scripting.Callable)"
+   ]
+  },
+  {
+   "class": "WorkerThreadPool",
+   "method": "add_task",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun WorkerThreadPool.addTask(action: godot.scripting.Callable, highPriority: Boolean = false, description: String = \"\"): Long"
+   ]
+  },
+  {
+   "class": "WorkerThreadPool",
+   "method": "add_group_task",
+   "kind": "callable-argument",
+   "virtual": false,
+   "status": [
+    "generated",
+    null,
+    "fun WorkerThreadPool.addGroupTask(action: godot.scripting.Callable, elements: Long, tasksNeeded: Long = -1L, highPriority: Boolean = false, description: String = \"\"): Long"
+   ]
+  }
+ ]
+}
