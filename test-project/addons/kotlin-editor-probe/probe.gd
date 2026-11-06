@@ -880,7 +880,7 @@ func _gui_phase() -> void:
 	await _frames(10)
 	var root := Node2D.new()
 	root.name = "EditorGui"
-	for spec in [["Player", "res://scripts/player.kt"], ["Holder", "res://scripts/export_holder.kt"], ["Loadout", "res://scripts/loadout.kt"], ["Tool", "res://scripts/tool_store.kt"], ["Chain", "res://scripts/chain_child.kt"]]:
+	for spec in [["Player", "res://scripts/player.kt"], ["Holder", "res://scripts/export_holder.kt"], ["Loadout", "res://scripts/loadout.kt"], ["Tool", "res://scripts/tool_store.kt"], ["Chain", "res://scripts/chain_child.kt"], ["Arity", "res://scripts/arity_store.kt"], ["GdDefaults", "res://scene/gd_defaults.gd"]]:
 		var node := Node2D.new()
 		node.name = spec[0]
 		root.add_child(node)
@@ -916,7 +916,7 @@ func _gui_phase() -> void:
 	await _until(func(): return not fs.is_scanning(), 1200)
 	await _frames(30)
 	var first_root := get_editor_interface().get_edited_scene_root()
-	for step in [_gui_connect, _gui_resource_picker, _gui_node_picker, _gui_array_rows, _gui_dictionary_rows, _gui_scalars, _gui_tool_button, _gui_inherited_exports, _gui_accessor_export, _gui_resource_rows]:
+	for step in [_gui_connect, _gui_resource_picker, _gui_node_picker, _gui_array_rows, _gui_dictionary_rows, _gui_scalars, _gui_tool_button, _gui_inherited_exports, _gui_accessor_export, _gui_resource_rows, _gui_method_display]:
 		await _until(func(): return not fs.is_scanning(), 1200)
 		# A layout restored late (its open scenes) can bring another scene tab to the front during that scan.
 		var front := get_editor_interface().get_edited_scene_root()
@@ -1325,6 +1325,114 @@ func _gui_resource_rows(edited: Node) -> void:
 		var filled = loadout.get("looks")
 		print("EDITOR_GUI looks after the row picker: ", filled)
 		_check(filled.size() == 1 and filled[0] is LabelSettings, "the row was not filled with a LabelSettings: %s" % str(filled))
+
+## Matrix 2.5/2.6 (P5-109) — how the editor shows Kotlin overloads and default arguments: the Connections dialog's
+## method picker for `kotlin_damaged(amount: int)`, opened by clicks, targeting the Arity node. With "Compatible
+## Methods Only" on, a default argument is what admits `arity_default_sum(a, b = 5)` and only the one-argument
+## `arity_over` overload is offered; with it off, every overload is its own row with its own signature. The picker's
+## signature text never shows a default value — the GDScript method `gd_default(a, b = 5)` reads the same way.
+func _picker_rows(edited: Node, target: String) -> Array:
+	var player := edited.get_node("Player")
+	var base := get_editor_interface().get_base_control()
+	get_editor_interface().edit_node(player)
+	await _frames(10)
+	var dock := _find_class(base, "ConnectionsDock") as Control
+	if dock == null:
+		return []
+	if not dock.is_visible_in_tree():
+		await _click_dock_tab(dock)
+	await _frames(10)
+	var tree := _find_tree(dock)
+	await _until(func(): return _tree_find(tree, func(item): return item.get_text(0).begins_with("kotlin_damaged")) != null)
+	var signal_item := _tree_find(tree, func(item): return item.get_text(0).begins_with("kotlin_damaged"))
+	if signal_item == null or not await _select_tree_item(tree, signal_item):
+		return []
+	var connect_button := _find_button(dock, "Connect...")
+	if connect_button == null:
+		return []
+	await _gui_click(connect_button)
+	await _until(func(): var d := _find_class(dock, "ConnectDialog"); return d != null and d.visible, 60)
+	var dialog := _find_class(dock, "ConnectDialog") as ConfirmationDialog
+	if dialog == null or not dialog.visible:
+		return []
+	var scene_tree := _find_tree(_find_class(dialog, "SceneTreeEditor"))
+	await _frames(20)
+	var item := _tree_find(scene_tree, func(i): return i.get_text(0) == target)
+	if item == null or not await _select_tree_item(scene_tree, item):
+		dialog.hide()
+		return []
+	var pick := _find_button(dialog, "Pick")
+	await _frames(10)
+	await _gui_click(pick)
+	await _frames(10)
+	var popup: Window = null
+	for child in dialog.get_children(true):
+		if child is AcceptDialog and child.title == "Select Method":
+			popup = child
+	if popup == null or not popup.visible:
+		dialog.hide()
+		return []
+	return [dialog, popup]
+
+func _row_texts(popup: Window) -> Array:
+	var method_tree := _find_tree(popup)
+	return _tree_items(method_tree.get_root(), []).map(func(i): return i.get_text(0))
+
+## Sets a check button in the picker to [on] by clicking it (only when it differs); answers the state it had.
+func _set_check(popup: Window, text: String, on: bool) -> bool:
+	var button := _find_button(popup, text)
+	if button == null:
+		return on
+	var was := button.button_pressed
+	if was != on:
+		await _gui_click(button)
+		await _until(func(): return button.button_pressed == on, 30)
+		await _frames(5)
+	return was
+
+func _gui_method_display(edited: Node) -> void:
+	var opened: Array = await _picker_rows(edited, "Arity")
+	_check(opened.size() == 2, "the method picker did not open for the Arity target")
+	if opened.size() != 2:
+		return
+	var dialog: ConfirmationDialog = opened[0]
+	var popup: Window = opened[1]
+	# The two toggles are remembered per project; set them, and put them back afterwards.
+	var had_script_only := await _set_check(popup, "Script Methods Only", true)
+	var had_compatible := await _set_check(popup, "Compatible Methods Only", true)
+	var compatible := _row_texts(popup).filter(func(s): return str(s).begins_with("arity_"))
+	print("EDITOR_GUI picker rows (compatible only) for kotlin_damaged(amount: int): ", compatible)
+	_shot_window(popup, "editor-gui-method-overloads.png")
+	_check(compatible.has("arity_over(a: int)") and not compatible.has("arity_over()") and not compatible.has("arity_over(a: int, b: int)"),
+		"the compatible filter did not pick the one-argument overload: %s" % str(compatible))
+	_check(compatible.has("arity_default_sum(a: int, b: int)") and compatible.has("arity_let_sum(a: int, b: int, c: int)")
+		and compatible.has("arity_window(a: int, b: int)") and not compatible.has("arity_window()"),
+		"a method made compatible by its default arguments is not offered: %s" % str(compatible))
+	_check(not compatible.has("arity_greet(prefix: String, suffix: String)"), "a String-parameter method passed the int signal's filter: %s" % str(compatible))
+	await _set_check(popup, "Compatible Methods Only", false)
+	var all_rows := _row_texts(popup).filter(func(s): return str(s).begins_with("arity_"))
+	print("EDITOR_GUI picker rows (all) for Arity: ", all_rows)
+	_check(all_rows.has("arity_over()") and all_rows.has("arity_over(a: int)") and all_rows.has("arity_over(a: int, b: int)")
+		and all_rows.has("arity_rest()") and all_rows.has("arity_rest(a: int, b: int, ...)"),
+		"the overloads are not each listed with their own signature: %s" % str(all_rows))
+	_shot_window(popup, "editor-gui-method-overloads-all.png")
+	popup.hide()
+	await _frames(10)
+	# The same dialog, the GDScript node as the target: its defaulted method is drawn without the default too.
+	var scene_tree := _find_tree(_find_class(dialog, "SceneTreeEditor"))
+	var gd_item := _tree_find(scene_tree, func(i): return i.get_text(0) == "GdDefaults")
+	_check(gd_item != null and await _select_tree_item(scene_tree, gd_item), "the dialog did not select GdDefaults")
+	var pick := _find_button(dialog, "Pick")
+	await _gui_click(pick)
+	await _until(func(): return popup.visible, 60)
+	var gd_rows := _row_texts(popup).filter(func(s): return str(s).begins_with("gd_"))
+	print("EDITOR_GUI picker rows for the GDScript gd_default(a, b = 5): ", gd_rows)
+	_check(gd_rows == ["gd_default(a: int, b: int)"], "the GDScript comparison row is %s" % str(gd_rows))
+	await _set_check(popup, "Compatible Methods Only", had_compatible)
+	await _set_check(popup, "Script Methods Only", had_script_only)
+	popup.hide()
+	dialog.hide()
+	await _frames(10)
 
 func _buttons(root: Node) -> Array:
 	return root.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree())

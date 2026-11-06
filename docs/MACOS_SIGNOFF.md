@@ -2,8 +2,8 @@
 
 矩阵 `docs/CSHARP_PARITY_MATRIX.md` 实有 **88 行**（1.x–7.x 82 行＋8.x 6 行；P5-21 版漏了 8.x 且把部分覆盖计作核销，本版取代之）。分类：
 
-- **完整行为验收**：66 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；
-- **部分**：16 行——已测部分与缺口逐行写明；
+- **完整行为验收**：67 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；
+- **部分**：15 行——已测部分与缺口逐行写明；
 - **真实阻塞**：1 行——本机缺前提，缺项写明；
 - **范围外**：5 行——用户决定仅 macOS（2026-11-05 13:56Z），历史记录保留。
 
@@ -29,8 +29,8 @@
 | 2.2 | 每文件一行列约束 | 完整 | `verify-generator` |  |
 | 2.3 | 多文件一个类 / partial | 完整 | `verify-generator:class-name-collision`；`regression-1l`（明确拒绝即设计答案） |  |
 | 2.4 | 脚本继承链 | 完整 | `desktop:chain_probe`（P5-41 `get_base_script()` 答父脚本；P5-64 Q 按脚本分节）、`arity_probe` H；`verify-editor-gui`（P5-63 继承导出 GUI 编辑；P5-64 Inspector 三个脚本分节，截图） |  |
-| 2.5 | 重载 | 部分 | `desktop:arity_probe` A–J | `get_script_method_argument_count` 按名只能答一条（引擎接口形状）；面板如何列同名多条未点 |
-| 2.6 | 默认参数 / vararg | 部分 | `arity_probe`、`base_probe` G/H（P5-30/P5-45/P5-46/P5-47 窄数值与可空、P5-70 `Any?`、P5-86 无符号、P5-97 无符号容器元素）、`container_export_probe`（P5-48）；vararg P5-11、P5-98（Callable/容器/数学/StringName/窄数值元素，`callable_probe` Q） | Inspector/Connections 的默认参数显示未点 |
+| 2.5 | 重载 | 部分 | `desktop:arity_probe` A–J；`verify-editor-gui`（P5-109 Connections 方法选择器逐重载一行、兼容过滤只留匹配重载） | `get_script_method_argument_count` 按名只能答一条（引擎接口形状，`arity_probe` F 实测） |
+| 2.6 | 默认参数 / vararg | 完整 | `verify-editor-gui`（P5-109 默认参数在 Connections 方法选择器：签名不画默认值同 GDScript，兼容过滤计入默认值）；`arity_probe`、`base_probe` G/H（P5-30/P5-45/P5-46/P5-47 窄数值与可空、P5-70 `Any?`、P5-86 无符号、P5-97 无符号容器元素）、`container_export_probe`（P5-48）；vararg P5-11、P5-98（Callable/容器/数学/StringName/窄数值元素，`callable_probe` Q） |  |
 | 2.7 | 泛型 | 完整 | `syntax_probe` N（P5-31 value class/自定义注解辅助类；P5-81 起不用 `@JvmInline`）；`verify-generator` | 需编译器插件的注解（`@Serializable`）取决于用户构建是否启用插件 |
 | 2.8 | 可空性与 null 语义 | 完整 | `base_probe` G（P5-10）、H（P5-32 可空信号参数）；P1-6 可空对象 | C# 对照见“C# 对照环境” |
 | 2.9 | 属性访问器 | 完整 | `desktop:syntax_probe`（P1-7 访问器）、`chain_probe` E；`base_probe` H（P5-103 引用型导出的访问器组合）；`verify-editor-gui`＋`editor-gui-run`（P5-108 Inspector 选择器给带 setter 的导出赋值，运行时 setter 1 次、持有与释放） |  |
