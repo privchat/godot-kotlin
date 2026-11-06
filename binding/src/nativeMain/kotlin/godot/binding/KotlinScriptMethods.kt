@@ -30,7 +30,10 @@ import kotlinx.cinterop.*
  */
 
 /** One declared argument of a script method or signal. */
-internal class ScriptArg(val name: String, val type: GDExtensionVariantType)
+internal class ScriptArg(val name: String, val type: GDExtensionVariantType, val enumClass: String = "") {
+    /** P5-99 — a script enum parameter is published as GDScript publishes one: `CLASS_IS_ENUM` + `Owner.Enum`. */
+    val usage: UInt get() = if (enumClass.isEmpty()) PROPERTY_USAGE_DEFAULT else PROPERTY_USAGE_DEFAULT or PROPERTY_USAGE_CLASS_IS_ENUM
+}
 
 /**
  * One script-visible method: the name the engine calls, its declared signature, and the Kotlin body.
@@ -52,6 +55,8 @@ internal class ScriptMethod(
     val arguments: List<ScriptArg> = emptyList(),
     /** null means "returns nothing", which the engine sees as a NIL-typed return value. */
     val returnType: GDExtensionVariantType? = null,
+    /** P5-99 — `Owner.Enum` for a script enum return, published with `CLASS_IS_ENUM`; empty otherwise. */
+    val returnEnumClass: String = "",
     /** Lowest argument count that reaches this entry; equals [argumentCount] when nothing is defaulted. */
     val requiredCount: Int = arguments.size,
     /** The trailing defaults, one per defaulted parameter, in declaration order. */
@@ -158,6 +163,8 @@ internal sealed class ArityAnswer {
 internal class MethodInfoTable(methods: List<ScriptMethod>) {
     private val nameRefs = methods.map { makeStringName(it.name) }
     private val argumentNameRefs = methods.map { method -> method.arguments.map { makeStringName(it.name) } }
+    private val argumentClassRefs = methods.map { method -> method.arguments.map { makeStringName(it.enumClass) } }
+    private val returnClassRefs = methods.map { makeStringName(it.returnEnumClass) }
 
     /** Shared by every empty `class_name` and every return value name — both are the same interned `StringName("")`. */
     private val emptyName = makeStringName("")
@@ -176,10 +183,10 @@ internal class MethodInfoTable(methods: List<ScriptMethod>) {
                         val slot = array[argumentIndex]
                         slot.type = argument.type
                         slot.name = argumentNameRefs[methodIndex][argumentIndex].address
-                        slot.class_name = emptyName.address
+                        slot.class_name = argumentClassRefs[methodIndex][argumentIndex].address
                         slot.hint = PROPERTY_HINT_NONE
                         slot.hint_string = emptyString()
-                        slot.usage = PROPERTY_USAGE_DEFAULT
+                        slot.usage = argument.usage
                     }
                 }
             }
@@ -224,10 +231,11 @@ internal class MethodInfoTable(methods: List<ScriptMethod>) {
             slot.name = nameRefs[index].address
             slot.return_value.type = method.returnType ?: GDEXTENSION_VARIANT_TYPE_NIL
             slot.return_value.name = emptyName.address
-            slot.return_value.class_name = emptyName.address
+            slot.return_value.class_name = returnClassRefs[index].address
             slot.return_value.hint = PROPERTY_HINT_NONE
             slot.return_value.hint_string = emptyString()
-            slot.return_value.usage = PROPERTY_USAGE_DEFAULT
+            slot.return_value.usage =
+                if (method.returnEnumClass.isEmpty()) PROPERTY_USAGE_DEFAULT else PROPERTY_USAGE_DEFAULT or PROPERTY_USAGE_CLASS_IS_ENUM
             slot.flags =
                 (if (method.isVararg) METHOD_FLAGS_DEFAULT or METHOD_FLAG_VARARG else METHOD_FLAGS_DEFAULT).toUInt()
             slot.id = 0
@@ -280,6 +288,12 @@ internal class ScriptClass(
     val sourcePath: String = "",
     /** Matrix 5.5 — plain public scalar fields, listed by the debugger after the exports; never written. */
     val debugFields: List<ScriptDebugField> = emptyList(),
+    /**
+     * Matrix 1.12 (P5-99) — the script's constants: every plain `enum class` declared in its file, as GDScript's
+     * `enum Stance { IDLE, GUARD, CHARGE }` is a constant `Stance = { "IDLE": 0, … }` of its script
+     * (`Script.get_script_constant_map`, and what GDScript's analyzer resolves `Loadout.Stance` through).
+     */
+    val constants: Map<String, List<String>> = emptyMap(),
 ) {
     /** StringNames built once per method: `stringNameEquals` allocates two Variants per comparison. */
     private val nameRefs = methods.map { cachedStringName(it.name) }
@@ -419,7 +433,7 @@ internal class ScriptClass(
         methodDict(
             name = signal.name,
             arguments = signal.arguments.map { argument ->
-                propertyDict(argument.name, argument.type)
+                propertyDict(argument.name, argument.type, usage = argument.usage.toLong(), className = argument.enumClass)
             },
             // A signal has no return value; `MethodInfo::operator Dictionary` still writes the field, and
             // GDScript's signal MethodInfo leaves the type at NIL.
@@ -460,9 +474,10 @@ internal class ScriptClass(
         methodDict(
             name = method.name,
             arguments = method.arguments.map { argument ->
-                propertyDict(argument.name, argument.type)
+                propertyDict(argument.name, argument.type, usage = argument.usage.toLong(), className = argument.enumClass)
             },
             returnType = method.returnType ?: GDEXTENSION_VARIANT_TYPE_NIL,
+            returnEnumClass = method.returnEnumClass,
             // The Script-level list has to carry the same VARARG bit the instance list does: GDScript's analyzer
             // reads *this* channel for a typed call and bounds it by INT_MAX only when the flag is set
             // (modules/gdscript/gdscript_analyzer.cpp:1924).

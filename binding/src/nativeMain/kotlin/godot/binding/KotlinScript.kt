@@ -1133,7 +1133,7 @@ private fun scriptVirtuals(): List<NativeVirtual> {
         NativeVirtual("_get_property_default_value", staticCFunction(::gdVirtualScriptDefault)),
         NativeVirtual("_has_property_default_value", staticCFunction(::gdVirtualHasScriptDefault)),
         NativeVirtual("_update_exports", noOp),
-        NativeVirtual("_get_constants", noOp),
+        NativeVirtual("_get_constants", staticCFunction(::gdVirtualGetConstants)),
         NativeVirtual("_get_members", noOp),
         NativeVirtual("_get_rpc_config", staticCFunction(::gdVirtualGetRpcConfig)),
         NativeVirtual("_get_method_info", noOp),
@@ -1316,6 +1316,23 @@ private fun gdVirtualGetRpcConfig(
         copy.invoke(rRet?.reinterpret(), built.pointer)
         built.destroy()
     }
+}
+
+/**
+ * Matrix 1.12 (P5-99) — `Dictionary _get_constants()`: the script's enums, each `{ "ENTRY": ordinal }`, written into the
+ * engine's own Dictionary return slot (`PtrToArg<Dictionary>::EncodeT` is the dictionary itself).
+ */
+private fun gdVirtualGetConstants(
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    rRet: GDExtensionTypePtr?,
+) {
+    val table = boundClassOf(instance) ?: return
+    if (table.constants.isEmpty()) return
+    val entries = table.constants.map { (name, values) ->
+        name to CValue.Entries(values.mapIndexed { ordinal, entry -> entry to CValue.Number(ordinal.toLong()) })
+    }
+    if (fillDictionary(rRet, entries) < 0) KotlinScriptType.count("container_fail")
 }
 
 /** P3-3 — the `res://` path a bound table was generated from (the registry is exact, so the reverse is too). */

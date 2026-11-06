@@ -1,0 +1,5 @@
+BASE_FAIL H: the script constants are {  }
+BASE_FAIL H: the stance export metadata is { "name": "stance", "class_name": &"", "type": 2, "hint": 2, "hint_string": "IDLE:0,GUARD:1,CHARGE:2", "usage": 4102 }
+BASE_FAIL H: kotlin_next_stance enum metadata { "name": "kotlin_next_stance", "hash": 1773148818, "args": [{ "name": "from", "class_name": &"", "type": 2, "hint": 0, "hint_string": "", "usage": 6 }, { "name": "step", "class_name": &"", "type": 2, "hint": 0, "hint_string": "", "usage": 6 }], "default_args": [1], "flags": 1, "id": 0, "return": { "name": "", "class_name": &"", "type": 2, "hint": 0, "hint_string": "", "usage": 6 } }
+BASE_FAIL H: kotlin_next_stance enum metadata { "name": "kotlin_next_stance", "hash": 1773148818, "args": [{ "name": "from", "class_name": &"", "type": 2, "hint": 0, "hint_string": "", "usage": 6 }, { "name": "step", "class_name": &"", "type": 2, "hint": 0, "hint_string": "", "usage": 6 }], "default_args": [1], "flags": 1, "id": 0, "return": { "name": "result", "class_name": &"", "type": 2, "hint": 0, "hint_string": "", "usage": 6 } }
+BASE_RESULT failures=4

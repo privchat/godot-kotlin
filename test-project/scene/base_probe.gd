@@ -414,6 +414,26 @@ func _group_script_enums() -> void:
 	_check(loadout.call("kotlin_next_stance", 0) == 1 and loadout.call("kotlin_next_stance", 2) == 0
 			and loadout.call("kotlin_next_stance", 1, 2) == 0, "H", "kotlin_next_stance answered %s" % str(loadout.call("kotlin_next_stance", 0)))
 	_check(typeof(loadout.call("kotlin_next_stance", 0)) == TYPE_INT, "H", "the return is not an int")
+	# Matrix 1.12 (P5-99) — the enum as GDScript publishes one: a script constant `Stance = {IDLE: 0, …}`, and
+	# `CLASS_IS_ENUM` + `Loadout.Stance` on the export, the parameter and the return, on both method-list channels.
+	var loadout_script = load("res://scripts/loadout.kt")
+	var constants: Dictionary = loadout_script.get_script_constant_map()
+	_check(constants.get("Stance") == {"IDLE": 0, "GUARD": 1, "CHARGE": 2}, "H", "the script constants are %s" % str(constants))
+	var stance_info := _prop(loadout, "stance")
+	_check((stance_info.get("usage", 0) & PROPERTY_USAGE_CLASS_IS_ENUM) != 0 and stance_info.get("class_name") == &"Loadout.Stance"
+		and stance_info.get("hint") == PROPERTY_HINT_ENUM, "H", "the stance export metadata is %s" % str(stance_info))
+	var enum_channels := 0
+	for channel in [loadout.get_method_list(), loadout_script.get_script_method_list()]:
+		for entry in channel:
+			if entry["name"] == "kotlin_next_stance":
+				enum_channels += 1
+				var arg: Dictionary = entry["args"][0]
+				var ret: Dictionary = entry["return"]
+				_check((arg["usage"] & PROPERTY_USAGE_CLASS_IS_ENUM) != 0 and arg["class_name"] == &"Loadout.Stance"
+					and (ret["usage"] & PROPERTY_USAGE_CLASS_IS_ENUM) != 0 and ret["class_name"] == &"Loadout.Stance"
+					and (entry["args"][1]["usage"] & PROPERTY_USAGE_CLASS_IS_ENUM) == 0, "H",
+					"kotlin_next_stance enum metadata %s" % str(entry))
+	_check(enum_channels == 2, "H", "kotlin_next_stance was found on %d method-list channels, expected 2" % enum_channels)
 	_check(loadout.call("kotlin_stance_or") == "CHARGE" and loadout.call("kotlin_stance_or", 0) == "IDLE", "H",
 		"kotlin_stance_or answered %s" % loadout.call("kotlin_stance_or"))
 	var refused = loadout.callv("kotlin_next_stance", [7])

@@ -329,5 +329,12 @@ internal const val PROPERTY_HINT_NODE_TYPE: UInt = 34u
  */
 internal const val PROPERTY_USAGE_SCRIPT_VARIABLE: UInt = 4096u
 
+/**
+ * Matrix 1.12 (P5-99) — `PROPERTY_USAGE_CLASS_IS_ENUM` = 1 << 16 (core/object/property_info.h:109): GDScript sets it,
+ * with `class_name = "Owner.Enum"`, on every enum-typed export, parameter and return, and its analyzer turns that pair
+ * back into an enum type (gdscript_analyzer.cpp:5937-5946).
+ */
+internal const val PROPERTY_USAGE_CLASS_IS_ENUM: UInt = 65536u
+
 /** Matrix 2.4 — `PROPERTY_USAGE_CATEGORY` = 1 << 7 (core/object/property_info.h:100): an Inspector section header, not a property. */
 internal const val PROPERTY_USAGE_CATEGORY: UInt = 128u

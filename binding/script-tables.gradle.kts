@@ -786,6 +786,20 @@ fun scriptEnumType(type: String): EngineType? = scriptEnumIndex[type]?.let { ref
 
 fun isScriptEnum(type: String): Boolean = type in scriptEnumIndex
 
+/**
+ * Matrix 1.12 (P5-99) — the `class_name` GDScript would publish for an enum-typed member: `Owner.Enum`, the owner being
+ * the script class declared in the enum's file (its global name when it has one), as `enum Stance` inside
+ * `class_name Loadout` publishes `Loadout.Stance` (gdscript_parser.cpp:4931-4932).
+ */
+fun enumClassName(type: String): String {
+    val ref = scriptEnumIndex.getValue(type)
+    val owner = scriptFileByClass.entries.firstOrNull { it.value == ref.fileName }?.key ?: return ref.name
+    return "${scriptClassIndex[owner]?.globalName ?: owner}.${ref.name}"
+}
+
+/** `, enumClass = "Owner.Enum"` for a script enum member's `ScriptArg`, empty otherwise. */
+fun enumClassArgument(type: String): String = if (isScriptEnum(type)) ", enumClass = \"${enumClassName(type)}\"" else ""
+
 /** P5-30 — `Int`/`Float` (and matrix 2.6 `Short`/`Byte`): carried as the engine's INT/FLOAT, narrowed in Kotlin. */
 fun narrowScalar(type: String): Boolean = type == "Float" || narrowInteger(type)
 
@@ -1115,9 +1129,10 @@ fun exportShape(type: String): ExportShape? = when {
     type !in engineTypes && isScriptExport(type) -> scriptClassIndex.getValue(type).globalName!!.let { global ->
         ExportShape(if (isNodeExport(type)) "PROPERTY_HINT_NODE_TYPE" else "PROPERTY_HINT_RESOURCE_TYPE", global, global, "", "")
     }
+    // P5-99 — with GDScript's `CLASS_IS_ENUM` + `Owner.Enum` (the usage bit is added where the usage is emitted).
     isScriptEnum(type) -> ExportShape("PROPERTY_HINT_ENUM",
         scriptEnumIndex.getValue(type).entries.withIndex().joinToString(",") { (index, entry) -> "$entry:$index" },
-        "", "", "")
+        enumClassName(type), "", "")
     type.startsWith("List<") || type.startsWith("Map<") -> {
         val element = containerElementType(type)
         if (element !in scalarExportTypes && element != "StringName" && !narrowScalar(element) && !isObjectElement(element) &&
@@ -6529,6 +6544,12 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
     script.parent?.let { parent -> scriptFileByClass[parent] }?.let { line("    parentPath = \"$scriptResRoot$it\",") }
     // Matrix 5.7 — the class's own file, the source an exception in its constructor or one of its closures names.
     line("    sourcePath = \"$scriptResRoot${script.fileName}\",")
+    // Matrix 1.12 (P5-99) — the enums declared in this script's file are its constants.
+    scriptEnumIndex.values.filter { it.fileName == script.fileName }.takeIf { it.isNotEmpty() }?.let { enums ->
+        line("    constants = mapOf(" + enums.joinToString(", ") { ref ->
+            "\"${ref.name}\" to listOf(" + ref.entries.joinToString(", ") { "\"$it\"" } + ")"
+        } + "),")
+    }
     line("    methods = listOf(")
     for (method in script.methods) {
         line("        ScriptMethod(")
@@ -6547,11 +6568,12 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
             for (argument in method.publishedArguments) {
                 val published = if (isNullableValue(argument.type)) "GDEXTENSION_VARIANT_TYPE_NIL"
                     else types.getValue(argument.type.removeSuffix("?")).variantEnum
-                line("                ScriptArg(\"${argument.name}\", $published),")
+                line("                ScriptArg(\"${argument.name}\", $published${enumClassArgument(argument.type)}),")
             }
             line("            ),")
         }
         line("            returnType = ${method.returnType?.let { if (isNullableValue(it)) "GDEXTENSION_VARIANT_TYPE_NIL" else types.getValue(it.removeSuffix("?")).variantEnum } ?: "null"},")
+        method.returnType?.takeIf { isScriptEnum(it) }?.let { line("            returnEnumClass = \"${enumClassName(it)}\",") }
         method.varargArgument?.let { rest ->
             // Published as a flag, not as one more argument — GDScript's own shape for a rest parameter.
             line("            varargType = ${types.getValue(rest.type).variantEnum},")
@@ -6630,7 +6652,8 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         // A script variable is not a C++ property, and `PROPERTY_USAGE_SCRIPT_VARIABLE` is what tells the
         // Inspector it still belongs to a real, saveable declaration — GDScript sets it on every `@export`,
         // which is where the measured `usage=4102` comes from.
-        line("            usage = PROPERTY_USAGE_DEFAULT or PROPERTY_USAGE_SCRIPT_VARIABLE,")
+        line("            usage = PROPERTY_USAGE_DEFAULT or PROPERTY_USAGE_SCRIPT_VARIABLE" +
+            (if (isScriptEnum(property.type)) " or PROPERTY_USAGE_CLASS_IS_ENUM" else "") + ",")
         // Matrix 2.4 — the declaring file, for the Inspector's per-script section (an inherited export names its own).
         if (property.fileName.isNotEmpty()) line("            ownerPath = \"$scriptResRoot${property.fileName}\",")
         line("            read = ::${instance}Prop${accessor}Read,")
@@ -6668,7 +6691,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
             val base = it.type.removeSuffix("?")
             val published = if (it.type.endsWith("?") && !isNullableObject(it.type)) "GDEXTENSION_VARIANT_TYPE_NIL"
                 else types.getValue(base).variantEnum
-            "ScriptArg(\"${it.name}\", $published)"
+            "ScriptArg(\"${it.name}\", $published${enumClassArgument(it.type)})"
         }
         line("        ScriptSignal(\"${signal.name}\", listOf($args), line = ${signal.line}),")
     }

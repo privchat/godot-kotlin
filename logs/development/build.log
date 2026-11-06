@@ -15,7 +15,12 @@ generateScriptTables: 5 source file(s) carry 15 ownership accessor(s) and 6 carr
 > Task :verifyNativeOnly
 verifyNativeOnly: 400 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM
 
-> Task :compileKotlinMacosArm64 UP-TO-DATE
+> Task :compileKotlinMacosArm64
+w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/callablestore-script.generated.kt:470:120 Cast is redundant.
+w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/callablestore-script.generated.kt:491:114 Cast is redundant.
+w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/callablestore-script.generated.kt:503:12 Cast is redundant.
+w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinScriptMethods.kt:991:98 Redundant call of conversion method.
+
 > Task :validateLocalSwiftPMDependencies
 > Task :computeLocalPackageDependencyInputFiles UP-TO-DATE
 > Task :fingerprintSyntheticPackage UP-TO-DATE
@@ -28,11 +33,11 @@ verifyNativeOnly: 400 Kotlin file(s) clean; targets androidNativeArm64:native,io
 > Task :fingerprintXcodebuildMacosx UP-TO-DATE
 > Task :dumpXcodebuildArgsMacosx SKIPPED
 > Task :convertSyntheticImportProjectIntoDefFileMacosx UP-TO-DATE
-> Task :linkDebugSharedMacosArm64 UP-TO-DATE
+> Task :linkDebugSharedMacosArm64 FROM-CACHE
 > Task :deployScriptSources UP-TO-DATE
-> Task :deployDebugMacos UP-TO-DATE
+> Task :deployDebugMacos
 
-BUILD SUCCESSFUL in 4s
-17 actionable tasks: 5 executed, 12 up-to-date
+BUILD SUCCESSFUL in 7s
+17 actionable tasks: 7 executed, 1 from cache, 9 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
 DEVELOPMENT_EXIT_CODE=0
