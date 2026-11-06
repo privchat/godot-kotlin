@@ -1686,6 +1686,19 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                     if (text == "(" || text == "[" || text == "{") depth++
                     if (text == ")" || text == "]" || text == "}") { depth--; if (depth < 0) balanced = false }
                 }
+                // P5-147 — a body whose brackets open on its first line and close on a later one
+                // (`foo(a,\n    b)`): the wrap extends to the line where they balance, so the closing ` }` lands after
+                // the whole statement. Only brackets the body itself opened are followed; it still has to end there.
+                while (balanced && depth > 0 && e + 1 < toks.size) {
+                    val nextLine = toks[e + 1].line
+                    while (e + 1 < toks.size && toks[e + 1].line == nextLine) {
+                        e++
+                        val text = toks[e].text
+                        if (toks[e].kind != TokKind.PUNCT) continue
+                        if (text == "(" || text == "[" || text == "{") depth++
+                        if (text == ")" || text == "]" || text == "}") { depth--; if (depth < 0) balanced = false }
+                    }
+                }
                 val last = toks[e]
                 val lastEnds = postfixStep(e) || when (last.kind) {
                     TokKind.PUNCT -> last.text in endingPunct && last.text != "{" &&

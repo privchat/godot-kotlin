@@ -104,4 +104,14 @@ class BreakStore : GodotScript() {
         val sum = base + pending
         return sum
     }
+
+    // Matrix 5.1/5.2 (P5-147) — a brace-less body spanning lines (its call's arguments continue on the next line) is
+    // a breakpoint and step site; the wrap closes after the whole statement, so the answer is unchanged. n = 4 → 12.
+    fun kotlin_wrapped(n: Long): Long {
+        var total = 0L
+        if (n > 0)
+            total += listOf(n,
+                n * 2).sum()
+        return total
+    }
 }

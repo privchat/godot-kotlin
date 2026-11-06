@@ -27,6 +27,12 @@ func _ready() -> void:
 	if deferred != 41:
 		failures += 1
 		print("BREAK_FAIL kotlin_deferred answered %s" % str(deferred))
+	# P5-147 — a brace-less body spanning two lines.
+	var wrapped = store.call("kotlin_wrapped", 4)
+	print("BREAK_WRAPPED ", wrapped)
+	if wrapped != 12:
+		failures += 1
+		print("BREAK_FAIL kotlin_wrapped answered %s" % str(wrapped))
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

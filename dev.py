@@ -4311,6 +4311,27 @@ def verify_debugger_break(log_name="debugger-break"):
         deferred_missing.append("`pending`, assigned only inside the if/else bodies, was listed")
     if deferred_missing or deferred_run.returncode != 0:
         raise RuntimeError(f"{log_name}: deferred locals exit {deferred_run.returncode}, missing {deferred_missing[:2]}; see {deferred_log}")
+    # P5-147 — a brace-less `if` body whose call continues on the next line: a breakpoint on its first line stops
+    # with the locals, `next` steps over the whole two-line statement to `return total`, and the answer is unchanged.
+    wrapped_line = next(i + 1 for i, line in enumerate(source) if "total += listOf(n," in line)
+    wrapped_return = wrapped_line + 2
+    wrapped_log = LOGS / f"{log_name}-wrapped.log"
+    wrapped_run = subprocess.run([str(ENGINE), "--headless", "-d", "-b", f"res://scripts/break_store.kt:{wrapped_line}",
+                                  "--path", str(PROJECT), "res://scene/break_probe.tscn"], cwd=ROOT,
+                                 input="lv\nn\nlv\nc\n" + "c\n" * 10, text=True, stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT, timeout=120)
+    wrapped_log.write_text(wrapped_run.stdout)
+    wrapped_needed = [
+        f"*Frame 0 - res://scripts/break_store.kt:{wrapped_line} in function 'kotlin_wrapped'",
+        "n: 4\ntotal: 0",
+        f"*Frame 0 - res://scripts/break_store.kt:{wrapped_return} in function 'kotlin_wrapped'",
+        "n: 4\ntotal: 12",
+        "BREAK_WRAPPED 12",
+        "BREAK_RESULT failures=0",
+    ]
+    wrapped_missing = [n for n in wrapped_needed if n not in wrapped_run.stdout]
+    if wrapped_missing or wrapped_run.returncode != 0:
+        raise RuntimeError(f"{log_name}: wrapped body exit {wrapped_run.returncode}, missing {wrapped_missing[:2]}; see {wrapped_log}")
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.
