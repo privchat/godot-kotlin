@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://reloadlimit5116"]
+
+[ext_resource type="Script" path="res://scene/reload_limit_probe.gd" id="1"]
+
+[node name="ReloadLimitProbe" type="Node" unique_id=1755116116]
+script = ExtResource("1")

@@ -56,7 +56,8 @@ class DebugStore : GodotScript() {
 
     // Matrix 5.5 — plain fields, no `@Export`: scalars get a read-only debugger member row after the exports
     // (declared type or a lone literal's type) — a private one too (P5-66, through an accessor the rewrite inserts on
-    // the class's closing line); a delegate and a non-literal initializer get none.
+    // the class's closing line); since P5-114/P5-115 a non-literal initializer is read dynamically and a `by lazy`
+    // through its delegate (shown as not initialized until something reads it — the debugger never does).
     var hits = 0L
     var ratio: Double = 0.25
     var mode = "idle"

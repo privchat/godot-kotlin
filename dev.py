@@ -497,6 +497,9 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
     if re.search(failure, output):
         raise RuntimeError(f"{name}: failed checks or leaked objects; see {LOGS / (name + '.log')}")
     expected_errors = {
+        # P5-116 — the engine refusing a running game's extension reload: a tools build that is not the editor says
+        # reloading is disabled, an export template that it needs an editor build (gdextension_manager.cpp:161-165).
+        "reload_limit_probe": [r"GDExtension reloading is disabled\.", r"GDExtensions can only be reloaded in an editor build\."],
         # P3-2c — case B hands a Node2D to a `CharacterBody2D?` parameter on purpose; `Object::callv` reports the
         # refusal with an ERR_FAIL that is not debug-gated, so both variants print this one line.
         "base_probe": [r"Error calling method from 'callv': 'Control\(hud_panel\.kt\)::kotlin_body_name': Cannot convert argument 1 from Object to Object",
@@ -4678,6 +4681,9 @@ PROBES = {
     "base_probe": "BASE_RESULT failures=0",
     # P5-6 (matrix 6.7): a Kotlin signal emitted from a worker thread is queued and delivered on the main thread.
     "thread_signal_probe": "THREAD_SIGNAL_RESULT failures=0",
+    # P5-116 (matrix 4.6): a running game cannot reload the extension in place — the engine refuses, in the source
+    # project's game run and in both products alike, and the loaded library keeps answering.
+    "reload_limit_probe": "RELOAD_LIMIT_RESULT failures=0",
     "lifecycle_probe": "LIFECYCLE_RESULT failures=0",
     # P5-18 (matrix 3.4): the eight container export spellings no scene had run before.
     "container_export_probe": "CONTAINER_EXPORT_RESULT failures=0",
@@ -4742,6 +4748,7 @@ RELEASE_ERROR_LINES = {
     # P3-2c: the deliberate wrong-class `callv` in case B (Object::callv's ERR_FAIL_V_MSG, core/object/object.cpp).
     "base_probe": 21,
     "thread_signal_probe": 0,
+    "reload_limit_probe": 1,
     "lifecycle_probe": 0,
     "container_export_probe": 0,
     "bind_probe": 4,
@@ -6113,6 +6120,7 @@ def main():
         run_scene("refcount_probe", "refcount-probe", expected="REFCOUNT_RESULT failures=0")
         run_scene("closure_probe", "closure-probe", expected="CLOSURE_RESULT failures=0")
         run_scene("callable_probe", "callable-probe", expected="CALLABLE_RESULT failures=0")
+        run_scene("reload_limit_probe", "reload-limit-probe", expected="RELOAD_LIMIT_RESULT failures=0")
         run_scene("signal_probe", "signal-probe", expected="SIGNAL_RESULT failures=0")
         run_scene("signal_args_probe", "signal-args-probe", expected="ARGS_RESULT failures=0")
         run_scene("stress_probe", "stress-probe", expected="STRESS_RESULT failures=0")
