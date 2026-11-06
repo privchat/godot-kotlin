@@ -344,6 +344,8 @@ internal fun PropValue.toContainerElement(): CValue? = when (this) {
     is BoolValue -> CValue.Flag(value)
     // P5-23 — id 0 is an empty slot of a nullable-element container; it goes back to the engine as a NIL element.
     is ObjectValue -> if (instanceId == 0L) CValue.Nil else CValue.Instance(instanceId)
+    // Matrix 1.4 — a math element (`List<Vector2>` export) is written by its own property writer.
+    is MathPropValue -> CValue.Prop(this)
     else -> null
 }
 
@@ -403,6 +405,12 @@ private fun readArrayProperty(
             .nullableMemberIds(items) { id -> NodeAccess.isClassOf(id, property.elementClass) }
             else ContainerRules.memberIds(items) { id -> NodeAccess.isClassOf(id, property.elementClass) })
             ?.map { ObjectValue(it) }
+        // Matrix 1.4 — math elements: each must be exactly the declared kind (a Vector2 export takes no Vector2i).
+        GDEXTENSION_VARIANT_TYPE_VECTOR2.toLong(), GDEXTENSION_VARIANT_TYPE_VECTOR3.toLong(), GDEXTENSION_VARIANT_TYPE_COLOR.toLong() ->
+            items.map { element ->
+                ((element as? CValue.Prop)?.value as? MathPropValue)
+                    ?.takeIf { it.kind.variantType.toLong() == property.elementBuiltin } ?: return null
+            }
         else -> null
     } ?: return null
     return ArrayValue(values, property.elementBuiltin, property.elementClass)

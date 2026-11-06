@@ -201,9 +201,9 @@ val engineTypes = mapOf(
     "NodePath" to EngineType("GDEXTENSION_VARIANT_TYPE_NODE_PATH", "NodePathValue", "nodePathArg", "returnNodePath", true),
     // P2-15 — an opaque server handle; not exportable (GDScript refuses an RID export as well).
     "RID" to EngineType("GDEXTENSION_VARIANT_TYPE_RID", null, "ridArg", "returnRid", false),
-    "List<Vector2>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "vector2ListArg", "returnVector2List", false),
-    "List<Vector3>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "vector3ListArg", "returnVector3List", false),
-    "List<Color>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "colorListArg", "returnColorList", false),
+    "List<Vector2>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "vector2ListArg", "returnVector2List", true),
+    "List<Vector3>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "vector3ListArg", "returnVector3List", true),
+    "List<Color>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "colorListArg", "returnColorList", true),
     "Long" to EngineType("GDEXTENSION_VARIANT_TYPE_INT", "IntValue", "longArg", "returnLong", true),
     // P5-30 — Kotlin's 32-bit `Int` and `Float`, as C#'s `int`/`float` cross: the engine still carries INT (int64)
     // and FLOAT (double); an INT argument outside Int's range is *refused*, never truncated, and a Float is the
@@ -892,6 +892,10 @@ fun elementBuiltinNumber(type: String): Long = when (type) {
     "Double", "Float" -> 3L
     "String" -> 4L
     "StringName" -> 21L
+    // Matrix 1.4 — math elements of an exported list.
+    "Vector2" -> 5L
+    "Vector3" -> 9L
+    "Color" -> 20L
     else -> if (isObjectElement(type)) 24L else 0L
 }
 
@@ -902,6 +906,9 @@ fun elementBuiltinConstant(type: String): String = when (type) {
     "Double", "Float" -> "GDEXTENSION_VARIANT_TYPE_FLOAT"
     "String" -> "GDEXTENSION_VARIANT_TYPE_STRING"
     "StringName" -> "GDEXTENSION_VARIANT_TYPE_STRING_NAME"
+    "Vector2" -> "GDEXTENSION_VARIANT_TYPE_VECTOR2"
+    "Vector3" -> "GDEXTENSION_VARIANT_TYPE_VECTOR3"
+    "Color" -> "GDEXTENSION_VARIANT_TYPE_COLOR"
     else -> "GDEXTENSION_VARIANT_TYPE_OBJECT"
 }
 
@@ -954,7 +961,8 @@ fun exportShape(type: String): ExportShape? = when {
         "", "", "")
     type.startsWith("List<") || type.startsWith("Map<") -> {
         val element = containerElementType(type)
-        if (element !in scalarExportTypes && element != "StringName" && !narrowScalar(element) && !isObjectElement(element)) null
+        if (element !in scalarExportTypes && element != "StringName" && !narrowScalar(element) && !isObjectElement(element) &&
+            !(type.startsWith("List<") && isMathListElement(element))) null
         else ExportShape(
             "PROPERTY_HINT_TYPE_STRING",
             (if (type.startsWith("Map<")) "4:;" else "") + containerPrefix(element),
@@ -5732,8 +5740,12 @@ fun elementValueClass(type: String): String = if (isObjectElement(type)) "Object
     else -> "StringValue"
 }
 
+/** Matrix 1.4 — the math structs an exported `List<…>` may hold (the method channel's three math lists). */
+fun isMathListElement(type: String): Boolean = type == "Vector2" || type == "Vector3" || type == "Color"
+
 /** One scalar element as a [PropValue] constructor call; the narrow numerics widen to the engine's INT/FLOAT. */
 fun elementValueExpression(type: String, value: String): String = when {
+    isMathListElement(type) -> "${type}Value($value)"
     narrowInteger(type) -> "IntValue($value.toLong())"
     type == "Float" -> "FloatValue($value.toDouble())"
     else -> "${elementValueClass(type)}($value)"
@@ -5884,6 +5896,11 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
             if (element in objectExportTypes) listOf(
                 "    val ids = (value as? ArrayValue)?.objects() ?: return false",
                 "    $field = ${owningList(element, "ids.map { ${referenceConstructor(element, "it")} }")}",
+                "    return true",
+            ) else if (isMathListElement(element)) listOf(
+                // Matrix 1.4 — the read already checked each element is exactly this kind.
+                "    val items = (value as? ArrayValue)?.items ?: return false",
+                "    $field = items.map { item -> (item as? MathPropValue)?.let { mathValue(it.kind, it.components()) } as? godot.scripting.$element ?: return false }",
                 "    return true",
             ) else if (narrowScalar(element)) listOf(
                 // Matrix 2.6 — every element is checked against the declared width before the field changes.

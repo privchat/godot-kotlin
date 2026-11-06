@@ -22,6 +22,16 @@ class ContainerExports : Node2D() {
     @Export var levels: Map<String, Short> = mapOf()
     @Export var weights: Map<String, Float> = mapOf()
 
+    // Matrix 1.4 — math element lists as exports (typed `Array[Vector2]`/`Array[Vector3]`/`Array[Color]`).
+    @Export var waypoints: List<godot.scripting.Vector2> = listOf()
+    @Export var corners: List<godot.scripting.Vector3> = listOf()
+    @Export var palette: List<godot.scripting.Color> = listOf()
+
+    fun kotlin_math_summary(): String =
+        "waypoints=" + waypoints.joinToString("+") { "${it.x},${it.y}" } +
+            " corners=" + corners.joinToString("+") { "${it.x},${it.y},${it.z}" } +
+            " palette=" + palette.joinToString("+") { "${it.r},${it.g},${it.b},${it.a}" }
+
     fun kotlin_narrow_summary(): String =
         "tallies=${tallies.sum()} octets=${octets.joinToString("+")} " +
             "levels=${levels.entries.sortedBy { it.key }.joinToString(",") { it.key + ":" + it.value }} " +

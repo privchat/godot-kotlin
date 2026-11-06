@@ -88,6 +88,25 @@ func _ready() -> void:
 	holder.set("levels", {"a": 40000})
 	holder.set("weights", {"w": "heavy"})
 	_check(holder.call("kotlin_narrow_summary") == narrow_summary, "an out-of-range or wrong element was written: %s" % holder.call("kotlin_narrow_summary"))
+	# Matrix 1.4 — List<Vector2>/List<Vector3>/List<Color> exports: typed element metadata, writes Kotlin holds, a
+	# wrong-kind element (a Vector2i in a Vector2 list) refusing the whole write, and the reload below.
+	var math := {"waypoints": [TYPE_ARRAY, "5:"], "corners": [TYPE_ARRAY, "9:"], "palette": [TYPE_ARRAY, "20:"]}
+	for name in math:
+		var info := _prop(holder, name)
+		_check(info.get("type") == math[name][0] and info.get("hint") == PROPERTY_HINT_TYPE_STRING
+				and info.get("hint_string") == math[name][1], "%s metadata %s" % [name, str(info)])
+	holder.set("waypoints", [Vector2(1, 2), Vector2(3.5, -4)])
+	holder.set("corners", [Vector3(1, 2, 3)])
+	holder.set("palette", [Color(1, 0, 0, 1), Color(0, 0.5, 1, 0.25)])
+	var math_summary := "waypoints=1.0,2.0+3.5,-4.0 corners=1.0,2.0,3.0 palette=1.0,0.0,0.0,1.0+0.0,0.5,1.0,0.25"
+	_check(holder.call("kotlin_math_summary") == math_summary, "Kotlin read the math lists as %s" % holder.call("kotlin_math_summary"))
+	var waypoints_back: Array = holder.get("waypoints")
+	_check(waypoints_back == [Vector2(1, 2), Vector2(3.5, -4)] and waypoints_back.is_typed() and waypoints_back.get_typed_builtin() == TYPE_VECTOR2,
+		"waypoints read back as %s" % str(waypoints_back))
+	holder.set("waypoints", [Vector2(1, 2), Vector2i(3, 4)])
+	holder.set("corners", ["x"])
+	holder.set("palette", [Vector3(1, 1, 1)])
+	_check(holder.call("kotlin_math_summary") == math_summary, "a wrong-kind math element was written: %s" % holder.call("kotlin_math_summary"))
 	var packed := PackedScene.new()
 	_check(packed.pack(root) == OK and ResourceSaver.save(packed, "user://container_exports.tscn") == OK, "saving failed")
 	root.free()
@@ -95,6 +114,7 @@ func _ready() -> void:
 	add_child(again)
 	var reloaded = again.get_node("Holder")
 	_check(reloaded.call("kotlin_summary") == summary, "after reload Kotlin read %s" % reloaded.call("kotlin_summary"))
+	_check(reloaded.call("kotlin_math_summary") == math_summary, "after reload Kotlin read the math lists as %s" % reloaded.call("kotlin_math_summary"))
 	_check(reloaded.call("kotlin_narrow_summary") == narrow_summary, "after reload Kotlin read the narrow containers as %s" % reloaded.call("kotlin_narrow_summary"))
 	_check(reloaded.get("members")[0] == again.get_node("A") and reloaded.get("anchors")["home"] == again.get_node("A"),
 		"the node elements did not resolve into the reloaded scene")

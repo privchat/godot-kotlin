@@ -816,7 +816,7 @@
   "vector-list-export": {
     "file": "tmp_vector_list_export.kt",
     "line": 8,
-    "phrase": "`@Export \u2026: List<Vector2>` has no Inspector widget on this boundary yet",
+    "phrase": "List<Vector2i>",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [
