@@ -613,24 +613,24 @@
       "tmp_export_wrapped_node_on_object.kt"
     ]
   },
-  "export-resource-container": {
-    "file": "tmp_export_resource_container.kt",
+  "export-object-wrapper-container": {
+    "file": "tmp_export_object_wrapper_container.kt",
     "line": 9,
-    "phrase": "a container of a Resource class is not exportable yet",
+    "phrase": "a container of a wrapper class is exportable only when the class is a Node or a",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [
-      "tmp_export_resource_container.kt"
+      "tmp_export_object_wrapper_container.kt"
     ]
   },
-  "export-resource-container-nullable": {
-    "file": "tmp_export_resource_container_nullable.kt",
-    "line": 9,
-    "phrase": "only a container of a Node class may declare nullable elements",
+  "export-value-container-nullable": {
+    "file": "tmp_export_value_container_nullable.kt",
+    "line": 8,
+    "phrase": "only a container of a Node or Resource class may declare nullable elements",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [
-      "tmp_export_resource_container_nullable.kt"
+      "tmp_export_value_container_nullable.kt"
     ]
   },
   "export-node-container-on-object": {
@@ -1011,6 +1011,16 @@
     "own_refusal_lines": null,
     "files": [
       "tmp_refused_raw_list_constructor.kt"
+    ]
+  },
+  "refused-raw-resource-list-constructor": {
+    "file": "tmp_refused_raw_resource_list_constructor.kt",
+    "line": 9,
+    "phrase": "builds a mutable container of `Texture2D`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_refused_raw_resource_list_constructor.kt"
     ]
   },
   "refused-concrete-declared-head": {

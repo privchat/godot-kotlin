@@ -35,7 +35,7 @@ rows={
 '3.1':(F,'`dev.py verify-editor-new-script`（P5-72：语言下拉与 Create 全程注入输入，模板与构建输入一致、下一次构建编译出该类）',''),
 '3.2':(F,'`verify-editor-gui`（P5-34 键入数值）；`editor-placeholder-check`',''),
 '3.3':(F,'`dev.py verify-editor-gui`（P5-15）；`base_probe` F',''),
-'3.4':(P,'`container_export_probe`（P5-18/P5-48）；`base_probe` F＋`verify-editor-gui` 数组行编辑（P5-23）与字典行编辑（P5-42）','非可空声明的对象容器拒空槽（Kotlin 非空契约；`List<W?>` 可用）'),
+'3.4':(P,'`container_export_probe`（P5-18/P5-48；P5-93 Resource 类容器 `List<Texture2D>`/`Map<String, LabelSettings>`/`List<Texture2D?>`）；`base_probe` F＋`verify-editor-gui` 数组行编辑（P5-23）与字典行编辑（P5-42）','非可空声明的对象容器拒空槽（Kotlin 非空契约；`List<W?>` 可用）'),
 '3.5':(F,'`verify-editor-gui`（P5-34 enum 下拉）；`editor-placeholder-check`（默认/revert）',''),
 '3.6':(F,'`verify-editor-workflow`；`verify-editor-gui`（P5-34 Cmd+Z/Shift+Cmd+Z）',''),
 '3.7':(F,'`dev.py verify-editor-workflow`（两进程）',''),

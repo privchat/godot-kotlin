@@ -1,0 +1,18 @@
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  tmp_export_value_container_nullable.kt:8: `@Export …: List<Long?>` — only a container of a Node or Resource class may declare nullable elements (an empty Inspector slot is a null object); a value element has no absent value this table can hold
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 2s
+1 actionable task: 1 executed

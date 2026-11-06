@@ -1,0 +1,19 @@
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  container_exports.kt:24: `@Export …: List<Texture2D>` — a container of a Resource class is not exportable yet: its elements would need the reference-owning accessors that only `List<RefCounted>`/`Map<String, RefCounted>` carry; a container of a Node class (`List<CharacterBody2D>`) is
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 1s
+1 actionable task: 1 executed
+EXIT=1

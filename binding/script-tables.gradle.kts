@@ -673,13 +673,15 @@ val wrappedEngineTypes: Map<String, EngineType> by lazy {
             "returnGodotObject", engineDerives(it, "RefCounted") || engineDerives(it, "Node"))
     } + wrappedClassTypes.flatMap {
         // P5-9 — containers of a wrapper class, for method parameters and returns. P5-13 — exportable when the
-        // element is a Node class (typed node array, `24/34:W`); a Resource element stays refused, because its
-        // container would need the RefCounted ownership accessors that only `RefCounted` elements get.
+        // element is a Node class (typed node array, `24/34:W`). P5-93 — and when it is a Resource-like class
+        // (`24/17:W`), under the RefCounted ownership rule ([isReferenceElement]).
         listOf(
             "List<$it>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null,
-                "classListArg(%i, \"$it\") { godot.api.$it() }", "returnScriptObjectList", engineDerives(it, "Node")),
+                "classListArg(%i, \"$it\") { godot.api.$it() }", "returnScriptObjectList",
+                engineDerives(it, "Node") || engineDerives(it, "RefCounted")),
             "Map<String, $it>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
-                "classMapArg(%i, \"$it\") { godot.api.$it() }", "returnScriptObjectMap", engineDerives(it, "Node")),
+                "classMapArg(%i, \"$it\") { godot.api.$it() }", "returnScriptObjectMap",
+                engineDerives(it, "Node") || engineDerives(it, "RefCounted")),
         )
     }
 }
@@ -941,8 +943,23 @@ fun isNodeExport(type: String): Boolean =
 fun isNodeWrapperElement(type: String): Boolean =
     type !in engineTypes && type !in objectExportTypes && type in exportableWrapped && engineDerives(type, "Node")
 
+/**
+ * P5-93 — a container element whose objects carry a reference the property owns: `RefCounted` itself or a
+ * Resource-like wrapper class (`Texture2D`, `LabelSettings`, …). The same ownership rule (owning containers, a lease per
+ * element, the source rewrite of mutable factories) covers all of them, because a lease is per object, not per class.
+ * Checked against the fixed tables first, so the configuration-time drift check never reaches the lazily read wrapper list.
+ */
+fun isReferenceElement(type: String): Boolean {
+    val bare = type.removePrefix("godot.api.").removePrefix("godot.scripting.")
+    return bare == "RefCounted" || isResourceWrapperElement(bare)
+}
+
+/** P5-93 — a Resource-like wrapper class as a container element (`List<Texture2D>`), i.e. a reference element that is not `RefCounted`. */
+fun isResourceWrapperElement(type: String): Boolean =
+    type !in engineTypes && type !in objectExportTypes && type in exportableWrapped && engineDerives(type, "RefCounted")
+
 /** A container export element that crosses as an object id. */
-fun isObjectElement(type: String): Boolean = type in objectExportTypes || isNodeWrapperElement(type)
+fun isObjectElement(type: String): Boolean = type in objectExportTypes || isNodeWrapperElement(type) || isResourceWrapperElement(type)
 
 /** The element's `Variant::Type` *number*, which is what goes into a `hint_string`. */
 fun elementBuiltinNumber(type: String): Long = when (type) {
@@ -1065,10 +1082,9 @@ fun exportShape(type: String): ExportShape? = when {
 
 /** Why [type] is not exportable, in the message a script author sees. */
 fun exportRefusal(type: String): String = when {
-    (type.startsWith("List<") || type.startsWith("Map<")) && containerElementType(type) in exportableWrapped ->
-        "`@Export …: $type` — a container of a Resource class is not exportable yet: its elements would need the " +
-            "reference-owning accessors that only `List<RefCounted>`/`Map<String, RefCounted>` carry; a container " +
-            "of a Node class (`List<CharacterBody2D>`) is"
+    (type.startsWith("List<") || type.startsWith("Map<")) && containerElementType(type) in wrappedClassTypes ->
+        "`@Export …: $type` — a container of a wrapper class is exportable only when the class is a Node or a " +
+            "Resource-like class (the Inspector filters each element by one of the two pickers)"
     type == "GodotObject" || type.startsWith("List<GodotObject>") || type.startsWith("Map<String, GodotObject>") ->
         "`@Export …: $type` promises no element class, and the Inspector filter needs one — GDScript's parser " +
             "refuses the same export (modules/gdscript/gdscript_parser.cpp:4820-4835), so this binding mirrors it"
@@ -1132,7 +1148,7 @@ class ParsedProperty(
  * nothing for it to own.
  */
 fun ParsedProperty.holdsReferences(): Boolean =
-    writable && (type == "RefCounted" || containerElementType(type) == "RefCounted" ||
+    writable && (type == "RefCounted" || isReferenceElement(containerElementType(type)) ||
         (isObjectExport(type) && type !in objectExportTypes && engineDerives(exportEngineBase(type), "RefCounted")))
 
 /**
@@ -1315,7 +1331,7 @@ fun declaredElementType(type: String): String {
 fun holdsMutableReferences(type: String?): Boolean {
     if (type == null || !type.contains("<")) return false
     if (declaredHead(type) !in mutableContainerNames) return false
-    return declaredElementType(type).removeSuffix("?") == "RefCounted"
+    return isReferenceElement(declaredElementType(type).removeSuffix("?"))
 }
 
 /** One change to the compiled copy: the text from [start] to `start + remove` becomes [insert]. */
@@ -2151,7 +2167,7 @@ fun creationEdits(
         val binding = resolveCall(fileName, names, index, token.text, qualifiedBy, at)
         if (binding == CallBinding.AMBIGUOUS) {
             val (head0, element0) = effectiveType(at)
-            if (element0 == "RefCounted") {
+            if (element0 != null && isReferenceElement(element0)) {
                 refuse(
                     token.line - 1,
                     "`${token.text}` is both a stdlib container builder and a function this source set declares" +
@@ -2166,12 +2182,12 @@ fun creationEdits(
         if (binding != CallBinding.STDLIB) continue
 
         val (declaredHeadName, element) = effectiveType(at)
-        if (element != "RefCounted") continue
+        if (element == null || !isReferenceElement(element)) continue
         val covered = ownedReplacement(factory)
         if (covered == null) {
             refuse(
                 token.line - 1,
-                "`${token.text}` here builds a mutable container of `RefCounted`, which the ownership rewrite cannot " +
+                "`${token.text}` here builds a mutable container of `$element`, which the ownership rewrite cannot " +
                     "turn into an owning container — an alias of it could add or remove an element with nothing to " +
                     "take or give back that element's reference. " + refuseRemedy(),
             )
@@ -2869,7 +2885,7 @@ class Provenance(
         val type = symbol.parameterTypes.getOrNull(position) ?: return false
         if (!type.contains("<")) return false
         if (declaredHead(type) in mutableContainerNames) return false
-        if (declaredElementType(type).removeSuffix("?") != "RefCounted") return false
+        if (!isReferenceElement(declaredElementType(type).removeSuffix("?"))) return false
         val sites = callSites["${symbol.scope}|${symbol.name}"] ?: emptyList()
         val fromEngine = symbol.name in engineMethods
         if (!fromEngine && sites.isEmpty()) return false
@@ -4910,11 +4926,11 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
     val type = if (elementNullable) rawType.replace("?>", ">") else rawType
     if (elementNullable) {
         val element = containerElementType(type)
-        if (element != "Node" && element != "Node2D" && !isNodeWrapperElement(element)) {
+        if (element != "Node" && element != "Node2D" && !isNodeWrapperElement(element) && !isReferenceElement(element)) {
             c.failAt(
                 nameToken,
-                "`@Export …: $declared` — only a container of a Node class may declare nullable elements (an empty " +
-                    "Inspector slot is a null node); a value or resource element has no absent value this table can hold",
+                "`@Export …: $declared` — only a container of a Node or Resource class may declare nullable elements " +
+                    "(an empty Inspector slot is a null object); a value element has no absent value this table can hold",
             )
             return null
         }
@@ -6023,13 +6039,13 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
         property.elementNullable && property.type.startsWith("List<") -> listOf(
             "    val ids = (value as? ArrayValue)?.objects() ?: return false",
             "    if (ids.any { it != 0L && !NodeAccess.isClassOf(it, \"$element\") }) return false",
-            "    $field = ids.map { if (it == 0L) null else ${referenceConstructor(element, "it")} }",
+            "    $field = ${owningList(element, "ids.map { if (it == 0L) null else ${referenceConstructor(element, "it")} }")}",
             "    return true",
         )
         property.elementNullable -> listOf(
             "    val values = (value as? DictionaryValue)?.objectMap() ?: return false",
             "    if (values.values.any { it != 0L && !NodeAccess.isClassOf(it, \"$element\") }) return false",
-            "    $field = values.mapValues { if (it.value == 0L) null else ${referenceConstructor(element, "it.value")} }",
+            "    $field = ${owningList(element, "values.mapValues { if (it.value == 0L) null else ${referenceConstructor(element, "it.value")} }", map = true)}",
             "    return true",
         )
         property.type.startsWith("List<") && isNodeWrapperElement(element) -> listOf(
@@ -6039,6 +6055,18 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
             "    val ids = (value as? ArrayValue)?.objects() ?: return false",
             "    if (ids.any { it != 0L && !NodeAccess.isClassOf(it, \"$element\") }) return false",
             "    $field = ids.map { ${referenceConstructor(element, "it")} }",
+            "    return true",
+        )
+        // P5-93 — a Resource-like element: the read already refused a wrong class or a dead object; the field gets an
+        // owning container, so the setter takes one lease per element and gives back the ones it replaces.
+        property.type.startsWith("List<") && isResourceWrapperElement(element) -> listOf(
+            "    val ids = (value as? ArrayValue)?.objects() ?: return false",
+            "    $field = ${owningList(element, "ids.map { ${referenceConstructor(element, "it")} }")}",
+            "    return true",
+        )
+        property.type.startsWith("Map<") && isResourceWrapperElement(element) -> listOf(
+            "    val values = (value as? DictionaryValue)?.objectMap() ?: return false",
+            "    $field = ${owningList(element, "values.mapValues { ${referenceConstructor(element, "it.value")} }", map = true)}",
             "    return true",
         )
         property.type.startsWith("Map<") && isNodeWrapperElement(element) -> listOf(
@@ -6110,7 +6138,7 @@ fun narrowCheck(element: String, values: String): Array<String> =
  * `Node`/`Node2D` container is an ownership question the scene file answers, not a refcount one.
  */
 fun owningList(element: String, expression: String, map: Boolean = false): String =
-    if (element != "RefCounted") {
+    if (!isReferenceElement(element)) {
         expression
     } else if (map) {
         "godot.binding.OwnedContainers.mapOfEntries($expression)"

@@ -1373,21 +1373,20 @@ CASE_REFUSALS = [
      "    @Export var body: CharacterBody2D? = null\n"
      "}\n",
      "needs a `Node`-derived script class, and this one derives from Object"),
-    # P5-13 — a container of a Node class is exportable; a container of a Resource class is not (its elements would
-    # need the reference-owning accessors only `List<RefCounted>` carries), and a node container needs a Node host.
-    ("export-resource-container",
-     "import godot.api.Texture2D\n"
-     "class TmpExportResourceContainer : Node2D() {\n"
-     "    @Export var icons: List<Texture2D> = listOf()\n"
+    # P5-13/P5-93 — a container of a Node or a Resource-like class is exportable; a container of a wrapper class
+    # that is neither has no Inspector picker to filter its elements by.
+    ("export-object-wrapper-container",
+     "import godot.api.PhysicsDirectSpaceState2D\n"
+     "class TmpExportObjectWrapperContainer : Node2D() {\n"
+     "    @Export var spaces: List<PhysicsDirectSpaceState2D> = listOf()\n"
      "}\n",
-     "a container of a Resource class is not exportable yet"),
-    # P5-23 — nullable elements only for a container of a Node class.
-    ("export-resource-container-nullable",
-     "import godot.api.Texture2D\n"
-     "class TmpExportResourceContainerNullable : Node2D() {\n"
-     "    @Export var icons: List<Texture2D?> = listOf()\n"
+     "a container of a wrapper class is exportable only when the class is a Node or a"),
+    # P5-23/P5-93 — nullable elements only for a container of a Node or a Resource-like class.
+    ("export-value-container-nullable",
+     "class TmpExportValueContainerNullable : Node2D() {\n"
+     "    @Export var counts: List<Long?> = listOf()\n"
      "}\n",
-     "only a container of a Node class may declare nullable elements"),
+     "only a container of a Node or Resource class may declare nullable elements"),
     ("export-node-container-on-object",
      "import godot.api.CharacterBody2D\n"
      "class TmpExportNodeContainerOnObject : GodotScript() {\n"
@@ -1635,6 +1634,15 @@ CASE_REFUSALS = [
      "    }\n"
      "}\n",
      "builds a mutable container of `RefCounted`"),
+    # P5-93 — the same rule for a Resource-like wrapper element, which now carries the RefCounted ownership rule.
+    ("refused-raw-resource-list-constructor",
+     "class TmpRefusedRawResourceList : GodotScript() {\n"
+     "    fun kotlin_any(): Long {\n"
+     "        val items: MutableList<godot.api.Texture2D> = ArrayList()\n"
+     "        return items.size.toLong()\n"
+     "    }\n"
+     "}\n",
+     "builds a mutable container of `Texture2D`"),
     # A covered factory under a *concrete* declared head: rewriting it would answer `MutableList`, which is not an
     # `ArrayList`, so the rewrite would break the declaration's type. Refusing is the standard-Kotlin-preserving answer.
     ("refused-concrete-declared-head",

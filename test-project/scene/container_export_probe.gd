@@ -140,6 +140,45 @@ func _ready() -> void:
 		"kotlin_cell_span answered %s" % holder.call("kotlin_cell_span", {"a": Vector2i(2, 3), "b": Vector2i(4, 5)}))
 	var boxes: Dictionary = holder.call("kotlin_boxes")
 	_check(boxes == {"a": Rect2(1, 2, 3, 4)}, "kotlin_boxes answered %s" % str(boxes))
+	# P5-93 (matrix 3.4) — Resource-class containers: typed metadata, writes Kotlin holds as wrappers, one engine
+	# reference per element owned by the property (the resource outlives GDScript dropping it), a wrong class or a
+	# null in the non-nullable list refusing the whole write, an empty slot in `List<Texture2D?>`, a `List<Texture2D>`
+	# argument assigned to the export, the references given back on clear, and the reload below.
+	var res := {"skins": [TYPE_ARRAY, "24/17:Texture2D"], "looks": [TYPE_DICTIONARY, "4:;24/17:LabelSettings"],
+		"slots": [TYPE_ARRAY, "24/17:Texture2D"]}
+	for name in res:
+		var info := _prop(holder, name)
+		_check(info.get("type") == res[name][0] and info.get("hint") == PROPERTY_HINT_TYPE_STRING
+				and info.get("hint_string") == res[name][1], "%s metadata %s" % [name, str(info)])
+	var t1 := PlaceholderTexture2D.new()
+	t1.resource_name = "t1"
+	var t2 := GradientTexture2D.new()
+	t2.resource_name = "t2"
+	var look := LabelSettings.new()
+	look.font_size = 31
+	var weak_t1: WeakRef = weakref(t1)
+	var t1_refs := t1.get_reference_count()
+	holder.set("skins", [t1, t2])
+	holder.set("looks", {"title": look})
+	holder.set("slots", [t2, null])
+	var res_summary := "skins=t1+t2 looks=title:31 slots=t2+-"
+	_check(holder.call("kotlin_resource_summary") == res_summary, "Kotlin read the resource containers as %s" % holder.call("kotlin_resource_summary"))
+	_check(t1.get_reference_count() == t1_refs + 1, "the skins export did not take one reference on t1: %d -> %d" % [t1_refs, t1.get_reference_count()])
+	var skins_back: Array = holder.get("skins")
+	_check(skins_back == [t1, t2] and skins_back.is_typed() and skins_back.get_typed_class_name() == &"Texture2D", "skins read back as %s" % str(skins_back))
+	skins_back = []
+	holder.set("skins", [t1, look])
+	holder.set("skins", [t1, null])
+	holder.set("looks", {"title": t1})
+	_check(holder.call("kotlin_resource_summary") == res_summary, "a wrong-class or null element was written: %s" % holder.call("kotlin_resource_summary"))
+	_check(holder.call("kotlin_set_skins", [t2]) == 1 and holder.call("kotlin_resource_summary").begins_with("skins=t2 "),
+		"a List<Texture2D> argument did not become the export: %s" % holder.call("kotlin_resource_summary"))
+	_check(t1.get_reference_count() == t1_refs, "replacing skins did not give t1's reference back: %d" % t1.get_reference_count())
+	holder.set("skins", [t1, t2])
+	t1 = null
+	_check(weak_t1.get_ref() != null, "the property did not keep t1 alive after GDScript dropped it")
+	var res_kept: String = holder.call("kotlin_resource_summary")
+	_check(res_kept == res_summary, "after GDScript dropped t1 Kotlin read %s" % res_kept)
 	var packed := PackedScene.new()
 	_check(packed.pack(root) == OK and ResourceSaver.save(packed, "user://container_exports.tscn") == OK, "saving failed")
 	root.free()
@@ -153,6 +192,13 @@ func _ready() -> void:
 	_check(reloaded.call("kotlin_narrow_summary") == narrow_summary, "after reload Kotlin read the narrow containers as %s" % reloaded.call("kotlin_narrow_summary"))
 	_check(reloaded.get("members")[0] == again.get_node("A") and reloaded.get("anchors")["home"] == again.get_node("A"),
 		"the node elements did not resolve into the reloaded scene")
+	var res_again: String = reloaded.call("kotlin_resource_summary")
+	# Built-in resources are saved inline in the scene (names included), so the reloaded copies read the same.
+	_check(res_again == res_summary, "after reload Kotlin read the resource containers as %s" % res_again)
+	# The reloaded t1 copy is referenced only by the `skins` property: clearing it from Kotlin frees the resource.
+	var weak_again: WeakRef = weakref(reloaded.get("skins")[0])
+	_check(reloaded.call("kotlin_clear_resources") == "cleared" and weak_again.get_ref() == null,
+		"clearing the export did not give the last reference back: %s" % str(weak_again.get_ref()))
 	again.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://container_exports.tscn"))
 	print("CONTAINER_EXPORT_RESULT failures=", failures)

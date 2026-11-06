@@ -1015,14 +1015,18 @@ internal class ScriptCallFrame(
      * P5-9 — `List<W>` / `Map<String, W>` of a generated wrapper class: every element must be a live object of class
      * [className] (or a subclass), or the whole container is refused, as for `List<Node2D>`; each element arrives as
      * a borrowed wrapper built by [make].
+     *
+     * P5-93 — answered as an **owning** container, as [refCountedListArg] is: a `List<Texture2D>` argument can be
+     * assigned straight to a `List<Texture2D>` export, whose setter takes one lease per element and refuses a raw
+     * container. For a Node class the owning container takes nothing (it leases only reference-counted objects).
      */
     fun <T : GodotObject> classListArg(index: Int, className: String, make: () -> T): List<T>? =
         arrayElements(index)?.let { ContainerRules.memberIds(it) { id -> NodeAccess.isClassOf(id, className) } }
-            ?.map { id -> make().also { wrapped -> wrapped.instanceId = id } }
+            ?.let { ids -> OwnedContainers.listOfElements(ids.map { id -> make().also { wrapped -> wrapped.instanceId = id } }) }
 
     fun <T : GodotObject> classMapArg(index: Int, className: String, make: () -> T): Map<String, T>? =
         dictionaryPairs(index)?.let { ContainerRules.memberValues(it) { id -> NodeAccess.isClassOf(id, className) } }
-            ?.mapValues { entry -> make().also { wrapped -> wrapped.instanceId = entry.value } }
+            ?.let { values -> OwnedContainers.mapOfEntries(values.mapValues { entry -> make().also { wrapped -> wrapped.instanceId = entry.value } }) }
 
     /**
      * P5-9 — `List<S>` / `Map<String, S>` of a script class: every element must be a live object whose script is

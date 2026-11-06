@@ -5,6 +5,8 @@ package test.project
 import godot.scripting.Export
 import godot.scripting.Node
 import godot.scripting.Node2D
+import godot.api.LabelSettings
+import godot.api.Texture2D
 
 class ContainerExports : Node2D() {
     @Export var ratios: List<Double> = listOf()
@@ -15,6 +17,31 @@ class ContainerExports : Node2D() {
     @Export var switches: Map<String, Boolean> = mapOf()
     @Export var labels: Map<String, String> = mapOf()
     @Export var anchors: Map<String, Node2D> = mapOf()
+
+    // P5-93 (matrix 3.4) — Resource-class containers as exports: typed `Array[Texture2D]` and
+    // `Dictionary[String, LabelSettings]` (`24/17:W`), each element a reference the property owns; `List<Texture2D?>`
+    // takes the empty slot the Inspector adds.
+    @Export var skins: List<Texture2D> = listOf()
+    @Export var looks: Map<String, LabelSettings> = mapOf()
+    @Export var slots: List<Texture2D?> = listOf()
+
+    fun kotlin_resource_summary(): String =
+        "skins=" + skins.joinToString("+") { it.resourceName } +
+            " looks=" + looks.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.fontSize}" } +
+            " slots=" + slots.joinToString("+") { it?.resourceName ?: "-" }
+
+    /** A `List<Texture2D>` argument assigned straight to the export: the argument arrives as an owning container. */
+    fun kotlin_set_skins(items: List<Texture2D>): Long {
+        skins = items
+        return skins.size.toLong()
+    }
+
+    fun kotlin_clear_resources(): String {
+        skins = listOf()
+        looks = mapOf()
+        slots = listOf()
+        return "cleared"
+    }
 
     // Matrix 2.6 — the narrow numeric containers as exports (typed `Array[int]`/`Array[float]` and Dictionary forms).
     @Export var tallies: List<Int> = listOf()
