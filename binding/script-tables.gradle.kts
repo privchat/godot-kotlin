@@ -302,11 +302,12 @@ val engineTypes = mapOf(
     "GodotSignal" to EngineType("GDEXTENSION_VARIANT_TYPE_SIGNAL", null, "signalArg", "returnSignal", true),
     // Matrix 1.13 (P5-95) — Callable and Signal as container elements of a method parameter or return. A Callable
     // element arrives as a borrowed wrapper over a copy its frame owns (`CallableBridge.borrowCopy`), expiring with the
-    // call like a scalar Callable argument; a Signal element is a plain value. Not exportable.
-    "List<Callable>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "callableListArg", "returnCallableList", false),
-    "Map<String, Callable>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "callableMapArg", "returnCallableMap", false),
-    "List<GodotSignal>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "signalListArg", "returnSignalList", false),
-    "Map<String, GodotSignal>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "signalMapArg", "returnSignalMap", false),
+    // call like a scalar Callable argument; a Signal element is a plain value. P5-96 — exportable, as GDScript's
+    // `@export var a: Array[Callable]` / `Array[Signal]` (`25:` / `26:`): the property retains each Callable element.
+    "List<Callable>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "callableListArg", "returnCallableList", true),
+    "Map<String, Callable>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "callableMapArg", "returnCallableMap", true),
+    "List<GodotSignal>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "signalListArg", "returnSignalList", true),
+    "Map<String, GodotSignal>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "signalMapArg", "returnSignalMap", true),
     // The container boundary. A parameter is a **snapshot** walked out of the caller's Variant
     // (`variant_get_indexed`/`variant_get_keyed` — the array itself is never retained, so a later mutation by
     // GDScript is invisible); a return value is built here and handed over by `variant_duplicate`. The element
@@ -1007,6 +1008,9 @@ fun elementBuiltinNumber(type: String): Long = when (type) {
     "Basis" -> 17L
     "Transform3D" -> 18L
     "Projection" -> 19L
+    // P5-96 — Callable/Signal elements of an exported container.
+    "Callable" -> 25L
+    "GodotSignal" -> 26L
     else -> if (isObjectElement(type)) 24L else 0L
 }
 
@@ -1033,6 +1037,8 @@ fun elementBuiltinConstant(type: String): String = when (type) {
     "Basis" -> "GDEXTENSION_VARIANT_TYPE_BASIS"
     "Transform3D" -> "GDEXTENSION_VARIANT_TYPE_TRANSFORM3D"
     "Projection" -> "GDEXTENSION_VARIANT_TYPE_PROJECTION"
+    "Callable" -> "GDEXTENSION_VARIANT_TYPE_CALLABLE"
+    "GodotSignal" -> "GDEXTENSION_VARIANT_TYPE_SIGNAL"
     else -> "GDEXTENSION_VARIANT_TYPE_OBJECT"
 }
 
@@ -1093,7 +1099,7 @@ fun exportShape(type: String): ExportShape? = when {
     type.startsWith("List<") || type.startsWith("Map<") -> {
         val element = containerElementType(type)
         if (element !in scalarExportTypes && element != "StringName" && !narrowScalar(element) && !isObjectElement(element) &&
-            !isMathListElement(element)) null
+            !isMathListElement(element) && element !in emptyValueExports) null
         else ExportShape(
             "PROPERTY_HINT_TYPE_STRING",
             (if (type.startsWith("Map<")) "4:;" else "") + containerPrefix(element),
@@ -5920,6 +5926,8 @@ fun referenceConstructor(type: String, idText: String): String = when (type) {
 
 /** The element-value class for a container read, or the scalar value class for a scalar element. */
 fun elementValueClass(type: String): String = if (isObjectElement(type)) "ObjectValue" else when (type) {
+    "Callable" -> "CallableValue"
+    "GodotSignal" -> "SignalValue"
     "Long" -> "IntValue"
     "Double" -> "FloatValue"
     "Boolean" -> "BoolValue"
@@ -6063,6 +6071,31 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
         property.type in objectExportTypes -> listOf(
             "    val id = (value as? ObjectValue)?.instanceId ?: return false",
             "    $field = if (id == 0L) null else ${referenceConstructor(property.type, "id")}",
+            "    return true",
+        )
+        // P5-96 — Callable elements arrive as borrowed copies (`siSet` ends them after this write); the property retains
+        // each one and releases the retained elements it held before. Signal elements are plain values.
+        element == "Callable" && property.type.startsWith("List<") -> listOf(
+            "    val items = (value as? ArrayValue)?.items ?: return false",
+            "    val incoming = items.map { (it as? CallableValue)?.held ?: return false }",
+            "    $field = CallableBridge.exportAssignAll(incoming, state.instanceId, $field).getOrElse { return false }",
+            "    return true",
+        )
+        element == "Callable" -> listOf(
+            "    val entries = (value as? DictionaryValue)?.entries ?: return false",
+            "    val incoming = entries.mapValues { (_, item) -> (item as? CallableValue)?.held ?: return false }",
+            "    val kept = CallableBridge.exportAssignAll(incoming.values, state.instanceId, $field.values).getOrElse { return false }",
+            "    $field = incoming.keys.zip(kept).toMap()",
+            "    return true",
+        )
+        element == "GodotSignal" && property.type.startsWith("List<") -> listOf(
+            "    val items = (value as? ArrayValue)?.items ?: return false",
+            "    $field = items.map { (it as? SignalValue)?.value ?: return false }",
+            "    return true",
+        )
+        element == "GodotSignal" -> listOf(
+            "    val entries = (value as? DictionaryValue)?.entries ?: return false",
+            "    $field = entries.mapValues { (_, item) -> (item as? SignalValue)?.value ?: return false }",
             "    return true",
         )
         // P5-94 — script-class elements: the read already class-checked the engine base; each element must also carry

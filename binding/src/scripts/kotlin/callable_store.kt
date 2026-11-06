@@ -165,6 +165,23 @@ class CallableStore : GodotScript() {
         return "relayed " + what.name
     }
 
+    // P5-96 (matrix 1.13) — Callable and Signal containers as exports (`Array[Callable]`, `Dictionary[String, Signal]`…).
+    @Export var hooks: List<Callable> = listOf()
+    @Export var handlers: Map<String, Callable> = mapOf()
+    @Export var beacons: List<GodotSignal> = listOf()
+    @Export var cues: Map<String, GodotSignal> = mapOf()
+
+    fun kotlin_fire_hooks(value: Long): String =
+        "fired=" + hooks.count { it.call(value) } + " retained=" + hooks.all { it.isRetained }
+
+    fun kotlin_fire_handler(key: String, value: Long): String = "called=" + handlers[key]?.call(value)
+
+    fun kotlin_cue(key: String, value: Long): String {
+        val item = cues[key] ?: return "none"
+        item.emit(value)
+        return "cued " + item.name + " beacons=" + beacons.joinToString("+") { it.name }
+    }
+
     fun kotlin_export_state(): String = "trigger=" + (trigger != null) + " relay=" + (relay?.name ?: "null")
 
     fun kotlin_counts(): String {

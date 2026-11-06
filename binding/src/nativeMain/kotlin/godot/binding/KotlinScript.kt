@@ -1957,7 +1957,13 @@ private fun siSet(
     // appends to every reference-bearing `@Export var` — takes the new lease, installs the field and gives the
     // replaced lease back. So this channel needs no lease bookkeeping of its own, and a refusal costs nothing
     // because both refusals above happen *before* the assignment. [godot.binding.ExportedRefs] is the rule.
-    if (!property.write(instance.state, incoming)) {
+    val written = try {
+        property.write(instance.state, incoming)
+    } finally {
+        // P5-96 — the borrowed copies of a `List<Callable>` value's elements end here, kept or refused.
+        incoming.expireElementCopies()
+    }
+    if (!written) {
         KotlinScriptType.count("prop_set_fail")
         return 0.toUByte()
     }

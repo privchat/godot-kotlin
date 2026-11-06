@@ -447,6 +447,25 @@ internal object CallableBridge {
         return Result.success(next)
     }
 
+    /**
+     * P5-96 — [exportAssign] for a `List<Callable>`/`Map<String, Callable>` export: every incoming element (a borrowed
+     * copy) is retained for [ownerId], then the retained elements of [previous] are released. All or nothing — if one
+     * element cannot be kept, the ones kept so far are released and the field keeps its value.
+     */
+    fun exportAssignAll(incoming: Collection<godot.scripting.Callable>, ownerId: Long, previous: Collection<godot.scripting.Callable>): Result<List<godot.scripting.Callable>> {
+        val kept = ArrayList<godot.scripting.Callable>(incoming.size)
+        for (element in incoming) {
+            val id = if (element.isHandout) -1L else hold(element.incomingId, ownerId)
+            if (id < 0) {
+                kept.forEach { it.release() }
+                return Result.failure(IllegalStateException("Callable export element could not be kept for instance $ownerId"))
+            }
+            kept.add(godot.scripting.Callable.ofRetained(id))
+        }
+        previous.forEach { if (it.isRetained) it.release() }
+        return Result.success(kept)
+    }
+
     /** Gives back one retained copy. False when the id is unknown or already released. */
     fun releaseHeld(id: Long): Boolean {
         val entry = withBindingLock { detachIncoming(id) } ?: return false

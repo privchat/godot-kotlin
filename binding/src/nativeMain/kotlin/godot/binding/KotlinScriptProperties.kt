@@ -397,7 +397,34 @@ internal fun PropValue.toContainerElement(): CValue? = when (this) {
     is ObjectValue -> if (instanceId == 0L) CValue.Nil else CValue.Instance(instanceId)
     // Matrix 1.4 — a math element (`List<Vector2>` export) is written by its own property writer.
     is MathPropValue -> CValue.Prop(this)
+    // P5-96 — a Callable/Signal element (`List<Callable>` export) likewise.
+    is CallableValue, is SignalValue -> CValue.Prop(this)
     else -> null
+}
+
+/**
+ * P5-96 — the Callable elements of an incoming `List<Callable>`/`Map<String, Callable>` export value, each read as a
+ * borrowed copy ([CallableBridge.borrowCopy]); [expireElementCopies] ends those copies once `siSet` has run the
+ * write, which has retained the ones it keeps. A non-CALLABLE element refuses the value, and the copies already made
+ * are ended at once.
+ */
+private fun callableElementCopy(element: GDExtensionConstVariantPtr, copies: MutableList<Long>): CallableValue? {
+    if (variantTypeOf(element) != GDEXTENSION_VARIANT_TYPE_CALLABLE) return null
+    val id = CallableBridge.borrowCopy(element)
+    if (id < 0) return null
+    copies.add(id)
+    return CallableValue(godot.scripting.Callable.ofBorrow(id))
+}
+
+/** The borrowed element copies inside an incoming container value, ended after the write that read them. */
+internal fun PropValue.expireElementCopies() {
+    val values = when (this) {
+        is ArrayValue -> items
+        is DictionaryValue -> entries.values
+        else -> return
+    }
+    val ids = values.mapNotNull { (it as? CallableValue)?.held?.takeIf { held -> held.isBorrowed }?.incomingId }
+    if (ids.isNotEmpty()) CallableBridge.endCall(ids)
 }
 
 /**
@@ -445,6 +472,17 @@ private fun readArrayProperty(
     property: ScriptProperty,
 ): PropValue? {
     if (actual != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
+    // P5-96 — Callable/Signal elements: read from the live element Variants, which the CValue walk cannot carry.
+    if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_CALLABLE.toLong()) {
+        val copies = ArrayList<Long>()
+        val read = walkIndexedWith(slot) { element -> callableElementCopy(element, copies) }
+        if (read == null) CallableBridge.endCall(copies)
+        return read?.let { ArrayValue(it, property.elementBuiltin, "") }
+    }
+    if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_SIGNAL.toLong()) {
+        return walkIndexedWith(slot) { element -> SignalBridge.read(element)?.let { SignalValue(it) } }
+            ?.let { ArrayValue(it, property.elementBuiltin, "") }
+    }
     val items = memScoped { walkIndexed(this, slot) } ?: return null
     val values = when (property.elementBuiltin) {
         GDEXTENSION_VARIANT_TYPE_INT.toLong() -> ContainerRules.longs(items)?.map { IntValue(it) }
@@ -474,6 +512,16 @@ private fun readDictionaryProperty(
     property: ScriptProperty,
 ): PropValue? {
     if (actual != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+    if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_CALLABLE.toLong()) {
+        val copies = ArrayList<Long>()
+        val read = readDictionaryWith(slot) { element -> callableElementCopy(element, copies) }
+        if (read == null) CallableBridge.endCall(copies)
+        return read?.let { DictionaryValue(it, property.elementBuiltin, "") }
+    }
+    if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_SIGNAL.toLong()) {
+        return readDictionaryWith(slot) { element -> SignalBridge.read(element)?.let { SignalValue(it) } }
+            ?.let { DictionaryValue(it, property.elementBuiltin, "") }
+    }
     val pairs = readDictionary(slot) ?: return null
     val values = when (property.elementBuiltin) {
         GDEXTENSION_VARIANT_TYPE_INT.toLong() -> ContainerRules.longMap(pairs)?.mapValues { IntValue(it.value) }

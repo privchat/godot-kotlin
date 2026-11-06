@@ -345,6 +345,53 @@ func _ready() -> void:
 		"the Signal argument did not arrive as a Signal: %s %s" % [str(o_relay), str(o_got)])
 	print("CALLABLE_ELEMENTS=", o_fired, " ", o_kept, " ", o_mapped, " ", o_relay)
 
+	# P (P5-96, matrix 1.13): `List<Callable>` / `Map<String, Callable>` / `List<GodotSignal>` / `Map<String,
+	# GodotSignal>` exports — GDScript's `Array[Callable]`-style exports (`25:` / `26:`). The property retains each
+	# Callable element past the `set`, a reassignment releases the ones it replaced, a non-Callable element refuses the
+	# whole value with the field unchanged, and every borrowed element copy the read made ends with the `set`.
+	var p_before: String = _probe()
+	var p_meta := {"hooks": [TYPE_ARRAY, "25:"], "handlers": [TYPE_DICTIONARY, "4:;25:"], "beacons": [TYPE_ARRAY, "26:"],
+		"cues": [TYPE_DICTIONARY, "4:;26:"]}
+	var p_props := {}
+	for p in store.get_property_list():
+		if p_meta.has(p.name):
+			p_props[p.name] = p
+	for name in p_meta:
+		var info: Dictionary = p_props.get(name, {})
+		_check(info.get("type") == p_meta[name][0] and info.get("hint") == PROPERTY_HINT_TYPE_STRING
+			and info.get("hint_string") == p_meta[name][1], "P", "%s metadata %s" % [name, str(info)])
+	n_sink = 0
+	var p_fires := gd_fires
+	store.set("hooks", [gd_count, gd_sink])
+	var p_fired = store.call("kotlin_fire_hooks", 2)
+	_check(p_fired == "fired=2 retained=true" and n_sink == 2 and gd_fires == p_fires + 1, "P",
+		"the exported Callable list did not fire after its set: %s sink=%d" % [str(p_fired), n_sink])
+	var p_one: String = _probe()
+	_check(_value(p_one, "cb_held_live=") == _value(p_before, "cb_held_live=") + 2.0 and _value(p_one, "cb_elem_live=") == 0.0,
+		"P", "the set did not retain two elements and end its copies: %s" % p_one)
+	var hooks_back: Array = store.get("hooks")
+	_check(hooks_back == [gd_count, gd_sink] and hooks_back.get_typed_builtin() == TYPE_CALLABLE, "P", "hooks read back as %s" % str(hooks_back))
+	hooks_back = []
+	store.set("hooks", [gd_sink])
+	var p_two: String = _probe()
+	_check(_value(p_two, "cb_held_live=") == _value(p_before, "cb_held_live=") + 1.0, "P", "a reassignment did not release the replaced elements: %s" % p_two)
+	store.set("hooks", [gd_sink, 3])
+	_check(store.call("kotlin_fire_hooks", 1) == "fired=1 retained=true" and _value(_probe(), "cb_elem_live=") == 0.0, "P",
+		"a non-Callable element changed the list or left a copy: %s" % _probe())
+	store.set("handlers", {"a": gd_sink})
+	_check(store.call("kotlin_fire_handler", "a", 5) == "called=true" and n_sink == 8, "P", "the exported Callable map did not fire: sink=%d" % n_sink)
+	store.set("beacons", [Signal(self, "n_relay"), Signal(store, "tree_entered")])
+	store.set("cues", {"go": Signal(self, "n_relay")})
+	n_signal_got = -1
+	var p_cued = store.call("kotlin_cue", "go", 11)
+	_check(p_cued == "cued n_relay beacons=n_relay+tree_entered" and n_signal_got == 11, "P", "the exported Signal containers answered %s got=%d" % [str(p_cued), n_signal_got])
+	_check(store.get("beacons") == [Signal(self, "n_relay"), Signal(store, "tree_entered")] and store.get("cues") == {"go": Signal(self, "n_relay")},
+		"P", "the Signal containers read back as %s / %s" % [str(store.get("beacons")), str(store.get("cues"))])
+	store.set("hooks", [])
+	store.set("handlers", {})
+	_check(_value(_probe(), "cb_held_live=") == _value(p_before, "cb_held_live="), "P", "clearing did not release the retained elements: %s" % _probe())
+	print("CALLABLE_EXPORT_CONTAINERS=", p_fired, " ", p_cued)
+
 	# L: every local reference goes, then the nodes, then the ledger closes. GDScript holding a Callable keeps the
 	# engine's own reference on it, so `conn_engine_freed` only balances once these variables are gone.
 	store.call("kotlin_release_made")
