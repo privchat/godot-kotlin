@@ -338,3 +338,10 @@
 - 2026-11-06：**P5-128 再生成 77 个常用游戏类**（212 类/4250 方法；`api_probe` X6）（矩阵 1.2/1.3）。
 - 2026-11-06：**P5-129 `_integrate_forces`/`_input_event` 经物理侧引擎调用方实测，修复参数名 `state`/`self`/`frame` 与生成入口冲突的缺陷**（矩阵 1.15）。
 - 2026-11-06：**P5-130 编辑器 Debugger 面板 Step Over 逐行**（矩阵 5.2）。
+- 2026-11-06：P5-131 README 局限与 TODO 日志；P5-132 regression-1l 状态串命名；**P5-133 导出 .app 在鼠标探针期间忽略真实指针**（矩阵 7.1）；P5-134/P5-135 整批复验与干净副本 CI、发布包记录。
+- 2026-11-06：**P5-136 锁定 dump 全部核心类成批生成**（974 类，清单 `docs/API_SURFACE.md`）；**P5-137 Array/Dictionary/typedarray 参数**（`api_probe` X8）（矩阵 1.2/1.3）。
+- 2026-11-06：**P5-138 外部编辑器打开 .kt 不再触发系统弹窗**（未配置时非模态提示；测试经隔离记录器；`verify-editor-opener`）（矩阵 3.11）。
+- 2026-11-06：**P5-139 再经引擎调用方实测 9 个虚方法**（3D 物理/拾取、Kotlin Texture2D）（矩阵 1.15）；**P5-140 无初值局部于首次赋值后列出**（矩阵 5.4）。
+- 2026-11-07：**P5-142 真实 C# 对照**（官方 .NET 编辑器＋SDK 10.0.403，`parity/csharp_reference.py`）；**P5-143 双精度 ABI 拒绝实跑**（SCons 自建 `cafc17a19` 双/单精度编辑器，`parity/abi_precision.py`；6.10 完整）。
+- 2026-11-07：**P5-144 容器属性**（X9）；**P5-145 RefCounted 属性 setter 可空清除**（X10）（矩阵 1.2/1.3）；**P5-146 Object/BaseButton/Range 虚方法与实例回调转发**（矩阵 1.15）；**P5-147 跨行无花括号体为断点/单步位**（矩阵 5.1/5.2）；**P5-148 if/else 各分支赋值的局部**（矩阵 5.4）；P5-149 整批复验。
+- 2026-11-07：**P5-150 RefCounted 元素类型化数组按 owner 显式规则生成**（owned 列表读全有或全无、资源提示 accessor 类型化；清单 `logs/development/refcounted-array-signatures.json`；X11）（矩阵 1.2/1.3）；**P5-151 `_validate_property` 经受控可写 PropertyInfo 桥**（矩阵 1.15）；**P5-152 带 else 的 when 各分支赋值的局部**（矩阵 5.4）。

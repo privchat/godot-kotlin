@@ -459,7 +459,10 @@ B5 语义源码分析（a/b/c 三批）**已全部完成** → B6 发布：macOS
 
 ## 外部阻塞
 
-- C# 对照：缺 dotnet SDK + Godot 4.8-beta2 .NET 编辑器下载（`brew` 可用；cask 安装需要 sudo，故走官方 tarball 路线）。不阻塞其他批次。
+- ~~C# 对照：缺 dotnet SDK + Godot 4.8-beta2 .NET 编辑器下载。~~ **已解除（P5-142，2026-11-07）**：用户安装 .NET SDK 10.0.403；官方 .NET 编辑器 zip 摘要与发布一致；`parity/csharp_reference.py` 四个共享驱动 C#/Kotlin 逐行相同（只覆盖这四个驱动）。
+- ~~6.10 双精度：缺 SCons。~~ **已解除（P5-143，2026-11-07）**：SCons 4.11.1 自建 `cafc17a19` 双/单精度编辑器，`parity/abi_precision.py`。
+- macOS 系统级输入/截屏/辅助功能：三项权限均未授予（只查询未更改），GUI 验收为 Godot 内部事件注入。
+- 远端 CI：未推送，未运行。
 - iOS 真机：`devicectl list devices` 无已配对设备；需用户提供设备与签名。
 - ~~Android：`.so` 已链接，APK 运行验收需 SDK/模拟器（可在授权范围内准备）。~~ **已解除（B6e/#57，2026-11-04）**：`tools/android-sdk`（API 36 + build-tools 36.1.0 + `google_apis` arm64-v8a 镜像）与 AVD `kotlin-arm64` 已在本机装好并跑过 22 场设备会话。**仍阻塞的移动端行**：Android **真机**（GPU/其他 ABI/厂商 ROM）与正式签名/AAB（需设备与发布方身份）；Android 崩溃符号化在 release 变体只能到函数名（`.so` 无 build-id、无 DWARF，需要另行留存符号）；iOS 的 release 模板与真机。这些只阻塞对应矩阵行，不阻塞 B7。
 
