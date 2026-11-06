@@ -8,7 +8,7 @@
 - 交接基线 `a1dfe4a`，工作树含被取消会话留下的 StringName/边界未提交改动 ⇒ 本会话按任务书**保留并完成**，未清空、未重复实现。
 - 该批遗留两处编译断裂已修：`SignalArgs.object(i)` 撞 Kotlin 硬关键字 ⇒ 改名 `engineObject(i)`（含 `boundary_store.kt` 调用点），并补 `import godot.binding.unwrapGodotObject`。
 - 实测 `python3 dev.py check`：**48 场全绿**，部署哈希 `eabd11ccdd7eb0a8`（新增第 48 场 `boundary_probe`）。iOS `python3 ios_simulator.py probes`：**5 场完整运行通过**（新增 `boundary_probe`；`simulator_acceptance.gd` 原来写死四场白名单，改为按 `*_probe` 后缀 + `ResourceLoader.exists()` 分发）。三个非 macOS 目标编译通过。
-- 本机无 `dotnet`；`tools/Godot.app` 是 GDScript 版编辑器 ⇒ C# 对照环境未就绪（矩阵 C#-1）。
+- ~~本机无 `dotnet`；C# 对照环境未就绪（矩阵 C#-1）。~~ **已更新@2026-11-07**：.NET SDK 10.0.403 已安装，`tools/godot-mono` 的官方 .NET 编辑器经摘要与签名核对，C# 对照自 P5-142 起实跑（`parity/csharp_reference.py`）；`tools/Godot.app` 仍是 GDScript 版编辑器（Kotlin 产品的基线）。
 
 ## 当前批次
 

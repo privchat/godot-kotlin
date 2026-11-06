@@ -21,7 +21,7 @@
 
 - godot-kotlin 当前只支持 macOS（ARM64 为主；现有工具链能做的 x86_64/universal 可一并做）。验收判据仅对 macOS 保持不变，不放宽。
 - iOS（模拟器/真机）、Android（含 Release 复验、移动端触摸激活 Button）、Linux/Windows 导出与运行：标“不在当前范围（用户决定 macOS only，2026-11-05）”。历史实测与已完成提交的结果原样保留，不删除；这些平台的流水线脚本（`ios_simulator.py`、`android_emulator.py`、`dev.py export-{linux,windows}*`）留在仓库里但不进验收，也不再要求复跑。
-- CI 与版本化本地发布包只针对 macOS。C# .NET 安装仍等用户决定。
+- CI 与版本化本地发布包只针对 macOS。C# 对照：.NET SDK 10.0.403 已由用户安装，P5-142 起实跑（四个共享驱动）。
 
 ## 基线与执行规则
 
@@ -136,8 +136,8 @@
 ## P5：调试、C#对照与最终交付
 
 - [x] 用户源码断点、单步、调用栈、参数/局部变量、对象字段查看、异常定位，接入Godot调试器或可复现IDE路径。**P5-1 已闭合@2026-11-05（可复现 IDE 路径＝LLDB）**：`dev.py verify-ide-debug`（进 `check`）在运行中的 Godot 里断点/单步/参数与局部/对象字段/调用栈/抛出点全部实测；`.vscode/launch.json` 为 CodeLLDB 入口（GUI 未实测）；Godot 自带调试面板路径仍需引擎侧改动，未做。K/N DWARF限制不能变成删除产品要求；可通过语言调试接口/生成的字段描述实现，注明实现成本。
-- [ ] 安装同版本.NET Godot与.NET SDK，逐项跑矩阵C#参考工作流并记录限制；其安装不阻塞独立开发。C#现状与本项目产品要求分列。 **[外部前置缺失]** .NET 安装须用户明确决定，未安装。
-  - **阻塞（需用户决定）@2026-11-05**：已下载并核对官方 `Godot_v4.8-beta2_mono_macos.arm64.zip`（SHA-512 与发布的 SHA512-SUMS 一致，存 `tools/godot-mono/`，未解压）；执行官方 `dotnet-install.sh` 安装 .NET SDK 到 `tools/dotnet` 被本会话权限分类器以“执行外部下载代码”拒绝，后续运行 .NET 编辑器同属此类，故停在此处。
+- [x] 安装同版本.NET Godot与.NET SDK，逐项跑矩阵C#参考工作流并记录限制；其安装不阻塞独立开发。C#现状与本项目产品要求分列。 **[已解除@2026-11-07，P5-142]** 用户已安装 .NET SDK 10.0.403；官方 .NET 编辑器 zip 的 SHA-256 与发布一致、签名验证通过；`parity/csharp_reference.py` 用真实 SDK 构建运行独立 C# 工程，lifecycle/physics_virtuals/query/game 四个共享驱动 C# 与 Kotlin 逐行相同（`logs/development/csharp-reference.json`）。覆盖范围仅这四个驱动，其余矩阵行 C# 列仍为 [C#文档]。
+  - （历史）**阻塞（需用户决定）@2026-11-05**：已下载并核对官方 `Godot_v4.8-beta2_mono_macos.arm64.zip`（SHA-512 与发布的 SHA512-SUMS 一致，存 `tools/godot-mono/`，未解压）；执行官方 `dotnet-install.sh` 安装 .NET SDK 到 `tools/dotnet` 被本会话权限分类器以“执行外部下载代码”拒绝，后续运行 .NET 编辑器同属此类，故停在此处。
 - [ ] 独立小型示例游戏覆盖输入、运动、碰撞、动画、音频、UI、资源保存与切场景，桌面/移动实际运行；不把探针项目等同于教程式成品。 **[2026-11-06 余项]** `examples/kotlin-dodge`（输入、运动、碰撞、动画、音频、UI、存档、切场景）桌面实跑（`demo.py check`，含窗口）；移动端范围外。
   - [x] **P5-3 桌面部分已闭合@2026-11-05**：`examples/kotlin-dodge` 独立工程，`demo.py check` 编辑器内与 macOS 产物内自动游玩全过；绑定构建可指向任意工程（`-Pgodot.project/scripts/buildDir`）；首次导入退出崩溃已符号化归因为引擎缺陷并在导入步骤显式处理。
   - [—] 不在当前范围（用户决定 macOS only，2026-11-05）：示例在 iOS 模拟器与 Android 上运行。
@@ -148,8 +148,8 @@
 
 - 1.2/1.3：未生成 95 类（编辑器 API 84 等）；RefCounted 属性、RefCounted 元素数组属性与 `Object` 类型属性的属性语法（经 owner 访问器可达）；（P5-158 已在真实窗口实测 6 个原生菜单 Callable 读取；用户真实点菜单项触发回调的路径未覆盖）。
 - 1.15：其余 ClassDB 虚方法逐个实测（同一通用分派）。
-- 5.1/5.2/5.4：复合语句作无花括号体、when 条件行、续行不是断点位；委托局部（读取改变语义）、部分分支或无 else 的 when 赋值的局部、未引用的隐式 `it` 不列；内置脚本编辑器断点槽。
-- 保持：已证引擎限制 2.5/4.6/5.7、非空契约 3.4、OS 权限 7.1、远端 CI 8.5。
+- 5.1/5.2/5.4：`if`/`when`/`try`/`do` 作无花括号体、when 条件行、续行不是断点位（`for`/`while` 已于 P5-161 支持）；委托局部（读取改变语义）、部分分支或无 else 的 when 赋值的局部、未引用的隐式 `it` 不列；内置脚本编辑器断点槽。
+- 保持：已证引擎限制 2.5/4.6/5.7 与 Release 模板 `call` 参数不足不检查（P5-156）、非空契约 3.4、OS 权限 7.1、远端 CI 8.5。
 
 ## 每轮结束的交接格式
 
