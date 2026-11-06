@@ -253,6 +253,10 @@ val engineTypes = mapOf(
     // directions cross as a CALLABLE Variant and neither is Inspector-visible, so `propValueClass` is null. See
     // `godot.scripting.Callable`.
     "Callable" to EngineType("GDEXTENSION_VARIANT_TYPE_CALLABLE", null, "callableArg", "returnCallable", false),
+    // Matrix 1.13 — Godot's `Signal` value (object + name); `@Signal` keeps the declaration spelling, so the value
+    // type is `GodotSignal`. A plain value with no lifetime, so no borrow rule; not exportable (GDScript refuses a
+    // Signal export as well).
+    "GodotSignal" to EngineType("GDEXTENSION_VARIANT_TYPE_SIGNAL", null, "signalArg", "returnSignal", false),
     // The container boundary. A parameter is a **snapshot** walked out of the caller's Variant
     // (`variant_get_indexed`/`variant_get_keyed` — the array itself is never retained, so a later mutation by
     // GDScript is invisible); a return value is built here and handed over by `variant_duplicate`. The element

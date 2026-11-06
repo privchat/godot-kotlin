@@ -745,6 +745,15 @@ internal class ScriptCallFrame(
      * meaningful while the engine's `call_func` has the argument array alive, and [endCall] ends it. A script that
      * keeps the wrapper and calls it later gets a refused call, never a read of the caller's stack.
      */
+    /** Matrix 1.13 — a declared `GodotSignal` parameter: a SIGNAL Variant only (no conversion from anything else). */
+    fun signalArg(index: Int): godot.scripting.GodotSignal? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val value = arguments[index.toLong()] ?: return null
+        KotlinScriptType.count("arg_reads")
+        return SignalBridge.read(value)
+    }
+
     fun callableArg(index: Int): Callable? {
         val arguments = args ?: return null
         if (index < 0 || index.toLong() >= argumentCount) return null
@@ -1077,6 +1086,14 @@ internal class ScriptCallFrame(
      * A wrapper whose registration is already gone answers NIL, like a dead object wrapper does: the callable was
      * freed with its script instance, and `null` is the value that says so.
      */
+    /** Matrix 1.13 — a declared `GodotSignal` return: a SIGNAL Variant naming the same object and signal. */
+    fun returnSignal(value: godot.scripting.GodotSignal) {
+        if (SignalBridge.write(rReturn, value)) ok(rError) else {
+            variantWriteNil(rReturn)
+            rError?.pointed?.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+        }
+    }
+
     fun returnCallable(value: Callable?) {
         if (value == null) {
             variantWriteNil(rReturn)

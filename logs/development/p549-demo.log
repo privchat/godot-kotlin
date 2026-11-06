@@ -1,0 +1,4 @@
+demo build: 7 Kotlin files, library 9eb5fe197c0763bd
+demo play: DEMO_GAME script=GameRoot score=11 spawned=1 over=false / DEMO_OVER Score 12  Best 12
+demo product: DEMO_BEGIN godot=4.8-beta2 (official) / DEMO_GAME script=GameRoot score=11 spawned=1 over=false / DEMO_OVER Score 12  Best 12 / DEMO_HITS 3 / DEMO_RESULT failures=0
+demo window: first frame 583 ms after engine start, title captured (7103 B), whole windowed run 0.94s

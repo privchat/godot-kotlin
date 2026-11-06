@@ -11,6 +11,7 @@ import godot.api.PackedScene
 import godot.api.Script
 import godot.api.Texture2D
 import godot.scripting.Export
+import godot.scripting.GodotSignal
 import godot.scripting.Node
 import godot.scripting.Node2D
 import godot.scripting.Signal
@@ -179,6 +180,21 @@ class Loadout : Node2D() {
     fun kotlin_maybe_bytes(xs: List<Byte>?): Int = xs?.size ?: -1
 
     fun kotlin_maybe_float(x: Float? = null): String = x?.toString() ?: "none"
+
+    // Matrix 1.13 — Godot's `Signal` as a value: read, built, emitted and connected from Kotlin.
+    var heardPings = 0L
+
+    fun kotlin_signal_info(s: GodotSignal): String = "${s.name}@${s.owner?.className ?: "none"} null=${s.isNull}"
+
+    fun kotlin_signal_of(target: Node): GodotSignal = GodotSignal.of(target, "renamed")
+
+    fun kotlin_signal_emit(s: GodotSignal, value: Long) {
+        s.emit(value)
+    }
+
+    fun kotlin_signal_listen(s: GodotSignal): Long = s.connect(this) { args -> heardPings += args.long(0) }
+
+    fun kotlin_heard(): Long = heardPings
 
     fun kotlin_moods(): String =
         moods.joinToString(",") { it.text } + "|" + nicknames.entries.sortedBy { it.key }.joinToString(",") { it.key + "=" + it.value.text }

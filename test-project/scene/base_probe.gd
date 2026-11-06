@@ -523,6 +523,26 @@ func _group_script_enums() -> void:
 	for entry in loadout.get_method_list():
 		if entry["name"] == "kotlin_maybe_int":
 			_check(entry["args"][0]["type"] == TYPE_NIL and entry["return"]["type"] == TYPE_NIL, "H", "kotlin_maybe_int metadata %s" % str(entry))
+	# Matrix 1.13 — a Signal value both ways: read in Kotlin, built in Kotlin, emitted and connected through it.
+	var pinger := Node.new()
+	pinger.add_user_signal("probe_ping", [{"name": "value", "type": TYPE_INT}])
+	add_child(pinger)
+	var ping := Signal(pinger, "probe_ping")
+	_check(loadout.call("kotlin_signal_info", ping) == "probe_ping@Node null=false", "H", "kotlin_signal_info answered %s" % loadout.call("kotlin_signal_info", ping))
+	_check(loadout.call("kotlin_signal_info", Signal()) == "@none null=true", "H", "an empty Signal read as %s" % loadout.call("kotlin_signal_info", Signal()))
+	var built = loadout.call("kotlin_signal_of", pinger)
+	_check(built is Signal and built.get_name() == &"renamed" and built.get_object() == pinger, "H", "kotlin_signal_of answered %s" % str(built))
+	var pinged := []
+	ping.connect(func(value): pinged.append(value))
+	loadout.call("kotlin_signal_emit", ping, 7)
+	_check(pinged == [7], "H", "the Kotlin emission through the Signal value arrived as %s" % str(pinged))
+	var connection = loadout.call("kotlin_signal_listen", ping)
+	pinger.emit_signal("probe_ping", 5)
+	_check(connection is int and connection > 0 and loadout.call("kotlin_heard") == 5, "H",
+		"kotlin_signal_listen answered %s and Kotlin heard %s" % [str(connection), str(loadout.call("kotlin_heard"))])
+	var signal_refused = loadout.callv("kotlin_signal_info", [Callable()])
+	_check(signal_refused == null, "H", "a Callable reached a GodotSignal parameter: %s" % str(signal_refused))
+	pinger.queue_free()
 	# P5-32 — nullable signal arguments: the published types, and both a full and an all-null emission.
 	var heard := []
 	loadout.connect("found", func(target, count): heard.append([target, count]))
