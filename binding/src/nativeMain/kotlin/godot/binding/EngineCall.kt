@@ -336,8 +336,19 @@ internal object EngineCall {
      * Variant's reference dies with this call and there is no owner here to hand a new one to (the typed members
      * that answer a RefCounted take an `owner` for exactly that reason).
      */
-    fun variant(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Any? =
-        variantValue(ContainerNesting.allowing { call(id, type, name, hash, declaredArgs, *args) }) { site(type, name) }
+    fun variant(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Any? {
+        // P5-156 — read *while the engine's returned Variant is alive*: the RefCounted refusal below
+        // ([variantValue]'s object rule) has to see the object the answer holds. Read after the slot was destroyed, an
+        // object whose only reference was that answer was already gone, the class test failed, and the call quietly
+        // handed back a wrapper of a dead id instead of the named refusal.
+        var value: Any? = null
+        ContainerNesting.allowing {
+            NodeAccess.callGenerated(id, type, name, hash, declaredArgs, args.toList()) { answer ->
+                value = variantValue(answer) { site(type, name) }
+            }
+        }
+        return value
+    }
 
     /** P5-26 — a `Dictionary` answer as a Kotlin map (keys and values through the Variant path). */
     fun dictionary(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Map<Any?, Any?> =

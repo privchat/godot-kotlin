@@ -870,7 +870,7 @@ val refCountingMethods = setOf("reference", "unreference", "init_ref", "dispose"
 
 /** Whether a *method*'s whole signature crosses the boundary, answering the reason it does not. */
 fun methodShapeBlocker(api: Map<String, ApiClass>, method: ApiMethod): String? {
-    if (method.isVararg) return "vararg"
+    // P5-156 — a vararg bind is generated with its fixed parameters plus `vararg args: Any?`; see [generatedMethod].
     if (method.isVirtual) return "virtual (an override, not a call)"
     if (method.isEditor) return "editor-only"
     if (method.deprecated.isNotEmpty()) return "deprecated"
@@ -1141,8 +1141,16 @@ fun generatedMethod(
         parameters.add(if (literal != null) "$name: $kotlinType = $literal" else "$name: $kotlinType")
         writers.add(sArgFor(argument.type, name, clearable || argument.default == "null"))
     }
+    // P5-156 — a vararg bind's extra arguments are Kotlin values written through the Variant path (the same writer a
+    // `Variant` parameter uses); the declared count is emitted as `-(fixed + 1)`, which [godot.binding.NodeAccess]'s
+    // arity guard reads as "at least `fixed`" for exactly these binds.
+    if (method.isVararg) {
+        parameters.add("vararg args: Any?")
+        writers.add("*args.map { godot.binding.variantSArg(it) }.toTypedArray()")
+    }
     return GenMethod(
-        receiver, declaring, method.name, method.hash, method.arguments.size, kotlinName, parameters, writers,
+        receiver, declaring, method.name, method.hash,
+        if (method.isVararg) -(method.arguments.size + 1) else method.arguments.size, kotlinName, parameters, writers,
         method.returnType, ownedReturn, method.isStatic,
     )
 }

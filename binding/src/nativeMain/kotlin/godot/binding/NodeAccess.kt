@@ -495,7 +495,9 @@ internal object NodeAccess {
         // release template an under-arity call indexes the bind's empty default-argument vector at -1 (:201) and
         // traps instead of answering. It runs before anything is carved, so a refusal here costs no slot at all —
         // `desktop:api_probe` M6 pins both `ret=0/0` and one `api_call_arity_refused`.
-        if (values.size != declaredArgs) {
+        // P5-156 — a vararg bind's count arrives as `-(fixed + 1)`: at least `fixed` arguments, any number after.
+        val arityOk = if (declaredArgs >= 0) values.size == declaredArgs else values.size >= -declaredArgs - 1
+        if (!arityOk) {
             KotlinScriptType.count("api_call_arity_refused")
             error(
                 "Godot method $type.$name declares $declaredArgs argument(s) but this call site passed " +

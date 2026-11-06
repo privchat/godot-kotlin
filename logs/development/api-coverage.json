@@ -4,7 +4,7 @@
   "handWrittenHashesChecked": 42,
   "manifest": {
     "input": "44824545613919ba68bea037f5e3a7b8edf7784014502ea5da2d4608839fd12d",
-    "generated": "162725e6a8b0d6ad8f65b0ee3aeb0cd8d91ad9c17117aec619093331bfb66166",
+    "generated": "3187f72f6f615fee63acce628f6f13187b534ff13dd698defd374af0b5d269c2",
     "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
   },
   "classes": [
@@ -13,18 +13,18 @@
       "wrapper": "GodotObject",
       "wrapperKind": "extension",
       "inherits": null,
-      "methods": { "total": 49, "generated": 43, "coveredByProperty": 0, "skipped": { "reserved Kotlin name": 3, "vararg": 3 } },
+      "methods": { "total": 49, "generated": 45, "coveredByProperty": 0, "skipped": { "already on the hand-written wrapper": 1, "reserved Kotlin name": 3 } },
       "properties": { "total": 0, "generated": 0, "skipped": {} },
       "members": [
         { "kind": "method", "name": "add_user_signal", "status": "generated", "signature": "method Object.add_user_signal(String signal, Array arguments = []): void #85656714", "reason": null, "kotlin": "fun GodotObject.addUserSignal(signal: String, arguments: List<Any?> = emptyList())" },
-        { "kind": "method", "name": "call", "status": "skipped", "signature": "method Object.call(StringName method): Variant #3400424181 [vararg]", "reason": "vararg", "kotlin": null },
-        { "kind": "method", "name": "call_deferred", "status": "skipped", "signature": "method Object.call_deferred(StringName method): Variant #3400424181 [vararg]", "reason": "vararg", "kotlin": null },
+        { "kind": "method", "name": "call", "status": "generated", "signature": "method Object.call(StringName method): Variant #3400424181 [vararg]", "reason": null, "kotlin": "fun GodotObject.call(method: StringName, vararg args: Any?): Any?" },
+        { "kind": "method", "name": "call_deferred", "status": "generated", "signature": "method Object.call_deferred(StringName method): Variant #3400424181 [vararg]", "reason": null, "kotlin": "fun GodotObject.callDeferred(method: StringName, vararg args: Any?): Any?" },
         { "kind": "method", "name": "callv", "status": "generated", "signature": "method Object.callv(StringName method, Array arg_array): Variant #1260104456", "reason": null, "kotlin": "fun GodotObject.callv(method: StringName, argArray: List<Any?>): Any?" },
         { "kind": "method", "name": "can_translate_messages", "status": "generated", "signature": "method Object.can_translate_messages(): bool #36873697 [const]", "reason": null, "kotlin": "fun GodotObject.canTranslateMessages(): Boolean" },
         { "kind": "method", "name": "cancel_free", "status": "generated", "signature": "method Object.cancel_free(): void #3218959716", "reason": null, "kotlin": "fun GodotObject.cancelFree()" },
         { "kind": "method", "name": "connect", "status": "generated", "signature": "method Object.connect(StringName signal, Callable callable, int flags = 0): enum::Error #1518946055", "reason": null, "kotlin": "fun GodotObject.connect(signal: StringName, callable: godot.scripting.Callable, flags: Long = 0L): GodotError" },
         { "kind": "method", "name": "disconnect", "status": "generated", "signature": "method Object.disconnect(StringName signal, Callable callable): void #1874754934", "reason": null, "kotlin": "fun GodotObject.disconnect(signal: StringName, callable: godot.scripting.Callable)" },
-        { "kind": "method", "name": "emit_signal", "status": "skipped", "signature": "method Object.emit_signal(StringName signal): enum::Error #4047867050 [vararg]", "reason": "vararg", "kotlin": null },
+        { "kind": "method", "name": "emit_signal", "status": "skipped", "signature": "method Object.emit_signal(StringName signal): enum::Error #4047867050 [vararg]", "reason": "already on the hand-written wrapper", "kotlin": null },
         { "kind": "method", "name": "get", "status": "skipped", "signature": "method Object.get(StringName property): Variant #2760726917 [const]", "reason": "reserved Kotlin name", "kotlin": null },
         { "kind": "method", "name": "get_class", "status": "generated", "signature": "method Object.get_class(): String #201670096 [const]", "reason": null, "kotlin": "fun GodotObject.getClass(): String" },
         { "kind": "method", "name": "get_incoming_connections", "status": "generated", "signature": "method Object.get_incoming_connections(): typedarray::Dictionary #3995934104 [const]", "reason": null, "kotlin": "fun GodotObject.getIncomingConnections(): List<Any?>" },
@@ -126,7 +126,7 @@
       "wrapper": "Node",
       "wrapperKind": "extension",
       "inherits": "Object",
-      "methods": { "total": 133, "generated": 82, "coveredByProperty": 24, "skipped": { "already on the hand-written wrapper": 9, "static on a hand-written wrapper": 2, "vararg": 4, "virtual (an override, not a call)": 12 } },
+      "methods": { "total": 133, "generated": 86, "coveredByProperty": 24, "skipped": { "already on the hand-written wrapper": 9, "static on a hand-written wrapper": 2, "virtual (an override, not a call)": 12 } },
       "properties": { "total": 14, "generated": 12, "skipped": { "already on the hand-written wrapper": 1, "type MultiplayerAPI is reference counted: the Variant path keeps no reference": 1 } },
       "members": [
         { "kind": "property", "name": "auto_translate_mode", "status": "generated", "signature": "property Node.auto_translate_mode: int get=get_auto_translate_mode set=set_auto_translate_mode", "reason": null, "kotlin": "var Node.autoTranslateMode: NodeAutoTranslateMode" },
@@ -160,8 +160,8 @@
         { "kind": "method", "name": "add_to_group", "status": "generated", "signature": "method Node.add_to_group(StringName group, bool persistent = false): void #3683006648", "reason": null, "kotlin": "fun Node.addToGroup(group: StringName, persistent: Boolean = false)" },
         { "kind": "method", "name": "atr", "status": "generated", "signature": "method Node.atr(String message, StringName context = \"\"): String #3344478075 [const]", "reason": null, "kotlin": "fun Node.atr(message: String, context: StringName = StringName(\"\")): String" },
         { "kind": "method", "name": "atr_n", "status": "generated", "signature": "method Node.atr_n(String message, StringName plural_message, int n, StringName context = \"\"): String #259354841 [const]", "reason": null, "kotlin": "fun Node.atrN(message: String, pluralMessage: StringName, n: Long, context: StringName = StringName(\"\")): String" },
-        { "kind": "method", "name": "call_deferred_thread_group", "status": "skipped", "signature": "method Node.call_deferred_thread_group(StringName method): Variant #3400424181 [vararg]", "reason": "vararg", "kotlin": null },
-        { "kind": "method", "name": "call_thread_safe", "status": "skipped", "signature": "method Node.call_thread_safe(StringName method): Variant #3400424181 [vararg]", "reason": "vararg", "kotlin": null },
+        { "kind": "method", "name": "call_deferred_thread_group", "status": "generated", "signature": "method Node.call_deferred_thread_group(StringName method): Variant #3400424181 [vararg]", "reason": null, "kotlin": "fun Node.callDeferredThreadGroup(method: StringName, vararg args: Any?): Any?" },
+        { "kind": "method", "name": "call_thread_safe", "status": "generated", "signature": "method Node.call_thread_safe(StringName method): Variant #3400424181 [vararg]", "reason": null, "kotlin": "fun Node.callThreadSafe(method: StringName, vararg args: Any?): Any?" },
         { "kind": "method", "name": "can_auto_translate", "status": "generated", "signature": "method Node.can_auto_translate(): bool #36873697 [const]", "reason": null, "kotlin": "fun Node.canAutoTranslate(): Boolean" },
         { "kind": "method", "name": "can_process", "status": "generated", "signature": "method Node.can_process(): bool #36873697 [const]", "reason": null, "kotlin": "fun Node.canProcess(): Boolean" },
         { "kind": "method", "name": "create_tween", "status": "generated", "signature": "method Node.create_tween(): Tween #3426978995", "reason": null, "kotlin": "fun Node.createTween(owner: godot.scripting.GodotScript): Tween?" },
@@ -244,9 +244,9 @@
         { "kind": "method", "name": "replace_by", "status": "generated", "signature": "method Node.replace_by(Node node, bool keep_groups = false, bool keep_owned_children = true): void #4170434404", "reason": null, "kotlin": "fun Node.replaceBy(node: Node, keepGroups: Boolean = false, keepOwnedChildren: Boolean = true)" },
         { "kind": "method", "name": "request_ready", "status": "generated", "signature": "method Node.request_ready(): void #3218959716", "reason": null, "kotlin": "fun Node.requestReady()" },
         { "kind": "method", "name": "reset_physics_interpolation", "status": "generated", "signature": "method Node.reset_physics_interpolation(): void #3218959716", "reason": null, "kotlin": "fun Node.resetPhysicsInterpolation()" },
-        { "kind": "method", "name": "rpc", "status": "skipped", "signature": "method Node.rpc(StringName method): enum::Error #4047867050 [vararg]", "reason": "vararg", "kotlin": null },
+        { "kind": "method", "name": "rpc", "status": "generated", "signature": "method Node.rpc(StringName method): enum::Error #4047867050 [vararg]", "reason": null, "kotlin": "fun Node.rpc(method: StringName, vararg args: Any?): GodotError" },
         { "kind": "method", "name": "rpc_config", "status": "generated", "signature": "method Node.rpc_config(StringName method, Variant config): void #3776071444", "reason": null, "kotlin": "fun Node.rpcConfig(method: StringName, config: Any?)" },
-        { "kind": "method", "name": "rpc_id", "status": "skipped", "signature": "method Node.rpc_id(int peer_id, StringName method): enum::Error #361499283 [vararg]", "reason": "vararg", "kotlin": null },
+        { "kind": "method", "name": "rpc_id", "status": "generated", "signature": "method Node.rpc_id(int peer_id, StringName method): enum::Error #361499283 [vararg]", "reason": null, "kotlin": "fun Node.rpcId(peerId: Long, method: StringName, vararg args: Any?): GodotError" },
         { "kind": "method", "name": "set_auto_translate_mode", "status": "coveredByProperty", "signature": "method Node.set_auto_translate_mode(enum::Node.AutoTranslateMode mode): void #776149714", "reason": "accessor of the generated property `auto_translate_mode`", "kotlin": null },
         { "kind": "method", "name": "set_deferred_thread_group", "status": "generated", "signature": "method Node.set_deferred_thread_group(StringName property, Variant value): void #3776071444", "reason": null, "kotlin": "fun Node.setDeferredThreadGroup(property: StringName, value: Any?)" },
         { "kind": "method", "name": "set_display_folded", "status": "generated", "signature": "method Node.set_display_folded(bool fold): void #2586408642", "reason": null, "kotlin": "fun Node.setDisplayFolded(fold: Boolean)" },
@@ -2166,7 +2166,7 @@
       "wrapper": "SceneTree",
       "wrapperKind": "class",
       "inherits": "MainLoop",
-      "methods": { "total": 47, "generated": 25, "coveredByProperty": 20, "skipped": { "vararg": 2 } },
+      "methods": { "total": 47, "generated": 27, "coveredByProperty": 20, "skipped": {} },
       "properties": { "total": 11, "generated": 10, "skipped": { "getter get_root returns Window": 1 } },
       "members": [
         { "kind": "property", "name": "auto_accept_quit", "status": "generated", "signature": "property SceneTree.auto_accept_quit: bool get=is_auto_accept_quit set=set_auto_accept_quit", "reason": null, "kotlin": "var SceneTree.autoAcceptQuit: Boolean" },
@@ -2180,8 +2180,8 @@
         { "kind": "property", "name": "physics_interpolation", "status": "generated", "signature": "property SceneTree.physics_interpolation: bool get=is_physics_interpolation_enabled set=set_physics_interpolation_enabled", "reason": null, "kotlin": "var SceneTree.physicsInterpolation: Boolean" },
         { "kind": "property", "name": "quit_on_go_back", "status": "generated", "signature": "property SceneTree.quit_on_go_back: bool get=is_quit_on_go_back set=set_quit_on_go_back", "reason": null, "kotlin": "var SceneTree.quitOnGoBack: Boolean" },
         { "kind": "property", "name": "root", "status": "skipped", "signature": "property SceneTree.root: Node get=get_root set=-", "reason": "getter get_root returns Window", "kotlin": null },
-        { "kind": "method", "name": "call_group", "status": "skipped", "signature": "method SceneTree.call_group(StringName group, StringName method): void #1257962832 [vararg]", "reason": "vararg", "kotlin": null },
-        { "kind": "method", "name": "call_group_flags", "status": "skipped", "signature": "method SceneTree.call_group_flags(int flags, StringName group, StringName method): void #1527739229 [vararg]", "reason": "vararg", "kotlin": null },
+        { "kind": "method", "name": "call_group", "status": "generated", "signature": "method SceneTree.call_group(StringName group, StringName method): void #1257962832 [vararg]", "reason": null, "kotlin": "fun SceneTree.callGroup(group: StringName, method: StringName, vararg args: Any?)" },
+        { "kind": "method", "name": "call_group_flags", "status": "generated", "signature": "method SceneTree.call_group_flags(int flags, StringName group, StringName method): void #1527739229 [vararg]", "reason": null, "kotlin": "fun SceneTree.callGroupFlags(flags: Long, group: StringName, method: StringName, vararg args: Any?)" },
         { "kind": "method", "name": "change_scene_to_file", "status": "generated", "signature": "method SceneTree.change_scene_to_file(String path): enum::Error #166001499", "reason": null, "kotlin": "fun SceneTree.changeSceneToFile(path: String): GodotError" },
         { "kind": "method", "name": "change_scene_to_node", "status": "generated", "signature": "method SceneTree.change_scene_to_node(Node node): enum::Error #2584678054", "reason": null, "kotlin": "fun SceneTree.changeSceneToNode(node: Node): GodotError" },
         { "kind": "method", "name": "change_scene_to_packed", "status": "generated", "signature": "method SceneTree.change_scene_to_packed(PackedScene packed_scene): enum::Error #107349098", "reason": null, "kotlin": "fun SceneTree.changeSceneToPacked(packedScene: PackedScene): GodotError" },
@@ -11195,11 +11195,11 @@
       "wrapper": "ClassDB",
       "wrapperKind": "class",
       "inherits": "Object",
-      "methods": { "total": 31, "generated": 30, "coveredByProperty": 0, "skipped": { "vararg": 1 } },
+      "methods": { "total": 31, "generated": 31, "coveredByProperty": 0, "skipped": {} },
       "properties": { "total": 0, "generated": 0, "skipped": {} },
       "members": [
         { "kind": "method", "name": "can_instantiate", "status": "generated", "signature": "method ClassDB.can_instantiate(StringName class): bool #2619796661 [const]", "reason": null, "kotlin": "fun ClassDB.canInstantiate(arg0: StringName): Boolean" },
-        { "kind": "method", "name": "class_call_static", "status": "skipped", "signature": "method ClassDB.class_call_static(StringName class, StringName method): Variant #3344196419 [vararg]", "reason": "vararg", "kotlin": null },
+        { "kind": "method", "name": "class_call_static", "status": "generated", "signature": "method ClassDB.class_call_static(StringName class, StringName method): Variant #3344196419 [vararg]", "reason": null, "kotlin": "fun ClassDB.classCallStatic(arg0: StringName, method: StringName, vararg args: Any?): Any?" },
         { "kind": "method", "name": "class_exists", "status": "generated", "signature": "method ClassDB.class_exists(StringName class): bool #2619796661 [const]", "reason": null, "kotlin": "fun ClassDB.classExists(arg0: StringName): Boolean" },
         { "kind": "method", "name": "class_get_api_type", "status": "generated", "signature": "method ClassDB.class_get_api_type(StringName class): enum::ClassDB.APIType #2475317043 [const]", "reason": null, "kotlin": "fun ClassDB.classGetApiType(arg0: StringName): ClassDB.APIType" },
         { "kind": "method", "name": "class_get_enum_constants", "status": "generated", "signature": "method ClassDB.class_get_enum_constants(StringName class, StringName enum, bool no_inheritance = false): PackedStringArray #661528303 [const]", "reason": null, "kotlin": "fun ClassDB.classGetEnumConstants(arg0: StringName, enum: StringName, noInheritance: Boolean = false): List<String>" },
@@ -16469,10 +16469,10 @@
       "wrapper": "GDScript",
       "wrapperKind": "class",
       "inherits": "Script",
-      "methods": { "total": 1, "generated": 0, "coveredByProperty": 0, "skipped": { "vararg": 1 } },
+      "methods": { "total": 1, "generated": 1, "coveredByProperty": 0, "skipped": {} },
       "properties": { "total": 0, "generated": 0, "skipped": {} },
       "members": [
-        { "kind": "method", "name": "new", "status": "skipped", "signature": "method GDScript.new(): Variant #1545262638 [vararg]", "reason": "vararg", "kotlin": null }
+        { "kind": "method", "name": "new", "status": "generated", "signature": "method GDScript.new(): Variant #1545262638 [vararg]", "reason": null, "kotlin": "fun GDScript.new(vararg args: Any?): Any?" }
       ]
     },
     {
@@ -27075,7 +27075,7 @@
       "wrapper": "TreeItem",
       "wrapperKind": "class",
       "inherits": "Object",
-      "methods": { "total": 125, "generated": 116, "coveredByProperty": 8, "skipped": { "vararg": 1 } },
+      "methods": { "total": 125, "generated": 117, "coveredByProperty": 8, "skipped": {} },
       "properties": { "total": 4, "generated": 4, "skipped": {} },
       "members": [
         { "kind": "property", "name": "collapsed", "status": "generated", "signature": "property TreeItem.collapsed: bool get=is_collapsed set=set_collapsed", "reason": null, "kotlin": "var TreeItem.collapsed: Boolean" },
@@ -27084,7 +27084,7 @@
         { "kind": "property", "name": "visible", "status": "generated", "signature": "property TreeItem.visible: bool get=is_visible set=set_visible", "reason": null, "kotlin": "var TreeItem.visible: Boolean" },
         { "kind": "method", "name": "add_button", "status": "generated", "signature": "method TreeItem.add_button(int column, Texture2D button, int id = -1, bool disabled = false, String tooltip_text = \"\", String description = \"\"): void #973481897", "reason": null, "kotlin": "fun TreeItem.addButton(column: Long, button: Texture2D, id: Long = -1L, disabled: Boolean = false, tooltipText: String = \"\", description: String = \"\")" },
         { "kind": "method", "name": "add_child", "status": "generated", "signature": "method TreeItem.add_child(TreeItem child): void #1819951137", "reason": null, "kotlin": "fun TreeItem.addChild(child: TreeItem)" },
-        { "kind": "method", "name": "call_recursive", "status": "skipped", "signature": "method TreeItem.call_recursive(StringName method): void #2866548813 [vararg]", "reason": "vararg", "kotlin": null },
+        { "kind": "method", "name": "call_recursive", "status": "generated", "signature": "method TreeItem.call_recursive(StringName method): void #2866548813 [vararg]", "reason": null, "kotlin": "fun TreeItem.callRecursive(method: StringName, vararg args: Any?)" },
         { "kind": "method", "name": "clear_buttons", "status": "generated", "signature": "method TreeItem.clear_buttons(): void #3218959716", "reason": null, "kotlin": "fun TreeItem.clearButtons()" },
         { "kind": "method", "name": "clear_custom_bg_color", "status": "generated", "signature": "method TreeItem.clear_custom_bg_color(int column): void #1286410249", "reason": null, "kotlin": "fun TreeItem.clearCustomBgColor(column: Long)" },
         { "kind": "method", "name": "clear_custom_color", "status": "generated", "signature": "method TreeItem.clear_custom_color(int column): void #1286410249", "reason": null, "kotlin": "fun TreeItem.clearCustomColor(column: Long)" },
@@ -30083,7 +30083,7 @@
   "totals": {
     "classes": 974,
     "membersListed": 20331,
-    "methodsTotal": 16102, "methodsGenerated": 8367, "methodsCoveredByProperty": 6780, "methodsSkipped": 955,
+    "methodsTotal": 16102, "methodsGenerated": 8378, "methodsCoveredByProperty": 6780, "methodsSkipped": 944,
     "propertiesTotal": 4229, "propertiesGenerated": 3449, "propertiesSkipped": 780
   }
 }

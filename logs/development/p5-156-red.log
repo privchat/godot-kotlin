@@ -1,0 +1,9 @@
+P5-156 red, two parts.
+1) At HEAD 032bc1d6 the 12 vararg binds were not generated (docs/API_SURFACE.md: "12 × vararg"); api_probe X13 does not compile
+   against it (no GodotObject.call(method, vararg), callDeferred, SceneTree.callGroup, GDScript.new).
+2) With the vararg binds generated but EngineCall.variant still reading the answer after the return slot was destroyed,
+   a reference counted object that only the answer kept alive slipped through as a wrapper of a dead id instead of the
+   documented refusal (the class test ran after the object was gone):
+API_VARARG=read=via vararg children=3 now=via vararg made=[3, four] unknown=1 short=4 ref_refused=false ref=[answered godot.scripting.GodotObject@c311410]
+   After the fix (read inside whileAlive):
+API_VARARG=read=via vararg children=3 now=via vararg made=[3, four] unknown=1 short=4 ref_refused=true ref=[GDScript.new answered a RefCounted inside a Variant; with no owner to take its reference, use a typed member]

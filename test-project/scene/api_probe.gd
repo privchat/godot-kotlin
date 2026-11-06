@@ -745,6 +745,36 @@ func _ready() -> void:
 	o_body.free()
 	c_spawner.free()
 
+	# X13 (P5-156): vararg binds from Kotlin, compared with the engine's state and with GDScript's own call errors.
+	var v_label := Label.new()
+	var v_holder := Node.new()
+	for i in 3:
+		v_holder.add_child(Node.new())
+	add_child(v_label)
+	add_child(v_holder)
+	var v_group := []
+	for i in 2:
+		var member := Label.new()
+		member.add_to_group("kotlin_x13")
+		add_child(member)
+		v_group.append(member)
+	var v_answer := str(store.call("api_vararg", v_label.get_instance_id(), v_holder.get_instance_id()))
+	print("API_VARARG=", v_answer)
+	_check(v_answer.begins_with("read=via vararg children=3 now=via vararg made=[3, \"four\"] ") or v_answer.begins_with("read=via vararg children=3 now=via vararg made=[3, four] "),
+		"X", "the vararg calls answered %s" % v_answer)
+	# The two failing calls answer the engine's own call errors (GDExtensionCallErrorType: INVALID_METHOD = 1,
+	# TOO_FEW_ARGUMENTS = 4); the engine agrees there is no such method, and the reference counted `new()` answer is
+	# refused by name while it is alive (P5-156 moved that check inside the call).
+	_check(v_answer.ends_with(" unknown=1 short=4 ref_refused=true") and not v_label.has_method("no_such_method"), "X",
+		"the failing vararg calls answered %s" % v_answer)
+	await get_tree().process_frame
+	_check(v_label.text == "deferred" and v_group.all(func(m): return m.text == "grouped"), "X",
+		"after a frame the deferred and grouped calls left %s / %s" % [v_label.text, str(v_group.map(func(m): return m.text))])
+	v_label.free()
+	v_holder.free()
+	for member in v_group:
+		member.free()
+
 	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
 	var consts := str(store.call("api_enum_constants"))
 	print("API_ENUMS_NAMED=", consts)

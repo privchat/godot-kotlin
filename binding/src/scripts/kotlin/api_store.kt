@@ -514,6 +514,34 @@ class ApiStore : Node2D() {
         }
     }
 
+    // Matrix 1.2/1.3 (P5-156) — vararg binds: Object.call / call_deferred, SceneTree.call_group and GDScript.new, each
+    // with its tail written through the Variant path. Negative: an unknown method and a short call are the engine's
+    // call errors, raised here as they are reported to GDScript; a reference counted GDScript.new() answer is refused
+    // (no owner holds it), and nothing leaks either way.
+    fun api_vararg(labelId: Long, holderId: Long): String {
+        val label = godot.scripting.GodotObject.wrap(labelId).asLabel()
+        label.call(StringName("set_text"), "via vararg")
+        val read = label.call(StringName("get_text"))
+        val children = godot.scripting.GodotObject.wrap(holderId).call(StringName("get_child_count"))
+        label.callDeferred(StringName("set_text"), "deferred")
+        val now = label.text
+        val tree = requireNotNull(label.getTree())
+        tree.callGroup(StringName("kotlin_x13"), StringName("set_text"), "grouped")
+        val script = requireNotNull(ResourceLoader.load(this, "res://scene/vararg_target.gd")).asGDScript()
+        val made = script.new(3L, "four") as? godot.scripting.GodotObject
+        val madeWith = made?.call(StringName("get"), "made_with")
+        made?.asNode()?.free()
+        script.release()
+        val unknown = runCatching { label.call(StringName("no_such_method")) }.exceptionOrNull()?.message
+        val short = runCatching { label.call(StringName("set_text")) }.exceptionOrNull()?.message
+        val refScript = requireNotNull(ResourceLoader.load(this, "res://scene/vararg_ref_target.gd")).asGDScript()
+        val refAttempt = runCatching { refScript.new() }
+        val refused = refAttempt.exceptionOrNull()?.message ?: "answered ${refAttempt.getOrNull()}"
+        refScript.release()
+        return "read=$read children=$children now=$now made=$madeWith unknown=${unknown?.substringAfter("engine call error ")?.take(1)} " +
+            "short=${short?.substringAfter("engine call error ")?.take(1)} ref_refused=${refused.contains("RefCounted inside a Variant")}"
+    }
+
     fun api_container_wrong_element(queryId: Long): String {
         val query = godot.scripting.GodotObject.wrap(queryId).asPhysicsRayQueryParameters2D()
         query.exclude = listOf("not-a-rid")
