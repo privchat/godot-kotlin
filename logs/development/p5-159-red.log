@@ -1,0 +1,4 @@
+P5-159 red: dev.py check on 405db8ad exit 1 — the first editor launch after new files landed:
+FAILED: editor-placeholder: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/editor-placeholder.log
+EDITOR_PLACEHOLDER_FAIL: no edited scene   (editor-placeholder.log; probe.gd _verify waited a fixed 10 frames)
+and on the next run: FAILED: editor-tool: exit 1 — EDITOR_PLACEHOLDER_FAIL: no edited scene (probe.gd _verify_tool, the same fixed wait)

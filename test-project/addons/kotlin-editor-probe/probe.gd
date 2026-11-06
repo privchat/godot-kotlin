@@ -282,8 +282,10 @@ func _workflow_done(phase: String) -> void:
 # P1-9: `@Tool` — scene/tool_preview.tscn's node carries a real Kotlin instance in the editor, its lifecycle ran
 # once, the scene's saved value reached it, and an Inspector-style write lands on the instance (not a placeholder).
 func _verify_tool() -> void:
-	for i in 10:
-		await get_tree().process_frame
+	# P5-159 — wait for the scene the command line names to be open, not a fixed 10 frames: on the editor's first scan
+	# after new files land the scene opens later (measured: the fixed wait failed with "no edited scene").
+	await _frames(10)
+	await _until(func(): return get_editor_interface().get_edited_scene_root() != null, 300)
 	var root = get_editor_interface().get_edited_scene_root()
 	_check(root != null, "no edited scene")
 	if root != null:
@@ -363,8 +365,9 @@ func _warning_tooltip(tree: Tree, node: Node) -> String:
 	return "\n".join(tips)
 
 func _verify() -> void:
-	for i in 10:
-		await get_tree().process_frame
+	# P5-159 — as in _verify_tool: wait for the edited scene, bounded, rather than a fixed 10 frames.
+	await _frames(10)
+	await _until(func(): return get_editor_interface().get_edited_scene_root() != null, 300)
 	var root = get_editor_interface().get_edited_scene_root()
 	_check(root != null, "no edited scene")
 	if root != null:
