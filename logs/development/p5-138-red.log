@@ -1,0 +1,12 @@
+# P5-138 red: HEAD e77f20d6 — automated editor-debug-panel run, no external_command configured;
+# each line below went through OS.shellOpen (ScriptLanguage.kt gdVirtualOpenInExternalEditor), i.e. a macOS 'no application can open .kt' dialog:
+[godot-kotlin] open_in_external_editor file=/Users/brian/projects/MMORPG/godot-kotlin/binding/src/scripts/kotlin/break_store.kt line=16 col=1 result=0
+[godot-kotlin] open_in_external_editor file=/Users/brian/projects/MMORPG/godot-kotlin/binding/src/scripts/kotlin/break_store.kt line=17 col=1 result=0
+[godot-kotlin] open_in_external_editor file=/Users/brian/projects/MMORPG/godot-kotlin/binding/src/scripts/kotlin/break_store.kt line=18 col=1 result=0
+[godot-kotlin] open_in_external_editor file=/Users/brian/projects/MMORPG/godot-kotlin/binding/src/scripts/kotlin/break_store.kt line=22 col=1 result=0
+[godot-kotlin] open_in_external_editor file=/Users/brian/projects/MMORPG/godot-kotlin/binding/src/scripts/kotlin/break_store.kt line=18 col=1 result=0
+[godot-kotlin] open_in_external_editor file=/Users/brian/projects/MMORPG/godot-kotlin/binding/src/scripts/kotlin/break_store.kt line=31 col=1 result=0
+[godot-kotlin] open_in_external_editor file=/Users/brian/projects/MMORPG/godot-kotlin/binding/src/scripts/kotlin/break_store.kt line=31 col=1 result=0
+# the code path at HEAD:
+1039:        godot.api.OS.shellOpen(file).value
+192:			OS.shell_open(source)

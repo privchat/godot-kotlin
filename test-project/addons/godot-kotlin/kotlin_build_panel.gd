@@ -182,18 +182,41 @@ func open_location(source: String, line: int, col: int = 1) -> String:
 		how = "language"
 	else:
 		var configured = ProjectSettings.get_setting(EXTERNAL_SETTING, [])
-		if configured is Array and not configured.is_empty():
-			var argv := PackedStringArray()
+		var argv := PackedStringArray()
+		if configured is Array:
 			for part in configured:
 				argv.append(str(part).replace("{file}", source).replace("{line}", str(line)).replace("{col}", str(col)))
-			OS.create_process(argv[0], argv.slice(1))
-			how = "external"
+		# P5-138 — an automated run records the open instead of launching anything; with no command configured the
+		# system is never asked to open a `.kt` (macOS answers with a modal dialog), a non-modal warning says why.
+		var test_opener := OS.get_environment("GODOT_KOTLIN_TEST_OPENER")
+		if test_opener != "":
+			var log := FileAccess.open(test_opener, FileAccess.READ_WRITE if FileAccess.file_exists(test_opener) else FileAccess.WRITE)
+			if log != null:
+				log.seek_end()
+				log.store_line("%s:%d:%d" % [source, line, col])
+				log.close()
+			how = "test-opener"
+		elif not argv.is_empty():
+			if _executable(argv[0]) and OS.create_process(argv[0], argv.slice(1)) > 0:
+				how = "external"
+			else:
+				push_warning("The Kotlin external editor command could not be started: %s (%s). %s:%d was not opened." % [argv[0], EXTERNAL_SETTING, source, line])
+				how = "external-failed"
 		else:
-			OS.shell_open(source)
-			how = "shell"
+			push_warning("No external editor is configured for Kotlin scripts, so %s:%d was not opened. Set the project setting %s to an argv with {file}/{line}/{col}." % [source, line, EXTERNAL_SETTING])
+			how = "notice"
 	opened.append({"source": source, "line": line, "col": col, "how": how})
 	print("GODOT_KOTLIN_OPEN how=", how, " file=", source.get_file(), " line=", line)
 	return how
+
+## P5-138 — `create_process` forks before it execs, so a missing binary still answers a pid: resolve it first.
+func _executable(command: String) -> bool:
+	if command.contains("/"):
+		return FileAccess.file_exists(command)
+	for dir in OS.get_environment("PATH").split(":"):
+		if dir != "" and FileAccess.file_exists(dir.path_join(command)):
+			return true
+	return false
 
 func _rerun_game() -> void:
 	if not EditorInterface.is_playing_scene():

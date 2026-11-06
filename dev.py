@@ -42,6 +42,7 @@ def digest(path):
 def execute(command, name, *, env=None, timeout=180):
     if "--editor" in command:
         reset_editor_session()
+        env = with_test_opener(env)
     LOGS.mkdir(parents=True, exist_ok=True)
     log = LOGS / (name + ".log")
     try:
@@ -450,6 +451,19 @@ def build(release=False, staged=False):
         # the extension cache the first editor run builds belongs to the debug variant and re-running it after
         # a release deploy would import nothing new.
         ensure_editor_import()
+
+
+def with_test_opener(env):
+    """P5-138 — every automated editor run records external-editor opens instead of launching anything.
+
+    Without a configured `godot_kotlin/editor/external_command` the language used to call `OS.shellOpen` on the `.kt`,
+    and macOS answered each debugger stop, frame click and Errors double-click with a modal "no application to open
+    break_store.kt" dialog on the user's desktop. `GODOT_KOTLIN_TEST_OPENER` makes the language and the build panel
+    append `file:line:col` to a log instead (a run that needs its own file sets the variable itself).
+    """
+    env = dict(os.environ if env is None else env)
+    env.setdefault("GODOT_KOTLIN_TEST_OPENER", str(LOGS / "editor-opener.log"))
+    return env
 
 
 def reset_editor_session():
@@ -3344,7 +3358,7 @@ def resident_editor(name, *, timeout=120):
     handle = log.open("w")
     reset_editor_session()
     process = subprocess.Popen([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT)],
-                               cwd=str(ROOT), stdout=handle, stderr=subprocess.STDOUT, env=os.environ.copy())
+                               cwd=str(ROOT), stdout=handle, stderr=subprocess.STDOUT, env=with_test_opener(None))
     deadline = time.time() + timeout
     while time.time() < deadline:
         if process.poll() is not None:
@@ -4300,6 +4314,32 @@ def verify_debugger_break(log_name="debugger-break"):
           f"body-line breakpoint :{call_line}, next over the call to :{return_line})")
 
 
+def verify_editor_opener():
+    """P5-138 — external-editor opens in normal use never ask the system to open a `.kt`.
+
+    A headless editor run *without* the test opener (the variable set empty) opens break_store.kt three times through
+    `EditorInterface.edit_script`: twice with no command configured — each answered `via=notice`, the non-modal warning
+    printed once for the file — and once with a command whose binary does not exist — `via=command-failed` with a
+    warning naming the setting. No run may take the system path (`OS.shellOpen`, macOS's modal dialog), and nothing is
+    launched: the only command is a path that does not exist.
+    """
+    env = os.environ.copy()
+    env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "opener"
+    env["GODOT_KOTLIN_TEST_OPENER"] = ""
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT), "--quit-after", "2000"],
+                     "editor-opener", env=env, timeout=120)
+    vias = re.findall(r"open_in_external_editor file=\S*break_store\.kt line=(\d+) col=\d+ result=\d+ via=(\S+)", output)
+    unconfigured = output.count("No external editor is configured for Kotlin scripts")
+    failed = output.count("The Kotlin external editor command could not be started: /nonexistent/godot-kotlin-editor")
+    if "EDITOR_OPENER_DONE" not in output or vias != [("18", "notice"), ("19", "notice"), ("20", "command-failed")] \
+            or unconfigured != 1 or failed != 1:
+        raise RuntimeError(f"editor-opener: opens {vias}, unconfigured notices {unconfigured}, failed-command notices {failed}; "
+                           f"see logs/development/editor-opener.log")
+    print("verify-editor-opener: no command → one non-modal notice per file (two opens, one notice); a command that "
+          "cannot start → a notice naming the setting; the system was never asked to open the .kt")
+
+
 def verify_editor_debug_panel():
     """Matrix 5.1/5.7: the editor's own Debugger panel over a Kotlin stop, driven through its GUI.
 
@@ -4327,6 +4367,10 @@ def verify_editor_debug_panel():
         activated = output.split("DEBUG_PANEL_ERROR_ACTIVATED", 1)
         # The stops above already opened break_store.kt at their own lines, so the double-click's is the *last* open.
         opens = re.findall(r"open_in_external_editor file=\S*break_store\.kt line=(\d+)", activated[0] if len(activated) > 1 else "")
+        # P5-138 — every open in an automated run is recorded by the test opener; none may reach the system or an editor.
+        vias = re.findall(r"open_in_external_editor .* via=(\S+)", output)
+        if not vias or any(v != "test-opener" for v in vias):
+            raise RuntimeError(f"editor-debug-panel: an external-editor open did not go to the test opener: {vias}")
         if not opens or int(opens[-1]) != fail_line:
             raise RuntimeError(f"editor-debug-panel: the Errors page's double-click did not open break_store.kt:{fail_line} "
                                f"(opens were {opens}); see logs/development/editor-debug-panel.log")
@@ -4615,7 +4659,7 @@ def verify_editor_hot_reload():
         with open(log_path, "w") as log:
             reset_editor_session()
             editor = subprocess.Popen([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
-                                       "res://scene/hot_reload.tscn"], cwd=ROOT, env=env, stdout=log,
+                                       "res://scene/hot_reload.tscn"], cwd=ROOT, env=with_test_opener(env), stdout=log,
                                       stderr=subprocess.STDOUT, text=True)
             deadline = time.time() + 180
             while not ready.exists() and editor.poll() is None and time.time() < deadline:
@@ -6115,7 +6159,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -6156,6 +6200,8 @@ def main():
         verify_scene_uids()
     elif args.command == "verify-macos-app":
         verify_macos_app()
+    elif args.command == "verify-editor-opener":
+        verify_editor_opener()
     elif args.command == "verify-editor-build":
         verify_editor_build()
     elif args.command == "verify-editor-loop":
@@ -6303,6 +6349,7 @@ def main():
         verify_editor_hot_reload()
         verify_debugger_break()
         verify_editor_debug_panel()
+        verify_editor_opener()
         verify_native_only()
         verify_scene_uids()
         verify_editor_build()

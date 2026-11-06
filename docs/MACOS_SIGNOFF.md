@@ -49,7 +49,7 @@
 | 3.8 | Connections 面板 | 完整 | `dev.py verify-editor-gui`（P5-15，`--single-window`） | 原生子窗口真人指针未测（注入事件按不到原生对话框，已归因） |
 | 3.9 | 工具脚本 | 完整 | `editor-tool`；`verify-editor-hot-reload`（P5-16 工具实例迁移） | 【就地更正：`_process` 在编辑器内运行（P3-2b）、热重载迁移（P5-16）已完成】 |
 | 3.10 | 全局类识别 | 完整 | `syntax_probe` L；`verify-editor-gui`（KotlinItem 选择器）；`editor-tool`（`is_tool`） | 【就地更正：`is_tool` 已于 P1-9、选择器 GUI 已于 P5-15 完成】 |
-| 3.11 | 外部 IDE 入口 | 完整 | `dev.py verify-editor-build`（外部编辑器 argv） |  |
+| 3.11 | 外部 IDE 入口 | 完整 | `dev.py verify-editor-build`（外部编辑器 argv）；`verify-editor-opener`（P5-138 无编辑器配置：非模态提示、无系统弹窗；测试经隔离记录器） |  |
 | 3.12 | 编辑器内错误定位 | 完整 | `dev.py verify-editor-build` |  |
 | 4.1 | 干净目录一键初始化 | 完整 | `ci.py`；`p5-4-clean-clone.json` |  |
 | 4.2 | 增量构建 | 完整 | `dev.py verify-rebuild` |  |

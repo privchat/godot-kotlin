@@ -1018,8 +1018,18 @@ internal var externalOpens = 0L
  * 1-based, as C#'s does. The file is the build input: `godot_kotlin/build/source_dir` (default
  * `res://../binding/src/scripts/kotlin`) plus the script's file name, falling back to the project copy when that
  * directory does not hold it. The command is the project setting `godot_kotlin/editor/external_command`, an argv
- * with `{file}`/`{line}`/`{col}` placeholders (e.g. `["code", "-g", "{file}:{line}:{col}"]`); without one the OS
- * opens the file with its default application, which cannot be given a line.
+ * with `{file}`/`{line}`/`{col}` placeholders (e.g. `["code", "-g", "{file}:{line}:{col}"]`).
+ *
+ * P5-138 — three cases, none of which may interrupt the desktop:
+ *  * `GODOT_KOTLIN_TEST_OPENER=<file>` (every automated editor run sets it): nothing is launched — not the configured
+ *    command, not the system — and `file:line:col` is appended to that file (the argv the command would have got is
+ *    in the log line). Before this, a debugger stop, a frame click or an Errors double-click in an automated run with
+ *    no command configured called `OS.shellOpen`, and macOS raised a modal "no application to open break_store.kt"
+ *    dialog for each one (measured in the 2026-11-06 editor-debug-panel runs);
+ *  * a configured command: run with the exact file/line/column; if it cannot be started, a non-modal warning names
+ *    the setting (`print_warning` with the editor toast);
+ *  * no command: no system default app is asked (a `.kt` usually has none, and the answer is a modal dialog); a
+ *    non-modal warning says how to set the command, once per file per session.
  */
 private fun gdVirtualOpenInExternalEditor(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {
     val scriptPtr = args?.get(0)?.reinterpret<COpaquePointerVar>()?.pointed?.value
@@ -1035,14 +1045,53 @@ private fun gdVirtualOpenInExternalEditor(instance: GDExtensionClassInstancePtr?
     val command = (godot.api.ProjectSettings.getSetting("godot_kotlin/editor/external_command", null) as? List<*>)
         ?.map { it.toString() }.orEmpty()
     externalOpens++
-    val result = if (command.isEmpty()) {
-        godot.api.OS.shellOpen(file).value
-    } else {
-        val argv = command.map { it.replace("{file}", file).replace("{line}", line.toString()).replace("{col}", col.toString()) }
-        if (godot.api.OS.createProcess(argv[0], argv.drop(1)) > 0L) 0L else 1L
+    val argv = command.map { it.replace("{file}", file).replace("{line}", line.toString()).replace("{col}", col.toString()) }
+    val testOpener = platform.posix.getenv("GODOT_KOTLIN_TEST_OPENER")?.toKString().orEmpty()
+    val (result, via) = when {
+        testOpener.isNotEmpty() -> {
+            appendLine(testOpener, "$file:$line:$col")
+            0L to "test-opener command=" + (if (argv.isEmpty()) "none" else argv.joinToString(" "))
+        }
+        argv.isEmpty() -> {
+            noticeOnce(file, "No external editor is configured for Kotlin scripts, so $file:$line was not opened. " +
+                "Set the project setting godot_kotlin/editor/external_command to an argv with {file}/{line}/{col}, " +
+                "e.g. [\"code\", \"-g\", \"{file}:{line}:{col}\"].")
+            0L to "notice"
+        }
+        // `create_process` forks before it execs, so a missing binary still answers a pid: resolve it first.
+        executableOnPath(argv[0]) && godot.api.OS.createProcess(argv[0], argv.drop(1)) > 0L -> 0L to "command"
+        else -> {
+            noticeOnce(argv[0], "The Kotlin external editor command could not be started: ${argv[0]} " +
+                "(project setting godot_kotlin/editor/external_command). $file:$line was not opened.")
+            0L to "command-failed"
+        }
     }
-    report("open_in_external_editor file=$file line=$line col=$col result=$result")
+    report("open_in_external_editor file=$file line=$line col=$col result=$result via=$via")
     writeIntSlot(rRet, result)
+}
+
+/** P5-138 — the files/commands a non-modal notice was already shown for in this session. */
+private val noticed = HashSet<String>()
+
+/** A non-modal editor warning (Output line and toast), shown once per [key]. */
+internal fun noticeOnce(key: String, message: String) {
+    if (!withBindingLock { noticed.add(key) }) return
+    val print = Gd.printWarning ?: return report(message)
+    kotlinx.cinterop.memScoped { print.invoke(message.cstr.ptr, "open_in_external_editor".cstr.ptr, "ScriptLanguage.kt".cstr.ptr, 0, 1u.toUByte()) }
+}
+
+/** P5-138 — whether [command] names an executable file, as given (with a `/`) or found on `PATH`. */
+internal fun executableOnPath(command: String): Boolean {
+    if (command.contains('/')) return platform.posix.access(command, platform.posix.X_OK) == 0
+    val path = platform.posix.getenv("PATH")?.toKString().orEmpty()
+    return path.split(':').filter { it.isNotEmpty() }.any { platform.posix.access("$it/$command", platform.posix.X_OK) == 0 }
+}
+
+/** Appends one line to [path] (the test opener's log). */
+private fun appendLine(path: String, line: String) {
+    val handle = platform.posix.fopen(path, "a") ?: return
+    platform.posix.fputs(line + "\n", handle)
+    platform.posix.fclose(handle)
 }
 
 /** The file the build compiles for a project path `res://scripts/x.kt`. */

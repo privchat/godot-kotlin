@@ -20,6 +20,8 @@ func _enter_tree() -> void:
 		call_deferred("_build_loop")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "gui":
 		call_deferred("_gui_phase")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "opener":
+		call_deferred("_verify_opener")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "debugpanel":
 		call_deferred("_debug_panel_phase")
 
@@ -29,6 +31,26 @@ func _enter_tree() -> void:
 # Connections dock does (CONNECT_PERSIST), saves through EditorInterface and screenshots itself; editor B (a fresh
 # process) reopens the scene and reads it all back. `dev.py verify-editor-workflow` then runs the saved scene.
 const WORKFLOW_SCENE := "res://scene/editor_workflow.tscn"
+
+# P5-138 — the external-editor paths of normal use, in an editor run *without* the test opener: no command configured
+# (a non-modal warning, once per file — never the system's default app), and a configured command that cannot start
+# (a non-modal warning naming the setting). Nothing here can launch anything: the command is a path that does not exist.
+func _verify_opener() -> void:
+	await _frames(20)
+	var script = load("res://scripts/break_store.kt")
+	var setting := "godot_kotlin/editor/external_command"
+	var previous = ProjectSettings.get_setting(setting, [])
+	ProjectSettings.set_setting(setting, [])
+	get_editor_interface().edit_script(script, 18, 1)
+	await _frames(5)
+	get_editor_interface().edit_script(script, 19, 1)
+	await _frames(5)
+	ProjectSettings.set_setting(setting, ["/nonexistent/godot-kotlin-editor", "{file}:{line}:{col}"])
+	get_editor_interface().edit_script(script, 20, 1)
+	await _frames(5)
+	ProjectSettings.set_setting(setting, previous)
+	print("EDITOR_OPENER_DONE")
+	get_tree().quit(0)
 
 func _frames(n: int) -> void:
 	for i in n:
@@ -472,6 +494,9 @@ func _build_loop() -> void:
 	await _frames(10)
 	var marker_dir := OS.get_environment("GODOT_KOTLIN_SHOT_DIR")
 	var opened_log := marker_dir.path_join("editor-opened.marker")
+	# P5-138 — the open is recorded by the test opener (nothing is launched); the configured command still decides the
+	# argv the log line reports, so the {file}/{line}/{col} substitution stays under test.
+	OS.set_environment("GODOT_KOTLIN_TEST_OPENER", opened_log)
 	ProjectSettings.set_setting("godot_kotlin/editor/external_command",
 		["/bin/sh", "-c", "echo \"$0:$1:$2\" >> \"$3\"", "{file}", "{line}", "{col}", opened_log])
 	var before := _deployed_digest()
@@ -494,7 +519,7 @@ func _build_loop() -> void:
 	panel.items.select(index)
 	panel.items.item_activated.emit(index)
 	await _frames(30)
-	_check(panel.opened.size() == 1 and panel.opened[0]["how"] == "external" and panel.opened[0]["line"] == 6,
+	_check(panel.opened.size() == 1 and panel.opened[0]["how"] == "test-opener" and panel.opened[0]["line"] == 6,
 		"activating the error did not open the external editor at line 6: %s" % str(panel.opened))
 	_check(FileAccess.get_file_as_string(opened_log).contains("%s:6:1" % source), "the external editor did not get %s:6:1: %s" % [source, FileAccess.get_file_as_string(opened_log)])
 	# 2 — a compiler error: the generator accepts the shape, kotlinc refuses the body at line 6 column 37.
@@ -1059,6 +1084,9 @@ func _gui_goto_method(tree: Tree) -> void:
 	if FileAccess.file_exists(marker):
 		DirAccess.remove_absolute(marker)
 	var previous = ProjectSettings.get_setting("godot_kotlin/editor/external_command", [])
+	# P5-138 — recorded by the test opener into the marker; nothing is launched.
+	var previous_opener := OS.get_environment("GODOT_KOTLIN_TEST_OPENER")
+	OS.set_environment("GODOT_KOTLIN_TEST_OPENER", marker)
 	ProjectSettings.set_setting("godot_kotlin/editor/external_command",
 		["/bin/sh", "-c", "echo \"$0:$1:$2\" >> \"$3\"", "{file}", "{line}", "{col}", marker])
 	await _until(func(): return _tree_find(tree, func(item): return item.get_text(0).contains("kotlin_hit")) != null)
@@ -1076,6 +1104,7 @@ func _gui_goto_method(tree: Tree) -> void:
 		print("EDITOR_GUI goto method opened=", opened, " declared_line=", declared)
 		_check(opened.ends_with("export_holder.kt:%d:1" % declared), "go to method opened %s, expected export_holder.kt:%d:1" % [opened, declared])
 	ProjectSettings.set_setting("godot_kotlin/editor/external_command", previous)
+	OS.set_environment("GODOT_KOTLIN_TEST_OPENER", previous_opener)
 
 func _inspector_property(path: String) -> EditorProperty:
 	for property in get_editor_interface().get_inspector().find_children("*", "EditorProperty", true, false):

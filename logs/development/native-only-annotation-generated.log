@@ -3,11 +3,11 @@
 verifyEngineApi: 42 hand-written method hashes match the pinned 4.8-beta2 dump
 
 > Task :generateEngineApi
-generateEngineApi: 214 classes, 4306 methods and 1465 properties emitted; 375 methods and 326 properties skipped with reasons in api-coverage.json
-generateEngineApi: 9354 member(s) listed one by one (input c01e5d471cb14fa3, generated b80a96ce54b0b667); the report's counts were re-derived from that list and from the emitted sources
+generateEngineApi: 974 classes, 8426 methods and 3403 properties emitted; 985 methods and 826 properties skipped with reasons in api-coverage.json
+generateEngineApi: 20331 member(s) listed one by one (input 44824545613919ba, generated f7b52d0a0b020904); the report's counts were re-derived from that list and from the emitted sources
 
 > Task :generateScriptTables
-generateScriptTables: 50 source file(s) → ApiStore(39 methods, 0 properties), ArityBase(5 methods, 1 properties), ArityChild(8 methods, 2 properties, inherits ArityBase), ArityStore(24 methods, 1 properties), ArrayStore(18 methods, 1 properties), BindStore(16 methods, 0 properties), BoundaryStore(22 methods, 1 properties), BreakStore(6 methods, 2 properties), CallableStore(34 methods, 7 properties), ChainBase(6 methods, 5 properties), ChainChild(9 methods, 7 properties, inherits ChainMiddle → ChainBase), ChainMiddle(8 methods, 6 properties, inherits ChainBase), ClosureStore(10 methods, 1 properties), ContainerExports(14 methods, 25 properties), ControlVirtuals(10 methods, 0 properties), DebugStore(4 methods, 5 properties), DefectProbeStore(12 methods, 0 properties), DynamicStore(4 methods, 1 properties), Enemy(8 methods, 2 properties), ExportHolder(54 methods, 13 properties), FaultProbe(3 methods, 1 properties), GenericStore(4 methods, 1 properties), HeroBody(4 methods, 1 properties), HudPanel(9 methods, 2 properties), KotlinItem(2 methods, 3 properties), LeakStore(8 methods, 1 properties), LevelStore(12 methods, 0 properties), LifecycleStore(7 methods, 0 properties), Loadout(78 methods, 30 properties), MathStore(33 methods, 17 properties), MemberStore(8 methods, 1 properties), MemberStoreB(2 methods, 0 properties), ObjectListStore(19 methods, 1 properties), PhysicsVirtuals(3 methods, 0 properties), PickArea(2 methods, 0 properties), Player(37 methods, 4 properties), QueryStore(13 methods, 0 properties), RefStore(13 methods, 1 properties), RpcStore(3 methods, 0 properties), Runner(3 methods, 1 properties), Runner3D(3 methods, 0 properties), SignalArgsStore(25 methods, 1 properties), SignalStore(9 methods, 1 properties), Spinner3D(3 methods, 1 properties), StressStore(7 methods, 1 properties), Switcher(3 methods, 1 properties), SyntaxStore(8 methods, 6 properties), ThreadRefStore(7 methods, 1 properties), ToolStore(9 methods, 1 properties)
+generateScriptTables: 50 source file(s) → ApiStore(41 methods, 0 properties), ArityBase(5 methods, 1 properties), ArityChild(8 methods, 2 properties, inherits ArityBase), ArityStore(24 methods, 1 properties), ArrayStore(18 methods, 1 properties), BindStore(16 methods, 0 properties), BoundaryStore(22 methods, 1 properties), BreakStore(6 methods, 2 properties), CallableStore(34 methods, 7 properties), ChainBase(6 methods, 5 properties), ChainChild(9 methods, 7 properties, inherits ChainMiddle → ChainBase), ChainMiddle(8 methods, 6 properties, inherits ChainBase), ClosureStore(10 methods, 1 properties), ContainerExports(14 methods, 25 properties), ControlVirtuals(10 methods, 0 properties), DebugStore(4 methods, 5 properties), DefectProbeStore(12 methods, 0 properties), DynamicStore(4 methods, 1 properties), Enemy(8 methods, 2 properties), ExportHolder(54 methods, 13 properties), FaultProbe(3 methods, 1 properties), GenericStore(4 methods, 1 properties), HeroBody(4 methods, 1 properties), HudPanel(9 methods, 2 properties), KotlinItem(2 methods, 3 properties), LeakStore(8 methods, 1 properties), LevelStore(12 methods, 0 properties), LifecycleStore(7 methods, 0 properties), Loadout(78 methods, 30 properties), MathStore(33 methods, 17 properties), MemberStore(8 methods, 1 properties), MemberStoreB(2 methods, 0 properties), ObjectListStore(19 methods, 1 properties), PhysicsVirtuals(3 methods, 0 properties), PickArea(2 methods, 0 properties), Player(37 methods, 4 properties), QueryStore(13 methods, 0 properties), RefStore(13 methods, 1 properties), RpcStore(3 methods, 0 properties), Runner(3 methods, 1 properties), Runner3D(3 methods, 0 properties), SignalArgsStore(25 methods, 1 properties), SignalStore(9 methods, 1 properties), Spinner3D(3 methods, 1 properties), StressStore(7 methods, 1 properties), Switcher(3 methods, 1 properties), SyntaxStore(8 methods, 6 properties), ThreadRefStore(7 methods, 1 properties), ToolStore(9 methods, 1 properties)
 generateScriptTables: 5 source file(s) carry 21 ownership accessor(s) and 7 carry 34 owning-container factory call(s) in godotScriptSources/
 
 > Task :verifyNativeOnly FAILED
@@ -16,7 +16,9 @@ FAILURE: Build failed with an exception.
 
 * What went wrong:
 Execution failed for task ':verifyNativeOnly' (registered in build file 'build.gradle.kts').
-> verifyNativeOnly refused 864 JVM regression(s):
+> verifyNativeOnly refused 1562 JVM regression(s):
+    build/generated/godotApi/engine-openxrspatialcomponentmarkerlist.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialcomponentmarkerlist.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-tileset.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-tileset.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-tileset.kt:38: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -27,16 +29,26 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-tileset.kt:62: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-tileset.kt:86: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-tileset.kt:86: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textureprogressbar.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textureprogressbar.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodefloatfunc.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodefloatfunc.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-resourcesaver.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-resourcesaver.kt:21: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodemultiplyadd.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodemultiplyadd.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-classdb.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-classdb.kt:21: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-gpuparticles2d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-gpuparticles2d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-gpuparticles2d.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-gpuparticles2d.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-collisionpolygon2d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-collisionpolygon2d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-progressbar.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-progressbar.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-converttransformmodifier3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-converttransformmodifier3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-packedscene.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-packedscene.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-gpuparticles3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -45,6 +57,24 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-gpuparticles3d.kt:38: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-gpuparticles3d.kt:51: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-gpuparticles3d.kt:51: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-enetconnection.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-enetconnection.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-enetconnection.kt:39: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-enetconnection.kt:39: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-enetconnection.kt:52: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-enetconnection.kt:52: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audioeffectfilter.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audioeffectfilter.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-graphedit.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-graphedit.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-graphedit.kt:36: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-graphedit.kt:36: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-skeletonprofile.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-skeletonprofile.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodetransformfunc.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodetransformfunc.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audiolistener3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audiolistener3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-theme.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-theme.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-node.kt:17: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -81,10 +111,26 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-animation.kt:80: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-animation.kt:91: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-animation.kt:91: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-ribbontrailmesh.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-ribbontrailmesh.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-tilesetatlassource.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-tilesetatlassource.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-texturerect.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-texturerect.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-texturerect.kt:40: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-texturerect.kt:40: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodecubemap.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodecubemap.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodecubemap.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodecubemap.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodemix.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodemix.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialcomponentplanealignmentlist.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialcomponentplanealignmentlist.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-curvetexture.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-curvetexture.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeparameter.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeparameter.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-characterbody2d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-characterbody2d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-characterbody2d.kt:36: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -95,6 +141,28 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-spritebase3d.kt:40: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-omnilight3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-omnilight3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-streampeersocket.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-streampeersocket.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrinterface.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrinterface.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrinterface.kt:43: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrinterface.kt:43: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrinterface.kt:56: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrinterface.kt:56: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrinterface.kt:67: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrinterface.kt:67: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrinterface.kt:78: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrinterface.kt:78: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrinterface.kt:90: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrinterface.kt:90: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrinterface.kt:125: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrinterface.kt:125: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrinterface.kt:137: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrinterface.kt:137: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrinterface.kt:148: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrinterface.kt:148: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrinterface.kt:159: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrinterface.kt:159: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-environment.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-environment.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-environment.kt:41: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -109,14 +177,52 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-environment.kt:90: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-environment.kt:100: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-environment.kt:100: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialentityextension.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialentityextension.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialentityextension.kt:40: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialentityextension.kt:40: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialentityextension.kt:59: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialentityextension.kt:59: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnodeblendspace2d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnodeblendspace2d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnodeblendspace2d.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnodeblendspace2d.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialentitytracker.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialentitytracker.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-canvasitemmaterial.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-canvasitemmaterial.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-canvasitemmaterial.kt:39: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-canvasitemmaterial.kt:39: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-skeletonmodifier3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-skeletonmodifier3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-skeletonmodifier3d.kt:40: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-skeletonmodifier3d.kt:40: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-skeletonmodifier3d.kt:55: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-skeletonmodifier3d.kt:55: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-skeletonmodifier3d.kt:71: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-skeletonmodifier3d.kt:71: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-hashingcontext.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-hashingcontext.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeintparameter.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeintparameter.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-pathfollow3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-pathfollow3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-characterbody3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-characterbody3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-characterbody3d.kt:36: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-characterbody3d.kt:36: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gltfobjectmodelproperty.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gltfobjectmodelproperty.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-node3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-node3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-webrtcdatachannel.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-webrtcdatachannel.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-webrtcdatachannel.kt:36: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-webrtcdatachannel.kt:36: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-ninepatchrect.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-ninepatchrect.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audioeffectpitchshift.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audioeffectpitchshift.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-displayserver.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-displayserver.kt:21: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-displayserver.kt:66: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -163,10 +269,60 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-displayserver.kt:419: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-displayserver.kt:435: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-displayserver.kt:435: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-codeedit.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-codeedit.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-codeedit.kt:45: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-codeedit.kt:45: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-animationplayer.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-animationplayer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-animationplayer.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-animationplayer.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialcomponentplanesemanticlabellist.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialcomponentplanesemanticlabellist.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-multimesh.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-multimesh.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-multimesh.kt:36: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-multimesh.kt:36: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrhand.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrhand.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrhand.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrhand.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrhand.kt:48: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrhand.kt:48: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrhand.kt:59: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrhand.kt:59: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-upnp.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-upnp.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeclamp.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeclamp.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernode.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernode.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-styleboxtexture.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-styleboxtexture.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnodeblendspace1d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnodeblendspace1d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnodeblendspace1d.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnodeblendspace1d.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodetexture.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodetexture.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodetexture.kt:43: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodetexture.kt:43: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-trail3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-trail3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gridmap.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gridmap.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrpositionaltracker.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrpositionaltracker.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audioeffectspectrumanalyzerinstance.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audioeffectspectrumanalyzerinstance.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-surfacetool.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-surfacetool.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-surfacetool.kt:43: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-surfacetool.kt:43: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-multiplayerpeer.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-multiplayerpeer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-multiplayerpeer.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-multiplayerpeer.kt:37: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-control.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-control.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-control.kt:38: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -191,10 +347,56 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-control.kt:171: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-control.kt:186: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-control.kt:186: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-packetpeerdtls.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-packetpeerdtls.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gpuparticlescollisionheightfield3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gpuparticlescollisionheightfield3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gpuparticlescollisionheightfield3d.kt:41: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gpuparticlescollisionheightfield3d.kt:41: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodevectorop.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodevectorop.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-flowcontainer.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-flowcontainer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-flowcontainer.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-flowcontainer.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrbodytracker.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrbodytracker.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrbodytracker.kt:40: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrbodytracker.kt:40: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrbodytracker.kt:136: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrbodytracker.kt:136: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodesample3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodesample3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-planemesh.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-planemesh.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-performance.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-performance.kt:21: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-performance.kt:90: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-performance.kt:90: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeintfunc.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeintfunc.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textedit.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textedit.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textedit.kt:66: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textedit.kt:66: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textedit.kt:78: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textedit.kt:78: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textedit.kt:89: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textedit.kt:89: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textedit.kt:99: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textedit.kt:99: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textedit.kt:112: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textedit.kt:112: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textedit.kt:122: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textedit.kt:122: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeparticleemit.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeparticleemit.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrhandtracker.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrhandtracker.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrhandtracker.kt:39: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrhandtracker.kt:39: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrhandtracker.kt:74: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrhandtracker.kt:74: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-geometryinstance3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-geometryinstance3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-geometryinstance3d.kt:38: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -215,10 +417,24 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-fileaccess.kt:38: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-fileaccess.kt:51: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-fileaccess.kt:51: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrpose.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrpose.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-springbonesimulator3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-springbonesimulator3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-httpclient.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-httpclient.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-httpclient.kt:44: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-httpclient.kt:44: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-httpclient.kt:62: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-httpclient.kt:62: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodetransformvecmult.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodetransformvecmult.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-spriteframes.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-spriteframes.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-collisionobject2d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-collisionobject2d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visibleonscreenenabler3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visibleonscreenenabler3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-viewport.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-viewport.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-viewport.kt:42: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -247,12 +463,48 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-viewport.kt:209: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-viewport.kt:221: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-viewport.kt:221: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-portablecompressedtexture2d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-portablecompressedtexture2d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gltfaccessor.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gltfaccessor.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gltfaccessor.kt:41: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gltfaccessor.kt:41: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xmlparser.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xmlparser.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visibleonscreenenabler2d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visibleonscreenenabler2d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-collisionobject3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-collisionobject3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-enetpacketpeer.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-enetpacketpeer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-enetpacketpeer.kt:44: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-enetpacketpeer.kt:44: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-sliderjoint3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-sliderjoint3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-tilemap.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-tilemap.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-scenestate.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-scenestate.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-tabcontainer.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-tabcontainer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-audiostreamplayer.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-audiostreamplayer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrcompositionlayer.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrcompositionlayer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrcompositionlayer.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrcompositionlayer.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrcompositionlayer.kt:48: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrcompositionlayer.kt:48: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrcompositionlayer.kt:61: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrcompositionlayer.kt:61: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrcompositionlayer.kt:75: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrcompositionlayer.kt:75: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshader.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshader.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshader.kt:46: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshader.kt:46: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshader.kt:57: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshader.kt:57: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-basebutton.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-basebutton.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-basebutton.kt:39: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -261,16 +513,64 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-nativemenu.kt:21: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-nativemenu.kt:34: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-nativemenu.kt:34: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodederivativefunc.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodederivativefunc.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodederivativefunc.kt:39: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodederivativefunc.kt:39: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodederivativefunc.kt:51: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodederivativefunc.kt:51: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-ip.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-ip.kt:21: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-ip.kt:33: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-ip.kt:33: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeintop.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeintop.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-websocketpeer.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-websocketpeer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-websocketpeer.kt:36: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-websocketpeer.kt:36: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-backbuffercopy.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-backbuffercopy.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-reflectionprobe.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-reflectionprobe.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-reflectionprobe.kt:36: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-reflectionprobe.kt:36: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-voxelgi.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-voxelgi.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-multiplayersynchronizer.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-multiplayersynchronizer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-timer.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-timer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-slider.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-slider.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-fastnoiselite.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-fastnoiselite.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-fastnoiselite.kt:40: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-fastnoiselite.kt:40: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-fastnoiselite.kt:52: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-fastnoiselite.kt:52: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-fastnoiselite.kt:64: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-fastnoiselite.kt:64: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-fastnoiselite.kt:79: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-fastnoiselite.kt:79: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-fastnoiselite.kt:90: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-fastnoiselite.kt:90: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnode.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnode.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnodeanimation.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnodeanimation.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-httprequest.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-httprequest.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrinterface.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrinterface.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrinterface.kt:41: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrinterface.kt:41: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrinterface.kt:54: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrinterface.kt:54: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrinterface.kt:68: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrinterface.kt:68: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrinterface.kt:79: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrinterface.kt:79: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-canvasitem.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-canvasitem.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-canvasitem.kt:42: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -279,6 +579,12 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-canvasitem.kt:55: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-canvasitem.kt:67: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-canvasitem.kt:67: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodefloatop.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodefloatop.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audioeffectdistortion.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audioeffectdistortion.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-texturelayered.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-texturelayered.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-physicsserver3d.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-physicsserver3d.kt:21: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-physicsserver3d.kt:35: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -321,6 +627,14 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-navigationserver3d.kt:21: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-navigationserver2d.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-navigationserver2d.kt:21: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-aspectratiocontainer.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-aspectratiocontainer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-aspectratiocontainer.kt:38: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-aspectratiocontainer.kt:38: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialmarkertrackingcapability.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialmarkertrackingcapability.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialcontainerstate.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialcontainerstate.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-accessibilityserver.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-accessibilityserver.kt:21: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-accessibilityserver.kt:77: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -367,8 +681,36 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-physicsserver2d.kt:207: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-physicsserver2d.kt:217: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-physicsserver2d.kt:217: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-boneconstraint3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-boneconstraint3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-undoredo.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-undoredo.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrfutureresult.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrfutureresult.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodecompare.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodecompare.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodecompare.kt:43: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodecompare.kt:43: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodecompare.kt:58: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodecompare.kt:58: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-resourceformatloader.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-resourceformatloader.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpathqueryparameters2d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpathqueryparameters2d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpathqueryparameters2d.kt:35: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpathqueryparameters2d.kt:35: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpathqueryparameters2d.kt:46: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpathqueryparameters2d.kt:46: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-scenetree.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-scenetree.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-lightmapgi.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-lightmapgi.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-lightmapgi.kt:38: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-lightmapgi.kt:38: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-lightmapgi.kt:51: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-lightmapgi.kt:51: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-lightmapgi.kt:72: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-lightmapgi.kt:72: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-input.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-input.kt:21: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-input.kt:35: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -379,10 +721,44 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-lineedit.kt:66: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-lineedit.kt:82: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-lineedit.kt:82: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-softbody3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-softbody3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-camerafeed.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-camerafeed.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-camerafeed.kt:39: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-camerafeed.kt:39: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpathqueryparameters3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpathqueryparameters3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpathqueryparameters3d.kt:35: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpathqueryparameters3d.kt:35: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpathqueryparameters3d.kt:46: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpathqueryparameters3d.kt:46: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-retargetmodifier3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-retargetmodifier3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodesmoothstep.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodesmoothstep.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-tabbar.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-tabbar.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-tabbar.kt:38: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-tabbar.kt:38: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-tabbar.kt:51: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-tabbar.kt:51: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-touchscreenbutton.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-touchscreenbutton.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-pinjoint3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-pinjoint3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-resourceloader.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-resourceloader.kt:21: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-resourceloader.kt:33: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-resourceloader.kt:33: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-scriptlanguageextension.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-scriptlanguageextension.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-scriptlanguageextension.kt:46: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-scriptlanguageextension.kt:46: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-scriptlanguageextension.kt:58: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-scriptlanguageextension.kt:58: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-upnpdevice.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-upnpdevice.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-tween.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-tween.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-tween.kt:36: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -391,10 +767,24 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-tween.kt:47: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-tween.kt:67: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-tween.kt:67: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audioeffectspectrumanalyzer.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audioeffectspectrumanalyzer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-hingejoint3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-hingejoint3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-hingejoint3d.kt:43: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-hingejoint3d.kt:43: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-occluderpolygon2d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-occluderpolygon2d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodetransformop.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodetransformop.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeuvfunc.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeuvfunc.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-gradient.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-gradient.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-gradient.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-gradient.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-logger.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-logger.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-cpuparticles2d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-cpuparticles2d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-cpuparticles2d.kt:36: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -403,22 +793,100 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-cpuparticles2d.kt:57: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-cpuparticles2d.kt:69: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-cpuparticles2d.kt:69: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-treeitem.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-treeitem.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnodestatemachinetransition.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnodestatemachinetransition.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnodestatemachinetransition.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnodestatemachinetransition.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodecolorfunc.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodecolorfunc.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-cpuparticles3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-cpuparticles3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-cpuparticles3d.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-cpuparticles3d.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-cpuparticles3d.kt:58: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-cpuparticles3d.kt:58: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-cpuparticles3d.kt:70: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-cpuparticles3d.kt:70: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-subviewport.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-subviewport.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-subviewport.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-subviewport.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-label3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-label3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-label3d.kt:39: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-label3d.kt:39: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-linkbutton.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-linkbutton.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-compositoreffect.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-compositoreffect.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-astargrid2d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-astargrid2d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-astargrid2d.kt:39: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-astargrid2d.kt:39: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-astargrid2d.kt:52: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-astargrid2d.kt:52: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gdextension.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gdextension.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-curve.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-curve.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrhandmodifier3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrhandmodifier3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:51: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:51: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:63: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:63: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:73: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:73: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:93: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:93: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:105: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:105: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:125: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:125: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:138: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:138: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:153: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:153: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:171: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:171: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:196: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:196: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:207: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:207: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:221: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:221: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:244: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:244: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:255: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:255: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:268: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:268: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:282: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:282: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:297: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-textserver.kt:297: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-drawabletexture2d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-drawabletexture2d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-xrserver.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-xrserver.kt:21: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-xrserver.kt:40: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-xrserver.kt:40: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeswitch.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeswitch.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-animationmixer.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-animationmixer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-animationmixer.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-animationmixer.kt:37: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-animationmixer.kt:47: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-animationmixer.kt:47: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialcapabilityconfigurationaruco.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialcapabilityconfigurationaruco.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-os.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-os.kt:21: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-os.kt:33: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -427,62 +895,40 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-os.kt:49: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-area3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-area3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audiostreamgenerator.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audiostreamgenerator.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-imageformatloader.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-imageformatloader.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-foreign-enums.kt:7: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-foreign-enums.kt:7: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:25: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:25: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:43: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:43: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:59: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:59: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:70: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:70: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:79: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:79: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:95: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:95: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:106: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:106: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:115: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:115: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:129: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:129: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:141: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:141: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:154: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:154: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:166: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:166: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:178: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:178: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:189: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:189: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:200: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:200: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:214: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:214: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:225: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:225: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:245: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:245: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:265: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:265: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:275: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:275: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:290: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:290: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:303: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:303: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:318: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:318: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:332: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:332: JVM-only API `kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:345: JVM-only annotation `@kotlin.jvm.JvmInline`
-    build/generated/godotApi/engine-foreign-enums.kt:345: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialcapabilityconfigurationapriltag.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialcapabilityconfigurationapriltag.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialanchorcapability.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrspatialanchorcapability.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-sky.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-sky.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-sky.kt:42: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-sky.kt:42: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-conetwistjoint3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-conetwistjoint3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-audiostreamwav.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-audiostreamwav.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-audiostreamwav.kt:38: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-audiostreamwav.kt:38: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audiostreaminteractive.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audiostreaminteractive.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audiostreaminteractive.kt:38: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audiostreaminteractive.kt:38: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audiostreaminteractive.kt:49: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audiostreaminteractive.kt:49: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audiostreaminteractive.kt:62: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audiostreaminteractive.kt:62: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-colorpicker.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-colorpicker.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-colorpicker.kt:39: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-colorpicker.kt:39: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodebillboard.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodebillboard.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-global-enums.kt:7: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-global-enums.kt:7: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-global-enums.kt:19: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -529,6 +975,10 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-global-enums.kt:679: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-area2d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-area2d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeuintfunc.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeuintfunc.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrfacetracker.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrfacetracker.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-mesh.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-mesh.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-mesh.kt:39: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -539,16 +989,118 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-mesh.kt:78: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-mesh.kt:117: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-mesh.kt:117: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-generic6dofjoint3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-generic6dofjoint3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-generic6dofjoint3d.kt:59: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-generic6dofjoint3d.kt:59: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-csgpolygon3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-csgpolygon3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-csgpolygon3d.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-csgpolygon3d.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-csgpolygon3d.kt:48: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-csgpolygon3d.kt:48: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-webxrinterface.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-webxrinterface.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-foldablecontainer.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-foldablecontainer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-rigidbody3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-rigidbody3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-rigidbody3d.kt:36: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-rigidbody3d.kt:36: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-rigidbody3d.kt:46: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-rigidbody3d.kt:46: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeparticlerandomness.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeparticlerandomness.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-splitcontainer.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-splitcontainer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeparticleaccelerator.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeparticleaccelerator.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-animationtree.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-animationtree.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:40: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:40: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:74: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:74: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:315: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:315: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:333: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:333: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:349: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:349: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:365: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:365: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:387: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:387: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:403: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:403: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:415: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:415: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:425: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:425: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:439: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:439: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:454: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:454: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:464: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:464: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:474: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:474: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:486: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:486: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:500: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:500: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:516: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:516: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:529: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:529: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:544: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:544: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:566: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:566: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:586: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:586: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:597: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:597: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:607: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:607: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:624: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:624: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:641: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:641: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:666: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:666: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:694: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:694: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:708: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:708: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:726: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:726: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:743: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:743: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:756: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:756: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:785: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:785: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:795: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:795: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:806: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:806: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:822: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:822: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:869: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:869: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:880: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:880: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:901: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-renderingdevice.kt:901: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernoderemap.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernoderemap.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-texturebutton.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-texturebutton.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-lightmapgidata.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-lightmapgidata.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-resource.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-resource.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-rigidbody2d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -565,12 +1117,30 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-itemlist.kt:36: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-itemlist.kt:47: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-itemlist.kt:47: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-physicalbone3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-physicalbone3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-physicalbone3d.kt:36: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-physicalbone3d.kt:36: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-boxcontainer.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-boxcontainer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodefloatparameter.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodefloatparameter.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-light3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-light3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-light3d.kt:57: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-light3d.kt:57: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-zippacker.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-zippacker.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-zippacker.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-zippacker.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-csgshape3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-csgshape3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gpuparticlescollisionsdf3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gpuparticlescollisionsdf3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-thread.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-thread.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audiostreamrandomizer.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-audiostreamrandomizer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-shader.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-shader.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-line2d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -579,6 +1149,14 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-line2d.kt:37: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-line2d.kt:48: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-line2d.kt:48: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnodestatemachine.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnodestatemachine.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-line3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-line3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-line3d.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-line3d.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-line3d.kt:48: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-line3d.kt:48: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-tree.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-tree.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-tree.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -605,16 +1183,30 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-scrollcontainer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-scrollcontainer.kt:40: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-scrollcontainer.kt:40: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-resourceimporter.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-resourceimporter.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-directionallight3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-directionallight3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-directionallight3d.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-directionallight3d.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrapiextension.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrapiextension.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-cameraserver.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-cameraserver.kt:21: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeis.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeis.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-light2d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-light2d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-light2d.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-light2d.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-scriptlanguage.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-scriptlanguage.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-blitmaterial.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-blitmaterial.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpathqueryresult3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpathqueryresult3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gdextensionmanager.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gdextensionmanager.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-window.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-window.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-window.kt:39: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -633,6 +1225,8 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-time.kt:21: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-time.kt:41: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-time.kt:41: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrandroidthreadsettingsextension.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrandroidthreadsettingsextension.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-camera3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-camera3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-camera3d.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -643,6 +1237,14 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-audiostreamplayer3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-audiostreamplayer3d.kt:38: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-audiostreamplayer3d.kt:38: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeuintop.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodeuintop.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-webrtcpeerconnection.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-webrtcpeerconnection.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-webrtcpeerconnection.kt:40: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-webrtcpeerconnection.kt:40: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-webrtcpeerconnection.kt:51: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-webrtcpeerconnection.kt:51: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-basematerial3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-basematerial3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-basematerial3d.kt:54: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -685,6 +1287,8 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-basematerial3d.kt:300: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-basematerial3d.kt:311: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-basematerial3d.kt:311: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-decal.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-decal.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-tilemaplayer.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-tilemaplayer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-object.kt:17: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -693,6 +1297,34 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-camera2d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-camera2d.kt:36: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-camera2d.kt:36: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-meshconvexdecompositionsettings.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-meshconvexdecompositionsettings.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodetextureparameter.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodetextureparameter.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodetextureparameter.kt:39: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodetextureparameter.kt:39: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodetextureparameter.kt:51: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodetextureparameter.kt:51: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodetextureparameter.kt:67: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodetextureparameter.kt:67: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodetextureparameter.kt:79: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodetextureparameter.kt:79: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-aescontext.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-aescontext.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpathqueryresult2d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpathqueryresult2d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-multiplayerapi.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-multiplayerapi.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrbodymodifier3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrbodymodifier3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrbodymodifier3d.kt:40: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrbodymodifier3d.kt:40: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gltfstate.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gltfstate.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodestep.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodestep.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-lookatmodifier3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-lookatmodifier3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-richtextlabel.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-richtextlabel.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-richtextlabel.kt:38: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -877,10 +1509,76 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-renderingserver.kt:1187: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-renderingserver.kt:1201: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-renderingserver.kt:1201: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodevectorfunc.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodevectorfunc.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpolygon.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpolygon.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpolygon.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpolygon.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpolygon.kt:49: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationpolygon.kt:49: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodecolorop.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodecolorop.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationmesh.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationmesh.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationmesh.kt:38: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationmesh.kt:38: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationmesh.kt:50: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationmesh.kt:50: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-jsonrpc.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-jsonrpc.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gltfdocument.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gltfdocument.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gltfdocument.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gltfdocument.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gltfdocument.kt:47: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gltfdocument.kt:47: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gltfdocument.kt:58: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gltfdocument.kt:58: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxraction.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxraction.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodevectorbase.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-visualshadernodevectorbase.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-bonetwistdisperser3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-bonetwistdisperser3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-particleprocessmaterial.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-particleprocessmaterial.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-particleprocessmaterial.kt:53: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-particleprocessmaterial.kt:53: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-particleprocessmaterial.kt:68: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-particleprocessmaterial.kt:68: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-particleprocessmaterial.kt:84: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-particleprocessmaterial.kt:84: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-particleprocessmaterial.kt:98: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-particleprocessmaterial.kt:98: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gradienttexture2d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gradienttexture2d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gradienttexture2d.kt:38: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-gradienttexture2d.kt:38: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-streampeertls.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-streampeertls.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnodeoneshot.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnodeoneshot.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnodeoneshot.kt:38: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-animationnodeoneshot.kt:38: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-audioserver.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-audioserver.kt:21: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-audioserver.kt:33: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-audioserver.kt:33: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-virtualjoystick.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-virtualjoystick.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-virtualjoystick.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-virtualjoystick.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-scenereplicationconfig.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-scenereplicationconfig.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrrendermodelmanager.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-openxrrendermodelmanager.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-copytransformmodifier3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-copytransformmodifier3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-copytransformmodifier3d.kt:41: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-copytransformmodifier3d.kt:41: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-skeleton3d.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-skeleton3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
 
 * Try:
 > Run with --stacktrace option to get the stack trace.
@@ -888,7 +1586,7 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
 > Get more help at https://help.gradle.org.
 
-BUILD FAILED in 3s
+BUILD FAILED in 5s
 4 actionable tasks: 4 executed
 
 EXIT=1
