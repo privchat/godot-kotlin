@@ -539,6 +539,24 @@ func _ready() -> void:
 			% [TranslationServer.get_locale(), PhysicsServer3D.BODY_MODE_RIGID, gd_nav], "X",
 		"the server singletons answered %s (GDScript's navigation read: %s)" % [servers, gd_nav])
 
+	# X4 (P5-104, matrix 1.14): Geometry2D / ClassDB / ResourceUID / NavigationServer3D / Marshalls / ThemeDB / XRServer
+	# / CameraServer / IP / EngineDebugger from Kotlin, every value against GDScript's answer to the same calls.
+	var runtime := str(store.call("api_runtime_singletons"))
+	print("API_RUNTIME_SINGLETONS=", runtime)
+	var square := PackedVector2Array([Vector2(0, 0), Vector2(4, 0), Vector2(4, 4), Vector2(0, 4)])
+	var gd_map3 := NavigationServer3D.map_create()
+	NavigationServer3D.map_set_cell_size(gd_map3, 0.5)
+	var gd_cell3 := NavigationServer3D.map_get_cell_size(gd_map3)
+	NavigationServer3D.free_rid(gd_map3)
+	var gd_b64 := Marshalls.utf8_to_base64("kotlin")
+	var gd_more := "inside=%s outside=%s node=%s bogus=%s uid=%d nav3d=%s b64=%s back=%s font=%d scale=%s xr=%d monitoring=%s addresses=%d debugger=%s" % [
+		str(Geometry2D.is_point_in_polygon(Vector2(1, 1), square)), str(Geometry2D.is_point_in_polygon(Vector2(9, 1), square)),
+		str(ClassDB.class_exists("Node")), str(ClassDB.class_exists("NoSuchKotlinClass")), ResourceUID.text_to_id("uid://not_a_uid"),
+		str(gd_cell3), gd_b64, Marshalls.base64_to_utf8(gd_b64), ThemeDB.fallback_font_size, str(XRServer.world_scale),
+		XRServer.get_interface_count(), str(CameraServer.monitoring_feeds), IP.get_local_addresses().size(), str(EngineDebugger.is_active())]
+	_check(runtime == gd_more and runtime.begins_with("inside=true outside=false node=true bogus=false "), "X",
+		"the P5-104 singletons answered %s, GDScript %s" % [runtime, gd_more])
+
 	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
 	var consts := str(store.call("api_enum_constants"))
 	print("API_ENUMS_NAMED=", consts)

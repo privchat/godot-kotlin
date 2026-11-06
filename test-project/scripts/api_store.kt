@@ -322,6 +322,29 @@ class ApiStore : Node2D() {
         return "objects=$objects body=${body.id != 0L} mode=$mode item=$itemValid"
     }
 
+    // Matrix 1.14 (P5-104) — the remaining runtime singletons, each read from Kotlin and compared with GDScript's own
+    // answer to the identical call sequence.
+    fun api_runtime_singletons(): String {
+        val square = listOf(
+            godot.scripting.Vector2(0.0, 0.0), godot.scripting.Vector2(4.0, 0.0),
+            godot.scripting.Vector2(4.0, 4.0), godot.scripting.Vector2(0.0, 4.0),
+        )
+        val inside = Geometry2D.isPointInPolygon(godot.scripting.Vector2(1.0, 1.0), square)
+        val outside = Geometry2D.isPointInPolygon(godot.scripting.Vector2(9.0, 1.0), square)
+        val node = ClassDB.classExists(StringName("Node"))
+        val bogus = ClassDB.classExists(StringName("NoSuchKotlinClass"))
+        val uid = ResourceUID.textToId("uid://not_a_uid")
+        val map = NavigationServer3D.mapCreate()
+        NavigationServer3D.mapSetCellSize(map, 0.5)
+        val cell = NavigationServer3D.mapGetCellSize(map)
+        NavigationServer3D.freeRid(map)
+        val b64 = Marshalls.utf8ToBase64("kotlin")
+        val back = Marshalls.base64ToUtf8(b64)
+        return "inside=$inside outside=$outside node=$node bogus=$bogus uid=$uid nav3d=$cell b64=$b64 back=$back " +
+            "font=${ThemeDB.fallbackFontSize} scale=${XRServer.worldScale} xr=${XRServer.getInterfaceCount()} " +
+            "monitoring=${CameraServer.monitoringFeeds} addresses=${IP.getLocalAddresses().size} debugger=${EngineDebugger.isActive()}"
+    }
+
     // Matrix 1.14 — three more singletons: the locale and an untranslated message, a 3D physics body's mode, and a
     // 2D navigation map's cell size, each created and freed from Kotlin.
     fun api_server_singletons(): String {

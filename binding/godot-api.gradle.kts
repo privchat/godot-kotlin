@@ -141,6 +141,12 @@ val apiClasses = listOf(
     "Performance", "PhysicsServer2D", "RenderingServer",
     // Matrix 1.14 — localisation, the 3D physics server and the 2D navigation server.
     "TranslationServer", "PhysicsServer3D", "NavigationServer2D",
+    // Matrix 1.14 (P5-104) — the remaining runtime singletons a macOS game reaches: 3D navigation, XR, camera feeds,
+    // geometry helpers, resource UIDs, theme defaults, encoding helpers, networking addresses, class reflection, the
+    // debugger channel, the native menu and the text servers. Out: the editor singletons, the Java/JavaScript bridges
+    // (other platforms), the `*Manager` server registries and `WorkerThreadPool` (task callbacks run off the main thread).
+    "NavigationServer3D", "XRServer", "CameraServer", "Geometry2D", "Geometry3D", "ResourceUID", "ThemeDB",
+    "Marshalls", "IP", "ClassDB", "EngineDebugger", "NativeMenu", "TextServerManager",
 )
 
 /**
@@ -201,6 +207,12 @@ val generatedWrappers = listOf(
     "Performance", "PhysicsServer2D", "RenderingServer",
     // Matrix 1.14 — localisation, the 3D physics server and the 2D navigation server.
     "TranslationServer", "PhysicsServer3D", "NavigationServer2D",
+    // Matrix 1.14 (P5-104) — the remaining runtime singletons a macOS game reaches: 3D navigation, XR, camera feeds,
+    // geometry helpers, resource UIDs, theme defaults, encoding helpers, networking addresses, class reflection, the
+    // debugger channel, the native menu and the text servers. Out: the editor singletons, the Java/JavaScript bridges
+    // (other platforms), the `*Manager` server registries and `WorkerThreadPool` (task callbacks run off the main thread).
+    "NavigationServer3D", "XRServer", "CameraServer", "Geometry2D", "Geometry3D", "ResourceUID", "ThemeDB",
+    "Marshalls", "IP", "ClassDB", "EngineDebugger", "NativeMenu", "TextServerManager",
 )
 
 val apiScalarToKotlin = mapOf(
@@ -308,6 +320,12 @@ val knownObjectTypes = setOf(
     "Performance", "PhysicsServer2D", "RenderingServer",
     // Matrix 1.14 — localisation, the 3D physics server and the 2D navigation server.
     "TranslationServer", "PhysicsServer3D", "NavigationServer2D",
+    // Matrix 1.14 (P5-104) — the remaining runtime singletons a macOS game reaches: 3D navigation, XR, camera feeds,
+    // geometry helpers, resource UIDs, theme defaults, encoding helpers, networking addresses, class reflection, the
+    // debugger channel, the native menu and the text servers. Out: the editor singletons, the Java/JavaScript bridges
+    // (other platforms), the `*Manager` server registries and `WorkerThreadPool` (task callbacks run off the main thread).
+    "NavigationServer3D", "XRServer", "CameraServer", "Geometry2D", "Geometry3D", "ResourceUID", "ThemeDB",
+    "Marshalls", "IP", "ClassDB", "EngineDebugger", "NativeMenu", "TextServerManager",
 )
 
 // --- reading the dump ---------------------------------------------------------------------------------
@@ -711,6 +729,12 @@ val apiSingletons = setOf(
     "Performance", "PhysicsServer2D", "RenderingServer",
     // Matrix 1.14 — localisation, the 3D physics server and the 2D navigation server.
     "TranslationServer", "PhysicsServer3D", "NavigationServer2D",
+    // Matrix 1.14 (P5-104) — the remaining runtime singletons a macOS game reaches: 3D navigation, XR, camera feeds,
+    // geometry helpers, resource UIDs, theme defaults, encoding helpers, networking addresses, class reflection, the
+    // debugger channel, the native menu and the text servers. Out: the editor singletons, the Java/JavaScript bridges
+    // (other platforms), the `*Manager` server registries and `WorkerThreadPool` (task callbacks run off the main thread).
+    "NavigationServer3D", "XRServer", "CameraServer", "Geometry2D", "Geometry3D", "ResourceUID", "ThemeDB",
+    "Marshalls", "IP", "ClassDB", "EngineDebugger", "NativeMenu", "TextServerManager",
 )
 
 // P3-2a — the classes a script class may derive from: every wrapper class there is, singletons excepted (they are

@@ -15,7 +15,7 @@ rows={
 '1.11':(F,'`desktop:array_probe`；`base_probe` F（P5-9 包装类/脚本类容器参数）',''),
 '1.12':(F,'`base_probe` H（P5-14 脚本 enum class）；`api_probe` Y/Y2（P5-29 引擎枚举强类型）、Y3（P5-58 面外类枚举强类型，红例 p5-58）；`base_probe` H（P5-99 脚本常量 + `CLASS_IS_ENUM`/`Loadout.Stance`；P5-100 嵌套枚举与带构造参数枚举）',''),
 '1.13':(F,'`callable_probe`（P5-92 N：`Callable?`/`GodotSignal?` 作 `@Export`；P5-95 O：Callable/Signal 作容器元素与信号参数；P5-96 P：Callable/Signal 容器作 `@Export`）、`boundary_probe`；`base_probe` H（P5-27/28 StringName；P5-49 `GodotSignal` 作值）；`editor-tool`＋`verify-editor-gui`（P5-36 `@ExportToolButton`）',''),
-'1.14':(P,'`desktop:api_probe` X/X2/X3（P5-40、P5-55：16 个单例）、`game_probe` K','其余单例（NavigationServer3D、XRServer、CameraServer 等）未生成'),
+'1.14':(P,'`desktop:api_probe` X/X2/X3（P5-40、P5-55：16 个单例）、X4（P5-104：再 13 个，共 29）、`game_probe` K','WorkerThreadPool、AccessibilityServer、TextureStreaming、NavigationMeshGenerator 未生成（编辑器单例、其它平台桥、`*Manager` 注册表按范围排除）'),
 '1.15':(P,'`desktop:lifecycle_probe`（P5-17 生命周期/输入/`_notification`/`_draw`；P5-57 `_get_minimum_size`/`_get_tooltip`/`_has_point` 经引擎调用方；P5-101 拖放 `_get_drag_data`/`_can_drop_data`/`_drop_data` 经视口）；`editor-tool`（P5-102 `_get_configuration_warnings` 经编辑器场景树面板）；`base_probe` B','其余 ClassDB 虚方法未逐个实测（同一通用分派）'),
 '1.16':(F,'`dev.py verify-coverage`（逐成员拒绝原因）',''),
 '2.1':(F,'`desktop:syntax_probe`；`verify-generator`',''),
