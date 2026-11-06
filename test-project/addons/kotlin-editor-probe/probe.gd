@@ -2031,7 +2031,10 @@ func _debug_panel_phase() -> void:
 	vars = _panel_variables(debugger)
 	print("DEBUG_PANEL stop 2 frames: ", rows)
 	print("DEBUG_PANEL stop 2 variables: ", vars)
-	_check(rows == ["0 - %s:%d - at function: kotlin_inner" % [PANEL_STORE, inner], "1 - %s:%d - at function: kotlin_outer" % [PANEL_STORE, outer]],
+	# P5-111 — the caller frame shows the line it is executing (the call into the GDScript lambda), as a GDScript
+	# caller frame does, not its declaration line.
+	var outer_call := _panel_line("val inner = hook.callWith(times)")
+	_check(rows == ["0 - %s:%d - at function: kotlin_inner" % [PANEL_STORE, inner], "1 - %s:%d - at function: kotlin_outer" % [PANEL_STORE, outer_call]],
 		"stop 2's frame rows are %s" % str(rows))
 	_check(vars.get("Locals/value") == 4 and vars.get("Members/hits") == 4, "stop 2's variables are %s" % str(vars))
 	# A click on the kotlin_outer row asks the game for that frame's variables, as a person inspecting the caller would.
@@ -2101,7 +2104,9 @@ func _debug_panel_errors(debugger: Node) -> void:
 			deferred_rows.append([d.get_text(0), d.get_text(1)])
 			d = d.get_next()
 	print("DEBUG_PANEL deferred error children: ", deferred_rows)
-	_check(deferred_rows.any(func(r): return r[0] == "<Stack Trace>" and r[1] == "break_store.kt:%d @ kotlin_fail()" % fail_line),
+	# P5-111 — the Kotlin stack row names the line that threw (the frame's executing line), the source row the method.
+	var throw_line := _panel_line("error(\"panel-fail:")
+	_check(deferred_rows.any(func(r): return r[0] == "<Stack Trace>" and r[1] == "break_store.kt:%d @ kotlin_fail()" % throw_line),
 		"the Kotlin-only error carries no Kotlin stack frame: %s" % str(deferred_rows))
 	# Bring the Errors page to the front by its tab, then double-click the error row.
 	var tree := error.get_tree()

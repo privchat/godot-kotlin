@@ -57,8 +57,8 @@
 | 4.4 | 产物/源码/符号一致 | 完整 | `dev.py check` 部署摘要；`export-macos` UUID 比对 |  |
 | 4.5 | 编辑器打开时重编译 | 完整 | `dev.py verify-editor-rebuild`、`verify-editor-loop` |  |
 | 4.6 | 运行态换码 | 部分 | `dev.py verify-editor-hot-reload`（P5-16） | 只迁移导出属性；运行中游戏不做进程内换码 |
-| 5.1 | 用户源码断点 | 部分 | `verify-debugger-break`（P5-25 终端调试器）；`verify-editor-debug-panel`（P5-44 编辑器 Debugger 面板 GUI，红例 p5-44）；`verify-ide-debug`（LLDB） | 只在方法声明行（入口）停；内置脚本编辑器断点槽点击（`.kt` 走外部编辑器） |
-| 5.2 | 单步 | 部分 | `verify-debugger-break`（step 进入下一个 Kotlin 方法）；`verify-ide-debug` | 单步粒度为方法入口 |
+| 5.1 | 用户源码断点 | 部分 | `verify-debugger-break`（P5-25 终端调试器）；`verify-editor-debug-panel`（P5-44 编辑器 Debugger 面板 GUI，红例 p5-44）；`verify-ide-debug`（LLDB）；P5-111 语句行钩子：函数体内的行断点（`verify-debugger-break` 第二段，红例 p5-111） | 无法安插钩子而不改变语义的行（无花括号的 if/for/while 体、when 分支条件行、续行、`->` 之后的首行）不是断点位；内置脚本编辑器断点槽（`.kt` 走外部编辑器） |
+| 5.2 | 单步 | 部分 | `verify-debugger-break`（P5-111 step 逐语句行：入口→:17→:18→GDScript lambda→kotlin_inner；next 跨过含调用的行落到 :19）；`verify-ide-debug` | 不可安插钩子的行（同 5.1）不计为单步落点 |
 | 5.3 | 调用栈 | 完整 | `desktop:debugger_probe`；产物同场 |  |
 | 5.4 | 参数/局部变量 | 部分 | `desktop:debugger_probe` B/C | 复合表达式不支持；产物内行号证据弱一档（已点名） |
 | 5.5 | 对象字段展开 | 部分 | `debugger_probe` B（P5-24 嵌套；P5-43 公有标量、P5-66 private/protected、P5-67 对象/容器/数学字段，红例 p5-43/p5-66/p5-67）；`verify-editor-gui` go to method | `by lazy` 委托与无声明类型且初值非字面量的字段不在成员表 |

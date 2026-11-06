@@ -1511,6 +1511,99 @@ fun holdsMutableReferences(type: String?): Boolean {
     return isReferenceElement(declaredElementType(type).removeSuffix("?"))
 }
 
+/**
+ * Matrix 5.1/5.2 (P5-111) — the statement-line hooks of one source file, as same-line insertions in the compiled copy:
+ * `godot.binding.ScriptBreaks.line(N, "res://…"); ` at the first token of every line that starts a statement inside a
+ * function or accessor body (and the blocks and lambdas nested in one). The debugger then stops on body lines, the
+ * frame shows the executing line, and step/next count lines as GDScript does.
+ *
+ * Conservative by construction — a line is a hook site only when inserting a statement there cannot change what the
+ * program means:
+ *  * the innermost open bracket is a statement block (not a class body, not a `when` block whose lines are branch
+ *    conditions, not a parenthesised argument list or index);
+ *  * the previous line ended a statement: its last token is `{`, `}`, `;`, `)`, `]`, `!!`, a literal or a plain
+ *    identifier — not an operator, `,`, `.`, `->`, `=`, an infix word (`to`, `and`, `until`, …) or `else`/`do`/`try`;
+ *  * that `)` does not close an `if`/`for`/`while`/`catch` header (the line would be a brace-less body);
+ *  * the line itself does not start with a continuation (`.`, `?.`, `?:`, an operator, `)`, `]`, `}`, `{`, `else`,
+ *    `catch`, `finally`, `as`/`is`/`in`).
+ */
+fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
+    val edits = ArrayList<SourceEdit>()
+    // Matching parentheses, for "does this `)` close an if/for/while header".
+    val openOf = HashMap<Int, Int>()
+    run {
+        val parens = ArrayList<Int>()
+        for ((index, tok) in toks.withIndex()) {
+            if (tok.kind != TokKind.PUNCT) continue
+            if (tok.text == "(") parens.add(index)
+            if (tok.text == ")" && parens.isNotEmpty()) openOf[index] = parens.removeAt(parens.size - 1)
+        }
+    }
+    // Open brackets: '(' / '[' / 'F' function body / 'B' statement block / 'W' when block / 'C' class body / 'X' other.
+    val open = ArrayList<Char>()
+    fun statementContext(): Boolean = open.lastOrNull() == 'F' || open.lastOrNull() == 'B'
+    fun enclosingBrace(): Char? = open.lastOrNull { it != '(' && it != '[' }
+    fun classify(index: Int): Char {
+        val enclosing = enclosingBrace()
+        var k = index - 1
+        while (k >= 0) {
+            val tok = toks[k]
+            if (tok.kind == TokKind.PUNCT && (tok.text == "{" || tok.text == "}" || tok.text == ";")) break
+            if (tok.kind == TokKind.ID) {
+                when (tok.text) {
+                    "when" -> return 'W'
+                    "fun", "init" -> return 'F'
+                    "get", "set" -> if (toks.getOrNull(k + 1)?.text == "(") return 'F'
+                    "class", "interface", "object" -> return 'C'
+                }
+            }
+            k--
+        }
+        return if (enclosing == 'F' || enclosing == 'B' || enclosing == 'W') 'B' else 'X'
+    }
+    val continuationStarts = setOf(".", "?.", "?:", ")", "]", "}", "{", "->", "&&", "||", "+", "-", "*", "/", "%", "=",
+        "==", "!=", "<", ">", "<=", ">=", ",", ":", "::", "..", "+=", "-=", "*=", "/=", "%=", "|", "&")
+    val continuationWords = setOf("else", "catch", "finally", "as", "is", "in", "get", "set", "where", "by")
+    val endingPunct = setOf("{", "}", ";", ")", "]", "!!", "++", "--")
+    val nonEndingWords = setOf("else", "do", "try", "return", "throw", "to", "and", "or", "xor", "shl", "shr", "ushr",
+        "until", "downTo", "step", "in", "is", "as", "fun", "val", "var", "if", "when", "while", "for", "by", "where",
+        "private", "public", "internal", "protected", "override", "open", "inline", "suspend", "operator", "infix")
+    for ((index, tok) in toks.withIndex()) {
+        val firstOnLine = index > 0 && toks[index - 1].line < tok.line
+        if (firstOnLine && statementContext()) {
+            val previous = toks[index - 1]
+            val previousEnds = when (previous.kind) {
+                TokKind.PUNCT -> previous.text in endingPunct &&
+                    !(previous.text == ")" && openOf[index - 1]?.let { openAt ->
+                        toks.getOrNull(openAt - 1)?.let { it.kind == TokKind.ID && it.text in setOf("if", "for", "while", "catch") }
+                    } == true)
+                TokKind.ID -> previous.text !in nonEndingWords
+                else -> true
+            }
+            val startsStatement = when (tok.kind) {
+                TokKind.PUNCT -> tok.text !in continuationStarts && tok.text != "("
+                TokKind.ID -> tok.text !in continuationWords
+                else -> true
+            }
+            if (previousEnds && startsStatement) {
+                edits.add(SourceEdit(tok.start, 0, "godot.binding.ScriptBreaks.line(${tok.line}, \"$resPath\"); "))
+            }
+        }
+        if (tok.kind == TokKind.PUNCT) {
+            when (tok.text) {
+                "(", "[" -> open.add(tok.text[0])
+                ")", "]" -> if (open.isNotEmpty() && (open.last() == '(' || open.last() == '[')) open.removeAt(open.size - 1)
+                "{" -> open.add(classify(index))
+                "}" -> {
+                    while (open.isNotEmpty() && (open.last() == '(' || open.last() == '[')) open.removeAt(open.size - 1)
+                    if (open.isNotEmpty()) open.removeAt(open.size - 1)
+                }
+            }
+        }
+    }
+    return edits
+}
+
 /** One change to the compiled copy: the text from [start] to `start + remove` becomes [insert]. */
 class SourceEdit(val start: Int, val remove: Int, val insert: String)
 
@@ -3556,6 +3649,9 @@ tasks.register("generateScriptTables") {
             edits.addAll(factories)
             // Matrix 5.5 — the private debug fields' accessors (same-line insertions before each class's `}`).
             edits.addAll(privateDebugEdits[source.name].orEmpty())
+            // Matrix 5.1/5.2 (P5-111) — the statement-line hooks the debugger stops at.
+            val hookTokens = tokenize(text, source.name, report)
+            if (hookTokens != null) edits.addAll(lineHookEdits(hookTokens, "$scriptResRoot${source.name}"))
             val owned = ownership[source.name]
             if (owned != null) {
                 ownedProperties += owned.size

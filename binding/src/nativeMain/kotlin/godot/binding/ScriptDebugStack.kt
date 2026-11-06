@@ -60,7 +60,12 @@ internal class ScriptStackFrame(
     /** The `res://` path the editor loads to show this frame — `ResourceLoader::load(file)` in the frame click. */
     val source: String get() = method.sourcePath
     val function: String get() = method.name
-    val line: Int get() = method.line
+    /**
+     * Matrix 5.1/5.2 (P5-111) — the line this frame is executing: the declaration line on entry, then each statement
+     * line the body's hooks report ([ScriptBreaks.line]). What `_debug_get_stack_level_line` answers.
+     */
+    var currentLine: Int = method.line
+    val line: Int get() = currentLine
 
     /**
      * The parameters this call actually supplied, in declaration order, as aligned name/value pairs.
@@ -200,6 +205,6 @@ internal object ScriptDebugStack {
 
     fun probeState(): String = withBindingLock {
         val counted = answers.keys.sorted().joinToString(" ") { name -> "$name=${answers[name]}" }
-        "depth=${stack(create = false)?.frames?.size ?: 0} key_error=$keyError $counted"
+        "depth=${stack(create = false)?.frames?.size ?: 0} key_error=$keyError line_stops=${ScriptBreaks.lineStops} $counted"
     }
 }

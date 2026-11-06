@@ -19,7 +19,12 @@ import kotlinx.cinterop.*
  *    [exit] lowers it (GDScript's `enter_function`/`exit_function`), and each entry is one "line" for the
  *    `lines_left` countdown (`gdscript_vm.cpp`, OPCODE_LINE), so "step" stops at the next Kotlin method the engine
  *    calls, at any depth, and "next" at the next one at the same depth or shallower.
- * A breakpoint on any other line of a Kotlin body is never hit — the honest limit, named in the matrix.
+ * P5-111 — and since then a **statement line** as well: the generator inserts a same-line hook,
+ * `godot.binding.ScriptBreaks.line(N, "res://…")`, at the start of each statement line of a function body in the
+ * compiled copy (line numbers unchanged), so a breakpoint on a body line stops there, the frame reports that line, and
+ * step/next count lines exactly as GDScript's OPCODE_LINE does, with method entries still counting depth. Lines the
+ * generator cannot instrument without changing the program (a brace-less `if` body, a `when` branch condition, a
+ * continuation line) are not hook sites; a breakpoint there is not hit.
  */
 internal object ScriptBreaks {
     private var checked = false
@@ -103,6 +108,45 @@ internal object ScriptBreaks {
             withBindingLock { reason = null }
         }
     }
+
+    /**
+     * Matrix 5.1/5.2 (P5-111) — one statement line of a Kotlin body is about to run. Inactive debugger: one cached
+     * boolean. Active: the innermost frame takes the line when it is this file's (a helper Kotlin calls directly has
+     * no frame of its own, so it does not repaint the caller's), then the step countdown and the breakpoint table
+     * decide, as for a method entry.
+     */
+    fun line(line: Int, source: String) {
+        if (!isActive()) return
+        val frame = ScriptDebugStack.frameAt(0) ?: return
+        if (frame.source != source) return
+        frame.currentLine = line
+        var stop = false
+        var stepped = false
+        val left = linesLeft()
+        if (left > 0) {
+            if (depth() <= 0) setLinesLeft(left - 1)
+            if (linesLeft() <= 0) {
+                stop = true
+                stepped = true
+            }
+        }
+        val breakpoint = answer("is_breakpoint", 921227809L, CValue.Number(line.toLong()), CValue.Name(source)) == "true"
+        if (breakpoint) stop = true
+        if (!stop) return
+        val language = KotlinLanguage.objectPtr ?: return
+        if (stepped && !breakpoint) stepStops++ else breaks++
+        lineStops++
+        withBindingLock { reason = "Breakpoint" }
+        try {
+            answer("script_debug", 2442343672L, CValue.Instance(NodeAccess.idOf(language)), CValue.Flag(true), CValue.Flag(false))
+        } finally {
+            withBindingLock { reason = null }
+        }
+    }
+
+    /** P5-111 — stops made at a statement line (a breakpoint or a step), as opposed to a method entry. */
+    var lineStops = 0L
+        private set
 
     /** Method exit, on every path (`exit_function`). */
     fun exit() {

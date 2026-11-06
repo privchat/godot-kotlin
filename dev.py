@@ -4179,7 +4179,11 @@ def verify_debugger_break(log_name="debugger-break"):
     source = (SCRIPT_COPIES / "break_store.kt").read_text().splitlines()
     outer = next(i + 1 for i, line in enumerate(source) if "fun kotlin_outer(" in line)
     inner = next(i + 1 for i, line in enumerate(source) if "fun kotlin_inner(" in line)
-    commands = "bt\nlv\nmv\ns\ns\nbt\nlv\nmv\nc\nc\nc\n"
+    # P5-111 — the statement lines of kotlin_outer, which the line hooks make steppable.
+    add_line = next(i + 1 for i, line in enumerate(source) if "hits += times" in line)
+    call_line = next(i + 1 for i, line in enumerate(source) if "val inner = hook.callWith(times)" in line)
+    return_line = next(i + 1 for i, line in enumerate(source) if 'return "outer:' in line)
+    commands = "bt\nlv\nmv\ns\ns\ns\ns\nbt\nlv\nmv\nc\nc\nc\n"
     log = LOGS / f"{log_name}.log"
     result = subprocess.run([str(ENGINE), "--headless", "-d", "-b", f"res://scripts/break_store.kt:{outer}", "--path",
                              str(PROJECT), "res://scene/break_probe.tscn"], cwd=ROOT, input=commands, text=True,
@@ -4191,9 +4195,12 @@ def verify_debugger_break(log_name="debugger-break"):
         f"*Frame 0 - res://scripts/break_store.kt:{outer} in function 'kotlin_outer'",
         "note: probe\ntimes: 3",
         "label: under-debugger\nhits: 0",
+        # P5-111 — "step" walks kotlin_outer's own lines before the lambda it calls.
+        f"*Frame 0 - res://scripts/break_store.kt:{add_line} in function 'kotlin_outer'",
+        f"*Frame 0 - res://scripts/break_store.kt:{call_line} in function 'kotlin_outer'",
         "*Frame 0 - res://scene/break_probe.gd:",
         f"*Frame 0 - res://scripts/break_store.kt:{inner} in function 'kotlin_inner'\n"
-        f" Frame 1 - res://scripts/break_store.kt:{outer} in function 'kotlin_outer'",
+        f" Frame 1 - res://scripts/break_store.kt:{call_line} in function 'kotlin_outer'",
         "value: 3",
         "label: under-debugger\nhits: 3",
         "BREAK_ANSWER outer:probe:3:true",
@@ -4202,7 +4209,26 @@ def verify_debugger_break(log_name="debugger-break"):
     missing = [n for n in needed if n not in out]
     if missing or result.returncode != 0:
         raise RuntimeError(f"{log_name}: exit {result.returncode}, missing {missing[:2]}; see {log}")
-    print(f"{log_name}: passed (breakpoint at break_store.kt:{outer}, locals/members, step into kotlin_inner:{inner})")
+    # P5-111 — a breakpoint on a *body* line, and "next" over a line whose call runs a GDScript lambda and another
+    # Kotlin method: it must land on the following line of the same frame, with the inner call's effect visible.
+    line_log = LOGS / f"{log_name}-line.log"
+    line_run = subprocess.run([str(ENGINE), "--headless", "-d", "-b", f"res://scripts/break_store.kt:{call_line}", "--path",
+                               str(PROJECT), "res://scene/break_probe.tscn"], cwd=ROOT, input="bt\nmv\nn\nbt\nmv\nc\nc\nc\n",
+                              text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    line_log.write_text(line_run.stdout)
+    line_needed = [
+        f"*Frame 0 - res://scripts/break_store.kt:{call_line} in function 'kotlin_outer'",
+        "label: under-debugger\nhits: 3",
+        f"*Frame 0 - res://scripts/break_store.kt:{return_line} in function 'kotlin_outer'",
+        "label: under-debugger\nhits: 6",
+        "BREAK_ANSWER outer:probe:3:true",
+        "BREAK_RESULT failures=0",
+    ]
+    line_missing = [n for n in line_needed if n not in line_run.stdout]
+    if line_missing or line_run.returncode != 0:
+        raise RuntimeError(f"{log_name}: body-line break exit {line_run.returncode}, missing {line_missing[:2]}; see {line_log}")
+    print(f"{log_name}: passed (breakpoint at break_store.kt:{outer}, step through :{add_line}/:{call_line} into kotlin_inner:{inner}; "
+          f"body-line breakpoint :{call_line}, next over the call to :{return_line})")
 
 
 def verify_editor_debug_panel():
