@@ -5,7 +5,7 @@ rows={
 '1.1':(F,'`dev.py verify-coverage`（manifest 与产物 `API_STATS` 一致）',''),
 '1.2':(P,'`desktop:api_probe` 双通道逐格；`verify-coverage` 118 类/2722 方法/668 属性（P5-60）','生成面 118 类，其余 ClassDB 类未生成（经 `GodotObject` 通用调用）'),
 '1.3':(P,'`desktop:game_probe` A–C、J；`creation_smoke`','同 1.2：仅生成面内的 2D/3D 类'),
-'1.4':(P,'`desktop:math_probe`（16 种结构体全通道）；P5-39 数学结构体作参数默认值；P5-56 `List<Vector2|Vector3|Color>` 作 `@Export`（`container_export_probe`）；P2-7/P2-15 Packed/NodePath/RID','其余数学类型作列表元素；`Map<String, 数学类型>`'),
+'1.4':(F,'`desktop:math_probe`（16 种结构体全通道）；P5-39 参数默认值；P5-56/P5-80 全部数学结构体作 `List<T>`、P5-85 作 `Map<String, T>`（方法与导出，`container_export_probe`）；P2-7/P2-15 Packed/NodePath/RID',''),
 '1.5':(F,'`game_probe` F；`query_probe`（P5-26 AnimatedSprite2D；P5-54 AnimationTree 状态机 travel/start，红例 p5-54；P5-61 BlendTree/BlendSpace1D 参数摆位，灵敏度 p5-61）；`demo.py check`',''),
 '1.6':(F,'`game_probe` A–C、J；`query_probe`（P5-26 2D 射线；P5-53 2D 点/形状查询与 3D 射线，红例 p5-53；P5-60 3D 点/形状查询，红例 p5-60）；`demo.py check`',''),
 '1.7':(F,'`desktop:game_probe` G；`demo.py check` 命中音效',''),
@@ -23,7 +23,7 @@ rows={
 '2.3':(F,'`verify-generator:class-name-collision`；`regression-1l`（明确拒绝即设计答案）',''),
 '2.4':(F,'`desktop:chain_probe`（P5-41 `get_base_script()` 答父脚本；P5-64 Q 按脚本分节）、`arity_probe` H；`verify-editor-gui`（P5-63 继承导出 GUI 编辑；P5-64 Inspector 三个脚本分节，截图）',''),
 '2.5':(P,'`desktop:arity_probe` A–J','`get_script_method_argument_count` 按名只能答一条（引擎接口形状）；面板如何列同名多条未点'),
-'2.6':(P,'`arity_probe`、`base_probe` G/H（P5-30 Int/Float、P5-45 Short/Byte、P5-46 窄数值容器、P5-47 可空窄数值）、`container_export_probe`（P5-48）；vararg P5-11','无符号类型；vararg 的容器/Callable 元素；Inspector/Connections 的默认参数显示未点'),
+'2.6':(P,'`arity_probe`、`base_probe` G/H（P5-30/P5-45/P5-46/P5-47 窄数值与可空、P5-70 `Any?`、P5-86 无符号）、`container_export_probe`（P5-48）；vararg P5-11','无符号作容器元素；vararg 的容器/Callable 元素；Inspector/Connections 的默认参数显示未点'),
 '2.7':(F,'`syntax_probe` N（P5-31 `@JvmInline`/自定义注解辅助类）；`verify-generator`','需编译器插件的注解（`@Serializable`）取决于用户构建是否启用插件'),
 '2.8':(F,'`base_probe` G（P5-10）、H（P5-32 可空信号参数）；P1-6 可空对象','C# 对照见“C# 对照环境”'),
 '2.9':(P,'`desktop:syntax_probe`（P1-7 访问器）、`chain_probe` E','RefCounted 导出的访问器组合；Inspector GUI'),
@@ -96,7 +96,7 @@ assert set(titles)==set(rows),(set(titles)^set(rows))
 order=list(titles)
 cnt={k:0 for k in (F,P,B,O)}
 for r in order: cnt[rows[r][0]]+=1
-out=['# macOS 矩阵逐格核销（P5-78 更新，2026-11-06）','',
+out=['# macOS 矩阵逐格核销（P5-87 更新，2026-11-06）','',
 f'矩阵 `docs/CSHARP_PARITY_MATRIX.md` 实有 **{len(order)} 行**（1.x–7.x 82 行＋8.x 6 行；P5-21 版漏了 8.x 且把部分覆盖计作核销，本版取代之）。分类：',
 '',f'- **完整行为验收**：{cnt[F]} 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；',
 f'- **部分**：{cnt[P]} 行——已测部分与缺口逐行写明；',
@@ -114,6 +114,6 @@ out+=['','## 6.10 阻塞缺项（本机实查，2026-11-06）','',
 '- TODO.md：GUI 挂载/Inspector/撤销/存盘（P3-1、P5-15）、@Tool（P1-9）、Connections 面板（P5-15）、新建模板与诊断跳转（P3-3/3.1/3.12）、干净构建/CI/发布包（P5-4）——均已有验收，见上表对应行；iOS/Android 条目范围外。',
 '- NEXT_TODO.md：bind 尾参/并发（P5-19/P5-20）、类型选择器 GUI（P5-15）、热重载迁移（P5-16）、示例游戏（P5-3）、干净副本/CI/发布包（P5-4）已闭合。',
 '- 仍真实开着的条目即上表“部分/阻塞”各行的缺口列；STATUS.md 与 CODEX_REVIEW.md 无未勾选项。','',
-'## 上次全量运行','','最近一次：P5-77 的回归——verify-generator/check（82 行 passed）/export-macos 与 -release/demo.py check 全 exit 0（各编号的验收命令与退出码见 TODO.md 当日条目）。']
+'## 上次全量运行','','最近一次：P5-86 的回归——verify-generator/check（82 行 passed）/export-macos 与 -release/demo.py check 全 exit 0（各编号的验收命令与退出码见 TODO.md 当日条目）。']
 open('docs/MACOS_SIGNOFF.md','w',encoding='utf-8').write('\n'.join(out)+'\n')
 print(len(order),cnt)
