@@ -6,6 +6,33 @@ extends Node2D
 
 var failures := 0
 
+func _drag(from: Vector2, to: Vector2) -> void:
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.button_mask = MOUSE_BUTTON_MASK_LEFT
+	press.pressed = true
+	press.position = from
+	press.global_position = from
+	get_viewport().push_input(press, true)
+	await get_tree().process_frame
+	var last := from
+	for point in [from + Vector2(20, 0), to - Vector2(10, 0), to]:
+		var motion := InputEventMouseMotion.new()
+		motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+		motion.position = point
+		motion.global_position = point
+		motion.relative = point - last
+		last = point
+		get_viewport().push_input(motion, true)
+		await get_tree().process_frame
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.pressed = false
+	release.position = to
+	release.global_position = to
+	get_viewport().push_input(release, true)
+	await get_tree().process_frame
+
 func _check(condition: bool, detail: String) -> void:
 	if not condition:
 		failures += 1
@@ -66,5 +93,40 @@ func _ready() -> void:
 	_check(not cstate.contains("size=0 ") and not cstate.contains("tooltip=0 ") and not cstate.contains("point=0 "),
 		"an engine-side caller did not reach Kotlin: %s" % cstate)
 	control.free()
+	# Matrix 1.15 (P5-101) — drag and drop through the viewport: source and target are both Kotlin Controls, and
+	# every step is the engine's own (Viewport::_gui_input_event → Control::get_drag_data / can_drop_data / drop_data).
+	var source := Control.new()
+	source.set_script(load("res://scripts/control_virtuals.kt"))
+	source.position = Vector2(0, 0)
+	source.size = Vector2(100, 100)
+	var target := Control.new()
+	target.set_script(load("res://scripts/control_virtuals.kt"))
+	target.position = Vector2(300, 0)
+	target.size = Vector2(100, 100)
+	var refuser := Control.new()
+	refuser.set_script(load("res://scripts/control_virtuals.kt"))
+	refuser.position = Vector2(600, 0)
+	refuser.size = Vector2(100, 100)
+	for c in [source, target, refuser]:
+		c.mouse_filter = Control.MOUSE_FILTER_STOP
+		add_child(c)
+	refuser.call("kotlin_refuse_drops")
+	await get_tree().process_frame
+	await _drag(Vector2(20, 30), Vector2(350, 40))
+	var src_state := str(source.call("kotlin_drag_state"))
+	var dst_state := str(target.call("kotlin_drag_state"))
+	print("LIFECYCLE_DRAG source=", src_state, " target=", dst_state)
+	_check(src_state.begins_with("drag=1 "), "the drag did not ask the Kotlin source for its data: %s" % src_state)
+	# The payload is the source's answer for the press position; the drop position is the viewport's own record of
+	# where the mouse is over the target (`gui.drag_mouse_over_pos`), which a headless window does not pin, so only
+	# its presence is asserted.
+	_check(dst_state.contains("dropped=payload@20,30->") and not dst_state.contains("checks=0 "),
+		"the drop did not reach the Kotlin target with the payload: %s" % dst_state)
+	await _drag(Vector2(20, 30), Vector2(650, 40))
+	var ref_state := str(refuser.call("kotlin_drag_state"))
+	_check(ref_state.ends_with("dropped=") and not ref_state.contains("checks=0 "), "a refused drop was delivered: %s" % ref_state)
+	_check(str(source.call("kotlin_drag_state")).begins_with("drag=2 "), "the second drag did not ask the source: %s" % source.call("kotlin_drag_state"))
+	for c in [source, target, refuser]:
+		c.free()
 	print("LIFECYCLE_RESULT failures=", failures)
 	preload("res://scene/probe_result.gd").finish(get_tree(), "lifecycle_probe", failures)

@@ -38,5 +38,34 @@ class ControlVirtuals : Control() {
         if (event.asInputEventMouseButtonOrNull()?.pressed == true) clicks++
     }
 
+    // Matrix 1.15 (P5-101) — drag and drop, reached through the viewport's own GUI input handling: a press, a motion
+    // past the drag threshold (`_get_drag_data` on the source), motion over a target (`_can_drop_data`), the release
+    // (`_can_drop_data` again, then `_drop_data`). The payload is a Variant (`Any?`), as in GDScript.
+    var dragAsks = 0L
+    var dropChecks = 0L
+    var dropped = ""
+    var acceptDrops = true
+
+    fun _get_drag_data(atPosition: Vector2): Any? {
+        dragAsks++
+        return "payload@${atPosition.x.toLong()},${atPosition.y.toLong()}"
+    }
+
+    fun _can_drop_data(atPosition: Vector2, data: Any?): Boolean {
+        dropChecks++
+        return acceptDrops && data is String
+    }
+
+    fun _drop_data(atPosition: Vector2, data: Any?) {
+        dropped = "$data->${atPosition.x.toLong()},${atPosition.y.toLong()}"
+    }
+
+    fun kotlin_refuse_drops(): String {
+        acceptDrops = false
+        return "refusing"
+    }
+
+    fun kotlin_drag_state(): String = "drag=$dragAsks checks=$dropChecks dropped=$dropped"
+
     fun kotlin_state(): String = "script=ControlVirtuals size=$sizeAsks tooltip=$tooltipAsks point=$pointAsks clicks=$clicks last=$lastPoint"
 }
