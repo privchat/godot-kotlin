@@ -640,28 +640,53 @@ func _new_script() -> void:
 	var dialog := ScriptCreateDialog.new()
 	get_editor_interface().get_base_control().add_child(dialog)
 	dialog.config("Node2D", NEW_SCRIPT, false, false)
-	var language_menu: OptionButton = null
-	for child in dialog.find_children("*", "OptionButton", true, false):
-		for i in child.item_count:
-			if child.get_item_text(i) == "Kotlin":
-				language_menu = child
-				child.select(i)
-				child.item_selected.emit(i)
-	_check(language_menu != null, "the New Script dialog does not offer Kotlin")
-	dialog.config("Node2D", NEW_SCRIPT, false, false)
 	var created := []
 	dialog.script_created.connect(func(script): created.append(script))
 	dialog.popup_centered()
 	await _frames(20)
-	_shot_window(dialog, "editor-new-script.png")
+	# Matrix 3.1 (P5-72) — the language is chosen and Create pressed with injected input, as a person does. The
+	# editor runs `--single-window` (P5-36), so the dialog is embedded and an event pushed into the root reaches it;
+	# in a native dialog window it could not (hover follows the OS pointer), which is why this step used to emit
+	# `pressed` instead.
+	var language_menu: OptionButton = null
+	var kotlin_index := -1
+	for child in dialog.find_children("*", "OptionButton", true, false):
+		for i in child.item_count:
+			if child.get_item_text(i) == "Kotlin":
+				language_menu = child
+				kotlin_index = i
+	_check(language_menu != null, "the New Script dialog does not offer Kotlin")
+	# The editor remembers the last language used, so put the menu on another one first (setup, not the step under
+	# test) — the GUI choice below then has to happen every run.
+	if language_menu != null and language_menu.selected == kotlin_index:
+		var other := 0 if kotlin_index != 0 else 1
+		language_menu.select(other)
+		language_menu.item_selected.emit(other)
+		await _frames(5)
+	print("EDITOR_NEW_SCRIPT language before the GUI choice: ", language_menu.get_item_text(language_menu.selected) if language_menu != null else "?")
+	if language_menu != null and language_menu.selected != kotlin_index:
+		await _gui_click(language_menu)
+		await _frames(5)
+		var popup := language_menu.get_popup()
+		_check(popup.visible, "a click on the language drop-down did not open it")
+		for step in 12:
+			if popup.get_focused_item() == kotlin_index:
+				break
+			await _key(popup, KEY_DOWN)
+		await _key(popup, KEY_ENTER)
+		await _until(func(): return language_menu.selected == kotlin_index)
+	_check(language_menu != null and language_menu.selected == kotlin_index, "Kotlin was not chosen in the language drop-down")
+	# The path field follows the language's extension; give the dialog the target path again after the switch.
+	dialog.config("Node2D", NEW_SCRIPT, false, false)
+	await _frames(10)
+	_shot_window(get_tree().root, "editor-new-script.png")
 	var ok := dialog.get_ok_button()
 	_check(not ok.disabled, "the dialog refuses the path (Create disabled)")
-	# Create is triggered through the OK button's own `pressed` signal, which runs the dialog's real path
-	# (AcceptDialog → ScriptCreateDialog::ok_pressed → _create_new → make_template → ResourceSaver::save). A synthetic
-	# mouse click does not reach a button in this native (non-embedded) dialog window: pushing the event into the
-	# window's viewport, adding a VP_MOUSE_ENTER first, and parsing it through Input addressed to the window id were
-	# each measured to leave the button untouched (no button_down), so this one step is not a mouse path.
-	ok.pressed.emit()
+	for attempt in 2:
+		await _gui_click(ok)
+		if await _until(func(): return created.size() > 0, 60):
+			break
+		print("EDITOR_NEW_SCRIPT Create click ", attempt + 1, " did not create; clicking again")
 	await _frames(20)
 	_check(created.size() == 1, "script_created was not emitted (%d)" % created.size())
 	var panel = Engine.get_meta("godot_kotlin_build_panel")
