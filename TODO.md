@@ -321,3 +321,14 @@
 - 2026-11-06：**P5-103 引用型导出与作者访问器组合**（矩阵 2.9）。块体 setter 由所有权规则包裹，只有 getter 时照常追加；setter 内 return/表达式体/容器仍拒；`base_probe` H；红例 p5-103。
 - 2026-11-06：**P5-104 再生成 13 个运行期单例**（矩阵 1.14）。131 类/3059 方法/673 属性；`api_probe` X4 与 GDScript 逐值相等。
 - 2026-11-06：**P5-106 整批同一基线验收（P5-91…P5-105）**。本库 07afec54：`dev.py check` 0（82 行 passed）、`export-macos` 0、`export-macos-release` 0（各 23 场）、`demo.py check` 0；本机克隆 07afec54 后 `ci.py --tools <硬链接的锁定归档>`：setup/build/verify-native-only/check/export-macos/export-macos-release/demo 全 0，`CI_RESULT passed`。PCK `bbccf99472418e48…`（611,608 B）Debug/Release/干净副本三处相同；本库部署库 Debug `89c19c21…`、Release `1acc179f…`，干净副本 Debug `2dfa207d…`（K/N 动态库不可逐位复现，同 P5-90 记录）。验收中查出并修复一处测试工具的状态依赖（P5-105：编辑器恢复上次会话的场景）。
+- 2026-11-06：**P5-107** SIGNOFF 1.2/1.3 证据由旧 118 类改为实测类数（数量只作清单依据）。
+- 2026-11-06：**P5-108 Inspector GUI 编辑带 setter 的导出与 Resource 行**（矩阵 2.9 完整、3.4）。选择器新建 LabelSettings；`List<LabelSettings?>` 空槽＋行选择器；`List<LabelSettings>` 空槽运行时按非空契约被拒；运行时 setter 1 次、持有与释放。
+- 2026-11-06：**P5-109 编辑器里重载与默认参数的展示**（矩阵 2.5、2.6 完整）。Connections 方法选择器逐重载一行、兼容过滤计入默认值；签名不画默认值同 GDScript。
+- 2026-11-06：**P5-110 导出 .app 经 LaunchServices 启动到真实窗口**（矩阵 7.1）。`dev.py verify-macos-app` 进 `ci.py`；OS 级指针事件需本机“发送事件”权限（实测未授予）。
+- 2026-11-06：**P5-111 函数体语句行断点与单步**（矩阵 5.1/5.2）。同行钩子；红例 p5-111。
+- 2026-11-06：**P5-112 函数体局部变量**、**P5-113 复合表达式（引擎 Expression，只读）**（矩阵 5.4）。红例 p5-112/p5-113。
+- 2026-11-06：**P5-114 无静态类型字段动态读取并修复 lateinit 读取崩溃**、**P5-115 `by lazy` 字段不初始化地显示**（矩阵 5.5 完整）。红例 p5-114（exit 134）/p5-115。
+- 2026-11-06：**P5-116 运行中游戏不能重载扩展（引擎限制，探针实证）**（矩阵 4.6）；同提交修正 P5-114/115 未跑到的 `debugger_probe` B。
+- 2026-11-06：**P5-117 最后四个单例与生成方法的 Callable 参数**（矩阵 1.14 完整）。135 类/3207 方法；`api_probe` X5 WorkerThreadPool。
+- 2026-11-06：**P5-118** SIGNOFF 6.15 由 P5-108 的 Inspector 行编辑证据闭合。
+- 2026-11-06：**P5-119 解构/循环变量/lambda 参数局部，lambda 体为断点位**（矩阵 5.4）。红例 p5-119。
