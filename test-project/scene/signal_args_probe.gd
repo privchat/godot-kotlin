@@ -319,20 +319,20 @@ func _ready() -> void:
 		"the expired borrow still answered: %s" % late)
 	_check(_delta(after_p, after_late, "cb_stale=") == 1.0, "P", "the expired call was not counted: %s" % after_late)
 
-	# Q: an argument with a kind and no value. A nested array fails the *walk* — `container_fail` — and a
-	# `Signal` value has no value shape on this boundary yet, so neither counts as a read; asking `longList` for the
-	# first one is the handler's own bug and lands on the boundary, attributed to this signal. (Until P2-1 the second
-	# argument was a `Vector2`, then a `Quaternion` (until P2-2), then an `RID` (until P2-15); all three are readable
-	# values now, so any of them would count as a read.)
+	# Q: an argument with a kind and no value. A nested array fails the *walk* — `container_fail` — and so does a
+	# Dictionary with a non-text key, so neither counts as a read; asking `longList` for the first one is the
+	# handler's own bug and lands on the boundary, attributed to this signal. (Until P2-1 the second argument was a
+	# `Vector2`, then a `Quaternion` (until P2-2), then an `RID` (until P2-15), then a `Signal` (until P5-95); every one
+	# is a readable value now, and no Variant kind is left unnamed, so the second case is a second walk failure.)
 	var deep: String = store.call("kotlin_listen_deep", self, "gd_deep")
 	handles.append(_id(deep))
 	var before_q: String = _probe()
-	emit_signal("gd_deep", [[1, 2], [3]], Signal(self, "gd_deep"))
+	emit_signal("gd_deep", [[1, 2], [3]], {1: 2})
 	var after_q: String = _probe()
 	print("ARGS_DEEP=", store.call("kotlin_detail"))
-	_check(store.call("kotlin_detail").contains("deep=ARRAY|TYPE_OTHER"), "Q",
+	_check(store.call("kotlin_detail").contains("deep=ARRAY|DICTIONARY"), "Q",
 		"the unnameable kinds: %s" % store.call("kotlin_detail"))
-	_check(_delta(before_q, after_q, "container_fail=") == 1.0, "Q", "the nested array did not fail the walk: %s" % after_q)
+	_check(_delta(before_q, after_q, "container_fail=") == 2.0, "Q", "the nested array and the int-keyed map did not fail the walk: %s" % after_q)
 	_check(_delta(before_q, after_q, "sig_reads=") == 0.0, "Q", "an argument the walk refused is not a read: %s" % after_q)
 	_check(_delta(before_q, after_q, "sig_arg_refused=") == 1.0, "Q", "the wrong-shape read was not counted: %s" % after_q)
 	_check(_delta(before_q, after_q, "boundary=") == 1.0, "Q", "the refusal did not reach the boundary: %s" % after_q)
@@ -453,7 +453,8 @@ func _ready() -> void:
 	# Whole-session totals: a case that stops running, or a refusal attributed somewhere else, moves one of these.
 	_check(_value(tail, "sig_reads=") == 33.0, "K", "sig_reads=%s, expected 33" % _value(tail, "sig_reads="))
 	_check(_value(tail, "sig_arg_refused=") == 4.0, "K", "the four refusals did not add up: %s" % tail)
-	_check(_value(tail, "container_fail=") == 3.0, "K", "the three failed walks did not add up: %s" % tail)
+	# Four since P5-95: Q's second argument is now an int-keyed Dictionary (a walk failure) instead of a Signal.
+	_check(_value(tail, "container_fail=") == 4.0, "K", "the four failed walks did not add up: %s" % tail)
 	_check(_value(tail, "obj_gone=") == 2.0, "K", "the two dead elements did not add up: %s" % tail)
 	_check(_value(tail, "cb_borrowed=") == 6.0, "K", "six callable arguments were expected: %s" % tail)
 	_check(_value(tail, "cb_invoke=") == 5.0, "K", "five callable arguments were called: %s" % tail)

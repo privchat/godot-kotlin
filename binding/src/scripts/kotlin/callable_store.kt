@@ -16,6 +16,7 @@ import godot.scripting.Export
 import godot.scripting.Godot
 import godot.scripting.GodotScript
 import godot.scripting.GodotSignal
+import godot.scripting.Signal
 
 class CallableStore : GodotScript() {
     @Export var label: String = "callablestore"
@@ -123,6 +124,45 @@ class CallableStore : GodotScript() {
         val item = relay ?: return "none"
         item.emit(value)
         return "emitted " + item.name
+    }
+
+    // P5-95 (matrix 1.13) — Callable and GodotSignal as container elements of parameters and returns.
+    var keptElement: Callable? = null
+    var staleElement: Callable? = null
+
+    /** Fires every element while borrowed, keeps the last with `retainFor` and the first without (it must expire). */
+    fun kotlin_fire_all(items: List<Callable>, value: Long): String {
+        var fired = 0
+        for (item in items) if (item.call(value)) fired++
+        keptElement = items.lastOrNull()?.retainFor(this)
+        staleElement = items.firstOrNull()
+        return "fired=" + fired + " borrowed=" + items.all { it.isBorrowed }
+    }
+
+    fun kotlin_fire_kept_element(value: Long): String =
+        "kept=" + keptElement?.call(value) + " stale=" + staleElement?.isValid()
+
+    fun kotlin_fire_map(items: Map<String, Callable>, value: Long): String =
+        items.entries.sortedBy { it.key }.joinToString(",") { it.key + "=" + it.value.call(value) }
+
+    /** A `List<Callable>` return: the retained element and a handout-free empty slot are not mixed — only live ones. */
+    fun kotlin_callables(): List<Callable> = listOfNotNull(keptElement)
+
+    fun kotlin_callable_map(): Map<String, Callable> = keptElement?.let { mapOf("kept" to it) } ?: mapOf()
+
+    fun kotlin_signals(items: List<GodotSignal>): List<GodotSignal> = items.reversed()
+
+    fun kotlin_signal_map(items: Map<String, GodotSignal>): Map<String, GodotSignal> =
+        items.mapValues { (_, signal) -> GodotSignal(signal.objectId, signal.name + "_echo") }
+
+    /** P5-95 — a `GodotSignal` as a `@Signal` parameter: published as SIGNAL, emitted as the Signal value. */
+    @Signal fun kotlin_relayed(what: GodotSignal) {
+        emitSignal(::kotlin_relayed, what)
+    }
+
+    fun kotlin_relay(what: GodotSignal): String {
+        kotlin_relayed(what)
+        return "relayed " + what.name
     }
 
     fun kotlin_export_state(): String = "trigger=" + (trigger != null) + " relay=" + (relay?.name ?: "null")

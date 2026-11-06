@@ -114,12 +114,17 @@ internal object CallableBridge {
         var callable: CPointer<COpaquePointerVar>? = null
     }
 
-    /** An incoming CALLABLE argument: [source] borrowed for the length of the call, or [slot] kept past it. */
+    /**
+     * An incoming CALLABLE argument: [source] borrowed for the length of the call, or [slot] kept past it. P5-95 — a
+     * [frameCopy] is a container element's copy: it lives in [slot] (the element's own Variant dies with the walk that
+     * read it) but expires with its frame exactly like a borrow, and [endCall] destroys the copy.
+     */
     private class Incoming(
         val id: Long,
         val ownerId: Long,
         val slot: VariantSlot?,
         val source: COpaquePointer?,
+        val frameCopy: Boolean = false,
     )
 
     var created = 0L
@@ -327,6 +332,33 @@ internal object CallableBridge {
         }
         return id
     }
+
+    /**
+     * P5-95 — a CALLABLE *element* of a `List<Callable>`/`Map<String, Callable>` argument: copied, because the walk's
+     * element slot is reused for the next element, and registered as a borrow of the current frame — the script sees a
+     * borrowed [godot.scripting.Callable] that expires when the call ends, and `retainFor` keeps it past that.
+     */
+    fun borrowCopy(source: GDExtensionConstVariantPtr?): Long {
+        if (source == null) return -1
+        val slot = VariantSlot.permanent()
+        if (!variantCopyInto(slot, source)) {
+            slot.destroy()
+            return -1
+        }
+        val id = withBindingLock { nextId++ }
+        withBindingLock {
+            incoming[id] = Incoming(id, 0L, slot, null, frameCopy = true)
+            borrowed++
+            elementCopies++
+        }
+        return id
+    }
+
+    /** P5-95 — element copies made by [borrowCopy], and those [endCall] destroyed; the two balance at every frame end. */
+    var elementCopies = 0L
+        private set
+    var elementCopyDrops = 0L
+        private set
 
     /** The Variant address an incoming id points at, or null once it has expired. */
     fun incomingSource(id: Long): COpaquePointer? = withBindingLock {
@@ -560,16 +592,21 @@ internal object CallableBridge {
      * outer frame's callable. `siCall` calls this after its dispatch branches, on every path.
      */
     fun endCall(frameIds: List<Long>): Long {
+        val copies = ArrayList<VariantSlot>()
         val count = withBindingLock {
             var removed = 0L
             for (id in frameIds) {
                 val entry = incoming[id] ?: continue
-                if (entry.slot != null) continue
+                if (entry.slot != null && !entry.frameCopy) continue
                 incoming.remove(id)
+                if (entry.frameCopy) entry.slot?.let { copies.add(it) }
                 removed++
             }
+            elementCopyDrops += copies.size
             removed
         }
+        // Destroyed outside the lock: a Callable's last reference can free a CallableCustom and reenter the language.
+        copies.forEach { it.destroy() }
         return count
     }
 
@@ -641,8 +678,10 @@ internal object CallableBridge {
             "conn_bind_fail=$bindFails conn_handouts=$handouts conn_handout_drops=$handoutDrops " +
             "conn_handout_live=${byId.count { it.value.targetId == 0L }} conn_slot_bad=$slotBad " +
             "cb_held=$held cb_held_drops=$heldReleased cb_hold_fail=$holdFails " +
-            "cb_held_live=${incoming.count { it.value.slot != null }} " +
-            "cb_borrowed=$borrowed cb_invoke=$invokes cb_invoke_fail=$invokeFails cb_stale=$stale"
+            "cb_held_live=${incoming.count { it.value.slot != null && !it.value.frameCopy }} " +
+            "cb_borrowed=$borrowed cb_invoke=$invokes cb_invoke_fail=$invokeFails cb_stale=$stale " +
+            "cb_elem_copies=$elementCopies cb_elem_drops=$elementCopyDrops " +
+            "cb_elem_live=${incoming.count { it.value.frameCopy }}"
 
     // --- internals ------------------------------------------------------------------------
 

@@ -107,6 +107,7 @@ internal fun variantValue(answer: SArg, site: () -> String): Any? = when (answer
     is SArg.Path -> godot.scripting.NodePath(answer.path)
     is SArg.Rid -> godot.scripting.RID(answer.id)
     is SArg.Math -> mathValue(answer.mathKind, answer.components)
+    is SArg.SignalValue -> answer.value
     is SArg.Object -> borrowedObject(answer.instanceId, site)
     is SArg.Items -> answer.values.map { cvalueToKotlin(it, site) }
     is SArg.Entries -> answer.values.associate { (key, value) -> cvalueToKotlin(key, site) to cvalueToKotlin(value, site) }

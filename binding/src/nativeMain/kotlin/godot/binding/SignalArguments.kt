@@ -89,6 +89,9 @@ internal sealed class SArg {
      */
     class CallableArg(val value: Callable) : SArg()
 
+    /** Matrix 1.13 (P5-95) — an engine `Signal` value (object + name), in either direction; no lifetime of its own. */
+    class SignalValue(val value: godot.scripting.GodotSignal) : SArg()
+
     object Nil : SArg()
 
     /** A Variant this layer cannot name as a Kotlin value — a `Vector2`, a nested array, an array holding a dead object. */
@@ -117,6 +120,7 @@ internal sealed class SArg {
         is Items -> "ARRAY"
         is Entries -> "DICTIONARY"
         is CallableArg -> "CALLABLE"
+        is SignalValue -> "SIGNAL"
         is Nil -> "NIL"
         is Math -> mathKind.label
         is Packed -> "PACKED_ARRAY"
@@ -186,6 +190,8 @@ internal fun signalArgument(value: Any?): SArg? = when (value) {
     // but it is attached to one: the emission carries that object's id, as for any other object argument.
     is godot.scripting.GodotScript -> SArg.Object(value.instanceId)
     is Callable -> SArg.CallableArg(value)
+    // P5-95 — a Signal value, so a `@Signal` parameter, `emit`, `callWith` and `bind` can carry one.
+    is godot.scripting.GodotSignal -> SArg.SignalValue(value)
     is List<*> -> {
         val items = ArrayList<CValue>(value.size)
         for (element in value) {
@@ -220,6 +226,9 @@ private fun containerValue(value: Any?): CValue? = when (value) {
     is Node -> CValue.Instance(value.instanceId)
     is RefCounted -> CValue.Instance(value.instanceId)
     is GodotObject -> CValue.Instance(value.instanceId)
+    // P5-95 — Callable and Signal elements of an emitted container, written by their own property writers.
+    is Callable -> CValue.Prop(CallableValue(value))
+    is godot.scripting.GodotSignal -> CValue.Prop(SignalValue(value))
     else -> null
 }
 
@@ -345,6 +354,11 @@ internal fun SArg.build(mem: MemScope): VariantSlot? = when (this) {
         }
     }
     is SArg.Packed -> buildPacked(mem, packedType, items)
+    // P5-95 — a Signal value, built by the engine's own `Signal(Object, StringName)` constructor.
+    is SArg.SignalValue -> {
+        val slot = VariantSlot.raw(mem)
+        if (SignalBridge.write(slot.pointer, value)) slot.also { it.markConstructed() } else null
+    }
     is SArg.Path -> buildNodePath(mem, path)
     is SArg.Rid -> {
         val slot = VariantSlot.uninitialized(mem)
@@ -460,6 +474,7 @@ internal fun readSignalArgument(value: GDExtensionConstVariantPtr?, borrows: Mut
             }
         }
         GDEXTENSION_VARIANT_TYPE_NIL -> SArg.Nil
+        GDEXTENSION_VARIANT_TYPE_SIGNAL -> SignalBridge.read(value)?.let { SArg.SignalValue(it) } ?: SArg.Unsupported("SIGNAL")
         GDEXTENSION_VARIANT_TYPE_NODE_PATH -> variantText(value)?.let { SArg.Path(it) } ?: SArg.Unsupported("NODE_PATH")
         GDEXTENSION_VARIANT_TYPE_RID -> readRid(value)?.let { SArg.Rid(it) } ?: SArg.Unsupported("RID")
         in packedTypes -> memScoped { walkIndexed(this, value) }?.let { SArg.Items(it) } ?: SArg.Unsupported("PACKED_ARRAY")

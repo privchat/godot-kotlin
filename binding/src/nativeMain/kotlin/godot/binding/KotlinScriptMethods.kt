@@ -886,6 +886,53 @@ internal class ScriptCallFrame(
         return pairs
     }
 
+    /** P5-95 — the raw Variant of an ARRAY/DICTIONARY argument, for the walkers that read live element Variants. */
+    private fun containerArgument(index: Int, type: GDExtensionVariantType): GDExtensionConstVariantPtr? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val value = arguments[index.toLong()] ?: return null
+        if (variantTypeOf(value) != type) return null
+        KotlinScriptType.count("arg_reads")
+        return value
+    }
+
+    /**
+     * Matrix 1.13 (P5-95) — a declared `List<Callable>` parameter: every element must be a CALLABLE (an empty
+     * `Callable()` included — it is a value, whose `isValid()` answers false). Each arrives as a **borrowed** wrapper
+     * over a copy this frame owns ([CallableBridge.borrowCopy]): it expires with the call, as a scalar `Callable`
+     * argument does, and `retainFor` keeps it past that. A non-CALLABLE element refuses the whole array.
+     */
+    fun callableListArg(index: Int): List<Callable>? {
+        val value = containerArgument(index, GDEXTENSION_VARIANT_TYPE_ARRAY) ?: return null
+        return walkIndexedWith(value) { element -> borrowElement(element) }
+    }
+
+    /** The `Map<String, Callable>` counterpart of [callableListArg]. */
+    fun callableMapArg(index: Int): Map<String, Callable>? {
+        val value = containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY) ?: return null
+        return readDictionaryWith(value) { element -> borrowElement(element) }
+    }
+
+    private fun borrowElement(element: GDExtensionConstVariantPtr): Callable? {
+        if (variantTypeOf(element) != GDEXTENSION_VARIANT_TYPE_CALLABLE) return null
+        val id = CallableBridge.borrowCopy(element)
+        if (id < 0) return null
+        // Registered at once, so a later element that refuses the array still has this copy expired at the frame end.
+        borrowIds.add(id)
+        return Callable.ofBorrow(id)
+    }
+
+    /** Matrix 1.13 (P5-95) — a declared `List<GodotSignal>` parameter: every element a SIGNAL Variant (a plain value). */
+    fun signalListArg(index: Int): List<godot.scripting.GodotSignal>? {
+        val value = containerArgument(index, GDEXTENSION_VARIANT_TYPE_ARRAY) ?: return null
+        return walkIndexedWith(value) { element -> SignalBridge.read(element) }
+    }
+
+    fun signalMapArg(index: Int): Map<String, godot.scripting.GodotSignal>? {
+        val value = containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY) ?: return null
+        return readDictionaryWith(value) { element -> SignalBridge.read(element) }
+    }
+
     /** A declared `List<Long>` parameter. One FLOAT or STRING element refuses the whole array — no truncation. */
     fun longListArg(index: Int): List<Long>? = arrayElements(index)?.let { items -> ContainerRules.longs(items) }
 
@@ -1266,6 +1313,18 @@ internal class ScriptCallFrame(
         val (kind, components) = requireNotNull(mathComponents(element)) { "$element is not a math struct" }
         key to CValue.Prop(mathPropOf(kind, components))
     }))
+
+    /**
+     * Matrix 1.13 (P5-95) — `List<Callable>` / `Map<String, Callable>` returns: each element written as the CALLABLE it
+     * stands for (a handout as the Callable this binding built, a retained or borrowed one as a copy); one that is gone
+     * is written as the empty `Callable()`, as the export does.
+     */
+    fun returnCallableList(value: List<Callable>) = returnContainer(CValue.Items(value.map { CValue.Prop(CallableValue(it)) }))
+    fun returnCallableMap(value: Map<String, Callable>) =
+        returnContainer(CValue.Entries(value.entries.map { (key, element) -> key to CValue.Prop(CallableValue(element)) }))
+    fun returnSignalList(value: List<godot.scripting.GodotSignal>) = returnContainer(CValue.Items(value.map { CValue.Prop(SignalValue(it)) }))
+    fun returnSignalMap(value: Map<String, godot.scripting.GodotSignal>) =
+        returnContainer(CValue.Entries(value.entries.map { (key, element) -> key to CValue.Prop(SignalValue(element)) }))
 
     /** The matching return: each element written by its own math property writer. */
     fun returnMathList(value: List<Any>) = returnContainer(CValue.Items(value.map { element ->

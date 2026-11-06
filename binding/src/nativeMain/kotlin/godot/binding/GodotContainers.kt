@@ -879,6 +879,68 @@ internal fun walkIndexed(mem: MemScope, self: GDExtensionConstVariantPtr?): List
     }
 }
 
+/**
+ * P5-95 — [walkIndexed] for an element kind the [CValue] snapshot cannot carry (a `Callable`, whose copy has a
+ * lifetime, or a `Signal`): each element's live Variant is handed to [read] while it is still in the walk's slot, and
+ * a null answer refuses the whole array (`container_fail`), as every element rule does.
+ */
+internal fun <T> walkIndexedWith(self: GDExtensionConstVariantPtr?, read: (GDExtensionConstVariantPtr) -> T?): List<T>? = memScoped {
+    val getIndexed = Gd.variantGetIndexed ?: return null
+    val element = VariantSlot.raw(this)
+    val valid = alloc<UByteVar>()
+    val oob = alloc<UByteVar>()
+    val out = ArrayList<T>()
+    while (true) {
+        valid.value = 0.toUByte()
+        oob.value = 0.toUByte()
+        getIndexed.invoke(self, out.size.toLong(), element.pointer, valid.ptr, oob.ptr)
+        element.markConstructed()
+        val ended = oob.value != 0.toUByte() || valid.value == 0.toUByte()
+        val value = if (ended) null else read(element.pointer)
+        element.destroy()
+        if (ended) return out
+        if (value == null) {
+            KotlinScriptType.count("container_fail")
+            return null
+        }
+        out.add(value)
+    }
+    @Suppress("UNREACHABLE_CODE")
+    null
+}
+
+/** P5-95 — [readDictionary] with the same per-value reader as [walkIndexedWith]; keys are text, as for every map. */
+internal fun <T> readDictionaryWith(self: GDExtensionConstVariantPtr?, read: (GDExtensionConstVariantPtr) -> T?): Map<String, T>? = memScoped {
+    val getKeyed = Gd.variantGetKeyed ?: return null
+    val keys = callNoArgs(this, self, "keys") ?: return null
+    val walked = walkIndexed(this, keys.pointer)
+    keys.destroy()
+    if (walked == null) return null
+    val value = VariantSlot.raw(this)
+    val valid = alloc<UByteVar>()
+    val out = LinkedHashMap<String, T>()
+    for (key in walked) {
+        val name = key as? CValue.Text
+        val keySlot = name?.build(this)
+        if (name == null || keySlot == null) {
+            KotlinScriptType.count("container_fail")
+            return null
+        }
+        valid.value = 0.toUByte()
+        getKeyed.invoke(self, keySlot.pointer, value.pointer, valid.ptr)
+        value.markConstructed()
+        val held = if (valid.value != 0.toUByte()) read(value.pointer) else null
+        value.destroy()
+        keySlot.destroy()
+        if (held == null) {
+            KotlinScriptType.count("container_fail")
+            return null
+        }
+        out[name.value] = held
+    }
+    out
+}
+
 /** Calls a zero-argument method on a Variant and hands back the constructed result slot (caller destroys it). */
 private fun callNoArgs(mem: MemScope, self: GDExtensionConstVariantPtr?, method: String): VariantSlot? {
     val call = Gd.variantCall ?: return null

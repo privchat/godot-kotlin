@@ -300,6 +300,13 @@ val engineTypes = mapOf(
     // `GodotSignal?` = null: GDScript accepts `@export var s: Signal` as a BUILTIN export (type SIGNAL, no hint),
     // which corrects the earlier note here that it refuses one.
     "GodotSignal" to EngineType("GDEXTENSION_VARIANT_TYPE_SIGNAL", null, "signalArg", "returnSignal", true),
+    // Matrix 1.13 (P5-95) — Callable and Signal as container elements of a method parameter or return. A Callable
+    // element arrives as a borrowed wrapper over a copy its frame owns (`CallableBridge.borrowCopy`), expiring with the
+    // call like a scalar Callable argument; a Signal element is a plain value. Not exportable.
+    "List<Callable>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "callableListArg", "returnCallableList", false),
+    "Map<String, Callable>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "callableMapArg", "returnCallableMap", false),
+    "List<GodotSignal>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "signalListArg", "returnSignalList", false),
+    "Map<String, GodotSignal>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "signalMapArg", "returnSignalMap", false),
     // The container boundary. A parameter is a **snapshot** walked out of the caller's Variant
     // (`variant_get_indexed`/`variant_get_keyed` — the array itself is never retained, so a later mutation by
     // GDScript is invisible); a return value is built here and handed over by `variant_duplicate`. The element
@@ -572,7 +579,7 @@ fun overlappingArity(left: ParsedMethod, right: ParsedMethod): Int =
  */
 val signalArgumentTypes =
     setOf("Long", "Double", "Boolean", "String", "StringName", "Node", "Node2D", "RefCounted", "GodotObject",
-        "NodePath", "RID", "Vector2", "Vector2i", "Vector3", "Rect2", "Color", "Vector3i", "Vector4", "Vector4i", "Rect2i", "Quaternion", "Plane", "AABB", "Transform2D", "Basis", "Transform3D", "Projection")
+        "NodePath", "RID", "GodotSignal", "Vector2", "Vector2i", "Vector3", "Rect2", "Color", "Vector3i", "Vector4", "Vector4i", "Rect2i", "Quaternion", "Plane", "AABB", "Transform2D", "Basis", "Transform3D", "Projection")
 val MAX_SIGNAL_ARGUMENTS = 4
 val supportedSignalTypes = signalArgumentTypes.joinToString("/")
 
@@ -4702,7 +4709,7 @@ fun parseFunction(c: Cursor): MethodShape? {
                     "parameter `$parameterName: $type` of `$name` needs a supported type ($supportedBoundaryTypes)" +
                         if (type.contains("<")) {
                             " — a container carries either the four scalars or one declared object class, so " +
-                                "List<Callable>, List<List<Long>> and Map<String, List<Long>> are refused; a map's " +
+                                "List<List<Long>> and Map<String, List<Long>> are refused; a map's " +
                                 "keys are always text"
                         } else "",
                 )

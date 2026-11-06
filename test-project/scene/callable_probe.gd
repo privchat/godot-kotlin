@@ -296,6 +296,55 @@ func _ready() -> void:
 	_check(store.call("kotlin_export_state").ends_with("relay=null"), "N", "Signal() did not clear the export: %s" % store.call("kotlin_export_state"))
 	print("CALLABLE_EXPORT=", n_fired, " ", n_emitted, " ", n_cleared)
 
+	# O (P5-95, matrix 1.13): `List<Callable>` / `Map<String, Callable>` / `List<GodotSignal>` / `Map<String,
+	# GodotSignal>` parameters and returns. Each Callable element is a borrow over a copy its frame owns: fired during
+	# the call, expired after it (the copy destroyed at the frame end), kept past it only through `retainFor`. A
+	# non-Callable element refuses the whole array (the one more typed-argument refusal counted in L).
+	var o_before: String = _probe()
+	var o_fires := gd_fires
+	n_sink = 0
+	var o_fired = store.call("kotlin_fire_all", [gd_count, gd_sink], 4)
+	_check(o_fired == "fired=2 borrowed=true" and gd_fires == o_fires + 1 and n_sink == 4, "O",
+		"the elements did not fire while borrowed: %s fires=%d sink=%d" % [str(o_fired), gd_fires - o_fires, n_sink])
+	var o_after: String = _probe()
+	_check(_value(o_after, "cb_elem_copies=") - _value(o_before, "cb_elem_copies=") == 2.0
+		and _value(o_after, "cb_elem_drops=") - _value(o_before, "cb_elem_drops=") == 2.0
+		and _value(o_after, "cb_elem_live=") == 0.0, "O", "the element copies did not end with their frame: %s" % o_after)
+	_check(_value(o_after, "cb_held_live=") == _value(o_before, "cb_held_live=") + 1.0, "O", "retainFor did not keep one element: %s" % o_after)
+	var o_kept = store.call("kotlin_fire_kept_element", 3)
+	_check(o_kept == "kept=true stale=false" and n_sink == 7, "O", "the kept/expired elements answered %s sink=%d" % [str(o_kept), n_sink])
+	var o_mapped = store.call("kotlin_fire_map", {"a": gd_sink, "b": gd_count}, 2)
+	_check(o_mapped == "a=true,b=true" and n_sink == 9, "O", "the map elements answered %s sink=%d" % [str(o_mapped), n_sink])
+	var o_refused = _fire_all_wrong(store)
+	_check(o_refused == null and store.call("kotlin_fire_kept_element", 0) == "kept=true stale=false", "O",
+		"a non-Callable element was not refused: %s" % str(o_refused))
+	var o_list: Array = store.call("kotlin_callables")
+	_check(o_list.size() == 1 and typeof(o_list[0]) == TYPE_CALLABLE and o_list[0] == gd_sink, "O", "the List<Callable> return was %s" % str(o_list))
+	o_list[0].call(1)
+	_check(n_sink == 10, "O", "the returned element did not call the GDScript method: sink=%d" % n_sink)
+	var o_map: Dictionary = store.call("kotlin_callable_map")
+	_check(o_map.size() == 1 and o_map["kept"] == gd_sink, "O", "the Map<String, Callable> return was %s" % str(o_map))
+	o_list = []
+	o_map = {}
+	var s1 := Signal(self, "n_relay")
+	var s2 := Signal(store, "tree_entered")
+	var o_signals: Array = store.call("kotlin_signals", [s1, s2])
+	_check(o_signals == [s2, s1], "O", "the List<GodotSignal> round trip was %s" % str(o_signals))
+	var o_signal_map: Dictionary = store.call("kotlin_signal_map", {"x": s1})
+	_check(o_signal_map.size() == 1 and o_signal_map["x"] == Signal(self, "n_relay_echo"), "O", "the Map<String, GodotSignal> return was %s" % str(o_signal_map))
+	var relayed_meta := {}
+	for sig in store.get_signal_list():
+		if sig.name == "kotlin_relayed":
+			relayed_meta = sig
+	_check(relayed_meta.has("args") and relayed_meta.args.size() == 1 and relayed_meta.args[0].type == TYPE_SIGNAL, "O",
+		"kotlin_relayed is not published with a Signal argument: %s" % str(relayed_meta))
+	var o_got := []
+	store.connect("kotlin_relayed", func(what): o_got.append(what))
+	var o_relay = store.call("kotlin_relay", s1)
+	_check(o_relay == "relayed n_relay" and o_got.size() == 1 and typeof(o_got[0]) == TYPE_SIGNAL and o_got[0] == s1, "O",
+		"the Signal argument did not arrive as a Signal: %s %s" % [str(o_relay), str(o_got)])
+	print("CALLABLE_ELEMENTS=", o_fired, " ", o_kept, " ", o_mapped, " ", o_relay)
+
 	# L: every local reference goes, then the nodes, then the ledger closes. GDScript holding a Callable keeps the
 	# engine's own reference on it, so `conn_engine_freed` only balances once these variables are gone.
 	store.call("kotlin_release_made")
@@ -337,7 +386,9 @@ func _ready() -> void:
 	# Not `dispatch_error`: the engine also asks a Kotlin instance for `_draw`, `_top_level_raise_self` and the
 	# rest, and every one of those misses is a `dispatch_error` of its own. The one refusal this scene asked for
 	# is the typed-argument counter, which no other case in this file touches.
-	_check(_value(exit, "err_invalid_argument=") == 1.0, "L", "the asked-for refusal (D) is not the only typed-argument miss: %s" % exit)
+	_check(_value(exit, "err_invalid_argument=") == 2.0, "L", "the asked-for refusals (D, O) are not the only typed-argument misses: %s" % exit)
+	_check(_value(exit, "cb_elem_live=") == 0.0 and _value(exit, "cb_elem_copies=") == _value(exit, "cb_elem_drops="), "L",
+		"a Callable element copy outlived its frame: %s" % exit)
 	print("CALLABLE_LEDGER host_id=", host_id)
 
 	_finish()
@@ -345,6 +396,9 @@ func _ready() -> void:
 func _finish() -> void:
 	print("CALLABLE_RESULT failures=", failures)
 	preload("res://scene/probe_result.gd").finish(get_tree(), "callable_probe", failures)
+
+func _fire_all_wrong(target) -> Variant:
+	return target.call("kotlin_fire_all", [gd_count, 5], 1)
 
 func _fire_wrong_type(target, argument, value) -> Variant:
 	return target.call("kotlin_fire", argument, value)

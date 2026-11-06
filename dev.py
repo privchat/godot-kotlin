@@ -541,7 +541,8 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # D hands an INT where the table declares a `Callable`; K calls a handout whose owner already died, which
         # `Callable::callp` refuses before the function pointer (core/variant/callable.cpp:51-58). Both wordings
         # are GDScript's `_get_call_error` (modules/gdscript/gdscript_vm.cpp:122-154).
-        "callable_probe": [r"Invalid type in function 'kotlin_fire \(via call\)'",
+        # O (P5-95) hands an INT inside a `List<Callable>`, refused as the whole argument.
+        "callable_probe": [r"Invalid type in function 'kotlin_fire(?:_all)? \(via call\)'",
                            r"Attempt to call function '<CallableCustom> \(Callable\)' on a null instance"],
         # F asks a typed getter for the wrong shape and G1 emits zero arguments at a legacy closure. Each refusal is
         # raised in Kotlin, and `emit_signalp` reports the callable that answered an error.

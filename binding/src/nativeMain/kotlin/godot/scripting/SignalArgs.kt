@@ -242,6 +242,12 @@ class SignalArgs internal constructor(internal val values: List<SArg>) {
         return if (argument is SArg.CallableArg) argument.value else refused(index, "CALLABLE", argument)
     }
 
+    /** Matrix 1.13 (P5-95) — a `Signal` argument (`GodotSignal`): a plain value, kept as long as the handler likes. */
+    fun signal(index: Int): GodotSignal {
+        val argument = values.getOrNull(index)
+        return if (argument is SArg.SignalValue) argument.value else refused(index, "SIGNAL", argument)
+    }
+
     override fun toString(): String = "SignalArgs(${values.joinToString(", ") { it.kind() }})"
 
     /** One container argument through the [rule] that matches the getter the handler called. */
