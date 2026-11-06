@@ -147,6 +147,9 @@ val apiClasses = listOf(
     // (other platforms), the `*Manager` server registries and `WorkerThreadPool` (task callbacks run off the main thread).
     "NavigationServer3D", "XRServer", "CameraServer", "Geometry2D", "Geometry3D", "ResourceUID", "ThemeDB",
     "Marshalls", "IP", "ClassDB", "EngineDebugger", "NativeMenu", "TextServerManager",
+    // P5-117 — the last four: the thread pool (tasks are Callables run on worker threads), accessibility, texture
+    // streaming and the navigation mesh generator.
+    "WorkerThreadPool", "AccessibilityServer", "TextureStreaming", "NavigationMeshGenerator",
 )
 
 /**
@@ -213,6 +216,9 @@ val generatedWrappers = listOf(
     // (other platforms), the `*Manager` server registries and `WorkerThreadPool` (task callbacks run off the main thread).
     "NavigationServer3D", "XRServer", "CameraServer", "Geometry2D", "Geometry3D", "ResourceUID", "ThemeDB",
     "Marshalls", "IP", "ClassDB", "EngineDebugger", "NativeMenu", "TextServerManager",
+    // P5-117 — the last four: the thread pool (tasks are Callables run on worker threads), accessibility, texture
+    // streaming and the navigation mesh generator.
+    "WorkerThreadPool", "AccessibilityServer", "TextureStreaming", "NavigationMeshGenerator",
 )
 
 val apiScalarToKotlin = mapOf(
@@ -326,6 +332,9 @@ val knownObjectTypes = setOf(
     // (other platforms), the `*Manager` server registries and `WorkerThreadPool` (task callbacks run off the main thread).
     "NavigationServer3D", "XRServer", "CameraServer", "Geometry2D", "Geometry3D", "ResourceUID", "ThemeDB",
     "Marshalls", "IP", "ClassDB", "EngineDebugger", "NativeMenu", "TextServerManager",
+    // P5-117 — the last four: the thread pool (tasks are Callables run on worker threads), accessibility, texture
+    // streaming and the navigation mesh generator.
+    "WorkerThreadPool", "AccessibilityServer", "TextureStreaming", "NavigationMeshGenerator",
 )
 
 // --- reading the dump ---------------------------------------------------------------------------------
@@ -735,6 +744,9 @@ val apiSingletons = setOf(
     // (other platforms), the `*Manager` server registries and `WorkerThreadPool` (task callbacks run off the main thread).
     "NavigationServer3D", "XRServer", "CameraServer", "Geometry2D", "Geometry3D", "ResourceUID", "ThemeDB",
     "Marshalls", "IP", "ClassDB", "EngineDebugger", "NativeMenu", "TextServerManager",
+    // P5-117 — the last four: the thread pool (tasks are Callables run on worker threads), accessibility, texture
+    // streaming and the navigation mesh generator.
+    "WorkerThreadPool", "AccessibilityServer", "TextureStreaming", "NavigationMeshGenerator",
 )
 
 // P3-2a — the classes a script class may derive from: every wrapper class there is, singletons excepted (they are
@@ -794,6 +806,10 @@ fun methodShapeBlocker(api: Map<String, ApiClass>, method: ApiMethod): String? {
     for (argument in method.arguments) {
         when {
             isValueType(argument.type) -> Unit
+            // P5-117 — a Callable *argument* crosses as the Variant the wrapper stands for (a handout, a retained or
+            // a borrowed copy), the writer `Callable.callWith`/`bind` already use. A Callable *answer* stays skipped:
+            // it would need an owner to hold it past the call.
+            argument.type == "Callable" -> Unit
             argument.type in knownObjectTypes -> {
                 if (wrapperName(argument.type) == null) {
                     return "argument ${argument.name}: ${argument.type} has no wrapper yet"
@@ -856,6 +872,7 @@ fun sArgFor(type: String, expression: String, nullable: Boolean): String = when 
     type in apiPackedTypes -> "godot.binding.packedSArg(${packedEnum(type)}, $expression)"
     type == "NodePath" -> "godot.binding.nodePathSArg($expression)"
     type == "Variant" -> "godot.binding.variantSArg($expression)"
+    type == "Callable" -> "SArg.CallableArg($expression)"
     type == "RID" -> "godot.binding.ridSArg($expression)"
     type == "bool" -> "SArg.Flag($expression)"
     type == "int" -> "SArg.Number($expression)"
@@ -873,6 +890,7 @@ fun kotlinParameterType(type: String, defaultLiteral: String?): String = apiScal
     ?: apiMathTypes[type]?.let { "godot.scripting.$type" }
     ?: apiPackedTypes[type]?.first ?: (if (type == "NodePath") "godot.scripting.NodePath" else null)
     ?: (if (type == "Variant") "Any?" else null) ?: (if (type == "RID") "godot.scripting.RID" else null)
+    ?: (if (type == "Callable") "godot.scripting.Callable" else null)
     ?: if (isEnumLike(type)) (enumKotlinType(type) ?: "Long") else if (defaultLiteral == "null") "${wrapperName(type)}?" else "${wrapperName(type)}"
 
 /**

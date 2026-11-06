@@ -322,6 +322,22 @@ class ApiStore : Node2D() {
         return "objects=$objects body=${body.id != 0L} mode=$mode item=$itemValid"
     }
 
+    // Matrix 1.14 (P5-117) — WorkerThreadPool with a Kotlin Callable: the task runs on a pool thread (not the main
+    // thread), the wait reports OK, the handout is released afterwards. Callable arguments of generated engine methods
+    // (add_task, connect, tween callbacks, …) cross as the Variant the wrapper stands for.
+    fun api_worker_pool(): String {
+        var runs = 0L
+        var workerThread = -1L
+        val task = Godot.makeCallableArgs(this, "pool") { _ ->
+            runs++
+            workerThread = OS.getThreadCallerId()
+        }
+        val id = WorkerThreadPool.addTask(task, false, "kotlin task")
+        val waited = WorkerThreadPool.waitForTaskCompletion(id)
+        val released = task.release()
+        return "runs=$runs waited=${waited == GodotError.OK} off_main=${workerThread != OS.getMainThreadId() && workerThread > 0} released=$released"
+    }
+
     // Matrix 1.14 (P5-104) — the remaining runtime singletons, each read from Kotlin and compared with GDScript's own
     // answer to the identical call sequence.
     fun api_runtime_singletons(): String {

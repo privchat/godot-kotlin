@@ -2,16 +2,16 @@
 
 矩阵 `docs/CSHARP_PARITY_MATRIX.md` 实有 **88 行**（1.x–7.x 82 行＋8.x 6 行；P5-21 版漏了 8.x 且把部分覆盖计作核销，本版取代之）。分类：
 
-- **完整行为验收**：68 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；
-- **部分**：14 行——已测部分与缺口逐行写明；
+- **完整行为验收**：69 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；
+- **部分**：13 行——已测部分与缺口逐行写明；
 - **真实阻塞**：1 行——本机缺前提，缺项写明；
 - **范围外**：5 行——用户决定仅 macOS（2026-11-05 13:56Z），历史记录保留。
 
 | 行 | 能力 | 分类 | 证据（可复跑） | 缺口 / 更正 |
 |---|---|---|---|---|
 | 1.1 | 生成器输入固定 API 描述 | 完整 | `dev.py verify-coverage`（manifest 与产物 `API_STATS` 一致） |  |
-| 1.2 | 类覆盖：Object/RefCounted/Node/Resource/Control | 部分 | `desktop:api_probe` 双通道逐格；`verify-coverage` 131 类/3059 方法/673 属性（P5-104 产物 `API_STATS`，数量只作清单依据） | 生成面 131 类，其余 ClassDB 类未生成（经 `GodotObject` 通用调用可达） |
-| 1.3 | 2D/3D 节点与变换类型 | 部分 | `desktop:game_probe` A–C、J；`creation_smoke`；`query_probe`（2D/3D 物理查询） | 同 1.2：仅生成面（131 类）内的 2D/3D 类有类型化包装 |
+| 1.2 | 类覆盖：Object/RefCounted/Node/Resource/Control | 部分 | `desktop:api_probe` 双通道逐格；`verify-coverage` 135 类/3207 方法/676 属性（P5-117 产物 `API_STATS`，数量只作清单依据） | 生成面 135 类，其余 ClassDB 类未生成（经 `GodotObject` 通用调用可达） |
+| 1.3 | 2D/3D 节点与变换类型 | 部分 | `desktop:game_probe` A–C、J；`creation_smoke`；`query_probe`（2D/3D 物理查询） | 同 1.2：仅生成面（135 类）内的 2D/3D 类有类型化包装 |
 | 1.4 | 数学/内置结构体 | 完整 | `desktop:math_probe`（16 种结构体全通道）；P5-39 参数默认值；P5-56/P5-80 全部数学结构体作 `List<T>`、P5-85 作 `Map<String, T>`（方法与导出，`container_export_probe`）；P2-7/P2-15 Packed/NodePath/RID |  |
 | 1.5 | 动画 | 完整 | `game_probe` F；`query_probe`（P5-26 AnimatedSprite2D；P5-54 AnimationTree 状态机 travel/start，红例 p5-54；P5-61 BlendTree/BlendSpace1D 参数摆位，灵敏度 p5-61）；`demo.py check` |  |
 | 1.6 | 物理 | 完整 | `game_probe` A–C、J；`query_probe`（P5-26 2D 射线；P5-53 2D 点/形状查询与 3D 射线，红例 p5-53；P5-60 3D 点/形状查询，红例 p5-60）；`demo.py check` |  |
@@ -22,7 +22,7 @@
 | 1.11 | 容器扩展 | 完整 | `desktop:array_probe`；`base_probe` F（P5-9 包装类/脚本类容器参数） |  |
 | 1.12 | 枚举 | 完整 | `base_probe` H（P5-14 脚本 enum class）；`api_probe` Y/Y2（P5-29 引擎枚举强类型）、Y3（P5-58 面外类枚举强类型，红例 p5-58）；`base_probe` H（P5-99 脚本常量 + `CLASS_IS_ENUM`/`Loadout.Stance`；P5-100 嵌套枚举与带构造参数枚举） |  |
 | 1.13 | StringName / Callable / Signal 类型 | 完整 | `callable_probe`（P5-92 N：`Callable?`/`GodotSignal?` 作 `@Export`；P5-95 O：Callable/Signal 作容器元素与信号参数；P5-96 P：Callable/Signal 容器作 `@Export`）、`boundary_probe`；`base_probe` H（P5-27/28 StringName；P5-49 `GodotSignal` 作值）；`editor-tool`＋`verify-editor-gui`（P5-36 `@ExportToolButton`） |  |
-| 1.14 | 单例 | 部分 | `desktop:api_probe` X/X2/X3（P5-40、P5-55：16 个单例）、X4（P5-104：再 13 个，共 29）、`game_probe` K | WorkerThreadPool、AccessibilityServer、TextureStreaming、NavigationMeshGenerator 未生成（编辑器单例、其它平台桥、`*Manager` 注册表按范围排除） |
+| 1.14 | 单例 | 完整 | `desktop:api_probe` X/X2/X3（P5-40、P5-55：16 个单例）、X4（P5-104：再 13 个）、X5（P5-117：WorkerThreadPool 等最后 4 个，Callable 参数）、`game_probe` K |  |
 | 1.15 | 虚方法/override | 部分 | `desktop:lifecycle_probe`（P5-17 生命周期/输入/`_notification`/`_draw`；P5-57 `_get_minimum_size`/`_get_tooltip`/`_has_point` 经引擎调用方；P5-101 拖放 `_get_drag_data`/`_can_drop_data`/`_drop_data` 经视口）；`editor-tool`（P5-102 `_get_configuration_warnings` 经编辑器场景树面板）；`base_probe` B | 其余 ClassDB 虚方法未逐个实测（同一通用分派） |
 | 1.16 | 覆盖率与不支持原因报告 | 完整 | `dev.py verify-coverage`（逐成员拒绝原因） |  |
 | 2.1 | 声明来源 | 完整 | `desktop:syntax_probe`；`verify-generator` |  |

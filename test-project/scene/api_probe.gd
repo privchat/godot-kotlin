@@ -557,6 +557,11 @@ func _ready() -> void:
 	_check(runtime == gd_more and runtime.begins_with("inside=true outside=false node=true bogus=false "), "X",
 		"the P5-104 singletons answered %s, GDScript %s" % [runtime, gd_more])
 
+	# X5 (P5-117, matrix 1.14): WorkerThreadPool.add_task with a Kotlin Callable — run once on a pool thread, waited OK.
+	var pool := str(store.call("api_worker_pool"))
+	print("API_WORKER_POOL=", pool)
+	_check(pool == "runs=1 waited=true off_main=true released=true", "X", "the worker pool answered %s" % pool)
+
 	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
 	var consts := str(store.call("api_enum_constants"))
 	print("API_ENUMS_NAMED=", consts)
