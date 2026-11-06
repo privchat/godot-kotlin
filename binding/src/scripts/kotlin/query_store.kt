@@ -7,6 +7,8 @@ package test.project
 import godot.api.AnimatedSprite2D
 import godot.api.AnimationTree
 import godot.api.asAnimationNodeStateMachinePlayback
+import godot.api.getIndexed
+import godot.api.setIndexed
 import godot.api.Node3D
 import godot.api.asCircleShape2D
 import godot.api.asPhysicsPointQueryParameters2D
@@ -22,6 +24,7 @@ import godot.api.asStaticBody2DOrNull
 import godot.scripting.Godot
 import godot.scripting.GodotObject
 import godot.scripting.Node2D
+import godot.scripting.NodePath
 import godot.scripting.RID
 import godot.scripting.StringName
 import godot.scripting.Basis
@@ -174,6 +177,12 @@ class QueryStore : Node2D() {
         playback.travel(StringName(to))
         "path=" + playback.getTravelPath().joinToString(">") { (it as? StringName)?.text ?: it.toString() }
     } ?: "no-playback"
+
+    /** Matrix 1.5 — a tree parameter (a BlendTree node's amount, a BlendSpace position) written and read from Kotlin. */
+    fun kotlin_anim_param(tree: AnimationTree, path: String, value: Double): String {
+        tree.setIndexed(NodePath(path), value)
+        return "set=${tree.getIndexed(NodePath(path))}"
+    }
 
     fun kotlin_anim_start(tree: AnimationTree, at: String): String = withPlayback(tree) {
         it.start(StringName(at))

@@ -144,5 +144,53 @@ func _ready() -> void:
 	store.call("kotlin_anim_start", tree, "idle")
 	await get_tree().create_timer(0.1).timeout
 	_check(store.call("kotlin_anim_state", tree) == "current=idle playing=true", "start(idle) left %s" % store.call("kotlin_anim_state", tree))
+	# Matrix 1.5 — blend parameters from Kotlin. A BlendTree's Blend2 mixes two clips that key Target.position.x at
+	# 0 and 100; Kotlin sets blend_amount = 0.25 and the engine poses the target at x = 25.
+	var target := Node2D.new()
+	target.name = "Target"
+	add_child(target)
+	var blend_player := AnimationPlayer.new()
+	var blend_library := AnimationLibrary.new()
+	for pair in [["low", 0.0], ["high", 100.0]]:
+		var clip := Animation.new()
+		clip.length = 1.0
+		clip.loop_mode = Animation.LOOP_LINEAR
+		var track := clip.add_track(Animation.TYPE_VALUE)
+		clip.track_set_path(track, "Target:position:x")
+		clip.track_insert_key(track, 0.0, pair[1])
+		clip.track_insert_key(track, 1.0, pair[1])
+		blend_library.add_animation(pair[0], clip)
+	blend_player.add_animation_library("", blend_library)
+	add_child(blend_player)
+	var blend_tree := AnimationNodeBlendTree.new()
+	var low := AnimationNodeAnimation.new()
+	low.animation = "low"
+	var high := AnimationNodeAnimation.new()
+	high.animation = "high"
+	blend_tree.add_node("low", low)
+	blend_tree.add_node("high", high)
+	blend_tree.add_node("mix", AnimationNodeBlend2.new())
+	blend_tree.connect_node("mix", 0, "low")
+	blend_tree.connect_node("mix", 1, "high")
+	blend_tree.connect_node("output", 0, "mix")
+	var mixer := AnimationTree.new()
+	mixer.tree_root = blend_tree
+	add_child(mixer)
+	mixer.anim_player = mixer.get_path_to(blend_player)
+	mixer.active = true
+	var set_amount: String = store.call("kotlin_anim_param", mixer, "parameters/mix/blend_amount", 0.25)
+	await get_tree().create_timer(0.2).timeout
+	print("QUERY_BLEND ", set_amount, " engine amount=", mixer.get("parameters/mix/blend_amount"), " target x=", target.position.x)
+	_check(set_amount == "set=0.25" and is_equal_approx(mixer.get("parameters/mix/blend_amount"), 0.25), "the blend amount read %s" % set_amount)
+	_check(abs(target.position.x - 25.0) < 0.5, "a 0.25 blend of 0 and 100 posed the target at %s" % target.position.x)
+	# A BlendSpace1D position round-trips the same way.
+	var space := AnimationNodeBlendSpace1D.new()
+	space.add_blend_point(low.duplicate(), 0.0)
+	space.add_blend_point(high.duplicate(), 1.0)
+	mixer.tree_root = space
+	var set_position: String = store.call("kotlin_anim_param", mixer, "parameters/blend_position", 0.75)
+	await get_tree().create_timer(0.2).timeout
+	print("QUERY_BLEND_SPACE ", set_position, " target x=", target.position.x)
+	_check(set_position == "set=0.75" and abs(target.position.x - 75.0) < 0.5, "the blend space position %s posed x=%s" % [set_position, target.position.x])
 	print("QUERY_RESULT failures=", failures)
 	preload("res://scene/probe_result.gd").finish(get_tree(), "query_probe", failures)
