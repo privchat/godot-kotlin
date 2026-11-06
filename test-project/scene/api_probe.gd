@@ -633,6 +633,26 @@ func _ready() -> void:
 	for node in [c_label, c_control, c_code]:
 		node.free()
 
+	# X10 (P5-145): reference counted properties through the generated accessors — set, owned read, clear with null —
+	# checked by the engine's own getters, and a weakref showing the texture dies once the sprite lets go of it.
+	var r_sprite := Sprite2D.new()
+	var r_mesh := MeshInstance3D.new()
+	add_child(r_sprite)
+	add_child(r_mesh)
+	var r_answer := str(store.call("api_refcounted_properties", r_sprite.get_instance_id(), r_mesh.get_instance_id()))
+	print("API_REFCOUNTED_PROPERTIES=", r_answer)
+	_check(r_answer == "texture=8x4 owns=true same=true mesh_set=true mesh_cleared=true", "X", "the refcounted accessors answered %s" % r_answer)
+	_check(r_sprite.texture is PlaceholderTexture2D and r_sprite.texture.get_size() == Vector2(8, 4) and r_mesh.mesh == null,
+		"X", "GDScript reads texture %s and mesh %s" % [str(r_sprite.texture), str(r_mesh.mesh)])
+	var r_weak: WeakRef = weakref(r_sprite.texture)
+	var r_cleared := str(store.call("api_refcounted_clear", r_sprite.get_instance_id()))
+	await get_tree().process_frame
+	print("API_REFCOUNTED_CLEAR=", r_cleared, " texture=", r_sprite.texture, " weak=", r_weak.get_ref())
+	_check(r_cleared == "cleared=true" and r_sprite.texture == null and r_weak.get_ref() == null, "X",
+		"clearing from Kotlin left texture %s, weakref %s" % [str(r_sprite.texture), str(r_weak.get_ref())])
+	r_sprite.free()
+	r_mesh.free()
+
 	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
 	var consts := str(store.call("api_enum_constants"))
 	print("API_ENUMS_NAMED=", consts)

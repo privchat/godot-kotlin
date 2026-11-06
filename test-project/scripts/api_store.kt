@@ -374,6 +374,34 @@ class ApiStore : Node2D() {
         return answer
     }
 
+    // Matrix 1.2/1.3 (P5-145) — reference counted properties through their accessors: a texture set on a Sprite2D and
+    // read back as an owned reference (released here), a mesh set and then cleared with `null`, and the texture
+    // cleared in a second call so the driver can show, with a weakref, that nothing on this side kept it alive.
+    fun api_refcounted_properties(spriteId: Long, meshId: Long): String {
+        val sprite = godot.scripting.GodotObject.wrap(spriteId).asSprite2D()
+        val made = Godot.instantiateRef("PlaceholderTexture2D", this)
+        made.asPlaceholderTexture2D().size = godot.scripting.Vector2(8.0, 4.0)
+        sprite.setTexture(made.asTexture2D())
+        made.release()
+        val read = sprite.getTexture(this)
+        val answer = "texture=${read?.getWidth()}x${read?.getHeight()} owns=${read?.ownsReference} same=${read?.instanceId == made.instanceId}"
+        read?.release()
+        val holder = godot.scripting.GodotObject.wrap(meshId).asMeshInstance3D()
+        val box = Godot.instantiateRef("BoxMesh", this)
+        holder.setMesh(box.asMesh())
+        box.release()
+        val meshSet = holder.getMesh(this)?.let { mesh -> (mesh.instanceId == box.instanceId).also { mesh.release() } }
+        holder.setMesh(null)
+        val meshCleared = holder.getMesh(this) == null
+        return "$answer mesh_set=$meshSet mesh_cleared=$meshCleared"
+    }
+
+    fun api_refcounted_clear(spriteId: Long): String {
+        val sprite = godot.scripting.GodotObject.wrap(spriteId).asSprite2D()
+        sprite.setTexture(null)
+        return "cleared=${sprite.getTexture(this) == null}"
+    }
+
     fun api_container_wrong_element(queryId: Long): String {
         val query = godot.scripting.GodotObject.wrap(queryId).asPhysicsRayQueryParameters2D()
         query.exclude = listOf("not-a-rid")

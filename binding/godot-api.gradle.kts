@@ -1083,6 +1083,7 @@ fun setterFits(propertyType: String, accessor: ApiMethod): Boolean =
 
 fun generatedMethod(
     receiver: String, declaring: String, method: ApiMethod, kotlinName: String, ownedReturn: Boolean = false,
+    clearableObject: Boolean = false,
 ): GenMethod {
     val parameters = ArrayList<String>()
     val writers = ArrayList<String>()
@@ -1091,9 +1092,13 @@ fun generatedMethod(
         val literal = kotlinDefault(argument.type, argument.default)
         val candidate = camelCase(argument.name).ifEmpty { "arg$index" }
         val name = if (candidate in reservedKotlinNames || parameters.any { it.startsWith("$candidate:") }) "arg$index" else candidate
-        val kotlinType = kotlinParameterType(argument.type, argument.default)
+        // P5-145 — the setter of a property refused only for being reference counted is the one way to write that
+        // property, and `null` is how the engine clears it (`sprite.texture = null` in GDScript, C#'s nullable
+        // reference); that setter alone takes a nullable object. Every other object parameter keeps its contract.
+        val clearable = clearableObject && argument.type in knownObjectTypes
+        val kotlinType = if (clearable) "${wrapperName(argument.type)}?" else kotlinParameterType(argument.type, argument.default)
         parameters.add(if (literal != null) "$name: $kotlinType = $literal" else "$name: $kotlinType")
-        writers.add(sArgFor(argument.type, name, argument.default == "null"))
+        writers.add(sArgFor(argument.type, name, clearable || argument.default == "null"))
     }
     return GenMethod(
         receiver, declaring, method.name, method.hash, method.arguments.size, kotlinName, parameters, writers,
@@ -1161,6 +1166,8 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
         // Accessor name → the property it belongs to, so a method the property covers can say which one.
         val coveredAccessors = LinkedHashMap<String, String>()
         val propertySkips = LinkedHashMap<String, Int>()
+        // P5-145 — setters of properties refused for being reference counted (see [generatedMethod]).
+        val clearableSetters = HashSet<String>()
         val members = ArrayList<MemberReport>()
         var propertiesGenerated = 0
 
@@ -1189,6 +1196,12 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                 else -> "type ${property.type}"
             }
             if (blocker != null) {
+                // Decided by the setter itself: one argument whose type is a reference counted class (the dump spells
+                // some such properties as a hint list, `QuadMesh,BoxMesh,…`, so the property type cannot decide it).
+                val setterArgument = property.setter?.let { resolveMethod(api, className, it) }?.second?.arguments?.singleOrNull()?.type
+                if (setterArgument != null && setterArgument in knownObjectTypes && isRefCountedClass(api, setterArgument)) {
+                    clearableSetters.add(property.setter!!)
+                }
                 skipped(blocker)
                 continue
             }
@@ -1263,7 +1276,8 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                 continue
             }
             val owned = method.returnType?.let { it in knownObjectTypes && isRefCountedClass(api, it) } == true
-            val generated = generatedMethod(receiver, className, method, kotlinName, owned)
+            val generated = generatedMethod(receiver, className, method, kotlinName, owned,
+                clearableObject = method.name in clearableSetters && method.arguments.size == 1)
             methods.add(generated)
             methodsGenerated++
             members.add(

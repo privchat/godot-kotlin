@@ -1,0 +1,3 @@
+P5-145 red: at 22d9fe10 the generated setter of a reference counted property took a non-null object, so clearing it from Kotlin did not compile:
+e: .../godotScriptSources/api_store.kt:394:256 Null cannot be a value of a non-null type 'Mesh'.   (holder.setMesh(null))
+GDScript clears the same property with `mesh_instance.mesh = null`; C# with `MeshInstance3D.Mesh = null`.
