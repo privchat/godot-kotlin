@@ -787,9 +787,52 @@ internal fun containerElement(slot: VariantSlot): CValue? = when (variantTypeOf(
     GDEXTENSION_VARIANT_TYPE_OBJECT ->
         if (Gd.variantGetObjectInstanceId?.invoke(slot.pointer)?.toLong() == 0L) CValue.Nil
         else liveObjectId(slot.pointer)?.let { CValue.Instance(it) }
+    // Matrix 1.6 — a nested container (a physics query's `Array[Dictionary]`, an array of arrays) in a *generated
+    // engine-API answer* is read as one more level of the same values ([ContainerNesting.allowing]). Script
+    // parameters and signal arguments keep refusing it at the walk, as their drivers pin. Bounded: a Godot Array may
+    // hold itself, and the walk must not follow it forever.
+    GDEXTENSION_VARIANT_TYPE_ARRAY -> nested { memScoped { walkIndexed(this, slot.pointer) }?.let { CValue.Items(it) } }
+    GDEXTENSION_VARIANT_TYPE_DICTIONARY -> nested {
+        readDictionary(slot.pointer)?.let { pairs ->
+            val entries = pairs.map { (key, value) -> ((key as? CValue.Text)?.value ?: return@let null) to value }
+            CValue.Entries(entries)
+        }
+    }
     // P2-7 — the element of a Packed vector/colour array is a math struct; read it through the P2-1 codec.
     else -> variantTypeOf(slot.pointer)?.let { MathKind.of(it) }?.let { kind -> readMathPropValue(slot.pointer, kind) }
         ?.let { CValue.Prop(it) }
+}
+
+private const val MAX_NESTING = 8
+
+@kotlin.native.concurrent.ThreadLocal
+private var nestingDepth = 0
+
+/** Matrix 1.6 — the one read that may carry nested containers: a generated engine-API call's answer. */
+@kotlin.native.concurrent.ThreadLocal
+internal object ContainerNesting {
+    var allowed = false
+
+    inline fun <R> allowing(read: () -> R): R {
+        val before = allowed
+        allowed = true
+        try {
+            return read()
+        } finally {
+            allowed = before
+        }
+    }
+}
+
+/** One level deeper into a nested container, or null (a refused element) outside an API answer or past [MAX_NESTING]. */
+private inline fun nested(read: () -> CValue?): CValue? {
+    if (!ContainerNesting.allowed || nestingDepth >= MAX_NESTING) return null
+    nestingDepth++
+    try {
+        return read()
+    } finally {
+        nestingDepth--
+    }
 }
 
 /**

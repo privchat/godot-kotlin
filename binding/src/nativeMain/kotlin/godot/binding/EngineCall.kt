@@ -195,7 +195,7 @@ internal object EngineCall {
      * that answer a RefCounted take an `owner` for exactly that reason).
      */
     fun variant(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Any? =
-        variantValue(call(id, type, name, hash, declaredArgs, *args)) { site(type, name) }
+        variantValue(ContainerNesting.allowing { call(id, type, name, hash, declaredArgs, *args) }) { site(type, name) }
 
     /** P5-26 — a `Dictionary` answer as a Kotlin map (keys and values through the Variant path). */
     fun dictionary(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Map<Any?, Any?> =

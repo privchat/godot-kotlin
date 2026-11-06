@@ -363,7 +363,8 @@ func _ready() -> void:
 		"%s arguments were refused across the whole driver, not 19: %s" % [_value(tail, "err_invalid_argument="), tail])
 	# Four of those are the elements and keys the walk still cannot carry — A-h's nested array, its array value,
 	# its int key, and A-o's int key. Everything else is a type the walk reads but the declared element rule
-	# refuses, and that difference is exactly what the two counters are for.
+	# refuses, and that difference is exactly what the two counters are for. (Matrix 1.6 reads a nested container
+	# only in a generated engine-API answer; a script parameter keeps refusing it at the walk.)
 	_check(_value(tail, "container_fail=") == 4.0, "A-z",
 		"%s elements were outside the carried set, not 4: %s" % [_value(tail, "container_fail="), tail])
 

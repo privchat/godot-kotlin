@@ -5,6 +5,12 @@
 package test.project
 
 import godot.api.AnimatedSprite2D
+import godot.api.Node3D
+import godot.api.asCircleShape2D
+import godot.api.asPhysicsPointQueryParameters2D
+import godot.api.asPhysicsRayQueryParameters3D
+import godot.api.asPhysicsShapeQueryParameters2D
+import godot.api.asStaticBody3DOrNull
 import godot.api.asCanvasItem
 import godot.api.asPhysicsRayQueryParameters2D
 import godot.api.asStaticBody2DOrNull
@@ -13,7 +19,10 @@ import godot.scripting.GodotObject
 import godot.scripting.Node2D
 import godot.scripting.RID
 import godot.scripting.StringName
+import godot.scripting.Transform2D
 import godot.scripting.Vector2
+import godot.scripting.Vector3
+import kotlin.math.roundToLong
 
 class QueryStore : Node2D() {
     fun kotlin_ray(fromX: Double, toX: Double, y: Double): String {
@@ -34,6 +43,65 @@ class QueryStore : Node2D() {
         val hasRid = rid != null && rid.id != 0L
         return "hit=$collider x=${position?.x?.toLong()} rid=$hasRid keys=$keys"
     }
+
+    /** Matrix 1.6 — the colliders whose shapes contain the point, by name, sorted. */
+    fun kotlin_point(x: Double, y: Double): String {
+        val world = GodotObject.wrap(instanceId).asCanvasItem().getWorld2d(this) ?: return "no-world"
+        val space = world.directSpaceState ?: return "no-space"
+        val held = Godot.instantiateRef("PhysicsPointQueryParameters2D", this)
+        val query = held.asPhysicsPointQueryParameters2D()
+        query.position = Vector2(x, y)
+        val hits = space.intersectPoint(query)
+        held.release()
+        world.release()
+        return colliderNames(hits)
+    }
+
+    /**
+     * Matrix 1.6 — a circle of [radius] at ([x], [y]) moved by ([dx], 0): what it overlaps where it starts, how far it
+     * can travel before touching (`cast_motion`'s safe/unsafe fractions), and the rest-info keys at the start.
+     */
+    fun kotlin_shape(x: Double, y: Double, radius: Double, dx: Double): String {
+        val world = GodotObject.wrap(instanceId).asCanvasItem().getWorld2d(this) ?: return "no-world"
+        val space = world.directSpaceState ?: return "no-space"
+        val circleRef = Godot.instantiateRef("CircleShape2D", this)
+        circleRef.asCircleShape2D().radius = radius
+        val held = Godot.instantiateRef("PhysicsShapeQueryParameters2D", this)
+        val query = held.asPhysicsShapeQueryParameters2D()
+        query.setShape(circleRef.asCircleShape2D())
+        query.transform = Transform2D(1.0, 0.0, 0.0, 1.0, x, y)
+        query.motion = Vector2(dx, 0.0)
+        val overlaps = colliderNames(space.intersectShape(query))
+        val fractions = space.castMotion(query)
+        val rest = space.getRestInfo(query).keys.map { it.toString() }.sorted().joinToString(",")
+        held.release()
+        circleRef.release()
+        world.release()
+        val safe = fractions.getOrNull(0)?.let { (it * 100).toLong() } ?: -1L
+        return "overlaps=$overlaps safe=$safe% rest=$rest"
+    }
+
+    /** Matrix 1.6 — a 3D ray from [anchor]'s world: the collider's name and the hit's x, or "miss". */
+    fun kotlin_ray3d(anchor: Node3D, fromX: Double, toX: Double, y: Double): String {
+        val world = anchor.getWorld3d(this) ?: return "no-world"
+        val space = world.directSpaceState ?: return "no-space"
+        val held = Godot.instantiateRef("PhysicsRayQueryParameters3D", this)
+        val query = held.asPhysicsRayQueryParameters3D()
+        query.from = Vector3(fromX, y, 0.0)
+        query.to = Vector3(toX, y, 0.0)
+        val hit = space.intersectRay(query)
+        held.release()
+        world.release()
+        if (hit.isEmpty()) return "miss"
+        val collider = (hit["collider"] as? GodotObject)?.asStaticBody3DOrNull()?.name ?: "?"
+        val position = hit["position"] as? Vector3
+        return "hit=$collider x=${position?.x?.roundToLong()}"
+    }
+
+    private fun colliderNames(hits: List<Any?>): String =
+        hits.mapNotNull { (it as? Map<*, *>)?.get("collider") as? GodotObject }
+            .map { it.asNode2DOrNull()?.name ?: it.className }
+            .sorted().joinToString("+").ifEmpty { "none" }
 
     fun kotlin_play(sprite: AnimatedSprite2D): String {
         sprite.play(StringName("run"))

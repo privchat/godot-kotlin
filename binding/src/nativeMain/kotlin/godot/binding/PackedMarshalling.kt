@@ -133,6 +133,9 @@ private fun cvalueToKotlin(value: CValue, site: () -> String): Any? = when (valu
         else -> null
     }
     is CValue.Nil -> null
+    // Matrix 1.6 — nested containers, one level of the same mapping each.
+    is CValue.Items -> value.items.map { cvalueToKotlin(it, site) }
+    is CValue.Entries -> value.entries.associate { (key, inner) -> key to cvalueToKotlin(inner, site) }
     else -> error("${site()} answered an element with no Kotlin value here")
 }
 

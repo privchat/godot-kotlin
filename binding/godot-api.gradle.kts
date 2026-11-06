@@ -130,6 +130,9 @@ val apiClasses = listOf(
     // P5-26 — sprite animation, the animation tree, and 2D physics queries (matrix 1.5/1.6).
     "SpriteFrames", "AnimatedSprite2D", "AnimationTree", "World2D", "PhysicsDirectSpaceState2D",
     "PhysicsRayQueryParameters2D",
+    // Matrix 1.6 — the 2D point/shape queries' parameter classes, and the 3D world and ray query.
+    "PhysicsPointQueryParameters2D", "PhysicsShapeQueryParameters2D",
+    "World3D", "PhysicsDirectSpaceState3D", "PhysicsRayQueryParameters3D",
     // P5-40 — three more singletons (matrix 1.14): engine monitors and the 2D physics and rendering servers.
     "Performance", "PhysicsServer2D", "RenderingServer",
 )
@@ -181,6 +184,9 @@ val generatedWrappers = listOf(
     // P5-26 — sprite animation, the animation tree, and 2D physics queries (matrix 1.5/1.6).
     "SpriteFrames", "AnimatedSprite2D", "AnimationTree", "World2D", "PhysicsDirectSpaceState2D",
     "PhysicsRayQueryParameters2D",
+    // Matrix 1.6 — the 2D point/shape queries' parameter classes, and the 3D world and ray query.
+    "PhysicsPointQueryParameters2D", "PhysicsShapeQueryParameters2D",
+    "World3D", "PhysicsDirectSpaceState3D", "PhysicsRayQueryParameters3D",
     // P5-40 — three more singletons (matrix 1.14): engine monitors and the 2D physics and rendering servers.
     "Performance", "PhysicsServer2D", "RenderingServer",
 )
@@ -279,6 +285,9 @@ val knownObjectTypes = setOf(
     // P5-26 — sprite animation, the animation tree, and 2D physics queries (matrix 1.5/1.6).
     "SpriteFrames", "AnimatedSprite2D", "AnimationTree", "World2D", "PhysicsDirectSpaceState2D",
     "PhysicsRayQueryParameters2D",
+    // Matrix 1.6 — the 2D point/shape queries' parameter classes, and the 3D world and ray query.
+    "PhysicsPointQueryParameters2D", "PhysicsShapeQueryParameters2D",
+    "World3D", "PhysicsDirectSpaceState3D", "PhysicsRayQueryParameters3D",
     // P5-40 — three more singletons (matrix 1.14): engine monitors and the 2D physics and rendering servers.
     "Performance", "PhysicsServer2D", "RenderingServer",
 )
