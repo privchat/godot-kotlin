@@ -31,7 +31,7 @@ rows={
 '2.11':(F,'`desktop:base_probe`、`syntax_probe`',''),
 '2.12':(F,'`verify-generator` 全部拒绝用例',''),
 '2.13':(F,'`desktop:syntax_probe`（表由源码生成）',''),
-'2.14':(P,'`desktop:member_probe` I/E/M、`arity_probe`；`base_probe` H（P5-71 用户 `_get`/`_set`，红例 p5-71）','`Callable` 其余方法面'),
+'2.14':(F,'`desktop:member_probe` I/E/M、`arity_probe`；`base_probe` H（P5-71 用户 `_get`/`_set`）；`bind_probe` G/H（P5-76 Callable 名字/元数/对象/延迟调用，P5-77 Kotlin 侧 bind/unbind），红例 p5-71/p5-76/p5-77',''),
 '3.1':(F,'`dev.py verify-editor-new-script`（P5-72：语言下拉与 Create 全程注入输入，模板与构建输入一致、下一次构建编译出该类）',''),
 '3.2':(F,'`verify-editor-gui`（P5-34 键入数值）；`editor-placeholder-check`',''),
 '3.3':(F,'`dev.py verify-editor-gui`（P5-15）；`base_probe` F',''),
@@ -96,7 +96,7 @@ assert set(titles)==set(rows),(set(titles)^set(rows))
 order=list(titles)
 cnt={k:0 for k in (F,P,B,O)}
 for r in order: cnt[rows[r][0]]+=1
-out=['# macOS 矩阵逐格核销（P5-75 更新，2026-11-06）','',
+out=['# macOS 矩阵逐格核销（P5-78 更新，2026-11-06）','',
 f'矩阵 `docs/CSHARP_PARITY_MATRIX.md` 实有 **{len(order)} 行**（1.x–7.x 82 行＋8.x 6 行；P5-21 版漏了 8.x 且把部分覆盖计作核销，本版取代之）。分类：',
 '',f'- **完整行为验收**：{cnt[F]} 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；',
 f'- **部分**：{cnt[P]} 行——已测部分与缺口逐行写明；',
@@ -114,6 +114,6 @@ out+=['','## 6.10 阻塞缺项（本机实查，2026-11-06）','',
 '- TODO.md：GUI 挂载/Inspector/撤销/存盘（P3-1、P5-15）、@Tool（P1-9）、Connections 面板（P5-15）、新建模板与诊断跳转（P3-3/3.1/3.12）、干净构建/CI/发布包（P5-4）——均已有验收，见上表对应行；iOS/Android 条目范围外。',
 '- NEXT_TODO.md：bind 尾参/并发（P5-19/P5-20）、类型选择器 GUI（P5-15）、热重载迁移（P5-16）、示例游戏（P5-3）、干净副本/CI/发布包（P5-4）已闭合。',
 '- 仍真实开着的条目即上表“部分/阻塞”各行的缺口列；STATUS.md 与 CODEX_REVIEW.md 无未勾选项。','',
-'## 上次全量运行','','最近一次：P5-67/P5-68 的回归——verify-generator/check（81 行 passed）/export-macos 与 -release/demo.py check 全 exit 0（各编号的验收命令与退出码见 TODO.md 当日条目）。']
+'## 上次全量运行','','最近一次：P5-77 的回归——verify-generator/check（82 行 passed）/export-macos 与 -release/demo.py check 全 exit 0（各编号的验收命令与退出码见 TODO.md 当日条目）。']
 open('docs/MACOS_SIGNOFF.md','w',encoding='utf-8').write('\n'.join(out)+'\n')
 print(len(order),cnt)
