@@ -1,0 +1,8 @@
+P5-152 red: generator at HEAD 24463a14 with the new kotlin_when_assigned probe; dev.py verify-debugger-break exit 1
+FAILED: debugger-break: when-assigned locals exit 0, missing ['n: 7\ntier: 1\ndebug>', 'n: 7\ntier: 1\nparity: 1']; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/debugger-break-when-assigned.log
+--- locals at the first stop (tier, assigned by every branch of a when with else, missing):
+*Frame 0 - res://scripts/break_store.kt:156 in function 'kotlin_when_assigned'
+Enter "help" for assistance.
+debug> n: 7
+debug> 
+Debugger Break, Reason: 'Breakpoint'

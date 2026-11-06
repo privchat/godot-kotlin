@@ -4353,6 +4353,28 @@ def verify_debugger_break(log_name="debugger-break"):
     chain_missing = [n for n in chain_needed if n not in chain_run.stdout.replace("\ndebug> ", "\ndebug>")]
     if chain_missing or chain_run.returncode != 0:
         raise RuntimeError(f"{log_name}: branch-assigned locals exit {chain_run.returncode}, missing {chain_missing[:2]}; see {chain_log}")
+    # P5-152 — `tier`, assigned by every branch of a `when` with `else`, is listed after it; `parity`, assigned by a
+    # `when` without `else`, is not listed until its plain assignment.
+    parity_line = next(i + 1 for i, line in enumerate(source) if line.strip() == "parity = n % 2L")
+    when_return = parity_line + 1
+    when_log = LOGS / f"{log_name}-when-assigned.log"
+    when_run = subprocess.run([str(ENGINE), "--headless", "-d", "-b",
+                               f"res://scripts/break_store.kt:{parity_line},res://scripts/break_store.kt:{when_return}",
+                               "--path", str(PROJECT), "res://scene/break_probe.tscn"], cwd=ROOT,
+                              input="lv\nc\nlv\nc\n" + "c\n" * 10, text=True, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, timeout=120)
+    when_log.write_text(when_run.stdout)
+    when_needed = [
+        f"*Frame 0 - res://scripts/break_store.kt:{parity_line} in function 'kotlin_when_assigned'",
+        "n: 7\ntier: 1\ndebug>",
+        f"*Frame 0 - res://scripts/break_store.kt:{when_return} in function 'kotlin_when_assigned'",
+        "n: 7\ntier: 1\nparity: 1",
+        "BREAK_WHEN_ASSIGNED 101",
+        "BREAK_RESULT failures=0",
+    ]
+    when_missing = [n for n in when_needed if n not in when_run.stdout.replace("\ndebug> ", "\ndebug>")]
+    if when_missing or when_run.returncode != 0:
+        raise RuntimeError(f"{log_name}: when-assigned locals exit {when_run.returncode}, missing {when_missing[:2]}; see {when_log}")
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

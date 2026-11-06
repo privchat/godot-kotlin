@@ -39,6 +39,12 @@ func _ready() -> void:
 	if branch_assigned != 1007:
 		failures += 1
 		print("BREAK_FAIL kotlin_branch_assigned answered %s" % str(branch_assigned))
+	# P5-152 — locals assigned in every branch of a `when` with `else`.
+	var when_assigned = store.call("kotlin_when_assigned", 7)
+	print("BREAK_WHEN_ASSIGNED ", when_assigned)
+	if when_assigned != 101:
+		failures += 1
+		print("BREAK_FAIL kotlin_when_assigned answered %s" % str(when_assigned))
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

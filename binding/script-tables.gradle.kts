@@ -1733,8 +1733,11 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                 // P5-148 — an `if … else if … else` chain every branch of which assigns `name` as one of its own
                 // statements: after it `name` is definitely assigned (Kotlin's rule for if/else), so it joins from the
                 // next statement. A chain without a final `else`, or a branch that assigns only deeper, leaves it out.
-                if (tok.kind == TokKind.ID && tok.text == "if" && unassigned[level].isNotEmpty()) {
-                    val assigned = unassigned[level].filter { name -> ifChainAssigns(toks, index, name) }
+                if (tok.kind == TokKind.ID && (tok.text == "if" || tok.text == "when") && unassigned[level].isNotEmpty()) {
+                    // P5-152 — the same for a `when` with an explicit `else` branch, every branch assigning `name`.
+                    val assigned = unassigned[level].filter { name ->
+                        if (tok.text == "if") ifChainAssigns(toks, index, name) else whenAssigns(toks, index, name)
+                    }
                     if (assigned.isNotEmpty()) {
                         unassigned[level].removeAll(assigned.toSet())
                         pending[level] = assigned
@@ -1865,12 +1868,44 @@ fun branchAssigns(toks: List<Tok>, start: Int, name: String): Int? {
     var depth = 0
     while (k + 1 < toks.size) {
         val next = toks[k + 1]
-        if (depth == 0 && (next.line != toks[k].line || (next.kind == TokKind.ID && next.text == "else"))) break
+        if (depth == 0 && (next.line != toks[k].line || (next.kind == TokKind.ID && next.text == "else") || next.text == ";")) break
         k++
         if (next.kind == TokKind.PUNCT && (next.text == "(" || next.text == "[" || next.text == "{")) depth++
         if (next.kind == TokKind.PUNCT && (next.text == ")" || next.text == "]" || next.text == "}")) depth--
     }
     return k + 1
+}
+
+/**
+ * P5-152 — whether the `when` at [at] (with or without a subject) has an explicit `else` branch and every branch's body
+ * assigns [name] as one of its own statements ([branchAssigns]). Exhaustiveness without `else` (an enum or sealed
+ * subject) is not visible to a token pass, so such a `when` does not count.
+ */
+fun whenAssigns(toks: List<Tok>, at: Int, name: String): Boolean {
+    var i = at + 1
+    if (toks.getOrNull(i)?.text == "(") i = (closingBracket(toks, i) ?: return false) + 1
+    if (toks.getOrNull(i)?.text != "{") return false
+    val close = closingBracket(toks, i) ?: return false
+    var k = i + 1
+    var sawElse = false
+    while (k < close) {
+        while (k < close && toks[k].text == ";") k++
+        if (k >= close) break
+        val conditionStart = k
+        var depth = 0
+        while (k < close && !(depth == 0 && toks[k].text == "->")) {
+            val t = toks[k]
+            if (t.kind == TokKind.PUNCT && (t.text == "(" || t.text == "[" || t.text == "{")) depth++
+            if (t.kind == TokKind.PUNCT && (t.text == ")" || t.text == "]" || t.text == "}")) depth--
+            k++
+        }
+        if (k >= close) return false
+        if (toks[conditionStart].text == "else" && conditionStart + 1 == k) sawElse = true
+        val after = branchAssigns(toks, k + 1, name) ?: return false
+        if (after > close) return false
+        k = after
+    }
+    return sawElse
 }
 
 /** P5-148 — whether the `if` at [at] starts an `if … else if … else` chain whose every branch assigns [name]. */

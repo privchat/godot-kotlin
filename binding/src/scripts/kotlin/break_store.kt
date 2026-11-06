@@ -135,4 +135,25 @@ class BreakStore : GodotScript() {
         maybe = 1000
         return sign * (maybe + n) + size - 2
     }
+
+    // Matrix 5.4 (P5-152) — a local every branch of a `when` with an explicit `else` assigns (`tier`) is listed after
+    // the `when`; `parity`, assigned by a `when` without `else`, is not definitely assigned there and stays out until
+    // its plain assignment. n = 7 → 101.
+    fun kotlin_when_assigned(n: Long): Long {
+        val tier: Long
+        var parity: Long
+        when {
+            n > 10 -> tier = 2
+            n > 3 -> {
+                tier = 1
+            }
+            else -> tier = 0
+        }
+        when (n % 2L) {
+            0L -> parity = 0
+            1L -> parity = 1
+        }
+        parity = n % 2L
+        return tier * 100 + parity
+    }
 }
