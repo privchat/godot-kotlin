@@ -68,6 +68,12 @@ internal class ScriptStackFrame(
     val line: Int get() = currentLine
 
     /**
+     * Matrix 5.4 (P5-112) — the body's locals in scope at [currentLine], name/value as the last hook passed them
+     * (`val`/`var` declarations already completed in the enclosing blocks). Shown after the parameters.
+     */
+    var bodyLocals: List<Pair<String, Any?>> = emptyList()
+
+    /**
      * The parameters this call actually supplied, in declaration order, as aligned name/value pairs.
      *
      * Bounded by [supplied] rather than by the declaration's width because a defaulted parameter the caller
@@ -80,7 +86,7 @@ internal class ScriptStackFrame(
         method.arguments.take(supplied).mapIndexed { index, argument ->
             val slot = arguments?.get(index.toLong())
             argument.name to if (slot == null) CValue.Nil else CValue.Copy(slot)
-        }
+        } + bodyLocals.map { (name, value) -> name to debugValue(value) }
 
     /**
      * The instance's `@Export` values, read through the property channel's own readers, then its plain public
@@ -112,6 +118,7 @@ internal class ScriptStackFrame(
         if (name.isEmpty() || name.any { !it.isLetterOrDigit() && it != '_' }) return null
         val localIndex = method.arguments.take(supplied).indexOfFirst { it.name == name }
         if (localIndex >= 0) return variantText(arguments?.get(localIndex.toLong()))
+        bodyLocals.lastOrNull { it.first == name }?.let { (_, value) -> return debugText(value) }
         val value = memberValue(name) ?: return null
         return memScoped {
             val slot = VariantSlot.uninitialized(this)
@@ -139,6 +146,38 @@ internal class ScriptStackFrame(
  * main thread reads through `probe_debug_state` while a worker may be writing it, goes through [BindingLock] —
  * and never around an engine call, per that lock's first rule.
  */
+/**
+ * Matrix 5.4 (P5-112) — a Kotlin local as the debugger shows it: the Variant the signal-argument mapping writes for it
+ * (scalars, text, names, math structs, objects, containers, Callables, Signals), or its `toString()` for a Kotlin value
+ * with no Variant form (a data class, a lambda), as GDScript shows an object it cannot expand.
+ */
+internal fun debugValue(value: Any?): CValue = when (val arg = signalArgument(value)) {
+    null -> CValue.Text(value.toString())
+    is SArg.Nil -> CValue.Nil
+    is SArg.Number -> CValue.Number(arg.value)
+    is SArg.Decimal -> CValue.Decimal(arg.value)
+    is SArg.Flag -> CValue.Flag(arg.value)
+    is SArg.Text -> CValue.Text(arg.value)
+    is SArg.Name -> CValue.Name(arg.value)
+    is SArg.Object -> CValue.Instance(arg.instanceId)
+    is SArg.Items -> CValue.Items(arg.values)
+    is SArg.Entries -> CValue.Entries(arg.values.map { (key, item) -> ((key as? CValue.Text)?.value ?: key.toString()) to item })
+    is SArg.Math -> CValue.Prop(mathPropOf(arg.mathKind, arg.components))
+    is SArg.Path -> CValue.Prop(NodePathValue(godot.scripting.NodePath(arg.path)))
+    is SArg.Rid -> CValue.Prop(RidPropValue(arg.id))
+    is SArg.CallableArg -> CValue.Prop(CallableValue(arg.value))
+    is SArg.SignalValue -> CValue.Prop(SignalValue(arg.value))
+    else -> CValue.Text(value.toString())
+}
+
+/** [debugValue] as the text the bare-name evaluator answers. */
+internal fun debugText(value: Any?): String? = memScoped {
+    val slot = debugValue(value).build(this) ?: return@memScoped value?.toString()
+    val text = variantText(slot.pointer)
+    slot.destroy()
+    text
+}
+
 internal object ScriptDebugStack {
     private class ThreadStack {
         val frames = ArrayList<ScriptStackFrame>()

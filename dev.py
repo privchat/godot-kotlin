@@ -4213,7 +4213,7 @@ def verify_debugger_break(log_name="debugger-break"):
     # Kotlin method: it must land on the following line of the same frame, with the inner call's effect visible.
     line_log = LOGS / f"{log_name}-line.log"
     line_run = subprocess.run([str(ENGINE), "--headless", "-d", "-b", f"res://scripts/break_store.kt:{call_line}", "--path",
-                               str(PROJECT), "res://scene/break_probe.tscn"], cwd=ROOT, input="bt\nmv\nn\nbt\nmv\nc\nc\nc\n",
+                               str(PROJECT), "res://scene/break_probe.tscn"], cwd=ROOT, input="bt\nmv\nn\nbt\nmv\nlv\nc\nc\nc\n",
                               text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
     line_log.write_text(line_run.stdout)
     line_needed = [
@@ -4221,6 +4221,8 @@ def verify_debugger_break(log_name="debugger-break"):
         "label: under-debugger\nhits: 3",
         f"*Frame 0 - res://scripts/break_store.kt:{return_line} in function 'kotlin_outer'",
         "label: under-debugger\nhits: 6",
+        # P5-112 — the body local `inner`, declared on the line `next` stepped over, is now a local of the frame.
+        "inner: true",
         "BREAK_ANSWER outer:probe:3:true",
         "BREAK_RESULT failures=0",
     ]

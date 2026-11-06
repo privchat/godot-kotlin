@@ -1541,6 +1541,21 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
     }
     // Open brackets: '(' / '[' / 'F' function body / 'B' statement block / 'W' when block / 'C' class body / 'X' other.
     val open = ArrayList<Char>()
+    // Matrix 5.4 (P5-112) — per open bracket, the locals declared in it so far, and the one whose declaration
+    // statement is still running (committed when the next statement of the same block starts, so a hook inside
+    // its own initializer never names it before it exists).
+    val locals = ArrayList<MutableList<String>>()
+    val pending = ArrayList<String?>()
+    fun localsInScope(): List<String> {
+        val names = ArrayList<String>()
+        for (level in open.indices.reversed()) {
+            val kind = open[level]
+            if (kind == 'C' || kind == 'X') break
+            names.addAll(0, locals[level])
+            if (kind == 'F') break
+        }
+        return names.distinct()
+    }
     fun statementContext(): Boolean = open.lastOrNull() == 'F' || open.lastOrNull() == 'B'
     fun enclosingBrace(): Char? = open.lastOrNull { it != '(' && it != '[' }
     fun classify(index: Int): Char {
@@ -1586,17 +1601,44 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                 else -> true
             }
             if (previousEnds && startsStatement) {
-                edits.add(SourceEdit(tok.start, 0, "godot.binding.ScriptBreaks.line(${tok.line}, \"$resPath\"); "))
+                // The statement that ended here completes a pending declaration of this block.
+                val level = open.size - 1
+                pending[level]?.let { locals[level].add(it) }
+                pending[level] = null
+                val inScope = localsInScope()
+                val pairs = if (inScope.isEmpty()) "" else ", arrayOf<Any?>(" + inScope.joinToString(", ") { "\"$it\", $it" } + ")"
+                edits.add(SourceEdit(tok.start, 0,
+                    "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(${tok.line}, \"$resPath\"$pairs); "))
+                // `val name = …` / `var name: T = …` — not destructuring, not a delegate, not a bare declaration.
+                if (tok.kind == TokKind.ID && (tok.text == "val" || tok.text == "var")) {
+                    val name = toks.getOrNull(index + 1)
+                    if (name != null && name.kind == TokKind.ID) {
+                        var k = index + 2
+                        var depth = 0
+                        var initialized = false
+                        while (k < toks.size && toks[k].line == tok.line) {
+                            val t2 = toks[k]
+                            if (t2.text == "<" || t2.text == "(") depth++
+                            if (t2.text == ">" || t2.text == ")") depth--
+                            if (depth == 0 && t2.text == "by") break
+                            if (depth == 0 && t2.text == "=") { initialized = true; break }
+                            k++
+                        }
+                        if (initialized) pending[level] = name.text
+                    }
+                }
             }
         }
         if (tok.kind == TokKind.PUNCT) {
+            fun push(kind: Char) { open.add(kind); locals.add(ArrayList()); pending.add(null) }
+            fun pop() { open.removeAt(open.size - 1); locals.removeAt(locals.size - 1); pending.removeAt(pending.size - 1) }
             when (tok.text) {
-                "(", "[" -> open.add(tok.text[0])
-                ")", "]" -> if (open.isNotEmpty() && (open.last() == '(' || open.last() == '[')) open.removeAt(open.size - 1)
-                "{" -> open.add(classify(index))
+                "(", "[" -> push(tok.text[0])
+                ")", "]" -> if (open.isNotEmpty() && (open.last() == '(' || open.last() == '[')) pop()
+                "{" -> push(classify(index))
                 "}" -> {
-                    while (open.isNotEmpty() && (open.last() == '(' || open.last() == '[')) open.removeAt(open.size - 1)
-                    if (open.isNotEmpty()) open.removeAt(open.size - 1)
+                    while (open.isNotEmpty() && (open.last() == '(' || open.last() == '[')) pop()
+                    if (open.isNotEmpty()) pop()
                 }
             }
         }

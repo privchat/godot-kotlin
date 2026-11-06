@@ -115,6 +115,18 @@ internal object ScriptBreaks {
      * no frame of its own, so it does not repaint the caller's), then the step countdown and the breakpoint table
      * decide, as for a method entry.
      */
+    /** P5-112 — the guard the generated hook tests first: a debugger is attached (one cached answer per process). */
+    val on: Boolean get() = isActive()
+
+    /** P5-112 — [line] with the body's locals in scope, as alternating name/value pairs. */
+    fun line(line: Int, source: String, locals: Array<Any?>) {
+        val frame = ScriptDebugStack.frameAt(0)
+        if (frame != null && frame.source == source) {
+            frame.bodyLocals = (locals.indices step 2).map { index -> (locals[index] as String) to locals[index + 1] }
+        }
+        line(line, source)
+    }
+
     fun line(line: Int, source: String) {
         if (!isActive()) return
         val frame = ScriptDebugStack.frameAt(0) ?: return
