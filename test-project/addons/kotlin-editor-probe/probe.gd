@@ -310,6 +310,20 @@ func _verify_tool() -> void:
 			action.call()
 		_check(int(node.call("kotlin_bumped")) == 1, "calling the tool button's Callable did not run Kotlin")
 		_check(state == "script=ToolStore enter=1 ready=1 label=from-scene", "the tool instance answered %s" % state)
+		# P5-164 — the generated editor surface, called from the Kotlin tool instance inside this editor, compared with
+		# the editor's own state read here (selection, filesystem, undo/redo) and left as it was found.
+		var surface := str(node.call("kotlin_editor_surface"))
+		var gd_dir := get_editor_interface().get_resource_filesystem().get_filesystem_path("res://scripts/")
+		var gd_files := []
+		if gd_dir != null:
+			for i in gd_dir.get_file_count():
+				gd_files.append(gd_dir.get_file(i))
+		gd_files.sort()
+		print("EDITOR_TOOL_SURFACE=", surface, " gdscript_files=", gd_files.size(), " selection_now=", get_editor_interface().get_selection().get_selected_nodes())
+		_check(surface == "selected=true scripts_dir=res://scripts/ files=%d:%s config_dir=true done=kotlin-do undone=true restored=true" % [gd_files.size(), ",".join(gd_files)],
+			"the Kotlin editor surface answered %s (the editor's own listing has %d files)" % [surface, gd_files.size()])
+		_check(get_editor_interface().get_selection().get_selected_nodes().is_empty() and str(root.editor_description) != "kotlin-do",
+			"the editor was not left as found: selection %s, description %s" % [str(get_editor_interface().get_selection().get_selected_nodes()), root.editor_description])
 		var processed_before := int(node.call("kotlin_processed"))
 		for i in 10:
 			await get_tree().process_frame

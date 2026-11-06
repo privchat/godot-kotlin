@@ -4,6 +4,7 @@
 // `dev.py verify-editor` then requires the editor to exit with the instance freed and nothing leaked.
 package test.project
 
+import godot.api.call
 import godot.scripting.Export
 import godot.scripting.ExportToolButton
 import godot.scripting.GodotScript
@@ -42,6 +43,39 @@ class ToolStore : GodotScript() {
     }
 
     fun kotlin_bumped(): Long = bumped
+
+    /**
+     * P5-164 — the generated editor surface from a tool script, inside the real editor process: the selection (the
+     * edited scene's root added, read back), the filesystem (this script found under res://scripts/), the editor
+     * paths, and an undo/redo action on the root's `editor_description`, done and then undone through its history.
+     * The selection is cleared again and the description restored, so the editor is left as it was found.
+     */
+    fun kotlin_editor_surface(): String {
+        val root = requireNotNull(godot.api.EditorInterface.getEditedSceneRoot()) { "no edited scene" }
+        val selection = requireNotNull(godot.api.EditorInterface.getSelection())
+        selection.clear()
+        selection.addNode(root)
+        val selected = selection.getSelectedNodes().map { (it as godot.scripting.GodotObject).instanceId }
+        val fs = requireNotNull(godot.api.EditorInterface.getResourceFilesystem())
+        val scripts = fs.getFilesystemPath("res://scripts/")
+        val files = scripts?.let { dir -> (0 until dir.getFileCount()).map { dir.getFile(it) } }.orEmpty()
+        val configDir = godot.api.EditorInterface.getEditorPaths()?.getConfigDir().orEmpty()
+        val undo = requireNotNull(godot.api.EditorInterface.getEditorUndoRedo())
+        val property = godot.scripting.StringName("editor_description")
+        val before = root.call(godot.scripting.StringName("get"), "editor_description")
+        undo.createAction("Kotlin editor surface")
+        undo.addDoProperty(root, property, "kotlin-do")
+        undo.addUndoProperty(root, property, before)
+        undo.commitAction()
+        val done = root.call(godot.scripting.StringName("get"), "editor_description")
+        val history = undo.getHistoryUndoRedo(undo.getObjectHistoryId(root))
+        val undone = history?.undo()
+        val after = root.call(godot.scripting.StringName("get"), "editor_description")
+        val answer = "selected=${selected == listOf(root.instanceId)} scripts_dir=${scripts?.getPath()} files=${files.size}:${files.sorted().joinToString(",")} " +
+            "config_dir=${configDir.isNotEmpty()} done=$done undone=$undone restored=${after == before}"
+        selection.clear()
+        return answer
+    }
 
     fun kotlin_state(): String = "script=ToolStore enter=$enterCount ready=$readyCount label=$label"
 

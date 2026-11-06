@@ -17,11 +17,11 @@ ERROR: Can't open GDExtension dynamic library: 'res://addons/godot-kotlin/godot_
 [  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
 [  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
 SCRIPT ERROR: Parse Error: Identifier "KotlinScript" not declared in the current scope.
-          at: GDScript::reload (res://addons/kotlin-editor-probe/probe.gd:341)
+          at: GDScript::reload (res://addons/kotlin-editor-probe/probe.gd:355)
 SCRIPT ERROR: Parse Error: Identifier "KotlinScript" not declared in the current scope.
-          at: GDScript::reload (res://addons/kotlin-editor-probe/probe.gd:415)
+          at: GDScript::reload (res://addons/kotlin-editor-probe/probe.gd:429)
 SCRIPT ERROR: Parse Error: Identifier "KotlinScript" not declared in the current scope.
-          at: GDScript::reload (res://addons/kotlin-editor-probe/probe.gd:652)
+          at: GDScript::reload (res://addons/kotlin-editor-probe/probe.gd:666)
 ERROR: Failed to load script "res://addons/kotlin-editor-probe/probe.gd" with error "Parse error".
    at: load (modules/gdscript/gdscript_resource_format.cpp:50)
 [  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
@@ -110,10 +110,6 @@ ERROR: Can't open GDExtension dynamic library: 'res://addons/godot-kotlin/godot_
 [  34% ] [90m[1msavepack[22m | Storing File: res://scene/mouse_probe.gdc[39m[0m
 [  34% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-407929ef43d062b591a8065dd8a43793-mouse_probe.scn[39m[0m
 [  35% ] [90m[1msavepack[22m | Storing File: res://scene/native_menu_probe.gdc[39m[0m
-SCRIPT ERROR: Parse Error: Identifier "KotlinScript" not declared in the current scope.
-          at: GDScript::reload (res://scene/native_menu_probe.gd:18)
-ERROR: Failed to load script "res://scene/native_menu_probe.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
 [  35% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-b6864ee58ca888550f970c5980c545a0-native_menu_probe.scn[39m[0m
 [  35% ] [90m[1msavepack[22m | Storing File: res://scene/object_list_probe.gdc[39m[0m
 [  36% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-006c10f052446d418232e6b9c9d89648-object_list_probe.scn[39m[0m

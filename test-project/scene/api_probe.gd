@@ -778,6 +778,19 @@ func _ready() -> void:
 	for member in v_group:
 		member.free()
 
+	# X14 (P5-164): editor API outside the editor — refused by name, exactly once. Recorded beside it: whether the engine
+	# names an editor singleton here (a tools build running a game does, with no object behind it — the Kotlin object
+	# resolved id 0) and whether the classes are registered at all (a tools build yes, an export template no).
+	var e_before := _probe()
+	var e_answer := str(store.call("api_editor_boundary"))
+	var e_after := _probe()
+	print("API_EDITOR_BOUNDARY=", e_answer, " has_singleton=", Engine.has_singleton("EditorInterface"), " class_registered=",
+		ClassDB.class_exists("EditorInterface"), " editor_hint=", Engine.is_editor_hint(), " refused_count=",
+		_value(e_after, "api_editor_refused=") - _value(e_before, "api_editor_refused="))
+	_check(e_answer == "singleton=0 refused=true" and _value(e_after, "api_editor_refused=") - _value(e_before, "api_editor_refused=") == 1.0
+			and not Engine.is_editor_hint(),
+		"X", "the editor surface outside the editor answered %s" % e_answer)
+
 	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
 	var consts := str(store.call("api_enum_constants"))
 	print("API_ENUMS_NAMED=", consts)

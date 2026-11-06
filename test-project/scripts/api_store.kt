@@ -546,6 +546,15 @@ class ApiStore : Node2D() {
             "short=${short?.substringAfter("engine call error ")?.take(1)} ref_refused=${refused.contains("RefCounted inside a Variant")}"
     }
 
+    // Matrix 1.2 (P5-164) — the editor-only surface outside the editor: in a game (the desktop run, a tools build with no
+    // editor) the editor singleton resolves to id 0, and in an exported product the class is not registered at all;
+    // either way the call is refused by name — a Kotlin error, never an engine fault or a crash.
+    fun api_editor_boundary(): String {
+        val singleton = godot.api.EditorInterface.instanceId
+        val refused = runCatching { godot.api.EditorInterface.getSelection() }.exceptionOrNull()?.message
+        return "singleton=$singleton refused=${refused?.contains("is editor API") == true}"
+    }
+
     fun api_container_wrong_element(queryId: Long): String {
         val query = godot.scripting.GodotObject.wrap(queryId).asPhysicsRayQueryParameters2D()
         query.exclude = listOf("not-a-rid")

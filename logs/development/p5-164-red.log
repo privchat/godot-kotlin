@@ -1,0 +1,5 @@
+P5-164 red, two parts.
+1) At HEAD 13663885 no editor class was generated (docs/API_SURFACE.md: 84 editor classes not generated); the tool-script and X14 calls do not compile against it.
+2) With the surface generated but the editor singleton resolved through global_get_singleton in every process, the desktop game run failed:
+RuntimeError: api-probe: unexpected engine error: ERROR: Can't retrieve singleton 'EditorInterface' outside of editor.
+   (fixed: the singleton is asked only when Engine.is_editor_hint(); outside the editor it is id 0 and calls are refused by name)

@@ -89,6 +89,9 @@ internal object KotlinScriptType {
      */
     var apiCallArityRefused = 0L
         private set
+    // P5-164 — editor API calls refused outside the editor.
+    var apiEditorRefused = 0L
+        private set
     var bindOk = 0L
         private set
     var bindMisses = 0L
@@ -709,6 +712,7 @@ internal object KotlinScriptType {
             "unbound" -> unboundAnswers++
             "api_call_refused" -> apiCallRefused++
             "api_call_arity_refused" -> apiCallArityRefused++
+            "api_editor_refused" -> apiEditorRefused++
             "bind_ok" -> bindOk++
             "bind_miss" -> bindMisses++
         }
@@ -905,7 +909,7 @@ internal object KotlinScriptType {
             "sig_reads=$signalArgumentReads sig_arg_refused=$signalArgumentRefusals " +
             "script_methods=$scriptMethodListCalls script_methods_appended=$scriptMethodsAppended " +
             "null_instance=$nullInstanceCalls last_create_error=$lastInstanceCreateError " +
-            "unbound=$unboundAnswers api_call_refused=$apiCallRefused api_call_arity_refused=$apiCallArityRefused " +
+            "unbound=$unboundAnswers api_call_refused=$apiCallRefused api_call_arity_refused=$apiCallArityRefused api_editor_refused=$apiEditorRefused " +
             "bind_ok=$bindOk bind_miss=$bindMisses bind_miss_names=$bindMissReport"
     }
 }

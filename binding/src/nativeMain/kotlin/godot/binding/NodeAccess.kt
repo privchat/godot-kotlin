@@ -15,6 +15,15 @@ internal object NodeAccess {
         return idOf(pointer)
     }
 
+    /** P5-164 — [singletonId] for an editor singleton: 0 where the process has none (an exported game). */
+    fun singletonIdOrZero(name: String): Long {
+        // Asked only inside the editor: elsewhere the engine answers an editor singleton with
+        // `ERROR: Can't retrieve singleton '…' outside of editor.` (measured in a tools-build game run).
+        if (!godot.api.Engine.isEditorHint()) return 0L
+        val pointer = Gd.globalGetSingleton?.invoke(cachedStringName(name).address) ?: return 0L
+        return idOf(pointer)
+    }
+
     fun isAlive(id: Long): Boolean = Gd.objectFromId?.invoke(id.toULong()) != null
 
     /** The live pointer behind an id, or null once the object is gone — the form the Variant writers need. */
@@ -50,9 +59,10 @@ internal object NodeAccess {
     internal fun idOf(pointer: GDExtensionObjectPtr): Long =
         requireNotNull(Gd.objectGetId).invoke(pointer).toLong()
 
-    private fun method(type: String, name: String, hash: Long): GDExtensionMethodBindPtr =
-        Gd.getMethodBind?.invoke(cachedStringName(type).address, cachedStringName(name).address, hash)
+    private fun method(type: String, name: String, hash: Long): GDExtensionMethodBindPtr {
+        return Gd.getMethodBind?.invoke(cachedStringName(type).address, cachedStringName(name).address, hash)
             ?: error("Missing Godot method $type.$name")
+    }
 
     /**
      * `MethodBind::ptrcall` reads exactly `get_argument_count()` entries and default arguments are only filled
@@ -495,6 +505,14 @@ internal object NodeAccess {
         // release template an under-arity call indexes the bind's empty default-argument vector at -1 (:201) and
         // traps instead of answering. It runs before anything is carved, so a refusal here costs no slot at all —
         // `desktop:api_probe` M6 pins both `ret=0/0` and one `api_call_arity_refused`.
+        // P5-164 — editor API outside the editor is refused by name before anything is built or looked up: in an
+        // exported game the class is not registered at all (templates are built without the editor), and in a game run
+        // from the editor binary the class exists but the editor singleton does not (its object resolved to id 0).
+        if (type in godot.api.generatedEditorClasses &&
+            (id == 0L || Gd.classTag?.invoke(cachedStringName(type).address) == null)) {
+            KotlinScriptType.count("api_editor_refused")
+            error("$type is editor API: it is available only inside the Godot editor, not in this process")
+        }
         // P5-156 — a vararg bind's count arrives as `-(fixed + 1)`: at least `fixed` arguments, any number after.
         val arityOk = if (declaredArgs >= 0) values.size == declaredArgs else values.size >= -declaredArgs - 1
         if (!arityOk) {

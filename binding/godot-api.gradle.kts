@@ -426,9 +426,23 @@ val bulkCoreClasses: List<String> by lazy {
     order
 }
 
-val apiClasses: List<String> by lazy { explicitApiClasses + bulkCoreClasses }
-val generatedWrappers: List<String> by lazy { explicitGeneratedWrappers + bulkCoreClasses }
-val knownObjectTypes: Set<String> by lazy { explicitKnownObjectTypes + bulkCoreClasses }
+/**
+ * P5-164 — a representative editor-only surface: the editor singleton and the editor objects a tool script reaches
+ * through it (selection, filesystem and its directories, paths, undo/redo, settings). Like C#'s GodotSharpEditor types
+ * they live in the same package as the runtime API; unlike C# there is one binary, so the isolation is at the call
+ * boundary: these classes are listed in [godot.api.generatedEditorClasses], and a call into one that the running
+ * process does not register (every exported game: export templates are built without the editor) is refused by name
+ * before anything is looked up, and the singleton resolves to id 0 instead of failing its object's initialisation.
+ * Base-first, as every list here: each entry's parent is a runtime class or earlier in the list.
+ */
+val editorApiClasses = listOf(
+    "EditorInterface", "EditorSelection", "EditorFileSystemDirectory", "EditorFileSystem", "EditorPaths",
+    "EditorUndoRedoManager", "EditorSettings",
+)
+
+val apiClasses: List<String> by lazy { explicitApiClasses + bulkCoreClasses + editorApiClasses }
+val generatedWrappers: List<String> by lazy { explicitGeneratedWrappers + bulkCoreClasses + (editorApiClasses - "EditorInterface") }
+val knownObjectTypes: Set<String> by lazy { explicitKnownObjectTypes + bulkCoreClasses + (editorApiClasses - "EditorInterface") }
 
 // --- reading the dump ---------------------------------------------------------------------------------
 
@@ -840,6 +854,8 @@ val apiSingletons = setOf(
     // P5-117 — the last four: the thread pool (tasks are Callables run on worker threads), accessibility, texture
     // streaming and the navigation mesh generator.
     "WorkerThreadPool", "AccessibilityServer", "TextureStreaming", "NavigationMeshGenerator",
+    // P5-164 — the editor singleton (editor processes only; see [editorApiClasses]).
+    "EditorInterface",
 )
 
 // P3-2a — the classes a script class may derive from: every wrapper class there is, singletons excepted (they are
@@ -1637,7 +1653,12 @@ fun emit(result: GenerationResult, api: Map<String, ApiClass>, outDir: File, enu
             if (className in apiSingletons) {
                 append("/** The engine singleton `$className`, from the pinned $apiVersion dump (P2-9). */\n")
                 append("object $receiver : ${nearestWrappedAncestor(api, className)}() {\n")
-                append("    init { instanceId = NodeAccess.singletonId(\"$className\") }\n\n")
+                if (className in editorApiClasses) {
+                    // P5-164 — absent outside the editor: id 0, and every call is refused by the editor-class rule.
+                    append("    init { instanceId = NodeAccess.singletonIdOrZero(\"$className\") }\n\n")
+                } else {
+                    append("    init { instanceId = NodeAccess.singletonId(\"$className\") }\n\n")
+                }
             } else if (!extension) {
                 append("/**\n")
                 append(" * The generated wrapper for the engine's `$className`, from the pinned $apiVersion dump.\n")
@@ -1720,6 +1741,10 @@ fun emit(result: GenerationResult, api: Map<String, ApiClass>, outDir: File, enu
         for (member in result.methods.filter { it.isStatic }.sortedBy { it.declaring + "." + it.engineName }) {
             append("    \"").append(member.declaring).append('.').append(member.engineName).append("\",\n")
         }
+        append(")\n\n")
+        append("/** P5-164 — the generated editor-only classes: registered by the engine in the editor only. */\n")
+        append("internal val generatedEditorClasses: Set<String> = setOf(\n")
+        for (name in editorApiClasses) append("    \"").append(name).append("\",\n")
         append(")\n")
     })
     // The member files are all on disk now, so their digest is the one the stats file gets compiled with: a
