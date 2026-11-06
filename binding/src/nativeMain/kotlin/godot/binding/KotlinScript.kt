@@ -433,6 +433,9 @@ internal object KotlinScriptType {
     var signalEmitQuiet = 0L
     /** Matrix 6.11 — emissions in which a connected handler failed (the engine printed it; the emitter carried on). */
     var signalEmitHandlerFailed = 0L
+    /** Matrix 2.14 (P5-71) — property reads/writes a user `_get`/`_set` handled, and ones it declined. */
+    var userPropFallback = 0L
+    var userPropFallbackMiss = 0L
     var signalEmitDeferred = 0L
         private set
     /**
@@ -686,6 +689,8 @@ internal object KotlinScriptType {
             "sig_emit_refused" -> signalEmitRefused++
             "sig_emit_quiet" -> signalEmitQuiet++
             "sig_emit_handler_failed" -> signalEmitHandlerFailed++
+            "user_prop_fallback" -> userPropFallback++
+            "user_prop_fallback_miss" -> userPropFallbackMiss++
             "sig_emit_deferred" -> signalEmitDeferred++
             "sig_reads" -> signalArgumentReads++
             "sig_arg_refused" -> signalArgumentRefusals++
@@ -895,7 +900,7 @@ internal object KotlinScriptType {
             "prop_container_attach=$containerAttaches prop_container_detach=$containerDetaches " +
             "prop_container_raw=$containerRaws prop_container_unheld=$containerUnheld " +
             "prop_take_dead=$takeDeads prop_write_raw_refused=$writeRawRefusals " +
-            "sig_emits=$signalEmits sig_emit_refused=$signalEmitRefused sig_emit_quiet=$signalEmitQuiet sig_emit_handler_failed=$signalEmitHandlerFailed " +
+            "sig_emits=$signalEmits sig_emit_refused=$signalEmitRefused sig_emit_quiet=$signalEmitQuiet sig_emit_handler_failed=$signalEmitHandlerFailed user_prop_fallback=$userPropFallback user_prop_fallback_miss=$userPropFallbackMiss " +
             "sig_emit_deferred=$signalEmitDeferred " +
             "sig_reads=$signalArgumentReads sig_arg_refused=$signalArgumentRefusals " +
             "script_methods=$scriptMethodListCalls script_methods_appended=$scriptMethodsAppended " +
@@ -1940,7 +1945,8 @@ private fun siSet(
     val property = instance.scriptClass.lookupProperty(name)
     if (property == null) {
         KotlinScriptType.count("prop_miss")
-        return 0.toUByte()
+        // Matrix 2.14 (P5-71) — a script's own `_set(property, value): Boolean` handles names it does not declare.
+        return if (userPropertyFallback(data, instance, "_set", name, value, null)) 1.toUByte() else 0.toUByte()
     }
     val incoming = readPropertyValue(value, property)
     if (incoming == null) {
@@ -1982,7 +1988,10 @@ private fun siGet(
     val property = instance.scriptClass.lookupProperty(name)
     if (property == null) {
         KotlinScriptType.count("prop_miss")
-        return memberHandleAnswer(instance, name, rRet)
+        if (memberHandleAnswer(instance, name, rRet) != 0.toUByte()) return 1.toUByte()
+        // Matrix 2.14 (P5-71) — a script's own `_get(property): Any?` answers names it does not declare; null is
+        // "not handled", as GDScript's `_get` returning null is.
+        return if (userPropertyFallback(data, instance, "_get", name, null, rRet)) 1.toUByte() else 0.toUByte()
     }
     val current = property.read(instance.state)
     if (current == null || !current.writeInto(rRet)) {
@@ -2020,6 +2029,50 @@ private fun siGet(
  * way a GDScript member wins over the native getter: the script instance is consulted first. That is the documented
  * rule, and the reason a property lookup runs before this function is called.
  */
+/**
+ * Matrix 2.14 (P5-71) — the user's `_get(property)` / `_set(property, value)` fallback, run through [siCall] itself
+ * so the call is a normal script method call (arity check, debugger frame, exception boundary, lease reconcile).
+ * `_get`'s answer is copied into [rRet] when it is not NIL; `_set` is handled when it answers `true`.
+ */
+private fun userPropertyFallback(
+    data: GDExtensionScriptInstanceDataPtr?,
+    instance: ScriptInstanceData,
+    method: String,
+    name: GDExtensionConstStringNamePtr?,
+    value: GDExtensionConstVariantPtr?,
+    rRet: GDExtensionVariantPtr?,
+): Boolean {
+    if (name == null) return false
+    val methodName = cachedStringName(method)
+    val arity = if (value == null && rRet != null) 1 else 2
+    if (instance.scriptClass.resolve(methodName.address, arity) !is ArityAnswer.Found) return false
+    return memScoped {
+        val nameSlot = VariantSlot.uninitialized(this)
+        Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_STRING_NAME)?.invoke(nameSlot.pointer, name)
+            ?: return@memScoped false
+        val args = allocArray<GDExtensionConstVariantPtrVar>(2)
+        args[0] = nameSlot.pointer
+        if (arity == 2) args[1] = value
+        val result = VariantSlot.uninitialized(this)
+        variantWriteNil(result.pointer)
+        val error = alloc<GDExtensionCallError>()
+        error.error = GDEXTENSION_CALL_OK
+        siCall(data, methodName.address, args, arity.toLong(), result.pointer, error.ptr)
+        val ok = error.error == GDEXTENSION_CALL_OK
+        val type = variantTypeOf(result.pointer)
+        val handled = when {
+            !ok -> false
+            arity == 1 -> type != GDEXTENSION_VARIANT_TYPE_NIL && rRet != null &&
+                (Gd.variantNewCopy?.invoke(rRet, result.pointer) != null)
+            else -> type == GDEXTENSION_VARIANT_TYPE_BOOL && variantText(result.pointer) == "true"
+        }
+        result.destroy()
+        nameSlot.destroy()
+        KotlinScriptType.count(if (handled) "user_prop_fallback" else "user_prop_fallback_miss")
+        handled
+    }
+}
+
 private fun memberHandleAnswer(
     instance: ScriptInstanceData,
     name: GDExtensionConstStringNamePtr?,

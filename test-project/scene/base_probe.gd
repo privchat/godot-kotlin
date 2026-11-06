@@ -556,6 +556,22 @@ func _group_script_enums() -> void:
 	for entry in loadout.get_method_list():
 		if entry["name"] == "kotlin_variant_echo":
 			_check(entry["args"][0]["type"] == TYPE_NIL and entry["return"]["type"] == TYPE_NIL, "H", "kotlin_variant_echo metadata %s" % str(entry))
+	# Matrix 2.14 (P5-71) — a script's own _get/_set answer the names it does not declare.
+	var dynamic := Node2D.new()
+	dynamic.set_script(load("res://scripts/dynamic_store.kt"))
+	add_child(dynamic)
+	_check(dynamic.get("dyn_speed") == "unset", "H", "_get answered %s before any _set" % str(dynamic.get("dyn_speed")))
+	dynamic.set("dyn_speed", 12)
+	dynamic.set("dyn_where", Vector2(3, 4))
+	_check(dynamic.get("dyn_speed") == 12 and dynamic.get("dyn_where") == Vector2(3, 4), "H",
+		"_set/_get round trip read %s / %s" % [str(dynamic.get("dyn_speed")), str(dynamic.get("dyn_where"))])
+	dynamic.set("other", 5)
+	_check(dynamic.get("other") == null and dynamic.call("kotlin_bag") == "dyn_speed=12,dyn_where=Vector2(x=3.0, y=4.0)", "H",
+		"a declined name was stored: %s / %s" % [str(dynamic.get("other")), dynamic.call("kotlin_bag")])
+	dynamic.set("real", 3)
+	_check(dynamic.get("real") == 3, "H", "the declared export stopped working beside _get/_set: %s" % str(dynamic.get("real")))
+	_check(dynamic.get("kotlin_bag") is Callable, "H", "a method name no longer answers its handle before _get")
+	dynamic.queue_free()
 	# P5-32 — nullable signal arguments: the published types, and both a full and an all-null emission.
 	var heard := []
 	loadout.connect("found", func(target, count): heard.append([target, count]))
