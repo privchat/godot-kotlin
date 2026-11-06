@@ -1730,6 +1730,16 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                     unassigned[level].remove(tok.text)
                     pending[level] = listOf(tok.text)
                 }
+                // P5-148 — an `if … else if … else` chain every branch of which assigns `name` as one of its own
+                // statements: after it `name` is definitely assigned (Kotlin's rule for if/else), so it joins from the
+                // next statement. A chain without a final `else`, or a branch that assigns only deeper, leaves it out.
+                if (tok.kind == TokKind.ID && tok.text == "if" && unassigned[level].isNotEmpty()) {
+                    val assigned = unassigned[level].filter { name -> ifChainAssigns(toks, index, name) }
+                    if (assigned.isNotEmpty()) {
+                        unassigned[level].removeAll(assigned.toSet())
+                        pending[level] = assigned
+                    }
+                }
                 // `val name = …` / `var name: T = …` — not destructuring, not a delegate, not a bare declaration.
                 if (tok.kind == TokKind.ID && (tok.text == "val" || tok.text == "var")) {
                     val name = toks.getOrNull(index + 1)
@@ -1812,6 +1822,69 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
         }
     }
     return edits
+}
+
+/** P5-148 — the index of the bracket closing the one at [open], or null. */
+fun closingBracket(toks: List<Tok>, open: Int): Int? {
+    var depth = 0
+    for (k in open until toks.size) {
+        val t = toks[k]
+        if (t.kind != TokKind.PUNCT) continue
+        if (t.text == "(" || t.text == "[" || t.text == "{") depth++
+        if (t.text == ")" || t.text == "]" || t.text == "}") {
+            depth--
+            if (depth == 0) return k
+        }
+    }
+    return null
+}
+
+/**
+ * P5-148 — one branch of an if/else starting at [start] assigns [name] as one of its own statements: a `{ … }` block
+ * with `name = …` at its own level (not inside a nested block, lambda or call), or a brace-less branch that *is*
+ * `name = …`. Answers the index just after the branch, or null when it does not assign.
+ */
+fun branchAssigns(toks: List<Tok>, start: Int, name: String): Int? {
+    val first = toks.getOrNull(start) ?: return null
+    if (first.kind == TokKind.PUNCT && first.text == "{") {
+        val close = closingBracket(toks, start) ?: return null
+        var depth = 0
+        var found = false
+        for (k in start + 1 until close) {
+            val t = toks[k]
+            if (t.kind == TokKind.PUNCT && (t.text == "(" || t.text == "[" || t.text == "{")) depth++
+            if (t.kind == TokKind.PUNCT && (t.text == ")" || t.text == "]" || t.text == "}")) depth--
+            val previous = toks[k - 1]
+            val statementStart = previous.text == "{" && k - 1 == start || previous.text == ";" || previous.line < t.line
+            if (depth == 0 && t.kind == TokKind.ID && t.text == name && toks.getOrNull(k + 1)?.text == "=" && statementStart) found = true
+        }
+        return if (found) close + 1 else null
+    }
+    if (first.kind != TokKind.ID || first.text != name || toks.getOrNull(start + 1)?.text != "=") return null
+    var k = start
+    var depth = 0
+    while (k + 1 < toks.size) {
+        val next = toks[k + 1]
+        if (depth == 0 && (next.line != toks[k].line || (next.kind == TokKind.ID && next.text == "else"))) break
+        k++
+        if (next.kind == TokKind.PUNCT && (next.text == "(" || next.text == "[" || next.text == "{")) depth++
+        if (next.kind == TokKind.PUNCT && (next.text == ")" || next.text == "]" || next.text == "}")) depth--
+    }
+    return k + 1
+}
+
+/** P5-148 — whether the `if` at [at] starts an `if … else if … else` chain whose every branch assigns [name]. */
+fun ifChainAssigns(toks: List<Tok>, at: Int, name: String): Boolean {
+    var i = at
+    while (true) {
+        if (toks.getOrNull(i)?.text != "if" || toks.getOrNull(i + 1)?.text != "(") return false
+        val header = closingBracket(toks, i + 1) ?: return false
+        val after = branchAssigns(toks, header + 1, name) ?: return false
+        if (toks.getOrNull(after)?.text != "else") return false
+        i = after + 1
+        if (toks.getOrNull(i)?.text == "if") continue
+        return branchAssigns(toks, i, name) != null
+    }
 }
 
 /** One change to the compiled copy: the text from [start] to `start + remove` becomes [insert]. */

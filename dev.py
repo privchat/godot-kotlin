@@ -4288,7 +4288,7 @@ def verify_debugger_break(log_name="debugger-break"):
     if scope_missing or scope_run.returncode != 0:
         raise RuntimeError(f"{log_name}: scope locals exit {scope_run.returncode}, missing {scope_missing[:2]}; see {scope_log}")
     # P5-140 — a local declared without an initializer (`val base: Long`) is listed from the statement after its first
-    # assignment in the declaring block; one assigned only inside if/else bodies (`pending`) is never listed.
+    # assignment in the declaring block; `pending`, assigned in both if/else bodies, is listed after them (P5-148).
     sum_line = next(i + 1 for i, line in enumerate(source) if "val sum = base + pending" in line)
     return_sum = sum_line + 1
     deferred_log = LOGS / f"{log_name}-deferred.log"
@@ -4300,15 +4300,14 @@ def verify_debugger_break(log_name="debugger-break"):
     deferred_log.write_text(deferred_run.stdout)
     deferred_needed = [
         f"*Frame 0 - res://scripts/break_store.kt:{sum_line} in function 'kotlin_deferred'",
-        "n: 4\nbase: 40\n",
+        # P5-148 — `pending` is assigned in both branches of its if/else, so it is listed after it too.
+        "n: 4\nbase: 40\npending: 1\n",
         f"*Frame 0 - res://scripts/break_store.kt:{return_sum} in function 'kotlin_deferred'",
-        "n: 4\nbase: 40\nsum: 41",
+        "n: 4\nbase: 40\npending: 1\nsum: 41",
         "BREAK_DEFERRED 41",
         "BREAK_RESULT failures=0",
     ]
     deferred_missing = [n for n in deferred_needed if n not in deferred_run.stdout]
-    if "pending:" in deferred_run.stdout:
-        deferred_missing.append("`pending`, assigned only inside the if/else bodies, was listed")
     if deferred_missing or deferred_run.returncode != 0:
         raise RuntimeError(f"{log_name}: deferred locals exit {deferred_run.returncode}, missing {deferred_missing[:2]}; see {deferred_log}")
     # P5-147 — a brace-less `if` body whose call continues on the next line: a breakpoint on its first line stops
@@ -4332,6 +4331,28 @@ def verify_debugger_break(log_name="debugger-break"):
     wrapped_missing = [n for n in wrapped_needed if n not in wrapped_run.stdout]
     if wrapped_missing or wrapped_run.returncode != 0:
         raise RuntimeError(f"{log_name}: wrapped body exit {wrapped_run.returncode}, missing {wrapped_missing[:2]}; see {wrapped_log}")
+    # P5-148 — `sign`/`size` are assigned in every branch of an if/else chain and listed after it; `maybe`, assigned
+    # only by an `if` without `else`, is not listed until its plain assignment.
+    maybe_line = next(i + 1 for i, line in enumerate(source) if line.strip() == "if (n > 1) maybe = n")
+    tail_line = next(i + 1 for i, line in enumerate(source) if line.strip() == "return sign * (maybe + n) + size - 2")
+    chain_log = LOGS / f"{log_name}-branch-assigned.log"
+    chain_run = subprocess.run([str(ENGINE), "--headless", "-d", "-b",
+                                f"res://scripts/break_store.kt:{maybe_line},res://scripts/break_store.kt:{tail_line}",
+                                "--path", str(PROJECT), "res://scene/break_probe.tscn"], cwd=ROOT,
+                               input="lv\nc\nlv\nc\n" + "c\n" * 10, text=True, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, timeout=120)
+    chain_log.write_text(chain_run.stdout)
+    chain_needed = [
+        f"*Frame 0 - res://scripts/break_store.kt:{maybe_line} in function 'kotlin_branch_assigned'",
+        "n: 7\nsign: 1\nsize: 2\ndebug>",
+        f"*Frame 0 - res://scripts/break_store.kt:{tail_line} in function 'kotlin_branch_assigned'",
+        "n: 7\nsign: 1\nsize: 2\nmaybe: 1000",
+        "BREAK_BRANCH_ASSIGNED 1007",
+        "BREAK_RESULT failures=0",
+    ]
+    chain_missing = [n for n in chain_needed if n not in chain_run.stdout.replace("\ndebug> ", "\ndebug>")]
+    if chain_missing or chain_run.returncode != 0:
+        raise RuntimeError(f"{log_name}: branch-assigned locals exit {chain_run.returncode}, missing {chain_missing[:2]}; see {chain_log}")
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

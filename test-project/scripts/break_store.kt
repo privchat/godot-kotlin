@@ -94,8 +94,8 @@ class BreakStore : GodotScript() {
     private val heavy by lazy { "computed" }
 
     // Matrix 5.4 (P5-140) — locals declared without an initializer: `base` is listed from the statement after its
-    // first assignment in the declaring block; `pending` is assigned only inside the if/else bodies, so it stays out
-    // (the hook may only read what the compiler counts as definitely assigned there). n = 4 → 41.
+    // first assignment in the declaring block; `pending` is assigned inside both if/else bodies, which P5-140 left out
+    // and P5-148 lists after the `if` (the compiler counts it definitely assigned there). n = 4 → 41.
     fun kotlin_deferred(n: Long): Long {
         val base: Long
         var pending: Long
@@ -113,5 +113,26 @@ class BreakStore : GodotScript() {
             total += listOf(n,
                 n * 2).sum()
         return total
+    }
+
+    // Matrix 5.4 (P5-148) — locals declared without an initializer and assigned in every branch of an if/else chain:
+    // listed from the statement after it — `sign` (one-line branches) and `size` (blocks, through `else if`). `maybe`
+    // is assigned only by an `if` with no `else`, so it is not definitely assigned there and stays out until the plain
+    // `maybe = 1000` (P5-140). n = 7 → 1007.
+    fun kotlin_branch_assigned(n: Long): Long {
+        val sign: Long
+        val size: Long
+        var maybe: Long
+        if (n >= 0) sign = 1 else sign = -1
+        if (n > 100) {
+            size = 3
+        } else if (n > 5) {
+            size = 2
+        } else {
+            size = 1
+        }
+        if (n > 1) maybe = n
+        maybe = 1000
+        return sign * (maybe + n) + size - 2
     }
 }

@@ -33,6 +33,12 @@ func _ready() -> void:
 	if wrapped != 12:
 		failures += 1
 		print("BREAK_FAIL kotlin_wrapped answered %s" % str(wrapped))
+	# P5-148 — locals assigned in every branch of an if/else chain.
+	var branch_assigned = store.call("kotlin_branch_assigned", 7)
+	print("BREAK_BRANCH_ASSIGNED ", branch_assigned)
+	if branch_assigned != 1007:
+		failures += 1
+		print("BREAK_FAIL kotlin_branch_assigned answered %s" % str(branch_assigned))
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)
