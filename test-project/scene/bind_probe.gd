@@ -88,6 +88,21 @@ func _ready() -> void:
 	_check(int(victim_hits_after) == int(victim_hits_before) + 1, "F: kotlin_bound ran %s → %s times (only the store's `after` should)" % [victim_hits_before, victim_hits_after])
 	store.call("pinged", 11)
 	_check(str(store.call("kotlin_log")).ends_with("method:11:after:5"), "F: the emitter stopped working: %s" % store.call("kotlin_log"))
+	# G: the rest of the Callable surface from Kotlin (matrix 2.14) — name, remaining arity, object, deferred call.
+	for connection in store.get_signal_connection_list("pinged"):
+		store.disconnect("pinged", connection["callable"])
+	store.call("kotlin_clear")
+	var plain_info: String = store.call("kotlin_callable_info", Callable(store, "kotlin_bound"))
+	var bound_info: String = store.call("kotlin_callable_info", Callable(store, "kotlin_bound").bind("tag", 7))
+	print("BIND_CALLABLE_INFO ", plain_info, " / ", bound_info)
+	_check(plain_info == "method=kotlin_bound args=3 object=%d" % store.get_instance_id(), "G: a plain callable read %s" % plain_info)
+	_check(bound_info == "method=kotlin_bound args=1 object=%d" % store.get_instance_id(), "G: a bound callable read %s" % bound_info)
+	var queued = store.call("kotlin_defer", Callable(store, "kotlin_bound").bind("later", 2), 6)
+	_check(queued == true and store.call("kotlin_log") == "", "G: callDeferred ran at once or failed: %s / %s" % [str(queued), store.call("kotlin_log")])
+	await get_tree().process_frame
+	_check(store.call("kotlin_log") == "method:6:later:2", "G: the deferred call delivered %s" % store.call("kotlin_log"))
+	var handout_info: String = store.call("kotlin_handout_info")
+	_check(handout_info == "handout_object=true valid=true", "G: a Kotlin-made callable read %s" % handout_info)
 	store.free()
 	print("BIND_RESULT failures=", failures)
 	preload("res://scene/probe_result.gd").finish(get_tree(), "bind_probe", failures)

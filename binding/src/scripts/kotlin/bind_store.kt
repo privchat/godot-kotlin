@@ -41,6 +41,17 @@ class BindStore : GodotScript() {
         })
     }
 
+    // Matrix 2.14 (P5-76) — the rest of a Callable's surface from Kotlin: what it names and how many arguments it
+    // still takes, the object it calls, and a deferred call.
+    fun kotlin_callable_info(c: Callable): String = "method=${c.methodName} args=${c.argumentCount} object=${c.objectId}"
+
+    fun kotlin_defer(c: Callable, value: Long): Boolean = c.callDeferred(value)
+
+    fun kotlin_handout_info(): String {
+        val handout = kotlin_make_args()
+        return "handout_object=${handout.objectId == instanceId} valid=${handout.isValid()}"
+    }
+
     fun kotlin_log(): String = log.joinToString("|")
 
     fun kotlin_clear(): String {

@@ -423,6 +423,41 @@ internal object CallableBridge {
     }
 
     /** The engine's own `Callable.is_valid()` for an incoming id; false for a stale or unknown one. */
+    /**
+     * Matrix 2.14 (P5-76) — a builtin method of the callable's engine Variant (`get_method`, `get_argument_count`,
+     * `get_object_id`, `call_deferred`, …), its answer read back as a snapshot. A handout's storage is a raw Callable,
+     * so it is wrapped in a Variant for the call; an incoming one already is one. Null when the callable is gone or the
+     * engine refused the call.
+     */
+    fun builtin(handoutId: Long, incomingId: Long, method: String, values: List<SArg>): SArg? = memScoped {
+        val call = Gd.variantCall ?: return@memScoped null
+        var wrapper: VariantSlot? = null
+        val self: COpaquePointer = if (handoutId != 0L) {
+            val source = handoutSource(handoutId) ?: return@memScoped null
+            val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_CALLABLE) ?: return@memScoped null
+            val slot = VariantSlot.uninitialized(this)
+            toVariant.invoke(slot.pointer, source)
+            wrapper = slot
+            slot.pointer
+        } else incomingSource(incomingId) ?: return@memScoped null
+        val built = ArrayList<VariantSlot>(values.size)
+        try {
+            for (value in values) built.add(value.build(this) ?: return@memScoped null)
+            val args = allocArray<GDExtensionConstVariantPtrVar>(values.size.coerceAtLeast(1))
+            for (index in built.indices) args[index.toLong()] = built[index].pointer
+            val result = VariantSlot.uninitialized(this)
+            val error = alloc<GDExtensionCallError>()
+            error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+            call.invoke(self.reinterpret(), cachedStringName(method).address, args, values.size.toLong(), result.pointer, error.ptr)
+            val answer = if (error.error == GDEXTENSION_CALL_OK) readSignalArgument(result.pointer, ArrayList()) else null
+            result.destroy()
+            answer
+        } finally {
+            built.forEach { it.destroy() }
+            wrapper?.destroy()
+        }
+    }
+
     fun isValidIncoming(id: Long): Boolean {
         val source = incomingSource(id) ?: return false
         val call = Gd.variantCall ?: run {

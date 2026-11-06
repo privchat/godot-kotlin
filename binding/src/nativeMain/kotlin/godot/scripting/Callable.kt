@@ -49,6 +49,31 @@ class Callable internal constructor(
     fun isValid(): Boolean =
         if (isHandout) CallableBridge.isLive(handoutId) else CallableBridge.isValidIncoming(incomingId)
 
+    /** Matrix 2.14 (P5-76) — the method it names (`Callable.get_method`), or "" for a custom callable with none. */
+    val methodName: String
+        get() = when (val answer = CallableBridge.builtin(handoutId, incomingId, "get_method", emptyList())) {
+            is godot.binding.SArg.Name -> answer.value
+            is godot.binding.SArg.Text -> answer.value
+            else -> ""
+        }
+
+    /** The arguments a call still takes (`get_argument_count`: bound arguments already subtracted), or -1. */
+    val argumentCount: Long
+        get() = (CallableBridge.builtin(handoutId, incomingId, "get_argument_count", emptyList()) as? godot.binding.SArg.Number)?.value ?: -1L
+
+    /** The id of the object it calls into (`get_object_id`), or 0. */
+    val objectId: Long
+        get() = (CallableBridge.builtin(handoutId, incomingId, "get_object_id", emptyList()) as? godot.binding.SArg.Number)?.value ?: 0L
+
+    /**
+     * Queues a call for the end of the frame (`call_deferred`), each value written as [callWith] writes it. False when
+     * the callable is gone or the engine refused to queue it.
+     */
+    fun callDeferred(vararg values: Any?): Boolean {
+        val snapshots = values.mapIndexed { index, value -> signalArgumentAt(value, "callable deferred", index) }
+        return CallableBridge.builtin(handoutId, incomingId, "call_deferred", snapshots) != null
+    }
+
     /**
      * Calls it with one argument. False means the callable is gone, was never valid, or the engine refused; a
      * refusal is counted (`cb_invoke_fail`, `cb_stale`) rather than thrown, so a deferred fire never aborts a frame.
