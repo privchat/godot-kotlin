@@ -73,7 +73,7 @@
     {
       "step": "godot --headless --import (second run)",
       "exit": 0,
-      "seconds": 1.8
+      "seconds": 2.0
     }
   ],
   "probes": [
@@ -125,7 +125,7 @@
     {
       "scene": "query_probe",
       "csharp_exit": 0,
-      "csharp_seconds": 1.4,
+      "csharp_seconds": 1.3,
       "csharp_result": "QUERY_RESULT failures=0",
       "csharp_passed": true,
       "kotlin_error": null,
