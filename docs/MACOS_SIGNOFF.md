@@ -2,9 +2,9 @@
 
 矩阵 `docs/CSHARP_PARITY_MATRIX.md` 实有 **88 行**（1.x–7.x 82 行＋8.x 6 行；P5-21 版漏了 8.x 且把部分覆盖计作核销，本版取代之）。分类：
 
-- **完整行为验收**：70 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；
+- **完整行为验收**：71 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；
 - **部分**：12 行——已测部分与缺口逐行写明；
-- **真实阻塞**：1 行——本机缺前提，缺项写明；
+- **真实阻塞**：0 行——本机缺前提，缺项写明；
 - **范围外**：5 行——用户决定仅 macOS（2026-11-05 13:56Z），历史记录保留。
 
 | 行 | 能力 | 分类 | 证据（可复跑） | 缺口 / 更正 |
@@ -73,7 +73,7 @@
 | 6.7 | 跨线程信号发射 | 完整 | `desktop:thread_signal_probe`（P5-6） |  |
 | 6.8 | 重复造拆/场景切换 | 完整 | `stress_probe`（桌面＋P5-33 Debug/Release 产物内） |  |
 | 6.9 | 退出顺序与残留 | 完整 | `desktop:leak_probe`、`leaked-loader`、`leaked-saver` |  |
-| 6.10 | ABI 见证 | 阻塞 | 每场打印 `abi witness … real_t=float` | 拒绝分支需双精度引擎（见下“6.10 阻塞缺项”） |
+| 6.10 | ABI 见证 | 完整 | 每场打印 `abi witness … real_t=float`；`parity/abi_precision.py`（P5-143：自建 `cafc17a19` precision=double 编辑器载入标准精度库，见证 `real_t=double` 后拒绝注册、不崩、exit 0；同源 precision=single 与官方引擎作正对照） | 自建引擎未带 ANGLE/AccessKit 驱动（依赖未装，无头不涉及） |
 | 6.11 | bind/CONNECT_PERSIST 尾参 | 完整 | `member_probe` M、`export_probe` f、`bind_probe`（P5-20；P5-50 发射中途被打断 E/F，修发射者被失败监听者拖垮，红例 p5-50） |  |
 | 6.12 | Variant 槽构造/析构记账 | 完整 | `desktop:api_probe`（`slot_alloc == slot_destroyed`） |  |
 | 6.13 | 导出字段直写的写入时所有权（**标量与整体赋值**） | 完整 | `desktop:export_probe` |  |
@@ -108,12 +108,13 @@
 - 引擎问题：首次 `--import` 时 .NET 编辑器偶发在退出阶段于 ANGLE `ScopedGlobalMutexLock` SIGSEGV（exit −6），与 GDScript 版 `demo-import-exit-crash.log` 同一签名；运行器记录后再导入一次。
 - 范围：只覆盖这四个驱动；其余矩阵行的 C# 列仍是 [C#文档]。
 
-## 6.10 阻塞缺项（本机实查，2026-11-06）
+## 6.10 双精度 ABI 拒绝（P5-143，实跑，2026-11-07）
 
-- 本机 Godot 源码 `/Users/brian/projects/MMORPG/godot` 存在，且含固定引擎提交 `cafc17a19`（`git cat-file -t` 答 commit）；工作树当前在 `95c0fa5fe8`。
-- **缺 SCons**：`scons` 不在 PATH，系统 `python3`（Xcode 3.9）与 Homebrew `python3.13` 都 `No module named 'SCons'`。SCons 是 Godot 唯一的构建系统，`precision=double` 只能经它构建；按用户要求不安装新工具，故不能构建双精度编辑器/模板，ABI 拒绝负例无法实跑。
-- 其余前提（Xcode 27.2 在）未成为判断点；具备 SCons 后的做法：检出 `cafc17a19`，`scons platform=macos target=editor precision=double`，用该引擎载入本扩展，断言 `reportAbiWitness` 拒绝注册且不崩。
-
+- 源码：本机 Godot 仓库的固定提交 `cafc17a192acf67903910a68aeb3c076c0907a4b` 经 `git archive` 导出到仓库外 `godot-kotlin-abi-work/src`（原工作副本与工具锁未动；导出无 `.git`，写入一行 `.git/HEAD` 使引擎记下该提交）。
+- 构建：SCons 4.11.1，`BUILD_NAME=kotlin_abi_test scons platform=macos arch=arm64 target=editor precision=double vulkan=no -j14` exit 0（188 s），同命令 `precision=single` exit 0（186 s）；产物 `godot.macos.editor.double.arm64`（104,210,944 B，SHA-256 `16145ca3eaee005d…`，`4.8.beta.double.kotlin_abi_test.cafc17a19`）与 `godot.macos.editor.arm64`（103,896,776 B，`146e460831e8291c…`）。
+- 双精度：标准精度库（Debug `cd7726762a357f94…`）真实加载，见证行 `CaretInfo=72 variant=40 slot=32 real_t=double`，随后 `ERROR: engine Variant is 40 bytes but this binding's slots hold 32 — Kotlin not registered`；ClassDB 无 KotlinScript、脚本语言只有 GDScript；进程 exit 0、无 handle_crash。同引擎跑 Kotlin 场景：两个 `.kt` 均 `No loader found`、驱动不编译，无任何 Kotlin 代码运行，exit 0、不崩。
+- 正对照：同源单精度与官方引擎都见证 `CaretInfo=40 variant=24 slot=32 real_t=float`、注册 KotlinScriptLanguage、`kotlin_names` 答 123、Kotlin 场景 `PHYSICS_VIRTUALS_RESULT failures=0`。
+- 记录：`logs/development/abi-precision.json`、`abi-precision-{double,single,official}{,-scene}.log`、`abi-precision-build/`。
 ## 去重：TODO.md / NEXT_TODO.md 中仍未勾选但已由后续编号闭合的条目
 
 - TODO.md：GUI 挂载/Inspector/撤销/存盘（P3-1、P5-15）、@Tool（P1-9）、Connections 面板（P5-15）、新建模板与诊断跳转（P3-3/3.1/3.12）、干净构建/CI/发布包（P5-4）——均已有验收，见上表对应行；iOS/Android 条目范围外。

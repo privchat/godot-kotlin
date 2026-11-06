@@ -1,0 +1,12 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-abi-work/src/bin/godot.macos.editor.double.arm64 --headless --path /Users/brian/projects/MMORPG/godot-kotlin-abi-work/project-double -s res://abi_check.gd
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta.double.kotlin_abi_test
+Godot Engine v4.8.beta.double.kotlin_abi_test.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=72 variant=40 slot=32 real_t=double
+[godot-kotlin] ERROR: engine Variant is 40 bytes but this binding's slots hold 32 — Kotlin not registered
+ABI_ENGINE string=4.8-beta (kotlin_abi_test) hash=cafc17a192acf67903910a68aeb3c076c0907a4b double=true
+ABI_REGISTERED kotlin_script=false languages=ScriptLanguage
+ABI_CALL skipped: the Kotlin classes are not registered
+ABI_DONE
+
+[exit 0]

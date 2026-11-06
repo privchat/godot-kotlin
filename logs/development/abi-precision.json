@@ -1,0 +1,103 @@
+{
+  "engine_commit": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+  "library": "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib",
+  "library_sha256": "cd7726762a357f94ff33ee7ae19a657a37599217b62a1120942a259dcc198878",
+  "build_results": [
+    "scons precision=double EXIT=0 seconds=188",
+    "scons precision=single EXIT=0 seconds=186"
+  ],
+  "runs": [
+    {
+      "engine": "double",
+      "binary": "/Users/brian/projects/MMORPG/godot-kotlin-abi-work/src/bin/godot.macos.editor.double.arm64",
+      "binary_sha256": "16145ca3eaee005d74d3164196325be84744f89d5271c2cb420af7913c1dc15c",
+      "version": "4.8.beta.double.kotlin_abi_test.cafc17a19",
+      "exit": 0,
+      "crashed": false,
+      "witness": [
+        "[godot-kotlin] abi witness: ObjectID=8 CaretInfo=72 variant=40 slot=32 real_t=double"
+      ],
+      "refusal": [
+        "[godot-kotlin] ERROR: engine Variant is 40 bytes but this binding's slots hold 32 \u2014 Kotlin not registered"
+      ],
+      "abi_lines": [
+        "ABI_ENGINE string=4.8-beta (kotlin_abi_test) hash=cafc17a192acf67903910a68aeb3c076c0907a4b double=true",
+        "ABI_REGISTERED kotlin_script=false languages=ScriptLanguage",
+        "ABI_CALL skipped: the Kotlin classes are not registered",
+        "ABI_DONE"
+      ],
+      "log": "logs/development/abi-precision-double.log",
+      "scene_exit": 0,
+      "scene_crashed": false,
+      "scene_result": null,
+      "scene_kt_load_errors": 2,
+      "scene_no_loader": 2,
+      "scene_log": "logs/development/abi-precision-double-scene.log"
+    },
+    {
+      "engine": "single",
+      "binary": "/Users/brian/projects/MMORPG/godot-kotlin-abi-work/src/bin/godot.macos.editor.arm64",
+      "binary_sha256": "146e460831e8291c09d96a0a05b13c8de4e658cc5dbd6bfcb6470e1c138d8c20",
+      "version": "4.8.beta.kotlin_abi_test.cafc17a19",
+      "exit": 0,
+      "crashed": false,
+      "witness": [
+        "[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float"
+      ],
+      "refusal": [],
+      "abi_lines": [
+        "ABI_ENGINE string=4.8-beta (kotlin_abi_test) hash=cafc17a192acf67903910a68aeb3c076c0907a4b double=false",
+        "ABI_REGISTERED kotlin_script=true languages=ScriptLanguage,KotlinScriptLanguage",
+        "ABI_CALL kotlin_names=123 state=script=PhysicsVirtuals integrations=0 speed=0.0",
+        "ABI_DONE"
+      ],
+      "log": "logs/development/abi-precision-single.log",
+      "scene_exit": 0,
+      "scene_crashed": false,
+      "scene_result": "PHYSICS_VIRTUALS_RESULT failures=0",
+      "scene_kt_load_errors": 0,
+      "scene_no_loader": 0,
+      "scene_log": "logs/development/abi-precision-single-scene.log"
+    },
+    {
+      "engine": "official",
+      "binary": "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app/Contents/MacOS/Godot",
+      "binary_sha256": "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80",
+      "version": "4.8.beta2.official.cafc17a19",
+      "exit": 0,
+      "crashed": false,
+      "witness": [
+        "[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float"
+      ],
+      "refusal": [],
+      "abi_lines": [
+        "ABI_ENGINE string=4.8-beta2 (official) hash=cafc17a192acf67903910a68aeb3c076c0907a4b double=false",
+        "ABI_REGISTERED kotlin_script=true languages=ScriptLanguage,KotlinScriptLanguage",
+        "ABI_CALL kotlin_names=123 state=script=PhysicsVirtuals integrations=0 speed=0.0",
+        "ABI_DONE"
+      ],
+      "log": "logs/development/abi-precision-official.log",
+      "scene_exit": 0,
+      "scene_crashed": false,
+      "scene_result": "PHYSICS_VIRTUALS_RESULT failures=0",
+      "scene_kt_load_errors": 0,
+      "scene_no_loader": 0,
+      "scene_log": "logs/development/abi-precision-official-scene.log"
+    }
+  ],
+  "checks": {
+    "double: engine is a double build of the pinned commit": true,
+    "double: witness reads real_t=double": true,
+    "double: registration refused with the message": true,
+    "double: KotlinScript not in ClassDB": true,
+    "double: no crash, exit 0": true,
+    "single: same commit, float build": true,
+    "single: witness reads real_t=float, nothing refused": true,
+    "single: Kotlin registered and a Kotlin method answers": true,
+    "single: no crash, exit 0": true,
+    "double: a Kotlin scene loads no Kotlin and does not crash": true,
+    "single: the Kotlin scene passes": true,
+    "official: Kotlin registered and a Kotlin method answers": true
+  },
+  "passed": true
+}

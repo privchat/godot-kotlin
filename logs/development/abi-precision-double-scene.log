@@ -1,0 +1,26 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-abi-work/src/bin/godot.macos.editor.double.arm64 --headless --path /Users/brian/projects/MMORPG/godot-kotlin-abi-work/project-double --quit-after 600 res://scene/physics_virtuals_probe.tscn
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta.double.kotlin_abi_test
+Godot Engine v4.8.beta.double.kotlin_abi_test.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=72 variant=40 slot=32 real_t=double
+[godot-kotlin] ERROR: engine Variant is 40 bytes but this binding's slots hold 32 — Kotlin not registered
+SCRIPT ERROR: Parse Error: Identifier "KotlinScript" not declared in the current scope.
+          at: GDScript::reload (res://scene/probe_result.gd:33)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scene/physics_virtuals_probe.gd:0)
+ERROR: Failed to load script "res://scene/physics_virtuals_probe.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
+ERROR: No loader found for resource: res://scripts/physics_virtuals.kt (expected type: unknown)
+   at: _load (core/io/resource_loader.cpp:332)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scene/physics_virtuals_probe.gd:15)
+ERROR: No loader found for resource: res://scripts/pick_area.kt (expected type: unknown)
+   at: _load (core/io/resource_loader.cpp:332)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scene/physics_virtuals_probe.gd:24)
+SCRIPT ERROR: Invalid call. Nonexistent function 'kotlin_state (via call)' in base 'RigidBody2D'.
+          at: _ready (res://scene/physics_virtuals_probe.gd:37)
+          GDScript backtrace (most recent call first):
+              [0] _ready (res://scene/physics_virtuals_probe.gd:37)
+
+[exit 0]

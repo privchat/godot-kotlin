@@ -1,0 +1,8 @@
+scons precision=double EXIT=0 seconds=188
+scons precision=single EXIT=0 seconds=186
+total 406472
+drwxr-xr-x@  5 brian  staff        160 Nov  6 23:59 .
+drwxr-xr-x@ 44 brian  staff       1408 Nov  6 23:59 ..
+-rwxr-xr-x@  1 brian  staff  103896776 Nov  6 23:59 godot.macos.editor.arm64
+-rwxr-xr-x@  1 brian  staff  104210944 Nov  6 23:56 godot.macos.editor.double.arm64
+drwxr-xr-x@ 11 brian  staff        352 Nov  6 23:55 obj
