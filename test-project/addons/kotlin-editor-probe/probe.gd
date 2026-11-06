@@ -916,7 +916,7 @@ func _gui_phase() -> void:
 	await _until(func(): return not fs.is_scanning(), 1200)
 	await _frames(30)
 	var first_root := get_editor_interface().get_edited_scene_root()
-	for step in [_gui_connect, _gui_resource_picker, _gui_node_picker, _gui_array_rows, _gui_dictionary_rows, _gui_scalars, _gui_tool_button, _gui_inherited_exports]:
+	for step in [_gui_connect, _gui_resource_picker, _gui_node_picker, _gui_array_rows, _gui_dictionary_rows, _gui_scalars, _gui_tool_button, _gui_inherited_exports, _gui_accessor_export, _gui_resource_rows]:
 		await _until(func(): return not fs.is_scanning(), 1200)
 		# A layout restored late (its open scenes) can bring another scene tab to the front during that scan.
 		var front := get_editor_interface().get_edited_scene_root()
@@ -1177,6 +1177,154 @@ func _until(ready: Callable, frames := 120) -> bool:
 			return true
 		await get_tree().process_frame
 	return ready.call()
+
+## P5-108 — scrolls the Inspector until [control] is inside the visible part of its viewport: `ensure_control_visible`
+## is deferred, and a property near the end of a long list can still be below the window when the next click lands.
+func _reveal(control: Control) -> void:
+	var inspector := get_editor_interface().get_inspector()
+	inspector.ensure_control_visible(control)
+	await _frames(8)
+	for attempt in 10:
+		var visible := inspector.get_global_rect().grow_individual(0, -200, 0, -200)
+		var rect := control.get_global_rect()
+		if rect.position.y >= visible.position.y and rect.end.y <= visible.end.y:
+			await _frames(4)
+			return
+		inspector.scroll_vertical += int(rect.get_center().y - visible.get_center().y)
+		await _frames(4)
+
+## P5-108 — picks "New <type>" from an EditorResourcePicker the way a person does: the picker's arrow button, then the
+## arrow keys and Enter in its menu. Answers whether the menu offered and accepted the entry.
+func _pick_new_resource(picker: EditorResourcePicker, type_name: String, shot := "") -> bool:
+	var edit_button: Button = null
+	for child in picker.get_children():
+		if child is Button and child.toggle_mode:
+			edit_button = child
+	if edit_button == null:
+		print("EDITOR_GUI picker for ", type_name, " has no toggle button: ", picker.get_children().map(func(c): return c.get_class()))
+		return false
+	await _reveal(edit_button)
+	await _gui_click(edit_button)
+	await _frames(5)
+	var menu: PopupMenu = null
+	for child in picker.get_children(true):
+		if child is PopupMenu and child.visible:
+			menu = child
+	if menu == null:
+		print("EDITOR_GUI picker for ", type_name, " opened no menu (button ", edit_button.get_global_rect(), " root ", get_tree().root.size,
+			" inspector ", get_editor_interface().get_inspector().get_global_rect(), " hovered ", get_tree().root.gui_get_hovered_control(),
+			" pressed ", edit_button.button_pressed, ")")
+		_shot_window(get_tree().root, "editor-gui-picker-miss.png")
+		return false
+	var target := -1
+	for i in menu.item_count:
+		# 4.8 lists the creatable types under a "New" separator, one item per class name.
+		if menu.get_item_text(i) == "New " + type_name or (menu.get_item_text(i) == type_name and not menu.is_item_separator(i)):
+			target = i
+	if target < 0:
+		print("EDITOR_GUI the picker for ", type_name, " offers ", range(menu.item_count).map(func(i): return menu.get_item_text(i)))
+		menu.hide()
+		return false
+	for step in menu.item_count:
+		if menu.get_focused_item() == target:
+			break
+		await _key(menu, KEY_DOWN)
+	if shot != "":
+		_shot_window(menu, shot)
+	await _key(menu, KEY_ENTER)
+	await _frames(10)
+	return true
+
+## Matrix 2.9 (P5-108) — an export with the author's own setter (`theme`, which counts its calls) assigned through the
+## Inspector's resource picker. In the editor the non-tool script is a placeholder that stores the value; the saved
+## scene's run then shows the setter ran once at load and the property owns the resource.
+func _gui_accessor_export(edited: Node) -> void:
+	var loadout := edited.get_node("Loadout")
+	get_editor_interface().edit_node(loadout)
+	await _show_inspector()
+	await _until(func(): return _inspector_property("theme") != null)
+	var property := _inspector_property("theme")
+	_check(property != null, "the Inspector has no `theme` property for loadout.kt")
+	if property == null:
+		return
+	get_editor_interface().get_inspector().ensure_control_visible(property)
+	await _frames(5)
+	var pickers := property.find_children("*", "EditorResourcePicker", true, false)
+	_check(not pickers.is_empty() and pickers[0].base_type == "LabelSettings", "the theme property's picker is not typed LabelSettings")
+	if pickers.is_empty():
+		return
+	_check(await _pick_new_resource(pickers[0], "LabelSettings", "editor-gui-accessor-picker.png"), "the theme picker did not offer New LabelSettings")
+	var theme = loadout.get("theme")
+	print("EDITOR_GUI theme after the picker: ", theme)
+	_check(theme is LabelSettings, "the Inspector did not assign a LabelSettings to the accessor export: %s" % str(theme))
+
+## Matrix 3.4 (P5-108) — Resource rows: `looks` (List<LabelSettings?>) takes Add Element's empty slot and then a New
+## LabelSettings from the row's own picker; `strictLooks` (List<LabelSettings>) refuses the empty slot, so the list
+## stays empty (Kotlin's non-null contract, the documented difference from GDScript's Array[LabelSettings]).
+func _gui_resource_rows(edited: Node) -> void:
+	var loadout := edited.get_node("Loadout")
+	get_editor_interface().edit_node(loadout)
+	await _frames(10)
+	for name in ["looks", "strictLooks"]:
+		await _until(func(): return _inspector_property(name) != null)
+		var property := _inspector_property(name)
+		_check(property != null, "the Inspector has no `%s` property" % name)
+		if property == null:
+			return
+		get_editor_interface().get_inspector().ensure_control_visible(property)
+		await _frames(5)
+		var toggle: Button = null
+		for b in _buttons(property):
+			if b.text.begins_with("Array["):
+				toggle = b
+		_check(toggle != null, "`%s` shows no Array[...] button" % name)
+		if toggle == null:
+			return
+		await _reveal(toggle)
+		await _gui_click(toggle)
+		var find_add := func() -> Button:
+			var current := _inspector_property(name)
+			if current == null:
+				return null
+			for b in _buttons(current):
+				if b.text == "Add Element":
+					return b
+			return null
+		await _until(func(): return find_add.call() != null)
+		var add: Button = find_add.call()
+		if add == null:
+			print("EDITOR_GUI ", name, " buttons after the toggle: ", _buttons(_inspector_property(name)).map(func(b): return b.text))
+		_check(add != null, "`%s` shows no Add Element" % name)
+		if add == null:
+			return
+		await _reveal(add)
+		await _gui_click(add)
+		await _frames(20)
+		var after = loadout.get(name)
+		print("EDITOR_GUI ", name, " after Add Element: ", after)
+		if name == "strictLooks":
+			# The placeholder stores what the Inspector writes; the Kotlin contract is checked where Kotlin runs.
+			_check(after is Array, "`strictLooks` is not an Array after Add Element: %s" % str(after))
+			continue
+		_check(after is Array and after.size() == 1 and after[0] == null, "Add Element did not store one empty slot in `looks`: %s" % str(after))
+		var find_row_picker := func() -> EditorResourcePicker:
+			var current := _inspector_property("looks")
+			if current == null:
+				return null
+			for p in current.find_children("*", "EditorResourcePicker", true, false):
+				if p.is_visible_in_tree() and p.base_type == "LabelSettings":
+					return p
+			return null
+		await _until(func(): return find_row_picker.call() != null)
+		var row_picker: EditorResourcePicker = find_row_picker.call()
+		_check(row_picker != null, "the new `looks` row has no LabelSettings picker")
+		if row_picker == null:
+			return
+		_check(await _pick_new_resource(row_picker, "LabelSettings", "editor-gui-resource-row.png"), "the row picker did not offer New LabelSettings")
+		await _until(func(): return loadout.get("looks").size() == 1 and loadout.get("looks")[0] != null)
+		var filled = loadout.get("looks")
+		print("EDITOR_GUI looks after the row picker: ", filled)
+		_check(filled.size() == 1 and filled[0] is LabelSettings, "the row was not filled with a LabelSettings: %s" % str(filled))
 
 func _buttons(root: Node) -> Array:
 	return root.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree())

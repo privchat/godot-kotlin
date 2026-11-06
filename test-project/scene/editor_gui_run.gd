@@ -37,6 +37,27 @@ func _ready() -> void:
 	var chain_state := str(scene.get_node("Chain").call("kotlin_state"))
 	print("EDITOR_GUI_RUN chain=", chain_state)
 	_check(chain_state.contains("tier=9") and chain_state.contains("note=edited"), "the Inspector-edited inherited exports ran as %s" % chain_state)
+	# P5-108 — the accessor export assigned in the Inspector: its setter ran once at load and the property owns the
+	# resource; the Resource rows: one LabelSettings in `looks`, and `strictLooks` refused the empty slot the editor
+	# stored (Kotlin's non-null contract), leaving it empty. Clearing from Kotlin gives the references back.
+	var accessor := str(loadout.call("kotlin_accessor_state"))
+	var looks := str(loadout.call("kotlin_looks"))
+	print("EDITOR_GUI_RUN accessor=", accessor, " looks=", looks)
+	_check(accessor.begins_with("themeSets=1 ") and accessor.contains(" theme=16 "), "the Inspector-assigned accessor export ran as %s" % accessor)
+	_check(looks == "looks=16 strict=0", "the Inspector-edited resource rows ran as %s" % looks)
+	var theme_res: LabelSettings = loadout.get("theme")
+	var row_res: LabelSettings = loadout.get("looks")[0]
+	packed = null
+	var weak_theme: WeakRef = weakref(theme_res)
+	var weak_row: WeakRef = weakref(row_res)
+	var theme_refs := theme_res.get_reference_count()
+	var row_refs := row_res.get_reference_count()
+	theme_res = null
+	row_res = null
+	_check(loadout.call("kotlin_clear_looks") == "cleared", "kotlin_clear_looks did not run")
+	await get_tree().process_frame
+	print("EDITOR_GUI_RUN refs before clear theme=", theme_refs, " row=", row_refs, " alive after clear theme=", weak_theme.get_ref() != null, " row=", weak_row.get_ref() != null)
+	_check(weak_theme.get_ref() == null and weak_row.get_ref() == null, "clearing from Kotlin did not release the Inspector-assigned resources")
 	scene.queue_free()
 	await get_tree().process_frame
 	_done()

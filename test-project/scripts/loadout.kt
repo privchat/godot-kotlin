@@ -297,6 +297,20 @@ class Loadout : Node2D() {
         return "theme=${theme?.fontSize}"
     }
 
+    // Matrix 3.4 (P5-108) — Resource rows edited in the Inspector: a nullable-element list takes the empty slot "Add
+    // Element" makes, a non-null one refuses it (Kotlin's non-null contract); each stored element is owned.
+    @Export var looks: List<LabelSettings?> = listOf()
+    @Export var strictLooks: List<LabelSettings> = listOf()
+
+    fun kotlin_looks(): String =
+        "looks=" + looks.joinToString("+") { it?.fontSize?.toString() ?: "-" } + " strict=" + strictLooks.size
+
+    fun kotlin_clear_looks(): String {
+        looks = listOf()
+        theme = null
+        return "cleared"
+    }
+
     fun kotlin_accessor_state(): String =
         "themeSets=$themeSets vetoed=$vetoed theme=${theme?.fontSize} plate=${plate?.fontSize} badge=${badge != null}"
 

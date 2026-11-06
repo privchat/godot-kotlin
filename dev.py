@@ -4145,7 +4145,9 @@ def verify_editor_gui():
                 r"(?:SCRIPT )?ERROR:|EDITOR_PLACEHOLDER_FAIL|Leaked instance", output):
             raise RuntimeError("editor-gui: see logs/development/editor-gui.log")
         for shot, least in (("editor-gui-connect.png", 20000), ("editor-gui-picker.png", 3000),
-                            ("editor-gui-node-picker.png", 10000), ("editor-gui-array-row.png", 10000)):
+                            ("editor-gui-node-picker.png", 10000), ("editor-gui-array-row.png", 10000),
+                            # P5-108 — the accessor export's picker menu and the Resource row's picker menu.
+                            ("editor-gui-accessor-picker.png", 3000), ("editor-gui-resource-row.png", 3000)):
             path = LOGS / shot
             if not path.exists() or path.stat().st_size < least:
                 raise RuntimeError(f"editor-gui: no screenshot {shot}")

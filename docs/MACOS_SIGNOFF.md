@@ -2,8 +2,8 @@
 
 矩阵 `docs/CSHARP_PARITY_MATRIX.md` 实有 **88 行**（1.x–7.x 82 行＋8.x 6 行；P5-21 版漏了 8.x 且把部分覆盖计作核销，本版取代之）。分类：
 
-- **完整行为验收**：65 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；
-- **部分**：17 行——已测部分与缺口逐行写明；
+- **完整行为验收**：66 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；
+- **部分**：16 行——已测部分与缺口逐行写明；
 - **真实阻塞**：1 行——本机缺前提，缺项写明；
 - **范围外**：5 行——用户决定仅 macOS（2026-11-05 13:56Z），历史记录保留。
 
@@ -33,7 +33,7 @@
 | 2.6 | 默认参数 / vararg | 部分 | `arity_probe`、`base_probe` G/H（P5-30/P5-45/P5-46/P5-47 窄数值与可空、P5-70 `Any?`、P5-86 无符号、P5-97 无符号容器元素）、`container_export_probe`（P5-48）；vararg P5-11、P5-98（Callable/容器/数学/StringName/窄数值元素，`callable_probe` Q） | Inspector/Connections 的默认参数显示未点 |
 | 2.7 | 泛型 | 完整 | `syntax_probe` N（P5-31 value class/自定义注解辅助类；P5-81 起不用 `@JvmInline`）；`verify-generator` | 需编译器插件的注解（`@Serializable`）取决于用户构建是否启用插件 |
 | 2.8 | 可空性与 null 语义 | 完整 | `base_probe` G（P5-10）、H（P5-32 可空信号参数）；P1-6 可空对象 | C# 对照见“C# 对照环境” |
-| 2.9 | 属性访问器 | 部分 | `desktop:syntax_probe`（P1-7 访问器）、`chain_probe` E；`base_probe` H（P5-103 引用型导出的访问器组合） | Inspector 对带访问器导出的 GUI 编辑未点 |
+| 2.9 | 属性访问器 | 完整 | `desktop:syntax_probe`（P1-7 访问器）、`chain_probe` E；`base_probe` H（P5-103 引用型导出的访问器组合）；`verify-editor-gui`＋`editor-gui-run`（P5-108 Inspector 选择器给带 setter 的导出赋值，运行时 setter 1 次、持有与释放） |  |
 | 2.10 | 注解支持面 | 完整 | `verify-generator`；`syntax_probe`；`editor-tool` |  |
 | 2.11 | 跨脚本调用 | 完整 | `desktop:base_probe`、`syntax_probe` |  |
 | 2.12 | 拒绝静默回退 | 完整 | `verify-generator` 全部拒绝用例 |  |
@@ -42,7 +42,7 @@
 | 3.1 | 从编辑器创建 .kt | 完整 | `dev.py verify-editor-new-script`（P5-72：语言下拉与 Create 全程注入输入，模板与构建输入一致、下一次构建编译出该类） |  |
 | 3.2 | Inspector 标量属性 | 完整 | `verify-editor-gui`（P5-34 键入数值）；`editor-placeholder-check` |  |
 | 3.3 | Inspector 对象/资源属性 | 完整 | `dev.py verify-editor-gui`（P5-15）；`base_probe` F |  |
-| 3.4 | Inspector 容器属性 | 部分 | `container_export_probe`（P5-18/P5-48；P5-93 Resource 类容器 `List<Texture2D>`/`Map<String, LabelSettings>`/`List<Texture2D?>`；P5-94 脚本类容器 `List<KotlinItem>`/`Map<String, KotlinItem?>`）；`base_probe` F＋`verify-editor-gui` 数组行编辑（P5-23）与字典行编辑（P5-42） | 非可空声明的对象容器拒空槽（Kotlin 非空契约；`List<W?>` 可用） |
+| 3.4 | Inspector 容器属性 | 部分 | `verify-editor-gui`（P5-108 Resource 行：空槽＋行选择器，运行时持有与释放）；`container_export_probe`（P5-18/P5-48；P5-93 Resource 类容器 `List<Texture2D>`/`Map<String, LabelSettings>`/`List<Texture2D?>`；P5-94 脚本类容器 `List<KotlinItem>`/`Map<String, KotlinItem?>`）；`base_probe` F＋`verify-editor-gui` 数组行编辑（P5-23）与字典行编辑（P5-42） | 非可空声明的对象容器拒空槽（Kotlin 非空契约；`List<W?>` 可用） |
 | 3.5 | 提示与默认值 | 完整 | `verify-editor-gui`（P5-34 enum 下拉）；`editor-placeholder-check`（默认/revert） |  |
 | 3.6 | 撤销重做 | 完整 | `verify-editor-workflow`；`verify-editor-gui`（P5-34 Cmd+Z/Shift+Cmd+Z） |  |
 | 3.7 | 保存重开 | 完整 | `dev.py verify-editor-workflow`（两进程） |  |
