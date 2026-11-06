@@ -100,7 +100,7 @@ val coverageReport = rootProject.file("../logs/development/api-coverage.json")
  * The classes this batch generates for, base-first: a generated wrapper's ancestor has to appear earlier in this
  * list, or in [handWrittenWrappers]. A later batch widens it; the report is per class either way.
  */
-val apiClasses = listOf(
+val explicitApiClasses = listOf(
     "Object", "RefCounted", "Resource", "Node", "Node2D", "CanvasItem", "Control", "Label", "Timer",
     // P2-5 — same order as [generatedWrappers].
     "Texture", "Texture2D", "Font", "Material", "StyleBox", "Theme", "LabelSettings", "AudioStream", "InputEvent",
@@ -186,7 +186,7 @@ val handWrittenWrappers = mapOf(
 )
 
 /** The engine classes this task generates a wrapper class for, with their own members inside. */
-val generatedWrappers = listOf(
+val explicitGeneratedWrappers = listOf(
     "Resource", "CanvasItem", "Control", "Label", "Timer",
     // P2-5 — the classes that blocked the most members (Font/Texture2D arguments) and the first game-node set.
     // Base-first, as the list has to be: every entry's parent is earlier here or hand-written.
@@ -321,7 +321,7 @@ val reservedKotlinNames = setOf(
  * signature is tested against, so a `Texture2D` argument is a named gap in the report rather than a type error
  * in the generated file.
  */
-val knownObjectTypes = setOf(
+val explicitKnownObjectTypes = setOf(
     "Object", "RefCounted", "Resource", "Node", "Node2D", "CanvasItem", "Control", "Label", "Timer",
     "Texture2D", "Font", "Material", "StyleBox", "AudioStream", "InputEvent", "Theme", "LabelSettings",
     "Tween", "SceneTree", "Viewport", "Window", "Mesh", "World2D", "CanvasLayer", "MultiplayerAPI",
@@ -390,6 +390,45 @@ val knownObjectTypes = setOf(
     // streaming and the navigation mesh generator.
     "WorkerThreadPool", "AccessibilityServer", "TextureStreaming", "NavigationMeshGenerator",
 )
+
+/**
+ * Matrix 1.2/1.3 (P5-136) — every other core class of the pinned dump, base-first: the classes the explicit batches
+ * above did not name, minus the editor API (`api_type: editor`, not present in an exported game), the singletons
+ * deliberately left out (the `*Manager` server registries, other platforms' bridges) and other platforms' bridge
+ * classes. Each still goes through the per-member signature check, so a member whose shape this binding cannot carry
+ * is a named skip in the coverage report, not a type error. Read from the dump at configuration time, once.
+ */
+val bulkExcluded = setOf(
+    "NavigationServer2DManager", "NavigationServer3DManager", "PhysicsServer2DManager", "PhysicsServer3DManager",
+    "JavaClassWrapper", "JavaScriptBridge", "JavaClass", "JavaObject", "JavaScriptObject", "GDScriptLanguageProtocol",
+)
+
+val bulkCoreClasses: List<String> by lazy {
+    val slurper = Class.forName("groovy.json.JsonSlurper").getDeclaredConstructor().newInstance()
+    val root = slurper.javaClass.getMethod("parse", File::class.java).invoke(slurper, apiDump) as Map<*, *>
+    val classes = (root["classes"] as List<*>).map { it as Map<*, *> }.associateBy { it["name"] as String }
+    val known = HashSet(explicitApiClasses + explicitGeneratedWrappers + listOf("Object", "RefCounted", "Node", "Node2D"))
+    val order = ArrayList<String>()
+    fun add(name: String): Boolean {
+        if (name in known) return true
+        val json = classes[name] ?: return false
+        if (json["api_type"] == "editor" || name in bulkExcluded) return false
+        // A class deriving from a singleton (`PhysicsServer2DExtension`) is for engine-server implementers, and the
+        // singleton is a Kotlin `object` here, which nothing can extend.
+        val parent = json["inherits"] as String?
+        if (parent != null && parent in apiSingletons) return false
+        if (parent != null && !add(parent)) return false
+        known.add(name)
+        order.add(name)
+        return true
+    }
+    classes.keys.sorted().forEach { add(it) }
+    order
+}
+
+val apiClasses: List<String> by lazy { explicitApiClasses + bulkCoreClasses }
+val generatedWrappers: List<String> by lazy { explicitGeneratedWrappers + bulkCoreClasses }
+val knownObjectTypes: Set<String> by lazy { explicitKnownObjectTypes + bulkCoreClasses }
 
 // --- reading the dump ---------------------------------------------------------------------------------
 
@@ -1500,6 +1539,17 @@ fun emit(result: GenerationResult, api: Map<String, ApiClass>, outDir: File, enu
             for ((owner, dotted) in foreignEnums) {
                 val enum = enums.byClass[owner]?.firstOrNull { "$owner.${it.name}" == dotted } ?: continue
                 append(renderEnum(enum, owner + enum.name.replace(".", ""), "")).append('\n')
+            }
+            // P5-136 — an enum of a class the bulk batch brought into the surface is nested in its class now
+            // (`TextServer.AutowrapMode`); the flat name it had while the class was outside (`TextServerAutowrapMode`)
+            // stays as an alias, so a script written against the earlier surface keeps compiling.
+            val taken = HashSet(generatedWrappers + apiSingletons)
+            for (owner in bulkCoreClasses) {
+                for (enum in enums.byClass[owner].orEmpty()) {
+                    val flat = owner + enum.name.replace(".", "")
+                    if (flat in taken || !taken.add(flat)) continue
+                    append("typealias $flat = $owner.${enum.name}\n")
+                }
             }
         })
     }

@@ -322,6 +322,40 @@ class ApiStore : Node2D() {
         return "objects=$objects body=${body.id != 0L} mode=$mode item=$itemValid"
     }
 
+    // Matrix 1.2/1.3 (P5-136) — classes from the bulk batch (every core class of the dump), created, called and freed
+    // from Kotlin through their typed wrappers: a noise generator, A* graph, regular expression and its match, JSON,
+    // a text editor control, a 3D spring arm, a decal and a 3D skeleton. The driver runs GDScript's identical calls.
+    fun api_bulk_classes(): String {
+        val noise = Godot.instantiateRef("FastNoiseLite", this).asFastNoiseLite()
+        noise.seed = 7
+        val sample = noise.getNoise2d(1.5, 2.5)
+        val astar = Godot.instantiateRef("AStar2D", this).asAStar2D()
+        astar.addPoint(1, godot.scripting.Vector2(0.0, 0.0))
+        astar.addPoint(2, godot.scripting.Vector2(1.0, 0.0))
+        astar.addPoint(3, godot.scripting.Vector2(2.0, 0.0))
+        astar.connectPoints(1, 2)
+        astar.connectPoints(2, 3)
+        val path = astar.getIdPath(1, 3)
+        val regex = requireNotNull(RegEx.createFromString(this, "(\\d+)-(\\w+)"))
+        val match = requireNotNull(regex.search(this, "id 42-answer"))
+        val group = match.getString(2L)
+        val json = JSON.stringify(mapOf("k" to 1L))
+        val edit = Godot.instantiate("TextEdit").asTextEdit()
+        edit.text = "a\nb\nc"
+        val arm = Godot.instantiate("SpringArm3D").asSpringArm3D()
+        arm.springLength = 4.5
+        val decal = Godot.instantiate("Decal").asDecal()
+        decal.size = godot.scripting.Vector3(1.0, 2.0, 3.0)
+        val skeleton = Godot.instantiate("Skeleton3D").asSkeleton3D()
+        skeleton.addBone("root")
+        skeleton.addBone("tip")
+        val answer = "noise=${kotlin.math.round(sample * 1e6).toLong()} path=${path.joinToString("+")} group=$group json=$json lines=${edit.getLineCount()} " +
+            "arm=${arm.springLength} decal=${decal.size.z} bones=${skeleton.getBoneCount()}"
+        for (node in listOf<godot.scripting.GodotObject>(edit, arm, decal, skeleton)) node.asNode().free()
+        for (ref in listOf(noise, astar, regex, match)) ref.release()
+        return answer
+    }
+
     // Matrix 1.2/1.3 (P5-128) — classes the P5-128 batch generated, driven through their typed wrappers; the driver runs
     // the identical calls in GDScript and compares the answers.
     fun api_game_classes(): String {

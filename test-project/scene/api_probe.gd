@@ -577,6 +577,23 @@ func _ready() -> void:
 	gd_ray.free()
 	_check(game == gd_game, "X", "the P5-128 classes answered %s, GDScript %s" % [game, gd_game])
 
+	# X7 (P5-136, matrix 1.2/1.3): classes of the bulk batch from Kotlin, against GDScript's identical calls.
+	var bulk := str(store.call("api_bulk_classes"))
+	print("API_BULK_CLASSES=", bulk)
+	var gd_noise := FastNoiseLite.new()
+	gd_noise.seed = 7
+	var gd_astar := AStar2D.new()
+	gd_astar.add_point(1, Vector2(0, 0))
+	gd_astar.add_point(2, Vector2(1, 0))
+	gd_astar.add_point(3, Vector2(2, 0))
+	gd_astar.connect_points(1, 2)
+	gd_astar.connect_points(2, 3)
+	var gd_path: Array = Array(gd_astar.get_id_path(1, 3)).map(func(i): return str(i))
+	var gd_bulk := "noise=%s path=%s group=%s json=%s lines=3 arm=4.5 decal=3.0 bones=2" % [
+		str(roundi(gd_noise.get_noise_2d(1.5, 2.5) * 1e6)), "+".join(gd_path), RegEx.create_from_string("(\\d+)-(\\w+)").search("id 42-answer").get_string(2),
+		JSON.stringify({"k": 1})]
+	_check(bulk == gd_bulk, "X", "the bulk-batch classes answered %s, GDScript %s" % [bulk, gd_bulk])
+
 	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
 	var consts := str(store.call("api_enum_constants"))
 	print("API_ENUMS_NAMED=", consts)
