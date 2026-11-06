@@ -23,9 +23,9 @@ ERROR: Error calling method from 'callv': 'Control(hud_panel.kt)::kotlin_body_na
    at: callv (core/object/object.cpp:846)
    GDScript backtrace (most recent call first):
        [0] _group_control (res://scene/base_probe.gd:100)
-BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.10698749870062
+BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.10684705525637
 BASE_D script=KotlinItem title=sword power=7 weight=2.25 describes=2
-[godot-kotlin] Kotlin script HudPanel inherits from Control, so it cannot attach to object 27934066077
+[godot-kotlin] Kotlin script HudPanel inherits from Control, so it cannot attach to object 27917288861
 ERROR: Error calling method from 'callv': 'Node2D(loadout.kt)::kotlin_equip': Cannot convert argument 1 from Object to Object.
    at: callv (core/object/object.cpp:846)
    GDScript backtrace (most recent call first):
@@ -44,8 +44,8 @@ ERROR: Error calling method from 'callv': 'Node2D(loadout.kt)::kotlin_items_powe
        [0] _group_typed_exports (res://scene/base_probe.gd:327)
        [1] _ready (res://scene/base_probe.gd:31)
        [2] _group_3d (res://scene/base_probe.gd:127)
-BASE_F reloaded script=Loadout icon=-9223372007729527372 level=0 settings=0 body=Rider spawned=0
-BASE_F script=Loadout icon=-9223372008786492008 level=-9223372008669051484 settings=-9223372008769714790 body=Rider spawned=1
+BASE_F reloaded script=Loadout icon=-9223372007746304588 level=0 settings=0 body=Rider spawned=0
+BASE_F script=Loadout icon=-9223372008803269224 level=-9223372008685828700 settings=-9223372008786492006 body=Rider spawned=1
 ERROR: Error calling method from 'callv': 'Node2D(loadout.kt)::kotlin_maybe_count': Cannot convert argument 1 from String to int.
    at: callv (core/object/object.cpp:846)
    GDScript backtrace (most recent call first):

@@ -16,6 +16,17 @@ class ContainerExports : Node2D() {
     @Export var labels: Map<String, String> = mapOf()
     @Export var anchors: Map<String, Node2D> = mapOf()
 
+    // Matrix 2.6 — the narrow numeric containers as exports (typed `Array[int]`/`Array[float]` and Dictionary forms).
+    @Export var tallies: List<Int> = listOf()
+    @Export var octets: List<Byte> = listOf()
+    @Export var levels: Map<String, Short> = mapOf()
+    @Export var weights: Map<String, Float> = mapOf()
+
+    fun kotlin_narrow_summary(): String =
+        "tallies=${tallies.sum()} octets=${octets.joinToString("+")} " +
+            "levels=${levels.entries.sortedBy { it.key }.joinToString(",") { it.key + ":" + it.value }} " +
+            "weights=${weights.entries.sortedBy { it.key }.joinToString(",") { it.key + ":" + it.value }}"
+
     fun kotlin_state(): String = "script=ContainerExports " + kotlin_summary()
 
     fun kotlin_summary(): String =

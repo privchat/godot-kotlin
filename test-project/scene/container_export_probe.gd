@@ -66,6 +66,28 @@ func _ready() -> void:
 	holder.set("labels", {"k": 9})
 	holder.set("anchors", {"home": b})
 	_check(holder.call("kotlin_summary") == summary, "a wrong element type was written: %s" % holder.call("kotlin_summary"))
+	# Matrix 2.6 — List<Int>/List<Byte>/Map<String, Short>/Map<String, Float>: INT/FLOAT element metadata, a write the
+	# Kotlin field holds at its declared width, an out-of-range or wrong-typed element refusing the whole write.
+	var narrow := {"tallies": [TYPE_ARRAY, "2:"], "octets": [TYPE_ARRAY, "2:"], "levels": [TYPE_DICTIONARY, "4:;2:"],
+		"weights": [TYPE_DICTIONARY, "4:;3:"]}
+	for name in narrow:
+		var info := _prop(holder, name)
+		_check(info.get("type") == narrow[name][0] and info.get("hint") == PROPERTY_HINT_TYPE_STRING
+				and info.get("hint_string") == narrow[name][1], "%s metadata %s" % [name, str(info)])
+	holder.set("tallies", [1, 2, 40])
+	holder.set("octets", [-128, 127])
+	holder.set("levels", {"a": 300, "b": -2})
+	holder.set("weights", {"w": 0.1})
+	var narrow_summary := "tallies=43 octets=-128+127 levels=a:300,b:-2 weights=w:0.1"
+	_check(holder.call("kotlin_narrow_summary") == narrow_summary, "Kotlin read the narrow containers as %s" % holder.call("kotlin_narrow_summary"))
+	var tallies_back: Array = holder.get("tallies")
+	_check(tallies_back == [1, 2, 40] and tallies_back.is_typed() and tallies_back.get_typed_builtin() == TYPE_INT, "tallies read back as %s" % str(tallies_back))
+	_check(holder.get("weights")["w"] != 0.1 and is_equal_approx(holder.get("weights")["w"], 0.1), "weights were not narrowed: %s" % str(holder.get("weights")))
+	holder.set("tallies", [1, 1 << 40])
+	holder.set("octets", [128])
+	holder.set("levels", {"a": 40000})
+	holder.set("weights", {"w": "heavy"})
+	_check(holder.call("kotlin_narrow_summary") == narrow_summary, "an out-of-range or wrong element was written: %s" % holder.call("kotlin_narrow_summary"))
 	var packed := PackedScene.new()
 	_check(packed.pack(root) == OK and ResourceSaver.save(packed, "user://container_exports.tscn") == OK, "saving failed")
 	root.free()
@@ -73,6 +95,7 @@ func _ready() -> void:
 	add_child(again)
 	var reloaded = again.get_node("Holder")
 	_check(reloaded.call("kotlin_summary") == summary, "after reload Kotlin read %s" % reloaded.call("kotlin_summary"))
+	_check(reloaded.call("kotlin_narrow_summary") == narrow_summary, "after reload Kotlin read the narrow containers as %s" % reloaded.call("kotlin_narrow_summary"))
 	_check(reloaded.get("members")[0] == again.get_node("A") and reloaded.get("anchors")["home"] == again.get_node("A"),
 		"the node elements did not resolve into the reloaded scene")
 	again.free()

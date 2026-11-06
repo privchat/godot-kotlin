@@ -270,16 +270,16 @@ val engineTypes = mapOf(
     "Map<String, Boolean>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "booleanMapArg", "returnBooleanMap", true),
     "Map<String, String>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "stringMapArg", "returnStringMap", true),
     // Matrix 2.6 — narrow numeric elements on the method channel: INT/FLOAT elements, each checked against the
-    // declared width (one out-of-range element refuses the container). Not exportable yet (the export accessors and
-    // revert defaults are spelled per element class), so an `@Export` of these is refused by name.
-    "List<Int>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "intListArg", "returnIntList", false),
-    "Map<String, Int>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "intMapArg", "returnIntMap", false),
-    "List<Short>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "shortListArg", "returnShortList", false),
-    "Map<String, Short>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "shortMapArg", "returnShortMap", false),
-    "List<Byte>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "byteListArg", "returnByteList", false),
-    "Map<String, Byte>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "byteMapArg", "returnByteMap", false),
-    "List<Float>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "floatListArg", "returnFloatList", false),
-    "Map<String, Float>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "floatMapArg", "returnFloatMap", false),
+    // declared width (one out-of-range element refuses the container). Exportable as typed `Array[int]`/`Array[float]`
+    // (and the Dictionary forms), the write checking every element's width the same way.
+    "List<Int>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "intListArg", "returnIntList", true),
+    "Map<String, Int>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "intMapArg", "returnIntMap", true),
+    "List<Short>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "shortListArg", "returnShortList", true),
+    "Map<String, Short>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "shortMapArg", "returnShortMap", true),
+    "List<Byte>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "byteListArg", "returnByteList", true),
+    "Map<String, Byte>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "byteMapArg", "returnByteMap", true),
+    "List<Float>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "floatListArg", "returnFloatList", true),
+    "Map<String, Float>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "floatMapArg", "returnFloatMap", true),
     // P5-28 — StringName elements: either text spelling read, a real STRING_NAME written (typed `Array[StringName]`).
     "List<StringName>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "stringNameListArg", "returnStringNameList", true),
     "Map<String, StringName>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "stringNameMapArg", "returnStringNameMap", true),
@@ -884,8 +884,8 @@ fun isObjectElement(type: String): Boolean = type in objectExportTypes || isNode
 /** The element's `Variant::Type` *number*, which is what goes into a `hint_string`. */
 fun elementBuiltinNumber(type: String): Long = when (type) {
     "Boolean" -> 1L
-    "Long" -> 2L
-    "Double" -> 3L
+    "Long", "Int", "Short", "Byte" -> 2L
+    "Double", "Float" -> 3L
     "String" -> 4L
     "StringName" -> 21L
     else -> if (isObjectElement(type)) 24L else 0L
@@ -894,8 +894,8 @@ fun elementBuiltinNumber(type: String): Long = when (type) {
 /** The same number as the cinterop enum constant, which is what the generated Kotlin should read as. */
 fun elementBuiltinConstant(type: String): String = when (type) {
     "Boolean" -> "GDEXTENSION_VARIANT_TYPE_BOOL"
-    "Long" -> "GDEXTENSION_VARIANT_TYPE_INT"
-    "Double" -> "GDEXTENSION_VARIANT_TYPE_FLOAT"
+    "Long", "Int", "Short", "Byte" -> "GDEXTENSION_VARIANT_TYPE_INT"
+    "Double", "Float" -> "GDEXTENSION_VARIANT_TYPE_FLOAT"
     "String" -> "GDEXTENSION_VARIANT_TYPE_STRING"
     "StringName" -> "GDEXTENSION_VARIANT_TYPE_STRING_NAME"
     else -> "GDEXTENSION_VARIANT_TYPE_OBJECT"
@@ -950,7 +950,7 @@ fun exportShape(type: String): ExportShape? = when {
         "", "", "")
     type.startsWith("List<") || type.startsWith("Map<") -> {
         val element = containerElementType(type)
-        if (element !in scalarExportTypes && element != "StringName" && !isObjectElement(element)) null
+        if (element !in scalarExportTypes && element != "StringName" && !narrowScalar(element) && !isObjectElement(element)) null
         else ExportShape(
             "PROPERTY_HINT_TYPE_STRING",
             (if (type.startsWith("Map<")) "4:;" else "") + containerPrefix(element),
@@ -5728,10 +5728,17 @@ fun elementValueClass(type: String): String = if (isObjectElement(type)) "Object
     else -> "StringValue"
 }
 
+/** One scalar element as a [PropValue] constructor call; the narrow numerics widen to the engine's INT/FLOAT. */
+fun elementValueExpression(type: String, value: String): String = when {
+    narrowInteger(type) -> "IntValue($value.toLong())"
+    type == "Float" -> "FloatValue($value.toDouble())"
+    else -> "${elementValueClass(type)}($value)"
+}
+
 /** `ArrayValue`'s element accessor name. */
 fun arrayAccessor(type: String): String = when (type) {
-    "Long" -> "longs()"
-    "Double" -> "doubles()"
+    "Long", "Int", "Short", "Byte" -> "longs()"
+    "Double", "Float" -> "doubles()"
     "Boolean" -> "booleans()"
     "String" -> "texts()"
     "StringName" -> "stringNames()"
@@ -5740,8 +5747,8 @@ fun arrayAccessor(type: String): String = when (type) {
 
 /** `DictionaryValue`'s value accessor name. */
 fun dictionaryAccessor(type: String): String = when (type) {
-    "Long" -> "longMap()"
-    "Double" -> "doubleMap()"
+    "Long", "Int", "Short", "Byte" -> "longMap()"
+    "Double", "Float" -> "doubleMap()"
     "Boolean" -> "booleanMap()"
     "String" -> "textMap()"
     "StringName" -> "stringNameMap()"
@@ -5769,12 +5776,12 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
         isObjectExport(property.type) -> "ObjectValue($field?.instanceId ?: 0L)"
         property.type.startsWith("List<") -> {
             val reader = if (property.elementNullable) "ObjectValue(it?.instanceId ?: 0L)"
-                else if (isObjectElement(element)) "ObjectValue(it.instanceId)" else "${elementValueClass(element)}(it)"
+                else if (isObjectElement(element)) "ObjectValue(it.instanceId)" else elementValueExpression(element, "it")
             "ArrayValue($field.map { $reader }, ${elementBuiltinConstant(element)}.toLong(), \"${if (isObjectElement(element)) element else ""}\")"
         }
         else -> {
             val reader = if (property.elementNullable) "ObjectValue(it.value?.instanceId ?: 0L)"
-                else if (isObjectElement(element)) "ObjectValue(it.value.instanceId)" else "${elementValueClass(element)}(it.value)"
+                else if (isObjectElement(element)) "ObjectValue(it.value.instanceId)" else elementValueExpression(element, "it.value")
             "DictionaryValue($field.mapValues { $reader }, ${elementBuiltinConstant(element)}.toLong(), \"${if (isObjectElement(element)) element else ""}\")"
         }
     }
@@ -5874,6 +5881,12 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
                 "    val ids = (value as? ArrayValue)?.objects() ?: return false",
                 "    $field = ${owningList(element, "ids.map { ${referenceConstructor(element, "it")} }")}",
                 "    return true",
+            ) else if (narrowScalar(element)) listOf(
+                // Matrix 2.6 — every element is checked against the declared width before the field changes.
+                "    val items = (value as? ArrayValue)?.${arrayAccessor(element)} ?: return false",
+                *narrowCheck(element, "items"),
+                "    $field = items.map { it.to$element() }",
+                "    return true",
             ) else listOf(
                 "    val items = (value as? ArrayValue)?.${arrayAccessor(element)} ?: return false",
                 "    $field = items",
@@ -5884,6 +5897,12 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
             "    $field = ${owningList(element, "values.mapValues { ${referenceConstructor(element, "it.value")} }", map = true)}",
             "    return true",
         )
+        narrowScalar(element) -> listOf(
+            "    val values = (value as? DictionaryValue)?.${dictionaryAccessor(element)} ?: return false",
+            *narrowCheck(element, "values.values"),
+            "    $field = values.mapValues { it.value.to$element() }",
+            "    return true",
+        )
         else -> listOf(
             "    val values = (value as? DictionaryValue)?.${dictionaryAccessor(element)} ?: return false",
             "    $field = values",
@@ -5891,6 +5910,12 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
         )
     }
 }
+
+/** The range guard a narrow integer container write needs (none for `Float`, which narrows). */
+fun narrowCheck(element: String, values: String): Array<String> =
+    if (narrowInteger(element)) arrayOf(
+        "    if ($values.any { it < $element.MIN_VALUE.toLong() || it > $element.MAX_VALUE.toLong() }) return false",
+    ) else emptyArray()
 
 /**
  * The engine channel's container build, so that it produces an **owning** container exactly where the script channel
