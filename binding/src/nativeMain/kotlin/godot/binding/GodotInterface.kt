@@ -108,6 +108,9 @@ internal object Gd {
         get() = proc("get_variant_to_type_constructor")
     val variantGetPtrDestructor: GDExtensionInterfaceVariantGetPtrDestructor?
         get() = proc("variant_get_ptr_destructor")
+    /** Matrix 5.7 — `_err_print_error(…, ERR_HANDLER_SCRIPT)`: a script error with a source file and line. */
+    val printScriptError: GDExtensionInterfacePrintScriptError?
+        get() = proc("print_script_error")
     /** Matrix 1.13 — a builtin type's pointer constructor (`Signal(Object, StringName)` is constructor 2). */
     val variantGetPtrConstructor: GDExtensionInterfaceVariantGetPtrConstructor?
         get() = proc("variant_get_ptr_constructor")

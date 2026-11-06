@@ -1769,7 +1769,7 @@ private fun siGetMethodArgumentCount(
  * [site] is the qualified member name, so the report line and the [KotlinScriptType.noteBoundary] histogram
  * both point at one declaration.
  */
-internal inline fun <R> userBoundary(site: String, onFailure: R, block: () -> R): R =
+internal inline fun <R> userBoundary(site: String, onFailure: R, sourcePath: String = "", line: Int = 0, block: () -> R): R =
     try {
         block()
     } catch (failure: Throwable) {
@@ -1783,8 +1783,20 @@ internal inline fun <R> userBoundary(site: String, onFailure: R, block: () -> R)
         // name two different failures for one throw.
         KotlinLanguage.noteScriptError("Kotlin script $site failed: $reason")
         report("Kotlin script $site failed: $reason")
+        // Matrix 5.7 — also a real engine *script error* naming the `.kt` declaration, as C# reports an unhandled
+        // exception: the editor's Debugger → Errors page lists it as a Kotlin error with its Kotlin stack (the frame
+        // is still on [ScriptDebugStack] here), and a double-click there opens the source line.
+        if (sourcePath.isNotEmpty()) reportScriptError("Kotlin script $site failed: $reason", site.substringAfterLast('.'), sourcePath, line)
         onFailure
     }
+
+/** `print_script_error` with C strings this call owns; a missing interface entry is not a reason to fail the caller. */
+internal fun reportScriptError(description: String, function: String, file: String, line: Int) {
+    val print = Gd.printScriptError ?: return
+    kotlinx.cinterop.memScoped {
+        print.invoke(description.cstr.ptr, function.cstr.ptr, file.cstr.ptr, line, 1u.toUByte())
+    }
+}
 
 private fun siCall(
     data: GDExtensionScriptInstanceDataPtr?,
@@ -1832,7 +1844,7 @@ private fun siCall(
             val completed = try {
                 // P5-25 — Godot's debugger may stop here (a breakpoint on the declaration line, or a step).
                 ScriptBreaks.enter(answer.method)
-                userBoundary("${instance.scriptClass.name}.${answer.method.name}", false) {
+                userBoundary("${instance.scriptClass.name}.${answer.method.name}", false, answer.method.sourcePath, answer.method.line) {
                     answer.method.invoke(instance.state, frame)
                     true
                 }

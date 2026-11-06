@@ -25,4 +25,11 @@ class BreakStore : GodotScript() {
     }
 
     fun kotlin_state(): String = "script=BreakStore label=$label hits=$hits"
+
+    // Matrix 5.7 — a body that throws: the editor's Debugger → Errors page must list it as a Kotlin error at this
+    // declaration (after every method above, so their breakpoint lines stay where the drivers read them).
+    fun kotlin_fail(note: String): String {
+        hits += 100
+        error("panel-fail:$note")
+    }
 }

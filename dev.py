@@ -502,8 +502,10 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         "phase1l": [r"Error loading resource: 'res://scripts/stray_unknown\.kt'", r"Failed loading resource: res://scripts/stray_unknown\.kt"],
         "creation_smoke": [r"Cannot get class 'NoSuchKotlinClass'",
                            r"Invalid type in function 'kotlin_take_(node|any) \(via call\)"],
-        "ownership_smoke": [r"Error calling deferred method: 'Node2D\(player\.kt\)::kotlin_use_captured': Method not found"],
-        "fault_probe": [r"Invalid call\. Nonexistent function 'kotlin_(state|ping) \(via call\)' in base 'Node2D \(fault_probe\.kt\)'"],
+        # Matrix 5.7 — a Kotlin script method that throws is also reported as an engine script error naming the
+        # `.kt` declaration (`print_script_error`, not debug-gated): one more line per deliberate throw in these five.
+        "ownership_smoke": [r"Kotlin script \w+\.\w+ failed: ", r"Error calling deferred method: 'Node2D\(player\.kt\)::kotlin_use_captured': Method not found"],
+        "fault_probe": [r"Kotlin script \w+\.\w+ failed: ", r"Invalid call\. Nonexistent function 'kotlin_(state|ping) \(via call\)' in base 'Node2D \(fault_probe\.kt\)'"],
         "refcount_probe": [r"Invalid type in function 'kotlin_(take_node|count) \(via call\)"],
         # A-h hands nine arguments the container boundary refuses. Each one is the engine reporting a refusal we
         # asked for; the wording for an ARRAY/DICTIONARY-vs-ARRAY miss is gdscript_vm.cpp:138-143's own.
@@ -548,7 +550,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # w5 asks a Kotlin method to throw after it has written an exported field: the boundary catches it, answers
         # INVALID_METHOD, and the engine reports the deferred call it could not complete. The lease the write took has
         # to survive that unwind, which is what the case measures.
-        "export_probe": [r"Error calling deferred method: 'Node2D\(export_holder\.kt\)::kotlin_write_then_fail': Method not found"],
+        "export_probe": [r"Kotlin script \w+\.\w+ failed: ", r"Error calling deferred method: 'Node2D\(export_holder\.kt\)::kotlin_write_then_fail': Method not found"],
         # J asks for a hash this engine has no bind for, and the engine itself prints the miss before our reader turns
         # it into "Missing Godot method". M4 asks for the same stale triple with nothing else in the call, so the
         # miss prints twice — once per lookup. Nothing else may error: the first run of this case also carried 24
@@ -589,8 +591,8 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # `RELEASE_ERROR_LINES`, so a third failure cannot ride along in either.
         # Matrix 6.11 — case E's bound handler throws on purpose, once per emission (two emissions); the engine's
         # emit loop prints it with an ERR_PRINT that is not debug-gated and carries on to the next connection.
-        "bind_probe": [r"Error calling from signal 'pinged' to callable: 'Object\(bind_store\.kt\)::kotlin_bound_throw': Method not found\."],
-        "debugger_probe": [r"debugger_probe: deliberate engine error inside a Kotlin frame",
+        "bind_probe": [r"Kotlin script \w+\.\w+ failed: ", r"Error calling from signal 'pinged' to callable: 'Object\(bind_store\.kt\)::kotlin_bound_throw': Method not found\."],
+        "debugger_probe": [r"Kotlin script \w+\.\w+ failed: ", r"debugger_probe: deliberate engine error inside a Kotlin frame",
                            r"Invalid call\. Nonexistent function 'debug_throw \(via call\)' in base 'Node \(debug_store\.kt\)'"],
     }
     # Both scans below go through `engine_diagnostic_lines`, so a diagnostic the merged stdout/stderr pipe glued to
@@ -786,8 +788,9 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # `GDScriptFunction::_get_call_error` (modules/gdscript/gdscript_vm.cpp:121-176, `#ifdef DEBUG_ENABLED`), so
         # case F's `SCRIPT ERROR:` line is not compiled into it and `RELEASE_ERROR_LINES` carries the measured one.
         # When `error_lines` was passed the generic branch above already made exactly this compare.
-        if error_lines is None and reported != 2:
-            raise RuntimeError(f"{name}: {reported} engine error lines, expected the two cases E and F ask for")
+        # Matrix 5.7 — case F's throw also prints the Kotlin script error itself (`print_script_error`), so three.
+        if error_lines is None and reported != 3:
+            raise RuntimeError(f"{name}: {reported} engine error lines, expected the three cases E and F ask for")
         # Which half of the line-number proof this run could make. The two cells must disagree: an export packs no
         # `.kt` (B6b's subject) and the source project has one, so `packed == source_text` means one half is being
         # reported as the other and everything below about "the product" or "the editor" is describing the wrong run.
@@ -4120,7 +4123,17 @@ def verify_editor_debug_panel():
         missing = [n for n in needed if n not in output]
         if missing or re.search(r"EDITOR_PLACEHOLDER_FAIL|BREAK_PANEL_FAIL|Leaked instance", output):
             raise RuntimeError(f"editor-debug-panel: missing {missing[:2]}; see logs/development/editor-debug-panel.log")
-        for shot in ("editor-debug-panel-stop1.png", "editor-debug-panel-caller.png"):
+        # Matrix 5.7 — the Errors page's double-click must reach the language's external-editor hook at the throwing
+        # method's declaration line in break_store.kt.
+        fail_line = next(i + 1 for i, line in enumerate((SCRIPT_COPIES / "break_store.kt").read_text().splitlines())
+                         if "fun kotlin_fail(" in line)
+        activated = output.split("DEBUG_PANEL_ERROR_ACTIVATED", 1)
+        # The stops above already opened break_store.kt at their own lines, so the double-click's is the *last* open.
+        opens = re.findall(r"open_in_external_editor file=\S*break_store\.kt line=(\d+)", activated[0] if len(activated) > 1 else "")
+        if not opens or int(opens[-1]) != fail_line:
+            raise RuntimeError(f"editor-debug-panel: the Errors page's double-click did not open break_store.kt:{fail_line} "
+                               f"(opens were {opens}); see logs/development/editor-debug-panel.log")
+        for shot in ("editor-debug-panel-stop1.png", "editor-debug-panel-caller.png", "editor-debug-panel-errors.png"):
             path = LOGS / shot
             if not path.exists() or path.stat().st_size < 20000:
                 raise RuntimeError(f"editor-debug-panel: no screenshot {shot}")
@@ -4370,7 +4383,7 @@ RELEASE_ERROR_LINES = {
     # deferred method that raises, and `CallQueue::_call_function` reports the refusal with an `ERR_PRINT` that is
     # not inside any `#ifdef DEBUG_ENABLED` (core/object/message_queue.cpp:206, :218-220), so this variant prints it
     # exactly as the debug one does. Its text is pinned by `expected_errors` above; this row is only the count.
-    "export_probe": 1,
+    "export_probe": 2,
     # P2-1: case E's refusal text is `_get_call_error`, debug-only, so the release template prints nothing here.
     "math_probe": 0,
     "game_probe": 0,
@@ -4380,7 +4393,7 @@ RELEASE_ERROR_LINES = {
     "thread_signal_probe": 0,
     "lifecycle_probe": 0,
     "container_export_probe": 0,
-    "bind_probe": 2,
+    "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
     # Measured from logs/development/macos-release-product-debugger_probe.log, and the one line is case E's
@@ -4391,8 +4404,10 @@ RELEASE_ERROR_LINES = {
     # under case E's error prints here exactly as it does in debug, since neither `ScriptServer::capture_script_
     # backtraces` (core/object/script_language.cpp:565-582) nor `Logger::log_error`'s `format(3)` loop
     # (core/io/logger.cpp:72-76) is debug-gated. The refusal proof in this variant is the driver's own case-F
-    # marker, which `validate_scene_output` requires and re-derives from the host source.
-    "debugger_probe": 1,
+    # marker, which `validate_scene_output` requires and re-derives from the host source. Matrix 5.7 adds the second
+    # line: case F's throw is also reported as `SCRIPT ERROR: Kotlin script DebugStore.debug_throw failed: …` through
+    # `print_script_error`, which is not debug-gated.
+    "debugger_probe": 2,
 }
 
 

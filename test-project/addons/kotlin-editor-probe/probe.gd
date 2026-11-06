@@ -1675,7 +1675,73 @@ func _debug_panel_phase() -> void:
 	await _until(func(): return not plugin.session.is_active(), 1200)
 	_check(not plugin.session.is_active(), "the played scene did not finish after Continue")
 	_check(plugin.breaks == 2, "the scene stopped %d times, not twice" % plugin.breaks)
+	await _debug_panel_errors(debugger)
 	_debug_panel_done(plugin)
+
+# Matrix 5.7 — the Errors page: the played scene's Kotlin throw must be listed as a Kotlin error at the `.kt`
+# declaration with a Kotlin stack, and a double-click on it must send the editor to that line (here: the external
+# editor, which a Kotlin script asks for).
+func _debug_panel_errors(debugger: Node) -> void:
+	var fail_line := _panel_line("fun kotlin_fail(")
+	var find_error := func() -> TreeItem:
+		for tree in debugger.find_children("*", "Tree", true, false):
+			if tree.get_columns() != 2 or tree.get_root() == null:
+				continue
+			for item in _tree_items(tree.get_root(), []):
+				if item.get_text(1).contains("Kotlin script BreakStore.kotlin_fail failed: panel-fail:errors-page"):
+					return item
+		return null
+	await _until(func(): return find_error.call() != null, 600)
+	var error: TreeItem = find_error.call()
+	_check(error != null, "the Errors page lists no Kotlin error for kotlin_fail")
+	if error == null:
+		return
+	var rows := []
+	var child := error.get_first_child()
+	while child != null:
+		rows.append([child.get_text(0), child.get_text(1)])
+		child = child.get_next()
+	print("DEBUG_PANEL error row: ", error.get_text(1), " children: ", rows)
+	var source_rows := rows.filter(func(r): return r[0] == "<Kotlin Source>")
+	_check(not source_rows.is_empty() and source_rows[0][1] == "break_store.kt:%d @ kotlin_fail()" % fail_line,
+		"the error's source row is %s, expected <Kotlin Source> break_store.kt:%d @ kotlin_fail()" % [str(source_rows), fail_line])
+	# Called from GDScript, the stack row is GDScript's: `RemoteDebugger::_err_handler` takes the first registered
+	# language that has frames (core/debugger/remote_debugger.cpp:118-125), and GDScript registers first.
+	_check(rows.any(func(r): return r[0] == "<Stack Trace>" and r[1].begins_with("break_panel_probe.gd:")),
+		"the mixed-stack error's stack row is not the GDScript caller: %s" % str(rows))
+	# Reached from the message queue there is no GDScript frame, so the stack is the Kotlin one.
+	var find_deferred := func() -> TreeItem:
+		for tree in debugger.find_children("*", "Tree", true, false):
+			if tree.get_columns() != 2 or tree.get_root() == null:
+				continue
+			for item in _tree_items(tree.get_root(), []):
+				if item.get_text(1).contains("Kotlin script BreakStore.kotlin_fail failed: panel-fail:deferred"):
+					return item
+		return null
+	await _until(func(): return find_deferred.call() != null, 300)
+	var deferred: TreeItem = find_deferred.call()
+	var deferred_rows := []
+	if deferred != null:
+		var d := deferred.get_first_child()
+		while d != null:
+			deferred_rows.append([d.get_text(0), d.get_text(1)])
+			d = d.get_next()
+	print("DEBUG_PANEL deferred error children: ", deferred_rows)
+	_check(deferred_rows.any(func(r): return r[0] == "<Stack Trace>" and r[1] == "break_store.kt:%d @ kotlin_fail()" % fail_line),
+		"the Kotlin-only error carries no Kotlin stack frame: %s" % str(deferred_rows))
+	# Bring the Errors page to the front by its tab, then double-click the error row.
+	var tree := error.get_tree()
+	for bar in debugger.find_children("*", "TabBar", true, false):
+		for i in bar.tab_count:
+			if bar.get_tab_title(i).begins_with("Errors"):
+				var rect: Rect2 = bar.get_tab_rect(i)
+				await _press_at(bar.get_viewport(), bar.get_global_rect().position + rect.get_center())
+	await _until(func(): return tree.is_visible_in_tree(), 120)
+	_check(tree.is_visible_in_tree(), "clicking the Errors tab did not show the error list")
+	_shot_window(get_tree().root, "editor-debug-panel-errors.png")
+	await _click_tree_item(tree, error, true)
+	await _frames(20)
+	print("DEBUG_PANEL_ERROR_ACTIVATED line=", fail_line)
 
 func _debug_panel_done(plugin: EditorDebuggerPlugin) -> void:
 	if get_editor_interface().is_playing_scene():

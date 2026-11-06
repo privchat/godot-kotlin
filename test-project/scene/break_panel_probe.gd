@@ -35,7 +35,18 @@ func _ready() -> void:
 	if answer != "outer:panel:4:true":
 		failures += 1
 		print("BREAK_PANEL_FAIL the calls answered %s" % answer)
+	# Matrix 5.7 — a Kotlin body that throws (through `callv`, which reports the failure instead of aborting this
+	# function as a direct GDScript call would). The editor's Errors page must show it.
+	var failed = store.callv("kotlin_fail", ["errors-page"])
+	print("BREAK_PANEL_THROWN_CALL ", failed)
 	store.free()
+	# The same throw reached from the engine's message queue, with no GDScript frame on the stack: the error's stack
+	# is then the Kotlin one (the engine takes the first language that has frames, and GDScript comes first).
+	var deferred_store = load(STORE).new()
+	deferred_store.call_deferred("kotlin_fail", "deferred")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	deferred_store.free()
 	print("BREAK_PANEL_RESULT failures=", failures)
 	# The remote debugger sends prints in its per-frame flush; quitting at once would drop the last ones.
 	for i in 30:
