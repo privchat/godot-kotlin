@@ -3086,8 +3086,20 @@ fun readDebugField(c: Cursor): DebugField? {
         c.pos = after
         if (!alone) return null
     }
-    if (type.removeSuffix("?") !in debugFieldConversions) return null
+    if (type.removeSuffix("?") !in debugFieldConversions && debugExportShape(type) == null) return null
     return DebugField(name, type, keyword.line)
+}
+
+/**
+ * Matrix 5.5 (P5-67) — a debug field of any type an `@Export` could be (an object, a container, a math struct, a
+ * StringName, a script enum): read by the very expression the export channel uses, so the debugger and the Inspector
+ * cannot disagree on a value. Answers the export type to read with (an object's `?` dropped, as exports do), or null.
+ */
+fun debugExportShape(declared: String): String? {
+    val raw = declared.removeSuffix("?")
+    if (declared.endsWith("?") && !isObjectExport(raw)) return null
+    if (raw in debugFieldConversions) return null
+    return raw.takeIf { (engineTypes[it] != null || isObjectExport(it) || isScriptEnum(it)) && exportShape(it) != null }
 }
 
 tasks.register("generateScriptTables") {
@@ -6221,12 +6233,20 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
     for (field in script.debugFields) {
         val accessor = field.name.replaceFirstChar { it.uppercase() }
         val read = "(state as $holder).user." + (field.accessor?.let { "$it()" } ?: field.name)
-        val conversion = debugFieldConversions.getValue(field.type.removeSuffix("?"))
         blank()
         line("/** Debugger member `${field.name}` (matrix 5.5) — a plain field, read only, never written. */")
         line("private fun ${instance}Field${accessor}Read(state: ScriptObject): PropValue? =")
-        if (field.type.endsWith("?")) line("    $read?.let { ${conversion.format("it")} }")
-        else line("    ${conversion.format(read)}")
+        val exportType = debugExportShape(field.type)
+        if (exportType != null) {
+            // P5-67 — the export channel's own read expression for this type.
+            val engine = if (isObjectExport(exportType)) boundaryType(exportType)
+                else types[exportType] ?: engineTypes[exportType] ?: wrappedEngineTypes[exportType] ?: scriptEnumType(exportType)
+            line("    ${exportReadExpression(ParsedProperty(field.name, exportType, "", null, false), requireNotNull(engine) { "no engine type for $exportType" }, read)}")
+        } else {
+            val conversion = debugFieldConversions.getValue(field.type.removeSuffix("?"))
+            if (field.type.endsWith("?")) line("    $read?.let { ${conversion.format("it")} }")
+            else line("    ${conversion.format(read)}")
+        }
     }
 
     blank()

@@ -67,12 +67,20 @@ class DebugStore : GodotScript() {
     val lazyTotal by lazy { 11L }
     var derived = listOf(1L).size
 
+    // P5-67 — fields of exportable non-scalar types: an object, a container and a math struct, read by the export
+    // channel's own expressions.
+    var buddy: godot.scripting.RefCounted? = null
+    var path: List<Long> = listOf()
+    var spot: godot.scripting.Vector2 = godot.scripting.Vector2(0.0, 0.0)
+
     /** Changes the plain fields, so the debugger has to read live state rather than the initializers. */
     fun debug_bump(): Long {
         hits += 5
         mode = "busy"
         note = "seen"
         small = secret.toInt() + derived
+        path = listOf(2L, 4L)
+        spot = godot.scripting.Vector2(1.5, -2.0)
         return hits
     }
 }
