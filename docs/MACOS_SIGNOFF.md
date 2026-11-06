@@ -21,7 +21,7 @@
 | 1.10 | 容器 API | 完整 | `desktop:array_probe`、`object_list_probe` |  |
 | 1.11 | 容器扩展 | 完整 | `desktop:array_probe`；`base_probe` F（P5-9 包装类/脚本类容器参数） |  |
 | 1.12 | 枚举 | 部分 | `base_probe` H（P5-14 脚本 enum class）；`api_probe` Y/Y2（P5-29 引擎枚举强类型）、Y3（P5-58 面外类枚举强类型，红例 p5-58） | 脚本嵌套枚举/带参枚举不是边界类型；未设 `PROPERTY_USAGE_CLASS_IS_ENUM`，GDScript 不能以 `Loadout.Stance` 静态类型接收 |
-| 1.13 | StringName / Callable / Signal 类型 | 部分 | `callable_probe`、`boundary_probe`；`base_probe` H（P5-27/28 StringName；P5-49 `GodotSignal` 作值）；`editor-tool`＋`verify-editor-gui`（P5-36 `@ExportToolButton`） | `Callable` 作容器元素；任意 `Callable` 作 `@Export`；`GodotSignal` 作导出/容器元素/信号参数 |
+| 1.13 | StringName / Callable / Signal 类型 | 部分 | `callable_probe`（P5-92 N：`Callable?`/`GodotSignal?` 作 `@Export`）、`boundary_probe`；`base_probe` H（P5-27/28 StringName；P5-49 `GodotSignal` 作值）；`editor-tool`＋`verify-editor-gui`（P5-36 `@ExportToolButton`） | `Callable`/`GodotSignal` 作容器元素；`GodotSignal` 作信号参数 |
 | 1.14 | 单例 | 部分 | `desktop:api_probe` X/X2/X3（P5-40、P5-55：16 个单例）、`game_probe` K | 其余单例（NavigationServer3D、XRServer、CameraServer 等）未生成 |
 | 1.15 | 虚方法/override | 部分 | `desktop:lifecycle_probe`（P5-17 生命周期/输入/`_notification`/`_draw`；P5-57 `_get_minimum_size`/`_get_tooltip`/`_has_point` 经引擎调用方）；`base_probe` B | 其余 ClassDB 虚方法（`_get_configuration_warnings`、`_can_drop_data` 等）未逐个实测 |
 | 1.16 | 覆盖率与不支持原因报告 | 完整 | `dev.py verify-coverage`（逐成员拒绝原因） |  |
@@ -31,7 +31,7 @@
 | 2.4 | 脚本继承链 | 完整 | `desktop:chain_probe`（P5-41 `get_base_script()` 答父脚本；P5-64 Q 按脚本分节）、`arity_probe` H；`verify-editor-gui`（P5-63 继承导出 GUI 编辑；P5-64 Inspector 三个脚本分节，截图） |  |
 | 2.5 | 重载 | 部分 | `desktop:arity_probe` A–J | `get_script_method_argument_count` 按名只能答一条（引擎接口形状）；面板如何列同名多条未点 |
 | 2.6 | 默认参数 / vararg | 部分 | `arity_probe`、`base_probe` G/H（P5-30/P5-45/P5-46/P5-47 窄数值与可空、P5-70 `Any?`、P5-86 无符号）、`container_export_probe`（P5-48）；vararg P5-11 | 无符号作容器元素；vararg 的容器/Callable 元素；Inspector/Connections 的默认参数显示未点 |
-| 2.7 | 泛型 | 完整 | `syntax_probe` N（P5-31 `@JvmInline`/自定义注解辅助类）；`verify-generator` | 需编译器插件的注解（`@Serializable`）取决于用户构建是否启用插件 |
+| 2.7 | 泛型 | 完整 | `syntax_probe` N（P5-31 value class/自定义注解辅助类；P5-81 起不用 `@JvmInline`）；`verify-generator` | 需编译器插件的注解（`@Serializable`）取决于用户构建是否启用插件 |
 | 2.8 | 可空性与 null 语义 | 完整 | `base_probe` G（P5-10）、H（P5-32 可空信号参数）；P1-6 可空对象 | C# 对照见“C# 对照环境” |
 | 2.9 | 属性访问器 | 部分 | `desktop:syntax_probe`（P1-7 访问器）、`chain_probe` E | RefCounted 导出的访问器组合；Inspector GUI |
 | 2.10 | 注解支持面 | 完整 | `verify-generator`；`syntax_probe`；`editor-tool` |  |

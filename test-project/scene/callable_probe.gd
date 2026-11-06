@@ -36,6 +36,14 @@ func gd_count(value: int) -> void:
 	gd_fires += 1
 	gd_total += value
 
+var n_sink := 0
+var n_signal_got := -1
+
+signal n_relay(value: int)
+
+func gd_sink(value: int) -> void:
+	n_sink += value
+
 func gd_reenter(value: int) -> void:
 	# Re-enters the binding from *inside* a Kotlin call. This dispatch finishes here, with the caller's frame still
 	# on the stack, which is the exact moment a borrow registry shared across frames would evict the wrong frame.
@@ -237,6 +245,56 @@ func _ready() -> void:
 		"%d invokes across the nested case, expected 4: %s" % [
 			int(_value(after_m, "cb_invoke=") - _value(nested_before, "cb_invoke=")), after_m])
 	_check(_value(after_m, "cb_stale=") == 2.0, "M", "a live borrow was refused as stale: %s" % after_m)
+
+	# N (P5-92, matrix 1.13): `@Export var trigger: Callable?` and `@Export var relay: GodotSignal?`. Published the way
+	# GDScript publishes `@export var x: Callable` / `Signal` (BUILTIN export: the type, no hint, stored); set through
+	# the engine's `set`, the callable outlives that call because the property retained a copy, a reassignment
+	# releases the copy it replaced, a wrong type is refused with the field unchanged, and the empty value is null.
+	var n_before: String = _probe()
+	var props := {}
+	for p in store.get_property_list():
+		if p.name == "trigger" or p.name == "relay":
+			props[p.name] = p
+	_check(props.has("trigger") and props["trigger"].type == TYPE_CALLABLE and props["trigger"].hint == PROPERTY_HINT_NONE
+		and (props["trigger"].usage & PROPERTY_USAGE_STORAGE) != 0 and (props["trigger"].usage & PROPERTY_USAGE_EDITOR) != 0,
+		"N", "trigger is not published as a Callable export: %s" % str(props.get("trigger")))
+	_check(props.has("relay") and props["relay"].type == TYPE_SIGNAL and props["relay"].hint == PROPERTY_HINT_NONE
+		and (props["relay"].usage & PROPERTY_USAGE_STORAGE) != 0,
+		"N", "relay is not published as a Signal export: %s" % str(props.get("relay")))
+	var unset_c = store.get("trigger")
+	var unset_s = store.get("relay")
+	_check(typeof(unset_c) == TYPE_CALLABLE and unset_c.is_null(), "N", "an unset trigger is not Callable(): %s" % str(unset_c))
+	_check(typeof(unset_s) == TYPE_SIGNAL and unset_s.is_null(), "N", "an unset relay is not Signal(): %s" % str(unset_s))
+	var revert_c = callable_script.get_property_default_value("trigger")
+	_check(typeof(revert_c) == TYPE_CALLABLE and revert_c.is_null(), "N", "the trigger default is not Callable(): %s" % str(revert_c))
+	store.set("trigger", gd_count)
+	var n_fires := gd_fires
+	var n_fired: String = store.call("kotlin_fire_export", 5)
+	_check(n_fired == "called=true retained=true valid=true" and gd_fires == n_fires + 1, "N",
+		"the exported callable did not fire after its set ended: %s fires=%d" % [n_fired, gd_fires - n_fires])
+	_check(store.get("trigger") == gd_count, "N", "trigger does not read back as the callable it was set to: %s" % str(store.get("trigger")))
+	var n_one: String = _probe()
+	_check(_value(n_one, "cb_held_live=") == _value(n_before, "cb_held_live=") + 1.0, "N", "the set did not keep one copy: %s" % n_one)
+	store.set("trigger", gd_sink)
+	var n_two: String = _probe()
+	_check(_value(n_two, "cb_held_live=") == _value(n_one, "cb_held_live="), "N", "a reassignment did not release the copy it replaced: %s" % n_two)
+	_check(_value(n_two, "cb_held_drops=") == _value(n_one, "cb_held_drops=") + 1.0, "N", "the replaced copy was not counted released: %s" % n_two)
+	store.call("kotlin_fire_export", 7)
+	_check(n_sink == 7, "N", "the reassigned callable did not fire: sink=%d" % n_sink)
+	store.set("trigger", 5)
+	_check(store.get("trigger") == gd_sink, "N", "an INT set replaced the callable: %s" % str(store.get("trigger")))
+	store.set("trigger", Callable())
+	var n_cleared: String = store.call("kotlin_export_state")
+	_check(n_cleared.begins_with("trigger=false"), "N", "Callable() did not clear the export: %s" % n_cleared)
+	_check(_value(_probe(), "cb_held_live=") == _value(n_before, "cb_held_live="), "N", "clearing did not release the copy: %s" % _probe())
+	n_relay.connect(func(v): n_signal_got = v)
+	store.set("relay", Signal(self, "n_relay"))
+	var n_emitted: String = store.call("kotlin_emit_relay", 9)
+	_check(n_emitted == "emitted n_relay" and n_signal_got == 9, "N", "the exported signal did not emit: %s got=%d" % [n_emitted, n_signal_got])
+	_check(store.get("relay") == Signal(self, "n_relay"), "N", "relay does not read back as the signal it was set to: %s" % str(store.get("relay")))
+	store.set("relay", Signal())
+	_check(store.call("kotlin_export_state").ends_with("relay=null"), "N", "Signal() did not clear the export: %s" % store.call("kotlin_export_state"))
+	print("CALLABLE_EXPORT=", n_fired, " ", n_emitted, " ", n_cleared)
 
 	# L: every local reference goes, then the nodes, then the ledger closes. GDScript holding a Callable keeps the
 	# engine's own reference on it, so `conn_engine_freed` only balances once these variables are gone.

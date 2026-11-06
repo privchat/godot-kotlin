@@ -138,6 +138,55 @@ internal class MethodCallableValue(val objectId: Long, val method: String) : Pro
     }
 }
 
+/**
+ * Matrix 1.13 (P5-92) — an exported `Callable?`, published as CALLABLE exactly as GDScript publishes
+ * `@export var c: Callable` (BUILTIN export: type 25, no hint).
+ *
+ * Two directions in one value. Read side: [held] is the field's callable, written back as the Variant it came from;
+ * `null` (or a callable that is gone) is written as the empty `Callable()`, which is what an unset GDScript export
+ * reads as. Write side: [source] is the incoming Variant, alive only for the `siSet` that read it — the generated
+ * write copies it into a slot owned by the instance (`CallableBridge.holdVariant`) before `siSet` returns, so the
+ * pointer is never kept. An empty `Callable()` or NIL arrives as `source == null`, i.e. `null`.
+ */
+internal class CallableValue(val held: godot.scripting.Callable?, val source: GDExtensionConstVariantPtr? = null) :
+    PropValue(GDEXTENSION_VARIANT_TYPE_CALLABLE) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean {
+        if (slot == null) return false
+        if (held != null && CallableBridge.writeVariant(slot, held)) return true
+        return variantWriteEmpty(slot, GDEXTENSION_VARIANT_TYPE_CALLABLE)
+    }
+}
+
+/**
+ * Matrix 1.13 (P5-92) — an exported `GodotSignal?`, published as SIGNAL (`@export var s: Signal`, type 26). A
+ * Signal names an object and a name and has no lifetime, so both directions are plain values; `null` is the empty
+ * `Signal()` and an empty Signal arrives as `null`.
+ */
+internal class SignalValue(val value: godot.scripting.GodotSignal?) : PropValue(GDEXTENSION_VARIANT_TYPE_SIGNAL) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean {
+        if (slot == null) return false
+        if (value != null && !value.isNull && SignalBridge.write(slot, value)) return true
+        return variantWriteEmpty(slot, GDEXTENSION_VARIANT_TYPE_SIGNAL)
+    }
+}
+
+/** The default-constructed Variant of [type] (`Callable()`, `Signal()`), through the engine's zero-argument constructor. */
+internal fun variantWriteEmpty(slot: GDExtensionVariantPtr?, type: GDExtensionVariantType): Boolean {
+    if (slot == null) return false
+    val construct = Gd.variantConstruct ?: return false
+    return memScoped {
+        val callError = alloc<GDExtensionCallError>()
+        construct.invoke(type, slot, null, 0, callError.ptr)
+        callError.error == GDEXTENSION_CALL_OK
+    }
+}
+
+/** `Variant::booleanize`, which for a CALLABLE/SIGNAL is `!is_null()` (variant.cpp `is_zero`). */
+internal fun variantTruthy(slot: GDExtensionConstVariantPtr?): Boolean {
+    if (slot == null) return false
+    return (Gd.variantBooleanize?.invoke(slot)?.toInt() ?: 0) != 0
+}
+
 /** P5-27 — an exported `StringName`: written as a real STRING_NAME Variant. */
 internal class StringNameValue(val value: godot.scripting.StringName) : PropValue(GDEXTENSION_VARIANT_TYPE_STRING_NAME) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean = variantWriteStringName(slot, value.text)
@@ -674,6 +723,19 @@ internal fun readPropValue(slot: GDExtensionConstVariantPtr?, want: GDExtensionV
         (actual == GDEXTENSION_VARIANT_TYPE_STRING || actual == GDEXTENSION_VARIANT_TYPE_STRING_NAME)
     ) {
         return variantText(slot)?.let { StringNameValue(godot.scripting.StringName(it)) }
+    }
+    // P5-92 — an exported Callable/Signal takes its own type or NIL (GDScript's `c = null` on a Callable export is a
+    // type error there; here NIL is accepted as the empty value, which is what the field's `null` means).
+    if (want == GDEXTENSION_VARIANT_TYPE_CALLABLE &&
+        (actual == GDEXTENSION_VARIANT_TYPE_CALLABLE || actual == GDEXTENSION_VARIANT_TYPE_NIL)
+    ) {
+        return CallableValue(null, if (actual == GDEXTENSION_VARIANT_TYPE_CALLABLE && variantTruthy(slot)) slot else null)
+    }
+    if (want == GDEXTENSION_VARIANT_TYPE_SIGNAL &&
+        (actual == GDEXTENSION_VARIANT_TYPE_SIGNAL || actual == GDEXTENSION_VARIANT_TYPE_NIL)
+    ) {
+        if (actual == GDEXTENSION_VARIANT_TYPE_NIL || !variantTruthy(slot)) return SignalValue(null)
+        return SignalBridge.read(slot)?.let { SignalValue(it) }
     }
     if (actual != want) return null
     MathKind.of(want)?.let { kind -> return readMathPropValue(slot, kind) }

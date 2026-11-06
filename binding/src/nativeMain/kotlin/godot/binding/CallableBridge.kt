@@ -380,6 +380,41 @@ internal object CallableBridge {
         return heldId
     }
 
+    /**
+     * P5-92 — writes [value] into an uninitialised Variant slot as the CALLABLE it stands for: a handout as the
+     * Callable this binding built, a retained or borrowed one as a copy of the Variant it holds. False when it is gone.
+     */
+    fun writeVariant(dest: GDExtensionVariantPtr, value: godot.scripting.Callable): Boolean {
+        if (value.isHandout) {
+            val slot = handoutSource(value.handoutId) ?: return false
+            val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_CALLABLE) ?: return false
+            toVariant.invoke(dest, slot)
+            return true
+        }
+        val source = incomingSource(value.incomingId) ?: return false
+        val copy = Gd.variantNewCopy ?: return false
+        copy.invoke(dest, source)
+        return true
+    }
+
+    /**
+     * P5-92 — what an exported `Callable?` property's write does with an incoming value: copy it into a slot owned by
+     * [ownerId], then release the retained copy the property held before ([previous]). The property owns the
+     * retained copy in its field — whether the engine's `set` or the script put it there — exactly as a GDScript
+     * variable owns its Callable; a handout is not released (it belongs to the closure it fires). Answers the new
+     * value, or null for an empty one; a refusal is `Result.failure`, which leaves the field untouched.
+     */
+    fun exportAssign(source: GDExtensionConstVariantPtr?, ownerId: Long, previous: godot.scripting.Callable?): Result<godot.scripting.Callable?> {
+        var next: godot.scripting.Callable? = null
+        if (source != null) {
+            val id = holdVariant(source, ownerId)
+            if (id < 0) return Result.failure(IllegalStateException("Callable export could not be kept for instance $ownerId"))
+            next = godot.scripting.Callable.ofRetained(id)
+        }
+        if (previous != null && previous.isRetained) previous.release()
+        return Result.success(next)
+    }
+
     /** Gives back one retained copy. False when the id is unknown or already released. */
     fun releaseHeld(id: Long): Boolean {
         val entry = withBindingLock { detachIncoming(id) } ?: return false

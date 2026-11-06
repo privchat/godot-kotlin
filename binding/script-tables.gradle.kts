@@ -288,16 +288,18 @@ val engineTypes = mapOf(
     // The callable boundary, and the only type whose *wrapper* has three lifetimes rather than two: an argument is
     // a borrow of the caller's Variant that `siCall` expires at the end of the call, `retainFor` copies one into a
     // slot owned by the script instance, and `Godot.makeCallable` hands GDScript a callable built here. Both
-    // directions cross as a CALLABLE Variant and neither is Inspector-visible, so `propValueClass` is null. See
-    // `godot.scripting.Callable`.
-    "Callable" to EngineType("GDEXTENSION_VARIANT_TYPE_CALLABLE", null, "callableArg", "returnCallable", false),
+    // directions cross as a CALLABLE Variant, so `propValueClass` is null. See `godot.scripting.Callable`.
+    // P5-92 — exportable as `Callable?` = null, the way GDScript's `@export var c: Callable` is (BUILTIN export,
+    // gdscript_parser.cpp:4810-4814: type CALLABLE, no hint); the property owns a retained copy of what is set.
+    "Callable" to EngineType("GDEXTENSION_VARIANT_TYPE_CALLABLE", null, "callableArg", "returnCallable", true),
     // Matrix 2.14 (P5-70) — `Any?`, C#'s `Variant`: any Variant this boundary can carry, read as its Kotlin value
     // (the signal-argument mapping) and written back the same way; published as Variant (NIL). Not exportable.
     "Any" to EngineType("GDEXTENSION_VARIANT_TYPE_NIL", null, "variantArg", "returnVariant", false),
     // Matrix 1.13 — Godot's `Signal` value (object + name); `@Signal` keeps the declaration spelling, so the value
-    // type is `GodotSignal`. A plain value with no lifetime, so no borrow rule; not exportable (GDScript refuses a
-    // Signal export as well).
-    "GodotSignal" to EngineType("GDEXTENSION_VARIANT_TYPE_SIGNAL", null, "signalArg", "returnSignal", false),
+    // type is `GodotSignal`. A plain value with no lifetime, so no borrow rule. P5-92 — exportable as
+    // `GodotSignal?` = null: GDScript accepts `@export var s: Signal` as a BUILTIN export (type SIGNAL, no hint),
+    // which corrects the earlier note here that it refuses one.
+    "GodotSignal" to EngineType("GDEXTENSION_VARIANT_TYPE_SIGNAL", null, "signalArg", "returnSignal", true),
     // The container boundary. A parameter is a **snapshot** walked out of the caller's Variant
     // (`variant_get_indexed`/`variant_get_keyed` — the array itself is never retained, so a later mutation by
     // GDScript is invisible); a return value is built here and handed over by `variant_duplicate`. The element
@@ -845,8 +847,9 @@ fun readerCall(engine: EngineType, index: String): String =
  *  * a `Resource`-typed export gets `PROPERTY_HINT_RESOURCE_TYPE` (17) with the class as `hint_string`, a `Node`
  *    gets `PROPERTY_HINT_NODE_TYPE` (34), and any *other* class is an error —
  *    [modules/gdscript/gdscript_parser.cpp:4796-4835](file:///Users/brian/projects/MMORPG/godot/modules/gdscript/gdscript_parser.cpp#L4796)
- *    ("Export type can only be built-in, a resource, a node, or an enum"), which is why `GodotObject`,
- *    `Callable` and `StringName` stay un-exportable here instead of inventing a hint;
+ *    ("Export type can only be built-in, a resource, a node, or an enum"), which is why `GodotObject` stays
+ *    un-exportable here instead of inventing a hint (every *builtin* type is accepted, `Callable` and `Signal`
+ *    included — P5-92);
  *  * a node export needs a `Node`-derived script class
  *    ([same file:4869-4872](file:///Users/brian/projects/MMORPG/godot/modules/gdscript/gdscript_parser.cpp#L4869));
  *  * a typed container collapses its element rule into `hint_string` as `type[:hint]class` for an `Array` and
@@ -1027,8 +1030,12 @@ class ExportShape(
 )
 
 /** The shape for [type], or null when the type is outside the export subset. */
+/** P5-92 — the two builtin exports with no literal value: declared nullable, `null` is the empty Callable/Signal. */
+val emptyValueExports = setOf("Callable", "GodotSignal")
+
 fun exportShape(type: String): ExportShape? = when {
-    type in scalarExportTypes || type in mathTypes || type == "NodePath" || type == "StringName" || narrowScalar(type) ->
+    type in scalarExportTypes || type in mathTypes || type == "NodePath" || type == "StringName" || narrowScalar(type) ||
+        type in emptyValueExports ->
         ExportShape("", "", "", "", "")
     type in objectExportTypes -> ExportShape(elementHintConstant(type), type, type, "", "")
     // Evaluated only for a name the fixed table does not know, so the configuration-time drift check below never
@@ -4924,7 +4931,15 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
         )
         return null
     }
-    if (nullable && !isObjectExport(type)) {
+    if (type in emptyValueExports && !nullable) {
+        c.failAt(
+            nameToken,
+            "`@Export …: $declared` must be declared `$type?` with `null` as its default — a ${if (type == "Callable") "Callable" else "Signal"} " +
+                "has no literal form, and the empty `${if (type == "Callable") "Callable()" else "Signal()"}` an unset GDScript export holds is `null` here",
+        )
+        return null
+    }
+    if (nullable && !isObjectExport(type) && type !in emptyValueExports) {
         c.failAt(
             nameToken,
             "`@Export …: $declared` — only an object export (`Node?`, `Node2D?`, `RefCounted?`, or a wrapped " +
@@ -5168,7 +5183,7 @@ fun readExportLiteral(c: Cursor, type: String, name: String): String? {
             c.pos += 4
             "godot.scripting.NodePath(${c.slice(text)})"
         }
-        isObjectExport(type) -> {
+        isObjectExport(type) || type in emptyValueExports -> {
             if (negative || token.kind != TokKind.ID || token.text != "null") {
                 c.fail("exported default for `$name` must be `null`: a reference is set by the scene, never by the " +
                     "source")
@@ -5915,6 +5930,8 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
         isScriptEnum(property.type) -> "IntValue($field.ordinal.toLong())"
         narrowInteger(property.type) -> "IntValue($field.toLong())"
         property.type == "Float" -> "FloatValue($field.toDouble())"
+        property.type == "Callable" -> "CallableValue($field)"
+        property.type == "GodotSignal" -> "SignalValue($field)"
         isObjectExport(property.type) -> "ObjectValue($field?.instanceId ?: 0L)"
         property.type.startsWith("List<") -> {
             val reader = if (property.elementNullable) "ObjectValue(it?.instanceId ?: 0L)"
@@ -5960,6 +5977,18 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
         property.type == "Float" -> listOf(
             "    val raw = (value as? FloatValue)?.value ?: return false",
             "    $field = raw.toFloat()",
+            "    return true",
+        )
+        // P5-92 — the incoming Callable is copied into a slot this instance owns before `siSet` returns, and the
+        // retained copy the field held is released; a refused copy leaves the field as it was.
+        property.type == "Callable" -> listOf(
+            "    val incoming = value as? CallableValue ?: return false",
+            "    $field = CallableBridge.exportAssign(incoming.source, state.instanceId, $field).getOrElse { return false }",
+            "    return true",
+        )
+        property.type == "GodotSignal" -> listOf(
+            "    val incoming = value as? SignalValue ?: return false",
+            "    $field = incoming.value",
             "    return true",
         )
         // P5-14 — an ordinal outside the entries is refused; the field keeps its entry.
@@ -6128,6 +6157,8 @@ fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape:
     isScriptEnum(property.type) -> "IntValue(${property.literal}.ordinal.toLong())"
     narrowInteger(property.type) -> "IntValue(${property.literal}.toLong())"
     property.type == "Float" -> "FloatValue(${property.literal}.toDouble())"
+    property.type == "Callable" -> "CallableValue(null)"
+    property.type == "GodotSignal" -> "SignalValue(null)"
     isObjectExport(property.type) -> "ObjectValue(0L)"
     property.type.startsWith("List<") -> "ArrayValue(emptyList(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
     else -> "DictionaryValue(emptyMap(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"

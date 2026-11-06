@@ -1207,6 +1207,17 @@ CASE_REFUSALS = [
      "    @Export var mask: UInt = 7\n"
      "}\n",
      "must be UInt literal in range"),
+    # Matrix 1.13 (P5-92) — a Callable/Signal export is declared nullable with `null` (the empty value) as its default.
+    ("callable-export-not-nullable",
+     "class TmpCallableExport : GodotScript() {\n"
+     "    @Export var hook: Callable = Godot.makeCallable(this, \"x\") { }\n"
+     "}\n",
+     "must be declared `Callable?` with `null` as its default"),
+    ("signal-export-non-null-default",
+     "class TmpSignalExport : GodotScript() {\n"
+     "    @Export var relay: GodotSignal? = GodotSignal(0L, \"x\")\n"
+     "}\n",
+     "exported default for `relay` must be `null`"),
     # Matrix 2.6 — a nullable value parameter may default only to `null` (an omitted argument is Kotlin's null).
     ("nullable-value-default",
      "class TmpNullableValueDefault : GodotScript() {\n"

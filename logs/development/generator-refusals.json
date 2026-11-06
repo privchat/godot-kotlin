@@ -353,6 +353,26 @@
       "tmp_unsigned_default_without_suffix.kt"
     ]
   },
+  "callable-export-not-nullable": {
+    "file": "tmp_callable_export_not_nullable.kt",
+    "line": 8,
+    "phrase": "must be declared `Callable?` with `null` as its default",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_callable_export_not_nullable.kt"
+    ]
+  },
+  "signal-export-non-null-default": {
+    "file": "tmp_signal_export_non_null_default.kt",
+    "line": 8,
+    "phrase": "exported default for `relay` must be `null`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_signal_export_non_null_default.kt"
+    ]
+  },
   "nullable-value-default": {
     "file": "tmp_nullable_value_default.kt",
     "line": 8,

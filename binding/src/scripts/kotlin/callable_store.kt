@@ -15,9 +15,15 @@ import godot.scripting.Callable
 import godot.scripting.Export
 import godot.scripting.Godot
 import godot.scripting.GodotScript
+import godot.scripting.GodotSignal
 
 class CallableStore : GodotScript() {
     @Export var label: String = "callablestore"
+
+    // P5-92 (matrix 1.13) — a Callable and a Signal as exported properties: GDScript's `@export var x: Callable` /
+    // `Signal`. The property owns a retained copy of the callable it was set to; `null` is the empty value.
+    @Export var trigger: Callable? = null
+    @Export var relay: GodotSignal? = null
 
     var fires = 0L
     var total = 0L
@@ -105,6 +111,21 @@ class CallableStore : GodotScript() {
         made = null
         return "released=" + gave + " valid=" + item.isValid()
     }
+
+    /** P5-92 — fires the exported callable, i.e. the copy the property kept after the `set` that delivered it ended. */
+    fun kotlin_fire_export(value: Long): String {
+        val item = trigger ?: return "none"
+        return "called=" + item.call(value) + " retained=" + item.isRetained + " valid=" + item.isValid()
+    }
+
+    /** P5-92 — emits the exported signal value. */
+    fun kotlin_emit_relay(value: Long): String {
+        val item = relay ?: return "none"
+        item.emit(value)
+        return "emitted " + item.name
+    }
+
+    fun kotlin_export_state(): String = "trigger=" + (trigger != null) + " relay=" + (relay?.name ?: "null")
 
     fun kotlin_counts(): String {
         return "fires=" + fires + " total=" + total

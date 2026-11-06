@@ -389,6 +389,8 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is NodePathValue -> CValue.Prop(default)
                     is RidPropValue -> CValue.Prop(default)
                     is StringNameValue -> CValue.Name(default.value.text)
+                    // P5-92 — the empty `Callable()` / `Signal()` an unset export holds, written by its own value class.
+                    is CallableValue, is SignalValue -> CValue.Prop(default)
                     // A tool button has no stored value; the placeholder needs no default for it.
                     is MethodCallableValue -> return@mapNotNull null
                     // A null object gets no entry at all: `PlaceHolderScriptInstance::get` answers NIL for a name
