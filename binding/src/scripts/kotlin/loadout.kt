@@ -273,6 +273,33 @@ class Loadout : Node2D() {
 
     fun kotlin_grades(): String = "gait=${gait.name} grade=${grade.name}:${grade.cost}"
 
+    // Matrix 2.9 (P5-103) — reference-bearing exports with the author's own accessors: a counting setter, a vetoing
+    // setter (it may decline to store), and a getter alone. The property still owns exactly what its field holds.
+    var themeSets = 0L
+    var vetoed = 0L
+
+    @Export var theme: LabelSettings? = null
+        set(value) {
+            themeSets++
+            field = value
+        }
+
+    @Export var plate: LabelSettings? = null
+        set(value) {
+            if (value != null && value.fontSize > 100L) vetoed++ else field = value
+        }
+
+    @Export var badge: godot.scripting.RefCounted? = null
+        get() = field
+
+    fun kotlin_set_theme(value: LabelSettings?): String {
+        theme = value
+        return "theme=${theme?.fontSize}"
+    }
+
+    fun kotlin_accessor_state(): String =
+        "themeSets=$themeSets vetoed=$vetoed theme=${theme?.fontSize} plate=${plate?.fontSize} badge=${badge != null}"
+
     fun kotlin_state(): String =
         "script=Loadout icon=${icon?.instanceId ?: 0L} level=${level?.instanceId ?: 0L} " +
             "settings=${settings?.instanceId ?: 0L} body=${kotlin_body_name()} spawned=$spawned"

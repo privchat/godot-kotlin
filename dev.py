@@ -1304,12 +1304,26 @@ CASE_REFUSALS = [
      "        set(value) { }\n"
      "}\n",
      "`hp` is a `val`, so it has no setter to declare"),
-    ("accessor-on-refcounted",
-     "class TmpAccessorOnRefcounted : GodotScript() {\n"
+    # Matrix 2.9 (P5-103) — a scalar reference export composes with a block setter (the ownership rule wraps it);
+    # a `return` in that setter, an expression-bodied setter and a container with an accessor stay refused.
+    ("accessor-on-refcounted-return",
+     "class TmpAccessorOnRefcountedReturn : GodotScript() {\n"
      "    @Export var style: RefCounted? = null\n"
+     "        set(value) { if (value == null) return; field = value }\n"
+     "}\n",
+     "holds a RefCounted reference and has a `return` inside its setter"),
+    ("accessor-on-refcounted-expression",
+     "class TmpAccessorOnRefcountedExpression : GodotScript() {\n"
+     "    @Export var style: RefCounted? = null\n"
+     "        set(value) = run { field = value }\n"
+     "}\n",
+     "holds a RefCounted reference and has an expression-bodied setter"),
+    ("accessor-on-refcounted-container",
+     "class TmpAccessorOnRefcountedContainer : GodotScript() {\n"
+     "    @Export var pack: List<RefCounted> = listOf()\n"
      "        set(value) { field = value }\n"
      "}\n",
-     "holds a RefCounted reference and declares its own accessor"),
+     "holds a RefCounted reference and is a container of references"),
     # P1-8 — class-level annotations: each misuse is refused at the annotation.
     ("globalclass-on-member",
      "class TmpGlobalclassOnMember : GodotScript() {\n"

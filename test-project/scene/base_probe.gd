@@ -434,6 +434,40 @@ func _group_script_enums() -> void:
 					and (entry["args"][1]["usage"] & PROPERTY_USAGE_CLASS_IS_ENUM) == 0, "H",
 					"kotlin_next_stance enum metadata %s" % str(entry))
 	_check(enum_channels == 2, "H", "kotlin_next_stance was found on %d method-list channels, expected 2" % enum_channels)
+	# Matrix 2.9 (P5-103) — reference exports with author accessors: the setter body runs (and may veto), and the
+	# property owns exactly what the field ends up holding — one reference, given back on replace/clear, none taken
+	# for a vetoed value — whether the write came from the engine's `set` or from Kotlin.
+	var look := LabelSettings.new()
+	look.font_size = 12
+	var look_refs: int = look.get_reference_count()
+	loadout.set("theme", look)
+	_check(look.get_reference_count() == look_refs + 1 and loadout.get("theme") == look, "H",
+		"the counting setter did not leave one owned reference: %d -> %d" % [look_refs, look.get_reference_count()])
+	var huge := LabelSettings.new()
+	huge.font_size = 200
+	var huge_refs: int = huge.get_reference_count()
+	loadout.set("plate", huge)
+	_check(huge.get_reference_count() == huge_refs and loadout.get("plate") == null, "H",
+		"a vetoed value was stored or leased: refs %d -> %d plate=%s" % [huge_refs, huge.get_reference_count(), str(loadout.get("plate"))])
+	loadout.set("plate", look)
+	_check(look.get_reference_count() == look_refs + 2, "H", "the vetoing setter did not lease the accepted value: %d" % look.get_reference_count())
+	loadout.call("kotlin_set_theme", null)
+	loadout.set("plate", null)
+	_check(look.get_reference_count() == look_refs, "H", "clearing through Kotlin and set did not give the references back: %d" % look.get_reference_count())
+	var token := RefCounted.new()
+	var token_refs: int = token.get_reference_count()
+	loadout.set("badge", token)
+	_check(token.get_reference_count() == token_refs + 1 and loadout.get("badge") == token, "H",
+		"the getter-only reference export did not own its value: %d" % token.get_reference_count())
+	var kept := LabelSettings.new()
+	kept.font_size = 33
+	var weak_kept: WeakRef = weakref(kept)
+	loadout.call("kotlin_set_theme", kept)
+	kept = null
+	_check(weak_kept.get_ref() != null and loadout.call("kotlin_accessor_state") == "themeSets=3 vetoed=1 theme=33 plate=null badge=true", "H",
+		"the accessor exports answered %s (kept alive: %s)" % [loadout.call("kotlin_accessor_state"), weak_kept.get_ref() != null])
+	loadout.set("badge", null)
+	_check(token.get_reference_count() == token_refs, "H", "clearing the getter-only export kept a reference: %d" % token.get_reference_count())
 	# Matrix 1.12 (P5-100) — a nested enum (`Loadout.Gait`) and one with a constructor (`Grade(val cost)`): ENUM
 	# exports, ordinal parameters/returns, refused out-of-range ordinals, and both in the constant map.
 	_check(constants.get("Gait") == {"WALK": 0, "RUN": 1} and constants.get("Grade") == {"BRONZE": 0, "SILVER": 1, "GOLD": 2}, "H",

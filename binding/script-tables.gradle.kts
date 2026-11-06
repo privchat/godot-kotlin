@@ -1287,6 +1287,12 @@ class ParsedProperty(
      * refused write. [type] holds the container with the element's `?` removed, so every existing check applies.
      */
     val elementNullable: Boolean = false,
+    /**
+     * Matrix 2.9 (P5-103) — the author's `set(value) { … }` block on a reference-bearing scalar export: the offset
+     * just past its `{` and the offset of its `}`. The ownership rule is then *wrapped around* the author's body
+     * ([setterOwnershipEdits]) instead of appended as a second setter.
+     */
+    val setterBody: IntRange? = null,
 )
 
 /**
@@ -1326,6 +1332,25 @@ fun ParsedProperty.holdsReferences(): Boolean =
  * `= null set(value) { … }` reads `set` as an infix call on `null`, which is the compiler error that decided the
  * spelling (`'infix' modifier is required`, then a cascade of unresolved `value`/`field`).
  */
+/**
+ * Matrix 2.9 (P5-103) — the ownership rule wrapped around an author's own setter on a reference-bearing scalar export,
+ * as two same-line insertions: the field's value is noted before the author's body runs, and afterwards — whatever
+ * the body decided to store — a changed field takes its new credential and gives the old one back. A field naming an
+ * object that is already freed is put back (the take answers null), so no write leaves an unowned reference behind.
+ * The author's body runs first, as a GDScript setter runs before anything observes the new value; a `return` inside
+ * it is refused at parse time, since it would skip the second half.
+ */
+fun setterOwnershipEdits(property: ParsedProperty): List<SourceEdit> {
+    val body = requireNotNull(property.setterBody)
+    val refs = "godot.binding.ExportedRefs"
+    val name = property.name
+    return listOf(
+        SourceEdit(body.first, 0, " val kotlinOwnedPrevious = field;"),
+        SourceEdit(body.last, 0, "; if (field !== kotlinOwnedPrevious) { val kotlinOwnedLeases = $refs.take(this, \"$name\", field); " +
+            "if (kotlinOwnedLeases == null) field = kotlinOwnedPrevious else $refs.install(this, \"$name\", kotlinOwnedLeases) } "),
+    )
+}
+
 fun ownershipAccessors(property: ParsedProperty): String {
     val name = property.name
     val refs = "godot.binding.ExportedRefs"
@@ -3535,7 +3560,8 @@ tasks.register("generateScriptTables") {
             if (owned != null) {
                 ownedProperties += owned.size
                 for (property in owned) {
-                    edits.add(SourceEdit(property.declarationEnd, 0, ownershipAccessors(property)))
+                    if (property.setterBody != null) edits.addAll(setterOwnershipEdits(property))
+                    else edits.add(SourceEdit(property.declarationEnd, 0, ownershipAccessors(property)))
                 }
             }
             val rewritten = rewriteSources(text, edits)
@@ -5162,21 +5188,29 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
         c.fail("after the default of `$name` the declaration has to end (a `;`, the closing brace, or a new line)")
         return null
     }
-    val accessors = readExportAccessors(c, name, type, writable, declared) ?: return null
+    val accessorInfo = readExportAccessors(c, name, type, writable, declared) ?: return null
+    val accessors = accessorInfo.any
     if (accessors && ParsedProperty(name, type, literal, null, writable).holdsReferences()) {
-        c.failAt(
-            nameToken,
-            "exported property `$name: $declared` holds a RefCounted reference and declares its own accessor — the " +
-                "ownership setter this table appends to that declaration (take → field → install, see " +
-                "ownershipAccessors) would be a second setter on the same property, and composing the two would " +
-                "have to decide whether the author's body runs before the credential is taken or after; until that " +
-                "order is built, move the logic into a method or a non-exported property",
-        )
-        return null
+        // Matrix 2.9 (P5-103) — a scalar reference export composes with the author's accessors: a getter alone keeps
+        // the appended ownership setter, a block setter is wrapped ([setterOwnershipEdits]). A container keeps its
+        // refusal (its accessor also reattaches the owning container), as does a setter the wrap cannot cover.
+        val refusal = when {
+            type.contains("<") -> "is a container of references — its generated accessor also moves the property's " +
+                "claim between owning containers (ExportedRefs.reattach), which an author's accessor cannot be composed with"
+            accessorInfo.setterExpression -> "has an expression-bodied setter — the ownership rule is wrapped around a " +
+                "block body; write `set(value) { … }`"
+            accessorInfo.setterReturns -> "has a `return` inside its setter — the ownership rule runs after the body, " +
+                "and a return would skip it, leaving the field naming a reference nothing owns"
+            else -> null
+        }
+        if (refusal != null) {
+            c.failAt(nameToken, "exported property `$name: $declared` holds a RefCounted reference and $refusal")
+            return null
+        }
     }
     return ParsedProperty(
         name, type, literal, range.takeIf { it.isNotEmpty() }, writable, declarationEnd = declarationEnd,
-        customAccessors = accessors, elementNullable = elementNullable,
+        customAccessors = accessors, elementNullable = elementNullable, setterBody = accessorInfo.setterBody,
     )
 }
 
@@ -5193,7 +5227,15 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
  * What the accessor *does* is the author's: it runs on the Inspector's read, the engine's write and the revert,
  * exactly as it does for a Kotlin caller.
  */
-fun readExportAccessors(c: Cursor, name: String, type: String, writable: Boolean, declared: String): Boolean? {
+/** P5-103 — what [readExportAccessors] found: any accessor, and the shape of a setter's body. */
+class ExportAccessors(
+    val any: Boolean,
+    val setterBody: IntRange? = null,
+    val setterExpression: Boolean = false,
+    val setterReturns: Boolean = false,
+)
+
+fun readExportAccessors(c: Cursor, name: String, type: String, writable: Boolean, declared: String): ExportAccessors? {
     val visibility = setOf("private", "protected", "internal", "public")
     fun tok(index: Int): Tok? = if (index < c.end) c.toks[index] else null
     fun isWordAt(index: Int, vararg words: String): Boolean =
@@ -5205,6 +5247,9 @@ fun readExportAccessors(c: Cursor, name: String, type: String, writable: Boolean
         (isWordAt(index, "get", "set") && isPunctAt(index + 1, "(")) ||
             (isWordAt(index, *visibility.toTypedArray()) && isWordAt(index + 1, "get", "set"))
     var found = false
+    var setterBody: IntRange? = null
+    var setterExpression = false
+    var setterReturns = false
     while (!c.atEnd) {
         // Kotlin only parses an accessor that starts its own line after the initializer.
         if (c.pos > 0 && c.cur().line == c.toks[c.pos - 1].line) break
@@ -5230,8 +5275,19 @@ fun readExportAccessors(c: Cursor, name: String, type: String, writable: Boolean
             c.skipGroup()
             if (c.eatPunct(":")) readType(c) ?: return null
             if (c.isPunct("{")) {
+                val open = c.pos
                 c.skipGroup()
+                if (word.text == "set") {
+                    val close = c.pos - 1
+                    setterBody = c.toks[open].end..c.toks[close].start
+                    // A plain `return` (not `return@label`, which leaves only a lambda) would skip the ownership step.
+                    setterReturns = (open + 1 until close).any { index ->
+                        c.toks[index].kind == TokKind.ID && c.toks[index].text == "return" &&
+                            !(index + 1 < close && c.toks[index + 1].text == "@")
+                    }
+                }
             } else if (c.eatPunct("=")) {
+                if (word.text == "set") setterExpression = true
                 // An expression body runs to the next accessor line, the next declaration, or the closing brace.
                 while (!c.atEnd) {
                     if (c.isPunct("}") || c.isPunct(";")) break
@@ -5248,7 +5304,7 @@ fun readExportAccessors(c: Cursor, name: String, type: String, writable: Boolean
         c.eatPunct(";")
         found = true
     }
-    return found
+    return ExportAccessors(found, setterBody, setterExpression, setterReturns)
 }
 
 /**
@@ -5788,7 +5844,7 @@ fun ParsedProperty.ownedBy(
 ): ParsedProperty =
     ParsedProperty(
         name, type, literal, range, writable, open, overrides, final, owner, fileName, line, declarationEnd,
-        customAccessors, elementNullable,
+        customAccessors, elementNullable, setterBody,
     )
 
 /**

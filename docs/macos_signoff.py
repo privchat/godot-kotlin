@@ -26,7 +26,7 @@ rows={
 '2.6':(P,'`arity_probe`、`base_probe` G/H（P5-30/P5-45/P5-46/P5-47 窄数值与可空、P5-70 `Any?`、P5-86 无符号、P5-97 无符号容器元素）、`container_export_probe`（P5-48）；vararg P5-11、P5-98（Callable/容器/数学/StringName/窄数值元素，`callable_probe` Q）','Inspector/Connections 的默认参数显示未点'),
 '2.7':(F,'`syntax_probe` N（P5-31 value class/自定义注解辅助类；P5-81 起不用 `@JvmInline`）；`verify-generator`','需编译器插件的注解（`@Serializable`）取决于用户构建是否启用插件'),
 '2.8':(F,'`base_probe` G（P5-10）、H（P5-32 可空信号参数）；P1-6 可空对象','C# 对照见“C# 对照环境”'),
-'2.9':(P,'`desktop:syntax_probe`（P1-7 访问器）、`chain_probe` E','RefCounted 导出的访问器组合；Inspector GUI'),
+'2.9':(P,'`desktop:syntax_probe`（P1-7 访问器）、`chain_probe` E；`base_probe` H（P5-103 引用型导出的访问器组合）','Inspector 对带访问器导出的 GUI 编辑未点'),
 '2.10':(F,'`verify-generator`；`syntax_probe`；`editor-tool`',''),
 '2.11':(F,'`desktop:base_probe`、`syntax_probe`',''),
 '2.12':(F,'`verify-generator` 全部拒绝用例',''),
