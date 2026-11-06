@@ -148,7 +148,7 @@
 
 - 1.2/1.3：未生成 95 类（编辑器 API 84 等）；RefCounted 属性、RefCounted 元素数组属性与 `Object` 类型属性的属性语法（经 owner 访问器可达）；（P5-158 已在真实窗口实测 6 个原生菜单 Callable 读取；用户真实点菜单项触发回调的路径未覆盖）。
 - 1.15：其余 ClassDB 虚方法逐个实测（同一通用分派）。
-- 编辑器：EditorPlugin 系列扩展点（21 类）需 Kotlin EditorPlugin 路径；P5-164 观察到无头编辑器的 EditorFileSystem 不列 `.kt`（`res://scripts/` 只见 `kt_format_loader.gd`），待查。
+- 编辑器：EditorPlugin 系列扩展点（21 类）需 Kotlin EditorPlugin 路径（P5-164 观察到的 EditorFileSystem 不列 `.kt` 已于 P5-165 修复）。
 - 5.1/5.2/5.4：`if`/`when`/`try`/`do` 作无花括号体、when 条件行、续行不是断点位（`for`/`while` 已于 P5-161 支持）；委托局部（读取改变语义）、部分分支或无 else 的 when 赋值的局部、未引用的隐式 `it` 不列；内置脚本编辑器断点槽。
 - 保持：已证引擎限制 2.5/4.6/5.7 与 Release 模板 `call` 参数不足不检查（P5-156）、非空契约 3.4、OS 权限 7.1、远端 CI 8.5。
 

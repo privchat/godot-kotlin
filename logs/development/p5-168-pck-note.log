@@ -1,0 +1,2 @@
+P5-168 note: the first clean-copy CI on e3f8d17b failed at export-macos — the clone's Debug PCK a1bc5796e88e8d19 differed from this checkout's recorded 38f6be1363969603.
+Cause: this checkout's exporter cache (.godot/exported/, regenerable, not committed) still held binary scene conversions made before the .kt scripts had UIDs (P5-165); the exporter keys that cache on the unchanged .tscn sources and reused them. The clone converted fresh. Clearing the cache and re-exporting gives a1bc5796e88e8d19 here too (Debug and Release).
