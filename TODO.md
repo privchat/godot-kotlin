@@ -320,3 +320,4 @@
 - 2026-11-06：**P5-102 `_get_configuration_warnings` 经编辑器场景树面板实测**（矩阵 1.15）。`editor-tool` `EDITOR_TOOL_WARNING`；无绑定改动。
 - 2026-11-06：**P5-103 引用型导出与作者访问器组合**（矩阵 2.9）。块体 setter 由所有权规则包裹，只有 getter 时照常追加；setter 内 return/表达式体/容器仍拒；`base_probe` H；红例 p5-103。
 - 2026-11-06：**P5-104 再生成 13 个运行期单例**（矩阵 1.14）。131 类/3059 方法/673 属性；`api_probe` X4 与 GDScript 逐值相等。
+- 2026-11-06：**P5-106 整批同一基线验收（P5-91…P5-105）**。本库 07afec54：`dev.py check` 0（82 行 passed）、`export-macos` 0、`export-macos-release` 0（各 23 场）、`demo.py check` 0；本机克隆 07afec54 后 `ci.py --tools <硬链接的锁定归档>`：setup/build/verify-native-only/check/export-macos/export-macos-release/demo 全 0，`CI_RESULT passed`。PCK `bbccf99472418e48…`（611,608 B）Debug/Release/干净副本三处相同；本库部署库 Debug `89c19c21…`、Release `1acc179f…`，干净副本 Debug `2dfa207d…`（K/N 动态库不可逐位复现，同 P5-90 记录）。验收中查出并修复一处测试工具的状态依赖（P5-105：编辑器恢复上次会话的场景）。
