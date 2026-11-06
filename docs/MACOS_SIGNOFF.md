@@ -98,6 +98,16 @@
 | 8.5 | 验收脚本 + 持续集成 | 部分 | `ci.py` 本地全绿；`.github/workflows/ci.yml` | 远端 CI 未运行（未推送） |
 | 8.6 | 版本化发布包 | 完整 | `release.py pack/verify`（`p5-4-release-verify.json`） | 【就地更正：P5-4 已完成】 |
 
+## C# 对照环境（P5-142，实跑，2026-11-07）
+
+- 编辑器：`tools/godot-mono/Godot_v4.8-beta2_mono_macos.arm64.zip`，91,615,605 B，SHA-256 `f8f1cae2543e8dc6…`，与官方 godotengine/godot-builds 4.8-beta2 发布（GodotBuilder 上传）对该资产公布的 digest 与大小一致；解包后 `codesign --verify --deep --strict` 通过，签名 Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)；`--version` 答 `4.8.beta2.mono.official.cafc17a19`。
+- 工程：`parity/csharp-reference/`（11 个 C# 脚本，与 Kotlin 脚本同名同方法、同状态串格式），由 `parity/csharp_reference.py` 复制到仓库外 `godot-kotlin-csharp-work/` 构建运行；.NET SDK 10.0.403 `dotnet build` 0 警告 0 错误，NuGet 只从编辑器自带 `GodotSharp/Tools/nupkgs` 还原（godot.net.sdk、godot.sourcegenerators、godotsharp、godotsharpeditor），不联网。
+- 共享探针：lifecycle、physics_virtuals、query、game 四个 GDScript 驱动原样复用（仅脚本路径 `.kt`→`.cs`，及 probe_result.gd 一行永不执行的 `KotlinScript.new()`），判据同为驱动自身的 `*_RESULT failures=0` 与退出码 0。C# 四场全部通过，Kotlin 同次重跑四场全部通过；驱动打印的 27 行逐字相同（含物理帧数、浮点位置、拖放坐标）。
+- 负对照：C# 副本里去掉 `_IntegrateForces`/`_DrawRect`/`_SetupLocalToScene` 覆盖后同一驱动 4 项失败、进程 exit 1（`csharp-reference-negative.log`）。
+- 语言差异（记录，不影响判据）：C# 脚本不能把 `this` 下转为另一原生类，`Runner`/`Runner3D` 声明 CharacterBody2D/3D 基类（Kotlin 声明 Node2D/GodotScript 再读回）；`connect` 在 C# 答 `Error`，`kotlin_watch` 以“已连接数”回答驱动的“已连接”判据；状态串中布尔、浮点、列表、Color 按 Kotlin 的 toString 书写（`KFormat.cs`）。
+- 引擎问题：首次 `--import` 时 .NET 编辑器偶发在退出阶段于 ANGLE `ScopedGlobalMutexLock` SIGSEGV（exit −6），与 GDScript 版 `demo-import-exit-crash.log` 同一签名；运行器记录后再导入一次。
+- 范围：只覆盖这四个驱动；其余矩阵行的 C# 列仍是 [C#文档]。
+
 ## 6.10 阻塞缺项（本机实查，2026-11-06）
 
 - 本机 Godot 源码 `/Users/brian/projects/MMORPG/godot` 存在，且含固定引擎提交 `cafc17a19`（`git cat-file -t` 答 commit）；工作树当前在 `95c0fa5fe8`。

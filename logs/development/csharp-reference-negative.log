@@ -1,0 +1,13 @@
+P5-142 negative control: C# reference project with PhysicsVirtuals3D._IntegrateForces, KotlinTexture._DrawRect and _SetupLocalToScene renamed to non-overrides (work copy only); dotnet build exit 0; probe process exit printed below
+PHYSICS_VIRTUALS body=script=PhysicsVirtuals integrations=9 speed=30.0 velocity=(30.0, 0.0) position=(3.993334, 0.0)
+PHYSICS_VIRTUALS area=script=PickArea picks=1 shape=0 viewport=true
+PHYSICS_VIRTUALS body3d=script=PhysicsVirtuals3D integrations=0 speed=0.0 velocity=(0.0, 0.0, 0.0) position=(20.0, 0.0, 0.0)
+PHYSICS_VIRTUALS_FAIL _integrate_forces (3D) did not run in Kotlin: script=PhysicsVirtuals3D integrations=0 speed=0.0
+PHYSICS_VIRTUALS_FAIL the 3D state's velocity did not move the body: (0.0, 0.0, 0.0) / (20.0, 0.0, 0.0)
+PHYSICS_VIRTUALS area3d=script=PickArea3D enters=3 picks=1 shape=0 camera=true hitZ=1.0 normalZ=1.0 viewport=(960.0, 540.0) mouse_entered=3
+PHYSICS_VIRTUALS texture=script=KotlinTexture sized=true opaque=true draws=false rect= alpha=-1.0 canvas=false local=0 minimum=(24.0, 16.0) sprite_rect=[P: (-12.0, -8.0), S: (24.0, 16.0)] opaque=true/false alpha=true
+PHYSICS_VIRTUALS_FAIL TextureRect's draw did not reach _draw_rect: script=KotlinTexture sized=true opaque=true draws=false rect= alpha=-1.0 canvas=false local=0
+PHYSICS_VIRTUALS local_copy=script=KotlinTexture sized=false opaque=false draws=false rect= alpha=-1.0 canvas=false local=0 same=false
+PHYSICS_VIRTUALS_FAIL the per-scene copy did not run _setup_local_to_scene: script=KotlinTexture sized=false opaque=false draws=false rect= alpha=-1.0 canvas=false local=0
+PHYSICS_VIRTUALS_RESULT failures=4
+probe process exit: 1 (PHYSICS_VIRTUALS_RESULT failures=4); the restored scripts rebuilt with exit 0

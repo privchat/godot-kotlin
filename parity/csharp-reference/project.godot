@@ -1,0 +1,24 @@
+; Matrix C# column (P5-142) — the independent C# reference project. Same Godot version, display size and renderer as
+; test-project; its own name, so user:// and editor caches are separate from the Kotlin project's.
+
+config_version=5
+
+[application]
+
+config/name="godot-kotlin-csharp-reference"
+config/features=PackedStringArray("4.8", "C#")
+
+[display]
+
+window/size/viewport_width=960
+window/size/viewport_height=540
+window/stretch/mode="canvas_items"
+
+[dotnet]
+
+project/assembly_name="CSharpReference"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

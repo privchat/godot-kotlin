@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""P5-142 — the real C# reference run (matrix C# column), beside the Kotlin product and isolated from it.
+
+  python3 parity/csharp_reference.py
+
+1. Provenance: tools/godot-mono/Godot_v4.8-beta2_mono_macos.arm64.zip must have the size and SHA-256 that GitHub
+   publishes for that asset of the official godotengine/godot-builds 4.8-beta2 release (tools/release-4.8-beta2.json,
+   the release API answer kept in the repository), and the unpacked Godot_mono.app must pass `codesign --verify`.
+2. Isolation: everything is built and run under WORK (outside the repository): the unpacked .NET editor, a copy of
+   parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
+   GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
+   side runs from test-project/ with the Kotlin/Native library exactly as `dev.py check` does.
+3. Shared probes: the four GDScript drivers (lifecycle, physics_virtuals, query, game) are copied unchanged from
+   test-project/scene/ except for the script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`) and one
+   never-executed line of probe_result.gd that names the Kotlin-only `KotlinScript` class (a GDScript parse error in
+   a project without it). The criterion is the driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
+4. Comparison: every line the driver prints with its prefix is compared between the C# run and a Kotlin run of the
+   same driver made in this invocation; equal and different lines are both recorded.
+
+Writes logs/development/csharp-reference.json and the per-run logs next to it.
+"""
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LOGS = ROOT / "logs" / "development"
+ZIP = ROOT / "tools" / "godot-mono" / "Godot_v4.8-beta2_mono_macos.arm64.zip"
+RELEASE = ROOT / "tools" / "release-4.8-beta2.json"
+SOURCE = ROOT / "parity" / "csharp-reference"
+DRIVERS = ROOT / "test-project" / "scene"
+WORK = Path(os.environ.get("GODOT_KOTLIN_CSHARP_WORK", ROOT.parent / "godot-kotlin-csharp-work"))
+DOTNET = Path("/usr/local/share/dotnet/dotnet")
+
+SCRIPTS = {
+    "lifecycle_store": "LifecycleStore", "control_virtuals": "ControlVirtuals", "physics_virtuals": "PhysicsVirtuals",
+    "pick_area": "PickArea", "physics_virtuals_3d": "PhysicsVirtuals3D", "pick_area_3d": "PickArea3D",
+    "kotlin_texture": "KotlinTexture", "query_store": "QueryStore", "runner": "Runner", "runner3d": "Runner3D",
+    "level_store": "LevelStore",
+}
+# driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
+PROBES = [
+    ("lifecycle_probe", "lifecycle-probe", "LIFECYCLE_", 600),
+    ("physics_virtuals_probe", "physics-virtuals-probe", "PHYSICS_VIRTUALS", 600),
+    ("query_probe", "query-probe", "QUERY_", 600),
+    ("game_probe", "game-probe", "GAME_", 3000),
+]
+EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
+
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def run(command, log, *, cwd=None, env=None, timeout=900):
+    started = time.time()
+    result = subprocess.run(command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                            timeout=timeout)
+    log.write_text(f"$ {' '.join(str(c) for c in command)}\n{result.stdout}\n[exit {result.returncode}]\n")
+    return result.returncode, result.stdout, round(time.time() - started, 1)
+
+
+def provenance():
+    release = json.loads(RELEASE.read_text())
+    asset = next(a for a in release["assets"] if a["name"] == ZIP.name)
+    actual = sha256(ZIP)
+    record = {"asset": ZIP.name, "release": release["html_url"], "release_published_at": release["published_at"],
+              "uploader": asset["uploader"]["login"], "published_size": asset["size"], "published_digest": asset["digest"],
+              "local_size": ZIP.stat().st_size, "local_sha256": actual, "download_url": asset["browser_download_url"]}
+    record["matches"] = asset["digest"] == "sha256:" + actual and asset["size"] == ZIP.stat().st_size
+    if not record["matches"]:
+        raise SystemExit(f"provenance: {ZIP.name} does not match the published digest: {record}")
+    return record
+
+
+def unpack(record):
+    editor_dir = WORK / "editor"
+    marker = editor_dir / "SOURCE_SHA256"
+    app = editor_dir / "Godot_mono.app"
+    if not (marker.exists() and marker.read_text().strip() == record["local_sha256"] and app.exists()):
+        if editor_dir.exists():
+            shutil.rmtree(editor_dir)
+        editor_dir.mkdir(parents=True)
+        # `ditto -x -k` keeps the bundle's symlinks, permissions and code signature as Finder would.
+        subprocess.run(["ditto", "-x", "-k", str(ZIP), str(editor_dir)], check=True)
+        marker.write_text(record["local_sha256"] + "\n")
+    code, out, _ = run(["codesign", "--verify", "--deep", "--strict", "--verbose=2", str(app)], LOGS / "csharp-reference-codesign.log")
+    signer = subprocess.run(["codesign", "-dv", "--verbose=2", str(app)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout
+    authority = [line.split("=", 1)[1] for line in signer.splitlines() if line.startswith("Authority=")]
+    team = next((line.split("=", 1)[1] for line in signer.splitlines() if line.startswith("TeamIdentifier=")), "")
+    binary = app / "Contents" / "MacOS" / "Godot"
+    version = subprocess.run([str(binary), "--version"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout.strip().splitlines()[-1]
+    return binary, {"codesign_verify_exit": code, "authority": authority, "team": team, "version": version,
+                    "binary_sha256": sha256(binary)}
+
+
+def prepare_project(binary):
+    project = WORK / "project"
+    if project.exists():
+        shutil.rmtree(project)
+    shutil.copytree(SOURCE, project, ignore=shutil.ignore_patterns(".godot", "bin", "obj", "scene"))
+    scene_dir = project / "scene"
+    scene_dir.mkdir()
+    changes = []
+    for scene, *_ in PROBES:
+        for suffix in (".gd", ".tscn"):
+            text = (DRIVERS / (scene + suffix)).read_text()
+            if suffix == ".gd":
+                def swap(match):
+                    name = match.group(1)
+                    if name not in SCRIPTS:
+                        raise SystemExit(f"{scene}.gd loads res://scripts/{name}.kt, which has no C# counterpart")
+                    return f"res://scripts/{SCRIPTS[name]}.cs"
+                text, count = re.subn(r"res://scripts/([a-z0-9_]+)\.kt", swap, text)
+                changes.append({"file": scene + ".gd", "script_paths_swapped": count})
+            (scene_dir / (scene + suffix)).write_text(text)
+    for name in EXTRA_SCENES:
+        shutil.copy2(DRIVERS / name, scene_dir / name)
+    result = (DRIVERS / "probe_result.gd").read_text()
+    patched = result.replace("var probe = KotlinScript.new()", 'var probe = ClassDB.instantiate("KotlinScript")')
+    if patched == result:
+        raise SystemExit("probe_result.gd: the KotlinScript line moved; update the copy rule")
+    (scene_dir / "probe_result.gd").write_text(patched)
+    changes.append({"file": "probe_result.gd", "rule": "KotlinScript.new() -> ClassDB.instantiate(\"KotlinScript\") on the "
+                    "branch taken only when GODOT_KOTLIN_PROBE names the scene (never set here)"})
+    nupkgs = binary.parent.parent / "Resources" / "GodotSharp" / "Tools" / "nupkgs"
+    (project / "nuget.config").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n<configuration>\n  <packageSources>\n    <clear />\n'
+        f'    <add key="GodotSharp" value="{nupkgs}" />\n  </packageSources>\n</configuration>\n')
+    return project, changes
+
+
+def dotnet_env():
+    env = os.environ.copy()
+    env.update({"NUGET_PACKAGES": str(WORK / "nuget-packages"), "DOTNET_CLI_HOME": str(WORK / "dotnet-home"),
+                "DOTNET_CLI_TELEMETRY_OPTOUT": "1", "DOTNET_NOLOGO": "1", "DOTNET_SKIP_FIRST_TIME_EXPERIENCE": "1",
+                "DOTNET_ROOT": str(DOTNET.parent), "PATH": f"{DOTNET.parent}:{env.get('PATH', '')}"})
+    env.pop("GODOT_KOTLIN_PROBE", None)
+    return env
+
+
+def prefixed(text, prefix):
+    return [line for line in text.splitlines() if line.startswith(prefix)]
+
+
+def main():
+    LOGS.mkdir(parents=True, exist_ok=True)
+    WORK.mkdir(parents=True, exist_ok=True)
+    report = {"work": str(WORK), "provenance": provenance()}
+    binary, report["editor"] = unpack(report["provenance"])
+    sdk = subprocess.run([str(DOTNET), "--version"], stdout=subprocess.PIPE, text=True).stdout.strip()
+    report["dotnet_sdk"] = {"path": str(DOTNET), "version": sdk}
+    project, report["driver_copies"] = prepare_project(binary)
+    env = dotnet_env()
+    steps = []
+    code, out, secs = run([str(DOTNET), "build", str(project / "CSharpReference.csproj"), "-c", "Debug"],
+                          LOGS / "csharp-reference-build.log", cwd=project, env=env)
+    assembly = project / ".godot" / "mono" / "temp" / "bin" / "Debug" / "CSharpReference.dll"
+    steps.append({"step": "dotnet build -c Debug", "exit": code, "seconds": secs,
+                  "assembly_sha256": sha256(assembly) if assembly.exists() else None,
+                  "warnings": len(re.findall(r": warning ", out)), "errors": len(re.findall(r": error ", out))})
+    restored = sorted(p.name for p in (WORK / "nuget-packages").iterdir()) if (WORK / "nuget-packages").exists() else []
+    report["nuget_restored_from_editor_nupkgs"] = restored
+    if code != 0:
+        report["steps"] = steps
+        (LOGS / "csharp-reference.json").write_text(json.dumps(report, indent=2) + "\n")
+        raise SystemExit(f"dotnet build failed (exit {code}); see {LOGS / 'csharp-reference-build.log'}")
+    code, out, secs = run([str(binary), "--headless", "--path", str(project), "--import"], LOGS / "csharp-reference-import.log",
+                          env=env, timeout=600)
+    steps.append({"step": "godot --headless --import", "exit": code, "seconds": secs})
+    # The official 4.8-beta2 editor (GDScript and .NET builds alike) can crash in ANGLE while *exiting* the first
+    # import of a fresh project (SIGSEGV in egl::priv::ScopedGlobalMutexLock, the same signature demo.py records in
+    # demo-import-exit-crash.log). That crash is recorded with its signature, and the import is run once more; the
+    # step counts only if that second import exits 0.
+    if code != 0:
+        angle = "handle_crash" in out and "ScopedGlobalMutexLock" in out
+        steps[-1]["known_engine_exit_crash"] = angle
+        if not angle:
+            raise SystemExit(f"import failed (exit {code}) without the known exit-crash signature; see csharp-reference-import.log")
+        code, _, secs = run([str(binary), "--headless", "--path", str(project), "--import"], LOGS / "csharp-reference-import-2.log",
+                            env=env, timeout=600)
+        steps.append({"step": "godot --headless --import (second run)", "exit": code, "seconds": secs})
+    report["steps"] = steps
+    sys.path.insert(0, str(ROOT))
+    import dev  # the Kotlin side, exactly as dev.py check runs it
+    probes = []
+    for scene, kotlin_log, prefix, quit_after in PROBES:
+        cs_log = LOGS / f"csharp-reference-{scene}.log"
+        cs_code, cs_out, cs_secs = run([str(binary), "--headless", "--path", str(project), "--quit-after", str(quit_after),
+                                        f"res://scene/{scene}.tscn"], cs_log, env=env, timeout=300)
+        kotlin_error = None
+        try:
+            dev.run_scene(scene, kotlin_log, expected=f"{prefix.rstrip('_')}_RESULT failures=0",
+                          quit_after=quit_after)
+        except Exception as error:  # recorded, not hidden: the comparison still reads the log the run left
+            kotlin_error = str(error)
+        kt_out = (LOGS / f"{kotlin_log}.log").read_text()
+        cs_lines, kt_lines = prefixed(cs_out, prefix), prefixed(kt_out, prefix)
+        result_line = next((l for l in cs_lines if "_RESULT failures=" in l), None)
+        same = [l for l in cs_lines if l in kt_lines]
+        only_cs = [l for l in cs_lines if l not in kt_lines]
+        only_kt = [l for l in kt_lines if l not in cs_lines]
+        engine_errors = [l for l in cs_out.splitlines() if l.startswith(("ERROR:", "SCRIPT ERROR:", "USER ERROR:"))]
+        probes.append({"scene": scene, "csharp_exit": cs_code, "csharp_seconds": cs_secs, "csharp_result": result_line,
+                       "csharp_passed": cs_code == 0 and result_line is not None and result_line.endswith("failures=0"),
+                       "kotlin_error": kotlin_error, "kotlin_passed": kotlin_error is None,
+                       "same_lines": same, "csharp_only_lines": only_cs, "kotlin_only_lines": only_kt,
+                       "csharp_engine_error_lines": engine_errors, "csharp_log": str(cs_log.relative_to(ROOT))})
+    report["probes"] = probes
+    report["passed"] = all(p["csharp_passed"] and p["kotlin_passed"] for p in probes) and \
+        all(s["exit"] == 0 or s.get("known_engine_exit_crash") for s in steps) and steps[-1]["exit"] == 0
+    (LOGS / "csharp-reference.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+    for p in probes:
+        print(f"{p['scene']}: C# exit {p['csharp_exit']} {p['csharp_result']} | Kotlin {'passed' if p['kotlin_passed'] else p['kotlin_error']} | "
+              f"same {len(p['same_lines'])}, C#-only {len(p['csharp_only_lines'])}, Kotlin-only {len(p['kotlin_only_lines'])}")
+    print("CSHARP_REFERENCE " + ("passed" if report["passed"] else "FAILED") + f" -> {LOGS / 'csharp-reference.json'}")
+    return 0 if report["passed"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

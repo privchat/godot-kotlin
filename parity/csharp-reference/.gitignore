@@ -1,0 +1,7 @@
+# Built and copied by parity/csharp_reference.py in its own work directory; never committed.
+.godot/
+scene/
+nuget.config
+bin/
+obj/
+*.uid

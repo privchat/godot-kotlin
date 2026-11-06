@@ -24,7 +24,7 @@
 
 ## C# 对照环境状态
 
-`dotnet` SDK 未安装，本机 `tools/Godot.app` 是 GDScript 版而非 .NET 版。C# 列的"实测"因此分两种标注：**[C#实测]** 需要在同版本 .NET 编辑器里跑对照工程才能填；**[C#文档]** 依据 4.8-beta2 引擎源码（`modules/mono/`、`CSharpLangSource` 生成器）与官方文档读出的行为，未在本机跑过。本矩阵在 C# 环境就绪前不接受"完成"以外的乐观标注；`TODO.md` C#-1 跟踪该环境。
+**P5-142（2026-11-07）起有真实 C# 对照**：官方 4.8-beta2 .NET 编辑器（zip 的 SHA-256 与 godotengine/godot-builds 发布公布的 digest 一致，Developer ID 签名验证通过，`4.8.beta2.mono.official.cafc17a19`）＋ .NET SDK 10.0.403，独立工程 `parity/csharp-reference/` 由 `parity/csharp_reference.py` 在仓库外构建运行。lifecycle、physics_virtuals、query、game 四个共享 GDScript 驱动在 C# 与 Kotlin 下都 `failures=0`、退出码 0，驱动打印的 27 行逐字相同；负对照与语言差异见 `docs/MACOS_SIGNOFF.md` “C# 对照环境”，记录在 `logs/development/csharp-reference.json`。这四个驱动覆盖的行（1.3、1.5、1.6、1.9、1.15 的生命周期/输入/Control/物理/纹理虚方法、2D/3D 物理查询与游戏路径）的 C# 列因此是 **[C#实测]**；其余行仍是 **[C#文档]**——依据 4.8-beta2 引擎源码（`modules/mono/`、`CSharpLangSource` 生成器）与官方文档读出的行为，未在本机跑过。
 
 ---
 
