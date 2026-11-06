@@ -159,11 +159,11 @@ func _case_frame() -> void:
 	_check(_local(trace, 0, "times") == 3, "B", "the Int argument read back as %s" % str(_local(trace, 0, "times")))
 	var members := [["label", "captured"], ["count", 42], ["trail", [3, 5, 8]], ["tags", {"hp": "full", "mode": "debug"}],
 		["gear", gear],
-		# Matrix 5.5 — the plain public scalar fields after the exports, live values (debug_bump ran): `secret`
-		# (private), `lazyTotal` (delegate) and `derived` (non-literal initializer) have no row.
-		["hits", 5], ["ratio", 0.25], ["mode", "busy"], ["armed", true], ["small", 10], ["note", "seen"]]
+		# Matrix 5.5 — the plain scalar fields after the exports, live values (debug_bump ran), the private `secret`
+		# included (P5-66); `lazyTotal` (delegate) and `derived` (non-literal initializer) have no row.
+		["hits", 5], ["ratio", 0.25], ["mode", "busy"], ["armed", true], ["small", 10], ["note", "seen"], ["secret", 9]]
 	_check(trace.get_member_variable_count(0) == members.size(), "B",
-		"%d members, expected %d (five @Export, six plain fields): %s" % [trace.get_member_variable_count(0), members.size(),
+		"%d members, expected %d (five @Export, seven plain fields): %s" % [trace.get_member_variable_count(0), members.size(),
 			str(range(trace.get_member_variable_count(0)).map(func(i): return trace.get_member_variable_name(0, i)))])
 	# P5-24 — nested members arrive as the Variants the debugger front end expands: an Array with its elements, a
 	# Dictionary with its keys and values, the very Object the field holds (its own properties then readable).

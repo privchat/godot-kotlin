@@ -3012,8 +3012,19 @@ class ParsedScript(
     val debugFields: List<DebugField> = emptyList(),
 )
 
-/** A plain (non-`@Export`) public field with a scalar type the debugger's member list can show. Never written. */
-class DebugField(val name: String, val type: String, val line: Int)
+/**
+ * A plain (non-`@Export`) field with a scalar type the debugger's member list can show. Never written.
+ * [accessor] is set for a `private`/`protected` field: generated code cannot name it from outside the class, so the
+ * rewrite pass inserts `internal fun <accessor>() = <name>` into the class (see [privateDebugEdits]) and reads that.
+ */
+class DebugField(val name: String, val type: String, val line: Int, val accessor: String? = null)
+
+/**
+ * Matrix 5.5 — per source file, the accessor insertions private debug fields need: each is placed just before the
+ * class's closing brace **on the same line**, so the rewrite keeps every line number (the invariant
+ * `generateScriptTables` checks). Filled while the classes are parsed, applied with the other source edits.
+ */
+val privateDebugEdits = HashMap<String, MutableList<SourceEdit>>()
 
 /** The Kotlin scalars a debug field may be (with or without `?`), and how each becomes a [PropValue] expression. */
 val debugFieldConversions = mapOf(
@@ -3243,6 +3254,8 @@ tasks.register("generateScriptTables") {
                 report,
             )
             edits.addAll(factories)
+            // Matrix 5.5 — the private debug fields' accessors (same-line insertions before each class's `}`).
+            edits.addAll(privateDebugEdits[source.name].orEmpty())
             val owned = ownership[source.name]
             if (owned != null) {
                 ownedProperties += owned.size
@@ -5393,6 +5406,13 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     // A plain field never crosses the boundary, so only `@Export` properties are type-constrained.
                     // Matrix 5.5 — a public scalar one still gets a read-only debugger member row.
                     if (visibility == null) readDebugField(body)?.let { debugFields.add(it) }
+                    else if (visibility == "private" || visibility == "protected") readDebugField(body)?.let { field ->
+                        // Matrix 5.5 — named after the class too, so a parent's and a child's private `x` stay apart.
+                        val accessor = "kotlinDebug_${shape.className}_${field.name}"
+                        debugFields.add(DebugField(field.name, field.type, field.line, accessor))
+                        privateDebugEdits.getOrPut(fileName) { mutableListOf() }
+                            .add(SourceEdit(file.tokens[shape.bodyEnd].start, 0, "internal fun $accessor() = ${field.name}; "))
+                    }
                     body.pos++
                     body.skipMember()
                     continue
@@ -6200,7 +6220,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
 
     for (field in script.debugFields) {
         val accessor = field.name.replaceFirstChar { it.uppercase() }
-        val read = "(state as $holder).user.${field.name}"
+        val read = "(state as $holder).user." + (field.accessor?.let { "$it()" } ?: field.name)
         val conversion = debugFieldConversions.getValue(field.type.removeSuffix("?"))
         blank()
         line("/** Debugger member `${field.name}` (matrix 5.5) — a plain field, read only, never written. */")
