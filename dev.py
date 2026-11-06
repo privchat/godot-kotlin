@@ -4426,6 +4426,40 @@ def verify_macos_app():
                                      "frame": shot.name, "frame_bytes": shot.stat().st_size,
                                      "focus_returned_to": front_bundle.group(1) if front_bundle else None}
         print(f"verify-macos-app: {variant} app launched by LaunchServices, {window}, Kotlin click and drag passed, frame saved ({seconds}s)")
+    # Matrix 5.4/5.1 (P5-126) — line evidence from inside the exported products. The Debug template carries the local
+    # debugger: under `-d -b res://scripts/break_store.kt:<line>` the packed product (no `.kt` text in it) stops on
+    # that body line, shows the members, steps to the next line with the body local, and evaluates an expression —
+    # the compiled-in hooks, not the source, answer. The Release template has no debugger: the same command line runs
+    # straight through.
+    source = (SCRIPT_COPIES / "break_store.kt").read_text().splitlines()
+    call_line = next(i + 1 for i, line in enumerate(source) if "val inner = hook.callWith(times)" in line)
+    return_line = next(i + 1 for i, line in enumerate(source) if 'return "outer:' in line)
+    for variant, record_name in (("debug", "macos-export.json"), ("release", "macos-release-export.json")):
+        app = ROOT / json.loads((LOGS / record_name).read_text())["app"]
+        binary = next((app / "Contents/MacOS").iterdir())
+        env = os.environ.copy()
+        env.update({"GODOT_KOTLIN_PROBE": "break_probe", "GODOT_KOTLIN_ACCEPTANCE_EXIT": "1"})
+        run = subprocess.run([str(binary), "--headless", "-d", "-b", f"res://scripts/break_store.kt:{call_line}"],
+                             input="bt\nmv\nn\nbt\nlv\np times * 2 + hits\nc\nc\nc\nc\n", text=True, env=env,
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+        log = LOGS / f"macos-app-{variant}-break.log"
+        log.write_text(run.stdout + f"\nEXIT={run.returncode}\n")
+        if variant == "debug":
+            needed = [f"*Frame 0 - res://scripts/break_store.kt:{call_line} in function 'kotlin_outer'",
+                      "label: under-debugger\nhits: 3",
+                      f"*Frame 0 - res://scripts/break_store.kt:{return_line} in function 'kotlin_outer'",
+                      "inner: true", "debug> 12\n", "BREAK_RESULT failures=0"]
+        else:
+            # Measured: the release template refuses `-d` at startup (main.cpp:1869) and exits 1 before any scene.
+            needed = ["use the `target=template_debug` SCons option"]
+        missing = [n for n in needed if n not in run.stdout]
+        if variant == "release" and ("Debugger Break" in run.stdout or run.returncode == 0):
+            missing.append("the release product accepted -d")
+        if missing or (variant == "debug" and run.returncode != 0):
+            raise RuntimeError(f"verify-macos-app: the {variant} product's breakpoint run exit {run.returncode}, missing {missing[:2]}; see {log}")
+        evidence["runs"][variant]["breakpoint"] = (f"stopped at break_store.kt:{call_line}, next to :{return_line}, inner and an expression read"
+                                                   if variant == "debug" else "the release template refuses -d at startup (exit 1): it has no debugger")
+        print(f"verify-macos-app: {variant} product under -d -b break_store.kt:{call_line}: {evidence['runs'][variant]['breakpoint']}")
     (LOGS / "macos-app.json").write_text(json.dumps(evidence, indent=2) + "\n")
 
 
