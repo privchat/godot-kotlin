@@ -1583,6 +1583,11 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
     // its own initializer never names it before it exists).
     val locals = ArrayList<MutableList<String>>()
     val pending = ArrayList<List<String>?>()
+    // P5-140 — per open bracket, locals declared without an initializer (`val x: T`) and not yet assigned in it. The
+    // first plain `x = …` statement of the *same* block makes `x` definitely assigned from the next statement on, so
+    // it joins [locals] then; an assignment only inside a nested branch leaves it unlisted (the compiler's
+    // definite-assignment rule is what makes the read in the hook legal, and it is checked when the copy compiles).
+    val unassigned = ArrayList<MutableSet<String>>()
     // P5-119 — per open bracket, the index of a lambda's parameter arrow (`{ a, b ->`), or -1.
     val arrows = ArrayList<Int>()
     /** P5-119 — the names a `(a, b)` / `(a: T, _)` destructuring list at [open] binds (`_` binds nothing). */
@@ -1707,6 +1712,11 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                 val pairs = if (inScope.isEmpty()) "" else ", arrayOf<Any?>(" + inScope.joinToString(", ") { "\"$it\", $it" } + ")"
                 edits.add(SourceEdit(tok.start, 0,
                     "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(${tok.line}, \"$resPath\"$pairs); "))
+                // P5-140 — `name = …` as a statement of the block that declared `name` without an initializer.
+                if (tok.kind == TokKind.ID && tok.text in unassigned[level] && toks.getOrNull(index + 1)?.text == "=") {
+                    unassigned[level].remove(tok.text)
+                    pending[level] = listOf(tok.text)
+                }
                 // `val name = …` / `var name: T = …` — not destructuring, not a delegate, not a bare declaration.
                 if (tok.kind == TokKind.ID && (tok.text == "val" || tok.text == "var")) {
                     val name = toks.getOrNull(index + 1)
@@ -1719,26 +1729,28 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                         var k = index + 2
                         var depth = 0
                         var initialized = false
+                        var delegated = false
                         while (k < toks.size && toks[k].line == tok.line) {
                             val t2 = toks[k]
                             if (t2.text == "<" || t2.text == "(") depth++
                             if (t2.text == ">" || t2.text == ")") depth--
-                            if (depth == 0 && t2.text == "by") break
+                            if (depth == 0 && t2.text == "by") { delegated = true; break }
                             if (depth == 0 && t2.text == "=") { initialized = true; break }
                             k++
                         }
                         if (initialized) pending[level] = listOf(name.text)
+                        else if (!delegated) unassigned[level].add(name.text)
                     }
                 }
             }
         }
         if (tok.kind == TokKind.PUNCT) {
             fun push(kind: Char, bound: List<String> = emptyList(), arrow: Int = -1) {
-                open.add(kind); locals.add(ArrayList(bound)); pending.add(null); arrows.add(arrow)
+                open.add(kind); locals.add(ArrayList(bound)); pending.add(null); arrows.add(arrow); unassigned.add(HashSet())
             }
             fun pop() {
                 open.removeAt(open.size - 1); locals.removeAt(locals.size - 1); pending.removeAt(pending.size - 1)
-                arrows.removeAt(arrows.size - 1)
+                arrows.removeAt(arrows.size - 1); unassigned.removeAt(unassigned.size - 1)
             }
             when (tok.text) {
                 "(", "[" -> push(tok.text[0])

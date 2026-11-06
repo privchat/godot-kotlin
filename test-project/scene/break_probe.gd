@@ -21,6 +21,12 @@ func _ready() -> void:
 	if tally != 15:
 		failures += 1
 		print("BREAK_FAIL kotlin_tally answered %s" % str(tally))
+	# P5-140 — locals declared without an initializer, listed once definitely assigned.
+	var deferred = store.call("kotlin_deferred", 4)
+	print("BREAK_DEFERRED ", deferred)
+	if deferred != 41:
+		failures += 1
+		print("BREAK_FAIL kotlin_deferred answered %s" % str(deferred))
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

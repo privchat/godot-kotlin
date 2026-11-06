@@ -92,4 +92,16 @@ class BreakStore : GodotScript() {
     // the first's value and a marker for the second, without running its initializer.
     val warm by lazy { 42L }
     private val heavy by lazy { "computed" }
+
+    // Matrix 5.4 (P5-140) — locals declared without an initializer: `base` is listed from the statement after its
+    // first assignment in the declaring block; `pending` is assigned only inside the if/else bodies, so it stays out
+    // (the hook may only read what the compiler counts as definitely assigned there). n = 4 → 41.
+    fun kotlin_deferred(n: Long): Long {
+        val base: Long
+        var pending: Long
+        base = n * 10
+        if (n > 0) pending = 1 else pending = 2
+        val sum = base + pending
+        return sum
+    }
 }

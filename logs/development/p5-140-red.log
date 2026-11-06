@@ -1,0 +1,13 @@
+P5-140 red: generator at HEAD 33ed16b2 with the new kotlin_deferred probe; dev.py verify-debugger-break exit 1
+FAILED: debugger-break: deferred locals exit 0, missing ['n: 4\nbase: 40\n', 'n: 4\nbase: 40\nsum: 41']; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/debugger-break-deferred.log
+--- locals the debugger listed (HEAD generator):
+*Frame 0 - res://scripts/break_store.kt:104 in function 'kotlin_deferred'
+Enter "help" for assistance.
+debug> n: 4
+debug> 
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:105 in function 'kotlin_deferred'
+Enter "help" for assistance.
+debug> n: 4
+sum: 41
+debug> BREAK_DEFERRED 41
