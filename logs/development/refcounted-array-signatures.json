@@ -1,0 +1,1317 @@
+{
+ "summary": {
+  "return": {
+   "generated": 37,
+   "skipped": 1
+  },
+  "property": {
+   "skipped": 9
+  },
+  "argument": {
+   "generated": 52,
+   "skipped": 1
+  }
+ },
+ "rows": [
+  {
+   "class": "CameraServer",
+   "kind": "return",
+   "name": "feeds",
+   "type": "typedarray::CameraFeed",
+   "element": "CameraFeed",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun CameraServer.feeds(owner: godot.scripting.GodotScript): List<CameraFeed?>"
+   ]
+  },
+  {
+   "class": "Compositor",
+   "kind": "property",
+   "name": "compositor_effects",
+   "type": "typedarray::24/17:CompositorEffect",
+   "element": "CompositorEffect",
+   "resource_hint": true,
+   "status": [
+    "skipped",
+    "type typedarray::24/17:CompositorEffect: reference counted elements, read through the accessor with an owner",
+    null
+   ]
+  },
+  {
+   "class": "Compositor",
+   "kind": "argument",
+   "name": "set_compositor_effects(compositor_effects)",
+   "type": "typedarray::CompositorEffect",
+   "element": "CompositorEffect",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun Compositor.setCompositorEffects(compositorEffects: List<CompositorEffect>)"
+   ]
+  },
+  {
+   "class": "Compositor",
+   "kind": "return",
+   "name": "get_compositor_effects",
+   "type": "typedarray::CompositorEffect",
+   "element": "CompositorEffect",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun Compositor.getCompositorEffects(owner: godot.scripting.GodotScript): List<CompositorEffect?>"
+   ]
+  },
+  {
+   "class": "DrawableTexture2D",
+   "kind": "argument",
+   "name": "blit_rect_multi(sources)",
+   "type": "typedarray::Texture2D",
+   "element": "Texture2D",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun DrawableTexture2D.blitRectMulti(rect: godot.scripting.Rect2i, sources: List<Texture2D>, extraTargets: List<DrawableTexture2D>, modulate: godot.scripting.Color = godot.scripting.Color(1.0, 1.0, 1.0, 1.0), mipmap: Long = 0L, material: Material? = null)"
+   ]
+  },
+  {
+   "class": "DrawableTexture2D",
+   "kind": "argument",
+   "name": "blit_rect_multi(extra_targets)",
+   "type": "typedarray::DrawableTexture2D",
+   "element": "DrawableTexture2D",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun DrawableTexture2D.blitRectMulti(rect: godot.scripting.Rect2i, sources: List<Texture2D>, extraTargets: List<DrawableTexture2D>, modulate: godot.scripting.Color = godot.scripting.Color(1.0, 1.0, 1.0, 1.0), mipmap: Long = 0L, material: Material? = null)"
+   ]
+  },
+  {
+   "class": "ENetConnection",
+   "kind": "return",
+   "name": "get_peers",
+   "type": "typedarray::ENetPacketPeer",
+   "element": "ENetPacketPeer",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun ENetConnection.getPeers(owner: godot.scripting.GodotScript): List<ENetPacketPeer?>"
+   ]
+  },
+  {
+   "class": "Engine",
+   "kind": "return",
+   "name": "capture_script_backtraces",
+   "type": "typedarray::ScriptBacktrace",
+   "element": "ScriptBacktrace",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun Engine.captureScriptBacktraces(owner: godot.scripting.GodotScript, includeVariables: Boolean = false): List<ScriptBacktrace?>"
+   ]
+  },
+  {
+   "class": "Font",
+   "kind": "property",
+   "name": "fallbacks",
+   "type": "typedarray::24/17:Font",
+   "element": "Font",
+   "resource_hint": true,
+   "status": [
+    "skipped",
+    "type typedarray::24/17:Font: reference counted elements, read through the accessor with an owner",
+    null
+   ]
+  },
+  {
+   "class": "Font",
+   "kind": "argument",
+   "name": "set_fallbacks(fallbacks)",
+   "type": "typedarray::Font",
+   "element": "Font",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun Font.setFallbacks(fallbacks: List<Font>)"
+   ]
+  },
+  {
+   "class": "Font",
+   "kind": "return",
+   "name": "get_fallbacks",
+   "type": "typedarray::Font",
+   "element": "Font",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun Font.getFallbacks(owner: godot.scripting.GodotScript): List<Font?>"
+   ]
+  },
+  {
+   "class": "FramebufferCacheRD",
+   "kind": "argument",
+   "name": "get_cache_multipass(passes)",
+   "type": "typedarray::RDFramebufferPass",
+   "element": "RDFramebufferPass",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun FramebufferCacheRD.getCacheMultipass(textures: List<godot.scripting.RID>, passes: List<RDFramebufferPass>, views: Long): godot.scripting.RID"
+   ]
+  },
+  {
+   "class": "FuzzySearch",
+   "kind": "return",
+   "name": "search_all",
+   "type": "typedarray::FuzzySearchMatch",
+   "element": "FuzzySearchMatch",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun FuzzySearch.searchAll(owner: godot.scripting.GodotScript, query: String, targets: List<String>): List<FuzzySearchMatch?>"
+   ]
+  },
+  {
+   "class": "GLTFMesh",
+   "kind": "return",
+   "name": "get_instance_materials",
+   "type": "typedarray::Material",
+   "element": "Material",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFMesh.getInstanceMaterials(owner: godot.scripting.GodotScript): List<Material?>"
+   ]
+  },
+  {
+   "class": "GLTFMesh",
+   "kind": "argument",
+   "name": "set_instance_materials(instance_materials)",
+   "type": "typedarray::Material",
+   "element": "Material",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFMesh.setInstanceMaterials(instanceMaterials: List<Material>)"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "return",
+   "name": "get_nodes",
+   "type": "typedarray::GLTFNode",
+   "element": "GLTFNode",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.getNodes(owner: godot.scripting.GodotScript): List<GLTFNode?>"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "argument",
+   "name": "set_nodes(nodes)",
+   "type": "typedarray::GLTFNode",
+   "element": "GLTFNode",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.setNodes(nodes: List<GLTFNode>)"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "return",
+   "name": "get_buffer_views",
+   "type": "typedarray::GLTFBufferView",
+   "element": "GLTFBufferView",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.getBufferViews(owner: godot.scripting.GodotScript): List<GLTFBufferView?>"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "argument",
+   "name": "set_buffer_views(buffer_views)",
+   "type": "typedarray::GLTFBufferView",
+   "element": "GLTFBufferView",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.setBufferViews(bufferViews: List<GLTFBufferView>)"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "return",
+   "name": "get_accessors",
+   "type": "typedarray::GLTFAccessor",
+   "element": "GLTFAccessor",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.getAccessors(owner: godot.scripting.GodotScript): List<GLTFAccessor?>"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "argument",
+   "name": "set_accessors(accessors)",
+   "type": "typedarray::GLTFAccessor",
+   "element": "GLTFAccessor",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.setAccessors(accessors: List<GLTFAccessor>)"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "return",
+   "name": "get_meshes",
+   "type": "typedarray::GLTFMesh",
+   "element": "GLTFMesh",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.getMeshes(owner: godot.scripting.GodotScript): List<GLTFMesh?>"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "argument",
+   "name": "set_meshes(meshes)",
+   "type": "typedarray::GLTFMesh",
+   "element": "GLTFMesh",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.setMeshes(meshes: List<GLTFMesh>)"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "return",
+   "name": "get_materials",
+   "type": "typedarray::Material",
+   "element": "Material",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.getMaterials(owner: godot.scripting.GodotScript): List<Material?>"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "argument",
+   "name": "set_materials(materials)",
+   "type": "typedarray::Material",
+   "element": "Material",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.setMaterials(materials: List<Material>)"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "return",
+   "name": "get_textures",
+   "type": "typedarray::GLTFTexture",
+   "element": "GLTFTexture",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.getTextures(owner: godot.scripting.GodotScript): List<GLTFTexture?>"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "argument",
+   "name": "set_textures(textures)",
+   "type": "typedarray::GLTFTexture",
+   "element": "GLTFTexture",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.setTextures(textures: List<GLTFTexture>)"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "return",
+   "name": "get_texture_samplers",
+   "type": "typedarray::GLTFTextureSampler",
+   "element": "GLTFTextureSampler",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.getTextureSamplers(owner: godot.scripting.GodotScript): List<GLTFTextureSampler?>"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "argument",
+   "name": "set_texture_samplers(texture_samplers)",
+   "type": "typedarray::GLTFTextureSampler",
+   "element": "GLTFTextureSampler",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.setTextureSamplers(textureSamplers: List<GLTFTextureSampler>)"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "return",
+   "name": "get_images",
+   "type": "typedarray::Texture2D",
+   "element": "Texture2D",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.getImages(owner: godot.scripting.GodotScript): List<Texture2D?>"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "argument",
+   "name": "set_images(images)",
+   "type": "typedarray::Texture2D",
+   "element": "Texture2D",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.setImages(images: List<Texture2D>)"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "return",
+   "name": "get_skins",
+   "type": "typedarray::GLTFSkin",
+   "element": "GLTFSkin",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.getSkins(owner: godot.scripting.GodotScript): List<GLTFSkin?>"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "argument",
+   "name": "set_skins(skins)",
+   "type": "typedarray::GLTFSkin",
+   "element": "GLTFSkin",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.setSkins(skins: List<GLTFSkin>)"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "return",
+   "name": "get_cameras",
+   "type": "typedarray::GLTFCamera",
+   "element": "GLTFCamera",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.getCameras(owner: godot.scripting.GodotScript): List<GLTFCamera?>"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "argument",
+   "name": "set_cameras(cameras)",
+   "type": "typedarray::GLTFCamera",
+   "element": "GLTFCamera",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.setCameras(cameras: List<GLTFCamera>)"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "return",
+   "name": "get_lights",
+   "type": "typedarray::GLTFLight",
+   "element": "GLTFLight",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.getLights(owner: godot.scripting.GodotScript): List<GLTFLight?>"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "argument",
+   "name": "set_lights(lights)",
+   "type": "typedarray::GLTFLight",
+   "element": "GLTFLight",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.setLights(lights: List<GLTFLight>)"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "return",
+   "name": "get_skeletons",
+   "type": "typedarray::GLTFSkeleton",
+   "element": "GLTFSkeleton",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.getSkeletons(owner: godot.scripting.GodotScript): List<GLTFSkeleton?>"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "argument",
+   "name": "set_skeletons(skeletons)",
+   "type": "typedarray::GLTFSkeleton",
+   "element": "GLTFSkeleton",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.setSkeletons(skeletons: List<GLTFSkeleton>)"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "return",
+   "name": "get_animations",
+   "type": "typedarray::GLTFAnimation",
+   "element": "GLTFAnimation",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.getAnimations(owner: godot.scripting.GodotScript): List<GLTFAnimation?>"
+   ]
+  },
+  {
+   "class": "GLTFState",
+   "kind": "argument",
+   "name": "set_animations(animations)",
+   "type": "typedarray::GLTFAnimation",
+   "element": "GLTFAnimation",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun GLTFState.setAnimations(animations: List<GLTFAnimation>)"
+   ]
+  },
+  {
+   "class": "GraphEdit",
+   "kind": "property",
+   "name": "connections",
+   "type": "typedarray::27/0:",
+   "element": "",
+   "resource_hint": true,
+   "status": [
+    "skipped",
+    "type typedarray::27/0:",
+    null
+   ]
+  },
+  {
+   "class": "ImageTexture3D",
+   "kind": "argument",
+   "name": "create(data)",
+   "type": "typedarray::Image",
+   "element": "Image",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun ImageTexture3D.create(format: Image.Format, width: Long, height: Long, depth: Long, useMipmaps: Boolean, data: List<Image>): GodotError"
+   ]
+  },
+  {
+   "class": "ImageTexture3D",
+   "kind": "argument",
+   "name": "update(data)",
+   "type": "typedarray::Image",
+   "element": "Image",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun ImageTexture3D.update(data: List<Image>)"
+   ]
+  },
+  {
+   "class": "ImageTextureLayered",
+   "kind": "argument",
+   "name": "create_from_images(images)",
+   "type": "typedarray::Image",
+   "element": "Image",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun ImageTextureLayered.createFromImages(images: List<Image>): GodotError"
+   ]
+  },
+  {
+   "class": "ImporterMesh",
+   "kind": "argument",
+   "name": "merge_importer_meshes(importer_meshes)",
+   "type": "typedarray::ImporterMesh",
+   "element": "ImporterMesh",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun ImporterMesh.mergeImporterMeshes(owner: godot.scripting.GodotScript, importerMeshes: List<ImporterMesh>, relativeTransforms: List<godot.scripting.Transform3D>, deduplicateSurfaces: Boolean = true): ImporterMesh?"
+   ]
+  },
+  {
+   "class": "InputMap",
+   "kind": "return",
+   "name": "action_get_events",
+   "type": "typedarray::InputEvent",
+   "element": "InputEvent",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun InputMap.actionGetEvents(owner: godot.scripting.GodotScript, action: StringName): List<InputEvent?>"
+   ]
+  },
+  {
+   "class": "LightmapGIData",
+   "kind": "property",
+   "name": "lightmap_textures",
+   "type": "typedarray::TextureLayered",
+   "element": "TextureLayered",
+   "resource_hint": false,
+   "status": [
+    "skipped",
+    "type typedarray::TextureLayered: reference counted elements, read through the accessor with an owner",
+    null
+   ]
+  },
+  {
+   "class": "LightmapGIData",
+   "kind": "property",
+   "name": "shadowmask_textures",
+   "type": "typedarray::TextureLayered",
+   "element": "TextureLayered",
+   "resource_hint": false,
+   "status": [
+    "skipped",
+    "type typedarray::TextureLayered: reference counted elements, read through the accessor with an owner",
+    null
+   ]
+  },
+  {
+   "class": "LightmapGIData",
+   "kind": "argument",
+   "name": "set_lightmap_textures(light_textures)",
+   "type": "typedarray::TextureLayered",
+   "element": "TextureLayered",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun LightmapGIData.setLightmapTextures(lightTextures: List<TextureLayered>)"
+   ]
+  },
+  {
+   "class": "LightmapGIData",
+   "kind": "return",
+   "name": "get_lightmap_textures",
+   "type": "typedarray::TextureLayered",
+   "element": "TextureLayered",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun LightmapGIData.getLightmapTextures(owner: godot.scripting.GodotScript): List<TextureLayered?>"
+   ]
+  },
+  {
+   "class": "LightmapGIData",
+   "kind": "argument",
+   "name": "set_shadowmask_textures(shadowmask_textures)",
+   "type": "typedarray::TextureLayered",
+   "element": "TextureLayered",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun LightmapGIData.setShadowmaskTextures(shadowmaskTextures: List<TextureLayered>)"
+   ]
+  },
+  {
+   "class": "LightmapGIData",
+   "kind": "return",
+   "name": "get_shadowmask_textures",
+   "type": "typedarray::TextureLayered",
+   "element": "TextureLayered",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun LightmapGIData.getShadowmaskTextures(owner: godot.scripting.GodotScript): List<TextureLayered?>"
+   ]
+  },
+  {
+   "class": "Logger",
+   "kind": "argument",
+   "name": "_log_error(script_backtraces)",
+   "type": "typedarray::ScriptBacktrace",
+   "element": "ScriptBacktrace",
+   "resource_hint": false,
+   "status": [
+    "skipped",
+    "virtual (an override, not a call)",
+    null
+   ]
+  },
+  {
+   "class": "Node3D",
+   "kind": "return",
+   "name": "get_gizmos",
+   "type": "typedarray::Node3DGizmo",
+   "element": "Node3DGizmo",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun Node3D.getGizmos(owner: godot.scripting.GodotScript): List<Node3DGizmo?>"
+   ]
+  },
+  {
+   "class": "Noise",
+   "kind": "return",
+   "name": "get_image_3d",
+   "type": "typedarray::Image",
+   "element": "Image",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun Noise.getImage3d(owner: godot.scripting.GodotScript, width: Long, height: Long, depth: Long, invert: Boolean = false, normalize: Boolean = true): List<Image?>"
+   ]
+  },
+  {
+   "class": "Noise",
+   "kind": "return",
+   "name": "get_seamless_image_3d",
+   "type": "typedarray::Image",
+   "element": "Image",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun Noise.getSeamlessImage3d(owner: godot.scripting.GodotScript, width: Long, height: Long, depth: Long, invert: Boolean = false, skirt: Double = 0.1, normalize: Boolean = true): List<Image?>"
+   ]
+  },
+  {
+   "class": "OpenXRSpatialAnchorCapability",
+   "kind": "argument",
+   "name": "start_entity_discovery(component_data)",
+   "type": "typedarray::OpenXRSpatialComponentData",
+   "element": "OpenXRSpatialComponentData",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun OpenXRSpatialAnchorCapability.startEntityDiscovery(owner: godot.scripting.GodotScript, spatialContext: godot.scripting.RID, componentData: List<OpenXRSpatialComponentData>, nextSnapshotCreate: OpenXRStructureBase? = null, nextSnapshotQuery: OpenXRStructureBase? = null, userCallback: godot.scripting.Callable): OpenXRFutureResult?"
+   ]
+  },
+  {
+   "class": "OpenXRSpatialAnchorCapability",
+   "kind": "argument",
+   "name": "do_entity_update(component_data)",
+   "type": "typedarray::OpenXRSpatialComponentData",
+   "element": "OpenXRSpatialComponentData",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun OpenXRSpatialAnchorCapability.doEntityUpdate(spatialContext: godot.scripting.RID, componentData: List<OpenXRSpatialComponentData>, nextSnapshotCreate: OpenXRStructureBase? = null, nextSnapshotQuery: OpenXRStructureBase? = null)"
+   ]
+  },
+  {
+   "class": "OpenXRSpatialEntityExtension",
+   "kind": "argument",
+   "name": "create_spatial_context(capability_configurations)",
+   "type": "typedarray::OpenXRSpatialCapabilityConfigurationBaseHeader",
+   "element": "OpenXRSpatialCapabilityConfigurationBaseHeader",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun OpenXRSpatialEntityExtension.createSpatialContext(owner: godot.scripting.GodotScript, capabilityConfigurations: List<OpenXRSpatialCapabilityConfigurationBaseHeader>, next: OpenXRStructureBase? = null, userCallback: godot.scripting.Callable, failedCallback: godot.scripting.Callable): OpenXRFutureResult?"
+   ]
+  },
+  {
+   "class": "OpenXRSpatialEntityExtension",
+   "kind": "argument",
+   "name": "discover_spatial_entities_with_component_data(component_data)",
+   "type": "typedarray::OpenXRSpatialComponentData",
+   "element": "OpenXRSpatialComponentData",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun OpenXRSpatialEntityExtension.discoverSpatialEntitiesWithComponentData(owner: godot.scripting.GodotScript, spatialContext: godot.scripting.RID, componentData: List<OpenXRSpatialComponentData>, next: OpenXRStructureBase? = null, userCallback: godot.scripting.Callable): OpenXRFutureResult?"
+   ]
+  },
+  {
+   "class": "OpenXRSpatialEntityExtension",
+   "kind": "argument",
+   "name": "query_snapshot(component_data)",
+   "type": "typedarray::OpenXRSpatialComponentData",
+   "element": "OpenXRSpatialComponentData",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun OpenXRSpatialEntityExtension.querySnapshot(spatialSnapshot: godot.scripting.RID, componentData: List<OpenXRSpatialComponentData>, next: OpenXRStructureBase? = null): Boolean"
+   ]
+  },
+  {
+   "class": "OpenXRSpatialMarkerTrackingCapability",
+   "kind": "argument",
+   "name": "start_entity_discovery(component_data)",
+   "type": "typedarray::OpenXRSpatialComponentData",
+   "element": "OpenXRSpatialComponentData",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun OpenXRSpatialMarkerTrackingCapability.startEntityDiscovery(owner: godot.scripting.GodotScript, spatialContext: godot.scripting.RID, componentData: List<OpenXRSpatialComponentData>, nextSnapshotCreate: OpenXRStructureBase? = null, nextSnapshotQuery: OpenXRStructureBase? = null, userCallback: godot.scripting.Callable): OpenXRFutureResult?"
+   ]
+  },
+  {
+   "class": "OpenXRSpatialMarkerTrackingCapability",
+   "kind": "argument",
+   "name": "do_entity_update(component_data)",
+   "type": "typedarray::OpenXRSpatialComponentData",
+   "element": "OpenXRSpatialComponentData",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun OpenXRSpatialMarkerTrackingCapability.doEntityUpdate(spatialContext: godot.scripting.RID, componentData: List<OpenXRSpatialComponentData>, nextSnapshotCreate: OpenXRStructureBase? = null, nextSnapshotQuery: OpenXRStructureBase? = null)"
+   ]
+  },
+  {
+   "class": "OpenXRSpatialPlaneTrackingCapability",
+   "kind": "argument",
+   "name": "start_entity_discovery(component_data)",
+   "type": "typedarray::OpenXRSpatialComponentData",
+   "element": "OpenXRSpatialComponentData",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun OpenXRSpatialPlaneTrackingCapability.startEntityDiscovery(owner: godot.scripting.GodotScript, spatialContext: godot.scripting.RID, componentData: List<OpenXRSpatialComponentData>, nextSnapshotCreate: OpenXRStructureBase? = null, nextSnapshotQuery: OpenXRStructureBase? = null, userCallback: godot.scripting.Callable): OpenXRFutureResult?"
+   ]
+  },
+  {
+   "class": "RDPipelineColorBlendState",
+   "kind": "property",
+   "name": "attachments",
+   "type": "typedarray::RDPipelineColorBlendStateAttachment",
+   "element": "RDPipelineColorBlendStateAttachment",
+   "resource_hint": false,
+   "status": [
+    "skipped",
+    "type typedarray::RDPipelineColorBlendStateAttachment: reference counted elements, read through the accessor with an owner",
+    null
+   ]
+  },
+  {
+   "class": "RDPipelineColorBlendState",
+   "kind": "argument",
+   "name": "set_attachments(attachments)",
+   "type": "typedarray::RDPipelineColorBlendStateAttachment",
+   "element": "RDPipelineColorBlendStateAttachment",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RDPipelineColorBlendState.setAttachments(attachments: List<RDPipelineColorBlendStateAttachment>)"
+   ]
+  },
+  {
+   "class": "RDPipelineColorBlendState",
+   "kind": "return",
+   "name": "get_attachments",
+   "type": "typedarray::RDPipelineColorBlendStateAttachment",
+   "element": "RDPipelineColorBlendStateAttachment",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RDPipelineColorBlendState.getAttachments(owner: godot.scripting.GodotScript): List<RDPipelineColorBlendStateAttachment?>"
+   ]
+  },
+  {
+   "class": "RDPipelineShader",
+   "kind": "property",
+   "name": "specialization_constants",
+   "type": "typedarray::RDPipelineSpecializationConstant",
+   "element": "RDPipelineSpecializationConstant",
+   "resource_hint": false,
+   "status": [
+    "skipped",
+    "type typedarray::RDPipelineSpecializationConstant: reference counted elements, read through the accessor with an owner",
+    null
+   ]
+  },
+  {
+   "class": "RDPipelineShader",
+   "kind": "argument",
+   "name": "set_specialization_constants(specialization_constants)",
+   "type": "typedarray::RDPipelineSpecializationConstant",
+   "element": "RDPipelineSpecializationConstant",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RDPipelineShader.setSpecializationConstants(specializationConstants: List<RDPipelineSpecializationConstant>)"
+   ]
+  },
+  {
+   "class": "RDPipelineShader",
+   "kind": "return",
+   "name": "get_specialization_constants",
+   "type": "typedarray::RDPipelineSpecializationConstant",
+   "element": "RDPipelineSpecializationConstant",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RDPipelineShader.getSpecializationConstants(owner: godot.scripting.GodotScript): List<RDPipelineSpecializationConstant?>"
+   ]
+  },
+  {
+   "class": "RegEx",
+   "kind": "return",
+   "name": "search_all",
+   "type": "typedarray::RegExMatch",
+   "element": "RegExMatch",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RegEx.searchAll(owner: godot.scripting.GodotScript, subject: String, offset: Long = 0L, end: Long = -1L): List<RegExMatch?>"
+   ]
+  },
+  {
+   "class": "RenderingDevice",
+   "kind": "argument",
+   "name": "framebuffer_format_create(attachments)",
+   "type": "typedarray::RDAttachmentFormat",
+   "element": "RDAttachmentFormat",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingDevice.framebufferFormatCreate(attachments: List<RDAttachmentFormat>, viewCount: Long = 1L): Long"
+   ]
+  },
+  {
+   "class": "RenderingDevice",
+   "kind": "argument",
+   "name": "framebuffer_format_create_multipass(attachments)",
+   "type": "typedarray::RDAttachmentFormat",
+   "element": "RDAttachmentFormat",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingDevice.framebufferFormatCreateMultipass(attachments: List<RDAttachmentFormat>, passes: List<RDFramebufferPass>, viewCount: Long = 1L): Long"
+   ]
+  },
+  {
+   "class": "RenderingDevice",
+   "kind": "argument",
+   "name": "framebuffer_format_create_multipass(passes)",
+   "type": "typedarray::RDFramebufferPass",
+   "element": "RDFramebufferPass",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingDevice.framebufferFormatCreateMultipass(attachments: List<RDAttachmentFormat>, passes: List<RDFramebufferPass>, viewCount: Long = 1L): Long"
+   ]
+  },
+  {
+   "class": "RenderingDevice",
+   "kind": "argument",
+   "name": "framebuffer_create_multipass(passes)",
+   "type": "typedarray::RDFramebufferPass",
+   "element": "RDFramebufferPass",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingDevice.framebufferCreateMultipass(textures: List<godot.scripting.RID>, passes: List<RDFramebufferPass>, validateWithFormat: Long = -1L, viewCount: Long = 1L): godot.scripting.RID"
+   ]
+  },
+  {
+   "class": "RenderingDevice",
+   "kind": "argument",
+   "name": "vertex_format_create(vertex_descriptions)",
+   "type": "typedarray::RDVertexAttribute",
+   "element": "RDVertexAttribute",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingDevice.vertexFormatCreate(vertexDescriptions: List<RDVertexAttribute>): Long"
+   ]
+  },
+  {
+   "class": "RenderingDevice",
+   "kind": "argument",
+   "name": "uniform_set_create(uniforms)",
+   "type": "typedarray::RDUniform",
+   "element": "RDUniform",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingDevice.uniformSetCreate(uniforms: List<RDUniform>, shader: godot.scripting.RID, shaderSet: Long): godot.scripting.RID"
+   ]
+  },
+  {
+   "class": "RenderingDevice",
+   "kind": "argument",
+   "name": "render_pipeline_create(specialization_constants)",
+   "type": "typedarray::RDPipelineSpecializationConstant",
+   "element": "RDPipelineSpecializationConstant",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingDevice.renderPipelineCreate(shader: godot.scripting.RID, framebufferFormat: Long, vertexFormat: Long, primitive: RenderingDevice.RenderPrimitive, rasterizationState: RDPipelineRasterizationState, multisampleState: RDPipelineMultisampleState, stencilState: RDPipelineDepthStencilState, colorBlendState: RDPipelineColorBlendState, dynamicStateFlags: RenderingDevice.PipelineDynamicStateFlags = RenderingDevice.PipelineDynamicStateFlags(0L), forRenderPass: Long = 0L, specializationConstants: List<RDPipelineSpecializationConstant> = emptyList()): godot.scripting.RID"
+   ]
+  },
+  {
+   "class": "RenderingDevice",
+   "kind": "argument",
+   "name": "compute_pipeline_create(specialization_constants)",
+   "type": "typedarray::RDPipelineSpecializationConstant",
+   "element": "RDPipelineSpecializationConstant",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingDevice.computePipelineCreate(shader: godot.scripting.RID, specializationConstants: List<RDPipelineSpecializationConstant> = emptyList()): godot.scripting.RID"
+   ]
+  },
+  {
+   "class": "RenderingDevice",
+   "kind": "argument",
+   "name": "raytracing_pipeline_create(raygen_shaders)",
+   "type": "typedarray::RDPipelineShader",
+   "element": "RDPipelineShader",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingDevice.raytracingPipelineCreate(raygenShaders: List<RDPipelineShader>, missShaders: List<RDPipelineShader>, hitGroups: List<RDHitGroup>, maxTraceRecursionDepth: Long): godot.scripting.RID"
+   ]
+  },
+  {
+   "class": "RenderingDevice",
+   "kind": "argument",
+   "name": "raytracing_pipeline_create(miss_shaders)",
+   "type": "typedarray::RDPipelineShader",
+   "element": "RDPipelineShader",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingDevice.raytracingPipelineCreate(raygenShaders: List<RDPipelineShader>, missShaders: List<RDPipelineShader>, hitGroups: List<RDHitGroup>, maxTraceRecursionDepth: Long): godot.scripting.RID"
+   ]
+  },
+  {
+   "class": "RenderingDevice",
+   "kind": "argument",
+   "name": "raytracing_pipeline_create(hit_groups)",
+   "type": "typedarray::RDHitGroup",
+   "element": "RDHitGroup",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingDevice.raytracingPipelineCreate(raygenShaders: List<RDPipelineShader>, missShaders: List<RDPipelineShader>, hitGroups: List<RDHitGroup>, maxTraceRecursionDepth: Long): godot.scripting.RID"
+   ]
+  },
+  {
+   "class": "RenderingDevice",
+   "kind": "argument",
+   "name": "blas_create(geometries)",
+   "type": "typedarray::RDAccelerationStructureGeometry",
+   "element": "RDAccelerationStructureGeometry",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingDevice.blasCreate(geometries: List<RDAccelerationStructureGeometry>, flags: RenderingDevice.AccelerationStructureFlagBits): godot.scripting.RID"
+   ]
+  },
+  {
+   "class": "RenderingDevice",
+   "kind": "argument",
+   "name": "tlas_build(instances)",
+   "type": "typedarray::RDAccelerationStructureInstance",
+   "element": "RDAccelerationStructureInstance",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingDevice.tlasBuild(tlas: godot.scripting.RID, instances: List<RDAccelerationStructureInstance>): GodotError"
+   ]
+  },
+  {
+   "class": "RenderingServer",
+   "kind": "argument",
+   "name": "texture_2d_layered_create(layers)",
+   "type": "typedarray::Image",
+   "element": "Image",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingServer.texture2dLayeredCreate(layers: List<Image>, layeredType: RenderingServer.TextureLayeredType): godot.scripting.RID"
+   ]
+  },
+  {
+   "class": "RenderingServer",
+   "kind": "argument",
+   "name": "texture_3d_create(data)",
+   "type": "typedarray::Image",
+   "element": "Image",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingServer.texture3dCreate(format: Image.Format, width: Long, height: Long, depth: Long, mipmaps: Boolean, data: List<Image>): godot.scripting.RID"
+   ]
+  },
+  {
+   "class": "RenderingServer",
+   "kind": "argument",
+   "name": "texture_3d_update(data)",
+   "type": "typedarray::Image",
+   "element": "Image",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingServer.texture3dUpdate(texture: godot.scripting.RID, data: List<Image>)"
+   ]
+  },
+  {
+   "class": "RenderingServer",
+   "kind": "return",
+   "name": "texture_3d_get",
+   "type": "typedarray::Image",
+   "element": "Image",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingServer.texture3dGet(owner: godot.scripting.GodotScript, texture: godot.scripting.RID): List<Image?>"
+   ]
+  },
+  {
+   "class": "RenderingServer",
+   "kind": "return",
+   "name": "bake_render_uv2",
+   "type": "typedarray::Image",
+   "element": "Image",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun RenderingServer.bakeRenderUv2(owner: godot.scripting.GodotScript, base: godot.scripting.RID, materialOverrides: List<godot.scripting.RID>, imageSize: godot.scripting.Vector2i): List<Image?>"
+   ]
+  },
+  {
+   "class": "RichTextLabel",
+   "kind": "property",
+   "name": "custom_effects",
+   "type": "typedarray::24/17:RichTextEffect",
+   "element": "RichTextEffect",
+   "resource_hint": true,
+   "status": [
+    "skipped",
+    "type typedarray::24/17:RichTextEffect: reference counted elements, read through the accessor with an owner",
+    null
+   ]
+  },
+  {
+   "class": "SceneTree",
+   "kind": "return",
+   "name": "get_processed_tweens",
+   "type": "typedarray::Tween",
+   "element": "Tween",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun SceneTree.getProcessedTweens(owner: godot.scripting.GodotScript): List<Tween?>"
+   ]
+  },
+  {
+   "class": "Shortcut",
+   "kind": "property",
+   "name": "events",
+   "type": "typedarray::24/17:InputEvent",
+   "element": "InputEvent",
+   "resource_hint": true,
+   "status": [
+    "skipped",
+    "type typedarray::24/17:InputEvent: reference counted elements, read through the accessor with an owner",
+    null
+   ]
+  },
+  {
+   "class": "Texture3D",
+   "kind": "return",
+   "name": "get_data",
+   "type": "typedarray::Image",
+   "element": "Image",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun Texture3D.getData(owner: godot.scripting.GodotScript): List<Image?>"
+   ]
+  },
+  {
+   "class": "Texture3D",
+   "kind": "return",
+   "name": "_get_data",
+   "type": "typedarray::Image",
+   "element": "Image",
+   "resource_hint": false,
+   "status": [
+    "skipped",
+    "virtual (an override, not a call)",
+    null
+   ]
+  },
+  {
+   "class": "TranslationDomain",
+   "kind": "return",
+   "name": "get_translations",
+   "type": "typedarray::Translation",
+   "element": "Translation",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun TranslationDomain.getTranslations(owner: godot.scripting.GodotScript): List<Translation?>"
+   ]
+  },
+  {
+   "class": "TranslationDomain",
+   "kind": "return",
+   "name": "find_translations",
+   "type": "typedarray::Translation",
+   "element": "Translation",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun TranslationDomain.findTranslations(owner: godot.scripting.GodotScript, locale: String, exact: Boolean): List<Translation?>"
+   ]
+  },
+  {
+   "class": "TranslationServer",
+   "kind": "return",
+   "name": "get_translations",
+   "type": "typedarray::Translation",
+   "element": "Translation",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun TranslationServer.getTranslations(owner: godot.scripting.GodotScript): List<Translation?>"
+   ]
+  },
+  {
+   "class": "TranslationServer",
+   "kind": "return",
+   "name": "find_translations",
+   "type": "typedarray::Translation",
+   "element": "Translation",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun TranslationServer.findTranslations(owner: godot.scripting.GodotScript, locale: String, exact: Boolean): List<Translation?>"
+   ]
+  },
+  {
+   "class": "UniformSetCacheRD",
+   "kind": "argument",
+   "name": "get_cache(uniforms)",
+   "type": "typedarray::RDUniform",
+   "element": "RDUniform",
+   "resource_hint": false,
+   "status": [
+    "generated",
+    null,
+    "fun UniformSetCacheRD.getCache(shader: godot.scripting.RID, arg1: Long, uniforms: List<RDUniform>): godot.scripting.RID"
+   ]
+  }
+ ]
+}

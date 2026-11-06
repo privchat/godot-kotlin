@@ -1041,16 +1041,54 @@ fun isContainerResult(type: String): Boolean = type == "Dictionary" || type == "
  */
 fun containerPropertyBlocker(api: Map<String, ApiClass>, type: String): String? {
     if (!type.startsWith("typedarray::")) return null
+    // P5-150 — reference counted elements (plain or resource-hint spelling): a read needs an owner, which property
+    // syntax has no place for; the accessors are generated, `getX(owner)` answering owned wrappers.
+    if (resourceHintElement(api, type) != null) return "type $type: reference counted elements, read through the accessor with an owner"
     val element = type.removePrefix("typedarray::")
     if (containerArgumentElement(element) == null) return "type $type"
     if (element in knownObjectTypes && isRefCountedClass(api, element)) {
-        return "type $type: reference counted elements, the Variant path keeps no reference"
+        return "type $type: reference counted elements, read through the accessor with an owner"
     }
     return null
 }
 
+/**
+ * P5-150 — the element class of a `typedarray::X` answer whose elements are reference counted (and wrapped), or null.
+ * Such an answer is generated like a single reference counted return: an `owner` parameter, every element's
+ * reference taken for it. The resource-hint spelling `typedarray::24/17:X` is a *property* type only; its accessors
+ * answer the plain `typedarray::X`.
+ */
+fun ownedListElement(api: Map<String, ApiClass>, type: String): String? {
+    if (!type.startsWith("typedarray::")) return null
+    val element = type.removePrefix("typedarray::")
+    if (element !in knownObjectTypes || wrapperName(element) == null || !isRefCountedClass(api, element)) return null
+    return element
+}
+
+/** P5-150 — the reference counted, wrapped element class of a resource-hint array type `typedarray::24/17:X`, or null. */
+fun resourceHintElement(api: Map<String, ApiClass>, type: String): String? {
+    val match = Regex("""^typedarray::24/17:([A-Za-z0-9_]+)$""").find(type) ?: return null
+    val element = match.groupValues[1]
+    if (element !in knownObjectTypes || wrapperName(element) == null || !isRefCountedClass(api, element)) return null
+    return element
+}
+
+/** P5-150 — [method] with its plain `Array` answer or single `Array` argument spelled as [typed]; otherwise unchanged. */
+fun withHintedArray(method: ApiMethod, typed: String): ApiMethod = when {
+    method.returnType == "Array" && method.arguments.isEmpty() -> ApiMethod(
+        method.name, method.hash, method.arguments, typed, method.isVararg, method.isStatic, method.isVirtual,
+        method.isEditor, method.isConst, method.deprecated,
+    )
+    method.returnType == null && method.arguments.size == 1 && method.arguments[0].type == "Array" -> ApiMethod(
+        method.name, method.hash, listOf(ApiArg(method.arguments[0].name, typed, method.arguments[0].default)), null,
+        method.isVararg, method.isStatic, method.isVirtual, method.isEditor, method.isConst, method.deprecated,
+    )
+    else -> method
+}
+
 /** The Kotlin type a return value or property is declared with. Objects are nullable; the dump promises less. */
-fun kotlinResultType(type: String): String? =
+fun kotlinResultType(type: String, owned: Boolean = false): String? =
+    if (owned && type.startsWith("typedarray::")) "List<${wrapperName(type.removePrefix("typedarray::"))}?>" else
     apiScalarToKotlin[type] ?: apiMathTypes[type]?.let { "godot.scripting.$type" }
         ?: (if (isEnumLike(type)) (enumKotlinType(type) ?: "Long") else null) ?: apiPackedTypes[type]?.first
         ?: (if (type == "NodePath") "godot.scripting.NodePath" else null) ?: (if (type == "Variant") "Any?" else null)
@@ -1144,7 +1182,7 @@ fun signatureOf(className: String, property: ApiProperty): String =
 
 /** The Kotlin declaration a generated method really got, spelled with its receiver. */
 fun kotlinSignatureOf(member: GenMethod): String {
-    val returnType = kotlinResultType(member.returnType ?: "")
+    val returnType = kotlinResultType(member.returnType ?: "", member.ownedReturn)
     return "fun ${member.receiver}.${member.kotlinName}(${member.parameters.joinToString(", ")})" +
         (if (returnType == null) "" else ": $returnType")
 }
@@ -1168,6 +1206,10 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
         val propertySkips = LinkedHashMap<String, Int>()
         // P5-145 — setters of properties refused for being reference counted (see [generatedMethod]).
         val clearableSetters = HashSet<String>()
+        // P5-150 — accessors of a resource-hint property (`typedarray::24/17:X`, X reference counted) whose dump
+        // signature is a plain `Array`: the hint is the only place the element class is stated, so those two accessors
+        // are generated with `typedarray::X` (owned read, typed write). Accessor name → the typed spelling.
+        val hintAccessorTypes = HashMap<String, String>()
         val members = ArrayList<MemberReport>()
         var propertiesGenerated = 0
 
@@ -1194,6 +1236,10 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                 // answer takes (`EngineCall.array`/`dictionary`), written through the P5-137 container writer.
                 isContainerResult(property.type) -> containerPropertyBlocker(api, property.type)
                 else -> "type ${property.type}"
+            }
+            resourceHintElement(api, property.type)?.let { element ->
+                property.getter?.let { hintAccessorTypes[it] = "typedarray::$element" }
+                property.setter?.let { hintAccessorTypes[it] = "typedarray::$element" }
             }
             if (blocker != null) {
                 // Decided by the setter itself: one argument whose type is a reference counted class (the dump spells
@@ -1245,8 +1291,9 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
         val methodSkips = LinkedHashMap<String, Int>()
         var methodsGenerated = 0
         var coveredByProperty = 0
-        for (method in engine.methods.sortedBy { it.name }) {
-            val signature = signatureOf(className, method)
+        for (dumpMethod in engine.methods.sortedBy { it.name }) {
+            val signature = signatureOf(className, dumpMethod)
+            val method = hintAccessorTypes[dumpMethod.name]?.let { typed -> withHintedArray(dumpMethod, typed) } ?: dumpMethod
             val covering = coveredAccessors[method.name]
             if (covering != null) {
                 coveredByProperty++
@@ -1275,7 +1322,9 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                 members.add(MemberReport("method", method.name, signature, "skipped", reason, null))
                 continue
             }
-            val owned = method.returnType?.let { it in knownObjectTypes && isRefCountedClass(api, it) } == true
+            val owned = method.returnType?.let {
+                (it in knownObjectTypes && isRefCountedClass(api, it)) || ownedListElement(api, it) != null
+            } == true
             val generated = generatedMethod(receiver, className, method, kotlinName, owned,
                 clearableObject = method.name in clearableSetters && method.arguments.size == 1)
             methods.add(generated)
@@ -1456,6 +1505,13 @@ fun triple(receiver: String, declaring: String, name: String, hash: Long, declar
 /** The reader for one declared return type, refusing anything else the engine might answer. */
 fun callExpression(triple: String, writers: List<String>, returnType: String?, ownedReturn: Boolean = false): String {
     val arguments = if (writers.isEmpty()) triple else "$triple, " + writers.joinToString(", ")
+    if (ownedReturn && returnType!!.startsWith("typedarray::")) {
+        // P5-150 — every element's reference is taken for [owner] while the answer is alive (all or none).
+        val element = returnType.removePrefix("typedarray::")
+        val wrapper = wrapperName(element)
+        return "EngineCall.ownedRefList(owner, \"$element\", $arguments).map { taken -> taken?.let { (id, ticket) -> " +
+            "$wrapper().also { value -> value.instanceId = id; value.referenceTicket = ticket } } }"
+    }
     if (ownedReturn) {
         val wrapper = wrapperName(returnType!!)
         return "EngineCall.ownedRef(owner, $arguments)?.let { (id, ticket) -> " +
@@ -1493,7 +1549,7 @@ fun objectReturn(arguments: String, returnType: String): String =
 fun renderMethod(member: GenMethod, extension: Boolean): String {
     val indent = if (extension) "" else "    "
     val target = if (extension) "${member.receiver}." else ""
-    val returnType = kotlinResultType(member.returnType ?: "")
+    val returnType = kotlinResultType(member.returnType ?: "", member.ownedReturn)
     val signature = "fun $target${member.kotlinName}(${member.parameters.joinToString(", ")})" +
         (if (returnType == null) "" else ": $returnType")
     val body = callExpression(

@@ -62,6 +62,9 @@ extends Node
 const STORE_PATH := "res://scripts/api_store.kt"
 
 var failures := 0
+# P5-150 — X11's one deliberate write naming a dead wrapper, measured there and accounted for in case L.
+var x11_dead_named := 0.0
+var x11_refused := 0.0
 var store_script = null
 var store = null
 var host = null
@@ -653,6 +656,39 @@ func _ready() -> void:
 	r_sprite.free()
 	r_mesh.free()
 
+	# X11 (P5-150): typed arrays of reference counted elements — written, owned reads released, replaced, cleared — read
+	# back by GDScript, with the replaced and cleared elements gone (nothing on the Kotlin side kept them), a refused
+	# write leaving the array as it was, and a wrongly classed element refusing the whole owned read with no lease left.
+	var a_font := FontVariation.new()
+	var a_shortcut := Shortcut.new()
+	var a_before := _probe()
+	var a_answer := str(store.call("api_refcounted_arrays", a_font.get_instance_id(), a_shortcut.get_instance_id()))
+	var a_after := _probe()
+	x11_dead_named = _value(a_after, "obj_gone=") - _value(a_before, "obj_gone=")
+	x11_refused = _value(a_after, "api_call_refused=") - _value(a_before, "api_call_refused=")
+	_check(x11_dead_named == 1.0 and x11_refused == 1.0, "X", "the refused write moved obj_gone by %s and api_call_refused by %s, not 1 each" % [x11_dead_named, x11_refused])
+	print("API_REFCOUNTED_ARRAYS=", a_answer)
+	var a_ids := a_answer.get_slice("ids=", 1).get_slice(" ", 0).split(",")
+	await get_tree().process_frame
+	_check(a_answer.begins_with("fallbacks=true replaced=true ") and a_answer.ends_with(" keys=[%d, %d] refused_write=true kept=[%d, %d]" % [KEY_A, KEY_B, KEY_A, KEY_B]),
+		"X", "the refcounted arrays answered %s" % a_answer)
+	_check(a_font.fallbacks.size() == 1 and a_font.fallbacks[0].get_instance_id() == int(a_ids[2]) and not is_instance_id_valid(int(a_ids[0]))
+			and not is_instance_id_valid(int(a_ids[1])), "X", "after the replacement GDScript reads %s (first two alive: %s/%s)"
+			% [str(a_font.fallbacks), is_instance_id_valid(int(a_ids[0])), is_instance_id_valid(int(a_ids[1]))])
+	_check(a_shortcut.events.size() == 2 and a_shortcut.events[0].keycode == KEY_A and a_shortcut.events[1].keycode == KEY_B,
+		"X", "GDScript reads the events as %s" % str(a_shortcut.events))
+	var a_cleared := str(store.call("api_refcounted_arrays_clear", a_font.get_instance_id()))
+	await get_tree().process_frame
+	_check(a_cleared == "cleared=0" and a_font.fallbacks.is_empty() and not is_instance_id_valid(int(a_ids[2])), "X",
+		"clearing answered %s, GDScript reads %s, last element alive=%s" % [a_cleared, str(a_font.fallbacks), is_instance_id_valid(int(a_ids[2]))])
+	var a_key := InputEventKey.new()
+	a_shortcut.events = [a_key, Resource.new()]
+	var a_refs_before := a_key.get_reference_count()
+	var a_wrong := str(store.call("api_refcounted_arrays_wrong", a_shortcut.get_instance_id()))
+	print("API_REFCOUNTED_ARRAYS_WRONG=", a_wrong, " refs=", a_refs_before, "->", a_key.get_reference_count())
+	_check(a_wrong == "refused=true named=true" and a_key.get_reference_count() == a_refs_before, "X",
+		"a wrongly classed element answered %s and left the first element's references at %d (was %d)" % [a_wrong, a_key.get_reference_count(), a_refs_before])
+
 	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
 	var consts := str(store.call("api_enum_constants"))
 	print("API_ENUMS_NAMED=", consts)
@@ -722,7 +758,8 @@ func _ready() -> void:
 	var tail_before := _probe()
 	# Freeing a node must not name a dead object: every child here is still alive when `free()` is called, and a
 	# wrapper that read its id *after* the engine destroyed it would land in `obj_gone`.
-	_check(_value(tail_before, "obj_gone=") == 0.0, "L",
+	# (X11's one deliberate dead-wrapper write is the single accounted exception.)
+	_check(_value(tail_before, "obj_gone=") == x11_dead_named, "L",
 		"a dead object was named between case K and the tail: %s" % tail_before)
 	_check(_value(tail_before, "boundary=") == 0.0, "L", "a freeing call reached the boundary: %s" % tail_before)
 	host.set_script(null)
@@ -736,12 +773,12 @@ func _ready() -> void:
 	print("API_TAIL_STATE=", tail)
 	_check(_value(tail, "instances_alive=") == 0.0, "L", "a script instance outlived its host: %s" % tail)
 	_check(_value(tail, "boundary=") == 0.0, "L", "a Kotlin fault reached the boundary: %s" % tail)
-	_check(_value(tail, "obj_gone=") == 0.0, "L",
+	_check(_value(tail, "obj_gone=") == x11_dead_named, "L",
 		"a dead object was named after the host went away: %s" % tail)
 	# Nothing in this generated surface has an argument the boundary cannot write, so a refusal *before* the engine
 	# is called would mean the table declares a shape the callers do not implement. 0 is the assertion; a future
 	# type family that lands in the generator without a writer is what would move it.
-	_check(_value(tail, "api_call_refused=") == 0.0, "L", "a generated call refused to write an argument: %s" % tail)
+	_check(_value(tail, "api_call_refused=") == x11_refused, "L", "a generated call refused to write an argument: %s" % tail)
 	_check(_value(tail, "owned_open=") == _value(tail, "owned_released=") + _value(tail, "owned_dropped_on_free="),
 		"L", "an owned reference never closed: %s" % tail)
 	# The two slot cells that must never move, asserted on the tail rather than only per case, so a run that moved

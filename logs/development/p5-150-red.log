@@ -1,0 +1,12 @@
+P5-150 red: at HEAD 3801cc4d the accessors of reference counted typed arrays were generated without an owner,
+so every read with an element in it was refused at runtime by the Variant reader (PackedMarshalling.kt borrowedObject:
+"answered a RefCounted inside a Variant; with no owner to take its reference, use a typed member"), and the
+resource-hint accessors (Shortcut.events, RichTextLabel.custom_effects) took and answered an untyped List<Any?>:
+  fun Font.getFallbacks(): List<Any?>
+  fun Font.setFallbacks(fallbacks: List<Font>)
+  fun RichTextLabel.getEffects(): List<Any?>
+  fun Compositor.getCompositorEffects(): List<Any?>
+  fun GLTFState.getMaterials(): List<Any?>
+  fun Shortcut.getEvents(): List<Any?>
+  fun Shortcut.setEvents(events: List<Any?>)
+api_probe X11 does not compile against these signatures (getFallbacks(this), getEvents(this), setEvents(List<InputEvent>)).

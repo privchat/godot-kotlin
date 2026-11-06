@@ -402,6 +402,61 @@ class ApiStore : Node2D() {
         return "cleared=${sprite.getTexture(this) == null}"
     }
 
+    // Matrix 1.2/1.3 (P5-150) — typed arrays of reference counted elements through their accessors, under the owner
+    // rule: `Font.fallbacks` (a `typedarray::Font` answer) and `Shortcut.events` (an untyped `Array` accessor typed
+    // from its `typedarray::24/17:InputEvent` hint). Written, read as owned wrappers and released, replaced, and — in
+    // separate calls — cleared and read back wrong. A write naming a dead wrapper is refused before the call.
+    fun api_refcounted_arrays(fontId: Long, shortcutId: Long): String {
+        val font = godot.scripting.GodotObject.wrap(fontId).asFont()
+        val a = Godot.instantiateRef("SystemFont", this)
+        val b = Godot.instantiateRef("SystemFont", this)
+        val ids = listOf(a.instanceId, b.instanceId)
+        font.setFallbacks(listOf(a.asFont(), b.asFont()))
+        a.release()
+        b.release()
+        val read = font.getFallbacks(this)
+        val readOk = read.map { it?.instanceId } == ids && read.all { it?.ownsReference == true }
+        read.forEach { it?.release() }
+        val c = Godot.instantiateRef("SystemFont", this)
+        val cId = c.instanceId
+        font.setFallbacks(listOf(c.asFont()))
+        c.release()
+        val again = font.getFallbacks(this)
+        val replaced = again.map { it?.instanceId } == listOf(cId)
+        again.forEach { it?.release() }
+        val shortcut = godot.scripting.GodotObject.wrap(shortcutId).asShortcut()
+        val k1 = Godot.instantiateRef("InputEventKey", this)
+        k1.asInputEventKey().keycode = Key.A
+        val k2 = Godot.instantiateRef("InputEventKey", this)
+        k2.asInputEventKey().keycode = Key.B
+        shortcut.setEvents(listOf(k1.asInputEvent(), k2.asInputEvent()))
+        k1.release()
+        k2.release()
+        val events = shortcut.getEvents(this)
+        val keys = events.map { it?.asInputEventKeyOrNull()?.keycode?.value }
+        events.forEach { it?.release() }
+        val doomed = Godot.instantiateRef("InputEventKey", this)
+        val dead = doomed.asInputEvent()
+        doomed.release()
+        val refusedWrite = runCatching { shortcut.setEvents(listOf(dead)) }.isFailure
+        val kept = shortcut.getEvents(this)
+        val keptKeys = kept.map { it?.asInputEventKeyOrNull()?.keycode?.value }
+        kept.forEach { it?.release() }
+        return "fallbacks=$readOk replaced=$replaced ids=${ids.joinToString(",")},$cId keys=$keys refused_write=$refusedWrite kept=$keptKeys"
+    }
+
+    fun api_refcounted_arrays_clear(fontId: Long): String {
+        val font = godot.scripting.GodotObject.wrap(fontId).asFont()
+        font.setFallbacks(emptyList())
+        return "cleared=${font.getFallbacks(this).size}"
+    }
+
+    fun api_refcounted_arrays_wrong(shortcutId: Long): String {
+        val shortcut = godot.scripting.GodotObject.wrap(shortcutId).asShortcut()
+        val failure = runCatching { shortcut.getEvents(this) }.exceptionOrNull()
+        return "refused=${failure != null} named=${failure?.message?.contains("is not a InputEvent") == true}"
+    }
+
     fun api_container_wrong_element(queryId: Long): String {
         val query = godot.scripting.GodotObject.wrap(queryId).asPhysicsRayQueryParameters2D()
         query.exclude = listOf("not-a-rid")

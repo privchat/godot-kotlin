@@ -136,6 +136,68 @@ internal object EngineCall {
     }
 
     /**
+     * P5-150 — a `typedarray::X` answer whose elements are reference counted, taken over for [owner]: while the
+     * engine's answer is alive, every element's reference is taken and registered (one ticket each), and an empty
+     * slot answers null. All or none: if any element cannot be taken (gone, not an object, not an [elementClass], the
+     * registry refuses),
+     * every reference already taken is given back before raising, so a failed read leaves no lease behind.
+     */
+    fun ownedRefList(
+        owner: godot.scripting.GodotScript,
+        elementClass: String,
+        id: Long,
+        type: String,
+        name: String,
+        hash: Long,
+        declaredArgs: Int,
+        vararg args: SArg,
+    ): List<Pair<Long, Long>?> {
+        OwnedRefs.requireOwner(owner)
+        val taken = ArrayList<Pair<Long, Long>?>()
+        val answer = NodeAccess.callGenerated(id, type, name, hash, declaredArgs, args.toList()) { result ->
+            if (result !is SArg.Items) return@callGenerated
+            try {
+                for (element in result.values) {
+                    when (element) {
+                        is CValue.Nil -> taken.add(null)
+                        is CValue.Instance -> {
+                            // An untyped `Array` accessor typed from its property's resource hint can still hold
+                            // anything the engine was given; an element of another class refuses the whole read.
+                            check(NodeAccess.isClassOf(element.value, elementClass)) {
+                                "${site(type, name)} answered object ${element.value}, which is not a $elementClass"
+                            }
+                            val pointer = RefCountBridge.pointerOf(element.value)
+                                ?: error("${site(type, name)} answered object ${element.value}, which is already gone")
+                            check(RefCountBridge.reference(pointer)) { "${site(type, name)}: an element could not be referenced" }
+                            val ticket = try {
+                                OwnedRefs.register(owner, element.value)
+                            } catch (failure: Throwable) {
+                                RefCountBridge.release(pointer)
+                                throw failure
+                            }
+                            taken.add(element.value to ticket)
+                            KotlinScriptType.count("api_owned_return")
+                        }
+                        else -> error("${site(type, name)} answered a non-object element in a typed object array")
+                    }
+                }
+            } catch (failure: Throwable) {
+                taken.filterNotNull().forEach { (_, ticket) -> OwnedRefs.release(ticket) }
+                taken.clear()
+                throw failure
+            }
+        }
+        return when (answer) {
+            is SArg.Items -> taken
+            is SArg.Nil -> emptyList()
+            else -> {
+                taken.filterNotNull().forEach { (_, ticket) -> OwnedRefs.release(ticket) }
+                mismatch(type, name, "ARRAY", answer)
+            }
+        }
+    }
+
+    /**
      * P2-4 — a math struct answer, refused unless it is exactly [kind]. The Kotlin value comes back as `Any` and the
      * generated call site casts it to the declared class, which [mathValue] always produces for that kind.
      */
