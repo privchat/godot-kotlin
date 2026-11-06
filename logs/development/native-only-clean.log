@@ -6,7 +6,7 @@ verifyEngineApi: 42 hand-written method hashes match the pinned 4.8-beta2 dump
 > Task :generateScriptTables UP-TO-DATE
 
 > Task :verifyNativeOnly
-verifyNativeOnly: 1297 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 6 declared dependency(ies), none JVM
+verifyNativeOnly: 1327 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 6 declared dependency(ies), none JVM
 
 BUILD SUCCESSFUL in 2s
 4 actionable tasks: 2 executed, 2 up-to-date

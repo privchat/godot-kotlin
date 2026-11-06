@@ -67,7 +67,7 @@
     {
       "step": "godot --headless --import",
       "exit": -6,
-      "seconds": 2.0,
+      "seconds": 1.9,
       "known_engine_exit_crash": true
     },
     {

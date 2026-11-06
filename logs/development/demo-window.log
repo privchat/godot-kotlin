@@ -15,8 +15,8 @@ OpenGL API 4.1 Metal - 91.7 - Compatibility - Using Device: Apple - Apple M3 Max
 [godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
 [godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
 [godot-kotlin] automatic Kotlin resource loader started
-DEMO_WINDOW first_frame_ms=485 headless=false size=(640, 480) mode=0
-DEMO_WINDOW title_ms=585 image=(640, 480) colours=16
+DEMO_WINDOW first_frame_ms=483 headless=false size=(640, 480) mode=0
+DEMO_WINDOW title_ms=578 image=(640, 480) colours=16
 DEMO_WINDOW_RESULT failures=0
 [godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
 [godot-kotlin] Kotlin resource savers at shutdown: created=0 freed=0 reclaimed=0
