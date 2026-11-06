@@ -4141,7 +4141,7 @@ fun parseClassShape(c: Cursor, modifiers: List<String>, annotations: List<Annota
         if (deferred == null) deferred = at to message
     }
     // P5-31 — an unknown annotation on a *script* class is still the `@Exportt` typo case; on a helper class it is
-    // that class's own Kotlin business (`@JvmInline`, `@Serializable`), so it is only recorded here.
+    // that class's own Kotlin business (a user annotation, `@Serializable`), so it is only recorded here.
     annotations.firstOrNull { it.name !in knownAnnotations && it.name !in inertAnnotations }?.let { unknown ->
         defer(
             if (unknown.at >= 0) c.toks[unknown.at] else classToken,
@@ -4266,7 +4266,7 @@ fun parseScriptFile(text: String, fileName: String, report: GeneratorReport): Ra
 
     while (!file.atEnd && !file.failed) {
         // P5-31 — read, not judged: at the top level an annotation belongs either to a script class (judged in
-        // [parseClassShape], once the file set says the class *is* one) or to ordinary Kotlin (`@JvmInline value
+        // [parseClassShape], once the file set says the class *is* one) or to ordinary Kotlin (a user-annotated `value
         // class`, `@file:OptIn`, `@Serializable` on a helper), which this generator has no business refusing.
         val annotations = readAnnotations(file, strict = false)
         if (file.failed) return null

@@ -397,7 +397,8 @@ fun renderEnum(enum: ApiEnum, objectName: String, indent: String): String = buil
     append(indent).append("/** `").append(enum.name).append("`").append(if (enum.isBitfield) " (bitfield)" else "")
     append(" — a typed engine value from the pinned ").append(apiVersion).append(" dump (P2-14, typed since P5-29). ")
     append("[value] is the engine integer. */\n")
-    append(indent).append("@kotlin.jvm.JvmInline\n")
+    // Kotlin/Native: a `value class` needs no annotation (`@JvmInline` is a JVM-only marker; this binding builds no
+    // JVM target, and `verifyNativeOnly` refuses JVM-only annotations in generated output as well as hand-written).
     append(indent).append("value class ").append(objectName).append("(val value: Long) {\n")
     // The engine integer, as the `Long` printed before P5-29 and as GDScript prints an enum value.
     append(indent).append("    override fun toString(): String = value.toString()\n")

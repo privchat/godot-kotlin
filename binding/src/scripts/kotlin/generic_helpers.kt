@@ -5,8 +5,6 @@
 // reads the answer back.
 package test.project
 
-import kotlin.jvm.JvmInline
-
 interface Pool<T> {
     fun take(): T?
     fun give(item: T)
@@ -33,9 +31,9 @@ class Counter<T : Any> {
     fun tallies(): List<Tally<T>> = counts.map { (item, count) -> Tally(item, count) }
 }
 
-// P5-31 — annotations on ordinary Kotlin are Kotlin's business: a `@JvmInline` value class, a user annotation and a
-// helper class carrying it. Only a *script* class's own annotations are held to the generator's set.
-@JvmInline
+// P5-31 — annotations on ordinary Kotlin are Kotlin's business: a value class (Kotlin/Native needs no `@JvmInline`),
+// a user annotation and a helper class carrying it. Only a *script* class's own annotations are held to the
+// generator's set.
 value class Meters(val value: Double) {
     operator fun plus(other: Meters): Meters = Meters(value + other.value)
 }
