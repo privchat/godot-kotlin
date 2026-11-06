@@ -1,0 +1,6 @@
+Build and deployment verified: 03b31a26020799b8
+native-only-annotation-handwritten: refused — src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only annotation `@JvmInline`
+native-only-annotation-generated: refused — build/generated/godotApi/engine-resourcesaver.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
+native-only-jvm-target: refused — JVM compilation target `jvm` (jvm) — this product is Kotlin/Native only
+native-only-jvm-dependency: refused — JVM runtime dependency `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm` in `nativeMainImplementation`
+verify-native-only: clean tree passes; JVM annotation (hand-written and generated), JVM target and JVM dependency each refused; products link no JVM (debug: 7 libraries, release: 7 libraries)

@@ -5,7 +5,7 @@ FAILURE: Build failed with an exception.
 * What went wrong:
 Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
 > script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
-  tmp_unknown_annotation.kt:8: `@JvmStatic` is not one of the annotations this generator reads (Export, Signal, GlobalClass, Icon, Tool, Rpc, ExportToolButton) — an unrecognised annotation is refused instead of ignored, because the likely cause is a typo in `@Export` or `@Signal`, and the silent version is a member the engine never lists
+  tmp_unknown_annotation.kt:8: `@Throws` is not one of the annotations this generator reads (Export, Signal, GlobalClass, Icon, Tool, Rpc, ExportToolButton) — an unrecognised annotation is refused instead of ignored, because the likely cause is a typo in `@Export` or `@Signal`, and the silent version is a member the engine never lists
 
 
 * Try:

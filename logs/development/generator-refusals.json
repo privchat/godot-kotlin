@@ -175,7 +175,7 @@
   "unknown-annotation-on-script-class": {
     "file": "tmp_unknown_annotation_on_script_class.kt",
     "line": 7,
-    "phrase": "`@JvmInline` is not one of the annotations this generator reads",
+    "phrase": "`@Tagged` is not one of the annotations this generator reads",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [
@@ -185,7 +185,7 @@
   "unknown-annotation": {
     "file": "tmp_unknown_annotation.kt",
     "line": 8,
-    "phrase": "`@JvmStatic` is not one of the annotations this generator reads",
+    "phrase": "`@Throws` is not one of the annotations this generator reads",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [

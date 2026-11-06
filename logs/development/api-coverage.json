@@ -4,7 +4,7 @@
   "handWrittenHashesChecked": 42,
   "manifest": {
     "input": "30c1fc8b0a6160d69187da30267372438e90b19b2de8485c4dc4b4bea7d2e6fb",
-    "generated": "7367f82603c9e4effac14d63cd01cc8ab2a95398ab63b833767a50c9de4cd1bb",
+    "generated": "15267c8a1417ff64981a049e6a489d4ab524474efdc547dbd22335e37ac135f4",
     "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
   },
   "classes": [
