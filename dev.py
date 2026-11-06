@@ -4242,6 +4242,27 @@ def verify_debugger_break(log_name="debugger-break"):
         line_missing.append("the unassigned lateinit field `later` was listed")
     if line_missing or line_run.returncode != 0:
         raise RuntimeError(f"{log_name}: body-line break exit {line_run.returncode}, missing {line_missing[:2]}; see {line_log}")
+    # P5-119 — locals a body binds without `val x = …`: a destructuring declaration, a `for` variable, a lambda parameter
+    # (the lambda body's first line is a breakpoint site too). Breakpoints inside the loop and inside the lambda.
+    loop_line = next(i + 1 for i, line in enumerate(source) if "total += step * first - second" in line)
+    lambda_line = next(i + 1 for i, line in enumerate(source) if "total += unit" in line)
+    scope_log = LOGS / f"{log_name}-scopes.log"
+    scope_run = subprocess.run([str(ENGINE), "--headless", "-d", "-b",
+                                f"res://scripts/break_store.kt:{loop_line},res://scripts/break_store.kt:{lambda_line}",
+                                "--path", str(PROJECT), "res://scene/break_probe.tscn"], cwd=ROOT,
+                               input="lv\nc\nc\nc\nlv\nc\nc\n", text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    scope_log.write_text(scope_run.stdout)
+    scope_needed = [
+        f"*Frame 0 - res://scripts/break_store.kt:{loop_line} in function 'kotlin_tally'",
+        "n: 3\nfirst: 3\nsecond: 2\ntotal: 0\nstep: 1",
+        f"*Frame 0 - res://scripts/break_store.kt:{lambda_line} in function 'kotlin_tally'",
+        "n: 3\nfirst: 3\nsecond: 2\ntotal: 12\nunit: 1",
+        "BREAK_TALLY 13",
+        "BREAK_RESULT failures=0",
+    ]
+    scope_missing = [n for n in scope_needed if n not in scope_run.stdout]
+    if scope_missing or scope_run.returncode != 0:
+        raise RuntimeError(f"{log_name}: scope locals exit {scope_run.returncode}, missing {scope_missing[:2]}; see {scope_log}")
     print(f"{log_name}: passed (breakpoint at break_store.kt:{outer}, step through :{add_line}/:{call_line} into kotlin_inner:{inner}; "
           f"body-line breakpoint :{call_line}, next over the call to :{return_line})")
 

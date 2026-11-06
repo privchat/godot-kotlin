@@ -1545,7 +1545,22 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
     // statement is still running (committed when the next statement of the same block starts, so a hook inside
     // its own initializer never names it before it exists).
     val locals = ArrayList<MutableList<String>>()
-    val pending = ArrayList<String?>()
+    val pending = ArrayList<List<String>?>()
+    // P5-119 — per open bracket, the index of a lambda's parameter arrow (`{ a, b ->`), or -1.
+    val arrows = ArrayList<Int>()
+    /** P5-119 — the names a `(a, b)` / `(a: T, _)` destructuring list at [open] binds (`_` binds nothing). */
+    fun destructured(open: Int): List<String> {
+        val names = ArrayList<String>()
+        var k = open + 1
+        var expectName = true
+        while (k < toks.size && toks[k].text != ")") {
+            val t2 = toks[k]
+            if (expectName && t2.kind == TokKind.ID && t2.text != "_") names.add(t2.text)
+            expectName = t2.text == ","
+            k++
+        }
+        return names
+    }
     fun localsInScope(): List<String> {
         val names = ArrayList<String>()
         for (level in open.indices.reversed()) {
@@ -1587,7 +1602,10 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
         val firstOnLine = index > 0 && toks[index - 1].line < tok.line
         if (firstOnLine && statementContext()) {
             val previous = toks[index - 1]
-            val previousEnds = when (previous.kind) {
+            // P5-119 — the `->` that closes the innermost lambda's parameter list ends a "statement" too: the next line
+            // is the lambda body's first statement (a `when` branch's `->` is never a lambda arrow, so it stays out).
+            val lambdaArrow = previous.text == "->" && arrows.lastOrNull() == index - 1
+            val previousEnds = lambdaArrow || when (previous.kind) {
                 TokKind.PUNCT -> previous.text in endingPunct &&
                     !(previous.text == ")" && openOf[index - 1]?.let { openAt ->
                         toks.getOrNull(openAt - 1)?.let { it.kind == TokKind.ID && it.text in setOf("if", "for", "while", "catch") }
@@ -1603,7 +1621,7 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
             if (previousEnds && startsStatement) {
                 // The statement that ended here completes a pending declaration of this block.
                 val level = open.size - 1
-                pending[level]?.let { locals[level].add(it) }
+                pending[level]?.let { locals[level].addAll(it) }
                 pending[level] = null
                 val inScope = localsInScope()
                 val pairs = if (inScope.isEmpty()) "" else ", arrayOf<Any?>(" + inScope.joinToString(", ") { "\"$it\", $it" } + ")"
@@ -1612,6 +1630,11 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                 // `val name = …` / `var name: T = …` — not destructuring, not a delegate, not a bare declaration.
                 if (tok.kind == TokKind.ID && (tok.text == "val" || tok.text == "var")) {
                     val name = toks.getOrNull(index + 1)
+                    // P5-119 — `val (a, b) = …`: every named component, once the declaration statement has ended.
+                    if (name != null && name.text == "(") {
+                        val close = (index + 1 until toks.size).firstOrNull { toks[it].text == ")" }
+                        if (close != null && toks.getOrNull(close + 1)?.text == "=") pending[level] = destructured(index + 1)
+                    }
                     if (name != null && name.kind == TokKind.ID) {
                         var k = index + 2
                         var depth = 0
@@ -1624,18 +1647,55 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                             if (depth == 0 && t2.text == "=") { initialized = true; break }
                             k++
                         }
-                        if (initialized) pending[level] = name.text
+                        if (initialized) pending[level] = listOf(name.text)
                     }
                 }
             }
         }
         if (tok.kind == TokKind.PUNCT) {
-            fun push(kind: Char) { open.add(kind); locals.add(ArrayList()); pending.add(null) }
-            fun pop() { open.removeAt(open.size - 1); locals.removeAt(locals.size - 1); pending.removeAt(pending.size - 1) }
+            fun push(kind: Char, bound: List<String> = emptyList(), arrow: Int = -1) {
+                open.add(kind); locals.add(ArrayList(bound)); pending.add(null); arrows.add(arrow)
+            }
+            fun pop() {
+                open.removeAt(open.size - 1); locals.removeAt(locals.size - 1); pending.removeAt(pending.size - 1)
+                arrows.removeAt(arrows.size - 1)
+            }
             when (tok.text) {
                 "(", "[" -> push(tok.text[0])
                 ")", "]" -> if (open.isNotEmpty() && (open.last() == '(' || open.last() == '[')) pop()
-                "{" -> push(classify(index))
+                "{" -> {
+                    val kind = classify(index)
+                    // P5-119 — names the block binds before its first statement: a `for` loop's variable(s) and a
+                    // lambda's explicit parameters (`{ a, (k, v) -> …`); the implicit `it` is not named (whether it
+                    // exists depends on the expected function type, which this pass cannot see).
+                    val bound = ArrayList<String>()
+                    val headerClose = index - 1
+                    val headerOpen = openOf[headerClose]
+                    if (toks.getOrNull(headerClose)?.text == ")" && headerOpen != null &&
+                        toks.getOrNull(headerOpen - 1)?.text == "for") {
+                        val first = toks.getOrNull(headerOpen + 1)
+                        if (first?.text == "(") bound.addAll(destructured(headerOpen + 1))
+                        else if (first != null && first.kind == TokKind.ID && toks.getOrNull(headerOpen + 2)?.text in setOf("in", ":")) bound.add(first.text)
+                    }
+                    var arrow = index + 1
+                    while (arrow < toks.size && toks[arrow].line == tok.line && toks[arrow].text != "->" &&
+                        (toks[arrow].kind == TokKind.ID || toks[arrow].text in setOf(",", "(", ")", ":"))) arrow++
+                    val lambdaArrowAt = if (arrow < toks.size && toks[arrow].text == "->" && arrow > index + 1) arrow else -1
+                    if (lambdaArrowAt >= 0) {
+                        var k = index + 1
+                        var expectName = true
+                        var depth = 0
+                        while (k < arrow) {
+                            val t2 = toks[k]
+                            if (t2.text == "(") depth++
+                            if (t2.text == ")") depth--
+                            if (expectName && t2.kind == TokKind.ID && t2.text != "_") bound.add(t2.text)
+                            expectName = t2.text == "," || t2.text == "("
+                            k++
+                        }
+                    }
+                    push(kind, bound, lambdaArrowAt)
+                }
                 "}" -> {
                     while (open.isNotEmpty() && (open.last() == '(' || open.last() == '[')) pop()
                     if (open.isNotEmpty()) pop()

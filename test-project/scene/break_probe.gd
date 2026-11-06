@@ -15,6 +15,12 @@ func _ready() -> void:
 	if answer != "outer:probe:3:true":
 		failures += 1
 		print("BREAK_FAIL the calls answered %s" % answer)
+	# P5-119 — a body with a destructuring declaration, a loop variable and a lambda parameter, for the locals view.
+	var tally = store.call("kotlin_tally", 3)
+	print("BREAK_TALLY ", tally)
+	if tally != 13:
+		failures += 1
+		print("BREAK_FAIL kotlin_tally answered %s" % str(tally))
 	store.free()
 	print("BREAK_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)

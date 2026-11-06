@@ -33,6 +33,20 @@ class BreakStore : GodotScript() {
         error("panel-fail:$note")
     }
 
+    // Matrix 5.4 (P5-119) — locals the debugger lists in a body: a destructuring declaration, a loop variable, a
+    // lambda parameter. For n = 3: (first, second) = (3, 2), the loop adds Σ(step·3 − 2) over 1..3 = 12, the lambda 1.
+    fun kotlin_tally(n: Long): Long {
+        val (first, second) = Pair(n, n - 1)
+        var total = 0L
+        for (step in 1..n) {
+            total += step * first - second
+        }
+        listOf(1L).forEach { unit ->
+            total += unit
+        }
+        return total
+    }
+
     // Matrix 5.5 (P5-114) — fields whose type the table cannot name statically, listed by a dynamic read: an
     // inferred `MutableList<String>`, a private `Pair` (no Variant form: its toString()), and a `lateinit` that is
     // left out (reading it unassigned would throw). Declared last so the breakpoint lines above do not move.
