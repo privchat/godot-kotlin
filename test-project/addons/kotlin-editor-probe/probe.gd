@@ -282,9 +282,28 @@ func _verify_tool() -> void:
 		var processed_after := int(node.call("kotlin_processed"))
 		print("EDITOR_TOOL_PROCESS before=", processed_before, " after=", processed_after)
 		_check(processed_after >= processed_before + 5, "the tool script's _process does not run in the editor: %d → %d" % [processed_before, processed_after])
+		# P5-102 (matrix 1.15) — the scene tree dock asks `_get_configuration_warnings`; no warning row before the
+		# edit, the Kotlin warning in the dock's button tooltip after `update_configuration_warnings()`.
+		var dock_tree := _scene_dock_tree()
+		_check(dock_tree != null, "the scene tree dock's Tree was not found")
+		var before_tip := _warning_tooltip(dock_tree, node)
+		_check(not before_tip.contains("Kotlin warning"), "a warning was shown before the edit: %s" % before_tip)
 		node.set("label", "edited")
 		var after := str(node.call("kotlin_state"))
 		_check(after.ends_with("label=edited"), "an editor write did not reach the tool instance: %s" % after)
+		node.update_configuration_warnings()
+		var after_tip := ""
+		# The dock refreshes a changed node from a timer, so the wait is in time, not frames (a headless editor can
+		# run many frames in one timer period).
+		var deadline := Time.get_ticks_msec() + 3000
+		while Time.get_ticks_msec() < deadline:
+			await get_tree().process_frame
+			after_tip = _warning_tooltip(dock_tree, node)
+			if after_tip.contains("Kotlin warning"):
+				break
+		print("EDITOR_TOOL_WARNING asks=", node.call("kotlin_warning_asks"), " tooltip=", after_tip.replace("\n", " | "))
+		_check(after_tip.contains("Kotlin warning: label is edited") and int(node.call("kotlin_warning_asks")) >= 1,
+			"the scene tree dock did not show the Kotlin configuration warning: %s" % after_tip)
 		var probe = KotlinScript.new()
 		var counters: String = probe.probe_state()
 		print("EDITOR_TOOL_COUNTERS=", counters)
@@ -292,6 +311,24 @@ func _verify_tool() -> void:
 		probe = null
 	print("EDITOR_TOOL_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)
+
+func _scene_dock_tree() -> Tree:
+	var editor := _find_class(get_editor_interface().get_base_control(), "SceneTreeEditor")
+	return _find_tree(editor) if editor != null else null
+
+## The warning button's tooltip on [node]'s row of the scene tree dock, or "" when the row has none.
+func _warning_tooltip(tree: Tree, node: Node) -> String:
+	if tree == null:
+		return ""
+	# SceneTreeEditor keys each row by the path from the edited scene root (`_get_node_path`).
+	var path := get_editor_interface().get_edited_scene_root().get_path_to(node)
+	var item := _tree_find(tree, func(it: TreeItem): return it.get_metadata(0) == path)
+	if item == null:
+		return ""
+	var tips := []
+	for b in item.get_button_count(0):
+		tips.append(item.get_button_tooltip_text(0, b))
+	return "\n".join(tips)
 
 func _verify() -> void:
 	for i in 10:

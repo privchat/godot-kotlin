@@ -44,4 +44,15 @@ class ToolStore : GodotScript() {
     fun kotlin_bumped(): Long = bumped
 
     fun kotlin_state(): String = "script=ToolStore enter=$enterCount ready=$readyCount label=$label"
+
+    // Matrix 1.15 (P5-102) — `_get_configuration_warnings`, asked by the editor's scene tree dock (the engine's only
+    // caller, SceneTreeEditor::_get_node_configuration_warnings); a `List<String>` converts to its Vector<String>.
+    var warningAsks = 0L
+
+    fun _get_configuration_warnings(): List<String> {
+        warningAsks++
+        return if (label == "edited") listOf("Kotlin warning: label is $label") else listOf()
+    }
+
+    fun kotlin_warning_asks(): Long = warningAsks
 }
