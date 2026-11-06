@@ -71,6 +71,7 @@ func _ready() -> void:
 	var frames := SpriteFrames.new()
 	frames.add_animation("run")
 	frames.set_animation_speed("run", 60.0)
+	frames.set_animation_loop("run", false)
 	for i in 4:
 		var texture := PlaceholderTexture2D.new()
 		texture.size = Vector2(8, 8)
@@ -80,9 +81,54 @@ func _ready() -> void:
 	var played: String = store.call("kotlin_play", sprite)
 	print("QUERY_SPRITE ", played)
 	_check(played == "playing=true animation=run frames=4", "playing answered %s" % played)
-	for i in 10:
-		await get_tree().process_frame
-	_check(int(store.call("kotlin_frame", sprite)) > 0 and sprite.frame == int(store.call("kotlin_frame", sprite)),
+	# Wall-clock, not a frame count: headless frames can be far shorter than one 60 fps animation frame. The
+	# animation does not loop, so after 0.2 s (12 frames' worth) it rests on its last frame.
+	await get_tree().create_timer(0.2).timeout
+	_check(int(store.call("kotlin_frame", sprite)) == 3 and sprite.frame == int(store.call("kotlin_frame", sprite)),
 		"the sprite did not advance: Kotlin %s, engine %d" % [store.call("kotlin_frame", sprite), sprite.frame])
+	# Matrix 1.5 — an AnimationTree state machine (Start → idle ⇄ run ⇄ jump) driven from Kotlin.
+	var player := AnimationPlayer.new()
+	var library := AnimationLibrary.new()
+	for clip in ["idle", "run", "jump"]:
+		var animation := Animation.new()
+		animation.length = 0.5
+		animation.loop_mode = Animation.LOOP_LINEAR
+		library.add_animation(clip, animation)
+	player.add_animation_library("", library)
+	add_child(player)
+	var machine := AnimationNodeStateMachine.new()
+	for clip in ["idle", "run", "jump"]:
+		var node := AnimationNodeAnimation.new()
+		node.animation = clip
+		machine.add_node(clip, node)
+	var pairs := [["Start", "idle"], ["idle", "run"], ["run", "idle"], ["run", "jump"], ["jump", "run"]]
+	for pair in pairs:
+		var transition := AnimationNodeStateMachineTransition.new()
+		transition.xfade_time = 0.0
+		if pair[0] == "Start":
+			# The default advance mode waits for a travel or a condition; leaving Start needs AUTO.
+			transition.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
+		machine.add_transition(pair[0], pair[1], transition)
+	var tree := AnimationTree.new()
+	tree.tree_root = machine
+	add_child(tree)
+	tree.anim_player = tree.get_path_to(player)
+	tree.active = true
+	for i in 5:
+		await get_tree().process_frame
+	var anim_start: String = store.call("kotlin_anim_state", tree)
+	var travel: String = store.call("kotlin_anim_travel", tree, "jump")
+	print("QUERY_ANIM start=", anim_start, " ", travel, " engine path=", tree.get("parameters/playback").get_travel_path())
+	_check(anim_start == "current=idle playing=true", "the tree started in %s" % anim_start)
+	# (The travel path is planned on the tree's next process step, so it is empty on both sides here; arrival is the
+	# behaviour.)
+	_check(travel.begins_with("path="), "kotlin_anim_travel answered %s" % travel)
+	await get_tree().create_timer(0.3).timeout
+	var arrived: String = store.call("kotlin_anim_state", tree)
+	var engine_side: StringName = tree.get("parameters/playback").get_current_node()
+	_check(arrived == "current=jump playing=true" and engine_side == &"jump", "after the travel Kotlin read %s, the engine %s" % [arrived, engine_side])
+	store.call("kotlin_anim_start", tree, "idle")
+	await get_tree().create_timer(0.1).timeout
+	_check(store.call("kotlin_anim_state", tree) == "current=idle playing=true", "start(idle) left %s" % store.call("kotlin_anim_state", tree))
 	print("QUERY_RESULT failures=", failures)
 	preload("res://scene/probe_result.gd").finish(get_tree(), "query_probe", failures)

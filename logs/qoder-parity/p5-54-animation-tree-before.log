@@ -1,0 +1,32 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
+[godot-kotlin] automatic Kotlin resource loader started
+QUERY_RAY hit=Wall x=190 rid=true keys=collider,collider_id,normal,position,rid,shape
+QUERY_POINT Wall / none
+QUERY_SHAPE overlaps=Wall safe=39% rest=collider_id,linear_velocity,normal,point,rid,shape / overlaps=none safe=100% rest= / overlaps=Wall safe=100% rest=collider_id,linear_velocity,normal,point,rid,shape
+QUERY_RAY3D hit=Box x=9 / miss
+QUERY_SPRITE playing=true animation=run frames=4
+[godot-kotlin] Kotlin script QueryStore.kotlin_anim_state failed: Object.get_indexed answered a RefCounted inside a Variant; with no owner to take its reference, use a typed member
+SCRIPT ERROR: Kotlin script QueryStore.kotlin_anim_state failed: Object.get_indexed answered a RefCounted inside a Variant; with no owner to take its reference, use a typed member
+          at: kotlin_anim_state (res://scripts/query_store.kt:129)
+          GDScript backtrace (most recent call first):
+              [0] _ready (res://scene/query_probe.gd:119)
+          Kotlin backtrace (most recent call first):
+              [0] kotlin_anim_state (res://scripts/query_store.kt:129)
+SCRIPT ERROR: Invalid call. Nonexistent function 'kotlin_anim_state (via call)' in base 'Node2D (query_store.kt)'.
+          at: _ready (res://scene/query_probe.gd:119)
+          GDScript backtrace (most recent call first):
+              [0] _ready (res://scene/query_probe.gd:119)

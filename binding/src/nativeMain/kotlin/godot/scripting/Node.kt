@@ -69,6 +69,19 @@ open class GodotObject : GodotScript() {
     fun asRefCounted(): RefCounted =
         asRefCountedOrNull() ?: error("Godot object $instanceId is not RefCounted")
 
+    /**
+     * Matrix 1.5 — a reference-counted value read by property path (`get_indexed`), owned by [owner]'s script
+     * instance: C#'s `(AnimationNodeStateMachinePlayback)tree.Get("parameters/playback")`. The generic
+     * `getIndexed` refuses a RefCounted answer because nothing would own its reference; this takes one for [owner],
+     * exactly as a typed getter such as `getWorld2d(owner)` does, and [RefCounted.release] gives it back early.
+     * Answers null for a NIL value; a value that is not an object is refused by name.
+     */
+    fun getRef(path: String, owner: GodotScript): RefCounted? =
+        godot.binding.EngineCall.ownedRef(owner, instanceId, "Object", "get_indexed", 4006125091L, 1,
+            godot.binding.nodePathSArg(NodePath(path)))?.let { (id, ticket) ->
+            RefCounted().also { value -> value.instanceId = id; value.referenceTicket = ticket }
+        }
+
     internal companion object {
         /** A borrowed wrapper for any live object id — the shape every read channel hands out. */
         fun wrap(id: Long): GodotObject = GodotObject().also { it.instanceId = id }

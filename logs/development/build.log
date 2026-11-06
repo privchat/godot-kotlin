@@ -4,7 +4,7 @@
 > Task :downloadKotlinNativeDistribution UP-TO-DATE
 
 > Task :verifyEngineApi
-verifyEngineApi: 41 hand-written method hashes match the pinned 4.8-beta2 dump
+verifyEngineApi: 42 hand-written method hashes match the pinned 4.8-beta2 dump
 
 > Task :generateEngineApi UP-TO-DATE
 > Task :generateScriptTables UP-TO-DATE

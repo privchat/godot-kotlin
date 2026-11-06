@@ -5,6 +5,8 @@
 package test.project
 
 import godot.api.AnimatedSprite2D
+import godot.api.AnimationTree
+import godot.api.asAnimationNodeStateMachinePlayback
 import godot.api.Node3D
 import godot.api.asCircleShape2D
 import godot.api.asPhysicsPointQueryParameters2D
@@ -112,6 +114,30 @@ class QueryStore : Node2D() {
     }
 
     fun kotlin_frame(sprite: AnimatedSprite2D): Long = sprite.frame
+
+    // Matrix 1.5 — an AnimationTree's state machine driven from Kotlin: its playback is the tree's
+    // `parameters/playback` value; `travel` walks the transitions, `start` teleports, and the current state reads back.
+    private inline fun <R> withPlayback(tree: AnimationTree, use: (godot.api.AnimationNodeStateMachinePlayback) -> R): R? {
+        val held = tree.getRef("parameters/playback", this) ?: return null
+        try {
+            return use(held.asAnimationNodeStateMachinePlayback())
+        } finally {
+            held.release()
+        }
+    }
+
+    fun kotlin_anim_state(tree: AnimationTree): String =
+        withPlayback(tree) { "current=${it.getCurrentNode().text} playing=${it.isPlaying()}" } ?: "no-playback"
+
+    fun kotlin_anim_travel(tree: AnimationTree, to: String): String = withPlayback(tree) { playback ->
+        playback.travel(StringName(to))
+        "path=" + playback.getTravelPath().joinToString(">") { (it as? StringName)?.text ?: it.toString() }
+    } ?: "no-playback"
+
+    fun kotlin_anim_start(tree: AnimationTree, at: String): String = withPlayback(tree) {
+        it.start(StringName(at))
+        "started"
+    } ?: "no-playback"
 
     fun kotlin_state(): String = "script=QueryStore"
 }
