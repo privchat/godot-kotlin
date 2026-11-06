@@ -31,7 +31,7 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
 > Task :deployScriptSources UP-TO-DATE
 > Task :deployDebugMacos
 
-BUILD SUCCESSFUL in 6s
+BUILD SUCCESSFUL in 5s
 16 actionable tasks: 6 executed, 1 from cache, 9 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
 DEVELOPMENT_EXIT_CODE=0

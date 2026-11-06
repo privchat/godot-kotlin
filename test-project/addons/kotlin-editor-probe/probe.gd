@@ -955,8 +955,15 @@ func _gui_connect(edited: Node) -> void:
 			method_edit = edit
 	_check(method_edit != null, "picking kotlin_hit did not fill the receiver method")
 	_shot_window(dialog, "editor-gui-connect.png")
-	await _gui_click(dialog.get_ok_button())
-	await _frames(10)
+	# Measured (P5-67's first regression): once in a while the Connect press lands in the frame the method picker
+	# closes and does nothing. Wait for the button, click, and allow one logged re-click — a real refusal still fails.
+	for attempt in 2:
+		await _until(func(): return dialog.get_ok_button().is_visible_in_tree() and not dialog.get_ok_button().disabled, 120)
+		await _frames(3)
+		await _gui_click(dialog.get_ok_button())
+		if await _until(func(): return not dialog.visible, 60):
+			break
+		print("EDITOR_GUI Connect click ", attempt + 1, " left the dialog open; clicking again")
 	_check(not dialog.visible, "the Connect click did not close the dialog")
 	var connected := func() -> bool:
 		for connection in player.get_signal_connection_list("kotlin_damaged"):
