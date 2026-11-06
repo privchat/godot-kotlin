@@ -1,0 +1,3 @@
+P5-153 red: dev.py verify-generator on 506e8b2d exit 1 (batch revalidation):
+FAILED: generator-base-unwrapped: exit 0, no `<one of tmp_base_unwrapped\.kt>:…: … derives from the engine class `Path2D`, which has no Kotlin wrapper class in this binding` in /Users/brian/projects/MMORPG/godot-kotlin/logs/development/generator-base-unwrapped.log
+Path2D has had a generated wrapper since P5-128 (and every core class since P5-136), so the refusal the case asserts can no longer happen; dev.py check does not run verify-generator, which is why the stale case was not caught at P5-136.

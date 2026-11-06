@@ -1402,12 +1402,14 @@ CASE_REFUSALS = [
      "    fun kotlin_state(): String = \"x\"\n"
      "}\n",
      "derives from the engine class `Engine`, which has no Kotlin wrapper class in this binding"),
+    # P5-153 — Path2D was the unwrapped example until P5-128/P5-136 generated every core class; since then only editor
+    # API, out-of-scope singletons and other platforms' bridges (`JavaClass`, docs/API_SURFACE.md) have no wrapper.
     ("base-unwrapped",
      "@GlobalClass\n"
-     "class TmpBaseUnwrapped : Path2D() {\n"
+     "class TmpBaseUnwrapped : JavaClass() {\n"
      "    fun kotlin_state(): String = \"x\"\n"
      "}\n",
-     "derives from the engine class `Path2D`, which has no Kotlin wrapper class in this binding"),
+     "derives from the engine class `JavaClass`, which has no Kotlin wrapper class in this binding"),
     # P3-2c — wrapper classes cross as method parameters and returns; as an export they are not in the property
     # channel yet, and the refusal says which exports are.
     # P3-2d — a wrapper class is exportable when it is a Resource-like (RefCounted) or a Node class; an Object that is
