@@ -364,6 +364,13 @@ fun parseEngineEnums(jsonFile: File): ApiEnums {
         val enums = (json["enums"] as List<*>?)?.map { read(it) } ?: emptyList()
         if (enums.isNotEmpty()) byClass[json["name"] as String] = enums
     }
+    // Matrix 1.12 — builtin types' enums too (`Vector3.Axis`), which a generated member may name as a parameter.
+    for (entry in (root["builtin_classes"] as List<*>?).orEmpty()) {
+        val json = entry as Map<*, *>
+        val name = json["name"] as String
+        val enums = (json["enums"] as List<*>?)?.map { read(it) } ?: emptyList()
+        if (enums.isNotEmpty() && name !in byClass) byClass[name] = enums
+    }
     return ApiEnums(global, byClass)
 }
 
@@ -664,6 +671,9 @@ fun isEnumLike(type: String): Boolean = type.startsWith("enum::") || type.starts
  * placement mirrors [emit]: a global enum is top-level (`Error` as `GodotError`, `Variant.Type` as `VariantType`), a
  * generated class's enum is nested (`Control.FocusMode`), a hand-written base's enum is top-level `NodeProcessMode`.
  */
+/** Matrix 1.12 — (owner class, `Owner.Enum`) for each out-of-surface enum a generated member names. */
+val foreignEnums: MutableSet<Pair<String, String>> by lazy { java.util.TreeSet<Pair<String, String>>(compareBy({ it.first }, { it.second })) }
+
 fun enumKotlinType(type: String): String? {
     if (!isEnumLike(type)) return null
     val name = type.substringAfter("::")
@@ -672,7 +682,9 @@ fun enumKotlinType(type: String): String? {
     val inner = name.substringAfter('.')
     return when {
         owner == "Variant" -> "Variant$inner"
-        owner !in apiClasses -> null
+        // Matrix 1.12 — an enum of a class outside the generated surface is still typed: a top-level `OwnerInner`
+        // value class, emitted into engine-foreign-enums.kt for every one a generated member names.
+        owner !in apiClasses -> (owner + inner).also { foreignEnums.add(owner to name) }
         owner in handWrittenWrappers -> owner + inner
         else -> "$owner.$inner"
     }
@@ -1379,6 +1391,17 @@ fun emit(result: GenerationResult, api: Map<String, ApiClass>, outDir: File, enu
             }
         }
         File(outDir, "engine-${className.lowercase()}.kt").writeText(text)
+    }
+    // Matrix 1.12 — the enums of classes outside the surface that generated members name, typed like the rest.
+    if (enums != null) {
+        File(outDir, "engine-foreign-enums.kt").writeText(buildString {
+            append(generationHeader)
+            append("package godot.api\n\n")
+            for ((owner, dotted) in foreignEnums) {
+                val enum = enums.byClass[owner]?.firstOrNull { "$owner.${it.name}" == dotted } ?: continue
+                append(renderEnum(enum, owner + enum.name.replace(".", ""), "")).append('\n')
+            }
+        })
     }
     // P2-14 — the global enums.
     if (enums != null) {

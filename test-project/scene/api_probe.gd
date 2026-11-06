@@ -556,6 +556,17 @@ func _ready() -> void:
 	_check(typed_label.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT, "Y", "the typed write reached the engine as %d" % typed_label.horizontal_alignment)
 	typed_label.free()
 
+	# Y3 (matrix 1.12): an enum of a class outside the generated surface (TextServer) is typed in Kotlin.
+	var foreign_label := Label.new()
+	add_child(foreign_label)
+	var foreign := str(store.call("api_foreign_enums", foreign_label.get_instance_id()))
+	print("API_ENUMS_FOREIGN=", foreign)
+	_check(foreign == "autowrap=%d typed=true overrun=%d" % [TextServer.AUTOWRAP_WORD_SMART, TextServer.OVERRUN_TRIM_ELLIPSIS], "Y",
+		"the foreign enums read %s" % foreign)
+	_check(foreign_label.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART and foreign_label.text_overrun_behavior == TextServer.OVERRUN_TRIM_ELLIPSIS,
+		"Y", "the typed writes reached the engine as %d / %d" % [foreign_label.autowrap_mode, foreign_label.text_overrun_behavior])
+	foreign_label.free()
+
 	# Z (P2-15): RID — the id Kotlin reads is the engine's for the same node, survives a Variant, and round-trips
 	# through a script method parameter and return.
 	var rid_text := str(store.call("api_rid"))

@@ -340,6 +340,15 @@ class ApiStore : Node2D() {
         return "locale=$locale echo=$echo body=${body.id != 0L} mode=$mode map=${map.id != 0L} cell=$cell active=$active"
     }
 
+    // Matrix 1.12 — enums of classes outside the generated surface (TextServer's) are typed as well.
+    fun api_foreign_enums(labelId: Long): String {
+        val label = godot.scripting.GodotObject.wrap(labelId).asLabel()
+        label.autowrapMode = TextServerAutowrapMode.WORD_SMART
+        label.textOverrunBehavior = TextServerOverrunBehavior.TRIM_ELLIPSIS
+        return "autowrap=${label.autowrapMode} typed=${label.autowrapMode == TextServerAutowrapMode.WORD_SMART} " +
+            "overrun=${label.textOverrunBehavior}"
+    }
+
     fun api_typed_enums(labelId: Long): String {
         val both = MouseButtonMask.LEFT or MouseButtonMask.RIGHT
         val label = godot.scripting.GodotObject.wrap(labelId).asLabel()
