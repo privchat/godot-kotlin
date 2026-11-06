@@ -45,14 +45,14 @@ ERROR: Parameter "singleton" is null.
 handle_crash: Program crashed with signal 11
 Engine version: Godot Engine v4.8.beta2.mono.official (cafc17a192acf67903910a68aeb3c076c0907a4b)
 Dumping the backtrace. Please include this when reporting the bug on: https://github.com/godotengine/godot/issues
-Load address: 104a3c000
+Load address: 104f30000
 
-[0] 104a50400 (main+14400) - Godot + 82944
-[1] 11c3fe1a8 (libcoreclr.dylib+39e1a8) - invoke_previous_action(sigaction*, int, __siginfo*, void*, bool)
+[0] 104f44400 (main+14400) - Godot + 82944
+[1] 11c6321a8 (libcoreclr.dylib+39e1a8) - invoke_previous_action(sigaction*, int, __siginfo*, void*, bool)
 [2] 1949f6144 (libsystem_platform.dylib+4144) - _sigtramp + 56
-[3] 10701a1e8 (main+25de1e8) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
-[4] 10701a030 (main+25de030) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
-[5] 1063ab568 (main+196f568) - Godot + 26670440
+[3] 10750e1e8 (main+25de1e8) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[4] 10750e030 (main+25de030) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[5] 10689f568 (main+196f568) - Godot + 26670440
 [6] 18fa2cce4 (libsystem_pthread.dylib+6ce4) - _pthread_start + 136
 [7] 18fa27cd0 (libsystem_pthread.dylib+1cd0) - thread_start + 8
 -- END OF C++ BACKTRACE --

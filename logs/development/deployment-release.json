@@ -1,6 +1,6 @@
 {
-  "dylib_sha256": "3d2d8af27846e3dc6eb8ab9cbe74228e5f217c882a0957a41b23210eaad1178f",
-  "release_uuid": "45B1F886-A39B-339D-83B6-79103B563A1D",
+  "dylib_sha256": "bbb6dacd491f22821743ec52456834e57fe7709399ba659f1ccddb4973fff297",
+  "release_uuid": "C1444FD4-4146-323B-8ED2-B5E795303347",
   "scripts": {
     "array_store.kt": "8ded0a0d12ab857f388724efbba20a9e801c1a77df934e19196fe9bfe40f458e",
     "pick_area.kt": "7e6f9f70548747fdbaf88c68986491ef948997d8dfd654c04bd602aa1c9c6cf5",

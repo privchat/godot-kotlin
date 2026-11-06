@@ -1,7 +1,7 @@
 {
   "engine_commit": "cafc17a192acf67903910a68aeb3c076c0907a4b",
   "library": "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib",
-  "library_sha256": "d3dfcb8bf41d3a58bb233afd9fb4726e1104beb29922abd65efa39edae357e83",
+  "library_sha256": "00f507f4d1686bef97ca19d1e21d086eccba89091c3ce45a37fb9617e567e980",
   "build_results": [
     "scons precision=double EXIT=0 seconds=188",
     "scons precision=single EXIT=0 seconds=186"
