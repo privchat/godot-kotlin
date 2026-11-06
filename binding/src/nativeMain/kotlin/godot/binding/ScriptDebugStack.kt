@@ -99,6 +99,55 @@ internal class ScriptStackFrame(
             field.name to (field.read(state)?.let { CValue.Prop(it) } ?: CValue.Nil)
         }
 
+    /**
+     * Matrix 5.4 (P5-113) — a composite expression (`times * 2 + hits`, `note.to_upper()`, `path.size()`), evaluated
+     * by the engine's `Expression` class — the evaluator GDScript's own debugger front ends use — with this frame's
+     * locals and the script's members as its inputs and the script's object as its base instance. `const_calls_only`
+     * is set, so evaluating an expression in a stopped frame cannot change the program's state. Null when it does not
+     * parse or fails to execute; the debugger then answers nothing, as for an unknown name.
+     */
+    private fun evaluate(expression: String): String? = memScoped {
+        val construct = Gd.constructObject3 ?: return null
+        val call = Gd.variantCall ?: return null
+        val pointer = construct.invoke(cachedStringName("Expression").address) ?: return null
+        val evaluator = VariantSlot.uninitialized(this)
+        val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_OBJECT) ?: return null
+        // The Variant takes the evaluator's first reference (a RefCounted's `init_ref`), and destroying it frees it.
+        alloc<COpaquePointerVar>().also { it.value = pointer }.let { holder -> toVariant.invoke(evaluator.pointer, holder.ptr) }
+        try {
+            val inputs = (locals() + members()).distinctBy { it.first }
+            fun invoke(method: String, args: List<CValue>): VariantSlot? {
+                val slots = args.map { it.build(this) ?: return null }
+                val argv = allocArray<GDExtensionConstVariantPtrVar>(maxOf(slots.size, 1))
+                slots.forEachIndexed { index, slot -> argv[index] = slot.pointer }
+                val result = VariantSlot.uninitialized(this)
+                val error = alloc<GDExtensionCallError>()
+                error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+                call.invoke(evaluator.pointer, cachedStringName(method).address, argv, slots.size.toLong(), result.pointer, error.ptr)
+                slots.forEach { it.destroy() }
+                if (error.error != GDEXTENSION_CALL_OK) {
+                    result.destroy()
+                    return null
+                }
+                return result
+            }
+            val parsed = invoke("parse", listOf(CValue.Text(expression), CValue.Items(inputs.map { CValue.Text(it.first) }))) ?: return null
+            val parseError = variantReadInt(parsed.pointer)
+            parsed.destroy()
+            if (parseError != 0L) return null
+            val value = invoke("execute", listOf(CValue.Items(inputs.map { it.second }), CValue.Instance(state.instanceId),
+                CValue.Flag(false), CValue.Flag(true))) ?: return null
+            val failed = invoke("has_execute_failed", emptyList())
+            val didFail = failed?.let { variantReadInt(it.pointer) != 0L } ?: true
+            failed?.destroy()
+            val text = if (didFail) null else variantText(value.pointer)
+            value.destroy()
+            text
+        } finally {
+            evaluator.destroy()
+        }
+    }
+
     private fun memberValue(name: String): PropValue? =
         scriptClass.properties.firstOrNull { it.name == name }?.read(state)
             ?: scriptClass.debugFields.firstOrNull { it.name == name }?.read(state)
@@ -115,10 +164,13 @@ internal class ScriptStackFrame(
      */
     fun expressionValue(expression: String): String? {
         val name = expression.trim()
-        if (name.isEmpty() || name.any { !it.isLetterOrDigit() && it != '_' }) return null
+        if (name.isEmpty()) return null
+        // Matrix 5.4 (P5-113) — anything but a bare name goes to the engine's own Expression evaluator.
+        if (name.any { !it.isLetterOrDigit() && it != '_' }) return evaluate(name)
         val localIndex = method.arguments.take(supplied).indexOfFirst { it.name == name }
         if (localIndex >= 0) return variantText(arguments?.get(localIndex.toLong()))
         bodyLocals.lastOrNull { it.first == name }?.let { (_, value) -> return debugText(value) }
+        if (method.arguments.none { it.name == name } && memberValue(name) == null) return evaluate(name)
         val value = memberValue(name) ?: return null
         return memScoped {
             val slot = VariantSlot.uninitialized(this)
