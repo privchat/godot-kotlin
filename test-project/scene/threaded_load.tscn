@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://scene/threaded_load.gd" id="1"]
 
-[node name="ThreadedLoad" type="Node"]
+[node name="ThreadedLoad" type="Node" unique_id=2129470111]
 script = ExtResource("1")

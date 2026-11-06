@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://dauabp8ivxndb"]
 
-[node name="RoomA" type="Node2D"]
+[node name="RoomA" type="Node2D" unique_id=69932420]
 
-[node name="Door" type="Marker2D" parent="."]
+[node name="Door" type="Marker2D" parent="." unique_id=2113254973]
 
-[node name="Sign" type="Label" parent="."]
+[node name="Sign" type="Label" parent="." unique_id=1752069102]
 text = "A"

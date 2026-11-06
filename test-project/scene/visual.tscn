@@ -2,11 +2,11 @@
 
 [ext_resource type="Script" path="res://scene/visual.gd" id="1"]
 
-[node name="Visual" type="Node"]
+[node name="Visual" type="Node" unique_id=657495405]
 
 script = ExtResource("1")
 
-[node name="Label" type="Label" parent="."]
+[node name="Label" type="Label" parent="." unique_id=786006673]
 
 offset_left = 40.0
 offset_top = 40.0

@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://scene/refcount_probe.gd" id="1"]
 
-[node name="RefCountProbe" type="Node"]
+[node name="RefCountProbe" type="Node" unique_id=1062045678]
 script = ExtResource("1")

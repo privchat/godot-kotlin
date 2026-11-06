@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://scene/signal_args_probe.gd" id="1"]
 
-[node name="SignalArgsProbe" type="Node"]
+[node name="SignalArgsProbe" type="Node" unique_id=1745845932]
 script = ExtResource("1")

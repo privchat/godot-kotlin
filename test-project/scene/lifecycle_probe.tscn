@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://scene/lifecycle_probe.gd" id="1"]
 
-[node name="LifecycleProbe" type="Node2D"]
+[node name="LifecycleProbe" type="Node2D" unique_id=416894671]
 script = ExtResource("1")

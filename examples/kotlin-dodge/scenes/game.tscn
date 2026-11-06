@@ -30,43 +30,43 @@ _data = {
 &"hit": SubResource("hit")
 }
 
-[node name="Game" type="Node2D"]
+[node name="Game" type="Node2D" unique_id=1138246079]
 script = ExtResource("1")
 settings = ExtResource("4")
 enemyScene = ExtResource("3")
 
-[node name="Player" type="CharacterBody2D" parent="."]
+[node name="Player" type="CharacterBody2D" parent="." unique_id=687041840]
 position = Vector2(320, 420)
 motion_mode = 1
 script = ExtResource("2")
 
-[node name="Shape" type="CollisionShape2D" parent="Player"]
+[node name="Shape" type="CollisionShape2D" parent="Player" unique_id=1678033458]
 shape = SubResource("body")
 
-[node name="Look" type="Polygon2D" parent="Player"]
+[node name="Look" type="Polygon2D" parent="Player" unique_id=481623265]
 color = Color(0.3, 0.6, 1, 1)
 polygon = PackedVector2Array(-12, -12, 12, -12, 12, 12, -12, 12)
 
-[node name="Flash" type="AnimationPlayer" parent="Player"]
+[node name="Flash" type="AnimationPlayer" parent="Player" unique_id=385508073]
 libraries = {
 &"": SubResource("library")
 }
 
-[node name="HitSound" type="AudioStreamPlayer" parent="Player"]
+[node name="HitSound" type="AudioStreamPlayer" parent="Player" unique_id=2029375583]
 stream = ExtResource("5")
 
-[node name="Enemies" type="Node2D" parent="."]
+[node name="Enemies" type="Node2D" parent="." unique_id=1664288082]
 
-[node name="HUD" type="CanvasLayer" parent="."]
+[node name="HUD" type="CanvasLayer" parent="." unique_id=60585618]
 
-[node name="Score" type="Label" parent="HUD"]
+[node name="Score" type="Label" parent="HUD" unique_id=684578105]
 offset_left = 12.0
 offset_top = 8.0
 offset_right = 200.0
 offset_bottom = 34.0
 text = "Score 0"
 
-[node name="Lives" type="Label" parent="HUD"]
+[node name="Lives" type="Label" parent="HUD" unique_id=1197513782]
 offset_left = 500.0
 offset_top = 8.0
 offset_right = 630.0

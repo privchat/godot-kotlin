@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://scene/thread_signal_probe.gd" id="1"]
 
-[node name="ThreadSignalProbe" type="Node2D"]
+[node name="ThreadSignalProbe" type="Node2D" unique_id=1249771134]
 script = ExtResource("1")

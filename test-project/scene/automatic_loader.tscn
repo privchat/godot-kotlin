@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://scene/automatic_loader.gd" id="1"]
 
-[node name="AutomaticLoader" type="Node"]
+[node name="AutomaticLoader" type="Node" unique_id=694086388]
 script = ExtResource("1")

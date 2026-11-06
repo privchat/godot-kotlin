@@ -3,12 +3,12 @@
 [ext_resource type="Script" path="res://scripts/tool_store.kt" id="1"]
 [ext_resource type="Script" path="res://scripts/player.kt" id="2"]
 
-[node name="HotReload" type="Node2D"]
+[node name="HotReload" type="Node2D" unique_id=1577137875]
 
-[node name="Tool" type="Node2D" parent="."]
+[node name="Tool" type="Node2D" parent="." unique_id=559554921]
 script = ExtResource("1")
 label = "from-scene"
 
-[node name="Player" type="Node2D" parent="."]
+[node name="Player" type="Node2D" parent="." unique_id=957174409]
 script = ExtResource("2")
 speed = 100.0

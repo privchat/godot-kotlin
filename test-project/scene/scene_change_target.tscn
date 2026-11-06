@@ -3,9 +3,9 @@
 [ext_resource type="Script" path="res://scene/scene_change_target.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/switcher.kt" id="2"]
 
-[node name="SceneChangeTarget" type="Node2D"]
+[node name="SceneChangeTarget" type="Node2D" unique_id=713578727]
 script = ExtResource("1")
 
-[node name="Arrived" type="Node2D" parent="."]
+[node name="Arrived" type="Node2D" parent="." unique_id=2007810777]
 script = ExtResource("2")
 role = "target"

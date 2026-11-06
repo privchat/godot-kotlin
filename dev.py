@@ -4182,11 +4182,20 @@ def verify_scene_uids():
                 bad.append(f"{path.relative_to(ROOT)}: uid {match.group(1)} is also {seen[match.group(1)]}")
             else:
                 seen[match.group(1)] = path.relative_to(ROOT)
+            # P5-89 — Godot 4.8 also packs a per-node `unique_id`; a node line without one gets a random id at import
+            # (measured after P5-88: the clean copy's `node_ids` still differed by 4 bytes per scene).
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if line.startswith("[node ") and not re.search(r"unique_id=[1-9]\d*", line):
+                    bad.append(f"{path.relative_to(ROOT)}: node line without unique_id: {line[:60]}")
+                    break
         return bad
     probe = ROOT / "test-project/scene/tmp_uid_guard.tscn"
-    probe.write_text('[gd_scene format=3]\n\n[node name="TmpUidGuard" type="Node"]\n')
+    probe.write_text('[gd_scene format=3 uid="uid://tmpuidguard"]\n\n[node name="TmpUidGuard" type="Node"]\n')
     try:
-        if not any("tmp_uid_guard.tscn" in item for item in problems([probe])):
+        if not any("node line without unique_id" in item for item in problems([probe])):
+            raise RuntimeError("verify-scene-uids: the guard accepted a node without a unique_id")
+        probe.write_text('[gd_scene format=3]\n\n[node name="TmpUidGuard" type="Node" unique_id=7]\n')
+        if not any("no uid in its [gd_scene] header" in item for item in problems([probe])):
             raise RuntimeError("verify-scene-uids: the guard accepted a scene without a uid")
     finally:
         probe.unlink()
@@ -4195,7 +4204,8 @@ def verify_scene_uids():
     bad = problems(scenes)
     if bad:
         raise RuntimeError("verify-scene-uids: " + "; ".join(bad[:5]))
-    print(f"verify-scene-uids: {len(scenes)} committed scenes each carry their own uid (guard refused a uid-less scene)")
+    print(f"verify-scene-uids: {len(scenes)} committed scenes carry their own uid and a unique_id on every node "
+          "(guard refused a uid-less scene and an id-less node)")
 
 
 def verify_native_only():

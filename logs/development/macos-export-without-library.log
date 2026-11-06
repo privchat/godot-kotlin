@@ -182,6 +182,18 @@ ERROR: Failed to load script "res://scene/leak_probe.gd" with error "Parse error
 [  33% ] [90m[1msavepack[22m | Storing File: res://scene/lifecycle_probe.gdc[39m[0m
 [  33% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-78b913700e0507c6ab1b586e03ddb29c-lifecycle_probe.scn[39m[0m
 [  33% ] [90m[1msavepack[22m | Storing File: res://scene/main.gdc[39m[0m
+SCRIPT ERROR: Parse Error: Identifier "NativeHello" not declared in the current scope.
+          at: GDScript::reload (res://scene/main.gd:16)
+SCRIPT ERROR: Parse Error: Identifier "NativeHello" not declared in the current scope.
+          at: GDScript::reload (res://scene/main.gd:30)
+SCRIPT ERROR: Parse Error: Identifier "NativeHello" not declared in the current scope.
+          at: GDScript::reload (res://scene/main.gd:31)
+SCRIPT ERROR: Parse Error: Identifier "NativeHello" not declared in the current scope.
+          at: GDScript::reload (res://scene/main.gd:48)
+SCRIPT ERROR: Parse Error: Identifier "NativeHello" not declared in the current scope.
+          at: GDScript::reload (res://scene/main.gd:62)
+ERROR: Failed to load script "res://scene/main.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
 [  34% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-3224d1f9a64809cf5cd7fa60e8bd8cdd-Main.scn[39m[0m
 [  34% ] [90m[1msavepack[22m | Storing File: res://scene/math_probe.gdc[39m[0m
 SCRIPT ERROR: Parse Error: Identifier "KotlinScript" not declared in the current scope.

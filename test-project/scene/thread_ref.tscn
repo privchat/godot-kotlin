@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://scene/thread_ref.gd" id="1"]
 
-[node name="ThreadRef" type="Node"]
+[node name="ThreadRef" type="Node" unique_id=1383989087]
 script = ExtResource("1")

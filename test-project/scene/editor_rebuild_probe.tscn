@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://scene/editor_rebuild_probe.gd" id="1"]
 
-[node name="EditorRebuildProbe" type="Node"]
+[node name="EditorRebuildProbe" type="Node" unique_id=665958096]
 script = ExtResource("1")

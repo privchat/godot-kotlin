@@ -17,7 +17,7 @@ Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 PROBE_REQUEST channel=env scene=stress_probe
 STRESS_BEGIN godot=4.8-beta2 (official)
 STRESS_BASE=created=3 freed=0 instances_alive=2 conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_handout_live=0 conn_slot_bad=0 cb_held=0 cb_held_drops=0 cb_hold_fail=0 cb_held_live=0 cb_borrowed=0 cb_invoke=0 cb_invoke_fail=0 cb_stale=0]
-STRESS_BASE_METRICS=objects=1434.0 nodes=5.0 static=42488935.0 rss=124880.0
+STRESS_BASE_METRICS=objects=1434.0 nodes=5.0 static=42488935.0 rss=125104.0
 STRESS_ROUND_0=rounds=1 connection=1 alive=false
 STRESS_ROUND_199=rounds=200 connection=200 alive=false
 STRESS_INSTANCE_0=id=33504101786 script=StressStore label=stressstore rounds=0 conns=0 hits=0 total=0

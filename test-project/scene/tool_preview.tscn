@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/tool_store.kt" id="1"]
 
-[node name="ToolPreview" type="Node2D"]
+[node name="ToolPreview" type="Node2D" unique_id=2089918603]
 
-[node name="Tool" type="Node2D" parent="."]
+[node name="Tool" type="Node2D" parent="." unique_id=1806951883]
 script = ExtResource("1")
 label = "from-scene"

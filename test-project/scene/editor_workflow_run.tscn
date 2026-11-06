@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://scene/editor_workflow_run.gd" id="1"]
 
-[node name="EditorWorkflowRun" type="Node"]
+[node name="EditorWorkflowRun" type="Node" unique_id=1857228851]
 script = ExtResource("1")

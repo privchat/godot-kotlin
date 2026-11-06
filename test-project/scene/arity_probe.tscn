@@ -2,6 +2,6 @@
 
 [ext_resource type="Script" path="res://scene/arity_probe.gd" id="1"]
 
-[node name="ArityProbe" type="Node"]
+[node name="ArityProbe" type="Node" unique_id=1390825960]
 
 script = ExtResource("1")

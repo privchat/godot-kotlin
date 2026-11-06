@@ -2,6 +2,6 @@
 
 [ext_resource type="Script" path="res://scene/phase1j.gd" id="1"]
 
-[node name="Phase1J" type="Node"]
+[node name="Phase1J" type="Node" unique_id=1458059452]
 
 script = ExtResource("1")

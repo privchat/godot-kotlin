@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://scene/leaked_script_probe.gd" id="1"]
 
-[node name="LeakedScriptProbe" type="Node"]
+[node name="LeakedScriptProbe" type="Node" unique_id=365389331]
 script = ExtResource("1")
