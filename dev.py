@@ -5811,6 +5811,14 @@ def main():
         print("leaked-saver: shutdown reclaimed the user saver and exited 0")
         # #32: each of these is its own process, because the question is what the *shutdown* does with the
         # residue, and a crash in one shape of leak must not be reported as a clean exit for the others.
+        # Matrix 6.17 (P5-74) — KotlinScript objects and a script instance left alive by user code at exit.
+        run_scene("leaked_script_probe", "leaked-script", expected="LEAKED_SCRIPT_RESULT failures=0", residue=(2, 0, 1))
+        leaked_script = (LOGS / "leaked-script.log").read_text()
+        if not re.search(r"script counters: created=2 freed=0 .*instance_create=1 .*instance_free=0", leaked_script) or \
+                "ObjectDB instances were leaked at exit" not in leaked_script:
+            raise RuntimeError("leaked-script: the residue is not the two scripts and one instance left behind; "
+                               "see logs/development/leaked-script.log")
+        print("leaked-script: two KotlinScripts and one instance left alive at exit — counted, warned, exit 0")
         for case, counts in LEAK_RESIDUE.items():
             run_scene("leak_probe", "leak-" + case, expected="LEAK_RESULT case=" + case + " failures=0",
                       extra_env={"GODOT_KOTLIN_LEAK": case}, residue=counts)
