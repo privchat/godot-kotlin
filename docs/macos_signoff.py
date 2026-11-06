@@ -32,7 +32,7 @@ rows={
 '2.12':(F,'`verify-generator` 全部拒绝用例',''),
 '2.13':(F,'`desktop:syntax_probe`（表由源码生成）',''),
 '2.14':(P,'`desktop:member_probe` I/E/M、`arity_probe`','`_get` 兜底无通道；`Callable` 其余方法面'),
-'3.1':(P,'`dev.py verify-editor-new-script`','Create 由按钮 `pressed` 触发（P5-15 的 `--single-window` 注入法尚未用于此对话框）'),
+'3.1':(F,'`dev.py verify-editor-new-script`（P5-72：语言下拉与 Create 全程注入输入，模板与构建输入一致、下一次构建编译出该类）',''),
 '3.2':(F,'`verify-editor-gui`（P5-34 键入数值）；`editor-placeholder-check`',''),
 '3.3':(F,'`dev.py verify-editor-gui`（P5-15）；`base_probe` F',''),
 '3.4':(P,'`container_export_probe`（P5-18/P5-48）；`base_probe` F＋`verify-editor-gui` 数组行编辑（P5-23）与字典行编辑（P5-42）','非可空声明的对象容器拒空槽（Kotlin 非空契约；`List<W?>` 可用）'),
@@ -96,7 +96,7 @@ assert set(titles)==set(rows),(set(titles)^set(rows))
 order=list(titles)
 cnt={k:0 for k in (F,P,B,O)}
 for r in order: cnt[rows[r][0]]+=1
-out=['# macOS 矩阵逐格核销（P5-69 更新，2026-11-06）','',
+out=['# macOS 矩阵逐格核销（P5-73 更新，2026-11-06）','',
 f'矩阵 `docs/CSHARP_PARITY_MATRIX.md` 实有 **{len(order)} 行**（1.x–7.x 82 行＋8.x 6 行；P5-21 版漏了 8.x 且把部分覆盖计作核销，本版取代之）。分类：',
 '',f'- **完整行为验收**：{cnt[F]} 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；',
 f'- **部分**：{cnt[P]} 行——已测部分与缺口逐行写明；',
