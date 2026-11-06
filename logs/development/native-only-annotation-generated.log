@@ -3,12 +3,12 @@
 verifyEngineApi: 42 hand-written method hashes match the pinned 4.8-beta2 dump
 
 > Task :generateEngineApi
-generateEngineApi: 118 classes, 2722 methods and 668 properties emitted; 339 methods and 137 properties skipped with reasons in api-coverage.json
-generateEngineApi: 5182 member(s) listed one by one (input 30c1fc8b0a6160d6, generated 7367f82603c9e4ef); the report's counts were re-derived from that list and from the emitted sources
+generateEngineApi: 131 classes, 3059 methods and 673 properties emitted; 391 methods and 143 properties skipped with reasons in api-coverage.json
+generateEngineApi: 5592 member(s) listed one by one (input ec9b6f2c1cb532d1, generated 1a0959a467118364); the report's counts were re-derived from that list and from the emitted sources
 
 > Task :generateScriptTables
-generateScriptTables: 48 source file(s) → ApiStore(36 methods, 0 properties), ArityBase(5 methods, 1 properties), ArityChild(8 methods, 2 properties, inherits ArityBase), ArityStore(24 methods, 1 properties), ArrayStore(18 methods, 1 properties), BindStore(16 methods, 0 properties), BoundaryStore(22 methods, 1 properties), BreakStore(4 methods, 2 properties), CallableStore(14 methods, 1 properties), ChainBase(6 methods, 5 properties), ChainChild(9 methods, 7 properties, inherits ChainMiddle → ChainBase), ChainMiddle(8 methods, 6 properties, inherits ChainBase), ClosureStore(10 methods, 1 properties), ContainerExports(10 methods, 20 properties), ControlVirtuals(5 methods, 0 properties), DebugStore(4 methods, 5 properties), DefectProbeStore(12 methods, 0 properties), DynamicStore(4 methods, 1 properties), Enemy(8 methods, 2 properties), ExportHolder(54 methods, 13 properties), FaultProbe(3 methods, 1 properties), GenericStore(4 methods, 1 properties), HeroBody(4 methods, 1 properties), HudPanel(9 methods, 2 properties), KotlinItem(2 methods, 3 properties), LeakStore(8 methods, 1 properties), LevelStore(12 methods, 0 properties), LifecycleStore(7 methods, 0 properties), Loadout(65 methods, 20 properties), MathStore(33 methods, 17 properties), MemberStore(8 methods, 1 properties), MemberStoreB(2 methods, 0 properties), ObjectListStore(19 methods, 1 properties), Player(37 methods, 4 properties), QueryStore(13 methods, 0 properties), RefStore(13 methods, 1 properties), RpcStore(3 methods, 0 properties), Runner(3 methods, 1 properties), Runner3D(3 methods, 0 properties), SignalArgsStore(25 methods, 1 properties), SignalStore(9 methods, 1 properties), Spinner3D(3 methods, 1 properties), StressStore(7 methods, 1 properties), Switcher(3 methods, 1 properties), SyntaxStore(8 methods, 6 properties), ThreadRefStore(7 methods, 1 properties), ToolStore(7 methods, 1 properties)
-generateScriptTables: 4 source file(s) carry 10 ownership accessor(s) and 5 carry 21 owning-container factory call(s) in godotScriptSources/
+generateScriptTables: 48 source file(s) → ApiStore(37 methods, 0 properties), ArityBase(5 methods, 1 properties), ArityChild(8 methods, 2 properties, inherits ArityBase), ArityStore(24 methods, 1 properties), ArrayStore(18 methods, 1 properties), BindStore(16 methods, 0 properties), BoundaryStore(22 methods, 1 properties), BreakStore(4 methods, 2 properties), CallableStore(34 methods, 7 properties), ChainBase(6 methods, 5 properties), ChainChild(9 methods, 7 properties, inherits ChainMiddle → ChainBase), ChainMiddle(8 methods, 6 properties, inherits ChainBase), ClosureStore(10 methods, 1 properties), ContainerExports(14 methods, 25 properties), ControlVirtuals(10 methods, 0 properties), DebugStore(4 methods, 5 properties), DefectProbeStore(12 methods, 0 properties), DynamicStore(4 methods, 1 properties), Enemy(8 methods, 2 properties), ExportHolder(54 methods, 13 properties), FaultProbe(3 methods, 1 properties), GenericStore(4 methods, 1 properties), HeroBody(4 methods, 1 properties), HudPanel(9 methods, 2 properties), KotlinItem(2 methods, 3 properties), LeakStore(8 methods, 1 properties), LevelStore(12 methods, 0 properties), LifecycleStore(7 methods, 0 properties), Loadout(75 methods, 27 properties), MathStore(33 methods, 17 properties), MemberStore(8 methods, 1 properties), MemberStoreB(2 methods, 0 properties), ObjectListStore(19 methods, 1 properties), Player(37 methods, 4 properties), QueryStore(13 methods, 0 properties), RefStore(13 methods, 1 properties), RpcStore(3 methods, 0 properties), Runner(3 methods, 1 properties), Runner3D(3 methods, 0 properties), SignalArgsStore(25 methods, 1 properties), SignalStore(9 methods, 1 properties), Spinner3D(3 methods, 1 properties), StressStore(7 methods, 1 properties), Switcher(3 methods, 1 properties), SyntaxStore(8 methods, 6 properties), ThreadRefStore(7 methods, 1 properties), ToolStore(9 methods, 1 properties)
+generateScriptTables: 5 source file(s) carry 18 ownership accessor(s) and 6 carry 29 owning-container factory call(s) in godotScriptSources/
 
 > Task :verifyNativeOnly FAILED
 
@@ -16,9 +16,11 @@ FAILURE: Build failed with an exception.
 
 * What went wrong:
 Execution failed for task ':verifyNativeOnly' (registered in build file 'build.gradle.kts').
-> verifyNativeOnly refused 602 JVM regression(s):
+> verifyNativeOnly refused 626 JVM regression(s):
     build/generated/godotApi/engine-resourcesaver.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-resourcesaver.kt:21: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-classdb.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-classdb.kt:21: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-progressbar.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-progressbar.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-packedscene.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -139,6 +141,12 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-geometryinstance3d.kt:49: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-geometryinstance3d.kt:62: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-geometryinstance3d.kt:62: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-geometry2d.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-geometry2d.kt:21: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-geometry2d.kt:33: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-geometry2d.kt:33: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-geometry2d.kt:44: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-geometry2d.kt:44: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-fileaccess.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-fileaccess.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-fileaccess.kt:38: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -185,6 +193,14 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-basebutton.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-basebutton.kt:39: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-basebutton.kt:39: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-nativemenu.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-nativemenu.kt:21: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-nativemenu.kt:34: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-nativemenu.kt:34: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-ip.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-ip.kt:21: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-ip.kt:33: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-ip.kt:33: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-timer.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-timer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-slider.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -235,6 +251,8 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-physicsserver3d.kt:294: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-physicsserver3d.kt:310: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-physicsserver3d.kt:310: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationserver3d.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-navigationserver3d.kt:21: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-navigationserver2d.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-navigationserver2d.kt:21: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-physicsserver2d.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -293,6 +311,10 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-tween.kt:47: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-tween.kt:67: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-tween.kt:67: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrserver.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrserver.kt:21: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrserver.kt:40: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-xrserver.kt:40: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-animationmixer.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-animationmixer.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-animationmixer.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -413,6 +435,8 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
     build/generated/godotApi/engine-directionallight3d.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-directionallight3d.kt:37: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-directionallight3d.kt:37: JVM-only API `kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-cameraserver.kt:21: JVM-only annotation `@kotlin.jvm.JvmInline`
+    build/generated/godotApi/engine-cameraserver.kt:21: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-window.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-window.kt:26: JVM-only API `kotlin.jvm.JvmInline`
     build/generated/godotApi/engine-window.kt:39: JVM-only annotation `@kotlin.jvm.JvmInline`
@@ -626,7 +650,7 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
 > Get more help at https://help.gradle.org.
 
-BUILD FAILED in 2s
+BUILD FAILED in 5s
 4 actionable tasks: 4 executed
 
 EXIT=1

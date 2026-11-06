@@ -39,6 +39,8 @@ def digest(path):
 
 
 def execute(command, name, *, env=None, timeout=180):
+    if "--editor" in command:
+        reset_editor_session()
     LOGS.mkdir(parents=True, exist_ok=True)
     log = LOGS / (name + ".log")
     try:
@@ -447,6 +449,25 @@ def build(release=False, staged=False):
         # the extension cache the first editor run builds belongs to the debug variant and re-running it after
         # a release deploy would import nothing new.
         ensure_editor_import()
+
+
+def reset_editor_session():
+    """Forgets the scenes the editor would restore, so the scene named on the command line is the edited one.
+
+    `editor_layout.cfg` (git-ignored, written at every editor exit) keeps `[EditorNode] open_scenes`/`current_scene`,
+    and the editor restores them *over* the scene passed on the command line: one standalone `editor-tool` run left
+    `current_scene="res://scene/tool_preview.tscn"`, and the next `editor-placeholder` step edited `ToolPreview` and
+    failed on `Node not found: "Player"`, and `editor-hot-reload` then parked the restored ToolPreview's tool instance
+    as a second one (P5-104 validation). Every editor launch therefore starts here ([execute] and the two direct
+    `Popen` launches). Only those two keys are dropped; the dock layout stays.
+    """
+    layout = PROJECT / ".godot/editor/editor_layout.cfg"
+    if not layout.exists():
+        return
+    lines = layout.read_text().splitlines(keepends=True)
+    kept = [line for line in lines if not line.startswith(("open_scenes=", "current_scene="))]
+    if kept != lines:
+        layout.write_text("".join(kept))
 
 
 def run_scene(scene, name, *, manual=False, expected=None, extra_env=None, residue=None, error_lines=None,
@@ -3317,6 +3338,7 @@ def resident_editor(name, *, timeout=120):
     log = LOGS / (name + ".log")
     LOGS.mkdir(parents=True, exist_ok=True)
     handle = log.open("w")
+    reset_editor_session()
     process = subprocess.Popen([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT)],
                                cwd=str(ROOT), stdout=handle, stderr=subprocess.STDOUT, env=os.environ.copy())
     deadline = time.time() + timeout
@@ -4387,6 +4409,7 @@ def verify_editor_hot_reload():
     layout = preserved_editor_layout().__enter__()
     try:
         with open(log_path, "w") as log:
+            reset_editor_session()
             editor = subprocess.Popen([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
                                        "res://scene/hot_reload.tscn"], cwd=ROOT, env=env, stdout=log,
                                       stderr=subprocess.STDOUT, text=True)

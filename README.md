@@ -275,8 +275,8 @@ binding/gradlew -p binding -Pgodot.project=<工程目录> -Pgodot.scripts=<Kotli
 逐行状态以 `docs/MACOS_SIGNOFF.md` 为准（由 `docs/macos_signoff.py` 生成），这里只列使用时会碰到的：
 
 - **只构建 Kotlin/Native**：产品是原生 GDExtension 库，游戏进程里没有 JVM。`verifyNativeOnly`（每次编译前）拒绝 JVM 专用注解/API、JVM 目标与 JVM 运行时依赖；`value class` 不需要 `@JvmInline`。
-- **引擎 API 覆盖**：生成面 118 类/2722 方法；其余 ClassDB 类经 `GodotObject` 通用调用（`call`/`get`/`set`）可达，但没有类型化包装。
-- **边界类型**：任意 `Callable` 作 `@Export`、`Callable` 作容器元素、`GodotSignal` 作导出/容器元素/信号参数、`Map<String, 数学类型>`、无符号整数尚不支持（生成器在声明处点名拒绝）。
+- **引擎 API 覆盖**：生成面 131 类/3059 方法（含 29 个单例）；其余 ClassDB 类经 `GodotObject` 通用调用（`call`/`get`/`set`）可达，但没有类型化包装；未生成的单例为 WorkerThreadPool、AccessibilityServer、TextureStreaming、NavigationMeshGenerator。
+- **边界类型**：`Callable`/`GodotSignal` 的导出、容器元素与信号参数，数学类型与无符号整数的容器，Resource/脚本类容器导出，嵌套与带构造参数的枚举均已支持（P5-85…P5-100）。仍拒绝（声明处点名）：可空或无符号的 `vararg` 元素、两层以上嵌套的枚举、带作者访问器的引用容器导出、setter 内含 `return` 的引用导出。
 - **调试**：Godot 调试器只在方法入口（声明行）停，单步粒度为方法入口；复合表达式求值不支持；`by lazy` 委托与“无声明类型且初值非字面量”的字段不进成员表；与 GDScript 混合的栈上，Errors 页只显示 GDScript 帧（引擎只取首个有栈的语言）。
 - **编辑**：`.kt` 在外部编辑器里编辑，内置脚本编辑器的断点槽与补全不适用。
 - **热重载**：编辑器内重载迁移导出属性；运行中的游戏进程不做进程内换码。
