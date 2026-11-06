@@ -157,6 +157,12 @@ internal fun signalArgument(value: Any?): SArg? = when (value) {
     null -> SArg.Nil
     is Long -> SArg.Number(value)
     is Double -> SArg.Decimal(value)
+    // P5-79 — Kotlin's narrow numerics (P5-30/P5-45 boundary types) widen to the engine's INT/FLOAT here too, so an
+    // `emitSignal`/`callWith`/`bind`/`callDeferred` argument written as `3` or `1.5f` is not refused for its width.
+    is Int -> SArg.Number(value.toLong())
+    is Short -> SArg.Number(value.toLong())
+    is Byte -> SArg.Number(value.toLong())
+    is Float -> SArg.Decimal(value.toDouble())
     is Boolean -> SArg.Flag(value)
     is String -> SArg.Text(value)
     is godot.scripting.NodePath -> SArg.Path(value.path)
@@ -199,6 +205,10 @@ internal fun signalArgument(value: Any?): SArg? = when (value) {
 private fun containerValue(value: Any?): CValue? = when (value) {
     is Long -> CValue.Number(value)
     is Double -> CValue.Decimal(value)
+    is Int -> CValue.Number(value.toLong())
+    is Short -> CValue.Number(value.toLong())
+    is Byte -> CValue.Number(value.toLong())
+    is Float -> CValue.Decimal(value.toDouble())
     is Boolean -> CValue.Flag(value)
     is String -> CValue.Text(value)
     is Node2D -> CValue.Instance(value.instanceId)

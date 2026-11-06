@@ -1,0 +1,56 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
+[godot-kotlin] automatic Kotlin resource loader started
+[godot-kotlin] Kotlin script BindStore.kotlin_bound_throw failed: bind-interrupt
+SCRIPT ERROR: Kotlin script BindStore.kotlin_bound_throw failed: bind-interrupt
+          at: kotlin_bound_throw (res://scripts/bind_store.kt:25)
+          GDScript backtrace (most recent call first):
+              [0] _ready (res://scene/bind_probe.gd:63)
+          Kotlin backtrace (most recent call first):
+              [0] kotlin_bound_throw (res://scripts/bind_store.kt:25)
+              [1] pinged (res://scripts/bind_store.kt:15)
+ERROR: Error calling from signal 'pinged' to callable: 'Object(bind_store.kt)::kotlin_bound_throw': Method not found.
+   at: emit_signalp (core/object/object.cpp:1384)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scene/bind_probe.gd:63)
+   Kotlin backtrace (most recent call first):
+       [0] pinged (res://scripts/bind_store.kt:15)
+[godot-kotlin] Kotlin script BindStore.kotlin_bound_throw failed: bind-interrupt
+SCRIPT ERROR: Kotlin script BindStore.kotlin_bound_throw failed: bind-interrupt
+          at: kotlin_bound_throw (res://scripts/bind_store.kt:25)
+          GDScript backtrace (most recent call first):
+              [0] _ready (res://scene/bind_probe.gd:68)
+          Kotlin backtrace (most recent call first):
+              [0] kotlin_bound_throw (res://scripts/bind_store.kt:25)
+              [1] pinged (res://scripts/bind_store.kt:15)
+ERROR: Error calling from signal 'pinged' to callable: 'Object(bind_store.kt)::kotlin_bound_throw': Method not found.
+   at: emit_signalp (core/object/object.cpp:1384)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scene/bind_probe.gd:68)
+   Kotlin backtrace (most recent call first):
+       [0] pinged (res://scripts/bind_store.kt:15)
+BIND_CALLABLE_INFO method=kotlin_bound args=3 object=28001175037 / method=kotlin_bound args=1 object=28001175037
+[godot-kotlin] Kotlin script BindStore.kotlin_call_narrow failed: callable incoming 11 argument 0 is not a type this binding can emit
+SCRIPT ERROR: Kotlin script BindStore.kotlin_call_narrow failed: callable incoming 11 argument 0 is not a type this binding can emit
+          at: kotlin_call_narrow (res://scripts/bind_store.kt:73)
+          GDScript backtrace (most recent call first):
+              [0] _ready (res://scene/bind_probe.gd:118)
+          Kotlin backtrace (most recent call first):
+              [0] kotlin_call_narrow (res://scripts/bind_store.kt:73)
+SCRIPT ERROR: Invalid call. Nonexistent function 'kotlin_call_narrow (via call)' in base 'Object (bind_store.kt)'.
+          at: _ready (res://scene/bind_probe.gd:118)
+          GDScript backtrace (most recent call first):
+              [0] _ready (res://scene/bind_probe.gd:118)

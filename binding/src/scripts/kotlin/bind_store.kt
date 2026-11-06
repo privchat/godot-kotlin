@@ -69,6 +69,9 @@ class BindStore : GodotScript() {
 
     fun kotlin_fire_kept(value: Long): Boolean = kept?.callWith(value) ?: false
 
+    // P5-79 — Kotlin `Int`/`Float` (and a list of them) as callable arguments, widened rather than refused.
+    fun kotlin_call_narrow(c: Callable): Boolean = c.callWith(7, "narrow", listOf(1, 2).size)
+
     fun kotlin_unbind_one(c: Callable): String {
         val loose = c.unbind(this, 1)
         val ran = loose.callWith(5L, "x", 6L, "dropped")

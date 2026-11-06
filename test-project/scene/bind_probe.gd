@@ -114,6 +114,9 @@ func _ready() -> void:
 	store.call("kotlin_clear")
 	var unbind_answer: String = store.call("kotlin_unbind_one", Callable(store, "kotlin_bound"))
 	_check(unbind_answer == "ran=true" and store.call("kotlin_log") == "method:5:x:6", "H: Kotlin unbind answered %s, log %s" % [unbind_answer, store.call("kotlin_log")])
+	store.call("kotlin_clear")
+	_check(store.call("kotlin_call_narrow", Callable(store, "kotlin_bound")) == true and store.call("kotlin_log") == "method:7:narrow:2",
+		"H: Kotlin Int arguments were not widened: %s" % store.call("kotlin_log"))
 	var handout_info: String = store.call("kotlin_handout_info")
 	_check(handout_info == "handout_object=true valid=true", "G: a Kotlin-made callable read %s" % handout_info)
 	store.free()

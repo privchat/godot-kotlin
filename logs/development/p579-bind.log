@@ -1,0 +1,51 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
+[godot-kotlin] automatic Kotlin resource loader started
+[godot-kotlin] Kotlin script BindStore.kotlin_bound_throw failed: bind-interrupt
+SCRIPT ERROR: Kotlin script BindStore.kotlin_bound_throw failed: bind-interrupt
+          at: kotlin_bound_throw (res://scripts/bind_store.kt:25)
+          GDScript backtrace (most recent call first):
+              [0] _ready (res://scene/bind_probe.gd:63)
+          Kotlin backtrace (most recent call first):
+              [0] kotlin_bound_throw (res://scripts/bind_store.kt:25)
+              [1] pinged (res://scripts/bind_store.kt:15)
+ERROR: Error calling from signal 'pinged' to callable: 'Object(bind_store.kt)::kotlin_bound_throw': Method not found.
+   at: emit_signalp (core/object/object.cpp:1384)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scene/bind_probe.gd:63)
+   Kotlin backtrace (most recent call first):
+       [0] pinged (res://scripts/bind_store.kt:15)
+[godot-kotlin] Kotlin script BindStore.kotlin_bound_throw failed: bind-interrupt
+SCRIPT ERROR: Kotlin script BindStore.kotlin_bound_throw failed: bind-interrupt
+          at: kotlin_bound_throw (res://scripts/bind_store.kt:25)
+          GDScript backtrace (most recent call first):
+              [0] _ready (res://scene/bind_probe.gd:68)
+          Kotlin backtrace (most recent call first):
+              [0] kotlin_bound_throw (res://scripts/bind_store.kt:25)
+              [1] pinged (res://scripts/bind_store.kt:15)
+ERROR: Error calling from signal 'pinged' to callable: 'Object(bind_store.kt)::kotlin_bound_throw': Method not found.
+   at: emit_signalp (core/object/object.cpp:1384)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scene/bind_probe.gd:68)
+   Kotlin backtrace (most recent call first):
+       [0] pinged (res://scripts/bind_store.kt:15)
+BIND_CALLABLE_INFO method=kotlin_bound args=3 object=28001175037 / method=kotlin_bound args=1 object=28001175037
+BIND_RESULT failures=0
+[godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
+[godot-kotlin] Kotlin resource savers at shutdown: created=0 freed=0 reclaimed=0
+[godot-kotlin] script counters: created=2 freed=2 recreated=0 instance_create=3 instance_create_fail=0 base_refused=0 instance_free=3 notification=6 ready=0 user_notification=0 user_notification_fail=0 last_notification=3 has_method=33 call=151 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=3 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=71 table_miss=80 hits=kotlin_bind_now:1,kotlin_bound:11,kotlin_bound_last:2,kotlin_bound_throw:2,kotlin_call_narrow:1,kotlin_callable_info:2,kotlin_clear:9,kotlin_defer:1,kotlin_fire_kept:1,kotlin_handout_info:1,kotlin_keep_bound:1,kotlin_log:29,kotlin_make_args:1,kotlin_state:1,kotlin_unbind_one:1,pinged:7 miss_names=call:56,connect:9,disconnect:7,get_signal_connection_list:5,get_instance_id:3 arg_reads=61 dispatch_error=82 instances_alive=0 err_invalid_method=82 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=2 boundary_sites=BindStore.kotlin_bound_throw:2 script_refs_held=0 script_refs_destroyed=1 script_ref_fails=0 base_script_gone=0 refcount[ref_take=3 ref_take_fail=0 ref_release=5 ref_destroy=2 pending_release=0 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=2 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=3 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=2 conn_bind_fail=0 conn_handouts=2 conn_handout_drops=2 conn_handout_live=0 conn_slot_bad=0 cb_held=3 cb_held_drops=3 cb_hold_fail=0 cb_held_live=0 cb_borrowed=7 cb_invoke=4 cb_invoke_fail=0 cb_stale=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 method_get_ok=0 method_get_fail=0 signal_get_ok=0 signal_get_fail=0 arity_ok=3 arity_miss=0 arity_ambiguous=0 nil_args=0 new_ok=3 new_fail=0 api_owned_return=0 defaults_applied=0 variant_longs=3 slot_alloc=7250 slot_destroyed=7250 slot_destroy_skipped=0 slot_destroy_repeat=0 slot_return_carved=1 slot_return_unconstructed=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=1 has_signal_true=1 container_fail=0 name_fail=0 obj_gone=0 typed_array_fail=0 typed_dict_fail=0 prop_get_dead=0 prop_lease_fail=0 prop_reconcile_take=0 prop_reconcile_drop=0 prop_reconcile_fail=0 prop_reconcile_skip=0 prop_write_take=0 prop_write_release=0 prop_write_detached=0 prop_settle_changed=0 prop_container_take=0 prop_container_release=0 prop_container_attach=0 prop_container_detach=0 prop_container_raw=0 prop_container_unheld=0 prop_take_dead=0 prop_write_raw_refused=0 sig_emits=5 sig_emit_refused=0 sig_emit_quiet=0 sig_emit_handler_failed=2 user_prop_fallback=0 user_prop_fallback_miss=0 sig_emit_deferred=0 sig_reads=9 sig_arg_refused=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0 unbound=0 api_call_refused=0 api_call_arity_refused=0 bind_ok=1 bind_miss=0 bind_miss_names=
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=4 thread_enter=0 thread_exit=0 name_calls=5 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] unregister_script_language returned 0
