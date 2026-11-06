@@ -1,18 +1,18 @@
-# macOS 矩阵逐格核销（P5-35 更新，2026-11-06）
+# macOS 矩阵逐格核销（P5-51 更新，2026-11-06）
 
 矩阵 `docs/CSHARP_PARITY_MATRIX.md` 实有 **88 行**（1.x–7.x 82 行＋8.x 6 行；P5-21 版漏了 8.x 且把部分覆盖计作核销，本版取代之）。分类：
 
-- **完整行为验收**：54 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；
-- **部分**：28 行——已测部分与缺口逐行写明；
+- **完整行为验收**：56 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；
+- **部分**：26 行——已测部分与缺口逐行写明；
 - **真实阻塞**：1 行——本机缺前提，缺项写明；
 - **范围外**：5 行——用户决定仅 macOS（2026-11-05 13:56Z），历史记录保留。
 
 | 行 | 能力 | 分类 | 证据（可复跑） | 缺口 / 更正 |
 |---|---|---|---|---|
 | 1.1 | 生成器输入固定 API 描述 | 完整 | `dev.py verify-coverage`（manifest 与产物 `API_STATS` 一致） |  |
-| 1.2 | 类覆盖：Object/RefCounted/Node/Resource/Control | 部分 | `desktop:api_probe` 双通道逐格；`verify-coverage` 97 类/1618 方法/611 属性 | 生成面 97 类，其余 ClassDB 类未生成（经 `GodotObject` 通用调用） |
+| 1.2 | 类覆盖：Object/RefCounted/Node/Resource/Control | 部分 | `desktop:api_probe` 双通道逐格；`verify-coverage` 106 类/2358 方法/632 属性（P5-40） | 生成面 106 类，其余 ClassDB 类未生成（经 `GodotObject` 通用调用） |
 | 1.3 | 2D/3D 节点与变换类型 | 部分 | `desktop:game_probe` A–C、J；`creation_smoke` | 同 1.2：仅生成面内的 2D/3D 类 |
-| 1.4 | 数学/内置结构体 | 部分 | `desktop:math_probe`（16 种结构体全通道）；P2-4 生成面参数/返回；P2-7/P2-15 Packed/NodePath/RID | 数学结构体作**参数默认值**仍拒绝 |
+| 1.4 | 数学/内置结构体 | 部分 | `desktop:math_probe`（16 种结构体全通道）；P5-39 数学结构体作参数默认值（`base_probe` H）；P2-7/P2-15 Packed/NodePath/RID | 数学元素列表（`List<Vector2>` 等）作 `@Export` 仍点名拒绝 |
 | 1.5 | 动画 | 部分 | `game_probe` F；`query_probe`（P5-26 AnimatedSprite2D）；`demo.py check` | `AnimationTree` 状态机行为未实测 |
 | 1.6 | 物理 | 部分 | `game_probe` A–C、J；`query_probe`（P5-26 射线查询）；`demo.py check` | 形状/点/3D 查询未实测 |
 | 1.7 | 音频 | 完整 | `desktop:game_probe` G；`demo.py check` 命中音效 |  |
@@ -21,16 +21,16 @@
 | 1.10 | 容器 API | 完整 | `desktop:array_probe`、`object_list_probe` |  |
 | 1.11 | 容器扩展 | 完整 | `desktop:array_probe`；`base_probe` F（P5-9 包装类/脚本类容器参数） |  |
 | 1.12 | 枚举 | 部分 | `base_probe` H（P5-14 脚本 enum class）；`api_probe` Y/Y2（P5-29 引擎枚举强类型）；`p5-29-raw-long-refused.log` | 生成面外类的枚举仍为 `Long` |
-| 1.13 | StringName / Callable / Signal 类型 | 部分 | `callable_probe`、`boundary_probe`；`base_probe` H（P5-27/P5-28 StringName 导出与容器） | `Callable` 作容器元素与导出（`@export_tool_button`）；引擎 `Signal` 作值 |
-| 1.14 | 单例 | 部分 | `desktop:api_probe` X、`game_probe` K | 其余单例（RenderingServer/PhysicsServer 等）未生成 |
+| 1.13 | StringName / Callable / Signal 类型 | 部分 | `callable_probe`、`boundary_probe`；`base_probe` H（P5-27/28 StringName；P5-49 `GodotSignal` 作值）；`editor-tool`＋`verify-editor-gui`（P5-36 `@ExportToolButton`） | `Callable` 作容器元素；任意 `Callable` 作 `@Export`；`GodotSignal` 作导出/容器元素/信号参数 |
+| 1.14 | 单例 | 部分 | `desktop:api_probe` X/X2（P5-40 Performance/PhysicsServer2D/RenderingServer）、`game_probe` K | 其余单例（NavigationServer2D/3D、PhysicsServer3D、TranslationServer 等）未生成 |
 | 1.15 | 虚方法/override | 部分 | `desktop:lifecycle_probe`（P5-17）；`base_probe` B | 按名分发覆盖全部虚方法，逐个实测的只有生命周期/输入/`_notification`/`_draw`/`_gui_input` |
 | 1.16 | 覆盖率与不支持原因报告 | 完整 | `dev.py verify-coverage`（逐成员拒绝原因） |  |
 | 2.1 | 声明来源 | 完整 | `desktop:syntax_probe`；`verify-generator` |  |
 | 2.2 | 每文件一行列约束 | 完整 | `verify-generator` |  |
 | 2.3 | 多文件一个类 / partial | 完整 | `verify-generator:class-name-collision`；`regression-1l`（明确拒绝即设计答案） |  |
-| 2.4 | 脚本继承链 | 部分 | `desktop:chain_probe`、`arity_probe` H | 继承导出的 Inspector GUI 面；`get_base_script()` 答引擎基类 |
+| 2.4 | 脚本继承链 | 部分 | `desktop:chain_probe`（P5-41 `get_base_script()` 答父脚本，红例 p5-41）、`arity_probe` H | 继承导出的 Inspector GUI 面未点 |
 | 2.5 | 重载 | 部分 | `desktop:arity_probe` A–J | `get_script_method_argument_count` 按名只能答一条（引擎接口形状）；面板如何列同名多条未点 |
-| 2.6 | 默认参数 / vararg | 部分 | `arity_probe`、`base_probe` G/H（P5-30 Int/Float）；vararg P5-11 | `Short`/`Byte` 等宽度、Int/Float 作容器元素；Inspector/Connections 的默认参数显示未点 |
+| 2.6 | 默认参数 / vararg | 部分 | `arity_probe`、`base_probe` G/H（P5-30 Int/Float、P5-45 Short/Byte、P5-46 窄数值容器、P5-47 可空窄数值）、`container_export_probe`（P5-48）；vararg P5-11 | 无符号类型；vararg 的容器/Callable 元素；Inspector/Connections 的默认参数显示未点 |
 | 2.7 | 泛型 | 完整 | `syntax_probe` N（P5-31 `@JvmInline`/自定义注解辅助类）；`verify-generator` | 需编译器插件的注解（`@Serializable`）取决于用户构建是否启用插件 |
 | 2.8 | 可空性与 null 语义 | 完整 | `base_probe` G（P5-10）、H（P5-32 可空信号参数）；P1-6 可空对象 | C# 对照见“C# 对照环境” |
 | 2.9 | 属性访问器 | 部分 | `desktop:syntax_probe`（P1-7 访问器）、`chain_probe` E | RefCounted 导出的访问器组合；Inspector GUI |
@@ -42,7 +42,7 @@
 | 3.1 | 从编辑器创建 .kt | 部分 | `dev.py verify-editor-new-script` | Create 由按钮 `pressed` 触发（P5-15 的 `--single-window` 注入法尚未用于此对话框） |
 | 3.2 | Inspector 标量属性 | 完整 | `verify-editor-gui`（P5-34 键入数值）；`editor-placeholder-check` |  |
 | 3.3 | Inspector 对象/资源属性 | 完整 | `dev.py verify-editor-gui`（P5-15）；`base_probe` F |  |
-| 3.4 | Inspector 容器属性 | 部分 | `container_export_probe`（P5-18）；`base_probe` F＋`verify-editor-gui` 行编辑（P5-23） | 非可空声明的对象容器仍拒空槽（`List<W?>` 可用）；字典行编辑 GUI 未点 |
+| 3.4 | Inspector 容器属性 | 部分 | `container_export_probe`（P5-18/P5-48）；`base_probe` F＋`verify-editor-gui` 数组行编辑（P5-23）与字典行编辑（P5-42） | 非可空声明的对象容器拒空槽（Kotlin 非空契约；`List<W?>` 可用） |
 | 3.5 | 提示与默认值 | 完整 | `verify-editor-gui`（P5-34 enum 下拉）；`editor-placeholder-check`（默认/revert） |  |
 | 3.6 | 撤销重做 | 完整 | `verify-editor-workflow`；`verify-editor-gui`（P5-34 Cmd+Z/Shift+Cmd+Z） |  |
 | 3.7 | 保存重开 | 完整 | `dev.py verify-editor-workflow`（两进程） |  |
@@ -57,13 +57,13 @@
 | 4.4 | 产物/源码/符号一致 | 完整 | `dev.py check` 部署摘要；`export-macos` UUID 比对 |  |
 | 4.5 | 编辑器打开时重编译 | 完整 | `dev.py verify-editor-rebuild`、`verify-editor-loop` |  |
 | 4.6 | 运行态换码 | 部分 | `dev.py verify-editor-hot-reload`（P5-16） | 只迁移导出属性；运行中游戏不做进程内换码 |
-| 5.1 | 用户源码断点 | 部分 | `verify-debugger-break`（P5-25 Godot 终端调试器）；`verify-ide-debug`（LLDB） | 只在方法声明行（入口）停；编辑器调试面板下断点 GUI 未测 |
+| 5.1 | 用户源码断点 | 部分 | `verify-debugger-break`（P5-25 终端调试器）；`verify-editor-debug-panel`（P5-44 编辑器 Debugger 面板 GUI，红例 p5-44）；`verify-ide-debug`（LLDB） | 只在方法声明行（入口）停；内置脚本编辑器断点槽点击（`.kt` 走外部编辑器） |
 | 5.2 | 单步 | 部分 | `verify-debugger-break`（step 进入下一个 Kotlin 方法）；`verify-ide-debug` | 单步粒度为方法入口 |
 | 5.3 | 调用栈 | 完整 | `desktop:debugger_probe`；产物同场 |  |
 | 5.4 | 参数/局部变量 | 部分 | `desktop:debugger_probe` B/C | 复合表达式不支持；产物内行号证据弱一档（已点名） |
-| 5.5 | 对象字段展开 | 部分 | `debugger_probe` B（P5-24 嵌套 Array/Dictionary/对象）；`verify-editor-gui` go to method | 非导出 Kotlin 字段不在成员表 |
+| 5.5 | 对象字段展开 | 部分 | `debugger_probe` B（P5-24 嵌套；P5-43 非导出公有标量字段，红例 p5-43）；`verify-editor-gui` go to method | private/protected 字段、委托、对象/容器类型的非导出字段不在成员表 |
 | 5.6 | 异常诊断 | 完整 | `desktop:debugger_probe`；产物同场 |  |
-| 5.7 | Godot 调试器/IDE 路径 | 部分 | `desktop:debugger_probe`（机器侧） | 编辑器调试面板 GUI 半未点 |
+| 5.7 | Godot 调试器/IDE 路径 | 部分 | `desktop:debugger_probe`（机器侧）；`verify-editor-debug-panel`（P5-44：Stack Frames/变量检查器/帧切换/Continue 经注入点击） | Debugger 面板 Errors 页显示 Kotlin 脚本错误未经 GUI 读 |
 | 6.1 | 引用责任 | 完整 | `desktop:refcount_probe` 等 |  |
 | 6.2 | 换装/回收 | 完整 | `desktop:stress_probe` |  |
 | 6.3 | 闭包/Callable/信号所有权 | 完整 | `desktop:closure_probe`、`callable_probe` |  |
@@ -74,7 +74,7 @@
 | 6.8 | 重复造拆/场景切换 | 完整 | `stress_probe`（桌面＋P5-33 Debug/Release 产物内） |  |
 | 6.9 | 退出顺序与残留 | 完整 | `desktop:leak_probe`、`leaked-loader`、`leaked-saver` |  |
 | 6.10 | ABI 见证 | 阻塞 | 每场打印 `abi witness … real_t=float` | 拒绝分支需双精度引擎（见下“6.10 阻塞缺项”） |
-| 6.11 | bind/CONNECT_PERSIST 尾参 | 部分 | `member_probe` M、`export_probe` f、`bind_probe`（P5-20） | `bind_interrupt` 未测 |
+| 6.11 | bind/CONNECT_PERSIST 尾参 | 完整 | `member_probe` M、`export_probe` f、`bind_probe`（P5-20；P5-50 发射中途被打断 E/F，修发射者被失败监听者拖垮，红例 p5-50） |  |
 | 6.12 | Variant 槽构造/析构记账 | 完整 | `desktop:api_probe`（`slot_alloc == slot_destroyed`） |  |
 | 6.13 | 导出字段直写的写入时所有权（**标量与整体赋值**） | 完整 | `desktop:export_probe` |  |
 | 6.14 | 导出容器**可变别名**的变更时所有权 | 完整 | `desktop:export_probe`；`verify-generator` |  |
@@ -89,7 +89,7 @@
 | 7.6 | Release 构建 | 完整 | `dev.py export-macos-release` |  |
 | 7.7 | 去源码包 | 完整 | `dev.py export-macos{,-release}`（PCK 内无 `.kt`） |  |
 | 7.8 | 符号化崩溃 | 完整 | `dev.py symbolicate`（两变体） |  |
-| 7.9 | 启动耗时与包体 | 部分 | `macos-export.json` 启动秒数与包体 | 只测无头进程时间，未测窗口出现的感知启动 |
+| 7.9 | 启动耗时与包体 | 完整 | `macos-export.json` 无头启动秒数与包体；`demo-product.json` 窗口化首帧 485 ms（P5-38） |  |
 | 7.10 | 其他桌面目标（Windows/Linux） | 范围外 | 历史记录保留 |  |
 | 8.1 | 支持范围文档（API + 语言子集 + 平台） | 完整 | 本文件＋`CSHARP_PARITY_MATRIX.md`＋README | 【就地更正：矩阵化缺口清单即本文件】 |
 | 8.2 | 端到端样例（可跑的示例游戏） | 完整 | `demo.py check`（Kotlin Dodge，P5-3） | 【就地更正：示例游戏已于 P5-3 完成】 |
@@ -112,4 +112,4 @@
 
 ## 上次全量运行
 
-最近一次：P5-34 提交的回归——check（81 行 passed）/export-macos 与 -release/demo.py check 全 exit 0（各编号的验收命令与退出码见 TODO.md 当日条目）。
+最近一次：P5-50 提交 98802bf9 的回归——verify-generator/check（81 行 passed）/export-macos 与 -release/demo.py check 全 exit 0（各编号的验收命令与退出码见 TODO.md 当日条目）。
