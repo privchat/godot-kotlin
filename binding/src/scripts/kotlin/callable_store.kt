@@ -182,6 +182,18 @@ class CallableStore : GodotScript() {
         return "cued " + item.name + " beacons=" + beacons.joinToString("+") { it.name }
     }
 
+    // P5-98 (matrix 2.6) — `vararg` of Callable, container, math, StringName and narrow numeric elements.
+    fun kotlin_fire_each(value: Long, vararg hooks: Callable): String =
+        "fired=" + hooks.count { it.call(value) } + " borrowed=" + hooks.all { it.isBorrowed }
+
+    fun kotlin_list_sums(vararg lists: List<Long>): String = lists.joinToString(",") { it.sum().toString() }
+
+    fun kotlin_points(vararg points: godot.scripting.Vector2): String = points.joinToString("+") { "${it.x},${it.y}" }
+
+    fun kotlin_names_of(vararg names: godot.scripting.StringName): String = names.joinToString(",") { it.text }
+
+    fun kotlin_ints(vararg xs: Int): Int = xs.sum()
+
     fun kotlin_export_state(): String = "trigger=" + (trigger != null) + " relay=" + (relay?.name ?: "null")
 
     fun kotlin_counts(): String {

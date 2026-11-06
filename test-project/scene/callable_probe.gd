@@ -392,6 +392,26 @@ func _ready() -> void:
 	_check(_value(_probe(), "cb_held_live=") == _value(p_before, "cb_held_live="), "P", "clearing did not release the retained elements: %s" % _probe())
 	print("CALLABLE_EXPORT_CONTAINERS=", p_fired, " ", p_cued)
 
+	# Q (P5-98, matrix 2.6): `vararg` of Callable / List<Long> / Vector2 / StringName / Int. Each element is read by the
+	# single-parameter reader (a Callable element is a borrow of this call), the entry is published as vararg, zero
+	# elements is an empty array, and one element of the wrong shape refuses the call (the third typed miss in L).
+	n_sink = 0
+	var q_fires := gd_fires
+	var q_fired = store.call("kotlin_fire_each", 3, gd_count, gd_sink)
+	_check(q_fired == "fired=2 borrowed=true" and n_sink == 3 and gd_fires == q_fires + 1, "Q",
+		"the Callable vararg answered %s sink=%d" % [str(q_fired), n_sink])
+	_check(store.call("kotlin_fire_each", 3) == "fired=0 borrowed=true", "Q", "an empty Callable vararg answered %s" % store.call("kotlin_fire_each", 3))
+	_check(store.call("kotlin_list_sums", [1, 2], [], [10]) == "3,0,10", "Q", "the List<Long> vararg answered %s" % store.call("kotlin_list_sums", [1, 2], [], [10]))
+	_check(store.call("kotlin_points", Vector2(1, 2), Vector2(3, 4)) == "1.0,2.0+3.0,4.0", "Q", "the Vector2 vararg answered %s" % store.call("kotlin_points", Vector2(1, 2), Vector2(3, 4)))
+	_check(store.call("kotlin_names_of", &"a", &"b") == "a,b", "Q", "the StringName vararg answered %s" % store.call("kotlin_names_of", &"a", &"b"))
+	_check(store.call("kotlin_ints", 1, 2, 3) == 6, "Q", "the Int vararg answered %s" % str(store.call("kotlin_ints", 1, 2, 3)))
+	for entry in store.get_method_list():
+		if entry["name"] == "kotlin_fire_each":
+			_check((entry["flags"] & METHOD_FLAG_VARARG) != 0 and entry["args"].size() == 1, "Q", "kotlin_fire_each metadata %s" % str(entry))
+	var q_refused = _fire_each_wrong(store)
+	_check(q_refused == null and n_sink == 3, "Q", "a non-Callable vararg element was not refused: %s sink=%d" % [str(q_refused), n_sink])
+	print("CALLABLE_VARARGS=", q_fired)
+
 	# L: every local reference goes, then the nodes, then the ledger closes. GDScript holding a Callable keeps the
 	# engine's own reference on it, so `conn_engine_freed` only balances once these variables are gone.
 	store.call("kotlin_release_made")
@@ -433,7 +453,7 @@ func _ready() -> void:
 	# Not `dispatch_error`: the engine also asks a Kotlin instance for `_draw`, `_top_level_raise_self` and the
 	# rest, and every one of those misses is a `dispatch_error` of its own. The one refusal this scene asked for
 	# is the typed-argument counter, which no other case in this file touches.
-	_check(_value(exit, "err_invalid_argument=") == 2.0, "L", "the asked-for refusals (D, O) are not the only typed-argument misses: %s" % exit)
+	_check(_value(exit, "err_invalid_argument=") == 3.0, "L", "the asked-for refusals (D, O, Q) are not the only typed-argument misses: %s" % exit)
 	_check(_value(exit, "cb_elem_live=") == 0.0 and _value(exit, "cb_elem_copies=") == _value(exit, "cb_elem_drops="), "L",
 		"a Callable element copy outlived its frame: %s" % exit)
 	print("CALLABLE_LEDGER host_id=", host_id)
@@ -443,6 +463,9 @@ func _ready() -> void:
 func _finish() -> void:
 	print("CALLABLE_RESULT failures=", failures)
 	preload("res://scene/probe_result.gd").finish(get_tree(), "callable_probe", failures)
+
+func _fire_each_wrong(target) -> Variant:
+	return target.call("kotlin_fire_each", 1, gd_sink, 5)
 
 func _fire_all_wrong(target) -> Variant:
 	return target.call("kotlin_fire_all", [gd_count, 5], 1)

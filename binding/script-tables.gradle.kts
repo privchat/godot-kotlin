@@ -594,32 +594,45 @@ val MAX_SIGNAL_ARGUMENTS = 4
 val supportedSignalTypes = signalArgumentTypes.joinToString("/")
 
 /**
- * What one `vararg` parameter may collect, mapped to the Kotlin array that spelling arrives as.
+ * What one `vararg` parameter may collect: the Kotlin *primitive* arrays a numeric or boolean spelling arrives as
+ * (`vararg xs: Long` is a `LongArray`, and a spread `*xs` only accepts that array type), plus — P5-11 objects, P5-98
+ * everything else — any non-null boundary type, collected into an `Array<T>` ([varargElementSpelling]).
  *
- * Exactly the four value types, and the reason is per-element lifetime rather than taste. A `vararg` body holds an
- * **array** whose elements outlive the collecting loop, so every element has to be something the boundary can hand
- * over outright:
- *  * an object element would be a wrapper per element — a borrowed one for `RefCounted`, a registered reference for
- *    anything the script keeps — and there is no ledger that accounts for N of them taken in one loop;
- *  * a `Callable` element is a borrow of *this call's* argument array that `siCall` expires when the call ends
- *    (`ScriptCallFrame.borrowIds`), so an array of them is an array of pointers with a lifetime shorter than the
- *    body that reads it;
- *  * a container element is a snapshot walked out of the caller's Variant, which is a per-element allocation the
- *    fixed-arity reader already makes once and would here make N times with nothing to say how many;
- *  * `StringName` has no value form at all — its reader answers text and its writer builds a name Variant, so an
- *    `Array<StringName>` would have to be constructed here rather than read.
- *
- * The four below answer a plain Kotlin value with no credential attached, which is why `Long`/`Double`/`Boolean`
- * (Kotlin's primitive arrays) and `String` (an array of references, since there is no `StringArray`) are the whole
- * accepted set. A wider element type is refused at its own line, not silently narrowed.
+ * Each element is read by exactly the reader a single parameter of that type uses, so N of them carry no rule one
+ * does not: an object element is a borrowed wrapper for the call, a `Callable` element a borrow `siCall` expires when
+ * the call ends — the vararg array is the body's local and the body runs inside the call, so every element is live
+ * for as long as the body can read it (a body that keeps one past the call uses `retainFor`, as for any Callable
+ * argument) — a container element a snapshot, a math or StringName element a plain value. The first element of the
+ * wrong shape refuses the call by its own index. Refused: a nullable element (a NIL has no index-stable meaning in a
+ * rest parameter) and the unsigned integers, whose arrays (`UIntArray`, …) are experimental Kotlin API.
  */
 val varargElementTypes = mapOf(
     "Long" to "LongArray",
     "Double" to "DoubleArray",
     "Boolean" to "BooleanArray",
     "String" to "Array<String>",
+    // P5-98 — the narrow numerics, each in its own primitive array.
+    "Int" to "IntArray",
+    "Short" to "ShortArray",
+    "Byte" to "ByteArray",
+    "Float" to "FloatArray",
 )
-val supportedVarargTypes = varargElementTypes.keys.joinToString("/") + ", or an object type"
+
+/** P5-98 — the element type of a `vararg` collected into `Array<T>`, spelled so the generated table needs no import. */
+fun varargElementSpelling(type: String): String = when {
+    type.startsWith("List<") -> "List<${varargElementSpelling(containerElementType(type))}>"
+    type.startsWith("Map<") -> "Map<String, ${varargElementSpelling(containerElementType(type))}>"
+    type in setOf("Long", "Double", "Boolean", "String", "Int", "Short", "Byte", "Float", "UInt", "UShort", "UByte", "ULong") -> type
+    isScriptEnum(type) -> scriptEnumIndex.getValue(type).qualified
+    else -> qualifiedObjectType(type)
+}
+
+/** P5-98 — whether [type] may be a `vararg` element: a primitive spelling, an object type, or any other non-null boundary type. */
+fun isVarargElement(type: String): Boolean =
+    type in varargElementTypes || isObjectVarargElement(type) ||
+        (!type.endsWith("?") && type != "Any" && !isUnsignedInteger(type) && boundaryType(type) != null)
+
+val supportedVarargTypes = "any non-null boundary type except the unsigned integers and `Any`"
 
 /**
  * P5-11 — an object vararg element: `Node`/`Node2D`/`RefCounted`/`GodotObject`, a wrapped engine class or a script
@@ -4691,12 +4704,12 @@ fun parseFunction(c: Cursor): MethodShape? {
             }
             val type = readType(c) ?: return null
             if (isVararg) {
-                if (type !in varargElementTypes && !isObjectVarargElement(type)) {
+                if (!isVarargElement(type)) {
                     c.fail(
                         "`vararg $parameterName: $type` of `$name` collects an element type the boundary cannot " +
-                            "hand over per element — a vararg element is one of $supportedVarargTypes; a Callable " +
-                            "is a borrow that expires when the call ends, a container is a per-element snapshot, " +
-                            "and StringName has no value form",
+                            "hand over per element — a vararg element is $supportedVarargTypes (a nullable element " +
+                            "has no index-stable meaning in a rest parameter, and `UIntArray` and its siblings are " +
+                            "experimental Kotlin API)",
                     )
                     return null
                 }
@@ -6406,10 +6419,11 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
             // the body never runs on a partially collected array.
             val start = method.publishedArguments.size
             val engine = types.getValue(rest.type)
-            val objectElement = isObjectVarargElement(rest.type)
-            val elementType = if (objectElement) qualifiedObjectType(rest.type) else "String"
-            val arrayType = if (objectElement) "Array<$elementType>" else varargElementTypes.getValue(rest.type)
-            val text = rest.type == "String" || objectElement
+            // P5-98 — a primitive spelling collects into its primitive array; every other element type into `Array<T>`.
+            val primitive = rest.type in varargElementTypes && rest.type != "String"
+            val elementType = varargElementSpelling(rest.type)
+            val arrayType = if (primitive) varargElementTypes.getValue(rest.type) else "Array<$elementType>"
+            val text = !primitive
             // Inside `run { }` so the loop's own locals cannot clash with a declared parameter's name: a parameter
             // the author called `count` is merely shadowed in this block, never redeclared. `return` inside the
             // inline lambda leaves the entry, which is exactly the refusal.

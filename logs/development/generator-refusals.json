@@ -393,14 +393,24 @@
       "tmp_short_parameter_default_out_of_range.kt"
     ]
   },
-  "vararg-callable-element": {
-    "file": "tmp_vararg_callable_element.kt",
+  "vararg-nullable-element": {
+    "file": "tmp_vararg_nullable_element.kt",
     "line": 8,
-    "phrase": "`vararg hooks: Callable` of `kotlin_hooks` collects an element type the boundary cannot",
+    "phrase": "`vararg values: Long?` of `kotlin_maybe` collects an element type the boundary cannot",
     "exit": 1,
     "own_refusal_lines": null,
     "files": [
-      "tmp_vararg_callable_element.kt"
+      "tmp_vararg_nullable_element.kt"
+    ]
+  },
+  "vararg-unsigned-element": {
+    "file": "tmp_vararg_unsigned_element.kt",
+    "line": 8,
+    "phrase": "`vararg masks: UInt` of `kotlin_masks` collects an element type the boundary cannot",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_vararg_unsigned_element.kt"
     ]
   },
   "vararg-not-last": {

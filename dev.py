@@ -546,7 +546,8 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # `Callable::callp` refuses before the function pointer (core/variant/callable.cpp:51-58). Both wordings
         # are GDScript's `_get_call_error` (modules/gdscript/gdscript_vm.cpp:122-154).
         # O (P5-95) hands an INT inside a `List<Callable>`, refused as the whole argument.
-        "callable_probe": [r"Invalid type in function 'kotlin_fire(?:_all)? \(via call\)'",
+        # Q (P5-98) hands an INT as a `vararg hooks: Callable` element.
+        "callable_probe": [r"Invalid type in function 'kotlin_fire(?:_all|_each)? \(via call\)'",
                            r"Attempt to call function '<CallableCustom> \(Callable\)' on a null instance"],
         # F asks a typed getter for the wrong shape and G1 emits zero arguments at a legacy closure. Each refusal is
         # raised in Kotlin, and `emit_signalp` reports the callable that answered an error.
@@ -1238,12 +1239,18 @@ CASE_REFUSALS = [
     # shapes the boundary cannot serve. A single blanket "varargs are outside the subset" message used to cover all
     # of these and the two accepted ones in CASE_ACCEPTED_VARARGS alike.
     # An object element is one wrapper/credential per element with no ledger for N of them taken in one loop.
-    # P5-11 — object elements are accepted (each is a borrow, as a single parameter is); a Callable element is not.
-    ("vararg-callable-element",
-     "class TmpVarargCallableElement : GodotScript() {\n"
-     "    fun kotlin_hooks(vararg hooks: godot.scripting.Callable): Long = hooks.size.toLong()\n"
+    # P5-11 — object elements are accepted (each is a borrow, as a single parameter is). P5-98 — so are Callable,
+    # container, math and StringName elements; a nullable element and the unsigned integers stay refused.
+    ("vararg-nullable-element",
+     "class TmpVarargNullableElement : GodotScript() {\n"
+     "    fun kotlin_maybe(vararg values: Long?): Long = values.size.toLong()\n"
      "}\n",
-     "`vararg hooks: Callable` of `kotlin_hooks` collects an element type the boundary cannot"),
+     "`vararg values: Long?` of `kotlin_maybe` collects an element type the boundary cannot"),
+    ("vararg-unsigned-element",
+     "class TmpVarargUnsignedElement : GodotScript() {\n"
+     "    fun kotlin_masks(vararg masks: UInt): Long = masks.size.toLong()\n"
+     "}\n",
+     "`vararg masks: UInt` of `kotlin_masks` collects an element type the boundary cannot"),
     # Kotlin reaches a parameter after a vararg only by name; a script call is positional.
     ("vararg-not-last",
      "class TmpVarargNotLast : GodotScript() {\n"
