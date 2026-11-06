@@ -71,7 +71,7 @@ rows={
 '6.12':(F,'`desktop:api_probe`（`slot_alloc == slot_destroyed`）',''),
 '6.13':(F,'`desktop:export_probe`',''),
 '6.14':(F,'`desktop:export_probe`；`verify-generator`',''),
-'6.15':(P,'`verify-generator` C 组；`c3-*` 红绿','机器验证；Inspector 行编辑 GUI 未测'),
+'6.15':(F,'`verify-generator` C 组；`c3-*` 红绿；`verify-editor-gui`＋`editor-gui-run`（P5-108：拥有型容器 `looks: List<LabelSettings?>` 在 Inspector 行编辑——空槽、行选择器新建资源——运行时持有、Kotlin 清空后释放，经同一所有权规则）',''),
 '6.16':(F,'`export-macos-release` 产物内（P0-5）',''),
 '6.17':(F,'`leaked-loader`/`leaked-saver`（P2-12/P5-7）；`leaked-script`（P5-74：KotlinScript 与脚本实例遗留到退出，残留逐项钉住，exit 0）',''),
 '7.1':(P,'`dev.py export-macos`（产物内 23 场）；`dev.py verify-macos-app`（P5-110 LaunchServices 启动两种 .app 到真实窗口，经 Input 入口点击/拖放 Kotlin 控件，自存帧）','OS 级指针事件需本机“发送事件”权限（实测未授予，须用户决定）'),

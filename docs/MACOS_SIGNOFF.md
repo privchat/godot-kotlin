@@ -2,8 +2,8 @@
 
 矩阵 `docs/CSHARP_PARITY_MATRIX.md` 实有 **88 行**（1.x–7.x 82 行＋8.x 6 行；P5-21 版漏了 8.x 且把部分覆盖计作核销，本版取代之）。分类：
 
-- **完整行为验收**：69 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；
-- **部分**：13 行——已测部分与缺口逐行写明；
+- **完整行为验收**：70 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；
+- **部分**：12 行——已测部分与缺口逐行写明；
 - **真实阻塞**：1 行——本机缺前提，缺项写明；
 - **范围外**：5 行——用户决定仅 macOS（2026-11-05 13:56Z），历史记录保留。
 
@@ -78,7 +78,7 @@
 | 6.12 | Variant 槽构造/析构记账 | 完整 | `desktop:api_probe`（`slot_alloc == slot_destroyed`） |  |
 | 6.13 | 导出字段直写的写入时所有权（**标量与整体赋值**） | 完整 | `desktop:export_probe` |  |
 | 6.14 | 导出容器**可变别名**的变更时所有权 | 完整 | `desktop:export_probe`；`verify-generator` |  |
-| 6.15 | 非覆盖拼写的**可靠拒绝**与标准 Kotlin 语义保留（6.14 的子项 C） | 部分 | `verify-generator` C 组；`c3-*` 红绿 | 机器验证；Inspector 行编辑 GUI 未测 |
+| 6.15 | 非覆盖拼写的**可靠拒绝**与标准 Kotlin 语义保留（6.14 的子项 C） | 完整 | `verify-generator` C 组；`c3-*` 红绿；`verify-editor-gui`＋`editor-gui-run`（P5-108：拥有型容器 `looks: List<LabelSettings?>` 在 Inspector 行编辑——空槽、行选择器新建资源——运行时持有、Kotlin 清空后释放，经同一所有权规则） |  |
 | 6.16 | 引擎的 arity 检查是 DEBUG-only：少参数调用在 release 模板下必须**被拒绝**而不是 UB（P0-5） | 完整 | `export-macos-release` 产物内（P0-5） |  |
 | 6.17 | 用户代码未清理时退出不崩（P2-12） | 完整 | `leaked-loader`/`leaked-saver`（P2-12/P5-7）；`leaked-script`（P5-74：KotlinScript 与脚本实例遗留到退出，残留逐项钉住，exit 0） |  |
 | 7.1 | macOS 可运行应用 | 部分 | `dev.py export-macos`（产物内 23 场）；`dev.py verify-macos-app`（P5-110 LaunchServices 启动两种 .app 到真实窗口，经 Input 入口点击/拖放 Kotlin 控件，自存帧） | OS 级指针事件需本机“发送事件”权限（实测未授予，须用户决定） |
