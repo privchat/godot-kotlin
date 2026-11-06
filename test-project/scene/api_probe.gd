@@ -765,7 +765,10 @@ func _ready() -> void:
 	# The two failing calls answer the engine's own call errors (GDExtensionCallErrorType: INVALID_METHOD = 1,
 	# TOO_FEW_ARGUMENTS = 4); the engine agrees there is no such method, and the reference counted `new()` answer is
 	# refused by name while it is alive (P5-156 moved that check inside the call).
-	_check(v_answer.ends_with(" unknown=1 short=4 ref_refused=true") and not v_label.has_method("no_such_method"), "X",
+	# On a release template the short call is not attempted (the engine's inner arity check is DEBUG-only: it would trap,
+	# for GDScript as for Kotlin), so it answers `R`.
+	var v_short := "4" if OS.is_debug_build() else "R"
+	_check(v_answer.ends_with(" unknown=1 short=%s ref_refused=true" % v_short) and not v_label.has_method("no_such_method"), "X",
 		"the failing vararg calls answered %s" % v_answer)
 	await get_tree().process_frame
 	_check(v_label.text == "deferred" and v_group.all(func(m): return m.text == "grouped"), "X",

@@ -1,0 +1,2 @@
+P5-156 follow-up red: export-macos-release on 26533632 exit 1 — macos-release-product-api_probe exit -5:
+ERROR: FATAL: Index p_index = -1 is out of bounds (size() = 0). at: get (core/templates/cowdata.h:208) — Kotlin backtrace [0] api_vararg (api_store.kt:521): label.call("set_text") with no argument; the inner bind's arity check is DEBUG-only (core/variant/binder_common.h), the same path GDScript's label.call("set_text") takes.

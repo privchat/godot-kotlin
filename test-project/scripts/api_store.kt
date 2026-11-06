@@ -533,7 +533,11 @@ class ApiStore : Node2D() {
         made?.asNode()?.free()
         script.release()
         val unknown = runCatching { label.call(StringName("no_such_method")) }.exceptionOrNull()?.message
-        val short = runCatching { label.call(StringName("set_text")) }.exceptionOrNull()?.message
+        // The *inner* bind's arity (set_text's one argument) is checked by the engine only under DEBUG_ENABLED
+        // (core/variant/binder_common.h); on a release template a short `call` traps in the engine — for GDScript's
+        // `label.call("set_text")` exactly as for this one — so the short call is made only where the engine checks.
+        val short = if (OS.isDebugBuild()) runCatching { label.call(StringName("set_text")) }.exceptionOrNull()?.message
+            else "engine call error R (release template: not attempted)"
         val refScript = requireNotNull(ResourceLoader.load(this, "res://scene/vararg_ref_target.gd")).asGDScript()
         val refAttempt = runCatching { refScript.new() }
         val refused = refAttempt.exceptionOrNull()?.message ?: "answered ${refAttempt.getOrNull()}"
