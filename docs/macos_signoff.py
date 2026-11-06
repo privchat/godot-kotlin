@@ -3,8 +3,8 @@ import re
 F,P,B,O='完整','部分','阻塞','范围外'
 rows={
 '1.1':(F,'`dev.py verify-coverage`（manifest 与产物 `API_STATS` 一致）',''),
-'1.2':(P,'`desktop:api_probe` 双通道逐格；`verify-coverage` 118 类/2722 方法/668 属性（P5-60）','生成面 118 类，其余 ClassDB 类未生成（经 `GodotObject` 通用调用）'),
-'1.3':(P,'`desktop:game_probe` A–C、J；`creation_smoke`','同 1.2：仅生成面内的 2D/3D 类'),
+'1.2':(P,'`desktop:api_probe` 双通道逐格；`verify-coverage` 131 类/3059 方法/673 属性（P5-104 产物 `API_STATS`，数量只作清单依据）','生成面 131 类，其余 ClassDB 类未生成（经 `GodotObject` 通用调用可达）'),
+'1.3':(P,'`desktop:game_probe` A–C、J；`creation_smoke`；`query_probe`（2D/3D 物理查询）','同 1.2：仅生成面（131 类）内的 2D/3D 类有类型化包装'),
 '1.4':(F,'`desktop:math_probe`（16 种结构体全通道）；P5-39 参数默认值；P5-56/P5-80 全部数学结构体作 `List<T>`、P5-85 作 `Map<String, T>`（方法与导出，`container_export_probe`）；P2-7/P2-15 Packed/NodePath/RID',''),
 '1.5':(F,'`game_probe` F；`query_probe`（P5-26 AnimatedSprite2D；P5-54 AnimationTree 状态机 travel/start，红例 p5-54；P5-61 BlendTree/BlendSpace1D 参数摆位，灵敏度 p5-61）；`demo.py check`',''),
 '1.6':(F,'`game_probe` A–C、J；`query_probe`（P5-26 2D 射线；P5-53 2D 点/形状查询与 3D 射线，红例 p5-53；P5-60 3D 点/形状查询，红例 p5-60）；`demo.py check`',''),
