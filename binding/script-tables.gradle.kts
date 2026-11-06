@@ -3437,6 +3437,13 @@ class ParsedScript(
 class DebugField(val name: String, val type: String, val line: Int, val accessor: String? = null)
 
 /**
+ * Matrix 5.5 (P5-114) — the type a debug field is given when the table cannot name its type: the generated reader
+ * hands the value to `DynamicDebugValue`, which writes it by the signal-argument mapping at run time (or its
+ * `toString()`), so a field with an inferred or unconvertible type still gets a member row.
+ */
+val DYNAMIC_DEBUG_TYPE = "<dynamic>"
+
+/**
  * Matrix 5.5 — per source file, the accessor insertions private debug fields need: each is placed just before the
  * class's closing brace **on the same line**, so the rewrite keeps every line number (the invariant
  * `generateScriptTables` checks). Filled while the classes are parsed, applied with the other source edits.
@@ -3485,6 +3492,8 @@ fun readDebugField(c: Cursor): DebugField? {
     if (type == null) {
         if (index >= c.end || c.toks[index].kind != TokKind.PUNCT || c.toks[index].text != "=") return null
         val literal = c.toks.getOrNull(index + 1)?.takeIf { index + 1 < c.end } ?: return null
+        // Matrix 5.5 (P5-114) — a non-literal initializer (`mutableListOf<Long>()`, `Pair(1, 2)`): read dynamically.
+        val dynamic = DebugField(name, DYNAMIC_DEBUG_TYPE, keyword.line)
         type = when {
             literal.kind == TokKind.NUM -> {
                 val text = literal.text.lowercase()
@@ -3500,16 +3509,18 @@ fun readDebugField(c: Cursor): DebugField? {
             }
             literal.kind == TokKind.ID && (literal.text == "true" || literal.text == "false") -> "Boolean"
             literal.kind == TokKind.STR && !c.slice(literal).contains('$') -> "String"
-            else -> return null
+            else -> return dynamic
         }
-        // Only a lone literal: `0 + 1L` or `0.also { … }` has a type this reading cannot name.
+        // Only a lone literal: `0 + 1L` or `0.also { … }` has a type this reading cannot name — read dynamically.
         val after = c.pos
         c.pos = index + 2
         val alone = c.atEnd || c.startsDeclaration() || c.isPunct(";") || c.isPunct("}")
         c.pos = after
-        if (!alone) return null
+        if (!alone) return dynamic
     }
-    if (type.removeSuffix("?") !in debugFieldConversions && debugExportShape(type) == null) return null
+    // P5-114 — a declared type outside the scalar and export sets (`MutableList<Long>`, a data class) is read
+    // dynamically too, instead of being left out.
+    if (type.removeSuffix("?") !in debugFieldConversions && debugExportShape(type) == null) return DebugField(name, DYNAMIC_DEBUG_TYPE, keyword.line)
     return DebugField(name, type, keyword.line)
 }
 
@@ -5889,7 +5900,10 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                 if (export == null) {
                     // A plain field never crosses the boundary, so only `@Export` properties are type-constrained.
                     // Matrix 5.5 — a public scalar one still gets a read-only debugger member row.
-                    if (visibility == null) readDebugField(body)?.let { debugFields.add(it) }
+                    // P5-114 — a `lateinit` field is left out: reading it before assignment throws.
+                    val listable = "lateinit" !in modifiers
+                    if (!listable) Unit
+                    else if (visibility == null) readDebugField(body)?.let { debugFields.add(it) }
                     else if (visibility == "private" || visibility == "protected") readDebugField(body)?.let { field ->
                         // Matrix 5.5 — named after the class too, so a parent's and a child's private `x` stay apart.
                         val accessor = "kotlinDebug_${shape.className}_${field.name}"
@@ -6793,7 +6807,10 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         line("/** Debugger member `${field.name}` (matrix 5.5) — a plain field, read only, never written. */")
         line("private fun ${instance}Field${accessor}Read(state: ScriptObject): PropValue? =")
         val exportType = debugExportShape(field.type)
-        if (exportType != null) {
+        if (field.type == DYNAMIC_DEBUG_TYPE) {
+            // P5-114 — read at run time; a read that throws becomes the exception's name, never a crash in a break.
+            line("    DynamicDebugValue(runCatching<Any?> { $read }.getOrElse { \"<\" + (it::class.simpleName ?: \"error\") + \">\" })")
+        } else if (exportType != null) {
             // P5-67 — the export channel's own read expression for this type.
             val engine = if (isObjectExport(exportType)) boundaryType(exportType)
                 else types[exportType] ?: engineTypes[exportType] ?: wrappedEngineTypes[exportType] ?: scriptEnumType(exportType)

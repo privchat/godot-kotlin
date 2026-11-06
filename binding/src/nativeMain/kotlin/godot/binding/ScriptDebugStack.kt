@@ -222,6 +222,20 @@ internal fun debugValue(value: Any?): CValue = when (val arg = signalArgument(va
     else -> CValue.Text(value.toString())
 }
 
+/** Matrix 5.5 (P5-114) — a debug field with no statically named type, written by [debugValue] when the panel reads it. */
+internal class DynamicDebugValue(val value: Any?) : PropValue(GDEXTENSION_VARIANT_TYPE_NIL) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean {
+        if (slot == null) return false
+        val copy = Gd.variantNewCopy ?: return false
+        return memScoped {
+            val built = debugValue(value).build(this) ?: return@memScoped variantWriteString(slot, value.toString())
+            copy.invoke(slot, built.pointer)
+            built.destroy()
+            true
+        }
+    }
+}
+
 /** [debugValue] as the text the bare-name evaluator answers. */
 internal fun debugText(value: Any?): String? = memScoped {
     val slot = debugValue(value).build(this) ?: return@memScoped value?.toString()

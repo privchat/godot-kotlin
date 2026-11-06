@@ -4226,10 +4226,14 @@ def verify_debugger_break(log_name="debugger-break"):
         # P5-113 — composite expressions through the engine's Expression evaluator over locals and members; a
         # mutating call is refused (const calls only), so the run ends with hits still 6.
         "debug> 12\n", "debug> PROBE\n", "debug> 17\n",
+        # P5-114 — fields with no statically named type, read dynamically (the lateinit one is not listed).
+        'hits: 3\nrecent: ["first"]\norigin: (spawn, 7)',
         "BREAK_ANSWER outer:probe:3:true state=script=BreakStore label=under-debugger hits=6",
         "BREAK_RESULT failures=0",
     ]
     line_missing = [n for n in line_needed if n not in line_run.stdout]
+    if "later:" in line_run.stdout:
+        line_missing.append("the unassigned lateinit field `later` was listed")
     if line_missing or line_run.returncode != 0:
         raise RuntimeError(f"{log_name}: body-line break exit {line_run.returncode}, missing {line_missing[:2]}; see {line_log}")
     print(f"{log_name}: passed (breakpoint at break_store.kt:{outer}, step through :{add_line}/:{call_line} into kotlin_inner:{inner}; "

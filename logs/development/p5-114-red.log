@@ -1,0 +1,69 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
+[godot-kotlin] automatic Kotlin resource loader started
+
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:18 in function 'kotlin_outer'
+Enter "help" for assistance.
+debug> Uncaught Kotlin exception: kotlin.UninitializedPropertyAccessException: lateinit property later has not been initialized
+    at 0   libgodot_kotlin_binding.dylib       0x1176b80db        kfun:kotlin.Throwable#<init>(kotlin.String?){} + 99 
+    at 1   libgodot_kotlin_binding.dylib       0x11766d91b        kfun:kotlin.Exception#<init>(kotlin.String?){} + 95 
+    at 2   libgodot_kotlin_binding.dylib       0x11766da6b        kfun:kotlin.RuntimeException#<init>(kotlin.String?){} + 95 
+    at 3   libgodot_kotlin_binding.dylib       0x11766e21b        kfun:kotlin.UninitializedPropertyAccessException#<init>(kotlin.String?){} + 95 
+    at 4   libgodot_kotlin_binding.dylib       0x11769bd3f        kfun:kotlin.internal#throwUninitializedPropertyAccessException(kotlin.String){}kotlin.Nothing + 379 
+    at 5   libgodot_kotlin_binding.dylib       0x116fa0027        kfun:test.project.BreakStore#<get-later>(){}kotlin.String + 199 (/Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/break_store.kt:41:14)
+    at 6   libgodot_kotlin_binding.dylib       0x1170a6cab        kfun:godot.binding.breakstoreFieldLaterRead#internal + 275 (/Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/breakstore-script.generated.kt:124:49)
+    at 7   libgodot_kotlin_binding.dylib       0x1170a7ab7        kfun:godot.binding.breakstoreScriptClass$$FUNCTION_REFERENCE_FOR$breakstoreFieldLaterRead$8.invoke#internal + 87 (/Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/breakstore-script.generated.kt:204:39)
+    at 8   libgodot_kotlin_binding.dylib       0x1170a7b9b        kfun:godot.binding.breakstoreScriptClass$$FUNCTION_REFERENCE_FOR$breakstoreFieldLaterRead$8.$<bridge-NNC>invoke(godot.binding.ScriptObject){}godot.binding.PropValue?#internal + 187 (/Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/breakstore-script.generated.kt:204:39)
+    at 9   libgodot_kotlin_binding.dylib       0x1176432b3        kfun:kotlin.Function1#invoke(1:0){}1:1 + 99 
+    at 10  libgodot_kotlin_binding.dylib       0x11730b3f7        kfun:godot.binding.ScriptStackFrame#members(){}kotlin.collections.List<kotlin.Pair<kotlin.String,godot.binding.CValue>> + 1795 (/Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/ScriptDebugStack.kt:99:34)
+    at 11  libgodot_kotlin_binding.dylib       0x1173228cf        kfun:godot.binding.gdVirtualDebugStackMembers#internal + 459 (/Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/ScriptLanguage.kt:633:52)
+    at 12  libgodot_kotlin_binding.dylib       0x11731dc67        kfun:godot.binding.KotlinLanguage.register$gdVirtualDebugStackMembers#internal + 127 (/Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/ScriptLanguage.kt:173:81)
+    at 13  libgodot_kotlin_binding.dylib       0x11731dd2f        _696f2e716f6465722e676f646f746b6f746c696e3a676f646f742d6b6f746c696e2d62696e64696e672f55736572732f627269616e2f70726f6a656374732f4d4d4f5250472f676f646f742d6b6f746c696e2f62696e64696e672f7372632f6e61746976654d61696e2f6b6f746c696e2f676f646f742f62696e64696e672f5363726970744c616e67756167652e6b74_52_knbridge1 + 183 (/Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/ScriptLanguage.kt:173:65)
+    at 14  Godot                               0x105ea89e3        _ZN3egl4priv21ScopedGlobalMutexLockILNS0_17GlobalMutexChoiceE1EED1Ev + 53050339 
+    at 15  Godot                               0x105a868a7        _ZN3egl4priv21ScopedGlobalMutexLockILNS0_17GlobalMutexChoiceE1EED1Ev + 48716455 
+    at 16  Godot                               0x105a96a83        _ZN3egl4priv21ScopedGlobalMutexLockILNS0_17GlobalMutexChoiceE1EED1Ev + 48782467 
+    at 17  Godot                               0x10583ced7        _ZN3egl4priv21ScopedGlobalMutexLockILNS0_17GlobalMutexChoiceE1EED1Ev + 46317783 
+    at 18  Godot                               0x10583c817        _ZN3egl4priv21ScopedGlobalMutexLockILNS0_17GlobalMutexChoiceE1EED1Ev + 46316055 
+    at 19  Godot                               0x105e2fa7b        _ZN3egl4priv21ScopedGlobalMutexLockILNS0_17GlobalMutexChoiceE1EED1Ev + 52554875 
+    at 20  libgodot_kotlin_binding.dylib       0x1171febbf        kfun:godot.binding.ScriptBreaks.call#internal + 3367 (/Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt:52:43)
+    at 21  libgodot_kotlin_binding.dylib       0x1171ff097        kfun:godot.binding.ScriptBreaks.answer#internal + 687 (/Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt:63:20)
+    at 22  libgodot_kotlin_binding.dylib       0x11720110f        kfun:godot.binding.ScriptBreaks#line(kotlin.Int;kotlin.String){} + 2099 (/Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/DebugBreak.kt:153:13)
+    at 23  libgodot_kotlin_binding.dylib       0x116f9f6d7        kfun:test.project.BreakStore#kotlin_outer(kotlin.String;kotlin.Long;godot.scripting.Callable){}kotlin.String + 515 (/Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/break_store.kt:18:71)
+    at 24  libgodot_kotlin_binding.dylib       0x1170a60d7        kfun:godot.binding.breakstore_kotlin_outer#internal + 623 (/Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/breakstore-script.generated.kt:65:35)
+    at 25  libgodot_kotlin_binding.dylib       0x1170a6d63        kfun:godot.binding.breakstoreScriptClass$$FUNCTION_REFERENCE_FOR$breakstore_kotlin_outer$0.invoke#internal + 107 (/Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/breakstore-script.generated.kt:148:22)
+    at 26  libgodot_kotlin_binding.dylib       0x1170a6e73        kfun:godot.binding.breakstoreScriptClass$$FUNCTION_REFERENCE_FOR$breakstore_kotlin_outer$0.$<bridge-DNCC>invoke(godot.binding.ScriptObject;godot.binding.ScriptCallFrame){}#internal + 255 (/Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/breakstore-script.generated.kt:148:22)
+    at 27  libgodot_kotlin_binding.dylib       0x11764338b        kfun:kotlin.Function2#invoke(1:0;1:1){}1:2 + 107 
+    at 28  libgodot_kotlin_binding.dylib       0x11725ca3f        kfun:godot.binding.siCall#internal + 2595 (/Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinScript.kt:1870:35)
+    at 29  libgodot_kotlin_binding.dylib       0x11726a88b        kfun:godot.binding.buildScriptInstanceInfo$siCall#internal + 175 (/Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinScript.kt:1702:38)
+    at 30  libgodot_kotlin_binding.dylib       0x11726a983        _696f2e716f6465722e676f646f746b6f746c696e3a676f646f742d6b6f746c696e2d62696e64696e672f55736572732f627269616e2f70726f6a656374732f4d4d4f5250472f676f646f742d6b6f746c696e2f62696e64696e672f7372632f6e61746976654d61696e2f6b6f746c696e2f676f646f742f62696e64696e672f4b6f746c696e5363726970742e6b74_78_knbridge1 + 231 (/Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinScript.kt:1702:22)
+    at 31  Godot                               0x105e3178f        _ZN3egl4priv21ScopedGlobalMutexLockILNS0_17GlobalMutexChoiceE1EED1Ev + 52562319 
+    at 32  Godot                               0x105e718db        _ZN3egl4priv21ScopedGlobalMutexLockILNS0_17GlobalMutexChoiceE1EED1Ev + 52824795 
+    at 33  Godot                               0x105e71117        _ZN3egl4priv21ScopedGlobalMutexLockILNS0_17GlobalMutexChoiceE1EED1Ev + 52822807 
+    at 34  Godot                               0x105e8011f        _ZN3egl4priv21ScopedGlobalMutexLockILNS0_17GlobalMutexChoiceE1EED1Ev + 52884255 
+    at 35  Godot                               0x105e71a03        _ZN3egl4priv21ScopedGlobalMutexLockILNS0_17GlobalMutexChoiceE1EED1Ev + 52825091 
+    at 36  Godot                               0x105b2edf3        _ZN3egl4priv21ScopedGlobalMutexLockILNS0_17GlobalMutexChoiceE1EED1Ev + 49405939 
+    at 37  Godot                               0x101602573        /Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app/Contents/MacOS/Godot + 9299315 
+    at 38  Godot                               0x101665693        /Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app/Contents/MacOS/Godot + 9705107 
+    at 39  Godot                               0x103fe50c3        _ZN3egl4priv21ScopedGlobalMutexLockILNS0_17GlobalMutexChoiceE1EED1Ev + 20792003 
+    at 40  Godot                               0x105e71d47        _ZN3egl4priv21ScopedGlobalMutexLockILNS0_17GlobalMutexChoiceE1EED1Ev + 52825927 
+    at 41  Godot                               0x103fe7397        _ZN3egl4priv21ScopedGlobalMutexLockILNS0_17GlobalMutexChoiceE1EED1Ev + 20800919 
+    at 42  Godot                               0x103fe734f        _ZN3egl4priv21ScopedGlobalMutexLockILNS0_17GlobalMutexChoiceE1EED1Ev + 20800847 
+    at 43  Godot                               0x103fec11b        _ZN3egl4priv21ScopedGlobalMutexLockILNS0_17GlobalMutexChoiceE1EED1Ev + 20820763 
+    at 44  Godot                               0x100d30fa3        /Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app/Contents/MacOS/Godot + 53155 
+    at 45  Godot                               0x10106ecaf        /Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app/Contents/MacOS/Godot + 3452079 
+    at 46  dyld                                0x18f958d7b        start + 6651 
+EXIT=134

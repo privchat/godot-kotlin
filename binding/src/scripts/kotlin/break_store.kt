@@ -32,4 +32,11 @@ class BreakStore : GodotScript() {
         hits += 100
         error("panel-fail:$note")
     }
+
+    // Matrix 5.5 (P5-114) — fields whose type the table cannot name statically, listed by a dynamic read: an
+    // inferred `MutableList<String>`, a private `Pair` (no Variant form: its toString()), and a `lateinit` that is
+    // left out (reading it unassigned would throw). Declared last so the breakpoint lines above do not move.
+    var recent = mutableListOf("first")
+    private val origin = Pair("spawn", 7)
+    lateinit var later: String
 }
