@@ -2263,17 +2263,65 @@ private fun siGetPropertyType(
  * entries never appear here — the script's list is appended by `ScriptInstance::get_property_list`, not
  * validated.
  *
- * It still only counts, because writing is the unsafe part: the engine builds the struct on its own stack
- * with `name` pointing at a local `StringName` and `hint_string` at a live `String`
- * (core/object/script_language_extension.h:859-866), and reads those pointers back only when we return true.
- * Scalars would be safe to change, swapping a pointer would not, and there is nothing to change yet.
- * Returning false leaves the whole struct exactly as the engine made it, which the driver checks by reading
- * `position` back afterwards.
+ * P5-151 — it answers the script's own `_validate_property` now (see the body): the write-back is limited to what the
+ * engine reads back on `true`, and every pointer left in the struct names storage that outlives the call.
  */
 private fun siValidateProperty(data: GDExtensionScriptInstanceDataPtr?, property: CPointer<GDExtensionPropertyInfo>?): GDExtensionBool {
     KotlinScriptType.count("prop_validate")
-    if (instanceData(data) == null) KotlinScriptType.count("null_instance")
-    return 0.toUByte()
+    val instance = instanceData(data)
+    if (instance == null) {
+        KotlinScriptType.count("null_instance")
+        return 0.toUByte()
+    }
+    if (property == null) return 0.toUByte()
+    // P5-151 — a script's own `_validate_property(property)`, with Kotlin's value semantics: it receives the entry as a
+    // Dictionary and answers a changed copy (or null to leave it). The engine reads the struct back only on `true`
+    // (core/object/script_language_extension.h:871-878): the scalars by value, and `name`/`class_name`/`hint_string`
+    // through their pointers — which point either at the engine's own locals (left as they are) or at this binding's
+    // process-lifetime StringName/String caches, so nothing the engine dereferences can be freed under it. Any key of
+    // the wrong type refuses the whole answer and the struct is left exactly as the engine made it.
+    if (instance.scriptClass.resolve(cachedStringName("_validate_property").address, 1) !is ArityAnswer.Found) return 0.toUByte()
+    val info = property.pointed
+    val current = mapOf(
+        "name" to (stringNameText(info.name) ?: return 0.toUByte()),
+        "class_name" to (stringNameText(info.class_name) ?: ""),
+        "type" to info.type.toLong(),
+        "hint" to info.hint.toLong(),
+        "hint_string" to (godotStringText(info.hint_string) ?: ""),
+        "usage" to info.usage.toLong(),
+    )
+    val answer: Map<*, *> = memScoped {
+        val argument = signalArgument(current)?.build(this) ?: return@memScoped null
+        val read = userCall(data, instance, "_validate_property", listOf(argument.pointer)) { result ->
+            if (variantTypeOf(result) == GDEXTENSION_VARIANT_TYPE_NIL) null
+            else runCatching { variantValue(ContainerNesting.allowing { readSignalArgument(result, ArrayList()) }) { "_validate_property" } }
+                .getOrNull() as? Map<*, *>
+        }
+        argument.destroy()
+        read
+    } ?: return 0.toUByte()
+    fun text(key: String): String? = when (val v = answer[key]) { null -> null; is String -> v; is godot.scripting.StringName -> v.text; else -> "\u0000" }
+    fun number(key: String): Long? = when (val v = answer[key]) { null -> null; is Long -> v; else -> Long.MIN_VALUE }
+    val name = text("name")
+    val className = text("class_name")
+    val hintString = text("hint_string")
+    val type = number("type")
+    val hint = number("hint")
+    val usage = number("usage")
+    val malformed = listOf(name, className, hintString).any { it == "\u0000" } ||
+        listOf(type, hint, usage).any { it == Long.MIN_VALUE || (it != null && it < 0) } || name?.isEmpty() == true
+    if (malformed || answer.keys.any { it !in current.keys }) {
+        KotlinScriptType.count("user_validate_refused")
+        return 0.toUByte()
+    }
+    type?.let { info.type = it.toUInt() }
+    hint?.let { info.hint = it.toUInt() }
+    usage?.let { info.usage = it.toUInt() }
+    if (name != null && name != current["name"]) info.name = cachedStringName(name).address
+    if (className != null && className != current["class_name"]) info.class_name = cachedStringName(className).address
+    if (hintString != null && hintString != current["hint_string"]) info.hint_string = internedString(hintString)
+    KotlinScriptType.count("user_validate")
+    return 1.toUByte()
 }
 
 /**

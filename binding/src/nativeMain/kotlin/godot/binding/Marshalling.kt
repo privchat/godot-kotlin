@@ -536,6 +536,19 @@ internal fun stringNameEquals(a: GDExtensionConstStringNamePtr?, b: GDExtensionC
  * leak its buffer — which is exactly why the ptrcall sites above must know which flavour they were handed.
  */
 @OptIn(ExperimentalForeignApi::class)
+/** P5-151 — a Godot `String` the engine owns, read as Kotlin text (the [stringNameText] route, for a String). */
+internal fun godotStringText(value: GDExtensionConstStringPtr?): String? {
+    if (value == null) return null
+    val fromString = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_STRING) ?: return null
+    memScoped {
+        val variant = VariantSlot.uninitialized(this)
+        fromString.invoke(variant.pointer, value)
+        val text = variantText(variant.pointer)
+        variant.destroy()
+        return text
+    }
+}
+
 internal fun stringNameText(name: GDExtensionConstStringNamePtr?): String? {
     if (name == null) return null
     val fromStringName = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_STRING_NAME) ?: return null

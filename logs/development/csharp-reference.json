@@ -59,28 +59,28 @@
     {
       "step": "dotnet build -c Debug",
       "exit": 0,
-      "seconds": 1.7,
-      "assembly_sha256": "10165dcea57aff0ff05d245a205c38a947853fc67360b4001602136c5c6f6e85",
+      "seconds": 1.8,
+      "assembly_sha256": "5f8a6e4e5bf3abae3c16e10fd0c684795cbdf7c53565e91703525d7de75768e0",
       "warnings": 0,
       "errors": 0
     },
     {
       "step": "godot --headless --import",
       "exit": -6,
-      "seconds": 2.0,
+      "seconds": 2.1,
       "known_engine_exit_crash": true
     },
     {
       "step": "godot --headless --import (second run)",
       "exit": 0,
-      "seconds": 1.8
+      "seconds": 2.0
     }
   ],
   "probes": [
     {
       "scene": "lifecycle_probe",
       "csharp_exit": 0,
-      "csharp_seconds": 0.5,
+      "csharp_seconds": 0.4,
       "csharp_result": "LIFECYCLE_RESULT failures=0",
       "csharp_passed": true,
       "kotlin_error": null,
@@ -90,6 +90,7 @@
         "LIFECYCLE_CONTROL script=ControlVirtuals size=3 tooltip=2 point=3 clicks=1 last=50.0,50.0=true",
         "LIFECYCLE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->-300,-209",
         "LIFECYCLE_OBJECT str=ObjectVirtuals(asked=1) plain=true listed={ \"name\": \"kotlin_speed\", \"class_name\": &\"\", \"type\": 3, \"hint\": 0, \"hint_string\": \"\", \"usage\": 6 } revert=true/false/2.5 state=script=ObjectVirtuals strings=true lists=true reverts=true",
+        "LIFECYCLE_VALIDATE described=2/kotlin-validated priority_same=true",
         "LIFECYCLE_BUTTON script=ButtonVirtuals presses=2 toggles=on;off; signals=[\"toggled:true\", \"pressed\", \"toggled:false\", \"pressed\"]",
         "LIFECYCLE_RANGE script=RangeVirtuals changes=30;70; signals=[30, 70]",
         "LIFECYCLE_RESULT failures=0"

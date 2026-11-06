@@ -30,5 +30,19 @@ class ObjectVirtuals : GodotScript() {
 
     fun _property_get_revert(property: StringName): Any? = if (property.text == "kotlin_speed") 2.5 else null
 
+    /**
+     * P5-151 — `_validate_property`, with Kotlin's value semantics: the engine's entry arrives as a Map and the answer
+     * is a changed copy (null leaves it). `editor_description` is hidden from the Inspector (STORAGE only) and gets a
+     * hint string; `process_priority` is answered with a wrongly typed usage, which the binding refuses whole.
+     */
+    fun _validate_property(property: Any?): Any? {
+        val entry = property as? Map<*, *> ?: return null
+        return when (entry["name"]) {
+            "editor_description" -> entry + mapOf("usage" to 2L /* PROPERTY_USAGE_STORAGE */, "hint_string" to "kotlin-validated")
+            "process_priority" -> entry + mapOf("usage" to "not a number")
+            else -> null
+        }
+    }
+
     fun kotlin_state(): String = "script=ObjectVirtuals strings=${stringAsks > 0} lists=${listAsks > 0} reverts=${revertAsks > 0}"
 }

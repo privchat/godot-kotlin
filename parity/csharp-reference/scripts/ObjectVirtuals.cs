@@ -27,6 +27,17 @@ public partial class ObjectVirtuals : Node
 
     public override Variant _PropertyGetRevert(StringName property) => property == "kotlin_speed" ? 2.5 : default;
 
+    // C#'s `_ValidateProperty` edits the engine's Dictionary in place (C#'s own form of the same virtual); the Kotlin
+    // script answers a changed copy. Only the positive case: a malformed answer has no C# spelling to compare.
+    public override void _ValidateProperty(Dictionary property)
+    {
+        if ((string)property["name"] == "editor_description")
+        {
+            property["usage"] = (int)PropertyUsageFlags.Storage;
+            property["hint_string"] = "kotlin-validated";
+        }
+    }
+
     public string kotlin_state() =>
         $"script=ObjectVirtuals strings={KFormat.B(stringAsks > 0)} lists={KFormat.B(listAsks > 0)} reverts={KFormat.B(revertAsks > 0)}";
 }

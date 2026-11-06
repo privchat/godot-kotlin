@@ -151,6 +151,23 @@ func _object_and_widget_virtuals() -> void:
 	_check(text == "ObjectVirtuals(asked=1)" and str(plain).begins_with("<Node#"), "str() did not ask _to_string: %s" % text)
 	_check(listed.get("type") == TYPE_FLOAT and listed.get("usage") == PROPERTY_USAGE_DEFAULT, "get_property_list did not carry the script's entry: %s" % str(listed))
 	_check(can_revert and not cannot and typeof(revert) == TYPE_FLOAT and revert == 2.5, "property_can_revert/get_revert answered %s/%s/%s" % [can_revert, cannot, revert])
+	# P5-151 — `_validate_property` through the engine's own caller (Object::get_property_list validates each native
+	# entry with the script instance last): a changed copy lands, a malformed answer leaves the entry as on a plain Node.
+	var described := {}
+	var priority := {}
+	for entry in holder.get_property_list():
+		if entry["name"] == "editor_description":
+			described = entry
+		elif entry["name"] == "process_priority":
+			priority = entry
+	var plain_priority := {}
+	for entry in plain.get_property_list():
+		if entry["name"] == "process_priority":
+			plain_priority = entry
+	print("LIFECYCLE_VALIDATE described=", described.get("usage"), "/", described.get("hint_string"), " priority_same=", priority == plain_priority)
+	_check(described.get("usage") == PROPERTY_USAGE_STORAGE and described.get("hint_string") == "kotlin-validated",
+		"_validate_property did not change editor_description: %s" % str(described))
+	_check(not priority.is_empty() and priority == plain_priority, "a malformed _validate_property answer changed process_priority: %s vs %s" % [str(priority), str(plain_priority)])
 	holder.free()
 	plain.free()
 	var layer := CanvasLayer.new()

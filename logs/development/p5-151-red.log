@@ -1,0 +1,4 @@
+P5-151 red: HEAD 333bf6bb runtime (validate_property callback counted and answered false) with the new lifecycle_probe section; lifecycle_probe exit 1
+LIFECYCLE_VALIDATE described=6/ priority_same=true
+LIFECYCLE_FAIL _validate_property did not change editor_description: { "name": "editor_description", "class_name": &"", "type": 4, "hint": 18, "hint_string": "", "usage": 6 }
+LIFECYCLE_RESULT failures=1
