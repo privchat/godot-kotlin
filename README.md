@@ -269,3 +269,18 @@ binding/gradlew -p binding -Pgodot.project=<工程目录> -Pgodot.scripts=<Kotli
 源目录里的 `.kt` 部署到 `<工程>/scripts/`，库部署到 `<工程>/addons/godot-kotlin/bin/`；插件、导出插件、构建面板与 `.gdextension` 从 `test-project/addons/godot-kotlin` 复制（`demo.py` 即这样做）。
 
 已知引擎缺陷：Godot 4.8-beta2 编辑器对**全新工程**的首次 `--import` 可能在导入完成后退出时崩溃（`_gen_extensions_docs` 在 `cleanup_doc` 之后执行），再导入一次即可；`dev.py`/`demo.py` 的导入步骤遇到这一签名会说明并重跑一次（`logs/qoder-parity/p5-3-first-import-crash.log`）。
+
+## 已知限制（macOS，2026-11-06）
+
+逐行状态以 `docs/MACOS_SIGNOFF.md` 为准（由 `docs/macos_signoff.py` 生成），这里只列使用时会碰到的：
+
+- **只构建 Kotlin/Native**：产品是原生 GDExtension 库，游戏进程里没有 JVM。`verifyNativeOnly`（每次编译前）拒绝 JVM 专用注解/API、JVM 目标与 JVM 运行时依赖；`value class` 不需要 `@JvmInline`。
+- **引擎 API 覆盖**：生成面 118 类/2722 方法；其余 ClassDB 类经 `GodotObject` 通用调用（`call`/`get`/`set`）可达，但没有类型化包装。
+- **边界类型**：任意 `Callable` 作 `@Export`、`Callable` 作容器元素、`GodotSignal` 作导出/容器元素/信号参数、`Map<String, 数学类型>`、无符号整数尚不支持（生成器在声明处点名拒绝）。
+- **调试**：Godot 调试器只在方法入口（声明行）停，单步粒度为方法入口；复合表达式求值不支持；`by lazy` 委托与“无声明类型且初值非字面量”的字段不进成员表；与 GDScript 混合的栈上，Errors 页只显示 GDScript 帧（引擎只取首个有栈的语言）。
+- **编辑**：`.kt` 在外部编辑器里编辑，内置脚本编辑器的断点槽与补全不适用。
+- **热重载**：编辑器内重载迁移导出属性；运行中的游戏进程不做进程内换码。
+- **Inspector**：非可空声明的对象容器（`List<Node>`）不收空槽——要空槽请声明 `List<Node?>`。
+- **范围外**：iOS/Android/Linux/Windows 的历史验收记录保留，但不在当前支持范围（2026-11-05 决定仅 macOS）。
+- **外部前置**：双精度引擎（需 SCons）与真实 .NET C# 对照（需 .NET）未在本机安装。
+

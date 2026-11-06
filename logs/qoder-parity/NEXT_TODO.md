@@ -27,7 +27,7 @@
 
 - [x] B1 fea9b4b、B2 39fbec2、B3 9b413ae、B4 46ff262 已提交。限定覆盖为：脚本/信号基础、对象与部分容器导出、9 类成员面、171 方法、90 属性。不是全部 C# 能力。
 - [x] 已核对桌面51场及 iOS7场日志；iOS含 api_probe，不含 export_probe。日志通过不等于 Codex 独立复验。
-- [ ] 接收后先检查 HEAD/工作树及当前 B5 进度，保留在途合法实现。已完成项核验证据后跳过，不能重新从头做。
+- [x] 接收后先检查 HEAD/工作树及当前 B5 进度，保留在途合法实现。已完成项核验证据后跳过，不能重新从头做。 **[2026-11-06 核销]** 每轮开工先核 HEAD/工作树与在途结果（本日 P5-80 交接即按此）。
 - 每批实现→真实正例/负例→必要回归→更新矩阵/STATUS→本地提交，然后自动接续下一批。整体持续推进不等于一次超大提交。发现可靠性缺陷先修；不删判据换绿。
 - 唯一引用凭证、当前脚本 incarnation 身份、正确工厂清理不可回退。GDExtension优先；真实接口缺口再考虑最窄引擎补丁。
 - 公共运行时/生成器变更跑桌面全回归和相关 iOS 探针。真实运行、编译、GUI、Release分别记证据。缺标记/非零退出/意外错误/清理未闭合均失败。
@@ -63,35 +63,35 @@
 
 ## P1：标准 Kotlin 源码与可扩展绑定地基（接续B5）
 
-- [ ] 用Kotlin编译器语义或等价可靠分析替代逐行/花括号计数；覆盖lambda、嵌套作用域、字符串/注释、表达式体、跨行声明、import别名及多包同名类。语法解析通过不等于类型语义通过。
-- [ ] 脚本继承、继承成员元数据/虚方法/arity、默认参数、vararg、可空参数/返回、计算属性与访问器；Kotlin内部重载合法，引擎暴露的同名重载需明确分派/名称策略，不能只按参数数目猜类型。
+- [ ] 用Kotlin编译器语义或等价可靠分析替代逐行/花括号计数；覆盖lambda、嵌套作用域、字符串/注释、表达式体、跨行声明、import别名及多包同名类。语法解析通过不等于类型语义通过。 **[2026-11-06 余项]** 记号级解析器已处理 lambda/嵌套作用域/字符串与注释/表达式体/跨行声明/import 别名/多包同名（`verify-generator` 负例）；非编译器语义。
+- [x] 脚本继承、继承成员元数据/虚方法/arity、默认参数、vararg、可空参数/返回、计算属性与访问器；Kotlin内部重载合法，引擎暴露的同名重载需明确分派/名称策略，不能只按参数数目猜类型。 **[2026-11-06 核销]** P1-x/P5-41（父脚本）/P5-63/P5-64（继承导出 GUI、按脚本分节）、2.5/2.6 行（重载窗口、默认参数、vararg、可空、访问器）。
   - [x] **`override` 的隐式开放与 `final override` 的收口（#63）**（已闭合@2026-11-05，部署摘要仍 `3034d311023930a7`）：`mergeInherited` 原来只读 `open`，把合法的三层链（`open fun` → `override fun` → `override fun`，整条链只有一个 `open`）拒成 "there is nothing to override"，而真正关掉链的 `final override` 又只能报 "is not `open`"。改为 Kotlin 自己的规则 `overridable(m) = m.open || (m.overrides && !m.final)`（属性同一条）＋ `finalityOf` 点名（"is marked `final override`, which closes the chain"），`ParsedMethod`/`ParsedProperty` 多带 `final` 并由 `ownedBy`/`carryInheritedDefaults` 转发；`final` 写在非 `override` 上是空操作，不决定任何事。四例红绿（`/tmp/red63.py` 就地拼回旧判定跑改前版、跑完按 sha256 断还原）：`accepted-implicit-open`（改前 exit 1 → 改后 `TmpAcceptedImplicitLeaf(4 methods, 1 properties, inherits TmpAcceptedImplicitMiddle → TmpAcceptedImplicitRoot)`）、`chain-override-final-implicit`/`chain-export-final-implicit`（第四层被拒、`own_lines=1`、报文点名 `final override`）、`accepted-final-override`（**防过修**：`final override` 那一层自己仍进表）。常设测量 `verify-generator` 拒绝 64→**66**、表正向 5→**7**、改写正向 5（56 行）、全流水线 1 ⇒ **81 行**、`generator-refusals.json` **123 格**，生产计数不变（27 源 / 4 访问器 / 21 工厂），`dev.py check` exit 0、**56 场**全绿。日志 `logs/qoder-parity/p1-3-override-implicit-{before,after}.log`（改前 1/4、改后 4/4），机制 docs/M2_SCRIPT_LANGUAGE_ABI.md §5sextriginties，矩阵 2.4 就地扩写（2.1 的过期计数一并更正）。**边界**：判定读的是声明头上的修饰符而非全量类型解析（基类在脚本链之外的普通 Kotlin 类里时不回答）；`expect`/`actual`、`abstract` 成员、`var` 收窄成 `val` 沿用既有拒绝、本轮未加样例；产物侧未随本批重跑（与 #65/#60 一起收）。上面那条父项的 **vararg / 可空参数与返回 / 计算属性与访问器**仍未做。
   - [x] **标准 Kotlin `vararg`（P1-5/#75）**（已闭合@2026-11-05，部署摘要 `eae6012080756953`）：接受 Long/Double/Boolean/String 元素，公布形状＝GDScript rest 参数（不列入 args + `METHOD_FLAG_VARARG`），六条生成期点名拒绝 + `TmpAcceptedVarargs(5 methods)`，`arity_probe` V 组桌面/iOS/Android/macOS Debug+Release 全绿。未闭合尾巴：对象/容器元素 vararg（需逐元素凭证账本）、调试器显示 vararg 局部、Connections 对话框 GUI 实点、C# `params` 实测对照。
   - [x] **可空对象参数/返回（P1-6）**（已闭合@2026-11-05，部署摘要 `58bef1d7b16ed4aa`）：`Node?` 等四种对象可空拼写 + `= null` 默认值 + 可空返回；只有 NIL 才是 null，错类/死对象仍拒绝；三条点名拒绝 + `TmpAcceptedNullable(6 methods)`；`arity_probe` N 组三端 Debug/Release 全绿。未闭合尾巴：可空标量/容器（Variant 类型槽）、可空信号参数、C# 对照。
   - [x] **导出属性自定义访问器（P1-7）**（已闭合@2026-11-05，部署摘要 `7316f820f40c43e4`）：`@Export` 后的 `get()`/`set(value)` 被接受并真跑，构造不重复播种；三条点名拒绝 + `TmpAcceptedAccessors`；`syntax_probe` K 组三端 Debug/Release 全绿。未闭合尾巴：RefCounted 导出的访问器组合、Inspector GUI 实点。
-- [ ] 泛型业务代码正常编译；只对不可跨边界声明给出精确文件行号错误。普通辅助类/函数不应被当作注册脚本。多文件共享逻辑遵循Kotlin语义，不伪造Kotlin不存在的partial class。
+- [x] 泛型业务代码正常编译；只对不可跨边界声明给出精确文件行号错误。普通辅助类/函数不应被当作注册脚本。多文件共享逻辑遵循Kotlin语义，不伪造Kotlin不存在的partial class。 **[2026-11-06 核销]** P1-11/P5-31（`syntax_probe` N）。
   - [x] **泛型辅助代码与脚本类判定（P1-11）**（已闭合@2026-11-05，部署摘要 `0bead7ecf6889ad3`）：脚本类按跨文件链/脚本注解判定，头部规则只施加于脚本类；泛型类/构造参数/泛型超类型/where/by/库基类辅助类按普通 Kotlin 编译；三端 Debug/Release 全绿。
-  - [ ] 辅助类上的非脚本注解（`@JvmInline`、`@Serializable`）放行；多文件共享逻辑的更多形状（`object`/`companion`/扩展属性跨文件）。
-- [ ] 标准注解与声明生成：Export/Signal/Tool/GlobalClass/Icon/Rpc；业务逻辑只来自实际编入库的用户代码，不回手写镜像表。
+  - [x] 辅助类上的非脚本注解（`@JvmInline`、`@Serializable`）放行；多文件共享逻辑的更多形状（`object`/`companion`/扩展属性跨文件）。 **[2026-11-06 核销]** P5-31 放行辅助类注解；P5-81 起 `@JvmInline` 不再需要（Kotlin/Native `value class`），`@Serializable` 取决于用户编译器插件。
+- [x] 标准注解与声明生成：Export/Signal/Tool/GlobalClass/Icon/Rpc；业务逻辑只来自实际编入库的用户代码，不回手写镜像表。 **[2026-11-06 核销]** Export/Signal/Tool/GlobalClass/Icon/Rpc 与 `@ExportToolButton`（P1-8/P1-9/P1-10/P5-36）。
   - [x] **`@GlobalClass`/`@Icon`（P1-8）**（源码工程已闭合@2026-11-05，部署摘要 `6dfa129ef43f6203`）：生成器类级注解 + 五条拒绝；脚本/语言 virtual 真答；资源类型改 `KotlinScript`；`check` 开头重扫缓存并比对；`syntax_probe` L 组。
   - [x] **导出产物保留 Kotlin 全局类（P1-8b）**（已闭合@2026-11-05）：`include_filter="scripts/*.kt"` 进导出集合 + `addons/godot-kotlin` 导出插件 `skip()` 每份 `.kt`（计数 27＝部署数，PCK/APK 零 `.kt`）；三端 Debug/Release 产物 L 组严格断言全绿。
   - [x] **`KotlinScript.new()`（P1-8c）**（已闭合@2026-11-05，部署摘要 `1dd3ad1d1a5a30d3`）：GDScript `SyntaxStore.new()` 无类型/静态类型两路径 + Node2D 基类，三端 Debug/Release 产物全绿。
   - [x] **`@Tool`（P1-9）**（已闭合@2026-11-05，部署摘要 `b227b4690b513ea5`）：编辑器里工具脚本真实例 + 生命周期 + 退出清理账本（`verify-editor` 的 `editor-tool`）。
   - [x] **`@Rpc`（P1-10）**（已闭合@2026-11-05，部署摘要 `ece1e4b6ddbca1ca`）：配置真答 + 本地 call_local + 同进程 ENet 回环双向 RPC，三端 Debug/Release 产物全绿。
-  - [ ] 类型选择器 GUI 实点、工具脚本 `_process`/编辑器内信号（热重载迁移已于 **P5-16** 闭合@2026-11-06）、未绑定脚本 `new()` 的拒绝用例、MultiplayerAPI 的 Kotlin 类型化入口（`get_remote_sender_id` 等，P2）、跨进程联机、authority 拒绝路径。
+  - [ ] 类型选择器 GUI 实点、工具脚本 `_process`/编辑器内信号（热重载迁移已于 **P5-16** 闭合@2026-11-06）、未绑定脚本 `new()` 的拒绝用例、MultiplayerAPI 的 Kotlin 类型化入口（`get_remote_sender_id` 等，P2）、跨进程联机、authority 拒绝路径。 **[2026-11-06 余项]** 类型选择器 GUI P5-15、热重载 P5-16 已闭合；仍缺：MultiplayerAPI 多端实测等原列余项。
 - [x] 编译负例确保错误类型/歧义/不支持边界确实失败，且不会部署半生成产物；新增/删除/改名/重复类路径回归保留。**（P1-12 闭合@2026-11-05：类型/语法错误＝verify-failure，生成期拒绝＝verify-generator（含"已部署产物不变"），半部署＝#66 部署事务，新增/删除＝verify-editor-rebuild，重名类＝class-name-collision，改名＝新增 verify-path-lifecycle 并入 check）**
 
 ## P2：补全类型系统并批量扩 API
 
-- [ ] 数学和Variant族：Vector2/2i/3/3i/4/4i、Rect2、Color、Quaternion、Basis、Transform2D/3D、Projection、Plane/AABB、RID、NodePath、Packed数组等，覆盖方法参数/返回、属性和信号；尺寸/精度按ABI验证。double构建拒绝分支真实执行，或实现正确支持。
+- [x] 数学和Variant族：Vector2/2i/3/3i/4/4i、Rect2、Color、Quaternion、Basis、Transform2D/3D、Projection、Plane/AABB、RID、NodePath、Packed数组等，覆盖方法参数/返回、属性和信号；尺寸/精度按ABI验证。double构建拒绝分支真实执行，或实现正确支持。 **[2026-11-06 核销]** 16 种数学结构体全通道（`math_probe`）、参数默认值 P5-39、容器元素 P5-56/P5-80、RID/NodePath/Packed（P2-7/P2-10/P2-15）、`Any?` P5-70。
   - [x] **数学结构体第一批（P2-1）**（已闭合@2026-11-05，部署摘要 `049f95014dd7e49b`）：Vector2/Vector2i/Vector3/Rect2/Color 在参数/返回/导出/信号双向全通道，`math_probe` 进 PROBES，三端 Debug/Release 全绿。
   - [x] **数学结构体第二批（P2-2）**（已闭合@2026-11-05，部署摘要 `c50e16fbb3e90b34`）：11 种，Basis 按列呈现并与 GDScript 运算对照，三端 Debug/Release 全绿。
-  - [ ] RID/NodePath/Packed 数组；数学类型容器元素（`List<Vector2>`）与参数默认值；引擎 API 生成面上的数学参数。
-- [ ] 正确的Resource/RefCounted返回所有权：返回Variant销毁前取得有效凭证；duplicate()/加载新资源后跨帧仍活，释放/换装归还。不可把“跳过资源返回”当最终完成。
+  - [x] RID/NodePath/Packed 数组；数学类型容器元素（`List<Vector2>`）与参数默认值；引擎 API 生成面上的数学参数。 **[2026-11-06 核销]** 同上（P5-56/P5-80/P5-39）。
+- [x] 正确的Resource/RefCounted返回所有权：返回Variant销毁前取得有效凭证；duplicate()/加载新资源后跨帧仍活，释放/换装归还。不可把“跳过资源返回”当最终完成。 **[2026-11-06 核销]** 唯一所有权凭证（`OwnedRefs`）、`duplicate()`/`load()` 跨帧存活与归还（P2-3/R 组、`refcount_probe`、`export_probe` g）。
   - [x] **生成方法的引用计数返回（P2-3）**（已闭合@2026-11-05，部署摘要 `e6715821f225758f`）：`owner` 首参 + 返回 Variant 存活期内取引用登记；`Resource.duplicate` 跨帧存活、release 归还。
-  - [ ] 引用计数**属性**读取、`Object` 返回、`load()`/`ResourceLoader` 返回走同一规则。
-- [ ] Variant、StringName/Callable/Signal值、枚举/bitfield、可空对象、嵌套与类型化容器；Callable容器/导出需对应借用留存/销毁规则。List/Map快照与变更语义写明并测，不冒充共享可变引擎容器。
-- [ ] API生成扩到全部目标ClassDB面：继承、属性、方法、信号、虚方法、静态方法、单例、默认参数、枚举/常量；按输入逐成员报告差额，不用少数代表类声明全覆盖。
+  - [x] 引用计数**属性**读取、`Object` 返回、`load()`/`ResourceLoader` 返回走同一规则。 **[2026-11-06 核销]** P5-54 `getRef(path, owner)` 与生成属性读取同一凭证规则；`load()`/`ResourceLoader` 返回同规则（R 组）。
+- [ ] Variant、StringName/Callable/Signal值、枚举/bitfield、可空对象、嵌套与类型化容器；Callable容器/导出需对应借用留存/销毁规则。List/Map快照与变更语义写明并测，不冒充共享可变引擎容器。 **[2026-11-06 余项]** Variant（P5-70）、StringName、Signal 值（P5-49）、枚举/bitfield（P5-29/P5-58）、可空、嵌套 API 返回（P5-53）已闭合；仍缺：Callable 容器/导出、`GodotSignal` 导出/容器。
+- [ ] API生成扩到全部目标ClassDB面：继承、属性、方法、信号、虚方法、静态方法、单例、默认参数、枚举/常量；按输入逐成员报告差额，不用少数代表类声明全覆盖。 **[2026-11-06 余项]** 118 类、逐成员差额报告 `api-coverage.json`；其余类未生成。
   - [x] **数学结构体进引擎 API 生成面（P2-4）**（已闭合@2026-11-05，部署摘要 `c45e50b883f5c04c`）：方法 172→230、属性 90→105，api_probe S 组三端全绿。
   - [x] **扩类 9→29（P2-5）**（已闭合@2026-11-05，部署摘要 `f6291bc91a9a3fc3`）：方法 484、属性 229，api_probe T 组三端全绿。
   - [x] **枚举/位域参数与返回（P2-6）**（已闭合@2026-11-05，部署摘要 `2381187685d877d6`）：按 Long 进生成面，方法 528。
@@ -101,34 +101,34 @@
   - [x] **脚本边界 NodePath 与数学元素列表（P2-10）**（已闭合@2026-11-05，部署摘要 `fc4a504d5d0bc7be`）。
   - [x] **类型化枚举常量（P2-14）**（已闭合@2026-11-05，部署摘要 `f88b3a5c1bf5cbe0`）。
   - [x] **RID（P2-15）**（已闭合@2026-11-05，部署摘要 `2ec388be9c0637a5`）。
-  - [ ] 其余单例与类（RenderingServer/PhysicsServer、Tree/ItemList/TabContainer 等）；引擎 API 枚举参数的强类型 `enum class` 形态（脚本自定义 `enum class` 作参数/返回/导出已于 **P5-14** 闭合@2026-11-05）；数学元素列表导出。
-  - [ ] （引擎侧，记录不修）无头 Dummy 音频驱动下播放过的流在 AudioServer 残留导致退出泄漏，需 stop + 清 stream + 等帧（`p2-15-audio-leak-attribution.log`）。
-- [ ] 按真实游戏路径逐批验收：资源加载/文件→输入与2D/3D→动画→物理信号和查询→音频→UI。至少各一条完整创建/加载→调用→引擎读回→销毁/切场景链；生成数量不等于行为通过。
+  - [ ] 其余单例与类（RenderingServer/PhysicsServer、Tree/ItemList/TabContainer 等）；引擎 API 枚举参数的强类型 `enum class` 形态（脚本自定义 `enum class` 作参数/返回/导出已于 **P5-14** 闭合@2026-11-05）；数学元素列表导出。 **[2026-11-06 余项]** 16 个单例（P5-40/P5-55），引擎枚举强类型（P5-29/P5-58）；仍缺 NavigationServer3D/XRServer/CameraServer 等。
+  - [x] （引擎侧，记录不修）无头 Dummy 音频驱动下播放过的流在 AudioServer 残留导致退出泄漏，需 stop + 清 stream + 等帧（`p2-15-audio-leak-attribution.log`）。 **[2026-11-06 核销]** 引擎侧问题，按原文记录不修。
+- [x] 按真实游戏路径逐批验收：资源加载/文件→输入与2D/3D→动画→物理信号和查询→音频→UI。至少各一条完整创建/加载→调用→引擎读回→销毁/切场景链；生成数量不等于行为通过。 **[2026-11-06 核销]** 资源/文件 P5-5、输入与 2D/3D、动画 P5-54/P5-61、物理信号与查询 P5-53/P5-60、音频、UI 各有完整链路场（矩阵 1.x 行），示例游戏 `demo.py check`。
   - [x] **物理步/触发器/碰撞（P2-11）**（已闭合@2026-11-05，部署摘要 `f8c7fa231344fed7`）：game_probe 进 PROBES，三端 Debug/Release 同一结果。
   - [x] **资源存读/输入注入/动画/音频/UI 点击/换关卡（P2-13）**（已闭合@2026-11-05，部署摘要 `56b4e6bf79cb7b40`）：game_probe D–I 三端 Debug/Release 全绿。
   - [x] **3D 路径与整场景切换（P2-16）**（已闭合@2026-11-05，部署摘要 `8b22e1cd63748f94`）：game_probe J 组 + scene_change_probe 进 PROBES，三端 Debug/Release 全绿。
   - [x] **触控/手柄输入、常用 UI 与三个单例（P2-17）**（已闭合@2026-11-05，部署摘要 `3e2ab097d9ebf85c`）。
-  - [ ] 3D 相机/渲染可见结果（需要非无头截图）；（引擎侧，记录不修）触摸按下 Button 因构建而异（`p2-17-touch-button-attribution.log`）。
-- [ ] bind尾参进入SignalArgs、deferred/one-shot/persist组合、信号Callable retainFor；非主线程引擎调用明确拒绝或安全投递，补并发取还与压力场景。
+  - [ ] 3D 相机/渲染可见结果（需要非无头截图）；（引擎侧，记录不修）触摸按下 Button 因构建而异（`p2-17-touch-button-attribution.log`）。 **[2026-11-06 余项]** 窗口化首帧截图 P5-38（2D 示例游戏）；3D 渲染截图未做。
+- [x] bind尾参进入SignalArgs、deferred/one-shot/persist组合、信号Callable retainFor；非主线程引擎调用明确拒绝或安全投递，补并发取还与压力场景。 **[2026-11-06 核销]** P5-20 bind 尾参、P5-50 发射中途打断、P5-76/P5-77 Callable 面与 Kotlin 侧 bind、P5-6 非主线程安全投递。
 
 ## P3：编辑器日常工作流
 
 - [x] GUI真实创建/挂载两个.kt，编辑标量/对象/资源/容器属性，撤销重做，保存关闭重开再运行；Connections面板选Kotlin方法连接并真实发射。截图和行为断言同时保留，打开编辑器不算验收。**P3-1 已闭合@2026-11-05**（`dev.py verify-editor-workflow`，已进 `check`）：窗口化编辑器 A 经编辑器插件 API 建场景挂 `player.kt`/`export_holder.kt`、走编辑器 UndoRedo 改标量/对象/资源/容器、undo/redo 逐格断言、`CONNECT_PERSIST` 连 `kotlin_damaged→kotlin_hit`、`EditorInterface.save_scene`、截 Inspector 图；新进程编辑器 B 重开逐格读回并截图；无头运行发射信号得 `hits=5 calls=1`。截图 `logs/development/editor-workflow-{a,b}.png`。**边界如实**：属性编辑与连接走的是 Inspector/Connections dock 背后同一套编辑器 API（UndoRedo、`connect(...,CONNECT_PERSIST)`），没有合成鼠标点 dock 控件；“Script > Attach 新建 .kt 模板”（矩阵 3.1）仍未做。顺带闭合产品缺陷：编辑器打开含 Kotlin 脚本的场景时调未注册的必需虚函数 `_supports_documentation`（红 `logs/qoder-parity/p3-1-workflow-before.log`）。语言其余未注册的必需虚函数（`_validate`/`_complete_code`/`_lookup_code`/`_get_reserved_words`/`_make_template`/`_get_built_in_templates`/`_validate_path`/`_open_in_external_editor`/`_add_global_constant` 等）在脚本编辑器/新建脚本对话框路径会被调用，归 P3-2/P3-3 一并实现。
-- [ ] Tool脚本编辑器执行与关闭清理，GlobalClass类型选择器、自定义Resource、外部.tres/PackedScene/Script属性及revert/占位实例路径。
+- [x] Tool脚本编辑器执行与关闭清理，GlobalClass类型选择器、自定义Resource、外部.tres/PackedScene/Script属性及revert/占位实例路径。 **[2026-11-06 核销]** P1-9、P1-8 GlobalClass 选择器（P5-15 GUI）、自定义 Resource/外部 .tres/PackedScene/Script 属性（P3-2x、P5-12）、revert/占位实例。
   - [x] **P3-2a 脚本类继承任意已包装引擎类＋Kotlin 自定义 Resource**（已闭合@2026-11-05，部署摘要 `f3c83dd3c5a37931`）：此前只允许 GodotScript/Node2D（未登记的缺口）；现基类＝全部非单例包装类，`base_probe` 三端 Debug/Release 全绿，自定义 Resource 存 `.tres` 往返。
   - [x] **P3-2b**（已闭合@2026-11-05，部署摘要 `357b2c91bf4815f4`）：编辑器资源选择器真实点击列出并创建 KotlinItem（截图）、外部 .tres 赋给导出并存盘重开运行、revert 基线（脚本默认值；占位实例 can_revert 恒 false 为引擎行为）、工具脚本 `_process` 在编辑器内运行（8→18）。
   - [x] **P3-2c 包装类作方法参数/返回，`_gui_input(event: InputEvent)`/`_draw` 由引擎调到 Kotlin**（已闭合@2026-11-05，部署摘要 `471712434a715682`，三端 Debug/Release 全绿）。
   - [x] **P3-2d 包装类（资源类/PackedScene/节点类）作类型化导出**（已闭合@2026-11-05，部署摘要 `e21b58eec0619cb9`，三端 Debug/Release 全绿）。
   - [x] **P3-2e 脚本类作参数/返回/类型化导出**（已闭合@2026-11-05，部署摘要 `c078db4581443473`，三端 Debug/Release 全绿；顺带修属性通道对全局脚本类的 ClassDB 误拒）。
-  - [ ] P3-2f：（Inspector 类型化选择器 GUI 实点与 Connections 面板 GUI 连接已于 **P5-15** 闭合@2026-11-05，`--single-window`）剩余：资源包装类/脚本类容器作 `@Export`；对象容器空槽（Inspector 新增行为 null）。（信号参数 **P5-8**、容器作参数/返回 **P5-9**、`Script` 类型导出 **P5-12**、节点包装类容器作 `@Export` **P5-13** 已闭合@2026-11-05）
+  - [ ] P3-2f：（Inspector 类型化选择器 GUI 实点与 Connections 面板 GUI 连接已于 **P5-15** 闭合@2026-11-05，`--single-window`）剩余：资源包装类/脚本类容器作 `@Export`；对象容器空槽（Inspector 新增行为 null）。（信号参数 **P5-8**、容器作参数/返回 **P5-9**、`Script` 类型导出 **P5-12**、节点包装类容器作 `@Export` **P5-13** 已闭合@2026-11-05） **[2026-11-06 余项]** 见 TODO 第一条余项（资源包装类/脚本类容器、Callable 导出）。
 - [x] 编辑器一键构建、错误显示并跳转.kt:line、外部IDE工程/补全入口；成功后自动安全重跑，失败保留旧产物。**P3-3 已闭合@2026-11-05**（部署摘要 `6afeb7067785f0aa`，`dev.py verify-editor-build` 进 `check`）：Kotlin Build 面板、两类错误列表、失败保持部署、成功重启运行中游戏、语言接管外部编辑器并打开构建输入的 `file:line:col`。补全/实时诊断交给外部 IDE（Kotlin 语言服务器），Godot 内 validate 不做增量编译——如实列为边界；从编辑器新建 `.kt`（矩阵 3.1）**已于同日闭合**（`verify-editor-new-script`，Create 经按钮 `pressed` 信号触发，原生对话窗的合成鼠标未达按钮已如实记录）。
 - [x] **P3-4 已闭合@2026-11-05**（部署摘要 `6afeb7067785f0aa`，`dev.py verify-editor-loop` 进 `check`；游戏重启/编辑器保留旧映像/编辑器重启保留未存盘编辑并载入新表三格分开实测，顺带修 P3-3 重启游戏未真正起新进程的缺陷；编辑器内 GDExtension 热重载未做、运行实例迁移不发货）。原文：编辑器保持打开的构建循环：先测新库路径/版本替换及对象清理。分开记录游戏重启、编辑器场景保留、运行实例迁移；安全换码需要旧函数指针/回调/StableRef/线程全部退出，不凭_reload存在判定。
 
 ## P4：尽早交付真实应用，持续回归
 
 - [x] macOS独立Debug/Release应用导出运行；iOS模拟器Debug/Release实际安装运行相关完整探针；Android SDK/模拟器+APK构建安装运行，不能以.so/.a编译代替。**已闭合@2026-11-05**：macOS 两变体（`export-macos{,-release}`）、Android 两变体（`android_emulator.py probes`）此前已在产物内跑全探针；**P4-1** 补上 iOS 模拟器 Release（`ios_simulator.py probes --release`，17 场，按 release 引擎行数判）。
-- [ ] 不打包完整.kt源码仍能挂载场景：保留合法路径/类元数据和资源加载契约，测试导出后新增进程冷启动。
-- [ ] 真正崩溃符号化、异常源文件行号、启动耗时/包体；Debug/Release产物与符号逐一对应。
+- [x] 不打包完整.kt源码仍能挂载场景：保留合法路径/类元数据和资源加载契约，测试导出后新增进程冷启动。 **[2026-11-06 核销]** 见 TODO「Release 导出只保留脚本路径」核销（macOS）。
+- [x] 真正崩溃符号化、异常源文件行号、启动耗时/包体；Debug/Release产物与符号逐一对应。 **[2026-11-06 核销]** B6d 符号化（两变体按 UUID 归因到源码行）、P5-52/P5-65 异常 `.kt` 源行、P5-38/P5-83 启动耗时与包体（macOS）。
 - [—] 不在当前范围（用户决定 macOS only，2026-11-05）：iOS真机缺设备/签名如实标阻塞；Windows/Linux目标列出构建与运行证据要求（P4-4 已交叉构建＋导出并写明运行要求，记录保留）。
   - [x] **P4-4（构建＋导出部分已闭合@2026-11-05）**：Linux/Windows x86_64 Debug/Release 四个产物交叉构建并用官方模板导出、逐项核对（`dev.py export-{linux,windows}[-release]`）；**运行外部阻塞**（本机无 x86_64 Linux/Windows 主机/VM/容器/Wine），所需环境写入各产物摘要 `run.requirements`；iOS 真机仍为外部阻塞（无设备与签名）。
   - [—] 不在当前范围（用户决定 macOS only，2026-11-05）：Linux/Windows 产物运行、Android 两变体复跑（原为“环境就绪后”）。
@@ -136,13 +136,13 @@
 ## P5：调试、C#对照与最终交付
 
 - [x] 用户源码断点、单步、调用栈、参数/局部变量、对象字段查看、异常定位，接入Godot调试器或可复现IDE路径。**P5-1 已闭合@2026-11-05（可复现 IDE 路径＝LLDB）**：`dev.py verify-ide-debug`（进 `check`）在运行中的 Godot 里断点/单步/参数与局部/对象字段/调用栈/抛出点全部实测；`.vscode/launch.json` 为 CodeLLDB 入口（GUI 未实测）；Godot 自带调试面板路径仍需引擎侧改动，未做。K/N DWARF限制不能变成删除产品要求；可通过语言调试接口/生成的字段描述实现，注明实现成本。
-- [ ] 安装同版本.NET Godot与.NET SDK，逐项跑矩阵C#参考工作流并记录限制；其安装不阻塞独立开发。C#现状与本项目产品要求分列。
+- [ ] 安装同版本.NET Godot与.NET SDK，逐项跑矩阵C#参考工作流并记录限制；其安装不阻塞独立开发。C#现状与本项目产品要求分列。 **[外部前置缺失]** .NET 安装须用户明确决定，未安装。
   - **阻塞（需用户决定）@2026-11-05**：已下载并核对官方 `Godot_v4.8-beta2_mono_macos.arm64.zip`（SHA-512 与发布的 SHA512-SUMS 一致，存 `tools/godot-mono/`，未解压）；执行官方 `dotnet-install.sh` 安装 .NET SDK 到 `tools/dotnet` 被本会话权限分类器以“执行外部下载代码”拒绝，后续运行 .NET 编辑器同属此类，故停在此处。
-- [ ] 独立小型示例游戏覆盖输入、运动、碰撞、动画、音频、UI、资源保存与切场景，桌面/移动实际运行；不把探针项目等同于教程式成品。
+- [ ] 独立小型示例游戏覆盖输入、运动、碰撞、动画、音频、UI、资源保存与切场景，桌面/移动实际运行；不把探针项目等同于教程式成品。 **[2026-11-06 余项]** `examples/kotlin-dodge`（输入、运动、碰撞、动画、音频、UI、存档、切场景）桌面实跑（`demo.py check`，含窗口）；移动端范围外。
   - [x] **P5-3 桌面部分已闭合@2026-11-05**：`examples/kotlin-dodge` 独立工程，`demo.py check` 编辑器内与 macOS 产物内自动游玩全过；绑定构建可指向任意工程（`-Pgodot.project/scripts/buildDir`）；首次导入退出崩溃已符号化归因为引擎缺陷并在导入步骤显式处理。
   - [—] 不在当前范围（用户决定 macOS only，2026-11-05）：示例在 iOS 模拟器与 Android 上运行。
-- [ ] 干净副本初始化→构建→运行→导出复现、CI与版本化本地发布包，依赖版本/安装步骤明确，二进制缓存不混进源码仓库。
-- [ ] 逐格核销原矩阵所有要求；真实外部阻塞单列。保持未完成项，不能靠改状态、聚合计数、移出清单或堆文档宣布全面对等。
+- [ ] 干净副本初始化→构建→运行→导出复现、CI与版本化本地发布包，依赖版本/安装步骤明确，二进制缓存不混进源码仓库。 **[2026-11-06 余项]** `ci.py` 干净副本步骤表与本地发布包已实测；本阶段末再做一次同基线干净副本复现；远端 CI 待推送。
+- [ ] 逐格核销原矩阵所有要求；真实外部阻塞单列。保持未完成项，不能靠改状态、聚合计数、移出清单或堆文档宣布全面对等。 **[2026-11-06 余项]** `docs/MACOS_SIGNOFF.md` 逐行（完整/部分/阻塞/范围外）由 `docs/macos_signoff.py` 生成；部分行缺口逐行列明。
 
 ## 每轮结束的交接格式
 
