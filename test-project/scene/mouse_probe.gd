@@ -14,6 +14,10 @@ const VIRTUALS := "res://scripts/control_virtuals.kt"
 var failures := 0
 
 func _ready() -> void:
+	# P5-133 — the window ignores the real pointer (OS mouse events pass through it): a person moving the mouse over
+	# it while the test runs must neither steer the drag (measured once: a Release run's drop was lost) nor be caught by
+	# the test window. Events injected through Input are unaffected.
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, true)
 	for i in 5:
 		await get_tree().process_frame
 	var display := DisplayServer.get_name()
