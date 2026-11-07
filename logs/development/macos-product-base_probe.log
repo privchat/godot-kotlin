@@ -23,7 +23,7 @@ ERROR: Error calling method from 'callv': 'Control(hud_panel.kt)::kotlin_body_na
    at: callv (core/object/object.cpp:846)
    GDScript backtrace (most recent call first):
        [0] _group_control (res://scene/base_probe.gd:100)
-BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.13057452440262
+BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.13057450950146
 BASE_D script=KotlinItem title=sword power=7 weight=2.25 describes=2
 [godot-kotlin] Kotlin script HudPanel inherits from Control, so it cannot attach to object 27934066077
 ERROR: Error calling method from 'callv': 'Node2D(loadout.kt)::kotlin_equip': Cannot convert argument 1 from Object to Object.
