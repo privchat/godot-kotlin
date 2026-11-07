@@ -23,7 +23,7 @@ import kotlinx.cinterop.*
  * `godot.binding.ScriptBreaks.line(N, "res://…")`, at the start of each statement line of a function body in the
  * compiled copy (line numbers unchanged), so a breakpoint on a body line stops there, the frame reports that line, and
  * step/next count lines exactly as GDScript's OPCODE_LINE does, with method entries still counting depth. Lines the
- * generator cannot instrument without changing the program (a brace-less `if` body, a `when` branch condition, a
+ * generator cannot safely delimit (an inner `if` without explicit braced branches, a `when` branch condition, a
  * continuation line) are not hook sites; a breakpoint there is not hit.
  */
 internal object ScriptBreaks {

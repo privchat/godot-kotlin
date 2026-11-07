@@ -171,4 +171,52 @@ class BreakStore : GodotScript() {
         }
         return total
     }
+
+    fun kotlin_structured_body(n: Long): Long {
+        var total = 0L
+        val lazyLocal by lazy { total += 100_000; total }
+        if (n >= 0)
+            if (n == 4L) {
+                total += 1
+            } else if (n == 2L) {
+                total += 2
+            } else {
+                total += 3
+            }
+        else
+            total -= 1
+        if (n > 0)
+            when (n) {
+                4L -> total += 10
+                2L -> total += 20
+            }
+        if (n > 0)
+            try {
+                if (n == 4L) throw BreakProbeException { total += 100_000 }
+                total += 100
+            } catch (problem: IllegalArgumentException) {
+                total += problem.message?.length?.toLong() ?: 0L
+            } finally {
+                total += 30
+            }
+        if (n > 0)
+            do {
+                total += 1
+            }
+            while (total < 48)
+        // The unbraced inner if must still own its else.
+        if (n > 0)
+            if (n == 4L)
+                total += 2
+            else
+                total += 4
+        return total + 1000
+    }
+}
+
+private class BreakProbeException(private val onFormat: () -> Unit) : IllegalArgumentException("four") {
+    override fun toString(): String {
+        onFormat()
+        return super.toString()
+    }
 }

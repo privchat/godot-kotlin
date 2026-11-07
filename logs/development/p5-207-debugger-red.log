@@ -1,0 +1,5 @@
+P5-207 red control: dev.py build with the structured fixture and the 3553a1c3 generator.
+> Task :compileKotlinMacosArm64 FAILED
+e: file:///Users/brian/projects/MMORPG/.godot-kotlin-parallel.Dw5AZS/debugger/binding/build/generated/godotScriptSources/break_store.kt:204:14 Syntax error: Expecting 'while' followed by a post-condition.
+BUILD FAILED in 32s
+EXIT=1

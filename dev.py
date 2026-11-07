@@ -4404,6 +4404,49 @@ def verify_debugger_break(log_name="debugger-break"):
     compound_missing = [n for n in compound_needed if n not in compound_run.stdout]
     if compound_missing or compound_run.returncode != 0:
         raise RuntimeError(f"{log_name}: compound bodies exit {compound_run.returncode}, missing {compound_missing[:2]}; see {compound_log}")
+    # The enclosing body may be brace-less even when its inner compound statement has braces. Stop on the inner
+    # entry, step into it, then next through catch/finally and repeated do-loop iterations without reading delegates.
+    structured_lines = [
+        next(i + 1 for i, line in enumerate(source) if line.strip() == marker)
+        for marker in ("if (n == 4L) {", "when (n) {", "try {",
+                       "total += problem.message?.length?.toLong() ?: 0L", "do {")
+    ]
+    nested_if, nested_when, nested_try, catch_line, nested_do = structured_lines
+    structured_log = LOGS / f"{log_name}-structured.log"
+    structured_run = subprocess.run(
+        [str(ENGINE), "--headless", "-d", "-b",
+         ",".join(f"res://scripts/break_store.kt:{line}" for line in structured_lines),
+         "--path", str(PROJECT), "res://scene/break_probe.tscn"],
+        cwd=ROOT, input=("lv\ns\nlv\nc\n" "lv\nc\n" "lv\ns\nlv\nc\n" "lv\nn\nlv\nc\n"
+                         "lv\ns\nlv\nn\nlv\nc\n" + "c\n" * 20),
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    structured_log.write_text(structured_run.stdout)
+    expected_stops = [
+        (nested_if, "total: 0"),
+        (nested_if + 1, "total: 0"),
+        (nested_when, "total: 1"),
+        (nested_try, "total: 11"),
+        (nested_try + 1, "total: 11"),
+        (catch_line, "total: 11\nproblem: BreakProbeException"),
+        (catch_line + 2, "total: 15"),
+        (nested_do, "total: 45"),
+        (nested_do + 1, "total: 45"),
+        (nested_do + 1, "total: 46"),
+    ]
+    stops = structured_run.stdout.split("Debugger Break, Reason: 'Breakpoint'\n")[1:]
+    if len(stops) < len(expected_stops):
+        raise RuntimeError(f"{log_name}: expected {len(expected_stops)} structured stops; see {structured_log}")
+    for stop, (line, locals_text) in zip(stops, expected_stops):
+        frame = f"*Frame 0 - res://scripts/break_store.kt:{line} in function 'kotlin_structured_body'"
+        if not stop.startswith(frame + "\n") or f"n: 4\n{locals_text}\n" not in stop:
+            raise RuntimeError(f"{log_name}: missing structured stop or locals at break_store.kt:{line}; see {structured_log}")
+    structured_out = structured_run.stdout
+    if (structured_run.returncode or re.search(r"ERROR:|BREAK_FAIL|lazyLocal:", structured_out) or
+            "BREAK_STRUCTURED [1050, 1157, 999]" not in structured_out or
+            "BREAK_RESULT failures=0" not in structured_out or
+            not re.search(r"script counters: created=1 freed=1 .*instance_create=1 .*instance_free=1 .*instances_alive=0",
+                          structured_out)):
+        raise RuntimeError(f"{log_name}: structured body behavior or cleanup failed; see {structured_log}")
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

@@ -201,10 +201,11 @@ internal class ScriptStackFrame(
 /**
  * Matrix 5.4 (P5-112) — a Kotlin local as the debugger shows it: the Variant the signal-argument mapping writes for it
  * (scalars, text, names, math structs, objects, containers, Callables, Signals), or its `toString()` for a Kotlin value
- * with no Variant form (a data class, a lambda), as GDScript shows an object it cannot expand.
+ * with no Variant form (a data class, a lambda), as GDScript shows an object it cannot expand. Show the type of a
+ * Throwable so inspecting a catch parameter does not invoke its overridable toString.
  */
 internal fun debugValue(value: Any?): CValue = when (val arg = signalArgument(value)) {
-    null -> CValue.Text(value.toString())
+    null -> CValue.Text(if (value is Throwable) value::class.simpleName ?: "Throwable" else value.toString())
     is SArg.Nil -> CValue.Nil
     is SArg.Number -> CValue.Number(arg.value)
     is SArg.Decimal -> CValue.Decimal(arg.value)

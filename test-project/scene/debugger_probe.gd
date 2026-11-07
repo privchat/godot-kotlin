@@ -296,7 +296,19 @@ func gd_worker() -> void:
 	worker_frames = _frames(_kotlin(Engine.capture_script_backtraces(true)))
 
 func gd_error(_note: String, _times: int) -> void:
-	captured = _kotlin(Engine.capture_script_backtraces(true))
+	var traces := Engine.capture_script_backtraces(true)
+	captured = _kotlin(traces)
+	# The Errors panel takes one language. Direct capture returns each language's own stack in the same snapshot.
+	if OS.is_debug_build():
+		var gdscript = null
+		for trace in traces:
+			if trace != null and trace.get_language_name() == "GDScript":
+				gdscript = trace
+				break
+		var gd_top := "" if _frames(gdscript) < 1 else str(gdscript.get_frame_function(0))
+		var kotlin_top := "" if _frames(captured) < 1 else str(captured.get_frame_function(0))
+		print("DEBUGGER_E_MIXED gdscript=", gd_top, " kotlin=", kotlin_top)
+		_check(gd_top == "gd_error" and kotlin_top == "debug_capture", "E", "direct capture lost one language")
 	var before := _value(lang.probe_debug_state(), "current_stack_info=")
 	push_error("debugger_probe: deliberate engine error inside a Kotlin frame")
 	error_path_delta = int(_value(lang.probe_debug_state(), "current_stack_info=") - before)

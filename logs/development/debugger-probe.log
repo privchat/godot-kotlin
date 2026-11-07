@@ -25,10 +25,11 @@ DEBUGGER_B_FORMAT=Kotlin backtrace (most recent call first): |     [0] debug_cap
 DEBUGGER_C answer=fired=true note=outer times=1
 DEBUGGER_C frames=2
 DEBUGGER_D worker_frames=0
+DEBUGGER_E_MIXED gdscript=gd_error kotlin=debug_capture
 ERROR: debugger_probe: deliberate engine error inside a Kotlin frame
    at: push_error (core/variant/variant_utility.cpp:1024)
    GDScript backtrace (most recent call first):
-       [0] gd_error (res://scene/debugger_probe.gd:301)
+       [0] gd_error (res://scene/debugger_probe.gd:313)
        [1] _case_error_path (res://scene/debugger_probe.gd:238)
        [2] _ready (res://scene/debugger_probe.gd:93)
    Kotlin backtrace (most recent call first):

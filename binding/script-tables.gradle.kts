@@ -1540,23 +1540,72 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
     val edits = ArrayList<SourceEdit>()
     // Matching parentheses, for "does this `)` close an if/for/while header".
     val openOf = HashMap<Int, Int>()
+    val parenCloseOf = HashMap<Int, Int>()
     run {
         val parens = ArrayList<Int>()
         for ((index, tok) in toks.withIndex()) {
             if (tok.kind != TokKind.PUNCT) continue
             if (tok.text == "(") parens.add(index)
-            if (tok.text == ")" && parens.isNotEmpty()) openOf[index] = parens.removeAt(parens.size - 1)
+            if (tok.text == ")" && parens.isNotEmpty()) {
+                val open = parens.removeAt(parens.size - 1)
+                openOf[index] = open
+                parenCloseOf[open] = index
+            }
         }
     }
     // P5-125 — matching braces, and which `{` opens a lambda (not a control-flow block or a declaration body), so the
     // implicit `it` can be named exactly where it certainly exists.
     val closeOf = HashMap<Int, Int>()
+    val braceOpenOf = HashMap<Int, Int>()
     run {
         val braces = ArrayList<Int>()
         for ((index, tok) in toks.withIndex()) {
             if (tok.kind != TokKind.PUNCT) continue
             if (tok.text == "{") braces.add(index)
-            if (tok.text == "}" && braces.isNotEmpty()) closeOf[braces.removeAt(braces.size - 1)] = index
+            if (tok.text == "}" && braces.isNotEmpty()) {
+                val open = braces.removeAt(braces.size - 1)
+                closeOf[open] = index
+                braceOpenOf[index] = open
+            }
+        }
+    }
+    fun isDoTrailer(index: Int): Boolean =
+        toks.getOrNull(index)?.text == "while" &&
+            braceOpenOf[index - 1]?.let { toks.getOrNull(it - 1)?.text == "do" } == true
+
+    // Find the end of a compound body only when its own delimiters identify it. In particular an inner
+    // if must have an explicit, braced final else: a bare if may still own the next else outside the wrap.
+    fun structuredBodyEnd(index: Int): Int? {
+        fun headerBlockEnd(head: Int): Int? = parenCloseOf[head + 1]?.let { closeOf[it + 1] }
+        when (toks[index].text) {
+            "if" -> {
+                var branch = index
+                while (true) {
+                    val end = headerBlockEnd(branch) ?: return null
+                    if (toks.getOrNull(end + 1)?.text != "else") return null
+                    val body = end + 2
+                    if (toks.getOrNull(body)?.text != "if") return closeOf[body]
+                    branch = body
+                }
+            }
+            "when" -> {
+                val subjectEnd = parenCloseOf[index + 1]
+                return closeOf[if (subjectEnd == null) index + 1 else subjectEnd + 1]
+            }
+            "try" -> {
+                val bodyEnd = closeOf[index + 1] ?: return null
+                var end = bodyEnd
+                while (toks.getOrNull(end + 1)?.text == "catch") {
+                    end = headerBlockEnd(end + 1) ?: return null
+                }
+                if (toks.getOrNull(end + 1)?.text == "finally") return closeOf[end + 2]
+                return end.takeIf { it != bodyEnd }
+            }
+            "do" -> {
+                val bodyEnd = closeOf[index + 1] ?: return null
+                return if (isDoTrailer(bodyEnd + 1)) parenCloseOf[bodyEnd + 2] else null
+            }
+            else -> return null
         }
     }
     fun opensLambda(index: Int): Boolean {
@@ -1663,14 +1712,17 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
             val previousEnds = lambdaArrow || postfixStep(index - 1) || when (previous.kind) {
                 TokKind.PUNCT -> previous.text in endingPunct &&
                     !(previous.text == ")" && openOf[index - 1]?.let { openAt ->
-                        toks.getOrNull(openAt - 1)?.let { it.kind == TokKind.ID && it.text in setOf("if", "for", "while", "catch") }
+                        toks.getOrNull(openAt - 1)?.let {
+                            it.kind == TokKind.ID && it.text in setOf("if", "for", "while", "catch") &&
+                                !isDoTrailer(openAt - 1)
+                        }
                     } == true)
                 TokKind.ID -> previous.text !in nonEndingWords
                 else -> true
             }
             val startsStatement = when (tok.kind) {
                 TokKind.PUNCT -> tok.text !in continuationStarts && tok.text != "("
-                TokKind.ID -> tok.text !in continuationWords
+                TokKind.ID -> tok.text !in continuationWords && !isDoTrailer(index)
                 else -> true
             }
             // Matrix 5.1/5.2 (P5-127) — a brace-less body on a line of its own: the body of `if (…)`/`for (…)`/
@@ -1678,19 +1730,21 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
             // change which statement the construct governs, so the body line is *wrapped* instead:
             // `kotlin.run { <hook>; <statement> }`. `run` is inline, so the body keeps its value (an `if`/`when` used as
             // an expression), `return` stays non-local and `break`/`continue` still reach the loop (Kotlin 2.2+). Only a
-            // body that is exactly one balanced line, ends a statement and is not itself a compound statement is wrapped.
+            // body whose end is known from its delimiters can be wrapped.
             val controlHeader = previous.text == ")" && openOf[index - 1]?.let { openAt ->
-                toks.getOrNull(openAt - 1)?.let { it.kind == TokKind.ID && it.text in setOf("if", "for", "while") }
+                toks.getOrNull(openAt - 1)?.let {
+                    it.kind == TokKind.ID && it.text in setOf("if", "for", "while") && !isDoTrailer(openAt - 1)
+                }
             } == true
             val bracelessBody = !lambdaArrow && (controlHeader || (previous.kind == TokKind.ID && previous.text in setOf("else", "do")) ||
                 (previous.text == "->" && open.lastOrNull() == 'W'))
-            // P5-161 — a `for`/`while` loop is itself a brace-less body that can be wrapped: `run` is inline, the loop's
-            // own `break`/`continue` still bind to it, and the wrap closes after the loop's whole (balanced) statement.
-            // An `if` stays out — wrapping `if (b) x` would hand an `else` on the next line to the outer `if` instead of
-            // the inner one — and so do `when`/`try`/`do` (a `do … while` spans its own continuation).
-            if (bracelessBody && startsStatement && tok.text !in setOf("if", "when", "try", "do", "val", "var", "fun", "class")) {
-                var e = index
-                while (e + 1 < toks.size && toks[e + 1].line == tok.line) e++
+            if (bracelessBody && startsStatement && tok.text !in setOf("val", "var", "fun", "class")) {
+                val structured = tok.kind == TokKind.ID && tok.text in setOf("if", "when", "try", "do")
+                val structuredEnd = if (structured) structuredBodyEnd(index) else null
+                var e = structuredEnd ?: index
+                if (!structured) {
+                    while (e + 1 < toks.size && toks[e + 1].line == tok.line) e++
+                }
                 var depth = 0
                 var balanced = true
                 for (k in index..e) {
@@ -1713,7 +1767,7 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                     }
                 }
                 val last = toks[e]
-                val lastEnds = postfixStep(e) || when (last.kind) {
+                val lastEnds = structuredEnd != null || postfixStep(e) || when (last.kind) {
                     TokKind.PUNCT -> last.text in endingPunct && last.text != "{" &&
                         !(last.text == ")" && openOf[e]?.let { o -> toks.getOrNull(o - 1)?.text in setOf("if", "for", "while", "catch") } == true)
                     TokKind.ID -> last.text !in nonEndingWords
@@ -1721,11 +1775,18 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                 }
                 val next = toks.getOrNull(e + 1)
                 val nextContinues = next != null && next.kind == TokKind.PUNCT && next.text in continuationStarts && next.text != "}"
-                if (balanced && depth == 0 && lastEnds && !nextContinues) {
+                val structuredContinues = structured && next != null &&
+                    (next.text in setOf("(", "[", "as", "is", "in") ||
+                        (next.line == last.line && next.text !in setOf("else", ";", "}")))
+                if ((!structured || structuredEnd != null) && balanced && depth == 0 && lastEnds &&
+                    !nextContinues && !structuredContinues) {
                     val inScope = localsInScope()
                     val pairs = if (inScope.isEmpty()) "" else ", arrayOf<Any?>(" + inScope.joinToString(", ") { "\"$it\", $it" } + ")"
+                    // Keep the enclosing construct's statement/expression context. An inferred run lambda could
+                    // require an else from a when that was originally used as a statement.
+                    val prefix = if (structured) "{ " else "kotlin.run { "
                     edits.add(SourceEdit(tok.start, 0,
-                        "kotlin.run { if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(${tok.line}, \"$resPath\"$pairs); "))
+                        "${prefix}if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(${tok.line}, \"$resPath\"$pairs); "))
                     edits.add(SourceEdit(last.end, 0, " }"))
                 }
             }
@@ -1807,6 +1868,10 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                         val first = toks.getOrNull(headerOpen + 1)
                         if (first?.text == "(") bound.addAll(destructured(headerOpen + 1))
                         else if (first != null && first.kind == TokKind.ID && toks.getOrNull(headerOpen + 2)?.text in setOf("in", ":")) bound.add(first.text)
+                    }
+                    if (headerOpen != null && toks.getOrNull(headerOpen - 1)?.text == "catch") {
+                        val name = toks.getOrNull(headerOpen + 1)
+                        if (name?.kind == TokKind.ID && toks.getOrNull(headerOpen + 2)?.text == ":") bound.add(name.text)
                     }
                     var arrow = index + 1
                     while (arrow < toks.size && toks[arrow].line == tok.line && toks[arrow].text != "->" &&
