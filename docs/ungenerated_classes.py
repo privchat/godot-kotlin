@@ -19,7 +19,7 @@ singletons = {s["name"] for s in dump["singletons"]}
 P5_164 = {"EditorInterface", "EditorSelection", "EditorFileSystemDirectory", "EditorFileSystem", "EditorPaths",
           "EditorUndoRedoManager", "EditorSettings", "EditorPlugin", "EditorInspectorPlugin",
           "EditorImportPlugin", "EditorExportPlugin", "EditorNode3DGizmoPlugin", "EditorNode3DGizmo",
-          "EditorDebuggerPlugin", "EditorDebuggerSession"}  # P5-169, P5-172, P5-174, P5-177, P5-178
+          "EditorDebuggerPlugin", "EditorDebuggerSession", "EditorTranslationParserPlugin"}  # P5-169…P5-178, P5-181
 EXTENSION_POINTS = {"EditorScript", "EditorSyntaxHighlighter", "GDScriptSyntaxHighlighter", "EditorVCSInterface",
                     "EditorResourcePreviewGenerator", "EditorSceneFormatImporter", "EditorScenePostImport",
                     "EditorExportPlatformExtension", "EditorNode3DGizmo"}
@@ -53,7 +53,7 @@ for c in dump["classes"]:
     editor = c.get("api_type") == "editor"
     chain = ancestors(name)
     if name in P5_164:
-        kind, reason = "editor: generated (P5-164/169/172/174/177/178)", "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor"
+        kind, reason = "editor: generated (P5-164/169/172/174/177/178/181)", "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor"
     elif not editor and name in singletons and name.endswith("Manager"):
         kind, reason = "out of scope: server registry singleton", "registers server implementations; not a game API"
     elif not editor and (name.startswith("Java") or name.startswith("JavaScript")):
