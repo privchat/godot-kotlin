@@ -4552,6 +4552,58 @@ print("post_event_access=\\(CGPreflightPostEventAccess()) screen_capture_access=
 """
 
 
+def _isolated_editor_copy(label: str) -> tuple[Path, Path]:
+    """A renamed APFS clone of the project in a fresh temporary directory (the caller removes it), export cache cleared."""
+    work = Path(tempfile.mkdtemp(prefix=f"godot-kotlin-{label}-"))
+    copy = work / "project"
+    subprocess.run(["cp", "-cR", str(PROJECT), str(copy)], check=True)
+    settings = copy / "project.godot"
+    settings.write_text(settings.read_text().replace('config/name="godot-kotlin-phase1"', f'config/name="godot-kotlin-{label}-probe"'))
+    shutil.rmtree(copy / ".godot" / "exported", ignore_errors=True)
+    return work, copy
+
+
+def _addon(copy: Path, name: str, script: str, description: str) -> None:
+    addon = copy / "addons" / name
+    addon.mkdir(parents=True)
+    (addon / "plugin.cfg").write_text(f'[plugin]\n\nname="{name}"\ndescription="{description}"\nauthor="godot-kotlin"\n'
+                                      f'version="1.0"\nscript="../../scripts/{script}"\n')
+
+
+def _run_isolated_editor(copy: Path, mode: str, log_name: str, env: dict, result_tag: str, quit_after: str = "4000") -> str:
+    env = dict(env, GODOT_KOTLIN_EDITOR_PROBE=mode)
+    env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+    editor = subprocess.run([str(ENGINE), "--headless", "--editor", "--path", str(copy), "--quit-after", quit_after],
+                            env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=900)
+    (LOGS / log_name).write_text(editor.stdout + f"\n[exit {editor.returncode}]\n")
+    unexpected = [l for l in editor.stdout.splitlines() if re.search(r"(?:SCRIPT )?ERROR:|EDITOR_PLACEHOLDER_FAIL|Leaked instance|were leaked", l)]
+    if editor.returncode != 0 or f"{result_tag} failures=0" not in editor.stdout or unexpected:
+        raise RuntimeError(f"{mode}: editor exit {editor.returncode}, unexpected {unexpected[:2]}; see {log_name}")
+    return editor.stdout
+
+
+def verify_editor_gizmo():
+    """P5-177: the Kotlin EditorNode3DGizmoPlugin through the standard addon entry, in the real (headless) editor.
+
+    An isolated APFS clone gets an addon naming KotlinGizmoHost and a one-node 3D scene; probe mode `kgizmo` opens it
+    and runs two rounds of enable → engine-requested gizmo and redraws → disable → no Kotlin callback (see probe.gd).
+    """
+    build()
+    work, copy = _isolated_editor_copy("gizmo")
+    try:
+        _addon(copy, "kotlin_gizmo_plugin", "kotlin_gizmo_host.kt", "P5-177")
+        (copy / "gizmo").mkdir()
+        (copy / "gizmo" / "gizmo_scene.tscn").write_text('[gd_scene format=3]\n\n[node name="GizmoRoot" type="Node3D"]\n')
+        log_file = work / "gizmo.log"
+        out = _run_isolated_editor(copy, "kgizmo", "editor-gizmo.log", dict(os.environ, GODOT_KOTLIN_PIPELINE_LOG=str(log_file)),
+                                   "EDITOR_GIZMO_RESULT")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    print("verify-editor-gizmo: " + re.search(r"EDITOR_GIZMO_LEDGER.*", out).group(0)[:160])
+    print("verify-editor-gizmo: the engine asked the Kotlin gizmo plugin, made its gizmo for the target only, redrew it on "
+          "each transform change and selection, and after disable ran no Kotlin callback and kept no Kotlin gizmo, twice")
+
+
 def verify_editor_pipeline():
     """P5-174/P5-175: the Kotlin EditorImportPlugin and EditorExportPlugin through the standard addon entry.
 
@@ -6465,7 +6517,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -6514,6 +6566,8 @@ def main():
         verify_editor_plugin()
     elif args.command == "verify-editor-pipeline":
         verify_editor_pipeline()
+    elif args.command == "verify-editor-gizmo":
+        verify_editor_gizmo()
     elif args.command == "verify-editor-build":
         verify_editor_build()
     elif args.command == "verify-editor-loop":
@@ -6667,6 +6721,7 @@ def main():
         verify_editor_opener()
         verify_editor_plugin()
         verify_editor_pipeline()
+        verify_editor_gizmo()
         verify_native_only()
         verify_scene_uids()
         verify_editor_build()

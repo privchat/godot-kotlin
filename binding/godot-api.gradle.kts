@@ -445,6 +445,8 @@ val editorApiClasses = listOf(
     // P5-174 — the import and export extension points (both reference counted; EditorImportPlugin's parent
     // ResourceImporter is a runtime class).
     "EditorImportPlugin", "EditorExportPlugin",
+    // P5-177 — the 3D gizmo extension point (the plugin is a Resource; the gizmo a Node3DGizmo, both reference counted).
+    "EditorNode3DGizmoPlugin", "EditorNode3DGizmo",
 )
 
 val apiClasses: List<String> by lazy { explicitApiClasses + bulkCoreClasses + editorApiClasses }

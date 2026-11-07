@@ -24,6 +24,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_opener")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "debugpanel":
 		call_deferred("_debug_panel_phase")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kgizmo":
+		call_deferred("_kotlin_gizmo_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kpipeline":
 		call_deferred("_kotlin_pipeline_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kplugin":
@@ -2544,3 +2546,90 @@ func _kotlin_pipeline_phase() -> void:
 		_check(after[key] == before[key], "pipeline: %s moved %s -> %s" % [key, before[key], after[key]])
 	print("EDITOR_PIPELINE_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)
+
+
+# P5-177 — the Kotlin EditorNode3DGizmoPlugin, registered by KotlinGizmoHost through the standard addon entry, in an
+# isolated copy (dev.py verify-editor-gizmo adds the addon and res://gizmo/gizmo_scene.tscn, opened here). Two rounds:
+# enable → add a KotlinGizmoTarget and a PlainNode to the edited scene → a transform change makes the engine request
+# gizmos (`_has_gizmo` yes / no) and redraw → another change redraws with the new length → select it → disable → a
+# further change runs no Kotlin callback and the node carries no Kotlin gizmo any more. Ledgers equal before/after.
+func _kotlin_gizmos(node: Node3D) -> Array:
+	var script = load("res://scripts/kotlin_gizmo_plugin.kt")
+	return node.get_gizmos().filter(func(g): return g is EditorNode3DGizmo and g.get_plugin() != null and g.get_plugin().get_script() == script)
+
+func _kotlin_gizmo_phase() -> void:
+	await _frames(20)
+	var ei := get_editor_interface()
+	ei.open_scene_from_path("res://gizmo/gizmo_scene.tscn")
+	await _frames(10)
+	var root := ei.get_edited_scene_root()
+	_check(root != null and root.name == "GizmoRoot", "the gizmo scene did not open: %s" % str(root))
+	if root == null:
+		get_tree().quit(1)
+		return
+	await _frames(5)
+	var before := _plugin_ledger()
+	var rounds := []
+	for round in 2:
+		var mark := _pipeline_log().length()
+		ei.set_plugin_enabled("kotlin_gizmo_plugin", true)
+		await _frames(5)
+		var target := Node3D.new()
+		target.name = "KotlinGizmoTarget%d" % round
+		root.add_child(target)
+		target.owner = root
+		var plain := Node3D.new()
+		plain.name = "PlainNode%d" % round
+		root.add_child(plain)
+		plain.owner = root
+		target.scale = Vector3(1.5, 1.5, 1.5)
+		plain.scale = Vector3(1.5, 1.5, 1.5)
+		await _frames(5)
+		var gizmos_on := _kotlin_gizmos(target).size()
+		var gizmo_node: Node = _kotlin_gizmos(target)[0].get_node_3d() if gizmos_on == 1 else null
+		var plain_gizmos := _kotlin_gizmos(plain).size()
+		target.scale = Vector3(2.5, 2.5, 2.5)
+		await _frames(5)
+		ei.get_selection().clear()
+		ei.get_selection().add_node(target)
+		ei.edit_node(target)
+		await _frames(5)
+		var while_on := _pipeline_log().substr(mark)
+		ei.set_plugin_enabled("kotlin_gizmo_plugin", false)
+		await _frames(5)
+		var mark_off := _pipeline_log().length()
+		var gizmos_off := _kotlin_gizmos(target).size()
+		target.scale = Vector3(3.5, 3.5, 3.5)
+		target.update_gizmos()
+		await _frames(5)
+		var after_off := _pipeline_log().substr(mark_off)
+		ei.get_selection().clear()
+		target.free()
+		plain.free()
+		await _frames(3)
+		var name := "KotlinGizmoTarget%d" % round
+		rounds.append({"gizmos_on": gizmos_on, "gizmo_node_is_target": gizmo_node == target, "plain_gizmos": plain_gizmos,
+			"asked_target": while_on.contains("gizmo:has:%s=true" % name), "asked_plain": while_on.contains("gizmo:has:PlainNode%d=false" % round),
+			"redraw_15": while_on.contains("gizmo:redraw:%s length=1.5 segments=2 material=true" % name),
+			"redraw_25": while_on.contains("gizmo:redraw:%s length=2.5 segments=2 material=true" % name),
+			"redraw_selected": while_on.contains("length=2.5 segments=2 material=true selected=true"),
+			"plain_redraws": while_on.count("gizmo:redraw:PlainNode"), "named": while_on.contains("gizmo:name"),
+			"gizmos_off": gizmos_off, "callbacks_after_off": after_off.strip_edges()})
+	await _frames(5)
+	var after := _plugin_ledger()
+	print("EDITOR_GIZMO_ROUNDS=", rounds)
+	print("EDITOR_GIZMO_LOG=", _pipeline_log().replace("\n", "|"))
+	print("EDITOR_GIZMO_LEDGER before=", before, " after=", after)
+	for r in rounds:
+		_check(r["gizmos_on"] == 1 and r["gizmo_node_is_target"] and r["plain_gizmos"] == 0 and r["asked_target"] and r["asked_plain"]
+				and r["redraw_15"] and r["redraw_25"] and r["redraw_selected"] and r["plain_redraws"] == 0 and r["named"]
+				and r["gizmos_off"] == 0 and r["callbacks_after_off"] == "", "a gizmo round answered %s" % str(r))
+	var log := _pipeline_log()
+	_check(log.count("gizmo-host:enter") == 2 and log.count("gizmo-host:exit") == 2, "the gizmo host did not enter and exit twice: %s" % log)
+	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:
+		_check(after[key] == before[key], "gizmo: %s moved %s -> %s" % [key, before[key], after[key]])
+	_check(after["instance_create"] - before["instance_create"] == 4 and after["instance_free"] - before["instance_free"] == 4,
+		"gizmo: expected 4 script instances made and freed, ledger %s -> %s" % [before, after])
+	print("EDITOR_GIZMO_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)
+
