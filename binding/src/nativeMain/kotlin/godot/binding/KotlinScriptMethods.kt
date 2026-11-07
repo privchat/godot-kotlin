@@ -1610,6 +1610,16 @@ internal class ScriptCallFrame(
     fun returnPackedStringRows(value: List<List<String>>) = returnContainer(
         CValue.Items(value.map { CValue.PackedTexts(it) }, elementBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()))
 
+    /** Color transitions for one line. Refuse invalid columns before constructing any Variant. */
+    fun returnSyntaxHighlighting(value: godot.scripting.SyntaxHighlighting) {
+        if (value.colors.keys.any { it < 0 }) {
+            variantWriteNil(rReturn)
+            rError?.pointed?.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+            return
+        }
+        returnContainer(CValue.LineColors(value.colors))
+    }
+
     /** P5-28 — a declared `List<StringName>` return: an `Array` of real STRING_NAME elements. */
     fun returnStringNameList(value: List<godot.scripting.StringName>) =
         returnContainer(CValue.Items(value.map { CValue.Name(it.text) }))

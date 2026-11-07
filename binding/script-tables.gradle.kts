@@ -325,6 +325,8 @@ val engineTypes = mapOf(
     // returned as a new typed array. Method channel only (not exportable). Every other nested container stays refused
     // here (`List<List<Long>>`, `Map<String, List<Long>>`) and at the runtime walk.
     "List<List<String>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "packedStringRowsArg", "returnPackedStringRows", false),
+    // An editor highlighter returns the engine's integer-column Dictionary of color records. Return only.
+    "SyntaxHighlighting" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnSyntaxHighlighting", false),
     // P5-193 — `EditorSceneFormatImporter._import_scene`'s option Dictionary, as a read-only deep copy
     // (godot.scripting.SceneImportOptions). A parameter type only: it is a copy of an engine argument, not a value a
     // script hands back, so a return or an @Export of it is refused below.
@@ -5395,6 +5397,10 @@ fun parseFunction(c: Cursor): MethodShape? {
                 )
                 return null
             }
+            if (type.removeSuffix("?") == "SyntaxHighlighting") {
+                c.fail("SyntaxHighlighting is only a return type of an editor syntax highlighter")
+                return null
+            }
             var defaultText: String? = null
             if (c.isPunct("=")) {
                 defaultText = readParameterDefault(c, type, parameterName, name) ?: return null
@@ -6173,6 +6179,16 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     overrides = "override" in modifiers,
                     final = "final" in modifiers,
                 )
+                if (method.returnType == "SyntaxHighlighting" &&
+                    (baseType != "EditorSyntaxHighlighter" || !shape.tool || signaled || rpcAnnotation != null ||
+                        method.name != "_get_line_syntax_highlighting" ||
+                        method.arguments.size != 1 || method.arguments.single().type != "Long" ||
+                        method.arguments.single().vararg || method.arguments.single().default != null)
+                ) {
+                    body.failAt(parsed.nameToken, "SyntaxHighlighting requires @Tool EditorSyntaxHighlighter." +
+                        "_get_line_syntax_highlighting(line: Long)")
+                    return null
+                }
                 annotations.firstOrNull { it.name == "Rpc" }?.let { rpcAnnotation ->
                     method.rpc = readRpc(body, rpcAnnotation, method.name) ?: return null
                 }

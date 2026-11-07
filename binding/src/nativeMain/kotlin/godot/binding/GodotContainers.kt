@@ -110,10 +110,12 @@ internal sealed class CValue {
     class Items(val items: List<CValue>, val elementBuiltin: Long = 0, val elementClass: String = "") : CValue()
 
     /**
-     * P5-187 — one `PackedStringArray`, the element of the only nested container a script method may return
+     * P5-187 — one `PackedStringArray`, the element of the nested string-array shape
      * (`List<List<String>>` ↔ typed `Array[PackedStringArray]`, [readPackedStringRows]). Built through [buildPacked].
      */
     class PackedTexts(val values: List<String>) : CValue()
+
+    class LineColors(val colors: Map<Int, godot.scripting.Color>) : CValue()
 
     /**
      * Dictionary entries: the key is a String because that is what the engine's own literals are.
@@ -227,6 +229,20 @@ internal fun CValue.build(mem: MemScope): VariantSlot? = when (this) {
         for (item in items) {
             val child = item.build(mem)
             if (child == null || !arrayAppend(slot, child)) {
+                child?.destroy()
+                slot.destroy()
+                KotlinScriptType.count("container_fail")
+                return null
+            }
+            child.destroy()
+        }
+        slot
+    }
+    is CValue.LineColors -> {
+        val slot = constructBasic(mem, GDEXTENSION_VARIANT_TYPE_DICTIONARY) ?: return null
+        for ((column, color) in colors) {
+            val child = CValue.Entries(listOf("color" to CValue.Prop(ColorValue(color)))).build(mem)
+            if (child == null || !dictAssign(slot, column.toLong(), child)) {
                 child?.destroy()
                 slot.destroy()
                 KotlinScriptType.count("container_fail")
@@ -465,11 +481,17 @@ internal fun arrayAppend(array: VariantSlot, value: VariantSlot): Boolean {
 }
 
 /** `dict[key] = value` through `variant_set_keyed`; for a Dictionary this inserts a missing key. */
-internal fun dictAssign(dict: VariantSlot, key: String, value: VariantSlot): Boolean {
+internal fun dictAssign(dict: VariantSlot, key: String, value: VariantSlot): Boolean =
+    dictAssign(dict, value) { variantWriteString(it.pointer, key) }
+
+private fun dictAssign(dict: VariantSlot, key: Long, value: VariantSlot): Boolean =
+    dictAssign(dict, value) { variantWriteInt(it.pointer, key) }
+
+private inline fun dictAssign(dict: VariantSlot, value: VariantSlot, writeKey: (VariantSlot) -> Boolean): Boolean {
     val assign = Gd.variantSetKeyed ?: return false
     memScoped {
         val keySlot = VariantSlot.uninitialized(this)
-        if (!variantWriteString(keySlot.pointer, key)) return false
+        if (!writeKey(keySlot)) return false
         val valid = alloc<UByteVar>()
         assign.invoke(dict.pointer, keySlot.pointer, value.pointer, valid.ptr)
         keySlot.destroy()

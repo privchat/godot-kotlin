@@ -24,6 +24,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_opener")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "debugpanel":
 		call_deferred("_debug_panel_phase")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "khighlight":
+		call_deferred("_kotlin_syntax_highlighting_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kscript":
 		call_deferred("_kotlin_editor_script_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcontext":
@@ -3712,4 +3714,120 @@ func _kotlin_editor_script_phase() -> void:
 	_check(after["instance_create"] - before["instance_create"] == 3 and after["instance_free"] - before["instance_free"] == 3,
 		"editor script: expected 3 script instances made and freed, ledger %s -> %s" % [before, after])
 	print("EDITOR_SCRIPT_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)
+
+
+# Open a real script tab, and ask the editor's Syntax Highlighter submenu to populate itself.
+func _syntax_open(path: String) -> Dictionary:
+	var script_editor := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path))
+	await _frames(5)
+	var editor := script_editor.get_current_editor()
+	var code: CodeEdit = editor.get_base_editor() as CodeEdit if editor != null else null
+	for popup in script_editor.find_children("*", "PopupMenu", true, false):
+		for index in popup.item_count:
+			if popup.get_item_text(index) == "Syntax Highlighter":
+				var menu := popup.get_node_or_null(NodePath(popup.get_item_submenu(index))) as PopupMenu
+				if menu != null:
+					menu.about_to_popup.emit()
+					return {"code": code, "menu": menu}
+	_check(false, "Syntax Highlighter submenu unavailable for " + path)
+	return {}
+
+func _syntax_menu_items(menu: PopupMenu) -> Array[String]:
+	var items: Array[String] = []
+	for index in menu.item_count:
+		items.append(menu.get_item_text(index))
+	return items
+
+func _kotlin_syntax_highlighting_phase() -> void:
+	await _frames(20)
+	var addon := "kotlin_syntax_highlighter_plugin"
+	var kotlin_name := "Kotlin Probe Colors"
+	var script_editor := EditorInterface.get_script_editor()
+	var twin: EditorSyntaxHighlighter = load("res://highlight/twin.gd").new()
+	var native_twin: EditorSyntaxHighlighter = load("res://highlight/native_twin.gd").new()
+	var before := _plugin_ledger()
+	script_editor.register_syntax_highlighter(twin)
+	script_editor.register_syntax_highlighter(native_twin)
+	for round in 2:
+		EditorInterface.set_plugin_enabled(addon, true)
+		await _frames(4)
+		var path := "res://highlight/on_%s.gd" % round
+		var tab: Dictionary = await _syntax_open(path)
+		if tab.is_empty():
+			break
+		var code: CodeEdit = tab.code
+		var menu: PopupMenu = tab.menu
+		var items := _syntax_menu_items(menu)
+		var twin_index := items.find("GDScript Probe Colors")
+		var native_index := items.rfind("GDScript")
+		var kotlin_index := items.find(kotlin_name)
+		_check(code != null and twin_index >= 0 and kotlin_index >= 0 and items.count("GDScript") == 2, "highlighter menu: " + str(items))
+		if code == null or twin_index < 0 or kotlin_index < 0 or items.count("GDScript") != 2:
+			break
+		menu.id_pressed.emit(menu.get_item_id(native_index))
+		_check(code.syntax_highlighter is GDScriptSyntaxHighlighter and code.syntax_highlighter.get_script() == null,
+			"the built-in GDScript highlighter factory should produce a native clone without the registered script")
+		# The new reference attached to a different editor can dispatch the inherited virtual. It is specifically
+		# ScriptEditor's use of the native factory that loses the script.
+		var scratch := CodeEdit.new()
+		scratch.text = "extends Node # orange"
+		scratch.syntax_highlighter = native_twin
+		var manual := native_twin.get_line_syntax_highlighting(0)
+		scratch.syntax_highlighter = null
+		scratch.free()
+		_check(manual == {0: {"color": Color.VIOLET}}, "manually attached native-class twin did not dispatch: " + str(manual))
+		menu.id_pressed.emit(menu.get_item_id(twin_index))
+		var expected := code.syntax_highlighter.get_line_syntax_highlighting(0)
+		_check(expected == {0: {"color": Color(1.0, 0.5, 0.0)}, 4: {"color": Color.BLUE}}, "GDScript color contract: " + str(expected))
+		menu.id_pressed.emit(menu.get_item_id(kotlin_index))
+		var selected := code.syntax_highlighter
+		_check(selected.get_script() != null and selected.get_script().resource_path.ends_with("kotlin_syntax_highlighter.kt"),
+			"the actual CodeEdit did not select the cloned Kotlin highlighter")
+		var clone_id := selected.get_instance_id()
+		var registrations := _pipeline_log().split("highlight:register:")
+		var registered_id := int(registrations[-1].get_slice("\n", 0))
+		_check(is_instance_id_valid(registered_id) and clone_id != registered_id,
+			"editor must clone the registered Kotlin instance: prototype=%s clone=%s" % [registered_id, clone_id])
+		var colors := selected.get_line_syntax_highlighting(0)
+		var empty := selected.get_line_syntax_highlighting(1)
+		_check(colors == expected and colors.keys() == [0, 4] and empty.is_empty(),
+			"Kotlin colors, column order and empty output: %s / %s" % [colors, empty])
+		code.set_line(0, "extends Node # green")
+		var updated := selected.get_line_syntax_highlighting(0)
+		_check(updated == {0: {"color": Color.LIME}}, "editing the line did not invalidate cached Kotlin colors")
+		# Ask the real native highlighter to reject an invalid column from Kotlin. No partial map can reach CodeEdit.
+		code.set_line(0, "extends Node # invalid")
+		var invalid := selected.get_line_syntax_highlighting(0)
+		_check(invalid.is_empty() and "highlight:line:0:extends Node # invalid" in _pipeline_log(),
+			"invalid Kotlin colors did not produce an empty native fallback")
+		code.set_line(0, "extends Node # orange")
+		code.tag_saved_version()
+		selected = null
+		EditorInterface.set_plugin_enabled(addon, false)
+		await _frames(4)
+		# Unregistering removes the prototype, while the already open tab still owns its clone.
+		_check(not is_instance_id_valid(registered_id) and is_instance_id_valid(clone_id), "prototype/clone lifetime after unregister")
+		_check(script_editor.close_file(path) == OK, "closing the Kotlin-highlighted tab")
+		await _frames(4)
+		_check(not is_instance_id_valid(clone_id), "closed tab retained the Kotlin clone")
+		var mark := _pipeline_log()
+		var off_path := "res://highlight/off_%s.gd" % round
+		var off: Dictionary = await _syntax_open(off_path)
+		_check(not off.is_empty() and not _syntax_menu_items(off.menu).has(kotlin_name), "unregistered Kotlin highlighter appears in a new tab")
+		_check(_pipeline_log() == mark, "Kotlin ran after unregistering and closing its tab")
+		_check(script_editor.close_file(off_path) == OK, "closing the unhighlighted tab")
+		await _frames(4)
+		print("EDITOR_SYNTAX_ROUND=", round, " colors=", colors, " empty=", empty, " updated=", updated, " invalid=", invalid,
+			" native_clone_script=false")
+	script_editor.unregister_syntax_highlighter(native_twin)
+	script_editor.unregister_syntax_highlighter(twin)
+	var after := _plugin_ledger()
+	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:
+		_check(after[key] == before[key], "syntax highlighter: %s moved %s -> %s" % [key, before[key], after[key]])
+	_check(after["instance_create"] - before["instance_create"] == 6 and after["instance_free"] - before["instance_free"] == 6,
+		"syntax highlighter: expected two hosts, two prototypes and two editor-created clones")
+	print("EDITOR_SYNTAX_LEDGER before=", before, " after=", after)
+	print("EDITOR_SYNTAX_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)

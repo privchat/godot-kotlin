@@ -1,0 +1,30 @@
+P5-206 — script editor syntax highlighting on Godot 4.8-beta2 cafc17a19 (macOS arm64).
+
+Engine contract from the pinned source:
+- scene/resources/syntax_highlighter.cpp:37–52 invokes the script virtual on a cache miss and caches the Dictionary.
+  Lines 55–68 invalidate cached rows after text edits. Lines 108–115 publish the native getter and script virtual.
+- scene/gui/text_edit.cpp:9843–9867 reads each integer column and its Dictionary's String "color" member as a Color.
+  The glyph loop at :1752–1764 stops at the first later column, so the Kotlin return emits columns in ascending order.
+- editor/script/script_editor_plugin.cpp:2612–2634 creates a separate highlighter for each new script tab. The public
+  registration at :3933–3947 stores and removes prototypes. The tab retains its clone until the file closes.
+- editor/script/syntax_highlighters.cpp:53–63 reattaches the prototype script to a default EditorSyntaxHighlighter clone.
+  modules/gdscript/editor/gdscript_highlighter.cpp:1017–1021 creates a native GDScriptSyntaxHighlighter without that step.
+
+Probe: python3 dev.py verify-editor-syntax-highlighting
+- Registers the Kotlin prototype through plugin.cfg in a separate editor project. Opens an actual GDScript tab and
+  selects the named entry using the editor's Syntax Highlighter menu signals.
+- Uses the installed CodeEdit highlighter's native get_line_syntax_highlighting, comparing two ordered color transitions
+  against an EditorSyntaxHighlighter GDScript twin. The Kotlin fixture supplies the transitions in reverse order.
+- Checks empty output, edited-line cache invalidation and a negative column refused with an empty native fallback.
+- Verifies prototype and clone identities, absence from newly opened tabs after unregister, and release after closing
+  the affected tabs. Two rounds create and free six Kotlin instances. Ownership and Callable ledgers return to baseline.
+- A GDScript subclass of GDScriptSyntaxHighlighter supplies its override when attached directly to a scratch CodeEdit.
+  Selecting its registered copy in the real editor gets a native instance with no attached script, independently
+  confirming the engine factory behavior above. Only EditorSyntaxHighlighter and the ScriptEditor registration API
+  are added to the generated Kotlin surface.
+
+Focused verification on the P5-206 change:
+- Debug Kotlin/Native build and deployment digest 32d3739f53b9d5c9. Editor probe failures=0, exit 0.
+- phase1l with the manual-loader environment and api_probe both reported failures=0, exit 0.
+- Generator cases syntax-highlighting-outside-virtual and syntax-highlighting-argument both failed with their
+  explicit diagnostics and left deployed sources and library byte-identical.

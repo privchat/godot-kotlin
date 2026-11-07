@@ -980,6 +980,18 @@ CASE_HEADER = (
 # #52, so the cases below are the *boundary* of those two shapes: a default that is not trailing, not literal, or
 # not fillable at all, and an overload set whose two windows a single call count reaches.
 CASE_REFUSALS = [
+    ("syntax-highlighting-outside-virtual", """
+import godot.scripting.SyntaxHighlighting
+class WrongSyntaxHighlightingReturn : GodotScript() {
+    fun colors(): SyntaxHighlighting = SyntaxHighlighting(emptyMap())
+}
+""", "SyntaxHighlighting requires @Tool EditorSyntaxHighlighter._get_line_syntax_highlighting(line: Long)"),
+    ("syntax-highlighting-argument", """
+import godot.scripting.SyntaxHighlighting
+class WrongSyntaxHighlightingArgument : GodotScript() {
+    fun colors(value: SyntaxHighlighting) {}
+}
+""", "SyntaxHighlighting is only a return type of an editor syntax highlighter"),
     # `MethodBind` models a default as the trailing run of the parameter list (core/object/method_bind.h:71) and a
     # script call arrives positionally, so a required parameter after a defaulted one has no caller.
     ("default-not-trailing",
@@ -4875,6 +4887,34 @@ def verify_editor_context_menu():
           "the engine ran Kotlin's Callable (mark file written), twice; no item and no Kotlin call once disabled")
 
 
+def verify_editor_syntax_highlighting():
+    """Run the Kotlin and GDScript highlighters through actual script tabs and the editor's own menu."""
+    build()
+    work, copy = _isolated_editor_copy("syntax-highlighting")
+    try:
+        _addon(copy, "kotlin_syntax_highlighter_plugin", "kotlin_syntax_highlighter_host.kt", "Syntax highlighting probe")
+        inputs = copy / "highlight"
+        inputs.mkdir()
+        for phase in ("on", "off"):
+            for round_number in range(2):
+                (inputs / f"{phase}_{round_number}.gd").write_text("extends Node # orange\n# blank colors\n")
+        (inputs / "twin.gd").write_text(
+            '@tool\nextends EditorSyntaxHighlighter\n'
+            'func _get_name() -> String:\n\treturn "GDScript Probe Colors"\n'
+            'func _get_line_syntax_highlighting(line: int) -> Dictionary:\n'
+            '\treturn {0: {"color": Color(1.0, 0.5, 0.0)}, 4: {"color": Color.BLUE}} if line == 0 else {}\n')
+        (inputs / "native_twin.gd").write_text(
+            '@tool\nextends GDScriptSyntaxHighlighter\n'
+            'func _get_line_syntax_highlighting(_line: int) -> Dictionary:\n\treturn {0: {"color": Color.VIOLET}}\n')
+        env = dict(os.environ, GODOT_KOTLIN_PIPELINE_LOG=str(work / "highlight.log"))
+        out = _run_isolated_editor(copy, "khighlight", "editor-syntax-highlighting.log", env, "EDITOR_SYNTAX_RESULT")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    print("verify-editor-syntax-highlighting: " + re.search(r"EDITOR_SYNTAX_LEDGER.*", out).group(0)[:160])
+    print("verify-editor-syntax-highlighting: actual script tab selected Kotlin colors, cache invalidated, "
+          "invalid output refused, two registrations and clones cleaned up")
+
+
 def verify_editor_script():
     """P5-202: a Kotlin EditorScript (@GlobalClass) run from the editor's Command Palette.
 
@@ -6875,7 +6915,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-converter", "verify-editor-post-import", "verify-editor-post-import-script", "verify-editor-context-menu", "verify-editor-script", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-converter", "verify-editor-post-import", "verify-editor-post-import-script", "verify-editor-context-menu", "verify-editor-syntax-highlighting", "verify-editor-script", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -6942,6 +6982,8 @@ def main():
         verify_editor_post_import_script()
     elif args.command == "verify-editor-context-menu":
         verify_editor_context_menu()
+    elif args.command == "verify-editor-syntax-highlighting":
+        verify_editor_syntax_highlighting()
     elif args.command == "verify-editor-script":
         verify_editor_script()
     elif args.command == "verify-editor-build":
@@ -7106,6 +7148,7 @@ def main():
         verify_editor_post_import()
         verify_editor_post_import_script()
         verify_editor_context_menu()
+        verify_editor_syntax_highlighting()
         verify_editor_script()
         verify_native_only()
         verify_scene_uids()
