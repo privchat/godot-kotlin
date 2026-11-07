@@ -2498,6 +2498,12 @@ func _kotlin_pipeline_phase() -> void:
 	var rounds := []
 	for round in 2:
 		var text := "round%d" % round
+		# The scan compares modification times in whole seconds (FileAccess::get_modified_time, editor_file_system.cpp
+		# :1584-1596): a rewrite in the same second as the last import is not seen as a change, and round 1's first
+		# import then never happens (seen once in five runs). Wait for the clock to pass the recorded time first.
+		var stamp := FileAccess.get_modified_time(source)
+		var next_second := func(): return int(Time.get_unix_time_from_system()) > stamp
+		await _until_ms(next_second, 3000)
 		var f := FileAccess.open(source, FileAccess.WRITE)
 		f.store_string(text)
 		f.close()

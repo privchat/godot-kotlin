@@ -1,0 +1,5 @@
+FAILED: verify-editor-pipeline: editor phase exit 1, unexpected ['EDITOR_PLACEHOLDER_FAIL: a pipeline round answered { "first": "round0-changed!", "imported_file": true, "changed": "round1-changed", "with_option": "round1-changed!", "quiet_after_disable": true, "logged": true, "still_loadable": true }']; see editor-pipeline.log
+Build and deployment verified: 57e6f3be105d8067
+Build and deployment verified: 57e6f3be105d8067
+--- editor log of that run:
+round 1 log lacks import:res://pipeline/sample.kimp=round1 (see commit message)
