@@ -1,0 +1,8 @@
+Headless CI at 20cb1799, after editor hot reload. The extension was loaded under a timestamped filename.
+FAILED: ide-debug-throw: exit 1; see /Users/brian/projects/MMORPG/.godot-kotlin-parallel.Dw5AZS/final-ci2/logs/development/ide-debug-throw.log
+       frame #0: 0x000000011816e588 libgodot_kotlin_binding.1794053808141683000.dylib`kfun:test.project.DebugStore#debug_capture(_this=test.project.DebugStore@c5f4418, hook=Callable(borrowed=1), note=borrowed, times=3){}kotlin.String at debug_store.kt:34:13
+   * frame #0: 0x000000011816e588 libgodot_kotlin_binding.1794053808141683000.dylib`kfun:test.project.DebugStore#debug_capture(_this=test.project.DebugStore@c5f4418, hook=Callable(borrowed=1), note=borrowed, times=3){}kotlin.String at debug_store.kt:34:13
+       frame #0: 0x000000011816e654 libgodot_kotlin_binding.1794053808141683000.dylib`kfun:test.project.DebugStore#debug_capture(_this=test.project.DebugStore@c5f4418, hook=Callable(borrowed=1), note=borrowed, times=3){}kotlin.String at debug_store.kt:35:13
+(lldb) breakpoint set -n ThrowException -s libgodot_kotlin_binding.dylib
+Breakpoint 1: no locations (pending).
+error: Command requires a process which is currently stopped.
