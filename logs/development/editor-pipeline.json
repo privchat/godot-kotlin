@@ -15,7 +15,7 @@
         "host:exit"
       ],
       "pck": "godot-kotlin-pipeline-probe.pck",
-      "pck_bytes": 664256,
+      "pck_bytes": 665104,
       "has_marker": true,
       "has_skipped": false,
       "has_kept": true
@@ -34,7 +34,7 @@
         "host:exit"
       ],
       "pck": "godot-kotlin-pipeline-probe.pck",
-      "pck_bytes": 664256,
+      "pck_bytes": 665104,
       "has_marker": true,
       "has_skipped": false,
       "has_kept": true
@@ -45,7 +45,7 @@
       "plugin_enabled": false,
       "callbacks": [],
       "pck": "godot-kotlin-pipeline-probe.pck",
-      "pck_bytes": 663536,
+      "pck_bytes": 664384,
       "has_marker": false,
       "has_skipped": true,
       "has_kept": true

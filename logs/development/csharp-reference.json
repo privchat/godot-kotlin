@@ -59,7 +59,7 @@
     {
       "step": "dotnet build -c Debug",
       "exit": 0,
-      "seconds": 1.8,
+      "seconds": 1.9,
       "assembly_sha256": "5f8a6e4e5bf3abae3c16e10fd0c684795cbdf7c53565e91703525d7de75768e0",
       "warnings": 0,
       "errors": 0
@@ -67,20 +67,20 @@
     {
       "step": "godot --headless --import",
       "exit": -6,
-      "seconds": 2.0,
+      "seconds": 2.1,
       "known_engine_exit_crash": true
     },
     {
       "step": "godot --headless --import (second run)",
       "exit": 0,
-      "seconds": 1.8
+      "seconds": 2.0
     }
   ],
   "probes": [
     {
       "scene": "lifecycle_probe",
       "csharp_exit": 0,
-      "csharp_seconds": 0.4,
+      "csharp_seconds": 0.5,
       "csharp_result": "LIFECYCLE_RESULT failures=0",
       "csharp_passed": true,
       "kotlin_error": null,
