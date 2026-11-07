@@ -1,7 +1,8 @@
 {
-  "dylib_sha256": "cb1d534813e0bafaf4cfaf290d547c4055ba85c9f8d31785880340ed52d303f6",
-  "release_uuid": "94ED8117-F1E9-3B9E-80D6-EC34F2FF52B0",
+  "dylib_sha256": "67bd733d1f9bf642aa2b9775396f292e750e0f169c907ef39c4c53e318e9634f",
+  "release_uuid": "81AF21D8-F0C2-3DEF-949C-854FD60FF192",
   "scripts": {
+    "kotlin_context_menu.kt": "36547a78786599399bce9a5763e98d210413fbcfa687c0f4f85a54150117a8e9",
     "array_store.kt": "8ded0a0d12ab857f388724efbba20a9e801c1a77df934e19196fe9bfe40f458e",
     "pick_area.kt": "7e6f9f70548747fdbaf88c68986491ef948997d8dfd654c04bd602aa1c9c6cf5",
     "arity_base.kt": "a3077a106b8b72698e5eef1a24c83af2f9cfe5bbcefd9aa7d9bc9ffec865c622",
@@ -15,6 +16,7 @@
     "kotlin_inspector_probe.kt": "2b857b7fedf8289606bac8799860b7ce29649424a3a7026f95ed4b69d0e81b7a",
     "math_store.kt": "eb907d4722475235291e616f9622ef0402a80362bf787f2c5d5b440bf716d13f",
     "kotlin_plugin_probe.kt": "36ef09f5139a58b72c34fb7fa224613ec60881c106fa700a95c91c6f998276da",
+    "kotlin_context_menu_host.kt": "2c631201e9235531ae395067e1eaf16e4c617c204f25c43a23c2bc52664a2a0f",
     "hud_panel.kt": "3e77e0c2bd34467aec8e6419457f380e553c59bbbe29f12ac93942ce9be3085a",
     "chain_child.kt": "e6f4e2714b04e22c697a9851a6ae3a73bfaa41ab923c41abde8e516d873f6e66",
     "kotlin_resource_converter.kt": "a5f7ac36dee2a11921c651dd948a65734fab108a85b5dac19c6e1856283a7d53",
@@ -37,6 +39,7 @@
     "kotlin_style_box.kt": "a4d5ab0bac6ecf399acdb0d2af54e15a6484b8ad27bdd8733984d292d94b2386",
     "enemy.kt": "10e4d00f1188d6b8e53ec29661a2b94c170291894f683b5ca37f4f60ec4886dc",
     "loadout.kt": "234f8f2d1dc334c72bf8b02e645058e9a3a1e4aa4e954e54f7dd8000ad00994b",
+    "kotlin_editor_script.kt": "2c57376729480033375dbf090905aa8a4b0fcf3f3f2362deb8c3eb63d87aa013",
     "physics_virtuals.kt": "dbf86ac9b3a5d2b8bdc16e52c2bcffb813157a35238dbeb78df374ca19e33e66",
     "kotlin_import_plugin.kt": "967e44f5364c001add5168be1b5553c776d236746617744c4da101dec2d7c283",
     "hero_body.kt": "adbe363923be6092445bd393d6c4bf0c9bee46eccf388a3720ee38086cdb5ba0",
