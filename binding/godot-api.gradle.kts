@@ -465,6 +465,7 @@ val editorApiClasses = listOf(
     // P5-202 — the editor-script extension point (run from the Command Palette).
     "EditorScript",
     "ScriptEditor", "EditorSyntaxHighlighter",
+    "EditorExportPreset", "EditorExportPlatform", "EditorExportPlatformExtension",
 )
 
 val apiClasses: List<String> by lazy { explicitApiClasses + bulkCoreClasses + editorApiClasses }

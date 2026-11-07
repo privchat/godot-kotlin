@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+"""Headless P5-221 acceptance. Build the macOS debug binding first with dev.py build."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PROJECT = ROOT / "test-project"
+GODOT_APP = ROOT / "tools/Godot.app"
+EDITOR_BINARY = Path("Contents/MacOS/Godot")
+EXTENSION = Path("addons/godot-kotlin/godot_kotlin.gdextension")
+BINDING = Path("addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib")
+PLUGIN = "res://addons/custom_platform/plugin.cfg"
+PLATFORM = "Kotlin Pack"
+PREFIX = "custom_platform:"
+PAYLOAD = "KOTLIN_CUSTOM_PACK:scene-loaded"
+FAILURE = re.compile(r"(?m)^(?:SCRIPT )?ERROR:.*|Leaked instance|leaked at exit|ObjectDB instances leaked")
+
+PROJECT_CONFIG = """config_version=5
+
+[application]
+config/name="Kotlin Pack Probe"
+run/main_scene="res://payload.tscn"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+
+[debug]
+file_logging/enable_file_logging=false
+"""
+
+SCENE = """[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://payload.gd" id="1"]
+
+[node name="KotlinPackPayload" type="Node"]
+script = ExtResource("1")
+"""
+
+PAYLOAD_SCRIPT = """extends Node
+
+func _ready() -> void:
+	print("KOTLIN_CUSTOM_PACK:scene-loaded kotlin_platform=%s kotlin_pack=%s extension_loaded=%s" % [
+		OS.has_feature("kotlin_platform"), OS.has_feature("kotlin_pack"), ClassDB.class_exists("KotlinScript")])
+	get_tree().quit()
+"""
+
+LIFECYCLE_DRIVER = """@tool
+extends EditorPlugin
+
+func _enter_tree() -> void:
+	call_deferred("_probe")
+
+func _probe() -> void:
+	var events_path := OS.get_environment("GODOT_KOTLIN_PIPELINE_LOG")
+	var ids: Array[int] = []
+	for cycle in range(2):
+		EditorInterface.set_plugin_enabled("custom_platform", true)
+		await get_tree().process_frame
+		var events := FileAccess.get_file_as_string(events_path).split("\\n", false)
+		var registered := events[-1].get_slice(":", 2).to_int()
+		if registered == 0 or not is_instance_id_valid(registered) or ids.has(registered):
+			get_tree().quit(1)
+			return
+		ids.append(registered)
+		var platform := instance_from_id(registered)
+		var logo: Texture2D = platform._get_logo()
+		if platform.get_os_name() != "KotlinPack" or logo == null or logo.get_size() != Vector2(2, 2):
+			get_tree().quit(4)
+			return
+		var logo_id := logo.get_instance_id()
+		logo = null
+		var echoed: Variant = platform.packed_strings_echo(PackedStringArray(["π", "", "pack"]))
+		var empty: Variant = platform.packed_strings_echo(PackedStringArray())
+		if typeof(echoed) != TYPE_PACKED_STRING_ARRAY or echoed != PackedStringArray(["π", "", "pack"]) or typeof(empty) != TYPE_PACKED_STRING_ARRAY or not empty.is_empty():
+			get_tree().quit(2)
+			return
+		platform = null
+		EditorInterface.set_plugin_enabled("custom_platform", false)
+		for frame in range(5):
+			await get_tree().process_frame
+		if is_instance_id_valid(registered) or is_instance_id_valid(logo_id):
+			get_tree().quit(3)
+			return
+	print("KOTLIN_CUSTOM_PLATFORM:cycles=2 platform_instances_released=2 logos_released=2 packed_strings=nonempty,empty")
+	get_tree().quit()
+"""
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def make_project(project, feature, *, plugin=True, lifecycle=False):
+    project.mkdir()
+    for source in (EXTENSION, BINDING, *(Path("scripts") / name for name in (
+            "kotlin_custom_export_platform.kt", "kotlin_custom_export_platform_host.kt"))):
+        dest = project / source
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(PROJECT / source, dest)
+    (project / "payload.tscn").write_text(SCENE)
+    (project / "payload.gd").write_text(PAYLOAD_SCRIPT)
+    addon = project / "addons/custom_platform"
+    addon.mkdir()
+    (addon / "plugin.cfg").write_text(
+        '[plugin]\nname="Kotlin Pack"\ndescription="Data pack exporter"\nauthor="godot-kotlin"\n'
+        'version="1.0"\nscript="../../scripts/kotlin_custom_export_platform_host.kt"\n'
+    )
+    config = PROJECT_CONFIG
+    if lifecycle:
+        driver = project / "addons/driver"
+        driver.mkdir()
+        (driver / "probe.gd").write_text(LIFECYCLE_DRIVER)
+        (driver / "plugin.cfg").write_text('[plugin]\nname="Driver"\nscript="probe.gd"\n')
+        config += '\n[editor_plugins]\nenabled=PackedStringArray("res://addons/driver/plugin.cfg")\n'
+    elif plugin:
+        config += f'\n[editor_plugins]\nenabled=PackedStringArray("{PLUGIN}")\n'
+    (project / "project.godot").write_text(config)
+    # The pinned EditorExport loader reads the options section even when the platform has no custom options.
+    (project / "export_presets.cfg").write_text(f"""[preset.0]
+name="{PLATFORM}"
+platform="{PLATFORM}"
+export_filter="scenes"
+export_files=PackedStringArray("res://payload.tscn")
+include_filter=""
+exclude_filter=""
+export_path=""
+custom_features="{feature}"
+
+[preset.0.options]
+probe/reserved=false
+""")
+
+
+def run(engine, project, args, log):
+    events_file = project / "callbacks.log"
+    events_file.unlink(missing_ok=True)
+    env = dict(os.environ, GODOT_KOTLIN_PIPELINE_LOG=str(events_file))
+    env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+    result = subprocess.run(
+        [str(engine), "--headless", *args], cwd=project, env=env, text=True,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=150,
+    )
+    log.write_text(result.stdout + f"EXIT_CODE={result.returncode}\n")
+    events = events_file.read_text().splitlines() if events_file.exists() else []
+    if events:
+        log.with_name(log.stem + "-callbacks.log").write_text("\n".join(events) + "\n")
+    return result, events
+
+
+def clean(output, case):
+    require(not FAILURE.search(output), f"{case}: unexpected engine failure: {FAILURE.findall(output)}")
+
+
+def check_ownership(output, minimum_instances):
+    counters = re.findall(r"script counters: (.*)", output)
+    require(bool(counters), "missing Kotlin script shutdown counters")
+    ledger = {name: int(value) for name, value in re.findall(r"(\w+)=(\d+)", counters[-1])}
+    require(ledger["instance_create"] == ledger["instance_free"] >= minimum_instances, f"script ownership: {ledger}")
+    require(ledger["owned_open"] == ledger["owned_released"] >= minimum_instances * 2, f"ref ownership: {ledger}")
+    empty = ("instances_alive", "owned_live", "owned_dropped_on_free", "owned_gone", "pending_release", "script_refs_held")
+    for name in empty:
+        require(ledger[name] == 0, f"script ownership {name}: {ledger}")
+    return {name: ledger[name] for name in ("instance_create", "instance_free", "owned_open", "owned_released", *empty)}
+
+
+def warm_editor(engine, logs, project, case):
+    # In the first editor launch, allow extension help data to finish its deferred initialization
+    # before a fast CLI export can exit. See dev.py import_project for the pinned engine's exit race.
+    result, _ = run(engine, project, ["--editor", "--quit-after", "120"], logs / f"p5-221-{case}-prepare.log")
+    require(result.returncode == 0, f"{case}: editor preparation exit {result.returncode}")
+    clean(result.stdout, case + " preparation")
+
+
+def verify(engine, logs, temp):
+    runtime = temp / "runtime"
+    runtime.mkdir()
+    report = {
+        "godot": subprocess.check_output([engine, "--headless", "--version"], text=True).strip(),
+        "engine_sha256": digest(engine),
+        "binding_sha256": digest(PROJECT / BINDING),
+        "scope": (
+            "Data-only PCK with a compatible Godot executable. Standalone platform templates, native libraries, "
+            "and one-click deployment are outside this fixture."
+        ),
+        "reproduce": ["python3 dev.py build", "python3 parity/custom_export_platform.py"],
+        "runtime_features": (
+            "In the pinned engine, EditorExportPlatform::get_features uses platform and preset virtuals during export. "
+            "EditorExportPlatform::export_project_files writes project.binary custom features from preset custom_features "
+            "and export plugin features. The runtime sees kotlin_pack while kotlin_platform remains export-only."
+        ),
+        "exports": {},
+    }
+    require(report["godot"].startswith("4.8.beta2.official.cafc17a19"), f"unexpected engine {report['godot']}")
+    for kind, flag in (("debug", "--export-debug"), ("release", "--export-release"), ("pack", "--export-pack")):
+        project = temp / kind
+        make_project(project, "kotlin_pack")
+        warm_editor(engine, logs, project, kind)
+        pack = temp / (kind + ".pck")
+        result, events = run(engine, project, [flag, PLATFORM, str(pack)], logs / f"p5-221-{kind}.log")
+        require(result.returncode == 0, f"{kind}: export exit {result.returncode}")
+        clean(result.stdout, kind)
+        require(pack.is_file() and pack.stat().st_size > 32, f"{kind}: missing artifact")
+        require(pack.read_bytes()[:4] == b"GDPC", f"{kind}: wrong artifact header")
+        require(events.count(PREFIX + "initialize") == events.count(PREFIX + "cleanup") == 1,
+                f"{kind}: wrong initialize/cleanup sequence: {events}")
+        require(all(PREFIX + f"features:{name}" in events for name in ("platform", "preset")),
+                f"{kind}: engine feature callbacks absent: {events}")
+        if kind != "pack":
+            debug = str(kind == "debug").lower()
+            require(PREFIX + f"validate:debug={debug}:valid=true" in events, f"{kind}: Kotlin config callback absent")
+            require(PREFIX + f"export:debug={debug}:result=0" in events, f"{kind}: Kotlin export callback absent")
+        else:
+            require(not any(":export:" in event for event in events), f"{kind}: used _export_project instead of fallback")
+        ledger = check_ownership(result.stdout, 2)
+        launched, _ = run(engine, runtime, ["--main-pack", str(pack), "--quit-after", "300"],
+                          logs / f"p5-221-{kind}-runtime.log")
+        clean(launched.stdout, kind + " runtime")
+        marker = PAYLOAD + " kotlin_platform=false kotlin_pack=true extension_loaded=false"
+        require(launched.returncode == 0 and marker in launched.stdout, f"{kind}: runtime marker absent: {launched.stdout}")
+        report["exports"][kind] = {
+            "sha256": digest(pack), "bytes": pack.stat().st_size, "exit": result.returncode,
+            "runtime_exit": launched.returncode, "runtime_marker": marker, "callbacks": events, "shutdown": ledger,
+        }
+
+    invalid = temp / "invalid"
+    make_project(invalid, "")
+    warm_editor(engine, logs, invalid, "invalid")
+    invalid_pack = temp / "invalid.pck"
+    result, events = run(engine, invalid, ["--export-debug", PLATFORM, str(invalid_pack)], logs / "p5-221-invalid.log")
+    require(result.returncode > 0 and not invalid_pack.exists(), "invalid feature accepted")
+    config_error = "Kotlin Pack requires the kotlin_pack preset feature."
+    require(config_error in result.stdout, "configuration error missing")
+    require(PREFIX + "validate:debug=true:valid=false" in events, f"Kotlin validation callback missing: {events}")
+    require(not any(":export:" in event for event in events), f"invalid export entered Kotlin export callback: {events}")
+    report["invalid"] = {
+        "exit": result.returncode, "artifact": False, "diagnostic": config_error, "callbacks": events,
+        "shutdown": check_ownership(result.stdout, 2),
+    }
+
+    wrong_suffix = temp / "wrong-suffix"
+    make_project(wrong_suffix, "kotlin_pack")
+    warm_editor(engine, logs, wrong_suffix, "wrong-suffix")
+    wrong_output = temp / "invalid.zip"
+    result, events = run(engine, wrong_suffix, ["--export-debug", PLATFORM, str(wrong_output)],
+                         logs / "p5-221-wrong-suffix.log")
+    require(result.returncode > 0 and not wrong_output.exists(), "wrong suffix accepted")
+    require(PREFIX + "reject_suffix" in events, f"Kotlin suffix rejection callback missing: {events}")
+    report["wrong_suffix"] = {
+        "exit": result.returncode, "artifact": False, "callbacks": events, "shutdown": check_ownership(result.stdout, 2),
+    }
+
+    disabled = temp / "disabled"
+    make_project(disabled, "kotlin_pack", plugin=False)
+    warm_editor(engine, logs, disabled, "disabled")
+    disabled_pack = temp / "disabled.pck"
+    result, events = run(engine, disabled, ["--export-debug", PLATFORM, str(disabled_pack)], logs / "p5-221-disabled.log")
+    require(result.returncode > 0 and not disabled_pack.exists() and not events, "unregistered platform exported")
+    disabled_error = f"Invalid export preset name: {PLATFORM}."
+    require(disabled_error in result.stdout, "unregistered platform error missing")
+    report["disabled"] = {"exit": result.returncode, "artifact": False, "diagnostic": disabled_error, "callbacks": events}
+
+    lifecycle = temp / "lifecycle"
+    make_project(lifecycle, "kotlin_pack", lifecycle=True)
+    result, events = run(engine, lifecycle, ["--editor", "--quit-after", "1200"], logs / "p5-221-lifecycle.log")
+    clean(result.stdout, "lifecycle")
+    marker = "KOTLIN_CUSTOM_PLATFORM:cycles=2 platform_instances_released=2 logos_released=2 packed_strings=nonempty,empty"
+    require(result.returncode == 0 and marker in result.stdout, f"lifecycle failed with exit {result.returncode}")
+    require([event.rsplit(":", 1)[0] if ":register:" in event else event for event in events] == [
+        PREFIX + "initialize", PREFIX + "register", PREFIX + "cleanup", PREFIX + "unregister",
+        PREFIX + "initialize", PREFIX + "register", PREFIX + "cleanup", PREFIX + "unregister",
+    ], f"wrong lifecycle callback order: {events}")
+    report["lifecycle"] = {
+        "exit": result.returncode, "marker": marker, "callbacks": events, "shutdown": check_ownership(result.stdout, 4),
+    }
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--godot-app", type=Path, default=GODOT_APP)
+    parser.add_argument("--logs", type=Path, default=ROOT / "logs/development")
+    args = parser.parse_args()
+    args.logs.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="godot-kotlin-custom-export-") as temp:
+        root = Path(temp)
+        app = root / "Godot.app"
+        shutil.copytree(args.godot_app, app, symlinks=True)
+        (root / "_sc_").touch()
+        report = verify(app / EDITOR_BINARY, args.logs, root)
+    (args.logs / "p5-221-custom-export-platform.json").write_text(json.dumps(report, indent=2) + "\n")
+    print("P5-221 custom export platform passed (headless)")
+
+
+if __name__ == "__main__":
+    main()

@@ -1009,7 +1009,7 @@ internal fun readFileSystemMenuContext(value: GDExtensionConstVariantPtr?): godo
     }
 }
 
-private fun packedStringRow(element: GDExtensionConstVariantPtr): List<String>? {
+internal fun packedStringRow(element: GDExtensionConstVariantPtr): List<String>? {
     if (variantTypeOf(element) != GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) return null
     val items = memScoped { walkIndexed(this, element) } ?: return null
     return items.map { (it as? CValue.Text)?.value ?: return null }

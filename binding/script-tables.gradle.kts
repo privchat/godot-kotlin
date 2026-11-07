@@ -320,6 +320,9 @@ val engineTypes = mapOf(
     "List<Double>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "doubleListArg", "returnDoubleList", true),
     "List<Boolean>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "booleanListArg", "returnBooleanList", true),
     "List<String>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "stringListArg", "returnStringList", true),
+    // A packed string snapshot uses the engine type required by custom export platform virtuals.
+    "PackedStringArray" to EngineType("GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY", null,
+        "packedStringArrayArg", "returnPackedStringArray", false),
     // P5-187 — the one nested spelling, for `EditorTranslationParserPlugin._customize_strings` / `_parse_file`
     // (`typedarray::PackedStringArray`): a typed `Array[PackedStringArray]` in both directions, read as a snapshot and
     // returned as a new typed array. Method channel only (not exportable). Every other nested container stays refused

@@ -1019,6 +1019,15 @@ internal class ScriptCallFrame(
         return context
     }
 
+    fun packedStringArrayArg(index: Int): godot.scripting.PackedStringArray? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val value = arguments[index.toLong()] ?: return null
+        val strings = packedStringRow(value) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return godot.scripting.PackedStringArray(strings)
+    }
+
     /** P5-187 — a declared `List<List<String>>` parameter: a typed `Array[PackedStringArray]` only ([readPackedStringRows]). */
     fun packedStringRowsArg(index: Int): List<List<String>>? {
         val arguments = args ?: return null
@@ -1614,6 +1623,9 @@ internal class ScriptCallFrame(
 
     /** A declared `List<String>` return value; GDScript receives an untyped `Array` of `String`s. */
     fun returnStringList(value: List<String>) = returnContainer(CValue.Items(value.map { CValue.Text(it) }))
+
+    fun returnPackedStringArray(value: godot.scripting.PackedStringArray) =
+        returnContainer(CValue.PackedTexts(value.values))
 
     /** P5-187 — a declared `List<List<String>>` return: a typed `Array[PackedStringArray]`, the engine's own shape. */
     fun returnPackedStringRows(value: List<List<String>>) = returnContainer(
