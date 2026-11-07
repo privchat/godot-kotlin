@@ -20,5 +20,5 @@ Execution failed for task ':generateEngineApi' (registered in script 'godot-api.
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
 > Get more help at https://help.gradle.org.
 
-BUILD FAILED in 7s
+BUILD FAILED in 5s
 2 actionable tasks: 2 executed

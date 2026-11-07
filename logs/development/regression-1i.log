@@ -29,7 +29,7 @@ PHASE1I_SAVED_TEXT<<<
 
 [ext_resource type="Script" path="res://scripts/player.kt" id="1_blx1j"]
 
-[node name="Player" type="Node2D" unique_id=41321457]
+[node name="Player" type="Node2D" unique_id=841414428]
 script = ExtResource("1_blx1j")
 speed = 12.5
 lives = 7
