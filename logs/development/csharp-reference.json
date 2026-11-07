@@ -73,7 +73,7 @@
     {
       "step": "godot --headless --import (second run)",
       "exit": 0,
-      "seconds": 1.9
+      "seconds": 1.8
     }
   ],
   "probes": [
@@ -103,7 +103,7 @@
     {
       "scene": "physics_virtuals_probe",
       "csharp_exit": 0,
-      "csharp_seconds": 0.9,
+      "csharp_seconds": 0.8,
       "csharp_result": "PHYSICS_VIRTUALS_RESULT failures=0",
       "csharp_passed": true,
       "kotlin_error": null,
@@ -125,7 +125,7 @@
     {
       "scene": "query_probe",
       "csharp_exit": 0,
-      "csharp_seconds": 1.4,
+      "csharp_seconds": 1.3,
       "csharp_result": "QUERY_RESULT failures=0",
       "csharp_passed": true,
       "kotlin_error": null,
