@@ -2787,6 +2787,11 @@ func _probe_count(key: String) -> int:
 	var tail := str(KotlinScript.new().probe_state()).get_slice(key + "=", 1)
 	return int(tail.get_slice(" ", 0).get_slice("]", 0)) if tail != "" else -1
 
+# A refused argument is a GDScript runtime error in the *calling* function, which ends it; one call per helper keeps the
+# refusal inside the helper (it answers null) — the way array_probe's `_call1` does.
+func _customize_direct(parser: Object, argument) -> Variant:
+	return parser.call("_customize_strings", argument)
+
 func _localization_parts() -> Dictionary:
 	var found := {}
 	for editor in get_tree().root.find_children("*", "LocalizationEditor", true, false):
@@ -2810,11 +2815,21 @@ func _kotlin_translation_phase() -> void:
 	var runs := []
 	var twin := TwinTranslationParser.new()
 	var twin_same := TwinSameArrayParser.new()
-	for step in ["on0", "off", "on1", "twin"]:
+	var sources: PackedStringArray = ProjectSettings.get_setting("internationalization/locale/translations_pot_files")
+	# P5-187 — "empty": the .ktr source alone and empty, so `_customize_strings` receives an empty typed array;
+	# "drop": a source asking the Kotlin parser to return an empty array, so the engine has nothing to write.
+	for step in ["on0", "off", "on1", "twin", "empty", "drop"]:
 		var on: bool = step != "off"
 		var f := FileAccess.open("res://i18n/strings.ktr", FileAccess.WRITE)
-		f.store_string("hello-kotlin|menu|hello-kotlins|greeting from %s\nbye-kotlin|||plain entry\n" % step)
+		if step == "empty":
+			f.store_string("")
+		elif step == "drop":
+			f.store_string("drop-all|||\n")
+		else:
+			f.store_string("hello-kotlin|menu|hello-kotlins|greeting from %s\nbye-kotlin|||plain entry\n" % step)
 		f.close()
+		var only_ktr: bool = step == "empty" or step == "drop"
+		ProjectSettings.set_setting("internationalization/locale/translations_pot_files", PackedStringArray(["res://i18n/strings.ktr"]) if only_ktr else sources)
 		var mark := _pipeline_log().length()
 		if on:
 			ei.set_plugin_enabled("kotlin_translation_plugin", true)
@@ -2831,7 +2846,7 @@ func _kotlin_translation_phase() -> void:
 		var shown := dialog.visible
 		dialog.current_path = out
 		dialog.get_ok_button().pressed.emit()
-		await _until(func(): return FileAccess.file_exists(out), 120)
+		await _until(func(): return FileAccess.file_exists(out), 60 if step == "drop" else 120)
 		await _frames(3)
 		if dialog.visible:
 			dialog.hide()
@@ -2853,15 +2868,47 @@ func _kotlin_translation_phase() -> void:
 				"inplace_returned_in_pot": pot.contains("msgid \"twin-inplace-kept\""), "element_write_in_pot": pot.contains("msgctxt \"menu\"\nmsgid \"mutated-element\"")},
 			"twin_entry": pot.contains("#. TRANSLATORS: added by the GDScript twin\nmsgid \"from-gdscript-customize\""),
 			"ctx_plural": pot.contains("#. TRANSLATORS: greeting from %s\n#: i18n/strings.ktr\nmsgctxt \"menu\"\nmsgid \"hello-kotlin\"\nmsgid_plural \"hello-kotlins\"" % step),
-			"plain": pot.contains("#. TRANSLATORS: plain entry\n#: i18n/strings.ktr\nmsgid \"bye-kotlin\""),
-			"customized": pot.contains("from-customize"),
+			"plain": pot.contains("#. TRANSLATORS: plain entry\n#: i18n/strings.ktr\nmsgid \"BYE-KOTLIN\""),
+			"unedited": pot.contains("msgid \"bye-kotlin\""),
+			"customized": pot.contains("#. TRANSLATORS: added by _customize_strings\nmsgid \"from-customize\""),
+			"msgids": pot.count("\nmsgid \"") - 1,
 			"gdscript": pot.contains("msgid \"from-gdscript\""), "kotlin_entries": pot.count("kotlin\"") + pot.count("from-customize")})
+	ProjectSettings.set_setting("internationalization/locale/translations_pot_files", sources)
+	# P5-187 — the argument rule, called directly on a parser of the probe's own (a Kotlin script on a fresh
+	# EditorTranslationParserPlugin): only a typed Array[PackedStringArray] is read; an untyped array of them, a typed
+	# array of another Packed type, an array of arrays and a String are each refused whole (`err_invalid_argument`),
+	# the first three at the type check (`container_fail`). The good call answers a new typed array.
+	var direct := EditorTranslationParserPlugin.new()
+	direct.set_script(load("res://scripts/kotlin_translation_parser.kt"))
+	var invalid_before := _probe_count("err_invalid_argument")
+	var fail_before := _probe_count("container_fail")
+	var bad_ints: Array[PackedInt32Array] = [PackedInt32Array([1])]
+	var refusals := [_customize_direct(direct, [PackedStringArray(["untyped"])]), _customize_direct(direct, bad_ints),
+		_customize_direct(direct, [["nested"]]), _customize_direct(direct, "text")]
+	var good_in: Array[PackedStringArray] = [PackedStringArray(["solo", "", "", ""]), PackedStringArray(["bye-kotlin", "", "", "c"])]
+	var good = direct.call("_customize_strings", good_in)
+	var direct_result := {"refusals": refusals, "invalid": _probe_count("err_invalid_argument") - invalid_before,
+		"container_fail": _probe_count("container_fail") - fail_before, "good_typed": good is Array and good.is_typed() and good.get_typed_builtin() == TYPE_PACKED_STRING_ARRAY,
+		"good": good, "input_untouched": good_in.size() == 2 and good_in[1][0] == "bye-kotlin"}
+	direct = null
+	print("EDITOR_TRANSLATION_DIRECT ", direct_result)
+	_check(refusals == [null, null, null, null] and direct_result["invalid"] == 4 and direct_result["container_fail"] == 3 and direct_result["good_typed"]
+			and str(good) == str([PackedStringArray(["solo", "", "", ""]), PackedStringArray(["BYE-KOTLIN", "", "", "c"]), PackedStringArray(["from-customize", "", "", "added by _customize_strings"])])
+			and direct_result["input_untouched"], "direct _customize_strings calls: %s" % str(direct_result))
 	await _frames(5)
 	var after := _plugin_ledger()
 	print("EDITOR_TRANSLATION_RUNS=", runs)
 	print("EDITOR_TRANSLATION_LOG=", _pipeline_log().replace("\n", "|"))
 	print("EDITOR_TRANSLATION_LEDGER before=", before, " after=", after)
 	for r in runs:
+		if r["step"] == "empty":
+			_check(r["written"] and r["kotlin"].has("tr:parse:res://i18n/strings.ktr entries=0") and r["kotlin"].has("tr:customize given=0")
+					and r["customized"] and r["msgids"] == 1 and r["customize_refused"] == 0, "translation run empty: %s" % str(r))
+			continue
+		if r["step"] == "drop":
+			_check(not r["written"] and r["kotlin"].has("tr:customize given=1") and r["kotlin"].has("tr:customize dropped all")
+					and r["customize_refused"] == 0, "translation run drop: an empty return should leave nothing to write: %s" % str(r))
+			continue
 		_check(r["dialog_shown"] and r["written"] and r["gdscript"], "translation run %s: no template written through the dialog: %s" % [r["step"], str(r)])
 		if r["step"] == "off":
 			_check(r["kotlin"].is_empty() and r["setup"] == "" and r["teardown"] == "" and r["kotlin_entries"] == 0 and r["customize_refused"] == 0,
@@ -2869,8 +2916,9 @@ func _kotlin_translation_phase() -> void:
 		else:
 			var k: Array = r["kotlin"]
 			_check(r["setup"].ends_with("tr-host:enter") and r["teardown"] == "tr-host:exit" and (r["ctx_plural"] or r["step"] == "twin") and r["plain"]
-					and k.has("tr:extensions") and k.has("tr:parse:res://i18n/strings.ktr entries=2") and not k.has("tr:customize given=3")
-					and not r["customized"] and r["customize_refused"] == 1 and r["twin_entry"] == (r["step"] == "twin")
+					and k.has("tr:extensions") and k.has("tr:parse:res://i18n/strings.ktr entries=2") and k.has("tr:customize given=3")
+					and k.find("tr:parse:res://i18n/strings.ktr entries=2") < k.find("tr:customize given=3")
+					and r["customized"] and not r["unedited"] and r["customize_refused"] == 0 and r["twin_entry"] == (r["step"] == "twin")
 					and r["twin_customized"] == (1 if r["step"] == "twin" else 0) and r["twin_same_customized"] == r["twin_customized"],
 				"translation run %s: %s" % [r["step"], str(r)])
 	# P5-186 — the engine's `_customize_strings` contract, read off the GDScript twins in the "twin" generation: the
@@ -2883,8 +2931,8 @@ func _kotlin_translation_phase() -> void:
 			and sem["inplace_returned_in_pot"] and sem["element_write_in_pot"], "customize semantics: %s" % str(sem))
 	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:
 		_check(after[key] == before[key], "translation: %s moved %s -> %s" % [key, before[key], after[key]])
-	_check(after["instance_create"] - before["instance_create"] == 6 and after["instance_free"] - before["instance_free"] == 6,
-		"translation: expected 6 script instances made and freed, ledger %s -> %s" % [before, after])
+	_check(after["instance_create"] - before["instance_create"] == 11 and after["instance_free"] - before["instance_free"] == 11,
+		"translation: expected 11 script instances made and freed, ledger %s -> %s" % [before, after])
 	print("EDITOR_TRANSLATION_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)
 

@@ -320,6 +320,11 @@ val engineTypes = mapOf(
     "List<Double>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "doubleListArg", "returnDoubleList", true),
     "List<Boolean>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "booleanListArg", "returnBooleanList", true),
     "List<String>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "stringListArg", "returnStringList", true),
+    // P5-187 — the one nested spelling, for `EditorTranslationParserPlugin._customize_strings` / `_parse_file`
+    // (`typedarray::PackedStringArray`): a typed `Array[PackedStringArray]` in both directions, read as a snapshot and
+    // returned as a new typed array. Method channel only (not exportable). Every other nested container stays refused
+    // here (`List<List<Long>>`, `Map<String, List<Long>>`) and at the runtime walk.
+    "List<List<String>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "packedStringRowsArg", "returnPackedStringRows", false),
     "Map<String, Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "longMapArg", "returnLongMap", true),
     "Map<String, Double>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "doubleMapArg", "returnDoubleMap", true),
     "Map<String, Boolean>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "booleanMapArg", "returnBooleanMap", true),
@@ -5314,7 +5319,8 @@ fun parseFunction(c: Cursor): MethodShape? {
                     "parameter `$parameterName: $type` of `$name` needs a supported type ($supportedBoundaryTypes)" +
                         if (type.contains("<")) {
                             " — a container carries either the four scalars or one declared object class, so " +
-                                "List<List<Long>> and Map<String, List<Long>> are refused; a map's " +
+                                "List<List<Long>> and Map<String, List<Long>> are refused (the one nested exception is " +
+                                "List<List<String>>, a typed Array[PackedStringArray]); a map's " +
                                 "keys are always text"
                         } else "",
                 )

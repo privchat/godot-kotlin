@@ -1,0 +1,4 @@
+List<List<Long>> build_exit=1 :: zz_nested_negative.kt:6: parameter `x: List<List<Long>>` of `kotlin_take` needs a supported type (Long, Double, Boolean, String, StringName, Node, Node2D, RefCounted, GodotObject, Calla
+List<List<Double>> build_exit=1 :: zz_nested_negative.kt:6: parameter `x: List<List<Double>>` of `kotlin_take` needs a supported type (Long, Double, Boolean, String, StringName, Node, Node2D, RefCounted, GodotObject, Cal
+Map<String, List<String>> build_exit=1 :: zz_nested_negative.kt:6: parameter `x: Map<String, List<String>>` of `kotlin_take` needs a supported type (Long, Double, Boolean, String, StringName, Node, Node2D, RefCounted, GodotObje
+@Export List<List<String>> build_exit=1 :: zz_nested_negative.kt:7: `@Export …: List<List<String>>` has no Inspector widget on this boundary yet (task #21)

@@ -1,3 +1,21 @@
+=== template_empty.pot
+# LANGUAGE translation for godot-kotlin-translation-probe for the following files:
+# res://i18n/strings.ktr
+#
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: godot-kotlin-translation-probe\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8-bit\n"
+
+#. TRANSLATORS: added by _customize_strings
+msgid "from-customize"
+msgstr ""
+
 === template_off.pot
 # LANGUAGE translation for godot-kotlin-translation-probe for the following files:
 # res://i18n/strings.ktr
@@ -42,11 +60,15 @@ msgstr[1] ""
 
 #. TRANSLATORS: plain entry
 #: i18n/strings.ktr
-msgid "bye-kotlin"
+msgid "BYE-KOTLIN"
 msgstr ""
 
 #: i18n/source.gd:4
 msgid "from-gdscript"
+msgstr ""
+
+#. TRANSLATORS: added by _customize_strings
+msgid "from-customize"
 msgstr ""
 
 === template_on1.pot
@@ -74,11 +96,15 @@ msgstr[1] ""
 
 #. TRANSLATORS: plain entry
 #: i18n/strings.ktr
-msgid "bye-kotlin"
+msgid "BYE-KOTLIN"
 msgstr ""
 
 #: i18n/source.gd:4
 msgid "from-gdscript"
+msgstr ""
+
+#. TRANSLATORS: added by _customize_strings
+msgid "from-customize"
 msgstr ""
 
 === template_twin.pot
@@ -106,11 +132,15 @@ msgstr[1] ""
 
 #. TRANSLATORS: plain entry
 #: i18n/strings.ktr
-msgid "bye-kotlin"
+msgid "BYE-KOTLIN"
 msgstr ""
 
 #: i18n/source.gd:4
 msgid "from-gdscript"
+msgstr ""
+
+#. TRANSLATORS: added by _customize_strings
+msgid "from-customize"
 msgstr ""
 
 #. TRANSLATORS: added by the GDScript twin

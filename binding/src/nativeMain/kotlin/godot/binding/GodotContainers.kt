@@ -110,6 +110,12 @@ internal sealed class CValue {
     class Items(val items: List<CValue>, val elementBuiltin: Long = 0, val elementClass: String = "") : CValue()
 
     /**
+     * P5-187 — one `PackedStringArray`, the element of the only nested container a script method may return
+     * (`List<List<String>>` ↔ typed `Array[PackedStringArray]`, [readPackedStringRows]). Built through [buildPacked].
+     */
+    class PackedTexts(val values: List<String>) : CValue()
+
+    /**
      * Dictionary entries: the key is a String because that is what the engine's own literals are.
      *
      * A non-zero [valueBuiltin] asks for a *typed* dictionary. That is not cosmetic: the scene loader only turns a
@@ -156,6 +162,7 @@ internal fun liveObjectId(slot: GDExtensionConstVariantPtr?): Long? {
  * "there is nothing to destroy" — the distinction that matters when a slot is uninitialised rather than empty.
  */
 internal fun CValue.build(mem: MemScope): VariantSlot? = when (this) {
+    is CValue.PackedTexts -> buildPacked(mem, GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY, values.map { CValue.Text(it) })
     is CValue.Text -> {
         val slot = VariantSlot.uninitialized(mem)
         if (variantWriteString(slot.pointer, value)) slot else null
@@ -881,6 +888,39 @@ internal fun walkIndexed(mem: MemScope, self: GDExtensionConstVariantPtr?): List
         }
         out.add(value)
     }
+}
+
+/**
+ * P5-187 — the one nested container a script method parameter may carry: a **typed** `Array[PackedStringArray]`, the
+ * argument of `EditorTranslationParserPlugin._customize_strings` (extension_api.json `typedarray::PackedStringArray`;
+ * editor_translation_parser.cpp:93-101 builds it typed). Read as a snapshot — the rows are copied out, as every
+ * container parameter of this boundary is (the declared `List<List<String>>` is a value, like C#'s copied `string[]`
+ * elements); what the engine keeps is the returned list (`GDVIRTUAL_CALL(_customize_strings, new_strings,
+ * new_strings)`), so a Kotlin implementation edits by returning, which is how the engine reads it anyway.
+ *
+ * Strict on purpose: an untyped Array — even one holding only PackedStringArrays — is refused, as GDScript's typed
+ * `Array[PackedStringArray]` parameter refuses it; so is any other element type. Every other nested container
+ * (an Array of Arrays, of Dictionaries, of other Packed arrays) keeps being refused at [walkIndexed], unchanged.
+ */
+internal fun readPackedStringRows(self: GDExtensionConstVariantPtr?): List<List<String>>? {
+    if (self == null || variantTypeOf(self) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
+    val typed = memScoped {
+        val slot = callNoArgs(this, self, "get_typed_builtin") ?: return@memScoped null
+        val read = containerElement(slot)
+        slot.destroy()
+        (read as? CValue.Number)?.value
+    }
+    if (typed != GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()) {
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    return walkIndexedWith(self) { element -> packedStringRow(element) }
+}
+
+private fun packedStringRow(element: GDExtensionConstVariantPtr): List<String>? {
+    if (variantTypeOf(element) != GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) return null
+    val items = memScoped { walkIndexed(this, element) } ?: return null
+    return items.map { (it as? CValue.Text)?.value ?: return null }
 }
 
 /**

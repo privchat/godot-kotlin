@@ -1,0 +1,3 @@
+FAILED: ktranslation: editor exit 1, unexpected ['EDITOR_PLACEHOLDER_FAIL: direct _customize_strings calls: { "refusals": [[["untyped"], ["from-customize", "", "", "added by _customize_strings"]], <null>, <null>, <null>], "invalid": 3, "container_fail": 2, "good_typed": true, "good": [["solo", "", "", ""], ["BYE-KOTLIN", "", "", "c"], ["from-customize", "", "", "added by _customize_strings"]], "input_untouched": true }']; see editor-translation.log
+Build and deployment verified: d2d8d5109a9a1b15
+Build and deployment verified: d2d8d5109a9a1b15

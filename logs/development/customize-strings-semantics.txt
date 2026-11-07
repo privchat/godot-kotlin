@@ -5,4 +5,4 @@ call: editor_translation_parser.cpp:93-108 — new_strings built from the parsed
       then each returned element converted back to Vector<String>; called once per generation for every custom parser
       (EditorTranslationParser::customize_strings, :180-183; template_generator.cpp:77)
 measured with the GDScript twins in a real Localization generation:
-EDITOR_TRANSLATION_SEMANTICS { "given": "typed=true builtin=34 size=4", "inplace_dropped_in_pot": false, "inplace_returned_in_pot": true, "element_write_in_pot": true }
+EDITOR_TRANSLATION_SEMANTICS { "given": "typed=true builtin=34 size=5", "inplace_dropped_in_pot": false, "inplace_returned_in_pot": true, "element_write_in_pot": true }

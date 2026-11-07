@@ -4571,14 +4571,15 @@ def _addon(copy: Path, name: str, script: str, description: str) -> None:
 
 
 def _run_isolated_editor(copy: Path, mode: str, log_name: str, env: dict, result_tag: str, quit_after: str = "4000",
-                         expected: tuple[str, ...] = ()) -> str:
+                         expected: tuple[str, ...] = (), expected_patterns: tuple[str, ...] = ()) -> str:
     env = dict(env, GODOT_KOTLIN_EDITOR_PROBE=mode)
     env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
     editor = subprocess.run([str(ENGINE), "--headless", "--editor", "--path", str(copy), "--quit-after", quit_after],
                             env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=900)
     (LOGS / log_name).write_text(editor.stdout + f"\n[exit {editor.returncode}]\n")
     unexpected = [l for l in editor.stdout.splitlines()
-                  if re.search(r"(?:SCRIPT )?ERROR:|EDITOR_PLACEHOLDER_FAIL|Leaked instance|were leaked", l) and l.strip() not in expected]
+                  if re.search(r"(?:SCRIPT )?ERROR:|EDITOR_PLACEHOLDER_FAIL|Leaked instance|were leaked", l) and l.strip() not in expected
+                  and not any(re.search(p, l) for p in expected_patterns)]
     if editor.returncode != 0 or f"{result_tag} failures=0" not in editor.stdout or unexpected:
         raise RuntimeError(f"{mode}: editor exit {editor.returncode}, unexpected {unexpected[:2]}; see {log_name}")
     return editor.stdout
@@ -4610,8 +4611,9 @@ def verify_editor_translation():
     """P5-181: the Kotlin EditorTranslationParserPlugin through the standard addon entry, in the real (headless) editor.
 
     An isolated APFS clone gets an addon naming KotlinTranslationHost, `res://i18n/strings.ktr`, a GDScript source with
-    `tr("from-gdscript")` and both as the template sources; probe mode `ktranslation` generates four templates through
-    the Localization tab (parser on, off, on, on beside a GDScript twin; see probe.gd). With the parser off the engine itself refuses the `.ktr`
+    `tr("from-gdscript")` and both as the template sources; probe mode `ktranslation` generates templates through the
+    Localization tab (parser on, off, on, on beside two GDScript twins, an empty source, a source the parser drops) and
+    calls `_customize_strings` directly with refused arguments (see probe.gd). With the parser off the engine itself refuses the `.ktr`
     source — the one engine error line accepted, once.
     """
     build()
@@ -4627,7 +4629,9 @@ def verify_editor_translation():
                             'locale/translations_pot_files=PackedStringArray("res://i18n/strings.ktr", "res://i18n/source.gd")\n')
         log_file = work / "translation.log"
         out = _run_isolated_editor(copy, "ktranslation", "editor-translation.log", dict(os.environ, GODOT_KOTLIN_PIPELINE_LOG=str(log_file)),
-                                   "EDITOR_TRANSLATION_RESULT", expected=(refused,))
+                                   "EDITOR_TRANSLATION_RESULT", expected=(refused,),
+                                   # P5-187: the four direct calls the probe makes with refused arguments, reported by the engine.
+                                   expected_patterns=(r"^SCRIPT ERROR: Invalid type in function '_customize_strings \(via call\)'",))
     finally:
         templates = {p.name: p.read_text() for p in sorted((copy / "i18n").glob("template_*.pot"))}
         (LOGS / "editor-translation-templates.txt").write_text("".join(f"=== {n}\n{t}\n" for n, t in templates.items()))
@@ -4646,7 +4650,7 @@ def verify_editor_translation():
     print("verify-editor-translation: " + re.search(r"EDITOR_TRANSLATION_LEDGER.*", out).group(0)[:160])
     print(f"verify-editor-translation: {len(templates)} templates generated through the Localization tab; the Kotlin parser's "
           "entries (context, plural, comment) are in the enabled ones, absent and uncalled while disabled; "
-          "_customize_strings stops at the nested-array argument (container_fail), the GDScript twin's lands")
+          "_customize_strings edits them through the typed Array[PackedStringArray] (empty in, empty out, four bad inputs refused)")
 
 
 def verify_editor_import_presets():

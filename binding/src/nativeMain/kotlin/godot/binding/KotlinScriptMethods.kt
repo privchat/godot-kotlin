@@ -993,6 +993,16 @@ internal class ScriptCallFrame(
     /** A declared `List<String>` parameter; STRING_NAME elements are accepted as text, as [stringArg] does. */
     fun stringListArg(index: Int): List<String>? = arrayElements(index)?.let { items -> ContainerRules.texts(items) }
 
+    /** P5-187 — a declared `List<List<String>>` parameter: a typed `Array[PackedStringArray]` only ([readPackedStringRows]). */
+    fun packedStringRowsArg(index: Int): List<List<String>>? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val value = arguments[index.toLong()] ?: return null
+        val rows = readPackedStringRows(value) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return rows
+    }
+
     /** P5-28 — a declared `List<StringName>` parameter: either text spelling per element. */
     fun stringNameListArg(index: Int): List<godot.scripting.StringName>? =
         stringListArg(index)?.map { godot.scripting.StringName(it) }
@@ -1578,6 +1588,10 @@ internal class ScriptCallFrame(
 
     /** A declared `List<String>` return value; GDScript receives an untyped `Array` of `String`s. */
     fun returnStringList(value: List<String>) = returnContainer(CValue.Items(value.map { CValue.Text(it) }))
+
+    /** P5-187 — a declared `List<List<String>>` return: a typed `Array[PackedStringArray]`, the engine's own shape. */
+    fun returnPackedStringRows(value: List<List<String>>) = returnContainer(
+        CValue.Items(value.map { CValue.PackedTexts(it) }, elementBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()))
 
     /** P5-28 — a declared `List<StringName>` return: an `Array` of real STRING_NAME elements. */
     fun returnStringNameList(value: List<godot.scripting.StringName>) =
