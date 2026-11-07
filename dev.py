@@ -5218,7 +5218,8 @@ def verify_native_only():
     evidence = {}
 
     def run(label):
-        result = subprocess.run(gradle, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        result = subprocess.run(gradle, cwd=ROOT, env=java_env(), text=True, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT)
         (LOGS / f"native-only-{label}.log").write_text(result.stdout + f"\nEXIT={result.returncode}\n")
         return result
 
