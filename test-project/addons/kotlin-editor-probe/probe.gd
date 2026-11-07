@@ -24,6 +24,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_opener")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "debugpanel":
 		call_deferred("_debug_panel_phase")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kpostimport":
+		call_deferred("_kotlin_post_import_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kconvert":
 		call_deferred("_kotlin_convert_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kscene":
@@ -3376,4 +3378,69 @@ func _kotlin_convert_phase() -> void:
 	_check(after["instance_create"] - before["instance_create"] == 4 and after["instance_free"] - before["instance_free"] == 4,
 		"convert: expected 4 script instances made and freed, ledger %s -> %s" % [before, after])
 	print("EDITOR_CONVERT_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)
+
+
+# P5-197 — the Kotlin EditorScenePostImportPlugin, registered by KotlinPostImportHost through the standard addon entry,
+# in an isolated copy (dev.py verify-editor-post-import adds the addon and res://escn/sample.escn, a text scene the
+# engine's own .escn importer reads). Two rounds: enable → reimport (the engine adds Kotlin's `kotlin/marker` option,
+# default "post", and runs pre/internal/post processing: the saved scene gains Kotlin_post) → edit the option in the
+# .import and reimport (Kotlin_edited<n>) → disable → reimport (the plain scene, no Kotlin call). Ledgers equal.
+func _kotlin_post_import_phase() -> void:
+	await _frames(20)
+	var ei := get_editor_interface()
+	var fs := ei.get_resource_filesystem()
+	var source := "res://escn/sample.escn"
+	var ready := func(): return not fs.is_scanning() and _scene_products("sample.escn") == 1
+	await _until_ms(ready, 60000)
+	var baseline := _imported_tree(source)
+	var before := _plugin_ledger()
+	var rounds := []
+	for round in 2:
+		var mark := _pipeline_log().length()
+		ei.set_plugin_enabled("kotlin_post_import_plugin", true)
+		await _frames(5)
+		fs.reimport_files(PackedStringArray([source]))
+		await _frames(10)
+		var with_default := _imported_tree(source)
+		var cfg := ConfigFile.new()
+		cfg.load(source + ".import")
+		var saved_marker = cfg.get_value("params", "kotlin/marker", "<absent>")
+		_set_import_params(source, {"kotlin/marker": "edited%d" % round})
+		fs.reimport_files(PackedStringArray([source]))
+		await _frames(10)
+		var with_edit := _imported_tree(source)
+		var during := _pipeline_log().substr(mark).strip_edges()
+		var mark_end := _pipeline_log().length()
+		ei.set_plugin_enabled("kotlin_post_import_plugin", false)
+		await _frames(5)
+		var mark_off := _pipeline_log().length()
+		var teardown := _pipeline_log().substr(mark_end, mark_off - mark_end).strip_edges()
+		fs.reimport_files(PackedStringArray([source]))
+		await _frames(10)
+		rounds.append({"with_default": with_default, "saved_marker": saved_marker, "with_edit": with_edit, "kotlin": during.split("\n"),
+			"teardown": teardown, "after_off": _pipeline_log().substr(mark_off).strip_edges(), "plain_again": _imported_tree(source)})
+		_set_import_params(source, {"kotlin/marker": "post"})
+	await _frames(5)
+	var after := _plugin_ledger()
+	print("EDITOR_POST_BASELINE ", baseline)
+	print("EDITOR_POST_ROUNDS=", rounds)
+	print("EDITOR_POST_LEDGER before=", before, " after=", after)
+	_check(baseline == "EscnRoot,Node3D,ChildA/true", "the .escn did not import as a plain scene first: %s" % baseline)
+	for i in rounds.size():
+		var r: Dictionary = rounds[i]
+		var joined := "|".join(r["kotlin"])
+		_check(r["with_default"] == "EscnRoot,Node3D,ChildA/true,Kotlin_post/true" and r["saved_marker"] == "post"
+				and r["with_edit"] == "EscnRoot,Node3D,ChildA/true,Kotlin_edited%d/true" % i
+				and joined.contains("post-host:enter") and joined.contains("post:options:sample.escn")
+				and joined.contains("post:pre:EscnRoot marker=post") and joined.contains("post:post:EscnRoot marker=post nodes=2")
+				and joined.contains("post:pre:EscnRoot marker=edited%d" % i) and joined.contains("post:post:EscnRoot marker=edited%d nodes=2" % i)
+				and joined.find("post:pre:EscnRoot marker=post") < joined.find("post:post:EscnRoot marker=post")
+				and r["teardown"] == "post-host:exit" and r["after_off"] == "" and r["plain_again"] == "EscnRoot,Node3D,ChildA/true",
+			"post-import round %d: %s" % [i, str(r)])
+	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:
+		_check(after[key] == before[key], "post-import: %s moved %s -> %s" % [key, before[key], after[key]])
+	_check(after["instance_create"] - before["instance_create"] == 4 and after["instance_free"] - before["instance_free"] == 4,
+		"post-import: expected 4 script instances made and freed, ledger %s -> %s" % [before, after])
+	print("EDITOR_POST_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)

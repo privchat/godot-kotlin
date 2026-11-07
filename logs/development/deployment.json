@@ -1,6 +1,6 @@
 {
-  "dylib_sha256": "eff2a2a21d969bc5bd0668f32460c0b3bc68848e44090f6bda34bb99a0be5ed8",
-  "debug_uuid": "F2D68820-8468-3A7A-865C-C46054A7CFA7",
+  "dylib_sha256": "f08de8f3b86f214e84fa685e488c702e21e0afcc06cc201e083371ebbc4d5aaa",
+  "debug_uuid": "EDFD00AF-0B38-3DC2-BE95-1F8945C94D45",
   "scripts": {
     "array_store.kt": "8ded0a0d12ab857f388724efbba20a9e801c1a77df934e19196fe9bfe40f458e",
     "pick_area.kt": "7e6f9f70548747fdbaf88c68986491ef948997d8dfd654c04bd602aa1c9c6cf5",
@@ -40,6 +40,7 @@
     "physics_virtuals.kt": "dbf86ac9b3a5d2b8bdc16e52c2bcffb813157a35238dbeb78df374ca19e33e66",
     "kotlin_import_plugin.kt": "967e44f5364c001add5168be1b5553c776d236746617744c4da101dec2d7c283",
     "hero_body.kt": "adbe363923be6092445bd393d6c4bf0c9bee46eccf388a3720ee38086cdb5ba0",
+    "kotlin_post_import_plugin.kt": "6de1cb2661c4ba1414ceed0e46d2cada21fd7a7ed9817dc6b9481dc7cbc148e8",
     "bind_store.kt": "df94a54d7cc20456f13d752577eb12e25136d5a50691ce78b32d5d4db04b1215",
     "kotlin_gizmo_host.kt": "2c69f8f2774c128c0c4b098684a0c832fc99d472cf293cec98e64ba7ab4fc8ee",
     "arity_child.kt": "83b5d4ac8223ee161890bf9aef19f4b026639fcd9743af165184dfe28a02c3b3",
@@ -81,6 +82,7 @@
     "kotlin_pipeline_host.kt": "ff4b524bdaf635d0634aec4fddbf89e0a4537e6858efdbc2f5fc147138613b5c",
     "kotlin_char_fx.kt": "e603acfbfae53486309e86676ed21a6e8e7d180b52b396bb8dd562769e6a8c82",
     "syntax_store.kt": "974bc96fe641ce17371345d77dfe5d5b13bcb2118b0b9f8da08a80aaae9dbf51",
-    "kotlin_debugger_host.kt": "1a040654968ef05d8a60c5deb781c8b346a18031829319155c8cc3c26fe1fd39"
+    "kotlin_debugger_host.kt": "1a040654968ef05d8a60c5deb781c8b346a18031829319155c8cc3c26fe1fd39",
+    "kotlin_post_import_host.kt": "96aa78c9e8c76d7e9fc44e88012d972d9f9c473aa6af6e3d013f0276923e37fc"
   }
 }

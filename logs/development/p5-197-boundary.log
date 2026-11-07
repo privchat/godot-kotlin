@@ -1,0 +1,7 @@
+Build and deployment verified: f08de8f3b86f214e
+regression-1l: passed
+api-probe: passed
+Build and deployment verified: f08de8f3b86f214e
+verify-editor-post-import: EDITOR_POST_LEDGER before={ "instances_alive": 0, "instance_create": 0, "instance_free": 0, "conn_handout_live": 0, "owned_live": 0, "cb_held_live": 0, "conn_li
+verify-editor-post-import: the engine's .escn import ran Kotlin's options, pre/internal/post processing; the saved scene carried Kotlin_<marker> and followed an option edit, twice; plain again and no Kotlin call once disabled
+BOUNDARY_OK verify_editor_post_import

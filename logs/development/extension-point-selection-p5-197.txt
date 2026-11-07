@@ -1,0 +1,28 @@
+Remaining editor extension points (logs/development/ungenerated-classes.json, 11 before P5-197), checked against the
+locked 4.8-beta2 source (cafc17a19) for a public registration entry, a real engine trigger, the thread it runs on and
+whether its signatures fall inside what the binding carries.
+
+CHOSEN
+- EditorScenePostImportPlugin (P5-197; needed P5-196 first: its _internal_process
+  receives an empty Ref<Resource> as an OBJECT Variant holding null, which nullable object parameters now take as null): EditorPlugin.add_scene_post_import_plugin; called by ResourceImporterScene::import
+  on the main thread during every scene import — _get_import_options (:2730), _pre_process (:3375), _internal_process
+  (:1519 per node), _post_process (:3511); arguments are Node/Resource/int/String; get_option_value reads the import
+  option map during pre/post/internal processing. Real workflow: the engine's own .escn importer, the product under
+  .godot/imported changes with the plugin's work.
+- EditorScenePostImport (P5-198): no addon at all — the scene import option import_script/path names a script whose base
+  is EditorScenePostImport (:3462-3480: loaded, instantiated, set_script, init(source), post_import(scene) :3499-3501);
+  _post_import(Node) -> Object, main thread. The standard per-file workflow of the import dock.
+
+NOT CHOSEN THIS ROUND (reason)
+- EditorContextMenuPlugin: add_context_menu_plugin(slot, plugin); _popup_menu(paths: PackedStringArray) fires only when a
+  dock/editor context menu is opened (GUI right click) — feasible by injection, left for a later round.
+- EditorExportPlatformExtension: a whole export platform (dozens of virtuals incl. Array[Dictionary] returns); out of
+  scope for a representative path.
+- EditorResourcePreviewGenerator: the headless editor never starts the preview service (editor_resource_preview.cpp:597);
+  a windowed editor generates on a worker thread — no thread-safety evidence for Kotlin there.
+- EditorResourceTooltipPlugin: FileSystem hover tooltips (GUI hover), thumbnails through the threaded preview service.
+- EditorScript: _run() from the script editor's File > Run on an open script (GUI); Kotlin scripts are edited externally.
+- EditorSyntaxHighlighter / GDScriptSyntaxHighlighter: script-editor highlighting; _get_line_syntax_highlighting returns a
+  Dictionary of Dictionaries (a nested container return the binding does not carry) and only runs in the script editor.
+- EditorVCSInterface: a VCS backend; returns Array[Dictionary] (nested containers) throughout.
+- GridMapEditorPlugin: the GridMap editor itself, not a registration point for user code.

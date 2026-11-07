@@ -10,15 +10,9 @@ verifyEngineApi: 42 hand-written method hashes match the pinned 4.8-beta2 dump
 > Task :generateScriptTables UP-TO-DATE
 
 > Task :verifyNativeOnly
-verifyNativeOnly: 1435 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM
+verifyNativeOnly: 1446 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM
 
-> Task :compileKotlinMacosArm64
-w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/callablestore-script.generated.kt:470:120 Cast is redundant.
-w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/callablestore-script.generated.kt:491:114 Cast is redundant.
-w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScripts/callablestore-script.generated.kt:503:12 Cast is redundant.
-w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinScript.kt:2174:63 Cast is redundant.
-w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotlin/godot/binding/KotlinScriptMethods.kt:998:98 Redundant call of conversion method.
-
+> Task :compileKotlinMacosArm64 UP-TO-DATE
 > Task :validateLocalSwiftPMDependencies
 > Task :computeLocalPackageDependencyInputFiles UP-TO-DATE
 > Task :fingerprintSyntheticPackage UP-TO-DATE
@@ -31,11 +25,11 @@ w: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/src/nativeMain/kotli
 > Task :fingerprintXcodebuildMacosx UP-TO-DATE
 > Task :dumpXcodebuildArgsMacosx SKIPPED
 > Task :convertSyntheticImportProjectIntoDefFileMacosx UP-TO-DATE
-> Task :linkDebugSharedMacosArm64 FROM-CACHE
+> Task :linkDebugSharedMacosArm64 UP-TO-DATE
 > Task :deployScriptSources UP-TO-DATE
-> Task :deployDebugMacos
+> Task :deployDebugMacos UP-TO-DATE
 
-BUILD SUCCESSFUL in 12s
-17 actionable tasks: 6 executed, 1 from cache, 10 up-to-date
+BUILD SUCCESSFUL in 2s
+17 actionable tasks: 4 executed, 13 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
 DEVELOPMENT_EXIT_CODE=0
