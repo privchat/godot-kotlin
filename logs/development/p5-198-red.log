@@ -1,0 +1,3 @@
+FAILED: kpostscript: editor exit 1, unexpected ['EDITOR_PLACEHOLDER_FAIL: post-import script round 0: { "with_script": "EscnRoot,Node3D,ChildA/true", "kotlin": "", "alive_after_import": 0, "after_clear": "", "plain_again": "EscnRoot,Node3D,ChildA/true" }', 'EDITOR_PLACEHOLDER_FAIL: post-import script round 1: { "with_script": "EscnRoot,Node3D,ChildA/true", "kotlin": "", "alive_after_import": 0, "after_clear": "", "plain_again": "EscnRoot,Node3D,ChildA/true" }']; see editor-post-import-script.log
+Build and deployment verified: 1b6e879bd1ad2466
+Build and deployment verified: 1b6e879bd1ad2466

@@ -457,6 +457,8 @@ val editorApiClasses = listOf(
     "EditorResourceConversionPlugin",
     // P5-197 — the scene post-import plugin extension point (pre/post/internal processing of every scene import).
     "EditorScenePostImportPlugin",
+    // P5-198 — the per-file post-import script (scene import option import_script/path).
+    "EditorScenePostImport",
 )
 
 val apiClasses: List<String> by lazy { explicitApiClasses + bulkCoreClasses + editorApiClasses }

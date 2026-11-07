@@ -4782,6 +4782,28 @@ def verify_editor_post_import():
           "scene carried Kotlin_<marker> and followed an option edit, twice; plain again and no Kotlin call once disabled")
 
 
+def verify_editor_post_import_script():
+    """P5-198: a Kotlin EditorScenePostImport named by a scene's import option `import_script/path` (no addon).
+
+    An isolated APFS clone gets `res://escn/sample.escn`; probe mode `kpostscript` names the Kotlin script in the
+    .import and reimports, clears it and reimports, twice, then names a Kotlin script of another base (see probe.gd).
+    The engine reports that refusal in its load-error dialog (EditorNode::add_io_error), which the probe reads.
+    """
+    build()
+    work, copy = _isolated_editor_copy("postscript")
+    try:
+        (copy / "escn").mkdir()
+        (copy / "escn" / "sample.escn").write_text(ESCN_SAMPLE)
+        log_file = work / "postscript.log"
+        out = _run_isolated_editor(copy, "kpostscript", "editor-post-import-script.log", dict(os.environ, GODOT_KOTLIN_PIPELINE_LOG=str(log_file)),
+                                   "EDITOR_POSTSCRIPT_RESULT")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    print("verify-editor-post-import-script: " + re.search(r"EDITOR_POSTSCRIPT_LEDGER.*", out).group(0)[:160])
+    print("verify-editor-post-import-script: the import option ran the Kotlin post-import script (Script_sample in the saved "
+          "scene, source path seen), twice; cleared, plain and silent; a Kotlin script of another base refused by the engine")
+
+
 DEBUGGER_GAME = """extends Node
 # P5-178 — the played game of verify-editor-debugger: sends a message the Kotlin plugin does not capture, one it does,
 # and the observer's marker; answers Kotlin's pong; never outlives a stuck editor.
@@ -6758,7 +6780,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-converter", "verify-editor-post-import", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-converter", "verify-editor-post-import", "verify-editor-post-import-script", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -6821,6 +6843,8 @@ def main():
         verify_editor_converter()
     elif args.command == "verify-editor-post-import":
         verify_editor_post_import()
+    elif args.command == "verify-editor-post-import-script":
+        verify_editor_post_import_script()
     elif args.command == "verify-editor-build":
         verify_editor_build()
     elif args.command == "verify-editor-loop":
@@ -6981,6 +7005,7 @@ def main():
         verify_editor_scene_importer()
         verify_editor_converter()
         verify_editor_post_import()
+        verify_editor_post_import_script()
         verify_native_only()
         verify_scene_uids()
         verify_editor_build()

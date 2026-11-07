@@ -1,0 +1,7 @@
+Build and deployment verified: 648ac0ae44e579e1
+regression-1l: passed
+api-probe: passed
+Build and deployment verified: 648ac0ae44e579e1
+verify-editor-post-import-script: EDITOR_POSTSCRIPT_LEDGER before={ "instances_alive": 0, "instance_create": 0, "instance_free": 0, "conn_handout_live": 0, "owned_live": 0, "cb_held_live": 0, "c
+verify-editor-post-import-script: the import option ran the Kotlin post-import script (Script_sample in the saved scene, source path seen), twice; cleared, plain and silent; a Kotlin script of another base refused by the engine
+BOUNDARY_OK verify_editor_post_import_script

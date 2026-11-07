@@ -3,8 +3,8 @@
   "apiVersion": "4.8-beta2",
   "handWrittenHashesChecked": 42,
   "manifest": {
-    "input": "8fa563908408586704d164459bb0b7eac3940ad028afbae0435c6d630950f31b",
-    "generated": "d466e2ec7da65527caf4ed7dfe623df8a61c8144405d18866adb341327011c51",
+    "input": "6784cb9754f7ec98b4e4419ac35974c88bec5306a6fb917acc513fc1aa46b137",
+    "generated": "08b1d436be9aebe6fe696c3078c3ee79eede51e8fd71ab29a75d87d4e1692595",
     "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
   },
   "classes": [
@@ -30652,12 +30652,24 @@
         { "kind": "method", "name": "add_import_option_advanced", "status": "generated", "signature": "method EditorScenePostImportPlugin.add_import_option_advanced(enum::Variant.Type type, String name, Variant default_value, enum::PropertyHint hint = 0, String hint_string = \"\", int usage_flags = 6): void #3674075649", "reason": null, "kotlin": "fun EditorScenePostImportPlugin.addImportOptionAdvanced(type: VariantType, name: String, defaultValue: Any?, hint: PropertyHint = PropertyHint(0L), hintString: String = \"\", usageFlags: Long = 6L)" },
         { "kind": "method", "name": "get_option_value", "status": "generated", "signature": "method EditorScenePostImportPlugin.get_option_value(StringName name): Variant #2760726917 [const]", "reason": null, "kotlin": "fun EditorScenePostImportPlugin.getOptionValue(name: StringName): Any?" }
       ]
+    },
+    {
+      "name": "EditorScenePostImport",
+      "wrapper": "EditorScenePostImport",
+      "wrapperKind": "class",
+      "inherits": "RefCounted",
+      "methods": { "total": 2, "generated": 1, "coveredByProperty": 0, "skipped": { "virtual (an override, not a call)": 1 } },
+      "properties": { "total": 0, "generated": 0, "skipped": {} },
+      "members": [
+        { "kind": "method", "name": "_post_import", "status": "skipped", "signature": "method EditorScenePostImport._post_import(Node scene): Object #134930648 [virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
+        { "kind": "method", "name": "get_source_file", "status": "generated", "signature": "method EditorScenePostImport.get_source_file(): String #201670096 [const]", "reason": null, "kotlin": "fun EditorScenePostImport.getSourceFile(): String" }
+      ]
     }
   ],
   "totals": {
-    "classes": 993,
-    "membersListed": 20715,
-    "methodsTotal": 16484, "methodsGenerated": 8612, "methodsCoveredByProperty": 6784, "methodsSkipped": 1088,
+    "classes": 994,
+    "membersListed": 20717,
+    "methodsTotal": 16486, "methodsGenerated": 8613, "methodsCoveredByProperty": 6784, "methodsSkipped": 1089,
     "propertiesTotal": 4231, "propertiesGenerated": 3451, "propertiesSkipped": 780
   }
 }

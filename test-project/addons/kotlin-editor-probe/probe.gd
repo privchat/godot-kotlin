@@ -24,6 +24,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_opener")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "debugpanel":
 		call_deferred("_debug_panel_phase")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kpostscript":
+		call_deferred("_kotlin_post_script_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kpostimport":
 		call_deferred("_kotlin_post_import_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kconvert":
@@ -3443,4 +3445,76 @@ func _kotlin_post_import_phase() -> void:
 	_check(after["instance_create"] - before["instance_create"] == 4 and after["instance_free"] - before["instance_free"] == 4,
 		"post-import: expected 4 script instances made and freed, ledger %s -> %s" % [before, after])
 	print("EDITOR_POST_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)
+
+
+# P5-198 — the Kotlin EditorScenePostImport through the per-file import option `import_script/path` (no addon), in an
+# isolated copy (dev.py verify-editor-post-import-script adds res://escn/sample.escn). Two rounds: name the Kotlin
+# script in the .import and reimport (the saved scene gains Script_sample; Kotlin sees the source path) → clear the
+# option and reimport (plain, no Kotlin call). Then a negative: the option names a Kotlin script whose base is another
+# editor class (kotlin_scene_importer.kt) — the engine refuses it as not an EditorScenePostImport, no Kotlin instance is
+# made and the scene imports plain. One script instance per accepted import; ledgers equal.
+func _kotlin_post_script_phase() -> void:
+	await _frames(20)
+	var ei := get_editor_interface()
+	var fs := ei.get_resource_filesystem()
+	var source := "res://escn/sample.escn"
+	var ready := func(): return not fs.is_scanning() and _scene_products("sample.escn") == 1
+	await _until_ms(ready, 60000)
+	var baseline := _imported_tree(source)
+	var before := _plugin_ledger()
+	var rounds := []
+	for round in 2:
+		var mark := _pipeline_log().length()
+		_set_import_params(source, {"import_script/path": "res://scripts/kotlin_post_import_script.kt"})
+		fs.reimport_files(PackedStringArray([source]))
+		await _frames(10)
+		var with_script := _imported_tree(source)
+		var during := _pipeline_log().substr(mark).strip_edges()
+		var alive_after_import: int = _plugin_ledger()["instances_alive"] - before["instances_alive"]
+		_set_import_params(source, {"import_script/path": ""})
+		var mark_off := _pipeline_log().length()
+		fs.reimport_files(PackedStringArray([source]))
+		await _frames(10)
+		rounds.append({"with_script": with_script, "kotlin": during, "alive_after_import": alive_after_import,
+			"after_clear": _pipeline_log().substr(mark_off).strip_edges(), "plain_again": _imported_tree(source)})
+	var mark_neg := _pipeline_log().length()
+	var created_before: int = _plugin_ledger()["instance_create"]
+	_set_import_params(source, {"import_script/path": "res://scripts/kotlin_scene_importer.kt"})
+	fs.reimport_files(PackedStringArray([source]))
+	await _frames(10)
+	# The engine reports the refusal through EditorNode::add_io_error, i.e. in the editor's load-error dialog, not on
+	# stdout (editor_node.cpp:5682-5692); read it there, then close the dialog.
+	var io_error := ""
+	for label in get_tree().root.find_children("*", "RichTextLabel", true, false):
+		if label.get_parsed_text().contains("not a subtype of EditorScenePostImport"):
+			io_error = label.get_parsed_text().strip_edges()
+			var dialog: Node = label
+			while dialog != null and not (dialog is Window):
+				dialog = dialog.get_parent()
+			if dialog != null:
+				dialog.hide()
+	var negative := {"tree": _imported_tree(source), "kotlin": _pipeline_log().substr(mark_neg).strip_edges(),
+		"instances_made": _plugin_ledger()["instance_create"] - created_before, "io_error": io_error}
+	_set_import_params(source, {"import_script/path": ""})
+	fs.reimport_files(PackedStringArray([source]))
+	await _frames(10)
+	var after := _plugin_ledger()
+	print("EDITOR_POSTSCRIPT_BASELINE ", baseline)
+	print("EDITOR_POSTSCRIPT_ROUNDS=", rounds, " negative=", negative)
+	print("EDITOR_POSTSCRIPT_LEDGER before=", before, " after=", after)
+	_check(baseline == "EscnRoot,Node3D,ChildA/true", "the .escn did not import as a plain scene first: %s" % baseline)
+	for i in rounds.size():
+		var r: Dictionary = rounds[i]
+		_check(r["with_script"] == "EscnRoot,Node3D,ChildA/true,Script_sample/true" and r["kotlin"] == "postscript:res://escn/sample.escn root=EscnRoot"
+				and r["alive_after_import"] == 0 and r["after_clear"] == "" and r["plain_again"] == "EscnRoot,Node3D,ChildA/true",
+			"post-import script round %d: %s" % [i, str(r)])
+	_check(negative["tree"] == "EscnRoot,Node3D,ChildA/true" and negative["kotlin"] == "" and negative["instances_made"] == 0
+			and negative["io_error"].contains("Script is not a subtype of EditorScenePostImport: res://scripts/kotlin_scene_importer.kt"),
+		"a Kotlin script of another base named as the post-import script: %s" % str(negative))
+	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:
+		_check(after[key] == before[key], "post-import script: %s moved %s -> %s" % [key, before[key], after[key]])
+	_check(after["instance_create"] - before["instance_create"] == 2 and after["instance_free"] - before["instance_free"] == 2,
+		"post-import script: expected 2 script instances made and freed, ledger %s -> %s" % [before, after])
+	print("EDITOR_POSTSCRIPT_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)

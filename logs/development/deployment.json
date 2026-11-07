@@ -1,6 +1,6 @@
 {
-  "dylib_sha256": "f08de8f3b86f214e84fa685e488c702e21e0afcc06cc201e083371ebbc4d5aaa",
-  "debug_uuid": "EDFD00AF-0B38-3DC2-BE95-1F8945C94D45",
+  "dylib_sha256": "648ac0ae44e579e1b25960fe4153c18de47f4a345bba437b10baac4db56fd46c",
+  "debug_uuid": "14EA1648-5ECA-3A44-A66F-62D610DDFDE4",
   "scripts": {
     "array_store.kt": "8ded0a0d12ab857f388724efbba20a9e801c1a77df934e19196fe9bfe40f458e",
     "pick_area.kt": "7e6f9f70548747fdbaf88c68986491ef948997d8dfd654c04bd602aa1c9c6cf5",
@@ -76,6 +76,7 @@
     "lifecycle_store.kt": "cf84f8e94a97aa975f701ab72f196fb2caf63eba3301547be2d11b101dc6b6c0",
     "switcher.kt": "deacf378851193ef66c2e4edcb06b74e3e9c02f4714d1a0b83741eab1409b5cb",
     "api_store.kt": "98ebd908a5f045222e21859b723251087977c855f0ee707c1a85ea628af4423d",
+    "kotlin_post_import_script.kt": "9a7b25699c38faa5f8c44aa07a82998889fdf7574b8f1b4c351f7a5c2a4083b1",
     "kotlin_anim_node.kt": "19124abf73940bcaf1cdb69cf41e8a9658a19b79091ccaa5244527764cbf5643",
     "kotlin_gizmo_plugin.kt": "c8bf8e39faaa6f30eb429f443c3d8a15cc59adff67e15fb500c2cea80396ea46",
     "closure_store.kt": "bb7e42f29bf004b46e034f79b13f1b70dbbb2755523e8fe355a01c3878c48965",
