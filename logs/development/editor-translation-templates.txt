@@ -99,7 +99,7 @@ msgstr ""
 #. TRANSLATORS: greeting from twin
 #: i18n/strings.ktr
 msgctxt "menu"
-msgid "hello-kotlin"
+msgid "mutated-element"
 msgid_plural "hello-kotlins"
 msgstr[0] ""
 msgstr[1] ""
@@ -115,5 +115,9 @@ msgstr ""
 
 #. TRANSLATORS: added by the GDScript twin
 msgid "from-gdscript-customize"
+msgstr ""
+
+#. TRANSLATORS: written in place and returned
+msgid "twin-inplace-kept"
 msgstr ""
 

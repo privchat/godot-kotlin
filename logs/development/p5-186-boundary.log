@@ -1,0 +1,4 @@
+Build and deployment verified: 7df79cc103291099
+Build and deployment verified: 7df79cc103291099
+verify-editor-translation: EDITOR_TRANSLATION_LEDGER before={ "instances_alive": 0, "instance_create": 0, "instance_free": 0, "conn_handout_live": 0, "owned_live": 0, "cb_held_live": 0, "
+verify-editor-translation: 4 templates generated through the Localization tab; the Kotlin parser's entries (context, plural, comment) are in the enabled ones, absent and uncalled while disabled; _customize_strings stops at the nested-array argument (container_fail), the GDScript twin's lands

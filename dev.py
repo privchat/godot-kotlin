@@ -4632,6 +4632,15 @@ def verify_editor_translation():
         templates = {p.name: p.read_text() for p in sorted((copy / "i18n").glob("template_*.pot"))}
         (LOGS / "editor-translation-templates.txt").write_text("".join(f"=== {n}\n{t}\n" for n, t in templates.items()))
         shutil.rmtree(work, ignore_errors=True)
+    semantics = re.search(r"EDITOR_TRANSLATION_SEMANTICS .*", out).group(0)
+    (LOGS / "customize-strings-semantics.txt").write_text(
+        "EditorTranslationParserPlugin._customize_strings on the locked 4.8-beta2 (cafc17a19)\n"
+        "signature (extension_api.json): _customize_strings(strings: typedarray::PackedStringArray) -> typedarray::PackedStringArray, const\n"
+        "declaration: editor/translations/editor_translation_parser.h:45 GDVIRTUAL1RC(TypedArray<PackedStringArray>, _customize_strings, TypedArray<PackedStringArray>)\n"
+        "call: editor_translation_parser.cpp:93-108 — new_strings built from the parsed list, GDVIRTUAL_CALL(_customize_strings, new_strings, new_strings),\n"
+        "      then each returned element converted back to Vector<String>; called once per generation for every custom parser\n"
+        "      (EditorTranslationParser::customize_strings, :180-183; template_generator.cpp:77)\n"
+        "measured with the GDScript twins in a real Localization generation:\n" + semantics + "\n")
     if [l.strip() for l in out.splitlines()].count(refused) != 1:
         raise RuntimeError("verify-editor-translation: expected the engine to refuse the .ktr source exactly once (the disabled run)")
     print("verify-editor-translation: " + re.search(r"EDITOR_TRANSLATION_LEDGER.*", out).group(0)[:160])

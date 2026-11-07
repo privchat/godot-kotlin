@@ -1,0 +1,8 @@
+EditorTranslationParserPlugin._customize_strings on the locked 4.8-beta2 (cafc17a19)
+signature (extension_api.json): _customize_strings(strings: typedarray::PackedStringArray) -> typedarray::PackedStringArray, const
+declaration: editor/translations/editor_translation_parser.h:45 GDVIRTUAL1RC(TypedArray<PackedStringArray>, _customize_strings, TypedArray<PackedStringArray>)
+call: editor_translation_parser.cpp:93-108 — new_strings built from the parsed list, GDVIRTUAL_CALL(_customize_strings, new_strings, new_strings),
+      then each returned element converted back to Vector<String>; called once per generation for every custom parser
+      (EditorTranslationParser::customize_strings, :180-183; template_generator.cpp:77)
+measured with the GDScript twins in a real Localization generation:
+EDITOR_TRANSLATION_SEMANTICS { "given": "typed=true builtin=34 size=4", "inplace_dropped_in_pot": false, "inplace_returned_in_pot": true, "element_write_in_pot": true }

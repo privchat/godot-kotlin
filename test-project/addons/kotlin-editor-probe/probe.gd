@@ -2761,8 +2761,27 @@ class TwinTranslationParser extends EditorTranslationParserPlugin:
 	func _customize_strings(strings: Array[PackedStringArray]) -> Array[PackedStringArray]:
 		customized += 1
 		var out := strings.duplicate()
+		# P5-186 — written into the argument in place, then a separate array returned: does the engine read the argument?
+		strings.append(PackedStringArray(["twin-inplace-dropped", "", "", "written in place, not returned"]))
 		out.append(PackedStringArray(["from-gdscript-customize", "", "", "added by the GDScript twin"]))
 		return out
+
+# P5-186 — the second twin edits the argument in place and returns that same array; it also changes one element it read
+# out (`var first: PackedStringArray = strings[0]`) without writing it back, to see whether the elements are shared.
+class TwinSameArrayParser extends EditorTranslationParserPlugin:
+	var customized := 0
+	var given_typed := ""
+	func _get_recognized_extensions() -> PackedStringArray:
+		return PackedStringArray(["twin2"])
+	func _parse_file(path: String) -> Array[PackedStringArray]:
+		return []
+	func _customize_strings(strings: Array[PackedStringArray]) -> Array[PackedStringArray]:
+		customized += 1
+		given_typed = "typed=%s builtin=%d size=%d" % [strings.is_typed(), strings.get_typed_builtin(), strings.size()]
+		var first: PackedStringArray = strings[0]
+		first.set(0, "mutated-element")
+		strings.append(PackedStringArray(["twin-inplace-kept", "", "", "written in place and returned"]))
+		return strings
 
 func _probe_count(key: String) -> int:
 	var tail := str(KotlinScript.new().probe_state()).get_slice(key + "=", 1)
@@ -2790,6 +2809,7 @@ func _kotlin_translation_phase() -> void:
 	var before := _plugin_ledger()
 	var runs := []
 	var twin := TwinTranslationParser.new()
+	var twin_same := TwinSameArrayParser.new()
 	for step in ["on0", "off", "on1", "twin"]:
 		var on: bool = step != "off"
 		var f := FileAccess.open("res://i18n/strings.ktr", FileAccess.WRITE)
@@ -2801,6 +2821,7 @@ func _kotlin_translation_phase() -> void:
 			await _frames(5)
 		if step == "twin":
 			add_translation_parser_plugin(twin)
+			add_translation_parser_plugin(twin_same)
 		var mark_gen := _pipeline_log().length()
 		var refused_before := _probe_count("container_fail")
 		var out := "res://i18n/template_%s.pot" % step
@@ -2819,6 +2840,7 @@ func _kotlin_translation_phase() -> void:
 		var mark_end := _pipeline_log().length()
 		if step == "twin":
 			remove_translation_parser_plugin(twin)
+			remove_translation_parser_plugin(twin_same)
 		if on:
 			ei.set_plugin_enabled("kotlin_translation_plugin", false)
 			await _frames(5)
@@ -2826,7 +2848,9 @@ func _kotlin_translation_phase() -> void:
 		runs.append({"step": step, "dialog_shown": shown, "written": FileAccess.file_exists(out),
 			"setup": _pipeline_log().substr(mark, mark_gen - mark).strip_edges(), "kotlin": during.split("\n") if during != "" else [],
 			"teardown": _pipeline_log().substr(mark_end).strip_edges(),
-			"customize_refused": refused, "twin_customized": twin.customized,
+			"customize_refused": refused, "twin_customized": twin.customized, "twin_same_customized": twin_same.customized,
+			"semantics": {"given": twin_same.given_typed, "inplace_dropped_in_pot": pot.contains("twin-inplace-dropped"),
+				"inplace_returned_in_pot": pot.contains("msgid \"twin-inplace-kept\""), "element_write_in_pot": pot.contains("msgctxt \"menu\"\nmsgid \"mutated-element\"")},
 			"twin_entry": pot.contains("#. TRANSLATORS: added by the GDScript twin\nmsgid \"from-gdscript-customize\""),
 			"ctx_plural": pot.contains("#. TRANSLATORS: greeting from %s\n#: i18n/strings.ktr\nmsgctxt \"menu\"\nmsgid \"hello-kotlin\"\nmsgid_plural \"hello-kotlins\"" % step),
 			"plain": pot.contains("#. TRANSLATORS: plain entry\n#: i18n/strings.ktr\nmsgid \"bye-kotlin\""),
@@ -2844,11 +2868,19 @@ func _kotlin_translation_phase() -> void:
 				"translation run off: Kotlin entries or callbacks with the parser disabled: %s" % str(r))
 		else:
 			var k: Array = r["kotlin"]
-			_check(r["setup"].ends_with("tr-host:enter") and r["teardown"] == "tr-host:exit" and r["ctx_plural"] and r["plain"]
+			_check(r["setup"].ends_with("tr-host:enter") and r["teardown"] == "tr-host:exit" and (r["ctx_plural"] or r["step"] == "twin") and r["plain"]
 					and k.has("tr:extensions") and k.has("tr:parse:res://i18n/strings.ktr entries=2") and not k.has("tr:customize given=3")
 					and not r["customized"] and r["customize_refused"] == 1 and r["twin_entry"] == (r["step"] == "twin")
-					and r["twin_customized"] == (1 if r["step"] == "twin" else 0),
+					and r["twin_customized"] == (1 if r["step"] == "twin" else 0) and r["twin_same_customized"] == r["twin_customized"],
 				"translation run %s: %s" % [r["step"], str(r)])
+	# P5-186 — the engine's `_customize_strings` contract, read off the GDScript twins in the "twin" generation: the
+	# argument is a typed Array[PackedStringArray]; only the returned array is used (an in-place write to the argument
+	# that is not returned is lost); an element read out of it is shared with the argument (Packed arrays inside a
+	# Variant are reference counted), so writing it reaches the template when that array is returned.
+	var sem: Dictionary = runs[3]["semantics"]
+	print("EDITOR_TRANSLATION_SEMANTICS ", sem)
+	_check(sem["given"].begins_with("typed=true builtin=%d" % TYPE_PACKED_STRING_ARRAY) and not sem["inplace_dropped_in_pot"]
+			and sem["inplace_returned_in_pot"] and sem["element_write_in_pot"], "customize semantics: %s" % str(sem))
 	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:
 		_check(after[key] == before[key], "translation: %s moved %s -> %s" % [key, before[key], after[key]])
 	_check(after["instance_create"] - before["instance_create"] == 6 and after["instance_free"] - before["instance_free"] == 6,
