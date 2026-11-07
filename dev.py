@@ -4678,13 +4678,13 @@ def verify_editor_import_presets():
 
 
 def verify_editor_scene_importer():
-    """P5-188: the boundary of a Kotlin EditorSceneFormatImporter, measured by real scene imports.
+    """P5-188/P5-193: a Kotlin EditorSceneFormatImporter through the standard addon entry, by real scene imports.
 
     An isolated APFS clone gets an addon naming KotlinSceneImporterHost, `res://scenes3d/sample.kscn` (Kotlin's
-    extension) and `res://scenes3d/twin.kscn2` (a GDScript twin's). Probe mode `kscene`, two rounds: the engine takes
-    Kotlin's extension and runs the scene import, but `_import_scene` is refused at its nested `options` Dictionary —
-    the engine then reports the virtual as not overridden (printed once per process; accepted here, as is the missing
-    product's md5 line) and writes no scene — while the twin's import in the same scan succeeds. Disabling ends every Kotlin callback (see probe.gd).
+    extension) and `res://scenes3d/twin.kscn2` (a GDScript twin's). Probe mode `kscene` (see probe.gd): two rounds of
+    real import, .import edit and reimport, read through the SceneImportOptions copy; in round 1 a bad shape refused
+    whole — the engine then reports the virtual as not overridden (printed once per process) and writes no scene for
+    that import (both lines accepted here) — and repaired; silent once disabled; direct calls with refused shapes.
     """
     build()
     work, copy = _isolated_editor_copy("scene")
@@ -4697,7 +4697,9 @@ def verify_editor_scene_importer():
         (copy / "scenes3d" / "twin.kscn2").write_text("Initial\n")
         log_file = work / "scene.log"
         out = _run_isolated_editor(copy, "kscene", "editor-scene-importer.log", dict(os.environ, GODOT_KOTLIN_PIPELINE_LOG=str(log_file)),
-                                   "EDITOR_SCENE_RESULT", expected=(refused, no_product))
+                                   "EDITOR_SCENE_RESULT", expected=(refused, no_product),
+                                   # the direct calls the probe makes with refused shapes, reported by GDScript
+                                   expected_patterns=(r"^SCRIPT ERROR: Invalid type in function '_import_scene \(via call\)'",))
     finally:
         shutil.rmtree(work, ignore_errors=True)
     twin = re.search(r"EDITOR_SCENE_TWIN .*", out)
@@ -4720,13 +4722,13 @@ def verify_editor_scene_importer():
             "    reference alive, and for the nested value that reference is to the engine's live map\n"
             + twin.group(0) + "\n")
     lines = [l.strip() for l in out.splitlines()]
-    # The engine prints the "not overridden" error once per process (gdvirtual's required-error print); the refusal
-    # itself is counted per round by the probe (err_invalid_argument +1 each).
+    # One refused import (round 1's bad shape): the engine's not-overridden report, printed once per process.
     if lines.count(refused) != 1:
         raise RuntimeError(f"verify-editor-scene-importer: expected the engine's not-overridden report once, saw {lines.count(refused)}")
     print("verify-editor-scene-importer: " + re.search(r"EDITOR_SCENE_LEDGER.*", out).group(0)[:160])
-    print("verify-editor-scene-importer: boundary held twice — the engine took Kotlin's .kscn and called _import_scene, "
-          "refused at the nested options Dictionary (no scene written); the GDScript twin's import succeeded; silent once disabled")
+    print("verify-editor-scene-importer: the engine imported the .kscn through Kotlin twice, Kotlin read the options copy "
+          "(scalars, Nil and the nested _subresources) and the .import edits changed the scene; a bad shape was refused "
+          "whole and repaired; silent once disabled; refused shapes refused directly")
 
 
 def verify_editor_converter():

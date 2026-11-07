@@ -3045,12 +3045,13 @@ func _kotlin_presets_phase() -> void:
 	get_tree().quit(1 if failures else 0)
 
 
-# P5-188 — the Kotlin EditorSceneFormatImporter, registered by KotlinSceneImporterHost through the standard addon entry,
-# in an isolated copy (dev.py verify-editor-scene-importer adds the addon, res://scenes3d/sample.kscn for Kotlin and
-# res://scenes3d/twin.kscn2 for a GDScript twin importer). A measured boundary, not a working path: the engine takes
-# Kotlin's extension and runs the scene import, but `_import_scene` is refused at its `options` Dictionary (nested
-# values), so the engine reports the virtual as not overridden and writes no scene; the twin, in the same scan, gets
-# the options, reports their nested values, and its scene imports. Disabling ends every Kotlin callback; ledgers equal.
+# P5-188/P5-193 — the Kotlin EditorSceneFormatImporter, registered by KotlinSceneImporterHost through the standard
+# addon entry, in an isolated copy (dev.py verify-editor-scene-importer adds the addon, res://scenes3d/sample.kscn for
+# Kotlin and res://scenes3d/twin.kscn2 for a GDScript twin importer). Since P5-193 `options` reaches Kotlin as a
+# read-only deep copy (SceneImportOptions). Two rounds: enable → a scan imports the .kscn through Kotlin → an edit of
+# the file's .import (nodes/root_name and a nested `_subresources/kotlin/rename`) and a reimport → in round 1 a bad
+# shape (an Array inside the options) refused whole, then repaired → disable → a scan with a further change runs no
+# Kotlin callback. Then direct calls with refused shapes. The twin pins the engine's own option semantics (P5-192).
 class TwinSceneImporter extends EditorSceneFormatImporter:
 	var options_shape := ""
 	# P5-192 — every call's full option shape (key:type, nested Dictionaries expanded), what the previous call's writes
@@ -3111,45 +3112,99 @@ func _write_scene_source(path: String, text: String) -> void:
 func _scene_products(file: String) -> int:
 	return Array(DirAccess.get_files_at("res://.godot/imported")).filter(func(n): return n.begins_with(file + "-") and n.ends_with(".scn")).size()
 
+func _set_import_params(path: String, params: Dictionary) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(path + ".import")
+	for key in params:
+		cfg.set_value("params", key, params[key])
+	cfg.save(path + ".import")
+
+func _scene_import_direct(importer: Object, options) -> Variant:
+	return importer.call("_import_scene", "res://scenes3d/sample.kscn", 0, options)
+
 func _kotlin_scene_phase() -> void:
 	await _frames(20)
 	var ei := get_editor_interface()
 	var fs := ei.get_resource_filesystem()
+	var source := "res://scenes3d/sample.kscn"
 	var before := _plugin_ledger()
 	var twin := TwinSceneImporter.new()
 	add_scene_format_importer_plugin(twin)
 	var rounds := []
 	for round in 2:
 		var mark := _pipeline_log().length()
-		var invalid_before := _probe_count("err_invalid_argument")
-		var fail_before := _probe_count("container_fail")
 		ei.set_plugin_enabled("kotlin_scene_plugin", true)
 		await _frames(5)
-		# Touch both sources so the scan imports them this round.
-		for path in ["res://scenes3d/sample.kscn", "res://scenes3d/twin.kscn2"]:
-			await _write_scene_source(path, "Root%d\nChildA\n" % round)
+		for path in [source, "res://scenes3d/twin.kscn2"]:
+			await _write_scene_source(path, "Root%d\nChildA\nChildB\n" % round)
+		if FileAccess.file_exists(source + ".import"):
+			_set_import_params(source, {"nodes/root_name": "", "_subresources": {}})
 		fs.scan()
-		var done := func(): return not fs.is_scanning() and FileAccess.file_exists("res://scenes3d/sample.kscn.import") and _scene_products("twin.kscn2") == 1
-		await _until_ms(done, 60000)
+		var want := "Root%d,Node3D,ChildA/true,ChildB/true" % round
+		var imported := func(): return not fs.is_scanning() and _scene_products("sample.kscn") == 1 and _scene_products("twin.kscn2") == 1 and _imported_tree(source) == want
+		await _until_ms(imported, 60000)
+		var first := _imported_tree(source)
+		# The file's .import edited: the root name option and a nested rename only this Kotlin importer knows.
+		_set_import_params(source, {"nodes/root_name": "Renamed%d" % round, "_subresources": {"kotlin": {"rename": {"ChildB": "ChildZ"}}}})
+		fs.reimport_files(PackedStringArray([source]))
 		await _frames(10)
+		var edited := _imported_tree(source)
+		var bad := {}
+		if round == 1:
+			# A shape outside the measured set — an Array inside the options — is refused whole: no scene is written for
+			# that import (the previous product stays), and a repaired .import imports again.
+			var refused_before := _probe_count("err_invalid_argument")
+			var fail_before := _probe_count("container_fail")
+			_set_import_params(source, {"_subresources": {"kotlin": {"rename": {"ChildB": "ChildBad"}, "bad": [1, 2]}}})
+			fs.reimport_files(PackedStringArray([source]))
+			await _frames(10)
+			bad = {"refused": _probe_count("err_invalid_argument") - refused_before, "container_fail": _probe_count("container_fail") - fail_before,
+				"tree": _imported_tree(source)}
+			_set_import_params(source, {"_subresources": {"kotlin": {"rename": {"ChildB": "ChildFixed"}}}})
+			fs.reimport_files(PackedStringArray([source]))
+			await _frames(10)
+			bad["repaired"] = _imported_tree(source)
 		var during := _pipeline_log().substr(mark).strip_edges()
-		var import_cfg := ConfigFile.new()
-		import_cfg.load("res://scenes3d/sample.kscn.import")
 		var mark_end := _pipeline_log().length()
 		ei.set_plugin_enabled("kotlin_scene_plugin", false)
 		await _frames(5)
 		var mark_off := _pipeline_log().length()
 		var teardown := _pipeline_log().substr(mark_end, mark_off - mark_end).strip_edges()
-		await _write_scene_source("res://scenes3d/sample.kscn", "Off%d\n" % round)
+		await _write_scene_source(source, "Off%d\n" % round)
 		fs.scan()
 		var scanned := func(): return not fs.is_scanning()
 		await _until_ms(scanned, 30000)
 		await _frames(5)
-		rounds.append({"kotlin": during.split("\n"), "importer": import_cfg.get_value("remap", "importer", "?"),
-			"kotlin_products": _scene_products("sample.kscn"), "refused_args": _probe_count("err_invalid_argument") - invalid_before,
-			"container_fail": _probe_count("container_fail") - fail_before, "twin_tree": _imported_tree("res://scenes3d/twin.kscn2"),
-			"twin_options": twin.options_shape, "teardown": teardown, "after_off": _pipeline_log().substr(mark_off).strip_edges(),
-			"refused_after_off": _probe_count("err_invalid_argument") - invalid_before})
+		rounds.append({"first": first, "edited": edited, "bad": bad, "kotlin": during.split("\n"), "teardown": teardown,
+			"after_off": _pipeline_log().substr(mark_off).strip_edges(), "still_loadable": _imported_tree(source),
+			"twin_tree": _imported_tree("res://scenes3d/twin.kscn2")})
+	# Direct calls on an importer of the probe's own: the measured shapes read; an Array, a math value, a non-text key
+	# and a non-Dictionary are each refused whole (err_invalid_argument +4; container_fail +4 — the non-text key is
+	# counted by the dictionary walk and by the copy, the String never reaches the copy). The source now holds one
+	# line ("Off1"), so the good call's scene is its root alone.
+	var direct := EditorSceneFormatImporter.new()
+	direct.set_script(load("res://scripts/kotlin_scene_importer.kt"))
+	var invalid_before := _probe_count("err_invalid_argument")
+	var fail_before := _probe_count("container_fail")
+	var refusals := [_scene_import_direct(direct, {"x": [1]}), _scene_import_direct(direct, {"x": Vector2(1, 2)}),
+		_scene_import_direct(direct, {1: 2}), _scene_import_direct(direct, "text")]
+	var good_options := {"nodes/root_name": &"Direct", "animation/fps": 24, "nodes/root_scale": 2.5, "animation/import": false,
+		"nodes/root_script": null, "_subresources": {"kotlin": {"rename": {"ChildB": "ChildDirect"}}}}
+	var good = _scene_import_direct(direct, good_options)
+	var good_tree := ""
+	if good is Node:
+		good_tree = ",".join([good.name] + good.get_children().map(func(c): return str(c.name)))
+		good.free()
+	var direct_result := {"refusals": refusals, "invalid": _probe_count("err_invalid_argument") - invalid_before,
+		"container_fail": _probe_count("container_fail") - fail_before, "good_tree": good_tree,
+		"options_untouched": good_options["_subresources"] == {"kotlin": {"rename": {"ChildB": "ChildDirect"}}}}
+	direct = null
+	var direct_log := _pipeline_log()
+	print("EDITOR_SCENE_DIRECT ", direct_result)
+	_check(refusals == [null, null, null, null] and direct_result["invalid"] == 4 and direct_result["container_fail"] == 4
+			and good_tree == "Direct" and direct_result["options_untouched"]
+			and direct_log.contains("nodes=1 root=Direct keys=6 fps=24 scale=2.5 import=false script_nil=true subresources=Dictionary renames=[ChildB]"),
+		"direct _import_scene calls: %s" % str(direct_result))
 	# P5-192 — an option edited in the twin file's .import, then a reimport: the next call carries the new value;
 	# whether the previous call's writes (top level, nested _subresources) persisted, in the options or in the file.
 	var twin_cfg := ConfigFile.new()
@@ -3180,14 +3235,22 @@ func _kotlin_scene_phase() -> void:
 	for i in rounds.size():
 		var r: Dictionary = rounds[i]
 		var k: Array = r["kotlin"]
-		_check(k.has("scene-host:enter") and k.has("scene:extensions") and not k.any(func(l): return l.begins_with("scene:import"))
-				and r["importer"] == "scene" and r["kotlin_products"] == 0 and r["refused_args"] == 1 and r["container_fail"] == 1
-				and r["twin_tree"] == "TwinRoot,Node3D,ChildA/true" and r["twin_options"].contains("_subresources:Dictionary")
-				and r["teardown"] == "scene-host:exit" and r["after_off"] == "" and r["refused_after_off"] == 1, "scene round %d: %s" % [i, str(r)])
+		var joined := "|".join(k)
+		_check(r["first"] == "Root%d,Node3D,ChildA/true,ChildB/true" % i and r["edited"] == "Renamed%d,Node3D,ChildA/true,ChildZ/true" % i
+				and k.has("scene-host:enter") and joined.contains("nodes=3 root=Root%d" % i) and joined.contains("fps=30 scale=1.0 import=true script_nil=true subresources=Dictionary renames=null")
+				and joined.contains("nodes=3 root=Renamed%d" % i) and joined.contains("renames=[ChildB]")
+				and r["teardown"] == "scene-host:exit" and r["after_off"] == "" and r["twin_tree"] == "TwinRoot,Node3D,ChildA/true",
+			"scene round %d: %s" % [i, str(r)])
+		if i == 1:
+			_check(r["bad"].get("refused") == 1 and r["bad"].get("container_fail") == 1 and r["bad"].get("tree") == "Renamed1,Node3D,ChildA/true,ChildZ/true"
+					and r["bad"].get("repaired") == "Renamed1,Node3D,ChildA/true,ChildFixed/true" and r["still_loadable"] == "Renamed1,Node3D,ChildA/true,ChildFixed/true",
+				"scene round 1 bad shape: %s" % str(r["bad"]))
+		else:
+			_check(r["still_loadable"] == "Renamed0,Node3D,ChildA/true,ChildZ/true", "scene round 0 after disable: %s" % r["still_loadable"])
 	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:
 		_check(after[key] == before[key], "scene: %s moved %s -> %s" % [key, before[key], after[key]])
-	_check(after["instance_create"] - before["instance_create"] == 4 and after["instance_free"] - before["instance_free"] == 4,
-		"scene: expected 4 script instances made and freed, ledger %s -> %s" % [before, after])
+	_check(after["instance_create"] - before["instance_create"] == 5 and after["instance_free"] - before["instance_free"] == 5,
+		"scene: expected 5 script instances made and freed, ledger %s -> %s" % [before, after])
 	print("EDITOR_SCENE_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)
 

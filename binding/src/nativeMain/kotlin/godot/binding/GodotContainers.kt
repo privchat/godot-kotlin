@@ -917,6 +917,44 @@ internal fun readPackedStringRows(self: GDExtensionConstVariantPtr?): List<List<
     return walkIndexedWith(self) { element -> packedStringRow(element) }
 }
 
+/**
+ * P5-193 — `EditorSceneFormatImporter._import_scene`'s option Dictionary as a [godot.scripting.SceneImportOptions]
+ * deep copy. The walk is the bounded nested read the generated engine-API answers already use
+ * ([ContainerNesting.allowing], at most [MAX_NESTING] levels), applied to this one declared parameter type; the copy then
+ * keeps only the value kinds P5-192 measured in real imports (int, float, bool, String/StringName, Nil, a string-keyed
+ * Dictionary). An Array, an object, a math value, a non-text key or a walk failure refuses the whole argument
+ * (`container_fail`). No other parameter type reads nested containers: this reader is reached only through the
+ * `SceneImportOptions` spelling.
+ */
+internal fun readSceneImportOptions(self: GDExtensionConstVariantPtr?): godot.scripting.SceneImportOptions? {
+    if (self == null || variantTypeOf(self) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+    val pairs = ContainerNesting.allowing { readDictionary(self) }
+    val entries = pairs?.map { (key, value) -> ((key as? CValue.Text)?.value ?: return refusedOptions()) to value }
+        ?: return refusedOptions()
+    return sceneOptionsFrom(entries) ?: refusedOptions()
+}
+
+private fun refusedOptions(): godot.scripting.SceneImportOptions? {
+    KotlinScriptType.count("container_fail")
+    return null
+}
+
+private fun sceneOptionsFrom(entries: List<Pair<String, CValue>>): godot.scripting.SceneImportOptions? {
+    val out = LinkedHashMap<String, Any?>()
+    for ((key, value) in entries) {
+        out[key] = when (value) {
+            is CValue.Number -> value.value
+            is CValue.Decimal -> value.value
+            is CValue.Flag -> value.value
+            is CValue.Text -> value.value
+            is CValue.Nil -> null
+            is CValue.Entries -> sceneOptionsFrom(value.entries) ?: return null
+            else -> return null
+        }
+    }
+    return godot.scripting.SceneImportOptions(out)
+}
+
 private fun packedStringRow(element: GDExtensionConstVariantPtr): List<String>? {
     if (variantTypeOf(element) != GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) return null
     val items = memScoped { walkIndexed(this, element) } ?: return null

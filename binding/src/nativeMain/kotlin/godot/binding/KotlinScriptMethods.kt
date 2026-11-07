@@ -993,6 +993,16 @@ internal class ScriptCallFrame(
     /** A declared `List<String>` parameter; STRING_NAME elements are accepted as text, as [stringArg] does. */
     fun stringListArg(index: Int): List<String>? = arrayElements(index)?.let { items -> ContainerRules.texts(items) }
 
+    /** P5-193 — a declared `SceneImportOptions` parameter: a read-only deep copy of the option Dictionary ([readSceneImportOptions]). */
+    fun sceneImportOptionsArg(index: Int): godot.scripting.SceneImportOptions? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val value = arguments[index.toLong()] ?: return null
+        val options = readSceneImportOptions(value) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return options
+    }
+
     /** P5-187 — a declared `List<List<String>>` parameter: a typed `Array[PackedStringArray]` only ([readPackedStringRows]). */
     fun packedStringRowsArg(index: Int): List<List<String>>? {
         val arguments = args ?: return null

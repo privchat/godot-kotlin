@@ -325,6 +325,10 @@ val engineTypes = mapOf(
     // returned as a new typed array. Method channel only (not exportable). Every other nested container stays refused
     // here (`List<List<Long>>`, `Map<String, List<Long>>`) and at the runtime walk.
     "List<List<String>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "packedStringRowsArg", "returnPackedStringRows", false),
+    // P5-193 — `EditorSceneFormatImporter._import_scene`'s option Dictionary, as a read-only deep copy
+    // (godot.scripting.SceneImportOptions). A parameter type only: it is a copy of an engine argument, not a value a
+    // script hands back, so a return or an @Export of it is refused below.
+    "SceneImportOptions" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "sceneImportOptionsArg", "returnSceneImportOptions", false),
     "Map<String, Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "longMapArg", "returnLongMap", true),
     "Map<String, Double>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "doubleMapArg", "returnDoubleMap", true),
     "Map<String, Boolean>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "booleanMapArg", "returnBooleanMap", true),
@@ -5357,6 +5361,12 @@ fun parseFunction(c: Cursor): MethodShape? {
             c.fail("`$name` returns `$declaredReturn` — only an object or value return may be nullable " +
                 "(objects keep their type and answer NIL; values are published as Variant); a nullable object " +
                 "container or Callable has no absent value this table can publish")
+            rejected = true
+            null
+        }
+        declaredReturn.removeSuffix("?") == "SceneImportOptions" -> {
+            c.fail("`$name` returns `$declaredReturn` — SceneImportOptions is a read-only copy of the scene importer's " +
+                "options argument, a parameter type only")
             rejected = true
             null
         }
