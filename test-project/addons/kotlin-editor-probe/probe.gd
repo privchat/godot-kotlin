@@ -24,6 +24,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_opener")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "debugpanel":
 		call_deferred("_debug_panel_phase")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kpresets":
+		call_deferred("_kotlin_presets_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ktranslation":
 		call_deferred("_kotlin_translation_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kdebugger":
@@ -2852,4 +2854,108 @@ func _kotlin_translation_phase() -> void:
 	_check(after["instance_create"] - before["instance_create"] == 6 and after["instance_free"] - before["instance_free"] == 6,
 		"translation: expected 6 script instances made and freed, ledger %s -> %s" % [before, after])
 	print("EDITOR_TRANSLATION_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)
+
+
+# P5-183 — the Kotlin import plugin's presets through the editor's Import dock, in an isolated copy (dev.py
+# verify-editor-import-presets adds the pipeline addon and res://pipeline/a.kimp "alpha", b.kimp "beta"). The
+# FileSystem dock's public `navigate_to_path` selects one file and points the Import dock at it (`select_file` does not
+# update that dock: filesystem_dock.cpp:895-915); its Preset menu item and its Reimport button are
+# activated as a click would (the popup's `index_pressed`, the button's `pressed`), which makes the engine ask Kotlin for
+# that preset's options, write them to the file's `.import` and reimport it.
+func _import_params(path: String) -> String:
+	var cfg := ConfigFile.new()
+	cfg.load(path + ".import")
+	return "suffix=%s upper=%s" % [cfg.get_value("params", "suffix", "?"), cfg.get_value("params", "upper", "?")]
+
+func _apply_preset(dock: Node, path: String, index: int) -> Dictionary:
+	get_editor_interface().get_file_system_dock().navigate_to_path(path)
+	await _frames(10)
+	var label := ""
+	for l in dock.find_children("*", "Label", true, false):
+		if l.text == path.get_file():
+			label = l.text
+	var preset: MenuButton = null
+	var reimport: Button = null
+	for b in dock.find_children("*", "Button", true, false):
+		if b is MenuButton and b.text == "Preset":
+			preset = b
+		elif b.text == "Reimport":
+			reimport = b
+	if preset == null or reimport == null:
+		return {"found": false}
+	var popup := preset.get_popup()
+	var items := []
+	for i in popup.item_count:
+		items.append(popup.get_item_text(i))
+	# Only an item the menu shows can be pressed: activating a missing index reaches `_preset_selected` with no importer.
+	if index >= popup.item_count or items[index] != ["Plain", "Shout"][index]:
+		return {"found": false, "dock_on": label, "items": items}
+	var mark := _pipeline_log().length()
+	popup.index_pressed.emit(index)
+	await _frames(2)
+	var enabled := not reimport.disabled
+	reimport.pressed.emit()
+	await _frames(15)
+	return {"found": true, "dock_on": label, "items": items, "reimport_enabled": enabled, "asked": _pipeline_log().substr(mark).strip_edges()}
+
+func _kotlin_presets_phase() -> void:
+	await _frames(20)
+	var ei := get_editor_interface()
+	var fs := ei.get_resource_filesystem()
+	var a := "res://pipeline/a.kimp"
+	var b := "res://pipeline/b.kimp"
+	var before := _plugin_ledger()
+	ei.set_plugin_enabled("kotlin_pipeline_plugin", true)
+	var imported := func(): return not fs.is_scanning() and ResourceLoader.exists(a) and ResourceLoader.exists(b) and _imported_name(a) == "alpha" and _imported_name(b) == "beta"
+	await _until_ms(imported, 60000)
+	var first := {"a": _imported_name(a), "b": _imported_name(b), "a_params": _import_params(a), "b_params": _import_params(b)}
+	var docks := get_tree().root.find_children("*", "ImportDock", true, false)
+	_check(docks.size() == 1, "the Import dock was not found (%d)" % docks.size())
+	if docks.size() != 1:
+		get_tree().quit(1)
+		return
+	var shout_a := await _apply_preset(docks[0], a, 1)
+	var after_a := {"a": _imported_name(a), "b": _imported_name(b), "a_params": _import_params(a), "b_params": _import_params(b)}
+	fs.reimport_files(PackedStringArray([a, b]))
+	await _frames(10)
+	var together := {"a": _imported_name(a), "b": _imported_name(b)}
+	var shout_b := await _apply_preset(docks[0], b, 1)
+	var plain_a := await _apply_preset(docks[0], a, 0)
+	var last := {"a": _imported_name(a), "b": _imported_name(b), "a_params": _import_params(a), "b_params": _import_params(b)}
+	ei.set_plugin_enabled("kotlin_pipeline_plugin", false)
+	await _frames(10)
+	# Engine fact: the Import dock keeps a reference to the importer of the file it shows (import_dock.cpp,
+	# `params->importer`), and `ImportDock::clear()` (a non-imported selection) does not drop it — only editing another
+	# imported file does. So the Kotlin importer outlives the plugin's removal until the dock shows res://icon.svg.
+	var alive_while_shown: int = _plugin_ledger()["instances_alive"] - before["instances_alive"]
+	ei.get_file_system_dock().navigate_to_path("res://project.godot")
+	await _frames(10)
+	var alive_after_clear: int = _plugin_ledger()["instances_alive"] - before["instances_alive"]
+	ei.get_file_system_dock().navigate_to_path("res://icon.svg")
+	await _frames(10)
+	var after := _plugin_ledger()
+	print("EDITOR_PRESETS_DOCK alive_while_shown=", alive_while_shown, " after_clear=", alive_after_clear,
+		" after_other_import=", after["instances_alive"] - before["instances_alive"])
+	_check(alive_after_clear == 1, "expected the cleared Import dock still to hold the Kotlin importer, got %d" % alive_after_clear)
+	_check(alive_while_shown == 1, "expected the Import dock to hold exactly the Kotlin importer after disable, got %d" % alive_while_shown)
+	print("EDITOR_PRESETS first=", first, " shout_a=", shout_a, " after_a=", after_a, " together=", together, " shout_b=", shout_b,
+		" plain_a=", plain_a, " last=", last)
+	print("EDITOR_PRESETS_LEDGER before=", before, " after=", after)
+	_check(first == {"a": "alpha", "b": "beta", "a_params": "suffix= upper=false", "b_params": "suffix= upper=false"}, "first import: %s" % str(first))
+	_check(shout_a["found"] and shout_a["dock_on"] == "a.kimp" and shout_a["items"].slice(0, 2) == ["Plain", "Shout"] and shout_a["reimport_enabled"]
+			and shout_a["asked"].contains("import:options:a.kimp preset=1") and shout_a["asked"].contains("import:res://pipeline/a.kimp=ALPHA!:0")
+			and not shout_a["asked"].contains("b.kimp"), "preset Shout on a.kimp: %s" % str(shout_a))
+	_check(after_a == {"a": "ALPHA!", "b": "beta", "a_params": "suffix=! upper=true", "b_params": "suffix= upper=false"}, "after Shout on a: %s" % str(after_a))
+	_check(together == {"a": "ALPHA!", "b": "beta"}, "reimporting both kept each file's options: %s" % str(together))
+	_check(shout_b["found"] and shout_b["dock_on"] == "b.kimp" and shout_b["asked"].contains("import:res://pipeline/b.kimp=BETA!:0")
+			and not shout_b["asked"].contains("a.kimp"), "preset Shout on b.kimp: %s" % str(shout_b))
+	_check(plain_a["found"] and plain_a["asked"].contains("import:res://pipeline/a.kimp=alpha:0") and not plain_a["asked"].contains("b.kimp"),
+		"preset Plain on a.kimp: %s" % str(plain_a))
+	_check(last == {"a": "alpha", "b": "BETA!", "a_params": "suffix= upper=false", "b_params": "suffix=! upper=true"}, "last: %s" % str(last))
+	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:
+		_check(after[key] == before[key], "presets: %s moved %s -> %s" % [key, before[key], after[key]])
+	_check(after["instance_create"] - before["instance_create"] == 3 and after["instance_free"] - before["instance_free"] == 3,
+		"presets: expected 3 script instances made and freed, ledger %s -> %s" % [before, after])
+	print("EDITOR_PRESETS_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)

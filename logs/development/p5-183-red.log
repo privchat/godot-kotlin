@@ -1,0 +1,3 @@
+FAILED: kpresets: editor exit 1, unexpected ['EDITOR_PLACEHOLDER_FAIL: preset Shout on a.kimp: { "found": true, "dock_on": "a.kimp", "items": ["Plain", "Shout", "", "Set as Default for \\\'Kotlin text\\\'"], "reimport_enabled": true, "asked": "import:options:a.kimp preset=1\\nimport:res://pipeline/a.kimp=alpha:0" }', 'EDITOR_PLACEHOLDER_FAIL: after Shout on a: { "a": "alpha", "b": "beta", "a_params": "suffix= upper=false", "b_params": "suffix= upper=false" }']; see editor-import-presets.log
+Build and deployment verified: 871f410c0a3e6122
+Build and deployment verified: 871f410c0a3e6122

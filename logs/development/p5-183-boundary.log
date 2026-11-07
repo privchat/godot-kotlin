@@ -1,0 +1,9 @@
+Build and deployment verified: 57e6f3be105d8067
+regression-1l: passed
+api-probe: passed
+Build and deployment verified: 57e6f3be105d8067
+verify-editor-pipeline: Kotlin import plugin imported, reimported (source and option) and stopped on disable, twice; Kotlin export plugin added its file and skipped one in real Debug and Release exports, silent when disabled
+Build and deployment verified: 57e6f3be105d8067
+verify-editor-import-presets: EDITOR_PRESETS_LEDGER before={ "instances_alive": 0, "instance_create": 0, "instance_free": 0, "conn_handout_live": 0, "owned_live": 0, "cb_held_live": 0, "conn
+verify-editor-import-presets: the Import dock listed the Kotlin presets, asked Kotlin for the chosen preset's options and reimported only the selected file with them; each .import kept its own options through a joint reimport
+BOUNDARY_OK verify_editor_pipeline verify_editor_import_presets

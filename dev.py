@@ -4640,6 +4640,30 @@ def verify_editor_translation():
           "_customize_strings stops at the nested-array argument (container_fail), the GDScript twin's lands")
 
 
+def verify_editor_import_presets():
+    """P5-183: the Kotlin import plugin's two presets applied through the editor's Import dock, file by file.
+
+    An isolated APFS clone gets the pipeline addon (KotlinPipelineHost) and two `.kimp` sources; probe mode `kpresets`
+    applies preset Shout to one file, reimports both together, then Shout to the other and Plain back to the first,
+    reading each imported resource and each file's own `.import` after every step (see probe.gd).
+    """
+    build()
+    work, copy = _isolated_editor_copy("presets")
+    try:
+        _addon(copy, "kotlin_pipeline_plugin", "kotlin_pipeline_host.kt", "P5-183")
+        (copy / "pipeline").mkdir()
+        (copy / "pipeline" / "a.kimp").write_text("alpha")
+        (copy / "pipeline" / "b.kimp").write_text("beta")
+        log_file = work / "presets.log"
+        out = _run_isolated_editor(copy, "kpresets", "editor-import-presets.log", dict(os.environ, GODOT_KOTLIN_PIPELINE_LOG=str(log_file)),
+                                   "EDITOR_PRESETS_RESULT")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    print("verify-editor-import-presets: " + re.search(r"EDITOR_PRESETS_LEDGER.*", out).group(0)[:160])
+    print("verify-editor-import-presets: the Import dock listed the Kotlin presets, asked Kotlin for the chosen preset's options "
+          "and reimported only the selected file with them; each .import kept its own options through a joint reimport")
+
+
 DEBUGGER_GAME = """extends Node
 # P5-178 — the played game of verify-editor-debugger: sends a message the Kotlin plugin does not capture, one it does,
 # and the observer's marker; answers Kotlin's pong; never outlives a stuck editor.
@@ -6616,7 +6640,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -6671,6 +6695,8 @@ def main():
         verify_editor_debugger()
     elif args.command == "verify-editor-translation":
         verify_editor_translation()
+    elif args.command == "verify-editor-import-presets":
+        verify_editor_import_presets()
     elif args.command == "verify-editor-build":
         verify_editor_build()
     elif args.command == "verify-editor-loop":
@@ -6827,6 +6853,7 @@ def main():
         verify_editor_gizmo()
         verify_editor_debugger()
         verify_editor_translation()
+        verify_editor_import_presets()
         verify_native_only()
         verify_scene_uids()
         verify_editor_build()

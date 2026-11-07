@@ -2,6 +2,9 @@
 // every `.kimp`, `_import` reads the source and saves a Resource whose name is the file's text to
 // `<save_path>.res` under `.godot/imported/`, which is what `load("res://….kimp")` then answers. Single-threaded
 // (`_can_import_threaded` false), so the import runs on the editor's main thread.
+// P5-183 — two presets: 0 "Plain" (suffix "", upper false) and 1 "Shout" (suffix "!", upper true). The editor asks
+// `_get_import_options(path, preset)` for a preset's defaults when the Import dock applies it; the chosen values are
+// written to that file's own `.import` and reach `_import` as its options, so each file keeps its own.
 package test.project
 
 import godot.api.EditorImportPlugin
@@ -21,10 +24,14 @@ class KotlinImportPlugin : EditorImportPlugin() {
     }
     fun _get_save_extension(): String = "res"
     fun _get_resource_type(): String = "Resource"
-    fun _get_preset_count(): Long = 1L
-    fun _get_preset_name(presetIndex: Long): String = "Default"
-    fun _get_import_options(path: String, presetIndex: Long): Any? =
-        listOf(mapOf("name" to "suffix", "default_value" to ""))
+    fun _get_preset_count(): Long = 2L
+    fun _get_preset_name(presetIndex: Long): String = if (presetIndex == 1L) "Shout" else "Plain"
+    fun _get_import_options(path: String, presetIndex: Long): Any? {
+        if (presetIndex != 0L) PipelineLog.note("import:options:${path.substringAfterLast('/')} preset=$presetIndex")
+        val shout = presetIndex == 1L
+        return listOf(mapOf("name" to "suffix", "default_value" to if (shout) "!" else ""),
+                      mapOf("name" to "upper", "default_value" to shout))
+    }
     fun _get_option_visibility(path: String, optionName: String, options: Any?): Boolean = true
     fun _get_priority(): Double = 1.0
     fun _get_import_order(): Long = 0L
@@ -33,7 +40,9 @@ class KotlinImportPlugin : EditorImportPlugin() {
 
     fun _import(sourceFile: String, savePath: String, options: Any?, platformVariants: Any?, genFiles: Any?): Long {
         val suffix = ((options as? Map<*, *>)?.get("suffix") as? String).orEmpty()
-        val text = FileAccess.getFileAsString(sourceFile).trim() + suffix
+        val upper = (options as? Map<*, *>)?.get("upper") == true
+        val read = FileAccess.getFileAsString(sourceFile).trim()
+        val text = (if (upper) read.uppercase() else read) + suffix
         val made = Godot.instantiateRef("Resource", this)
         made.asResource().resourceName = text
         val saved = ResourceSaver.save(made.asResource(), "$savePath.res")
