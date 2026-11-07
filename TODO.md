@@ -354,3 +354,4 @@
 - 2026-11-07：**P5-177 Kotlin EditorNode3DGizmoPlugin**（引擎请求创建与重绘、禁用后无回调；`verify-editor-gizmo`）；**P5-178 Kotlin EditorDebuggerPlugin**（三次真实本机调试会话的消息分派、结束、禁用与重新启用；`verify-editor-debugger`）。
 - 2026-11-07：**P5-181 Kotlin EditorTranslationParserPlugin**（经 Localization 页真实生成 .pot；`_customize_strings` 为已测绑定边界：嵌套数组参数；`verify-editor-translation`）；P5-182 导入探针同秒竞态修正；**P5-183 导入多预设与按文件选项隔离**（经导入面板；`verify-editor-import-presets`）。
 - 2026-11-07：P5-186 `_customize_strings` 契约核准（GDScript 孪生）；**P5-187 唯一嵌套容器 `List<List<String>>` ↔ 类型化 `Array[PackedStringArray]`**（真实 .pot 修改、空数组、拒绝例）；P5-188 场景格式导入器（已测边界：嵌套 options Dictionary）；**P5-189 Kotlin EditorResourceConversionPlugin**（Inspector 资源菜单；`verify-editor-converter`）。
+- 2026-11-07：P5-192 场景导入选项契约核准（嵌套 `_subresources` 为引擎共享、写入会入 .import）；**P5-193 `SceneImportOptions` 只读深拷贝**，Kotlin 场景格式导入器真实导入/重导入可用（`verify-editor-scene-importer`）。
