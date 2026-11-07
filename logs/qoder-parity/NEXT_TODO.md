@@ -148,7 +148,7 @@
 
 - 1.2/1.3：未生成 95 类（编辑器 API 84 等）；RefCounted 属性、RefCounted 元素数组属性与 `Object` 类型属性的属性语法（经 owner 访问器可达）；（P5-158 已在真实窗口实测 6 个原生菜单 Callable 读取；用户真实点菜单项触发回调的路径未覆盖）。
 - 1.15：其余 ClassDB 虚方法逐个实测（同一通用分派）。
-- 编辑器：Kotlin EditorPlugin 已于 P5-169 实测（plugin.cfg 正常路径、启用/禁用/再启用、账本平衡、导出产品按名拒绝）；主屏幕插件（P5-171，含已证引擎 dock 泄漏）与 Inspector 扩展点（P5-172）、Import/Export 扩展点（P5-174：真实导入/重导入、真实 Debug/Release 导出）、3D Gizmo（P5-177）、Debugger（P5-178：真实本机调试会话）、翻译模板解析（P5-181）与导入多预设（P5-183）已实测；已测绑定边界：脚本方法的嵌套容器参数（如 `_customize_strings` 的 PackedStringArray 数组）被拒；余项是其余 `add_*_plugin` 扩展类型（ResourcePreview/SceneFormatImporter/ResourceConversion 等，数量见 `logs/development/ungenerated-classes.json`）。
+- 编辑器：Kotlin EditorPlugin 已于 P5-169 实测（plugin.cfg 正常路径、启用/禁用/再启用、账本平衡、导出产品按名拒绝）；主屏幕插件（P5-171，含已证引擎 dock 泄漏）与 Inspector 扩展点（P5-172）、Import/Export 扩展点（P5-174：真实导入/重导入、真实 Debug/Release 导出）、3D Gizmo（P5-177）、Debugger（P5-178：真实本机调试会话）、翻译模板解析（P5-181）与导入多预设（P5-183）已实测；P5-187 起 `_customize_strings` 经唯一开放的嵌套形态（类型化 Array[PackedStringArray]）实测；资源转换（P5-189）已实测；已测绑定边界：其余嵌套容器参数仍拒，含嵌套值的 Dictionary 参数使场景格式导入器 `_import_scene` 不可用（P5-188）；余项是其余 `add_*_plugin` 扩展类型（ResourcePreview——headless 不启动、窗口下在工作线程——、ScenePostImport、ContextMenu 等，数量见 `logs/development/ungenerated-classes.json`）。
 - 服务器注册单例（Navigation/Physics `*Manager`，4 类）：各只有 `register_server`/`set_default_server`，前者需要服务器实现（`*ServerExtension`，单例派生、生成器无法表达），后者改变引擎的服务器选择——无可安全实测的调用，保持不生成。
 - 5.1/5.2/5.4：`if`/`when`/`try`/`do` 作无花括号体、when 条件行、续行不是断点位（`for`/`while` 已于 P5-161 支持）；委托局部（读取改变语义）、部分分支或无 else 的 when 赋值的局部、未引用的隐式 `it` 不列；内置脚本编辑器断点槽。
 - 保持：已证引擎限制 2.5/4.6/5.7 与 Release 模板 `call` 参数不足不检查（P5-156）、非空契约 3.4、OS 权限 7.1、远端 CI 8.5。
