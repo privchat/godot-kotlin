@@ -178,14 +178,11 @@ internal object KotlinLanguage {
                 NativeVirtual("_debug_get_globals", staticCFunction(::gdVirtualDebugGlobals)),
                 NativeVirtual("_debug_parse_stack_level_expression", staticCFunction(::gdVirtualDebugParseExpression)),
                 NativeVirtual("_debug_get_current_stack_info", staticCFunction(::gdVirtualDebugCurrentStackInfo)),
-                // Profiling is registered but collects nothing: `_profiling_get_*_data` answer 0 entries, which
-                // is the "no data" shape the editor's Profiler draws as an empty list. Real per-function timing
-                // is a separate slice (matrix 5.x), not part of the debugger protocol.
-                NativeVirtual("_profiling_start", staticCFunction(::gdVirtualNoOp)),
-                NativeVirtual("_profiling_stop", staticCFunction(::gdVirtualNoOp)),
+                NativeVirtual("_profiling_start", staticCFunction(::gdVirtualProfilingStart)),
+                NativeVirtual("_profiling_stop", staticCFunction(::gdVirtualProfilingStop)),
                 NativeVirtual("_profiling_set_save_native_calls", staticCFunction(::gdVirtualNoOp)),
-                NativeVirtual("_profiling_get_accumulated_data", staticCFunction(::gdVirtualReturnZero)),
-                NativeVirtual("_profiling_get_frame_data", staticCFunction(::gdVirtualReturnZero)),
+                NativeVirtual("_profiling_get_accumulated_data", staticCFunction(::gdVirtualProfilingAccumulated)),
+                NativeVirtual("_profiling_get_frame_data", staticCFunction(::gdVirtualProfilingFrame)),
             ),
         ) ?: run {
             report("language class registration failed")
@@ -464,6 +461,7 @@ private fun gdVirtualFinish(
     rRet: GDExtensionTypePtr?,
 ) {
     KotlinLanguage.countFinish()
+    ScriptProfiler.stop()
     KotlinFormatLoaderType.stop()
     RefCountBridge.drainDeferred()
 }
@@ -478,6 +476,7 @@ private fun gdVirtualFrame(
     rRet: GDExtensionTypePtr?,
 ) {
     KotlinLanguage.countFrame()
+    ScriptProfiler.nextFrame()
     RefCountBridge.drainDeferred()
 }
 
@@ -522,7 +521,7 @@ internal fun gdVirtualReturnFalse(
  * EncodeT it is uninitialised stack memory: the `ZeroInitializer` the wrapper applies
  * ([core/extension/ext_wrappers.gen.h:33](file:///Users/brian/projects/MMORPG/godot-kotlin/tools/godot-simulator-source/core/extension/ext_wrappers.gen.h#L33))
  * initialises the wrapper's own `m_ret`, not this slot. Every scalar-returning virtual below therefore writes
- * its slot explicitly ([gdVirtualReturnZero], [writeIntSlot], [writeBoolSlot]) and this callback is registered
+ * its slot explicitly ([writeIntSlot], [writeBoolSlot]) and this callback is registered
  * only for `void` and object returns.
  */
 internal fun gdVirtualNoOp(
@@ -532,17 +531,21 @@ internal fun gdVirtualNoOp(
 ) {
 }
 
-/**
- * Answers `0` into an integer return slot: `_profiling_get_{accumulated,frame}_data` return a *count of entries
- * written*, so 0 is "this language collected nothing" rather than an absence of answer.
- */
-internal fun gdVirtualReturnZero(
-    instance: GDExtensionClassInstancePtr?,
-    args: CPointer<GDExtensionConstTypePtrVar>?,
-    rRet: GDExtensionTypePtr?,
-) {
-    writeIntSlot(rRet, 0L)
-}
+private fun gdVirtualProfilingStart(
+    instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?,
+) = ScriptProfiler.start()
+
+private fun gdVirtualProfilingStop(
+    instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?,
+) = ScriptProfiler.stop()
+
+private fun gdVirtualProfilingAccumulated(
+    instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?,
+) = writeIntSlot(rRet, ScriptProfiler.write(args, all = true))
+
+private fun gdVirtualProfilingFrame(
+    instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?,
+) = writeIntSlot(rRet, ScriptProfiler.write(args, all = false))
 
 /**
  * One `int` argument of a virtual, as the ptrcall ABI holds it: `PtrToArg<int32_t>` is

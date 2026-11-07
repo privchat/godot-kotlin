@@ -253,6 +253,8 @@ internal object Gd {
         get() = proc("string_to_utf8_chars")
     val stringNameNewLatin1: GDExtensionInterfaceStringNameNewWithLatin1Chars?
         get() = proc("string_name_new_with_latin1_chars")
+    val stringNameNewUtf8: GDExtensionInterfaceStringNameNewWithUtf8Chars?
+        get() = proc("string_name_new_with_utf8_chars")
     val getGodotVersion2: GDExtensionInterfaceGetGodotVersion2?
         get() = proc("get_godot_version2")
 }

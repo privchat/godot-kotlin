@@ -1871,8 +1871,13 @@ private fun siCall(
                 // P5-25 — Godot's debugger may stop here (a breakpoint on the declaration line, or a step).
                 ScriptBreaks.enter(answer.method)
                 userBoundary("${instance.scriptClass.name}.${answer.method.name}", false, answer.method.sourcePath, answer.method.line) {
-                    answer.method.invoke(instance.state, frame)
-                    true
+                    val sample = ScriptProfiler.enter(answer.method)
+                    try {
+                        answer.method.invoke(instance.state, frame)
+                        true
+                    } finally {
+                        ScriptProfiler.exit(sample)
+                    }
                 }
             } finally {
                 ScriptBreaks.exit()
