@@ -1,0 +1,45 @@
+{
+  "what": "P5-205 read-only reconciliation of the P5-204 release package: staged tree vs MANIFEST.json, tarball vs its .sha256 and vs MANIFEST.json, and the MANIFEST commit vs this checkout. No build, no engine, no window; complements the committed release-verify.json (which ran setup + demo.py check from the extracted source) rather than repeating it.",
+  "package": "godot-kotlin-0.1.0+04af4b71.tar.gz",
+  "tarball_bytes": 49346397,
+  "tarball_sha256": "7d64c3a3d82dcffa460e2f8e2c6601522165feef69a069e0fc3829ab7a84f773",
+  "sidecar_sha256": "7d64c3a3d82dcffa460e2f8e2c6601522165feef69a069e0fc3829ab7a84f773",
+  "tarball_matches_sidecar": true,
+  "manifest_commit": "04af4b7147d51ec9973b62976e209ecceb8e62dd",
+  "manifest_commit_known_to_this_repo": true,
+  "manifest_commit_is_ancestor_of_head": true,
+  "head": "3e1802e392bfa5692d7eb92803fdc4923ab78802",
+  "manifest_files": 2905,
+  "staged_files_missing": [],
+  "staged_files_differing": [],
+  "tarball_files": 2906,
+  "tarball_files_not_matching_manifest": [],
+  "manifest_entries_absent_from_tarball": [],
+  "manifest_json_identical_in_stage_and_tarball": true,
+  "committed_verify_record": {
+    "package": "godot-kotlin-0.1.0+04af4b71.tar.gz",
+    "passed": true,
+    "files_checked": 2905,
+    "steps": [
+      {
+        "command": "dev.py setup --from /private/tmp/claude-501/-Users-brian-projects-MMORPG/c0461441-e6bc-4bbb-87b8-a80140379568/scratchpad/clean-tools",
+        "exit": 0,
+        "log": "logs/development/release-verify-dev-setup.log"
+      },
+      {
+        "command": "demo.py check",
+        "exit": 0,
+        "log": "logs/development/release-verify-demo-check.log"
+      }
+    ]
+  },
+  "pinned_archives_in_manifest_match_tools_lock": true,
+  "manifest_toolchains": {
+    "version": "0.1.0+04af4b71",
+    "godot": "4.8-beta2",
+    "engine_commit": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+    "kotlin": "2.4.21",
+    "gradle": "9.7.1"
+  },
+  "passed": true
+}
