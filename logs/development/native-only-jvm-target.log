@@ -3,8 +3,8 @@
 verifyEngineApi: 42 hand-written method hashes match the pinned 4.8-beta2 dump
 
 > Task :generateEngineApi
-generateEngineApi: 989 classes, 8599 methods and 3451 properties emitted; 1078 methods and 780 properties skipped with reasons in api-coverage.json
-generateEngineApi: 20692 member(s) listed one by one (input 2bf820bd2877a081, generated 0d8a820d80e8bdd8); the report's counts were re-derived from that list and from the emitted sources
+generateEngineApi: 990 classes, 8601 methods and 3451 properties emitted; 1079 methods and 780 properties skipped with reasons in api-coverage.json
+generateEngineApi: 20695 member(s) listed one by one (input 7a8bd8a0ac521a22, generated 6a1920fadb653aac); the report's counts were re-derived from that list and from the emitted sources
 
 > Task :generateScriptTables UP-TO-DATE
 > Task :verifyNativeOnly FAILED
@@ -22,7 +22,7 @@ Execution failed for task ':verifyNativeOnly' (registered in build file 'build.g
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
 > Get more help at https://help.gradle.org.
 
-BUILD FAILED in 6s
+BUILD FAILED in 8s
 4 actionable tasks: 3 executed, 1 up-to-date
 
 EXIT=1

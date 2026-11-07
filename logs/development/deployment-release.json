@@ -1,6 +1,6 @@
 {
-  "dylib_sha256": "8849025cd98bfcd1b1d630abfcffd478e52299716e480cb8266f149a750b440c",
-  "release_uuid": "DAD0BF7A-347B-3A6F-9F6F-8697FEA79A4B",
+  "dylib_sha256": "5b3fba0d63b20924db0e44177135edc984f678005565b5b2b2d5512ac5910108",
+  "release_uuid": "9B0092EC-306F-34A9-8FD4-4B9BA006ABCA",
   "scripts": {
     "array_store.kt": "8ded0a0d12ab857f388724efbba20a9e801c1a77df934e19196fe9bfe40f458e",
     "pick_area.kt": "7e6f9f70548747fdbaf88c68986491ef948997d8dfd654c04bd602aa1c9c6cf5",
@@ -26,6 +26,7 @@
     "physics_virtuals_3d.kt": "d7354f15412bd7dce67470930f598ba022f081176be98ad51cc5a45fbacb506b",
     "kotlin_main_screen_probe.kt": "2b66371911def2a29368d6976f4dfa84d26e0a876b2cc970b411ad1d1790a52c",
     "chain_base.kt": "d8081729dbdd64f2ea5a4dc5df62b5a46eafddde697afee6d5345d4afebcac18",
+    "kotlin_translation_parser.kt": "ac71d390f7fadc2e0c1d0a6225f0e2b7ce0eb18d39623f147dd3598398a5126d",
     "object_virtuals.kt": "d70cb0bc6db860a148d02ac2ea9a4080ed53496c1374cbc1088dbec3260b3520",
     "member_store.kt": "820a62f569bab99f33d00d9f0b304725e2b5767b988ccc66abced82e4d5e3f59",
     "defect_probe_store.kt": "d81836b7b30c436f625380f45c7e7c2c1fec2b151bffbde5ca45170ebaa792e3",
@@ -35,7 +36,7 @@
     "enemy.kt": "10e4d00f1188d6b8e53ec29661a2b94c170291894f683b5ca37f4f60ec4886dc",
     "loadout.kt": "234f8f2d1dc334c72bf8b02e645058e9a3a1e4aa4e954e54f7dd8000ad00994b",
     "physics_virtuals.kt": "dbf86ac9b3a5d2b8bdc16e52c2bcffb813157a35238dbeb78df374ca19e33e66",
-    "kotlin_import_plugin.kt": "1214ec274e914f92b4c82ec844bb130aa4fdbafaf3ec81ddd11ebd1f21334abd",
+    "kotlin_import_plugin.kt": "967e44f5364c001add5168be1b5553c776d236746617744c4da101dec2d7c283",
     "hero_body.kt": "adbe363923be6092445bd393d6c4bf0c9bee46eccf388a3720ee38086cdb5ba0",
     "bind_store.kt": "df94a54d7cc20456f13d752577eb12e25136d5a50691ce78b32d5d4db04b1215",
     "kotlin_gizmo_host.kt": "2c69f8f2774c128c0c4b098684a0c832fc99d472cf293cec98e64ba7ab4fc8ee",
@@ -54,6 +55,7 @@
     "control_virtuals.kt": "c6e240524bfbd76a19869827d3fe1825871a7736b570656a3eea6959751a5554",
     "callable_store.kt": "34b7a77fdd1e41071c645f0046f32dcd492beb27ed69f20ba8090aa64eafe3fc",
     "container_exports.kt": "5e0809dde8a69015e014db7128b8502a92b5b004138bc6104e1c5b106c675686",
+    "kotlin_translation_host.kt": "d104b56e796d7682e97ede4f0985dc2d9e437e63c973dfd1f7afe910f6bca860",
     "chain_middle.kt": "6b609a7b6bb942b92d294e667727503f48a0862b226a7dd23374f570d4f0d129",
     "level_store.kt": "96500322351ac133843b3789f2cbdbd3603b916d8c75c24e0f5dbe4e78cde939",
     "debug_store.kt": "141ba74764bebee09cb31eb44d4b7a294994671de3c7e71028b27f3efd1af4f2",
