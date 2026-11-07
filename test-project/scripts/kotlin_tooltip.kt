@@ -22,4 +22,6 @@ class KotlinTooltip : EditorResourceTooltipPlugin() {
         PipelineLog.note("tooltip:$path:${marker.text}")
         return tooltip
     }
+
+    fun kotlin_state(): String = "script=KotlinTooltip"
 }

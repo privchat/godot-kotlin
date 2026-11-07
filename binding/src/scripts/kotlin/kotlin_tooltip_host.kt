@@ -32,4 +32,6 @@ class KotlinTooltipHost : EditorPlugin() {
         tooltip = null
         PipelineLog.note("tooltip-host:exit")
     }
+
+    fun kotlin_state(): String = "script=KotlinTooltipHost"
 }
