@@ -1,0 +1,3 @@
+FAILED: kscript: editor exit 1, unexpected ['EDITOR_PLACEHOLDER_FAIL: editor script run 0: { "opened": true, "shown": true, "entry": false, "added": false, "kotlin": "", "instances_made": 0, "alive_after": 0 }', 'EDITOR_PLACEHOLDER_FAIL: editor script run 1: { "opened": true, "shown": true, "entry": false, "added": false, "kotlin": "", "instances_made": 0, "alive_after": 0 }']; see editor-script.log
+Build and deployment verified: e889b5c034de1837
+Build and deployment verified: e889b5c034de1837

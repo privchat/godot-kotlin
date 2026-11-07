@@ -68,6 +68,9 @@ EXPECTED_GLOBAL_CLASSES = {
     # P3-2a: a Kotlin custom Resource — the base is the script's own engine class, which is what lets the editor's
     # "New Resource" picker and a `Resource`-typed export offer it.
     "KotlinItem": {"path": "res://scripts/kotlin_item.kt", "base": "Resource", "icon": "", "language": "Kotlin"},
+    # P5-202: a Kotlin EditorScript — the Command Palette lists the global classes that inherit EditorScript.
+    "KotlinEditorScriptProbe": {"path": "res://scripts/kotlin_editor_script.kt", "base": "EditorScript", "icon": "",
+                                "language": "Kotlin"},
 }
 
 
@@ -4828,6 +4831,29 @@ def verify_editor_context_menu():
           "the engine ran Kotlin's Callable (mark file written), twice; no item and no Kotlin call once disabled")
 
 
+def verify_editor_script():
+    """P5-202: a Kotlin EditorScript (@GlobalClass) run from the editor's Command Palette.
+
+    An isolated APFS clone gets `res://es/es_scene.tscn`; probe mode `kscript` opens the palette through the editor
+    menu's item, finds and confirms the Kotlin entry, and reads the edited scene, twice, then once after closing that
+    scene (see probe.gd).
+    """
+    build()
+    work, copy = _isolated_editor_copy("editorscript")
+    try:
+        (copy / "es").mkdir()
+        (copy / "es" / "es_scene.tscn").write_text('[gd_scene format=3]\n\n[node name="EsRoot" type="Node3D"]\n')
+        log_file = work / "editorscript.log"
+        # The headless display server places the palette's popup at (0, 24) and says so once per opening.
+        out = _run_isolated_editor(copy, "kscript", "editor-script.log", dict(os.environ, GODOT_KOTLIN_PIPELINE_LOG=str(log_file)),
+                                   "EDITOR_SCRIPT_RESULT", expected=("ERROR: Window 0 spawned at invalid position: (0, 24).",))
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    print("verify-editor-script: " + re.search(r"EDITOR_SCRIPT_LEDGER.*", out).group(0)[:160])
+    print("verify-editor-script: the Command Palette listed the Kotlin EditorScript and running it changed the edited scene, "
+          "twice (one instance per run, freed); after closing the scene it acted on the one the editor edits")
+
+
 DEBUGGER_GAME = """extends Node
 # P5-178 — the played game of verify-editor-debugger: sends a message the Kotlin plugin does not capture, one it does,
 # and the observer's marker; answers Kotlin's pong; never outlives a stuck editor.
@@ -6804,7 +6830,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-converter", "verify-editor-post-import", "verify-editor-post-import-script", "verify-editor-context-menu", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-converter", "verify-editor-post-import", "verify-editor-post-import-script", "verify-editor-context-menu", "verify-editor-script", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -6871,6 +6897,8 @@ def main():
         verify_editor_post_import_script()
     elif args.command == "verify-editor-context-menu":
         verify_editor_context_menu()
+    elif args.command == "verify-editor-script":
+        verify_editor_script()
     elif args.command == "verify-editor-build":
         verify_editor_build()
     elif args.command == "verify-editor-loop":
@@ -7033,6 +7061,7 @@ def main():
         verify_editor_post_import()
         verify_editor_post_import_script()
         verify_editor_context_menu()
+        verify_editor_script()
         verify_native_only()
         verify_scene_uids()
         verify_editor_build()

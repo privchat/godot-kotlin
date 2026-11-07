@@ -24,6 +24,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_opener")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "debugpanel":
 		call_deferred("_debug_panel_phase")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kscript":
+		call_deferred("_kotlin_editor_script_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcontext":
 		call_deferred("_kotlin_context_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kpostscript":
@@ -3613,4 +3615,101 @@ func _kotlin_context_phase() -> void:
 	_check(after["instance_create"] - before["instance_create"] == 4 and after["instance_free"] - before["instance_free"] == 4,
 		"context menu: expected 4 script instances made and freed, ledger %s -> %s" % [before, after])
 	print("EDITOR_CONTEXT_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)
+
+
+# P5-202 — the Kotlin EditorScript (a @GlobalClass inheriting EditorScript) run from the Command Palette, in an isolated
+# copy (dev.py verify-editor-script adds res://es/es_scene.tscn). The palette is opened through the editor menu's own
+# "Command Palette..." item (`id_pressed`, what choosing it emits), which makes the engine list the EditorScript
+# inheritors; the search box is filled as typing would (`text_changed`), the Kotlin entry selected and confirmed through
+# the dialog's OK button. Two runs on the open scene (each adds FromKotlinEditorScript, then the probe removes it), then
+# the scene is closed and a third run acts on whichever scene the editor now edits (get_scene follows the editor).
+# One script instance per run, freed after; ledgers equal.
+func _command_palette() -> Node:
+	var palettes := get_tree().root.find_children("*", "EditorCommandPalette", true, false)
+	return palettes[0] if not palettes.is_empty() else null
+
+func _run_palette_entry(display: String) -> Dictionary:
+	var opened := false
+	for menu in get_tree().root.find_children("*", "PopupMenu", true, false):
+		for i in menu.item_count:
+			if menu.get_item_text(i) == "Command Palette...":
+				menu.id_pressed.emit(menu.get_item_id(i))
+				opened = true
+				break
+		if opened:
+			break
+	await _frames(3)
+	var palette := _command_palette()
+	if palette == null or not palette.visible:
+		return {"opened": opened, "shown": false}
+	var search: LineEdit = palette.find_children("*", "LineEdit", true, false)[0]
+	search.text = display
+	search.text_changed.emit(display)
+	await _frames(2)
+	var tree: Tree = palette.find_children("*", "Tree", true, false)[0]
+	var found: TreeItem = null
+	var item := tree.get_root()
+	while item != null:
+		if item.get_text(0) == display:
+			found = item
+			break
+		item = item.get_next_in_tree()
+	if found == null:
+		palette.hide()
+		return {"opened": opened, "shown": true, "entry": false}
+	var key := str(found.get_metadata(0))
+	tree.set_selected(found, 0)
+	palette.get_ok_button().pressed.emit()
+	await _frames(3)
+	return {"opened": opened, "shown": true, "entry": true, "key": key, "hidden": not palette.visible}
+
+func _kotlin_editor_script_phase() -> void:
+	await _frames(20)
+	var ei := get_editor_interface()
+	ei.open_scene_from_path("res://es/es_scene.tscn")
+	await _frames(10)
+	var root := ei.get_edited_scene_root()
+	var before := _plugin_ledger()
+	var runs := []
+	for run in 2:
+		var mark := _pipeline_log().length()
+		var made_before: int = _plugin_ledger()["instance_create"]
+		var result: Dictionary = await _run_palette_entry("Kotlin Editor Script Probe")
+		var added := root.get_node_or_null("FromKotlinEditorScript")
+		result["added"] = added != null and added.owner == root
+		result["kotlin"] = _pipeline_log().substr(mark).strip_edges()
+		result["instances_made"] = _plugin_ledger()["instance_create"] - made_before
+		result["alive_after"] = _plugin_ledger()["instances_alive"] - before["instances_alive"]
+		if added != null:
+			added.free()
+		runs.append(result)
+	# The scene closed: get_scene answers the scene the editor edits now, and the run acts on it.
+	ei.close_scene()
+	await _frames(10)
+	var current := ei.get_edited_scene_root()
+	var mark_none := _pipeline_log().length()
+	var none: Dictionary = await _run_palette_entry("Kotlin Editor Script Probe")
+	none["kotlin"] = _pipeline_log().substr(mark_none).strip_edges()
+	none["expected"] = "es:run scene=%s" % (current.name if current != null else "none")
+	var other_added := current.get_node_or_null("FromKotlinEditorScript") if current != null else null
+	none["added_to_current"] = other_added != null if current != null else true
+	if other_added != null:
+		other_added.free()
+	await _frames(5)
+	var after := _plugin_ledger()
+	print("EDITOR_SCRIPT_RUNS=", runs, " no_scene=", none)
+	print("EDITOR_SCRIPT_LEDGER before=", before, " after=", after)
+	for i in runs.size():
+		var r: Dictionary = runs[i]
+		_check(r.get("opened") and r.get("shown") and r.get("entry") and r.get("key") == "editor_scripts/KotlinEditorScriptProbe" and r.get("hidden")
+				and r.get("added") and r.get("kotlin") == "es:run scene=EsRoot" and r.get("instances_made") == 1 and r.get("alive_after") == 0,
+			"editor script run %d: %s" % [i, str(r)])
+	_check(none.get("entry") and none.get("kotlin") == none.get("expected") and none.get("added_to_current"),
+		"editor script after closing the scene: %s" % str(none))
+	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:
+		_check(after[key] == before[key], "editor script: %s moved %s -> %s" % [key, before[key], after[key]])
+	_check(after["instance_create"] - before["instance_create"] == 3 and after["instance_free"] - before["instance_free"] == 3,
+		"editor script: expected 3 script instances made and freed, ledger %s -> %s" % [before, after])
+	print("EDITOR_SCRIPT_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)

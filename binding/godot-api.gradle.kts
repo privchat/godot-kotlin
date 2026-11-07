@@ -461,6 +461,8 @@ val editorApiClasses = listOf(
     "EditorScenePostImport",
     // P5-201 — the context-menu extension point (FileSystem dock right-click).
     "EditorContextMenuPlugin",
+    // P5-202 — the editor-script extension point (run from the Command Palette).
+    "EditorScript",
 )
 
 val apiClasses: List<String> by lazy { explicitApiClasses + bulkCoreClasses + editorApiClasses }

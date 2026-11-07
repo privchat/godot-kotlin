@@ -12,7 +12,11 @@ CHOSEN
   Dictionary whose `selected_files` value is a PackedStringArray (FileSystemDock::_get_context_data, :2207-2211), a
   nested container this binding refuses in a script argument (only typed Array[PackedStringArray] — P5-187 — and the
   scene importer's options copy — P5-193 — are opened). Recorded as a boundary, not widened.
-- EditorScript (P5-202, if reached): see that commit.
+- EditorScript (P5-202): no registration call — the Command Palette lists every global class inheriting EditorScript
+  (EditorScriptPlugin::command_palette_about_to_popup, editor_script_plugin.cpp:53-61) and running an entry
+  instantiates EditorScript, attaches the script and calls run() -> _run() (:39-50), main thread. Opened through the
+  editor menu's own "Command Palette..." item (editor_node.cpp:4027, :8274); the entry is confirmed through the
+  palette's OK button (EditorCommandPalette::_confirmed, editor_command_palette.cpp:185-192).
 
 NOT CHOSEN (reason, source)
 - EditorResourcePreviewGenerator / EditorResourceTooltipPlugin: the preview service never starts headless

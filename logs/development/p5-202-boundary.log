@@ -1,0 +1,9 @@
+Build and deployment verified: 470221a45020b957
+global-class-import: cache carries KotlinEditorScriptProbe, KotlinItem, SyntaxStore
+regression-1l: passed
+api-probe: passed
+syntax-probe: passed
+Build and deployment verified: 470221a45020b957
+verify-editor-script: EDITOR_SCRIPT_LEDGER before={ "instances_alive": 0, "instance_create": 0, "instance_free": 0, "conn_handout_live": 0, "owned_live": 0, "cb_held_live": 0, "conn_
+verify-editor-script: the Command Palette listed the Kotlin EditorScript and running it changed the edited scene, twice (one instance per run, freed); after closing the scene it acted on the one the editor edits
+BOUNDARY_OK scene:syntax_probe,syntax-probe,SYNTAX_RESULT failures=0 verify_editor_script

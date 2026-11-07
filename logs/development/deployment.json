@@ -1,6 +1,6 @@
 {
-  "dylib_sha256": "ed0094a837529a54f483add6912a92533422882be8c2871058bb2a4654adc5f5",
-  "debug_uuid": "55B55E11-FC88-398A-BCA9-194161C2A711",
+  "dylib_sha256": "470221a45020b957ac5dcfe65f354836172f36d08e7a66089f982f1d6002402f",
+  "debug_uuid": "22529EF3-878B-3671-89A6-AE6A7C58D0B7",
   "scripts": {
     "kotlin_context_menu.kt": "36547a78786599399bce9a5763e98d210413fbcfa687c0f4f85a54150117a8e9",
     "array_store.kt": "8ded0a0d12ab857f388724efbba20a9e801c1a77df934e19196fe9bfe40f458e",
@@ -39,6 +39,7 @@
     "kotlin_style_box.kt": "a4d5ab0bac6ecf399acdb0d2af54e15a6484b8ad27bdd8733984d292d94b2386",
     "enemy.kt": "10e4d00f1188d6b8e53ec29661a2b94c170291894f683b5ca37f4f60ec4886dc",
     "loadout.kt": "234f8f2d1dc334c72bf8b02e645058e9a3a1e4aa4e954e54f7dd8000ad00994b",
+    "kotlin_editor_script.kt": "2c57376729480033375dbf090905aa8a4b0fcf3f3f2362deb8c3eb63d87aa013",
     "physics_virtuals.kt": "dbf86ac9b3a5d2b8bdc16e52c2bcffb813157a35238dbeb78df374ca19e33e66",
     "kotlin_import_plugin.kt": "967e44f5364c001add5168be1b5553c776d236746617744c4da101dec2d7c283",
     "hero_body.kt": "adbe363923be6092445bd393d6c4bf0c9bee46eccf388a3720ee38086cdb5ba0",
