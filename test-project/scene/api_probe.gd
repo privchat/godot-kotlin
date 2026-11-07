@@ -804,6 +804,10 @@ func _ready() -> void:
 	print("API_PLUGIN_BOUNDARY=", p_answer, " script_loaded=", p_script != null, " base=", p_script.get_instance_base_type() if p_script != null else "-",
 		" class_registered=", p_class, " engine_can_instantiate=", p_can, " refused_count=", p_refused)
 	_check(p_script != null and p_script.get_instance_base_type() == &"EditorPlugin", "X", "the plugin script did not load with its base: %s" % str(p_script))
+	# P5-171 — the main-screen plugin loads with its editor base too.
+	for pair in [["kotlin_main_screen_probe.kt", &"EditorPlugin"]]:
+		var other_script = load("res://scripts/" + pair[0])
+		_check(other_script != null and other_script.get_instance_base_type() == pair[1], "X", "%s did not load with base %s" % [pair[0], pair[1]])
 	_check(p_answer == "call_refused=true" and p_refused == 1.0 and not p_can, "X",
 		"the EditorPlugin boundary answered %s (refusals %s, engine can_instantiate %s)" % [p_answer, p_refused, p_can])
 	p_target.free()

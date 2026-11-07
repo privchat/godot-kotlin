@@ -70,7 +70,7 @@ func _ready() -> void:
 		var base: String = script.get_instance_base_type()
 		# P5-169 — an editor-only base (EditorPlugin) cannot be instantiated in a game: the engine refuses it
 		# ("can only be instantiated by editor"), so such a script is loaded and checked here but mounted only by the
-		# editor (verify-editor-plugin). Exactly the one Kotlin editor plugin may take this branch.
+		# editor (verify-editor-plugin). Exactly the Kotlin editor plugins (P5-169/171) take this branch.
 		if ClassDB.class_exists(base) and not ClassDB.can_instantiate(base):
 			editor_only.append(file)
 			_check(_names(script.get_script_method_list()).contains("kotlin_state"), "L-c", "%s does not publish kotlin_state" % path)
@@ -99,7 +99,8 @@ func _ready() -> void:
 			"%s does not publish kotlin_state even though its source declares it" % path)
 
 	print("PHASE1L_EDITOR_ONLY=", ",".join(editor_only))
-	_check(editor_only == ["kotlin_plugin_probe.kt"], "L-c", "editor-only bases: %s" % str(editor_only))
+	_check(editor_only == ["kotlin_main_screen_probe.kt", "kotlin_plugin_probe.kt"],
+		"L-c", "editor-only bases: %s" % str(editor_only))
 	var seen := {}
 	for file in mapping:
 		var klass: String = mapping[file]

@@ -1,0 +1,6 @@
+P5-171 engine attribution: a plain-GDScript main-screen plugin (addons/gd_main_plugin, same steps: add a Label to get_editor_main_screen() in _enter_tree, free it in _exit_tree, set_main_screen_editor GdMain/2D, two enable/disable rounds) in an isolated copy, headless editor, exit 0.
+Exit-time lines (identical to the Kotlin main-screen run):
+WARNING: 2 RIDs of type "CanvasItem" were leaked.
+WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+ERROR: 1 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+Cause (editor/editor_main_screen.cpp): LegacyMainScreenContainer::add_child_notify creates an EditorDock per main-screen plugin and reparents the plugin's control into it; EditorMainScreen::remove_main_plugin only removes that dock from the dock manager — it is not freed, so each enable/disable round leaks one dock (CanvasItem RID) and its children.

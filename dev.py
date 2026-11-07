@@ -4573,6 +4573,12 @@ def verify_editor_plugin():
     addon.mkdir(parents=True)
     (addon / "plugin.cfg").write_text('[plugin]\n\nname="Kotlin probe plugin"\ndescription="P5-169"\nauthor="godot-kotlin"\n'
                                       'version="1.0"\nscript="../../scripts/kotlin_plugin_probe.kt"\n')
+    # P5-171 — a main-screen plugin.
+    for name, script in (("kotlin_main_plugin", "kotlin_main_screen_probe.kt"),):
+        folder = copy / "addons" / name
+        folder.mkdir(parents=True)
+        (folder / "plugin.cfg").write_text(f'[plugin]\n\nname="{name}"\ndescription="P5-171/172"\nauthor="godot-kotlin"\n'
+                                           f'version="1.0"\nscript="../../scripts/{script}"\n')
     # The negative: an addon naming a Kotlin script that is not an EditorPlugin (player.kt derives from Node2D); the
     # engine refuses it ("Base type is not 'EditorPlugin'") and it stays disabled.
     wrong = copy / "addons" / "kotlin_wrong_plugin"
@@ -4590,7 +4596,14 @@ def verify_editor_plugin():
     finally:
         shutil.rmtree(work, ignore_errors=True)
     log.write_text(output + f"\n[exit {code}]\n")
-    unexpected = [l for l in output.splitlines() if re.search(r"(?:SCRIPT )?ERROR:|EDITOR_PLACEHOLDER_FAIL|Leaked instance", l)]
+    # P5-171 — the engine's legacy main-screen path leaks one EditorDock per enable/disable round (the GDScript twin in
+    # logs/development/p5-171-engine-twin.log prints the same three lines with the same counts): exactly these are
+    # attributed to the engine; any other error, and any other count, still fails the run.
+    engine_leaks = {'WARNING: 2 RIDs of type "CanvasItem" were leaked.',
+                    "WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
+                    "ERROR: 1 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit."}
+    unexpected = [l for l in output.splitlines() if l.strip() not in engine_leaks and
+                  re.search(r"(?:SCRIPT )?ERROR:|EDITOR_PLACEHOLDER_FAIL|Leaked instance|were leaked", l)]
     if code != 0 or "EDITOR_PLUGIN_RESULT failures=0" not in output or unexpected:
         raise RuntimeError(f"verify-editor-plugin: exit {code}; see {log}")
     print("verify-editor-plugin: a Kotlin EditorPlugin enabled, called back, disabled and re-enabled through plugin.cfg; "

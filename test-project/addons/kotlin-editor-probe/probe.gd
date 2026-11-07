@@ -2303,7 +2303,7 @@ func _debug_panel_done(plugin: EditorDebuggerPlugin) -> void:
 func _plugin_ledger() -> Dictionary:
 	var state := str(KotlinScript.new().probe_state())
 	var out := {}
-	for key in ["instances_alive", "instance_create", "instance_free", "conn_handout_live", "owned_live", "cb_held_live"]:
+	for key in ["instances_alive", "instance_create", "instance_free", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:
 		var tail := state.get_slice(key + "=", 1)
 		out[key] = int(tail.get_slice(" ", 0).get_slice("]", 0)) if tail != "" else -1
 	return out
@@ -2349,5 +2349,60 @@ func _kotlin_plugin_phase() -> void:
 		"two enables did not make and free two script instances: %s -> %s" % [str(before), str(after)])
 	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live"]:
 		_check(after[key] == before[key], "%s moved %s -> %s across enable/disable" % [key, before[key], after[key]])
+	await _kotlin_main_screen_phase()
 	print("EDITOR_PLUGIN_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)
+
+
+# P5-171 — a Kotlin main-screen plugin: enabled, its tab shown and hidden through `set_main_screen_editor` (the engine
+# calls `_make_visible`), disabled, twice. Its control lives under the editor's main screen and is gone afterwards.
+func _main_screen_label() -> Node:
+	# In 4.8 the legacy main-screen container reparents the plugin's control into an EditorDock (deferred).
+	return get_editor_interface().get_base_control().find_child("KotlinMainScreen", true, false)
+
+func _kotlin_main_screen_phase() -> void:
+	var addon := "kotlin_main_plugin"
+	Engine.set_meta("kotlin_main_events", "")
+	var before := _plugin_ledger()
+	var rounds := []
+	for round in 2:
+		get_editor_interface().set_plugin_enabled(addon, true)
+		await _frames(5)
+		var label := _main_screen_label()
+		var present: bool = label != null
+		var in_dock: bool = label != null and label.get_parent() is EditorDock
+		get_editor_interface().set_main_screen_editor("KotlinMain")
+		await _frames(3)
+		var shown: bool = label != null and label.is_visible_in_tree()
+		get_editor_interface().set_main_screen_editor("2D")
+		await _frames(3)
+		var hidden_again: bool = label != null and not label.is_visible_in_tree()
+		get_editor_interface().set_plugin_enabled(addon, false)
+		await _frames(5)
+		rounds.append({"present": present, "in_dock": in_dock, "shown": shown, "hidden_again": hidden_again,
+			"gone": _main_screen_label() == null and not get_editor_interface().is_plugin_enabled(addon)})
+	var events := str(Engine.get_meta("kotlin_main_events"))
+	await _frames(5)
+	var after := _plugin_ledger()
+	print("EDITOR_MAIN_ROUNDS=", rounds)
+	print("EDITOR_MAIN_EVENTS=", events)
+	print("EDITOR_MAIN_LEDGER before=", before, " after=", after)
+	for r in rounds:
+		_check(r["present"] and r["in_dock"] and r["shown"] and r["hidden_again"] and r["gone"], "a main-screen round answered %s" % str(r))
+	var round_events := []
+	var current := []
+	for e in events.split(";"):
+		current.append(e)
+		if e == "exit":
+			round_events.append(current)
+			current = []
+	_check(round_events.size() == 2, "the main-screen plugin did not run two enter..exit rounds: %s" % events)
+	for rr in round_events:
+		var to_main: int = rr.find("screen:KotlinMain")
+		_check(rr[0] == "enter" and rr[-1] == "exit" and rr.has("icon") and rr.has("enable") and rr.has("disable")
+				and to_main > rr.find("enable") and rr.find("screen:2D", to_main) > to_main and rr.find("disable") > rr.find("screen:2D", to_main),
+			"a main-screen round's callbacks ran as %s" % str(rr))
+	_check(after["instance_create"] - before["instance_create"] == 2 and after["instance_free"] - before["instance_free"] == 2,
+		"two main-screen enables did not make and free two script instances: %s -> %s" % [str(before), str(after)])
+	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:
+		_check(after[key] == before[key], "main screen: %s moved %s -> %s" % [key, before[key], after[key]])
