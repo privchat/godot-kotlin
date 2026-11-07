@@ -1,7 +1,7 @@
 {
-  "package": "godot-kotlin-0.1.0+5414cb94.tar.gz",
-  "extracted_to": "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-release-wu566jk9/godot-kotlin-0.1.0+5414cb94",
-  "files_checked": 2889,
+  "package": "godot-kotlin-0.1.0+04af4b71.tar.gz",
+  "extracted_to": "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-release-0uvuupjy/godot-kotlin-0.1.0+04af4b71",
+  "files_checked": 2905,
   "steps": [
     {
       "command": "dev.py setup --from /private/tmp/claude-501/-Users-brian-projects-MMORPG/c0461441-e6bc-4bbb-87b8-a80140379568/scratchpad/clean-tools",
