@@ -4677,6 +4677,39 @@ def verify_editor_import_presets():
           "and reimported only the selected file with them; each .import kept its own options through a joint reimport")
 
 
+def verify_editor_scene_importer():
+    """P5-188: the boundary of a Kotlin EditorSceneFormatImporter, measured by real scene imports.
+
+    An isolated APFS clone gets an addon naming KotlinSceneImporterHost, `res://scenes3d/sample.kscn` (Kotlin's
+    extension) and `res://scenes3d/twin.kscn2` (a GDScript twin's). Probe mode `kscene`, two rounds: the engine takes
+    Kotlin's extension and runs the scene import, but `_import_scene` is refused at its nested `options` Dictionary —
+    the engine then reports the virtual as not overridden (printed once per process; accepted here, as is the missing
+    product's md5 line) and writes no scene — while the twin's import in the same scan succeeds. Disabling ends every Kotlin callback (see probe.gd).
+    """
+    build()
+    work, copy = _isolated_editor_copy("scene")
+    refused = "ERROR: Required virtual method EditorSceneFormatImporter::_import_scene must be overridden before calling."
+    no_product = 'ERROR: Condition "f.is_null()" is true. Continuing.'
+    try:
+        _addon(copy, "kotlin_scene_plugin", "kotlin_scene_importer_host.kt", "P5-188")
+        (copy / "scenes3d").mkdir()
+        (copy / "scenes3d" / "sample.kscn").write_text("Initial\n")
+        (copy / "scenes3d" / "twin.kscn2").write_text("Initial\n")
+        log_file = work / "scene.log"
+        out = _run_isolated_editor(copy, "kscene", "editor-scene-importer.log", dict(os.environ, GODOT_KOTLIN_PIPELINE_LOG=str(log_file)),
+                                   "EDITOR_SCENE_RESULT", expected=(refused, no_product))
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    lines = [l.strip() for l in out.splitlines()]
+    # The engine prints the "not overridden" error once per process (gdvirtual's required-error print); the refusal
+    # itself is counted per round by the probe (err_invalid_argument +1 each).
+    if lines.count(refused) != 1:
+        raise RuntimeError(f"verify-editor-scene-importer: expected the engine's not-overridden report once, saw {lines.count(refused)}")
+    print("verify-editor-scene-importer: " + re.search(r"EDITOR_SCENE_LEDGER.*", out).group(0)[:160])
+    print("verify-editor-scene-importer: boundary held twice — the engine took Kotlin's .kscn and called _import_scene, "
+          "refused at the nested options Dictionary (no scene written); the GDScript twin's import succeeded; silent once disabled")
+
+
 DEBUGGER_GAME = """extends Node
 # P5-178 — the played game of verify-editor-debugger: sends a message the Kotlin plugin does not capture, one it does,
 # and the observer's marker; answers Kotlin's pong; never outlives a stuck editor.
@@ -6653,7 +6686,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -6710,6 +6743,8 @@ def main():
         verify_editor_translation()
     elif args.command == "verify-editor-import-presets":
         verify_editor_import_presets()
+    elif args.command == "verify-editor-scene-importer":
+        verify_editor_scene_importer()
     elif args.command == "verify-editor-build":
         verify_editor_build()
     elif args.command == "verify-editor-loop":
@@ -6867,6 +6902,7 @@ def main():
         verify_editor_debugger()
         verify_editor_translation()
         verify_editor_import_presets()
+        verify_editor_scene_importer()
         verify_native_only()
         verify_scene_uids()
         verify_editor_build()

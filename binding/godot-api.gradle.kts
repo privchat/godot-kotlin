@@ -451,6 +451,8 @@ val editorApiClasses = listOf(
     "EditorDebuggerPlugin", "EditorDebuggerSession",
     // P5-181 — the translation-template parser extension point.
     "EditorTranslationParserPlugin",
+    // P5-188 — the scene-format importer extension point (a custom extension imported as a scene).
+    "EditorSceneFormatImporter",
 )
 
 val apiClasses: List<String> by lazy { explicitApiClasses + bulkCoreClasses + editorApiClasses }

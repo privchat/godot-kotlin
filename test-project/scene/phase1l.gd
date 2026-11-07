@@ -99,7 +99,7 @@ func _ready() -> void:
 			"%s does not publish kotlin_state even though its source declares it" % path)
 
 	print("PHASE1L_EDITOR_ONLY=", ",".join(editor_only))
-	_check(editor_only == ["kotlin_debugger_host.kt", "kotlin_debugger_plugin.kt", "kotlin_export_plugin.kt", "kotlin_gizmo_host.kt", "kotlin_gizmo_plugin.kt", "kotlin_import_plugin.kt", "kotlin_inspector_host.kt", "kotlin_inspector_probe.kt", "kotlin_main_screen_probe.kt", "kotlin_pipeline_host.kt", "kotlin_plugin_probe.kt", "kotlin_translation_host.kt", "kotlin_translation_parser.kt"],
+	_check(editor_only == ["kotlin_debugger_host.kt", "kotlin_debugger_plugin.kt", "kotlin_export_plugin.kt", "kotlin_gizmo_host.kt", "kotlin_gizmo_plugin.kt", "kotlin_import_plugin.kt", "kotlin_inspector_host.kt", "kotlin_inspector_probe.kt", "kotlin_main_screen_probe.kt", "kotlin_pipeline_host.kt", "kotlin_plugin_probe.kt", "kotlin_scene_importer.kt", "kotlin_scene_importer_host.kt", "kotlin_translation_host.kt", "kotlin_translation_parser.kt"],
 		"L-c", "editor-only bases: %s" % str(editor_only))
 	var seen := {}
 	for file in mapping:

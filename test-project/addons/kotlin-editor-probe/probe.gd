@@ -24,6 +24,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_opener")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "debugpanel":
 		call_deferred("_debug_panel_phase")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kscene":
+		call_deferred("_kotlin_scene_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kpresets":
 		call_deferred("_kotlin_presets_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ktranslation":
@@ -3038,4 +3040,112 @@ func _kotlin_presets_phase() -> void:
 	_check(after["instance_create"] - before["instance_create"] == 3 and after["instance_free"] - before["instance_free"] == 3,
 		"presets: expected 3 script instances made and freed, ledger %s -> %s" % [before, after])
 	print("EDITOR_PRESETS_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)
+
+
+# P5-188 — the Kotlin EditorSceneFormatImporter, registered by KotlinSceneImporterHost through the standard addon entry,
+# in an isolated copy (dev.py verify-editor-scene-importer adds the addon, res://scenes3d/sample.kscn for Kotlin and
+# res://scenes3d/twin.kscn2 for a GDScript twin importer). A measured boundary, not a working path: the engine takes
+# Kotlin's extension and runs the scene import, but `_import_scene` is refused at its `options` Dictionary (nested
+# values), so the engine reports the virtual as not overridden and writes no scene; the twin, in the same scan, gets
+# the options, reports their nested values, and its scene imports. Disabling ends every Kotlin callback; ledgers equal.
+class TwinSceneImporter extends EditorSceneFormatImporter:
+	var options_shape := ""
+	func _get_extensions() -> PackedStringArray:
+		return PackedStringArray(["kscn2"])
+	func _import_scene(path: String, flags: int, options: Dictionary) -> Object:
+		var nested := []
+		for key in options:
+			if typeof(options[key]) in [TYPE_DICTIONARY, TYPE_ARRAY]:
+				nested.append("%s:%s" % [key, type_string(typeof(options[key]))])
+		nested.sort()
+		options_shape = "keys=%d nested=%s" % [options.size(), ",".join(nested)]
+		var root := Node3D.new()
+		root.name = "TwinRoot"
+		var child := Node3D.new()
+		child.name = "ChildA"
+		root.add_child(child)
+		child.owner = root
+		return root
+
+func _imported_tree(path: String) -> String:
+	var packed = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+	if not (packed is PackedScene):
+		return "<not a scene: %s>" % str(packed)
+	var root: Node = packed.instantiate()
+	var names := [root.name, root.get_class()]
+	for child in root.get_children():
+		names.append("%s/%s" % [child.name, child.owner == root])
+	root.free()
+	return ",".join(names.map(func(n): return str(n)))
+
+# A rewrite in the same second as the last import is not a change to the scan (see P5-182); wait the second out.
+func _write_scene_source(path: String, text: String) -> void:
+	var stamp := FileAccess.get_modified_time(path)
+	var next_second := func(): return int(Time.get_unix_time_from_system()) > stamp
+	await _until_ms(next_second, 3000)
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+func _scene_products(file: String) -> int:
+	return Array(DirAccess.get_files_at("res://.godot/imported")).filter(func(n): return n.begins_with(file + "-") and n.ends_with(".scn")).size()
+
+func _kotlin_scene_phase() -> void:
+	await _frames(20)
+	var ei := get_editor_interface()
+	var fs := ei.get_resource_filesystem()
+	var before := _plugin_ledger()
+	var twin := TwinSceneImporter.new()
+	add_scene_format_importer_plugin(twin)
+	var rounds := []
+	for round in 2:
+		var mark := _pipeline_log().length()
+		var invalid_before := _probe_count("err_invalid_argument")
+		var fail_before := _probe_count("container_fail")
+		ei.set_plugin_enabled("kotlin_scene_plugin", true)
+		await _frames(5)
+		# Touch both sources so the scan imports them this round.
+		for path in ["res://scenes3d/sample.kscn", "res://scenes3d/twin.kscn2"]:
+			await _write_scene_source(path, "Root%d\nChildA\n" % round)
+		fs.scan()
+		var done := func(): return not fs.is_scanning() and FileAccess.file_exists("res://scenes3d/sample.kscn.import") and _scene_products("twin.kscn2") == 1
+		await _until_ms(done, 60000)
+		await _frames(10)
+		var during := _pipeline_log().substr(mark).strip_edges()
+		var import_cfg := ConfigFile.new()
+		import_cfg.load("res://scenes3d/sample.kscn.import")
+		var mark_end := _pipeline_log().length()
+		ei.set_plugin_enabled("kotlin_scene_plugin", false)
+		await _frames(5)
+		var mark_off := _pipeline_log().length()
+		var teardown := _pipeline_log().substr(mark_end, mark_off - mark_end).strip_edges()
+		await _write_scene_source("res://scenes3d/sample.kscn", "Off%d\n" % round)
+		fs.scan()
+		var scanned := func(): return not fs.is_scanning()
+		await _until_ms(scanned, 30000)
+		await _frames(5)
+		rounds.append({"kotlin": during.split("\n"), "importer": import_cfg.get_value("remap", "importer", "?"),
+			"kotlin_products": _scene_products("sample.kscn"), "refused_args": _probe_count("err_invalid_argument") - invalid_before,
+			"container_fail": _probe_count("container_fail") - fail_before, "twin_tree": _imported_tree("res://scenes3d/twin.kscn2"),
+			"twin_options": twin.options_shape, "teardown": teardown, "after_off": _pipeline_log().substr(mark_off).strip_edges(),
+			"refused_after_off": _probe_count("err_invalid_argument") - invalid_before})
+	remove_scene_format_importer_plugin(twin)
+	twin = null
+	await _frames(5)
+	var after := _plugin_ledger()
+	print("EDITOR_SCENE_ROUNDS=", rounds)
+	print("EDITOR_SCENE_LEDGER before=", before, " after=", after)
+	for i in rounds.size():
+		var r: Dictionary = rounds[i]
+		var k: Array = r["kotlin"]
+		_check(k.has("scene-host:enter") and k.has("scene:extensions") and not k.any(func(l): return l.begins_with("scene:import"))
+				and r["importer"] == "scene" and r["kotlin_products"] == 0 and r["refused_args"] == 1 and r["container_fail"] == 1
+				and r["twin_tree"] == "TwinRoot,Node3D,ChildA/true" and r["twin_options"].contains("_subresources:Dictionary")
+				and r["teardown"] == "scene-host:exit" and r["after_off"] == "" and r["refused_after_off"] == 1, "scene round %d: %s" % [i, str(r)])
+	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:
+		_check(after[key] == before[key], "scene: %s moved %s -> %s" % [key, before[key], after[key]])
+	_check(after["instance_create"] - before["instance_create"] == 4 and after["instance_free"] - before["instance_free"] == 4,
+		"scene: expected 4 script instances made and freed, ledger %s -> %s" % [before, after])
+	print("EDITOR_SCENE_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)

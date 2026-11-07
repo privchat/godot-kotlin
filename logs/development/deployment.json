@@ -1,6 +1,6 @@
 {
-  "dylib_sha256": "2c4182e8bfa501238e71f9c62d16902230b00a283db6e6c71a04f78f5a90a9db",
-  "debug_uuid": "23BC9AC0-D482-3501-8A3E-F02752BBE777",
+  "dylib_sha256": "6b9c15010505d9eef8a67712d27ed55e66b76952dc33eadf5e6fc15323e9b2b3",
+  "debug_uuid": "5744BB4B-C54B-3F01-B514-F0BE5771448F",
   "scripts": {
     "array_store.kt": "8ded0a0d12ab857f388724efbba20a9e801c1a77df934e19196fe9bfe40f458e",
     "pick_area.kt": "7e6f9f70548747fdbaf88c68986491ef948997d8dfd654c04bd602aa1c9c6cf5",
@@ -21,6 +21,7 @@
     "kotlin_export_plugin.kt": "6302433fa6eed012a2cfa96e2cd02085cb78dc2358ae41b8b52b7932e2b24f9a",
     "arity_store.kt": "8cdaf03d881e669def9097a794c05eb66d5ef6f80242d96323edc49e2479f3ae",
     "thread_ref_store.kt": "e9ea278ec7ba35d209c0fe2b33839add129e3247d53c95e08dd2a885e657212b",
+    "kotlin_scene_importer_host.kt": "92b5f81a0ae275a67bafd7ffd2556b9ab6349bcc521e4f6056c87ec20d3d0393",
     "player.kt": "949803010feed3dd9af5329c0cf3fa262c7dcbe6a61ec21f23a6e1c2edb02fad",
     "dynamic_store.kt": "22fb75ca7ed48c1581edb52a7245779bd92f2bce413c8e7d579187692c4651c0",
     "physics_virtuals_3d.kt": "d7354f15412bd7dce67470930f598ba022f081176be98ad51cc5a45fbacb506b",
@@ -47,6 +48,7 @@
     "fault_probe.kt": "ccaebbf3dd9de37139fc50960884ddafa4e502842da1e1f07316666482a23e05",
     "menu_store.kt": "66737e10ee816d1ffabb0f39b5caafb493435bae2ae5d4530db63915ff083827",
     "kotlin_texture.kt": "c9503792db66dbc9fb923f60fc1de9b2c4e759fdbe3c80833017d68eff667a8b",
+    "kotlin_scene_importer.kt": "d5be07896ce61d3b6aee4da18350973342258d33e7e496036b0e2933cea41e3e",
     "tool_store.kt": "836eab6125ff0ac9f424a4112f47826c287e84bd385a280929e41e9396f5033a",
     "kotlin_inspector_host.kt": "1d5fb47bcb6c2a14d614f7edfb9c9928b4a49d3b885a91758ab47e705e1a7571",
     "kotlin_item.kt": "f280837d34760051affbeccf1dcbee1a2f1e9a500feac5404bbb9b4a43dddc71",
