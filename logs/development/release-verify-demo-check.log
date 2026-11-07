@@ -58,18 +58,18 @@ Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 handle_crash: Program crashed with signal 11
 Engine version: Godot Engine v4.8.beta2.official (cafc17a192acf67903910a68aeb3c076c0907a4b)
 Dumping the backtrace. Please include this when reporting the bug on: https://github.com/godotengine/godot/issues
-Load address: 104388000
+Load address: 1043e4000
 
-[0] 10439c400 (main+14400) - Godot + 82944
+[0] 1043f8400 (main+14400) - Godot + 82944
 [1] 1949f6144 (libsystem_platform.dylib+4144) - _sigtramp + 56
-[2] 1068a0704 (main+2518704) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
-[3] 1068a2148 (main+251a148) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
-[4] 1068ee180 (main+2566180) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
-[5] 1094cf1cc (main+51471cc) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
-[6] 1094cf4ac (main+51474ac) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
-[7] 1046f0de8 (main+368de8) - Godot + 3575272
-[8] 1043950d8 (main+d0d8) - Godot + 53464
-[9] 1046d2cb0 (main+34acb0) - Godot + 3452080
+[2] 1068fc704 (main+2518704) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[3] 1068fe148 (main+251a148) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[4] 10694a180 (main+2566180) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[5] 10952b1cc (main+51471cc) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[6] 10952b4ac (main+51474ac) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[7] 10474cde8 (main+368de8) - Godot + 3575272
+[8] 1043f10d8 (main+d0d8) - Godot + 53464
+[9] 10472ecb0 (main+34acb0) - Godot + 3452080
 [10] 18f958d7c (dyld+31d7c) - start + 6652
 -- END OF C++ BACKTRACE --
 ================================================================

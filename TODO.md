@@ -14,7 +14,7 @@
 - [x] **调试代表性缺口（5.1、5.2、5.4、5.7）**。10 个有序断点和 Step/Next 落点，覆盖结构化分支、异常处理和循环。catch 局部显示异常类型，探针检测了 `toString()` 和委托副作用。一次快照同时记录 GDScript 与 Kotlin 栈。LLDB 按真实选中帧的源位置判定断点和单步。见 [断点与单步](logs/development/debugger-break-structured.log)、[混合栈](logs/development/debugger-probe.log) 和 [LLDB](logs/development/ide-debug.json)。
 - [x] **编辑器候选边界核对**。预览无头探针确认请求排队、注销与释放。VCS 依赖原生 ClassDB 入口，导出平台有公开注册和 PCK/ZIP 回退，GridMap 使用内置工厂。见 [源码边界与后续判据](logs/development/p5-209-editor-extension-boundaries.md)。
 - [x] **C# 与 ABI 复验**。四个共享探针两端均通过，当前驱动打印的 31 条输出一致。双精度再次因 40 字节 Variant 超出 32 字节槽而拒绝注册，单精度和官方正对照运行 Kotlin 场景。见 [C#](logs/development/csharp-reference.json) 和 [ABI](logs/development/abi-precision.json)。
-- [ ] **同基线无头验收与发布包记录**。将干净副本 CI、生成器、覆盖核验、Debug/Release 产物实跑和解包记录与各自提交对账。
+- [x] **同基线无头验收与发布包记录**。锁定工具的干净副本 CI 在 `b30beab4` 七步全过，Debug/Release 各 25 个产物内探针通过，PCK SHA-256 一致且无 Kotlin 源码。发布包 `godot-kotlin-0.1.0+b30beab4.tar.gz` 校验 2941 个文件，解包后重新构建并运行示例通过。生成器和 API 覆盖独立复验通过。见 [CI](logs/development/ci-results-clean-copy.json)、[生成器](logs/development/p5-216-generator.log)、[覆盖](logs/development/p5-216-coverage.log)、[Debug](logs/development/macos-export.json)、[Release](logs/development/macos-release-export.json) 和 [解包验收](logs/development/release-verify.json)。
 
 ### 尚需独立验收或决定的工作
 
@@ -372,3 +372,4 @@
 - 2026-11-07：**P5-196 可空对象参数接收不含对象的 OBJECT Variant 为 null**；**P5-197 Kotlin EditorScenePostImportPlugin**（真实 .escn 导入改写产物；`verify-editor-post-import`）；**P5-198 Kotlin EditorScenePostImport**（`import_script/path`；`verify-editor-post-import-script`）。
 - 2026-11-07：**P5-201 Kotlin EditorContextMenuPlugin**（FileSystem 右键菜单；`verify-editor-context-menu`）；**P5-202 Kotlin EditorScript**（命令面板；`verify-editor-script`）。
 - 2026-11-07：**P5-203/204** 更新覆盖清单及同基线复验，`04af4b71` 生成发布包，`3553a1c3` 记录解包与示例实跑。干净副本 CI 的提交级证据见当前待办。
+- 2026-11-07：**P5-206 至 P5-218 本地收口**。实测高亮、提示框、新版 FileSystem 菜单、索引属性和结构化调试，修复 JDK 查找和 LLDB 停点判据。无头干净副本、双配置导出、C#/ABI 与发布包证据见当前待办。
