@@ -440,6 +440,8 @@ val editorApiClasses = listOf(
     "EditorUndoRedoManager", "EditorSettings",
     // P5-169 — the base a Kotlin editor plugin derives from (its callbacks are script virtuals; its calls are editor API).
     "EditorPlugin",
+    // P5-172 — the inspector extension point a Kotlin editor plugin registers (reference counted: the owner rule holds).
+    "EditorInspectorPlugin",
 )
 
 val apiClasses: List<String> by lazy { explicitApiClasses + bulkCoreClasses + editorApiClasses }

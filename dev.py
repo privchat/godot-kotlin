@@ -4573,8 +4573,8 @@ def verify_editor_plugin():
     addon.mkdir(parents=True)
     (addon / "plugin.cfg").write_text('[plugin]\n\nname="Kotlin probe plugin"\ndescription="P5-169"\nauthor="godot-kotlin"\n'
                                       'version="1.0"\nscript="../../scripts/kotlin_plugin_probe.kt"\n')
-    # P5-171 — a main-screen plugin.
-    for name, script in (("kotlin_main_plugin", "kotlin_main_screen_probe.kt"),):
+    # P5-171 / P5-172 — a main-screen plugin, and a plugin that registers a Kotlin EditorInspectorPlugin.
+    for name, script in (("kotlin_main_plugin", "kotlin_main_screen_probe.kt"), ("kotlin_inspector_plugin", "kotlin_inspector_host.kt")):
         folder = copy / "addons" / name
         folder.mkdir(parents=True)
         (folder / "plugin.cfg").write_text(f'[plugin]\n\nname="{name}"\ndescription="P5-171/172"\nauthor="godot-kotlin"\n'

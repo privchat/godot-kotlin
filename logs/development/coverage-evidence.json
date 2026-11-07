@@ -1,30 +1,30 @@
 {
   "baseline": {
-    "classes": 982,
-    "membersListed": 20554,
-    "methodsTotal": 16323,
-    "methodsGenerated": 8536,
+    "classes": 983,
+    "membersListed": 20563,
+    "methodsTotal": 16332,
+    "methodsGenerated": 8541,
     "methodsCoveredByProperty": 6784,
-    "methodsSkipped": 1003,
+    "methodsSkipped": 1007,
     "propertiesTotal": 4231,
     "propertiesGenerated": 3451,
     "propertiesSkipped": 780,
-    "input": "7d61b699c805c3a036c6b98facf862666cf8bbf954c7c2c144e3f36daa11f7e5",
-    "generated": "1cd5f81e3cff4e81b0e2f2e725f8e5df6e7bd4a3d7802930a0273327dbafa824",
-    "distinctSkipReasons": 247
+    "input": "20a7d2a72aa2679924e27e2aea9b066226ffd8d3bda8d214fc2a65b4ca17206a",
+    "generated": "281484f7bf16807e3206a31fb9ac3b1f167c1e7418788c4761a67f3539129002",
+    "distinctSkipReasons": 246
   },
   "negatives": [
     {
       "step": "edited-source",
-      "problem": "the generated sources on disk digest to cef1da09e525a0da33124fb2d080359e2b0d285ead47218efb3567265517f8c5 but the report recorded 1cd5f81e3cff4e81b0e2f2e725f8e5df6e7bd4a3d7802930a0273327dbafa824"
+      "problem": "the generated sources on disk digest to d7c541e17e4a9d46d5f3b238f0c3562f6734794933d7abe62d37cb08d3c04c90 but the report recorded 281484f7bf16807e3206a31fb9ac3b1f167c1e7418788c4761a67f3539129002"
     },
     {
       "step": "inflated-total",
-      "problem": "totals.methodsGenerated is 8537 but the per-class summaries add to 8536"
+      "problem": "totals.methodsGenerated is 8542 but the per-class summaries add to 8541"
     },
     {
       "step": "dropped-member",
-      "problem": "the classes list 20553 member(s) but totals.membersListed says 20554"
+      "problem": "the classes list 20562 member(s) but totals.membersListed says 20563"
     },
     {
       "step": "malformed",
@@ -32,12 +32,12 @@
     },
     {
       "step": "unlisted-member",
-      "problem": "the report lists 8533 generated method(s) but this build emitted 8536; emitted and not listed: fun Timer.isStopped(): Boolean, fun Timer.start(timeSec: Double = -1.0), fun Timer.stop()"
+      "problem": "the report lists 8538 generated method(s) but this build emitted 8541; emitted and not listed: fun Timer.isStopped(): Boolean, fun Timer.start(timeSec: Double = -1.0), fun Timer.stop()"
     }
   ],
   "recovered": {
-    "input": "7d61b699c805c3a036c6b98facf862666cf8bbf954c7c2c144e3f36daa11f7e5",
-    "generated": "1cd5f81e3cff4e81b0e2f2e725f8e5df6e7bd4a3d7802930a0273327dbafa824"
+    "input": "20a7d2a72aa2679924e27e2aea9b066226ffd8d3bda8d214fc2a65b4ca17206a",
+    "generated": "281484f7bf16807e3206a31fb9ac3b1f167c1e7418788c4761a67f3539129002"
   },
-  "product": "API_STATS=classes=982 methods=8536 properties=3451 skipped=1783 manifest=1cd5f81e3cff4e81"
+  "product": "API_STATS=classes=983 methods=8541 properties=3451 skipped=1787 manifest=281484f7bf16807e"
 }

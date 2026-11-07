@@ -2350,6 +2350,7 @@ func _kotlin_plugin_phase() -> void:
 	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live"]:
 		_check(after[key] == before[key], "%s moved %s -> %s across enable/disable" % [key, before[key], after[key]])
 	await _kotlin_main_screen_phase()
+	await _kotlin_inspector_phase()
 	print("EDITOR_PLUGIN_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)
 
@@ -2406,3 +2407,56 @@ func _kotlin_main_screen_phase() -> void:
 		"two main-screen enables did not make and free two script instances: %s -> %s" % [str(before), str(after)])
 	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:
 		_check(after[key] == before[key], "main screen: %s moved %s -> %s" % [key, before[key], after[key]])
+
+# P5-172 — a Kotlin EditorInspectorPlugin registered by a Kotlin editor plugin: inspecting a Sprite2D runs its
+# callbacks and shows its Label in the inspector; another object class is not handled; after the plugin is disabled the
+# same inspection reaches nothing. Twice, with the inspector plugin (a reference counted object) freed each time.
+func _inspector_label() -> Node:
+	return get_editor_interface().get_inspector().find_child("KotlinInspectorLabel", true, false)
+
+func _kotlin_inspector_phase() -> void:
+	var addon := "kotlin_inspector_plugin"
+	Engine.set_meta("kotlin_inspector_events", "")
+	var sprite := Sprite2D.new()
+	var other := Node3D.new()
+	var before := _plugin_ledger()
+	var rounds := []
+	for round in 2:
+		get_editor_interface().set_plugin_enabled(addon, true)
+		await _frames(5)
+		Engine.set_meta("kotlin_inspector_events", "")
+		get_editor_interface().inspect_object(sprite)
+		await _frames(5)
+		var on_sprite := str(Engine.get_meta("kotlin_inspector_events"))
+		var label_shown := _inspector_label() != null
+		Engine.set_meta("kotlin_inspector_events", "")
+		get_editor_interface().inspect_object(other)
+		await _frames(5)
+		var on_other := str(Engine.get_meta("kotlin_inspector_events"))
+		var label_on_other := _inspector_label() != null
+		get_editor_interface().set_plugin_enabled(addon, false)
+		await _frames(5)
+		Engine.set_meta("kotlin_inspector_events", "")
+		get_editor_interface().inspect_object(sprite)
+		await _frames(5)
+		var after_disable := str(Engine.get_meta("kotlin_inspector_events"))
+		# Leave the inspector on another object, so the next round's inspection of the sprite is a fresh edit.
+		get_editor_interface().inspect_object(other)
+		await _frames(3)
+		rounds.append({"on_sprite": on_sprite, "label_shown": label_shown, "on_other": on_other, "label_on_other": label_on_other,
+			"after_disable": after_disable, "label_after_disable": _inspector_label() != null})
+	await _frames(5)
+	var after := _plugin_ledger()
+	print("EDITOR_INSPECTOR_ROUNDS=", rounds)
+	print("EDITOR_INSPECTOR_LEDGER before=", before, " after=", after)
+	for r in rounds:
+		_check(r["on_sprite"].begins_with("can_handle:Sprite2D=true;begin") and r["on_sprite"].contains("property:position") and r["on_sprite"].ends_with("end")
+				and r["label_shown"], "inspecting a Sprite2D ran %s (label %s)" % [r["on_sprite"], r["label_shown"]])
+		_check(r["on_other"] == "can_handle:Node3D=false" and not r["label_on_other"], "inspecting a Node3D ran %s (label %s)" % [r["on_other"], r["label_on_other"]])
+		_check(r["after_disable"] == "" and not r["label_after_disable"], "after the plugin was disabled the inspector still ran %s" % r["after_disable"])
+	_check(after["instance_create"] - before["instance_create"] == 4 and after["instance_free"] - before["instance_free"] == 4,
+		"two inspector enables did not make and free 2 x (host + inspector plugin) script instances: %s -> %s" % [str(before), str(after)])
+	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:
+		_check(after[key] == before[key], "inspector: %s moved %s -> %s" % [key, before[key], after[key]])
+	sprite.free()
+	other.free()
