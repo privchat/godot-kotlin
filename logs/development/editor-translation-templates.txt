@@ -1,0 +1,119 @@
+=== template_off.pot
+# LANGUAGE translation for godot-kotlin-translation-probe for the following files:
+# res://i18n/strings.ktr
+# res://i18n/source.gd
+#
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: godot-kotlin-translation-probe\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8-bit\n"
+
+#: i18n/source.gd:4
+msgid "from-gdscript"
+msgstr ""
+
+=== template_on0.pot
+# LANGUAGE translation for godot-kotlin-translation-probe for the following files:
+# res://i18n/strings.ktr
+# res://i18n/source.gd
+#
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: godot-kotlin-translation-probe\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8-bit\n"
+
+#. TRANSLATORS: greeting from on0
+#: i18n/strings.ktr
+msgctxt "menu"
+msgid "hello-kotlin"
+msgid_plural "hello-kotlins"
+msgstr[0] ""
+msgstr[1] ""
+
+#. TRANSLATORS: plain entry
+#: i18n/strings.ktr
+msgid "bye-kotlin"
+msgstr ""
+
+#: i18n/source.gd:4
+msgid "from-gdscript"
+msgstr ""
+
+=== template_on1.pot
+# LANGUAGE translation for godot-kotlin-translation-probe for the following files:
+# res://i18n/strings.ktr
+# res://i18n/source.gd
+#
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: godot-kotlin-translation-probe\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8-bit\n"
+
+#. TRANSLATORS: greeting from on1
+#: i18n/strings.ktr
+msgctxt "menu"
+msgid "hello-kotlin"
+msgid_plural "hello-kotlins"
+msgstr[0] ""
+msgstr[1] ""
+
+#. TRANSLATORS: plain entry
+#: i18n/strings.ktr
+msgid "bye-kotlin"
+msgstr ""
+
+#: i18n/source.gd:4
+msgid "from-gdscript"
+msgstr ""
+
+=== template_twin.pot
+# LANGUAGE translation for godot-kotlin-translation-probe for the following files:
+# res://i18n/strings.ktr
+# res://i18n/source.gd
+#
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: godot-kotlin-translation-probe\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8-bit\n"
+
+#. TRANSLATORS: greeting from twin
+#: i18n/strings.ktr
+msgctxt "menu"
+msgid "hello-kotlin"
+msgid_plural "hello-kotlins"
+msgstr[0] ""
+msgstr[1] ""
+
+#. TRANSLATORS: plain entry
+#: i18n/strings.ktr
+msgid "bye-kotlin"
+msgstr ""
+
+#: i18n/source.gd:4
+msgid "from-gdscript"
+msgstr ""
+
+#. TRANSLATORS: added by the GDScript twin
+msgid "from-gdscript-customize"
+msgstr ""
+

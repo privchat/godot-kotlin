@@ -24,6 +24,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_opener")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "debugpanel":
 		call_deferred("_debug_panel_phase")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ktranslation":
+		call_deferred("_kotlin_translation_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kdebugger":
 		call_deferred("_kotlin_debugger_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kgizmo":
@@ -2731,4 +2733,117 @@ func _kotlin_debugger_phase() -> void:
 	_check(after["instance_create"] - before["instance_create"] == 4 and after["instance_free"] - before["instance_free"] == 4,
 		"debugger: expected 4 script instances made and freed, ledger %s -> %s" % [before, after])
 	print("EDITOR_DEBUGGER_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)
+
+
+# P5-181 — the Kotlin EditorTranslationParserPlugin, registered by KotlinTranslationHost through the standard addon
+# entry, in an isolated copy (dev.py verify-editor-translation adds the addon, res://i18n/strings.ktr, a GDScript
+# source and both as `internationalization/locale/translations_pot_files`). Three generations — Kotlin parser on, off,
+# on again — each through the Localization tab's own Generate button and its save dialog's OK button, to a new .pot.
+# `_customize_strings` is the binding's boundary here: the engine hands it an Array of PackedStringArray, and the Kotlin
+# argument reader refuses nested containers (GodotContainers.walkIndexed: all-or-nothing, no nested arrays), so the
+# call ends at the argument with `container_fail` +1 and the template is left as parsed. The last step adds this
+# GDScript twin next to the Kotlin parser: the engine calls the twin's `_customize_strings` and its entry lands.
+class TwinTranslationParser extends EditorTranslationParserPlugin:
+	var customized := 0
+	func _get_recognized_extensions() -> PackedStringArray:
+		return PackedStringArray(["twin"])
+	func _parse_file(path: String) -> Array[PackedStringArray]:
+		return []
+	func _customize_strings(strings: Array[PackedStringArray]) -> Array[PackedStringArray]:
+		customized += 1
+		var out := strings.duplicate()
+		out.append(PackedStringArray(["from-gdscript-customize", "", "", "added by the GDScript twin"]))
+		return out
+
+func _probe_count(key: String) -> int:
+	var tail := str(KotlinScript.new().probe_state()).get_slice(key + "=", 1)
+	return int(tail.get_slice(" ", 0).get_slice("]", 0)) if tail != "" else -1
+
+func _localization_parts() -> Dictionary:
+	var found := {}
+	for editor in get_tree().root.find_children("*", "LocalizationEditor", true, false):
+		for b in editor.find_children("*", "Button", true, false):
+			if b.text == "Generate":
+				found["button"] = b
+		for d in editor.find_children("*", "EditorFileDialog", true, false):
+			if d.file_mode == EditorFileDialog.FILE_MODE_SAVE_FILE and "*.pot" in Array(d.filters).map(func(f): return f.split(";")[0].strip_edges()):
+				found["dialog"] = d
+	return found
+
+func _kotlin_translation_phase() -> void:
+	await _frames(20)
+	var ei := get_editor_interface()
+	var parts := _localization_parts()
+	_check(parts.has("button") and parts.has("dialog"), "the Localization tab's Generate button / save dialog were not found: %s" % str(parts))
+	if not (parts.has("button") and parts.has("dialog")):
+		get_tree().quit(1)
+		return
+	var before := _plugin_ledger()
+	var runs := []
+	var twin := TwinTranslationParser.new()
+	for step in ["on0", "off", "on1", "twin"]:
+		var on: bool = step != "off"
+		var f := FileAccess.open("res://i18n/strings.ktr", FileAccess.WRITE)
+		f.store_string("hello-kotlin|menu|hello-kotlins|greeting from %s\nbye-kotlin|||plain entry\n" % step)
+		f.close()
+		var mark := _pipeline_log().length()
+		if on:
+			ei.set_plugin_enabled("kotlin_translation_plugin", true)
+			await _frames(5)
+		if step == "twin":
+			add_translation_parser_plugin(twin)
+		var mark_gen := _pipeline_log().length()
+		var refused_before := _probe_count("container_fail")
+		var out := "res://i18n/template_%s.pot" % step
+		parts["button"].pressed.emit()
+		await _frames(3)
+		var dialog: EditorFileDialog = parts["dialog"]
+		var shown := dialog.visible
+		dialog.current_path = out
+		dialog.get_ok_button().pressed.emit()
+		await _until(func(): return FileAccess.file_exists(out), 120)
+		await _frames(3)
+		if dialog.visible:
+			dialog.hide()
+		var during := _pipeline_log().substr(mark_gen).strip_edges()
+		var refused := _probe_count("container_fail") - refused_before
+		var mark_end := _pipeline_log().length()
+		if step == "twin":
+			remove_translation_parser_plugin(twin)
+		if on:
+			ei.set_plugin_enabled("kotlin_translation_plugin", false)
+			await _frames(5)
+		var pot := FileAccess.get_file_as_string(out)
+		runs.append({"step": step, "dialog_shown": shown, "written": FileAccess.file_exists(out),
+			"setup": _pipeline_log().substr(mark, mark_gen - mark).strip_edges(), "kotlin": during.split("\n") if during != "" else [],
+			"teardown": _pipeline_log().substr(mark_end).strip_edges(),
+			"customize_refused": refused, "twin_customized": twin.customized,
+			"twin_entry": pot.contains("#. TRANSLATORS: added by the GDScript twin\nmsgid \"from-gdscript-customize\""),
+			"ctx_plural": pot.contains("#. TRANSLATORS: greeting from %s\n#: i18n/strings.ktr\nmsgctxt \"menu\"\nmsgid \"hello-kotlin\"\nmsgid_plural \"hello-kotlins\"" % step),
+			"plain": pot.contains("#. TRANSLATORS: plain entry\n#: i18n/strings.ktr\nmsgid \"bye-kotlin\""),
+			"customized": pot.contains("from-customize"),
+			"gdscript": pot.contains("msgid \"from-gdscript\""), "kotlin_entries": pot.count("kotlin\"") + pot.count("from-customize")})
+	await _frames(5)
+	var after := _plugin_ledger()
+	print("EDITOR_TRANSLATION_RUNS=", runs)
+	print("EDITOR_TRANSLATION_LOG=", _pipeline_log().replace("\n", "|"))
+	print("EDITOR_TRANSLATION_LEDGER before=", before, " after=", after)
+	for r in runs:
+		_check(r["dialog_shown"] and r["written"] and r["gdscript"], "translation run %s: no template written through the dialog: %s" % [r["step"], str(r)])
+		if r["step"] == "off":
+			_check(r["kotlin"].is_empty() and r["setup"] == "" and r["teardown"] == "" and r["kotlin_entries"] == 0 and r["customize_refused"] == 0,
+				"translation run off: Kotlin entries or callbacks with the parser disabled: %s" % str(r))
+		else:
+			var k: Array = r["kotlin"]
+			_check(r["setup"].ends_with("tr-host:enter") and r["teardown"] == "tr-host:exit" and r["ctx_plural"] and r["plain"]
+					and k.has("tr:extensions") and k.has("tr:parse:res://i18n/strings.ktr entries=2") and not k.has("tr:customize given=3")
+					and not r["customized"] and r["customize_refused"] == 1 and r["twin_entry"] == (r["step"] == "twin")
+					and r["twin_customized"] == (1 if r["step"] == "twin" else 0),
+				"translation run %s: %s" % [r["step"], str(r)])
+	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:
+		_check(after[key] == before[key], "translation: %s moved %s -> %s" % [key, before[key], after[key]])
+	_check(after["instance_create"] - before["instance_create"] == 6 and after["instance_free"] - before["instance_free"] == 6,
+		"translation: expected 6 script instances made and freed, ledger %s -> %s" % [before, after])
+	print("EDITOR_TRANSLATION_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)

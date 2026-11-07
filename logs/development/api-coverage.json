@@ -3,8 +3,8 @@
   "apiVersion": "4.8-beta2",
   "handWrittenHashesChecked": 42,
   "manifest": {
-    "input": "2bf820bd2877a081f6f6d824a4b25e48415d8f3957386cca66a1d5579f759493",
-    "generated": "0d8a820d80e8bdd8f295d150ac67ec4c2b662abadee3466d926774a7a130c15d",
+    "input": "7a8bd8a0ac521a22eb8d114d2c317f614c5ae1112bd12d25ee9d78424df2ac55",
+    "generated": "6a1920fadb653aacc268735885ba04297bcc36cf8ca050587957bb638657b5db",
     "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
   },
   "classes": [
@@ -30301,7 +30301,7 @@
       "wrapper": "EditorPlugin",
       "wrapperKind": "class",
       "inherits": "Node",
-      "methods": { "total": 76, "generated": 35, "coveredByProperty": 0, "skipped": { "argument dock: EditorDock": 2, "argument parser: EditorTranslationParserPlugin": 2, "argument platform: EditorExportPlatform": 2, "argument plugin: EditorContextMenuPlugin": 2, "argument plugin: EditorResourceConversionPlugin": 2, "argument scene_format_importer: EditorSceneFormatImporter": 2, "argument scene_import_plugin: EditorScenePostImportPlugin": 2, "return type EditorInterface": 1, "return type ScriptCreateDialog": 1, "virtual (an override, not a call)": 25 } },
+      "methods": { "total": 76, "generated": 37, "coveredByProperty": 0, "skipped": { "argument dock: EditorDock": 2, "argument platform: EditorExportPlatform": 2, "argument plugin: EditorContextMenuPlugin": 2, "argument plugin: EditorResourceConversionPlugin": 2, "argument scene_format_importer: EditorSceneFormatImporter": 2, "argument scene_import_plugin: EditorScenePostImportPlugin": 2, "return type EditorInterface": 1, "return type ScriptCreateDialog": 1, "virtual (an override, not a call)": 25 } },
       "properties": { "total": 0, "generated": 0, "skipped": {} },
       "members": [
         { "kind": "method", "name": "_apply_changes", "status": "skipped", "signature": "method EditorPlugin._apply_changes(): void #3218959716 [virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
@@ -30347,7 +30347,7 @@
         { "kind": "method", "name": "add_scene_post_import_plugin", "status": "skipped", "signature": "method EditorPlugin.add_scene_post_import_plugin(EditorScenePostImportPlugin scene_import_plugin, bool first_priority = false): void #3492436322", "reason": "argument scene_import_plugin: EditorScenePostImportPlugin", "kotlin": null },
         { "kind": "method", "name": "add_tool_menu_item", "status": "generated", "signature": "method EditorPlugin.add_tool_menu_item(String name, Callable callable): void #2137474292", "reason": null, "kotlin": "fun EditorPlugin.addToolMenuItem(name: String, callable: godot.scripting.Callable)" },
         { "kind": "method", "name": "add_tool_submenu_item", "status": "generated", "signature": "method EditorPlugin.add_tool_submenu_item(String name, PopupMenu submenu): void #1019428915", "reason": null, "kotlin": "fun EditorPlugin.addToolSubmenuItem(name: String, submenu: PopupMenu)" },
-        { "kind": "method", "name": "add_translation_parser_plugin", "status": "skipped", "signature": "method EditorPlugin.add_translation_parser_plugin(EditorTranslationParserPlugin parser): void #3116463128", "reason": "argument parser: EditorTranslationParserPlugin", "kotlin": null },
+        { "kind": "method", "name": "add_translation_parser_plugin", "status": "generated", "signature": "method EditorPlugin.add_translation_parser_plugin(EditorTranslationParserPlugin parser): void #3116463128", "reason": null, "kotlin": "fun EditorPlugin.addTranslationParserPlugin(parser: EditorTranslationParserPlugin)" },
         { "kind": "method", "name": "add_undo_redo_inspector_hook_callback", "status": "generated", "signature": "method EditorPlugin.add_undo_redo_inspector_hook_callback(Callable callable): void #1611583062", "reason": null, "kotlin": "fun EditorPlugin.addUndoRedoInspectorHookCallback(callable: godot.scripting.Callable)" },
         { "kind": "method", "name": "get_editor_interface", "status": "skipped", "signature": "method EditorPlugin.get_editor_interface(): EditorInterface #4223731786", "reason": "return type EditorInterface", "kotlin": null },
         { "kind": "method", "name": "get_export_as_menu", "status": "generated", "signature": "method EditorPlugin.get_export_as_menu(): PopupMenu #1775878644", "reason": null, "kotlin": "fun EditorPlugin.getExportAsMenu(): PopupMenu?" },
@@ -30374,7 +30374,7 @@
         { "kind": "method", "name": "remove_scene_format_importer_plugin", "status": "skipped", "signature": "method EditorPlugin.remove_scene_format_importer_plugin(EditorSceneFormatImporter scene_format_importer): void #2637776123", "reason": "argument scene_format_importer: EditorSceneFormatImporter", "kotlin": null },
         { "kind": "method", "name": "remove_scene_post_import_plugin", "status": "skipped", "signature": "method EditorPlugin.remove_scene_post_import_plugin(EditorScenePostImportPlugin scene_import_plugin): void #3045178206", "reason": "argument scene_import_plugin: EditorScenePostImportPlugin", "kotlin": null },
         { "kind": "method", "name": "remove_tool_menu_item", "status": "generated", "signature": "method EditorPlugin.remove_tool_menu_item(String name): void #83702148", "reason": null, "kotlin": "fun EditorPlugin.removeToolMenuItem(name: String)" },
-        { "kind": "method", "name": "remove_translation_parser_plugin", "status": "skipped", "signature": "method EditorPlugin.remove_translation_parser_plugin(EditorTranslationParserPlugin parser): void #3116463128", "reason": "argument parser: EditorTranslationParserPlugin", "kotlin": null },
+        { "kind": "method", "name": "remove_translation_parser_plugin", "status": "generated", "signature": "method EditorPlugin.remove_translation_parser_plugin(EditorTranslationParserPlugin parser): void #3116463128", "reason": null, "kotlin": "fun EditorPlugin.removeTranslationParserPlugin(parser: EditorTranslationParserPlugin)" },
         { "kind": "method", "name": "remove_undo_redo_inspector_hook_callback", "status": "generated", "signature": "method EditorPlugin.remove_undo_redo_inspector_hook_callback(Callable callable): void #1611583062", "reason": null, "kotlin": "fun EditorPlugin.removeUndoRedoInspectorHookCallback(callable: godot.scripting.Callable)" },
         { "kind": "method", "name": "set_dock_tab_icon", "status": "generated", "signature": "method EditorPlugin.set_dock_tab_icon(Control control, Texture2D icon): void #3450529724", "reason": null, "kotlin": "fun EditorPlugin.setDockTabIcon(control: Control, icon: Texture2D)" },
         { "kind": "method", "name": "set_force_draw_over_forwarding_enabled", "status": "generated", "signature": "method EditorPlugin.set_force_draw_over_forwarding_enabled(): void #3218959716", "reason": null, "kotlin": "fun EditorPlugin.setForceDrawOverForwardingEnabled()" },
@@ -30589,12 +30589,25 @@
         { "kind": "method", "name": "set_breakpoint", "status": "generated", "signature": "method EditorDebuggerSession.set_breakpoint(String path, int line, bool enabled): void #4108344793", "reason": null, "kotlin": "fun EditorDebuggerSession.setBreakpoint(path: String, line: Long, enabled: Boolean)" },
         { "kind": "method", "name": "toggle_profiler", "status": "generated", "signature": "method EditorDebuggerSession.toggle_profiler(String profiler, bool enable, Array data = []): void #1198443697", "reason": null, "kotlin": "fun EditorDebuggerSession.toggleProfiler(profiler: String, enable: Boolean, data: List<Any?> = emptyList())" }
       ]
+    },
+    {
+      "name": "EditorTranslationParserPlugin",
+      "wrapper": "EditorTranslationParserPlugin",
+      "wrapperKind": "class",
+      "inherits": "RefCounted",
+      "methods": { "total": 3, "generated": 0, "coveredByProperty": 0, "skipped": { "virtual (an override, not a call)": 3 } },
+      "properties": { "total": 0, "generated": 0, "skipped": {} },
+      "members": [
+        { "kind": "method", "name": "_customize_strings", "status": "skipped", "signature": "method EditorTranslationParserPlugin._customize_strings(typedarray::PackedStringArray strings): typedarray::PackedStringArray #2560709669 [const,virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
+        { "kind": "method", "name": "_get_recognized_extensions", "status": "skipped", "signature": "method EditorTranslationParserPlugin._get_recognized_extensions(): PackedStringArray #1139954409 [const,virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
+        { "kind": "method", "name": "_parse_file", "status": "skipped", "signature": "method EditorTranslationParserPlugin._parse_file(String path): typedarray::PackedStringArray #1576865988 [virtual]", "reason": "virtual (an override, not a call)", "kotlin": null }
+      ]
     }
   ],
   "totals": {
-    "classes": 989,
-    "membersListed": 20692,
-    "methodsTotal": 16461, "methodsGenerated": 8599, "methodsCoveredByProperty": 6784, "methodsSkipped": 1078,
+    "classes": 990,
+    "membersListed": 20695,
+    "methodsTotal": 16464, "methodsGenerated": 8601, "methodsCoveredByProperty": 6784, "methodsSkipped": 1079,
     "propertiesTotal": 4231, "propertiesGenerated": 3451, "propertiesSkipped": 780
   }
 }

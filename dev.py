@@ -4570,13 +4570,15 @@ def _addon(copy: Path, name: str, script: str, description: str) -> None:
                                       f'version="1.0"\nscript="../../scripts/{script}"\n')
 
 
-def _run_isolated_editor(copy: Path, mode: str, log_name: str, env: dict, result_tag: str, quit_after: str = "4000") -> str:
+def _run_isolated_editor(copy: Path, mode: str, log_name: str, env: dict, result_tag: str, quit_after: str = "4000",
+                         expected: tuple[str, ...] = ()) -> str:
     env = dict(env, GODOT_KOTLIN_EDITOR_PROBE=mode)
     env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
     editor = subprocess.run([str(ENGINE), "--headless", "--editor", "--path", str(copy), "--quit-after", quit_after],
                             env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=900)
     (LOGS / log_name).write_text(editor.stdout + f"\n[exit {editor.returncode}]\n")
-    unexpected = [l for l in editor.stdout.splitlines() if re.search(r"(?:SCRIPT )?ERROR:|EDITOR_PLACEHOLDER_FAIL|Leaked instance|were leaked", l)]
+    unexpected = [l for l in editor.stdout.splitlines()
+                  if re.search(r"(?:SCRIPT )?ERROR:|EDITOR_PLACEHOLDER_FAIL|Leaked instance|were leaked", l) and l.strip() not in expected]
     if editor.returncode != 0 or f"{result_tag} failures=0" not in editor.stdout or unexpected:
         raise RuntimeError(f"{mode}: editor exit {editor.returncode}, unexpected {unexpected[:2]}; see {log_name}")
     return editor.stdout
@@ -4602,6 +4604,40 @@ def verify_editor_gizmo():
     print("verify-editor-gizmo: " + re.search(r"EDITOR_GIZMO_LEDGER.*", out).group(0)[:160])
     print("verify-editor-gizmo: the engine asked the Kotlin gizmo plugin, made its gizmo for the target only, redrew it on "
           "each transform change and selection, and after disable ran no Kotlin callback and kept no Kotlin gizmo, twice")
+
+
+def verify_editor_translation():
+    """P5-181: the Kotlin EditorTranslationParserPlugin through the standard addon entry, in the real (headless) editor.
+
+    An isolated APFS clone gets an addon naming KotlinTranslationHost, `res://i18n/strings.ktr`, a GDScript source with
+    `tr("from-gdscript")` and both as the template sources; probe mode `ktranslation` generates four templates through
+    the Localization tab (parser on, off, on, on beside a GDScript twin; see probe.gd). With the parser off the engine itself refuses the `.ktr`
+    source — the one engine error line accepted, once.
+    """
+    build()
+    work, copy = _isolated_editor_copy("translation")
+    refused = "ERROR: Cannot parse file 'res://i18n/strings.ktr': unrecognized file extension. Skipping."
+    try:
+        _addon(copy, "kotlin_translation_plugin", "kotlin_translation_host.kt", "P5-181")
+        (copy / "i18n").mkdir()
+        (copy / "i18n" / "strings.ktr").write_text("placeholder|||\n")
+        (copy / "i18n" / "source.gd").write_text('extends Node\n\nfunc _ready() -> void:\n\tprint(tr("from-gdscript"))\n')
+        settings = copy / "project.godot"
+        settings.write_text(settings.read_text() + '\n[internationalization]\n\n'
+                            'locale/translations_pot_files=PackedStringArray("res://i18n/strings.ktr", "res://i18n/source.gd")\n')
+        log_file = work / "translation.log"
+        out = _run_isolated_editor(copy, "ktranslation", "editor-translation.log", dict(os.environ, GODOT_KOTLIN_PIPELINE_LOG=str(log_file)),
+                                   "EDITOR_TRANSLATION_RESULT", expected=(refused,))
+    finally:
+        templates = {p.name: p.read_text() for p in sorted((copy / "i18n").glob("template_*.pot"))}
+        (LOGS / "editor-translation-templates.txt").write_text("".join(f"=== {n}\n{t}\n" for n, t in templates.items()))
+        shutil.rmtree(work, ignore_errors=True)
+    if [l.strip() for l in out.splitlines()].count(refused) != 1:
+        raise RuntimeError("verify-editor-translation: expected the engine to refuse the .ktr source exactly once (the disabled run)")
+    print("verify-editor-translation: " + re.search(r"EDITOR_TRANSLATION_LEDGER.*", out).group(0)[:160])
+    print(f"verify-editor-translation: {len(templates)} templates generated through the Localization tab; the Kotlin parser's "
+          "entries (context, plural, comment) are in the enabled ones, absent and uncalled while disabled; "
+          "_customize_strings stops at the nested-array argument (container_fail), the GDScript twin's lands")
 
 
 DEBUGGER_GAME = """extends Node
@@ -6580,7 +6616,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -6633,6 +6669,8 @@ def main():
         verify_editor_gizmo()
     elif args.command == "verify-editor-debugger":
         verify_editor_debugger()
+    elif args.command == "verify-editor-translation":
+        verify_editor_translation()
     elif args.command == "verify-editor-build":
         verify_editor_build()
     elif args.command == "verify-editor-loop":
@@ -6788,6 +6826,7 @@ def main():
         verify_editor_pipeline()
         verify_editor_gizmo()
         verify_editor_debugger()
+        verify_editor_translation()
         verify_native_only()
         verify_scene_uids()
         verify_editor_build()

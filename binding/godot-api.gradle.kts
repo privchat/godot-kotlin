@@ -449,6 +449,8 @@ val editorApiClasses = listOf(
     "EditorNode3DGizmoPlugin", "EditorNode3DGizmo",
     // P5-178 — the debugger extension point and the session it is handed.
     "EditorDebuggerPlugin", "EditorDebuggerSession",
+    // P5-181 — the translation-template parser extension point.
+    "EditorTranslationParserPlugin",
 )
 
 val apiClasses: List<String> by lazy { explicitApiClasses + bulkCoreClasses + editorApiClasses }
