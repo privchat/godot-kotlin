@@ -3530,10 +3530,10 @@ func _kotlin_post_script_phase() -> void:
 # standard addon entry, in an isolated copy (dev.py verify-editor-context-menu adds the addon and res://ctx/a.txt,
 # res://ctx/notes.md). The dock's public `navigate_to_path` selects a file; the dock's own right-click signal for that
 # selection (the tree's `item_mouse_selected` or the file list's `item_clicked`, with the right button — what a click
-# emits) makes the engine build the context menu and ask Kotlin `_popup_menu(paths)`; the "Mark with Kotlin" item is
-# chosen as a click would (`id_pressed`) and the engine calls Kotlin's Callable with the paths. Two rounds of
-# enable → menu on a.txt → mark (a.txt.kotlin-mark written) → menu on notes.md (asked, not offered) → disable →
-# menu on a.txt (no item, no Kotlin call). Ledgers equal, the Kotlin Callable gone with its plugin.
+# emits) makes the engine build the menu and ask both Kotlin callbacks. Each item is chosen through `id_pressed`,
+# and the engine calls the corresponding action with either the modern dictionary or legacy path array.
+# Two cycles verify both marker files, exclusion of notes.md, no callbacks after disable and balanced ledgers.
+# A retained copy of the modern Callable stays invalid after the original plugin instance is freed.
 func _fs_context_menu(path: String) -> Dictionary:
 	var dock := get_editor_interface().get_file_system_dock()
 	dock.navigate_to_path(path)
@@ -3561,6 +3561,39 @@ func _fs_context_menu(path: String) -> Dictionary:
 			menu = m
 	return {"via": via, "menu": menu, "items": _menu_items(menu)}
 
+func _context_options_direct(plugin: Object, argument: Dictionary) -> void:
+	plugin.call("_get_menu_options", argument)
+
+func _context_action_direct(action: Callable, argument: Dictionary) -> void:
+	action.call(argument)
+
+func _context_action_missing_argument(action: Callable) -> void:
+	action.call()
+
+func _context_action_extra_argument(action: Callable, argument: Dictionary) -> void:
+	action.call(argument, argument)
+
+func _context_wrong_shapes(plugin: Object, action: Callable) -> bool:
+	var empty: Dictionary[StringName, Variant] = {&"selected_files": PackedStringArray()}
+	_context_options_direct(plugin, empty)
+	_context_action_direct(action, empty)
+	var wrong_values: Dictionary[StringName, Variant] = {&"selected_files": ["res://ctx/a.txt"]}
+	var extra_key: Dictionary[StringName, Variant] = {&"selected_files": PackedStringArray(["res://ctx/a.txt"]), &"extra": true}
+	var wrong_key: Dictionary[StringName, Variant] = {&"other": PackedStringArray(["res://ctx/a.txt"])}
+	var wrong := [wrong_values, extra_key, wrong_key, {&"selected_files": PackedStringArray(["res://ctx/a.txt"])}]
+	var invalid_before := _probe_count("err_invalid_argument")
+	var action_before := _probe_count("conn_bad_arg")
+	var log_before := _pipeline_log()
+	for value in wrong:
+		_context_options_direct(plugin, value)
+		_context_action_direct(action, value)
+	_context_action_missing_argument(action)
+	_context_action_extra_argument(action, empty)
+	var invalid := _probe_count("err_invalid_argument") - invalid_before
+	var action_invalid := _probe_count("conn_bad_arg") - action_before
+	print("EDITOR_CONTEXT_REFUSALS listing=", invalid, " action=", action_invalid, " no_user_calls=", _pipeline_log() == log_before)
+	return invalid == wrong.size() and action_invalid == wrong.size() + 2 and _pipeline_log() == log_before
+
 func _kotlin_context_phase() -> void:
 	await _frames(20)
 	var ei := get_editor_interface()
@@ -3568,10 +3601,13 @@ func _kotlin_context_phase() -> void:
 	var ready := func(): return not fs.is_scanning() and fs.get_filesystem_path("res://ctx") != null
 	await _until_ms(ready, 30000)
 	var before := _plugin_ledger()
+	var engine_freed_before := _probe_count("conn_engine_freed")
 	var rounds := []
 	for round in 2:
-		if FileAccess.file_exists("res://ctx/a.txt.kotlin-mark"):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path("res://ctx/a.txt.kotlin-mark"))
+		for suffix in ["kotlin-mark", "kotlin-modern-mark"]:
+			var marker := "res://ctx/a.txt." + str(suffix)
+			if FileAccess.file_exists(marker):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(marker))
 		var mark := _pipeline_log().length()
 		ei.set_plugin_enabled("kotlin_context_menu_plugin", true)
 		await _frames(5)
@@ -3583,6 +3619,23 @@ func _kotlin_context_phase() -> void:
 		if opened["menu"] != null:
 			opened["menu"].hide()
 		var marked := FileAccess.get_file_as_string("res://ctx/a.txt.kotlin-mark")
+		var modern: Dictionary = await _fs_context_menu("res://ctx/a.txt")
+		var modern_index: int = modern["items"].find("Mark with Kotlin (modern)")
+		if modern_index >= 0:
+			modern["menu"].id_pressed.emit(modern["menu"].get_item_id(modern_index))
+			await _frames(3)
+		if modern["menu"] != null:
+			modern["menu"].hide()
+		var modern_marked := FileAccess.get_file_as_string("res://ctx/a.txt.kotlin-modern-mark")
+		var logged_id := _pipeline_log().substr(mark).get_slice("ctx-host:id:", 1).get_slice("\n", 0)
+		var plugin_id := int(logged_id)
+		var plugin := instance_from_id(plugin_id) if is_instance_id_valid(plugin_id) else null
+		var held_action := Callable()
+		if plugin != null:
+			held_action = plugin.call("kotlin_modern_action")
+		var action_valid := held_action.is_valid()
+		var refused_shapes := round != 0 or (action_valid and _context_wrong_shapes(plugin, held_action))
+		plugin = null
 		var other: Dictionary = await _fs_context_menu("res://ctx/notes.md")
 		if other["menu"] != null:
 			other["menu"].hide()
@@ -3597,10 +3650,17 @@ func _kotlin_context_phase() -> void:
 			off["menu"].hide()
 		await _frames(3)
 		rounds.append({"via": opened["via"], "offered": index >= 0, "marked": marked, "other_offered": other["items"].has("Mark with Kotlin"),
+			"modern_offered": modern_index >= 0, "modern_marked": modern_marked, "other_modern": other["items"].has("Mark with Kotlin (modern)"),
+			"action_valid": action_valid, "action_stale": not held_action.is_valid(), "plugin_freed": not is_instance_id_valid(plugin_id),
+			"refused_shapes": refused_shapes,
 			"other_menu": other["menu"] != null, "kotlin": during.split("\n"), "teardown": teardown,
-			"off_menu": off["menu"] != null, "off_offered": off["items"].has("Mark with Kotlin"), "after_off": _pipeline_log().substr(mark_off).strip_edges()})
+			"off_menu": off["menu"] != null, "off_offered": off["items"].has("Mark with Kotlin") or off["items"].has("Mark with Kotlin (modern)"),
+			"after_off": _pipeline_log().substr(mark_off).strip_edges()})
+		held_action = Callable()
 	await _frames(5)
 	var after := _plugin_ledger()
+	_check(_probe_count("conn_engine_freed") - engine_freed_before == 4,
+		"context menu: expected both engine Callable copies to die after both rounds")
 	print("EDITOR_CONTEXT_ROUNDS=", rounds)
 	print("EDITOR_CONTEXT_LEDGER before=", before, " after=", after)
 	for i in rounds.size():
@@ -3609,7 +3669,13 @@ func _kotlin_context_phase() -> void:
 		_check(r["via"] != "" and r["offered"] and r["marked"] == "marked by Kotlin: res://ctx/a.txt"
 				and k.has("ctx-host:enter") and k.has("ctx:popup:res://ctx/a.txt offered=true") and k.has("ctx:mark:res://ctx/a.txt")
 				and k.find("ctx:popup:res://ctx/a.txt offered=true") < k.find("ctx:mark:res://ctx/a.txt")
-				and r["other_menu"] and not r["other_offered"] and k.has("ctx:popup:res://ctx/notes.md offered=false")
+				and r["modern_offered"] and r["modern_marked"] == "marked by Kotlin: res://ctx/a.txt"
+				and k.has("ctx:options:res://ctx/a.txt offered=true") and k.has("ctx:modern-mark:res://ctx/a.txt")
+				and k.find("ctx:options:res://ctx/a.txt offered=true") < k.find("ctx:modern-mark:res://ctx/a.txt")
+				and r["action_valid"] and r["action_stale"] and r["plugin_freed"] and r["refused_shapes"]
+				and (i != 0 or k.has("ctx:options: offered=false"))
+				and r["other_menu"] and not r["other_offered"] and not r["other_modern"]
+				and k.has("ctx:popup:res://ctx/notes.md offered=false") and k.has("ctx:options:res://ctx/notes.md offered=false")
 				and r["teardown"] == "ctx-host:exit" and r["off_menu"] and not r["off_offered"] and r["after_off"] == "",
 			"context menu round %d: %s" % [i, str(r)])
 	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:

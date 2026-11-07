@@ -4875,8 +4875,9 @@ def verify_editor_context_menu():
     """P5-201: the Kotlin EditorContextMenuPlugin (FileSystem slot) through the standard addon entry and the dock's menu.
 
     An isolated APFS clone gets an addon naming KotlinContextMenuHost, `res://ctx/a.txt` and `res://ctx/notes.md`; probe
-    mode `kcontext` opens the FileSystem dock's context menu through the dock's own right-click signal, chooses Kotlin's
-    item and checks the file it writes, twice, then the menu with the plugin disabled (see probe.gd).
+    mode `kcontext` opens the FileSystem dock's menu through its right-click signal and checks the file each Kotlin
+    action writes, twice, then repeats with the plugin disabled. The direct negative controls exercise rejection
+    before either the modern listing method or the action's Kotlin body runs.
     """
     build()
     work, copy = _isolated_editor_copy("context")
@@ -4886,13 +4887,22 @@ def verify_editor_context_menu():
         (copy / "ctx" / "a.txt").write_text("a text file\n")
         (copy / "ctx" / "notes.md").write_text("# not a text file for the plugin\n")
         log_file = work / "context.log"
-        out = _run_isolated_editor(copy, "kcontext", "editor-context-menu.log", dict(os.environ, GODOT_KOTLIN_PIPELINE_LOG=str(log_file)),
-                                   "EDITOR_CONTEXT_RESULT")
+        malformed_dictionary = r"\(Dictionary(?:\[StringName, Nil\])?\) does not have the same element type"
+        out = _run_isolated_editor(
+            copy, "kcontext", "editor-context-menu.log", dict(os.environ, GODOT_KOTLIN_PIPELINE_LOG=str(log_file)),
+            "EDITOR_CONTEXT_RESULT", expected_patterns=(
+                r"^SCRIPT ERROR: Invalid type in function '_get_menu_options \(via call\)' in base "
+                r"'EditorContextMenuPlugin \(kotlin_context_menu\.kt\)'\. The dictionary of argument 2 " + malformed_dictionary,
+                r"^SCRIPT ERROR: Invalid type in function '<CallableCustom> \(Callable\)'\. The dictionary of argument 1 "
+                + malformed_dictionary,
+                r"^SCRIPT ERROR: Invalid call to function '<CallableCustom> \(Callable\)'\. Expected 1 argument\(s\)\.$",
+            ),
+        )
     finally:
         shutil.rmtree(work, ignore_errors=True)
     print("verify-editor-context-menu: " + re.search(r"EDITOR_CONTEXT_LEDGER.*", out).group(0)[:160])
-    print("verify-editor-context-menu: the FileSystem dock's menu asked Kotlin, offered Mark with Kotlin for the .txt only and "
-          "the engine ran Kotlin's Callable (mark file written), twice; no item and no Kotlin call once disabled")
+    print("verify-editor-context-menu: both FileSystem menu callbacks and actions ran twice; malformed context refused, "
+          "no callbacks after disable, held action invalid and plugin freed")
 
 
 def verify_editor_syntax_highlighting():

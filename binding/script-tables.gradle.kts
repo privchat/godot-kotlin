@@ -331,6 +331,7 @@ val engineTypes = mapOf(
     // (godot.scripting.SceneImportOptions). A parameter type only: it is a copy of an engine argument, not a value a
     // script hands back, so a return or an @Export of it is refused below.
     "SceneImportOptions" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "sceneImportOptionsArg", "returnSceneImportOptions", false),
+    "FileSystemMenuContext" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "fileSystemMenuContextArg", "", false),
     "Map<String, Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "longMapArg", "returnLongMap", true),
     "Map<String, Double>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "doubleMapArg", "returnDoubleMap", true),
     "Map<String, Boolean>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "booleanMapArg", "returnBooleanMap", true),
@@ -641,7 +642,8 @@ fun varargElementSpelling(type: String): String = when {
 /** P5-98 — whether [type] may be a `vararg` element: a primitive spelling, an object type, or any other non-null boundary type. */
 fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
-        (!type.endsWith("?") && type != "Any" && !isUnsignedInteger(type) && boundaryType(type) != null)
+        (!type.endsWith("?") && type != "Any" && type != "FileSystemMenuContext" &&
+            !isUnsignedInteger(type) && boundaryType(type) != null)
 
 val supportedVarargTypes = "any non-null boundary type except the unsigned integers and `Any`"
 
@@ -5435,6 +5437,11 @@ fun parseFunction(c: Cursor): MethodShape? {
             rejected = true
             null
         }
+        declaredReturn.removeSuffix("?") == "FileSystemMenuContext" -> {
+            c.fail("`$name` returns `$declaredReturn` — FileSystemMenuContext is an editor callback argument only")
+            rejected = true
+            null
+        }
         declaredReturn.removeSuffix("?") == "SceneImportOptions" -> {
             c.fail("`$name` returns `$declaredReturn` — SceneImportOptions is a read-only copy of the scene importer's " +
                 "options argument, a parameter type only")
@@ -6187,6 +6194,14 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                 ) {
                     body.failAt(parsed.nameToken, "SyntaxHighlighting requires @Tool EditorSyntaxHighlighter." +
                         "_get_line_syntax_highlighting(line: Long)")
+                    return null
+                }
+                if (method.arguments.any { it.type == "FileSystemMenuContext" } &&
+                    (chain.baseType != "EditorContextMenuPlugin" || method.name != "_get_menu_options" ||
+                        method.arguments.size != 1 || method.returnType != null)
+                ) {
+                    body.failAt(parsed.nameToken, "FileSystemMenuContext is only supported as the sole parameter of " +
+                        "`EditorContextMenuPlugin._get_menu_options`")
                     return null
                 }
                 annotations.firstOrNull { it.name == "Rpc" }?.let { rpcAnnotation ->

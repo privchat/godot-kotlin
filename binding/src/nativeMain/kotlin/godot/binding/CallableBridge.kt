@@ -3,6 +3,7 @@
 package godot.binding
 
 import godot.gdext.*
+import godot.scripting.FileSystemMenuContext
 import godot.scripting.SignalArgs
 import kotlinx.cinterop.*
 
@@ -100,7 +101,7 @@ internal object CallableBridge {
         val targetId: Long,
         val signal: String,
         val ownerId: Long,
-        val handler: (SignalArgs) -> Unit,
+        val handler: ((SignalArgs) -> Unit)?,
         /**
          * Whether this is a `(Long) -> Unit` connection from before the typed argument channel existed. It is not
          * decoration: [callableCall] keeps the old arity gate for these — one engine `INT` or a counted refusal —
@@ -109,6 +110,7 @@ internal object CallableBridge {
          * `INVALID_ARGUMENT`.
          */
         val legacy: Boolean,
+        val fileSystemMenuHandler: ((FileSystemMenuContext) -> Unit)? = null,
     ) {
         /** The heap slot holding our owned `Callable`; null once the reference has been given back. */
         var callable: CPointer<COpaquePointerVar>? = null
@@ -253,6 +255,8 @@ internal object CallableBridge {
     /** Whether [id] is a legacy one-`Long` connection, which is the only shape [callableCall] gates on arity. */
     fun isLegacy(id: Long): Boolean = withBindingLock { byId[id]?.legacy == true }
 
+    fun isFileSystemMenu(id: Long): Boolean = withBindingLock { byId[id]?.fileSystemMenuHandler != null }
+
     /** Whether the engine still lists this connection — its answer, not our registry's. */
     fun isConnected(id: Long): Boolean {
         val connection = withBindingLock { byId[id] } ?: return false
@@ -282,18 +286,22 @@ internal object CallableBridge {
     fun makeHandoutArgs(ownerId: Long, label: String, handler: (SignalArgs) -> Unit): Long =
         handoutAt(ownerId, label, handler, legacy = false)
 
+    fun makeFileSystemMenuHandout(ownerId: Long, label: String, handler: (FileSystemMenuContext) -> Unit): Long =
+        handoutAt(ownerId, label, handler = null, legacy = false, fileSystemMenuHandler = handler)
+
     private fun handoutAt(
         ownerId: Long,
         label: String,
-        handler: (SignalArgs) -> Unit,
+        handler: ((SignalArgs) -> Unit)?,
         legacy: Boolean,
+        fileSystemMenuHandler: ((FileSystemMenuContext) -> Unit)? = null,
     ): Long {
         if (KotlinScriptType.instanceState(ownerId) == null) {
             report("makeCallable refused: instance $ownerId has no live script")
             return -1
         }
         val id = withBindingLock { nextId++ }
-        val connection = Connection(id, 0L, label, ownerId, handler, legacy)
+        val connection = Connection(id, 0L, label, ownerId, handler, legacy, fileSystemMenuHandler)
         val slot = createCallable(id, ownerId) ?: return fail(-1, "could not build a Callable for $label")
         connection.callable = slot
         withBindingLock {
@@ -881,13 +889,25 @@ internal object CallableBridge {
         return false
     }
 
+    fun dispatchFileSystemMenu(id: Long, context: FileSystemMenuContext): Boolean {
+        val connection = find(id) ?: return false
+        val handler = connection.fileSystemMenuHandler ?: return false
+        if (!ownerAlive(connection)) return false
+        return invokeHandler(connection) { handler(context) }
+    }
+
     private fun invokeHandler(connection: Connection, values: List<SArg>): Boolean {
+        val handler = connection.handler ?: return false
+        return invokeHandler(connection) { handler(SignalArgs(values)) }
+    }
+
+    private fun invokeHandler(connection: Connection, run: () -> Unit): Boolean {
         // The last guard is the exception boundary: a closure that throws reaches a C function pointer, and an
         // exception unwinding out of one ends the process. §5quater's funnel is the same funnel here.
         // Matrix 5.7 — a closure has no declaration line of its own; its owner's file is the source it reports.
         val ownerFile = KotlinScriptType.instanceState(connection.ownerId)?.let { generatedScriptClasses[it.scriptName]?.sourcePath }.orEmpty()
         val ran = userBoundary("Callable.${connection.signal}", false, ownerFile) {
-            connection.handler(SignalArgs(values))
+            run()
             true
         }
         // P0-2 — a closure is the second entry point into user code, and a field it assigns goes stale exactly like
@@ -941,6 +961,33 @@ private fun callableCall(
             return
         }
         if (!CallableBridge.dispatch(id, value)) {
+            error?.pointed?.apply {
+                this.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+                argument = -1
+                expected = -1
+            }
+        }
+        return
+    }
+    if (CallableBridge.isFileSystemMenu(id)) {
+        if (argumentCount != 1L) {
+            CallableBridge.noteRefusedArgument()
+            error?.pointed?.apply {
+                this.error = if (argumentCount < 1L) GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS
+                    else GDEXTENSION_CALL_ERROR_TOO_MANY_ARGUMENTS
+                expected = 1
+            }
+            return
+        }
+        val context = readFileSystemMenuContext(args?.get(0))
+        if (context == null) {
+            CallableBridge.noteRefusedArgument()
+            error?.pointed?.apply {
+                this.error = GDEXTENSION_CALL_ERROR_INVALID_ARGUMENT
+                argument = 0
+                expected = GDEXTENSION_VARIANT_TYPE_DICTIONARY.toInt()
+            }
+        } else if (!CallableBridge.dispatchFileSystemMenu(id, context)) {
             error?.pointed?.apply {
                 this.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
                 argument = -1

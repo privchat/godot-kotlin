@@ -977,6 +977,38 @@ private fun sceneOptionsFrom(entries: List<Pair<String, CValue>>): godot.scripti
     return godot.scripting.SceneImportOptions(out)
 }
 
+/** The FileSystem dock's modern menu contract, kept separate from generic dictionary arguments. */
+internal fun readFileSystemMenuContext(value: GDExtensionConstVariantPtr?): godot.scripting.FileSystemMenuContext? {
+    if (value == null || variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+    return memScoped {
+        fun metadata(method: String): Long? {
+            val slot = callNoArgs(this, value, method) ?: return null
+            return try {
+                variantReadInt(slot.pointer)
+            } finally {
+                slot.destroy()
+            }
+        }
+        if (metadata("size") != 1L ||
+            metadata("get_typed_key_builtin") != GDEXTENSION_VARIANT_TYPE_STRING_NAME.toLong() ||
+            metadata("get_typed_value_builtin") != GDEXTENSION_VARIANT_TYPE_NIL.toLong()
+        ) return@memScoped null
+
+        val getKeyed = Gd.variantGetKeyed ?: return@memScoped null
+        val key = CValue.Name("selected_files").build(this) ?: return@memScoped null
+        val result = VariantSlot.uninitialized(this)
+        val valid = alloc<UByteVar>()
+        try {
+            getKeyed.invoke(value, key.pointer, result.pointer, valid.ptr)
+            if (valid.value == 0.toUByte()) return@memScoped null
+            packedStringRow(result.pointer)?.let { godot.scripting.FileSystemMenuContext(it) }
+        } finally {
+            result.destroy()
+            key.destroy()
+        }
+    }
+}
+
 private fun packedStringRow(element: GDExtensionConstVariantPtr): List<String>? {
     if (variantTypeOf(element) != GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) return null
     val items = memScoped { walkIndexed(this, element) } ?: return null

@@ -24,6 +24,7 @@ class KotlinContextMenuHost : EditorPlugin() {
         addContextMenuPlugin(EditorContextMenuPlugin.ContextMenuSlot.FILESYSTEM, made.asEditorContextMenuPlugin())
         plugin = made
         PipelineLog.note("ctx-host:enter")
+        PipelineLog.note("ctx-host:id:${made.instanceId}")
     }
 
     override fun _exit_tree() {

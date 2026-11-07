@@ -1010,6 +1010,15 @@ internal class ScriptCallFrame(
         return options
     }
 
+    /** Read the modern FileSystem menu's one supported context shape into a Kotlin-owned snapshot. */
+    fun fileSystemMenuContextArg(index: Int): godot.scripting.FileSystemMenuContext? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val context = readFileSystemMenuContext(arguments[index.toLong()]) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return context
+    }
+
     /** P5-187 — a declared `List<List<String>>` parameter: a typed `Array[PackedStringArray]` only ([readPackedStringRows]). */
     fun packedStringRowsArg(index: Int): List<List<String>>? {
         val arguments = args ?: return null

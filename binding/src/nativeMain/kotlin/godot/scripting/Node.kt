@@ -347,6 +347,22 @@ object Godot {
     }
 
     /**
+     * An action for `EditorContextMenuPlugin` in the FileSystem dock. The engine calls it with the modern
+     * context dictionary. The snapshot and owner rules are the same as for the menu's listing callback
+     * and [makeCallable], respectively.
+     */
+    fun makeFileSystemMenuCallable(
+        owner: GodotScript,
+        label: String = "filesystem-menu",
+        handler: (FileSystemMenuContext) -> Unit,
+    ): Callable {
+        godot.binding.OwnedRefs.requireOwner(owner)
+        val id = godot.binding.CallableBridge.makeFileSystemMenuHandout(owner.instanceId, label, handler)
+        if (id < 0) error("could not build a FileSystem menu Callable for $label")
+        return Callable.ofHandout(id)
+    }
+
+    /**
      * [makeCallable] for a closure that reads the arguments GDScript gives it.
      *
      * A handout is callable-shaped, not signal-shaped: whoever holds it decides the arity, so a GDScript caller
