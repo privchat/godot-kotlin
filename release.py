@@ -103,7 +103,7 @@ def pack():
     return tarball
 
 
-def verify(tools):
+def verify(tools, *, headless=False):
     tarballs = sorted(DIST.glob("godot-kotlin-*.tar.gz"), key=lambda p: p.stat().st_mtime)
     if not tarballs:
         raise RuntimeError("release: nothing packed yet")
@@ -121,7 +121,11 @@ def verify(tools):
         raise RuntimeError(f"release: {len(bad)} file(s) differ from MANIFEST.json, first {bad[0]}")
     source = root / "source"
     results = {"package": tarball.name, "extracted_to": str(root), "files_checked": len(manifest["files"]), "steps": []}
-    for step in (["dev.py", "setup", "--from", str(tools)], ["demo.py", "check"]):
+    demo_check = ["demo.py", "check"]
+    if headless:
+        demo_check.append("--headless")
+        results["window_checks_skipped"] = True
+    for step in (["dev.py", "setup", "--from", str(tools)], demo_check):
         log = ROOT / "logs/development" / ("release-verify-" + "-".join(step[:2]).replace(".py", "") + ".log")
         with open(log, "w") as out:
             code = subprocess.run([sys.executable, *step], cwd=source, stdout=out, stderr=subprocess.STDOUT).returncode
@@ -132,7 +136,7 @@ def verify(tools):
     (ROOT / "logs/development/release-verify.json").write_text(json.dumps(results, indent=2) + "\n")
     if not results["passed"]:
         raise RuntimeError(f"release: building from the package failed; see logs/development/release-verify.json")
-    print(f"release verify: {results['files_checked']} files match MANIFEST.json; setup + demo.py check passed "
+    print(f"release verify: {results['files_checked']} files match MANIFEST.json; setup + {' '.join(demo_check)} passed "
           f"from {source}")
 
 
@@ -140,9 +144,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("pack", "verify"))
     parser.add_argument("--tools", default=str(ROOT / "tools"))
+    parser.add_argument("--headless", action="store_true", help="verify without opening the demo window")
     args = parser.parse_args()
     try:
-        pack() if args.command == "pack" else verify(args.tools)
+        pack() if args.command == "pack" else verify(args.tools, headless=args.headless)
     except (RuntimeError, OSError, subprocess.CalledProcessError) as failure:
         print("FAILED:", failure)
         raise SystemExit(1)

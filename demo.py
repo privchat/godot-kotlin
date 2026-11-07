@@ -72,7 +72,7 @@ def play():
     print("demo play:", " / ".join(line for line in output.splitlines() if line.startswith(("DEMO_GAME", "DEMO_OVER"))))
 
 
-def export():
+def export(*, headless=False):
     if PRODUCT.exists():
         shutil.rmtree(PRODUCT)  # exclusively this pipeline's output
     PRODUCT.parent.mkdir(parents=True, exist_ok=True)
@@ -103,6 +103,12 @@ def export():
                "pck_bytes": (PRODUCT / "Contents/Resources/Kotlin Dodge.pck").stat().st_size
                if (PRODUCT / "Contents/Resources/Kotlin Dodge.pck").exists() else None,
                "result": [line for line in result.splitlines() if line.startswith("DEMO_")]}
+    if headless:
+        summary["window_probe"] = "skipped (headless)"
+        (dev.LOGS / "demo-product.json").write_text(json.dumps(summary, indent=2) + "\n")
+        print("demo product:", " / ".join(summary["result"]))
+        print("demo window: skipped (headless)")
+        return
     # P5-37 (matrix 7.1/7.9) — the same product opened with a real window: what a player sees when they double-click
     # the app. The first drawn frame is timed from engine start, and the window's own rendered image is checked.
     window_env = os.environ.copy()
@@ -126,13 +132,14 @@ def export():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("build", "play", "export", "check"))
+    parser.add_argument("--headless", action="store_true", help="omit the exported product's window probe")
     args = parser.parse_args()
     try:
         build()
         if args.command in ("play", "check"):
             play()
         if args.command in ("export", "check"):
-            export()
+            export(headless=args.headless)
     except (RuntimeError, OSError, subprocess.CalledProcessError) as failure:
         print("FAILED:", failure)
         raise SystemExit(1)

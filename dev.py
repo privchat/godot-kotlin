@@ -4019,13 +4019,21 @@ def verify_ide_debug():
     first = lldb_session("ide-debug-step", [
         f"breakpoint set --file debug_store.kt --line {call_line}", "run",
         "frame variable", "bt 3", "next", "frame variable", "frame variable -P 1 _this"], "debugger_probe")
+
+    def stopped_at(reason, line):
+        # LLDB can locate the DWARF frame even when it cannot print the source excerpt.
+        return re.search(rf"^\* thread [^\n]+stop reason = {re.escape(reason)}\n"
+                         rf"[ \t]*(?:\* )?frame #0: [^\n]*debug_capture\([^\n]*"
+                         rf" at (?:[^\n]*/)?debug_store\.kt:{line}(?::\d+)?[ \t]*$",
+                         first, re.MULTILINE) is not None
+
     checks = {
-        "stopped at the .kt line": f"-> {call_line}" in first and "stop reason = breakpoint 1.1" in first,
+        "stopped at the .kt line": stopped_at("breakpoint 1.1", call_line),
         "arguments read": "(long) times = 3" in first and "note = borrowed" in first,
         "local before the step": "(bool) fired = false" in first,
         "stack names the .kt frame and the generated bridge": f"debug_store.kt:{call_line}" in first
                                                               and "debugstore-script.generated.kt" in first,
-        "step over lands on the next line": f"-> {call_line + 1}" in first and "stop reason = step over" in first,
+        "step over lands on the next line": stopped_at("step over", call_line + 1),
         "local after the step": "(bool) fired = true" in first,
         "object fields": re.search(r"_this = test\.project\.DebugStore@\w+ \{", first) is not None
                          and "scriptName = DebugStore" in first and "label = " in first,
@@ -6922,7 +6930,10 @@ def main():
                                             "export-macos-release", "symbolicate", "build-android",
                                             "export-android", "export-android-release"))
     parser.add_argument("--from", dest="source", help="setup: directory holding the archives tools.lock.json pins")
+    parser.add_argument("--headless", action="store_true", help="check: omit window-only probes without opening a window")
     args = parser.parse_args()
+    if args.headless and args.command != "check":
+        parser.error("--headless is supported by check")
     if args.command == "setup":
         setup(args.source or (ROOT / "tools"))
         return
@@ -7131,11 +7142,13 @@ def main():
         verify_editor()
         # P1-12: the add → rename → delete regression, last because it rebuilds three times and restores the set.
         verify_path_lifecycle()
-        verify_editor_workflow()
-        verify_editor_gui()
+        if not args.headless:
+            verify_editor_workflow()
+            verify_editor_gui()
         verify_editor_hot_reload()
         verify_debugger_break()
-        verify_editor_debug_panel()
+        if not args.headless:
+            verify_editor_debug_panel()
         verify_editor_opener()
         verify_editor_plugin()
         verify_editor_pipeline()
@@ -7152,9 +7165,13 @@ def main():
         verify_editor_script()
         verify_native_only()
         verify_scene_uids()
-        verify_editor_build()
-        verify_editor_loop()
-        verify_editor_new_script()
+        if not args.headless:
+            verify_editor_build()
+            verify_editor_loop()
+            verify_editor_new_script()
+        else:
+            print("check: window-only probes skipped (editor-workflow, editor-gui, editor-debug-panel, "
+                  "editor-build, editor-loop, editor-new-script)")
         verify_ide_debug()
 
 

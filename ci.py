@@ -33,6 +33,7 @@ STEPS = [
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tools", required=True, help="directory holding the pinned archives")
+    parser.add_argument("--headless", action="store_true", help="run only non-window acceptance")
     args = parser.parse_args()
     logs = ROOT / "logs/development"
     logs.mkdir(parents=True, exist_ok=True)
@@ -40,9 +41,15 @@ def main():
     import os
     os.environ.setdefault("GODOT_KOTLIN_BUILD_TIMEOUT", "7200")
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    steps = STEPS
     results = {"commit": head, "steps": []}
+    if args.headless:
+        steps = [step + ["--headless"] if step in (["dev.py", "check"], ["demo.py", "check"]) else step
+                 for step in STEPS if step != ["dev.py", "verify-macos-app"]]
+        results["mode"] = "headless"
+        results["window_checks_skipped"] = True
     ok = True
-    for step in STEPS:
+    for step in steps:
         command = [sys.executable] + [part.replace("{tools}", args.tools) for part in step]
         name = "ci-" + "-".join(step[:2]).replace(".py", "")
         started = time.time()
@@ -54,7 +61,7 @@ def main():
         if code != 0:
             ok = False
             break
-    results["passed"] = ok and len(results["steps"]) == len(STEPS)
+    results["passed"] = ok and len(results["steps"]) == len(steps)
     (logs / "ci-results.json").write_text(json.dumps(results, indent=2) + "\n")
     print("CI_RESULT", "passed" if results["passed"] else "failed")
     return 0 if results["passed"] else 1
