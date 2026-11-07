@@ -171,8 +171,12 @@ C# 基线：新建/挂载 `.cs`、Inspector 对全部导出类型（标量、对
 | 矩阵行 | 新增实证 | 仍有的边界 |
 |---|---|---|
 | 1.2、1.3、1.15 | 生成 307 个带索引的属性。Camera2D 和 OmniLight3D 与 GDScript 逐值比对，真实 Control 约束回调以及 MeshInstance3D 的显式 owner 持有和释放均经引擎验证。记录见 `logs/development/p5-api-indexed.log`。 | 缺少可用调用绑定的属性、引用型属性语法和其余未实测虚方法仍单列。 |
-| 3.9 | 实测 Kotlin 高亮、FileSystem 提示框和新版 FileSystem 右键菜单。回调契约、错误拒绝和清理见 `editor-syntax-highlighting.log`、`editor-filesystem-tooltip.log`、`editor-context-menu.log`。 | 内置 GDScript 高亮器的原生工厂复制时丢弃附带脚本。预览、VCS、导出平台和 GridMap 的入口及线程边界见 `p5-209-editor-extension-boundaries.md`。 |
+| 3.9 | 实测 Kotlin 高亮、FileSystem 提示框和新版 FileSystem 右键菜单。回调契约、错误拒绝和清理见 `editor-syntax-highlighting.log`、`editor-filesystem-tooltip.log`、`editor-context-menu.log`。 | 内置 GDScript 高亮器的原生工厂复制时丢弃附带脚本。GridMap 仍由内置工厂处理。P5-209 记录了后续三条工作流的起始边界。 |
+| 3.9 | P5-219 可选引擎补丁在无头 CPU 生成器上实测注册表并发、冷热缓存交付、锁外重入、退出与释放。原缓存锁有可复跑负对照。见 `p5-219-editor-preview-thread-safety.md`。 | Kotlin 工作线程入口、脚本换代、空闲调度、GPU 后端另行验收。 |
+| 3.9 | P5-220 通过原生 ClassDB 发现并激活 `KotlinGitStatus`，从临时 Git 仓库读出暂存和未暂存状态，复验拒绝、工厂清理和游戏进程类缺席。见 `p5-220-vcs.json`。 | 适配器限定只读。历史、diff、活跃热重载、写操作和远端操作分别验收。 |
+| 3.9 | P5-221 通过真实编辑器注册 Kotlin 自定义导出平台。Debug、Release、`--export-pack` 的数据包均用兼容 Godot 从空运行目录加载。验收覆盖错误预设、错误后缀、重复注册、注销和所有权。见 `p5-221-custom-export-platform.json`。 | 独立可执行模板、原生库随包部署及一键运行仍需专门验收。 |
 | 5.1、5.2、5.4、5.7 | P5-207 在真实终端调试器验证 10 个有序落点、结构化语句、catch 局部和副作用隔离。引擎日志捕获两种语言各自的栈，LLDB 使用实际 DWARF 选中帧验证断点和单步。 | 未证明安全的无花括号体、条件行和续行仍跳过。Godot Errors 页仍只取首个非空语言栈。 |
+| 5.7 | P5-222 实测锁定引擎的本地脚本分析器收到 Kotlin 逐帧和累计样本。两轮启停的精确计数、声明位置和嵌套调用的 self 时间通过。见 `script-profiler.log`。 | 采样限于主线程的引擎到 Kotlin 派发。工作线程、直接 Kotlin 调用和编辑器面板另需验证。 |
 | 7.1、8.5 | 本地可运行窗口的历史证据保留。验收运行器提供明确的无头模式，继续验证源码、Debug/Release 导出和产物内探针。 | 系统级点击权限、当前集成版本的窗口复验及远端 CI 另列。 |
 
 ## 缺口清单 → 依赖顺序

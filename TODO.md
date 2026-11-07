@@ -8,10 +8,14 @@
 
 ### 已实现并实测
 
-- [x] **代表性 API 与虚方法（1.2、1.3、1.15）**。生成 307 个类型化索引属性，保留原有显式索引调用。Camera2D、OmniLight3D 与 GDScript 逐值一致，真实 Control 约束触发 Kotlin 虚方法，Mesh 按 owner 持有和释放。生成面为 1001/1069 类、8652 方法、3769 属性。见 [API 探针](logs/development/p5-api-indexed.log)。
+- [x] **代表性 API 与虚方法（1.2、1.3、1.15）**。生成 307 个类型化索引属性，保留原有显式索引调用。Camera2D、OmniLight3D 与 GDScript 逐值一致，真实 Control 约束触发 Kotlin 虚方法，Mesh 按 owner 持有和释放。本轮生成清单含 1004/1069 类、8713 方法、3769 属性。见 [API 探针](logs/development/p5-api-indexed.log)。
 - [x] **Kotlin 编辑器高亮（3.9）**。自定义 `EditorSyntaxHighlighter` 通过真实 ScriptEditor 入口选择，核对有序颜色映射、空结果、错误拒绝、缓存更新和两轮注销清理。内置 `GDScriptSyntaxHighlighter` 的原生工厂复制丢弃附带的脚本，已用编辑器菜单与手动附加正对照复现。见 [高亮实跑](logs/development/editor-syntax-highlighting.log) 和 [工厂边界](logs/development/editor-syntax-highlighting-contract.txt)。
 - [x] **FileSystem 资源提示框和新版右键菜单（3.9）**。提示框通过真实窗口在主线程接收 32×16 缓存尺寸，显示 Kotlin 标记并由引擎释放 Control。新版菜单两轮实跑，列表和动作读取同一只读快照，错误形状和参数数量拒绝，旧版入口继续工作，注销后旧 Callable 失效。见 [提示框](logs/development/editor-filesystem-tooltip.log) 和 [右键菜单](logs/development/editor-context-menu.log)。
 - [x] **调试代表性缺口（5.1、5.2、5.4、5.7）**。10 个有序断点和 Step/Next 落点，覆盖结构化分支、异常处理和循环。catch 局部显示异常类型，探针检测了 `toString()` 和委托副作用。一次快照同时记录 GDScript 与 Kotlin 栈。LLDB 按真实选中帧的源位置判定断点和单步。见 [断点与单步](logs/development/debugger-break-structured.log)、[混合栈](logs/development/debugger-probe.log) 和 [LLDB](logs/development/ide-debug.json)。
+- [x] **Godot 脚本分析器（P5-222）**。锁定引擎的无头终端分析器实测 Kotlin 逐帧与累计样本、方法声明位置、嵌套调用 self 时间和两轮启停复位。只计主线程从引擎进入 Kotlin 的脚本派发。见 [脚本分析器验收](logs/development/script-profiler.log) 和 [旧版负对照](logs/development/script-profiler-before.log)。
+- [x] **资源预览并发（P5-219，可选引擎补丁）**。无头 CPU 生成器实测冷预览、32 次并发注册/注销、热缓存同步回调重入、退出中止与释放。原缓存锁的负对照可重现阻塞，官方无头引擎继续只验收排队和注销。见 [引擎补丁与复跑](logs/development/p5-219-editor-preview-thread-safety.md)、[工作线程](logs/development/p5-219-preview-worker.log) 和 [负对照](logs/development/p5-219-preview-worker-red.log)。
+- [x] **VCS 原生注册（P5-220，只读）**。`KotlinGitStatus` 作为原生 `EditorVCSInterface` 子类，由编辑器发现和创建。临时 Git 仓库的暂存和未暂存状态、分支读取、拒绝暂存、初始化失败清理及游戏模式类缺席均实测。见 [实现范围与复跑](logs/development/p5-220-vcs.md) 和 [原生 VCS 验收](logs/development/p5-220-vcs.json)。
+- [x] **自定义数据包导出平台（P5-221）**。Kotlin 通过编辑器正式注册 `Kotlin Pack`。Debug、Release 与 `--export-pack` 三种 PCK 在空运行目录加载，非法预设、错误后缀和禁用插件均拒绝，两轮注销释放平台及标志纹理。见 [自定义平台验收](logs/development/p5-221-custom-export-platform.json)。
 - [x] **编辑器候选边界核对**。预览无头探针确认请求排队、注销与释放。VCS 依赖原生 ClassDB 入口，导出平台有公开注册和 PCK/ZIP 回退，GridMap 使用内置工厂。见 [源码边界与后续判据](logs/development/p5-209-editor-extension-boundaries.md)。
 - [x] **C# 与 ABI 复验**。四个共享探针两端均通过，当前驱动打印的 31 条输出一致。双精度再次因 40 字节 Variant 超出 32 字节槽而拒绝注册，单精度和官方正对照运行 Kotlin 场景。见 [C#](logs/development/csharp-reference.json) 和 [ABI](logs/development/abi-precision.json)。
 - [x] **同基线无头验收与发布包记录**。锁定工具的干净副本 CI 在 `b30beab4` 七步全过，Debug/Release 各 25 个产物内探针通过，PCK SHA-256 一致且无 Kotlin 源码。发布包 `godot-kotlin-0.1.0+b30beab4.tar.gz` 校验 2941 个文件，解包后重新构建并运行示例通过。生成器和 API 覆盖独立复验通过。见 [CI](logs/development/ci-results-clean-copy.json)、[生成器](logs/development/p5-216-generator.log)、[覆盖](logs/development/p5-216-coverage.log)、[Debug](logs/development/macos-export.json)、[Release](logs/development/macos-release-export.json) 和 [解包验收](logs/development/release-verify.json)。
@@ -20,9 +24,13 @@
 
 - [ ] **7.1 系统级 GUI 与本轮窗口复验**。用户要求测试期间不抢焦点、不移动指针，当前批次以无头验收为准。现有事件发送权限预检为 false。原生菜单系统点击、Gizmo 拖拽、原生对话框、LaunchServices 窗口和本批跳过的窗口探针留待合适的测试环境。
 - [ ] **8.5 远端 CI**。本地通过后仍需指定分支并授权推送，再核对对应提交在 `git@github.com:privchat/godot-kotlin.git` 的 CI 及产物记录。
-- [ ] **预览、VCS、自定义导出平台**。预览需先证明工作线程或空闲调度、热缓存同步交付、注销与退出并发及实例清理，现有锁定引擎的生成器列表缺少并发变更契约。VCS 需原生 ClassDB 适配器和临时仓库实测。自定义导出平台需独立定义平台、模板和可运行产物。GridMap 为引擎内置编辑器，内置 GDScript 高亮器的工厂边界另保留。
-- [ ] **其余有界 API 与调试缺口**。按具体使用场景选未包装签名或虚方法，保留显式 owner 语义。无花括号且有歧义的控制流、条件行、续行、委托局部、内置 Kotlin 补全及 profiler 数据需各自的安全判据。Errors 页同时显示多语言栈需要独立引擎方案。
+- [ ] **资源预览的 Kotlin 生成器**。需分别证明 Kotlin 工作线程进入与退出、脚本换代及所有权账本、非线程渲染器的空闲调度、GPU 等待和取消。现有无头 CPU 验收适用于补丁引擎的调度与清理。
+- [ ] **VCS 其余工作流**。独立验证历史、文件和逐行 diff、活跃插件热重载。写操作和远端操作需各自的权限、失败回滚与隔离验收。
+- [ ] **自定义可执行平台**。另验收独立导出模板、原生扩展依赖打包和一键运行。GridMap 内置编辑器与 GDScript 内置高亮器的工厂边界另保留。
+- [ ] **其余有界 API 与调试缺口**。按具体使用场景选未包装签名或虚方法，保留显式 owner 语义。无花括号且有歧义的控制流、条件行、续行、委托局部、内置 Kotlin 补全和工作线程分析仍需各自的安全判据。Errors 页同时显示多语言栈需要独立引擎方案。
 - **保留的已证边界**。2.5 按名查询的引擎元数据只返回一个签名。3.4 非空对象容器拒绝空槽，允许空值时使用可空元素声明。4.6 正常编辑器重载可用，运行中的游戏进程由引擎拒绝重载。iOS、Android、Windows/Linux 继续保留历史记录。
+
+12 条部分行按验收前提拆分。1.2、1.3、1.15 是 API 签名与虚方法的持续扩面，按实际场景和所有权分批。2.5、3.4、4.6 是已复现的引擎或语言契约边界。5.1、5.2、5.4、5.7 是可安全插桩行、局部变量和编辑器调试显示的独立工程。7.1、8.5 分别需要无干扰的窗口验收环境与远端权限。逐项判据见 [macOS 核销](docs/MACOS_SIGNOFF.md)。
 
 每批以锁定工具验收 Kotlin/Native 构建、JVM 门禁、实际引擎入口、错误拒绝、唯一所有权票据、脚本实例代际和正确工厂清理。用 `python3 ci.py --headless --tools <归档目录>` 和 `python3 release.py verify --headless --tools <归档目录>` 运行无头验收，窗口实测另有独立判据。
 

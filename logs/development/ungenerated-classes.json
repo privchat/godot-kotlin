@@ -5,11 +5,11 @@
   "desktop game run (tools binary)": true
  },
  "summary": {
-  "editor: editor object": 9,
-  "editor: generated": 27,
-  "editor: built-in importer / export platform": 31,
-  "editor: extension point": 3,
+  "editor: editor object": 8,
+  "editor: generated": 30,
+  "editor: built-in importer / export platform": 30,
   "editor: editor UI (Control)": 11,
+  "editor: extension point": 2,
   "editor: singleton": 1,
   "editor: built-in GDScript highlighter": 1,
   "editor: built-in GridMap editor": 1,
@@ -61,8 +61,8 @@
   {
    "class": "EditorExportPlatform",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 27,
    "runtime": "editor process only"
   },
@@ -85,8 +85,8 @@
   {
    "class": "EditorExportPlatformExtension",
    "api_type": "editor",
-   "kind": "editor: extension point",
-   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 35,
    "runtime": "editor process only"
   },
@@ -157,8 +157,8 @@
   {
    "class": "EditorExportPreset",
    "api_type": "editor",
-   "kind": "editor: editor object",
-   "reason": "objects the editor hands to plugins and tools (sessions, presets, profiles, previews)",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 26,
    "runtime": "editor process only"
   },
@@ -302,7 +302,7 @@
    "class": "EditorResourcePreviewGenerator",
    "api_type": "editor",
    "kind": "editor: extension point",
-   "reason": "renderer-dependent worker/idle path; generator list synchronization and shutdown need validation",
+   "reason": "optional pinned engine patch validates registry and shutdown with a headless CPU generator; Kotlin worker callbacks and renderer paths remain open",
    "methods": 6,
    "runtime": "editor process only"
   },
@@ -446,7 +446,7 @@
    "class": "EditorVCSInterface",
    "api_type": "editor",
    "kind": "editor: extension point",
-   "reason": "native ClassDB discovery and instantiation; a script global class is insufficient",
+   "reason": "native KotlinGitStatus adapter for tracked status and branch/remote names; the base has no generated Kotlin wrapper",
    "methods": 32,
    "runtime": "editor process only"
   },

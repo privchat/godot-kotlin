@@ -55,9 +55,9 @@ for c in dump["classes"]:
     elif name == "GDScriptSyntaxHighlighter":
         kind, reason = "editor: built-in GDScript highlighter", "native factory clone drops an attached script; see the P5-206 contract"
     elif name == "EditorVCSInterface":
-        kind, reason = "editor: extension point", "native ClassDB discovery and instantiation; a script global class is insufficient"
+        kind, reason = "editor: extension point", "native KotlinGitStatus adapter for tracked status and branch/remote names; the base has no generated Kotlin wrapper"
     elif name == "EditorResourcePreviewGenerator":
-        kind, reason = "editor: extension point", "renderer-dependent worker/idle path; generator list synchronization and shutdown need validation"
+        kind, reason = "editor: extension point", "optional pinned engine patch validates registry and shutdown with a headless CPU generator; Kotlin worker callbacks and renderer paths remain open"
     elif not editor and name in singletons and name.endswith("Manager"):
         kind, reason = "out of scope: server registry singleton", "registers server implementations; not a game API"
     elif not editor and (name.startswith("Java") or name.startswith("JavaScript")):
