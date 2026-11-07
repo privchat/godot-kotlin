@@ -1,0 +1,4 @@
+Clean copy at 99b97164. The first integrated census failed before the script fixtures were registered.
+PHASE1L_FAIL L-c: res://scripts/kotlin_tooltip.kt does not publish kotlin_state
+PHASE1L_FAIL L-c: res://scripts/kotlin_tooltip_host.kt does not publish kotlin_state
+SCRIPT ERROR: Invalid call. Nonexistent function 'kotlin_state (via call)' in base 'Control (max_size_control.kt)'.

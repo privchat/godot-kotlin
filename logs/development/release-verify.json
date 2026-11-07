@@ -1,18 +1,19 @@
 {
-  "package": "godot-kotlin-0.1.0+04af4b71.tar.gz",
-  "extracted_to": "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-release-0uvuupjy/godot-kotlin-0.1.0+04af4b71",
-  "files_checked": 2905,
+  "package": "godot-kotlin-0.1.0+7a0da120.tar.gz",
+  "extracted_to": "/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-release-uj_drls0/godot-kotlin-0.1.0+7a0da120",
+  "files_checked": 2936,
   "steps": [
     {
-      "command": "dev.py setup --from /private/tmp/claude-501/-Users-brian-projects-MMORPG/c0461441-e6bc-4bbb-87b8-a80140379568/scratchpad/clean-tools",
+      "command": "dev.py setup --from /Users/brian/projects/MMORPG/godot-kotlin/tools",
       "exit": 0,
       "log": "logs/development/release-verify-dev-setup.log"
     },
     {
-      "command": "demo.py check",
+      "command": "demo.py check --headless",
       "exit": 0,
       "log": "logs/development/release-verify-demo-check.log"
     }
   ],
+  "window_checks_skipped": true,
   "passed": true
 }

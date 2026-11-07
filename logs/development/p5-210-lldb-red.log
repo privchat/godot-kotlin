@@ -1,0 +1,8 @@
+Clean copy at 3553a1c3. The original LLDB gate looked for source excerpts instead of the selected DWARF frames.
+FAILED: ide-debug: ['stopped at the .kt line', 'step over lands on the next line']; see logs/development/ide-debug-step.log / ide-debug-throw.log
+* thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1
+       frame #0: 0x0000000118004214 libgodot_kotlin_binding.dylib`kfun:test.project.DebugStore#debug_capture(_this=test.project.DebugStore@c5f8418, hook=Callable(borrowed=1), note=borrowed, times=3){}kotlin.String at debug_store.kt:34:13
+* thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1
+   * frame #0: 0x0000000118004214 libgodot_kotlin_binding.dylib`kfun:test.project.DebugStore#debug_capture(_this=test.project.DebugStore@c5f8418, hook=Callable(borrowed=1), note=borrowed, times=3){}kotlin.String at debug_store.kt:34:13
+* thread #1, queue = 'com.apple.main-thread', stop reason = step over
+       frame #0: 0x00000001180042e0 libgodot_kotlin_binding.dylib`kfun:test.project.DebugStore#debug_capture(_this=test.project.DebugStore@c5f8418, hook=Callable(borrowed=1), note=borrowed, times=3){}kotlin.String at debug_store.kt:35:13
