@@ -1,4 +1,6 @@
-# Qoder 后续统一 TODO（2026-11-03）
+# Qoder 历史交接清单（2026-11-03）
+
+2026-11-07 评审后，当前执行入口统一为 [根 TODO](../../TODO.md)。以下保留当时的交接与验收历史。
 
 用户要求：按此清单持续完成 Godot Kotlin 对标 C# 的语言集成、开发与发布能力；自行按依赖实施，不每批询问下一步。此文件是 Codex 的交接清单；由 Qoder 接收后同步进根 TODO.md、能力矩阵及 STATUS，不覆盖既有证据，不并行修改生产文件。
 
@@ -144,14 +146,9 @@
 - [ ] 干净副本初始化→构建→运行→导出复现、CI与版本化本地发布包，依赖版本/安装步骤明确，二进制缓存不混进源码仓库。 **[2026-11-06 余项]** `ci.py` 干净副本步骤表与本地发布包已实测；本阶段末再做一次同基线干净副本复现；远端 CI 待推送。
 - [ ] 逐格核销原矩阵所有要求；真实外部阻塞单列。保持未完成项，不能靠改状态、聚合计数、移出清单或堆文档宣布全面对等。 **[2026-11-06 余项]** `docs/MACOS_SIGNOFF.md` 逐行（完整/部分/阻塞/范围外）由 `docs/macos_signoff.py` 生成；部分行缺口逐行列明。
 
-## macOS 剩余（2026-11-07，P5-152 之后）
+## 当前 macOS 待办
 
-- 1.2/1.3：未生成 95 类（编辑器 API 84 等）；RefCounted 属性、RefCounted 元素数组属性与 `Object` 类型属性的属性语法（经 owner 访问器可达）；（P5-158 已在真实窗口实测 6 个原生菜单 Callable 读取；用户真实点菜单项触发回调的路径未覆盖）。
-- 1.15：其余 ClassDB 虚方法逐个实测（同一通用分派）。
-- 编辑器：Kotlin EditorPlugin 已于 P5-169 实测（plugin.cfg 正常路径、启用/禁用/再启用、账本平衡、导出产品按名拒绝）；主屏幕插件（P5-171，含已证引擎 dock 泄漏）与 Inspector 扩展点（P5-172）、Import/Export 扩展点（P5-174：真实导入/重导入、真实 Debug/Release 导出）、3D Gizmo（P5-177）、Debugger（P5-178：真实本机调试会话）、翻译模板解析（P5-181）与导入多预设（P5-183）已实测；P5-187 起 `_customize_strings` 经唯一开放的嵌套形态（类型化 Array[PackedStringArray]）实测；资源转换（P5-189）、场景导入后处理插件与逐文件后处理脚本（P5-197/198）、FileSystem 右键菜单（P5-201）与命令面板 EditorScript（P5-202）已实测；已测绑定边界：其余嵌套容器参数仍拒，场景格式导入器 `_import_scene` 自 P5-193 起经只读选项深拷贝可用（其余含嵌套值的 Dictionary 参数仍拒）；余项是其余 `add_*_plugin` 扩展类型（ResourcePreview——headless 不启动、窗口下在工作线程——、ResourceTooltip、SyntaxHighlighter、VCS 等，数量见 `logs/development/ungenerated-classes.json`）。
-- 服务器注册单例（Navigation/Physics `*Manager`，4 类）：各只有 `register_server`/`set_default_server`，前者需要服务器实现（`*ServerExtension`，单例派生、生成器无法表达），后者改变引擎的服务器选择——无可安全实测的调用，保持不生成。
-- 5.1/5.2/5.4：`if`/`when`/`try`/`do` 作无花括号体、when 条件行、续行不是断点位（`for`/`while` 已于 P5-161 支持）；委托局部（读取改变语义）、部分分支或无 else 的 when 赋值的局部、未引用的隐式 `it` 不列；内置脚本编辑器断点槽。
-- 保持：已证引擎限制 2.5/4.6/5.7 与 Release 模板 `call` 参数不足不检查（P5-156）、非空契约 3.4、OS 权限 7.1、远端 CI 8.5。
+见 [根 TODO](../../TODO.md)。分类与验收证据见 [macOS 逐格核销](../../docs/MACOS_SIGNOFF.md) 和 [API 清单](../../docs/API_SURFACE.md)。
 
 ## 每轮结束的交接格式
 
