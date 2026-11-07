@@ -1,0 +1,3 @@
+FAILED: verify-editor-pipeline: editor phase exit 1, unexpected ['EDITOR_PLACEHOLDER_FAIL: a pipeline round answered { "first": "round0", "imported_file": true, "changed": "round0-changed", "with_option": "round0-changed", "quiet_after_disable": true, "logged": true, "still_loadable": false }', 'EDITOR_PLACEHOLDER_FAIL: a pipeline round answered { "first": "round1", "imported_file": true, "changed": "round1-changed", "with_option": "round1-changed", "quiet_after_disable": true, "logged": true, "still_loadable": false }']; see editor-pipeline.log
+Build and deployment verified: 2954d57452195057
+Build and deployment verified: 2954d57452195057

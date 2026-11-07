@@ -23,7 +23,7 @@ const STRAY_NAME := "stray_unknown.kt"
 const STRAY_PATH := "res://scripts/stray_unknown.kt"
 # P1-11: files of ordinary Kotlin that hold no script class (generic helpers beside the scripts). They are compiled
 # into the binary and deployed like every source, and the path registry must *not* answer for them.
-const HELPER_FILES := ["generic_helpers.kt"]
+const HELPER_FILES := ["generic_helpers.kt", "pipeline_log.kt"]
 
 var failures := 0
 var loader = null
@@ -99,7 +99,7 @@ func _ready() -> void:
 			"%s does not publish kotlin_state even though its source declares it" % path)
 
 	print("PHASE1L_EDITOR_ONLY=", ",".join(editor_only))
-	_check(editor_only == ["kotlin_inspector_host.kt", "kotlin_inspector_probe.kt", "kotlin_main_screen_probe.kt", "kotlin_plugin_probe.kt"],
+	_check(editor_only == ["kotlin_export_plugin.kt", "kotlin_import_plugin.kt", "kotlin_inspector_host.kt", "kotlin_inspector_probe.kt", "kotlin_main_screen_probe.kt", "kotlin_pipeline_host.kt", "kotlin_plugin_probe.kt"],
 		"L-c", "editor-only bases: %s" % str(editor_only))
 	var seen := {}
 	for file in mapping:

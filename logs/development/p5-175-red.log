@@ -1,0 +1,3 @@
+FAILED: verify-editor-pipeline: debug: callbacks ['host:enter', 'import:extensions', 'import:extensions', 'export:begin debug=true', 'export:skip res://pipeline/skip_me.txt', 'export:end offered=true', 'host:exit'] marker True skipped-file-present True; release: callbacks ['host:enter', 'import:extensions', 'import:extensions', 'export:begin debug=false', 'export:skip res://pipeline/skip_me.txt', 'export:end offered=true', 'host:exit'] marker True skipped-file-present True
+Build and deployment verified: fbd97b462d822e86
+Build and deployment verified: fbd97b462d822e86

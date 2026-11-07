@@ -1,0 +1,46 @@
+// Matrix 3.9 (P5-174) — an EditorImportPlugin in Kotlin for `.kimp` text files: the editor's filesystem scan offers it
+// every `.kimp`, `_import` reads the source and saves a Resource whose name is the file's text to
+// `<save_path>.res` under `.godot/imported/`, which is what `load("res://….kimp")` then answers. Single-threaded
+// (`_can_import_threaded` false), so the import runs on the editor's main thread.
+package test.project
+
+import godot.api.EditorImportPlugin
+import godot.api.FileAccess
+import godot.api.ResourceSaver
+import godot.api.asResource
+import godot.scripting.Godot
+import godot.scripting.Tool
+
+@Tool
+class KotlinImportPlugin : EditorImportPlugin() {
+    fun _get_importer_name(): String = "kotlin.kimp"
+    fun _get_visible_name(): String = "Kotlin text"
+    fun _get_recognized_extensions(): List<String> {
+        PipelineLog.note("import:extensions")
+        return listOf("kimp")
+    }
+    fun _get_save_extension(): String = "res"
+    fun _get_resource_type(): String = "Resource"
+    fun _get_preset_count(): Long = 1L
+    fun _get_preset_name(presetIndex: Long): String = "Default"
+    fun _get_import_options(path: String, presetIndex: Long): Any? =
+        listOf(mapOf("name" to "suffix", "default_value" to ""))
+    fun _get_option_visibility(path: String, optionName: String, options: Any?): Boolean = true
+    fun _get_priority(): Double = 1.0
+    fun _get_import_order(): Long = 0L
+    fun _get_format_version(): Long = 1L
+    fun _can_import_threaded(): Boolean = false
+
+    fun _import(sourceFile: String, savePath: String, options: Any?, platformVariants: Any?, genFiles: Any?): Long {
+        val suffix = ((options as? Map<*, *>)?.get("suffix") as? String).orEmpty()
+        val text = FileAccess.getFileAsString(sourceFile).trim() + suffix
+        val made = Godot.instantiateRef("Resource", this)
+        made.asResource().resourceName = text
+        val saved = ResourceSaver.save(made.asResource(), "$savePath.res")
+        made.release()
+        PipelineLog.note("import:$sourceFile=$text:${saved.value}")
+        return saved.value
+    }
+
+    fun kotlin_state(): String = "script=KotlinImportPlugin"
+}

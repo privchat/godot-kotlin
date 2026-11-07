@@ -442,6 +442,9 @@ val editorApiClasses = listOf(
     "EditorPlugin",
     // P5-172 — the inspector extension point a Kotlin editor plugin registers (reference counted: the owner rule holds).
     "EditorInspectorPlugin",
+    // P5-174 — the import and export extension points (both reference counted; EditorImportPlugin's parent
+    // ResourceImporter is a runtime class).
+    "EditorImportPlugin", "EditorExportPlugin",
 )
 
 val apiClasses: List<String> by lazy { explicitApiClasses + bulkCoreClasses + editorApiClasses }

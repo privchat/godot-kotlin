@@ -4552,6 +4552,91 @@ print("post_event_access=\\(CGPreflightPostEventAccess()) screen_capture_access=
 """
 
 
+def verify_editor_pipeline():
+    """P5-174/P5-175: the Kotlin EditorImportPlugin and EditorExportPlugin through the standard addon entry.
+
+    In an isolated APFS clone of the project (renamed; removed afterwards) an addon names KotlinPipelineHost, which
+    registers a Kotlin import plugin for `.kimp` files and a Kotlin export plugin. The editor phase (probe mode
+    `kpipeline`) imports, reimports and stops importing as above. The export phase runs real `--export-debug` /
+    `--export-release` exports of the macOS presets with the plugin enabled in project.godot — the Kotlin export plugin
+    adds `res://kotlin_export_marker.txt` and skips `res://pipeline/skip_me.txt` — and one more Debug export with the
+    plugin disabled. Each package's .pck is searched for both paths; the plugins' callbacks are read from their log.
+    """
+    build()
+    work = Path(tempfile.mkdtemp(prefix="godot-kotlin-pipeline-"))
+    copy = work / "project"
+    subprocess.run(["cp", "-cR", str(PROJECT), str(copy)], check=True)
+    settings = copy / "project.godot"
+    settings.write_text(settings.read_text().replace('config/name="godot-kotlin-phase1"', 'config/name="godot-kotlin-pipeline-probe"'))
+    shutil.rmtree(copy / ".godot" / "exported", ignore_errors=True)
+    addon = copy / "addons" / "kotlin_pipeline_plugin"
+    addon.mkdir(parents=True)
+    (addon / "plugin.cfg").write_text('[plugin]\n\nname="Kotlin pipeline plugin"\ndescription="P5-174/175"\nauthor="godot-kotlin"\n'
+                                      'version="1.0"\nscript="../../scripts/kotlin_pipeline_host.kt"\n')
+    data = copy / "pipeline"
+    data.mkdir()
+    (data / "sample.kimp").write_text("initial")
+    (data / "skip_me.txt").write_text("skipped by the Kotlin export plugin")
+    (data / "keep_me.txt").write_text("kept")
+    presets = copy / "export_presets.cfg"
+    presets.write_text(re.sub(r'include_filter="[^"]*"', 'include_filter="scripts/*.kt,pipeline/*.txt"', presets.read_text()))
+    log_file = work / "pipeline.log"
+    env = os.environ.copy()
+    env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+    env["GODOT_KOTLIN_PIPELINE_LOG"] = str(log_file)
+    evidence = {}
+    try:
+        env["GODOT_KOTLIN_EDITOR_PROBE"] = "kpipeline"
+        editor = subprocess.run([str(ENGINE), "--headless", "--editor", "--path", str(copy), "--quit-after", "4000"],
+                                env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600)
+        (LOGS / "editor-pipeline.log").write_text(editor.stdout + f"\n[exit {editor.returncode}]\n")
+        unexpected = [l for l in editor.stdout.splitlines() if re.search(r"(?:SCRIPT )?ERROR:|EDITOR_PLACEHOLDER_FAIL|Leaked instance|were leaked", l)]
+        if editor.returncode != 0 or "EDITOR_PIPELINE_RESULT failures=0" not in editor.stdout or unexpected:
+            raise RuntimeError(f"verify-editor-pipeline: editor phase exit {editor.returncode}, unexpected {unexpected[:2]}; see editor-pipeline.log")
+        evidence["editor_rounds"] = re.search(r"EDITOR_PIPELINE_ROUNDS=.*", editor.stdout).group(0)
+        env.pop("GODOT_KOTLIN_EDITOR_PROBE", None)
+        enabled_line = 'enabled=PackedStringArray("res://addons/godot-kotlin/plugin.cfg", "res://addons/kotlin-editor-probe/plugin.cfg")'
+        with_plugin = 'enabled=PackedStringArray("res://addons/godot-kotlin/plugin.cfg", "res://addons/kotlin-editor-probe/plugin.cfg", "res://addons/kotlin_pipeline_plugin/plugin.cfg")'
+        text = settings.read_text()
+        text = re.sub(r"enabled=PackedStringArray\([^)]*\)", enabled_line, text)
+        runs = []
+        for label, flag, preset, plugin_on in (("debug", "--export-debug", "macOS Debug", True), ("release", "--export-release", "macOS Release", True),
+                                               ("debug-disabled", "--export-debug", "macOS Debug", False)):
+            settings.write_text(text.replace(enabled_line, with_plugin) if plugin_on else text)
+            out = work / f"out-{label}" / "Pipeline.app"
+            out.parent.mkdir()
+            mark = log_file.read_text().count("\n") if log_file.exists() else 0
+            run = subprocess.run([str(ENGINE), "--headless", "--path", str(copy), flag, preset, str(out)], env=env, text=True,
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=900)
+            (LOGS / f"editor-pipeline-export-{label}.log").write_text(run.stdout + f"\n[exit {run.returncode}]\n")
+            lines = (log_file.read_text().splitlines() if log_file.exists() else [])[mark:]
+            pcks = list(out.rglob("*.pck"))
+            blob = pcks[0].read_bytes() if pcks else b""
+            runs.append({"label": label, "exit": run.returncode, "plugin_enabled": plugin_on, "callbacks": lines,
+                         "pck": pcks[0].name if pcks else None, "pck_bytes": len(blob),
+                         "has_marker": b"kotlin_export_marker.txt" in blob, "has_skipped": b"pipeline/skip_me.txt" in blob,
+                         "has_kept": b"pipeline/keep_me.txt" in blob})
+        evidence["exports"] = runs
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    (LOGS / "editor-pipeline.json").write_text(json.dumps(evidence, indent=2) + "\n")
+    problems = []
+    for r in evidence["exports"]:
+        expect_debug = "debug" in r["label"].split("-")[0]
+        if r["exit"] != 0 or not r["pck"] or not r["has_kept"]:
+            problems.append(f"{r['label']}: exit {r['exit']} pck {r['pck']} kept {r['has_kept']}")
+        elif r["plugin_enabled"]:
+            want = [f"export:begin debug={'true' if expect_debug else 'false'}", "export:skip res://pipeline/skip_me.txt", "export:end offered=true"]
+            if [l for l in r["callbacks"] if l.startswith("export:")] != want or not r["has_marker"] or r["has_skipped"]:
+                problems.append(f"{r['label']}: callbacks {r['callbacks']} marker {r['has_marker']} skipped-file-present {r['has_skipped']}")
+        elif [l for l in r["callbacks"] if l.startswith("export:")] or r["has_marker"] or not r["has_skipped"]:
+            problems.append(f"{r['label']}: with the plugin disabled {r['callbacks']} marker {r['has_marker']} skipped-file-present {r['has_skipped']}")
+    if problems:
+        raise RuntimeError("verify-editor-pipeline: " + "; ".join(problems))
+    print("verify-editor-pipeline: Kotlin import plugin imported, reimported (source and option) and stopped on disable, twice; "
+          "Kotlin export plugin added its file and skipped one in real Debug and Release exports, silent when disabled")
+
+
 def verify_editor_plugin():
     """P5-169: a Kotlin EditorPlugin enabled and disabled through the engine's normal addon path.
 
@@ -6380,7 +6465,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -6427,6 +6512,8 @@ def main():
         verify_native_menu()
     elif args.command == "verify-editor-plugin":
         verify_editor_plugin()
+    elif args.command == "verify-editor-pipeline":
+        verify_editor_pipeline()
     elif args.command == "verify-editor-build":
         verify_editor_build()
     elif args.command == "verify-editor-loop":
@@ -6579,6 +6666,7 @@ def main():
         verify_editor_debug_panel()
         verify_editor_opener()
         verify_editor_plugin()
+        verify_editor_pipeline()
         verify_native_only()
         verify_scene_uids()
         verify_editor_build()

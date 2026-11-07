@@ -24,6 +24,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_opener")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "debugpanel":
 		call_deferred("_debug_panel_phase")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kpipeline":
+		call_deferred("_kotlin_pipeline_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kplugin":
 		call_deferred("_kotlin_plugin_phase")
 
@@ -2460,3 +2462,85 @@ func _kotlin_inspector_phase() -> void:
 		_check(after[key] == before[key], "inspector: %s moved %s -> %s" % [key, before[key], after[key]])
 	sprite.free()
 	other.free()
+
+
+# P5-174 — the Kotlin EditorImportPlugin, registered by KotlinPipelineHost through the standard addon entry, in an
+# isolated project copy (dev.py verify-editor-pipeline adds the addon and res://pipeline/sample.kimp): two rounds of
+# enable → the editor imports the .kimp → change the source and reimport → change an import option and reimport →
+# disable → a scan imports nothing. The imported resource is read back from the engine each time (and its file under
+# .godot/imported), and the script-instance / owned-reference ledgers are equal before and after.
+func _pipeline_log() -> String:
+	var path := OS.get_environment("GODOT_KOTLIN_PIPELINE_LOG")
+	return FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+
+func _imported_name(path: String) -> String:
+	var res = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+	return res.resource_name if res != null else "<none>"
+
+func _set_import_option(path: String, key: String, value) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(path + ".import")
+	cfg.set_value("params", key, value)
+	cfg.save(path + ".import")
+
+func _kotlin_pipeline_phase() -> void:
+	await _frames(20)
+	var addon := "kotlin_pipeline_plugin"
+	var source := "res://pipeline/sample.kimp"
+	var fs := get_editor_interface().get_resource_filesystem()
+	var before := _plugin_ledger()
+	var rounds := []
+	for round in 2:
+		var text := "round%d" % round
+		var f := FileAccess.open(source, FileAccess.WRITE)
+		f.store_string(text)
+		f.close()
+		var log_before := _pipeline_log().length()
+		get_editor_interface().set_plugin_enabled(addon, true)
+		# A new importer makes the filesystem scan again; wait for the .kimp to become a loadable resource.
+		for i in 300:
+			await get_tree().process_frame
+			if not fs.is_scanning() and ResourceLoader.exists(source) and _imported_name(source) == text:
+				break
+		var first := _imported_name(source)
+		var imported_files := Array(DirAccess.get_files_at("res://.godot/imported")).filter(func(n): return n.begins_with("sample.kimp-") and n.ends_with(".res"))
+		f = FileAccess.open(source, FileAccess.WRITE)
+		f.store_string(text + "-changed")
+		f.close()
+		fs.reimport_files(PackedStringArray([source]))
+		await _frames(5)
+		var changed := _imported_name(source)
+		_set_import_option(source, "suffix", "!")
+		fs.reimport_files(PackedStringArray([source]))
+		await _frames(5)
+		var with_option := _imported_name(source)
+		_set_import_option(source, "suffix", "")
+		get_editor_interface().set_plugin_enabled(addon, false)
+		await _frames(5)
+		var log_disabled := _pipeline_log().length()
+		fs.scan()
+		for i in 120:
+			await get_tree().process_frame
+			if not fs.is_scanning():
+				break
+		await _frames(5)
+		var log_after_scan := _pipeline_log().length()
+		rounds.append({"first": first, "imported_file": imported_files.size() == 1, "changed": changed, "with_option": with_option,
+			"quiet_after_disable": log_after_scan == log_disabled, "logged": log_disabled > log_before,
+			"still_loadable": _imported_name(source) == text + "-changed!"})
+	await _frames(5)
+	var after := _plugin_ledger()
+	print("EDITOR_PIPELINE_ROUNDS=", rounds)
+	print("EDITOR_PIPELINE_LOG=", _pipeline_log().replace("\n", "|"))
+	print("EDITOR_PIPELINE_LEDGER before=", before, " after=", after)
+	for i in rounds.size():
+		var r: Dictionary = rounds[i]
+		var text := "round%d" % i
+		_check(r["first"] == text and r["imported_file"] and r["changed"] == text + "-changed" and r["with_option"] == text + "-changed!"
+				and r["quiet_after_disable"] and r["logged"] and r["still_loadable"], "a pipeline round answered %s" % str(r))
+	var log := _pipeline_log()
+	_check(log.count("host:enter") == 2 and log.count("host:exit") == 2, "the host plugin did not enter and exit twice: %s" % log)
+	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:
+		_check(after[key] == before[key], "pipeline: %s moved %s -> %s" % [key, before[key], after[key]])
+	print("EDITOR_PIPELINE_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)

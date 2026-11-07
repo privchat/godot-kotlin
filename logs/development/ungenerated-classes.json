@@ -6,10 +6,10 @@
  },
  "summary": {
   "editor: editor object": 10,
-  "editor: extension point": 19,
+  "editor: extension point": 17,
   "editor: editor UI (Control)": 14,
   "editor: built-in importer / export platform": 31,
-  "editor: generated (P5-164/169/172)": 9,
+  "editor: generated (P5-164/169/172/174)": 11,
   "editor: singleton": 1,
   "other platform bridge": 5,
   "out of scope: server registry singleton": 4,
@@ -147,8 +147,8 @@
   {
    "class": "EditorExportPlugin",
    "api_type": "editor",
-   "kind": "editor: extension point",
-   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "kind": "editor: generated (P5-164/169/172/174)",
+   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
    "methods": 48,
    "runtime": "editor process only"
   },
@@ -179,7 +179,7 @@
   {
    "class": "EditorFileSystem",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172)",
+   "kind": "editor: generated (P5-164/169/172/174)",
    "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
    "methods": 10,
    "runtime": "editor process only"
@@ -187,7 +187,7 @@
   {
    "class": "EditorFileSystemDirectory",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172)",
+   "kind": "editor: generated (P5-164/169/172/174)",
    "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
    "methods": 14,
    "runtime": "editor process only"
@@ -203,8 +203,8 @@
   {
    "class": "EditorImportPlugin",
    "api_type": "editor",
-   "kind": "editor: extension point",
-   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "kind": "editor: generated (P5-164/169/172/174)",
+   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
    "methods": 15,
    "runtime": "editor process only"
   },
@@ -219,7 +219,7 @@
   {
    "class": "EditorInspectorPlugin",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172)",
+   "kind": "editor: generated (P5-164/169/172/174)",
    "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
    "methods": 9,
    "runtime": "editor process only"
@@ -227,7 +227,7 @@
   {
    "class": "EditorInterface",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172)",
+   "kind": "editor: generated (P5-164/169/172/174)",
    "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
    "methods": 74,
    "runtime": "editor process only"
@@ -251,7 +251,7 @@
   {
    "class": "EditorPaths",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172)",
+   "kind": "editor: generated (P5-164/169/172/174)",
    "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
    "methods": 6,
    "runtime": "editor process only"
@@ -259,7 +259,7 @@
   {
    "class": "EditorPlugin",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172)",
+   "kind": "editor: generated (P5-164/169/172/174)",
    "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
    "methods": 76,
    "runtime": "editor process only"
@@ -387,7 +387,7 @@
   {
    "class": "EditorSelection",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172)",
+   "kind": "editor: generated (P5-164/169/172/174)",
    "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
    "methods": 6,
    "runtime": "editor process only"
@@ -395,7 +395,7 @@
   {
    "class": "EditorSettings",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172)",
+   "kind": "editor: generated (P5-164/169/172/174)",
    "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
    "methods": 22,
    "runtime": "editor process only"
@@ -435,7 +435,7 @@
   {
    "class": "EditorUndoRedoManager",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172)",
+   "kind": "editor: generated (P5-164/169/172/174)",
    "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
    "methods": 13,
    "runtime": "editor process only"

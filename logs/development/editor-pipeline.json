@@ -1,0 +1,54 @@
+{
+  "editor_rounds": "EDITOR_PIPELINE_ROUNDS=[{ \"first\": \"round0\", \"imported_file\": true, \"changed\": \"round0-changed\", \"with_option\": \"round0-changed!\", \"quiet_after_disable\": true, \"logged\": true, \"still_loadable\": true }, { \"first\": \"round1\", \"imported_file\": true, \"changed\": \"round1-changed\", \"with_option\": \"round1-changed!\", \"quiet_after_disable\": true, \"logged\": true, \"still_loadable\": true }]",
+  "exports": [
+    {
+      "label": "debug",
+      "exit": 0,
+      "plugin_enabled": true,
+      "callbacks": [
+        "host:enter",
+        "import:extensions",
+        "import:extensions",
+        "export:begin debug=true",
+        "export:skip res://pipeline/skip_me.txt",
+        "export:end offered=true",
+        "host:exit"
+      ],
+      "pck": "godot-kotlin-pipeline-probe.pck",
+      "pck_bytes": 663376,
+      "has_marker": true,
+      "has_skipped": false,
+      "has_kept": true
+    },
+    {
+      "label": "release",
+      "exit": 0,
+      "plugin_enabled": true,
+      "callbacks": [
+        "host:enter",
+        "import:extensions",
+        "import:extensions",
+        "export:begin debug=false",
+        "export:skip res://pipeline/skip_me.txt",
+        "export:end offered=true",
+        "host:exit"
+      ],
+      "pck": "godot-kotlin-pipeline-probe.pck",
+      "pck_bytes": 663376,
+      "has_marker": true,
+      "has_skipped": false,
+      "has_kept": true
+    },
+    {
+      "label": "debug-disabled",
+      "exit": 0,
+      "plugin_enabled": false,
+      "callbacks": [],
+      "pck": "godot-kotlin-pipeline-probe.pck",
+      "pck_bytes": 662656,
+      "has_marker": false,
+      "has_skipped": true,
+      "has_kept": true
+    }
+  ]
+}
