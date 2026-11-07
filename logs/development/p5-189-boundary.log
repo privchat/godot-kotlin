@@ -1,0 +1,7 @@
+Build and deployment verified: 53b083c99da6599c
+regression-1l: passed
+api-probe: passed
+Build and deployment verified: 53b083c99da6599c
+verify-editor-converter: EDITOR_CONVERT_LEDGER before={ "instances_alive": 0, "instance_create": 0, "instance_free": 0, "conn_handout_live": 0, "owned_live": 0, "cb_held_live": 0, "conn
+verify-editor-converter: the Inspector's resource menu asked Kotlin, offered Convert to SphereShape3D and assigned Kotlin's sphere to the property, twice; no conversion item and no Kotlin call once disabled
+BOUNDARY_OK verify_editor_converter

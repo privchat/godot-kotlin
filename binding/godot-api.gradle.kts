@@ -453,6 +453,8 @@ val editorApiClasses = listOf(
     "EditorTranslationParserPlugin",
     // P5-188 — the scene-format importer extension point (a custom extension imported as a scene).
     "EditorSceneFormatImporter",
+    // P5-189 — the resource conversion extension point (the Inspector's "Convert to …" menu).
+    "EditorResourceConversionPlugin",
 )
 
 val apiClasses: List<String> by lazy { explicitApiClasses + bulkCoreClasses + editorApiClasses }

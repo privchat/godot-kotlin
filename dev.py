@@ -4710,6 +4710,31 @@ def verify_editor_scene_importer():
           "refused at the nested options Dictionary (no scene written); the GDScript twin's import succeeded; silent once disabled")
 
 
+def verify_editor_converter():
+    """P5-189: the Kotlin EditorResourceConversionPlugin through the standard addon entry, by the Inspector's own menu.
+
+    An isolated APFS clone gets an addon naming KotlinConverterHost and a scene with a CollisionShape3D holding a
+    BoxShape3D; probe mode `kconvert` opens the Inspector's resource picker menu for `shape` and chooses
+    "Convert to SphereShape3D", twice, then reopens the menu with the plugin disabled (see probe.gd).
+    """
+    build()
+    work, copy = _isolated_editor_copy("converter")
+    try:
+        _addon(copy, "kotlin_converter_plugin", "kotlin_converter_host.kt", "P5-189")
+        (copy / "convert").mkdir()
+        (copy / "convert" / "convert_scene.tscn").write_text(
+            '[gd_scene load_steps=2 format=3]\n\n[sub_resource type="BoxShape3D" id="box"]\nsize = Vector3(2, 1, 1)\n\n'
+            '[node name="ConvertRoot" type="Node3D"]\n\n[node name="Shape" type="CollisionShape3D" parent="."]\nshape = SubResource("box")\n')
+        log_file = work / "convert.log"
+        out = _run_isolated_editor(copy, "kconvert", "editor-converter.log", dict(os.environ, GODOT_KOTLIN_PIPELINE_LOG=str(log_file)),
+                                   "EDITOR_CONVERT_RESULT")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    print("verify-editor-converter: " + re.search(r"EDITOR_CONVERT_LEDGER.*", out).group(0)[:160])
+    print("verify-editor-converter: the Inspector's resource menu asked Kotlin, offered Convert to SphereShape3D and assigned "
+          "Kotlin's sphere to the property, twice; no conversion item and no Kotlin call once disabled")
+
+
 DEBUGGER_GAME = """extends Node
 # P5-178 — the played game of verify-editor-debugger: sends a message the Kotlin plugin does not capture, one it does,
 # and the observer's marker; answers Kotlin's pong; never outlives a stuck editor.
@@ -6686,7 +6711,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-converter", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -6745,6 +6770,8 @@ def main():
         verify_editor_import_presets()
     elif args.command == "verify-editor-scene-importer":
         verify_editor_scene_importer()
+    elif args.command == "verify-editor-converter":
+        verify_editor_converter()
     elif args.command == "verify-editor-build":
         verify_editor_build()
     elif args.command == "verify-editor-loop":
@@ -6903,6 +6930,7 @@ def main():
         verify_editor_translation()
         verify_editor_import_presets()
         verify_editor_scene_importer()
+        verify_editor_converter()
         verify_native_only()
         verify_scene_uids()
         verify_editor_build()

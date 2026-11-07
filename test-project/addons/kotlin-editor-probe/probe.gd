@@ -24,6 +24,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_opener")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "debugpanel":
 		call_deferred("_debug_panel_phase")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kconvert":
+		call_deferred("_kotlin_convert_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kscene":
 		call_deferred("_kotlin_scene_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kpresets":
@@ -3148,4 +3150,128 @@ func _kotlin_scene_phase() -> void:
 	_check(after["instance_create"] - before["instance_create"] == 4 and after["instance_free"] - before["instance_free"] == 4,
 		"scene: expected 4 script instances made and freed, ledger %s -> %s" % [before, after])
 	print("EDITOR_SCENE_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)
+
+
+# P5-189 — the Kotlin EditorResourceConversionPlugin, registered by KotlinConverterHost through the standard addon entry,
+# in an isolated copy (dev.py verify-editor-converter adds the addon and res://convert/convert_scene.tscn: a
+# CollisionShape3D whose shape is a BoxShape3D of size.x 2). The node is inspected; the Inspector's resource picker for
+# `shape` opens its menu through its own edit button (`pressed`), which makes the engine ask Kotlin `_handles` and
+# `_converts_to`; the "Convert to SphereShape3D" item is chosen as a click would (`id_pressed`), the engine calls
+# `_convert` and assigns the answer to the property. Two rounds, then the menu with the plugin disabled.
+func _shape_picker() -> EditorResourcePicker:
+	for prop in get_editor_interface().get_inspector().find_children("*", "EditorPropertyResource", true, false):
+		if prop.get_edited_property() == &"shape":
+			var pickers := prop.find_children("*", "EditorResourcePicker", true, false)
+			return pickers[0] if not pickers.is_empty() else null
+	return null
+
+func _open_picker_menu(picker: EditorResourcePicker) -> PopupMenu:
+	for b in picker.find_children("*", "Button", true, false):
+		# The edit (menu) button — the Quick Load button beside it has the same theme variation but no toggle mode
+		# (editor_resource_picker.cpp:1548-1561).
+		if b.theme_type_variation == &"EditorInspectorFlatButton" and b.toggle_mode:
+			b.pressed.emit()
+			break
+	await _frames(3)
+	var menus := picker.find_children("*", "PopupMenu", true, false)
+	return menus[0] if not menus.is_empty() else null
+
+func _menu_items(menu: PopupMenu) -> Array:
+	var items := []
+	if menu != null:
+		for i in menu.item_count:
+			items.append(menu.get_item_text(i))
+	return items
+
+func _kotlin_convert_phase() -> void:
+	await _frames(20)
+	var ei := get_editor_interface()
+	ei.open_scene_from_path("res://convert/convert_scene.tscn")
+	await _frames(10)
+	var root := ei.get_edited_scene_root()
+	var shape_node: CollisionShape3D = root.get_node_or_null("Shape") if root != null else null
+	_check(shape_node != null and shape_node.shape is BoxShape3D, "the conversion scene did not open with its BoxShape3D: %s" % str(shape_node))
+	if shape_node == null:
+		get_tree().quit(1)
+		return
+	var before := _plugin_ledger()
+	var rounds := []
+	for round in 2:
+		var box := BoxShape3D.new()
+		box.size = Vector3(2.0 + round * 2.0, 1.0, 1.0)
+		shape_node.shape = box
+		var mark := _pipeline_log().length()
+		ei.set_plugin_enabled("kotlin_converter_plugin", true)
+		await _frames(5)
+		ei.inspect_object(shape_node)
+		await _frames(5)
+		var picker := _shape_picker()
+		var picker_found := picker != null
+		var menu: PopupMenu = await _open_picker_menu(picker) if picker != null else null
+		var items := _menu_items(menu)
+		var index := items.find("Convert to SphereShape3D")
+		if index >= 0:
+			menu.id_pressed.emit(menu.get_item_id(index))
+			await _frames(5)
+		if menu != null:
+			menu.hide()
+		var converted := shape_node.shape
+		# Negative while enabled: the property now holds the sphere; reopening the menu asks Kotlin, which declines.
+		ei.inspect_object(root)
+		await _frames(3)
+		ei.inspect_object(shape_node)
+		await _frames(5)
+		var mark_decline := _pipeline_log().length()
+		var picker_sphere := _shape_picker()
+		var menu_sphere: PopupMenu = await _open_picker_menu(picker_sphere) if picker_sphere != null else null
+		var items_sphere := _menu_items(menu_sphere)
+		if menu_sphere != null:
+			menu_sphere.hide()
+		var declined := _pipeline_log().substr(mark_decline).strip_edges()
+		var during := _pipeline_log().substr(mark).strip_edges()
+		var mark_end := _pipeline_log().length()
+		ei.set_plugin_enabled("kotlin_converter_plugin", false)
+		await _frames(5)
+		var teardown := _pipeline_log().substr(mark_end).strip_edges()
+		# Disabled: a BoxShape3D again, the menu reopened — no conversion item, no Kotlin call.
+		shape_node.shape = BoxShape3D.new()
+		ei.inspect_object(root)
+		await _frames(3)
+		ei.inspect_object(shape_node)
+		await _frames(5)
+		var mark_off := _pipeline_log().length()
+		var picker_off := _shape_picker()
+		var menu_off: PopupMenu = await _open_picker_menu(picker_off) if picker_off != null else null
+		var items_off := _menu_items(menu_off)
+		if menu_off != null:
+			menu_off.hide()
+		await _frames(3)
+		rounds.append({"picker": picker_found, "items": items.filter(func(t): return t.begins_with("Convert")), "converted": converted.get_class() if converted != null else "null",
+			"radius": converted.radius if converted is SphereShape3D else -1.0, "kotlin": during.split("\n"), "teardown": teardown,
+			"items_sphere": items_sphere.filter(func(t): return t.begins_with("Convert")), "declined": declined,
+			"items_off": items_off.filter(func(t): return t.begins_with("Convert")), "menu_off": menu_off != null, "after_off": _pipeline_log().substr(mark_off).strip_edges()})
+		ei.inspect_object(root)
+		await _frames(3)
+	shape_node.shape = null
+	await _frames(10)
+	var after := _plugin_ledger()
+	print("EDITOR_CONVERT_ROUNDS=", rounds)
+	print("EDITOR_CONVERT_LEDGER before=", before, " after=", after)
+	for i in rounds.size():
+		var r: Dictionary = rounds[i]
+		var k: Array = r["kotlin"]
+		var size_x := 2.0 + i * 2.0
+		_check(r["picker"] and r["items"] == ["Convert to SphereShape3D"] and r["converted"] == "SphereShape3D" and is_equal_approx(r["radius"], size_x / 2.0)
+				and k.has("convert-host:enter") and k.has("convert:handles:BoxShape3D=true") and k.has("convert:to")
+				and k.has("convert:convert:BoxShape3D size.x=%s -> SphereShape3D radius=%s" % [size_x, size_x / 2.0])
+				and k.find("convert:handles:BoxShape3D=true") < k.find("convert:to") and k.find("convert:to") < k.find("convert:convert:BoxShape3D size.x=%s -> SphereShape3D radius=%s" % [size_x, size_x / 2.0])
+				and r["items_sphere"].is_empty() and r["declined"] == "convert:handles:SphereShape3D=false"
+				and r["teardown"] == "convert-host:exit" and r["menu_off"] and r["items_off"].is_empty() and r["after_off"] == "",
+			"conversion round %d: %s" % [i, str(r)])
+	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:
+		_check(after[key] == before[key], "convert: %s moved %s -> %s" % [key, before[key], after[key]])
+	_check(after["instance_create"] - before["instance_create"] == 4 and after["instance_free"] - before["instance_free"] == 4,
+		"convert: expected 4 script instances made and freed, ledger %s -> %s" % [before, after])
+	print("EDITOR_CONVERT_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)
