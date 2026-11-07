@@ -16,13 +16,6 @@ coverage = json.loads((ROOT / "logs/development/api-coverage.json").read_text())
 generated = {c["name"] for c in coverage["classes"]}
 parents = {c["name"]: c.get("inherits") for c in dump["classes"]}
 singletons = {s["name"] for s in dump["singletons"]}
-P5_164 = {"EditorInterface", "EditorSelection", "EditorFileSystemDirectory", "EditorFileSystem", "EditorPaths",
-          "EditorUndoRedoManager", "EditorSettings", "EditorPlugin", "EditorInspectorPlugin",
-          "EditorImportPlugin", "EditorExportPlugin", "EditorNode3DGizmoPlugin", "EditorNode3DGizmo",
-          "EditorDebuggerPlugin", "EditorDebuggerSession", "EditorTranslationParserPlugin",
-          "EditorSceneFormatImporter", "EditorResourceConversionPlugin",
-          "EditorScenePostImportPlugin", "EditorScenePostImport", "EditorContextMenuPlugin",
-          "EditorScript"}  # P5-169…P5-178, P5-181, P5-188, P5-189, P5-197, P5-198, P5-201, P5-202
 EXTENSION_POINTS = {"EditorScript", "EditorSyntaxHighlighter", "GDScriptSyntaxHighlighter", "EditorVCSInterface",
                     "EditorResourcePreviewGenerator", "EditorSceneFormatImporter", "EditorScenePostImport",
                     "EditorExportPlatformExtension", "EditorNode3DGizmo"}
@@ -51,12 +44,20 @@ runtime = {"exported debug product": measured("macos-product-api_probe.log"),
 rows = []
 for c in dump["classes"]:
     name = c["name"]
-    if name in generated and name not in P5_164:
-        continue
     editor = c.get("api_type") == "editor"
+    if name in generated and not editor:
+        continue
     chain = ancestors(name)
-    if name in P5_164:
-        kind, reason = "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)", "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor"
+    if name in generated:
+        kind, reason = "editor: generated", "editor API reached from an editor object or a Kotlin tool script"
+    elif name == "GridMapEditorPlugin":
+        kind, reason = "editor: built-in GridMap editor", "engine-owned module factory, no user plugin registration entry"
+    elif name == "GDScriptSyntaxHighlighter":
+        kind, reason = "editor: built-in GDScript highlighter", "native factory clone drops an attached script; see the P5-206 contract"
+    elif name == "EditorVCSInterface":
+        kind, reason = "editor: extension point", "native ClassDB discovery and instantiation; a script global class is insufficient"
+    elif name == "EditorResourcePreviewGenerator":
+        kind, reason = "editor: extension point", "renderer-dependent worker/idle path; generator list synchronization and shutdown need validation"
     elif not editor and name in singletons and name.endswith("Manager"):
         kind, reason = "out of scope: server registry singleton", "registers server implementations; not a game API"
     elif not editor and (name.startswith("Java") or name.startswith("JavaScript")):

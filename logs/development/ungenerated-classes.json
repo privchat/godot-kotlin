@@ -6,11 +6,13 @@
  },
  "summary": {
   "editor: editor object": 9,
-  "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)": 22,
-  "editor: editor UI (Control)": 14,
+  "editor: generated": 27,
   "editor: built-in importer / export platform": 31,
-  "editor: extension point": 7,
+  "editor: extension point": 3,
+  "editor: editor UI (Control)": 11,
   "editor: singleton": 1,
+  "editor: built-in GDScript highlighter": 1,
+  "editor: built-in GridMap editor": 1,
   "other platform bridge": 5,
   "out of scope: server registry singleton": 4,
   "generator limit: derives from a singleton": 2
@@ -27,32 +29,32 @@
   {
    "class": "EditorContextMenuPlugin",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 6,
    "runtime": "editor process only"
   },
   {
    "class": "EditorDebuggerPlugin",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 8,
    "runtime": "editor process only"
   },
   {
    "class": "EditorDebuggerSession",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 8,
    "runtime": "editor process only"
   },
   {
    "class": "EditorDock",
    "api_type": "editor",
-   "kind": "editor: editor UI (Control)",
-   "reason": "nodes of the editor's own UI, owned by the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 33,
    "runtime": "editor process only"
   },
@@ -147,8 +149,8 @@
   {
    "class": "EditorExportPlugin",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 48,
    "runtime": "editor process only"
   },
@@ -179,16 +181,16 @@
   {
    "class": "EditorFileSystem",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 10,
    "runtime": "editor process only"
   },
   {
    "class": "EditorFileSystemDirectory",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 14,
    "runtime": "editor process only"
   },
@@ -203,8 +205,8 @@
   {
    "class": "EditorImportPlugin",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 15,
    "runtime": "editor process only"
   },
@@ -219,48 +221,48 @@
   {
    "class": "EditorInspectorPlugin",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 9,
    "runtime": "editor process only"
   },
   {
    "class": "EditorInterface",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 74,
    "runtime": "editor process only"
   },
   {
    "class": "EditorNode3DGizmo",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 26,
    "runtime": "editor process only"
   },
   {
    "class": "EditorNode3DGizmoPlugin",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 24,
    "runtime": "editor process only"
   },
   {
    "class": "EditorPaths",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 6,
    "runtime": "editor process only"
   },
   {
    "class": "EditorPlugin",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 76,
    "runtime": "editor process only"
   },
@@ -275,8 +277,8 @@
   {
    "class": "EditorResourceConversionPlugin",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 3,
    "runtime": "editor process only"
   },
@@ -300,23 +302,23 @@
    "class": "EditorResourcePreviewGenerator",
    "api_type": "editor",
    "kind": "editor: extension point",
-   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "reason": "renderer-dependent worker/idle path; generator list synchronization and shutdown need validation",
    "methods": 6,
    "runtime": "editor process only"
   },
   {
    "class": "EditorResourceTooltipPlugin",
    "api_type": "editor",
-   "kind": "editor: extension point",
-   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 3,
    "runtime": "editor process only"
   },
   {
    "class": "EditorSceneFormatImporter",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 6,
    "runtime": "editor process only"
   },
@@ -355,24 +357,24 @@
   {
    "class": "EditorScenePostImport",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 2,
    "runtime": "editor process only"
   },
   {
    "class": "EditorScenePostImportPlugin",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 11,
    "runtime": "editor process only"
   },
   {
    "class": "EditorScript",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 4,
    "runtime": "editor process only"
   },
@@ -387,16 +389,16 @@
   {
    "class": "EditorSelection",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 6,
    "runtime": "editor process only"
   },
   {
    "class": "EditorSettings",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 22,
    "runtime": "editor process only"
   },
@@ -411,8 +413,8 @@
   {
    "class": "EditorSyntaxHighlighter",
    "api_type": "editor",
-   "kind": "editor: extension point",
-   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 3,
    "runtime": "editor process only"
   },
@@ -427,16 +429,16 @@
   {
    "class": "EditorTranslationParserPlugin",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 3,
    "runtime": "editor process only"
   },
   {
    "class": "EditorUndoRedoManager",
    "api_type": "editor",
-   "kind": "editor: generated (P5-164/169/172/174/177/178/181/188/189/197/198/201/202)",
-   "reason": "reached from EditorInterface, or the base of a Kotlin editor plugin; refused by name outside the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 13,
    "runtime": "editor process only"
   },
@@ -444,15 +446,15 @@
    "class": "EditorVCSInterface",
    "api_type": "editor",
    "kind": "editor: extension point",
-   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "reason": "native ClassDB discovery and instantiation; a script global class is insufficient",
    "methods": 32,
    "runtime": "editor process only"
   },
   {
    "class": "FileSystemDock",
    "api_type": "editor",
-   "kind": "editor: editor UI (Control)",
-   "reason": "nodes of the editor's own UI, owned by the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 3,
    "runtime": "editor process only"
   },
@@ -467,8 +469,8 @@
   {
    "class": "GDScriptSyntaxHighlighter",
    "api_type": "editor",
-   "kind": "editor: extension point",
-   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "kind": "editor: built-in GDScript highlighter",
+   "reason": "native factory clone drops an attached script; see the P5-206 contract",
    "methods": 0,
    "runtime": "editor process only"
   },
@@ -491,8 +493,8 @@
   {
    "class": "GridMapEditorPlugin",
    "api_type": "editor",
-   "kind": "editor: extension point",
-   "reason": "subclassed and registered with the editor (EditorPlugin.add_*); needs a Kotlin EditorPlugin path, not a call surface",
+   "kind": "editor: built-in GridMap editor",
+   "reason": "engine-owned module factory, no user plugin registration entry",
    "methods": 8,
    "runtime": "editor process only"
   },
@@ -763,8 +765,8 @@
   {
    "class": "ScriptEditor",
    "api_type": "editor",
-   "kind": "editor: editor UI (Control)",
-   "reason": "nodes of the editor's own UI, owned by the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 16,
    "runtime": "editor process only"
   },

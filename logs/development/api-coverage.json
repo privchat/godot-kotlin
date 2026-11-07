@@ -3,8 +3,8 @@
   "apiVersion": "4.8-beta2",
   "handWrittenHashesChecked": 42,
   "manifest": {
-    "input": "0f6910e8502cde3a8e5ecd287743dfc8fde907a1c281754893c380dfdce43512",
-    "generated": "e6ecd7bcd2bce8f46bdb02171ed983a0928277bd76d9409f3b35a0a6f91ed724",
+    "input": "28d8085e4d9527a184eff13b551fa3d9834a6af6eb4507da02668d1dd5d451c5",
+    "generated": "587532142a3564b8cc2abce3ea924298bd81d20b57ed835dfe02141853d07212",
     "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
   },
   "classes": [
@@ -30084,7 +30084,7 @@
       "wrapper": "EditorInterface",
       "wrapperKind": "class",
       "inherits": "Object",
-      "methods": { "total": 74, "generated": 62, "coveredByProperty": 4, "skipped": { "return type EditorCommandPalette": 1, "return type EditorDock": 1, "return type EditorInspector": 1, "return type EditorResourcePreview": 1, "return type EditorToaster": 1, "return type FileSystemDock": 1, "return type ScenePaint2DEditor": 1, "return type ScriptEditor": 1 } },
+      "methods": { "total": 74, "generated": 65, "coveredByProperty": 4, "skipped": { "return type EditorCommandPalette": 1, "return type EditorInspector": 1, "return type EditorResourcePreview": 1, "return type EditorToaster": 1, "return type ScenePaint2DEditor": 1 } },
       "properties": { "total": 2, "generated": 2, "skipped": {} },
       "members": [
         { "kind": "property", "name": "distraction_free_mode", "status": "generated", "signature": "property EditorInterface.distraction_free_mode: bool get=is_distraction_free_mode_enabled set=set_distraction_free_mode", "reason": null, "kotlin": "var EditorInterface.distractionFreeMode: Boolean" },
@@ -30099,7 +30099,7 @@
         { "kind": "method", "name": "get_current_directory", "status": "generated", "signature": "method EditorInterface.get_current_directory(): String #201670096 [const]", "reason": null, "kotlin": "fun EditorInterface.getCurrentDirectory(): String" },
         { "kind": "method", "name": "get_current_feature_profile", "status": "generated", "signature": "method EditorInterface.get_current_feature_profile(): String #201670096 [const]", "reason": null, "kotlin": "fun EditorInterface.getCurrentFeatureProfile(): String" },
         { "kind": "method", "name": "get_current_path", "status": "generated", "signature": "method EditorInterface.get_current_path(): String #201670096 [const]", "reason": null, "kotlin": "fun EditorInterface.getCurrentPath(): String" },
-        { "kind": "method", "name": "get_dock_by_name", "status": "skipped", "signature": "method EditorInterface.get_dock_by_name(String name): EditorDock #2597074523", "reason": "return type EditorDock", "kotlin": null },
+        { "kind": "method", "name": "get_dock_by_name", "status": "generated", "signature": "method EditorInterface.get_dock_by_name(String name): EditorDock #2597074523", "reason": null, "kotlin": "fun EditorInterface.getDockByName(name: String): EditorDock?" },
         { "kind": "method", "name": "get_edited_scene_root", "status": "generated", "signature": "method EditorInterface.get_edited_scene_root(): Node #3160264692 [const]", "reason": null, "kotlin": "fun EditorInterface.getEditedSceneRoot(): Node?" },
         { "kind": "method", "name": "get_editor_language", "status": "generated", "signature": "method EditorInterface.get_editor_language(): String #201670096 [const]", "reason": null, "kotlin": "fun EditorInterface.getEditorLanguage(): String" },
         { "kind": "method", "name": "get_editor_main_screen", "status": "generated", "signature": "method EditorInterface.get_editor_main_screen(): VBoxContainer #1706218421 [const]", "reason": null, "kotlin": "fun EditorInterface.getEditorMainScreen(): VBoxContainer?" },
@@ -30111,7 +30111,7 @@
         { "kind": "method", "name": "get_editor_undo_redo", "status": "generated", "signature": "method EditorInterface.get_editor_undo_redo(): EditorUndoRedoManager #3819628421 [const]", "reason": null, "kotlin": "fun EditorInterface.getEditorUndoRedo(): EditorUndoRedoManager?" },
         { "kind": "method", "name": "get_editor_viewport_2d", "status": "generated", "signature": "method EditorInterface.get_editor_viewport_2d(): SubViewport #3750751911 [const]", "reason": null, "kotlin": "fun EditorInterface.getEditorViewport2d(): SubViewport?" },
         { "kind": "method", "name": "get_editor_viewport_3d", "status": "generated", "signature": "method EditorInterface.get_editor_viewport_3d(int idx = 0): SubViewport #1970834490 [const]", "reason": null, "kotlin": "fun EditorInterface.getEditorViewport3d(idx: Long = 0L): SubViewport?" },
-        { "kind": "method", "name": "get_file_system_dock", "status": "skipped", "signature": "method EditorInterface.get_file_system_dock(): FileSystemDock #3751012327 [const]", "reason": "return type FileSystemDock", "kotlin": null },
+        { "kind": "method", "name": "get_file_system_dock", "status": "generated", "signature": "method EditorInterface.get_file_system_dock(): FileSystemDock #3751012327 [const]", "reason": null, "kotlin": "fun EditorInterface.getFileSystemDock(): FileSystemDock?" },
         { "kind": "method", "name": "get_inspector", "status": "skipped", "signature": "method EditorInterface.get_inspector(): EditorInspector #3517113938 [const]", "reason": "return type EditorInspector", "kotlin": null },
         { "kind": "method", "name": "get_node_3d_rotate_snap", "status": "generated", "signature": "method EditorInterface.get_node_3d_rotate_snap(): float #1740695150 [const]", "reason": null, "kotlin": "fun EditorInterface.getNode3dRotateSnap(): Double" },
         { "kind": "method", "name": "get_node_3d_scale_snap", "status": "generated", "signature": "method EditorInterface.get_node_3d_scale_snap(): float #1740695150 [const]", "reason": null, "kotlin": "fun EditorInterface.getNode3dScaleSnap(): Double" },
@@ -30122,7 +30122,7 @@
         { "kind": "method", "name": "get_resource_filesystem", "status": "generated", "signature": "method EditorInterface.get_resource_filesystem(): EditorFileSystem #780151678 [const]", "reason": null, "kotlin": "fun EditorInterface.getResourceFilesystem(): EditorFileSystem?" },
         { "kind": "method", "name": "get_resource_previewer", "status": "skipped", "signature": "method EditorInterface.get_resource_previewer(): EditorResourcePreview #943486957 [const]", "reason": "return type EditorResourcePreview", "kotlin": null },
         { "kind": "method", "name": "get_scene_paint_2d", "status": "skipped", "signature": "method EditorInterface.get_scene_paint_2d(): ScenePaint2DEditor #4188778635 [const]", "reason": "return type ScenePaint2DEditor", "kotlin": null },
-        { "kind": "method", "name": "get_script_editor", "status": "skipped", "signature": "method EditorInterface.get_script_editor(): ScriptEditor #90868003 [const]", "reason": "return type ScriptEditor", "kotlin": null },
+        { "kind": "method", "name": "get_script_editor", "status": "generated", "signature": "method EditorInterface.get_script_editor(): ScriptEditor #90868003 [const]", "reason": null, "kotlin": "fun EditorInterface.getScriptEditor(): ScriptEditor?" },
         { "kind": "method", "name": "get_selected_paths", "status": "generated", "signature": "method EditorInterface.get_selected_paths(): PackedStringArray #1139954409 [const]", "reason": null, "kotlin": "fun EditorInterface.getSelectedPaths(): List<String>" },
         { "kind": "method", "name": "get_selection", "status": "generated", "signature": "method EditorInterface.get_selection(): EditorSelection #2690272531 [const]", "reason": null, "kotlin": "fun EditorInterface.getSelection(): EditorSelection?" },
         { "kind": "method", "name": "get_unsaved_scenes", "status": "generated", "signature": "method EditorInterface.get_unsaved_scenes(): PackedStringArray #1139954409 [const]", "reason": null, "kotlin": "fun EditorInterface.getUnsavedScenes(): List<String>" },
@@ -30301,7 +30301,7 @@
       "wrapper": "EditorPlugin",
       "wrapperKind": "class",
       "inherits": "Node",
-      "methods": { "total": 76, "generated": 45, "coveredByProperty": 0, "skipped": { "argument dock: EditorDock": 2, "argument platform: EditorExportPlatform": 2, "return type EditorInterface": 1, "return type ScriptCreateDialog": 1, "virtual (an override, not a call)": 25 } },
+      "methods": { "total": 76, "generated": 47, "coveredByProperty": 0, "skipped": { "argument platform: EditorExportPlatform": 2, "return type EditorInterface": 1, "return type ScriptCreateDialog": 1, "virtual (an override, not a call)": 25 } },
       "properties": { "total": 0, "generated": 0, "skipped": {} },
       "members": [
         { "kind": "method", "name": "_apply_changes", "status": "skipped", "signature": "method EditorPlugin._apply_changes(): void #3218959716 [virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
@@ -30336,7 +30336,7 @@
         { "kind": "method", "name": "add_control_to_dock", "status": "generated", "signature": "method EditorPlugin.add_control_to_dock(enum::EditorPlugin.DockSlot slot, Control control, Shortcut shortcut = null): void #2994930786", "reason": null, "kotlin": "fun EditorPlugin.addControlToDock(slot: EditorPlugin.DockSlot, control: Control, shortcut: Shortcut? = null)" },
         { "kind": "method", "name": "add_custom_type", "status": "generated", "signature": "method EditorPlugin.add_custom_type(String type, String base, Script script, Texture2D icon): void #1986814599", "reason": null, "kotlin": "fun EditorPlugin.addCustomType(type: String, base: String, script: Script, icon: Texture2D)" },
         { "kind": "method", "name": "add_debugger_plugin", "status": "generated", "signature": "method EditorPlugin.add_debugger_plugin(EditorDebuggerPlugin script): void #3749880309", "reason": null, "kotlin": "fun EditorPlugin.addDebuggerPlugin(script: EditorDebuggerPlugin)" },
-        { "kind": "method", "name": "add_dock", "status": "skipped", "signature": "method EditorPlugin.add_dock(EditorDock dock): void #158651717", "reason": "argument dock: EditorDock", "kotlin": null },
+        { "kind": "method", "name": "add_dock", "status": "generated", "signature": "method EditorPlugin.add_dock(EditorDock dock): void #158651717", "reason": null, "kotlin": "fun EditorPlugin.addDock(dock: EditorDock)" },
         { "kind": "method", "name": "add_export_platform", "status": "skipped", "signature": "method EditorPlugin.add_export_platform(EditorExportPlatform platform): void #3431312373", "reason": "argument platform: EditorExportPlatform", "kotlin": null },
         { "kind": "method", "name": "add_export_plugin", "status": "generated", "signature": "method EditorPlugin.add_export_plugin(EditorExportPlugin plugin): void #4095952207", "reason": null, "kotlin": "fun EditorPlugin.addExportPlugin(plugin: EditorExportPlugin)" },
         { "kind": "method", "name": "add_import_plugin", "status": "generated", "signature": "method EditorPlugin.add_import_plugin(EditorImportPlugin importer, bool first_priority = false): void #3113975762", "reason": null, "kotlin": "fun EditorPlugin.addImportPlugin(importer: EditorImportPlugin, firstPriority: Boolean = false)" },
@@ -30364,7 +30364,7 @@
         { "kind": "method", "name": "remove_control_from_docks", "status": "generated", "signature": "method EditorPlugin.remove_control_from_docks(Control control): void #1496901182", "reason": null, "kotlin": "fun EditorPlugin.removeControlFromDocks(control: Control)" },
         { "kind": "method", "name": "remove_custom_type", "status": "generated", "signature": "method EditorPlugin.remove_custom_type(String type): void #83702148", "reason": null, "kotlin": "fun EditorPlugin.removeCustomType(type: String)" },
         { "kind": "method", "name": "remove_debugger_plugin", "status": "generated", "signature": "method EditorPlugin.remove_debugger_plugin(EditorDebuggerPlugin script): void #3749880309", "reason": null, "kotlin": "fun EditorPlugin.removeDebuggerPlugin(script: EditorDebuggerPlugin)" },
-        { "kind": "method", "name": "remove_dock", "status": "skipped", "signature": "method EditorPlugin.remove_dock(EditorDock dock): void #158651717", "reason": "argument dock: EditorDock", "kotlin": null },
+        { "kind": "method", "name": "remove_dock", "status": "generated", "signature": "method EditorPlugin.remove_dock(EditorDock dock): void #158651717", "reason": null, "kotlin": "fun EditorPlugin.removeDock(dock: EditorDock)" },
         { "kind": "method", "name": "remove_export_platform", "status": "skipped", "signature": "method EditorPlugin.remove_export_platform(EditorExportPlatform platform): void #3431312373", "reason": "argument platform: EditorExportPlatform", "kotlin": null },
         { "kind": "method", "name": "remove_export_plugin", "status": "generated", "signature": "method EditorPlugin.remove_export_plugin(EditorExportPlugin plugin): void #4095952207", "reason": null, "kotlin": "fun EditorPlugin.removeExportPlugin(plugin: EditorExportPlugin)" },
         { "kind": "method", "name": "remove_import_plugin", "status": "generated", "signature": "method EditorPlugin.remove_import_plugin(EditorImportPlugin importer): void #2312482773", "reason": null, "kotlin": "fun EditorPlugin.removeImportPlugin(importer: EditorImportPlugin)" },
@@ -30633,6 +30633,88 @@
       ]
     },
     {
+      "name": "EditorResourceTooltipPlugin",
+      "wrapper": "EditorResourceTooltipPlugin",
+      "wrapperKind": "class",
+      "inherits": "RefCounted",
+      "methods": { "total": 3, "generated": 1, "coveredByProperty": 0, "skipped": { "virtual (an override, not a call)": 2 } },
+      "properties": { "total": 0, "generated": 0, "skipped": {} },
+      "members": [
+        { "kind": "method", "name": "_handles", "status": "skipped", "signature": "method EditorResourceTooltipPlugin._handles(String type): bool #3927539163 [const,virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
+        { "kind": "method", "name": "_make_tooltip_for_path", "status": "skipped", "signature": "method EditorResourceTooltipPlugin._make_tooltip_for_path(String path, Dictionary metadata, Control base): Control #4100114520 [const,virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
+        { "kind": "method", "name": "request_thumbnail", "status": "generated", "signature": "method EditorResourceTooltipPlugin.request_thumbnail(String path, TextureRect control): void #3245519720 [const]", "reason": null, "kotlin": "fun EditorResourceTooltipPlugin.requestThumbnail(path: String, control: TextureRect)" }
+      ]
+    },
+    {
+      "name": "EditorDock",
+      "wrapper": "EditorDock",
+      "wrapperKind": "class",
+      "inherits": "MarginContainer",
+      "methods": { "total": 33, "generated": 7, "coveredByProperty": 22, "skipped": { "virtual (an override, not a call)": 4 } },
+      "properties": { "total": 13, "generated": 11, "skipped": { "type Shortcut is reference counted: the Variant path keeps no reference": 1, "type Texture2D is reference counted: the Variant path keeps no reference": 1 } },
+      "members": [
+        { "kind": "property", "name": "allow_switch_screen", "status": "generated", "signature": "property EditorDock.allow_switch_screen: bool get=is_allow_switch_screen set=set_allow_switch_screen", "reason": null, "kotlin": "var EditorDock.allowSwitchScreen: Boolean" },
+        { "kind": "property", "name": "available_layouts", "status": "generated", "signature": "property EditorDock.available_layouts: int get=get_available_layouts set=set_available_layouts", "reason": null, "kotlin": "var EditorDock.availableLayouts: EditorDock.DockLayout" },
+        { "kind": "property", "name": "closable", "status": "generated", "signature": "property EditorDock.closable: bool get=is_closable set=set_closable", "reason": null, "kotlin": "var EditorDock.closable: Boolean" },
+        { "kind": "property", "name": "default_slot", "status": "generated", "signature": "property EditorDock.default_slot: int get=get_default_slot set=set_default_slot", "reason": null, "kotlin": "var EditorDock.defaultSlot: EditorDock.DockSlot" },
+        { "kind": "property", "name": "dock_icon", "status": "skipped", "signature": "property EditorDock.dock_icon: Texture2D get=get_dock_icon set=set_dock_icon", "reason": "type Texture2D is reference counted: the Variant path keeps no reference", "kotlin": null },
+        { "kind": "property", "name": "dock_shortcut", "status": "skipped", "signature": "property EditorDock.dock_shortcut: Shortcut get=get_dock_shortcut set=set_dock_shortcut", "reason": "type Shortcut is reference counted: the Variant path keeps no reference", "kotlin": null },
+        { "kind": "property", "name": "force_show_icon", "status": "generated", "signature": "property EditorDock.force_show_icon: bool get=get_force_show_icon set=set_force_show_icon", "reason": null, "kotlin": "var EditorDock.forceShowIcon: Boolean" },
+        { "kind": "property", "name": "global", "status": "generated", "signature": "property EditorDock.global: bool get=is_global set=set_global", "reason": null, "kotlin": "var EditorDock.global: Boolean" },
+        { "kind": "property", "name": "icon_name", "status": "generated", "signature": "property EditorDock.icon_name: StringName get=get_icon_name set=set_icon_name", "reason": null, "kotlin": "var EditorDock.iconName: StringName" },
+        { "kind": "property", "name": "layout_key", "status": "generated", "signature": "property EditorDock.layout_key: String get=get_layout_key set=set_layout_key", "reason": null, "kotlin": "var EditorDock.layoutKey: String" },
+        { "kind": "property", "name": "title", "status": "generated", "signature": "property EditorDock.title: String get=get_title set=set_title", "reason": null, "kotlin": "var EditorDock.title: String" },
+        { "kind": "property", "name": "title_color", "status": "generated", "signature": "property EditorDock.title_color: Color get=get_title_color set=set_title_color", "reason": null, "kotlin": "var EditorDock.titleColor: godot.scripting.Color" },
+        { "kind": "property", "name": "transient", "status": "generated", "signature": "property EditorDock.transient: bool get=is_transient set=set_transient", "reason": null, "kotlin": "var EditorDock.transient: Boolean" },
+        { "kind": "method", "name": "_load_layout_from_config", "status": "skipped", "signature": "method EditorDock._load_layout_from_config(ConfigFile config, String section): void #2838822993 [virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
+        { "kind": "method", "name": "_save_layout_to_config", "status": "skipped", "signature": "method EditorDock._save_layout_to_config(ConfigFile config, String section): void #3076455711 [const,virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
+        { "kind": "method", "name": "_update_layout", "status": "skipped", "signature": "method EditorDock._update_layout(int layout): void #1286410249 [virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
+        { "kind": "method", "name": "_update_layout_and_slot", "status": "skipped", "signature": "method EditorDock._update_layout_and_slot(int layout, int slot): void #3937882851 [virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
+        { "kind": "method", "name": "close", "status": "generated", "signature": "method EditorDock.close(): void #3218959716", "reason": null, "kotlin": "fun EditorDock.close()" },
+        { "kind": "method", "name": "get_available_layouts", "status": "coveredByProperty", "signature": "method EditorDock.get_available_layouts(): bitfield::EditorDock.DockLayout #495015512 [const]", "reason": "accessor of the generated property `available_layouts`", "kotlin": null },
+        { "kind": "method", "name": "get_default_slot", "status": "coveredByProperty", "signature": "method EditorDock.get_default_slot(): enum::EditorDock.DockSlot #3298961740 [const]", "reason": "accessor of the generated property `default_slot`", "kotlin": null },
+        { "kind": "method", "name": "get_dock_icon", "status": "generated", "signature": "method EditorDock.get_dock_icon(): Texture2D #3635182373 [const]", "reason": null, "kotlin": "fun EditorDock.getDockIcon(owner: godot.scripting.GodotScript): Texture2D?" },
+        { "kind": "method", "name": "get_dock_shortcut", "status": "generated", "signature": "method EditorDock.get_dock_shortcut(): Shortcut #3415666916 [const]", "reason": null, "kotlin": "fun EditorDock.getDockShortcut(owner: godot.scripting.GodotScript): Shortcut?" },
+        { "kind": "method", "name": "get_force_show_icon", "status": "coveredByProperty", "signature": "method EditorDock.get_force_show_icon(): bool #36873697 [const]", "reason": "accessor of the generated property `force_show_icon`", "kotlin": null },
+        { "kind": "method", "name": "get_icon_name", "status": "coveredByProperty", "signature": "method EditorDock.get_icon_name(): StringName #2002593661 [const]", "reason": "accessor of the generated property `icon_name`", "kotlin": null },
+        { "kind": "method", "name": "get_layout_key", "status": "coveredByProperty", "signature": "method EditorDock.get_layout_key(): String #201670096 [const]", "reason": "accessor of the generated property `layout_key`", "kotlin": null },
+        { "kind": "method", "name": "get_title", "status": "coveredByProperty", "signature": "method EditorDock.get_title(): String #201670096 [const]", "reason": "accessor of the generated property `title`", "kotlin": null },
+        { "kind": "method", "name": "get_title_color", "status": "coveredByProperty", "signature": "method EditorDock.get_title_color(): Color #3444240500 [const]", "reason": "accessor of the generated property `title_color`", "kotlin": null },
+        { "kind": "method", "name": "is_allow_switch_screen", "status": "coveredByProperty", "signature": "method EditorDock.is_allow_switch_screen(): bool #36873697 [const]", "reason": "accessor of the generated property `allow_switch_screen`", "kotlin": null },
+        { "kind": "method", "name": "is_closable", "status": "coveredByProperty", "signature": "method EditorDock.is_closable(): bool #36873697 [const]", "reason": "accessor of the generated property `closable`", "kotlin": null },
+        { "kind": "method", "name": "is_global", "status": "coveredByProperty", "signature": "method EditorDock.is_global(): bool #36873697 [const]", "reason": "accessor of the generated property `global`", "kotlin": null },
+        { "kind": "method", "name": "is_transient", "status": "coveredByProperty", "signature": "method EditorDock.is_transient(): bool #36873697 [const]", "reason": "accessor of the generated property `transient`", "kotlin": null },
+        { "kind": "method", "name": "make_visible", "status": "generated", "signature": "method EditorDock.make_visible(): void #3218959716", "reason": null, "kotlin": "fun EditorDock.makeVisible()" },
+        { "kind": "method", "name": "open", "status": "generated", "signature": "method EditorDock.open(): void #3218959716", "reason": null, "kotlin": "fun EditorDock.open()" },
+        { "kind": "method", "name": "set_allow_switch_screen", "status": "coveredByProperty", "signature": "method EditorDock.set_allow_switch_screen(bool allow): void #2586408642", "reason": "accessor of the generated property `allow_switch_screen`", "kotlin": null },
+        { "kind": "method", "name": "set_available_layouts", "status": "coveredByProperty", "signature": "method EditorDock.set_available_layouts(bitfield::EditorDock.DockLayout layouts): void #3440531249", "reason": "accessor of the generated property `available_layouts`", "kotlin": null },
+        { "kind": "method", "name": "set_closable", "status": "coveredByProperty", "signature": "method EditorDock.set_closable(bool closable): void #2586408642", "reason": "accessor of the generated property `closable`", "kotlin": null },
+        { "kind": "method", "name": "set_default_slot", "status": "coveredByProperty", "signature": "method EditorDock.set_default_slot(enum::EditorDock.DockSlot slot): void #4142995464", "reason": "accessor of the generated property `default_slot`", "kotlin": null },
+        { "kind": "method", "name": "set_dock_icon", "status": "generated", "signature": "method EditorDock.set_dock_icon(Texture2D icon): void #4051416890", "reason": null, "kotlin": "fun EditorDock.setDockIcon(icon: Texture2D?)" },
+        { "kind": "method", "name": "set_dock_shortcut", "status": "generated", "signature": "method EditorDock.set_dock_shortcut(Shortcut shortcut): void #857163497", "reason": null, "kotlin": "fun EditorDock.setDockShortcut(shortcut: Shortcut?)" },
+        { "kind": "method", "name": "set_force_show_icon", "status": "coveredByProperty", "signature": "method EditorDock.set_force_show_icon(bool force): void #2586408642", "reason": "accessor of the generated property `force_show_icon`", "kotlin": null },
+        { "kind": "method", "name": "set_global", "status": "coveredByProperty", "signature": "method EditorDock.set_global(bool global): void #2586408642", "reason": "accessor of the generated property `global`", "kotlin": null },
+        { "kind": "method", "name": "set_icon_name", "status": "coveredByProperty", "signature": "method EditorDock.set_icon_name(StringName icon_name): void #3304788590", "reason": "accessor of the generated property `icon_name`", "kotlin": null },
+        { "kind": "method", "name": "set_layout_key", "status": "coveredByProperty", "signature": "method EditorDock.set_layout_key(String layout_key): void #83702148", "reason": "accessor of the generated property `layout_key`", "kotlin": null },
+        { "kind": "method", "name": "set_title", "status": "coveredByProperty", "signature": "method EditorDock.set_title(String title): void #83702148", "reason": "accessor of the generated property `title`", "kotlin": null },
+        { "kind": "method", "name": "set_title_color", "status": "coveredByProperty", "signature": "method EditorDock.set_title_color(Color color): void #2920490490", "reason": "accessor of the generated property `title_color`", "kotlin": null },
+        { "kind": "method", "name": "set_transient", "status": "coveredByProperty", "signature": "method EditorDock.set_transient(bool transient): void #2586408642", "reason": "accessor of the generated property `transient`", "kotlin": null }
+      ]
+    },
+    {
+      "name": "FileSystemDock",
+      "wrapper": "FileSystemDock",
+      "wrapperKind": "class",
+      "inherits": "EditorDock",
+      "methods": { "total": 3, "generated": 3, "coveredByProperty": 0, "skipped": {} },
+      "properties": { "total": 0, "generated": 0, "skipped": {} },
+      "members": [
+        { "kind": "method", "name": "add_resource_tooltip_plugin", "status": "generated", "signature": "method FileSystemDock.add_resource_tooltip_plugin(EditorResourceTooltipPlugin plugin): void #2258356838", "reason": null, "kotlin": "fun FileSystemDock.addResourceTooltipPlugin(plugin: EditorResourceTooltipPlugin)" },
+        { "kind": "method", "name": "navigate_to_path", "status": "generated", "signature": "method FileSystemDock.navigate_to_path(String path): void #83702148", "reason": null, "kotlin": "fun FileSystemDock.navigateToPath(path: String)" },
+        { "kind": "method", "name": "remove_resource_tooltip_plugin", "status": "generated", "signature": "method FileSystemDock.remove_resource_tooltip_plugin(EditorResourceTooltipPlugin plugin): void #2258356838", "reason": null, "kotlin": "fun FileSystemDock.removeResourceTooltipPlugin(plugin: EditorResourceTooltipPlugin)" }
+      ]
+    },
+    {
       "name": "EditorScenePostImportPlugin",
       "wrapper": "EditorScenePostImportPlugin",
       "wrapperKind": "class",
@@ -30694,12 +30776,51 @@
         { "kind": "method", "name": "get_editor_interface", "status": "skipped", "signature": "method EditorScript.get_editor_interface(): EditorInterface #1976662476 [const]", "reason": "return type EditorInterface", "kotlin": null },
         { "kind": "method", "name": "get_scene", "status": "generated", "signature": "method EditorScript.get_scene(): Node #3160264692 [const]", "reason": null, "kotlin": "fun EditorScript.getScene(): Node?" }
       ]
+    },
+    {
+      "name": "ScriptEditor",
+      "wrapper": "ScriptEditor",
+      "wrapperKind": "class",
+      "inherits": "EditorDock",
+      "methods": { "total": 16, "generated": 15, "coveredByProperty": 0, "skipped": { "return type ScriptEditorBase": 1 } },
+      "properties": { "total": 0, "generated": 0, "skipped": {} },
+      "members": [
+        { "kind": "method", "name": "clear_docs_from_script", "status": "generated", "signature": "method ScriptEditor.clear_docs_from_script(Script script): void #3657522847", "reason": null, "kotlin": "fun ScriptEditor.clearDocsFromScript(script: Script)" },
+        { "kind": "method", "name": "close_file", "status": "generated", "signature": "method ScriptEditor.close_file(String path): enum::Error #166001499", "reason": null, "kotlin": "fun ScriptEditor.closeFile(path: String): GodotError" },
+        { "kind": "method", "name": "get_breakpoints", "status": "generated", "signature": "method ScriptEditor.get_breakpoints(): PackedStringArray #2981934095", "reason": null, "kotlin": "fun ScriptEditor.getBreakpoints(): List<String>" },
+        { "kind": "method", "name": "get_current_editor", "status": "skipped", "signature": "method ScriptEditor.get_current_editor(): ScriptEditorBase #1906266726 [const]", "reason": "return type ScriptEditorBase", "kotlin": null },
+        { "kind": "method", "name": "get_current_script", "status": "generated", "signature": "method ScriptEditor.get_current_script(): Script #2146468882", "reason": null, "kotlin": "fun ScriptEditor.getCurrentScript(owner: godot.scripting.GodotScript): Script?" },
+        { "kind": "method", "name": "get_open_script_editors", "status": "generated", "signature": "method ScriptEditor.get_open_script_editors(): typedarray::ScriptEditorBase #3995934104 [const]", "reason": null, "kotlin": "fun ScriptEditor.getOpenScriptEditors(): List<Any?>" },
+        { "kind": "method", "name": "get_open_scripts", "status": "generated", "signature": "method ScriptEditor.get_open_scripts(): typedarray::Script #3995934104 [const]", "reason": null, "kotlin": "fun ScriptEditor.getOpenScripts(owner: godot.scripting.GodotScript): List<Script?>" },
+        { "kind": "method", "name": "get_unsaved_files", "status": "generated", "signature": "method ScriptEditor.get_unsaved_files(): PackedStringArray #1139954409 [const]", "reason": null, "kotlin": "fun ScriptEditor.getUnsavedFiles(): List<String>" },
+        { "kind": "method", "name": "goto_help", "status": "generated", "signature": "method ScriptEditor.goto_help(String topic): void #83702148", "reason": null, "kotlin": "fun ScriptEditor.gotoHelp(topic: String)" },
+        { "kind": "method", "name": "goto_line", "status": "generated", "signature": "method ScriptEditor.goto_line(int line_number): void #1286410249", "reason": null, "kotlin": "fun ScriptEditor.gotoLine(lineNumber: Long)" },
+        { "kind": "method", "name": "open_script_create_dialog", "status": "generated", "signature": "method ScriptEditor.open_script_create_dialog(String base_name, String base_path): void #3186203200", "reason": null, "kotlin": "fun ScriptEditor.openScriptCreateDialog(baseName: String, basePath: String)" },
+        { "kind": "method", "name": "register_syntax_highlighter", "status": "generated", "signature": "method ScriptEditor.register_syntax_highlighter(EditorSyntaxHighlighter syntax_highlighter): void #1092774468", "reason": null, "kotlin": "fun ScriptEditor.registerSyntaxHighlighter(syntaxHighlighter: EditorSyntaxHighlighter)" },
+        { "kind": "method", "name": "reload_open_files", "status": "generated", "signature": "method ScriptEditor.reload_open_files(): void #3218959716", "reason": null, "kotlin": "fun ScriptEditor.reloadOpenFiles()" },
+        { "kind": "method", "name": "save_all_scripts", "status": "generated", "signature": "method ScriptEditor.save_all_scripts(): void #3218959716", "reason": null, "kotlin": "fun ScriptEditor.saveAllScripts()" },
+        { "kind": "method", "name": "unregister_syntax_highlighter", "status": "generated", "signature": "method ScriptEditor.unregister_syntax_highlighter(EditorSyntaxHighlighter syntax_highlighter): void #1092774468", "reason": null, "kotlin": "fun ScriptEditor.unregisterSyntaxHighlighter(syntaxHighlighter: EditorSyntaxHighlighter)" },
+        { "kind": "method", "name": "update_docs_from_script", "status": "generated", "signature": "method ScriptEditor.update_docs_from_script(Script script): void #3657522847", "reason": null, "kotlin": "fun ScriptEditor.updateDocsFromScript(script: Script)" }
+      ]
+    },
+    {
+      "name": "EditorSyntaxHighlighter",
+      "wrapper": "EditorSyntaxHighlighter",
+      "wrapperKind": "class",
+      "inherits": "SyntaxHighlighter",
+      "methods": { "total": 3, "generated": 0, "coveredByProperty": 0, "skipped": { "virtual (an override, not a call)": 3 } },
+      "properties": { "total": 0, "generated": 0, "skipped": {} },
+      "members": [
+        { "kind": "method", "name": "_create", "status": "skipped", "signature": "method EditorSyntaxHighlighter._create(): EditorSyntaxHighlighter #3789807118 [const,virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
+        { "kind": "method", "name": "_get_name", "status": "skipped", "signature": "method EditorSyntaxHighlighter._get_name(): String #201670096 [const,virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
+        { "kind": "method", "name": "_get_supported_languages", "status": "skipped", "signature": "method EditorSyntaxHighlighter._get_supported_languages(): PackedStringArray #1139954409 [const,virtual]", "reason": "virtual (an override, not a call)", "kotlin": null }
+      ]
     }
   ],
   "totals": {
-    "classes": 996,
-    "membersListed": 20727,
-    "methodsTotal": 16496, "methodsGenerated": 8621, "methodsCoveredByProperty": 6784, "methodsSkipped": 1091,
-    "propertiesTotal": 4231, "propertiesGenerated": 3758, "propertiesSkipped": 473
+    "classes": 1001,
+    "membersListed": 20798,
+    "methodsTotal": 16554, "methodsGenerated": 8652, "methodsCoveredByProperty": 6806, "methodsSkipped": 1096,
+    "propertiesTotal": 4244, "propertiesGenerated": 3769, "propertiesSkipped": 475
   }
 }

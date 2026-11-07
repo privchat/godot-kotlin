@@ -166,6 +166,15 @@ C# 基线：新建/挂载 `.cs`、Inspector 对全部导出类型（标量、对
 
 ---
 
+## P5-205 之后的本地验收增量
+
+| 矩阵行 | 新增实证 | 仍有的边界 |
+|---|---|---|
+| 1.2、1.3、1.15 | 生成 307 个带索引的属性。Camera2D 和 OmniLight3D 与 GDScript 逐值比对，真实 Control 约束回调以及 MeshInstance3D 的显式 owner 持有和释放均经引擎验证。记录见 `logs/development/p5-api-indexed.log`。 | 缺少可用调用绑定的属性、引用型属性语法和其余未实测虚方法仍单列。 |
+| 3.9 | 实测 Kotlin 高亮、FileSystem 提示框和新版 FileSystem 右键菜单。回调契约、错误拒绝和清理见 `editor-syntax-highlighting.log`、`editor-filesystem-tooltip.log`、`editor-context-menu.log`。 | 内置 GDScript 高亮器的原生工厂复制时丢弃附带脚本。预览、VCS、导出平台和 GridMap 的入口及线程边界见 `p5-209-editor-extension-boundaries.md`。 |
+| 5.1、5.2、5.4、5.7 | P5-207 在真实终端调试器验证 10 个有序落点、结构化语句、catch 局部和副作用隔离。引擎日志捕获两种语言各自的栈，LLDB 使用实际 DWARF 选中帧验证断点和单步。 | 未证明安全的无花括号体、条件行和续行仍跳过。Godot Errors 页仍只取首个非空语言栈。 |
+| 7.1、8.5 | 本地可运行窗口的历史证据保留。验收运行器提供明确的无头模式，继续验证源码、Debug/Release 导出和产物内探针。 | 系统级点击权限、当前集成版本的窗口复验及远端 CI 另列。 |
+
 ## 缺口清单 → 依赖顺序
 
 按依赖排序的可验收批次（每批 = 实现 + 驱动用例 + 桌面回归 + 关键批次 iOS 探针 + 文档 + 提交）：
@@ -184,4 +193,4 @@ C# 基线：新建/挂载 `.cs`、Inspector 对全部导出类型（标量、对
    - **P0-8：Android 捕获看不见绑定自己的诊断。** 绑定走 Kotlin `println`（`Marshalling.kt:269`），Kotlin/Native 在 Android 上把它送到以打印线程命名的标签 `Konan_main`，而 `logcat()` 的过滤器只有 `godot:V Godot:V AndroidRuntime:E DEBUG:V tombstoned:V` ⇒ **96 份已归档设备捕获里 `[godot-kotlin]` 行数为 0**。case F 要数的那条 `[godot-kotlin] Kotlin script DebugStore.debug_throw failed: debug-boom` 因此不在捕获里，门禁报 `0 throw diagnostics`，看起来像产品缺陷。修法是加 `Konan_main:V` **并且**加一条自 policing 的 `dropped_kotlin_tags()`：先抓不带过滤器的同缓冲区参照件，参照件里任何一条含 `[godot-kotlin]` 的行不在过滤件里就按标签名当场失败（`logs/qoder-parity/p0-8-android-logcat-dropped-kotlin-diagnostics.log`）。没有放宽 `thrown != 1` 那条计数。
    - **进产物之后账是这样**：`debugger_probe` 进 `dev.PROBES`，三端六份产物内捕获全绿——macOS debug/release（PCK 440,776 B，成对重导出后 `cross_variant_checks` 答 `both variants exported from the current build and the current project`）、iOS 模拟器 13 场、Android 两变体 **26 场设备会话**。`debugger_probe` 的引擎诊断行数 **debug 2 / release 1**（差的那条正是 case F 的 `SCRIPT ERROR:`，即 `_get_call_error` 在 `#ifdef DEBUG_ENABLED` 里），全场合计因此 **46→13**，差的 33 行逐场归因仍是同一条；Android 两变体与 macOS **逐格相同**，仍不需要 `ANDROID_RELEASE_ERROR_LINES`。**引擎消费我们帧的那条路不看调试开关**（`script_language.cpp:565-582`、`error_macros.cpp:126`、`logger.cpp:72-76`），所以 release 产物里 `   Kotlin backtrace (most recent call first):` 连缩进照印。
    - **产物里那条证明弱一档，并且被点名成弱一档**：case B 的行号来自构建期生成表（`ScriptDebugStack.kt:63`），产物内没有独立通道能重推它，导出不打包 `.kt`（B6b 的主题）⇒ `_declared_line` 在产物里答 `-1`。场内印 `DEBUGGER_SOURCE packed=<0|1> source_text=<0|1>`，`dev.py` 要求该标记存在、拒绝 `packed == source_text`、拒绝"无源却报出 `declared != -1`"，真正的重推发生在**宿主侧**（对构建输入而非部署副本），因此顺带能抓到"库是更早源码编出来的"。18 格篡改电池跨两半全部被拒（`logs/qoder-parity/p0-60-debugger-validator-tamper.log`）。仍未闭合：5.1/5.2、编辑器 GUI 调试会话与远程往返（#18）、`_profiling_*` 真实数据、`_get_member_line` 真源码行、复合表达式、3.9 工具脚本。
-8. **B8 C# 对照环境（矩阵 C# 列 [C#实测] 全部行）** — 缺 dotnet SDK 与 4.8-beta2 .NET 编辑器（下载），不阻塞 1–7。
+8. **B8 C# 对照环境**已于 P5-142 建立。四个共享驱动已实跑，覆盖范围见本文开头。

@@ -3,7 +3,7 @@ import re
 F,P,B,O='完整','部分','阻塞','范围外'
 rows={
 '1.1':(F,'`dev.py verify-coverage`（manifest 与产物 `API_STATS` 一致）',''),
-'1.2':(P,'`desktop:api_probe` 双通道逐格；`verify-coverage` 996 类/8621 方法/3451 属性（P5-202 产物 `API_STATS`，数量只作清单依据；清单与阻断原因 `docs/API_SURFACE.md`）；X6（P5-128）、X7（P5-136 成批类与 GDScript 逐值相等）、X8（P5-137 Array/Dictionary/typedarray 参数）、X9（P5-144 容器属性：Kotlin 写、GDScript 读，非 String 键在调用前拒绝且值不变，错型元素与 GDScript 同被引擎拒绝）、X10（P5-145 RefCounted 属性经访问器：设置、owned 读取并释放、以 null 清除，weakref 证实清除后无残留引用）、X11（P5-150 RefCounted 元素类型化数组：owned 列表读取、写入、替换、清空，替换与清空后旧元素已释放；死包装写入在调用前被拒、原数组不变；错类元素使整次 owned 读取失败且不留引用；签名清单 `logs/development/refcounted-array-signatures.json`）、X12（P5-155 `Object` 与 `Callable` 返回经 owner：碰撞体按 id 借用、释放后按名拒绝，RefCounted 答复取票据并归还；Callable 为保留副本，空值/持有/替换/过期/释放逐项与引擎对照，`cb_held_live`/`owned_live` 前后相等；清单 `logs/development/callable-object-signatures.json`；P5-158 `verify-native-menu` 在真实 macOS 窗口（非 headless、隔离副本）中实测 DisplayServer/NativeMenu 其余 6 个 Callable 读取）、X13（P5-156 vararg：`call`/`callDeferred`/`SceneTree.callGroup`/`GDScript.new` 尾参经 Variant 路径，未知方法与参数不足答引擎调用错误 1/4，RefCounted 的 Variant 答复在存活期间按名拒绝——修复了此前读取晚于返回槽销毁、拒绝落空的缺陷）、X14（P5-164 编辑器 API 在编辑器外按名拒绝：桌面游戏与 Debug/Release 产品内实测，产品中编辑器类不存在；编辑器内工具脚本实测选择/文件系统/路径/撤销重做）','dump 中未生成 73 类，逐类原因见 `logs/development/ungenerated-classes.json`（P5-163：编辑器扩展点 7、内置导入器/导出平台 31、编辑器 UI 14、编辑器对象 9、编辑器单例 1；其它平台桥 5、服务器注册单例 4、单例派生 2）；编辑器类在导出产品中不存在（实测）；成员级仍跳过：RefCounted 类型属性的**属性语法**（Variant 路径不持有引用；读写经 `getX(owner)`/`setX(value?)` 访问器，P5-145）、RefCounted 元素的类型化数组属性的属性语法（经 `getX(owner)`/`setX(list)` 访问器，P5-150）；`emit_signal` 走手写 `emitSignal`'),
+'1.2':(P,'`desktop:api_probe` 双通道逐格；`verify-coverage` 1001 类/8652 方法/3769 属性（当前产物 `API_STATS`，数量只作清单依据；清单与阻断原因 `docs/API_SURFACE.md`）；X6（P5-128）、X7（P5-136 成批类与 GDScript 逐值相等）、X8（P5-137 Array/Dictionary/typedarray 参数）、X9（P5-144 容器属性：Kotlin 写、GDScript 读，非 String 键在调用前拒绝且值不变，错型元素与 GDScript 同被引擎拒绝）、X10（P5-145 RefCounted 属性经访问器：设置、owned 读取并释放、以 null 清除，weakref 证实清除后无残留引用）、X11（P5-150 RefCounted 元素类型化数组：owned 列表读取、写入、替换、清空，替换与清空后旧元素已释放；死包装写入在调用前被拒、原数组不变；错类元素使整次 owned 读取失败且不留引用；签名清单 `logs/development/refcounted-array-signatures.json`）、X12（P5-155 `Object` 与 `Callable` 返回经 owner：碰撞体按 id 借用、释放后按名拒绝，RefCounted 答复取票据并归还；Callable 为保留副本，空值/持有/替换/过期/释放逐项与引擎对照，`cb_held_live`/`owned_live` 前后相等；清单 `logs/development/callable-object-signatures.json`；P5-158 `verify-native-menu` 在真实 macOS 窗口（非 headless、隔离副本）中实测 DisplayServer/NativeMenu 其余 6 个 Callable 读取）、X13（P5-156 vararg：`call`/`callDeferred`/`SceneTree.callGroup`/`GDScript.new` 尾参经 Variant 路径，未知方法与参数不足答引擎调用错误 1/4，RefCounted 的 Variant 答复在存活期间按名拒绝——修复了此前读取晚于返回槽销毁、拒绝落空的缺陷）、X14（P5-164 编辑器 API 在编辑器外按名拒绝：桌面游戏与 Debug/Release 产品内实测，产品中编辑器类不存在；编辑器内工具脚本实测选择/文件系统/路径/撤销重做）','dump 中未生成 68 类，逐类原因见 `logs/development/ungenerated-classes.json`（编辑器类 57、其他平台桥 5、服务器注册单例 4、单例派生 2）；编辑器类在导出产品中不存在（实测）；成员级仍跳过：RefCounted 类型属性的**属性语法**（Variant 路径不持有引用；读写经 `getX(owner)`/`setX(value?)` 访问器，P5-145）、RefCounted 元素的类型化数组属性的属性语法（经 `getX(owner)`/`setX(list)` 访问器，P5-150）；`emit_signal` 走手写 `emitSignal`'),
 '1.3':(P,'`desktop:game_probe` A–C、J；`creation_smoke`；`query_probe`（2D/3D 物理查询，查询参数的 `exclude` 自 P5-144 起为类型化属性）','同 1.2 的成员级跳过（以 RefCounted 类型属性为主，如 `Sprite2D.texture`、`MeshInstance3D.mesh`，经通用调用可达）；【就地更正：P5-137 起 Array/Dictionary/typedarray 参数已生成，P5-144 起容器属性已生成，不再是缺口】'),
 '1.4':(F,'`desktop:math_probe`（16 种结构体全通道）；P5-39 参数默认值；P5-56/P5-80 全部数学结构体作 `List<T>`、P5-85 作 `Map<String, T>`（方法与导出，`container_export_probe`）；P2-7/P2-15 Packed/NodePath/RID',''),
 '1.5':(F,'`game_probe` F；`query_probe`（P5-26 AnimatedSprite2D；P5-54 AnimationTree 状态机 travel/start，红例 p5-54；P5-61 BlendTree/BlendSpace1D 参数摆位，灵敏度 p5-61）；`demo.py check`',''),
@@ -88,6 +88,19 @@ rows={
 '8.5':(P,'`ci.py` 本地全绿；`.github/workflows/ci.yml`','远端 CI 未运行（未推送）'),
 '8.6':(F,'`release.py pack/verify`（`p5-4-release-verify.json`）','【就地更正：P5-4 已完成】'),
 }
+for row, evidence in {
+    '1.2': 'P5 批次更新：类型化索引属性与实际 owner 清理见 p5-api-indexed.log',
+    '1.3': 'Camera2D 和 OmniLight3D 索引属性与 GDScript 逐值比对',
+    '1.15': '真实 Control 约束调用触发 Kotlin _get_maximum_size',
+    '3.9': 'P5-206/208 及新版菜单实跑见 editor-syntax-highlighting.log、editor-filesystem-tooltip.log、editor-context-menu.log',
+    '5.1': 'P5-207 结构化控制流的断点与 10 个有序落点',
+    '5.2': 'P5-207 结构化控制流的 Step/Next',
+    '5.4': 'P5-207 catch 局部以类型摘要显示，副作用负例通过',
+    '5.7': 'P5-207 在同一引擎日志捕获 Kotlin 和 GDScript 两种栈',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
 titles={}
 for line in open('docs/CSHARP_PARITY_MATRIX.md',encoding='utf-8'):
     m=re.match(r'\| (\d+\.\d+) ([^|]*)\|', line)
@@ -96,7 +109,7 @@ assert set(titles)==set(rows),(set(titles)^set(rows))
 order=list(titles)
 cnt={k:0 for k in (F,P,B,O)}
 for r in order: cnt[rows[r][0]]+=1
-out=['# macOS 矩阵逐格核销（P5-87 更新，2026-11-06）','',
+out=['# macOS 矩阵逐格核销（2026-11-07）','',
 f'矩阵 `docs/CSHARP_PARITY_MATRIX.md` 实有 **{len(order)} 行**（1.x–7.x 82 行＋8.x 6 行；P5-21 版漏了 8.x 且把部分覆盖计作核销，本版取代之）。分类：',
 '',f'- **完整行为验收**：{cnt[F]} 行——要求的行为在 macOS 上由自动验收实测，证据列可复跑；',
 f'- **部分**：{cnt[P]} 行——已测部分与缺口逐行写明；',
@@ -124,6 +137,6 @@ out+=['','## C# 对照环境（P5-142，实跑，2026-11-07）','',
 '- TODO.md：GUI 挂载/Inspector/撤销/存盘（P3-1、P5-15）、@Tool（P1-9）、Connections 面板（P5-15）、新建模板与诊断跳转（P3-3/3.1/3.12）、干净构建/CI/发布包（P5-4）——均已有验收，见上表对应行；iOS/Android 条目范围外。',
 '- NEXT_TODO.md：bind 尾参/并发（P5-19/P5-20）、类型选择器 GUI（P5-15）、热重载迁移（P5-16）、示例游戏（P5-3）、干净副本/CI/发布包（P5-4）已闭合。',
 '- 仍真实开着的条目即上表“部分/阻塞”各行的缺口列；STATUS.md 与 CODEX_REVIEW.md 无未勾选项。','',
-'## 上次全量运行','','最近一次：P5-86 的回归——verify-generator/check（82 行 passed）/export-macos 与 -release/demo.py check 全 exit 0（各编号的验收命令与退出码见 TODO.md 当日条目）。']
+'## 上次全量运行','','近期批次与实跑状态见根 TODO。无头模式的 CI 记录在 `logs/development/ci-results-clean-copy.json`，窗口与远端 CI 的证据单列。']
 open('docs/MACOS_SIGNOFF.md','w',encoding='utf-8').write('\n'.join(out)+'\n')
 print(len(order),cnt)
