@@ -1,0 +1,7 @@
+Build and deployment verified: ed0094a837529a54
+regression-1l: passed
+api-probe: passed
+Build and deployment verified: ed0094a837529a54
+verify-editor-context-menu: EDITOR_CONTEXT_LEDGER before={ "instances_alive": 0, "instance_create": 0, "instance_free": 0, "conn_handout_live": 0, "owned_live": 0, "cb_held_live": 0, "conn
+verify-editor-context-menu: the FileSystem dock's menu asked Kotlin, offered Mark with Kotlin for the .txt only and the engine ran Kotlin's Callable (mark file written), twice; no item and no Kotlin call once disabled
+BOUNDARY_OK verify_editor_context_menu

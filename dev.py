@@ -4804,6 +4804,30 @@ def verify_editor_post_import_script():
           "scene, source path seen), twice; cleared, plain and silent; a Kotlin script of another base refused by the engine")
 
 
+def verify_editor_context_menu():
+    """P5-201: the Kotlin EditorContextMenuPlugin (FileSystem slot) through the standard addon entry and the dock's menu.
+
+    An isolated APFS clone gets an addon naming KotlinContextMenuHost, `res://ctx/a.txt` and `res://ctx/notes.md`; probe
+    mode `kcontext` opens the FileSystem dock's context menu through the dock's own right-click signal, chooses Kotlin's
+    item and checks the file it writes, twice, then the menu with the plugin disabled (see probe.gd).
+    """
+    build()
+    work, copy = _isolated_editor_copy("context")
+    try:
+        _addon(copy, "kotlin_context_menu_plugin", "kotlin_context_menu_host.kt", "P5-201")
+        (copy / "ctx").mkdir()
+        (copy / "ctx" / "a.txt").write_text("a text file\n")
+        (copy / "ctx" / "notes.md").write_text("# not a text file for the plugin\n")
+        log_file = work / "context.log"
+        out = _run_isolated_editor(copy, "kcontext", "editor-context-menu.log", dict(os.environ, GODOT_KOTLIN_PIPELINE_LOG=str(log_file)),
+                                   "EDITOR_CONTEXT_RESULT")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    print("verify-editor-context-menu: " + re.search(r"EDITOR_CONTEXT_LEDGER.*", out).group(0)[:160])
+    print("verify-editor-context-menu: the FileSystem dock's menu asked Kotlin, offered Mark with Kotlin for the .txt only and "
+          "the engine ran Kotlin's Callable (mark file written), twice; no item and no Kotlin call once disabled")
+
+
 DEBUGGER_GAME = """extends Node
 # P5-178 — the played game of verify-editor-debugger: sends a message the Kotlin plugin does not capture, one it does,
 # and the observer's marker; answers Kotlin's pong; never outlives a stuck editor.
@@ -6780,7 +6804,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-converter", "verify-editor-post-import", "verify-editor-post-import-script", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-converter", "verify-editor-post-import", "verify-editor-post-import-script", "verify-editor-context-menu", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -6845,6 +6869,8 @@ def main():
         verify_editor_post_import()
     elif args.command == "verify-editor-post-import-script":
         verify_editor_post_import_script()
+    elif args.command == "verify-editor-context-menu":
+        verify_editor_context_menu()
     elif args.command == "verify-editor-build":
         verify_editor_build()
     elif args.command == "verify-editor-loop":
@@ -7006,6 +7032,7 @@ def main():
         verify_editor_converter()
         verify_editor_post_import()
         verify_editor_post_import_script()
+        verify_editor_context_menu()
         verify_native_only()
         verify_scene_uids()
         verify_editor_build()

@@ -24,6 +24,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_opener")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "debugpanel":
 		call_deferred("_debug_panel_phase")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcontext":
+		call_deferred("_kotlin_context_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kpostscript":
 		call_deferred("_kotlin_post_script_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kpostimport":
@@ -3517,4 +3519,98 @@ func _kotlin_post_script_phase() -> void:
 	_check(after["instance_create"] - before["instance_create"] == 2 and after["instance_free"] - before["instance_free"] == 2,
 		"post-import script: expected 2 script instances made and freed, ledger %s -> %s" % [before, after])
 	print("EDITOR_POSTSCRIPT_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)
+
+
+# P5-201 — the Kotlin EditorContextMenuPlugin for the FileSystem dock, registered by KotlinContextMenuHost through the
+# standard addon entry, in an isolated copy (dev.py verify-editor-context-menu adds the addon and res://ctx/a.txt,
+# res://ctx/notes.md). The dock's public `navigate_to_path` selects a file; the dock's own right-click signal for that
+# selection (the tree's `item_mouse_selected` or the file list's `item_clicked`, with the right button — what a click
+# emits) makes the engine build the context menu and ask Kotlin `_popup_menu(paths)`; the "Mark with Kotlin" item is
+# chosen as a click would (`id_pressed`) and the engine calls Kotlin's Callable with the paths. Two rounds of
+# enable → menu on a.txt → mark (a.txt.kotlin-mark written) → menu on notes.md (asked, not offered) → disable →
+# menu on a.txt (no item, no Kotlin call). Ledgers equal, the Kotlin Callable gone with its plugin.
+func _fs_context_menu(path: String) -> Dictionary:
+	var dock := get_editor_interface().get_file_system_dock()
+	dock.navigate_to_path(path)
+	await _frames(5)
+	var via := ""
+	for t in dock.find_children("*", "Tree", true, false):
+		var it: TreeItem = t.get_selected()
+		if it != null and str(it.get_metadata(0)) == path:
+			t.item_mouse_selected.emit(Vector2(8, 8), MOUSE_BUTTON_RIGHT)
+			via = "tree"
+			break
+	if via == "":
+		for list in dock.find_children("*", "ItemList", true, false):
+			for i in list.item_count:
+				if list.is_selected(i) and str(list.get_item_metadata(i)) == path:
+					list.item_clicked.emit(i, Vector2(8, 8), MOUSE_BUTTON_RIGHT)
+					via = "list"
+					break
+			if via != "":
+				break
+	await _frames(3)
+	var menu: PopupMenu = null
+	for m in dock.find_children("*", "PopupMenu", true, false):
+		if m.visible:
+			menu = m
+	return {"via": via, "menu": menu, "items": _menu_items(menu)}
+
+func _kotlin_context_phase() -> void:
+	await _frames(20)
+	var ei := get_editor_interface()
+	var fs := ei.get_resource_filesystem()
+	var ready := func(): return not fs.is_scanning() and fs.get_filesystem_path("res://ctx") != null
+	await _until_ms(ready, 30000)
+	var before := _plugin_ledger()
+	var rounds := []
+	for round in 2:
+		if FileAccess.file_exists("res://ctx/a.txt.kotlin-mark"):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path("res://ctx/a.txt.kotlin-mark"))
+		var mark := _pipeline_log().length()
+		ei.set_plugin_enabled("kotlin_context_menu_plugin", true)
+		await _frames(5)
+		var opened: Dictionary = await _fs_context_menu("res://ctx/a.txt")
+		var index: int = opened["items"].find("Mark with Kotlin")
+		if index >= 0:
+			opened["menu"].id_pressed.emit(opened["menu"].get_item_id(index))
+			await _frames(3)
+		if opened["menu"] != null:
+			opened["menu"].hide()
+		var marked := FileAccess.get_file_as_string("res://ctx/a.txt.kotlin-mark")
+		var other: Dictionary = await _fs_context_menu("res://ctx/notes.md")
+		if other["menu"] != null:
+			other["menu"].hide()
+		var during := _pipeline_log().substr(mark).strip_edges()
+		var mark_end := _pipeline_log().length()
+		ei.set_plugin_enabled("kotlin_context_menu_plugin", false)
+		await _frames(5)
+		var mark_off := _pipeline_log().length()
+		var teardown := _pipeline_log().substr(mark_end, mark_off - mark_end).strip_edges()
+		var off: Dictionary = await _fs_context_menu("res://ctx/a.txt")
+		if off["menu"] != null:
+			off["menu"].hide()
+		await _frames(3)
+		rounds.append({"via": opened["via"], "offered": index >= 0, "marked": marked, "other_offered": other["items"].has("Mark with Kotlin"),
+			"other_menu": other["menu"] != null, "kotlin": during.split("\n"), "teardown": teardown,
+			"off_menu": off["menu"] != null, "off_offered": off["items"].has("Mark with Kotlin"), "after_off": _pipeline_log().substr(mark_off).strip_edges()})
+	await _frames(5)
+	var after := _plugin_ledger()
+	print("EDITOR_CONTEXT_ROUNDS=", rounds)
+	print("EDITOR_CONTEXT_LEDGER before=", before, " after=", after)
+	for i in rounds.size():
+		var r: Dictionary = rounds[i]
+		var k: Array = r["kotlin"]
+		_check(r["via"] != "" and r["offered"] and r["marked"] == "marked by Kotlin: res://ctx/a.txt"
+				and k.has("ctx-host:enter") and k.has("ctx:popup:res://ctx/a.txt offered=true") and k.has("ctx:mark:res://ctx/a.txt")
+				and k.find("ctx:popup:res://ctx/a.txt offered=true") < k.find("ctx:mark:res://ctx/a.txt")
+				and r["other_menu"] and not r["other_offered"] and k.has("ctx:popup:res://ctx/notes.md offered=false")
+				and r["teardown"] == "ctx-host:exit" and r["off_menu"] and not r["off_offered"] and r["after_off"] == "",
+			"context menu round %d: %s" % [i, str(r)])
+	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:
+		_check(after[key] == before[key], "context menu: %s moved %s -> %s" % [key, before[key], after[key]])
+	_check(after["instance_create"] - before["instance_create"] == 4 and after["instance_free"] - before["instance_free"] == 4,
+		"context menu: expected 4 script instances made and freed, ledger %s -> %s" % [before, after])
+	print("EDITOR_CONTEXT_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)

@@ -1,7 +1,8 @@
 {
-  "dylib_sha256": "648ac0ae44e579e1b25960fe4153c18de47f4a345bba437b10baac4db56fd46c",
-  "debug_uuid": "14EA1648-5ECA-3A44-A66F-62D610DDFDE4",
+  "dylib_sha256": "ed0094a837529a54f483add6912a92533422882be8c2871058bb2a4654adc5f5",
+  "debug_uuid": "55B55E11-FC88-398A-BCA9-194161C2A711",
   "scripts": {
+    "kotlin_context_menu.kt": "36547a78786599399bce9a5763e98d210413fbcfa687c0f4f85a54150117a8e9",
     "array_store.kt": "8ded0a0d12ab857f388724efbba20a9e801c1a77df934e19196fe9bfe40f458e",
     "pick_area.kt": "7e6f9f70548747fdbaf88c68986491ef948997d8dfd654c04bd602aa1c9c6cf5",
     "arity_base.kt": "a3077a106b8b72698e5eef1a24c83af2f9cfe5bbcefd9aa7d9bc9ffec865c622",
@@ -15,6 +16,7 @@
     "kotlin_inspector_probe.kt": "2b857b7fedf8289606bac8799860b7ce29649424a3a7026f95ed4b69d0e81b7a",
     "math_store.kt": "eb907d4722475235291e616f9622ef0402a80362bf787f2c5d5b440bf716d13f",
     "kotlin_plugin_probe.kt": "36ef09f5139a58b72c34fb7fa224613ec60881c106fa700a95c91c6f998276da",
+    "kotlin_context_menu_host.kt": "2c631201e9235531ae395067e1eaf16e4c617c204f25c43a23c2bc52664a2a0f",
     "hud_panel.kt": "3e77e0c2bd34467aec8e6419457f380e553c59bbbe29f12ac93942ce9be3085a",
     "chain_child.kt": "e6f4e2714b04e22c697a9851a6ae3a73bfaa41ab923c41abde8e516d873f6e66",
     "kotlin_resource_converter.kt": "a5f7ac36dee2a11921c651dd948a65734fab108a85b5dac19c6e1856283a7d53",

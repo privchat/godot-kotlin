@@ -1,0 +1,25 @@
+Remaining editor extension points after P5-198 (9), re-checked against the locked 4.8-beta2 source (cafc17a19).
+
+CHOSEN
+- EditorContextMenuPlugin (P5-201): EditorPlugin.add_context_menu_plugin(slot, plugin). Engine caller for the FileSystem
+  slot: FileSystemDock::_file_and_folders_fill_popup (filesystem_dock.cpp:3767-3773), reached from the dock's own
+  right-click signals (tree `item_mouse_selected` -> _tree_rmb_select :3801, file list `item_clicked` :3860), main
+  thread; the chosen item reaches EditorContextMenuPluginManager::activate_custom_option -> invoke_callback, which
+  calls the item's Callable with the context data (editor_context_menu_plugin.cpp:251-282).
+  Kotlin implements `_popup_menu(paths: PackedStringArray)` — bound in 4.8 (GDVIRTUAL_BIND under !DISABLE_DEPRECATED,
+  :106-110) and called by the dock's second add_options_from_plugins (:3772), its items offered with ids from 1000 and
+  their Callable called with the paths. The newer `_get_menu_options(data)` is NOT used: its `data` is a typed
+  Dictionary whose `selected_files` value is a PackedStringArray (FileSystemDock::_get_context_data, :2207-2211), a
+  nested container this binding refuses in a script argument (only typed Array[PackedStringArray] — P5-187 — and the
+  scene importer's options copy — P5-193 — are opened). Recorded as a boundary, not widened.
+- EditorScript (P5-202, if reached): see that commit.
+
+NOT CHOSEN (reason, source)
+- EditorResourcePreviewGenerator / EditorResourceTooltipPlugin: the preview service never starts headless
+  (editor_resource_preview.cpp:597) and runs generators on a worker thread when windowed (:601-603); no thread-safety
+  evidence for Kotlin there.
+- EditorSyntaxHighlighter / GDScriptSyntaxHighlighter: _get_line_syntax_highlighting answers a Dictionary of
+  Dictionaries (nested container return); only the script editor calls it.
+- EditorVCSInterface: Array[Dictionary] arguments/returns throughout.
+- EditorExportPlatformExtension: a whole export platform; out of scope for a representative path.
+- GridMapEditorPlugin: the GridMap editor itself, not a registration point for user code.
