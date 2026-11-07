@@ -1,7 +1,7 @@
 {
   "godot": "4.8.beta2.official.cafc17a19",
   "engine_sha256": "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80",
-  "binding_sha256": "f61a5e48d756000d12213e7baf3cab0a351c57ade5ae1d5242c11bab9687f6dc",
+  "binding_sha256": "c7dcca7f79f3af895d4f72b07f9369bfa1e10ab3458c3c1741cb10e37deab9ed",
   "scope": "Data-only PCK with a compatible Godot executable. Standalone platform templates, native libraries, and one-click deployment are outside this fixture.",
   "reproduce": [
     "python3 dev.py build",
@@ -10,14 +10,14 @@
   "runtime_features": "In the pinned engine, EditorExportPlatform::get_features uses platform and preset virtuals during export. EditorExportPlatform::export_project_files writes project.binary custom features from preset custom_features and export plugin features. The runtime sees kotlin_pack while kotlin_platform remains export-only.",
   "exports": {
     "debug": {
-      "sha256": "2994a93bc996c5167ccac030c51110261396f9b8ea89cc78323fb065002038ba",
+      "sha256": "eefceb008061493589b3b89626b9c100fadfa8016f2752908f25bb15c4858d8d",
       "bytes": 2276,
       "exit": 0,
       "runtime_exit": 0,
       "runtime_marker": "KOTLIN_CUSTOM_PACK:scene-loaded kotlin_platform=false kotlin_pack=true extension_loaded=false",
       "callbacks": [
         "custom_platform:initialize",
-        "custom_platform:register:-9223370601027005073",
+        "custom_platform:register:-9223370601010227856",
         "custom_platform:validate:debug=true:valid=true",
         "custom_platform:features:platform",
         "custom_platform:features:preset",
@@ -53,14 +53,14 @@
       }
     },
     "release": {
-      "sha256": "28889f0e82c279581c152579c911ae415a49d4e5bc66f0bcd74b98577a74a537",
+      "sha256": "d04fbbdbe2535947c43e213e9a106c731e7927e12ff356ac13b1507cbd2527f5",
       "bytes": 2276,
       "exit": 0,
       "runtime_exit": 0,
       "runtime_marker": "KOTLIN_CUSTOM_PACK:scene-loaded kotlin_platform=false kotlin_pack=true extension_loaded=false",
       "callbacks": [
         "custom_platform:initialize",
-        "custom_platform:register:-9223370601027005073",
+        "custom_platform:register:-9223370601010227856",
         "custom_platform:validate:debug=false:valid=true",
         "custom_platform:features:platform",
         "custom_platform:features:preset",
@@ -96,14 +96,14 @@
       }
     },
     "pack": {
-      "sha256": "dc75dc860745986ff86a217186831695a5bd944d384d3491793d9d0574778bac",
+      "sha256": "372c9d8ddf7a347b3775e879e84eba5a53765b9e8c83333daec57dfe9b802437",
       "bytes": 2276,
       "exit": 0,
       "runtime_exit": 0,
       "runtime_marker": "KOTLIN_CUSTOM_PACK:scene-loaded kotlin_platform=false kotlin_pack=true extension_loaded=false",
       "callbacks": [
         "custom_platform:initialize",
-        "custom_platform:register:-9223370601027005073",
+        "custom_platform:register:-9223370601010227856",
         "custom_platform:features:platform",
         "custom_platform:features:preset",
         "custom_platform:features:platform",
@@ -143,7 +143,7 @@
     "diagnostic": "Kotlin Pack requires the kotlin_pack preset feature.",
     "callbacks": [
       "custom_platform:initialize",
-      "custom_platform:register:-9223370601027005073",
+      "custom_platform:register:-9223370601010227856",
       "custom_platform:validate:debug=true:valid=false",
       "custom_platform:cleanup",
       "custom_platform:unregister"
@@ -166,7 +166,7 @@
     "artifact": false,
     "callbacks": [
       "custom_platform:initialize",
-      "custom_platform:register:-9223370601027005073",
+      "custom_platform:register:-9223370601010227856",
       "custom_platform:validate:debug=true:valid=true",
       "custom_platform:features:platform",
       "custom_platform:features:preset",
@@ -198,11 +198,11 @@
     "marker": "KOTLIN_CUSTOM_PLATFORM:cycles=2 platform_instances_released=2 logos_released=2 packed_strings=nonempty,empty",
     "callbacks": [
       "custom_platform:initialize",
-      "custom_platform:register:-9223370603174488727",
+      "custom_platform:register:-9223370603157711510",
       "custom_platform:cleanup",
       "custom_platform:unregister",
       "custom_platform:initialize",
-      "custom_platform:register:-9223370598241987225",
+      "custom_platform:register:-9223370598225209958",
       "custom_platform:cleanup",
       "custom_platform:unregister"
     ],

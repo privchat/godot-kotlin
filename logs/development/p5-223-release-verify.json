@@ -1,0 +1,20 @@
+{
+  "package": "godot-kotlin-0.1.0+727fd8ad.tar.gz",
+  "files_checked": 2976,
+  "steps": [
+    {
+      "command": "dev.py setup --from /Users/brian/projects/MMORPG/godot-kotlin/tools",
+      "exit": 0
+    },
+    {
+      "command": "demo.py check --headless",
+      "exit": 0
+    }
+  ],
+  "window_checks_skipped": true,
+  "passed": true,
+  "package_sha256": "cd36b2b5c69661b1c338a83fede79271042ddcdbd031f14303f83959491b20ad",
+  "package_bytes": 49715487,
+  "source_commit": "727fd8ad003ea64e1f18967d0058988439b749a7",
+  "cold_import_retry": "The pinned editor hit its known post-import exit race on the first example import in both the packaging checkout and the extracted release. The existing import runner retried once in each checkout, and both runs passed headlessly."
+}

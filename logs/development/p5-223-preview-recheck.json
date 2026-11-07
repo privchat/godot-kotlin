@@ -1,0 +1,26 @@
+{
+  "patched": {
+    "engine_sha256": "cb6f422558863b439da79bb5afd73f150cd71059d15059153b0f8b01f9d4852b",
+    "engine": "Godot Engine v4.8.beta.kotlin_abi_test.cafc17a19",
+    "display": "headless",
+    "witness": [
+      "PREVIEW_WORKER_COLD removed_released=true replacements=32 calls=1 off_main=true",
+      "PREVIEW_WORKER_HOT calls=2 main=true unlocked=true",
+      "PREVIEW_WORKER_SNAPSHOT removed_candidate_calls=0",
+      "PREVIEW_WORKER_ABORT_REMOVED",
+      "PREVIEW_WORKER_RESULT failed=false display=headless",
+      "PREVIEW_WORKER_PROCESS exit=0"
+    ]
+  },
+  "original_cache_methods": {
+    "engine_sha256": "934f17ec5b80f686a7682495fa14fa7fbc9c3afec63d4f942a14eee57a474cb6",
+    "engine": "Godot Engine v4.8.beta.kotlin_abi_test.cafc17a19",
+    "display": "headless",
+    "witness": [
+      "PREVIEW_WORKER_COLD removed_released=true replacements=32 calls=1 off_main=true",
+      "PREVIEW_WORKER_HOT_BLOCKED key=ID:-9223370554067577494",
+      "PREVIEW_WORKER_FAILURE hot callback held the preview mutex",
+      "PREVIEW_WORKER_PROCESS exit=1"
+    ]
+  }
+}
