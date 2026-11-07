@@ -1,0 +1,16 @@
+setup: Godot.app (codesign ok), templates 4.8.beta2 at /Users/brian/Library/Application Support/Godot/export_templates/4.8.beta2 (written: already identical)
+Build and deployment verified: 59ab92c4bc7c1a39
+First run detected: importing extension with editor...
+Editor import complete: extension cache built
+verify-coverage/baseline: report, dump and generated sources agree
+verify-coverage: 20798 member(s) listed one by one across 1001 classes (input 28d8085e4d9527a1, generated 587532142a3564b8)
+verify-coverage/edited-source restored: report, dump and generated sources agree
+verify-coverage/edited-source: caught — the generated sources on disk digest to fe95afc5beba3d89f870610a1bad87dce42fd26a66cb02c271727b6ac8bed6a8 but the report recorded 587532142a3564b8cc2ab
+verify-coverage/inflated-total: caught — totals.methodsGenerated is 8653 but the per-class summaries add to 8652
+verify-coverage/dropped-member: caught — the classes list 20797 member(s) but totals.membersListed says 20798
+verify-coverage/malformed: caught — verify-coverage/malformed: logs/development/api-coverage.json is not valid JSON (Expecting ':' delimiter: line 10 column 13 (char 919))
+verify-coverage/unlisted-member: caught — the report lists 8649 generated method(s) but this build emitted 8652; emitted and not listed: fun Timer.isStopped(): Boolean, fun Timer.start(timeSec
+Build and deployment verified: 59ab92c4bc7c1a39
+verify-coverage/recovered: report, dump and generated sources agree
+coverage-api-probe: passed
+verify-coverage/product: the binary states API_STATS=classes=1001 methods=8652 properties=3769 skipped=1571 manifest=587532142a3564b8

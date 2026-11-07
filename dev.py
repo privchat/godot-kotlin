@@ -4038,9 +4038,15 @@ def verify_ide_debug():
         "object fields": re.search(r"_this = test\.project\.DebugStore@\w+ \{", first) is not None
                          and "scriptName = DebugStore" in first and "label = " in first,
     }
+    # Godot may load a timestamped copy of the library after the hot-reload probe.
     second = lldb_session("ide-debug-throw", [
-        "breakpoint set -n ThrowException -s libgodot_kotlin_binding.dylib", "run", "bt 4"], "debugger_probe")
-    checks["throw site located"] = f"debug_throw(" in second and f"debug_store.kt:{throw_line}" in second
+        "breakpoint set -n ThrowException", "run", "bt 4"], "debugger_probe")
+    checks["throw site located"] = (
+        re.search(r"frame #0: [^\n]*libgodot_kotlin_binding(?:\.\d+)?\.dylib`ThrowException\b", second)
+        is not None
+        and re.search(rf"frame #\d+: [^\n]*debug_throw\([^\n]* at (?:[^\n]*/)?debug_store\.kt:{throw_line}(?::\d+)?\b",
+                      second) is not None
+    )
     failed = [name for name, ok in checks.items() if not ok]
     (LOGS / "ide-debug.json").write_text(json.dumps({"engine": str(DEBUGGABLE_ENGINE), "call_line": call_line,
                                                      "throw_line": throw_line, "checks": checks}, indent=2) + "\n")
