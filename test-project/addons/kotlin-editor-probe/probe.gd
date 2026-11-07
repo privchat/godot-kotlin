@@ -24,6 +24,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_opener")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "debugpanel":
 		call_deferred("_debug_panel_phase")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kdebugger":
+		call_deferred("_kotlin_debugger_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kgizmo":
 		call_deferred("_kotlin_gizmo_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kpipeline":
@@ -2633,3 +2635,100 @@ func _kotlin_gizmo_phase() -> void:
 	print("EDITOR_GIZMO_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)
 
+
+# P5-178 — the Kotlin EditorDebuggerPlugin, registered by KotlinDebuggerHost through the standard addon entry, in an
+# isolated copy (dev.py verify-editor-debugger adds the addon, res://debugger/game.tscn and `--headless` as the copy's
+# run argument). Three plays of the game from this editor — Kotlin plugin on, off, on again. The game sends
+# `other:noise`, `kotlin:ping` [41, "from-game"] and then `obs:ready`; a GDScript observer plugin (prefix `obs`) sees the
+# last one and the session's started/stopped signals, so it tells when the `kotlin:` message has been dispatched
+# whether or not Kotlin is listening. With the plugin on, Kotlin answers `kotlin:pong` and the game confirms with
+# `kotlin:got_pong`; the editor then ends the session (`stop_playing_scene`).
+class DebuggerObserver extends EditorDebuggerPlugin:
+	var ready := 0
+	var started := 0
+	var stopped := 0
+	func _setup_session(session_id: int) -> void:
+		var session := get_session(session_id)
+		session.started.connect(func(): started += 1)
+		session.stopped.connect(func(): stopped += 1)
+	func _has_capture(prefix: String) -> bool:
+		return prefix == "obs"
+	func _capture(message: String, data: Array, session_id: int) -> bool:
+		if message == "obs:ready":
+			ready += 1
+		return true
+
+func _until_ms(ready: Callable, ms: int) -> bool:
+	var end := Time.get_ticks_msec() + ms
+	while Time.get_ticks_msec() < end:
+		if ready.call():
+			return true
+		await get_tree().process_frame
+	return ready.call()
+
+func _kotlin_debugger_phase() -> void:
+	await _frames(20)
+	var ei := get_editor_interface()
+	var observer := DebuggerObserver.new()
+	add_debugger_plugin(observer)
+	await _frames(5)
+	var before := _plugin_ledger()
+	var runs := []
+	for step in ["on0", "off", "on1"]:
+		var on: bool = step != "off"
+		var mark := _pipeline_log().length()
+		if on:
+			ei.set_plugin_enabled("kotlin_debugger_plugin", true)
+			await _frames(5)
+		var mark_play := _pipeline_log().length()
+		var ready_before := observer.ready
+		var started_before := observer.started
+		var stopped_before := observer.stopped
+		ei.play_custom_scene("res://debugger/game.tscn")
+		var game_ready := await _until_ms(func(): return observer.ready > ready_before, 60000)
+		var confirmed := false
+		if on:
+			confirmed = await _until_ms(func(): return _pipeline_log().substr(mark_play).contains("dbg:capture:kotlin:got_pong"), 30000)
+		else:
+			await _frames(30)
+		var active_at_stop := ei.is_playing_scene()
+		ei.stop_playing_scene()
+		var ended := await _until_ms(func(): return not ei.is_playing_scene() and observer.stopped > stopped_before, 30000)
+		await _frames(10)
+		var during := _pipeline_log().substr(mark_play)
+		var mark_end := _pipeline_log().length()
+		if on:
+			ei.set_plugin_enabled("kotlin_debugger_plugin", false)
+			await _frames(10)
+		var teardown := _pipeline_log().substr(mark_end).strip_edges()
+		runs.append({"step": step, "game_ready": game_ready, "active_at_stop": active_at_stop, "ended": ended,
+			"observer_started": observer.started - started_before, "observer_stopped": observer.stopped - stopped_before,
+			"confirmed": confirmed, "kotlin": during.strip_edges().split("\n") if during.strip_edges() != "" else [],
+			"setup": _pipeline_log().substr(mark, mark_play - mark).strip_edges(), "teardown": teardown})
+	await _frames(10)
+	remove_debugger_plugin(observer)
+	var after := _plugin_ledger()
+	print("EDITOR_DEBUGGER_RUNS=", runs)
+	print("EDITOR_DEBUGGER_LOG=", _pipeline_log().replace("\n", "|"))
+	print("EDITOR_DEBUGGER_LEDGER before=", before, " after=", after)
+	for r in runs:
+		_check(r["game_ready"] and r["active_at_stop"] and r["ended"] and r["observer_started"] == 1 and r["observer_stopped"] == 1,
+			"debugger run %s: the session did not start, carry the game's messages and end: %s" % [r["step"], str(r)])
+		var k: Array = r["kotlin"]
+		if r["step"] == "off":
+			_check(k.is_empty() and r["setup"] == "" and r["teardown"] == "", "debugger run off: Kotlin callbacks with the plugin disabled: %s" % str(r))
+		else:
+			_check(r["confirmed"] and r["setup"] == "dbg:setup:0\ndbg-host:enter" and r["teardown"] == "dbg-host:exit", "debugger run %s: setup %s" % [r["step"], str(r)])
+			_check(k.has("dbg:started:0") and k.has("dbg:has_capture:other=false") and k.has("dbg:has_capture:kotlin=true")
+					and k.has("dbg:capture:kotlin:ping data=[41, from-game] session=0") and k.has("dbg:capture:kotlin:got_pong data=[42] session=0")
+					and k.has("dbg:stopped:0") and k.has("dbg:has_capture:obs=false") and k.count("dbg:started:0") == 1 and k.count("dbg:stopped:0") == 1,
+				"debugger run %s: Kotlin saw %s" % [r["step"], str(k)])
+			_check(k.find("dbg:started:0") < k.find("dbg:capture:kotlin:ping data=[41, from-game] session=0")
+					and k.find("dbg:capture:kotlin:got_pong data=[42] session=0") < k.find("dbg:stopped:0") and k.back() == "dbg:stopped:0",
+				"debugger run %s: out of order %s" % [r["step"], str(k)])
+	for key in ["instances_alive", "conn_handout_live", "owned_live", "cb_held_live", "conn_live"]:
+		_check(after[key] == before[key], "debugger: %s moved %s -> %s" % [key, before[key], after[key]])
+	_check(after["instance_create"] - before["instance_create"] == 4 and after["instance_free"] - before["instance_free"] == 4,
+		"debugger: expected 4 script instances made and freed, ledger %s -> %s" % [before, after])
+	print("EDITOR_DEBUGGER_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)

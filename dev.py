@@ -4604,6 +4604,69 @@ def verify_editor_gizmo():
           "each transform change and selection, and after disable ran no Kotlin callback and kept no Kotlin gizmo, twice")
 
 
+DEBUGGER_GAME = """extends Node
+# P5-178 — the played game of verify-editor-debugger: sends a message the Kotlin plugin does not capture, one it does,
+# and the observer's marker; answers Kotlin's pong; never outlives a stuck editor.
+var elapsed := 0.0
+
+func _ready() -> void:
+	EngineDebugger.register_message_capture("kotlin", _on_kotlin)
+	EngineDebugger.send_message("other:noise", [1])
+	EngineDebugger.send_message("kotlin:ping", [41, "from-game"])
+	EngineDebugger.send_message("obs:ready", [])
+	print("DEBUG_GAME ready active=", EngineDebugger.is_active())
+
+func _on_kotlin(message: String, data: Array) -> bool:
+	print("DEBUG_GAME got ", message, " ", data)
+	if message.ends_with("pong"):
+		EngineDebugger.send_message("kotlin:got_pong", [data[0]])
+	return true
+
+func _process(delta: float) -> void:
+	elapsed += delta
+	if elapsed > 45.0:
+		get_tree().quit()
+"""
+
+
+def _game_processes(marker: str) -> list[str]:
+    ps = subprocess.run(["ps", "-axo", "pid=,command="], text=True, stdout=subprocess.PIPE).stdout
+    return [l.strip() for l in ps.splitlines() if marker in l and "ps -axo" not in l]
+
+
+def verify_editor_debugger():
+    """P5-178: the Kotlin EditorDebuggerPlugin through the standard addon entry, against real played games.
+
+    An isolated APFS clone gets an addon naming KotlinDebuggerHost, a game scene that talks to the editor through
+    EngineDebugger, and `--headless` as its run argument; probe mode `kdebugger` plays it three times from the headless
+    editor (Kotlin plugin on, off, on again) over the editor's own local debugger connection (see probe.gd). No game
+    process may outlive the editor.
+    """
+    build()
+    work, copy = _isolated_editor_copy("debugger")
+    try:
+        _addon(copy, "kotlin_debugger_plugin", "kotlin_debugger_host.kt", "P5-178")
+        (copy / "debugger").mkdir()
+        (copy / "debugger" / "game.gd").write_text(DEBUGGER_GAME)
+        (copy / "debugger" / "game.tscn").write_text('[gd_scene format=3]\n\n[ext_resource type="Script" path="res://debugger/game.gd" id="1"]\n\n'
+                                                     '[node name="DebuggerGame" type="Node"]\nscript = ExtResource("1")\n')
+        settings = copy / "project.godot"
+        settings.write_text(settings.read_text() + '\n[editor]\n\nrun/main_run_args="--headless"\n')
+        log_file = work / "debugger.log"
+        out = _run_isolated_editor(copy, "kdebugger", "editor-debugger.log", dict(os.environ, GODOT_KOTLIN_PIPELINE_LOG=str(log_file)),
+                                   "EDITOR_DEBUGGER_RESULT", quit_after="20000")
+        left = _game_processes(str(copy))
+    finally:
+        for line in _game_processes(str(work)):
+            subprocess.run(["kill", line.split()[0]])
+        shutil.rmtree(work, ignore_errors=True)
+    if left:
+        raise RuntimeError(f"verify-editor-debugger: game processes outlived the editor: {left}")
+    print("verify-editor-debugger: " + re.search(r"EDITOR_DEBUGGER_LEDGER.*", out).group(0)[:160])
+    print("verify-editor-debugger: three played games over the editor's local debugger; the Kotlin plugin got its session, "
+          "started/stopped, the kotlin: messages with their data and answered the game; silent while disabled; no game process left")
+
+
 def verify_editor_pipeline():
     """P5-174/P5-175: the Kotlin EditorImportPlugin and EditorExportPlugin through the standard addon entry.
 
@@ -6517,7 +6580,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -6568,6 +6631,8 @@ def main():
         verify_editor_pipeline()
     elif args.command == "verify-editor-gizmo":
         verify_editor_gizmo()
+    elif args.command == "verify-editor-debugger":
+        verify_editor_debugger()
     elif args.command == "verify-editor-build":
         verify_editor_build()
     elif args.command == "verify-editor-loop":
@@ -6722,6 +6787,7 @@ def main():
         verify_editor_plugin()
         verify_editor_pipeline()
         verify_editor_gizmo()
+        verify_editor_debugger()
         verify_native_only()
         verify_scene_uids()
         verify_editor_build()

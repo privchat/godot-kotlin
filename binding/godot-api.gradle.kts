@@ -447,6 +447,8 @@ val editorApiClasses = listOf(
     "EditorImportPlugin", "EditorExportPlugin",
     // P5-177 — the 3D gizmo extension point (the plugin is a Resource; the gizmo a Node3DGizmo, both reference counted).
     "EditorNode3DGizmoPlugin", "EditorNode3DGizmo",
+    // P5-178 — the debugger extension point and the session it is handed.
+    "EditorDebuggerPlugin", "EditorDebuggerSession",
 )
 
 val apiClasses: List<String> by lazy { explicitApiClasses + bulkCoreClasses + editorApiClasses }
