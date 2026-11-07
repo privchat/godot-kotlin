@@ -583,7 +583,14 @@ internal class ScriptCallFrame(
         val arguments = args ?: return false
         if (index < 0 || index.toLong() >= argumentCount) return false
         val value = arguments[index.toLong()] ?: return false
-        if (variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_NIL) return false
+        val type = variantTypeOf(value)
+        // P5-196 — an OBJECT Variant that holds no object (instance id 0) is the engine's null too: a `Ref<Resource>()`
+        // argument (EditorScenePostImportPlugin._internal_process's `resource` for a node, resource_importer_scene.cpp
+        // :1519) or a GDScript `get_node_or_null` miss arrives that way, and GDScript's typed parameters take it as null.
+        // The same rule the container walk already applies (containerElement: OBJECT with id 0 reads as Nil). An object
+        // that died keeps its non-zero id and is still refused; non-null parameters never ask this question.
+        val nullObject = type == GDEXTENSION_VARIANT_TYPE_OBJECT && Gd.variantGetObjectInstanceId?.invoke(value)?.toLong() == 0L
+        if (type != GDEXTENSION_VARIANT_TYPE_NIL && !nullObject) return false
         KotlinScriptType.count("arg_reads")
         KotlinScriptType.count("nil_args")
         return true

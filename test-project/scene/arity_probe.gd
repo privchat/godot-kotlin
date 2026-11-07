@@ -616,6 +616,19 @@ func _nullable() -> void:
 	_check(held.get_reference_count() == 1, "N",
 		"the borrowed RefCounted kept %d references after the calls, expected only the driver's"
 			% held.get_reference_count())
+	# N2 (P5-196): an OBJECT Variant holding no object — what `get_node_or_null` answers for a missing path, and what the
+	# engine passes for an empty `Ref<Resource>()` — reaches a nullable parameter as null, like NIL, without a refusal.
+	var missing = get_node_or_null("__no_such_child__")
+	var before_null := _probe()
+	var j = store.call("arity_maybe_node", missing)
+	var k = store.call("arity_maybe_object", missing)
+	var after_null := _probe()
+	print("ARITY_NULL_OBJECT type=", typeof(missing), " node=", j, " object=", k)
+	_check(typeof(missing) == TYPE_OBJECT and str(j) == "null" and str(k) == "null", "N",
+		"a null OBJECT argument answered node=%s object=%s (type %d)" % [str(j), str(k), typeof(missing)])
+	_check(_delta(before_null, after_null, "nil_args=") == 2.0 and _delta(before_null, after_null, "err_invalid_argument=") == 0.0, "N",
+		"two null OBJECT arguments moved nil_args by %d and refusals by %d"
+			% [int(_delta(before_null, after_null, "nil_args=")), int(_delta(before_null, after_null, "err_invalid_argument="))])
 	# Metadata: the same OBJECT slot as the non-null spelling, and `= null` published as a NIL default.
 	for list_name in ["script", "object"]:
 		var list: Array = store_res.get_script_method_list() if list_name == "script" else store.get_method_list()

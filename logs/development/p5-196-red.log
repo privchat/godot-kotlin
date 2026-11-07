@@ -1,0 +1,2 @@
+RuntimeError: arity-probe: unexpected engine error: SCRIPT ERROR: Invalid type in function 'arity_maybe_node (via call)' in base 'Node2D (arity_store.kt)'. The Object-derived class of argument 2 (null instance) is not a subclass of the expected argument class.
+Build and deployment verified: 137aa0e4238375ef
