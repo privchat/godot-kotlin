@@ -3053,8 +3053,21 @@ func _kotlin_presets_phase() -> void:
 # the options, reports their nested values, and its scene imports. Disabling ends every Kotlin callback; ledgers equal.
 class TwinSceneImporter extends EditorSceneFormatImporter:
 	var options_shape := ""
+	# P5-192 — every call's full option shape (key:type, nested Dictionaries expanded), what the previous call's writes
+	# left behind, and the root name the options ask for; then this call writes into the options (top level and nested).
+	var calls := []
 	func _get_extensions() -> PackedStringArray:
 		return PackedStringArray(["kscn2"])
+	static func describe(value, depth := 0) -> String:
+		if typeof(value) == TYPE_DICTIONARY:
+			var parts := []
+			for key in value:
+				parts.append("%s:%s" % [key, describe(value[key], depth + 1)])
+			parts.sort()
+			return "Dictionary{%s}" % ",".join(parts)
+		if typeof(value) == TYPE_ARRAY:
+			return "Array[%d]" % value.size()
+		return type_string(typeof(value))
 	func _import_scene(path: String, flags: int, options: Dictionary) -> Object:
 		var nested := []
 		for key in options:
@@ -3062,6 +3075,11 @@ class TwinSceneImporter extends EditorSceneFormatImporter:
 				nested.append("%s:%s" % [key, type_string(typeof(options[key]))])
 		nested.sort()
 		options_shape = "keys=%d nested=%s" % [options.size(), ",".join(nested)]
+		var subresources: Dictionary = options.get("_subresources", {})
+		calls.append({"flags": flags, "shape": describe(options), "root_name": options.get("nodes/root_name", "?"),
+			"saw_top_write": options.has("twin_top"), "saw_nested_write": subresources.has("twin_nested")})
+		options["twin_top"] = 1
+		subresources["twin_nested"] = 1
 		var root := Node3D.new()
 		root.name = "TwinRoot"
 		var child := Node3D.new()
@@ -3132,6 +3150,27 @@ func _kotlin_scene_phase() -> void:
 			"container_fail": _probe_count("container_fail") - fail_before, "twin_tree": _imported_tree("res://scenes3d/twin.kscn2"),
 			"twin_options": twin.options_shape, "teardown": teardown, "after_off": _pipeline_log().substr(mark_off).strip_edges(),
 			"refused_after_off": _probe_count("err_invalid_argument") - invalid_before})
+	# P5-192 — an option edited in the twin file's .import, then a reimport: the next call carries the new value;
+	# whether the previous call's writes (top level, nested _subresources) persisted, in the options or in the file.
+	var twin_cfg := ConfigFile.new()
+	twin_cfg.load("res://scenes3d/twin.kscn2.import")
+	twin_cfg.set_value("params", "nodes/root_name", "ChangedRoot")
+	twin_cfg.save("res://scenes3d/twin.kscn2.import")
+	fs.reimport_files(PackedStringArray(["res://scenes3d/twin.kscn2"]))
+	await _frames(10)
+	twin_cfg = ConfigFile.new()
+	twin_cfg.load("res://scenes3d/twin.kscn2.import")
+	var saved_sub = twin_cfg.get_value("params", "_subresources", {})
+	var twin_report := {"calls": twin.calls, "file_has_top_write": twin_cfg.has_section_key("params", "twin_top"),
+		"file_has_nested_write": typeof(saved_sub) == TYPE_DICTIONARY and saved_sub.has("twin_nested")}
+	print("EDITOR_SCENE_TWIN ", twin_report)
+	var last_call: Dictionary = twin.calls.back() if not twin.calls.is_empty() else {}
+	# Measured contract: the top-level Dictionary is a fresh copy per call (a write there is gone next time and never
+	# reaches the file), but a nested Dictionary is the engine's own — the twin's write into `_subresources` is seen by
+	# the next call and saved into the .import file. A .import edit reaches the next call's value.
+	_check(twin.calls.size() >= 3 and last_call.get("root_name") == "ChangedRoot" and not last_call.get("saw_top_write", true)
+			and not twin_report["file_has_top_write"] and twin.calls[1].get("saw_nested_write", false) and twin_report["file_has_nested_write"]
+			and String(twin.calls[0].get("shape", "")).contains("_subresources:Dictionary{}"), "twin option semantics: %s" % str(twin_report))
 	remove_scene_format_importer_plugin(twin)
 	twin = null
 	await _frames(5)

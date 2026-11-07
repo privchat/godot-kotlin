@@ -4700,6 +4700,25 @@ def verify_editor_scene_importer():
                                    "EDITOR_SCENE_RESULT", expected=(refused, no_product))
     finally:
         shutil.rmtree(work, ignore_errors=True)
+    twin = re.search(r"EDITOR_SCENE_TWIN .*", out)
+    if twin:
+        (LOGS / "scene-import-options-semantics.txt").write_text(
+            "EditorSceneFormatImporter._import_scene(path, flags, options) on the locked 4.8-beta2 (cafc17a19)\n"
+            "signature (extension_api.json): _import_scene(path: String, flags: int, options: Dictionary) -> Object\n"
+            "call: editor/import/3d/resource_importer_scene.cpp:72-80 — options_dict is a NEW Dictionary filled per call\n"
+            "      from the importer's HashMap<StringName, Variant> p_options (options_dict[key] = value: Variant copies, so a\n"
+            "      nested Dictionary value is the same Dictionary the engine's map holds); GDVIRTUAL_CALL(_import_scene, ...);\n"
+            "      the returned Object is cast to Node. Called from ResourceImporterScene::import (:3339), main thread.\n"
+            "measured with the GDScript twin in real scans and a reimport after a .import edit:\n"
+            "  - value types present: bool, int, float, String, Nil (nodes/root_script) and one nested Dictionary (_subresources,\n"
+            "    empty for a fresh file); 28 keys on the first import, 30 after (fbx/importer, gltf/texture_map_mode added)\n"
+            "  - a write to the top-level Dictionary is gone at the next call and never reaches the .import file (fresh copy)\n"
+            "  - a write into the nested _subresources Dictionary is seen by the next call AND saved into the .import file:\n"
+            "    the nested value is shared with the engine's own option map — a callback that writes there edits the import\n"
+            "  - an option edited in the .import file reaches the next call (nodes/root_name -> ChangedRoot)\n"
+            "  - lifetime: options_dict is a local of import_scene (:73); a holder past the call keeps a Dictionary\n"
+            "    reference alive, and for the nested value that reference is to the engine's live map\n"
+            + twin.group(0) + "\n")
     lines = [l.strip() for l in out.splitlines()]
     # The engine prints the "not overridden" error once per process (gdvirtual's required-error print); the refusal
     # itself is counted per round by the probe (err_invalid_argument +1 each).
