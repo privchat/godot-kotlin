@@ -489,7 +489,7 @@ class ApiMethod(
     val deprecated: String,
 )
 
-class ApiProperty(val name: String, val type: String, val getter: String?, val setter: String?)
+class ApiProperty(val name: String, val type: String, val getter: String?, val setter: String?, val index: Long?)
 
 class ApiClass(
     val name: String,
@@ -640,6 +640,7 @@ fun parseEngineApi(jsonFile: File): Map<String, ApiClass> {
                     property["type"] as? String ?: error("$name has a property with no type"),
                     (property["getter"] as? String)?.takeIf { it.isNotEmpty() },
                     (property["setter"] as? String)?.takeIf { it.isNotEmpty() },
+                    (property["index"] as? Number)?.toLong(),
                 ),
             )
         }
@@ -779,6 +780,7 @@ class GenProperty(
     val engineType: String,
     val getter: Pair<String, ApiMethod>,
     val setter: Pair<String, ApiMethod>?,
+    val index: Long?,
 )
 
 /**
@@ -1151,17 +1153,21 @@ fun resolveMethod(api: Map<String, ApiClass>, from: String, name: String): Pair<
     return null
 }
 
-/** A property's getter: no arguments, and an answer of the property's own type — or an enum, which is INT. */
-fun getterFits(propertyType: String, accessor: ApiMethod): Boolean =
-    !accessor.isVararg && !accessor.isStatic && !accessor.isVirtual && accessor.deprecated.isEmpty() &&
-        accessor.arguments.isEmpty() &&
-        (accessor.returnType == propertyType || isEnumLike(accessor.returnType ?: ""))
+/** Indexed properties carry the engine's own integer index as their first accessor argument. */
+fun propertyAccessorFits(accessor: ApiMethod, index: Long?, valueArguments: Int): Boolean =
+    !accessor.isVararg && !accessor.isStatic && !accessor.isVirtual && !accessor.isEditor &&
+        accessor.deprecated.isEmpty() &&
+        accessor.arguments.size == valueArguments + (if (index == null) 0 else 1) &&
+        (index == null || accessor.arguments.first().type == "int" || isEnumLike(accessor.arguments.first().type))
 
-/** A property's setter: exactly one argument of the property's own type, or an enum-shaped one. */
-fun setterFits(propertyType: String, accessor: ApiMethod): Boolean =
-    !accessor.isVararg && !accessor.isStatic && !accessor.isVirtual && accessor.deprecated.isEmpty() &&
-        accessor.arguments.size == 1 &&
-        (accessor.arguments[0].type == propertyType || isEnumLike(accessor.arguments[0].type))
+fun getterFits(property: ApiProperty, accessor: ApiMethod): Boolean =
+    propertyAccessorFits(accessor, property.index, 0) &&
+        (accessor.returnType == property.type || (property.type == "int" && isEnumLike(accessor.returnType ?: "")))
+
+fun setterFits(property: ApiProperty, accessor: ApiMethod): Boolean =
+    propertyAccessorFits(accessor, property.index, 1) &&
+        (accessor.arguments.last().type == property.type ||
+            (property.type == "int" && isEnumLike(accessor.arguments.last().type)))
 
 fun generatedMethod(
     receiver: String, declaring: String, method: ApiMethod, kotlinName: String, ownedReturn: Boolean = false,
@@ -1230,7 +1236,8 @@ fun signatureOf(className: String, method: ApiMethod): String {
 /** The same for one declared property: its type and the accessor pair behind it. */
 fun signatureOf(className: String, property: ApiProperty): String =
     "property $className.${property.name}: ${property.type}" +
-        " get=${property.getter ?: "-"} set=${property.setter ?: "-"}"
+        " get=${property.getter ?: "-"} set=${property.setter ?: "-"}" +
+        (property.index?.let { " index=$it" } ?: "")
 
 /** The Kotlin declaration a generated method really got, spelled with its receiver. */
 fun kotlinSignatureOf(member: GenMethod): String {
@@ -1311,8 +1318,8 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                 skipped("getter ${property.getter} not found")
                 continue
             }
-            if (!getterFits(property.type, getter.second)) {
-                skipped("getter ${property.getter} returns ${getter.second.returnType}")
+            if (!getterFits(property, getter.second)) {
+                skipped("getter ${property.getter} has an incompatible signature")
                 continue
             }
             var setter: Pair<String, ApiMethod>? = null
@@ -1322,21 +1329,22 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                     skipped("setter ${property.setter} not found")
                     continue
                 }
-                if (!setterFits(property.type, found.second)) {
-                    skipped(
-                        "setter ${property.setter} takes ${found.second.arguments.firstOrNull()?.type ?: "nothing"}",
-                    )
+                if (!setterFits(property, found.second) ||
+                    (property.index != null && getter.second.arguments.first().type != found.second.arguments.first().type)
+                ) {
+                    skipped("setter ${property.setter} has an incompatible signature")
                     continue
                 }
                 setter = found
-                coveredAccessors[property.setter] = property.name
+                if (property.index == null) coveredAccessors[property.setter] = property.name
             }
             // P5-29 — the dump states an enum property as `int` and its getter as `enum::X`; the property takes the
             // getter's (typed) enum, so `event.keycode = Key.A` is checked by the compiler.
             val engineType = getter.second.returnType?.takeIf { property.type == "int" && isEnumLike(it) } ?: property.type
-            val generated = GenProperty(receiver, kotlinName, engineType, getter, setter)
+            val generated = GenProperty(receiver, kotlinName, engineType, getter, setter, property.index)
             properties.add(generated)
-            coveredAccessors[property.getter] = property.name
+            // Indexed properties expose individual slots. Keep the callable accessor for arbitrary indices.
+            if (property.index == null) coveredAccessors[property.getter] = property.name
             propertiesGenerated++
             members.add(
                 MemberReport("property", property.name, signature, "generated", null, kotlinSignatureOf(generated)),
@@ -1634,9 +1642,10 @@ fun renderProperty(property: GenProperty, extension: Boolean): String {
     val target = if (extension) "${property.receiver}." else ""
     val type = kotlinResultType(property.engineType)!!
     val getter = property.getter
+    val indexArgument = property.index?.let { "SArg.Number(${it}L)" }
     val read = callExpression(
         triple("instanceId", getter.first, getter.second.name, getter.second.hash, getter.second.arguments.size),
-        emptyList(),
+        listOfNotNull(indexArgument),
         property.engineType,
     )
     val written = property.setter?.let { accessor ->
@@ -1645,13 +1654,14 @@ fun renderProperty(property: GenProperty, extension: Boolean): String {
         val writer = sArgFor(property.engineType, "value", !isValueType(property.engineType))
         val arguments =
             triple("instanceId", accessor.first, accessor.second.name, accessor.second.hash, accessor.second.arguments.size) +
-                ", $writer"
+                ", " + listOfNotNull(indexArgument, writer).joinToString(", ")
         "\n$indent    set(value) { EngineCall.void($arguments) }"
     } ?: ""
     return buildString {
         append(indent).append("/** `").append(property.engineType)
         append("`, read by `").append(getter.second.name).append('`')
         append(property.setter?.let { ", written by `${it.second.name}`" } ?: ", with no setter in the dump")
+        property.index?.let { append(", index ").append(it) }
         append(" — generated from the pinned ").append(apiVersion).append(" dump. */\n")
         append(indent).append(if (property.setter == null) "val " else "var ")
         append(target).append(property.kotlinName).append(": ").append(type).append('\n')

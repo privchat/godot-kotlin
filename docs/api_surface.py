@@ -55,7 +55,8 @@ for c in coverage["classes"]:
         elif r.startswith("accessor of the generated property"):
             key = "accessor of a generated property (covered by the property)"
         elif r.startswith("getter ") or r.startswith("setter "):
-            key = "indexed property accessor (" + r.split(" ")[0] + ")"
+            kind = "indexed property" if " index=" in m["signature"] else "property"
+            key = kind + " accessor (" + r.split(" ", 1)[0] + ")"
         reasons[key].append(f"{c['name']}.{m.get('name', '?')}")
 
 lines = ["# Engine API surface (macOS, Godot 4.8-beta2)", "",

@@ -3047,7 +3047,8 @@ def coverage_input_manifest(report):
                 # property; the generator's reader drops it, so this one has to as well.
                 continue
             lines.append(f"property {entry['name']}.{property['name']}: {property['type']} "
-                         f"get={property.get('getter') or '-'} set={property.get('setter') or '-'}")
+                         f"get={property.get('getter') or '-'} set={property.get('setter') or '-'}"
+                         + (f" index={int(property['index'])}" if property.get("index") is not None else ""))
         text += [line + "\n" for line in sorted(lines)]
     return hashlib.sha256("".join(text).encode()).hexdigest()
 

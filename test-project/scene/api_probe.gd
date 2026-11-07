@@ -812,6 +812,9 @@ func _ready() -> void:
 		"the EditorPlugin boundary answered %s (refusals %s, engine can_instantiate %s)" % [p_answer, p_refused, p_can])
 	p_target.free()
 
+	_indexed_properties_and_engine_constraints()
+	await _owned_mesh_after_clear()
+
 	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
 	var consts := str(store.call("api_enum_constants"))
 	print("API_ENUMS_NAMED=", consts)
@@ -1030,6 +1033,55 @@ func _value(state: String, key: String) -> float:
 	if index < 0:
 		return -1.0
 	return float(state.substr(index + key.length()).split(" ")[0])
+
+func _indexed_properties_and_engine_constraints() -> void:
+	var camera := Camera2D.new()
+	var light := OmniLight3D.new()
+	var control := Control.new()
+	control.set_script(load("res://scripts/max_size_control.kt"))
+	for node in [camera, light, control]:
+		add_child(node)
+	var answer := str(store.call("api_indexed_properties", camera.get_instance_id(), light.get_instance_id()))
+	var engine := "camera=%d/%d light=%s/%s" % [camera.limit_left, camera.limit_right, light.omni_range, light.omni_attenuation]
+	print("API_INDEXED kotlin=", answer, " gdscript=", engine)
+	_check(answer == "camera=-125/375 light=9.5/0.75" and answer == engine, "X",
+		"indexed accessor disagreement: %s / %s" % [answer, engine])
+	var native_control := Control.new()
+	add_child(native_control)
+	var native_limit := native_control.get_combined_maximum_size()
+	var kotlin_limit := control.get_combined_maximum_size()
+	control.custom_maximum_size = Vector2(35, 100)
+	var combined := control.get_combined_maximum_size()
+	print("API_MAX_SIZE native=", native_limit, " kotlin=", kotlin_limit, " combined=", combined)
+	_check(native_limit == Vector2(-1, -1) and kotlin_limit == Vector2(80, 45) and combined == Vector2(35, 45), "X",
+		"Control's engine maximum-size calculation missed the Kotlin override: %s / %s / %s" % [native_limit, kotlin_limit, combined])
+	for node in [native_control, control, light, camera]:
+		node.free()
+
+func _owned_mesh_after_clear() -> void:
+	var holder := MeshInstance3D.new()
+	var owner := Node2D.new()
+	owner.set_script(store_script)
+	add_child(holder)
+	add_child(owner)
+	holder.mesh = BoxMesh.new()
+	var original_id := holder.mesh.get_instance_id()
+	var weak: WeakRef = weakref(holder.mesh)
+	var before := _value(_probe(), "owned_live=")
+	var held := int(owner.call("api_pin_mesh_after_clear", holder.get_instance_id()))
+	await get_tree().process_frame
+	var alive_after_clear := is_instance_id_valid(original_id) and weak.get_ref() != null
+	var live_with_owner := _value(_probe(), "owned_live=")
+	owner.free()
+	await get_tree().process_frame
+	var dead_after_free := not is_instance_id_valid(original_id) and weak.get_ref() == null
+	var live_after_free := _value(_probe(), "owned_live=")
+	print("API_MESH_OWNER same=", held == original_id, " cleared=", holder.mesh == null, " held=", alive_after_clear,
+		" released=", dead_after_free, " ledger=", before, "/", live_with_owner, "/", live_after_free)
+	_check(held == original_id and holder.mesh == null and alive_after_clear and dead_after_free
+			and live_with_owner == before + 1.0 and live_after_free == before, "X",
+		"owned mesh must survive clearing the property and die with the script instance")
+	holder.free()
 
 func _check(condition: bool, case: String, detail: String) -> void:
 	if not condition:

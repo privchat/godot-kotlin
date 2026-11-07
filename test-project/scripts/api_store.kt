@@ -374,6 +374,26 @@ class ApiStore : Node2D() {
         return answer
     }
 
+    // Indexed properties bind a single slot. The same parameterized accessors remain available for arbitrary slots.
+    fun api_indexed_properties(cameraId: Long, lightId: Long): String {
+        val camera = godot.scripting.GodotObject.wrap(cameraId).asCamera2D()
+        val light = godot.scripting.GodotObject.wrap(lightId).asOmniLight3D()
+        camera.limitLeft = -125L
+        camera.setLimit(Side.RIGHT, 375L)
+        light.omniRange = 9.5
+        light.omniAttenuation = 0.75
+        return "camera=${camera.getLimit(Side.LEFT)}/${camera.limitRight} " +
+            "light=${light.omniRange}/${light.omniAttenuation}"
+    }
+
+    fun api_pin_mesh_after_clear(holderId: Long): Long {
+        val holder = godot.scripting.GodotObject.wrap(holderId).asMeshInstance3D()
+        val owned = holder.getMesh(this) ?: return 0L
+        if (!owned.ownsReference) return 0L
+        holder.setMesh(null)
+        return owned.instanceId
+    }
+
     // Matrix 1.2/1.3 (P5-145) — reference counted properties through their accessors: a texture set on a Sprite2D and
     // read back as an owned reference (released here), a mesh set and then cleared with `null`, and the texture
     // cleared in a second call so the driver can show, with a weakref, that nothing on this side kept it alive.
