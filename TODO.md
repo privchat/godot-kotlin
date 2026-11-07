@@ -351,3 +351,4 @@
 - 2026-11-07：P5-166 复验记录 16c8ef45（补记）；**P5-167 无脚本类的 `.kt` 不报为 KotlinScript 资源**；P5-168 清除陈旧导出缓存后重导出；**P5-169 Kotlin EditorPlugin 经 plugin.cfg 正常路径启用/禁用/再启用**（`verify-editor-plugin`，导出产品按名拒绝）。
 - 2026-11-07：**P5-171 Kotlin 主屏幕 EditorPlugin**（4.8 遗留主屏幕容器移入 EditorDock；引擎每轮泄漏一个 dock，GDScript 孪生同样）；**P5-172 Kotlin EditorInspectorPlugin**（由 Kotlin 插件注册，检视时引擎触发回调，卸载后不再触发）。
 - 2026-11-07：**P5-174 Kotlin EditorImportPlugin 与 EditorExportPlugin**（标准 addon 注册；真实导入/重导入/禁用后无回调，真实 Debug/Release 导出中 `add_file` 入包、`skip()` 出包；`verify-editor-pipeline`）。
+- 2026-11-07：**P5-177 Kotlin EditorNode3DGizmoPlugin**（引擎请求创建与重绘、禁用后无回调；`verify-editor-gizmo`）；**P5-178 Kotlin EditorDebuggerPlugin**（三次真实本机调试会话的消息分派、结束、禁用与重新启用；`verify-editor-debugger`）。
