@@ -1,0 +1,10 @@
+config_version=5
+
+[application]
+config/name="FileSystem parity probe"
+
+[editor_plugins]
+enabled=PackedStringArray("res://addons/filesystem_parity/plugin.cfg")
+
+[rendering]
+renderer/rendering_method="gl_compatibility"

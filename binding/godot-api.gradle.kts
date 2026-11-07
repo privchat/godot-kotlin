@@ -455,6 +455,7 @@ val editorApiClasses = listOf(
     "EditorSceneFormatImporter",
     // P5-189 — the resource conversion extension point (the Inspector's "Convert to …" menu).
     "EditorResourceConversionPlugin",
+    "EditorResourceTooltipPlugin", "EditorDock", "FileSystemDock",
     // P5-197 — the scene post-import plugin extension point (pre/post/internal processing of every scene import).
     "EditorScenePostImportPlugin",
     // P5-198 — the per-file post-import script (scene import option import_script/path).
