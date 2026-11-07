@@ -67,7 +67,7 @@ BASE_BEGIN godot=4.8-beta2 (official)
 BASE_A script=HeroBody ready=1 steps=9 speed=60.0 x=9.0
 BASE_B script=HudPanel ready=1 caption=hud target=Marker
 BASE_B_INPUT clicks=1 button=2 draws=3
-BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.10373416543007
+BASE_C script=Spinner3D frames=10 rate=1.5 yaw=0.1041666790843
 BASE_D script=KotlinItem title=sword power=7 weight=2.25 describes=2
 BASE_F reloaded script=Loadout icon=-9223372007746304588 level=0 settings=0 body=Rider spawned=0
 BASE_F script=Loadout icon=-9223372008803269224 level=-9223372008685828700 settings=-9223372008786492006 body=Rider spawned=1

@@ -1,6 +1,6 @@
 {
   "exit": 0,
-  "seconds": 1.62,
+  "seconds": 1.56,
   "display": "MENU_DISPLAY name=macOS ds_global_menu=true native_menu=true window=(320, 180)",
   "cases": [
     "MENU_CASE ds_item empty=null | held retained=true valid=true | old=true/true | fresh_ran=true fresh_released=true | held retained=true valid=true | expired_valid=false | released=true again=false calls=[\"ds_item:old:1\", \"ds_item:old:2\", \"ds_item:new:3\"]",
@@ -11,6 +11,6 @@
     "MENU_CASE nm_close empty=null | held retained=true valid=true | old=true/true | fresh_ran=true fresh_released=true | held retained=true valid=true | expired_valid=false | released=true again=false calls=[\"nm_close:old:1\", \"nm_close:old:2\", \"nm_close:new:3\"]"
   ],
   "ledger": "MENU_LEDGER cb_held_live 0.0 -> 0.0 state=script=MenuStore held=",
-  "focus_returned_to": "/Applications/ChatGPT.app",
+  "focus_returned_to": "/Applications/Claude.app",
   "isolated_copy_removed": true
 }

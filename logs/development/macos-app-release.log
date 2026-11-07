@@ -23,7 +23,7 @@ OpenGL API 4.1 Metal - 91.7 - Compatibility - Using Device: Apple - Apple M3 Max
 PROBE_REQUEST channel=argv scene=mouse_probe
 MOUSE_WINDOW display=macOS size=(960, 540) mode=0 focused=true
 MOUSE_CLICK script=ControlVirtuals size=3 tooltip=0 point=6 clicks=1 last=20.0,20.0=true
-MOUSE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->-748,768
+MOUSE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->76,762
 MOUSE_FRAME size=(960, 540) saved=0
 MOUSE_RESULT failures=0
 PROBE_REQUEST channel=argv scene=mouse_probe
