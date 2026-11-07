@@ -1,6 +1,6 @@
 {
   "exit": 0,
-  "seconds": 1.56,
+  "seconds": 1.73,
   "display": "MENU_DISPLAY name=macOS ds_global_menu=true native_menu=true window=(320, 180)",
   "cases": [
     "MENU_CASE ds_item empty=null | held retained=true valid=true | old=true/true | fresh_ran=true fresh_released=true | held retained=true valid=true | expired_valid=false | released=true again=false calls=[\"ds_item:old:1\", \"ds_item:old:2\", \"ds_item:new:3\"]",
