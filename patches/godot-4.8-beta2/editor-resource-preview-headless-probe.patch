@@ -1,0 +1,73 @@
+--- a/editor/inspector/editor_resource_preview.cpp
++++ b/editor/inspector/editor_resource_preview.cpp
+@@ -137,7 +137,16 @@
+ 	semaphore.post();
+ }
+
++// Test-only switch for the headless CPU concurrency probe.
++static bool _preview_worker_probe() {
++	return DisplayServer::get_singleton()->get_name() == "headless" &&
++			OS::get_singleton()->get_environment("GODOT_PREVIEW_WORKER_PROBE") == "1";
++}
++
+ bool EditorResourcePreview::is_threaded() const {
++	if (_preview_worker_probe()) {
++		return true;
++	}
+ 	return RSG::rasterizer->can_create_resources_async();
+ }
+
+@@ -583,6 +592,9 @@
+ }
+
+ void EditorResourcePreview::_bind_methods() {
++	ClassDB::bind_method(D_METHOD("_preview_worker_probe_stop"), &EditorResourcePreview::stop);
++	ADD_SIGNAL(MethodInfo("_preview_worker_probe_abort_removed"));
++
+ 	ClassDB::bind_method(D_METHOD("queue_resource_preview", "path", "receiver", "receiver_func", "userdata"), &EditorResourcePreview::_queue_resource_preview);
+ 	ClassDB::bind_method(D_METHOD("queue_edited_resource_preview", "resource", "receiver", "receiver_func", "userdata"), &EditorResourcePreview::_queue_edited_resource_preview);
+ 	ClassDB::bind_method(D_METHOD("add_preview_generator", "generator"), &EditorResourcePreview::add_preview_generator);
+@@ -625,7 +637,7 @@
+ }
+
+ void EditorResourcePreview::start() {
+-	if (DisplayServer::get_singleton()->get_name() == "headless") {
++	if (DisplayServer::get_singleton()->get_name() == "headless" && !_preview_worker_probe()) {
+ 		return;
+ 	}
+
+@@ -643,18 +655,24 @@
+ 	if (is_threaded()) {
+ 		if (thread.is_started()) {
+ 			Vector<Ref<EditorResourcePreviewGenerator>> generators;
++			Ref<EditorResourcePreviewGenerator> removed;
+ 			{
+ 				MutexLock lock(preview_mutex);
+ 				exiting.set();
+ 				generators = preview_generators;
+ 				if (active_generator.is_valid() && !generators.has(active_generator)) {
+ 					generators.push_back(active_generator);
++					removed = active_generator;
+ 				}
+ 			}
+ 			preview_sem.post();
+
+ 			for (const Ref<EditorResourcePreviewGenerator> &generator : generators) {
+ 				generator->abort();
++				if (_preview_worker_probe() && generator == removed) {
++					print_line("PREVIEW_WORKER_ABORT_REMOVED");
++					emit_signal(SNAME("_preview_worker_probe_abort_removed"));
++				}
+ 			}
+
+ 			while (!exited.is_set()) {
+--- a/editor/editor_node.cpp
++++ b/editor/editor_node.cpp
+@@ -1600,5 +1600,6 @@
+
+ 		// Start preview thread now that it's safe.
+-		if (!singleton->cmdline_mode) {
++		if (!singleton->cmdline_mode || (DisplayServer::get_singleton()->get_name() == "headless" &&
++				OS::get_singleton()->get_environment("GODOT_PREVIEW_WORKER_PROBE") == "1")) {
+ 			EditorResourcePreview::get_singleton()->start();
+ 		}

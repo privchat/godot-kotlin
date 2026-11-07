@@ -1,0 +1,275 @@
+--- a/editor/inspector/editor_resource_preview.h
++++ b/editor/inspector/editor_resource_preview.h
+@@ -115,7 +115,9 @@
+ 	void _write_preview_cache(Ref<FileAccess> p_file, int p_thumbnail_size, bool p_has_small_texture, uint64_t p_modified_time, const String &p_hash, const Dictionary &p_metadata);
+ 	void _read_preview_cache(Ref<FileAccess> p_file, int *r_thumbnail_size, bool *r_has_small_texture, uint64_t *r_modified_time, String *r_hash, Dictionary *r_metadata, bool *r_outdated);
+
++	// Protected by preview_mutex. An already claimed generator may finish after removal.
+ 	Vector<Ref<EditorResourcePreviewGenerator>> preview_generators;
++	Ref<EditorResourcePreviewGenerator> active_generator;
+
+ 	void _update_thumbnail_sizes();
+
+--- a/editor/inspector/editor_resource_preview.cpp
++++ b/editor/inspector/editor_resource_preview.cpp
+@@ -199,54 +199,75 @@
+ 	r_texture = Ref<ImageTexture>();
+ 	r_small_texture = Ref<ImageTexture>();
+
+-	for (int i = 0; i < preview_generators.size(); i++) {
+-		if (!preview_generators[i]->handles(type)) {
+-			continue;
++	Vector<Ref<EditorResourcePreviewGenerator>> generators;
++	int small_size;
++	{
++		MutexLock lock(preview_mutex);
++		generators = preview_generators;
++		small_size = small_thumbnail_size;
++	}
++
++	for (const Ref<EditorResourcePreviewGenerator> &generator : generators) {
++		{
++			MutexLock lock(preview_mutex);
++			if (exiting.is_set()) {
++				break;
++			}
++			if (!preview_generators.has(generator)) {
++				continue;
++			}
++			active_generator = generator;
+ 		}
+
+ 		Ref<Texture2D> generated;
+-		if (p_item.resource.is_valid()) {
+-			generated = preview_generators.write[i]->generate(p_item.resource, Vector2(thumbnail_size, thumbnail_size), p_metadata);
+-		} else {
+-			generated = preview_generators.write[i]->generate_from_path(p_item.path, Vector2(thumbnail_size, thumbnail_size), p_metadata);
+-		}
+-		r_texture = generated;
+-
+-		if (preview_generators[i]->can_generate_small_preview()) {
+-			Ref<Texture2D> generated_small;
+-			Dictionary d;
++		if (generator->handles(type)) {
+ 			if (p_item.resource.is_valid()) {
+-				generated_small = preview_generators.write[i]->generate(p_item.resource, Vector2(small_thumbnail_size, small_thumbnail_size), d);
++				generated = generator->generate(p_item.resource, Vector2(thumbnail_size, thumbnail_size), p_metadata);
+ 			} else {
+-				generated_small = preview_generators.write[i]->generate_from_path(p_item.path, Vector2(small_thumbnail_size, small_thumbnail_size), d);
+-			}
+-			r_small_texture = generated_small;
+-		}
+-
+-		if (r_small_texture.is_null() && r_texture.is_valid() && preview_generators[i]->generate_small_preview_automatically()) {
+-			Ref<Image> small_image = r_texture->get_image()->duplicate();
+-			Vector2i new_size = Vector2i(1, 1) * small_thumbnail_size;
+-			const real_t aspect = small_image->get_size().aspect();
+-			if (aspect > 1.0) {
+-				new_size.y = MAX(1, new_size.y / aspect);
+-			} else if (aspect < 1.0) {
+-				new_size.x = MAX(1, new_size.x * aspect);
+-			}
+-			small_image->resize(new_size.x, new_size.y, Image::INTERPOLATE_CUBIC);
+-
+-			// Make sure the image is always square.
+-			if (aspect != 1.0) {
+-				Ref<Image> rect = small_image;
+-				const Vector2i rect_size = rect->get_size();
+-				small_image = Image::create_empty(small_thumbnail_size, small_thumbnail_size, false, rect->get_format());
+-				// Blit the rectangle in the center of the square.
+-				small_image->blit_rect(rect, Rect2i(Vector2i(), rect_size), (Vector2i(1, 1) * small_thumbnail_size - rect_size) / 2);
+-			}
+-
+-			r_small_texture.instantiate();
+-			r_small_texture->set_image(small_image);
+-		}
+-
++				generated = generator->generate_from_path(p_item.path, Vector2(thumbnail_size, thumbnail_size), p_metadata);
++			}
++			r_texture = generated;
++
++			if (generator->can_generate_small_preview()) {
++				Ref<Texture2D> generated_small;
++				Dictionary d;
++				if (p_item.resource.is_valid()) {
++					generated_small = generator->generate(p_item.resource, Vector2(small_size, small_size), d);
++				} else {
++					generated_small = generator->generate_from_path(p_item.path, Vector2(small_size, small_size), d);
++				}
++				r_small_texture = generated_small;
++			}
++
++			if (r_small_texture.is_null() && r_texture.is_valid() && generator->generate_small_preview_automatically()) {
++				Ref<Image> small_image = r_texture->get_image()->duplicate();
++				Vector2i new_size = Vector2i(1, 1) * small_size;
++				const real_t aspect = small_image->get_size().aspect();
++				if (aspect > 1.0) {
++					new_size.y = MAX(1, new_size.y / aspect);
++				} else if (aspect < 1.0) {
++					new_size.x = MAX(1, new_size.x * aspect);
++				}
++				small_image->resize(new_size.x, new_size.y, Image::INTERPOLATE_CUBIC);
++
++				// Make sure the image is always square.
++				if (aspect != 1.0) {
++					Ref<Image> rect = small_image;
++					const Vector2i rect_size = rect->get_size();
++					small_image = Image::create_empty(small_size, small_size, false, rect->get_format());
++					// Blit the rectangle in the center of the square.
++					small_image->blit_rect(rect, Rect2i(Vector2i(), rect_size), (Vector2i(1, 1) * small_size - rect_size) / 2);
++				}
++
++				r_small_texture.instantiate();
++				r_small_texture->set_image(small_image);
++			}
++		}
++
++		{
++			MutexLock lock(preview_mutex);
++			active_generator.unref();
++		}
+ 		if (generated.is_valid()) {
+ 			break;
+ 		}
+@@ -280,6 +301,7 @@
+ }
+
+ const Dictionary EditorResourcePreview::get_preview_metadata(const String &p_path) const {
++	MutexLock lock(preview_mutex);
+ 	ERR_FAIL_COND_V(!cache.has(p_path), Dictionary());
+ 	return cache[p_path].preview_metadata;
+ }
+@@ -448,7 +470,13 @@
+ 	}
+
+ 	// Process preview tasks, trying to leave a little bit of responsiveness worst case.
+-	while (!singleton->queue.is_empty() && spent_frame_msec < 100) {
++	while (spent_frame_msec < 100) {
++		{
++			MutexLock lock(singleton->preview_mutex);
++			if (singleton->queue.is_empty()) {
++				break;
++			}
++		}
+ 		uint64_t start_msec = OS::get_singleton()->get_ticks_msec();
+ 		singleton->_iterate();
+ 		uint64_t end_msec = OS::get_singleton()->get_ticks_msec();
+@@ -488,30 +516,30 @@
+
+ void EditorResourcePreview::queue_edited_resource_preview(const Ref<Resource> &p_res, const Callable &p_callback) {
+ 	ERR_FAIL_COND(p_res.is_null());
+-	_update_thumbnail_sizes();
+-
++	String path_id = "ID:" + itos(p_res->get_instance_id());
++	PreviewItem cached;
+ 	{
+ 		MutexLock lock(preview_mutex);
+-
+-		String path_id = "ID:" + itos(p_res->get_instance_id());
++		_update_thumbnail_sizes();
+ 		HashMap<String, EditorResourcePreview::Item>::Iterator I = cache.find(path_id);
+-
+ 		if (I && I->value.last_hash == p_res->hash_edited_version_for_preview()) {
+-			p_callback.call(path_id, I->value.preview, I->value.small_preview);
++			cached.preview = I->value.preview;
++			cached.small_preview = I->value.small_preview;
++		} else {
++			if (I) {
++				cache.remove(I);
++			}
++
++			QueueItem item;
++			item.resource = p_res;
++			item.path = path_id;
++			item.callback = p_callback;
++			queue.push_back(item);
++			preview_sem.post();
+ 			return;
+ 		}
+-
+-		if (I) {
+-			cache.remove(I); // Erase if exists, since it will be regen.
+-		}
+-
+-		QueueItem item;
+-		item.resource = p_res;
+-		item.path = path_id;
+-		item.callback = p_callback;
+-		queue.push_back(item);
+-	}
+-	preview_sem.post();
++	}
++	p_callback.call(path_id, cached.preview, cached.small_preview);
+ }
+
+ void EditorResourcePreview::_queue_resource_preview(const String &p_path, Object *p_receiver, const StringName &p_receiver_func, const Variant &p_userdata) {
+@@ -520,30 +548,33 @@
+ }
+
+ void EditorResourcePreview::queue_resource_preview(const String &p_path, const Callable &p_callback) {
+-	_update_thumbnail_sizes();
+-
++	PreviewItem cached;
+ 	{
+ 		MutexLock lock(preview_mutex);
+-
+-		const Item *cached_item = cache.getptr(p_path);
+-		if (cached_item) {
+-			p_callback.call(p_path, cached_item->preview, cached_item->small_preview);
++		_update_thumbnail_sizes();
++
++		if (const Item *cached_item = cache.getptr(p_path)) {
++			cached.preview = cached_item->preview;
++			cached.small_preview = cached_item->small_preview;
++		} else {
++			QueueItem item;
++			item.path = p_path;
++			item.callback = p_callback;
++			queue.push_back(item);
++			preview_sem.post();
+ 			return;
+ 		}
+-
+-		QueueItem item;
+-		item.path = p_path;
+-		item.callback = p_callback;
+-		queue.push_back(item);
+-	}
+-	preview_sem.post();
++	}
++	p_callback.call(p_path, cached.preview, cached.small_preview);
+ }
+
+ void EditorResourcePreview::add_preview_generator(const Ref<EditorResourcePreviewGenerator> &p_generator) {
++	MutexLock lock(preview_mutex);
+ 	preview_generators.push_back(p_generator);
+ }
+
+ void EditorResourcePreview::remove_preview_generator(const Ref<EditorResourcePreviewGenerator> &p_generator) {
++	MutexLock lock(preview_mutex);
+ 	preview_generators.erase(p_generator);
+ }
+
+@@ -611,11 +642,19 @@
+ void EditorResourcePreview::stop() {
+ 	if (is_threaded()) {
+ 		if (thread.is_started()) {
+-			exiting.set();
++			Vector<Ref<EditorResourcePreviewGenerator>> generators;
++			{
++				MutexLock lock(preview_mutex);
++				exiting.set();
++				generators = preview_generators;
++				if (active_generator.is_valid() && !generators.has(active_generator)) {
++					generators.push_back(active_generator);
++				}
++			}
+ 			preview_sem.post();
+
+-			for (int i = 0; i < preview_generators.size(); i++) {
+-				preview_generators.write[i]->abort();
++			for (const Ref<EditorResourcePreviewGenerator> &generator : generators) {
++				generator->abort();
+ 			}
+
+ 			while (!exited.is_set()) {
