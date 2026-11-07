@@ -1,0 +1,59 @@
+{
+  "engine": "4.8.beta2.official.cafc17a19",
+  "godot_sha256": "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80",
+  "library_sha256": "e50da1d70680a7582d327e1a868225a5fbe2bb90dbf916bf5b6ccb5c1f73e1ba",
+  "local_git": "git version 2.54.0 (Apple Git-157)",
+  "index_and_status_unchanged": true,
+  "no_configured_remote": true,
+  "shell_marker_absent": true,
+  "filter_marker_absent": true,
+  "runs": {
+    "editor": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused operation: only read-only tracked status and branch/remote names are supported",
+        "[godot-kotlin] KotlinGitStatus refused operation: only read-only tracked status and branch/remote names are supported",
+        "VCS_EDITOR positive=true native=true discoverable=true constructed=true rows=[{\"shared.txt\":1,\"含引号 \\\"quoted\\\".txt\":1},{\"new.txt\":0,\"shared.txt\":1}] branch=true stage_refusal_requested=true ok=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+      ]
+    },
+    "missing_repo": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus refused initialization: a project-local Git directory without configured filters is required",
+        "ERROR: Could not initialize KotlinGitStatus",
+        "ERROR: Condition \"p_image.is_null()\" is true.",
+        "VCS_EDITOR positive=false native=true discoverable=true constructed=true rows=[] branch=false stage_refusal_requested=false ok=true",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+      ]
+    },
+    "configured_filter": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus refused initialization: a project-local Git directory without configured filters is required",
+        "ERROR: Could not initialize KotlinGitStatus",
+        "ERROR: Condition \"p_image.is_null()\" is true.",
+        "VCS_EDITOR positive=false native=true discoverable=true constructed=true rows=[] branch=false stage_refusal_requested=false ok=true",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+      ]
+    },
+    "linked_git": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus refused initialization: a project-local Git directory without configured filters is required",
+        "ERROR: Could not initialize KotlinGitStatus",
+        "ERROR: Condition \"p_image.is_null()\" is true.",
+        "VCS_EDITOR positive=false native=true discoverable=true constructed=true rows=[] branch=false stage_refusal_requested=false ok=true",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+      ]
+    },
+    "runtime": {
+      "exit": 0,
+      "witness": [
+        "VCS_RUNTIME extension=true adapter=false ok=true"
+      ]
+    }
+  }
+}

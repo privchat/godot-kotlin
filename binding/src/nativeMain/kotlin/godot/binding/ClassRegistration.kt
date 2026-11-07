@@ -129,6 +129,7 @@ internal fun registerNativeClass(
     reference: GDExtensionClassReference? = null,
     unreference: GDExtensionClassUnreference? = null,
     virtuals: List<NativeVirtual> = emptyList(),
+    runtime: Boolean = true,
 ): NativeClassHandle? {
     val register = Gd.registerExtensionClass6 ?: run {
         report("classdb_register_extension_class6 unavailable")
@@ -139,7 +140,7 @@ internal fun registerNativeClass(
     creation.is_virtual = 0u
     creation.is_abstract = 0u
     creation.is_exposed = 1u
-    creation.is_runtime = 1u
+    creation.is_runtime = if (runtime) 1u else 0u
     creation.icon_path = null
     creation.set_func = setter
     creation.get_func = getter

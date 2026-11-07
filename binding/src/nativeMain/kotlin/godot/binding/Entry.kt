@@ -109,6 +109,11 @@ private fun onInitialize(userdata: COpaquePointer?, level: GDExtensionInitializa
                 if (kotlinFormatSaverRegistered && godot.api.Engine.isEditorHint()) KotlinFormatSaverType.start()
             }
         }
+        GDEXTENSION_INITIALIZATION_EDITOR -> {
+            if (kotlinScriptRegistered && godot.api.Engine.isEditorHint() && godot.api.OS.getName() == "macOS") {
+                KotlinGitStatus.register()
+            }
+        }
         else -> Unit
     }
 }
@@ -133,6 +138,7 @@ private var kotlinFormatSaverRegistered = false
 
 @OptIn(ExperimentalForeignApi::class)
 private fun onDeinitialize(userdata: COpaquePointer?, level: GDExtensionInitializationLevel) {
+    if (level == GDEXTENSION_INITIALIZATION_EDITOR) KotlinGitStatus.unregister()
     if (level != GDEXTENSION_INITIALIZATION_SCENE) return
     // P5-16 — an editor hot reload deinitializes with the main loop still running; the live script instances are
     // moved into engine metadata first, while their scripts and this language are still registered.

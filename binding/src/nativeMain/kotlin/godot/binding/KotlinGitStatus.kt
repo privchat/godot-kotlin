@@ -1,0 +1,329 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
+package godot.binding
+
+import godot.api.DirAccess
+import godot.api.callDeferred
+import godot.api.getMeta
+import godot.api.removeMeta
+import godot.api.setMeta
+import godot.gdext.*
+import godot.scripting.GodotObject
+import godot.scripting.StringName
+import kotlinx.cinterop.*
+
+/**
+ * Godot's VersionControlEditorPlugin discovers native ClassDB children of EditorVCSInterface.
+ * The editor owns the object it instantiates. Each native object has exactly one Kotlin state.
+ */
+internal object KotlinGitStatus {
+    const val CLASS_NAME = "KotlinGitStatus"
+    const val PARENT = "EditorVCSInterface"
+    private var handle: NativeClassHandle? = null
+    private var allocated = 0
+    private var freed = 0
+
+    fun register() {
+        handle = registerNativeClass(
+            className = CLASS_NAME,
+            parentClass = PARENT,
+            create = staticCFunction(::createGitStatus),
+            free = staticCFunction(::freeGitStatus),
+            recreate = staticCFunction(::recreateGitStatus),
+            virtuals = listOf(
+                NativeVirtual("_initialize", staticCFunction(::initializeGitStatus)),
+                NativeVirtual("_shut_down", staticCFunction(::shutdownGitStatus)),
+                NativeVirtual("_get_vcs_name", staticCFunction(::gitStatusName)),
+                NativeVirtual("_get_modified_files_data", staticCFunction(::gitStatusFiles)),
+                NativeVirtual("_get_current_branch_name", staticCFunction(::gitCurrentBranch)),
+                NativeVirtual("_get_branch_list", staticCFunction(::gitBranches)),
+                NativeVirtual("_get_remotes", staticCFunction(::gitRemotes)),
+                NativeVirtual("_set_credentials", staticCFunction(::gdVirtualNoOp)),
+                NativeVirtual("_allow_amends", staticCFunction(::gdVirtualReturnFalse)),
+                NativeVirtual("_get_previous_commits", staticCFunction(::gdVirtualNoOp)),
+                NativeVirtual("_get_diff", staticCFunction(::gitStatusUnsupported)),
+                NativeVirtual("_get_line_diff", staticCFunction(::gitStatusUnsupported)),
+                NativeVirtual("_stage_file", staticCFunction(::gitStatusUnsupported)),
+                NativeVirtual("_unstage_file", staticCFunction(::gitStatusUnsupported)),
+                NativeVirtual("_discard_file", staticCFunction(::gitStatusUnsupported)),
+                NativeVirtual("_commit", staticCFunction(::gitStatusUnsupported)),
+                NativeVirtual("_create_branch", staticCFunction(::gitStatusUnsupported)),
+                NativeVirtual("_remove_branch", staticCFunction(::gitStatusUnsupported)),
+                NativeVirtual("_checkout_branch", staticCFunction(::gitStatusNoCheckout)),
+                NativeVirtual("_create_remote", staticCFunction(::gitStatusUnsupported)),
+                NativeVirtual("_remove_remote", staticCFunction(::gitStatusUnsupported)),
+                NativeVirtual("_pull", staticCFunction(::gitStatusUnsupported)),
+                NativeVirtual("_push", staticCFunction(::gitStatusUnsupported)),
+                NativeVirtual("_fetch", staticCFunction(::gitStatusUnsupported)),
+            ),
+            runtime = false,
+        )
+    }
+
+    fun allocate() = withBindingLock { ++allocated }
+
+    fun free() = withBindingLock { ++freed }
+
+    fun unregister() {
+        val registered = handle ?: return
+        unregisterNativeClass(registered.className)
+        handle = null
+        val witness = withBindingLock {
+            val summary = "allocated=$allocated freed=$freed live=${allocated - freed}"
+            allocated = 0
+            freed = 0
+            summary
+        }
+        report("KotlinGitStatus factory: $witness")
+    }
+}
+
+private val projectMeta = StringName("_godot_kotlin_git_status_project")
+
+private class GitStatusState {
+    var objectId = 0L
+    var project: String? = null
+    val owner get() = GodotObject.wrap(objectId)
+}
+
+private fun createGitStatus(userdata: COpaquePointer?, notify: GDExtensionBool): GDExtensionObjectPtr? {
+    val state = GitStatusState()
+    val objectPtr = createWithParent(KotlinGitStatus.PARENT, KotlinGitStatus.CLASS_NAME, state, notify)
+        ?: return null
+    state.objectId = NodeAccess.idOf(objectPtr)
+    KotlinGitStatus.allocate()
+    return objectPtr
+}
+
+private fun recreateGitStatus(userdata: COpaquePointer?, objectPtr: GDExtensionObjectPtr?): GDExtensionClassInstancePtr? {
+    if (objectPtr == null) return null
+    val state = GitStatusState()
+    state.objectId = NodeAccess.idOf(objectPtr)
+    // Godot restores storage properties after recreation. Read the parked project lazily on the first callback.
+    KotlinGitStatus.allocate()
+    return StableRef.create(state).asCPointer()
+}
+
+private fun freeGitStatus(userdata: COpaquePointer?, instance: GDExtensionClassInstancePtr?) {
+    if (instance == null) return
+    instance.asStableRef<GitStatusState>().dispose()
+    KotlinGitStatus.free()
+}
+
+private fun GDExtensionClassInstancePtr?.gitState() = this?.asStableRef<GitStatusState>()?.get()
+
+private fun GitStatusState.activeProject(): String? {
+    check(MainThread.isCurrent())
+    return project ?: (owner.getMeta(projectMeta, "") as? String)?.takeIf { it.isNotEmpty() }?.also { project = it }
+}
+
+private fun initializeGitStatus(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
+    val state = instance.gitState() ?: return
+    val project = stringFromSlot(args?.get(0))?.trimEnd('/')
+    val accepted = runCatching {
+        check(MainThread.isCurrent())
+        !project.isNullOrEmpty() && hasProjectGitDirectory(project) && permitsStatus(project)
+    }.getOrDefault(false)
+    if (accepted) {
+        state.project = project
+        state.owner.setMeta(projectMeta, project)
+        report("KotlinGitStatus initialized")
+    } else {
+        // On false, the pinned editor returns from _load_plugin without taking ownership or freeing the object.
+        // Only the editor's native initialize call reaches this virtual. Release after that stack has unwound.
+        state.owner.callDeferred(StringName("free"))
+        report("KotlinGitStatus refused initialization: a project-local Git directory without configured filters is required")
+    }
+    writeBoolSlot(result, accepted)
+}
+
+private fun shutdownGitStatus(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
+    val state = instance.gitState() ?: return
+    state.project = null
+    state.owner.removeMeta(projectMeta)
+    report("KotlinGitStatus shut down")
+    writeBoolSlot(result, true)
+}
+
+private fun gitStatusName(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
+    writeStringSlot(result, "Kotlin Git (tracked status only)")
+}
+
+private fun gitStatusUnsupported(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
+    report("KotlinGitStatus refused operation: only read-only tracked status and branch/remote names are supported")
+}
+
+private fun gitStatusNoCheckout(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
+    gitStatusUnsupported(instance, args, result)
+    writeBoolSlot(result, false)
+}
+
+private fun gitStatusFiles(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
+    val project = runCatching { instance.gitState()?.activeProject() }.getOrNull() ?: return
+    if (!permitsStatus(project)) {
+        report("KotlinGitStatus refused status: Git filters can execute a program")
+        return
+    }
+    val status = gitRead(instance, "status", "--porcelain=v1", "--untracked-files=no", "--no-renames", "--ignore-submodules=all")
+        ?: return
+    val rows = mutableListOf<CValue>()
+    for (line in status.lineSequence().filter { it.isNotEmpty() }) {
+        if (line.length < 4 || line[2] != ' ') {
+            report("KotlinGitStatus refused malformed Git status")
+            return
+        }
+        val path = decodeGitPath(line.substring(3))
+        if (path == null) {
+            report("KotlinGitStatus refused an invalid Git path")
+            return
+        }
+        val index = line[0]
+        val workTree = line[1]
+        if ("$index$workTree" in unmergedCodes) {
+            rows.add(statusFile(path, 5L, 2L))
+        } else {
+            statusType(index)?.let { rows.add(statusFile(path, it, 1L)) }
+            statusType(workTree)?.let { rows.add(statusFile(path, it, 2L)) }
+        }
+    }
+    if (fillDictionaryArray(result, rows) != rows.size) report("KotlinGitStatus could not return the status rows")
+}
+
+private val unmergedCodes = setOf("DD", "AU", "UD", "UA", "DU", "AA", "UU")
+
+private fun statusType(code: Char): Long? = when (code) {
+    'A' -> 0L
+    'M' -> 1L
+    'D' -> 3L
+    'T' -> 4L
+    else -> null
+}
+
+private fun statusFile(path: String, change: Long, area: Long) = CValue.Entries(listOf(
+    "file_path" to CValue.Text(path),
+    "change_type" to CValue.Number(change),
+    "area" to CValue.Number(area),
+))
+
+/** Git porcelain v1 quotes control characters and emits non-ASCII UTF-8 as octal bytes. */
+private fun decodeGitPath(path: String): String? {
+    if (!path.startsWith('"')) return path
+    if (!path.endsWith('"') || path.length < 2) return null
+    val bytes = ArrayList<Byte>()
+    var index = 1
+    while (index < path.lastIndex) {
+        val char = path[index++]
+        val value = if (char != '\\') char.code else when (val escaped = path.getOrNull(index++)) {
+            'a' -> 7
+            'b' -> 8
+            't' -> 9
+            'n' -> 10
+            'v' -> 11
+            'f' -> 12
+            'r' -> 13
+            '\\', '"' -> escaped.code
+            in '0'..'3' -> {
+                if (index + 2 > path.lastIndex) return null
+                val octal = path.substring(index - 1, index + 2).toIntOrNull(8) ?: return null
+                index += 2
+                octal
+            }
+            else -> return null
+        }
+        bytes.add(value.toByte())
+    }
+    return runCatching { bytes.toByteArray().decodeToString(throwOnInvalidSequence = true) }.getOrNull()
+}
+
+private fun gitCurrentBranch(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
+    writeStringSlot(result, gitRead(instance, "branch", "--show-current")?.trim().orEmpty())
+}
+
+private fun gitBranches(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
+    val branches = gitRead(instance, "for-each-ref", "--format=%(refname:short)", "refs/heads")
+    writeGitStringArray(result, branches)
+}
+
+private fun gitRemotes(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
+    writeGitStringArray(result, gitRead(instance, "remote"))
+}
+
+private fun writeGitStringArray(result: GDExtensionTypePtr?, text: String?) {
+    if (result == null || text.isNullOrEmpty()) return
+    val strings = text.lineSequence().filter { it.isNotEmpty() }.map { CValue.Text(it) }.toList()
+    if (fillVirtualArray(result, strings) != strings.size) report("KotlinGitStatus could not return the names")
+}
+
+private fun gitRead(instance: GDExtensionClassInstancePtr?, vararg args: String): String? = runCatching {
+    val project = instance.gitState()?.activeProject() ?: return null
+    runGit(project, *args) ?: run {
+        report("KotlinGitStatus local Git query failed: ${args.first()}")
+        null
+    }
+}.getOrElse {
+    report("KotlinGitStatus refused local Git query: ${args.first()}")
+    null
+}
+
+private fun hasProjectGitDirectory(project: String): Boolean {
+    if (!DirAccess.dirExistsAbsolute("$project/.git")) return false
+    // Discover this one time without forcing a work tree, so a bare repo or linked .git cannot impersonate it.
+    val layout = runGit(
+        project, "rev-parse", "--is-inside-work-tree", "--show-toplevel", "--absolute-git-dir",
+        "--path-format=absolute", "--git-common-dir", "--show-prefix", pinRepository = false,
+    )?.removeSuffix("\n")?.split('\n') ?: return false
+    return layout.size == 5 && layout[0] == "true" && layout[2] == "${layout[1]}/.git" &&
+        layout[3] == layout[2] && layout[4].isEmpty()
+}
+
+/** Git status can call a repository's clean/process filter when content needs a fresh comparison. */
+private fun permitsStatus(project: String): Boolean =
+    runGit(project, "config", "--list", "--name-only")?.lineSequence()?.none { it.startsWith("filter.") } == true
+
+/** OS.execute appends stdout to its Array argument. Keep that Variant alive and read it before destroying it. */
+private fun runGit(project: String, vararg query: String, pinRepository: Boolean = true): String? = memScoped {
+    val os = Gd.globalGetSingleton?.invoke(cachedStringName("OS").address) ?: return null
+    val bind = Gd.getMethodBind?.invoke(cachedStringName("OS").address, cachedStringName("execute").address, 1488299882L)
+        ?: return null
+    val execute = Gd.methodBindCall ?: return null
+    val scope = if (pinRepository) listOf("--git-dir=$project/.git", "--work-tree=$project")
+        else listOf("-C", project)
+    val argv = listOf(
+        "-i", "PATH=/usr/bin:/bin", "LC_ALL=C", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null",
+        "GIT_TERMINAL_PROMPT=0", "GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL=",
+        "/usr/bin/git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.quotePath=true",
+        "-c", "core.hooksPath=/dev/null", "-c", "status.submoduleSummary=false",
+    ) + scope + query
+    val slots = ArrayList<VariantSlot>()
+    try {
+        slots.add(CValue.Text("/usr/bin/env").build(this) ?: return null)
+        slots.add(buildPacked(this, GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY, argv.map { CValue.Text(escapeGodotPipeArgument(it)) }) ?: return null)
+        val output = CValue.Items(emptyList()).build(this) ?: return null
+        slots.add(output)
+        val args = allocArray<GDExtensionConstVariantPtrVar>(slots.size)
+        for ((index, value) in slots.withIndex()) args[index] = value.pointer
+        val result = VariantSlot.raw(this)
+        val error = alloc<GDExtensionCallError>()
+        execute.invoke(bind, os, args, slots.size.toLong(), result.pointer, error.ptr)
+        result.markConstructed()
+        try {
+            if (error.error != GDEXTENSION_CALL_OK || (readSignalArgument(result.pointer, mutableListOf()) as? SArg.Number)?.value != 0L) return null
+            (walkIndexed(this, output.pointer)?.singleOrNull() as? CValue.Text)?.value
+        } finally {
+            result.destroy()
+        }
+    } finally {
+        for (slot in slots.asReversed()) slot.destroy()
+    }
+}
+
+/**
+ * The pinned Unix OS.execute output path uses popen and wraps each argument in double quotes without escaping.
+ * Escape the four special characters within those quotes. The command executable is constant.
+ */
+private fun escapeGodotPipeArgument(argument: String): String = buildString {
+    for (char in argument) {
+        if (char == '\\' || char == '"' || char == '$' || char == '`') append('\\')
+        append(char)
+    }
+}

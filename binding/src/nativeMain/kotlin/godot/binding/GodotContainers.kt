@@ -504,13 +504,16 @@ private inline fun dictAssign(dict: VariantSlot, value: VariantSlot, writeKey: (
 }
 
 /**
- * Fills the `Array` behind a `TypedArray<Dictionary>` virtual return slot with [values] and reports how many
+ * Fills the `Array` behind a `TypedArray<T>` virtual return slot with [values] and reports how many
  * landed. Returns `-1` when the slot could not even be wrapped.
  *
  * Nothing here owns [arraySlot]: it is the engine's own `Array`, we take a Variant copy of it (which only
  * bumps `ArrayPrivate`'s refcount), mutate through that copy, and destroy the copy.
  */
-internal fun fillDictionaryArray(arraySlot: GDExtensionTypePtr?, values: List<CValue>): Int {
+internal fun fillDictionaryArray(arraySlot: GDExtensionTypePtr?, values: List<CValue>): Int =
+    fillVirtualArray(arraySlot, values)
+
+internal fun fillVirtualArray(arraySlot: GDExtensionTypePtr?, values: List<CValue>): Int {
     if (arraySlot == null) return -1
     val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_ARRAY) ?: return -1
     memScoped {
