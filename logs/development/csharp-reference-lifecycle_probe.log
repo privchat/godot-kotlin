@@ -1,4 +1,4 @@
-$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project --quit-after 600 res://scene/lifecycle_probe.tscn
+$ /Users/brian/projects/MMORPG/.godot-kotlin-parallel.Dw5AZS/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /Users/brian/projects/MMORPG/.godot-kotlin-parallel.Dw5AZS/godot-kotlin-csharp-work/project --quit-after 600 res://scene/lifecycle_probe.tscn
 Godot Engine v4.8.beta2.mono.official.cafc17a19 - https://godotengine.org
 
 LIFECYCLE_STATE script=LifecycleStore notes=10,13,9001 inputs=1 shortcuts=1 unhandled_keys=1 unhandled=1 key=75 draws=2

@@ -1,4 +1,4 @@
-$ /Users/brian/projects/MMORPG/godot-kotlin-abi-work/src/bin/godot.macos.editor.arm64 --headless --path /Users/brian/projects/MMORPG/godot-kotlin-abi-work/project-single -s res://abi_check.gd
+$ /Users/brian/projects/MMORPG/.godot-kotlin-parallel.Dw5AZS/godot-kotlin-abi-work/src/bin/godot.macos.editor.arm64 --headless --path /Users/brian/projects/MMORPG/.godot-kotlin-parallel.Dw5AZS/godot-kotlin-abi-work/project-single -s res://abi_check.gd
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta.kotlin_abi_test
 Godot Engine v4.8.beta.kotlin_abi_test.cafc17a19 - https://godotengine.org
 

@@ -1,7 +1,7 @@
 {
   "engine_commit": "cafc17a192acf67903910a68aeb3c076c0907a4b",
   "library": "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib",
-  "library_sha256": "470221a45020b957ac5dcfe65f354836172f36d08e7a66089f982f1d6002402f",
+  "library_sha256": "2d9a8b9d11a9fed014c6040e96a5ad005ec85d1e487270041b44c6e0d93929b0",
   "build_results": [
     "scons precision=double EXIT=0 seconds=188",
     "scons precision=single EXIT=0 seconds=186"
@@ -9,7 +9,7 @@
   "runs": [
     {
       "engine": "double",
-      "binary": "/Users/brian/projects/MMORPG/godot-kotlin-abi-work/src/bin/godot.macos.editor.double.arm64",
+      "binary": "/Users/brian/projects/MMORPG/.godot-kotlin-parallel.Dw5AZS/godot-kotlin-abi-work/src/bin/godot.macos.editor.double.arm64",
       "binary_sha256": "16145ca3eaee005d74d3164196325be84744f89d5271c2cb420af7913c1dc15c",
       "version": "4.8.beta.double.kotlin_abi_test.cafc17a19",
       "exit": 0,
@@ -36,7 +36,7 @@
     },
     {
       "engine": "single",
-      "binary": "/Users/brian/projects/MMORPG/godot-kotlin-abi-work/src/bin/godot.macos.editor.arm64",
+      "binary": "/Users/brian/projects/MMORPG/.godot-kotlin-parallel.Dw5AZS/godot-kotlin-abi-work/src/bin/godot.macos.editor.arm64",
       "binary_sha256": "146e460831e8291c09d96a0a05b13c8de4e658cc5dbd6bfcb6470e1c138d8c20",
       "version": "4.8.beta.kotlin_abi_test.cafc17a19",
       "exit": 0,
@@ -61,7 +61,7 @@
     },
     {
       "engine": "official",
-      "binary": "/Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app/Contents/MacOS/Godot",
+      "binary": "/Users/brian/projects/MMORPG/.godot-kotlin-parallel.Dw5AZS/parity-check/tools/Godot.app/Contents/MacOS/Godot",
       "binary_sha256": "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80",
       "version": "4.8.beta2.official.cafc17a19",
       "exit": 0,

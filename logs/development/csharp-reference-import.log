@@ -1,4 +1,4 @@
-$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project --import
+$ /Users/brian/projects/MMORPG/.godot-kotlin-parallel.Dw5AZS/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /Users/brian/projects/MMORPG/.godot-kotlin-parallel.Dw5AZS/godot-kotlin-csharp-work/project --import
 Godot Engine v4.8.beta2.mono.official.cafc17a19 - https://godotengine.org
 
 [   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
@@ -45,14 +45,14 @@ ERROR: Parameter "singleton" is null.
 handle_crash: Program crashed with signal 11
 Engine version: Godot Engine v4.8.beta2.mono.official (cafc17a192acf67903910a68aeb3c076c0907a4b)
 Dumping the backtrace. Please include this when reporting the bug on: https://github.com/godotengine/godot/issues
-Load address: 102054000
+Load address: 102b18000
 
-[0] 102068400 (main+14400) - Godot + 82944
-[1] 1197fe1a8 (libcoreclr.dylib+39e1a8) - invoke_previous_action(sigaction*, int, __siginfo*, void*, bool)
+[0] 102b2c400 (main+14400) - Godot + 82944
+[1] 11a3fe1a8 (libcoreclr.dylib+39e1a8) - invoke_previous_action(sigaction*, int, __siginfo*, void*, bool)
 [2] 1949f6144 (libsystem_platform.dylib+4144) - _sigtramp + 56
-[3] 1046321e8 (main+25de1e8) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
-[4] 104632030 (main+25de030) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
-[5] 1039c3568 (main+196f568) - Godot + 26670440
+[3] 1050f61e8 (main+25de1e8) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[4] 1050f6030 (main+25de030) - egl::priv::ScopedGlobalMutexLock<(egl::priv::GlobalMutexChoice)1>::~ScopedGlobalMutexLock()
+[5] 104487568 (main+196f568) - Godot + 26670440
 [6] 18fa2cce4 (libsystem_pthread.dylib+6ce4) - _pthread_start + 136
 [7] 18fa27cd0 (libsystem_pthread.dylib+1cd0) - thread_start + 8
 -- END OF C++ BACKTRACE --

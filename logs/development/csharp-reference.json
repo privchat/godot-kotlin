@@ -1,5 +1,5 @@
 {
-  "work": "/Users/brian/projects/MMORPG/godot-kotlin-csharp-work",
+  "work": "/Users/brian/projects/MMORPG/.godot-kotlin-parallel.Dw5AZS/godot-kotlin-csharp-work",
   "provenance": {
     "asset": "Godot_v4.8-beta2_mono_macos.arm64.zip",
     "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta2",
@@ -59,21 +59,21 @@
     {
       "step": "dotnet build -c Debug",
       "exit": 0,
-      "seconds": 1.5,
-      "assembly_sha256": "5f8a6e4e5bf3abae3c16e10fd0c684795cbdf7c53565e91703525d7de75768e0",
+      "seconds": 3.5,
+      "assembly_sha256": "c2aa9e3621fb1179370538d4f82376ab7cefe4ebf1d0a7d350662dd0c6e6d684",
       "warnings": 0,
       "errors": 0
     },
     {
       "step": "godot --headless --import",
       "exit": -6,
-      "seconds": 1.9,
+      "seconds": 2.2,
       "known_engine_exit_crash": true
     },
     {
       "step": "godot --headless --import (second run)",
       "exit": 0,
-      "seconds": 1.8
+      "seconds": 1.9
     }
   ],
   "probes": [
@@ -125,7 +125,7 @@
     {
       "scene": "query_probe",
       "csharp_exit": 0,
-      "csharp_seconds": 1.3,
+      "csharp_seconds": 1.4,
       "csharp_result": "QUERY_RESULT failures=0",
       "csharp_passed": true,
       "kotlin_error": null,
@@ -150,7 +150,7 @@
     {
       "scene": "game_probe",
       "csharp_exit": 0,
-      "csharp_seconds": 5.9,
+      "csharp_seconds": 5.8,
       "csharp_result": "GAME_RESULT failures=0",
       "csharp_passed": true,
       "kotlin_error": null,

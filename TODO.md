@@ -2,57 +2,29 @@
 
 目标是在 macOS 上用标准 Kotlin/Native 编写 Godot 游戏，逐项核验与 C# 工作流的行为差距。优先使用 GDExtension。引擎缺口另以可复现证据评审。
 
-## 当前待办（2026-11-07，P5-204）
+## 当前待办（2026-11-07）
 
-本地基线为 `3553a1c3`，发布包对应 `04af4b71`。验收范围为 macOS arm64、Godot 4.8-beta2 `cafc17a19`、Kotlin/Native。以下是执行清单。下方保留已完成项目和历史记录。分类与证据见 [C# 对齐矩阵](docs/CSHARP_PARITY_MATRIX.md)、[macOS 逐格核销](docs/MACOS_SIGNOFF.md) 和 [API 清单](docs/API_SURFACE.md)。
+当前验收范围为 macOS arm64、Godot 4.8-beta2 `cafc17a19`、Kotlin/Native。矩阵仍为 **71 完整、12 部分、0 阻塞、5 范围外**。本轮新增证据补齐了代表性用例，保留各行的完整验收门槛。见 [C# 对齐矩阵](docs/CSHARP_PARITY_MATRIX.md)、[macOS 核销](docs/MACOS_SIGNOFF.md) 和 [API 清单](docs/API_SURFACE.md)。
 
-- **矩阵**共 88 行，71 完整、12 部分、0 阻塞、5 范围外。12 行中，7 行可继续做有界的本地验证或改进（1.2、1.3、1.15、5.1、5.2、5.4、5.7），3 行保留已证契约或引擎边界（2.5、3.4、4.6），2 行等待用户决定（7.1、8.5）。5.7 的本地工作仅限核准复现和替代诊断，改变 Errors 页取栈规则属于引擎工作。
-- **API**已生成 996/1069 类、8621 个方法、3451 个属性。73 个未生成类由 62 个编辑器类、5 个其他平台桥、4 个服务器注册单例和 2 个服务器实现基类组成。62 个编辑器类中有 7 个待分类的扩展候选。逐成员跳过另见 API 清单，其中 1038 个虚方法是可覆盖入口，不计入普通调用包装缺口，也没有逐个实跑。
-- **已核销** P5-142 的 4 个共享探针和 27 条一致行为输出、P5-143 的双精度拒绝与两组单精度正对照，以及 P5-201/202 的真实 FileSystem 右键菜单与命令面板。P5-204 的双配置导出及发布包实跑有仓库记录。最新已入库的干净副本 CI JSON 仍指向 `05e68997`（P5-173），因此以该文件不能独立追溯 P5-204 的干净副本运行。见 [C#](logs/development/csharp-reference.json)、[ABI](logs/development/abi-precision.json)、[本地 CI](logs/development/ci-results-clean-copy.json) 和 [发布包](logs/development/release-verify.json)。
-- **导出证据** Debug 与 Release 各有 25 个产物内探针，报告中的工程指纹和 PCK SHA-256 相同。Release 报告生成时跳过了跨变体比较，随后生成的 Debug 报告记录了两变体比对通过。见 [Debug](logs/development/macos-export.json) 和 [Release](logs/development/macos-release-export.json)。
+### 已实现并实测
 
-### 近期可交付工作
+- [x] **代表性 API 与虚方法（1.2、1.3、1.15）**。生成 307 个类型化索引属性，保留原有显式索引调用。Camera2D、OmniLight3D 与 GDScript 逐值一致，真实 Control 约束触发 Kotlin 虚方法，Mesh 按 owner 持有和释放。生成面为 1001/1069 类、8652 方法、3769 属性。见 [API 探针](logs/development/p5-api-indexed.log)。
+- [x] **Kotlin 编辑器高亮（3.9）**。自定义 `EditorSyntaxHighlighter` 通过真实 ScriptEditor 入口选择，核对有序颜色映射、空结果、错误拒绝、缓存更新和两轮注销清理。内置 `GDScriptSyntaxHighlighter` 的原生工厂复制丢弃附带的脚本，已用编辑器菜单与手动附加正对照复现。见 [高亮实跑](logs/development/editor-syntax-highlighting.log) 和 [工厂边界](logs/development/editor-syntax-highlighting-contract.txt)。
+- [x] **FileSystem 资源提示框和新版右键菜单（3.9）**。提示框通过真实窗口在主线程接收 32×16 缓存尺寸，显示 Kotlin 标记并由引擎释放 Control。新版菜单两轮实跑，列表和动作读取同一只读快照，错误形状和参数数量拒绝，旧版入口继续工作，注销后旧 Callable 失效。见 [提示框](logs/development/editor-filesystem-tooltip.log) 和 [右键菜单](logs/development/editor-context-menu.log)。
+- [x] **调试代表性缺口（5.1、5.2、5.4、5.7）**。10 个有序断点和 Step/Next 落点，覆盖结构化分支、异常处理和循环。catch 局部显示异常类型，探针检测了 `toString()` 和委托副作用。一次快照同时记录 GDScript 与 Kotlin 栈。LLDB 按真实选中帧的源位置判定断点和单步。见 [断点与单步](logs/development/debugger-break-structured.log)、[混合栈](logs/development/debugger-probe.log) 和 [LLDB](logs/development/ide-debug.json)。
+- [x] **编辑器候选边界核对**。预览无头探针确认请求排队、注销与释放。VCS 依赖原生 ClassDB 入口，导出平台有公开注册和 PCK/ZIP 回退，GridMap 使用内置工厂。见 [源码边界与后续判据](logs/development/p5-209-editor-extension-boundaries.md)。
+- [x] **C# 与 ABI 复验**。四个共享探针两端均通过，当前驱动打印的 31 条输出一致。双精度再次因 40 字节 Variant 超出 32 字节槽而拒绝注册，单精度和官方正对照运行 Kotlin 场景。见 [C#](logs/development/csharp-reference.json) 和 [ABI](logs/development/abi-precision.json)。
+- [ ] **同基线无头验收与发布包记录**。将干净副本 CI、生成器、覆盖核验、Debug/Release 产物实跑和解包记录与各自提交对账。
 
-工作量为单人顺序执行的评审估算，含针对性探针、结果记录和批次复验。等待用户决定和引擎级项目单列。
+### 尚需独立验收或决定的工作
 
-| 优先级 | 工作包 | 人日 | 完成判据 |
-| --- | --- | --- | --- |
-| 高 | [ ] 补齐干净副本的同版本证据（4.1、8.4、8.5 的本地部分） | 0.5–1 | 先找回 P5-204 的原始 `ci-results.json` 并核对提交、锁定工具和逐步退出码。原始记录不可取得时，在隔离干净副本复跑，保存提交、工具指纹、逐步结果以及对应的导出和发布包记录。远端 CI 单独验收。 |
-| 高，待用户确认立项 | [ ] 语法高亮回调（1.2、1.15、3.9 的扩展覆盖） | 1–3 | 先用锁定引擎与 GDScript 对照核准两种高亮类的注册、实例化与返回契约。若可安全实现，只开放 `_get_line_syntax_highlighting` 的整数列索引到颜色记录的字典形状。验证真实编辑器选择、可观察颜色、空字典、错误拒绝、缓存更新、解绑及实例释放，确认 Debug/Release 导出边界。 |
-| 中 | [ ] 补关键 API 与虚方法的代表性证据（1.2、1.3、1.15） | 1–3 | 从游戏实际调用或可复现缺陷选代表项。引用型属性继续经显式 owner 访问器验收持有、清空与释放，索引属性、返回类型或未包装签名按实际入口判断。虚方法由引擎触发，记录正反对照、结果与清理。 |
-| 中 | [ ] 补调试覆盖（5.1、5.2、5.4、5.7） | 2–5 | 先选能保证原 Kotlin 语义的控制流形状。用真实断点和 Step/Next 验证行号、`else` 归属、返回值及副作用；验证仅在确定初始化且读取无副作用时显示局部变量。用混合栈探针对比 Godot Errors 页、远程调试栈和 LLDB，记录各入口实际可见帧。 |
-| 中，先核准 | [ ] FileSystem 资源提示框与新版右键菜单 | 1–2 | 用真实窗口查清提示框 metadata 的形状、调用线程与 `Control` 的归属，检查缓存命中、注销、关闭和重复启停。新版右键菜单先核对 `_get_menu_options(data)` 的 `selected_files: PackedStringArray` 及回调契约。各自凭实测决定是否值得做窄范围绑定。 |
+- [ ] **7.1 系统级 GUI 与本轮窗口复验**。用户要求测试期间不抢焦点、不移动指针，当前批次以无头验收为准。现有事件发送权限预检为 false。原生菜单系统点击、Gizmo 拖拽、原生对话框、LaunchServices 窗口和本批跳过的窗口探针留待合适的测试环境。
+- [ ] **8.5 远端 CI**。本地通过后仍需指定分支并授权推送，再核对对应提交在 `git@github.com:privchat/godot-kotlin.git` 的 CI 及产物记录。
+- [ ] **预览、VCS、自定义导出平台**。预览需先证明工作线程或空闲调度、热缓存同步交付、注销与退出并发及实例清理，现有锁定引擎的生成器列表缺少并发变更契约。VCS 需原生 ClassDB 适配器和临时仓库实测。自定义导出平台需独立定义平台、模板和可运行产物。GridMap 为引擎内置编辑器，内置 GDScript 高亮器的工厂边界另保留。
+- [ ] **其余有界 API 与调试缺口**。按具体使用场景选未包装签名或虚方法，保留显式 owner 语义。无花括号且有歧义的控制流、条件行、续行、委托局部、内置 Kotlin 补全及 profiler 数据需各自的安全判据。Errors 页同时显示多语言栈需要独立引擎方案。
+- **保留的已证边界**。2.5 按名查询的引擎元数据只返回一个签名。3.4 非空对象容器拒绝空槽，允许空值时使用可空元素声明。4.6 正常编辑器重载可用，运行中的游戏进程由引擎拒绝重载。iOS、Android、Windows/Linux 继续保留历史记录。
 
-已可排的本地工作约 **3.5–9 人日**（证据、代表性 API、调试），另有 **1–2 人日**用于提示框和新版右键菜单的可行性验证。两个高亮类若获准，另计 **1–3 人日**。这些估算针对列出的工作包，验收后按逐行证据重评矩阵。
-
-### 七个编辑器扩展候选
-
-| 候选 | 当前判定与下一步 |
-| --- | --- |
-| `EditorSyntaxHighlighter`、`GDScriptSyntaxHighlighter`（2） | 等待是否单独立项。基类 `SyntaxHighlighter` 的虚回调返回嵌套字典，`TextEdit` 消费颜色映射；`ScriptEditor` 有公开注册与注销。先区分可注册的自定义实现和内建 GDScript 高亮器的扩展行为。用编辑器内可打开的脚本做验收，当前 `.kt` 工作流走外部 IDE。 |
-| `EditorResourceTooltipPlugin`（1） | `filesystem_dock.cpp:3080–3098` 直接调用插件并取预览元数据，提示框回调与生成预览的线程路径分别核准。先做上表的窗口和归属探针。 |
-| `EditorResourcePreviewGenerator`（1） | 无头模式不启动服务。窗口模式根据渲染后端走工作线程或空闲回调（`editor_resource_preview.cpp:140,596–608`）。线程安全先行，须覆盖排队、注销与退出并发、失效实例、主线程交付和清理，再考虑开放。 |
-| `EditorVCSInterface`（1） | 多个 `Array[Dictionary]` 签名及仓库状态操作，独立项目。先限定代表性操作与一次性测试仓库，约定结构校验和生命周期。 |
-| `EditorExportPlatformExtension`（1） | 完整导出平台的独立项目。先界定模板、平台注册、导出产物和可运行验证。现有 `EditorExportPlugin` 的双配置实测已经核销。 |
-| `GridMapEditorPlugin`（1） | 内置 GridMap 编辑器，现有源码记录无面向用户插件的公开注册入口。按内置实现分类，保留源码依据。 |
-
-来源为锁定引擎源码、[逐类清单](logs/development/ungenerated-classes.json) 和 [扩展点筛选记录](logs/development/extension-point-selection-p5-201.txt)。筛选记录把 tooltip 与 preview 合并归因，本次按源码拆开。VCS、自定义导出平台和跨线程预览待独立范围明确后再估工作量。
-
-### 保留的边界与用户决定
-
-- **2.5 重载**：按参数数量派发已实测，按名查询的引擎元数据只能返回一条。保留 `arity_probe`，区分 Kotlin 直接调用、脚本分派和引擎查询。扩大元数据契约需独立引擎方案。
-- **3.4 Inspector 容器**：非空对象容器拒空槽，允许空槽用 `List<W?>` 等可空元素声明。保留数组、字典、保存重开和所有权回归。
-- **4.6 运行态换码**：编辑器获焦重载与属性迁移已实测。运行中的游戏进程拒绝重载扩展，保留 `reload_limit_probe` 和重启路径。进程内换码需独立引擎方案。
-- **5.1/5.2/5.4/5.7 调试**：续行和分支条件要先证明能安全插桩；读取委托 getter 会执行用户代码；内置编辑器行号槽属于独立 IDE 入口。Errors 页只取首个有栈语言，完整混合栈展示属于引擎工作。真实 profiler 数据仍待引擎采样探针，可独立立项。
-- **语言分析与绑定范围**：生成器基于词法记号和声明形状，Kotlin 编译器负责方法体类型检查。需要类型解析的声明（如脚本边界的类型别名）及通用嵌套容器需要各自的契约和负例。嵌套形状已有翻译回调、场景导入选项等窄范围实测，扩大支持时逐入口验证。内置 Kotlin 补全属于独立 IDE 工作。
-- **C# 对照范围**：P5-142 已完成四个共享驱动的行为对照，其余功能的 C# 参考以矩阵标注为准。新增对照仅在具体行为有疑问时按同一引擎版本增加共享驱动。
-- [ ] **7.1 系统级 GUI 验收**（待用户决定）：原生菜单实际点击、Gizmo 视口拖拽及原生对话框的真实指针路径。已有真实窗口和引擎内注入证据。获准后记录所需权限、操作、状态变化、注销与清理，并复核 Debug/Release 涉及的窗口路径。
-- [ ] **8.5 远端 CI**（待用户决定）：获准推送后按指定分支推送到 `git@github.com:privchat/godot-kotlin.git`，核对对应提交的 CI 结果和产物。当前完成的是本地 CI 与本地发布包。
-- **平台范围外**：7.2–7.5、7.10。历史 iOS、Android、Windows/Linux 记录保留。服务器注册单例和服务器实现基类属于独立引擎集成范围。
-
-### 批次验收
-
-每个编号独立本地提交，记录复现、针对性探针和结果。通过正常 Godot 入口验证可观察行为、负例和退出状态。触及生命周期时核对唯一所有权票据、脚本实例代际、正确工厂清理、注销后无回调及重复启停。批次结束以锁定的 macOS Godot 工具复验 Kotlin/Native 构建、JVM 门禁、相关生成器与覆盖检查、`dev.py check`、Debug/Release 导出实跑、`demo.py check`、干净副本 CI 与发布包解包验证。仅对相关 ABI 或对照行为更新 P5-142/143 的证据。保留引擎版本、提交和日志路径。
+每批以锁定工具验收 Kotlin/Native 构建、JVM 门禁、实际引擎入口、错误拒绝、唯一所有权票据、脚本实例代际和正确工厂清理。用 `python3 ci.py --headless --tools <归档目录>` 和 `python3 release.py verify --headless --tools <归档目录>` 运行无头验收，窗口实测另有独立判据。
 
 ## 已建立的基础与历史验收
 

@@ -1,4 +1,4 @@
-$ /Users/brian/projects/MMORPG/godot-kotlin/tools/Godot.app/Contents/MacOS/Godot --headless --path /Users/brian/projects/MMORPG/godot-kotlin-abi-work/project-official -s res://abi_check.gd
+$ /Users/brian/projects/MMORPG/.godot-kotlin-parallel.Dw5AZS/parity-check/tools/Godot.app/Contents/MacOS/Godot --headless --path /Users/brian/projects/MMORPG/.godot-kotlin-parallel.Dw5AZS/godot-kotlin-abi-work/project-official -s res://abi_check.gd
 [godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
 Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
 
