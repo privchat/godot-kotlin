@@ -1,0 +1,8 @@
+baseline "property".length ['p5236InitCompanion', 'p5236InitInherited', 'p5236InitInner', 'p5236InitNear', 'p5236InitOuter', 'p5236InitPick', 'p5236InitProtected']
+baseline candidate.length ['p5236InitInner']
+baseline "static".length []
+baseline "super".length ['p5236InitCompanion', 'p5236InitOuter', 'p5236InitPick']
+current "property".length ['p5236InitCompanion', 'p5236InitInherited', 'p5236InitInner', 'p5236InitNear', 'p5236InitOuter', 'p5236InitPick', 'p5236InitProtected']
+current candidate.length ['p5236InitCompanion', 'p5236InitInherited', 'p5236InitInner', 'p5236InitOuter', 'p5236InitPick', 'p5236InitProtected']
+current "static".length ['p5236InitCompanion']
+current "super".length ['p5236InitCompanion', 'p5236InitOuter', 'p5236InitPick']

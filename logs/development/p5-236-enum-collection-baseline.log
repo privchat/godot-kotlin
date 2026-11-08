@@ -1,0 +1,36 @@
+Starting a Gradle Daemon, 1 busy Daemon could not be reused, use --status for details
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compileContinuationTools FROM-CACHE
+> Task :continuationPluginJar
+> Task :downloadKotlinNativeDistribution
+
+> Task :verifyEngineApi
+verifyEngineApi: 45 hand-written method hashes match the pinned 4.8-beta2 dump
+
+> Task :cinteropGodotMacosArm64
+
+> Task :generateEngineApi
+generateEngineApi: 1058 classes, 8844 methods and 3797 properties emitted; 1137 methods and 473 properties skipped with reasons in api-coverage.json
+generateEngineApi: 21107 member(s) listed one by one (input 0cbfa0d2cffa47b0, generated 9bb91af783a4d088); the report's counts were re-derived from that list and from the emitted sources
+
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  kotlin_resource_lifecycle.kt:14: exported default for `preferredErrors` must be the empty `listOf()`: an element could not be named either — a reference is set by the scene, and a value does not exist yet at construction
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 8s
+8 actionable tasks: 7 executed, 1 from cache
+
+FAILED: build: exit 1; see /Users/brian/projects/MMORPG/.godot-kotlin-p5236-root/logs/development/build.log
