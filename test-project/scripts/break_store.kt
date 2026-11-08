@@ -596,6 +596,28 @@ class BreakStore : GodotScript() {
         return "$entered:$repeated:$continuationTrace"
     }
 
+    fun kotlin_loop_header_and_destructuring(rounds: Long): String {
+        continuationTrace = ""
+        var entered = 0L
+        while (
+            continuationLoopCondition("x", entered++, rounds)
+        ) {
+            continuationPart("a", 2)
+        }
+        var repeated = 0L
+        do {
+            continuationPart("b", 3)
+        } while (
+            continuationLoopCondition("y", ++repeated, rounds)
+        )
+        val pairs = List(rounds.toInt()) { ContinuationPair { tag -> continuationTrace += tag } }
+        for ((left, right) in pairs)
+            (
+                continuationPart("z", (left + right).toByte())
+            )
+        return "$entered:$repeated:$continuationTrace"
+    }
+
 }
 
 private class ContinuationPair(private val effect: (String) -> Unit) {

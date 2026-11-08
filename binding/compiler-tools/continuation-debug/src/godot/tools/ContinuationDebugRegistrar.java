@@ -419,24 +419,34 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             super.visitLoop(loop);
             var owner = site(loop.getStartOffset());
             var body = loop.getBody();
-            if (scope == null || owner == null || body == null) return loop;
+            if (scope == null || owner == null) return loop;
 
             var origin = loop.getOrigin();
             if (origin == IrStatementOrigin.Companion.getWHILE_LOOP() ||
                 origin == IrStatementOrigin.Companion.getDO_WHILE_LOOP()) {
-                loop.setBody(instrumentUnbracedLoopBody(body, owner.line()));
+                loop.setCondition(continued(loop.getCondition(), owner.line(), false));
+                if (body != null) loop.setBody(instrumentUnbracedLoopBody(body, owner.line()));
             } else if (origin == IrStatementOrigin.Companion.getFOR_LOOP_INNER_WHILE() &&
                        body instanceof IrBlock lowered && lowered.getOrigin() == origin) {
                 var statements = lowered.getStatements();
-                if (statements.size() == 2 && statements.get(0) instanceof IrVariable variable &&
-                    variable.getOrigin() == IrDeclarationOrigin.Companion.getFOR_LOOP_VARIABLE() &&
-                    statements.get(1) instanceof IrExpression sourceBody) {
-                    // Iterator.next() already supplied the loop variable. Preserve that ordering
-                    // and leave every generated iterator operation uninstrumented.
-                    statements.set(1, instrumentUnbracedLoopBody(sourceBody, owner.line()));
+                int bodyIndex = statements.size() - 1;
+                if (bodyIndex >= 1 && statements.get(0) instanceof IrVariable variable &&
+                    isForLoopVariable(variable) &&
+                    statements.get(bodyIndex) instanceof IrExpression sourceBody &&
+                    statements.subList(1, bodyIndex).stream().allMatch(statement ->
+                        statement instanceof IrVariable component && component.getInitializer() instanceof IrCall call &&
+                        call.getOrigin() instanceof IrStatementOrigin.COMPONENT_N)) {
+                    // FIR places the source body after next() and any destructuring bindings.
+                    // Preserve that order and do not hook the generated component calls here.
+                    statements.set(bodyIndex, instrumentUnbracedLoopBody(sourceBody, owner.line()));
                 }
             }
             return loop;
+        }
+
+        private static boolean isForLoopVariable(IrVariable variable) {
+            return variable.getOrigin() == IrDeclarationOrigin.Companion.getFOR_LOOP_VARIABLE() ||
+                isArgumentTemporary(variable) && variable.getName().asString().equals("<destruct>");
         }
 
         private IrExpression instrumentUnbracedLoopBody(IrExpression body, int ownerLine) {

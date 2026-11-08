@@ -131,6 +131,12 @@ func _ready() -> void:
 	if unbraced_loops != ["1:1:wbd", "3:2:wawawbdbdcc"]:
 		failures += 1
 		print("BREAK_FAIL kotlin_unbraced_loops answered %s" % str(unbraced_loops))
+	var loop_header_and_destructuring = [store.call("kotlin_loop_header_and_destructuring", 0), store.call("kotlin_loop_header_and_destructuring", 2)]
+	print("BREAK_LOOP_HEADER_AND_DESTRUCTURING ", loop_header_and_destructuring)
+	if loop_header_and_destructuring != ["1:1:xby", "3:2:xaxaxbybylrzlrz"]:
+		failures += 1
+		print("BREAK_FAIL kotlin_loop_header_and_destructuring answered %s" % str(loop_header_and_destructuring))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)
