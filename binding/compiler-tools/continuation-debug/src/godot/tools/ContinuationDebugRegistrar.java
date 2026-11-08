@@ -3,8 +3,9 @@ package godot.tools;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension;
@@ -89,10 +90,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
     private record Site(int offset, int line, String prefix) {}
 
-    private record SplitOperators(Set<Integer> selectors, Set<Integer> elvisFallbacks) {
+    private record SplitOperators(Map<Integer, Integer> selectors, Map<Integer, Integer> elvisFallbacks) {
         static SplitOperators read(List<String> lines) {
-            var selectors = new HashSet<Integer>();
-            var elvisFallbacks = new HashSet<Integer>();
+            var selectors = new HashMap<Integer, Integer>();
+            var elvisFallbacks = new HashMap<Integer, Integer>();
             var text = String.join("\n", lines);
             var lexer = new KotlinLexer();
             lexer.start(text);
@@ -111,7 +112,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
                 if (start < operatorEnd || KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
                 if (operatorLine >= 0 && line > operatorLine) {
-                    (elvis ? elvisFallbacks : selectors).add(line);
+                    (elvis ? elvisFallbacks : selectors).put(line, start - lineStart);
                 }
                 // The lexer emits '?' and the punctuation of a safe call or Elvis separately.
                 // Match them only when adjacent, then wait for the next nontrivia token.
@@ -119,7 +120,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 elvis = token == KtTokens.QUEST && text.startsWith("?:", start);
                 boolean selector = token == KtTokens.DOT ||
                     token == KtTokens.QUEST && text.startsWith("?.", start);
-                if ((elvis || selector) && text.substring(lineStart, start).isBlank()) {
+                if (elvis || selector) {
                     operatorLine = line;
                     operatorEnd = start + (token == KtTokens.DOT ? 1 : 2);
                 }
@@ -232,7 +233,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private boolean splitSelector(Site site) {
-            return site.prefix().isEmpty() && splitOperators.selectors().contains(site.line());
+            return startsSplitOperand(splitOperators.selectors(), site);
+        }
+
+        private boolean startsSplitOperand(Map<Integer, Integer> operands, Site site) {
+            return operands.getOrDefault(site.line(), -1) == entry.getColumnNumber(site.offset());
         }
 
         private void instrumentInlineEntry(IrFunctionExpression lambda, int callLine) {
@@ -289,8 +294,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var fallback = branches.get(0);
             var location = expressionSite(fallback.getResult());
             var owner = site(expression.getStartOffset());
-            if (location != null && owner != null && location.line() > owner.line() + 1 &&
-                location.prefix().isEmpty() && splitOperators.elvisFallbacks().contains(location.line()))
+            if (location != null && owner != null && location.line() > owner.line() &&
+                startsSplitOperand(splitOperators.elvisFallbacks(), location))
                 fallback.setResult(instrument(fallback.getResult(), location));
         }
 

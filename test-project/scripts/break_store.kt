@@ -547,6 +547,17 @@ class BreakStore : GodotScript() {
         return "$label:$size:$continuationTrace"
     }
 
+    fun kotlin_trailing_operators(present: Boolean): String {
+        continuationTrace = ""
+        val chain = continuationReceiver(if (present) "text" else null)?.
+            /* The ?. in this comment is trivia. */ drop(1)
+        val label = chain ?:
+            /* The ?: in this comment is trivia. */ continuationElvisFallback()
+        val size = continuationReceiver(label)!!.
+            /* The . in this comment is trivia. */ length
+        return "$label:$size:$continuationTrace"
+    }
+
 }
 
 private class ContinuationPair(private val effect: (String) -> Unit) {
