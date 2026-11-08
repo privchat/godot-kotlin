@@ -1119,6 +1119,7 @@ private const val maxMergeTextBytes = 256_000
 private data class MergeBlob(val mode: String, val oid: String)
 private data class MergeConflict(
     val path: String, val ours: MergeBlob?, val theirs: MergeBlob?, val structural: StructuralMerge? = null,
+    val binary: Boolean = false,
 )
 private sealed interface MergeChoice {
     data class Side(val ours: Boolean) : MergeChoice
@@ -1183,6 +1184,7 @@ private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, L
         if (stages.getOrPut(path) { mutableMapOf() }.put(stage, blob) != null) return null
     }
     val conflicts = mutableListOf<MergeConflict>()
+    val binaryPaths = mutableSetOf<String>()
     val remaining = stages.keys.toMutableSet()
     var index = stageEnd + 1
     var structuralPaths = 0
@@ -1194,9 +1196,15 @@ private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, L
         val kind = fields[index++]
         index++ // Human-readable message. Conflict decisions use Git's stable types and exact paths.
         if (kind == "Auto-merging") continue
+        if (kind == "CONFLICT (binary)") {
+            // Git follows this warning with a contents conflict for the same path.
+            val path = paths.singleOrNull()?.takeIf { it in stages } ?: return null
+            if (!binaryPaths.add(path)) return null
+            continue
+        }
         if (paths.isEmpty() || paths.any { !isMergePath(it) } || paths.distinct().size != paths.size) return null
         val conflict = when (kind) {
-            "CONFLICT (contents)", "CONFLICT (binary)", "CONFLICT (add/add)", "CONFLICT (modify/delete)" -> {
+            "CONFLICT (contents)", "CONFLICT (add/add)", "CONFLICT (modify/delete)" -> {
                 val path = paths.singleOrNull() ?: return null
                 val pathStages = stages[path] ?: return null
                 val ours = pathStages[2]
@@ -1226,7 +1234,11 @@ private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, L
         conflicts.add(conflict)
         if (conflicts.size > maxMergeConflicts) return null
     }
-    return (tree to conflicts).takeIf { conflicts.isNotEmpty() && remaining.isEmpty() }
+    if (conflicts.isEmpty() || remaining.isNotEmpty() ||
+        binaryPaths.any { path -> conflicts.none { it.path == path && it.structural == null } }) return null
+    return tree to conflicts.map { conflict ->
+        if (conflict.path in binaryPaths) conflict.copy(binary = true) else conflict
+    }
 }
 
 private fun isMergePath(path: String): Boolean = isProjectPath(path) && path.none(Char::isISOControl)
@@ -1374,6 +1386,7 @@ private fun resolveMergeTree(
             val selected = when (choice) {
                 is MergeChoice.Side -> if (choice.ours) conflict.ours else conflict.theirs
                 is MergeChoice.Text -> {
+                    if (conflict.binary) return null
                     val mode = conflict.ours?.mode?.takeIf { it == conflict.theirs?.mode } ?: return null
                     if (!writeTextFile(text, choice.text)) return null
                     val oid = runGit(project, "hash-object", "-w", "--no-filters", "--", text)
@@ -1430,7 +1443,7 @@ private fun publicMergeResolution(
 private fun previewMergePaths(project: String, tree: String, conflicts: List<MergeConflict>): List<CValue> {
     var remaining = 256_000
     return conflicts.map { conflict ->
-        val canEdit = conflict.ours != null && conflict.ours.mode == conflict.theirs?.mode
+        val canEdit = !conflict.binary && conflict.ours != null && conflict.ours.mode == conflict.theirs?.mode
         val text = if (canEdit && remaining > 0) mergePreviewText(project, tree, conflict.path, minOf(remaining, 64_000))
             else null
         if (text != null) remaining -= text.encodeToByteArray().size

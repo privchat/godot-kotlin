@@ -810,6 +810,8 @@ def check_crisscross_merge(engine, scratch, extension):
         if shape == "conflict":
             (project / "shared.txt").write_text("local conflict")
             (peer / "shared.txt").write_text("remote conflict")
+            (project / "binary.bin").write_bytes(b"local\0binary")
+            (peer / "binary.bin").write_bytes(b"remote\0binary")
         local = commit(project, "-am", "Local tip")
         incoming = commit(peer, "-am", "Incoming tip")
         git(peer, "push", "-q", "origin", "parity-main")
@@ -845,10 +847,17 @@ def check_crisscross_merge(engine, scratch, extension):
             record = next(line for line in preview["output"].splitlines() if line.startswith("VCS_RESOLUTION "))
             response = json.loads(record.removeprefix("VCS_RESOLUTION "))
             assert response["local"] == local and response["incoming"] == incoming
-            assert [row["path"] for row in response["conflicts"]] == ["shared.txt"]
-            request = {"local": local, "incoming": incoming, "choices": {"shared.txt": "theirs"}}
+            rows = {row["path"]: row for row in response["conflicts"]}
+            assert set(rows) == {"binary.bin", "shared.txt"}
+            assert not rows["binary.bin"]["can_edit"] and "merge_text" not in rows["binary.bin"]
+            request = {"local": local, "incoming": incoming,
+                       "choices": {"shared.txt": "theirs", "binary.bin": "ours"}}
+            invalid = {**request, "choices": {**request["choices"], "binary.bin": {"text": "not a binary"}}}
+            action("binary-text-refused", RESOLUTION_PROBE, 'VCS_RESOLUTION {"ok":false}', invalid)
+            assert (project / "binary.bin").read_bytes() == b"local\0binary"
             action("apply", RESOLUTION_PROBE, 'VCS_RESOLUTION {"applied":true,"ok":true}', request)
             assert (project / "shared.txt").read_text() == "remote conflict"
+            assert (project / "binary.bin").read_bytes() == b"local\0binary"
         else:
             action("apply", merge_plugin, "VCS_WORKTREE_MERGE result=true")
         assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
