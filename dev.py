@@ -4453,7 +4453,7 @@ def verify_debugger_break(log_name="debugger-break"):
         (nested_when, "total: 1"),
         (nested_try, "total: 11"),
         (nested_try + 1, "total: 11"),
-        (catch_line, "total: 11\nproblem: BreakProbeException"),
+        (catch_line, "total: 11\nlazyLocal: <delegated value>\nproblem: BreakProbeException"),
         (catch_line + 2, "total: 15"),
         (nested_do, "total: 45"),
         (nested_do + 1, "total: 45"),
@@ -4467,7 +4467,9 @@ def verify_debugger_break(log_name="debugger-break"):
         if not stop.startswith(frame + "\n") or f"n: 4\n{locals_text}\n" not in stop:
             raise RuntimeError(f"{log_name}: missing structured stop or locals at break_store.kt:{line}; see {structured_log}")
     structured_out = structured_run.stdout
-    if (structured_run.returncode or re.search(r"ERROR:|BREAK_FAIL|lazyLocal:", structured_out) or
+    if (structured_run.returncode or re.search(r"ERROR:|BREAK_FAIL", structured_out) or
+            "lazyLocal: <delegated value>" not in structured_out or
+            re.search(r"lazyLocal: (?!<delegated value>)", structured_out) or
             "BREAK_STRUCTURED [1050, 1157, 999]" not in structured_out or
             "BREAK_RESULT failures=0" not in structured_out or
             not re.search(r"script counters: created=1 freed=1 .*instance_create=1 .*instance_free=1 .*instances_alive=0",

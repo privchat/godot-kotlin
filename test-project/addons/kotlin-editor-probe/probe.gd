@@ -22,6 +22,10 @@ func _enter_tree() -> void:
 		call_deferred("_gui_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "opener":
 		call_deferred("_verify_opener")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompletion":
+		call_deferred("_kotlin_completion")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kmixederrors":
+		call_deferred("_kotlin_mixed_errors")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "debugpanel":
 		call_deferred("_debug_panel_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "khighlight":
@@ -3897,3 +3901,66 @@ func _kotlin_syntax_highlighting_phase() -> void:
 	print("EDITOR_SYNTAX_LEDGER before=", before, " after=", after)
 	print("EDITOR_SYNTAX_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)
+
+func _completion_choices(editor: CodeEdit, source: String) -> Array[String]:
+	editor.cancel_code_completion()
+	editor.text = source
+	editor.set_caret_line(editor.get_line_count() - 1)
+	editor.set_caret_column(editor.get_line(editor.get_caret_line()).length())
+	editor.request_code_completion(true)
+	var choices: Array[String] = []
+	for choice in editor.get_code_completion_options():
+		choices.append(str(choice.get("insert_text", "")))
+	return choices
+
+func _kotlin_completion() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var script_editor := get_editor_interface().get_script_editor()
+	get_editor_interface().edit_script(load("res://scripts/debug_store.kt"), 1, 0, false)
+	await _frames(10)
+	var tab := script_editor.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "Kotlin CodeEdit tab unavailable")
+	if editor != null:
+		var original := editor.text
+		_check(_completion_choices(editor, "debug_") == ["debug_bump", "debug_capture", "debug_throw"], "missing compiled Kotlin functions")
+		_check(_completion_choices(editor, "this.la").has("label"), "missing this-qualified exported property")
+		_check(_completion_choices(editor, "ret").has("return"), "missing Kotlin keyword")
+		_check(_completion_choices(editor, "other.debug_").is_empty(), "arbitrary receiver suggestions")
+		_check(_completion_choices(editor, "/* /* inner */ debug_").is_empty(), "comment suggestions")
+		_check(_completion_choices(editor, 'val s = "debug_').is_empty(), "string suggestions")
+		editor.text = original
+	print("KOTLIN_COMPLETION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _mixed_error_rows() -> Array[String]:
+	for tree in get_editor_interface().get_base_control().find_children("*", "Tree", true, false):
+		if tree.get_columns() != 2 or tree.get_root() == null:
+			continue
+		for item in _tree_items(tree.get_root(), []):
+			if not item.get_text(1).contains("debugger_probe: deliberate engine error inside a Kotlin frame"):
+				continue
+			var rows: Array[String] = []
+			for child in item.get_children():
+				rows.append(child.get_text(1))
+			return rows
+	return []
+
+func _kotlin_mixed_errors() -> void:
+	await _frames(20)
+	get_editor_interface().play_custom_scene("res://scene/debugger_probe.tscn")
+	var rows := _mixed_error_rows()
+	for _frame in range(360):
+		if not rows.is_empty():
+			break
+		await get_tree().process_frame
+		rows = _mixed_error_rows()
+	var joined := "\n".join(rows)
+	_check(joined.contains("debugger_probe.gd:") and joined.contains("gd_error"), "GDScript stack is missing")
+	_check(joined.contains("debug_store.kt:") and joined.contains("debug_capture"), "Kotlin stack is missing")
+	get_editor_interface().stop_playing_scene()
+	await _frames(10)
+	print("KOTLIN_MIXED_ERRORS_ROWS ", rows)
+	print("KOTLIN_MIXED_ERRORS_RESULT failures=", failures)
+	get_tree().quit(failures)

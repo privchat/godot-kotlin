@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Exercise Kotlin completion and, optionally, the patched remote Errors tree headlessly."""
+
+import argparse
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mixed-errors-engine", type=Path, help="editor built with the mixed Errors patch")
+    args = parser.parse_args()
+    probes = [
+        ("kcompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot", "KOTLIN_COMPLETION_RESULT"),
+    ]
+    if args.mixed_errors_engine:
+        probes.append(("kmixederrors", args.mixed_errors_engine.resolve(), "KOTLIN_MIXED_ERRORS_RESULT"))
+    for mode, engine, marker in probes:
+        with tempfile.TemporaryDirectory(prefix="godot-kotlin-editor-tooling-") as directory:
+            project = Path(directory) / "project"
+            subprocess.run(["cp", "-cR", ROOT / "test-project", project], check=True)
+            settings = project / "project.godot"
+            if mode == "kmixederrors":
+                with settings.open("a") as config:
+                    config.write('\n[editor]\nrun/main_run_args="--headless"\n')
+            result = subprocess.run(
+                [engine, "--headless", "--editor", "--path", project, "--quit-after", "6000"],
+                capture_output=True, text=True, timeout=120,
+                env=dict(os.environ, GODOT_KOTLIN_EDITOR_PROBE=mode),
+            )
+        log = ROOT / "logs/development" / f"{mode}.log"
+        log.write_text(result.stdout + result.stderr + f"\n[exit {result.returncode}]\n")
+        if result.returncode or f"{marker} failures=0" not in result.stdout:
+            raise RuntimeError(f"{mode} failed; see {log}")
+        print(f"{mode}: {marker} failures=0")
+
+
+if __name__ == "__main__":
+    main()

@@ -19,23 +19,51 @@ func run_probe() -> void:
     root.add_child(store)
     var nested := func(_note: String, _times: int): store.call("debug_bump")
     store.call("debug_bump") # Not part of either profiling session.
+    var worker_stores: Array[Object] = []
+    for _i in range(2):
+        var worker_store := Object.new()
+        worker_store.set_script(load("res://scripts/debug_store.kt"))
+        worker_stores.append(worker_store)
     for session in range(2):
         EngineDebugger.profiler_enable(&"scripts", true)
         if not EngineDebugger.is_profiling(&"scripts"):
             quit(1)
             return
+        var threads: Array[Thread] = []
+        for worker_store in worker_stores:
+            var thread := Thread.new()
+            if thread.start(worker_calls.bind(worker_store, session * 55)) != OK:
+                quit(1)
+                return
+            threads.append(thread)
         var until := Time.get_ticks_msec() + (1250 if session == 0 else 0)
         var count := 0
         while count == 0 or Time.get_ticks_msec() < until:
             store.call("debug_capture", nested, "profile", 3)
             count += 1
             await process_frame
-        print("PROFILER_SESSION ", session, " calls=", count)
+        var worker_count := 0
+        for thread in threads:
+            var finished := int(thread.wait_to_finish())
+            if finished != 11:
+                quit(1)
+                return
+            worker_count += finished
+        print("PROFILER_SESSION ", session, " calls=", count, " worker=", worker_count)
         EngineDebugger.profiler_enable(&"scripts", false)
         store.call("debug_bump")
+    for worker_store in worker_stores:
+        worker_store.free()
     store.free()
     print("PROFILER_RESULT failures=0")
     quit(0)
+
+func worker_calls(store: Object, initial_hits: int) -> int:
+    var completed := 0
+    for i in range(11):
+        if store.call("debug_bump") == initial_hits + (i + 1) * 5:
+            completed += 1
+    return completed
 """
 
 
@@ -56,17 +84,17 @@ def main():
     rows = (r"^\d+:res://scripts/debug_store\.kt::(\d+)::(debug_capture|debug_bump)\n"
             r"\s+total: ([\d.eE+-]+)/[^\n]*self: ([\d.eE+-]+)/[^\n]*tcalls: (\d+)")
     sections = re.findall(
-        r"PROFILER_SESSION (\d) calls=(\d+)\n(ACCUMULATED:[\s\S]*?)(?=BEGIN PROFILING|PROFILER_RESULT)", output)
+        r"PROFILER_SESSION (\d) calls=(\d+) worker=(\d+)\n(ACCUMULATED:[\s\S]*?)(?=BEGIN PROFILING|PROFILER_RESULT)", output)
     if len(sections) != 2:
         raise RuntimeError(f"expected two accumulated reports; see {log}")
     source = (ROOT / "binding/src/scripts/kotlin/debug_store.kt").read_text().splitlines()
     lines = {method: next(str(line) for line, text in enumerate(source, 1) if f"fun {method}(" in text)
              for method in ("debug_capture", "debug_bump")}
-    for session, expected, section in sections:
+    for session, expected, worker, section in sections:
         measured = re.findall(rows, section, re.MULTILINE)
         calls = [(method, count) for _, method, _, _, count in measured]
-        if sorted(calls) != [("debug_bump", expected), ("debug_capture", expected)]:
-            raise RuntimeError(f"session {session} expected {expected} calls for both Kotlin methods, got {calls}")
+        if worker != "22" or sorted(calls) != [("debug_bump", str(int(expected) + 22)), ("debug_capture", expected)]:
+            raise RuntimeError(f"session {session} expected {expected} main calls and 22 worker calls, got {calls}")
         for line, method, total, self_time, _ in measured:
             if line != lines[method] or not 0 <= float(self_time) <= float(total) or float(total) == 0:
                 raise RuntimeError(f"invalid source or timing for {method}; see {log}")
@@ -75,7 +103,7 @@ def main():
     frame = output.split("PROFILER_SESSION 0", 1)[0]
     if "FRAME: total:" not in frame or len(re.findall(rows, frame, re.MULTILINE)) < 2:
         raise RuntimeError(f"missing engine-consumed frame samples; see {log}")
-    print("script profiler: frame samples, exact accumulated call counts, and restart reset passed")
+    print("script profiler: frame samples, exact main/worker counts, and restart reset passed")
 
 
 if __name__ == "__main__":

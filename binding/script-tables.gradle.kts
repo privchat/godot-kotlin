@@ -1646,8 +1646,9 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
     // Matrix 5.4 (P5-112) — per open bracket, the locals declared in it so far, and the one whose declaration
     // statement is still running (committed when the next statement of the same block starts, so a hook inside
     // its own initializer never names it before it exists).
-    val locals = ArrayList<MutableList<String>>()
-    val pending = ArrayList<List<String>?>()
+    data class DebugLocal(val name: String, val delegated: Boolean = false)
+    val locals = ArrayList<MutableList<DebugLocal>>()
+    val pending = ArrayList<List<DebugLocal>?>()
     // P5-140 — per open bracket, locals declared without an initializer (`val x: T`) and not yet assigned in it. The
     // first plain `x = …` statement of the *same* block makes `x` definitely assigned from the next statement on, so
     // it joins [locals] then; an assignment only inside a nested branch leaves it unlisted (the compiler's
@@ -1668,15 +1669,23 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
         }
         return names
     }
-    fun localsInScope(): List<String> {
-        val names = ArrayList<String>()
+    fun localsInScope(): List<DebugLocal> {
+        val names = ArrayList<DebugLocal>()
         for (level in open.indices.reversed()) {
             val kind = open[level]
             if (kind == 'C' || kind == 'X') break
             names.addAll(0, locals[level])
             if (kind == 'F') break
         }
-        return names.distinct()
+        return names.asReversed().distinctBy { it.name }.asReversed()
+    }
+    fun hookArguments(): String {
+        val inScope = localsInScope()
+        if (inScope.isEmpty()) return ""
+        return ", arrayOf<Any?>(" + inScope.joinToString(", ") { local ->
+            val value = if (local.delegated) "\"<delegated value>\"" else local.name
+            "\"${local.name}\", $value"
+        } + ")"
     }
     fun statementContext(): Boolean = open.lastOrNull() == 'F' || open.lastOrNull() == 'B'
     fun enclosingBrace(): Char? = open.lastOrNull { it != '(' && it != '[' }
@@ -1787,8 +1796,7 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                         (next.line == last.line && next.text !in setOf("else", ";", "}")))
                 if ((!structured || structuredEnd != null) && balanced && depth == 0 && lastEnds &&
                     !nextContinues && !structuredContinues) {
-                    val inScope = localsInScope()
-                    val pairs = if (inScope.isEmpty()) "" else ", arrayOf<Any?>(" + inScope.joinToString(", ") { "\"$it\", $it" } + ")"
+                    val pairs = hookArguments()
                     // Keep the enclosing construct's statement/expression context. An inferred run lambda could
                     // require an else from a when that was originally used as a statement.
                     val prefix = if (structured) "{ " else "kotlin.run { "
@@ -1802,14 +1810,13 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                 val level = open.size - 1
                 pending[level]?.let { locals[level].addAll(it) }
                 pending[level] = null
-                val inScope = localsInScope()
-                val pairs = if (inScope.isEmpty()) "" else ", arrayOf<Any?>(" + inScope.joinToString(", ") { "\"$it\", $it" } + ")"
+                val pairs = hookArguments()
                 edits.add(SourceEdit(tok.start, 0,
                     "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(${tok.line}, \"$resPath\"$pairs); "))
                 // P5-140 — `name = …` as a statement of the block that declared `name` without an initializer.
                 if (tok.kind == TokKind.ID && tok.text in unassigned[level] && toks.getOrNull(index + 1)?.text == "=") {
                     unassigned[level].remove(tok.text)
-                    pending[level] = listOf(tok.text)
+                    pending[level] = listOf(DebugLocal(tok.text))
                 }
                 // P5-148 — an `if … else if … else` chain every branch of which assigns `name` as one of its own
                 // statements: after it `name` is definitely assigned (Kotlin's rule for if/else), so it joins from the
@@ -1821,16 +1828,16 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                     }
                     if (assigned.isNotEmpty()) {
                         unassigned[level].removeAll(assigned.toSet())
-                        pending[level] = assigned
+                        pending[level] = assigned.map { DebugLocal(it) }
                     }
                 }
-                // `val name = …` / `var name: T = …` — not destructuring, not a delegate, not a bare declaration.
+                // Show completed declarations. Delegates get a marker without calling their getter.
                 if (tok.kind == TokKind.ID && (tok.text == "val" || tok.text == "var")) {
                     val name = toks.getOrNull(index + 1)
                     // P5-119 — `val (a, b) = …`: every named component, once the declaration statement has ended.
                     if (name != null && name.text == "(") {
                         val close = (index + 1 until toks.size).firstOrNull { toks[it].text == ")" }
-                        if (close != null && toks.getOrNull(close + 1)?.text == "=") pending[level] = destructured(index + 1)
+                        if (close != null && toks.getOrNull(close + 1)?.text == "=") pending[level] = destructured(index + 1).map { DebugLocal(it) }
                     }
                     if (name != null && name.kind == TokKind.ID) {
                         var k = index + 2
@@ -1845,15 +1852,15 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                             if (depth == 0 && t2.text == "=") { initialized = true; break }
                             k++
                         }
-                        if (initialized) pending[level] = listOf(name.text)
-                        else if (!delegated) unassigned[level].add(name.text)
+                        if (initialized || delegated) pending[level] = listOf(DebugLocal(name.text, delegated))
+                        else unassigned[level].add(name.text)
                     }
                 }
             }
         }
         if (tok.kind == TokKind.PUNCT) {
             fun push(kind: Char, bound: List<String> = emptyList(), arrow: Int = -1) {
-                open.add(kind); locals.add(ArrayList(bound)); pending.add(null); arrows.add(arrow); unassigned.add(HashSet())
+                open.add(kind); locals.add(bound.map { DebugLocal(it) }.toMutableList()); pending.add(null); arrows.add(arrow); unassigned.add(HashSet())
             }
             fun pop() {
                 open.removeAt(open.size - 1); locals.removeAt(locals.size - 1); pending.removeAt(pending.size - 1)

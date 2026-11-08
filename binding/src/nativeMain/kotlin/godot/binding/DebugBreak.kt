@@ -68,6 +68,7 @@ internal object ScriptBreaks {
 
     /** `EngineDebugger.is_active()` — fixed for the life of the process (`-d`, or launched by the editor). */
     fun isActive(): Boolean {
+        if (!MainThread.isCurrent()) return false
         if (!checked) {
             active = answer("is_active", 2240911060L) == "true"
             checked = true

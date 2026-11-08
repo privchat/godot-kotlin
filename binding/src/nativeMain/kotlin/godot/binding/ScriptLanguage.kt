@@ -106,11 +106,8 @@ internal object KotlinLanguage {
                 NativeVirtual("_has_named_classes", staticCFunction(::gdVirtualReturnFalse)),
                 NativeVirtual("_supports_builtin_mode", staticCFunction(::gdVirtualReturnFalse)),
                 NativeVirtual("_can_inherit_from_file", staticCFunction(::gdVirtualReturnFalse)),
-                // P3-3 — like C# (CSharpLanguage::overrides_external_editor), a `.kt` always opens in the developer's own
-                // editor, at the *build input* the compiler reads, never in Godot's text editor over the project copy:
-                // that copy is a deployment artefact (stale after a failed build), and Godot's save path would rewrite
-                // Kotlin's space indentation by the editor's indent settings. See [gdVirtualOpenInExternalEditor].
-                NativeVirtual("_overrides_external_editor", staticCFunction(::gdVirtualReturnTrue)),
+                // Keep the build input as the default editor target. The project can opt into a Godot script tab.
+                NativeVirtual("_overrides_external_editor", staticCFunction(::gdVirtualOverridesExternalEditor)),
                 // P3-1 — required bool virtuals the editor asks for as soon as a scene with a Kotlin script is opened
                 // or a script is inspected (measured: "Required virtual method KotlinScriptLanguage::_supports_documentation
                 // must be overridden" in logs/development/editor-workflow-a.log before this). Kotlin sources carry no
@@ -122,8 +119,8 @@ internal object KotlinLanguage {
                 // P3-3 — the script editor's half of the language: what it asks for while a `.kt` is open. Each is a
                 // required virtual (an unregistered one prints "Required virtual method … must be overridden"), and
                 // each answer is the honest one for a language whose compiler is the Gradle build: words and
-                // delimiters for highlighting and comment toggling, a function finder for "go to method", "no
-                // completion / no lookup" as ERR_UNAVAILABLE in the shape the engine reads, and the code itself back
+                // delimiters for highlighting and comment toggling, a function finder for "go to method", lexical completion,
+                // unavailable semantic lookup, and the code itself back
                 // from auto-indent (an empty answer would replace the author's text).
                 NativeVirtual("_get_reserved_words", staticCFunction(::gdVirtualReservedWords)),
                 // P5-165 — the language's file extension, which the engine collects from every language (with the
@@ -979,9 +976,37 @@ private fun gdVirtualFindFunction(instance: GDExtensionClassInstancePtr?, args: 
 
 private const val ERR_UNAVAILABLE_CODE = 2L
 
+private fun gdVirtualOverridesExternalEditor(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {
+    val builtin = godot.api.ProjectSettings.getSetting("godot_kotlin/editor/use_builtin_editor", false) == true
+    writeBoolSlot(rRet, !builtin)
+}
+
 private fun gdVirtualCompleteCode(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {
+    val code = stringFromSlot(args?.get(0)).orEmpty()
+    val path = stringFromSlot(args?.get(1))
+    val table = path?.let { generatedScriptPaths[it] }
+    val target = completionTarget(code)
+    val options = if (target == null) emptyList() else {
+        val symbols = buildList {
+            if (!target.member) kotlinReservedWords.forEach { add(10L to it) }
+            table?.completionMethods?.forEach { add(1L to it) }
+            table?.signals?.forEach { add(2L to it.name) }
+            table?.properties?.forEach { add(4L to it.name) }
+            table?.constants?.keys?.forEach { add(5L to it) }
+        }
+        symbols.asSequence().filter { (_, name) -> name.startsWith(target.prefix) && name != target.prefix }
+            .distinctBy { it.second }.sortedBy { it.second }.take(64)
+            .map { (kind, name) -> CValue.Entries(listOf(
+                "kind" to CValue.Number(kind),
+                "display" to CValue.Text(name),
+                "insert_text" to CValue.Text(name),
+                "default_value" to CValue.Nil,
+                "location" to CValue.Number(if (kind == 10L) 1024L else 0L),
+            )) }.toList()
+    }
     fillDictionary(rRet, listOf(
-        "result" to CValue.Number(ERR_UNAVAILABLE_CODE),
+        "result" to CValue.Number(0L),
+        "options" to CValue.Items(options),
         "force" to CValue.Flag(false),
         "call_hint" to CValue.Text(""),
     ))
@@ -1014,9 +1039,6 @@ private fun gdVirtualUnavailable(instance: GDExtensionClassInstancePtr?, args: C
     writeIntSlot(rRet, ERR_UNAVAILABLE_CODE)
 }
 
-
-private fun gdVirtualReturnTrue(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) =
-    writeBoolSlot(rRet, true)
 
 /** P3-3 — opens per editor-open call, for the probe's ledger. */
 internal var externalOpens = 0L

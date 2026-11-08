@@ -297,6 +297,7 @@ internal class ScriptClass(
 ) {
     /** StringNames built once per method: `stringNameEquals` allocates two Variants per comparison. */
     private val nameRefs = methods.map { cachedStringName(it.name) }
+    val completionMethods: List<String> by lazy { methods.map { it.name }.distinct() }
     private val propertyRefs = properties.map { cachedStringName(it.name) }
     private val signalRefs = signals.map { cachedStringName(it.name) }
 
