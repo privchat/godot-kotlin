@@ -10,6 +10,8 @@ vcs.free()
 
 调用方释放自己构造的对象。这个读取接口只访问当前编辑器项目的 Git 索引，不要求启用 VCS 自动加载或授予写权限。Godot 的内部 `_get_line_diff` 回调共用同一差异实现。
 
+要从编辑器直接比较当前脚本，将 [可选插件](../../editor-addons/kotlin-buffer-diff) 复制到项目的 `addons/kotlin-buffer-diff`，然后在 Project Settings → Plugins 中启用。打开脚本后，选择 Project → Tools → Compare Script Buffer with Git Index，差异会显示在底部只读面板。比较使用当前 CodeEdit 文本，保留尚未保存的编辑及磁盘原件。插件可独立于 VCS 自动加载使用。无头复跑命令为 `python3 parity/editor_vcs_buffer_panel.py`。
+
 默认只读。授权本地写入时，通过编辑器进程的 `GODOT_KOTLIN_VCS_WRITABLE_ROOT` 环境变量提供一个 canonical 仓库根路径。项目设置无法授予该权限。选择编辑器里的对应操作后，适配器可暂存已跟踪文件、取消暂存、创建提交、创建本地分支和删除已合并的本地分支。可切换到工作树内容与当前分支相同的已有本地分支，且要求所有跟踪内容干净。操作前重新检查仓库形状、Git 过滤器、进行中的合并或变基以及索引冲突。单项索引或引用更新由 Git 持锁提交，锁冲突时不会覆盖已有锁。批量操作由 Godot 逐个文件调用，每个文件单独成功或拒绝。提交使用仓库已有身份并禁用签名和 Git 钩子。
 
 远端配置另需启动环境变量 `GODOT_KOTLIN_VCS_FILE_REMOTE_ROOT` 指定一个 canonical 裸仓库路径，只允许为该路径添加 `file://` URL。配置删除要求 URL 精确匹配、无跟踪引用且没有分支引用该远端。两项操作只编辑当前仓库的本地配置。
