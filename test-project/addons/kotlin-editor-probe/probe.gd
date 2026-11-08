@@ -4101,6 +4101,28 @@ private fun <T, R> T.through(block: (T) -> R): R = block(this)
 			_check(revised_ok, "K2 retained the previous type after another tab changed")
 			_check(FileAccess.get_file_as_string(overlay_path) == overlay_disk, "compiler overlay wrote to the project source")
 			print("KOTLIN_COMPILER_OVERLAYS inferred=", overlay_ok, " revised=", revised_ok, " disk_unchanged=", FileAccess.get_file_as_string(overlay_path) == overlay_disk)
+			var library_source := overlay_source.replace("ChainChild().liveOverlay()", "listOf(1, 2)").replace("chosen.base_", "chosen.ind")
+			var library_ok := await _await_compiler_options(editor, library_source, row, "ind", ["indexOf"])
+			_check(library_ok, "FIR did not list the public Kotlin List member")
+			overlay.text = overlay_original + """
+class CompilerOverlayValue {
+    private fun compilerOnlyHidden() = 0
+    fun compilerOnlyVisible() = 1
+}
+fun ChainChild.liveOverlay() = CompilerOverlayValue()
+"""
+			var member_source := overlay_source.replace("chosen.base_", "chosen.compilerOnly")
+			var member_ok := await _await_compiler_options(editor, member_source, row, "compilerOnly", ["compilerOnlyVisible"])
+			_check(member_ok, "FIR exposed the wrong public member set for an unsaved Kotlin class")
+			var location_ok := false
+			if member_ok:
+				editor.text = member_source.replace("chosen.compilerOnly", "chosen.compilerOnlyVisible")
+				editor.symbol_lookup.emit("compilerOnlyVisible", row, member_source.split("\n")[row].find("compilerOnly") + 1)
+				await _frames(3)
+				location_ok = script_editor.get_current_script().resource_path == overlay_path \
+					and overlay.get_line(overlay.get_caret_line()).contains("fun compilerOnlyVisible(")
+				_check(location_ok, "FIR member lookup did not reach the unsaved second-tab declaration")
+			print("KOTLIN_COMPILER_MEMBERS stdlib=", library_ok, " public_only=", member_ok, " dirty_lookup=", location_ok)
 			overlay.text = overlay_original
 			overlay.tag_saved_version()
 			_check(script_editor.close_file(overlay_path) == OK, "failed to close compiler overlay tab")

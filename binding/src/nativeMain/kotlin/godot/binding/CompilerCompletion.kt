@@ -17,9 +17,20 @@ import godot.api.asCodeEditOrNull
 
 internal const val COMPILER_COMPLETION_MARKER = "__godot_kotlin_editor_receiver_42"
 
-internal data class CompilerReceiver(val className: String, val nullable: Boolean) {
+internal data class CompilerMember(val kind: Long, val name: String, val location: CompletionLocation?)
+
+internal data class CompilerReceiver(val className: String, val nullable: Boolean, val members: List<CompilerMember>) {
+    fun usable(target: CompletionTarget): Boolean = !nullable || target.safeCall
+
     fun memberTable(target: CompletionTarget): ScriptClass? =
-        if (nullable && !target.safeCall) null else generatedScriptPaths.values.singleOrNull { it.qualifiedName == className }
+        if (!usable(target)) null else generatedScriptPaths.values.singleOrNull { it.qualifiedName == className }
+
+    fun location(target: CompletionTarget, symbol: String): CompletionLocation? {
+        if (!usable(target)) return null
+        val candidates = members.filter { it.name == symbol }.map { it.location }.distinct()
+        if (candidates.size > 1) return null
+        return candidates.singleOrNull() ?: memberTable(target)?.completionLocation(symbol)
+    }
 }
 
 /** Main-thread coordinator for the opt-in, isolated Kotlin/Native K2 editor tool. */
@@ -123,7 +134,7 @@ internal object CompilerCompletion {
         val answer = "${job.directory}/answer"
         val runningProcess = OS.isProcessRunning(job.pid)
         if (runningProcess && Time.getTicksMsec() - job.startedAt < 20_000) return
-        val receiver = if (FileAccess.fileExists(answer)) parseAnswer(FileAccess.getFileAsString(answer)) else null
+        val receiver = if (FileAccess.fileExists(answer)) parseAnswer(FileAccess.getFileAsString(answer), job.request) else null
         cleanup(job.directory, job.request.overlays.size)
         // Removing the source cancels the host's compiler without signaling a potentially reused PID.
         running = null
@@ -144,11 +155,30 @@ internal object CompilerCompletion {
         }
     }
 
-    private fun parseAnswer(text: String): CompilerReceiver? {
-        val fields = text.trim().split(' ')
-        if (fields.size != 2 || fields[0].isEmpty()) return null
-        val nullable = fields[1].toBooleanStrictOrNull() ?: return null
-        return CompilerReceiver(fields[0], nullable)
+    private fun parseAnswer(text: String, request: Request): CompilerReceiver? {
+        val rows = text.trim().lines()
+        val header = rows.first().split(' ')
+        if (header.size != 2 || header[0].isEmpty() || rows.size > 4097) return null
+        val nullable = header[1].toBooleanStrictOrNull() ?: return null
+        val members = rows.drop(1).map { row ->
+            val fields = row.split(' ')
+            if (fields.size != 4) return null
+            val kind = fields[0].toLongOrNull()?.takeIf { it == 1L || it == 4L } ?: return null
+            val file = fields[2]
+            val line = fields[3].toIntOrNull() ?: return null
+            val location = when {
+                file == "-" && line == 0 -> null
+                file == "buffer.kt" && line > 0 -> CompletionLocation(request.path, line)
+                file.startsWith("overlay-") && file.endsWith(".kt") && line > 0 -> {
+                    val index = file.removePrefix("overlay-").removeSuffix(".kt").toIntOrNull() ?: return null
+                    val path = request.overlays.getOrNull(index)?.path ?: return null
+                    CompletionLocation(path, line)
+                }
+                else -> return null
+            }
+            CompilerMember(kind, fields[1], location)
+        }
+        return CompilerReceiver(header[0], nullable, members)
     }
 
     fun stop() {

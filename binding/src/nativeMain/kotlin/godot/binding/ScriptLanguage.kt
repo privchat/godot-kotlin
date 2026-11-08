@@ -988,8 +988,8 @@ private fun gdVirtualCompleteCode(instance: GDExtensionClassInstancePtr?, args: 
     val code = stringFromSlot(args?.get(0)).orEmpty()
     val path = stringFromSlot(args?.get(1))
     val target = completionTarget(code)
+    val inferred = target?.let { CompilerCompletion.typeOf(path, it) }
     val table = target?.let {
-        val inferred = CompilerCompletion.typeOf(path, it)
         if (inferred == null) it.memberTable(path?.let { generatedScriptPaths[it] }) else inferred.memberTable(it)
     }
     val options = if (target == null) emptyList() else {
@@ -999,6 +999,7 @@ private fun gdVirtualCompleteCode(instance: GDExtensionClassInstancePtr?, args: 
             table?.signals?.forEach { add(2L to it.name) }
             table?.properties?.forEach { add(4L to it.name) }
             table?.constants?.keys?.forEach { add(5L to it) }
+            if (inferred?.usable(target) == true) inferred.members.forEach { add(it.kind to it.name) }
         }
         symbols.asSequence().filter { (_, name) -> name.startsWith(target.prefix) && name != target.prefix }
             .distinctBy { it.second }.sortedBy { it.second }.take(64)
@@ -1025,7 +1026,7 @@ private fun gdVirtualLookupCode(instance: GDExtensionClassInstancePtr?, args: CP
     val location = completionTarget(code, symbol)?.let {
         val inferred = CompilerCompletion.typeOf(path, it)
         if (inferred == null) it.lookup(path?.let { generatedScriptPaths[it] })
-        else inferred.memberTable(it)?.completionLocation(symbol)
+        else inferred.location(it, symbol)
     }
     fillDictionary(rRet, buildList {
         add("result" to CValue.Number(if (location == null) ERR_UNAVAILABLE_CODE else 0L))
