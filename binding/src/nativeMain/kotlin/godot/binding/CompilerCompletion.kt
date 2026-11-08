@@ -86,9 +86,7 @@ internal object CompilerCompletion {
         if (runningProcess && Time.getTicksMsec() - job.startedAt < 20_000) return
         val receiver = if (FileAccess.fileExists(answer)) parseAnswer(FileAccess.getFileAsString(answer)) else null
         cleanup(job.directory)
-        // The supported host cancels its compiler when the request source disappears. Kill a
-        // helper that ignored its own deadline only after removing the request data.
-        if (runningProcess) OS.kill(job.pid)
+        // Removing the source cancels the host's compiler without signaling a potentially reused PID.
         running = null
         val next = pending
         pending = null
