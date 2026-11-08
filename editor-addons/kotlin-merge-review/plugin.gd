@@ -161,7 +161,7 @@ func _preview() -> void:
 		_status.text = "No reviewable conflicts. Check the remote, Git grants and editor state."
 		return
 	_plan = result
-	_status.text = "Local %s, incoming %s. Choose a result for every file." % [
+	_status.text = "Local %s, incoming %s. Choose a result for every conflict." % [
 		str(result["local"]).left(12), str(result["incoming"]).left(12)]
 	for conflict: Dictionary in result["conflicts"]:
 		_add_conflict(conflict)

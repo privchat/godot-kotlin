@@ -597,6 +597,139 @@ def check_rename_and_directory(engine, scratch, extension):
     return results
 
 
+def check_overlapping_structure(engine, scratch, extension):
+    results = {}
+    for shape, side in (("rename-rename", "ours"), ("rename-rename", "theirs"),
+                        ("rename-delete", "theirs"), ("modify-delete", "theirs"),
+                        ("directory-suggestion", "refused")):
+        name = f"overlap-{shape}-{side}"
+        project = initialize(scratch, extension, name)
+        bare, peer = scratch / f"{name}.git", scratch / f"{name}-peer"
+        original = "collision/item.txt" if shape == "modify-delete" else "original.txt"
+        old_bytes = b"original file with enough unchanged bytes for rename detection\n"
+        source = project / original
+        source.parent.mkdir(exist_ok=True)
+        source.write_bytes(old_bytes)
+        baseline = [original]
+        if shape == "directory-suggestion":
+            source.unlink()
+            baseline = ["old-dir/a.txt", "old-dir/b.txt"]
+            (project / "old-dir").mkdir()
+            for path in baseline:
+                (project / path).write_text(f"Distinct unchanged file for directory rename: {path}\n")
+        git(project, "add", "--", *baseline)
+        commit(project, "-m", "Overlapping conflict baseline")
+        git(scratch, "init", "--bare", "-q", str(bare))
+        git(project, "push", "-q", str(bare), "parity-main")
+        git(scratch, "clone", "-q", "--branch", "parity-main", str(bare), str(peer))
+        git(project, "config", "remote.transfer.url", bare.as_uri())
+        git(project, "config", "user.name", "Parity Probe")
+        git(project, "config", "user.email", "parity@example.invalid")
+        (project / "addons/probe/probe.gd").write_text(RESOLUTION_PROBE)
+        ours_paths, theirs_paths = {}, {}
+        file_bytes = b"file at the collision root\x00with binary contents"
+        if shape == "modify-delete":
+            changed = b"modified directory child\n"
+            git(project, "rm", "--", original)
+            (project / "collision").write_bytes(file_bytes)
+            (peer / original).write_bytes(changed)
+            ours_paths = {"collision": file_bytes}
+            theirs_paths = {original: changed}
+        elif shape == "directory-suggestion":
+            (project / "collision").write_bytes(file_bytes)
+            (project / "old-dir/new.txt").write_text("suggested move overlaps a real file")
+            git(peer, "mv", "old-dir", "collision")
+            ours_paths = {"collision": file_bytes, "old-dir/new.txt": b"suggested move overlaps a real file"}
+            theirs_paths = {f"collision/{Path(path).name}": (project / path).read_bytes() for path in baseline}
+        else:
+            (project / "collision").mkdir()
+            git(project, "mv", original, "collision/item.txt")
+            ours_paths = {"collision/item.txt": old_bytes}
+            if shape == "rename-rename":
+                git(peer, "mv", original, "renamed.txt")
+                theirs_paths["renamed.txt"] = old_bytes
+            else:
+                git(peer, "rm", "--", original)
+            (peer / "collision").write_bytes(file_bytes)
+            theirs_paths["collision"] = file_bytes
+        for location, paths, tag in ((project, ours_paths, "local"), (peer, theirs_paths, "incoming")):
+            (location / "shared.txt").write_text(f"{tag} independent conflict\n")
+            (location / f"{tag}-only.txt").write_text(f"{tag} unaffected\n")
+            git(location, "add", "--", *paths, "shared.txt", f"{tag}-only.txt")
+        local = commit(project, "-m", "Local overlapping layout")
+        incoming = commit(peer, "-m", "Incoming overlapping layout")
+        git(peer, "push", "-q", "origin", "parity-main")
+        options = {
+            "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project),
+            "GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT": str(project),
+        }
+        tracked = set(ours_paths) | set(theirs_paths) | set(baseline) | {"shared.txt", "local-only.txt", "incoming-only.txt"}
+
+        def worktree_files():
+            return {path: (project / path).read_bytes() for path in tracked if (project / path).is_file()}
+
+        def action(case, request, *, ok=False, applied=False):
+            index = (project / ".git/index").read_bytes()
+            before = worktree_files()
+            (project / "resolution.json").write_text(json.dumps(request))
+            result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
+            marker = next(line for line in result["output"].splitlines() if line.startswith("VCS_RESOLUTION "))
+            response = json.loads(marker.removeprefix("VCS_RESOLUTION "))
+            assert response["ok"] == ok and response.get("applied", False) == applied, response
+            results[f"{name}-{case}"] = witness(result, "VCS_RESOLUTION ", marker, allocations=2)
+            assert not list((project / ".git").glob("kotlin-merge-*"))
+            assert not (project / ".git/MERGE_HEAD").exists()
+            assert git(project, "ls-files", "--unmerged") == ""
+            if not applied:
+                assert (project / ".git/index").read_bytes() == index
+                assert git(project, "rev-parse", "HEAD").strip() == local
+                assert worktree_files() == before
+            return response
+
+        preview = action("preview", {}, ok=side != "refused")
+        try:
+            git(project, "merge-tree", "--write-tree", "--messages", "-z", local, incoming)
+        except subprocess.CalledProcessError as conflict:
+            assert conflict.returncode == 1
+            kinds = {
+                field for field in conflict.output.split("\0")
+                if field.startswith("CONFLICT (") and ":" not in field
+            }
+        else:
+            raise AssertionError("Git unexpectedly merged the overlapping fixture")
+        detail = {"rename-rename": "rename/rename", "rename-delete": "rename/delete",
+                  "modify-delete": "modify/delete", "directory-suggestion": "directory rename suggested"}[shape]
+        assert kinds == {"CONFLICT (contents)", "CONFLICT (file/directory)", f"CONFLICT ({detail})"}, kinds
+        results[f"{name}-preview"]["git_conflicts"] = sorted(kinds)
+        if side == "refused":
+            continue
+        assert preview["local"] == local and preview["incoming"] == incoming
+        rows = {row["path"]: row for row in preview["conflicts"]}
+        assert set(rows) == {"collision", "shared.txt"}
+        layout = rows["collision"]
+        assert layout["structure"] == "Overlapping structural conflicts"
+        assert layout["ours_paths"] == sorted(ours_paths) and layout["theirs_paths"] == sorted(theirs_paths)
+        assert not layout["can_edit"] and "merge_text" not in layout
+        assert rows["shared.txt"]["can_edit"]
+        choices = {"collision": side, "shared.txt": "ours" if side == "theirs" else "theirs"}
+        request = {"local": local, "incoming": incoming, "choices": choices}
+        if name == "overlap-rename-rename-ours":
+            action("partial-selection", {**request, "choices": {"collision": side}})
+            action("split-selection", {**request, "choices": {**choices, original: "theirs"}})
+            action("reject-text", {**request, "choices": {**choices, "collision": {"text": "not a layout"}}})
+            action("stale-tip", {**request, "incoming": local})
+        action("apply", request, ok=True, applied=True)
+        assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
+        expected = dict(ours_paths if side == "ours" else theirs_paths)
+        expected["shared.txt"] = b"incoming independent conflict\n" if side == "ours" else b"local independent conflict\n"
+        expected["local-only.txt"] = b"local unaffected\n"
+        expected["incoming-only.txt"] = b"incoming unaffected\n"
+        assert worktree_files() == expected
+        assert not any(path.startswith("collision~") for path in git(project, "ls-files").splitlines())
+        assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
+    return results
+
+
 MERGE_PANEL_PROBE = r'''@tool
 extends EditorPlugin
 
@@ -656,12 +789,13 @@ func _run() -> void:
 		and FileAccess.get_file_as_string("res://side.txt") == "local side.txt\n"
 	)
 	var rows := conflicts.get_children()
-	var staged := rows.size() == 4 and apply.disabled
+	var staged := rows.size() == 5 and apply.disabled
 	var markers := false
 	var refused_markers := false
 	var budget := false
 	var crlf_side_only := false
 	var structural_layout := false
+	var overlapping_layout := false
 	var manual: VBoxContainer
 	for row in rows:
 		if row.get_child(0).text == "manual.txt":
@@ -674,6 +808,11 @@ func _run() -> void:
 				structural_layout = (
 					choose.item_count == 3 and choose.get_item_text(2) == "Use incoming layout"
 					and row.get_child(1).text == "Local: panel-local.txt\nIncoming: panel-incoming.txt"
+				)
+			if row.get_child(0).text == "Overlapping structural conflicts: panel-collision":
+				overlapping_layout = (
+					choose.item_count == 3 and choose.get_item_text(2) == "Use incoming layout"
+					and row.get_child(1).text == "Local: panel-collision/item.txt\nIncoming: panel-collision, panel-overlap-incoming.txt"
 				)
 			choose.select(2)
 			choose.item_selected.emit(2)
@@ -709,11 +848,11 @@ func _run() -> void:
 	repeated = repeated and _panel() == null and _menu_action().is_empty()
 	var ok := (
 		DisplayServer.get_name() == "headless" and visible and unchanged and staged and markers
-		and refused_markers and budget and crlf_side_only and structural_layout and ready and applied and removed and repeated and native_selected
+		and refused_markers and budget and crlf_side_only and structural_layout and overlapping_layout and ready and applied and removed and repeated and native_selected
 	)
 	print("VCS_MERGE_PANEL native_selected=", native_selected, " visible=", visible, " unchanged=", unchanged, " staged=", staged,
 		" markers=", markers, " refused_markers=", refused_markers, " budget=", budget, " crlf_side_only=", crlf_side_only,
-		" structural_layout=", structural_layout, " ready=", ready, " applied=", applied, " removed=", removed, " repeated=", repeated, " ok=", ok)
+		" structural_layout=", structural_layout, " overlapping_layout=", overlapping_layout, " ready=", ready, " applied=", applied, " removed=", removed, " repeated=", repeated, " ok=", ok)
 	get_tree().quit(int(not ok))
 '''
 
@@ -727,7 +866,8 @@ def check_merge_panel(engine, scratch, extension):
         (project / name).write_bytes(b"base\r\n" if name == "crlf.txt" else b"base\n")
     (project / ".gitattributes").write_text("manual.txt conflict-marker-size=2\n")
     (project / "renamed.txt").write_text("choose exactly one layout")
-    git(project, "add", "--", *names, ".gitattributes", "renamed.txt")
+    (project / "panel-overlap-original.txt").write_text("choose the overlapping layout as one group")
+    git(project, "add", "--", *names, ".gitattributes", "renamed.txt", "panel-overlap-original.txt")
     commit(project, "-m", "Panel baseline")
     git(scratch, "init", "--bare", "-q", str(bare))
     git(project, "push", "-q", str(bare), "parity-main")
@@ -743,6 +883,11 @@ def check_merge_panel(engine, scratch, extension):
         (peer / name).write_bytes(f"remote {name}{ending}".encode())
     git(project, "mv", "renamed.txt", "panel-local.txt")
     git(peer, "mv", "renamed.txt", "panel-incoming.txt")
+    (project / "panel-collision").mkdir()
+    git(project, "mv", "panel-overlap-original.txt", "panel-collision/item.txt")
+    git(peer, "mv", "panel-overlap-original.txt", "panel-overlap-incoming.txt")
+    (peer / "panel-collision").write_bytes(b"overlapping file\x00")
+    git(peer, "add", "panel-collision")
     local = commit(project, "-am", "Local conflicts")
     incoming = commit(peer, "-am", "Peer conflicts")
     git(peer, "push", "-q", "origin", "parity-main")
@@ -752,13 +897,16 @@ def check_merge_panel(engine, scratch, extension):
     }
     result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
     marker = ("VCS_MERGE_PANEL native_selected=true visible=true unchanged=true staged=true markers=true refused_markers=true "
-              "budget=true crlf_side_only=true structural_layout=true ready=true applied=true removed=true repeated=true ok=true")
+              "budget=true crlf_side_only=true structural_layout=true overlapping_layout=true ready=true applied=true removed=true repeated=true ok=true")
     assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
     assert (project / "manual.txt").read_bytes() == b"resolved by editor"
     assert (project / "side.txt").read_text() == "remote side.txt\n"
     assert (project / "crlf.txt").read_bytes() == b"remote crlf.txt\r\n"
     assert (project / "panel-incoming.txt").read_text() == "choose exactly one layout"
     assert not (project / "panel-local.txt").exists()
+    assert (project / "panel-overlap-incoming.txt").read_text() == "choose the overlapping layout as one group"
+    assert (project / "panel-collision").read_bytes() == b"overlapping file\x00"
+    assert not (project / "panel-collision/item.txt").exists()
     assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
     assert not list((project / ".git").glob("kotlin-merge-*"))
     return witness(result, marker, "resolved authorized divergent branch", allocations=3)
@@ -915,6 +1063,7 @@ def main():
         merge = check_divergent_merge(engine, scratch, extension)
         resolution = check_conflict_resolution(engine, scratch, extension)
         structural = check_rename_and_directory(engine, scratch, extension)
+        overlaps = check_overlapping_structure(engine, scratch, extension)
         panel = check_merge_panel(engine, scratch, extension)
         crisscross = check_crisscross_merge(engine, scratch, extension)
         data = {
@@ -926,11 +1075,12 @@ def main():
             "divergent_merge": merge,
             "conflict_resolution": resolution,
             "structural_conflicts": structural,
+            "overlapping_conflicts": overlaps,
             "merge_panel": panel,
             "crisscross": crisscross,
         }
     args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-    print(f"VCS_PROTOCOLS_RESULT ssh={len(ssh)} worktree_pull={len(pull)} git_daemon={len(daemon)} divergent_merge={len(merge)} conflict_resolution={len(resolution)} structural_conflicts={len(structural)} merge_panel=1 crisscross={len(crisscross)} failures=0")
+    print(f"VCS_PROTOCOLS_RESULT ssh={len(ssh)} worktree_pull={len(pull)} git_daemon={len(daemon)} divergent_merge={len(merge)} conflict_resolution={len(resolution)} structural_conflicts={len(structural)} overlapping_conflicts={len(overlaps)} merge_panel=1 crisscross={len(crisscross)} failures=0")
 
 
 if __name__ == "__main__":

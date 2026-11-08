@@ -1120,7 +1120,9 @@ private data class MergeBlob(val mode: String, val oid: String)
 private data class MergeConflict(
     val path: String, val ours: MergeBlob?, val theirs: MergeBlob?, val structural: StructuralMerge? = null,
     val binary: Boolean = false,
-)
+) {
+    val roots: List<String> get() = structural?.roots ?: listOf(path)
+}
 private sealed interface MergeChoice {
     data class Side(val ours: Boolean) : MergeChoice
     data class Text(val text: String) : MergeChoice
@@ -1226,19 +1228,15 @@ private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, L
             structuralPaths += (structure.remove + structure.ours.keys + structure.theirs.keys).size
             if (structuralPaths > 256) return null
         }
-        val roots = structure?.roots ?: listOf(conflict.path)
-        if (conflicts.any { previous ->
-            val prior = previous.structural?.roots ?: listOf(previous.path)
-            roots.any { a -> prior.any { b -> withinMergePath(a, b) || withinMergePath(b, a) } }
-        }) return null
         conflicts.add(conflict)
         if (conflicts.size > maxMergeConflicts) return null
     }
     if (conflicts.isEmpty() || remaining.isNotEmpty() ||
         binaryPaths.any { path -> conflicts.none { it.path == path && it.structural == null } }) return null
-    return tree to conflicts.map { conflict ->
+    val classified = conflicts.map { conflict ->
         if (conflict.path in binaryPaths) conflict.copy(binary = true) else conflict
     }
+    return tree to (groupOverlappingConflicts(project, merge, tree, classified) ?: return null)
 }
 
 private fun isMergePath(path: String): Boolean = isProjectPath(path) && path.none(Char::isISOControl)
@@ -1253,6 +1251,51 @@ private data class StructuralMerge(
     val ours: Map<String, MergeBlob>,
     val theirs: Map<String, MergeBlob>,
 )
+
+private fun groupOverlappingConflicts(
+    project: String, merge: WorktreeMerge, tree: String, conflicts: List<MergeConflict>,
+): List<MergeConflict>? {
+    val groups = mutableListOf<List<MergeConflict>>()
+    for (conflict in conflicts) {
+        val overlapping = groups.filter { group ->
+            group.any { prior ->
+                conflict.roots.any { root ->
+                    prior.roots.any { withinMergePath(root, it) || withinMergePath(it, root) }
+                }
+            }
+        }
+        groups.removeAll(overlapping)
+        groups.add(overlapping.flatten() + conflict)
+    }
+    val combined = groups.map { group ->
+        if (group.size == 1) group.single() else coherentOverlap(project, merge, tree, group) ?: return null
+    }
+    return combined.takeIf { rows -> rows.map { it.path }.distinct().size == rows.size }
+}
+
+private fun coherentOverlap(
+    project: String, merge: WorktreeMerge, tree: String, group: List<MergeConflict>,
+): MergeConflict? {
+    val key = group.filter { it.structural != null }.minWithOrNull(compareBy(
+        { it.path.count { character -> character == '/' } }, { it.path },
+    ))?.path ?: return null
+    val paths = group.flatMap { it.roots }.distinct()
+    val roots = paths.filter { path -> paths.none { it != path && withinMergePath(path, it) } }
+    val ours = mergeEntries(project, merge.transport.commit, roots) ?: return null
+    val theirs = mergeEntries(project, merge.incoming, roots) ?: return null
+    val candidate = mergeEntries(project, tree, roots) ?: return null
+    // Each component must agree with the same complete layout from both tips. In particular,
+    // a synthesized directory-rename destination cannot silently replace a real entry.
+    for (conflict in group) {
+        val structure = conflict.structural
+        val expectedOurs = structure?.ours ?: conflict.ours?.let { mapOf(conflict.path to it) }.orEmpty()
+        val expectedTheirs = structure?.theirs ?: conflict.theirs?.let { mapOf(conflict.path to it) }.orEmpty()
+        if (ours.filterKeys { path -> conflict.roots.any { withinMergePath(path, it) } } != expectedOurs ||
+            theirs.filterKeys { path -> conflict.roots.any { withinMergePath(path, it) } } != expectedTheirs) return null
+    }
+    val layout = StructuralMerge("Overlapping structural conflicts", roots, candidate.keys, ours, theirs)
+    return MergeConflict(key, null, null, layout)
+}
 
 private fun mergeEntries(project: String, tree: String, roots: List<String>): Map<String, MergeBlob>? {
     val output = runGit(project, "ls-tree", "-r", "--full-tree", tree, "--", *roots.toTypedArray()) ?: return null
