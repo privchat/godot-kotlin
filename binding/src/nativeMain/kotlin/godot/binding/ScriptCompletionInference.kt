@@ -13,6 +13,8 @@ private val classHeader = Regex("""\bclass\s+($name)\s*[:(]""")
 private val methodHeader = Regex("""\bfun\s+$name\s*\(([^()]*)\)\s*(?::[^{}=]+)?$""")
 private val branchHeader = Regex("""\b(?:if|while)\s*\(([^()]*)\)\s*$""")
 private val localDeclaration = Regex("""\b(?:val|var)\b""")
+private val localBinding = Regex("""^\s*(val|var)\s+($name)\s*(.*)$""", RegexOption.DOT_MATCHES_ALL)
+private val extensionDeclaration = Regex("""\bfun\s+(?:<[^>]*>\s*)?[^=\n(]+\.($name)\s*\(""")
 private val elseHeader = Regex("""\belse\s*$""")
 private val nonNullGuard = Regex("""^\s*($name)\s*!=\s*null\s*$""")
 private val typeGuard = Regex("""^\s*($name)\s+is\s+($qualified)\s*$""")
@@ -119,6 +121,7 @@ private class CompletionInference(private val before: String, private val curren
     private val starPackages = starImport.findAll(before).map { it.groupValues[1] }.toSet()
     private val types = typeDeclaration.findAll(before).map { it.groupValues[1] }.toSet()
     private val functions = functionDeclaration.findAll(before).map { it.groupValues[1] }.toSet()
+    private val extensions = extensionDeclaration.findAll(before).map { it.groupValues[1] }.toSet()
     private val scopes = ArrayList<MutableMap<String, CompletionBinding>>()
 
     private fun binding(name: String): CompletionBinding? =
@@ -201,7 +204,6 @@ private class CompletionInference(private val before: String, private val curren
                 input.peek() in setOf(".", "?.") -> {
                     val safe = input.take() == "?."
                     if (type.nullable && !safe) return null
-                    val receiverNullable = type.nullable
                     val member = input.identifier() ?: return null
                     val table = type.script()
                     val memberType = if (input.eat("(")) {
@@ -210,7 +212,7 @@ private class CompletionInference(private val before: String, private val curren
                             ?: collectionMember(type, member, arguments.size)
                     } else table?.completionPropertyType(member)?.let(::compiledType)
                     type = memberType ?: return null
-                    if (safe && receiverNullable) type = type.copy(nullable = true)
+                    if (safe) type = type.copy(nullable = true)
                 }
                 else -> return null
             }
@@ -253,18 +255,22 @@ private class CompletionInference(private val before: String, private val curren
         else -> null
     }
 
-    private fun collectionMember(type: CompletionType, member: String, arity: Int): CompletionType? = when {
-        member in setOf("first", "last", "single") && arity == 0 -> element(type)
-        member in setOf("firstOrNull", "lastOrNull", "singleOrNull") && arity == 0 ->
-            element(type)?.copy(nullable = true)
-        member in setOf("get", "getOrNull") && arity == 1 ->
-            element(type, indexed = true)?.let { if (member == "getOrNull") it.copy(nullable = true) else it }
-        else -> null
+    private fun collectionMember(type: CompletionType, member: String, arity: Int): CompletionType? {
+        if (member == "get" && arity == 1) return element(type, indexed = true)
+        // These calls are Kotlin collection extensions. Unknown imports and local declarations can replace them.
+        if (member in extensions || imports[member] != null || starPackages.any { it != "kotlin.collections" }) return null
+        return when {
+            member in setOf("first", "last", "single") && arity == 0 -> element(type)
+            member in setOf("firstOrNull", "lastOrNull", "singleOrNull") && arity == 0 ->
+                element(type)?.copy(nullable = true)
+            member == "getOrNull" && arity == 1 && !type.spelling.endsWith("Map") ->
+                element(type, indexed = true)?.copy(nullable = true)
+            else -> null
+        }
     }
 
     private fun declare(statement: String): Boolean {
-        val local = Regex("""^\s*(val|var)\s+($name)\s*(.*)$""", RegexOption.DOT_MATCHES_ALL)
-            .matchEntire(statement) ?: return !localDeclaration.containsMatchIn(statement)
+        val local = localBinding.matchEntire(statement) ?: return !localDeclaration.containsMatchIn(statement)
         val (kind, name, rest) = local.destructured
         val input = CompletionTokens(tokens(rest))
         val type = if (input.eat(":")) input.type(::resolve)?.takeIf { input.peek() == null || input.peek() == "=" }
@@ -336,10 +342,11 @@ private class CompletionInference(private val before: String, private val curren
                 nesting == 0 && (character == '\n' || character == ';') -> {
                     val text = before.substring(statement, offset)
                     val end = text.trimEnd()
-                    val next = before.substring(offset + 1).trimStart()
+                    var next = offset + 1
+                    while (next < before.length && before[next].isWhitespace()) next++
                     val continuation = character == '\n' && (end.endsWith('=') || end.endsWith('.') ||
-                        next.startsWith('.') || next.startsWith("?.") || next.startsWith("!!") ||
-                        (next.startsWith('{') && (branchHeader.containsMatchIn(end) || elseHeader.containsMatchIn(end))))
+                        before.startsWith(".", next) || before.startsWith("?.", next) || before.startsWith("!!", next) ||
+                        (before.startsWith("{", next) && (branchHeader.containsMatchIn(end) || elseHeader.containsMatchIn(end))))
                     if (!continuation) {
                         if (!declare(text)) return false
                         statement = offset + 1
