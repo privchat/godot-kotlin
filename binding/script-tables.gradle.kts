@@ -6107,6 +6107,45 @@ fun readEngineEnumConstant(c: Cursor, type: String, what: String): String? {
     return "$type.$constant"
 }
 
+/** Read only named engine constants, with literal text keys for a map. */
+fun readEngineEnumCollectionLiteral(c: Cursor, element: String, name: String, list: Boolean): String? {
+    val factory = if (list) "listOf" else "mapOf"
+    val what = "exported default for `$name`"
+    if (!c.isWord(factory)) {
+        c.fail("$what must use `$factory` with named Godot constants")
+        return null
+    }
+    c.pos++
+    if (!c.eatPunct("(")) {
+        c.fail("$what must open the `$factory` argument list")
+        return null
+    }
+    val entries = mutableListOf<String>()
+    while (!c.eatPunct(")")) {
+        val key = if (list) null else {
+            val token = c.at(0)
+            val separator = c.at(1)
+            if (token?.kind != TokKind.STR || !token.plain || separator?.kind != TokKind.ID || separator.text != "to") {
+                c.fail("$what needs a plain string key followed by `to`")
+                return null
+            }
+            c.pos += 2
+            c.slice(token)
+        }
+        if (c.atEnd) {
+            c.fail("$what is missing a named Godot constant")
+            return null
+        }
+        val value = readEngineEnumConstant(c, element, what) ?: return null
+        entries.add(if (key == null) value else "$key to $value")
+        if (!c.eatPunct(",") && !c.isPunct(")")) {
+            c.fail("$what must separate named constants with commas")
+            return null
+        }
+    }
+    return if (entries.isEmpty()) "$factory()" else "kotlin.collections.$factory(${entries.joinToString(", ")})"
+}
+
 fun readExportLiteral(c: Cursor, type: String, name: String): String? {
     if (!c.eatPunct("=")) {
         c.fail("exported property `$name` needs a literal initializer — that value is the revert default")
@@ -6171,7 +6210,12 @@ fun readExportLiteral(c: Cursor, type: String, name: String): String? {
             spelled
         }
         type.startsWith("List<") || type.startsWith("Map<") -> {
-            val constructor = if (type.startsWith("List<")) "listOf" else "mapOf"
+            val list = type.startsWith("List<")
+            val element = containerElementType(type)
+            if (!negative && engineEnumDescriptor(element) != null) {
+                return readEngineEnumCollectionLiteral(c, element, name, list)
+            }
+            val constructor = if (list) "listOf" else "mapOf"
             val open = c.at(1)
             val close = c.at(2)
             val empty = negative.not() && token.kind == TokKind.ID && token.text == constructor &&
@@ -7211,9 +7255,8 @@ fun owningList(element: String, expression: String, map: Boolean = false): Strin
  * holds no claim for this property, so a later `add` still takes no credential
  * (`logs/qoder-parity/c3-seed-defence-negative.log`). Both halves are load-bearing.
  *
- * The literal is not carried over for these because the head is what decides: an `@Export` container default has to be
- * empty (the generator refuses any other object or container default), so `listOf()`/`emptyList()`/`mapOf()` all seed
- * the same value and only the owning spelling of it is safe to install.
+ * A reference-bearing container default must be empty, so `listOf()` and `mapOf()` need only be replaced
+ * by the corresponding owning factory.
  */
 fun seedLiteral(property: ParsedProperty): String = when {
     !property.holdsReferences() || !property.type.contains("<") -> property.literal
@@ -7238,6 +7281,8 @@ fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape:
     property.type == "Callable" -> "CallableValue(null)"
     property.type == "GodotSignal" -> "SignalValue(null)"
     isObjectExport(property.type) -> "ObjectValue(0L)"
+    property.literal.startsWith("kotlin.collections.") && engineEnumDescriptor(containerElementType(property.type)) != null ->
+        exportReadExpression(property, engine, property.literal)
     property.type.startsWith("List<") -> "ArrayValue(emptyList(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
     else -> "DictionaryValue(emptyMap(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
 }

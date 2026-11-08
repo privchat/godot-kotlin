@@ -462,6 +462,12 @@ func _verify_engine_enum_exports() -> void:
 		and (int(map_meta.get("usage", 0)) & PROPERTY_USAGE_EDITOR) == 0 \
 		and (int(map_meta.get("usage", 0)) & PROPERTY_USAGE_STORAGE) != 0
 	var collection_rows := rows.has("loadErrors") and not rows.has("imageFlagSets")
+	var literal_errors: Array = script.get_property_default_value("preferredErrors")
+	var literal_flags: Dictionary = script.get_property_default_value("importFlags")
+	var literal_defaults: bool = literal_errors == [ERR_BUSY, ERR_UNAVAILABLE] and literal_errors.get_typed_builtin() == TYPE_INT \
+		and literal_flags == {"disk": ImageFormatLoader.FLAG_FORCE_LINEAR, "editor": ImageFormatLoader.FLAG_CONVERT_COLORS} \
+		and literal_flags.get_typed_key_builtin() == TYPE_STRING and literal_flags.get_typed_value_builtin() == TYPE_INT \
+		and resource.get("preferredErrors") == literal_errors and resource.get("importFlags") == literal_flags
 	var value := (1 << 59) | 7
 	var errors: Array[int] = [ERR_BUSY, ERR_UNAVAILABLE]
 	var flags: Dictionary[String, int] = {"wide": value, "other": -(1 << 50) | 1}
@@ -482,6 +488,8 @@ func _verify_engine_enum_exports() -> void:
 	print("EDITOR_ENUM_COLLECTION_EXPORTS metadata=", collection_meta, " rows=", collection_rows, " persisted=", collection_persisted)
 	_check(collection_meta and collection_rows and collection_persisted,
 		"Godot editor typed enum collections lost their element hint, storage-only flags or persisted values")
+	print("EDITOR_ENUM_COLLECTION_DEFAULTS typed=", literal_defaults)
+	_check(literal_defaults, "editor placeholder did not publish typed nonempty enum collection defaults")
 
 func _verify() -> void:
 	# P5-159 — as in _verify_tool: wait for the edited scene, bounded, rather than a fixed 10 frames.

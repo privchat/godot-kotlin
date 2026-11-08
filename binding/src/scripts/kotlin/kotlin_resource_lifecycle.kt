@@ -11,6 +11,11 @@ class KotlinResourceLifecycle : Resource() {
     @Export var imageFlags: ImageFormatLoader.LoaderFlags = ImageFormatLoader.LoaderFlags.CONVERT_COLORS
     @Export var loadErrors: List<GodotError> = listOf()
     @Export var imageFlagSets: Map<String, ImageFormatLoader.LoaderFlags> = mapOf()
+    @Export var preferredErrors: List<GodotError> = listOf(GodotError.ERR_BUSY, godot.api.GodotError.ERR_UNAVAILABLE)
+    @Export var importFlags: Map<String, ImageFormatLoader.LoaderFlags> = mapOf(
+        "disk" to ImageFormatLoader.LoaderFlags.FORCE_LINEAR,
+        "editor" to ImageFormatLoader.LoaderFlags.CONVERT_COLORS,
+    )
 
     fun kotlin_optional_errors(errors: List<GodotError>? = null): List<GodotError>? = errors
 

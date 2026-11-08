@@ -364,6 +364,23 @@ func _enum_resource() -> void:
 	var wrong_map: Variant = resource.callv("kotlin_echo_flag_map", [{"valid": negative, "wrong": 1.5}])
 	var collections_refused: bool = wrong_list == null and wrong_map == null and _invalid_argument_count() == before + 2
 
+	var expected_errors: Array[int] = [ERR_BUSY, ERR_UNAVAILABLE]
+	var expected_flags: Dictionary[String, int] = {"disk": ImageFormatLoader.FLAG_FORCE_LINEAR, "editor": ImageFormatLoader.FLAG_CONVERT_COLORS}
+	var seeded_errors: Array = resource.get("preferredErrors")
+	var seeded_flags: Dictionary = resource.get("importFlags")
+	var seeded := seeded_errors == expected_errors and seeded_errors.get_typed_builtin() == TYPE_INT \
+		and seeded_flags == expected_flags and seeded_flags.get_typed_key_builtin() == TYPE_STRING \
+		and seeded_flags.get_typed_value_builtin() == TYPE_INT
+	var default_errors: Array = resource.property_get_revert("preferredErrors")
+	var default_flags: Dictionary = resource.property_get_revert("importFlags")
+	var literal_revert := default_errors == expected_errors and default_flags == expected_flags
+	default_errors.clear()
+	default_flags.clear()
+	var defaults_detached: bool = resource.property_get_revert("preferredErrors") == expected_errors \
+		and resource.property_get_revert("importFlags") == expected_flags
+	resource.set("preferredErrors", errors)
+	resource.set("importFlags", masks)
+
 	var empty := _typed_enum_collections(resource, [], {})
 	var revert_errors: Array = resource.property_get_revert("loadErrors")
 	var revert_flags: Dictionary = resource.property_get_revert("imageFlagSets")
@@ -401,6 +418,10 @@ func _enum_resource() -> void:
 	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
 	var persisted: bool = restored != null and restored.get("loadError") == ERR_UNAVAILABLE and restored.get("imageFlags") == large
 	var collection_persisted := restored != null and _typed_enum_collections(restored, errors, masks)
+	var literal_persisted: bool = restored != null and restored.get("preferredErrors") == errors \
+		and restored.get("importFlags") == masks \
+		and restored.property_get_revert("preferredErrors") == expected_errors \
+		and restored.property_get_revert("importFlags") == expected_flags
 	restored = null
 	var cleaned := DirAccess.remove_absolute(path) == OK
 	print("EXTENSION_ENUM_RESOURCE collections=", collections_ok, " rejected=", collections_refused,
@@ -412,6 +433,10 @@ func _enum_resource() -> void:
 		" writes=", collection_writes, " detached=", copied_on_read, " persisted=", collection_persisted)
 	_check(empty and typed_revert and optional and collection_writes and copied_on_read and collection_persisted,
 		"typed enum collection exports lost their values, typing, detached reads, or nullable boundary")
+	print("EXTENSION_ENUM_COLLECTION_DEFAULTS seeded=", seeded, " revert=", literal_revert,
+		" detached=", defaults_detached, " persisted=", literal_persisted)
+	_check(seeded and literal_revert and defaults_detached and literal_persisted,
+		"named enum collection defaults lost their seed, revert, detached read or persisted override")
 
 func _resource_lifecycle() -> void:
 	var resource := Resource.new()

@@ -1036,6 +1036,17 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "    fun kotlin_error(result: godot.api.GodotError = godot.api.Key.A): Long = result.value\n"
      "}\n",
      "must name a constant as"),
+    ("engine-enum-collection-default-wrong-owner",
+     "class TmpEngineEnumCollectionDefaultWrongOwner : GodotScript() {\n"
+     "    @Export var errors: List<godot.api.GodotError> = listOf(godot.api.Key.A)\n"
+     "}\n",
+     "must name a constant as"),
+    ("engine-enum-collection-default-computed-key",
+     "class TmpEngineEnumCollectionDefaultComputedKey : GodotScript() {\n"
+     "    @Export var errors: Map<String, godot.api.GodotError> = mapOf(key() to godot.api.GodotError.ERR_BUSY)\n"
+     "    private fun key(): String = \"runtime\"\n"
+     "}\n",
+     "needs a plain string key followed by"),
     ("engine-bitfield-default-expression",
      "class TmpEngineBitfieldDefaultExpression : GodotScript() {\n"
      "    fun kotlin_flags(flags: godot.api.ImageFormatLoader.LoaderFlags = "
