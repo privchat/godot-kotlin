@@ -646,6 +646,36 @@ class BreakStore : GodotScript() {
         return "$total:$continuationTrace"
     }
 
+    private fun continuationThrowLabel(tag: String): String {
+        continuationTrace += tag
+        return tag
+    }
+
+    private fun continuationThrowValue(tag: String): IllegalArgumentException =
+        IllegalArgumentException(continuationThrowLabel(tag))
+
+    fun kotlin_throw_sources(mode: Long): String {
+        continuationTrace = ""
+        try {
+            continuationTrace += "s"
+            if (mode == 1L) {
+                throw
+                    continuationThrowValue("a")
+            }
+            if (mode == 2L) {
+                throw (
+                    IllegalArgumentException(continuationThrowLabel("b"))
+                )
+            }
+            continuationTrace += "n"
+        } catch (error: IllegalArgumentException) {
+            continuationTrace += "c"
+        } finally {
+            continuationTrace += "f"
+        }
+        return continuationTrace
+    }
+
 }
 
 private class ContinuationIterable(private val count: Long, private val effect: (String) -> Unit) {

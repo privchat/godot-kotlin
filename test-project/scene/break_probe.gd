@@ -143,6 +143,12 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_for_sources answered %s" % str(for_sources))
 
+	var throw_sources = [store.call("kotlin_throw_sources", 0), store.call("kotlin_throw_sources", 1), store.call("kotlin_throw_sources", 2)]
+	print("BREAK_THROW_SOURCES ", throw_sources)
+	if throw_sources != ["snf", "sacf", "sbcf"]:
+		failures += 1
+		print("BREAK_FAIL kotlin_throw_sources answered %s" % str(throw_sources))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

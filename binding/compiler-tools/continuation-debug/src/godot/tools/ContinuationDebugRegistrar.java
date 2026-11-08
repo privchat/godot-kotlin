@@ -27,6 +27,7 @@ import org.jetbrains.kotlin.ir.expressions.IrBranch;
 import org.jetbrains.kotlin.ir.expressions.IrCall;
 import org.jetbrains.kotlin.ir.expressions.IrConst;
 import org.jetbrains.kotlin.ir.expressions.IrConstKind;
+import org.jetbrains.kotlin.ir.expressions.IrConstructorCall;
 import org.jetbrains.kotlin.ir.expressions.IrElseBranch;
 import org.jetbrains.kotlin.ir.expressions.IrExpression;
 import org.jetbrains.kotlin.ir.expressions.IrFunctionAccessExpression;
@@ -42,6 +43,7 @@ import org.jetbrains.kotlin.ir.expressions.IrSetValue;
 import org.jetbrains.kotlin.ir.expressions.IrSpreadElement;
 import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin;
 import org.jetbrains.kotlin.ir.expressions.IrStringConcatenation;
+import org.jetbrains.kotlin.ir.expressions.IrThrow;
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator;
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall;
 import org.jetbrains.kotlin.ir.expressions.IrVararg;
@@ -402,6 +404,20 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (scope != null && owner != null &&
                 lines.get(owner.line()).startsWith("return", entry.getColumnNumber(owner.offset())))
                 expression.setValue(continued(expression.getValue(), owner.line(), false));
+            return expression;
+        }
+
+        @Override public IrExpression visitThrow(IrThrow expression) {
+            super.visitThrow(expression);
+            var owner = site(expression.getStartOffset());
+            if (scope == null || owner == null ||
+                !lines.get(owner.line()).startsWith("throw", entry.getColumnNumber(owner.offset()))) return expression;
+            var value = expression.getValue();
+            // Only the author's throw operand can stop. Grouping delimiters are not operands.
+            var operand = value instanceof IrConstructorCall ? site(value.getStartOffset()) : expressionSite(value);
+            if (operand != null && operand.line() > owner.line() && operand.prefix().isEmpty() &&
+                !lines.get(operand.line()).contains("godot.binding.ScriptBreaks.line("))
+                expression.setValue(instrument(value, operand));
             return expression;
         }
 

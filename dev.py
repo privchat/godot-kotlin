@@ -4882,7 +4882,7 @@ def verify_debugger_break(log_name="debugger-break"):
             re.search(r"ERROR:|BREAK_FAIL", unbraced_output) or "BREAK_RESULT failures=0" not in unbraced_output):
         raise RuntimeError(f"{log_name}: expected unbraced branch stops {unbraced_expected} with {unbraced_traces}, "
                            f"got {unbraced_actual} with {traces}; see {unbraced_log}")
-    def verify_loop_stops(suffix, function, sites, expected, expected_traces):
+    def verify_continuation_stops(suffix, function, sites, expected, expected_traces):
         log = LOGS / f"{log_name}-{suffix}.log"
         run = subprocess.run(
             [str(ENGINE), "--headless", "-d", "-b",
@@ -4904,23 +4904,30 @@ def verify_debugger_break(log_name="debugger-break"):
     loops_start = next(i for i, line in enumerate(source) if "fun kotlin_unbraced_loops(" in line)
     a, b, c = [next(i + 1 for i in range(loops_start, len(source)) if f'continuationPart("{tag}",' in source[i])
                for tag in "abc"]
-    verify_loop_stops("unbraced-loops", "kotlin_unbraced_loops", (a, b, c, c - 1, c + 1),
+    verify_continuation_stops("unbraced-loops", "kotlin_unbraced_loops", (a, b, c, c - 1, c + 1),
                       (b, a, a, b, b, c, c),
                       ["w", "w", "waw", "wawaw", "wawawbd", "wawawbdbd", "wawawbdbdc"])
 
     x = next(i + 1 for i, line in enumerate(source) if 'continuationLoopCondition("x",' in line)
     y = next(i + 1 for i, line in enumerate(source) if 'continuationLoopCondition("y",' in line)
     z = next(i + 1 for i, line in enumerate(source) if 'continuationPart("z",' in line)
-    verify_loop_stops("loop-headers-destructuring", "kotlin_loop_header_and_destructuring",
+    verify_continuation_stops("loop-headers-destructuring", "kotlin_loop_header_and_destructuring",
                       (x, y, z, x + 1, y + 1, z - 1, z + 1), (x, y, x, x, x, y, y, z, z),
                       ["", "xb", "", "xa", "xaxa", "xaxaxb", "xaxaxbyb", "xaxaxbybylr", "xaxaxbybylrzlr"])
 
     range_source = next(i + 1 for i, line in enumerate(source) if line.strip() == "continuationForRange(rounds)")
     iterable_source = next(i + 1 for i, line in enumerate(source) if line.strip() == "continuationForValues(rounds)")
-    verify_loop_stops("for-sources", "kotlin_for_sources",
+    verify_continuation_stops("for-sources", "kotlin_for_sources",
                       (range_source, iterable_source, range_source + 1, iterable_source - 1, iterable_source + 1,
                        iterable_source + 2),
                       (range_source, iterable_source, range_source, iterable_source), ["", "r", "", "r"])
+
+    throw_call = next(i + 1 for i, line in enumerate(source) if line.strip() == 'continuationThrowValue("a")')
+    throw_constructor = next(i + 1 for i, line in enumerate(source)
+                             if line.strip() == 'IllegalArgumentException(continuationThrowLabel("b"))')
+    verify_continuation_stops("throw-sources", "kotlin_throw_sources",
+                              (throw_call, throw_constructor, throw_constructor + 1),
+                              (throw_call, throw_constructor), ["s", "s"])
 
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
