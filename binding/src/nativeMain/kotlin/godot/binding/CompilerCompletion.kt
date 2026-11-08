@@ -10,6 +10,8 @@ import godot.api.FileAccess
 import godot.api.GodotError
 import godot.api.OS
 import godot.api.ProjectSettings
+import godot.api.ScriptEditor
+import godot.api.ScriptEditorBase
 import godot.api.Time
 import godot.api.asCodeEditOrNull
 
@@ -22,7 +24,8 @@ internal data class CompilerReceiver(val className: String, val nullable: Boolea
 
 /** Main-thread coordinator for the opt-in, isolated Kotlin/Native K2 editor tool. */
 internal object CompilerCompletion {
-    private data class Request(val path: String, val source: String, val editorId: Long)
+    private data class Overlay(val path: String, val source: String)
+    private data class Request(val path: String, val source: String, val editorId: Long, val overlays: List<Overlay>)
     private data class Job(val request: Request, val directory: String, val pid: Long, val startedAt: Long)
     private data class Result(val request: Request, val receiver: CompilerReceiver?)
 
@@ -38,8 +41,9 @@ internal object CompilerCompletion {
         val source = target.compilerSource ?: return null
         val command = host ?: return null
         if (!Engine.isEditorHint()) return null
-        val editor = currentEditor() ?: return null
-        val request = Request(path, source, editor.instanceId)
+        val scripts = EditorInterface.getScriptEditor() ?: return null
+        val editor = scripts.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull() ?: return null
+        val request = Request(path, source, editor.instanceId, overlays(scripts, path, editor.instanceId, source.length))
         result?.takeIf { it.request == request }?.let { return it.receiver }
         if (running?.request == request) {
             pending = null
@@ -51,8 +55,42 @@ internal object CompilerCompletion {
         return null
     }
 
-    private fun currentEditor(): CodeEdit? =
-        EditorInterface.getScriptEditor()?.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull()
+    private fun overlays(scripts: ScriptEditor, activePath: String, activeEditor: Long, sourceLength: Int): List<Overlay> {
+        val dirty = scripts.getUnsavedFiles().filter { it != activePath && it.startsWith("res://") && it.endsWith(".kt") }.toSet()
+        if (dirty.isEmpty() || dirty.size > 8) return emptyList()
+        val editorIds = objectIds(scripts, "get_open_script_editors") { it }
+        val paths = objectIds(scripts, "get_open_scripts") { id ->
+            EngineCall.string(id, "Resource", "get_path", 201670096L, 0)
+        }
+        // Both lists follow the same tab order in the pinned editor, but the resource list omits
+        // plain-text tabs. Check cardinality and the current path-to-editor pair before using it.
+        if (paths.size != editorIds.size || paths.distinct().size != paths.size) return emptyList()
+        val editors = paths.zip(editorIds).toMap()
+        fun base(path: String): CodeEdit? = editors[path]?.let {
+            ScriptEditorBase().also { tab -> tab.instanceId = it }.getBaseEditor()?.asCodeEditOrNull()
+        }
+        if (base(activePath)?.instanceId != activeEditor) return emptyList()
+        val result = mutableListOf<Overlay>()
+        var total = sourceLength
+        for (path in dirty.sorted()) {
+            val editor = base(path) ?: return emptyList()
+            val source = editor.text
+            total += source.length
+            if (total > 256_000 || source.contains(COMPILER_COMPLETION_MARKER)) return emptyList()
+            result += Overlay(path, source)
+        }
+        return result
+    }
+
+    private fun <T> objectIds(scripts: ScriptEditor, method: String, read: (Long) -> T): List<T> {
+        var values = emptyList<T>()
+        NodeAccess.callGenerated(scripts.instanceId, "ScriptEditor", method, 3995934104L, 0, emptyList()) { value ->
+            val elements = (value as? SArg.Items)?.values ?: return@callGenerated
+            val ids = elements.map { (it as? CValue.Instance)?.value ?: return@callGenerated }
+            values = ids.map(read)
+        }
+        return values
+    }
 
     private fun start(command: String, request: Request) {
         if (!FileAccess.fileExists(command)) {
@@ -66,13 +104,14 @@ internal object CompilerCompletion {
         // Protect the unsaved text before writing any of it. The helper uses only this directory and a
         // throwaway compiler output directory of its own.
         if (FileAccess.setUnixPermissions(directory, FileAccess.UnixPermissionFlags(448L)) != GodotError.OK ||
-            !writeTextFile(source, request.source)) {
-            cleanup(directory)
+            !writeTextFile(source, request.source) ||
+            request.overlays.withIndex().any { (index, overlay) -> !writeTextFile("$directory/overlay-$index.kt", overlay.source) }) {
+            cleanup(directory, request.overlays.size)
             return
         }
         val pid = OS.createProcess(command, listOf(source, "$directory/answer"))
         if (pid <= 0) {
-            cleanup(directory)
+            cleanup(directory, request.overlays.size)
             result = Result(request, null)
             return
         }
@@ -85,7 +124,7 @@ internal object CompilerCompletion {
         val runningProcess = OS.isProcessRunning(job.pid)
         if (runningProcess && Time.getTicksMsec() - job.startedAt < 20_000) return
         val receiver = if (FileAccess.fileExists(answer)) parseAnswer(FileAccess.getFileAsString(answer)) else null
-        cleanup(job.directory)
+        cleanup(job.directory, job.request.overlays.size)
         // Removing the source cancels the host's compiler without signaling a potentially reused PID.
         running = null
         val next = pending
@@ -96,9 +135,11 @@ internal object CompilerCompletion {
         }
         result = Result(job.request, receiver)
         if (receiver == null) return
-        val editor = currentEditor() ?: return
+        val scripts = EditorInterface.getScriptEditor() ?: return
+        val editor = scripts.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull() ?: return
         if (editor.instanceId == job.request.editorId &&
-            completionTarget(editor.getTextForCodeCompletion())?.compilerSource == job.request.source) {
+            completionTarget(editor.getTextForCodeCompletion())?.compilerSource == job.request.source &&
+            overlays(scripts, job.request.path, editor.instanceId, job.request.source.length) == job.request.overlays) {
             editor.requestCodeCompletion(true)
         }
     }
@@ -111,14 +152,14 @@ internal object CompilerCompletion {
     }
 
     fun stop() {
-        running?.let { cleanup(it.directory) }
+        running?.let { cleanup(it.directory, it.request.overlays.size) }
         running = null
         pending = null
         result = null
     }
 
-    private fun cleanup(directory: String) {
-        for (name in listOf("buffer.kt", "answer", "answer.partial")) {
+    private fun cleanup(directory: String, overlayCount: Int) {
+        for (name in listOf("buffer.kt", "answer", "answer.partial") + (0 until overlayCount).map { "overlay-$it.kt" }) {
             val path = "$directory/$name"
             if (FileAccess.fileExists(path)) DirAccess.removeAbsolute(path)
         }

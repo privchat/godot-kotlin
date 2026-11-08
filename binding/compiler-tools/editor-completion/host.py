@@ -15,7 +15,8 @@ ANSWER = re.compile(r"^GODOT_K2_RECEIVER ([^\s]+) (true|false)$", re.MULTILINE)
 KOTLIN_VERSION = re.compile(r'kotlin\("multiplatform"\) version "([^"]+)"')
 
 
-def infer(source, output, env):
+def infer(sources, output, env):
+    source = sources[0]
     build = Path(env.get("GODOT_KOTLIN_COMPLETION_BUILD_DIR", ROOT / "binding/build")).resolve()
     pin = KOTLIN_VERSION.search((ROOT / "binding/build.gradle.kts").read_text()).group(1)
     konan = Path(env.get("KONAN_DATA_DIR", Path.home() / ".konan"))
@@ -36,7 +37,7 @@ def infer(source, output, env):
     # The compiler only sees the temporary source and the already compiled project libraries.
     process = subprocess.Popen([compiler, "-produce", "library", "-module-name", "godot_editor_probe",
                                 "-library", klib, "-library", interop, "-friend-modules", klib,
-                                f"-Xplugin={plugin}", source, "-o", output], env=env,
+                                f"-Xplugin={plugin}", *sources, "-o", output], env=env,
                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                                start_new_session=True)
     deadline = time.monotonic() + 15
@@ -63,9 +64,10 @@ def main():
     source, response = map(Path, sys.argv[1:])
     result = ""
     try:
-        if source.stat().st_size <= 1024 * 1024:
+        sources = [source, *sorted(source.parent.glob("overlay-*.kt"))]
+        if len(sources) <= 9 and sum(item.stat().st_size for item in sources) <= 1024 * 1024:
             with tempfile.TemporaryDirectory(prefix="godot-kotlin-completion-") as temp:
-                result = infer(source, Path(temp) / "probe", os.environ.copy())
+                result = infer(sources, Path(temp) / "probe", os.environ.copy())
     except (OSError, AttributeError, UnicodeError):
         pass
     partial = response.with_suffix(".partial")

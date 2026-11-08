@@ -4077,6 +4077,33 @@ private fun <T, R> T.through(block: (T) -> R): R = block(this)
 				"K2-inferred receiver did not navigate to its inherited declaration")
 			if target_code != null:
 				target_code.tag_saved_version()
+		var overlay_path := "res://scripts/chain_middle.kt"
+		get_editor_interface().edit_script(load(overlay_path), 1, 0, false)
+		await _frames(3)
+		var overlay_tab := script_editor.get_current_editor()
+		var overlay := overlay_tab.get_base_editor() as CodeEdit if overlay_tab != null else null
+		_check(overlay != null, "compiler overlay tab unavailable")
+		if overlay != null:
+			var overlay_original := overlay.text
+			var overlay_disk := FileAccess.get_file_as_string(overlay_path)
+			overlay.tag_saved_version()
+			overlay.text += "\nfun ChainChild.liveOverlay() = ChainBase()\n"
+			await _frames(3)
+			_check(script_editor.get_unsaved_files().has(overlay_path), "editor did not mark the second Kotlin tab dirty")
+			get_editor_interface().edit_script(load(path), 1, 0, false)
+			await _frames(3)
+			var overlay_source := source.replace("ChainChild().through { listOf(it).map { item -> item }.single() }", "ChainChild().liveOverlay()")
+			var overlay_ok := await _await_compiler_options(editor, overlay_source, row, "base_", expected)
+			_check(overlay_ok, "K2 did not resolve an extension in the unsaved second tab")
+			overlay.text = overlay_original + "\nfun ChainChild.liveOverlay() = KotlinItem()\n"
+			await _frames(3)
+			var revised_ok := await _await_compiler_options(editor, overlay_source.replace("chosen.base_", "chosen.tit"), row, "tit", ["title"])
+			_check(revised_ok, "K2 retained the previous type after another tab changed")
+			_check(FileAccess.get_file_as_string(overlay_path) == overlay_disk, "compiler overlay wrote to the project source")
+			print("KOTLIN_COMPILER_OVERLAYS inferred=", overlay_ok, " revised=", revised_ok, " disk_unchanged=", FileAccess.get_file_as_string(overlay_path) == overlay_disk)
+			overlay.text = overlay_original
+			overlay.tag_saved_version()
+			_check(script_editor.close_file(overlay_path) == OK, "failed to close compiler overlay tab")
 		editor.text = original
 		editor.tag_saved_version()
 		_check(script_editor.close_file(path) == OK, "failed to close compiler completion probe")
@@ -4085,6 +4112,18 @@ private fun <T, R> T.through(block: (T) -> R): R = block(this)
 		await _frames(3)
 	print("KOTLIN_COMPILER_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array) -> bool:
+	editor.cancel_code_completion()
+	editor.text = source
+	editor.set_caret_line(row)
+	editor.set_caret_column(source.split("\n")[row].find(prefix) + prefix.length())
+	editor.request_code_completion(true)
+	return await _until_ms(func():
+		var names: Array[String] = []
+		for option in editor.get_code_completion_options():
+			names.append(str(option.get("insert_text", "")))
+		return names == expected, 12000)
 
 func _mixed_error_rows() -> Array[String]:
 	for tree in get_editor_interface().get_base_control().find_children("*", "Tree", true, false):
