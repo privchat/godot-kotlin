@@ -4,7 +4,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.HashSet;
 import java.util.regex.Pattern;
 import kotlin.Unit;
 import org.jetbrains.kotlin.KtSourceElement;
@@ -21,14 +23,21 @@ import org.jetbrains.kotlin.fir.analysis.checkers.expression.ExpressionCheckers;
 import org.jetbrains.kotlin.fir.analysis.checkers.expression.FirExpressionChecker;
 import org.jetbrains.kotlin.fir.analysis.extensions.FirAdditionalCheckersExtension;
 import org.jetbrains.kotlin.fir.declarations.FirResolvePhase;
+import org.jetbrains.kotlin.fir.declarations.FirNamedFunction;
+import org.jetbrains.kotlin.fir.expressions.FirBlock;
 import org.jetbrains.kotlin.fir.expressions.FirFunctionCall;
 import org.jetbrains.kotlin.fir.extensions.FirExtensionRegistrar;
 import org.jetbrains.kotlin.fir.extensions.FirExtensionRegistrarAdapter;
 import org.jetbrains.kotlin.fir.resolve.ScopeUtilsKt;
 import org.jetbrains.kotlin.fir.resolve.providers.FirProviderKt;
+import org.jetbrains.kotlin.fir.resolve.providers.FirSymbolProviderKt;
+import org.jetbrains.kotlin.fir.scopes.FirDefaultImportsProviderHolderKt;
+import org.jetbrains.kotlin.fir.resolve.substitution.ConeSubstitutorByMap;
 import org.jetbrains.kotlin.fir.symbols.impl.FirCallableSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirNamedFunctionSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirPropertySymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirRegularClassSymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirTypeParameterSymbol;
 import org.jetbrains.kotlin.fir.types.ConeClassLikeType;
 import org.jetbrains.kotlin.fir.types.ConeErrorType;
 import org.jetbrains.kotlin.fir.types.ConeKotlinType;
@@ -79,7 +88,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                             && BUFFER.matcher(file.getSourceFile().getName()).matches();
                                     System.out.println("GODOT_K2_RECEIVER " + id.asSingleFqName().asString() + " " + nullable + " " + sourceClass);
                                     reportMembers(context, klass);
-                                    reportExtensions(context, klass);
+                                    reportExtensions(context, klass, call.getSource());
                                 }
                             }
                         }
@@ -108,17 +117,21 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         return Unit.INSTANCE;
     }
 
-    private static void reportExtensions(CheckerContext context, ConeClassLikeType receiver) {
+    private static void reportExtensions(CheckerContext context, ConeClassLikeType receiver, KtSourceElement callSource) {
         var active = context.getContainingFileSymbol().getFir();
         var provider = FirProviderKt.getFirProvider(context.getSession());
         var packages = new LinkedHashMap<FqName, Integer>();
         var explicit = new LinkedHashMap<FqName, List<Name>>();
+        var starImports = new LinkedHashMap<FqName, Integer>();
+        var sourceCallables = new HashSet<FqName>();
         packages.put(active.getPackageDirective().getPackageFqName(), 1);
         for (var entry : active.getImports()) {
             var fqName = entry.getImportedFqName();
             if (fqName == null || fqName.isRoot()) continue;
-            if (entry.isAllUnder()) packages.putIfAbsent(fqName, 2);
-            else explicit.computeIfAbsent(fqName, key -> new ArrayList<>())
+            if (entry.isAllUnder()) {
+                packages.putIfAbsent(fqName, 2);
+                starImports.putIfAbsent(fqName, 2);
+            } else explicit.computeIfAbsent(fqName, key -> new ArrayList<>())
                     .add(entry.getAliasName() == null ? fqName.shortName() : entry.getAliasName());
         }
         for (var fqName : explicit.keySet()) packages.putIfAbsent(fqName.parent(), 3);
@@ -127,12 +140,13 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         // not pick an arbitrary navigation target.
         var priorities = new LinkedHashMap<Name, Integer>();
         var candidates = new ArrayList<Extension>();
+        collectLexicalExtensions(context, receiver, callSource, candidates);
         for (var pkg : packages.entrySet()) {
             for (var file : provider.getFirFilesByPackage(pkg.getKey())) {
                 for (var declaration : file.getDeclarations()) {
-                    if (!(declaration.getSymbol() instanceof FirCallableSymbol<?> symbol)
-                            || !(symbol instanceof FirNamedFunctionSymbol || symbol instanceof FirPropertySymbol)
-                            || symbol.getReceiverParameterSymbol() == null || !symbol.getContextParameterSymbols().isEmpty()) continue;
+                    if (!isExtension(declaration.getSymbol())) continue;
+                    var symbol = (FirCallableSymbol<?>) declaration.getSymbol();
+                    sourceCallables.add(symbol.getCallableId().asSingleFqName());
                     var visibility = symbol.getResolvedStatus().getVisibility();
                     if (visibility != Visibilities.Public.INSTANCE && visibility != Visibilities.Internal.INSTANCE
                             && !(visibility == Visibilities.Private.INSTANCE && file == active)) continue;
@@ -144,6 +158,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 }
             }
         }
+        collectLibraryExtensions(context, receiver, explicit, starImports, sourceCallables, candidates);
         for (var extension : candidates) priorities.merge(extension.name(), extension.priority(), Math::min);
         for (var extension : candidates) {
             if (!extension.name().isSpecial() && priorities.get(extension.name()) == extension.priority()) {
@@ -152,19 +167,135 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         }
     }
 
-    private static boolean receiverMatches(CheckerContext context, ConeKotlinType actual, FirCallableSymbol<?> symbol) {
+    private static void collectLibraryExtensions(CheckerContext context, ConeClassLikeType receiver,
+                                                  Map<FqName, List<Name>> explicit, Map<FqName, Integer> starImports,
+                                                  Set<FqName> sourceCallables, List<Extension> candidates) {
+        var imports = FirDefaultImportsProviderHolderKt.getDefaultImportsProvider(context.getSession());
+        var library = FirSymbolProviderKt.getDependenciesSymbolProvider(context.getSession());
+        for (var entry : explicit.entrySet()) {
+            if (sourceCallables.contains(entry.getKey())) continue;
+            for (var symbol : library.getTopLevelCallableSymbols(entry.getKey().parent(), entry.getKey().shortName())) {
+                if (isLibraryExtension(context, receiver, symbol)) {
+                    for (var alias : entry.getValue()) candidates.add(new Extension(symbol, alias, 0));
+                }
+            }
+        }
+
+        for (var imported : imports.getDefaultImports(true)) {
+            if (imported.isAllUnder()) starImports.putIfAbsent(imported.getFqName(), 4);
+        }
+        var excluded = Set.copyOf(imports.getExcludedImports());
+        int remaining = 2_048;
+        for (var entry : starImports.entrySet()) {
+            var names = library.getSymbolNamesProvider().getTopLevelCallableNamesInPackage(entry.getKey());
+            if (names == null || names.size() > remaining) continue;
+            remaining -= names.size();
+            for (var name : names) {
+                if (name.isSpecial()) continue;
+                var callable = entry.getKey().child(name);
+                if (sourceCallables.contains(callable) || (entry.getValue() == 4 && excluded.contains(callable))) continue;
+                for (var symbol : library.getTopLevelCallableSymbols(entry.getKey(), name)) {
+                    if (isLibraryExtension(context, receiver, symbol)) {
+                        candidates.add(new Extension(symbol, name, entry.getValue()));
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean isLibraryExtension(CheckerContext context, ConeClassLikeType receiver,
+                                               FirCallableSymbol<?> symbol) {
+        return !symbol.getOrigin().getFromSource() && isExtension(symbol) &&
+                symbol.getResolvedStatus().getVisibility() == Visibilities.Public.INSTANCE &&
+                receiverMatches(context, receiver, symbol);
+    }
+
+    private static boolean isExtension(Object symbol) {
+        return symbol instanceof FirCallableSymbol<?> callable
+                && (symbol instanceof FirNamedFunctionSymbol || symbol instanceof FirPropertySymbol)
+                && callable.getReceiverParameterSymbol() != null && callable.getContextParameterSymbols().isEmpty();
+    }
+
+    private static void collectLexicalExtensions(CheckerContext context, ConeClassLikeType receiver,
+                                                 KtSourceElement callSource, List<Extension> candidates) {
+        if (callSource == null) return;
+        var elements = context.getContainingElements();
+        for (int index = elements.size() - 1; index >= 0; index--) {
+            if (!(elements.get(index) instanceof FirBlock block)) continue;
+            int priority = -1_000 - index;
+            // The immediate statements of an enclosing block are visible. Do not
+            // descend into sibling blocks or report declarations after the cursor.
+            for (var statement : block.getStatements()) {
+                if (statement.getSource() == null || statement.getSource().getEndOffset() > callSource.getStartOffset()) continue;
+                if (statement instanceof FirNamedFunction function &&
+                        isExtension(function.getSymbol()) && receiverMatches(context, receiver, function.getSymbol())) {
+                    candidates.add(new Extension(function.getSymbol(), function.getName(), priority));
+                }
+            }
+        }
+        // The nearest ordinary class supplies an implicit dispatch receiver. Do
+        // not walk unrelated outer classes across Kotlin's static nesting boundary.
+        var declarations = context.getContainingDeclarations();
+        for (int index = declarations.size() - 1; index >= 0; index--) {
+            var containing = declarations.get(index);
+            if (containing instanceof FirCallableSymbol<?> callable && callable.getResolvedStatus().isStatic()) return;
+            if (!(containing instanceof FirRegularClassSymbol owner)) continue;
+            for (var declaration : owner.getFir().getDeclarations()) {
+                if (!isExtension(declaration.getSymbol())) continue;
+                var symbol = (FirCallableSymbol<?>) declaration.getSymbol();
+                if (receiverMatches(context, receiver, symbol)) candidates.add(new Extension(symbol, symbol.getName(), -1));
+            }
+            return;
+        }
+    }
+
+    private static boolean receiverMatches(CheckerContext context, ConeClassLikeType actual, FirCallableSymbol<?> symbol) {
         var required = symbol.getResolvedReceiverType();
         if (required == null || required instanceof ConeErrorType) return false;
         var checker = AbstractTypeChecker.INSTANCE;
         var types = TypeComponentsKt.getTypeContext(context.getSession());
-        if (required instanceof ConeTypeParameterType variable &&
-                symbol.getOwnTypeParameterSymbols().contains(variable.getLookupTag().getTypeParameterSymbol())) {
-            // For a direct T receiver the actual type itself is a witness for T if it meets all declared bounds.
-            return variable.getLookupTag().getTypeParameterSymbol().getResolvedBounds().stream()
-                    .map(bound -> bound.getConeType())
-                    .allMatch(bound -> !(bound instanceof ConeErrorType) && checker.isSubtypeOf(types, actual, bound, false));
+        if (checker.isSubtypeOf(types, actual, required, false)) return true;
+        var variables = symbol.getOwnTypeParameterSymbols();
+        if (variables.isEmpty()) return false;
+        var candidates = new ArrayList<ConeClassLikeType>();
+        if (required instanceof ConeClassLikeType shape && !actual.getLookupTag().equals(shape.getLookupTag())) {
+            var supertypes = types.fastCorrespondingSupertypes(actual, types.typeConstructor(shape));
+            if (supertypes != null) candidates.addAll(supertypes);
+        } else candidates.add(actual);
+        for (var candidate : candidates) {
+            var inferred = new LinkedHashMap<FirTypeParameterSymbol, ConeKotlinType>();
+            if (!collectTypeArguments(required, candidate, variables, inferred) || inferred.isEmpty()) continue;
+            var substitutor = ConeSubstitutorByMap.Companion.create(inferred, context.getSession(), false);
+            if (!checker.isSubtypeOf(types, actual, substitutor.substituteOrSelf(required), false)) continue;
+            if (inferred.entrySet().stream().allMatch(entry -> entry.getKey().getResolvedBounds().stream()
+                    .map(bound -> substitutor.substituteOrSelf(bound.getConeType()))
+                    .allMatch(bound -> !(bound instanceof ConeErrorType) &&
+                            checker.isSubtypeOf(types, entry.getValue(), bound, false)))) return true;
         }
-        return checker.isSubtypeOf(types, actual, required, false);
+        return false;
+    }
+
+    private static boolean collectTypeArguments(ConeKotlinType pattern, ConeKotlinType actual,
+                                                List<FirTypeParameterSymbol> variables,
+                                                Map<FirTypeParameterSymbol, ConeKotlinType> inferred) {
+        if (actual instanceof ConeErrorType) return false;
+        if (pattern instanceof ConeTypeParameterType variable) {
+            var parameter = variable.getLookupTag().getTypeParameterSymbol();
+            if (variables.contains(parameter)) {
+                var previous = inferred.putIfAbsent(parameter, actual);
+                return previous == null || previous.equals(actual);
+            }
+        }
+        if (pattern instanceof ConeClassLikeType left && actual instanceof ConeClassLikeType right
+                && left.getLookupTag().equals(right.getLookupTag())) {
+            var formal = left.getTypeArguments();
+            var concrete = right.getTypeArguments();
+            for (int index = 0; index < formal.length && index < concrete.length; index++) {
+                if (formal[index] instanceof ConeKotlinType expected && concrete[index] instanceof ConeKotlinType observed
+                        && !collectTypeArguments(expected, observed, variables, inferred)) return false;
+            }
+        }
+        return true;
     }
 
     private record Extension(FirCallableSymbol<?> symbol, Name name, int priority) {}
@@ -175,7 +306,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var fileName = "-";
         var line = 0;
         if (symbol.getOrigin().getFromSource() && symbol.getSource() != null) {
-            var file = FirProviderKt.getFirProvider(context.getSession()).getFirCallableContainerFile(symbol);
+            var file = symbol.getCallableId().isLocal() ? context.getContainingFileSymbol().getFir()
+                    : FirProviderKt.getFirProvider(context.getSession()).getFirCallableContainerFile(symbol);
             if (file != null && file.getSourceFile() != null && file.getSourceFileLinesMapping() != null) {
                 var candidate = file.getSourceFile().getName();
                 if (BUFFER.matcher(candidate).matches()) {

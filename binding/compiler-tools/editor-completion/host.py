@@ -66,47 +66,75 @@ def infer(sources, output, env):
     return "\n".join([f"{class_name} {nullable} {source_class}", *(" ".join(member) for member in members)])
 
 
-def project_sources(project, paths, scratch):
-    # Only scan the deployed script tree. It is the project namespace understood by Godot's Kotlin loader.
-    root = project / "scripts"
-    if not root.is_dir() or root.is_symlink() or (root / ".gdignore").exists():
-        return {}
+def source_roots(project, configured):
+    # Supplemental roots are chosen by the launching user, never by project contents.
+    roots = []
+    parts = configured.split(os.pathsep) if configured else []
+    for entry in ["scripts", *parts[:16]]:
+        path = Path(entry)
+        if not entry or path.is_absolute() or ".." in path.parts:
+            continue
+        root = project / path
+        if (root.resolve() != root or not root.is_dir()
+                or any(part.startswith(".") for part in path.parts)):
+            continue
+        if any((ancestor / ".gdignore").exists() for ancestor in [root, *root.parents]
+               if ancestor.is_relative_to(project)):
+            continue
+        if not any(root.is_relative_to(previous) for previous in roots):
+            roots.append(root)
+    return roots
+
+
+def project_sources(project, paths, scratch, configured=""):
     excluded = set(paths)
     selected = {}
+    seen_paths = set()
+    seen_content = set()
     remaining = 2 * 1024 * 1024
     entries = 0
-    for directory, folders, files in os.walk(root):
-        entries += len(folders) + len(files)
-        if entries > 8192:
-            return {}
-        base = Path(directory)
-        folders[:] = sorted(folder for folder in folders if not folder.startswith(".")
-                            and not (base / folder).is_symlink() and not (base / folder / ".gdignore").exists())
-        if len(base.relative_to(root).parts) >= 16 and folders:
-            return {}
-        for name in sorted(files):
-            candidate = base / name
-            resource = "res://" + candidate.relative_to(project).as_posix()
-            if (not name.endswith(".kt") or name.startswith(".") or resource in excluded
-                    or any(ord(char) < 32 or ord(char) == 127 for char in resource)
-                    or candidate.is_symlink() or not candidate.is_file()):
-                continue
-            if len(selected) >= 256:
+    covered_roots = set()
+    for root in source_roots(project, configured):
+        for directory, folders, files, directory_fd in os.fwalk(root, follow_symlinks=False):
+            entries += len(folders) + len(files)
+            if entries > 8192:
                 return {}
-            # Use the snapshot for the compiler and hash so an external rewrite cannot change its meaning.
-            if not candidate.resolve().is_relative_to(root):
-                continue
-            fd = os.open(candidate, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-            with os.fdopen(fd, "rb") as stream:
-                if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            base = Path(directory)
+            folders[:] = sorted(folder for folder in folders if not folder.startswith(".")
+                                and base / folder not in covered_roots
+                                and not (base / folder / ".gdignore").exists())
+            if len(base.relative_to(root).parts) >= 16 and folders:
+                return {}
+            for name in sorted(files):
+                candidate = base / name
+                resource = "res://" + candidate.relative_to(project).as_posix()
+                if (not name.endswith(".kt") or name.startswith(".") or resource in seen_paths
+                        or any(ord(char) < 32 or ord(char) == 127 for char in resource)
+                        or not stat.S_ISREG(os.stat(name, dir_fd=directory_fd, follow_symlinks=False).st_mode)):
                     continue
-                content = stream.read(remaining + 1)
-            if len(content) > remaining:
-                return {}
-            remaining -= len(content)
-            indexed = scratch / f"indexed-{len(selected)}.kt"
-            indexed.write_bytes(content)
-            selected[indexed] = (resource, hashlib.sha256(content).hexdigest())
+                seen_paths.add(resource)
+                # Active and dirty files still contribute their disk fingerprint. This
+                # prevents an identical supplemental source mirror from shadowing an overlay.
+                fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory_fd)
+                with os.fdopen(fd, "rb") as stream:
+                    if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                        continue
+                    content = stream.read(remaining + 1)
+                if len(content) > remaining:
+                    return {}
+                remaining -= len(content)
+                digest = hashlib.sha256(content).hexdigest()
+                if digest in seen_content:
+                    continue
+                seen_content.add(digest)
+                if resource in excluded:
+                    continue
+                if len(selected) >= 256:
+                    return {}
+                indexed = scratch / f"indexed-{len(selected)}.kt"
+                indexed.write_bytes(content)
+                selected[indexed] = (resource, digest)
+        covered_roots.add(root)
     return selected
 
 
@@ -119,8 +147,9 @@ def main():
         if len(sources) <= 9 and sum(item.stat().st_size for item in sources) <= 1024 * 1024:
             with tempfile.TemporaryDirectory(prefix="godot-kotlin-completion-") as temp:
                 scratch = Path(temp)
+                configured = os.environ.get("GODOT_KOTLIN_COMPLETION_SOURCE_ROOTS", "")
                 try:
-                    indexed = project_sources(project, sys.argv[4:], scratch) if project is not None else {}
+                    indexed = project_sources(project, sys.argv[4:], scratch, configured) if project is not None else {}
                 except OSError:
                     indexed = {}
                 result = infer([*sources, *indexed], scratch / "probe", os.environ.copy())

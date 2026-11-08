@@ -50,6 +50,25 @@ def main():
             env = dict(os.environ, GODOT_KOTLIN_EDITOR_PROBE=mode)
             if mode == "kcompilercompletion":
                 env["GODOT_KOTLIN_COMPLETION_HOST"] = str(ROOT / "binding/compiler-tools/editor-completion/host.py")
+                sources = project / "p5230-kotlin-sources"
+                sources.mkdir()
+                (sources / "ProjectExtensions.kt").write_text("""package test.project
+fun <T : CharSequence> List<T>.p5230IndexedGeneric() = size
+fun <T : Number> List<T>.p5230IndexedWrongBound() = size
+val List<String>.p5230IndexedProperty: Int get() = size
+""")
+                shutil.copy2(project / "scripts/chain_middle.kt", sources / "DeploymentMirror.kt")
+                outside = scratch / "outside-sources"
+                outside.mkdir()
+                escaped = outside / "Escaped.kt"
+                escaped.write_text("package test.project\nfun List<String>.p5230IndexedEscape() = size\n")
+                (sources / "Escaped.kt").symlink_to(escaped)
+                ignored = sources / "ignored"
+                ignored.mkdir()
+                (ignored / ".gdignore").touch()
+                (ignored / "Hidden.kt").write_text("package test.project\nfun List<String>.p5230IndexedHidden() = size\n")
+                env["GODOT_KOTLIN_COMPLETION_SOURCE_ROOTS"] = os.pathsep.join(
+                    ("p5230-kotlin-sources", "../outside-sources", str(outside)))
             elif mode == "kcompletion":
                 env.pop("GODOT_KOTLIN_COMPLETION_HOST", None)
             # K2 indexes project sources in another process. A headless frame count is not

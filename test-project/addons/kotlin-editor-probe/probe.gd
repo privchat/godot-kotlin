@@ -4112,8 +4112,8 @@ private fun <T, R> T.through(block: (T) -> R): R = block(this)
 			_check(revised_ok, "K2 retained the previous type after another tab changed")
 			_check(FileAccess.get_file_as_string(overlay_path) == overlay_disk, "compiler overlay wrote to the project source")
 			print("KOTLIN_COMPILER_OVERLAYS inferred=", overlay_ok, " revised=", revised_ok, " disk_unchanged=", FileAccess.get_file_as_string(overlay_path) == overlay_disk)
-			var library_source := overlay_source.replace("ChainChild().liveOverlay()", "listOf(1, 2)").replace("chosen.base_", "chosen.ind")
-			var library_ok := await _await_compiler_options(editor, library_source, row, "ind", ["indexOf"])
+			var library_source := overlay_source.replace("ChainChild().liveOverlay()", "listOf(1, 2)").replace("chosen.base_", "chosen.lastIndexO")
+			var library_ok := await _await_compiler_options(editor, library_source, row, "lastIndexO", ["lastIndexOf"])
 			_check(library_ok, "FIR did not list the public Kotlin List member")
 			overlay.text = overlay_original + """
 class CompilerOverlayValue {
@@ -4170,6 +4170,56 @@ fun ChainChild.liveOverlay() = CompilerOverlayValue()
 		await _frames(3)
 		_check(FileAccess.get_file_as_string(index_path) == index_source, "K2 project indexing rewrote the source")
 		print("KOTLIN_COMPILER_PROJECT_INDEX extensions=", indexed, " alias=", aliased, " closed_lookup=", indexed_location)
+		var lexical_source := """package test.project
+import godot.scripting.GodotScript
+
+class DebugStore : GodotScript() {
+    private fun List<String>.p5230ScopeMember() = size
+    private val List<String>.p5230ScopeProperty: Int get() = size
+    fun inspect() {
+        fun List<String>.p5230ScopeOuter() = size
+        fun List<String>.p5230ScopeShadow() = 1
+        if (true) {
+            fun List<String>.p5230ScopeShadow() = 2
+            fun List<Int>.p5230ScopeWrong() = size
+            val chosen = listOf("one")
+            chosen.p5230Scope
+            fun List<String>.p5230ScopeLater() = 0
+        } else {
+            fun List<String>.p5230ScopeSibling() = 0
+        }
+    }
+}
+"""
+		var lexical_row := 13
+		var lexical_names := ["p5230ScopeMember", "p5230ScopeOuter", "p5230ScopeProperty", "p5230ScopeShadow"]
+		var lexical := await _await_compiler_options(editor, lexical_source, lexical_row, "p5230Scope", lexical_names)
+		_check(lexical, "K2 did not select visible block and dispatch-receiver extensions")
+		var local_lookup := false
+		if lexical:
+			editor.text = lexical_source.replace("chosen.p5230Scope", "chosen.p5230ScopeShadow")
+			editor.symbol_lookup.emit("p5230ScopeShadow", lexical_row, lexical_source.split("\n")[lexical_row].find("p5230Scope") + 1)
+			await _frames(3)
+			local_lookup = script_editor.get_current_script().resource_path == path \
+				and editor.get_line(editor.get_caret_line()).contains("p5230ScopeShadow() = 2")
+			_check(local_lookup, "local extension lookup did not select the innermost declaration")
+		var supplemental_source := source.replace(
+			"ChainChild().through { listOf(it).map { item -> item }.single() }", 'mutableListOf("one")').replace(
+			"chosen.base_", "chosen.p5230Indexed")
+		var supplemental := await _await_compiler_options(editor, supplemental_source, row, "p5230Indexed",
+			["p5230IndexedGeneric", "p5230IndexedProperty"])
+		_check(supplemental, "K2 did not index the supplemental root with parameterized receiver bounds and exclusions")
+		var binary_source := supplemental_source.replace("chosen.p5230Indexed", "chosen.chunk")
+		var binary := await _await_compiler_options(editor, binary_source, row, "chunk", ["chunked"])
+		_check(binary, "K2 did not include a default-imported binary Kotlin extension")
+		var binary_alias := binary_source.replace("import godot.scripting.GodotScript",
+			"import godot.scripting.GodotScript\nimport kotlin.collections.indexOfFirst as p5230BinaryFind").replace(
+			"chosen.chunk", "chosen.p5230Binary")
+		var binary_import := await _await_compiler_options(editor, binary_alias, row + 1, "p5230Binary", ["p5230BinaryFind"])
+		_check(binary_import, "K2 did not include an alias imported from the Kotlin library")
+		print("KOTLIN_COMPILER_EXTENDED_INDEX supplemental=", supplemental, " lexical=", lexical,
+			" local_lookup=", local_lookup, " binary=", binary, " binary_alias=", binary_import)
+
 		editor.text = original
 		editor.tag_saved_version()
 		_check(script_editor.close_file(path) == OK, "failed to close compiler completion probe")

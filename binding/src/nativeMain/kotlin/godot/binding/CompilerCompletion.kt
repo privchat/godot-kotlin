@@ -185,8 +185,8 @@ internal object CompilerCompletion {
             if (fields.size != 4) return null
             val (_, id, digest, resource) = fields
             if (!id.matches(Regex("indexed-[0-9]{1,3}\\.kt")) || !digest.matches(Regex("[0-9a-f]{64}")) ||
-                !resource.startsWith("res://scripts/") || !resource.endsWith(".kt") ||
-                resource.split('/').any { it == "." || it == ".." } ||
+                !resource.startsWith("res://") || !resource.endsWith(".kt") ||
+                resource.removePrefix("res://").split('/').any { it.isEmpty() || it.startsWith('.') } ||
                 indexed.put(id, resource to digest) != null) return null
         }
         val members = symbolRows.map { row ->
