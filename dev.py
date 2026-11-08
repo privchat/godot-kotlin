@@ -519,6 +519,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         "reload_limit_probe": [r"GDExtension reloading is disabled\.", r"GDExtensions can only be reloaded in an editor build\."],
         "extension_virtuals_probe": [
             r"Error calling method from 'callv': 'ImageFormatLoaderExtension\(kotlin_image_format_loader\.kt\)::kotlin_echo_flags': Cannot convert argument 1 from float to int",
+            r"Error calling method from 'callv': 'ImageFormatLoaderExtension\(kotlin_image_format_loader\.kt\)::kotlin_optional_flags': Cannot convert argument 1 from String to int",
             r"Error loading image: 'user://p5-231-bad-[0-9]+\.kpix'",
             r"Error calling method from 'callv': 'MultiplayerPeerExtension\(kotlin_packet_peer\.kt\)::kotlin_echo_packet': Cannot convert argument 1 from PackedInt32Array to PackedByteArray",
             r"Error calling method from 'callv': 'AnimationNodeExtension\(kotlin_animation_extension\.kt\)::kotlin_echo_float64': Cannot convert argument 1 from PackedFloat32Array to PackedFloat64Array",
@@ -1028,6 +1029,18 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "    fun kotlin_expr(a: Long = 1 + 2): Long = a\n"
      "}\n",
      "is only part of an expression"),
+    ("engine-enum-default-wrong-owner",
+     "class TmpEngineEnumDefaultWrongOwner : GodotScript() {\n"
+     "    fun kotlin_error(result: godot.api.GodotError = godot.api.Key.A): Long = result.value\n"
+     "}\n",
+     "must name a constant as"),
+    ("engine-bitfield-default-expression",
+     "class TmpEngineBitfieldDefaultExpression : GodotScript() {\n"
+     "    fun kotlin_flags(flags: godot.api.ImageFormatLoader.LoaderFlags = "
+     "godot.api.ImageFormatLoader.LoaderFlags.FORCE_LINEAR or "
+     "godot.api.ImageFormatLoader.LoaderFlags.CONVERT_COLORS): Long = flags.value\n"
+     "}\n",
+     "must be one named Godot enum or bitfield constant"),
     ("default-interpolated",
      "class TmpDefaultInterpolated : GodotScript() {\n"
      "    fun kotlin_text(label: String = \"a$b\"): String = label\n"
@@ -5981,8 +5994,8 @@ RELEASE_ERROR_LINES = {
     # changed…` lines, the same two cases the debug side requires, and this variant prints no others.
     # P5-144: plus X9's two refused typed-array element conversions (ERR_FAIL in core/variant/array.cpp, not debug-gated).
     "api_probe": 4,
-    # Both templates report the deliberately corrupt image in addition to the three callv refusals.
-    "extension_virtuals_probe": 4,
+    # Both templates report the deliberately corrupt image in addition to the four callv refusals.
+    "extension_virtuals_probe": 5,
     "syntax_probe": 0,
     "chain_probe": 0,
     "arity_probe": 1,
@@ -7410,7 +7423,7 @@ def main():
         run_scene("physics_virtuals_probe", "physics-virtuals-probe", expected="PHYSICS_VIRTUALS_RESULT failures=0")
         # P5-160 (matrix 1.15): StyleBox drawing, RichTextEffect per glyph, cursor shape, SubViewportContainer gating,
         # an AnimationRootNode processed by an AnimationTree — each through its engine caller.
-        run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=4)
+        run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=5)
         run_scene("signal_probe", "signal-probe", expected="SIGNAL_RESULT failures=0")
         run_scene("signal_args_probe", "signal-args-probe", expected="ARGS_RESULT failures=0")
         run_scene("stress_probe", "stress-probe", expected="STRESS_RESULT failures=0")

@@ -44,11 +44,13 @@ internal class ScriptArg(
     val type: GDExtensionVariantType,
     val enumClass: String = "",
     enumIsBitfield: Boolean = false,
+    isVariant: Boolean = false,
 ) {
-    val usage: UInt = enumUsage(enumClass, enumIsBitfield)
+    val usage: UInt = methodValueUsage(enumClass, enumIsBitfield, isVariant)
 }
 
-private fun enumUsage(enumClass: String, bitfield: Boolean): UInt = when {
+private fun methodValueUsage(enumClass: String, bitfield: Boolean, isVariant: Boolean): UInt = when {
+    isVariant -> PROPERTY_USAGE_DEFAULT or PROPERTY_USAGE_NIL_IS_VARIANT
     enumClass.isEmpty() -> PROPERTY_USAGE_DEFAULT
     bitfield -> PROPERTY_USAGE_DEFAULT or PROPERTY_USAGE_CLASS_IS_BITFIELD
     else -> PROPERTY_USAGE_DEFAULT or PROPERTY_USAGE_CLASS_IS_ENUM
@@ -77,6 +79,7 @@ internal class ScriptMethod(
     /** P5-99 — `Owner.Enum` for a script enum return, published with `CLASS_IS_ENUM`; empty otherwise. */
     val returnEnumClass: String = "",
     returnEnumIsBitfield: Boolean = false,
+    returnIsVariant: Boolean = false,
     /** Lowest argument count that reaches this entry; equals [argumentCount] when nothing is defaulted. */
     val requiredCount: Int = arguments.size,
     /** The trailing defaults, one per defaulted parameter, in declaration order. */
@@ -110,7 +113,7 @@ internal class ScriptMethod(
     val completionType: String? = null,
     val invoke: (ScriptObject, ScriptCallFrame) -> Unit,
 ) {
-    val returnUsage: UInt = enumUsage(returnEnumClass, returnEnumIsBitfield)
+    val returnUsage: UInt = methodValueUsage(returnEnumClass, returnEnumIsBitfield, returnIsVariant)
 
     /** Derived from the declaration, so the arity check and the published list can never disagree. */
     val argumentCount: Int get() = arguments.size

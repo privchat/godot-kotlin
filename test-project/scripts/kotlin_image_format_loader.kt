@@ -35,6 +35,14 @@ class KotlinImageFormatLoader : ImageFormatLoaderExtension() {
 
     fun kotlin_echo_flags(flags: ImageFormatLoader.LoaderFlags): ImageFormatLoader.LoaderFlags = flags
 
+    fun kotlin_default_error(result: GodotError = godot.api.GodotError.ERR_BUSY): GodotError = result
+
+    fun kotlin_default_flags(
+        flags: ImageFormatLoader.LoaderFlags = ImageFormatLoader.LoaderFlags.CONVERT_COLORS,
+    ): ImageFormatLoader.LoaderFlags = flags
+
+    fun kotlin_optional_flags(flags: ImageFormatLoader.LoaderFlags? = null): ImageFormatLoader.LoaderFlags? = flags
+
     fun _load_image(image: Image, fileaccess: FileAccess, flags: ImageFormatLoader.LoaderFlags, scale: Double): GodotError {
         if (flags != ImageFormatLoader.LoaderFlags.NONE || scale != 1.0) return GodotError.ERR_UNAVAILABLE
         if (fileaccess.getLength() != 7L || fileaccess.getBuffer(3L) != listOf(75L, 80L, 49L)) {

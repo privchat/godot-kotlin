@@ -562,7 +562,7 @@ fun parseEngineEnums(jsonFile: File): ApiEnums {
  * the prefix every value shares (`SIDE_LEFT` → `LEFT`) unless that would not leave a Kotlin identifier (`KEY_0`).
  * `Variant.Type`-style dotted names become `VariantType`.
  */
-fun renderEnum(enum: ApiEnum, objectName: String, indent: String): String = buildString {
+fun enumConstants(enum: ApiEnum): Map<String, Long> {
     val names = enum.values.map { it.first }
     var prefix = names.firstOrNull()?.substringBefore('_', "")?.plus("_") ?: ""
     if (prefix.isEmpty() || names.any { !it.startsWith(prefix) }) prefix = ""
@@ -573,6 +573,16 @@ fun renderEnum(enum: ApiEnum, objectName: String, indent: String): String = buil
         if (longer.isEmpty() || names.any { !it.startsWith(candidate) }) break
         prefix = candidate
     }
+    return buildMap {
+        for ((name, value) in enum.values) {
+            var constant = name.removePrefix(prefix)
+            if (constant.isEmpty() || !constant[0].isLetter() || constant in reservedKotlinNames) constant = name
+            if (constant !in this) put(constant, value)
+        }
+    }
+}
+
+fun renderEnum(enum: ApiEnum, objectName: String, indent: String): String = buildString {
     append(indent).append("/** `").append(enum.name).append("`").append(if (enum.isBitfield) " (bitfield)" else "")
     append(" — a typed engine value from the pinned ").append(apiVersion).append(" dump (P2-14, typed since P5-29). ")
     append("[value] is the engine integer. */\n")
@@ -591,11 +601,7 @@ fun renderEnum(enum: ApiEnum, objectName: String, indent: String): String = buil
             .append("): Boolean = (value and flag.value) == flag.value\n")
     }
     append(indent).append("    companion object {\n")
-    val seen = HashSet<String>()
-    for ((name, value) in enum.values) {
-        var constant = name.removePrefix(prefix)
-        if (constant.isEmpty() || !constant[0].isLetter() || constant in reservedKotlinNames) constant = name
-        if (!seen.add(constant)) continue
+    for ((constant, value) in enumConstants(enum)) {
         append(indent).append("        val ").append(constant).append(" = ").append(objectName).append("(").append(value).append("L)\n")
     }
     append(indent).append("    }\n")
@@ -915,13 +921,13 @@ extra["scriptEngineEnums"] = provider {
     buildMap {
         for (enum in enums.global) {
             val kotlinName = if (enum.name == "Error") "GodotError" else enum.name.replace(".", "")
-            put("godot.api.$kotlinName", enum.name to enum.isBitfield)
+            put("godot.api.$kotlinName", Triple(enum.name, enum.isBitfield, enumConstants(enum).keys))
         }
         for (owner in apiClasses) {
             for (enum in enums.byClass[owner].orEmpty()) {
                 val inner = enum.name.replace(".", "")
                 val kotlinName = if (owner in handWrittenWrappers) "$owner$inner" else "$owner.$inner"
-                put("godot.api.$kotlinName", "$owner.${enum.name}" to enum.isBitfield)
+                put("godot.api.$kotlinName", Triple("$owner.${enum.name}", enum.isBitfield, enumConstants(enum).keys))
             }
         }
     }

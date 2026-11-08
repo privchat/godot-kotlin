@@ -136,6 +136,48 @@ func _error_enum_metadata(methods: Array[Dictionary], method_name: StringName) -
 				and (int(result["usage"]) & PROPERTY_USAGE_CLASS_IS_ENUM) != 0
 	return false
 
+func _enum_defaults_metadata(methods: Array[Dictionary]) -> bool:
+	var found := {}
+	for method in methods:
+		var name: StringName = method["name"]
+		if name == &"kotlin_default_error":
+			found[name] = method["default_args"] == [ERR_BUSY]
+		elif name == &"kotlin_default_flags":
+			found[name] = method["default_args"] == [ImageFormatLoader.FLAG_CONVERT_COLORS]
+		elif name == &"kotlin_optional_flags":
+			var valid: bool = method["default_args"] == [null]
+			for property in [method["args"][0], method["return"]]:
+				var usage := int(property["usage"])
+				valid = valid and property["type"] == TYPE_NIL and property["class_name"] == &"" \
+					and (usage & PROPERTY_USAGE_NIL_IS_VARIANT) != 0 \
+					and (usage & (PROPERTY_USAGE_CLASS_IS_ENUM | PROPERTY_USAGE_CLASS_IS_BITFIELD)) == 0
+			found[name] = valid
+	return found.size() == 3 and not found.values().has(false)
+
+func _enum_defaults(loader: ImageFormatLoaderExtension) -> void:
+	var from_script := _enum_defaults_metadata(loader.get_script().get_script_method_list())
+	var from_object := _enum_defaults_metadata(loader.get_method_list())
+	var default_error: Variant = loader.call("kotlin_default_error")
+	var explicit_error: Variant = loader.call("kotlin_default_error", ERR_UNAVAILABLE)
+	var default_flags: Variant = loader.call("kotlin_default_flags")
+	var flag_mask := -(1 << 43) | ImageFormatLoader.FLAG_FORCE_LINEAR
+	var explicit_flags: Variant = loader.call("kotlin_default_flags", flag_mask)
+	var defaults_ok: bool = default_error == ERR_BUSY and explicit_error == ERR_UNAVAILABLE \
+		and default_flags == ImageFormatLoader.FLAG_CONVERT_COLORS and explicit_flags == flag_mask
+	var omitted: Variant = loader.call("kotlin_optional_flags")
+	var explicit_nil: Variant = loader.call("kotlin_optional_flags", null)
+	var zero: Variant = loader.call("kotlin_optional_flags", 0)
+	var wide: Variant = loader.call("kotlin_optional_flags", flag_mask)
+	var nullable_ok: bool = omitted == null and explicit_nil == null and typeof(zero) == TYPE_INT \
+		and zero == 0 and wide == flag_mask
+	var invalid_before := _invalid_argument_count()
+	var wrong: Variant = loader.callv("kotlin_optional_flags", ["3"])
+	var refused: bool = wrong == null and _invalid_argument_count() == invalid_before + 1
+	print("EXTENSION_ENUM_DEFAULTS defaults=", defaults_ok, " nullable=", nullable_ok,
+		" rejected=", refused, " script_meta=", from_script, " object_meta=", from_object)
+	_check(defaults_ok and nullable_ok and refused and from_script and from_object,
+		"typed enum/bitfield defaults or nullable Variant metadata diverged from engine calls")
+
 func _image_loader() -> void:
 	var valid_path := "user://p5-231-pixel-%d.kpix" % OS.get_process_id()
 	var bad_path := "user://p5-231-bad-%d.kpix" % OS.get_process_id()
@@ -167,6 +209,7 @@ func _image_loader() -> void:
 		" flag_metadata=", flag_metadata, " error_metadata=", error_metadata)
 	_check(flags_ok and flags_refused and flag_metadata and error_metadata,
 		"typed Godot enums/bitfields lost their value, refusal, or reflected signature")
+	_enum_defaults(loader)
 	var loader_id := loader.get_instance_id()
 	var baseline := loader.get_reference_count()
 	var valid := Image.new()

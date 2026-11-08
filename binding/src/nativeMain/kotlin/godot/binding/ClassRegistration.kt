@@ -340,5 +340,8 @@ internal const val PROPERTY_USAGE_CLASS_IS_ENUM: UInt = 65536u
 // core/object/property_info.h: a flagged engine enum publishes this bit instead of CLASS_IS_ENUM.
 internal const val PROPERTY_USAGE_CLASS_IS_BITFIELD: UInt = 512u
 
+// core/object/property_info.h: distinguishes a Variant declaration from void in a NIL-typed signature.
+internal const val PROPERTY_USAGE_NIL_IS_VARIANT: UInt = 131072u
+
 /** Matrix 2.4 — `PROPERTY_USAGE_CATEGORY` = 1 << 7 (core/object/property_info.h:100): an Inspector section header, not a property. */
 internal const val PROPERTY_USAGE_CATEGORY: UInt = 128u

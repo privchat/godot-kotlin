@@ -708,7 +708,10 @@ val nullableValueBases: Set<String> by lazy {
         listOf("Long", "Double", "Boolean", "String", "Int", "Float", "Short", "Byte").flatMap { listOf("List<$it>", "Map<String, $it>") }
 }
 
-fun isNullableValue(type: String): Boolean = type.endsWith("?") && type.removeSuffix("?") in nullableValueBases
+fun isNullableEngineEnum(type: String): Boolean = type.endsWith("?") && type.removeSuffix("?") in scriptEngineEnums
+
+fun isNullableValue(type: String): Boolean =
+    (type.endsWith("?") && type.removeSuffix("?") in nullableValueBases) || isNullableEngineEnum(type)
 
 /** The Kotlin spelling of a nullable value type in generated code (the math structs and NodePath are qualified). */
 fun qualifiedValueType(type: String): String {
@@ -821,8 +824,8 @@ fun scriptEnumType(type: String): EngineType? = scriptEnumIndex[type]?.let { ref
 fun isScriptEnum(type: String): Boolean = type in scriptEnumIndex
 
 @Suppress("UNCHECKED_CAST")
-val scriptEngineEnums: Map<String, Pair<String, Boolean>> by lazy {
-    (project.extra["scriptEngineEnums"] as Provider<Map<String, Pair<String, Boolean>>>).get()
+val scriptEngineEnums: Map<String, Triple<String, Boolean, Set<String>>> by lazy {
+    (project.extra["scriptEngineEnums"] as Provider<Map<String, Triple<String, Boolean, Set<String>>>>).get()
 }
 
 val engineEnumTypes: Map<String, EngineType> by lazy {
@@ -846,6 +849,7 @@ fun enumClassName(type: String): String {
 fun enumClassArgument(type: String): String {
     val engine = scriptEngineEnums[type]
     return when {
+        isNullableEngineEnum(type) -> ", isVariant = true"
         engine != null -> ", enumClass = \"${engine.first}\"" + if (engine.second) ", enumIsBitfield = true" else ""
         isScriptEnum(type) -> ", enumClass = \"${enumClassName(type)}\""
         else -> ""
@@ -5658,8 +5662,20 @@ fun readParameterDefault(c: Cursor, type: String, parameterName: String, methodN
         }
         return entry
     }
+    if (type in scriptEngineEnums) {
+        if (negative) return refuse("cannot negate a Godot enum or bitfield constant")
+        val qualified = readQualifiedName(c)
+        val owner = qualified.substringBeforeLast('.', "")
+        val constant = qualified.substringAfterLast('.')
+        if ((owner != type && "godot.api.$owner" != type) || constant !in scriptEngineEnums.getValue(type).third) {
+            return refuse("must name a constant as `${type.removePrefix("godot.api.")}.<CONSTANT>`")
+        }
+        if (!c.isPunct(",") && !c.isPunct(")")) {
+            return refuse("must be one named Godot enum or bitfield constant")
+        }
+        return "$type.$constant"
+    }
     val literal: String = when {
-        type in scriptEngineEnums -> refuse("on a generated Godot enum or bitfield is not supported")
         // `= null` on a nullable object is the one object default that names no object: it publishes NIL, which
         // keeps no id in the permanent table, and the call site substitutes Kotlin's own `null`.
         isNullableObject(type) -> {
@@ -7320,7 +7336,8 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         } else if (method.returnType != null && isNullableValue(method.returnType)) {
             // P5-10 — `null` answers NIL; a value is written exactly as the non-null type would be.
             line("    val result = $call")
-            line("    if (result == null) frame.returnVoid() else frame.$writer(result)")
+            val value = if (isNullableEngineEnum(method.returnType)) "result.value" else "result"
+            line("    if (result == null) frame.returnVoid() else frame.$writer($value)")
         } else if (method.returnType?.let { it in scriptEngineEnums } == true) {
             line("    frame.returnLong($call.value)")
         } else {
@@ -7426,6 +7443,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         line("            returnType = ${method.returnType?.let { if (isNullableValue(it)) "GDEXTENSION_VARIANT_TYPE_NIL" else types.getValue(it.removeSuffix("?")).variantEnum } ?: "null"},")
         method.returnType?.let { line("            completionType = \"${completionType(it)}\",") }
         method.returnType?.takeIf { isScriptEnum(it) }?.let { line("            returnEnumClass = \"${enumClassName(it)}\",") }
+        if (method.returnType?.let(::isNullableEngineEnum) == true) line("            returnIsVariant = true,")
         method.returnType?.let(scriptEngineEnums::get)?.let { (engineName, bitfield) ->
             line("            returnEnumClass = \"$engineName\",")
             if (bitfield) line("            returnEnumIsBitfield = true,")
@@ -7450,6 +7468,10 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
                 }
                 if (isScriptEnum(argument.type)) {
                     line("                IntValue(${argument.default}.ordinal.toLong()),")
+                    continue
+                }
+                if (argument.type in scriptEngineEnums) {
+                    line("                IntValue(${argument.default}.value),")
                     continue
                 }
                 if (narrowInteger(argument.type)) {
