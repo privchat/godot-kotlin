@@ -7285,6 +7285,8 @@ def main():
                 raise RuntimeError("Unexpected error in editor startup/shutdown")
             print(f"editor-{i + 1}: passed")
         verify_editor()
+        output = execute([sys.executable, "parity/editor_tooling.py", "--compiler"], "editor-completion", timeout=180)
+        print(output.strip())
         # P1-12: the add → rename → delete regression, last because it rebuilds three times and restores the set.
         verify_path_lifecycle()
         if not args.headless:
