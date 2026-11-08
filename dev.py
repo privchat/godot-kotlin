@@ -4631,6 +4631,30 @@ def verify_debugger_break(log_name="debugger-break"):
             not in callable_out or "BREAK_RESULT failures=0" not in callable_out):
         raise RuntimeError(f"{log_name}: expected callable and SAM stops {callable_expected} with traces "
                            f"{callable_trace}, got {callable_actual} with {traces}; see {callable_log}")
+    # Explicit casts and type checks run on the source continuation before evaluating their operand.
+    type_sites = [
+        next(i + 1 for i, line in enumerate(source) if line.strip().startswith(f'continuationTypeValue("{tag}",'))
+        for tag in ("c", "i", "n", "s")
+    ]
+    cast, check, inverted, strict = type_sites
+    type_expected = [cast, check, inverted, cast, check, inverted, strict]
+    type_trace = ["", "c", "ci", "", "c", "ci", "cin"]
+    type_log = LOGS / f"{log_name}-type-continuations.log"
+    type_run = subprocess.run(
+        [str(ENGINE), "--headless", "-d", "-b",
+         ",".join(f"res://scripts/break_store.kt:{line}" for line in type_sites),
+         "--path", str(PROJECT), "res://scene/break_probe.tscn"],
+        cwd=ROOT, input="mv\nc\n" * len(type_expected) + "c\n" * 10,
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    type_output = type_run.stdout
+    type_log.write_text("\n".join(line.rstrip() for line in type_output.splitlines()) + "\n")
+    type_actual = re.findall(
+        r"^\*Frame 0 - res://scripts/break_store.kt:(\d+) in function 'kotlin_type_continuations'$", type_output, re.M)
+    traces = re.findall(r"^(?:debug> )?continuationTrace:[ \t]*(.*)$", type_output, re.M)
+    if (type_run.returncode or list(map(int, type_actual)) != type_expected or traces != type_trace or
+            re.search(r"ERROR:|BREAK_FAIL", type_output) or "BREAK_RESULT failures=0" not in type_output):
+        raise RuntimeError(f"{log_name}: expected type operator stops {type_expected} with {type_trace}, "
+                           f"got {type_actual} with {traces}; see {type_log}")
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

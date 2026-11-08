@@ -257,11 +257,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private Site expressionSite(IrExpression value) {
             boolean reference = value instanceof IrFunctionReference || value instanceof IrPropertyReference ||
                                 value instanceof IrRichCallableReference;
-            boolean sam = value instanceof IrTypeOperatorCall conversion &&
-                          conversion.getOperator() == IrTypeOperator.SAM_CONVERSION;
+            boolean sourceTypeOperator = value instanceof IrTypeOperatorCall conversion &&
+                                         isSourceTypeOperator(conversion);
             // Keep function literals and compiler control-flow containers intact.
             if (!(value instanceof IrCall || value instanceof IrConst || value instanceof IrGetValue ||
-                  value instanceof IrGetField || reference || sam)) return null;
+                  value instanceof IrGetField || reference || sourceTypeOperator)) return null;
             if (value instanceof IrGetValue get && get.getSymbol().getOwner() instanceof IrVariable variable &&
                 isArgumentTemporary(variable)) return null;
             var location = site(value.getStartOffset());
@@ -274,6 +274,36 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     return receiver;
             }
             return location;
+        }
+
+        private boolean isSourceTypeOperator(IrTypeOperatorCall expression) {
+            if (expression.getOperator() == IrTypeOperator.SAM_CONVERSION) return true;
+            String operator = switch (expression.getOperator()) {
+                case CAST -> "as";
+                case SAFE_CAST -> "as?";
+                case INSTANCEOF -> "is";
+                case NOT_INSTANCEOF -> "!is";
+                default -> null;
+            };
+            if (operator == null) return false;
+
+            // Smart casts and lowering-only type tests can share a source offset. Require the explicit
+            // operator directly after the resolved operand, without crossing the expression's end.
+            int startOffset = expression.getArgument().getEndOffset();
+            int endOffset = expression.getEndOffset();
+            var start = site(startOffset);
+            var end = site(endOffset);
+            if (start == null || end == null || startOffset >= endOffset) return false;
+            for (int line = start.line(); line <= end.line(); line++) {
+                var text = lines.get(line);
+                int first = line == start.line() ? entry.getColumnNumber(startOffset) : 0;
+                int limit = line == end.line() ? entry.getColumnNumber(endOffset) : text.length();
+                var tail = text.substring(first, limit).stripLeading();
+                if (tail.isEmpty()) continue;
+                return tail.startsWith(operator) && tail.length() > operator.length() &&
+                       Character.isWhitespace(tail.charAt(operator.length()));
+            }
+            return false;
         }
 
         private boolean hasReferenceOperator(Site start, int endOffset) {

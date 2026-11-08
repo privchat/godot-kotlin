@@ -362,6 +362,28 @@ class BreakStore : GodotScript() {
         )
         return "${bound.name}:${bound.get()}:${unbound.get("text")}:$inline:$converted:$adapted:$continuationTrace"
     }
+    private fun continuationTypeValue(tag: String, value: Any): Any {
+        continuationTrace += tag
+        return value
+    }
+
+    fun kotlin_type_continuations(text: Boolean): String {
+        continuationTrace = ""
+        val value: Any = if (text) "abc" else 12L
+        val safe =
+            continuationTypeValue("c", value) as? String
+        val matches =
+            continuationTypeValue("i", value) is String
+        val differs =
+            continuationTypeValue("n", value) !is String
+        val strict = if (matches) {
+            val cast =
+                continuationTypeValue("s", value) as String
+            cast.length
+        } else -1
+        return "$safe:$matches:$differs:$strict:$continuationTrace"
+    }
+
 }
 
 private fun interface ContinuationSam {
