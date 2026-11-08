@@ -3966,6 +3966,8 @@ func _kotlin_completion() -> void:
 		_check(_completion_choices(editor, editable + "ChainChild()\n        local.child_") == ["child_method"], "unsaved edit did not change inferred type")
 		_check(_completion_choices(editor, editable + "ChainBase()\n        local.child_").is_empty(), "old inferred type survived buffer edit")
 		_check(_completion_choices(editor, typed + "listOf(target).first().base_") == inherited, "generic factory element was not inferred")
+		var continued := typed + "val selected =\n\n            listOf(target)\n\n                .first()\n\n        selected.base_"
+		_check(_completion_choices(editor, continued) == inherited, "blank lines broke a continued initializer")
 		_check(_completion_choices(editor, typed + "val choices: List<ChainBase> = listOf(target)\n        choices[0].base_") == inherited, "declared generic element type unavailable")
 		_check(_completion_choices(editor, typed + "listOf(target).firstOrNull()?.base_") == inherited, "nullable generic result unavailable")
 		_check(_completion_choices(editor, typed + "listOf(target).firstOrNull().base_").is_empty(), "nullable generic result accepted unsafe dot")

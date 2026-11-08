@@ -316,13 +316,19 @@ private class CompletionInference(private val before: String, private val curren
         var statement = body + 1
         var offset = statement
         var nesting = 0
+        var activeBlock = 2
+        var lastSignificant = -1
+        var nextSignificant = statement
+        var guardEnd = -1
+        var guardContinues = false
         while (offset < before.length) {
             val character = before[offset]
             when {
                 character in "([" -> nesting++
                 character in ")]" -> nesting--
                 nesting == 0 && character == '{' -> {
-                    if (offset in braces) {
+                    if (braces.getOrNull(activeBlock) == offset) {
+                        activeBlock++
                         val block = before.substring(statement, offset).trim()
                         val guard = branchHeader.find(block)
                         if (guard == null && !elseHeader.containsMatchIn(block)) return false
@@ -340,19 +346,28 @@ private class CompletionInference(private val before: String, private val curren
                     statement = offset + 1
                 }
                 nesting == 0 && (character == '\n' || character == ';') -> {
-                    val text = before.substring(statement, offset)
-                    val end = text.trimEnd()
-                    var next = offset + 1
-                    while (next < before.length && before[next].isWhitespace()) next++
-                    val continuation = character == '\n' && (end.endsWith('=') || end.endsWith('.') ||
-                        before.startsWith(".", next) || before.startsWith("?.", next) || before.startsWith("!!", next) ||
-                        (before.startsWith("{", next) && (branchHeader.containsMatchIn(end) || elseHeader.containsMatchIn(end))))
+                    val hasStatement = lastSignificant >= statement
+                    val end = if (hasStatement) before[lastSignificant] else null
+                    if (character == '\n' && nextSignificant <= offset) {
+                        nextSignificant = offset + 1
+                        while (nextSignificant < before.length && before[nextSignificant].isWhitespace()) nextSignificant++
+                    }
+                    val startsBlock = character == '\n' && hasStatement && before.startsWith("{", nextSignificant)
+                    if (startsBlock && guardEnd != lastSignificant) {
+                        val headerText = before.substring(statement, lastSignificant + 1)
+                        guardContinues = branchHeader.containsMatchIn(headerText) || elseHeader.containsMatchIn(headerText)
+                        guardEnd = lastSignificant
+                    }
+                    val continuation = character == '\n' && (end == '=' || end == '.' ||
+                        before.startsWith(".", nextSignificant) || before.startsWith("?.", nextSignificant) ||
+                        before.startsWith("!!", nextSignificant) || (startsBlock && guardContinues))
                     if (!continuation) {
-                        if (!declare(text)) return false
+                        if (hasStatement && !declare(before.substring(statement, lastSignificant + 1))) return false
                         statement = offset + 1
                     }
                 }
             }
+            if (offset >= statement && !character.isWhitespace()) lastSignificant = offset
             offset++
         }
         return nesting == 0
