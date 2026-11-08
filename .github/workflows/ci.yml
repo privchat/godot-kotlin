@@ -1,6 +1,4 @@
-# P5-4 — the clean-checkout acceptance (ci.py) on a GitHub-hosted Apple Silicon runner.
-# Not run from this repository's history yet: nothing has been pushed. The same ci.py is what the local
-# clean-clone reproduction ran (logs/qoder-parity/p5-4-clean-clone.json).
+# Clean-checkout acceptance on a GitHub-hosted Apple Silicon runner, in the same headless mode used locally.
 name: ci
 
 on:
@@ -44,7 +42,7 @@ jobs:
           PY
 
       - name: Clean-checkout acceptance
-        run: python3 ci.py --tools ../godot-archives
+        run: python3 ci.py --headless --tools ../godot-archives
 
       - name: Keep the evidence
         if: always()
