@@ -218,7 +218,7 @@ def verify(engine, template, logs, temp):
         ("missing-template", {}, True, temp / "missing.zip", "require the official Godot 4.8-beta2 macos.zip"),
         ("wrong-template", {}, True, bad_template, "template SHA-256 mismatch"),
         ("missing-runtime", {"missing_release": True}, False, template, "runtime is missing"),
-        ("broken-runtime", {"broken_release": True}, False, template, "native macOS exporter failed"),
+        ("broken-runtime", {"broken_release": True}, False, template, "requires a thin arm64 executable and Kotlin dylib"),
         ("unsupported-filter", {"selected_scenes": True}, True, template, "require export all resources"),
         ("existing-destination", {}, True, template, "destination already exists"),
     ):

@@ -180,8 +180,8 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
     fun inspect_standalone(path: String): Map<String, String> {
         val contents = "$path/Contents"
         val infoPath = "$contents/Info.plist"
-        if (!path.endsWith(".app") || !FileAccess.fileExists(infoPath) ||
-            !FileAccess.fileExists("$contents/Frameworks/libgodot_kotlin_binding.dylib") ||
+        val library = "$contents/Frameworks/libgodot_kotlin_binding.dylib"
+        if (!path.endsWith(".app") || !FileAccess.fileExists(infoPath) || !FileAccess.fileExists(library) ||
             !DirAccess.dirExistsAbsolute("$contents/MacOS") || !DirAccess.dirExistsAbsolute("$contents/Resources")) {
             return mapOf("error" to "The standalone app is missing its bundle, pack or Kotlin runtime: $path")
         }
@@ -192,10 +192,35 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
         if (!identifier.containsMatchIn(info) || executables.size != 1 || packs.size != 1) {
             return mapOf("error" to "The app is not a Kotlin Pack standalone bundle: $path")
         }
+        val executable = "$contents/MacOS/${executables.single()}"
+        // A valid bundle seal can cover a non-code file called .dylib. Check the actual native headers.
+        if (!isArm64MachO(executable, 2L) || !isArm64MachO(library, 6L)) {
+            return mapOf("error" to "The standalone app requires a thin arm64 executable and Kotlin dylib: $path")
+        }
+        val pack = FileAccess.open(this, "$contents/Resources/${packs.single()}", FileAccess.ModeFlags.READ)
+        val validPack = pack?.let {
+            try {
+                it.getLength() >= 32L && it.get32() == 0x43504447L // GDPC
+            } finally {
+                it.release()
+            }
+        } ?: false
+        if (!validPack) return mapOf("error" to "The standalone app contains an invalid PCK: $path")
         if (OS.execute("/usr/bin/codesign", listOf("--verify", "--deep", "--strict", path)) != 0L) {
             return mapOf("error" to "The standalone app failed ad-hoc signature verification: $path")
         }
-        return mapOf("executable" to "$contents/MacOS/${executables.single()}", "resources" to "$contents/Resources")
+        return mapOf("executable" to executable, "resources" to "$contents/Resources")
+    }
+
+    private fun isArm64MachO(path: String, fileType: Long): Boolean {
+        val file = FileAccess.open(this, path, FileAccess.ModeFlags.READ) ?: return false
+        try {
+            if (file.getLength() < 32L || file.get32() != 0xfeedfacfL || file.get32() != 0x0100000cL) return false
+            file.seek(12L) // Skip the CPU subtype; the next word is Mach-O filetype.
+            return file.get32() == fileType
+        } finally {
+            file.release()
+        }
     }
 
     private fun exportWithMacPreset(debug: Boolean, template: String, output: String, flags: Long): GodotError {
