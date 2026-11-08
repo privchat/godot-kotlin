@@ -1,0 +1,325 @@
+#!/usr/bin/env python3
+"""Exercise Git HTTPS and different-tree checkout through the real headless editor."""
+import argparse
+import base64
+from contextlib import contextmanager
+import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+import secrets
+import shutil
+import ssl
+import subprocess
+import tempfile
+from threading import Thread
+from urllib.parse import urlsplit
+
+from editor_vcs import EXPECTED_VERSION, ROOT, TRANSPORT_PROBE, git, prepare, run
+
+
+CHECKOUT_PROBE = '''@tool
+extends EditorPlugin
+
+func _enter_tree() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var target := FileAccess.get_file_as_string("res://target_branch")
+	var dirty := false
+	var code: CodeEdit
+	if FileAccess.file_exists("res://edit_unsaved"):
+		EditorInterface.edit_script(load("res://source.gd"), 1, 1)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		code = EditorInterface.get_script_editor().get_current_editor().get_base_editor() as CodeEdit
+		code.text = "extends Node\\n# edited without saving\\n"
+		dirty = "res://source.gd" in EditorInterface.get_script_editor().get_unsaved_files()
+	var adapter := KotlinGitStatus.new()
+	var switched: bool
+	if target == "parity-main":
+		switched = adapter.call(&"checkout_worktree_branch", target)
+	else:
+		switched = adapter.checkout_worktree_branch(target)
+	adapter.free()
+	var preserved := true
+	if code != null:
+		preserved = code.text == "extends Node\\n# edited without saving\\n" and FileAccess.get_file_as_string("res://source.gd") == "extends Node\\n"
+		# Godot's application shutdown saves opened scripts. Restore the disposable buffer after the assertion.
+		code.text = "extends Node\\n"
+	print("VCS_CHECKOUT target=", target, " switched=", switched, " unsaved=", dirty, " preserved=", preserved)
+	await get_tree().process_frame
+	get_tree().quit(int(not preserved))
+'''
+
+
+def witness(result, marker, expected, *, allocations=1):
+    output = result["output"]
+    assert marker in output and expected in output, (marker, expected, output)
+    assert f"KotlinGitStatus factory: allocated={allocations} freed={allocations} live=0" in output
+    assert "ERROR:" not in output
+    return {"exit": result["exit"], "witness": [
+        line for line in output.splitlines() if line.startswith(("VCS_", "[godot-kotlin] KotlinGitStatus"))
+    ]}
+
+
+def commit(project, *args):
+    git(project, "-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid", "commit", "-q", *args)
+    return git(project, "rev-parse", "HEAD").strip()
+
+
+def check_checkout(engine, scratch, extension):
+    project = scratch / "checkout"
+    prepare(project, extension, True)
+    git(project, "reset", "--hard", "-q")
+    driver = project / "addons/probe/probe.gd"
+    driver.write_text(CHECKOUT_PROBE)
+    source = project / "source.gd"
+    source.write_text("extends Node\n")
+    git(project, "add", "source.gd")
+    main = commit(project, "-m", "Checkout baseline")
+    git(project, "switch", "-qc", "changed")
+    shared = project / "shared.txt"
+    added = project / "added.txt"
+    shared.write_text("changed tree")
+    added.write_text("new branch file")
+    git(project, "add", "shared.txt", "added.txt")
+    changed = commit(project, "-m", "Different tree")
+    git(project, "switch", "-qc", "unsafe-link")
+    (project / "link.txt").symlink_to(shared.name)
+    git(project, "add", "link.txt")
+    commit(project, "-m", "Symlink is outside checkout scope")
+    git(project, "switch", "-q", "parity-main")
+
+    options = {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project.resolve())}
+    actions = {}
+
+    def action(case, target="changed", *, granted=True, allowed=False, unsaved=False):
+        (project / "target_branch").write_text(target)
+        if allowed:
+            assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
+        result = run(engine, project, "--editor", write=True, launch_options=options if granted else {})
+        marker = (f"VCS_CHECKOUT target={target} switched={str(allowed).lower()} "
+                  f"unsaved={str(unsaved).lower()} preserved=true")
+        expected = "switched authorized different tree" if allowed else "refused checkout:"
+        actions[case] = witness(result, marker, expected, allocations=2)
+
+    def unchanged(index):
+        assert git(project, "rev-parse", "HEAD").strip() == main
+        assert (project / ".git/index").read_bytes() == index
+        assert source.read_text() == "extends Node\n"
+
+    index = (project / ".git/index").read_bytes()
+    action("missing-worktree-grant", granted=False)
+    unchanged(index)
+    lock = project / ".git/HEAD.lock"
+    lock.write_text("held by another process")
+    action("existing-head-lock")
+    assert lock.read_text() == "held by another process"
+    lock.unlink()
+    unchanged(index)
+    shared.write_text("dirty tracked file")
+    action("dirty-tracked-file")
+    unchanged(index)
+    assert shared.read_text() == "dirty tracked file"
+    shared.write_text("baseline")
+    added.write_text("untracked user data")
+    action("untracked-collision")
+    unchanged(index)
+    assert added.read_text() == "untracked user data"
+    with (project / ".git/info/exclude").open("a") as excludes:
+        excludes.write("\nadded.txt\n")
+    action("ignored-collision")
+    unchanged(index)
+    assert added.read_text() == "untracked user data"
+    added.unlink()
+    action("nonregular-target", "unsafe-link")
+    unchanged(index)
+    assert not (project / "link.txt").exists()
+    flag = project / "edit_unsaved"
+    flag.touch()
+    action("unsaved-editor-buffer", unsaved=True)
+    flag.unlink()
+    unchanged(index)
+    action("switch-different-tree", allowed=True)
+    assert git(project, "rev-parse", "HEAD").strip() == changed
+    assert shared.read_text() == "changed tree" and added.read_text() == "new branch file"
+    assert git(project, "diff", "--exit-code", "HEAD", "--") == ""
+    action("switch-back", "parity-main", allowed=True)
+    assert git(project, "rev-parse", "HEAD").strip() == main
+    assert shared.read_text() == "baseline" and not added.exists()
+    assert git(project, "diff", "--exit-code", "HEAD", "--") == ""
+    return actions
+
+
+@contextmanager
+def https_backend(scratch, token):
+    cert = scratch / "ca.pem"
+    key = scratch / "key.pem"
+    conf = scratch / "openssl.cnf"
+    conf.write_text("[req]\ndistinguished_name=dn\nx509_extensions=extensions\nprompt=no\n"
+                    "[dn]\nCN=127.0.0.1\n[extensions]\nsubjectAltName=IP:127.0.0.1\n"
+                    "basicConstraints=critical,CA:TRUE\nkeyUsage=critical,digitalSignature,keyEncipherment,keyCertSign\n")
+    subprocess.run(["/usr/bin/openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+                    "-config", str(conf), "-keyout", str(key), "-out", str(cert)],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    backend = Path(subprocess.check_output(["/usr/bin/git", "--exec-path"], text=True).strip()) / "git-http-backend"
+    requests = []
+    authorization = "Basic " + base64.b64encode(f"parity:{token}".encode()).decode()
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            self.dispatch()
+
+        def do_POST(self):
+            self.dispatch()
+
+        def dispatch(self):
+            parsed = urlsplit(self.path)
+            if parsed.path.startswith("/redirect.git/"):
+                requests.append(("redirect", self.command))
+                self.send_response(302)
+                self.send_header("Location", self.path.replace("/redirect.git/", "/authorized.git/", 1))
+                self.end_headers()
+                return
+            if not parsed.path.startswith("/authorized.git/"):
+                self.send_error(404)
+                return
+            if not secrets.compare_digest(self.headers.get("Authorization", ""), authorization):
+                requests.append(("authentication_required", self.command))
+                self.send_response(401)
+                self.send_header("WWW-Authenticate", 'Basic realm="VCS parity"')
+                self.end_headers()
+                return
+            requests.append(("authenticated", self.command))
+            length = int(self.headers.get("Content-Length", 0))
+            env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "GIT_CONFIG_NOSYSTEM": "1",
+                   "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_PROJECT_ROOT": str(scratch),
+                   "GIT_HTTP_EXPORT_ALL": "1", "PATH_INFO": parsed.path, "QUERY_STRING": parsed.query,
+                   "REQUEST_METHOD": self.command, "REMOTE_USER": "parity", "CONTENT_LENGTH": str(length),
+                   "CONTENT_TYPE": self.headers.get("Content-Type", ""),
+                   "HTTP_GIT_PROTOCOL": self.headers.get("Git-Protocol", "")}
+            output = subprocess.check_output([backend], env=env, input=self.rfile.read(length), timeout=15)
+            header, body = output.split(b"\r\n\r\n", 1)
+            status = 200
+            headers = []
+            for row in header.decode("latin-1").splitlines():
+                name, value = row.split(":", 1)
+                if name.lower() == "status":
+                    status = int(value.split()[0])
+                else:
+                    headers.append((name, value.strip()))
+            self.send_response(status)
+            for name, value in headers:
+                self.send_header(name, value)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    tls.load_cert_chain(cert, key)
+    server.socket = tls.wrap_socket(server.socket, server_side=True)
+    thread = Thread(target=server.serve_forever)
+    thread.start()
+    try:
+        yield f"https://127.0.0.1:{server.server_port}", cert, requests
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+def check_https(engine, scratch, extension):
+    project = scratch / "https-client"
+    bare = scratch / "authorized.git"
+    branch = "refs/heads/parity-main"
+    tracking = "refs/remotes/transfer/parity-main"
+    git(scratch, "init", "--bare", "-q", str(bare))
+    git(bare, "config", "http.receivepack", "true")
+    prepare(project, extension, True)
+    (project / "addons/probe/probe.gd").write_text(TRANSPORT_PROBE)
+    git(project, "reset", "--hard", "-q")
+    original = git(project, "rev-parse", branch).strip()
+    index = (project / ".git/index").read_bytes()
+    token = secrets.token_hex(20)
+    helper = scratch / "test-credential-helper"
+    helper.write_text(f'#!/bin/sh\nif [ "$1" = get ]; then printf "username=parity\\npassword={token}\\n"; fi\n')
+    helper.chmod(0o700)
+    cases = {}
+    with https_backend(scratch, token) as (origin, ca, requests):
+        url = f"{origin}/authorized.git"
+        git(project, "config", "remote.transfer.url", url)
+        url_option = "GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL"
+        ca_option = "GODOT_KOTLIN_VCS_HTTPS_CA_FILE"
+        helper_option = "GODOT_KOTLIN_VCS_HTTPS_HELPER"
+        valid = {url_option: url, ca_option: str(ca.resolve()), helper_option: str(helper.resolve())}
+
+        def action(case, label, expected, options=valid):
+            (project / "transport_action").write_text(label)
+            result = run(engine, project, "--editor", write=True, launch_options=options)
+            assert token not in result["output"]
+            cases[case] = witness(result, f"VCS_TRANSPORT action={label} invoked=true", expected)
+            assert (project / ".git/index").read_bytes() == index
+            assert (project / "shared.txt").read_text() == "baseline"
+
+        action("unauthorized-url", "Push", "refused push:", {**valid, url_option: url + "-wrong"})
+        assert not requests
+        action("unknown-ca", "Push", "refused push:", {url_option: url, helper_option: valid[helper_option]})
+        assert not requests
+        action("no-credential-helper", "Push", "refused push:", {url_option: url, ca_option: valid[ca_option]})
+        assert requests and all(kind == "authentication_required" for kind, _ in requests)
+        git(project, "config", "http.sslVerify", "false")
+        before = len(requests)
+        action("project-http-config-refused", "Push", "refused push:")
+        assert len(requests) == before
+        git(project, "config", "--remove-section", "http")
+        redirect = f"{origin}/redirect.git"
+        git(project, "config", "remote.transfer.url", redirect)
+        action("redirect-refused", "Push", "refused push:", {**valid, url_option: redirect})
+        assert requests[before:] == [("redirect", "GET")]
+        assert git(bare, "for-each-ref", "--format=%(refname)") == ""
+        git(project, "config", "remote.transfer.url", url)
+
+        action("https-push", "Push", "pushed authorized HTTPS branch")
+        assert git(bare, "rev-parse", branch).strip() == original
+        action("https-fetch", "Fetch", "fetched authorized HTTPS branch")
+        assert git(project, "rev-parse", tracking).strip() == original
+        peer = scratch / "https-peer"
+        git(scratch, "clone", "-q", "--branch", "parity-main", str(bare), str(peer))
+        same = commit(peer, "--allow-empty", "-m", "Same tree upstream")
+        git(peer, "push", "-q", "origin", "parity-main")
+        action("https-pull", "Pull", "pulled authorized same-tree fast-forward")
+        assert git(project, "rev-parse", branch).strip() == same
+        assert git(project, "rev-parse", tracking).strip() == same
+        assert ("authenticated", "POST") in requests
+    return cases
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--evidence", type=Path, required=True)
+    args = parser.parse_args()
+    extension = ROOT / "test-project/addons/godot-kotlin"
+    with tempfile.TemporaryDirectory(prefix="godot-vcs-advanced-") as directory:
+        scratch = Path(directory).resolve()
+        (scratch / "home").mkdir()
+        app = scratch / "Godot.app"
+        shutil.copytree(ROOT / "tools/Godot.app", app, symlinks=True)
+        (scratch / "_sc_").touch()
+        engine = app / "Contents/MacOS/Godot"
+        data = {"engine": EXPECTED_VERSION,
+                "library_sha256": hashlib.sha256((extension / "bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest(),
+                "checkout": check_checkout(engine, scratch, extension),
+                "https": check_https(engine, scratch, extension)}
+    args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+    print(f"VCS_ADVANCED_RESULT checkout={len(data['checkout'])} https={len(data['https'])} failures=0")
+
+
+if __name__ == "__main__":
+    main()

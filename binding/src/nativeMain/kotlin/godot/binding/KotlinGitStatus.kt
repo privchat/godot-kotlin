@@ -3,6 +3,7 @@
 package godot.binding
 
 import godot.api.DirAccess
+import godot.api.EditorInterface
 import godot.api.FileAccess
 import godot.api.ProjectSettings
 import godot.api.callDeferred
@@ -14,6 +15,8 @@ import godot.scripting.GodotObject
 import godot.scripting.StringName
 import kotlinx.cinterop.*
 import platform.posix.PATH_MAX
+import platform.posix.X_OK
+import platform.posix.access
 import platform.posix.getenv
 import platform.posix.realpath
 
@@ -71,6 +74,14 @@ internal object KotlinGitStatus {
                 returnType = GDEXTENSION_VARIANT_TYPE_DICTIONARY,
                 call = staticCFunction(::gitIndexedBufferDiffCall),
                 ptrcall = staticCFunction(::gitIndexedBufferDiffPtrCall),
+            )
+            registerNativeMethod(
+                it,
+                "checkout_worktree_branch",
+                arguments = listOf("branch" to GDEXTENSION_VARIANT_TYPE_STRING),
+                returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
+                call = staticCFunction(::gitWorktreeCheckoutCall),
+                ptrcall = staticCFunction(::gitWorktreeCheckoutPtrCall),
             )
         }
     }
@@ -296,7 +307,12 @@ private fun permitsStatus(project: String): Boolean =
     runGit(project, "config", "--list", "--name-only")?.lineSequence()?.none { it.startsWith("filter.") } == true
 
 /** OS.execute appends stdout to its Array argument. Keep that Variant alive and read it before destroying it. */
-private fun runGit(project: String, vararg query: String, pinRepository: Boolean = true, fileTransport: Boolean = false): String? = memScoped {
+private fun runGit(
+    project: String,
+    vararg query: String,
+    pinRepository: Boolean = true,
+    transport: GitTransport? = null,
+): String? = memScoped {
     val os = Gd.globalGetSingleton?.invoke(cachedStringName("OS").address) ?: return null
     val bind = Gd.getMethodBind?.invoke(cachedStringName("OS").address, cachedStringName("execute").address, 1488299882L)
         ?: return null
@@ -306,12 +322,13 @@ private fun runGit(project: String, vararg query: String, pinRepository: Boolean
     } else emptyList()
     val argv = listOf(
         "-i", "PATH=/usr/bin:/bin", "LC_ALL=C", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null",
-        "GIT_TERMINAL_PROMPT=0", "GIT_NO_LAZY_FETCH=1", "GIT_NO_REPLACE_OBJECTS=1",
-        if (fileTransport) "GIT_ALLOW_PROTOCOL=file" else "GIT_ALLOW_PROTOCOL=",
+        "GIT_TERMINAL_PROMPT=0", "GIT_ASKPASS=/usr/bin/false", "GCM_INTERACTIVE=Never",
+        "GIT_NO_LAZY_FETCH=1", "GIT_NO_REPLACE_OBJECTS=1",
+        "GIT_ALLOW_PROTOCOL=${transport?.protocol.orEmpty()}",
         "/usr/bin/git", "--no-optional-locks", "--literal-pathspecs", "-c", "core.fsmonitor=false", "-c", "core.quotePath=true",
         "-c", "core.hooksPath=/dev/null", "-c", "status.submoduleSummary=false",
         "-c", "commit.gpgSign=false", "-c", "core.editor=false", "-c", "core.logAllRefUpdates=true",
-    ) + scope + query
+    ) + scope + transport?.gitOptions.orEmpty() + query
     val slots = ArrayList<VariantSlot>()
     try {
         slots.add(CValue.Text("/usr/bin/env").build(this) ?: return null)
@@ -505,10 +522,12 @@ private fun hasWriteGrant(project: String): Boolean =
 private val inProgress = listOf("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-apply", "rebase-merge", "sequencer")
 
 /** The launching user must explicitly name this canonical repository. The project cannot grant itself writes. */
-private fun gitWrite(instance: GDExtensionClassInstancePtr?, name: String, operation: (String) -> Boolean): Boolean {
+private fun gitWrite(instance: GDExtensionClassInstancePtr?, name: String, operation: (String) -> Boolean): Boolean =
+    gitWrite(runCatching { instance.gitState()?.activeProject() }.getOrNull(), name, operation)
+
+private fun gitWrite(project: String?, name: String, operation: (String) -> Boolean): Boolean {
     val completed = runCatching {
-        val project = instance.gitState()?.activeProject() ?: return@runCatching false
-        hasWriteGrant(project) && projectGitRoot(project) == project && permitsStatus(project) &&
+        project != null && hasWriteGrant(project) && projectGitRoot(project) == project && permitsStatus(project) &&
             inProgress.none { FileAccess.fileExists("$project/.git/$it") || DirAccess.dirExistsAbsolute("$project/.git/$it") } &&
             runGit(project, "ls-files", "--unmerged") == "" &&
             operation(project)
@@ -565,16 +584,100 @@ private fun isBlob(project: String, spec: String): Boolean = runGit(project, "ca
 
 private fun gitCheckoutBranch(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
     val branch = stringFromSlot(args?.get(0))
+    // The stock dock reloads scene tabs even when this virtual returns false. Keep the
+    // existing same-tree behavior there and expose the guarded operation separately.
     val switched = branch != null && gitWrite(instance, "checkout") { project ->
-        if (!validBranch(project, branch)) return@gitWrite false
-        val target = runGit(project, "rev-parse", "--verify", "refs/heads/$branch^{tree}")?.trim()
-        val head = runGit(project, "rev-parse", "--verify", "HEAD^{tree}")?.trim()
-        // A same-tree switch cannot replace working files even if Git fails during a later ref update.
-        target != null && target == head &&
-            runGit(project, "status", "--porcelain=v1", "--untracked-files=no", "--ignore-submodules=none") == "" &&
-            runGit(project, "switch", "--no-guess", branch) != null
+        switchBranch(project, branch, allowWorktree = false)
     }
     writeBoolSlot(result, switched)
+}
+
+private fun switchBranch(project: String, branch: String, allowWorktree: Boolean): Boolean {
+    if (!validBranch(project, branch)) return false
+    val target = runGit(project, "rev-parse", "--verify", "refs/heads/$branch^{tree}")?.trim() ?: return false
+    val head = runGit(project, "rev-parse", "--verify", "HEAD^{tree}")?.trim() ?: return false
+    if (runGit(project, "status", "--porcelain=v1", "--untracked-files=no", "--ignore-submodules=none") != "") return false
+    if (target != head && (!allowWorktree || !maySwitchWorktree(project, head, target))) return false
+    val changed = runGit(project, "switch", "--no-guess", "--no-recurse-submodules", "--no-overwrite-ignore", branch) != null
+    if (changed && target != head) report("KotlinGitStatus switched authorized different tree")
+    return changed
+}
+
+private fun publicWorktreeCheckout(instance: GDExtensionClassInstancePtr?, branch: String?): Boolean {
+    if (instance == null || branch == null || !MainThread.isCurrent()) return false
+    val project = runCatching { projectGitRoot(ProjectSettings.globalizePath("res://").trimEnd('/')) }.getOrNull()
+    val switched = gitWrite(project, "checkout") { switchBranch(it, branch, allowWorktree = true) }
+    if (switched) EditorInterface.getResourceFilesystem()?.scan()
+    return switched
+}
+
+private fun gitWorktreeCheckoutCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    count: GDExtensionInt,
+    result: GDExtensionVariantPtr?,
+    error: CPointer<GDExtensionCallError>?,
+) {
+    if (count != 1L) {
+        error?.pointed?.apply {
+            this.error = if (count < 1L) GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS else GDEXTENSION_CALL_ERROR_TOO_MANY_ARGUMENTS
+            expected = 1
+        }
+        return
+    }
+    val arg = args?.get(0)
+    if (variantTypeOf(arg) != GDEXTENSION_VARIANT_TYPE_STRING) {
+        error?.pointed?.apply {
+            this.error = GDEXTENSION_CALL_ERROR_INVALID_ARGUMENT
+            argument = 0
+            expected = GDEXTENSION_VARIANT_TYPE_STRING.toInt()
+        }
+        return
+    }
+    variantWriteBool(result, publicWorktreeCheckout(instance, variantText(arg)))
+}
+
+private fun gitWorktreeCheckoutPtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    result: GDExtensionTypePtr?,
+) {
+    writeBoolSlot(result, publicWorktreeCheckout(instance, stringFromSlot(args?.get(0))))
+}
+
+/** Checkout uses Git's normal non-forcing update and refuses shapes it cannot safely preflight. */
+private fun maySwitchWorktree(project: String, head: String, target: String): Boolean {
+    if (getenv("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")?.toKString() != project) {
+        return checkoutPreflightRefused("worktree authorization is missing")
+    }
+    if (EditorInterface.isPlayingScene() || EditorInterface.getUnsavedScenes().isNotEmpty() ||
+        EditorInterface.getScriptEditor()?.getUnsavedFiles()?.isNotEmpty() != false) {
+        return checkoutPreflightRefused("an editor buffer or running scene prevents switching")
+    }
+    if (listOf("HEAD.lock", "index.lock").any { FileAccess.fileExists("$project/.git/$it") }) {
+        return checkoutPreflightRefused("Git already holds a checkout lock")
+    }
+    val indexed = runGit(project, "ls-files", "-v") ?: return checkoutPreflightRefused("cannot inspect index flags")
+    if (indexed.lineSequence().any { it.isNotEmpty() && it[0] != 'H' }) {
+        return checkoutPreflightRefused("the index contains nonstandard entries")
+    }
+    val changes = runGit(project, "diff", "--raw", "--no-renames", head, target, "--")
+        ?: return checkoutPreflightRefused("cannot inspect changed paths")
+    val modes = setOf(":000000", ":100644", ":100755", "000000", "100644", "100755")
+    if (changes.lineSequence().filter { it.isNotEmpty() }.any { line ->
+        val entry = line.substringBefore('\t').split(' ')
+        entry.size != 5 || entry.take(2).any { it !in modes }
+    }) return checkoutPreflightRefused("the branch changes a nonregular path")
+    // switch refreshes the index under its own lock before checking for untracked and ignored
+    // collisions. read-tree -n uses stale index stat data and rejects unchanged touched files.
+    return true
+}
+
+private fun checkoutPreflightRefused(reason: String): Boolean {
+    report("KotlinGitStatus checkout preflight refused: $reason")
+    return false
 }
 
 private val remoteName = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
@@ -582,18 +685,50 @@ private val remoteName = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 private fun allowedFileRemote(): String? {
     val path = getenv("GODOT_KOTLIN_VCS_FILE_REMOTE_ROOT")?.toKString() ?: return null
     if (!path.startsWith('/') || path.any { it.isWhitespace() || it in "%#?\u0000" }) return null
-    val canonical = memScoped { realpath(path, allocArray<ByteVar>(PATH_MAX))?.toKString() }
-    if (canonical != path) return null
+    if (!isCanonical(path)) return null
     val location = runGit(path, "rev-parse", "--absolute-git-dir", "--is-bare-repository", pinRepository = false)
         ?.removeSuffix("\n")?.split('\n')
     return if (location == listOf(path, "true")) "file://$path" else null
 }
 
+private fun isCanonical(path: String): Boolean =
+    memScoped { realpath(path, allocArray<ByteVar>(PATH_MAX))?.toKString() == path }
+
+private val httpsUrl = Regex("https://[A-Za-z0-9][A-Za-z0-9.-]*(?::[0-9]{1,5})?/[A-Za-z0-9._~/-]+")
+private val helperPath = Regex("/[A-Za-z0-9._/-]+")
+
+private fun allowedHttpsRemote(): String? =
+    getenv("GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL")?.toKString()?.takeIf {
+        httpsUrl.matches(it) && it.substringAfter("://").substringAfter('/').split('/').all { part ->
+            part.isNotEmpty() && part != "." && part != ".."
+        }
+    }
+
+private fun httpsOptions(): List<String>? {
+    val config = mutableListOf(
+        "-c", "http.followRedirects=false", "-c", "http.sslVerify=true", "-c", "http.proxy=",
+        "-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=15",
+        "-c", "credential.helper=", "-c", "credential.useHttpPath=true", "-c", "credential.interactive=never",
+    )
+    getenv("GODOT_KOTLIN_VCS_HTTPS_CA_FILE")?.toKString()?.let { ca ->
+        if (!ca.startsWith('/') || !isCanonical(ca) || !FileAccess.fileExists(ca)) return null
+        config += listOf("-c", "http.sslCAInfo=$ca")
+    }
+    getenv("GODOT_KOTLIN_VCS_HTTPS_HELPER")?.toKString()?.let { helper ->
+        if (!helperPath.matches(helper) || !isCanonical(helper) ||
+            !FileAccess.fileExists(helper) || access(helper, X_OK) != 0) return null
+        config += listOf("-c", "credential.helper=$helper")
+    }
+    return config
+}
+
+private fun grantedRemote(url: String): Boolean = allowedHttpsRemote() == url || allowedFileRemote() == url
+
 private fun gitCreateRemote(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
     val name = stringFromSlot(args?.get(0)) ?: return
     val url = stringFromSlot(args?.get(1)) ?: return
     gitWrite(instance, "add remote metadata") { project ->
-        validRemote(project, name) && allowedFileRemote() == url &&
+        validRemote(project, name) && grantedRemote(url) &&
             runGit(project, "remote")?.lineSequence()?.none { it == name } == true &&
             runGit(project, "config", "--local", "--add", "remote.$name.url", url) != null
     }
@@ -603,7 +738,8 @@ private fun gitRemoveRemote(instance: GDExtensionClassInstancePtr?, args: CPoint
     val name = stringFromSlot(args?.get(0)) ?: return
     gitWrite(instance, "remove remote metadata") { project ->
         if (!validRemote(project, name)) return@gitWrite false
-        val url = allowedFileRemote() ?: return@gitWrite false
+        val url = runGit(project, "config", "--get-all", "remote.$name.url")?.removeSuffix("\n")
+            ?.takeIf(::grantedRemote) ?: return@gitWrite false
         val entries = runGit(project, "config", "--list") ?: return@gitWrite false
         val referenced = entries.lineSequence().any {
             val key = it.substringBefore('=')
@@ -619,7 +755,15 @@ private fun gitRemoveRemote(instance: GDExtensionClassInstancePtr?, args: CPoint
 private fun validRemote(project: String, name: String): Boolean =
     remoteName.matches(name) && runGit(project, "check-ref-format", "refs/remotes/$name/probe") != null
 
-private data class GitTransport(val url: String, val branch: String, val commit: String, val tracking: String) {
+private data class GitTransport(
+    val url: String,
+    val branch: String,
+    val commit: String,
+    val tracking: String,
+    val protocol: String,
+    val gitOptions: List<String>,
+) {
+    val description get() = if (protocol == "file") "local" else "HTTPS"
     val branchRef get() = "refs/heads/$branch"
 }
 
@@ -627,11 +771,18 @@ private val objectIdPattern = Regex("(?:[0-9a-f]{40}|[0-9a-f]{64})")
 
 private fun gitTransport(project: String, remote: String): GitTransport? {
     if (!validRemote(project, remote)) return null
-    val url = allowedFileRemote() ?: return null
-    if (runGit(project, "config", "--get-all", "remote.$remote.url") != "$url\n") return null
+    val url = runGit(project, "config", "--get-all", "remote.$remote.url")?.removeSuffix("\n") ?: return null
+    val protocol = when {
+        allowedHttpsRemote() == url -> "https"
+        allowedFileRemote() == url -> "file"
+        else -> return null
+    }
     val config = runGit(project, "config", "--list", "--name-only") ?: return null
-    // Direct URI and refspecs avoid remote-specific push URLs, helpers and refspecs.
-    if (config.lineSequence().any { it.startsWith("url.") }) return null
+    // Keep destinations and credentials independent of project configuration, including URL-specific HTTP settings.
+    if (config.lineSequence().any {
+        it.startsWith("url.") || (protocol == "https" && (it.startsWith("http.") || it.startsWith("credential.")))
+    }) return null
+    val options = if (protocol == "https") httpsOptions() ?: return null else emptyList()
     if (runGit(project, "rev-parse", "--is-shallow-repository")?.trim() != "false") return null
     val branch = runGit(project, "branch", "--show-current")?.trim().orEmpty()
     if (!validBranch(project, branch)) return null
@@ -640,19 +791,19 @@ private fun gitTransport(project: String, remote: String): GitTransport? {
     if (!objectIdPattern.matches(commit)) return null
     val tracking = "refs/remotes/$remote/$branch"
     if (runGit(project, "check-ref-format", tracking) == null) return null
-    return GitTransport(url, branch, commit, tracking)
+    return GitTransport(url, branch, commit, tracking, protocol, options)
 }
 
 private fun fetchAuthorizedBranch(project: String, transport: GitTransport): String? {
     val listing = runGit(project, "ls-remote", "--exit-code", "--refs", "--", transport.url, transport.branchRef,
-        fileTransport = true) ?: return null
+        transport = transport) ?: return null
     val fields = listing.removeSuffix("\n").split('\t')
     if (fields.size != 2 || !objectIdPattern.matches(fields[0]) || fields[1] != transport.branchRef) return null
     val incoming = fields[0]
     val previous = runGit(project, "show-ref", "--verify", "--hash", transport.tracking)?.trim()
     // Fetch by immutable object ID. Publish the tracking ref separately, using compare-and-swap.
     if (runGit(project, "fetch", "--no-tags", "--no-prune", "--no-recurse-submodules", "--no-auto-maintenance",
-            "--no-write-fetch-head", "--refmap=", "--", transport.url, incoming, fileTransport = true) == null ||
+            "--no-write-fetch-head", "--refmap=", "--", transport.url, incoming, transport = transport) == null ||
         runGit(project, "cat-file", "-t", incoming)?.trim() != "commit") return null
     if (previous != null && (!objectIdPattern.matches(previous) ||
             runGit(project, "merge-base", "--is-ancestor", previous, incoming) == null)) return null
@@ -665,7 +816,7 @@ private fun gitFetch(instance: GDExtensionClassInstancePtr?, args: CPointer<GDEx
     gitWrite(instance, "fetch") { project ->
         val transport = gitTransport(project, remote) ?: return@gitWrite false
         (fetchAuthorizedBranch(project, transport) != null).also {
-            if (it) report("KotlinGitStatus fetched authorized local branch")
+            if (it) report("KotlinGitStatus fetched authorized ${transport.description} branch")
         }
     }
 }
@@ -675,18 +826,19 @@ private fun gitPush(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExt
     gitWrite(instance, "push") { project ->
         if (args?.get(1)?.reinterpret<UByteVar>()?.pointed?.value != 0.toUByte()) return@gitWrite false
         val transport = gitTransport(project, remote) ?: return@gitWrite false
-        val remotePath = transport.url.removePrefix("file://")
-        val remoteConfig = runGit(remotePath, "config", "--local", "--includes", "--list", "--name-only", pinRepository = false)
-            ?: return@gitWrite false
-        if (remoteConfig.lineSequence().any { it == "core.hookspath" } ||
-            DirAccess.getFilesAt("$remotePath/hooks").any { !it.endsWith(".sample") }) return@gitWrite false
-        // The file transport's receive-pack drops client config overrides. Pin the constant server
-        // command so a hook created after the preflight cannot execute in the editor's process tree.
+        val receiver = if (transport.protocol == "file") {
+            val remotePath = transport.url.removePrefix("file://")
+            val remoteConfig = runGit(remotePath, "config", "--local", "--includes", "--list", "--name-only", pinRepository = false)
+                ?: return@gitWrite false
+            if (remoteConfig.lineSequence().any { it == "core.hookspath" } ||
+                DirAccess.getFilesAt("$remotePath/hooks").any { !it.endsWith(".sample") }) return@gitWrite false
+            // Local receive-pack drops client config overrides. Prevent a newly added hook from running.
+            listOf("--receive-pack=/usr/bin/git -c core.hooksPath=/dev/null receive-pack")
+        } else emptyList()
         val pushed = runGit(project, "-c", "push.followTags=false", "push", "--porcelain", "--no-verify",
-            "--recurse-submodules=no", "--receive-pack=/usr/bin/git -c core.hooksPath=/dev/null receive-pack",
-            "--", transport.url, "${transport.commit}:${transport.branchRef}",
-            fileTransport = true) != null
-        if (pushed) report("KotlinGitStatus pushed authorized local branch")
+            "--recurse-submodules=no", *receiver.toTypedArray(), "--", transport.url, "${transport.commit}:${transport.branchRef}",
+            transport = transport) != null
+        if (pushed) report("KotlinGitStatus pushed authorized ${transport.description} branch")
         pushed
     }
 }

@@ -300,10 +300,11 @@ def prepare(project: Path, extension_dir: Path, positive: bool) -> None:
     quoted.write_text("unstaged")
 
 
-def run(engine: Path, project: Path, *args: str, write: bool = False, remote_root: Path | None = None) -> dict:
+def run(engine: Path, project: Path, *args: str, write: bool = False, remote_root: Path | None = None,
+        launch_options: dict | None = None) -> dict:
     env = dict(os.environ, HOME=str(project.parent / "home"), LANG="en_US.UTF-8", LC_ALL="en_US.UTF-8")
-    env.pop("GODOT_KOTLIN_VCS_WRITABLE_ROOT", None)
-    env.pop("GODOT_KOTLIN_VCS_FILE_REMOTE_ROOT", None)
+    env = {key: value for key, value in env.items() if not key.startswith("GODOT_KOTLIN_VCS_")}
+    env.update(launch_options or {})
     if write:
         env["GODOT_KOTLIN_VCS_WRITABLE_ROOT"] = str(project.resolve())
     if remote_root is not None:

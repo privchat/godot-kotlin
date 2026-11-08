@@ -7345,6 +7345,9 @@ def main():
         execute([sys.executable, "parity/editor_vcs.py", "--evidence", str(LOGS / "editor-vcs.json")],
                 "editor-vcs", timeout=300)
         print("editor-vcs: headless repository and file transport checks passed")
+        advanced_vcs = execute([sys.executable, "parity/editor_vcs_advanced.py", "--evidence",
+                                str(LOGS / "editor-vcs-advanced.json")], "editor-vcs-advanced", timeout=300)
+        print(advanced_vcs.rstrip().splitlines()[-1])
         # P1-12: the add → rename → delete regression, last because it rebuilds three times and restores the set.
         verify_path_lifecycle()
         if not args.headless:
