@@ -6,6 +6,7 @@ const SCRIPT := "res://scripts/kotlin_preview_generator.kt"
 const LIB_DIR := "res://addons/godot-kotlin/bin/debug"
 const LIB := "libgodot_kotlin_binding.dylib"
 const BEFORE_DISPATCH := &"_preview_worker_probe_before_main_dispatch"
+const RELOAD_STATE := &"kotlin_preview_reload_state"
 
 var _service: EditorResourcePreview
 var _generator: EditorResourcePreviewGenerator
@@ -13,11 +14,12 @@ var _deliveries: Dictionary
 var _action: String
 var _action_resource: int
 var _action_count := 0
-var _reload_status := -1
+var _worker_dispatches := 0
 var _failed := false
 
 func _enter_tree() -> void:
-	_run.call_deferred()
+	if OS.get_environment("GODOT_KOTLIN_PREVIEW_PROBE") == "1":
+		_run.call_deferred()
 
 func _run() -> void:
 	_service = get_editor_interface().get_resource_previewer()
@@ -53,6 +55,11 @@ func _run() -> void:
 	cached.clear()
 	print("KOTLIN_PREVIEW_TEXTURE size=8x4 callbacks=1 cached=true main=true")
 
+	if OS.get_environment("GODOT_PREVIEW_WORKER_PROBE") == "2":
+		await _idle_finish()
+		return
+
+	_expect(_worker_dispatches == 1, "the worker did not hand the first Kotlin callback to main")
 	var pending_remove := Resource.new()
 	_arm("remove", pending_remove)
 	_expect(_is_empty(await _preview(pending_remove)), "removed pending callback returned a texture")
@@ -64,14 +71,60 @@ func _run() -> void:
 	_expect(_generator.call("register_preview"), "could not re-register before reload")
 	var pending_reload := Resource.new()
 	_arm("reload", pending_reload)
-	_expect(_is_empty(await _preview(pending_reload)), "old request crossed the script incarnation")
-	_expect(_action_count == 2 and _reload_status == GDExtensionManager.LOAD_STATUS_OK, "real GDExtension reload failed")
-	for i in 10:
-		await get_tree().process_frame
-	if not _expect(_generator.has_method("preview_calls") and _generator.call("preview_calls") == 0,
-			"new Kotlin incarnation did not restore or inherited old calls"):
-		get_tree().quit(1)
+	# The editor reloads every script, canceling suspended GDScript functions. Carry
+	# the resource, generator and receiver state across it outside this script.
+	Engine.set_meta(RELOAD_STATE, {
+		"generator": _generator,
+		"resource": pending_reload,
+		"deliveries": _deliveries,
+		"failure": _failed,
+		"actions": _action_count,
+		"deadline": Time.get_ticks_msec() + 8000,
+	})
+	_service.queue_edited_resource_preview(pending_reload, self, &"_receive", null)
+
+func _idle_finish() -> void:
+	var pending := Resource.new()
+	_service.queue_edited_resource_preview(pending, self, &"_receive", null)
+	_expect(_generator.call("unregister_preview"), "could not remove the idle registration")
+	_expect(_is_empty(await _wait_for_preview(pending)), "removed idle generator ran on queued work")
+	_expect(_is_empty(await _preview(Resource.new())), "unregistered idle generator ran on later work")
+	_expect(_generator.call("preview_calls") == 1 and _worker_dispatches == 0,
+		"idle scheduling called Kotlin again or entered the worker dispatch")
+	_service.disconnect(BEFORE_DISPATCH, _before_dispatch)
+	_generator = null
+	print("KOTLIN_PREVIEW_IDLE worker_dispatches=", _worker_dispatches, " queued_after_unregister=none")
+	print("KOTLIN_PREVIEW_RESULT failed=", _failed, " display=", DisplayServer.get_name())
+	get_tree().quit(int(_failed))
+
+func _process(_delta: float) -> void:
+	if not Engine.has_meta(RELOAD_STATE):
 		return
+	var state: Dictionary = Engine.get_meta(RELOAD_STATE)
+	var generator: EditorResourcePreviewGenerator = state.generator
+	var resource: Resource = state.resource
+	var key := "ID:" + str(resource.get_instance_id())
+	var deliveries: Dictionary = state.deliveries
+	var restored: bool = generator.has_method("preview_calls") and generator.call("preview_calls") == 0
+	if state.actions == 2 and restored and deliveries.has(key):
+		_generator = generator
+		_service = get_editor_interface().get_resource_previewer()
+		_deliveries = deliveries
+		_action_count = state.actions
+		_failed = state.failure
+		Engine.remove_meta(RELOAD_STATE)
+		var delivery: Array = deliveries[key]
+		deliveries.erase(key)
+		_after_reload.call_deferred(delivery)
+	elif Time.get_ticks_msec() >= state.deadline:
+		Engine.remove_meta(RELOAD_STATE)
+		_expect(false, "the old request did not cancel or the new Kotlin incarnation did not restore")
+		get_tree().quit(1)
+
+func _after_reload(delivery: Array) -> void:
+	_expect(_is_empty(delivery), "old request crossed the script incarnation")
+	if not _service.is_connected(BEFORE_DISPATCH, _before_dispatch):
+		_service.connect(BEFORE_DISPATCH, _before_dispatch)
 	var detached := Resource.new()
 	_expect(_is_empty(await _preview(detached)), "reload retained the old registration")
 	_expect(_generator.call("register_preview"), "new Kotlin incarnation could not register")
@@ -86,6 +139,9 @@ func _run() -> void:
 	_expect(_action_count == 3 and _generator.call("preview_calls") == 1, "shutdown did not cancel before Kotlin")
 	_service.disconnect(BEFORE_DISPATCH, _before_dispatch)
 	_generator = null
+	# Let the normal editor message queue finish its reload notifications.
+	for i in 5:
+		await get_tree().process_frame
 	print("KOTLIN_PREVIEW_STOP pending=cancelled")
 	print("KOTLIN_PREVIEW_RESULT failed=", _failed, " display=", DisplayServer.get_name())
 	get_tree().quit(int(_failed))
@@ -95,7 +151,10 @@ func _arm(action: String, resource: Resource) -> void:
 	_action_resource = resource.get_instance_id()
 
 func _before_dispatch(target_id: int, resource_id: int) -> void:
-	if _action.is_empty() or target_id != _generator.get_instance_id() or resource_id != _action_resource:
+	if _generator == null or target_id != _generator.get_instance_id():
+		return
+	_worker_dispatches += 1
+	if _action.is_empty() or resource_id != _action_resource:
 		return
 	_action_count += 1
 	var action := _action
@@ -108,14 +167,23 @@ func _before_dispatch(target_id: int, resource_id: int) -> void:
 			var removed := library_dir.remove(LIB)
 			var linked := library_dir.create_link(ProjectSettings.globalize_path(LIB_DIR.path_join("version-b.dylib")),
 				ProjectSettings.globalize_path(LIB_DIR.path_join(LIB)))
-			if _expect(removed == OK and linked == OK, "could not switch to a fresh dylib path"):
-				_reload_status = GDExtensionManager.reload_extension(EXTENSION)
+			var state: Dictionary = Engine.get_meta(RELOAD_STATE)
+			state.actions = _action_count
+			if _expect(removed == OK and linked == OK and GDExtensionManager.is_extension_loaded(EXTENSION),
+					"could not switch to a fresh dylib path"):
+				# Enter the normal reload-all path before this pending callback can dispatch.
+				ClassDB.class_call_static(&"EditorResourcePreview", &"_preview_worker_probe_reload_extensions")
+			else:
+				state.failure = true
 		"stop":
 			_service.call(&"_preview_worker_probe_stop")
 
 func _preview(resource: Resource) -> Array:
-	var key := "ID:" + str(resource.get_instance_id())
 	_service.queue_edited_resource_preview(resource, self, &"_receive", null)
+	return await _wait_for_preview(resource)
+
+func _wait_for_preview(resource: Resource) -> Array:
+	var key := "ID:" + str(resource.get_instance_id())
 	var deadline := Time.get_ticks_msec() + 5000
 	while not _deliveries.has(key) and Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
@@ -126,7 +194,10 @@ func _preview(resource: Resource) -> Array:
 	return answer
 
 func _receive(key: String, texture: Texture2D, _small: Texture2D, _data: Variant) -> void:
-	_deliveries[key] = [Thread.is_main_thread(), texture]
+	var deliveries: Dictionary = _deliveries
+	if Engine.has_meta(RELOAD_STATE):
+		deliveries = Engine.get_meta(RELOAD_STATE).deliveries
+	deliveries[key] = [Thread.is_main_thread(), texture]
 
 func _is_texture(answer: Array) -> bool:
 	return answer.size() == 2 and answer[0] and answer[1] is ImageTexture and answer[1].get_size() == Vector2(8, 4)

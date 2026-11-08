@@ -1,6 +1,38 @@
 --- a/editor/inspector/editor_resource_preview.cpp
 +++ b/editor/inspector/editor_resource_preview.cpp
-@@ -679,6 +679,11 @@
+@@ -31,6 +31,7 @@
+ #include "editor_resource_preview.h"
+
+ #include "core/config/project_settings.h"
++#include "core/extension/gdextension_manager.h"
+ #include "core/io/file_access.h"
+ #include "core/io/resource_loader.h"
+ #include "core/io/resource_saver.h"
+@@ -39,6 +40,7 @@
+ #include "core/object/message_queue.h"
+ #include "core/os/os.h"
+ #include "core/variant/variant_utility.h"
++#include "editor/doc/editor_help.h"
+ #include "editor/editor_node.h"
+ #include "editor/editor_string_names.h"
+ #include "editor/file_system/editor_paths.h"
+@@ -144,7 +146,15 @@
+ 			OS::get_singleton()->get_environment("GODOT_PREVIEW_WORKER_PROBE") == "1";
+ }
+
++static bool _preview_idle_probe() {
++	return DisplayServer::get_singleton()->get_name() == "headless" &&
++			OS::get_singleton()->get_environment("GODOT_PREVIEW_WORKER_PROBE") == "2";
++}
++
+ bool EditorResourcePreview::is_threaded() const {
++	if (_preview_idle_probe()) {
++		return false;
++	}
+ 	if (_preview_worker_probe()) {
+ 		return true;
+ 	}
+@@ -679,6 +689,11 @@
  	MainThreadPreviewGenerator(ObjectID p_previewer, ObjectID p_target) :
  			previewer(p_previewer), target(p_target) {}
 
@@ -12,7 +44,7 @@
  	void dispatch() {
  		Request next;
  		{
-@@ -783,7 +788,14 @@
+@@ -783,7 +798,14 @@
  	if (registration && uint64_t(registration->proxy->get_instance_id()) == p_proxy) {
  		// Dispatch may invoke a callback that unregisters this very proxy.
  		Ref<EditorResourcePreviewGenerator> proxy = registration->proxy;
@@ -28,11 +60,44 @@
  	}
  }
 
-@@ -794,6 +806,7 @@
+@@ -791,9 +813,20 @@
+ 	return singleton;
+ }
+
++static void _preview_worker_probe_reload_extensions() {
++	if (_preview_worker_probe()) {
++		GDExtensionManager::get_singleton()->reload_extensions();
++		// Reload regenerates help in a background thread. Join it so the fixture
++		// can safely quit once the reload and queued preview have completed.
++		EditorHelp::get_doc_data();
++	}
++}
++
  void EditorResourcePreview::_bind_methods() {
++	ClassDB::bind_static_method("EditorResourcePreview", D_METHOD("_preview_worker_probe_reload_extensions"), &_preview_worker_probe_reload_extensions);
  	ClassDB::bind_method(D_METHOD("_preview_worker_probe_stop"), &EditorResourcePreview::stop);
  	ADD_SIGNAL(MethodInfo("_preview_worker_probe_abort_removed"));
 +	ADD_SIGNAL(MethodInfo("_preview_worker_probe_before_main_dispatch", PropertyInfo(Variant::INT, "target_id"), PropertyInfo(Variant::INT, "resource_id")));
 
  	ClassDB::bind_method(D_METHOD("queue_resource_preview", "path", "receiver", "receiver_func", "userdata"), &EditorResourcePreview::_queue_resource_preview);
  	ClassDB::bind_method(D_METHOD("queue_edited_resource_preview", "resource", "receiver", "receiver_func", "userdata"), &EditorResourcePreview::_queue_edited_resource_preview);
+@@ -839,7 +872,7 @@
+ }
+
+ void EditorResourcePreview::start() {
+-	if (DisplayServer::get_singleton()->get_name() == "headless" && !_preview_worker_probe()) {
++	if (DisplayServer::get_singleton()->get_name() == "headless" && !_preview_worker_probe() && !_preview_idle_probe()) {
+ 		return;
+ 	}
+
+--- a/editor/editor_node.cpp
++++ b/editor/editor_node.cpp
+@@ -1600,6 +1600,7 @@
+
+ 		// Start preview thread now that it's safe.
++		const String preview_probe = OS::get_singleton()->get_environment("GODOT_PREVIEW_WORKER_PROBE");
+ 		if (!singleton->cmdline_mode || (DisplayServer::get_singleton()->get_name() == "headless" &&
+-				OS::get_singleton()->get_environment("GODOT_PREVIEW_WORKER_PROBE") == "1")) {
++				(preview_probe == "1" || preview_probe == "2"))) {
+ 			EditorResourcePreview::get_singleton()->start();
+ 		}

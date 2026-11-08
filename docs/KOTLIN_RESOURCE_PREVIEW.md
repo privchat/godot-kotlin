@@ -23,4 +23,8 @@ python3 parity/editor_kotlin_preview.py \
   --official-app tools/Godot.app
 ```
 
-探针在临时项目中使用真实预览队列，核对 Kotlin 回调线程、8×4 纹理、热缓存、在途注销、编辑器真实 GDExtension 重载及停止取消。它通过临时项目内的新 dylib 路径触发重载，核对恢复后的脚本实例重新注册及新调用。官方引擎对照核对可加载 Kotlin 生成器、注册被明确拒绝。两个进程均使用 `--headless`，核对退出的实例与引用凭证账本。窗口渲染和 GPU 像素读回需要独立验收。
+探针先在临时项目完成导入，再分别进入工作线程和主线程 idle 调度。两条路径均核对真实预览队列、Kotlin 主线程回调、8×4 纹理和热缓存。idle 进程还验证排队后立即注销不再调用 Kotlin，并确认未经过工作线程派发。
+
+工作线程进程的观察点在 Kotlin 回调派发前触发注销、重载和停止。重载通过临时项目内的新 dylib 路径调用引擎正常的 `reload_extensions()` 流程。测试钩子直接进入该流程，并等待引擎重载后启动的文档工作线程。探针核对旧请求取消、新脚本实例恢复、重新注册和生成。官方引擎对照核对可加载 Kotlin 生成器、注册被明确拒绝。三个进程均使用 `--headless`，核对每个 Kotlin 映像的实例与引用凭证账本。窗口渲染和 GPU 像素读回需要独立验收。
+
+[无头实跑记录](../logs/development/kotlin-resource-preview.json)

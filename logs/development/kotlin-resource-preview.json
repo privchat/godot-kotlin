@@ -1,0 +1,118 @@
+{
+  "engine_source_revision": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+  "arch": "macos-arm64",
+  "test_runner": "python3 parity/editor_kotlin_preview.py --godot <isolated macOS editor executable> --official-app tools/Godot.app",
+  "scope": "Headless CPU ImageTexture generation. The optional engine patch runs Kotlin only on the main thread.",
+  "raw_stdout_sha256": "b14e8d68d494da0d49cd6df445efab18fe93043a69c26fd86b28b4b3b903648a",
+  "patched_editor_sha256": "4311801d10e1e79529e4323e40b8717881dbb651787e4b896f612786ccc023df",
+  "official_editor_sha256": "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80",
+  "kotlin_debug_binding_sha256": "09c8553f2d65a544cc53caad86cd01285d4451b7c70e1c22992c608fb50d7065",
+  "modes": {
+    "worker": {
+      "godot": "Godot Engine v4.8.beta.kotlin_abi_test.cafc17a19 - https://godotengine.org",
+      "exit": 0,
+      "diagnostic_errors_or_leaks": 0,
+      "markers": [
+        "KOTLIN_PREVIEW_TEXTURE size=8x4 callbacks=1 cached=true main=true",
+        "KOTLIN_PREVIEW_UNREGISTER pending=cancelled later=none",
+        "[godot-kotlin] hot reload: parked 1 script instance(s) for the new library",
+        "[godot-kotlin] hot reload: restored 1 script instance(s) on the new library",
+        "KOTLIN_PREVIEW_RELOAD pending=cancelled re_registered=true new_calls=1",
+        "KOTLIN_PREVIEW_STOP pending=cancelled",
+        "KOTLIN_PREVIEW_RESULT failed=false display=headless"
+      ],
+      "script_ledgers": [
+        {
+          "instance_create": 1,
+          "instance_free": 1,
+          "instances_alive": 0,
+          "owned_open": 2,
+          "owned_released": 1,
+          "owned_dropped_on_free": 1,
+          "owned_gone": 0,
+          "owned_live": 0,
+          "pending_release": 0,
+          "script_refs_held": 0,
+          "boundary": 0,
+          "dispatch_error": 0
+        },
+        {
+          "instance_create": 1,
+          "instance_free": 1,
+          "instances_alive": 0,
+          "owned_open": 2,
+          "owned_released": 1,
+          "owned_dropped_on_free": 1,
+          "owned_gone": 0,
+          "owned_live": 0,
+          "pending_release": 0,
+          "script_refs_held": 0,
+          "boundary": 0,
+          "dispatch_error": 0
+        }
+      ]
+    },
+    "idle": {
+      "godot": "Godot Engine v4.8.beta.kotlin_abi_test.cafc17a19 - https://godotengine.org",
+      "exit": 0,
+      "diagnostic_errors_or_leaks": 0,
+      "markers": [
+        "KOTLIN_PREVIEW_TEXTURE size=8x4 callbacks=1 cached=true main=true",
+        "KOTLIN_PREVIEW_IDLE worker_dispatches=0 queued_after_unregister=none",
+        "KOTLIN_PREVIEW_RESULT failed=false display=headless"
+      ],
+      "script_ledgers": [
+        {
+          "instance_create": 1,
+          "instance_free": 1,
+          "instances_alive": 0,
+          "owned_open": 2,
+          "owned_released": 1,
+          "owned_dropped_on_free": 1,
+          "owned_gone": 0,
+          "owned_live": 0,
+          "pending_release": 0,
+          "script_refs_held": 0,
+          "boundary": 0,
+          "dispatch_error": 0
+        }
+      ]
+    },
+    "official": {
+      "godot": "Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org",
+      "exit": 0,
+      "diagnostic_errors_or_leaks": 0,
+      "markers": [
+        "KOTLIN_PREVIEW_OFFICIAL registered=false display=headless"
+      ],
+      "script_ledgers": [
+        {
+          "instance_create": 1,
+          "instance_free": 1,
+          "instances_alive": 0,
+          "owned_open": 0,
+          "owned_released": 0,
+          "owned_dropped_on_free": 0,
+          "owned_gone": 0,
+          "owned_live": 0,
+          "pending_release": 0,
+          "script_refs_held": 0,
+          "boundary": 0,
+          "dispatch_error": 0
+        }
+      ]
+    }
+  },
+  "p5_219_worker_regression": {
+    "test_runner": "python3 parity/editor_preview_worker.py --godot <isolated macOS editor executable>",
+    "exit": 0,
+    "markers": [
+      "PREVIEW_WORKER_COLD removed_released=true replacements=32 calls=1 off_main=true",
+      "PREVIEW_WORKER_HOT calls=2 main=true unlocked=true",
+      "PREVIEW_WORKER_SNAPSHOT removed_candidate_calls=0",
+      "PREVIEW_WORKER_ABORT_REMOVED",
+      "PREVIEW_WORKER_RESULT failed=false display=headless",
+      "PREVIEW_WORKER_PROCESS exit=0"
+    ]
+  }
+}
