@@ -1,0 +1,10 @@
+Starting a Gradle Daemon, 1 busy and 7 stopped Daemons could not be reused, use --status for details
+
+> Task :writeEditorCompletionSourceRoots
+MODEL DIRS [[macosArm64Main, [/Users/brian/projects/MMORPG/.godot-kotlin-p5232-semantic/binding/src/macosArm64Main/kotlin, /tmp/p5232-gradle-model.mPsOyM/macos/custom]], [macosMain, [/Users/brian/projects/MMORPG/.godot-kotlin-p5232-semantic/binding/src/macosMain/kotlin]], [appleMain, [/Users/brian/projects/MMORPG/.godot-kotlin-p5232-semantic/binding/src/appleMain/kotlin]], [nativeMain, [/Users/brian/projects/MMORPG/.godot-kotlin-p5232-semantic/binding/src/nativeMain/kotlin, /Users/brian/projects/MMORPG/.godot-kotlin-p5232-semantic/binding/build/generated/godotScriptSources, /Users/brian/projects/MMORPG/.godot-kotlin-p5232-semantic/binding/build/generated/godotScripts, /Users/brian/projects/MMORPG/.godot-kotlin-p5232-semantic/binding/build/generated/godotApi]], [commonMain, [/Users/brian/projects/MMORPG/.godot-kotlin-p5232-semantic/binding/src/commonMain/kotlin, /tmp/p5232-gradle-model.mPsOyM/shared/custom]]]
+TASK INPUT [roots:[macos/custom, shared/custom]]
+
+BUILD SUCCESSFUL in 7s
+1 actionable task: 1 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
+KOTLIN_GRADLE_SOURCE_SETS commonMain=true macosArm64Main=true commonTest_excluded=true

@@ -5,6 +5,8 @@
 
 ## 当前交付（2026-11-08）
 
+P5-232 推进 Gradle 源集、同包索引、Native 标准库跳转、合成断点、枚举和冲突解决。见 [根 TODO](../../TODO.md) 和 [验收索引](../development/p5-232-signoff.json)。
+
 P5-231 推进项目索引、实参解析、断点、API 与分叉合并。见 [根 TODO](../../TODO.md) 和 [验收索引](../development/p5-231-signoff.json)。
 
 P5-230 实现有界工程索引、作用域和二进制扩展解析、合成表达式断点、Object 和联机 API、认证 SSH、Git daemon 及异树快进 Pull。见 [根 TODO](../../TODO.md) 和 [验收索引](../development/p5-230-signoff.json)。

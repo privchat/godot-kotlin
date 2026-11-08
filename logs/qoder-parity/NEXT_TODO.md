@@ -2,6 +2,8 @@
 
 2026-11-07 评审后，当前执行入口统一为 [根 TODO](../../TODO.md)。以下保留当时的交接与验收历史。
 
+2026-11-09 P5-232 推进 Gradle 源集、同包索引、Native 标准库跳转、合成断点、枚举和冲突解决。未完成边界见 [根 TODO](../../TODO.md)，实跑见 [验收索引](../development/p5-232-signoff.json)。
+
 2026-11-09 P5-231 推进项目索引、实参解析、断点、API 与分叉合并。未完成边界见 [根 TODO](../../TODO.md)，实跑见 [验收索引](../development/p5-231-signoff.json)。
 
 2026-11-08 P5-230 增补工程索引、扩展解析、合成断点、API、SSH 与异树快进 Pull。未完成边界见 [根 TODO](../../TODO.md)，实跑见 [验收索引](../development/p5-230-signoff.json)。
