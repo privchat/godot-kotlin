@@ -4898,6 +4898,14 @@ def verify_debugger_break(log_name="debugger-break"):
     verify_loop_stops("loop-headers-destructuring", "kotlin_loop_header_and_destructuring",
                       (x, y, z, x + 1, y + 1, z - 1, z + 1), (x, y, x, x, x, y, y, z, z),
                       ["", "xb", "", "xa", "xaxa", "xaxaxb", "xaxaxbyb", "xaxaxbybylr", "xaxaxbybylrzlr"])
+
+    range_source = next(i + 1 for i, line in enumerate(source) if line.strip() == "continuationForRange(rounds)")
+    iterable_source = next(i + 1 for i, line in enumerate(source) if line.strip() == "continuationForValues(rounds)")
+    verify_loop_stops("for-sources", "kotlin_for_sources",
+                      (range_source, iterable_source, range_source + 1, iterable_source - 1, iterable_source + 1,
+                       iterable_source + 2),
+                      (range_source, iterable_source, range_source, iterable_source), ["", "r", "", "r"])
+
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

@@ -618,6 +618,53 @@ class BreakStore : GodotScript() {
         return "$entered:$repeated:$continuationTrace"
     }
 
+    private fun continuationForRange(rounds: Long): LongRange {
+        continuationTrace += "r"
+        return 1L..rounds
+    }
+
+    private fun continuationForValues(rounds: Long): ContinuationIterable {
+        continuationTrace += "v"
+        return ContinuationIterable(rounds) { tag -> continuationTrace += tag }
+    }
+
+    fun kotlin_for_sources(rounds: Long): String {
+        continuationTrace = ""
+        var total = 0L
+        for (value in
+            continuationForRange(rounds)
+        ) {
+            total += value
+        }
+        for (value in
+            (
+                continuationForValues(rounds)
+            )
+        ) {
+            total += value
+        }
+        return "$total:$continuationTrace"
+    }
+
+}
+
+private class ContinuationIterable(private val count: Long, private val effect: (String) -> Unit) {
+    operator fun iterator(): Iterator<Long> {
+        effect("i")
+        return object : Iterator<Long> {
+            private var index = 0L
+
+            override fun hasNext(): Boolean {
+                effect("h")
+                return index < count
+            }
+
+            override fun next(): Long {
+                effect("n")
+                return ++index
+            }
+        }
+    }
 }
 
 private class ContinuationPair(private val effect: (String) -> Unit) {

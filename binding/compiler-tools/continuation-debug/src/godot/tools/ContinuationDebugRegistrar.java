@@ -258,12 +258,31 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             super.visitBlock(expression);
             var origin = expression.getOrigin();
             if (scope == null || origin == null) return expression;
-            if (origin == IrStatementOrigin.Companion.getELVIS()) {
+            if (origin == IrStatementOrigin.Companion.getFOR_LOOP()) {
+                return instrumentForSource(expression);
+            } else if (origin == IrStatementOrigin.Companion.getELVIS()) {
                 instrumentSplitElvis(expression);
             } else if (INDEXED_UPDATES.contains(origin)) {
                 instrumentIndexedUpdate(expression);
             }
             return expression;
+        }
+
+        private IrExpression instrumentForSource(IrBlock loop) {
+            var statements = loop.getStatements();
+            if (statements.size() != 2 || !(statements.get(0) instanceof IrVariable iterator) ||
+                iterator.getOrigin() != IrDeclarationOrigin.Companion.getFOR_LOOP_ITERATOR() ||
+                !(iterator.getInitializer() instanceof IrCall call) ||
+                !call.getSymbol().getOwner().getName().asString().equals("iterator") ||
+                call.getArguments().size() != 1 ||
+                !isReceiver(call.getSymbol().getOwner().getParameters().get(0).getKind())) return loop;
+            var owner = site(loop.getStartOffset());
+            var location = expressionSite(call.getArguments().get(0));
+            if (owner == null || location == null || location.line() <= owner.line() || !location.prefix().isEmpty())
+                return loop;
+            // The source expression is the first evaluation of this lowered loop. Wrap the intact
+            // block so Native still sees the original iterator and range shapes for lowering.
+            return instrument(loop, location);
         }
 
         private void instrumentIndexedUpdate(IrBlock expression) {
@@ -314,7 +333,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 } else if (site != null && NAMED.matcher(site.prefix()).matches()) {
                     variable.setInitializer(instrument(initializer, site));
                 }
-            } else if (!variable.getOrigin().isSynthetic()) {
+            } else if (!variable.getOrigin().isSynthetic() &&
+                       variable.getOrigin() != IrDeclarationOrigin.Companion.getFOR_LOOP_ITERATOR() &&
+                       !isForLoopVariable(variable)) {
+                // FIR gives the generated iterator and next() the iterable's source span.
+                // Only the enclosing FOR_LOOP may use that span as a source breakpoint.
                 var owner = site(variable.getStartOffset());
                 if (owner != null && initializer instanceof IrCall call &&
                     call.getOrigin() instanceof IrStatementOrigin.COMPONENT_N) {

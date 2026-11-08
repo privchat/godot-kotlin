@@ -137,6 +137,12 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_loop_header_and_destructuring answered %s" % str(loop_header_and_destructuring))
 
+	var for_sources = [store.call("kotlin_for_sources", 0), store.call("kotlin_for_sources", 2)]
+	print("BREAK_FOR_SOURCES ", for_sources)
+	if for_sources != ["0:rvih", "6:rvihnhnh"]:
+		failures += 1
+		print("BREAK_FAIL kotlin_for_sources answered %s" % str(for_sources))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)
