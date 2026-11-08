@@ -7608,7 +7608,7 @@ def main():
                 raise RuntimeError("Unexpected error in editor startup/shutdown")
             print(f"editor-{i + 1}: passed")
         verify_editor()
-        output = execute([sys.executable, "parity/editor_tooling.py", "--compiler"], "editor-completion", timeout=365)
+        output = execute([sys.executable, "parity/editor_tooling.py", "--compiler"], "editor-completion", timeout=425)
         print(output.strip())
         execute([sys.executable, "parity/editor_vcs.py", "--evidence", str(LOGS / "editor-vcs.json")],
                 "editor-vcs", timeout=300)

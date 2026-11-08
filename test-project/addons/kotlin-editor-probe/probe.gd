@@ -4324,6 +4324,8 @@ class DebugStore : GodotScript() {
 		_check(initializer_scope, "K2 did not preserve property and init receiver scopes")
 		var local_initializer_scope := await _p5237_local_initializer_dispatch(editor)
 		_check(local_initializer_scope, "K2 did not preserve local class and anonymous object init receivers")
+		var accessor_initializer_scope := await _p5238_accessor_initializer_dispatch(editor)
+		_check(accessor_initializer_scope, "K2 did not preserve accessor and constructor body init receivers")
 
 		editor.text = original
 		editor.tag_saved_version()
@@ -4740,6 +4742,72 @@ class DebugStore : GodotScript() {
 	print("KOTLIN_COMPILER_LOCAL_INITIALIZER_DISPATCH anonymous_property=", checks[0], " local_class=", checks[1],
 		" receiver_lambda=", checks[2], " dsl_boundary=", dsl, " nearest_overload=", lookups[0], " outer_overload=", lookups[1])
 	return checks == [true, true, true] and dsl and lookups == [true, true]
+
+func _p5238_accessor_initializer_dispatch(editor: CodeEdit) -> bool:
+	var source := """package test.project
+import godot.scripting.GodotScript
+
+open class P5238Base : GodotScript() {
+    protected fun String.p5238ScopeInherited() = length
+    private fun String.p5238ScopeHidden() = length
+}
+class P5238Access {
+    fun String.p5238ScopeReceiver() = length
+}
+class DebugStore : P5238Base {
+    private fun String.p5238ScopeOuter() = length
+    fun String.p5238ScopePick(value: Int) = value
+    var P5238Access.p5238Sample: Int
+        get() {
+            val nested = object {
+                fun String.p5238ScopeGet() = length
+                fun String.p5238ScopePick(value: String) = value.length
+                init { "getter".length }
+            }
+            return 0
+        }
+        set(value) {
+            class Local {
+                fun String.p5238ScopeSet() = length
+                init { "setter".length }
+            }
+            Local()
+        }
+    constructor() : super() {
+        val nested = object {
+            fun String.p5238ScopeConstructor() = length
+            init { "ctor".length }
+        }
+    }
+}
+"""
+	var checks := []
+	for item in [
+		['"getter".length', ["p5238ScopeGet", "p5238ScopeInherited", "p5238ScopeOuter", "p5238ScopePick", "p5238ScopeReceiver"]],
+		['"setter".length', ["p5238ScopeInherited", "p5238ScopeOuter", "p5238ScopePick", "p5238ScopeReceiver", "p5238ScopeSet"]],
+		['"ctor".length', ["p5238ScopeConstructor", "p5238ScopeInherited", "p5238ScopeOuter", "p5238ScopePick"]],
+	]:
+		var selected: String = item[0]
+		var row := source.left(source.find(selected)).count("\n")
+		var partial := source.replace(selected, selected.trim_suffix("length") + "p5238Scope")
+		checks.append(await _await_compiler_options(editor, partial, row, "p5238Scope", item[1], 10000))
+
+	var lookups := []
+	for item in [
+		['"selected"', "p5238ScopePick(value: String)"],
+		["7", "p5238ScopePick(value: Int)"],
+	]:
+		var invocation := '"getter".p5238ScopePick(%s)' % item[0]
+		var line := "                init { %s }" % invocation
+		editor.text = source.replace('"getter".length', invocation)
+		editor.set_caret_line(0)
+		editor.symbol_lookup.emit("p5238ScopePick", editor.text.split("\n").find(line), line.find("p5238ScopePick") + 1)
+		lookups.append(await _until_ms(func():
+			return editor.get_line(editor.get_caret_line()).contains(item[1])
+		, 20000))
+	print("KOTLIN_COMPILER_ACCESSOR_INITIALIZER_DISPATCH getter=", checks[0], " setter=", checks[1],
+		" constructor_body=", checks[2], " nearest_overload=", lookups[0], " outer_overload=", lookups[1])
+	return checks == [true, true, true] and lookups == [true, true]
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:
 	editor.cancel_code_completion()

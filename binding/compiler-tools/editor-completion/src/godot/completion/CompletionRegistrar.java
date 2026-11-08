@@ -59,7 +59,9 @@ import org.jetbrains.kotlin.fir.symbols.impl.FirAnonymousFunctionSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirAnonymousInitializerSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirAnonymousObjectSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirCallableSymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirConstructorSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirNamedFunctionSymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirPropertyAccessorSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirPropertySymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirReceiverParameterSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirRegularClassSymbol;
@@ -388,7 +390,16 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (owner instanceof FirAnonymousFunctionSymbol lambda && containsOffset(lambda.getBodySource(), offset)) {
             return body.withAnonymousFunction(lambda.getFir(), context, next);
         }
+        if (owner instanceof FirConstructorSymbol constructor && containsOffset(constructor.getBodySource(), offset)) {
+            return body.forConstructor(constructor.getFir(), () -> body.forConstructorBody(constructor.getFir(), session, next));
+        }
         if (owner instanceof FirPropertySymbol property) {
+            if (index + 1 < owners.size() && owners.get(index + 1) instanceof FirPropertyAccessorSymbol accessor
+                    && accessor.getPropertySymbol() == property && containsOffset(accessor.getBodySource(), offset)) {
+                return body.withProperty(property.getFir(), () ->
+                        body.withPropertyAccessor(property.getFir(), accessor.getFir(), context, false,
+                                () -> initializerDispatchReceivers(context, body, owners, index + 2, offset)));
+            }
             var initializer = property.getFir().getInitializer();
             if (initializer != null && containsOffset(initializer.getSource(), offset)) {
                 return body.withProperty(property.getFir(), () -> body.forPropertyInitializer(false, next));
