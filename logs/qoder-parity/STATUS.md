@@ -5,6 +5,8 @@
 
 ## 当前交付（2026-11-08）
 
+P5-226 增补局部类型推断、Kotlin/Native 编译器续行断点、全部编辑器 API 类包装与类型化嵌套数组，并增加实际 ScriptEditor 的 Git 缓冲区差异面板。最终功能提交 `f01fc4a7` 的干净副本无头七步通过，Debug 与 Release 各 25 个产物内探针通过。见 [根 TODO](../../TODO.md) 和 [验收索引](../development/p5-226-signoff.json)。
+
 P5-225 完成公开 VCS 缓冲区逐行差异、内置补全与跨文件声明跳转、受限条件断点与单步、类型化 Packed 数组调用和八个编辑器 API 包装类。干净副本 `c8bdf72b` 七步无头验收、Debug/Release 各 25 个产物探针、生成器和 API 覆盖均通过。范围及余项见 [根 TODO](../../TODO.md)，运行见 [验收索引](../development/p5-225-signoff.json)。
 
 P5-224 分别实现并实测 Kotlin CPU 预览代理、原生 VCS 历史和差异、独立 Apple Silicon 应用及工具菜单、内置补全、工作线程分析和无副作用的委托局部显示。可选引擎补丁在实际无头 Errors 树与脚本页验证混合语言栈和原生高亮克隆。最终功能提交 `3695a793` 干净副本七步及六组新增探针全部退出 0，标准 Debug/Release 各 25 个产物内用例通过。功能证据和范围集中维护于 [根 TODO](../../TODO.md)。

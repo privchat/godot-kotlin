@@ -260,6 +260,8 @@ lldb -o "command script import ~/.konan/kotlin-native-prebuilt-macos-aarch64-2.4
 
 在 Kotlin 异常抛出处停：`breakpoint set -n ThrowException -s libgodot_kotlin_binding.dylib`。VS Code（CodeLLDB）用仓库里的 `.vscode/launch.json`（图形界面未在本机实测）。
 
+Godot 终端调试器可在已解析的实参、局部初始化、链式调用与 Elvis 回退的续行处暂停。位置由锁定版本的 Kotlin/Native 编译器在类型检查后生成。编译器插件只在构建主机运行，Godot 产物仍是原生库。用 `python3 dev.py verify-debugger-break` 无头复跑，续行的局部变量以最近一次语句的快照显示。
+
 `python3 parity/script_profiler.py` 验证主线程与工作线程的 Kotlin 派发采样。可选的 Godot 4.8-beta2 补丁补充 Errors 混合语言栈和内置 GDScript 高亮器复制行为。将两个补丁应用到固定引擎源码后，运行 `python3 parity/editor_tooling.py --mixed-errors-engine <补丁引擎可执行文件>` 可无头复跑。见 [Errors 补丁](patches/godot-4.8-beta2/debugger-mixed-language-errors.patch) 和 [高亮器补丁](patches/godot-4.8-beta2/gdscript-highlighter-clone-script.patch)。
 
 ## 示例游戏与在自己的工程里使用（P5-3）

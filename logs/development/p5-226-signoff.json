@@ -1,0 +1,153 @@
+{
+  "tested_commit": "f01fc4a74602047cbbd7ae551889aaa115c58f5f",
+  "headless": true,
+  "engine": "4.8.beta2.official.cafc17a19",
+  "ci": {
+    "passed": true,
+    "steps": 7,
+    "evidence": "logs/development/p5-226-ci.json",
+    "known_editor_import_exit_race_retried": true
+  },
+  "exports": {
+    "debug_probes": 25,
+    "release_probes": 25,
+    "same_pck_sha256": "cf4849f2170dcaf59d4cc1afb666f17bce2d7f7052352ca2fdfedf143c0e3b1b",
+    "packed_kotlin_sources": 0,
+    "api_witnesses": [
+      {
+        "path": "logs/development/p5-226-macos-product-api_probe.log",
+        "sha256": "220bb54f9fdfb57485e61cfc07908ae5f59870ceffc969db6af7da8316cfc60c"
+      },
+      {
+        "path": "logs/development/p5-226-macos-release-product-api_probe.log",
+        "sha256": "a0338f39a81d88130d7fbd8de15dabe293b87d7a34b61934a3aa6ffcd5c3d279"
+      }
+    ],
+    "continuation_debugger": {
+      "debug": {
+        "exit": 0,
+        "log": "logs/development/p5-226-product-debug-continuations.log",
+        "compiler_host_jar_absent": true,
+        "jvm_linkage_absent": true,
+        "ordered_lines": [
+          270,
+          272,
+          273,
+          276,
+          277,
+          280,
+          281,
+          270,
+          272,
+          273,
+          276,
+          277,
+          282
+        ]
+      },
+      "release": {
+        "exit": 1,
+        "log": "logs/development/p5-226-product-release-continuations.log",
+        "compiler_host_jar_absent": true,
+        "jvm_linkage_absent": true,
+        "ordered_lines": []
+      }
+    }
+  },
+  "targeted": {
+    "continuations": {
+      "ordered_lines": [
+        270,
+        272,
+        273,
+        276,
+        277,
+        280,
+        281,
+        270,
+        272,
+        273,
+        276,
+        277,
+        282
+      ],
+      "log": "logs/development/p5-226-debugger-continuations.log"
+    },
+    "previous_wrapped_next": "logs/development/p5-226-debugger-wrapped.log",
+    "completion": {
+      "path": "logs/development/p5-226-kcompletion.log",
+      "sha256": "e906e1a48ce015e28bb74e8dccc135171b9713c1c68cc25bcaf0f34c70fee267"
+    },
+    "api": {
+      "inventory": {
+        "classes": 1058,
+        "membersListed": 21107,
+        "methodsTotal": 16837,
+        "methodsGenerated": 8836,
+        "methodsCoveredByProperty": 6856,
+        "methodsSkipped": 1145,
+        "propertiesTotal": 4270,
+        "propertiesGenerated": 3794,
+        "propertiesSkipped": 476
+      },
+      "game": {
+        "path": "logs/development/p5-226-api-probe.log",
+        "sha256": "370c3cd00d8050cbc1f9441a3b51be14b64b0d641bd1b709f3a7a4daf0b801ff"
+      },
+      "editor": {
+        "path": "logs/development/p5-226-editor-tool.log",
+        "sha256": "e8e9d980c72deaa199c1171bfb921012fcfb52d05e8a32661c9c234fe363eb18"
+      }
+    },
+    "vcs": {
+      "cases": [
+        "editor",
+        "missing_repo",
+        "configured_filter",
+        "linked_git",
+        "runtime",
+        "writable",
+        "index_lock"
+      ],
+      "log": "logs/development/p5-226-vcs.json"
+    },
+    "vcs_buffer_panel": {
+      "path": "logs/development/p5-226-vcs-buffer-panel.log",
+      "sha256": "fe07ce7490a02811996490e79f6a49e69cdb22636315e03d20813f76a7b1bb7b"
+    }
+  },
+  "generator": {
+    "checkout": "df70604b86a4e1373582695087d5eddb228be05d",
+    "evidence": "logs/development/p5-226-generator.log"
+  },
+  "api_coverage": {
+    "checkout": "b07ad353",
+    "evidence": "logs/development/p5-226-coverage.log"
+  },
+  "adjacent_regression": {
+    "checkout": "423b169c74d965e664cfbf74f490bfb847e515ab",
+    "preview_markers": [
+      "KOTLIN_PREVIEW_TEXTURE size=8x4 callbacks=1 cached=true main=true",
+      "KOTLIN_PREVIEW_UNREGISTER pending=cancelled later=none",
+      "KOTLIN_PREVIEW_RELOAD pending=cancelled re_registered=true new_calls=1",
+      "KOTLIN_PREVIEW_STOP pending=cancelled",
+      "KOTLIN_PREVIEW_RESULT failed=false display=headless",
+      "KOTLIN_PREVIEW_PROCESS exit=0 mode=worker",
+      "KOTLIN_PREVIEW_TEXTURE size=8x4 callbacks=1 cached=true main=true",
+      "KOTLIN_PREVIEW_IDLE worker_dispatches=0 queued_after_unregister=none",
+      "KOTLIN_PREVIEW_RESULT failed=false display=headless",
+      "KOTLIN_PREVIEW_PROCESS exit=0 mode=idle",
+      "KOTLIN_PREVIEW_OFFICIAL registered=false display=headless",
+      "KOTLIN_PREVIEW_PROCESS exit=0 mode=official"
+    ],
+    "custom_data_export": {
+      "variants": [
+        "debug",
+        "release",
+        "pack"
+      ],
+      "library_sha256": "71a14ad7004f7a91f57e8925e84d9cfb83be5f4ec8674f7ea4695f004a6e402e"
+    },
+    "custom_standalone": "logs/development/p5-226-custom-standalone-app.json"
+  }
+}

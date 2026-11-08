@@ -5,13 +5,7 @@
   "desktop game run (tools binary)": true
  },
  "summary": {
-  "editor: generated": 41,
-  "editor: built-in importer / export platform": 30,
-  "editor: editor object": 4,
-  "editor: editor UI (Control)": 6,
-  "editor: extension point": 1,
-  "editor: singleton": 1,
-  "editor: built-in GridMap editor": 1,
+  "editor: generated": 84,
   "other platform bridge": 5,
   "out of scope: server registry singleton": 4,
   "generator limit: derives from a singleton": 2
@@ -68,16 +62,16 @@
   {
    "class": "EditorExportPlatformAndroid",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "EditorExportPlatformAppleEmbedded",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
@@ -92,56 +86,56 @@
   {
    "class": "EditorExportPlatformIOS",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "EditorExportPlatformLinuxBSD",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "EditorExportPlatformMacOS",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "EditorExportPlatformPC",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "EditorExportPlatformVisionOS",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "EditorExportPlatformWeb",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "EditorExportPlatformWindows",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
@@ -164,8 +158,8 @@
   {
    "class": "EditorFeatureProfile",
    "api_type": "editor",
-   "kind": "editor: editor object",
-   "reason": "objects the editor hands to plugins and tools (sessions, presets, profiles, previews)",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 11,
    "runtime": "editor process only"
   },
@@ -196,8 +190,8 @@
   {
    "class": "EditorFileSystemImportFormatSupportQuery",
    "api_type": "editor",
-   "kind": "editor: editor object",
-   "reason": "objects the editor hands to plugins and tools (sessions, presets, profiles, previews)",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 3,
    "runtime": "editor process only"
   },
@@ -324,32 +318,32 @@
   {
    "class": "EditorSceneFormatImporterBlend",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "EditorSceneFormatImporterFBX2GLTF",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "EditorSceneFormatImporterGLTF",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "EditorSceneFormatImporterUFBX",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
@@ -380,8 +374,8 @@
   {
    "class": "EditorScriptPicker",
    "api_type": "editor",
-   "kind": "editor: editor UI (Control)",
-   "reason": "nodes of the editor's own UI, owned by the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 2,
    "runtime": "editor process only"
   },
@@ -404,8 +398,8 @@
   {
    "class": "EditorSpinSlider",
    "api_type": "editor",
-   "kind": "editor: editor UI (Control)",
-   "reason": "nodes of the editor's own UI, owned by the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 16,
    "runtime": "editor process only"
   },
@@ -444,8 +438,8 @@
   {
    "class": "EditorVCSInterface",
    "api_type": "editor",
-   "kind": "editor: extension point",
-   "reason": "native KotlinGitStatus adapter supports tracked status, history, diffs and guarded local operations; the base has no generated Kotlin wrapper",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 32,
    "runtime": "editor process only"
   },
@@ -460,8 +454,8 @@
   {
    "class": "GDScriptLanguageProtocol",
    "api_type": "editor",
-   "kind": "editor: singleton",
-   "reason": "editor-process singleton (language server)",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 9,
    "runtime": "editor process only"
   },
@@ -476,24 +470,24 @@
   {
    "class": "GDScriptTextDocument",
    "api_type": "editor",
-   "kind": "editor: editor object",
-   "reason": "objects the editor hands to plugins and tools (sessions, presets, profiles, previews)",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 18,
    "runtime": "editor process only"
   },
   {
    "class": "GDScriptWorkspace",
    "api_type": "editor",
-   "kind": "editor: editor object",
-   "reason": "objects the editor hands to plugins and tools (sessions, presets, profiles, previews)",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 8,
    "runtime": "editor process only"
   },
   {
    "class": "GridMapEditorPlugin",
    "api_type": "editor",
-   "kind": "editor: built-in GridMap editor",
-   "reason": "engine-owned module factory, no user plugin registration entry",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 8,
    "runtime": "editor process only"
   },
@@ -556,24 +550,24 @@
   {
    "class": "OpenXRBindingModifierEditor",
    "api_type": "editor",
-   "kind": "editor: editor UI (Control)",
-   "reason": "nodes of the editor's own UI, owned by the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 2,
    "runtime": "editor process only"
   },
   {
    "class": "OpenXRInteractionProfileEditor",
    "api_type": "editor",
-   "kind": "editor: editor UI (Control)",
-   "reason": "nodes of the editor's own UI, owned by the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "OpenXRInteractionProfileEditorBase",
    "api_type": "editor",
-   "kind": "editor: editor UI (Control)",
-   "reason": "nodes of the editor's own UI, owned by the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 1,
    "runtime": "editor process only"
   },
@@ -612,144 +606,144 @@
   {
    "class": "ResourceImporterBMFont",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "ResourceImporterBitMap",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "ResourceImporterCSVTranslation",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "ResourceImporterDynamicFont",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "ResourceImporterImage",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "ResourceImporterImageFont",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "ResourceImporterLayeredTexture",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "ResourceImporterMP3",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "ResourceImporterOBJ",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "ResourceImporterOggVorbis",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 2,
    "runtime": "editor process only"
   },
   {
    "class": "ResourceImporterSVG",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "ResourceImporterScene",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "ResourceImporterShaderFile",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "ResourceImporterStreamedTexture",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "ResourceImporterTexture",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "ResourceImporterTextureAtlas",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "ResourceImporterWAV",
    "api_type": "editor",
-   "kind": "editor: built-in importer / export platform",
-   "reason": "engine-owned instances behind import and export; few or no methods",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
   {
    "class": "ScenePaint2DEditor",
    "api_type": "editor",
-   "kind": "editor: editor UI (Control)",
-   "reason": "nodes of the editor's own UI, owned by the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 4,
    "runtime": "editor process only"
   },
