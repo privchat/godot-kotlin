@@ -1,0 +1,17 @@
+FAILED: extension-virtuals-probe: 3 engine error lines, expected the 2 this variant prints
+Build and deployment verified: 5ae5ed1a473ae7bf
+global-class-import: cache carries KotlinEditorScriptProbe, KotlinItem, SyntaxStore
+defect-probe: passed
+ownership-smoke: passed
+preview-smoke: passed
+typed-node: passed
+creation-smoke: passed
+array-probe: passed
+object-list-probe: passed
+boundary-probe: passed
+member-probe: passed
+refcount-probe: passed
+closure-probe: passed
+callable-probe: passed
+reload-limit-probe: passed
+physics-virtuals-probe: passed

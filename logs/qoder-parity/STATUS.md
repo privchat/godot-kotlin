@@ -5,6 +5,8 @@
 
 ## 当前交付（2026-11-08）
 
+P5-231 推进项目索引、实参解析、断点、API 与分叉合并。见 [根 TODO](../../TODO.md) 和 [验收索引](../development/p5-231-signoff.json)。
+
 P5-230 实现有界工程索引、作用域和二进制扩展解析、合成表达式断点、Object 和联机 API、认证 SSH、Git daemon 及异树快进 Pull。见 [根 TODO](../../TODO.md) 和 [验收索引](../development/p5-230-signoff.json)。
 
 P5-229 完成关闭文件索引、可见顶层扩展导航、类型转换断点、API 扩面、认证 HTTPS、异树切换与可选补丁下的独立应用筛选。见 [根 TODO](../../TODO.md) 和 [验收索引](../development/p5-229-signoff.json)。

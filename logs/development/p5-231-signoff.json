@@ -1,0 +1,218 @@
+{
+  "tested_commit": "8bf6dc135d6862218d1736cedb8aabd277bd0eda",
+  "engine": "Godot 4.8-beta2 official cafc17a19, macOS arm64",
+  "headless": true,
+  "ci": {
+    "passed": true,
+    "steps": 7,
+    "record": "logs/development/p5-231-ci.json",
+    "demo_import_retries": 1,
+    "logs": [
+      {
+        "path": "logs/development/p5-231-ci/ci-dev-setup.log",
+        "sha256": "ea8696812b3c502a658b79777e63706b41e1da0c003a7854898a978e6a5dde3a"
+      },
+      {
+        "path": "logs/development/p5-231-ci/ci-dev-build.log",
+        "sha256": "d0258eefa26583252954f813665af30ea7c06b8893a27a769d35ee4d47af6119"
+      },
+      {
+        "path": "logs/development/p5-231-ci/ci-dev-verify-native-only.log",
+        "sha256": "14960ac38522f87f8afbd749e05a6868cc6d6cb4537693a80678fc96615060e7"
+      },
+      {
+        "path": "logs/development/p5-231-ci/ci-dev-check.log",
+        "sha256": "c75552333cd790967d6323252dda0cb99ba85562a5c0c9770349519a1df6176c"
+      },
+      {
+        "path": "logs/development/p5-231-ci/ci-dev-export-macos.log",
+        "sha256": "deb2fb150ce46646220a758429e7631efffe45089bde3650314b7471497357a0"
+      },
+      {
+        "path": "logs/development/p5-231-ci/ci-dev-export-macos-release.log",
+        "sha256": "79492c13bbd3dacb6992f027e90993546cb4e8b363275f2cea5b452ba362d8e6"
+      },
+      {
+        "path": "logs/development/p5-231-ci/ci-demo-check.log",
+        "sha256": "03b9736b4e4f2e46f546be984dbfdc995c314c35ee6ee67306b96cdba9ef038f"
+      }
+    ]
+  },
+  "exports": {
+    "debug": {
+      "probe_count": 26,
+      "library_sha256": "3da0539bd507964ce98055235a4acce16e9e68e037b8436df81617edb12ec911",
+      "record": {
+        "path": "logs/development/p5-231-debug-export.json",
+        "sha256": "4b051764a3f8821b157c2d4fa8cfcecf547035b37f0b9e09207c4e63b12388c9"
+      },
+      "api": {
+        "path": "logs/development/p5-231-debug-product-api.log",
+        "sha256": "05b932efcda31445efac37f0729ef86b3398d2bb695712ca8ebb0e826fabf083"
+      },
+      "virtuals": {
+        "path": "logs/development/p5-231-debug-product-virtuals.log",
+        "sha256": "4cca734ea7da37917363e0025f74f0603e4d16f3586d1a7089510bdbe02e0531"
+      }
+    },
+    "release": {
+      "probe_count": 26,
+      "library_sha256": "e9939ef0ea58042f257b46e98ee533a45381b2ac4d17fbd78e17371ba6888bdf",
+      "record": {
+        "path": "logs/development/p5-231-release-export.json",
+        "sha256": "5a2012ca1bb6dd31d2ddfcbeaed2104e9c662566cb98504c3c3608bf15ebcb87"
+      },
+      "api": {
+        "path": "logs/development/p5-231-release-product-api.log",
+        "sha256": "cf8a3fb621e6ac79e03982134cc686905214f335249ebd036d58aaf60ed11a2e"
+      },
+      "virtuals": {
+        "path": "logs/development/p5-231-release-product-virtuals.log",
+        "sha256": "6bd612a793cad3f9233d956a04235151be3c5ee4188982d4eb48db9c2ea7cdd8"
+      }
+    },
+    "same_pck_sha256": "90c3b7ca06ff661bf63e37338993f9c24cd9bbd3669f153e90e4e5daa26601c6",
+    "packed_kotlin_sources": 0,
+    "debugger": {
+      "debug": {
+        "runs": {
+          "lowered-updates": {
+            "exit": 0,
+            "ordered_lines": [
+              453,
+              455,
+              457,
+              459,
+              461,
+              463,
+              465,
+              467,
+              469,
+              472,
+              475,
+              478,
+              498
+            ],
+            "artifact": {
+              "path": "logs/development/p5-231-product-debug-lowered-updates.log",
+              "sha256": "d28bccf7d77743466dadc96582dbc917c01defc0d419dc0f37a1671e731e29ec"
+            }
+          }
+        },
+        "compiler_host_jars_absent": true,
+        "jvm_linkage_absent": true
+      },
+      "release": {
+        "runs": {
+          "lowered-updates": {
+            "exit": 1,
+            "ordered_lines": [],
+            "artifact": {
+              "path": "logs/development/p5-231-product-release-lowered-updates.log",
+              "sha256": "6e6b854f5acdc335a572a6c9a356c6d44891e8309e03f610becd605ea26f912b"
+            }
+          }
+        },
+        "compiler_host_jars_absent": true,
+        "jvm_linkage_absent": true
+      }
+    }
+  },
+  "targeted": {
+    "vcs": {
+      "path": "logs/development/p5-231-vcs.json",
+      "sha256": "bde224897d165403fdec1af33a7965d88970ea91dcfa3ec768e1735ad1d2f43d",
+      "ssh": [
+        "unauthorized-url",
+        "unknown-host-key",
+        "wrong-identity",
+        "push",
+        "fetch"
+      ],
+      "worktree_pull": [
+        "missing-worktree-grant",
+        "dirty-worktree",
+        "untracked-collision",
+        "ignored-collision",
+        "index-lock",
+        "different-tree",
+        "dynamic-different-tree",
+        "diverged"
+      ],
+      "git_daemon": [
+        "missing-grant",
+        "project-proxy-refused",
+        "fetch",
+        "push-refused"
+      ],
+      "divergent_merge": [
+        "fast-forward-refused",
+        "missing-write-grant",
+        "missing-merge-grant",
+        "missing-switch-grant",
+        "dirty-tracked-file",
+        "external-merge-driver",
+        "index-lock",
+        "ignored-collision",
+        "active-sparse-checkout",
+        "missing-commit-identity",
+        "nonconflicting-two-parent-merge",
+        "already-merged",
+        "text-conflict",
+        "dynamic-nonconflicting-merge",
+        "incoming-nonregular-path",
+        "hidden-gitlink-refused"
+      ]
+    },
+    "k2": {
+      "path": "logs/development/p5-231-k2.log",
+      "sha256": "12f81ee2aa8346d1a7c882b6be31e984a32dce12b38b80c960a1c70bd7dc589e"
+    },
+    "debugger": {
+      "path": "logs/development/p5-231-debugger-lowered-updates.log",
+      "sha256": "caa0125ddacb79c98c69301b92976a34679137461037505898b38d919674fbf1"
+    },
+    "api": {
+      "path": "logs/development/p5-231-api.log",
+      "sha256": "0075c51772168f15f40d2c94727302db44500ae8dda07226d03c04e277c084a5"
+    },
+    "virtuals": {
+      "path": "logs/development/p5-231-virtuals.log",
+      "sha256": "1a1b29f59a6f0a5e175eb725679f6d71d57564a780d0cbb5197f3f63fcdd52a5"
+    },
+    "path_registry": {
+      "path": "logs/development/p5-231-path-registry.log",
+      "sha256": "c0c590f5e8d3f0f31ecb9a65859d9d8ccf3dd57d10f3d0ab979eb30763e42028"
+    },
+    "api_coverage": {
+      "inventory": {
+        "classes": 1058,
+        "membersListed": 21107,
+        "methodsTotal": 16837,
+        "methodsGenerated": 8844,
+        "methodsCoveredByProperty": 6856,
+        "methodsSkipped": 1137,
+        "propertiesTotal": 4270,
+        "propertiesGenerated": 3797,
+        "propertiesSkipped": 473
+      },
+      "generated": "9bb91af783a4d088971d77fabe702ba2f5d3c460ddaa2beac08b2987d6ac9b31",
+      "tested_commit": "28d04b40",
+      "path": "logs/development/p5-231-api-coverage.log",
+      "sha256": "beb5df8c6d6667a9371ad6a69df4e95c08a3cdfe346b5a7d152078bd10e4cd95"
+    }
+  },
+  "first_integrated_attempt": {
+    "tested_commit": "7a15cc09",
+    "fixed_by": "8bf6dc13",
+    "diagnostic": {
+      "path": "logs/development/p5-231-ci-first-attempt.log",
+      "sha256": "5bcd669b79e0739ec462e4153657445afb8b5b8d162cf044f8f6d6b3be438848"
+    }
+  },
+  "generator": {
+    "tested_commit": "43a6c928",
+    "path": "logs/development/p5-231-generator.log",
+    "sha256": "c973f3b69a471cb96ba0c64c4b35e43807ce2b399641ae387ba8b61a7f926173"
+  }
+}
