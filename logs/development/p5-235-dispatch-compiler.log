@@ -1,0 +1,4 @@
+p5235DispatchResolve 14 fun String.p5235DispatchResolve(value: String) = value
+p5235DispatchResolve 33 fun String.p5235DispatchResolve(value: Int) = value
+p5235DispatchInherited 9 fun T.p5235DispatchInherited() = 1
+KOTLIN_FIR_DISPATCH_EXACT nearest=true outer_fallback=true inherited=true

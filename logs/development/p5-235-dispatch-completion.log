@@ -1,0 +1,3 @@
+baseline []
+current ['p5235DispatchInherited', 'p5235DispatchOuter', 'p5235DispatchProperty', 'p5235DispatchResolve', 'p5235DispatchVisibleDsl']
+KOTLIN_FIR_DISPATCH_SCOPE baseline_absent=true lambda=true enclosing=true inherited=true visibility=true type_use_dsl=true
