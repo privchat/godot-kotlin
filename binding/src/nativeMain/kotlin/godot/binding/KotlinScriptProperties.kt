@@ -91,6 +91,7 @@ internal class ScriptProperty(
      * `RefCounted` (`Texture2D?`, `PackedScene?`, `KotlinItem?`), so the prefilter below stays exact.
      */
     val refBearing: Boolean = false,
+    val completionType: String? = null,
 ) {
     /**
      * Whether this property's *declared* type can name a `RefCounted`, which is the only thing that can owe a

@@ -87,6 +87,7 @@ internal class ScriptMethod(
      */
     val sourcePath: String = "",
     val line: Int = 0,
+    val completionType: String? = null,
     val invoke: (ScriptObject, ScriptCallFrame) -> Unit,
 ) {
     /** Derived from the declaration, so the arity check and the published list can never disagree. */
@@ -299,6 +300,13 @@ internal class ScriptClass(
     /** StringNames built once per method: `stringNameEquals` allocates two Variants per comparison. */
     private val nameRefs = methods.map { cachedStringName(it.name) }
     val completionMethods: List<String> by lazy { methods.map { it.name }.distinct() }
+
+    fun completionPropertyType(name: String): String? =
+        properties.singleOrNull { it.name == name }?.completionType
+
+    fun completionReturnType(name: String, count: Int): String? =
+        methods.filter { it.name == name && (count >= it.requiredCount && (it.isVararg || count <= it.argumentCount)) }
+            .map { it.completionType }.distinct().singleOrNull()
 
     fun completionLocation(name: String): CompletionLocation? {
         val candidates = buildList {

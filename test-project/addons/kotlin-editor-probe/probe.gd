@@ -3959,10 +3959,32 @@ func _kotlin_completion() -> void:
 		_check(_completion_choices(editor, typed + "run { target.base_").is_empty(), "nested lambda received unproved receiver suggestions")
 		_check(_completion_choices(editor, typed + 'val text = "${ "inner" + target.base_').is_empty(), "string interpolation received outer-buffer suggestions")
 
+		var inherited := ["base_only", "base_tagged"]
+		var editable := typed + "val local = "
+		_check(_completion_choices(editor, editable + "ParentAlias()\n        local.base_") == inherited, "inferred constructor type missed members")
+		_check(_completion_choices(editor, editable + "target\n        local.base_") == inherited, "local alias missed inherited members")
+		_check(_completion_choices(editor, editable + "ChainChild()\n        local.child_") == ["child_method"], "unsaved edit did not change inferred type")
+		_check(_completion_choices(editor, editable + "ChainBase()\n        local.child_").is_empty(), "old inferred type survived buffer edit")
+		_check(_completion_choices(editor, typed + "listOf(target).first().base_") == inherited, "generic factory element was not inferred")
+		_check(_completion_choices(editor, typed + "val choices: List<ChainBase> = listOf(target)\n        choices[0].base_") == inherited, "declared generic element type unavailable")
+		_check(_completion_choices(editor, typed + "listOf(target).firstOrNull()?.base_") == inherited, "nullable generic result unavailable")
+		_check(_completion_choices(editor, typed + "listOf(target).firstOrNull().base_").is_empty(), "nullable generic result accepted unsafe dot")
+		var nullable := typed.replace("ParentAlias) {", "ParentAlias?) {")
+		_check(_completion_choices(editor, nullable + "target?.base_") == inherited, "explicit safe call unavailable")
+		_check(_completion_choices(editor, nullable + "target!!.base_") == inherited, "non-null assertion unavailable")
+		_check(_completion_choices(editor, nullable + "if (target != null) {\n            val nested = target\n            nested.base_") == inherited, "branch smart cast did not inform nested alias")
+		_check(_completion_choices(editor, nullable + "if (target != null) {\n            target.base_only(1L)\n        }\n        target.base_").is_empty(), "smart cast leaked past branch")
+		_check(_completion_choices(editor, typed + "if (true) {\n            val target = ChainBase()\n        }\n        target.middle_") == ["middle_only"], "closed block leaked its shadow")
+		_check(_completion_choices(editor, typed + "if (true) {\n            val target = ChainBase()\n            target.middle_").is_empty(), "outer receiver survived inner shadow")
+		var loadout := typed.replace("target: ParentAlias", "target: Loadout")
+		_check(_completion_choices(editor, loadout + "target.kotlin_item_back()?.tit") == ["title"], "compiled method return type unavailable")
+		_check(_completion_choices(editor, loadout + "target.item?.tit") == ["title"], "compiled property type unavailable")
+		_check(_completion_choices(editor, loadout + "target.kit[0]?.tit") == ["title"], "compiled generic property element unavailable")
+
 		_completion_lookup(editor, typed + "other.base_only(1L)", "base_only")
 		await _frames(3)
 		_check(script_editor.get_current_script().resource_path.ends_with("/debug_store.kt"), "unresolved receiver jumped to a declaration")
-		_completion_lookup(editor, typed + "target.base_only(1L)", "base_only")
+		_completion_lookup(editor, typed + "val inferred = target\n        inferred.base_only(1L)", "base_only")
 		await _frames(3)
 		var destination := script_editor.get_current_editor()
 		var destination_code := destination.get_base_editor() as CodeEdit if destination != null else null
@@ -3998,6 +4020,7 @@ func _kotlin_completion() -> void:
 		for file in ["debug_store.kt", "chain_middle.kt", "chain_base.kt"]:
 			_check(script_editor.close_file("res://scripts/" + file) == OK, "failed to close completion tab " + file)
 		await _frames(3)
+	print("KOTLIN_COMPLETION_INFERENCE locals=true generics=true safe_calls=true smart_casts=true edited_buffer=true")
 	print("KOTLIN_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
 

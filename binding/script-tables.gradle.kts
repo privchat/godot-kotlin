@@ -978,6 +978,18 @@ fun qualifiedObjectType(type: String): String {
     }
 }
 
+/** Preserve the Kotlin type behind an erased engine OBJECT/ARRAY tag for editor completion. */
+fun completionType(type: String): String = Regex("""(?<![.\w])[A-Za-z_][A-Za-z0-9_]*""").replace(type) { token ->
+    val name = token.value
+    val script = scriptClassIndex[name]
+    when {
+        script != null -> listOf(script.packageName, name).filter { it.isNotEmpty() }.joinToString(".")
+        name in setOf("List", "Map", "Set", "MutableList", "MutableMap", "MutableSet") -> "kotlin.collections.$name"
+        name in setOf("Array", "Any") -> "kotlin.$name"
+        else -> name
+    }
+}
+
 /** `frame.<reader>(index)`, or the reader's own `%i` placeholder for a reader that takes more than the index. */
 fun readerCall(engine: EngineType, index: String): String =
     if (engine.reader.contains("%i")) engine.reader.replace("%i", index) else "${engine.reader}($index)"
@@ -7365,6 +7377,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
             line("            ),")
         }
         line("            returnType = ${method.returnType?.let { if (isNullableValue(it)) "GDEXTENSION_VARIANT_TYPE_NIL" else types.getValue(it.removeSuffix("?")).variantEnum } ?: "null"},")
+        method.returnType?.let { line("            completionType = \"${completionType(it)}\",") }
         method.returnType?.takeIf { isScriptEnum(it) }?.let { line("            returnEnumClass = \"${enumClassName(it)}\",") }
         method.varargArgument?.let { rest ->
             // Published as a flag, not as one more argument — GDScript's own shape for a rest parameter.
@@ -7434,6 +7447,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         line("        ScriptProperty(")
         line("            name = \"${property.name}\",")
         line("            type = ${engine.variantEnum},")
+        line("            completionType = \"${completionType(property.type)}\",")
         if (property.range != null) {
             line("            hint = PROPERTY_HINT_RANGE,")
             line("            hintString = \"${property.range}\",")
