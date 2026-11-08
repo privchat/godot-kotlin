@@ -549,29 +549,45 @@ func _run() -> void:
 	remote.text = "transfer"
 	remote.text_changed.emit(remote.text)
 	preview.pressed.emit()
-	var unchanged := FileAccess.get_file_as_string("res://manual.txt") == "local manual.txt
-" 		and FileAccess.get_file_as_string("res://side.txt") == "local side.txt
-"
+	var unchanged := (
+		FileAccess.get_file_as_string("res://manual.txt") == "local manual.txt\n"
+		and FileAccess.get_file_as_string("res://side.txt") == "local side.txt\n"
+	)
 	var rows := conflicts.get_children()
 	var staged := rows.size() == 3 and apply.disabled
 	var markers := false
 	var refused_markers := false
-	var ready := false
+	var budget := false
+	var crlf_side_only := false
+	var manual: VBoxContainer
 	for row in rows:
-		var path: String = row.get_child(0).text
-		var choose := row.get_node("Choice") as OptionButton
-		if path == "manual.txt":
-			var text := row.get_node("MergedText") as TextEdit
-			markers = choose.item_count == 4 and text.text.contains("<< ") and not text.text.contains("<<<<<<<") 				and text.text.contains("local manual.txt") and text.text.contains("remote manual.txt")
-			choose.select(3)
-			choose.item_selected.emit(3)
-			refused_markers = apply.disabled
-			text.text = "resolved by editor"
-			text.text_changed.emit()
+		if row.get_child(0).text == "manual.txt":
+			manual = row as VBoxContainer
 		else:
+			var choose := row.get_node("Choice") as OptionButton
+			if row.get_child(0).text == "crlf.txt":
+				crlf_side_only = choose.item_count == 3
 			choose.select(2)
 			choose.item_selected.emit(2)
-	ready = not apply.disabled
+	if manual != null:
+		var choose := manual.get_node("Choice") as OptionButton
+		var text := manual.get_node("MergedText") as TextEdit
+		markers = (
+			choose.item_count == 4 and text.text.contains("<< ") and not text.text.contains("<<<<<<<")
+			and text.text.contains("local manual.txt") and text.text.contains("remote manual.txt")
+		)
+		choose.select(3)
+		choose.item_selected.emit(3)
+		var unchanged_refused := apply.disabled
+		text.text += "\nchanged but still conflicted"
+		text.text_changed.emit()
+		refused_markers = unchanged_refused and apply.disabled
+		text.text = "x".repeat(256001)
+		text.text_changed.emit()
+		budget = apply.disabled
+		text.text = "resolved by editor"
+		text.text_changed.emit()
+	var ready := not apply.disabled
 	apply.pressed.emit()
 	var applied := status.text == "Merge committed." and apply.disabled and conflicts.get_child_count() == 0
 	var previous := panel
@@ -583,11 +599,13 @@ func _run() -> void:
 	EditorInterface.set_plugin_enabled(ADDON, false)
 	await get_tree().process_frame
 	repeated = repeated and _panel() == null and _menu_action().is_empty()
-	var ok := DisplayServer.get_name() == "headless" and visible and unchanged and staged and markers 		and refused_markers and budget and crlf_side_only and ready and applied and removed and repeated
+	var ok := (
+		DisplayServer.get_name() == "headless" and visible and unchanged and staged and markers
+		and refused_markers and budget and crlf_side_only and ready and applied and removed and repeated
+	)
 	print("VCS_MERGE_PANEL visible=", visible, " unchanged=", unchanged, " staged=", staged,
 		" markers=", markers, " refused_markers=", refused_markers, " budget=", budget, " crlf_side_only=", crlf_side_only,
-		" ready=", ready, " applied=", applied,
-		" removed=", removed, " repeated=", repeated, " ok=", ok)
+		" ready=", ready, " applied=", applied, " removed=", removed, " repeated=", repeated, " ok=", ok)
 	get_tree().quit(int(not ok))
 '''
 
