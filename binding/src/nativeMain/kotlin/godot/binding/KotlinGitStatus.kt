@@ -1187,6 +1187,8 @@ private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, L
     }
     val conflicts = mutableListOf<MergeConflict>()
     val binaryPaths = mutableSetOf<String>()
+    val displacedModifications = mutableSetOf<String>()
+    val expectedDisplacedModifications = mutableSetOf<String>()
     val remaining = stages.keys.toMutableSet()
     var index = stageEnd + 1
     var structuralPaths = 0
@@ -1211,14 +1213,24 @@ private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, L
                 val pathStages = stages[path] ?: return null
                 val ours = pathStages[2]
                 val theirs = pathStages[3]
-                if (ours == null && theirs == null ||
-                    !matchesMergePath(project, merge.transport.commit, path, ours) ||
-                    !matchesMergePath(project, merge.incoming, path, theirs)) return null
+                if (ours == null && theirs == null) return null
+                if (!matchesMergePath(project, merge.transport.commit, path, ours) ||
+                    !matchesMergePath(project, merge.incoming, path, theirs)) {
+                    // Git can report a second conflict at the temporary path chosen for a file/directory
+                    // clash. Accept it only if the structural record independently proves both layouts.
+                    if (kind != "CONFLICT (modify/delete)" || 1 !in pathStages ||
+                        pathStages.size != 2 || !displacedModifications.add(path)) return null
+                    continue
+                }
                 MergeConflict(path, ours, theirs)
             }
             "CONFLICT (rename/rename)", "CONFLICT (rename/delete)",
-            "CONFLICT (directory rename suggested)", "CONFLICT (file/directory)" ->
-                structuralConflict(project, merge, tree, kind, paths, stages) ?: return null
+            "CONFLICT (directory rename suggested)", "CONFLICT (file/directory)" -> {
+                val structure = structuralConflict(project, merge, tree, kind, paths, stages) ?: return null
+                if (kind == "CONFLICT (file/directory)" && stages[paths.first()]?.containsKey(1) == true &&
+                    !expectedDisplacedModifications.add(paths.first())) return null
+                structure
+            }
             else -> return null
         }
         val consumed = paths.filter { it in stages }
@@ -1231,7 +1243,7 @@ private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, L
         conflicts.add(conflict)
         if (conflicts.size > maxMergeConflicts) return null
     }
-    if (conflicts.isEmpty() || remaining.isNotEmpty() ||
+    if (conflicts.isEmpty() || remaining.isNotEmpty() || displacedModifications != expectedDisplacedModifications ||
         binaryPaths.any { path -> conflicts.none { it.path == path && it.structural == null } }) return null
     val classified = conflicts.map { conflict ->
         if (conflict.path in binaryPaths) conflict.copy(binary = true) else conflict
@@ -1378,12 +1390,18 @@ private fun structuralConflict(
             if (paths.size != 2) return null
             val (temporary, root) = paths
             val blob = candidate[temporary] ?: return null
-            if (!temporary.startsWith("$root~") || stages[temporary]?.size != 1) return null
+            val temporaryStages = stages[temporary] ?: return null
+            if (!temporary.startsWith("$root~")) return null
             val directory = candidate - temporary
             if (directory.isEmpty() || directory.keys.any { !it.startsWith("$root/") }) return null
             val file = mapOf(root to blob)
-            if (!(local == file && incoming == directory && stages[temporary]?.get(2) == blob ||
-                    incoming == file && local == directory && stages[temporary]?.get(3) == blob)) return null
+            val fileStage = when {
+                local == file && incoming == directory -> 2
+                incoming == file && local == directory -> 3
+                else -> return null
+            }
+            if (temporaryStages[fileStage] != blob ||
+                temporaryStages.keys.any { it != 1 && it != fileStage }) return null
             label = "File / directory"
             key = root
             ours = local

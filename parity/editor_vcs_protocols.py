@@ -601,11 +601,14 @@ def check_overlapping_structure(engine, scratch, extension):
     results = {}
     for shape, side in (("rename-rename", "ours"), ("rename-rename", "theirs"),
                         ("rename-delete", "theirs"), ("modify-delete", "theirs"),
-                        ("directory-suggestion", "refused")):
+                        ("directory-suggestion", "refused"),
+                        ("displaced-modify-delete", "ours"),
+                        ("displaced-modify-delete-reversed", "ours")):
+        displaced = shape.startswith("displaced-")
         name = f"overlap-{shape}-{side}"
         project = initialize(scratch, extension, name)
         bare, peer = scratch / f"{name}.git", scratch / f"{name}-peer"
-        original = "collision/item.txt" if shape == "modify-delete" else "original.txt"
+        original = "collision" if displaced else "collision/item.txt" if shape == "modify-delete" else "original.txt"
         old_bytes = b"original file with enough unchanged bytes for rename detection\n"
         source = project / original
         source.parent.mkdir(exist_ok=True)
@@ -628,7 +631,22 @@ def check_overlapping_structure(engine, scratch, extension):
         (project / "addons/probe/probe.gd").write_text(RESOLUTION_PROBE)
         ours_paths, theirs_paths = {}, {}
         file_bytes = b"file at the collision root\x00with binary contents"
-        if shape == "modify-delete":
+        if displaced:
+            modified = old_bytes + b"updated on the file side\n"
+            child = b"replacement directory child\n"
+            local_has_file = not shape.endswith("-reversed")
+            file_side, directory_side = (project, peer) if local_has_file else (peer, project)
+            (file_side / original).write_bytes(modified)
+            git(directory_side, "rm", "--", original)
+            (directory_side / original).mkdir()
+            (directory_side / original / "item.txt").write_bytes(child)
+            file_paths = {original: modified}
+            directory_paths = {f"{original}/item.txt": child}
+            if local_has_file:
+                ours_paths, theirs_paths = file_paths, directory_paths
+            else:
+                ours_paths, theirs_paths = directory_paths, file_paths
+        elif shape == "modify-delete":
             changed = b"modified directory child\n"
             git(project, "rm", "--", original)
             (project / "collision").write_bytes(file_bytes)
@@ -675,7 +693,7 @@ def check_overlapping_structure(engine, scratch, extension):
             result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
             marker = next(line for line in result["output"].splitlines() if line.startswith("VCS_RESOLUTION "))
             response = json.loads(marker.removeprefix("VCS_RESOLUTION "))
-            assert response["ok"] == ok and response.get("applied", False) == applied, response
+            assert response["ok"] == ok and response.get("applied", False) == applied, (name, case, response)
             results[f"{name}-{case}"] = witness(result, "VCS_RESOLUTION ", marker, allocations=2)
             assert not list((project / ".git").glob("kotlin-merge-*"))
             assert not (project / ".git/MERGE_HEAD").exists()
@@ -691,23 +709,40 @@ def check_overlapping_structure(engine, scratch, extension):
             git(project, "merge-tree", "--write-tree", "--messages", "-z", local, incoming)
         except subprocess.CalledProcessError as conflict:
             assert conflict.returncode == 1
+            conflict_output = conflict.output
             kinds = {
-                field for field in conflict.output.split("\0")
+                field for field in conflict_output.split("\0")
                 if field.startswith("CONFLICT (") and ":" not in field
             }
         else:
             raise AssertionError("Git unexpectedly merged the overlapping fixture")
-        detail = {"rename-rename": "rename/rename", "rename-delete": "rename/delete",
-                  "modify-delete": "modify/delete", "directory-suggestion": "directory rename suggested"}[shape]
+        detail = "modify/delete" if displaced else {
+            "rename-rename": "rename/rename", "rename-delete": "rename/delete",
+            "modify-delete": "modify/delete", "directory-suggestion": "directory rename suggested",
+        }[shape]
         assert kinds == {"CONFLICT (contents)", "CONFLICT (file/directory)", f"CONFLICT ({detail})"}, kinds
         results[f"{name}-preview"]["git_conflicts"] = sorted(kinds)
+        if displaced:
+            entries = conflict_output.split("\0")
+            stage_end = entries.index("")
+            stage_rows = [row.split("\t") for row in entries[1:stage_end]]
+            relocated = {path for _, path in stage_rows if path.startswith("collision~")}
+            assert len(relocated) == 1 and "collision" not in {path for _, path in stage_rows}
+            displaced_path = next(iter(relocated))
+            stages = [header.split()[-1] for header, path in stage_rows if path == displaced_path]
+            assert stages == ["1", "3" if shape.endswith("-reversed") else "2"], stages
+            structural_at = entries.index("CONFLICT (file/directory)")
+            modification_at = entries.index("CONFLICT (modify/delete)")
+            assert entries[structural_at - 3:structural_at] == ["2", displaced_path, "collision"]
+            assert entries[modification_at - 2:modification_at] == ["1", displaced_path]
+            results[f"{name}-preview"]["relocated_stages"] = stages
         if side == "refused":
             continue
         assert preview["local"] == local and preview["incoming"] == incoming
         rows = {row["path"]: row for row in preview["conflicts"]}
         assert set(rows) == {"collision", "shared.txt"}
         layout = rows["collision"]
-        assert layout["structure"] == "Overlapping structural conflicts"
+        assert layout["structure"] == ("File / directory" if displaced else "Overlapping structural conflicts")
         assert layout["ours_paths"] == sorted(ours_paths) and layout["theirs_paths"] == sorted(theirs_paths)
         assert not layout["can_edit"] and "merge_text" not in layout
         assert rows["shared.txt"]["can_edit"]
@@ -718,6 +753,9 @@ def check_overlapping_structure(engine, scratch, extension):
             action("split-selection", {**request, "choices": {**choices, original: "theirs"}})
             action("reject-text", {**request, "choices": {**choices, "collision": {"text": "not a layout"}}})
             action("stale-tip", {**request, "incoming": local})
+        if shape == "displaced-modify-delete":
+            action("reject-relocated-key", {**request, "choices": {displaced_path: side, "shared.txt": "theirs"}})
+            action("reject-text", {**request, "choices": {**choices, "collision": {"text": "not a layout"}}})
         action("apply", request, ok=True, applied=True)
         assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
         expected = dict(ours_paths if side == "ours" else theirs_paths)
