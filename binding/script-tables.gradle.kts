@@ -6150,7 +6150,26 @@ fun readExportLiteral(c: Cursor, type: String, name: String): String? {
         c.fail("exported property `$name` needs a literal initializer — that value is the revert default")
         return null
     }
-    return readExportValue(c, type, name)
+    val literal = readExportValue(c, type, name) ?: return null
+    if (engineEnumDescriptor(type)?.second != true || !c.isWord("or")) return literal
+
+    val what = "exported default for `$name`"
+    val constants = mutableListOf(literal)
+    while (c.eatWord("or")) {
+        if (c.atEnd) {
+            c.fail("$what must end with a named bitfield constant")
+            return null
+        }
+        constants.add(readEngineEnumConstant(c, type, what) ?: return null)
+    }
+    val onNewLine = !c.atEnd && c.cur().line > c.toks[c.pos - 1].line
+    val accessor = onNewLine && (c.isWord("get") || c.isWord("set") ||
+        (c.word() in setOf("private", "protected", "internal", "public") && c.at(1)?.text in setOf("get", "set")))
+    if (!c.startsDeclaration() && !c.isPunct(";") && !c.isPunct("}") && !accessor) {
+        c.fail("$what supports only named bitfield constants joined by `or`")
+        return null
+    }
+    return constants.joinToString(" or ", prefix = "(", postfix = ")")
 }
 
 fun readExportValue(c: Cursor, type: String, name: String): String? {

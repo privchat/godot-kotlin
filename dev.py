@@ -1073,6 +1073,19 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "    private fun key(): String = \"runtime\"\n"
      "}\n",
      "needs a plain string key followed by"),
+    ("engine-bitfield-export-or-wrong-owner",
+     "class TmpEngineBitfieldExportOrWrongOwner : GodotScript() {\n"
+     "    @Export var flags: godot.api.ImageFormatLoader.LoaderFlags = "
+     "godot.api.ImageFormatLoader.LoaderFlags.FORCE_LINEAR or godot.api.Key.A\n"
+     "}\n",
+     "must name a constant as"),
+    ("engine-bitfield-export-or-expression",
+     "class TmpEngineBitfieldExportOrExpression : GodotScript() {\n"
+     "    @Export var flags: godot.api.ImageFormatLoader.LoaderFlags = "
+     "godot.api.ImageFormatLoader.LoaderFlags.FORCE_LINEAR or "
+     "godot.api.ImageFormatLoader.LoaderFlags.CONVERT_COLORS and godot.api.ImageFormatLoader.LoaderFlags.FORCE_LINEAR\n"
+     "}\n",
+     "supports only named bitfield constants joined by"),
     ("engine-bitfield-default-expression",
      "class TmpEngineBitfieldDefaultExpression : GodotScript() {\n"
      "    fun kotlin_flags(flags: godot.api.ImageFormatLoader.LoaderFlags = "

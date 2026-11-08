@@ -8,7 +8,7 @@ import godot.scripting.RID
 
 class KotlinResourceLifecycle : Resource() {
     @Export var loadError: GodotError = GodotError.ERR_BUSY
-    @Export var imageFlags: ImageFormatLoader.LoaderFlags = ImageFormatLoader.LoaderFlags.CONVERT_COLORS
+    @Export var imageFlags: ImageFormatLoader.LoaderFlags = ImageFormatLoader.LoaderFlags.CONVERT_COLORS or ImageFormatLoader.LoaderFlags.FORCE_LINEAR
     @Export var loadErrors: List<GodotError> = listOf()
     @Export var imageFlagSets: Map<String, ImageFormatLoader.LoaderFlags> = mapOf()
     @Export var preferredErrors: List<GodotError> = listOf(GodotError.ERR_BUSY, godot.api.GodotError.ERR_UNAVAILABLE)

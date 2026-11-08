@@ -445,9 +445,11 @@ func _verify_engine_enum_exports() -> void:
 	var mask_meta: bool = mask.get("type") == TYPE_INT and mask.get("class_name") == &"ImageFormatLoader.LoaderFlags" \
 		and (mask_usage & PROPERTY_USAGE_CLASS_IS_BITFIELD) != 0 and (mask_usage & PROPERTY_USAGE_STORAGE) != 0 \
 		and (mask_usage & PROPERTY_USAGE_EDITOR) == 0
-	var defaults: bool = resource.get("loadError") == ERR_BUSY and resource.get("imageFlags") == ImageFormatLoader.FLAG_CONVERT_COLORS \
-		and script.get_property_default_value("loadError") == ERR_BUSY \
-		and script.get_property_default_value("imageFlags") == ImageFormatLoader.FLAG_CONVERT_COLORS
+	var expected_mask := ImageFormatLoader.FLAG_CONVERT_COLORS | ImageFormatLoader.FLAG_FORCE_LINEAR
+	var bitfield_default: bool = resource.get("imageFlags") == expected_mask \
+		and script.get_property_default_value("imageFlags") == expected_mask
+	var defaults: bool = resource.get("loadError") == ERR_BUSY and bitfield_default \
+		and script.get_property_default_value("loadError") == ERR_BUSY
 	get_editor_interface().edit_resource(resource)
 	await _frames(2)
 	var rows := _property_rows(get_editor_interface().get_inspector())
@@ -481,6 +483,7 @@ func _verify_engine_enum_exports() -> void:
 	var persisted: bool = loaded != null and loaded.get("loadError") == ERR_UNAVAILABLE and loaded.get("imageFlags") == value
 	var collection_persisted: bool = loaded != null and loaded.get("loadErrors") == errors and loaded.get("imageFlagSets") == flags
 	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("EDITOR_BITFIELD_EXPORT_DEFAULT combined=", bitfield_default, " storage_only=", mask_meta and rows_ok)
 	print("EDITOR_ENUM_EXPORTS enum=", enum_meta, " flags=", mask_meta, " rows=", rows_ok,
 		" defaults=", defaults, " persisted=", persisted, " cleaned=", cleaned)
 	_check(enum_meta and mask_meta and rows_ok and defaults and persisted and cleaned,

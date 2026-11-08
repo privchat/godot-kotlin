@@ -402,9 +402,11 @@ func _enum_resource() -> void:
 	exported_flags.clear()
 	var copied_on_read := _typed_enum_collections(resource, errors, masks)
 
-	var initial: bool = resource.get("loadError") == ERR_BUSY and resource.get("imageFlags") == ImageFormatLoader.FLAG_CONVERT_COLORS
+	var expected_mask := ImageFormatLoader.FLAG_CONVERT_COLORS | ImageFormatLoader.FLAG_FORCE_LINEAR
+	var bitfield_seeded: bool = resource.get("imageFlags") == expected_mask
+	var initial: bool = resource.get("loadError") == ERR_BUSY and bitfield_seeded
 	var reverted: bool = resource.property_can_revert("loadError") and resource.property_get_revert("loadError") == ERR_BUSY \
-		and resource.property_can_revert("imageFlags") and resource.property_get_revert("imageFlags") == ImageFormatLoader.FLAG_CONVERT_COLORS
+		and resource.property_can_revert("imageFlags") and resource.property_get_revert("imageFlags") == expected_mask
 	resource.set("loadError", ERR_UNAVAILABLE)
 	resource.set("imageFlags", large)
 	resource.set("loadError", "invalid")
@@ -418,12 +420,15 @@ func _enum_resource() -> void:
 	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
 	var persisted: bool = restored != null and restored.get("loadError") == ERR_UNAVAILABLE and restored.get("imageFlags") == large
 	var collection_persisted := restored != null and _typed_enum_collections(restored, errors, masks)
+	var bitfield_revert: bool = restored != null and restored.property_get_revert("imageFlags") == expected_mask
 	var literal_persisted: bool = restored != null and restored.get("preferredErrors") == errors \
 		and restored.get("importFlags") == masks \
 		and restored.property_get_revert("preferredErrors") == expected_errors \
 		and restored.property_get_revert("importFlags") == expected_flags
 	restored = null
 	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_BITFIELD_EXPORT_DEFAULT combined=", bitfield_seeded, " revert=", bitfield_revert, " persisted=", persisted)
+	_check(bitfield_seeded and bitfield_revert and persisted, "combined bitfield default or stored override differed")
 	print("EXTENSION_ENUM_RESOURCE collections=", collections_ok, " rejected=", collections_refused,
 		" defaults=", initial, " revert=", reverted, " writes=", invalid_preserved,
 		" persisted=", persisted, " released=", released, " cleaned=", cleaned)
