@@ -212,6 +212,38 @@ class BreakStore : GodotScript() {
                 total += 4
         return total + 1000
     }
+
+    fun kotlin_condition_sites(n: Long, text: String?): Long {
+        var total = 0L
+        if (
+            0L < n &&
+            text != null &&
+            2L < n
+        ) {
+            total += text.length
+        }
+        if (n >= 0)
+            if (n == 4L)
+                total += 10L
+            else
+                total += 20L
+        else
+            total -= 1L
+        when (n) {
+            4L,
+            5L -> total += 100L
+            else -> total += 1000L
+        }
+        var rounds = 0L
+        if (n == 4L) {
+            while (
+                1L > rounds
+            ) {
+                rounds += 1L
+            }
+        }
+        return total + rounds
+    }
 }
 
 private class BreakProbeException(private val onFormat: () -> Unit) : IllegalArgumentException("four") {

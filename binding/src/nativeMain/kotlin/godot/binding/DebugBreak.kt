@@ -22,9 +22,9 @@ import kotlinx.cinterop.*
  * P5-111 — and since then a **statement line** as well: the generator inserts a same-line hook,
  * `godot.binding.ScriptBreaks.line(N, "res://…")`, at the start of each statement line of a function body in the
  * compiled copy (line numbers unchanged), so a breakpoint on a body line stops there, the frame reports that line, and
- * step/next count lines exactly as GDScript's OPCODE_LINE does, with method entries still counting depth. Lines the
- * generator cannot safely delimit (an inner `if` without explicit braced branches, a `when` branch condition, a
- * continuation line) are not hook sites; a breakpoint there is not hit.
+ * step/next count lines exactly as GDScript's OPCODE_LINE does, with method entries still counting depth. Some
+ * conditions also hook at a typed literal's evaluation site. A short-circuited operand has no stop. Branch bodies
+ * and continuation expressions outside the generator's supported shapes have no breakpoint hook.
  */
 internal object ScriptBreaks {
     private var checked = false

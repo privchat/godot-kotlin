@@ -56,6 +56,12 @@ func _ready() -> void:
 	if structured != [1050, 1157, 999]:
 		failures += 1
 		print("BREAK_FAIL kotlin_structured_body answered %s" % str(structured))
+	var conditions = [store.call("kotlin_condition_sites", 4, "abcd"),
+		store.call("kotlin_condition_sites", 5, null), store.call("kotlin_condition_sites", -1, "abcd")]
+	print("BREAK_CONDITIONS ", conditions)
+	if conditions != [115, 120, 999]:
+		failures += 1
+		print("BREAK_FAIL kotlin_condition_sites answered %s" % str(conditions))
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

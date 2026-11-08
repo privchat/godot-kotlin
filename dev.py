@@ -4475,6 +4475,50 @@ def verify_debugger_break(log_name="debugger-break"):
             not re.search(r"script counters: created=1 freed=1 .*instance_create=1 .*instance_free=1 .*instances_alive=0",
                           structured_out)):
         raise RuntimeError(f"{log_name}: structured body behavior or cleanup failed; see {structured_log}")
+    # Exercise the conditions in their actual evaluation order. Explicit breakpoints on the skipped operands
+    # make eager evaluation observable. Step into the unbraced inner if, and next from a condition to its body.
+    conditions_start = next(i for i, line in enumerate(source) if "fun kotlin_condition_sites(" in line)
+
+    def condition_line(marker):
+        return next(i + 1 for i in range(conditions_start, len(source)) if source[i].strip() == marker)
+
+    first_test = condition_line("0L < n &&")
+    final_test = condition_line("2L < n")
+    smart_cast_body = condition_line("total += text.length")
+    inner_if = condition_line("if (n == 4L)")
+    inner_body = condition_line("total += 10L")
+    first_case = condition_line("4L,")
+    second_case = condition_line("5L -> total += 100L")
+    loop_test = condition_line("1L > rounds")
+    condition_stops = [
+        (first_test, 4, 0, "s"), (final_test, 4, 0, "n"), (smart_cast_body, 4, 0, "c"),
+        (inner_if, 4, 4, "s"), (inner_body, 4, 4, "c"), (first_case, 4, 14, "c"),
+        (loop_test, 4, 114, "c"), (loop_test, 4, 114, "c"),
+        (first_test, 5, 0, "c"), (inner_if, 5, 0, "c"), (first_case, 5, 20, "c"), (second_case, 5, 20, "c"),
+        (first_test, -1, 0, "c"), (first_case, -1, -1, "c"), (second_case, -1, -1, "c"),
+    ]
+    condition_breaks = (first_test, final_test, inner_if, first_case, second_case, loop_test)
+    condition_log = LOGS / f"{log_name}-conditions.log"
+    condition_run = subprocess.run(
+        [str(ENGINE), "--headless", "-d", "-b",
+         ",".join(f"res://scripts/break_store.kt:{line}" for line in condition_breaks),
+         "--path", str(PROJECT), "res://scene/break_probe.tscn"],
+        cwd=ROOT, input="".join(f"lv\n{action}\n" for _, _, _, action in condition_stops) + "c\n" * 10,
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    condition_out = condition_run.stdout
+    condition_log.write_text("\n".join(line.rstrip() for line in condition_out.splitlines()) + "\n")
+    stops = condition_out.split("Debugger Break, Reason: 'Breakpoint'\n")[1:]
+    if len(stops) != len(condition_stops):
+        raise RuntimeError(f"{log_name}: expected {len(condition_stops)} condition stops, got {len(stops)}; see {condition_log}")
+    for stop, (line, n, total, _) in zip(stops, condition_stops):
+        frame = f"*Frame 0 - res://scripts/break_store.kt:{line} in function 'kotlin_condition_sites'"
+        if not stop.startswith(frame + "\n") or f"debug> n: {n}\n" not in stop or f"\ntotal: {total}\n" not in stop:
+            raise RuntimeError(f"{log_name}: missing condition stop or locals at break_store.kt:{line}; see {condition_log}")
+    loop_stops = [stop for stop, (line, _, _, _) in zip(stops, condition_stops) if line == loop_test]
+    if ("\nrounds: 0\n" not in loop_stops[0] or "\nrounds: 1\n" not in loop_stops[1] or
+            condition_run.returncode or re.search(r"ERROR:|BREAK_FAIL", condition_out) or
+            "BREAK_CONDITIONS [115, 120, 999]" not in condition_out or "BREAK_RESULT failures=0" not in condition_out):
+        raise RuntimeError(f"{log_name}: control-flow behavior failed; see {condition_log}")
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

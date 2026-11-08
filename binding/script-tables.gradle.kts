@@ -1533,8 +1533,7 @@ fun holdsMutableReferences(type: String?): Boolean {
  * function or accessor body (and the blocks and lambdas nested in one). The debugger then stops on body lines, the
  * frame shows the executing line, and step/next count lines as GDScript does.
  *
- * Conservative by construction — a line is a hook site only when inserting a statement there cannot change what the
- * program means:
+ * Statement hooks only run at a proven statement boundary:
  *  * the innermost open bracket is a statement block (not a class body, not a `when` block whose lines are branch
  *    conditions, not a parenthesised argument list or index);
  *  * the previous line ended a statement: its last token is `{`, `}`, `;`, `)`, `]`, `!!`, a literal or a plain
@@ -1542,6 +1541,7 @@ fun holdsMutableReferences(type: String?): Boolean {
  *  * that `)` does not close an `if`/`for`/`while`/`catch` header (the line would be a brace-less body);
  *  * the line itself does not start with a continuation (`.`, `?.`, `?:`, an operator, `)`, `]`, `}`, `{`, `else`,
  *    `catch`, `finally`, `as`/`is`/`in`).
+ * Bounded control-flow continuations instead hook a typed literal at its evaluation site.
  */
 fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
     val edits = ArrayList<SourceEdit>()
@@ -1580,18 +1580,38 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
         toks.getOrNull(index)?.text == "while" &&
             braceOpenOf[index - 1]?.let { toks.getOrNull(it - 1)?.text == "do" } == true
 
-    // Find the end of a compound body only when its own delimiters identify it. In particular an inner
-    // if must have an explicit, braced final else: a bare if may still own the next else outside the wrap.
+    fun bareId(index: Int): Tok? = toks.getOrNull(index)?.takeIf {
+        it.kind == TokKind.ID && it.end - it.start == it.text.length
+    }
+
+    // An unbraced assignment with one numeric token has no nested if that could capture the next else.
+    fun ifBranchEnd(start: Int): Int? {
+        closeOf[start]?.let { return it }
+        val target = bareId(start) ?: return null
+        val assignment = toks.getOrNull(start + 1) ?: return null
+        val value = toks.getOrNull(start + 2) ?: return null
+        return (start + 2).takeIf {
+            assignment.kind == TokKind.PUNCT && assignment.text in setOf("=", "+=", "-=", "*=", "/=", "%=") &&
+                value.kind == TokKind.NUM && value.line == target.line
+        }
+    }
+
+    // Find the end of a compound body only when its own delimiters identify it. A nested if can be wrapped
+    // after matching its explicit else to a braced arm or a complete single-line assignment.
     fun structuredBodyEnd(index: Int): Int? {
         fun headerBlockEnd(head: Int): Int? = parenCloseOf[head + 1]?.let { closeOf[it + 1] }
         when (toks[index].text) {
             "if" -> {
                 var branch = index
                 while (true) {
-                    val end = headerBlockEnd(branch) ?: return null
-                    if (toks.getOrNull(end + 1)?.text != "else") return null
+                    val headerEnd = parenCloseOf[branch + 1] ?: return null
+                    val end = ifBranchEnd(headerEnd + 1) ?: return null
+                    val otherwise = bareId(end + 1) ?: return null
+                    if (otherwise.text != "else") return null
+                    // The existing leaf hook can wrap the whole line only when the else starts on its own line.
+                    if (toks[headerEnd + 1].line != toks[headerEnd].line && otherwise.line == toks[end].line) return null
                     val body = end + 2
-                    if (toks.getOrNull(body)?.text != "if") return closeOf[body]
+                    if (bareId(body)?.text != "if") return ifBranchEnd(body)
                     branch = body
                 }
             }
@@ -1643,6 +1663,7 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
     }
     // Open brackets: '(' / '[' / 'F' function body / 'B' statement block / 'W' when block / 'C' class body / 'X' other.
     val open = ArrayList<Char>()
+    val openingTokens = ArrayList<Int>()
     // Matrix 5.4 (P5-112) — per open bracket, the locals declared in it so far, and the one whose declaration
     // statement is still running (committed when the next statement of the same block starts, so a hook inside
     // its own initializer never names it before it exists).
@@ -1714,12 +1735,48 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
     val nonEndingWords = setOf("else", "do", "try", "return", "throw", "to", "and", "or", "xor", "shl", "shr", "ushr",
         "until", "downTo", "step", "in", "is", "as", "fun", "val", "var", "if", "when", "while", "for", "by", "where",
         "private", "public", "internal", "protected", "override", "open", "inline", "suspend", "operator", "infix")
+    val explicitLong = Regex("[0-9][0-9_]*L")
+    val comparisons = setOf("<", "<=", ">", ">=")
+    val booleanOperators = setOf("&&", "||")
+
+    // Hook only the typed literal. The surrounding test, short circuit and smart cast retain their original syntax.
+    fun isConditionLiteral(index: Int): Boolean {
+        val literal = toks[index]
+        if (literal.kind != TokKind.NUM || !explicitLong.matches(literal.text)) return false
+        val enclosing = openingTokens.lastOrNull() ?: return false
+        if (open.asReversed().firstOrNull { it in setOf('F', 'C', 'X') } != 'F') return false
+        val following = toks.getOrNull(index + 1) ?: return false
+        if (following.kind != TokKind.PUNCT) return false
+        return when (open.last()) {
+            '(' -> {
+                val head = bareId(enclosing - 1)?.text
+                val previous = toks[index - 1]
+                val operand = bareId(index + 2)
+                val after = toks.getOrNull(index + 3)
+                head in setOf("if", "while") && following.text in comparisons &&
+                    operand?.line == literal.line && after != null && after.kind == TokKind.PUNCT &&
+                    (index == enclosing + 1 || previous.kind == TokKind.PUNCT && previous.text in booleanOperators) &&
+                    (index + 3 == parenCloseOf[enclosing] || after.text in booleanOperators)
+            }
+            'W' -> {
+                val subject = openOf[enclosing - 1]
+                subject != null && bareId(subject - 1)?.text == "when" && following.text in setOf(",", "->")
+            }
+            else -> false
+        }
+    }
     // P5-127 — the lexer has no `++`/`--` token: two touching `+`/`-` at a line's end are a postfix increment, which
     // ends a statement (`k++`), not a binary operator continuing onto the next line.
     fun postfixStep(at: Int): Boolean = at > 0 && toks[at].kind == TokKind.PUNCT && toks[at].text in setOf("+", "-") &&
         toks[at - 1].text == toks[at].text && toks[at - 1].end == toks[at].start
     for ((index, tok) in toks.withIndex()) {
         val firstOnLine = index > 0 && toks[index - 1].line < tok.line
+        if (firstOnLine && isConditionLiteral(index)) {
+            val pairs = hookArguments()
+            edits.add(SourceEdit(tok.start, 0,
+                "kotlin.run { if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(${tok.line}, \"$resPath\"$pairs); "))
+            edits.add(SourceEdit(tok.end, 0, " }"))
+        }
         if (firstOnLine && (statementContext() || open.lastOrNull() == 'W')) {
             val previous = toks[index - 1]
             // P5-119 — the `->` that closes the innermost lambda's parameter list ends a "statement" too: the next line
@@ -1860,10 +1917,12 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
         }
         if (tok.kind == TokKind.PUNCT) {
             fun push(kind: Char, bound: List<String> = emptyList(), arrow: Int = -1) {
-                open.add(kind); locals.add(bound.map { DebugLocal(it) }.toMutableList()); pending.add(null); arrows.add(arrow); unassigned.add(HashSet())
+                open.add(kind); openingTokens.add(index); locals.add(bound.map { DebugLocal(it) }.toMutableList())
+                pending.add(null); arrows.add(arrow); unassigned.add(HashSet())
             }
             fun pop() {
-                open.removeAt(open.size - 1); locals.removeAt(locals.size - 1); pending.removeAt(pending.size - 1)
+                open.removeAt(open.size - 1); openingTokens.removeAt(openingTokens.size - 1)
+                locals.removeAt(locals.size - 1); pending.removeAt(pending.size - 1)
                 arrows.removeAt(arrows.size - 1); unassigned.removeAt(unassigned.size - 1)
             }
             when (tok.text) {
