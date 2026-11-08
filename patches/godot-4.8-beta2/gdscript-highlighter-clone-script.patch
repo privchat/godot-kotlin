@@ -1,0 +1,8 @@
+--- a/modules/gdscript/editor/gdscript_highlighter.cpp
++++ b/modules/gdscript/editor/gdscript_highlighter.cpp
+@@ -1019,2 +1019,5 @@
+ 	syntax_highlighter.instantiate();
++	if (get_script_instance()) {
++		syntax_highlighter->set_script(get_script_instance()->get_script());
++	}
+ 	return syntax_highlighter;

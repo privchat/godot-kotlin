@@ -24,6 +24,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_opener")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompletion":
 		call_deferred("_kotlin_completion")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativehighlight":
+		call_deferred("_kotlin_native_highlighter")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kmixederrors":
 		call_deferred("_kotlin_mixed_errors")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "debugpanel":
@@ -3963,4 +3965,29 @@ func _kotlin_mixed_errors() -> void:
 	await _frames(10)
 	print("KOTLIN_MIXED_ERRORS_ROWS ", rows)
 	print("KOTLIN_MIXED_ERRORS_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_native_highlighter() -> void:
+	await _frames(20)
+	var script_editor := EditorInterface.get_script_editor()
+	var prototype := GDScriptSyntaxHighlighter.new()
+	prototype.set_script(load("res://scripts/kotlin_syntax_highlighter.kt"))
+	script_editor.register_syntax_highlighter(prototype)
+	var tab := await _syntax_open("res://native_highlight_probe.gd")
+	if not tab.is_empty():
+		var menu: PopupMenu = tab.menu
+		var names := _syntax_menu_items(menu)
+		var registered := names.rfind("GDScript")
+		_check(names.count("GDScript") == 2, "registered native prototype missing from highlighter menu")
+		if registered >= 0:
+			menu.id_pressed.emit(menu.get_item_id(registered))
+			var code: CodeEdit = tab.code
+			var clone := code.syntax_highlighter
+			_check(clone is GDScriptSyntaxHighlighter and clone != prototype, "expected a distinct native clone")
+			_check(clone.get_script() == prototype.get_script(), "native clone lost the Kotlin script")
+			var colors := clone.get_line_syntax_highlighting(0)
+			_check(colors == {0: {"color": Color(1.0, 0.5, 0.0)}, 4: {"color": Color.BLUE}},
+				"Kotlin colors from native clone: " + str(colors))
+	script_editor.unregister_syntax_highlighter(prototype)
+	print("KOTLIN_NATIVE_HIGHLIGHT_RESULT failures=", failures)
 	get_tree().quit(failures)

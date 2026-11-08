@@ -12,13 +12,17 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mixed-errors-engine", type=Path, help="editor built with the mixed Errors patch")
+    parser.add_argument("--mixed-errors-engine", type=Path, help="editor built with the mixed Errors and native highlighter patches")
     args = parser.parse_args()
     probes = [
         ("kcompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot", "KOTLIN_COMPLETION_RESULT"),
     ]
     if args.mixed_errors_engine:
-        probes.append(("kmixederrors", args.mixed_errors_engine.resolve(), "KOTLIN_MIXED_ERRORS_RESULT"))
+        engine = args.mixed_errors_engine.resolve()
+        probes.extend([
+            ("kmixederrors", engine, "KOTLIN_MIXED_ERRORS_RESULT"),
+            ("knativehighlight", engine, "KOTLIN_NATIVE_HIGHLIGHT_RESULT"),
+        ])
     for mode, engine, marker in probes:
         with tempfile.TemporaryDirectory(prefix="godot-kotlin-editor-tooling-") as directory:
             project = Path(directory) / "project"
@@ -27,6 +31,8 @@ def main():
             if mode == "kmixederrors":
                 with settings.open("a") as config:
                     config.write('\n[editor]\nrun/main_run_args="--headless"\n')
+            if mode == "knativehighlight":
+                (project / "native_highlight_probe.gd").write_text("extends Node # orange\n")
             result = subprocess.run(
                 [engine, "--headless", "--editor", "--path", project, "--quit-after", "6000"],
                 capture_output=True, text=True, timeout=120,
