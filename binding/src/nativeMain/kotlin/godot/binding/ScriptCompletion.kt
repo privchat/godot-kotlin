@@ -81,7 +81,10 @@ private class KotlinEditorSource(private val source: String) {
     }
 
     private fun quoted(delimiter: String, depth: Int): Boolean {
+        val start = index
         hide(delimiter.length)
+        // Keep the literal as one opaque token so `val name = "text"` still shadows that name.
+        masked[start] = '\uFFFC'
         val interpolates = delimiter.startsWith('"')
         while (index < source.length) {
             when {
