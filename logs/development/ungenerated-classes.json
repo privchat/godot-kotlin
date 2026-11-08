@@ -5,11 +5,11 @@
   "desktop game run (tools binary)": true
  },
  "summary": {
-  "editor: editor object": 8,
-  "editor: generated": 30,
+  "editor: editor object": 7,
+  "editor: generated": 33,
   "editor: built-in importer / export platform": 30,
-  "editor: editor UI (Control)": 11,
-  "editor: extension point": 2,
+  "editor: editor UI (Control)": 10,
+  "editor: extension point": 1,
   "editor: singleton": 1,
   "editor: built-in GDScript highlighter": 1,
   "editor: built-in GridMap editor": 1,
@@ -293,16 +293,16 @@
   {
    "class": "EditorResourcePreview",
    "api_type": "editor",
-   "kind": "editor: editor object",
-   "reason": "objects the editor hands to plugins and tools (sessions, presets, profiles, previews)",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 5,
    "runtime": "editor process only"
   },
   {
    "class": "EditorResourcePreviewGenerator",
    "api_type": "editor",
-   "kind": "editor: extension point",
-   "reason": "optional pinned engine patch validates registry and shutdown with a headless CPU generator; Kotlin worker callbacks and renderer paths remain open",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 6,
    "runtime": "editor process only"
   },
@@ -421,8 +421,8 @@
   {
    "class": "EditorToaster",
    "api_type": "editor",
-   "kind": "editor: editor UI (Control)",
-   "reason": "nodes of the editor's own UI, owned by the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 1,
    "runtime": "editor process only"
   },
@@ -446,7 +446,7 @@
    "class": "EditorVCSInterface",
    "api_type": "editor",
    "kind": "editor: extension point",
-   "reason": "native KotlinGitStatus adapter for tracked status and branch/remote names; the base has no generated Kotlin wrapper",
+   "reason": "native KotlinGitStatus adapter supports tracked status, history, diffs and guarded local operations; the base has no generated Kotlin wrapper",
    "methods": 32,
    "runtime": "editor process only"
   },
@@ -470,7 +470,7 @@
    "class": "GDScriptSyntaxHighlighter",
    "api_type": "editor",
    "kind": "editor: built-in GDScript highlighter",
-   "reason": "native factory clone drops an attached script; see the P5-206 contract",
+   "reason": "stock native factory drops an attached script; the optional pinned clone patch preserves it",
    "methods": 0,
    "runtime": "editor process only"
   },

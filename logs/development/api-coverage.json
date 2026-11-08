@@ -3,8 +3,8 @@
   "apiVersion": "4.8-beta2",
   "handWrittenHashesChecked": 42,
   "manifest": {
-    "input": "90105095f39341f70aaba9b2d5dc8e64d114e0954fac7df5da5bd3546eeccbd1",
-    "generated": "63e73343ee4ca441f9a9d84db4a5ab0b313d9237230f9cebe45c7540a64f0069",
+    "input": "c5ac31a4a415f97d5fb8f543a9fa5cc432ecbf88f55d3642a1b8e37adfaa617d",
+    "generated": "3456ea3e5e46904c97ec843fb24eeeb454a67b703857e910eb91d58261e53ea0",
     "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
   },
   "classes": [
@@ -30084,7 +30084,7 @@
       "wrapper": "EditorInterface",
       "wrapperKind": "class",
       "inherits": "Object",
-      "methods": { "total": 74, "generated": 65, "coveredByProperty": 4, "skipped": { "return type EditorCommandPalette": 1, "return type EditorInspector": 1, "return type EditorResourcePreview": 1, "return type EditorToaster": 1, "return type ScenePaint2DEditor": 1 } },
+      "methods": { "total": 74, "generated": 67, "coveredByProperty": 4, "skipped": { "return type EditorCommandPalette": 1, "return type EditorInspector": 1, "return type ScenePaint2DEditor": 1 } },
       "properties": { "total": 2, "generated": 2, "skipped": {} },
       "members": [
         { "kind": "property", "name": "distraction_free_mode", "status": "generated", "signature": "property EditorInterface.distraction_free_mode: bool get=is_distraction_free_mode_enabled set=set_distraction_free_mode", "reason": null, "kotlin": "var EditorInterface.distractionFreeMode: Boolean" },
@@ -30107,7 +30107,7 @@
         { "kind": "method", "name": "get_editor_scale", "status": "generated", "signature": "method EditorInterface.get_editor_scale(): float #1740695150 [const]", "reason": null, "kotlin": "fun EditorInterface.getEditorScale(): Double" },
         { "kind": "method", "name": "get_editor_settings", "status": "generated", "signature": "method EditorInterface.get_editor_settings(): EditorSettings #4086932459 [const]", "reason": null, "kotlin": "fun EditorInterface.getEditorSettings(owner: godot.scripting.GodotScript): EditorSettings?" },
         { "kind": "method", "name": "get_editor_theme", "status": "generated", "signature": "method EditorInterface.get_editor_theme(): Theme #3846893731 [const]", "reason": null, "kotlin": "fun EditorInterface.getEditorTheme(owner: godot.scripting.GodotScript): Theme?" },
-        { "kind": "method", "name": "get_editor_toaster", "status": "skipped", "signature": "method EditorInterface.get_editor_toaster(): EditorToaster #3612675797 [const]", "reason": "return type EditorToaster", "kotlin": null },
+        { "kind": "method", "name": "get_editor_toaster", "status": "generated", "signature": "method EditorInterface.get_editor_toaster(): EditorToaster #3612675797 [const]", "reason": null, "kotlin": "fun EditorInterface.getEditorToaster(): EditorToaster?" },
         { "kind": "method", "name": "get_editor_undo_redo", "status": "generated", "signature": "method EditorInterface.get_editor_undo_redo(): EditorUndoRedoManager #3819628421 [const]", "reason": null, "kotlin": "fun EditorInterface.getEditorUndoRedo(): EditorUndoRedoManager?" },
         { "kind": "method", "name": "get_editor_viewport_2d", "status": "generated", "signature": "method EditorInterface.get_editor_viewport_2d(): SubViewport #3750751911 [const]", "reason": null, "kotlin": "fun EditorInterface.getEditorViewport2d(): SubViewport?" },
         { "kind": "method", "name": "get_editor_viewport_3d", "status": "generated", "signature": "method EditorInterface.get_editor_viewport_3d(int idx = 0): SubViewport #1970834490 [const]", "reason": null, "kotlin": "fun EditorInterface.getEditorViewport3d(idx: Long = 0L): SubViewport?" },
@@ -30120,7 +30120,7 @@
         { "kind": "method", "name": "get_open_scenes", "status": "generated", "signature": "method EditorInterface.get_open_scenes(): PackedStringArray #1139954409 [const]", "reason": null, "kotlin": "fun EditorInterface.getOpenScenes(): List<String>" },
         { "kind": "method", "name": "get_playing_scene", "status": "generated", "signature": "method EditorInterface.get_playing_scene(): String #201670096 [const]", "reason": null, "kotlin": "fun EditorInterface.getPlayingScene(): String" },
         { "kind": "method", "name": "get_resource_filesystem", "status": "generated", "signature": "method EditorInterface.get_resource_filesystem(): EditorFileSystem #780151678 [const]", "reason": null, "kotlin": "fun EditorInterface.getResourceFilesystem(): EditorFileSystem?" },
-        { "kind": "method", "name": "get_resource_previewer", "status": "skipped", "signature": "method EditorInterface.get_resource_previewer(): EditorResourcePreview #943486957 [const]", "reason": "return type EditorResourcePreview", "kotlin": null },
+        { "kind": "method", "name": "get_resource_previewer", "status": "generated", "signature": "method EditorInterface.get_resource_previewer(): EditorResourcePreview #943486957 [const]", "reason": null, "kotlin": "fun EditorInterface.getResourcePreviewer(): EditorResourcePreview?" },
         { "kind": "method", "name": "get_scene_paint_2d", "status": "skipped", "signature": "method EditorInterface.get_scene_paint_2d(): ScenePaint2DEditor #4188778635 [const]", "reason": "return type ScenePaint2DEditor", "kotlin": null },
         { "kind": "method", "name": "get_script_editor", "status": "generated", "signature": "method EditorInterface.get_script_editor(): ScriptEditor #90868003 [const]", "reason": null, "kotlin": "fun EditorInterface.getScriptEditor(): ScriptEditor?" },
         { "kind": "method", "name": "get_selected_paths", "status": "generated", "signature": "method EditorInterface.get_selected_paths(): PackedStringArray #1139954409 [const]", "reason": null, "kotlin": "fun EditorInterface.getSelectedPaths(): List<String>" },
@@ -30933,12 +30933,54 @@
         { "kind": "method", "name": "set_config_error", "status": "generated", "signature": "method EditorExportPlatformExtension.set_config_error(String error_text): void #3089850668 [const]", "reason": null, "kotlin": "fun EditorExportPlatformExtension.setConfigError(errorText: String)" },
         { "kind": "method", "name": "set_config_missing_templates", "status": "generated", "signature": "method EditorExportPlatformExtension.set_config_missing_templates(bool missing_templates): void #1695273946 [const]", "reason": null, "kotlin": "fun EditorExportPlatformExtension.setConfigMissingTemplates(missingTemplates: Boolean)" }
       ]
+    },
+    {
+      "name": "EditorToaster",
+      "wrapper": "EditorToaster",
+      "wrapperKind": "class",
+      "inherits": "HBoxContainer",
+      "methods": { "total": 1, "generated": 1, "coveredByProperty": 0, "skipped": {} },
+      "properties": { "total": 0, "generated": 0, "skipped": {} },
+      "members": [
+        { "kind": "method", "name": "push_toast", "status": "generated", "signature": "method EditorToaster.push_toast(String message, enum::EditorToaster.Severity severity = 0, String tooltip = \"\"): void #1813923476", "reason": null, "kotlin": "fun EditorToaster.pushToast(message: String, severity: EditorToaster.Severity = EditorToaster.Severity(0L), tooltip: String = \"\")" }
+      ]
+    },
+    {
+      "name": "EditorResourcePreview",
+      "wrapper": "EditorResourcePreview",
+      "wrapperKind": "class",
+      "inherits": "Node",
+      "methods": { "total": 5, "generated": 3, "coveredByProperty": 0, "skipped": { "raw worker registration does not pin a Kotlin script incarnation; use the main-thread preview adapter": 2 } },
+      "properties": { "total": 0, "generated": 0, "skipped": {} },
+      "members": [
+        { "kind": "method", "name": "add_preview_generator", "status": "skipped", "signature": "method EditorResourcePreview.add_preview_generator(EditorResourcePreviewGenerator generator): void #332288124", "reason": "raw worker registration does not pin a Kotlin script incarnation; use the main-thread preview adapter", "kotlin": null },
+        { "kind": "method", "name": "check_for_invalidation", "status": "generated", "signature": "method EditorResourcePreview.check_for_invalidation(String path): void #83702148", "reason": null, "kotlin": "fun EditorResourcePreview.checkForInvalidation(path: String)" },
+        { "kind": "method", "name": "queue_edited_resource_preview", "status": "generated", "signature": "method EditorResourcePreview.queue_edited_resource_preview(Resource resource, Object receiver, StringName receiver_func, Variant userdata): void #1608376650", "reason": null, "kotlin": "fun EditorResourcePreview.queueEditedResourcePreview(resource: Resource, receiver: GodotObject, receiverFunc: StringName, userdata: Any?)" },
+        { "kind": "method", "name": "queue_resource_preview", "status": "generated", "signature": "method EditorResourcePreview.queue_resource_preview(String path, Object receiver, StringName receiver_func, Variant userdata): void #233177534", "reason": null, "kotlin": "fun EditorResourcePreview.queueResourcePreview(path: String, receiver: GodotObject, receiverFunc: StringName, userdata: Any?)" },
+        { "kind": "method", "name": "remove_preview_generator", "status": "skipped", "signature": "method EditorResourcePreview.remove_preview_generator(EditorResourcePreviewGenerator generator): void #332288124", "reason": "raw worker registration does not pin a Kotlin script incarnation; use the main-thread preview adapter", "kotlin": null }
+      ]
+    },
+    {
+      "name": "EditorResourcePreviewGenerator",
+      "wrapper": "EditorResourcePreviewGenerator",
+      "wrapperKind": "class",
+      "inherits": "RefCounted",
+      "methods": { "total": 6, "generated": 0, "coveredByProperty": 0, "skipped": { "renderer wait is incompatible with main-thread Kotlin preview callbacks": 1, "virtual (an override, not a call)": 5 } },
+      "properties": { "total": 0, "generated": 0, "skipped": {} },
+      "members": [
+        { "kind": "method", "name": "_can_generate_small_preview", "status": "skipped", "signature": "method EditorResourcePreviewGenerator._can_generate_small_preview(): bool #36873697 [const,virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
+        { "kind": "method", "name": "_generate", "status": "skipped", "signature": "method EditorResourcePreviewGenerator._generate(Resource resource, Vector2i size, Dictionary metadata): Texture2D #255939159 [const,virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
+        { "kind": "method", "name": "_generate_from_path", "status": "skipped", "signature": "method EditorResourcePreviewGenerator._generate_from_path(String path, Vector2i size, Dictionary metadata): Texture2D #1601192835 [const,virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
+        { "kind": "method", "name": "_generate_small_preview_automatically", "status": "skipped", "signature": "method EditorResourcePreviewGenerator._generate_small_preview_automatically(): bool #36873697 [const,virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
+        { "kind": "method", "name": "_handles", "status": "skipped", "signature": "method EditorResourcePreviewGenerator._handles(String type): bool #3927539163 [const,virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
+        { "kind": "method", "name": "request_draw_and_wait", "status": "skipped", "signature": "method EditorResourcePreviewGenerator.request_draw_and_wait(RID viewport): void #145472570 [const]", "reason": "renderer wait is incompatible with main-thread Kotlin preview callbacks", "kotlin": null }
+      ]
     }
   ],
   "totals": {
-    "classes": 1004,
-    "membersListed": 20886,
-    "methodsTotal": 16642, "methodsGenerated": 8713, "methodsCoveredByProperty": 6806, "methodsSkipped": 1123,
+    "classes": 1007,
+    "membersListed": 20898,
+    "methodsTotal": 16654, "methodsGenerated": 8719, "methodsCoveredByProperty": 6806, "methodsSkipped": 1129,
     "propertiesTotal": 4244, "propertiesGenerated": 3769, "propertiesSkipped": 475
   }
 }

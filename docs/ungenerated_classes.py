@@ -53,9 +53,9 @@ for c in dump["classes"]:
     elif name == "GridMapEditorPlugin":
         kind, reason = "editor: built-in GridMap editor", "engine-owned module factory, no user plugin registration entry"
     elif name == "GDScriptSyntaxHighlighter":
-        kind, reason = "editor: built-in GDScript highlighter", "native factory clone drops an attached script; see the P5-206 contract"
+        kind, reason = "editor: built-in GDScript highlighter", "stock native factory drops an attached script; the optional pinned clone patch preserves it"
     elif name == "EditorVCSInterface":
-        kind, reason = "editor: extension point", "native KotlinGitStatus adapter for tracked status and branch/remote names; the base has no generated Kotlin wrapper"
+        kind, reason = "editor: extension point", "native KotlinGitStatus adapter supports tracked status, history, diffs and guarded local operations; the base has no generated Kotlin wrapper"
     elif name == "EditorResourcePreviewGenerator":
         kind, reason = "editor: extension point", "optional pinned engine patch validates registry and shutdown with a headless CPU generator; Kotlin worker callbacks and renderer paths remain open"
     elif not editor and name in singletons and name.endswith("Manager"):

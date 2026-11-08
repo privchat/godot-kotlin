@@ -280,7 +280,7 @@ binding/gradlew -p binding -Pgodot.project=<工程目录> -Pgodot.scripts=<Kotli
 - **引擎 API 覆盖**：生成面 212 类/4250 方法（含全部运行期单例与常用 2D/3D 游戏类；生成的引擎方法接受 `Callable` 参数，`Callable` 返回值仍跳过）；其余 ClassDB 类经 `GodotObject` 通用调用（`call`/`get`/`set`）可达，但没有类型化包装。
 - **边界类型**：`Callable`/`GodotSignal` 的导出、容器元素与信号参数，数学类型与无符号整数的容器，Resource/脚本类容器导出，嵌套与带构造参数的枚举均已支持（P5-85…P5-100）。仍拒绝（声明处点名）：可空或无符号的 `vararg` 元素、两层以上嵌套的枚举、带作者访问器的引用容器导出、setter 内含 `return` 的引用导出。
 - **调试**：Godot 调试器在方法入口与函数体语句行停，step/next 按语句行计（编译副本里的同行钩子，行号不变）；无花括号的单行 `if`/`for`/`while`/`else` 体与 `when` 分支体以 `kotlin.run { … }` 包裹后也是断点位（语义不变）；跨多行的无花括号体、`when` 分支条件行、续行不是断点位。帧的局部变量含参数、已完成的 `val`/`var`、解构名、循环变量、lambda 显式参数与函数体引用的隐式 `it`（委托与无初值声明不列）；Debug 导出产品同样可在 `-d` 下断点（Release 模板无调试器）；复合表达式经引擎 `Expression` 只读求值；成员表含类型无法静态命名的字段与 `by lazy`（显示值或“未初始化”，不触发初始化），`lateinit` 不列。与 GDScript 混合的栈上，Errors 页只显示 GDScript 帧（引擎只取首个有栈的语言）。
-- **编辑**：`.kt` 在外部编辑器里编辑，内置脚本编辑器的断点槽与补全不适用。
+- **编辑**：默认用外部编辑器打开 Gradle 的 Kotlin 源文件。项目设置 `godot_kotlin/editor/use_builtin_editor=true` 可改用 Godot 内置脚本页，补全 Kotlin 关键字和已编译脚本的公开成员。内置页读取项目中的部署副本，重新构建会用 Gradle 源文件更新该副本。
 - **热重载**：编辑器内重载迁移导出属性；运行中的游戏进程不能换码——引擎只在编辑器进程开启扩展重载（`reload_limit_probe` 实证）。
 - **Inspector**：非可空声明的对象容器（`List<Node>`、`List<LabelSettings>`）不收空槽，编辑器里 Add Element 的空槽在运行时被拒——要空槽请声明 `List<W?>`。
 - **导出的 .app 与鼠标**：`dev.py verify-macos-app` 经 LaunchServices 启动两种产品到真实窗口并经引擎输入入口点击/拖放 Kotlin 控件；OS 级指针事件需要驱动进程有 macOS“发送事件”权限（本机未授予，属用户的安全设置）。
