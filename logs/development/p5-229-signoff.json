@@ -1,0 +1,138 @@
+{
+  "tested_commit": "4ea78480e8419f9dafd643a2b704ea746b0357cd",
+  "engine": "Godot 4.8-beta2 official cafc17a19, macOS arm64",
+  "headless": true,
+  "ci": {
+    "passed": true,
+    "steps": 7,
+    "record": "logs/development/p5-229-ci.json",
+    "demo_import_retries": 1
+  },
+  "exports": {
+    "debug": {
+      "probe_count": 26,
+      "library_sha256": "1becf6a77f59fd0c161925ed426797663d903a92bff8c757b2a407e5c26b8f87",
+      "api": {
+        "path": "logs/development/p5-229-debug-product-api.log",
+        "sha256": "48b784e294ea2c64de85506df6411eb83e5c63e5a537aeb4b55699ec927087b4"
+      },
+      "virtuals": {
+        "path": "logs/development/p5-229-debug-product-virtuals.log",
+        "sha256": "da9ba3faacbd52200fa01c35d28c528212af33e591b2d3e35e73bbe0c47ee15f"
+      }
+    },
+    "release": {
+      "probe_count": 26,
+      "library_sha256": "ad57fe03b413ca4dfb3a69f245847f0999f99dad0b377d6758cafb7f5b21a510",
+      "api": {
+        "path": "logs/development/p5-229-release-product-api.log",
+        "sha256": "a6be3c1c7ab0ba09b05cd15f565cade44f32fbab188ef0c2243c6cf62a79d163"
+      },
+      "virtuals": {
+        "path": "logs/development/p5-229-release-product-virtuals.log",
+        "sha256": "05805524f5b84aa15bad578d6ab30b2be12feae3ca477f0e189c74741e34c83e"
+      }
+    },
+    "same_pck_sha256": "82ec602823ed360f439cf1cb5d8b41139605f1c679783b8f39363d1a41e01b3d",
+    "packed_kotlin_sources": 0,
+    "type_operator_debugger": {
+      "debug": {
+        "exit": 0,
+        "log": "logs/development/p5-229-product-debug-type.log",
+        "ordered_lines": [
+          374,
+          376,
+          378,
+          374,
+          376,
+          378,
+          381
+        ],
+        "compiler_host_jars_absent": true,
+        "jvm_linkage_absent": true
+      },
+      "release": {
+        "exit": 1,
+        "log": "logs/development/p5-229-product-release-type.log",
+        "ordered_lines": [],
+        "compiler_host_jars_absent": true,
+        "jvm_linkage_absent": true
+      }
+    },
+    "standalone": "logs/development/p5-229-standalone.json"
+  },
+  "targeted": {
+    "vcs": {
+      "path": "logs/development/p5-229-vcs.json",
+      "sha256": "2f70fc947ccff8663d99e3f6bbed7c377834b4105fec27d6195fc0efecc26ff8",
+      "checkout": [
+        "missing-worktree-grant",
+        "existing-head-lock",
+        "dirty-tracked-file",
+        "untracked-collision",
+        "ignored-collision",
+        "nonregular-target",
+        "unsaved-editor-buffer",
+        "switch-different-tree",
+        "switch-back"
+      ],
+      "https": [
+        "unauthorized-url",
+        "unknown-ca",
+        "no-credential-helper",
+        "project-http-config-refused",
+        "redirect-refused",
+        "https-push",
+        "https-fetch",
+        "https-pull"
+      ]
+    },
+    "k2": {
+      "path": "logs/development/p5-229-k2.log",
+      "sha256": "6cc3bb6c7c1a8c9edd385919a4b7fcf14987b4c091936566def6807eb62b2bc7"
+    },
+    "debugger": {
+      "path": "logs/development/p5-229-debugger-type.log",
+      "sha256": "1e5c6582e289c1422a5ea13b58115bbcb585df82dbed345f57321facc35de595"
+    },
+    "api": {
+      "path": "logs/development/p5-229-api.log",
+      "sha256": "1d0b712b0525a7f1253f70dd70c90fa57fbd29e1088b31305dd9566a57e185b8"
+    },
+    "virtuals": {
+      "path": "logs/development/p5-229-virtuals.log",
+      "sha256": "4f9a83e5270d7ff104016c4d2bd4e760f095e07ea6c1eb0bebc368280efea232"
+    },
+    "editor_plugin": {
+      "path": "logs/development/p5-229-editor-plugin.log",
+      "sha256": "0173850f5c55fe275e63a65b7543e30bfb49724cc6df0d0b1f772b7b198f875b"
+    },
+    "editor_script": {
+      "path": "logs/development/p5-229-editor-script.log",
+      "sha256": "4187a66b05373c135291bbae88af55301deb5dd8f3a9c0d5f1ab129823d7b113"
+    },
+    "path_registry": {
+      "path": "logs/development/p5-229-path-registry.log",
+      "sha256": "2c9922d61054598c124cdfdec5bb38807cb268b7750da6e27f6b6b94534e8ddc"
+    },
+    "api_coverage": {
+      "inventory": {
+        "classes": 1058,
+        "membersListed": 21107,
+        "methodsTotal": 16837,
+        "methodsGenerated": 8841,
+        "methodsCoveredByProperty": 6856,
+        "methodsSkipped": 1140,
+        "propertiesTotal": 4270,
+        "propertiesGenerated": 3797,
+        "propertiesSkipped": 473
+      },
+      "path": "logs/development/p5-229-api-coverage.log",
+      "sha256": "fedbfad64f3d3b8e7fb466501711f62511a7bd19ae73a9f3b3dfb2cc3267d3ec"
+    }
+  },
+  "generator": {
+    "path": "logs/development/p5-229-generator.log",
+    "sha256": "fd4efd96f86eb5967ae7ac47d76f0bb76367edf61d5fae01c1e6d9e4099ed603"
+  }
+}

@@ -5,6 +5,8 @@
 
 ## 当前交付（2026-11-08）
 
+P5-229 完成关闭文件索引、可见顶层扩展导航、类型转换断点、API 扩面、认证 HTTPS、异树切换与可选补丁下的独立应用筛选。见 [根 TODO](../../TODO.md) 和 [验收索引](../development/p5-229-signoff.json)。
+
 P5-228 完成多标签页 K2、可调用引用与 SAM 续行、Packed 和 API 扩面，以及授权裸仓库 Git 传输。见 [根 TODO](../../TODO.md) 和 [验收索引](../development/p5-228-signoff.json)。
 
 P5-227 在真实 CodeEdit 接入 Kotlin/Native K2，覆盖内联 lambda、短路与展开实参的续行断点，并新增类型化字典和 10 个实测引擎虚方法。干净副本运行七步无头 CI，双配置分别运行 26 个包内探针。见 [根 TODO](../../TODO.md) 和 [验收索引](../development/p5-227-signoff.json)。
