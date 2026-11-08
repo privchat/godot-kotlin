@@ -18,6 +18,8 @@ import platform.posix.PATH_MAX
 import platform.posix.X_OK
 import platform.posix.access
 import platform.posix.fclose
+import platform.posix.feof
+import platform.posix.ferror
 import platform.posix.fopen
 import platform.posix.fread
 import platform.posix.getenv
@@ -1076,7 +1078,7 @@ private fun computeMergeTree(project: String, local: String, incoming: String): 
         try {
             val bytes = ByteArray(1024 * 1024 + 1)
             val size = bytes.usePinned { fread(it.addressOf(0), 1u, bytes.size.convert(), file).toInt() }
-            if (size == bytes.size || size == 0) return null
+            if (size == 0 || size == bytes.size || ferror(file) != 0 || feof(file) == 0) return null
             val records = bytes.decodeToString(endIndex = size, throwOnInvalidSequence = true)
             GitResult(result.code, records)
         } finally {
