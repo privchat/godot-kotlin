@@ -1,0 +1,244 @@
+package godot.tools;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.regex.Pattern;
+import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension;
+import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext;
+import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar;
+import org.jetbrains.kotlin.config.CompilerConfiguration;
+import org.jetbrains.kotlin.ir.IrFileEntry;
+import org.jetbrains.kotlin.ir.IrStatement;
+import org.jetbrains.kotlin.ir.builders.Scope;
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin;
+import org.jetbrains.kotlin.ir.declarations.IrFile;
+import org.jetbrains.kotlin.ir.declarations.IrFunction;
+import org.jetbrains.kotlin.ir.declarations.IrModuleFragment;
+import org.jetbrains.kotlin.ir.declarations.IrParameterKind;
+import org.jetbrains.kotlin.ir.declarations.IrVariable;
+import org.jetbrains.kotlin.ir.expressions.IrBranch;
+import org.jetbrains.kotlin.ir.expressions.IrCall;
+import org.jetbrains.kotlin.ir.expressions.IrConst;
+import org.jetbrains.kotlin.ir.expressions.IrConstKind;
+import org.jetbrains.kotlin.ir.expressions.IrExpression;
+import org.jetbrains.kotlin.ir.expressions.IrFunctionAccessExpression;
+import org.jetbrains.kotlin.ir.expressions.IrGetField;
+import org.jetbrains.kotlin.ir.expressions.IrGetValue;
+import org.jetbrains.kotlin.ir.expressions.IrSetValue;
+import org.jetbrains.kotlin.ir.expressions.IrVararg;
+import org.jetbrains.kotlin.ir.expressions.IrWhen;
+import org.jetbrains.kotlin.ir.expressions.impl.BuildersKt;
+import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl;
+import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol;
+import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid;
+import org.jetbrains.kotlin.name.CallableId;
+import org.jetbrains.kotlin.name.FqName;
+import org.jetbrains.kotlin.name.Name;
+
+/** Host-only pass. Resolved expressions keep their type, symbol, enclosing scope and evaluation position. */
+public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
+    @Override public String getPluginId() { return "godot.kotlin.continuation-debug"; }
+
+    @Override public boolean getSupportsK2() { return true; }
+
+    @Override public void registerExtensions(ExtensionStorage extensions, CompilerConfiguration configuration) {
+        extensions.registerExtension(IrGenerationExtension.Companion, new ContinuationLines());
+    }
+
+    private static final class ContinuationLines implements IrGenerationExtension {
+        @Override public void generate(IrModuleFragment module, IrPluginContext context) {
+            var files = module.getFiles().stream().filter(file -> {
+                var path = Path.of(file.getFileEntry().getName());
+                return path.getParent() != null && path.getParent().getFileName().toString().equals("godotScriptSources");
+            }).toList();
+            if (files.isEmpty()) return;
+
+            var hook = context.referenceFunctions(new CallableId(
+                new FqName("godot.binding"), Name.identifier("debugContinuationLine")
+            )).stream().findFirst().orElseThrow();
+            for (IrFile file : files) {
+                var path = Path.of(file.getFileEntry().getName());
+                try {
+                    file.transform(new Continuations(context, hook, file.getFileEntry(),
+                        Files.readAllLines(path), "res://scripts/" + path.getFileName()), null);
+                } catch (IOException e) {
+                    throw new IllegalStateException("Cannot map debugger lines in " + path, e);
+                }
+            }
+        }
+    }
+
+    private record Site(int offset, int line, String prefix) {}
+
+    @SuppressWarnings({"deprecation", "unchecked"})
+    private static final class Continuations extends IrElementTransformerVoid {
+        private static final Pattern NAMED = Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_]*\\s*=");
+        private final IrPluginContext context;
+        private final IrSimpleFunctionSymbol hook;
+        private final IrFileEntry entry;
+        private final List<String> lines;
+        private final String source;
+        private Scope scope;
+
+        Continuations(IrPluginContext context, IrSimpleFunctionSymbol hook, IrFileEntry entry, List<String> lines,
+                      String source) {
+            this.context = context;
+            this.hook = hook;
+            this.entry = entry;
+            this.lines = lines;
+            this.source = source;
+        }
+
+        @Override public IrStatement visitFunction(IrFunction function) {
+            var body = function.getBody();
+            if (body != null) {
+                Scope enclosing = scope;
+                scope = new Scope(function.getSymbol());
+                try {
+                    body.transformChildren(this, null);
+                } finally {
+                    scope = enclosing;
+                }
+            }
+            return function;
+        }
+
+        @Override public IrExpression visitFunctionAccess(IrFunctionAccessExpression expression) {
+            expression.transformChildren(this, null);
+            if (scope == null) return expression;
+
+            var site = site(expression.getStartOffset());
+            if (site == null) return expression;
+            var args = expression.getArguments();
+            var parameters = expression.getSymbol().getOwner().getParameters();
+            if (args.size() != parameters.size()) return expression;
+
+            int receiver = -1;
+            for (int index = 0; index < args.size(); index++) {
+                var parameter = parameters.get(index).getKind();
+                if (parameter == IrParameterKind.DispatchReceiver || parameter == IrParameterKind.ExtensionReceiver) {
+                    receiver = index;
+                }
+                if (parameter != IrParameterKind.Regular) continue;
+                var value = args.get(index);
+                if (value instanceof IrVararg vararg) {
+                    // Keep the Vararg/Spread nodes intact for Native lowerings.
+                    var elements = vararg.getElements();
+                    for (int item = 0; item < elements.size(); item++) {
+                        if (elements.get(item) instanceof IrExpression element)
+                            elements.set(item, continued(element, site.line(), true));
+                    }
+                } else {
+                    args.set(index, continued(value, site.line(), true));
+                }
+            }
+            if (receiver >= 0 && expression instanceof IrCall call && call.getSuperQualifierSymbol() == null &&
+                (site.prefix().equals(".") || site.prefix().equals("?.")) &&
+                (call.getOrigin() == null || call.getOrigin().getDebugName().equals("GET_PROPERTY"))) {
+                // The selector's receiver already evaluated before this line. Keep that order, and stay
+                // inside the compiler's non-null branch for a safe call. The receiver's exact type survives.
+                var value = args.get(receiver);
+                if (value != null) {
+                    var temporary = scope.createTemporaryVariable(value, "debugReceiver", false,
+                        IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), value.getType(),
+                        value.getStartOffset(), value.getEndOffset(), false);
+                    var read = BuildersKt.IrGetValueImpl(site.offset(), site.offset(), temporary.getSymbol(), null);
+                    args.set(receiver, BuildersKt.IrBlockImpl(site.offset(), site.offset(), value.getType(), null,
+                        List.of(temporary, lineCall(site), read)));
+                }
+            }
+            return expression;
+        }
+
+        @Override public IrStatement visitVariable(IrVariable variable) {
+            super.visitVariable(variable);
+            if (scope == null) return variable;
+            var initializer = variable.getInitializer();
+            if (isArgumentTemporary(variable)) {
+                // FIR emits a temporary to preserve source order for reordered named arguments.
+                var site = expressionSite(initializer);
+                if (site != null && NAMED.matcher(site.prefix()).matches())
+                    variable.setInitializer(instrument(initializer, site));
+            } else if (!variable.getOrigin().isSynthetic()) {
+                var owner = site(variable.getStartOffset());
+                if (owner != null) variable.setInitializer(continued(initializer, owner.line(), false));
+            }
+            return variable;
+        }
+
+        @Override public IrExpression visitSetValue(IrSetValue assignment) {
+            super.visitSetValue(assignment);
+            var owner = site(assignment.getStartOffset());
+            if (scope != null && owner != null)
+                assignment.setValue(continued(assignment.getValue(), owner.line(), false));
+            return assignment;
+        }
+
+        @Override public IrExpression visitWhen(IrWhen expression) {
+            super.visitWhen(expression);
+            if (scope == null) return expression;
+            for (IrBranch branch : expression.getBranches()) {
+                var value = branch.getResult();
+                var site = expressionSite(value);
+                if (site != null && site.prefix().equals("?:"))
+                    branch.setResult(instrument(value, site));
+            }
+            return expression;
+        }
+
+        private static boolean isArgumentTemporary(IrVariable variable) {
+            return variable.getOrigin() == IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE();
+        }
+
+        private Site site(int offset) {
+            if (offset < 0 || offset > entry.getMaxOffset()) return null;
+            int line = entry.getLineNumber(offset);
+            if (line < 0 || line >= lines.size()) return null;
+            var text = lines.get(line);
+            int column = entry.getColumnNumber(offset);
+            if (column < 0 || column > text.length()) return null;
+            return new Site(offset, line, text.substring(0, column).strip());
+        }
+
+        private Site expressionSite(IrExpression value) {
+            // Do not turn inline lambda, callable reference, SAM or compiler control-flow containers into blocks.
+            if (!(value instanceof IrCall || value instanceof IrConst || value instanceof IrGetValue ||
+                  value instanceof IrGetField)) return null;
+            if (value instanceof IrGetValue get && get.getSymbol().getOwner() instanceof IrVariable variable &&
+                isArgumentTemporary(variable)) return null;
+            var location = site(value.getStartOffset());
+            if (location == null || lines.get(location.line()).contains("godot.binding.ScriptBreaks.line("))
+                return null;
+            if (value instanceof IrCall call && !location.prefix().equals(".") && !location.prefix().equals("?.")) {
+                var receiver = expressionSite(call.getDispatchReceiver());
+                if (receiver != null && receiver.line() == location.line() && receiver.offset() < location.offset())
+                    return receiver;
+            }
+            return location;
+        }
+
+        private IrExpression continued(IrExpression value, int previousLine, boolean named) {
+            var site = expressionSite(value);
+            if (site == null || site.line() <= previousLine) return value;
+            if (!site.prefix().isEmpty() && !(named && NAMED.matcher(site.prefix()).matches())) return value;
+            return instrument(value, site);
+        }
+
+        private IrExpression instrument(IrExpression value, Site site) {
+            return BuildersKt.IrBlockImpl(site.offset(), value.getEndOffset(), value.getType(), null,
+                List.of(lineCall(site), value));
+        }
+
+        private IrCall lineCall(Site site) {
+            int offset = site.offset();
+            var types = context.getIrBuiltIns();
+            var call = BuildersKt.IrCallImpl(offset, offset, types.getUnitType(), hook, 0, null, null);
+            call.getArguments().set(0, BuildersKt.IrConstImpl(offset, offset, types.getIntType(), IrConstKind.Int.INSTANCE,
+                site.line() + 1));
+            call.getArguments().set(1, IrConstImpl.Companion.string(offset, offset, types.getStringType(), source));
+            return call;
+        }
+    }
+}

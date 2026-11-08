@@ -9,6 +9,27 @@ version = "0.1.0"
 
 val libBaseName = "godot_kotlin_binding"
 
+// Compile the debugger's IR pass for the compiler host. This JAR is a compiler input only, never a
+// Kotlin source-set dependency or part of a Godot project/export.
+val continuationCompilerTools = configurations.detachedConfiguration(
+    dependencies.create("org.jetbrains.kotlin:kotlin-compiler-embeddable:${kotlin.coreLibrariesVersion}"),
+    dependencies.create("org.jetbrains.kotlin:kotlin-stdlib:${kotlin.coreLibrariesVersion}"),
+).apply { isTransitive = false }
+val continuationToolDir = layout.projectDirectory.dir("compiler-tools/continuation-debug")
+val compileContinuationTools = tasks.register<JavaCompile>("compileContinuationTools") {
+    source(continuationToolDir.dir("src"))
+    classpath = continuationCompilerTools
+    options.release.set(17)
+    destinationDirectory.set(layout.buildDirectory.dir("compiler-tools/continuation-classes"))
+}
+val continuationPluginJar = tasks.register<Jar>("continuationPluginJar") {
+    archiveFileName.set("godot-continuation-debug.jar")
+    destinationDirectory.set(layout.buildDirectory.dir("compiler-tools"))
+    from(compileContinuationTools.flatMap { it.destinationDirectory })
+    from(continuationToolDir.dir("resources"))
+}
+
+
 // The one pin of the Godot API this build targets, read by both applied scripts below: `godot-api.gradle.kts`
 // generates the engine API from `godot-api/<version>/extension_api.json`, and `script-tables.gradle.kts` reads the
 // same dump's class names to refuse a `@GlobalClass` that would shadow an engine class (P1-8).
@@ -107,6 +128,9 @@ kotlin {
     nativeTargets.forEach { target ->
         target.compilations.configureEach {
             compileTaskProvider.configure {
+                dependsOn(continuationPluginJar)
+                compilerOptions.freeCompilerArgs.add(continuationPluginJar.flatMap { it.archiveFile }
+                    .map { "-Xplugin=${it.asFile.absolutePath}" })
                 dependsOn("generateScriptTables")
                 dependsOn("generateEngineApi")
                 // Kotlin/Native only: no compilation runs before the JVM-regression gate has passed.

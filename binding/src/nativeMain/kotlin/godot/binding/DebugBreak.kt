@@ -5,6 +5,11 @@ package godot.binding
 import godot.gdext.*
 import kotlinx.cinterop.*
 
+/** Called by the compiler-host IR pass immediately before a continuation expression evaluates. */
+internal fun debugContinuationLine(line: Int, source: String) {
+    ScriptBreaks.line(line, source)
+}
+
 /**
  * P5-25 — breaks in Godot's own debugger (the terminal debugger under `-d`, the editor's debugger panel through the
  * remote debugger), initiated by this language through the bound `EngineDebugger` API.
@@ -23,8 +28,9 @@ import kotlinx.cinterop.*
  * `godot.binding.ScriptBreaks.line(N, "res://…")`, at the start of each statement line of a function body in the
  * compiled copy (line numbers unchanged), so a breakpoint on a body line stops there, the frame reports that line, and
  * step/next count lines exactly as GDScript's OPCODE_LINE does, with method entries still counting depth. Some
- * conditions also hook at a typed literal's evaluation site. A short-circuited operand has no stop. Branch bodies
- * and continuation expressions outside the generator's supported shapes have no breakpoint hook.
+ * conditions also hook at a typed literal's evaluation site. The IR pass adds resolved expression continuations
+ * after type checking. A short-circuited expression has no stop. These hooks retain the last statement's local
+ * snapshot until the next statement hook.
  */
 internal object ScriptBreaks {
     private var checked = false
