@@ -764,6 +764,102 @@ def check_merge_panel(engine, scratch, extension):
     return witness(result, marker, "resolved authorized divergent branch", allocations=3)
 
 
+def check_crisscross_merge(engine, scratch, extension):
+    results = {}
+    for shape in ("clean", "conflict", "nonregular", "too-many-bases"):
+        project = initialize(scratch, extension, f"crisscross-{shape}")
+        bare, peer = scratch / f"crisscross-{shape}.git", scratch / f"crisscross-peer-{shape}"
+        git(project, "config", "user.name", "Parity Probe")
+        git(project, "config", "user.email", "parity@example.invalid")
+        git(scratch, "init", "--bare", "-q", str(bare))
+        git(project, "config", "remote.transfer.url", bare.as_uri())
+        base = git(project, "rev-parse", "HEAD").strip()
+        base_tree = git(project, "rev-parse", "HEAD^{tree}").strip()
+
+        if shape == "too-many-bases":
+            bases = [git(project, "commit-tree", base_tree, "-p", base, "-m", f"Independent {i}").strip()
+                     for i in range(9)]
+            merged_tree = base_tree
+        else:
+            (project / "from-a.txt").write_text("first merge base\n")
+            git(project, "add", "from-a.txt")
+            if shape == "nonregular":
+                (project / "nonregular").symlink_to("from-a.txt")
+                git(project, "add", "nonregular")
+            first = commit(project, "-m", "First independent merge base")
+            git(project, "reset", "--hard", "-q", base)
+            (project / "from-b.txt").write_text("second merge base\n")
+            git(project, "add", "from-b.txt")
+            second = commit(project, "-m", "Second independent merge base")
+            bases = [first, second]
+            merged_tree = git(project, "merge-tree", "--write-tree", first, second).strip()
+
+        def fork(parents, message):
+            args = [flag for parent in parents for flag in ("-p", parent)]
+            return git(project, "commit-tree", merged_tree, *args, "-m", message).strip()
+
+        local_cross = fork(bases, "Local crisscross ancestor")
+        peer_cross = fork(reversed(bases), "Peer crisscross ancestor")
+        git(project, "reset", "--hard", "-q", local_cross)
+        git(project, "push", "-q", str(bare), f"{peer_cross}:refs/heads/parity-main")
+        git(scratch, "clone", "-q", "--branch", "parity-main", str(bare), str(peer))
+        (project / "local-tip.txt").write_text("local after crisscross\n")
+        (peer / "remote-tip.txt").write_text("remote after crisscross\n")
+        git(project, "add", "local-tip.txt")
+        git(peer, "add", "remote-tip.txt")
+        if shape == "conflict":
+            (project / "shared.txt").write_text("local conflict")
+            (peer / "shared.txt").write_text("remote conflict")
+        local = commit(project, "-am", "Local tip")
+        incoming = commit(peer, "-am", "Incoming tip")
+        git(peer, "push", "-q", "origin", "parity-main")
+        git(project, "fetch", "-q", str(bare), "parity-main")
+        assert set(git(project, "merge-base", "--all", local, incoming).split()) == set(bases)
+        options = {
+            "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project),
+            "GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT": str(project),
+        }
+
+        def action(case, plugin, expected, request=None):
+            (project / "addons/probe/probe.gd").write_text(plugin)
+            if request is not None:
+                (project / "resolution.json").write_text(json.dumps(request))
+            index = (project / ".git/index").read_bytes()
+            result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
+            results[f"{shape}-{case}"] = witness(result, expected, expected, allocations=2)
+            assert not (project / ".git/MERGE_HEAD").exists()
+            assert not list((project / ".git").glob("kotlin-merge-*"))
+            if case != "apply":
+                assert git(project, "rev-parse", "HEAD").strip() == local
+                assert (project / ".git/index").read_bytes() == index
+            return result
+
+        merge_plugin = (WORKTREE_PULL.replace("pull_worktree_branch", "merge_worktree_branch")
+                        .replace("VCS_WORKTREE_PULL", "VCS_WORKTREE_MERGE"))
+        if shape in ("nonregular", "too-many-bases"):
+            action("refused", merge_plugin, "VCS_WORKTREE_MERGE result=false")
+            assert not (project / "remote-tip.txt").exists()
+            continue
+        if shape == "conflict":
+            preview = action("preview", RESOLUTION_PROBE, '"applied":false', {})
+            record = next(line for line in preview["output"].splitlines() if line.startswith("VCS_RESOLUTION "))
+            response = json.loads(record.removeprefix("VCS_RESOLUTION "))
+            assert response["local"] == local and response["incoming"] == incoming
+            assert [row["path"] for row in response["conflicts"]] == ["shared.txt"]
+            request = {"local": local, "incoming": incoming, "choices": {"shared.txt": "theirs"}}
+            action("apply", RESOLUTION_PROBE, 'VCS_RESOLUTION {"applied":true,"ok":true}', request)
+            assert (project / "shared.txt").read_text() == "remote conflict"
+        else:
+            action("apply", merge_plugin, "VCS_WORKTREE_MERGE result=true")
+        assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
+        assert (project / "from-a.txt").read_text() == "first merge base\n"
+        assert (project / "from-b.txt").read_text() == "second merge base\n"
+        assert (project / "local-tip.txt").read_text() == "local after crisscross\n"
+        assert (project / "remote-tip.txt").read_text() == "remote after crisscross\n"
+        assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
+    return results
+
+
 def check_git_daemon(engine, scratch, extension):
     project = initialize(scratch, extension, "git-daemon-client")
     bare = scratch / "daemon.git"
@@ -811,6 +907,7 @@ def main():
         resolution = check_conflict_resolution(engine, scratch, extension)
         structural = check_rename_and_directory(engine, scratch, extension)
         panel = check_merge_panel(engine, scratch, extension)
+        crisscross = check_crisscross_merge(engine, scratch, extension)
         data = {
             "engine": EXPECTED_VERSION,
             "library_sha256": hashlib.sha256((extension / "bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest(),
@@ -821,9 +918,10 @@ def main():
             "conflict_resolution": resolution,
             "structural_conflicts": structural,
             "merge_panel": panel,
+            "crisscross": crisscross,
         }
     args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-    print(f"VCS_PROTOCOLS_RESULT ssh={len(ssh)} worktree_pull={len(pull)} git_daemon={len(daemon)} divergent_merge={len(merge)} conflict_resolution={len(resolution)} structural_conflicts={len(structural)} merge_panel=1 failures=0")
+    print(f"VCS_PROTOCOLS_RESULT ssh={len(ssh)} worktree_pull={len(pull)} git_daemon={len(daemon)} divergent_merge={len(merge)} conflict_resolution={len(resolution)} structural_conflicts={len(structural)} merge_panel=1 crisscross={len(crisscross)} failures=0")
 
 
 if __name__ == "__main__":

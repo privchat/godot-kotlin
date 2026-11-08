@@ -1059,10 +1059,12 @@ private fun prepareDivergedMerge(project: String, remote: String, resolution: Me
     val incoming = fetchAuthorizedBranch(project, transport) ?: return null
     if ((resolution != null && incoming != resolution.incoming) ||
         !cleanPullBranch(project, transport) || !permitsStatus(project) || !safeMergeConfig(project)) return null
-    val base = runGit(project, "merge-base", "--all", local, incoming)?.trim()
-        ?.takeIf(objectIdPattern::matches) ?: return null
-    if (base == local || base == incoming ||
-        !regularChanges(project, base, local) || !regularChanges(project, base, incoming)) return null
+    val bases = runGit(project, "merge-base", "--all", local, incoming)?.trimEnd('\n')?.lines() ?: return null
+    if (bases.size !in 1..8 || bases.distinct().size != bases.size ||
+        bases.any { !objectIdPattern.matches(it) || it == local || it == incoming }) return null
+    // Git's ort strategy computes virtual ancestors for crisscross histories. Check every real base
+    // before asking it to merge, so a nonregular change cannot be hidden by picking one ancestor.
+    if (bases.any { !regularChanges(project, it, local) || !regularChanges(project, it, incoming) }) return null
     val computed = computeMergeTree(project, local, incoming) ?: return null
     return WorktreeMerge(transport, incoming, computed)
 }
