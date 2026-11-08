@@ -4600,6 +4600,36 @@ def verify_debugger_break(log_name="debugger-break"):
             'BREAK_INLINE_CONTINUATIONS ["0:false:true:5:a", "early:in", "4:true:true:5:ilboa"]' not in inline_out or
             "BREAK_RESULT failures=0" not in inline_out):
         raise RuntimeError(f"{log_name}: expected inline continuation stops {inline_expected}, got {inline_actual}; see {inline_log}")
+    # Callable references stop before their bound receiver is evaluated. SAM conversions stop
+    # on creation, preserve the adapted function, and do not run on a skipped short-circuit branch.
+    callable_start = next(i for i, line in enumerate(source) if "fun kotlin_callable_continuations(" in line)
+    reference_lines = [
+        i + 1 for i in range(callable_start, len(source))
+        if source[i].strip() in ("continuationBoundReceiver()::length", "String::length",
+                                 "::continuationReference,", '{ continuationPart("l", 6) },')
+    ]
+    bound, unbound, inlined, converted, adapted = reference_lines
+    callable_expected = [bound, unbound, inlined, adapted, bound, unbound, inlined, converted, adapted]
+    callable_trace = ["", "b", "b", "br", "", "b", "b", "br", "brsl"]
+    callable_log = LOGS / f"{log_name}-callable-continuations.log"
+    callable_run = subprocess.run(
+        [str(ENGINE), "--headless", "-d", "-b",
+         ",".join(f"res://scripts/break_store.kt:{line}" for line in reference_lines),
+         "--path", str(PROJECT), "res://scene/break_probe.tscn"],
+        cwd=ROOT, input="mv\nc\n" * len(callable_expected) + "c\n" * 10,
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    callable_out = callable_run.stdout
+    callable_log.write_text("\n".join(line.rstrip() for line in callable_out.splitlines()) + "\n")
+    callable_actual = re.findall(
+        r"^\*Frame 0 - res://scripts/break_store.kt:(\d+) in function 'kotlin_callable_continuations'$",
+        callable_out, re.M)
+    traces = re.findall(r"^(?:debug> )?continuationTrace:[ \t]*(.*)$", callable_out, re.M)
+    if (list(map(int, callable_actual)) != callable_expected or traces != callable_trace or callable_run.returncode or
+            re.search(r"ERROR:|BREAK_FAIL", callable_out) or
+            'BREAK_CALLABLE_CONTINUATIONS ["length:5:4:6:false:true:brsr", "length:5:4:6:true:true:brslsr"]'
+            not in callable_out or "BREAK_RESULT failures=0" not in callable_out):
+        raise RuntimeError(f"{log_name}: expected callable and SAM stops {callable_expected} with traces "
+                           f"{callable_trace}, got {callable_actual} with {traces}; see {callable_log}")
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

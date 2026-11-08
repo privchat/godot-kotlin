@@ -330,6 +330,40 @@ class BreakStore : GodotScript() {
         )
         return "$selected:$evaluated:$alternative:$spread:$continuationTrace"
     }
+    private fun continuationReference(): Byte = continuationPart("r", 6)
+
+    private fun continuationBoundReceiver(): String {
+        continuationTrace += "b"
+        return "bound"
+    }
+
+    private fun continuationUseSam(callback: ContinuationSam): Boolean {
+        continuationTrace += "s"
+        return callback.read() == 6.toByte()
+    }
+
+    fun kotlin_callable_continuations(mode: Long): String {
+        continuationTrace = ""
+        val bound =
+            continuationBoundReceiver()::length
+        val unbound =
+            String::length
+        val inline = continuationInline(
+            true,
+            ::continuationReference,
+        )
+        val converted = mode != 0L && continuationUseSam(
+            { continuationPart("l", 6) },
+        )
+        val adapted = continuationUseSam(
+            ::continuationReference,
+        )
+        return "${bound.name}:${bound.get()}:${unbound.get("text")}:$inline:$converted:$adapted:$continuationTrace"
+    }
+}
+
+private fun interface ContinuationSam {
+    fun read(): Byte
 }
 
 private class BreakProbeException(private val onFormat: () -> Unit) : IllegalArgumentException("four") {

@@ -74,6 +74,13 @@ func _ready() -> void:
 	if inline_continuations != ["0:false:true:5:a", "early:in", "4:true:true:5:ilboa"]:
 		failures += 1
 		print("BREAK_FAIL kotlin_inline_continuation answered %s" % str(inline_continuations))
+	var callable_continuations := []
+	for mode in 2:
+		callable_continuations.append(store.call("kotlin_callable_continuations", mode))
+	print("BREAK_CALLABLE_CONTINUATIONS ", callable_continuations)
+	if callable_continuations != ["length:5:4:6:false:true:brsr", "length:5:4:6:true:true:brslsr"]:
+		failures += 1
+		print("BREAK_FAIL kotlin_callable_continuations answered %s" % str(callable_continuations))
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

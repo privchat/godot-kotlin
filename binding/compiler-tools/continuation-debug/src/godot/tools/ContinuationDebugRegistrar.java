@@ -27,12 +27,17 @@ import org.jetbrains.kotlin.ir.expressions.IrElseBranch;
 import org.jetbrains.kotlin.ir.expressions.IrExpression;
 import org.jetbrains.kotlin.ir.expressions.IrFunctionAccessExpression;
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression;
+import org.jetbrains.kotlin.ir.expressions.IrFunctionReference;
 import org.jetbrains.kotlin.ir.expressions.IrGetField;
 import org.jetbrains.kotlin.ir.expressions.IrGetValue;
+import org.jetbrains.kotlin.ir.expressions.IrPropertyReference;
 import org.jetbrains.kotlin.ir.expressions.IrReturn;
+import org.jetbrains.kotlin.ir.expressions.IrRichCallableReference;
 import org.jetbrains.kotlin.ir.expressions.IrSetValue;
 import org.jetbrains.kotlin.ir.expressions.IrSpreadElement;
 import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin;
+import org.jetbrains.kotlin.ir.expressions.IrTypeOperator;
+import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall;
 import org.jetbrains.kotlin.ir.expressions.IrVararg;
 import org.jetbrains.kotlin.ir.expressions.IrWhen;
 import org.jetbrains.kotlin.ir.expressions.impl.BuildersKt;
@@ -250,13 +255,19 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private Site expressionSite(IrExpression value) {
-            // Do not turn inline lambda, callable reference, SAM or compiler control-flow containers into blocks.
+            boolean reference = value instanceof IrFunctionReference || value instanceof IrPropertyReference ||
+                                value instanceof IrRichCallableReference;
+            boolean sam = value instanceof IrTypeOperatorCall conversion &&
+                          conversion.getOperator() == IrTypeOperator.SAM_CONVERSION;
+            // Keep function literals and compiler control-flow containers intact.
             if (!(value instanceof IrCall || value instanceof IrConst || value instanceof IrGetValue ||
-                  value instanceof IrGetField)) return null;
+                  value instanceof IrGetField || reference || sam)) return null;
             if (value instanceof IrGetValue get && get.getSymbol().getOwner() instanceof IrVariable variable &&
                 isArgumentTemporary(variable)) return null;
             var location = site(value.getStartOffset());
             if (location == null || lines.get(location.line()).contains("godot.binding.ScriptBreaks.line("))
+                return null;
+            if (reference && !lines.get(location.line()).substring(entry.getColumnNumber(location.offset())).contains("::"))
                 return null;
             if (value instanceof IrCall call && !location.prefix().equals(".") && !location.prefix().equals("?.")) {
                 var receiver = expressionSite(call.getDispatchReceiver());
