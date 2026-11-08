@@ -91,6 +91,11 @@ func _ready() -> void:
 	if synthetic_continuations != ["skipped", "interpolated:2/3:plri"]:
 		failures += 1
 		print("BREAK_FAIL kotlin_synthetic_continuations answered %s" % str(synthetic_continuations))
+	var indexed_continuations = [store.call("kotlin_indexed_continuations", false), store.call("kotlin_indexed_continuations", true)]
+	print("BREAK_INDEXED_CONTINUATIONS ", indexed_continuations)
+	if indexed_continuations != ["4:", "6:xv"]:
+		failures += 1
+		print("BREAK_FAIL kotlin_indexed_continuations answered %s" % str(indexed_continuations))
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

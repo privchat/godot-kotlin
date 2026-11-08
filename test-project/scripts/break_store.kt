@@ -409,6 +409,27 @@ class BreakStore : GodotScript() {
         }:$label"""
         return "$description:$continuationTrace"
     }
+    private fun continuationIndex(): Int {
+        continuationTrace += "x"
+        return 0
+    }
+
+    private fun continuationIncrement(): Int {
+        continuationTrace += "v"
+        return 2
+    }
+
+    fun kotlin_indexed_continuations(evaluate: Boolean): String {
+        continuationTrace = ""
+        val values = mutableListOf(4, 5)
+        if (evaluate) {
+            values[
+                continuationIndex()
+            ] +=
+                continuationIncrement()
+        }
+        return "${values[0]}:$continuationTrace"
+    }
 }
 
 private class ContinuationPair(private val effect: (String) -> Unit) {

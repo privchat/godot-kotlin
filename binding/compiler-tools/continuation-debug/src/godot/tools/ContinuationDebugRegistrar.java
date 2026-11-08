@@ -18,6 +18,7 @@ import org.jetbrains.kotlin.ir.declarations.IrFunction;
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment;
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind;
 import org.jetbrains.kotlin.ir.declarations.IrVariable;
+import org.jetbrains.kotlin.ir.expressions.IrBlock;
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody;
 import org.jetbrains.kotlin.ir.expressions.IrBranch;
 import org.jetbrains.kotlin.ir.expressions.IrCall;
@@ -88,6 +89,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
     private static final class Continuations extends IrElementTransformerVoid {
         private static final Pattern NAMED = Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_]*\\s*=");
         private static final Pattern DESTRUCTURING = Pattern.compile("(?:val|var)\\s*\\(");
+        private static final Pattern INDEX_TEMPORARY = Pattern.compile("<index_[0-9]+>");
         private final IrPluginContext context;
         private final IrSimpleFunctionSymbol hook;
         private final IrFileEntry entry;
@@ -181,6 +183,26 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // runs only on invocation and cannot retarget a labeled or non-local return.
                 body.getStatements().add(0, lineCall(location));
             }
+        }
+
+        @Override public IrExpression visitBlock(IrBlock expression) {
+            super.visitBlock(expression);
+            if (scope == null || expression.getOrigin() != IrStatementOrigin.Companion.getPLUSEQ()) return expression;
+            var statements = expression.getStatements();
+            if (statements.isEmpty() || !(statements.get(0) instanceof IrVariable receiver) ||
+                !isArgumentTemporary(receiver) || !receiver.getName().asString().equals("<array>")) return expression;
+            var opening = site(receiver.getStartOffset());
+            if (opening == null ||
+                !lines.get(opening.line()).substring(entry.getColumnNumber(opening.offset())).stripTrailing().endsWith("["))
+                return expression;
+            for (int index = 1; index < statements.size(); index++) {
+                if (!(statements.get(index) instanceof IrVariable operand) || !isArgumentTemporary(operand) ||
+                    !INDEX_TEMPORARY.matcher(operand.getName().asString()).matches()) break;
+                // Native reuses this temporary for both get and set. Instrument its initializer once,
+                // leaving the receiver, right operand and the lowered read-modify-write order intact.
+                operand.setInitializer(continued(operand.getInitializer(), opening.line(), false));
+            }
+            return expression;
         }
 
         @Override public IrStatement visitVariable(IrVariable variable) {

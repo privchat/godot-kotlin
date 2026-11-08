@@ -4680,6 +4680,28 @@ def verify_debugger_break(log_name="debugger-break"):
             re.search(r"ERROR:|BREAK_FAIL", synthetic_output) or "BREAK_RESULT failures=0" not in synthetic_output):
         raise RuntimeError(f"{log_name}: expected synthetic expression stops {synthetic_sites} with {synthetic_trace}, "
                            f"got {synthetic_actual} with {traces}; see {synthetic_log}")
+    indexed_start = next(i for i, line in enumerate(source) if "fun kotlin_indexed_continuations(" in line)
+    indexed_sites = [
+        next(i + 1 for i in range(indexed_start, len(source)) if source[i].strip() == marker)
+        for marker in ("continuationIndex()", "continuationIncrement()")
+    ]
+    indexed_log = LOGS / f"{log_name}-indexed-continuations.log"
+    indexed_run = subprocess.run(
+        [str(ENGINE), "--headless", "-d", "-b",
+         ",".join(f"res://scripts/break_store.kt:{line}" for line in indexed_sites),
+         "--path", str(PROJECT), "res://scene/break_probe.tscn"],
+        cwd=ROOT, input="mv\nc\n" * len(indexed_sites) + "c\n" * 10,
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    indexed_output = indexed_run.stdout
+    indexed_log.write_text("\n".join(line.rstrip() for line in indexed_output.splitlines()) + "\n")
+    indexed_actual = re.findall(
+        r"^\*Frame 0 - res://scripts/break_store.kt:(\d+) in function 'kotlin_indexed_continuations'$",
+        indexed_output, re.M)
+    traces = re.findall(r"^(?:debug> )?continuationTrace:[ \t]*(.*)$", indexed_output, re.M)
+    if (indexed_run.returncode or list(map(int, indexed_actual)) != indexed_sites or traces != ["", "x"] or
+            re.search(r"ERROR:|BREAK_FAIL", indexed_output) or "BREAK_RESULT failures=0" not in indexed_output):
+        raise RuntimeError(f"{log_name}: expected indexed assignment stops {indexed_sites}, got {indexed_actual} "
+                           f"with traces {traces}; see {indexed_log}")
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.
