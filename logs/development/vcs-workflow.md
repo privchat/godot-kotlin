@@ -18,11 +18,15 @@ vcs.free()
 
 同时授予上述两个路径后，Fetch 和 Push 可在当前分支与该裸仓库的同名分支间传输。Fetch 先下载明确的提交，再以比较交换更新单个跟踪引用。Push 只发送当前分支，不允许强推、URL 改写或带接收钩子的裸仓库。Pull 先执行 Fetch，仅在跟踪内容干净、提交能快进且新旧树相同时更新本地分支引用。若 Pull 因树不同而拒绝，本地分支、索引和工作树保持原样，已经取得的跟踪引用可以前进。
 
-HTTPS 传输也要求工作仓库写授权，并通过启动变量 `GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL` 授予一个与已配置远端完全相同的可信 Git 服务地址。编辑器不会使用项目 HTTP 设置、URL 改写、代理、重定向或凭据弹窗。私有服务可用 `GODOT_KOTLIN_VCS_HTTPS_HELPER` 指定可信、非交互、可执行的绝对凭据助手路径。使用自有 CA 时可另外指定 `GODOT_KOTLIN_VCS_HTTPS_CA_FILE`，证书和主机名验证仍生效。强推和不同树的 Pull 继续拒绝。
+HTTPS 传输也要求工作仓库写授权，并通过启动变量 `GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL` 授予一个与已配置远端完全相同的可信 Git 服务地址。编辑器不会使用项目 HTTP 设置、URL 改写、代理、重定向或凭据弹窗。私有服务可用 `GODOT_KOTLIN_VCS_HTTPS_HELPER` 指定可信、非交互、可执行的绝对凭据助手路径。使用自有 CA 时可另外指定 `GODOT_KOTLIN_VCS_HTTPS_CA_FILE`，证书和主机名验证仍生效。原生 VCS 面板的 Pull 仍限定为同树快进。
 
 异树切换通过编辑器脚本调用 `KotlinGitStatus.checkout_worktree_branch(branch)`。启动时同时设置 `GODOT_KOTLIN_VCS_WRITABLE_ROOT` 与 `GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT` 为同一个规范仓库根。调用仅接受已存在的本地分支，检查已跟踪内容、未保存标签页、运行场景、Git 锁和目标文件类型，再使用 Git 的非强制切换及文件扫描。已有未跟踪或忽略文件的冲突会拒绝。固定 Godot 的原生分支菜单即使切换失败也会重载场景，因此异树切换使用此独立入口。调用方释放自己构造的适配器。
 
-丢弃工作区内容、改写提交、其他网络协议和强制传输继续拒绝。分支更新以可信且稳定的本地仓库为前提，Git 工作树操作不能对设备写入故障提供跨文件事务保证。
+不同树的快进 Pull 可从编辑器脚本调用 `KotlinGitStatus.pull_worktree_branch(remote)`，使用相同的两项仓库根授权。适配器先读取当前分支的同名远端分支，再以固定提交执行 Git 的 `--ff-only` 更新。脏文件、分支分叉、忽略或未跟踪的冲突文件及已有锁会被拒绝。跟踪引用可能在取回成功后前进，工作树及当前分支只在快进成功时更新。API 返回布尔值，调用方负责释放适配器。
+
+SSH 需要精确的 `GODOT_KOTLIN_VCS_SSH_REMOTE_URL`（`ssh://user@host/path`），以及 `GODOT_KOTLIN_VCS_SSH_KNOWN_HOSTS` 和 `GODOT_KOTLIN_VCS_SSH_IDENTITY` 两个规范绝对文件路径。客户端只用指定身份和主机密钥表，关闭交互、代理、SSH agent 和转发。无认证的 `git://` 需要精确的 `GODOT_KOTLIN_VCS_GIT_REMOTE_URL`，可用于 Fetch 和 Pull。该协议没有服务端身份验证，适配器拒绝向其推送。
+
+丢弃工作区内容、改写提交、未授权的协议、重定向、强制传输继续拒绝。分支更新以可信且稳定的本地仓库为前提，Git 工作树操作不能对设备写入故障提供跨文件事务保证。
 
 统一测试阶段使用已构建的 debug 扩展执行以下命令。探针只使用无头编辑器及一次性无远端 Git 仓库。
 
@@ -33,3 +37,5 @@ python3 parity/editor_vcs.py --evidence logs/development/vcs-buffer-diff.json
 探针检查真实提交列表和差异面板、活跃 VCS 对象的 GDExtension 重载及状态恢复、明确授权后的暂存、提交、同树分支切换和文件远端配置、无授权时的拒绝、已有索引锁的保留，以及上一轮的仓库边界和游戏模式隔离。缓冲区探针通过类型化调用和动态调用读取同一份未保存的 `TextEdit` 文本，核对返回结构、相同文本、拒绝路径以及磁盘和索引保持原样。脚本通过后才生成本轮证据文件。
 
 HTTPS 和异树切换的独立复跑命令为 `python3 parity/editor_vcs_advanced.py --evidence /tmp/vcs-advanced.json`。探针使用一次性 TLS Git 服务、凭据和仓库。
+
+SSH、Git daemon 和异树 Pull 的回环验收入口为 `python3 parity/editor_vcs_protocols.py --evidence /tmp/vcs-protocols.json`。
