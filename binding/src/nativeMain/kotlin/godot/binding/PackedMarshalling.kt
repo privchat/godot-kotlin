@@ -129,6 +129,7 @@ internal fun variantSArg(value: Any?): SArg = when (value) {
     is godot.scripting.NodePath -> SArg.Path(value.path)
     is godot.scripting.PackedArray -> packedSArg(value.type, value.values)
     is godot.scripting.PackedStringArray -> packedSArg(GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY, value.values)
+    is godot.scripting.MeshLods -> meshLodsSArg(value.entries)
     else -> signalArgument(value) ?: error("${value::class.simpleName} has no Variant spelling on this boundary")
 }
 

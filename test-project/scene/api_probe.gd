@@ -829,6 +829,7 @@ func _ready() -> void:
 	_packed_engine_rows()
 	_typed_array_engine_rows()
 	_typed_engine_dictionaries()
+	_mesh_lod_virtual()
 	await _owned_mesh_after_clear()
 
 	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
@@ -1101,6 +1102,22 @@ func _typed_engine_dictionaries() -> void:
 	print("API_TYPED_DICTIONARIES kotlin=", answer, " names=", names_ok, " colors=", colors_ok)
 	_check(answer == true and names_ok and colors_ok, "X", "typed dictionary properties disagreed with the engine")
 	graph.free()
+
+func _mesh_lod_virtual() -> void:
+	var mesh := load("res://scripts/mesh_lods_probe.kt").new() as Mesh
+	if mesh == null:
+		_check(false, "X", "Kotlin Mesh script did not construct its engine base")
+		return
+	var mesh_id := mesh.get_instance_id()
+	var importer := ImporterMesh.from_mesh(mesh)
+	mesh = null
+	var released := not is_instance_id_valid(mesh_id)
+	var surfaces_ok := importer.get_surface_count() == 1
+	var lods_ok := surfaces_ok and importer.get_surface_lod_count(0) == 1 \
+		and importer.get_surface_lod_size(0, 0) == 2.5 \
+		and importer.get_surface_lod_indices(0, 0) == PackedInt32Array([0, 1, 2])
+	print("API_MESH_LOD_VIRTUAL surfaces=", surfaces_ok, " lods=", lods_ok, " released=", released)
+	_check(lods_ok and released, "X", "ImporterMesh missed the Kotlin Mesh callback or retained the source")
 
 func _indexed_properties_and_engine_constraints() -> void:
 	var camera := Camera2D.new()
