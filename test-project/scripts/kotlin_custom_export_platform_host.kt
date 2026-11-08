@@ -42,7 +42,8 @@ class KotlinCustomExportPlatformHost : EditorPlugin() {
         }
         setProcess(false)
         if (OS.hasFeature("macos") && OS.hasFeature("arm64")) {
-            val menu = Godot.makeCallable(this, "custom_app_run") { runExistingApp() }
+            // The editor calls Tools menu actions with no Variant arguments.
+            val menu = Godot.makeCallableArgs(this, "custom_app_run") { runExistingApp() }
             runMenu = menu
             addToolMenuItem(runLabel, menu)
         }
