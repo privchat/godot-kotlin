@@ -36,8 +36,9 @@ func _run() -> void:
 	var positive := FileAccess.file_exists("res://positive")
 	var native := ClassDB.get_parent_class(&"KotlinGitStatus") == &"EditorVCSInterface"
 	var discoverable := "KotlinGitStatus" in ClassDB.get_inheriters_from_class(&"EditorVCSInterface")
-	var temporary := ClassDB.instantiate(&"KotlinGitStatus") as EditorVCSInterface
+	var temporary := ClassDB.instantiate(&"KotlinGitStatus") as KotlinGitStatus
 	var constructed := temporary != null and temporary.get_class() == "KotlinGitStatus"
+	var buffer_diff_ok := temporary != null and _indexed_buffer_probe(temporary, positive)
 	if temporary != null:
 		temporary.free()
 	var trees: Array[Dictionary] = []
@@ -107,7 +108,7 @@ func _run() -> void:
 		elif mode != "write":
 			stage_button.pressed.emit()
 			mutation_requested = true
-	var result := DisplayServer.get_name() == "headless" and native and discoverable and constructed
+	var result := DisplayServer.get_name() == "headless" and native and discoverable and constructed and buffer_diff_ok
 	result = result and (rows_ok and branch_ok and history_ok and diff_ok and mutation_requested if positive else trees.is_empty())
 	result = result and (mode != "write" or (reload_ok and local_actions_ok))
 	print("VCS_EDITOR positive=", positive, " native=", native, " discoverable=", discoverable,
@@ -115,6 +116,40 @@ func _run() -> void:
 		" history=", history_ok, " diff=", diff_ok, " mode=", mode, " reload=", reload_ok,
 		" mutation_requested=", mutation_requested, " local_actions=", local_actions_ok, " ok=", result)
 	get_tree().quit(int(not result))
+
+func _indexed_buffer_probe(adapter: KotlinGitStatus, positive: bool) -> bool:
+	var editor_buffer := TextEdit.new()
+	editor_buffer.text = "editor buffer"
+	var direct: Dictionary = adapter.indexed_buffer_diff("res://shared.txt", editor_buffer.text)
+	var dynamic: Dictionary = adapter.call(&"indexed_buffer_diff", "shared.txt", editor_buffer.text)
+	editor_buffer.free()
+	var refused_paths := ["../shared.txt", "absent.txt", "binary.bin", ".git/config"]
+	var refusal_ok := true
+	for path in refused_paths:
+		var refused: Dictionary = adapter.indexed_buffer_diff(path, "new")
+		refusal_ok = refusal_ok and refused.get("ok") == false and refused.get("hunks") == []
+	var unchanged: Dictionary = adapter.indexed_buffer_diff("shared.txt", "staged")
+	var clean_ok := unchanged.get("ok") == positive and unchanged.get("hunks") == []
+	var rows_ok := false
+	var hunks: Array = direct.get("hunks", [])
+	if positive and direct.get("ok") == true and hunks.size() == 1:
+		var hunk: Dictionary = hunks[0]
+		var lines: Array = hunk.get("diff_lines", [])
+		var expected := [
+			{"old_line_no": 1, "new_line_no": -1, "content": "staged", "status": "-"},
+			{"old_line_no": -1, "new_line_no": 1, "content": "editor buffer", "status": "+"},
+		]
+		rows_ok = hunk.get("old_start") == 1 and hunk.get("new_start") == 1
+		rows_ok = rows_ok and hunk.get("old_lines") == 1 and hunk.get("new_lines") == 1
+		rows_ok = rows_ok and hunks.get_typed_builtin() == TYPE_DICTIONARY
+		rows_ok = rows_ok and lines.get_typed_builtin() == TYPE_DICTIONARY and lines == expected
+	elif not positive:
+		rows_ok = direct.get("ok") == false and hunks.is_empty()
+	var disk_unchanged := not positive or FileAccess.get_file_as_string("res://shared.txt") == "unstaged too"
+	var ok := direct == dynamic and clean_ok and rows_ok and refusal_ok and disk_unchanged
+	print("VCS_BUFFER_DIFF positive=", positive, " identical_dispatch=", direct == dynamic, " rows=", rows_ok,
+		" clean=", clean_ok, " refused=", refusal_ok, " disk_unchanged=", disk_unchanged, " ok=", ok)
+	return ok
 
 func _local_actions() -> bool:
 	var branch_dialog: AcceptDialog
@@ -213,7 +248,8 @@ def prepare(project: Path, extension_dir: Path, positive: bool) -> None:
     (project / "shared.txt").write_text("baseline")
     quoted = project / '含引号 "quoted".txt'
     quoted.write_text("baseline")
-    git(project, "add", "--", "shared.txt", quoted.name)
+    (project / "binary.bin").write_bytes(b"before\0after")
+    git(project, "add", "--", "shared.txt", quoted.name, "binary.bin")
     git(project, "-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid",
         "commit", "-qm", "Isolated baseline", "-m", "Parity commit body")
     (project / "shared.txt").write_text("staged")
@@ -313,19 +349,21 @@ def main() -> int:
         assert git(good, *git_status) == status_before and git(good, "remote") == "", "repository changed"
         assert not list(scratch.rglob(SHELL_MARKER)), "shell substitution occurred"
         assert not list(scratch.rglob(FILTER_MARKER)), "Git filter executed"
-    refusal_markers = ("VCS_EDITOR positive=false", "KotlinGitStatus refused initialization",
+    positive_buffer = "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true"
+    negative_buffer = positive_buffer.replace("positive=true", "positive=false")
+    refusal_markers = ("VCS_EDITOR positive=false", negative_buffer, "KotlinGitStatus refused initialization",
                        "Could not initialize KotlinGitStatus", "KotlinGitStatus factory: allocated=2 freed=2 live=0")
     expected = (
-        (editor, ("VCS_EDITOR positive=true", "KotlinGitStatus initialized", "KotlinGitStatus refused stage:",
+        (editor, ("VCS_EDITOR positive=true", positive_buffer, "KotlinGitStatus initialized", "KotlinGitStatus refused stage:",
                   "KotlinGitStatus shut down", "KotlinGitStatus factory: allocated=2 freed=2 live=0")),
         (refusal, refusal_markers),
         (filter_refusal, refusal_markers),
         (linked_refusal, refusal_markers),
         (runtime, ("VCS_RUNTIME extension=true adapter=false ok=true",)),
-        (writer, ("history=true diff=true mode=write reload=true", "local_actions=true",
+        (writer, (positive_buffer, "history=true diff=true mode=write reload=true", "local_actions=true",
                   "KotlinGitStatus restored active instance", "KotlinGitStatus refused add remote metadata:",
                   "KotlinGitStatus shut down", "KotlinGitStatus factory: allocated=1 freed=1 live=0")),
-        (lock_refusal, ("history=true diff=true mode=lock", "KotlinGitStatus refused stage:",
+        (lock_refusal, (positive_buffer, "history=true diff=true mode=lock", "KotlinGitStatus refused stage:",
                         "KotlinGitStatus factory: allocated=2 freed=2 live=0")),
     )
     for result, markers in expected:
@@ -354,6 +392,7 @@ def main() -> int:
         "explicit_local_commit_verified": True,
         "explicit_same_tree_checkout_verified": True,
         "file_remote_metadata_roundtrip_verified": True,
+        "public_indexed_buffer_diff_verified": True,
         "runs": {
             name: {"exit": result["exit"], "witness": [
                 line for line in result["output"].splitlines() if line.startswith(("VCS_", "[godot-kotlin] KotlinGitStatus", "ERROR:"))

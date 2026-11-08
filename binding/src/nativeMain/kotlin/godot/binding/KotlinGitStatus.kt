@@ -4,6 +4,7 @@ package godot.binding
 
 import godot.api.DirAccess
 import godot.api.FileAccess
+import godot.api.ProjectSettings
 import godot.api.callDeferred
 import godot.api.getMeta
 import godot.api.removeMeta
@@ -60,6 +61,16 @@ internal object KotlinGitStatus {
             ),
             runtime = false,
         )
+        handle?.let {
+            registerNativeMethod(
+                it,
+                "indexed_buffer_diff",
+                arguments = listOf("path" to GDEXTENSION_VARIANT_TYPE_STRING, "text" to GDEXTENSION_VARIANT_TYPE_STRING),
+                returnType = GDEXTENSION_VARIANT_TYPE_DICTIONARY,
+                call = staticCFunction(::gitIndexedBufferDiffCall),
+                ptrcall = staticCFunction(::gitIndexedBufferDiffPtrCall),
+            )
+        }
     }
 
     fun allocate() = withBindingLock { ++allocated }
@@ -397,16 +408,89 @@ private fun gitFileDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<G
 }
 
 private fun gitLineDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
-    val path = stringFromSlot(args?.get(0))?.removePrefix("res://") ?: return
+    val path = stringFromSlot(args?.get(0)) ?: return
     val text = stringFromSlot(args?.get(1)) ?: return
-    if (!isProjectPath(path)) return
-    val blob = ":0:$path"
-    val size = gitRead(instance, "cat-file", "-s", blob)?.trim()?.toIntOrNull() ?: return
-    if (size !in 0..256_000) return
-    val indexed = gitRead(instance, "cat-file", "blob", blob) ?: return
+    val hunks = runCatching {
+        instance.gitState()?.activeProject()?.let { indexedBufferDiff(it, path, text) }
+    }.getOrNull() ?: return
+    fillVirtualArray(result, hunks)
+}
+
+private fun indexedBufferDiff(project: String, path: String, text: String): List<CValue>? {
+    val relative = path.removePrefix("res://")
+    if (!isProjectPath(relative) || text.length > 256_000 || '\u0000' in text) return null
+    // Pin the index object id so a concurrent index update cannot change which blob the size check refers to.
+    val blob = runGit(project, "rev-parse", "--verify", ":0:$relative")?.trim()?.takeIf(gitOid::matches) ?: return null
+    val size = runGit(project, "cat-file", "-s", blob)?.trim()?.toIntOrNull() ?: return null
+    if (size !in 0..256_000) return null
+    val indexed = runGit(project, "cat-file", "blob", blob) ?: return null
     // OS.execute's pipe is text; a NUL or invalid UTF-8 can lose bytes in transport.
-    if (indexed.encodeToByteArray().size != size) return
-    gitBufferDiff(indexed, text)?.let { fillVirtualArray(result, it) }
+    if (indexed.encodeToByteArray().size != size) return null
+    return gitBufferDiff(indexed, text)
+}
+
+private fun publicBufferDiff(instance: GDExtensionClassInstancePtr?, path: String?, text: String?): List<Pair<String, CValue>> {
+    val hunks = runCatching {
+        if (instance == null || path == null || text == null || !MainThread.isCurrent()) return@runCatching null
+        val project = projectGitRoot(ProjectSettings.globalizePath("res://").trimEnd('/'))
+            ?.takeIf(::permitsStatus) ?: return@runCatching null
+        indexedBufferDiff(project, path, text)
+    }.getOrNull()
+    return listOf("ok" to CValue.Flag(hunks != null), "hunks" to vcsRows(hunks.orEmpty()))
+}
+
+private fun gitIndexedBufferDiffCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    count: GDExtensionInt,
+    result: GDExtensionVariantPtr?,
+    error: CPointer<GDExtensionCallError>?,
+) {
+    if (result == null) return
+    if (count != 2L) {
+        error?.pointed?.apply {
+            this.error = if (count < 2L) GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS else GDEXTENSION_CALL_ERROR_TOO_MANY_ARGUMENTS
+            expected = 2
+        }
+        return
+    }
+    val path = args?.get(0)
+    val buffer = args?.get(1)
+    val invalid = when {
+        variantTypeOf(path) != GDEXTENSION_VARIANT_TYPE_STRING -> 0
+        variantTypeOf(buffer) != GDEXTENSION_VARIANT_TYPE_STRING -> 1
+        else -> -1
+    }
+    if (invalid >= 0) {
+        error?.pointed?.apply {
+            this.error = GDEXTENSION_CALL_ERROR_INVALID_ARGUMENT
+            argument = invalid
+            expected = GDEXTENSION_VARIANT_TYPE_STRING.toInt()
+        }
+        return
+    }
+    val copy = Gd.variantNewCopy ?: return
+    memScoped {
+        val dictionary = CValue.Entries(publicBufferDiff(instance, variantText(path), variantText(buffer))).build(this)
+            ?: return
+        try {
+            // The GDExtension method bind starts this Variant return as NIL.
+            copy.invoke(result, dictionary.pointer)
+        } finally {
+            dictionary.destroy()
+        }
+    }
+}
+
+private fun gitIndexedBufferDiffPtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    result: GDExtensionTypePtr?,
+) {
+    if (result == null) return
+    fillDictionary(result, publicBufferDiff(instance, stringFromSlot(args?.get(0)), stringFromSlot(args?.get(1))))
 }
 
 private fun isProjectPath(path: String): Boolean =
