@@ -90,6 +90,8 @@ open class GodotObject : GodotScript() {
 
 /** A borrowed engine node. The ID is resolved on each access; this wrapper never owns the node. */
 open class Node : GodotObject() {
+    companion object {}
+
     open fun _ready() {}
     open fun _enter_tree() {}
     open fun _exit_tree() {}

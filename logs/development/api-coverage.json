@@ -4,7 +4,7 @@
   "handWrittenHashesChecked": 43,
   "manifest": {
     "input": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
-    "generated": "ce8336aee8f874454e7703e9a97d735306beeb70516569a102b2db6219a39442",
+    "generated": "a7f2addd80d8972348a3730f9f5cd3f1af76da9729df6bbb908ccd455ad171f1",
     "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
   },
   "classes": [
@@ -126,7 +126,7 @@
       "wrapper": "Node",
       "wrapperKind": "extension",
       "inherits": "Object",
-      "methods": { "total": 133, "generated": 86, "coveredByProperty": 24, "skipped": { "already on the hand-written wrapper": 9, "static on a hand-written wrapper": 2, "virtual (an override, not a call)": 12 } },
+      "methods": { "total": 133, "generated": 88, "coveredByProperty": 24, "skipped": { "already on the hand-written wrapper": 9, "virtual (an override, not a call)": 12 } },
       "properties": { "total": 14, "generated": 12, "skipped": { "already on the hand-written wrapper": 1, "type MultiplayerAPI is reference counted: the Variant path keeps no reference": 1 } },
       "members": [
         { "kind": "property", "name": "auto_translate_mode", "status": "generated", "signature": "property Node.auto_translate_mode: int get=get_auto_translate_mode set=set_auto_translate_mode", "reason": null, "kotlin": "var Node.autoTranslateMode: NodeAutoTranslateMode" },
@@ -185,7 +185,7 @@
         { "kind": "method", "name": "get_node_and_resource", "status": "generated", "signature": "method Node.get_node_and_resource(NodePath path): Array #502563882", "reason": null, "kotlin": "fun Node.getNodeAndResource(path: godot.scripting.NodePath): List<Any?>" },
         { "kind": "method", "name": "get_node_or_null", "status": "skipped", "signature": "method Node.get_node_or_null(NodePath path): Node #2734337346 [const]", "reason": "already on the hand-written wrapper", "kotlin": null },
         { "kind": "method", "name": "get_node_rpc_config", "status": "generated", "signature": "method Node.get_node_rpc_config(): Variant #1214101251 [const]", "reason": null, "kotlin": "fun Node.getNodeRpcConfig(): Any?" },
-        { "kind": "method", "name": "get_orphan_node_ids", "status": "skipped", "signature": "method Node.get_orphan_node_ids(): typedarray::int #2915620761 [static]", "reason": "static on a hand-written wrapper", "kotlin": null },
+        { "kind": "method", "name": "get_orphan_node_ids", "status": "generated", "signature": "method Node.get_orphan_node_ids(): typedarray::int #2915620761 [static]", "reason": null, "kotlin": "fun Node.Companion.getOrphanNodeIds(): List<Any?>" },
         { "kind": "method", "name": "get_owner", "status": "coveredByProperty", "signature": "method Node.get_owner(): Node #3160264692 [const]", "reason": "accessor of the generated property `owner`", "kotlin": null },
         { "kind": "method", "name": "get_parent", "status": "generated", "signature": "method Node.get_parent(): Node #3160264692 [const]", "reason": null, "kotlin": "fun Node.getParent(): Node?" },
         { "kind": "method", "name": "get_path", "status": "generated", "signature": "method Node.get_path(): NodePath #4075236667 [const]", "reason": null, "kotlin": "fun Node.getPath(): godot.scripting.NodePath" },
@@ -231,7 +231,7 @@
         { "kind": "method", "name": "move_child", "status": "generated", "signature": "method Node.move_child(Node child_node, int to_index): void #3315886247", "reason": null, "kotlin": "fun Node.moveChild(childNode: Node, toIndex: Long)" },
         { "kind": "method", "name": "notify_deferred_thread_group", "status": "generated", "signature": "method Node.notify_deferred_thread_group(int what): void #1286410249", "reason": null, "kotlin": "fun Node.notifyDeferredThreadGroup(what: Long)" },
         { "kind": "method", "name": "notify_thread_safe", "status": "generated", "signature": "method Node.notify_thread_safe(int what): void #1286410249", "reason": null, "kotlin": "fun Node.notifyThreadSafe(what: Long)" },
-        { "kind": "method", "name": "print_orphan_nodes", "status": "skipped", "signature": "method Node.print_orphan_nodes(): void #3218959716 [static]", "reason": "static on a hand-written wrapper", "kotlin": null },
+        { "kind": "method", "name": "print_orphan_nodes", "status": "generated", "signature": "method Node.print_orphan_nodes(): void #3218959716 [static]", "reason": null, "kotlin": "fun Node.Companion.printOrphanNodes()" },
         { "kind": "method", "name": "print_tree", "status": "generated", "signature": "method Node.print_tree(): void #3218959716", "reason": null, "kotlin": "fun Node.printTree()" },
         { "kind": "method", "name": "print_tree_pretty", "status": "generated", "signature": "method Node.print_tree_pretty(): void #3218959716", "reason": null, "kotlin": "fun Node.printTreePretty()" },
         { "kind": "method", "name": "propagate_call", "status": "generated", "signature": "method Node.propagate_call(StringName method, Array args = [], bool parent_first = false): void #1871007965", "reason": null, "kotlin": "fun Node.propagateCall(method: StringName, args: List<Any?> = emptyList(), parentFirst: Boolean = false)" },
@@ -31699,7 +31699,7 @@
   "totals": {
     "classes": 1058,
     "membersListed": 21107,
-    "methodsTotal": 16837, "methodsGenerated": 8837, "methodsCoveredByProperty": 6856, "methodsSkipped": 1144,
+    "methodsTotal": 16837, "methodsGenerated": 8839, "methodsCoveredByProperty": 6856, "methodsSkipped": 1142,
     "propertiesTotal": 4270, "propertiesGenerated": 3797, "propertiesSkipped": 473
   }
 }

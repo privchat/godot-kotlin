@@ -1298,7 +1298,8 @@ fun signatureOf(className: String, property: ApiProperty): String =
 /** The Kotlin declaration a generated method really got, spelled with its receiver. */
 fun kotlinSignatureOf(member: GenMethod): String {
     val returnType = kotlinResultType(member.returnType ?: "", member.ownedReturn)
-    return "fun ${member.receiver}.${member.kotlinName}(${member.parameters.joinToString(", ")})" +
+    val target = if (member.isStatic && member.declaring == "Node") "${member.receiver}.Companion" else member.receiver
+    return "fun $target.${member.kotlinName}(${member.parameters.joinToString(", ")})" +
         (if (returnType == null) "" else ": $returnType")
 }
 
@@ -1433,8 +1434,9 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                     "raw worker registration does not pin a Kotlin script incarnation; use the main-thread preview adapter"
                 className == "EditorResourcePreviewGenerator" && method.name == "request_draw_and_wait" ->
                     "renderer wait is incompatible with main-thread Kotlin preview callbacks"
-                // A hand-written wrapper is extended, not regenerated, so it has no companion to put a static in.
-                method.isStatic && className in handWrittenWrappers -> "static on a hand-written wrapper"
+                // Node exposes a public companion to host the generated orphan diagnostics.
+                method.isStatic && className in handWrittenWrappers && className != "Node" ->
+                    "static on a hand-written wrapper"
                 kotlinName in reservedKotlinNames -> "reserved Kotlin name"
                 kotlinName in occupied -> "already on the hand-written wrapper"
                 methods.any { it.receiver == receiver && it.kotlinName == kotlinName && it.parameters.size == method.arguments.size } ->
@@ -1681,7 +1683,11 @@ fun objectReturn(arguments: String, returnType: String): String =
 
 fun renderMethod(member: GenMethod, extension: Boolean): String {
     val indent = if (extension) "" else "    "
-    val target = if (extension) "${member.receiver}." else ""
+    val target = when {
+        extension && member.isStatic -> "${member.receiver}.Companion."
+        extension -> "${member.receiver}."
+        else -> ""
+    }
     val returnType = kotlinResultType(member.returnType ?: "", member.ownedReturn)
     val signature = "fun $target${member.kotlinName}(${member.parameters.joinToString(", ")})" +
         (if (returnType == null) "" else ": $returnType")
@@ -1794,6 +1800,8 @@ fun emit(result: GenerationResult, api: Map<String, ApiClass>, outDir: File, enu
                 }
                 append("    }\n")
                 append("}\n")
+            } else {
+                for (member in classMethods.filter { it.isStatic }) append(renderMethod(member, true)).append('\n')
             }
         }
         File(outDir, "engine-${className.lowercase()}.kt").writeText(text)

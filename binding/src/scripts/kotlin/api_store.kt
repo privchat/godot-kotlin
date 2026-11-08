@@ -54,6 +54,7 @@ import godot.binding.EngineCall
 import godot.binding.SArg
 import godot.binding.SlotLedger
 import godot.scripting.Godot
+import godot.scripting.Node
 import godot.scripting.Node2D
 import godot.scripting.RefCounted
 import godot.scripting.StringName
@@ -778,6 +779,11 @@ class ApiStore : Node2D() {
         for (node in listOf<godot.scripting.GodotObject>(line, ray, marker, agent)) node.asNode().queueFree()
         for (ref in listOf(image, texture, curve, gradient, style)) ref.release()
         return answer
+    }
+
+    fun api_orphan_ids(printOrphans: Boolean): List<Long> {
+        if (printOrphans) Node.printOrphanNodes()
+        return Node.getOrphanNodeIds().map { it as Long }
     }
 
     // Matrix 1.14 (P5-117) — WorkerThreadPool with a Kotlin Callable: the task runs on a pool thread (not the main

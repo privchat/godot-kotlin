@@ -174,6 +174,45 @@ func _packed_animation_and_xr() -> void:
 	print("EXTENSION_PACKED_WIDE playback=", input_ok, " timing=", timing_ok, " refused=", refused,
 		" area=", area_ok, " projection=", projection_ok, " snapshots=", roundtrip)
 
+func _resource_lifecycle() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	resource.resource_local_to_scene = true
+	var root := Node.new()
+	root.set_meta("local_resource", resource)
+	var scene := PackedScene.new()
+	var packed := scene.pack(root) == OK
+	root.free()
+	var instance := scene.instantiate()
+	var local := instance.get_meta("local_resource") as Resource if instance != null else null
+	var setup: bool = local != null and local != resource and local.get_local_scene() == instance \
+		and local.call("kotlin_scene_id") == instance.get_instance_id()
+	var rid := PhysicsServer2D.circle_shape_create()
+	var native_rid := false
+	var reset := false
+	var path := false
+	var local_id := 0
+	if local != null:
+		local_id = local.get_instance_id()
+		local.call("kotlin_set_rid", rid)
+		native_rid = rid.is_valid() and local.get_rid() == rid
+		local.call("kotlin_set_rid", RID())
+		local.reset_state()
+		reset = local.call("kotlin_reset_count") == 1 and resource.call("kotlin_reset_count") == 0
+		local.set_path_cache("res://virtual_resource_cache")
+		path = local.resource_path == "res://virtual_resource_cache" \
+			and local.call("kotlin_cached_path") == "res://virtual_resource_cache"
+		local.set_path_cache("")
+	PhysicsServer2D.free_rid(rid)
+	if instance != null:
+		instance.free()
+	local = null
+	var released := local_id != 0 and not is_instance_id_valid(local_id)
+	print("EXTENSION_RESOURCE packed=", packed, " setup=", setup, " rid=", native_rid,
+		" reset=", reset, " path=", path, " released=", released)
+	_check(packed and setup and native_rid and reset and path and released,
+		"Resource callbacks did not dispatch or the localized copy outlived the scene")
+
 func _ready() -> void:
 	await _run()
 	print("EXTENSION_RESULT failures=", failures)
@@ -298,3 +337,4 @@ func _run() -> void:
 	_astar_routes()
 	_packed_virtuals()
 	_packed_animation_and_xr()
+	_resource_lifecycle()

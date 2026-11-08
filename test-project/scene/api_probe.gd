@@ -73,6 +73,21 @@ var host = null
 var lastObjGone := 0.0
 var lastGoneDelta := 0.0
 
+func _orphan_statics(store: Node) -> void:
+	var orphan := Node.new()
+	orphan.name = "KotlinApiOrphan"
+	var id := orphan.get_instance_id()
+	var kotlin: Array = store.call("api_orphan_ids", true)
+	var engine := Node.get_orphan_node_ids()
+	var expected := OS.is_debug_build()
+	var found := id in kotlin and id in engine
+	orphan.free()
+	var after: Array = store.call("api_orphan_ids", false)
+	var released := not is_instance_id_valid(id) and id not in after
+	print("API_NODE_STATICS expected=", expected, " found=", found, " released=", released)
+	_check(found == expected and (id in kotlin) == (id in engine) and released, "X",
+		"static Kotlin orphan diagnostics diverged from the engine or retained the object")
+
 func _ready() -> void:
 	print("API_BEGIN godot=", Engine.get_version_info().get("string", "?"))
 	store_script = ResourceLoader.load(STORE_PATH)
@@ -94,6 +109,7 @@ func _ready() -> void:
 	_check(_value(head, "boundary=") == 0.0, "A", "a boundary fault happened before the first case: %s" % head)
 	_check(str(store.call("kotlin_state")) == "script=ApiStore", "A", "the dispatcher is not running ApiStore")
 	print("API_STATS=", str(store.call("api_stats")))
+	_orphan_statics(store)
 
 	# B: `Timer` — the float pair, three bool pairs, the enum-valued process callback, and a generated call.
 	var answer_b := str(store.call("api_timer", 2.5, true, 1))
