@@ -535,7 +535,17 @@ func _run() -> void:
 	for frame in 20:
 		await get_tree().process_frame
 	EditorInterface.set_plugin_enabled(ADDON, true)
-	var panel := _open_panel()
+	await get_tree().process_frame
+	var native := EditorInterface.get_base_control().find_child("KotlinGitNativeMergeReview", true, false) as Button
+	var native_selected := false
+	if native != null:
+		var native_remote := native.get_parent().get_child(1) as OptionButton
+		for i in native_remote.item_count:
+			if native_remote.get_item_metadata(i) == "transfer":
+				native_remote.select(i)
+				native.pressed.emit()
+				native_selected = _panel() != null
+	var panel := _panel()
 	if panel == null:
 		push_error("Merge review menu did not open the panel.")
 		get_tree().quit(1)
@@ -546,8 +556,7 @@ func _run() -> void:
 	var apply := panel.find_child("Apply", true, false) as Button
 	var conflicts := panel.find_child("Conflicts", true, false) as VBoxContainer
 	var status := panel.find_child("Status", true, false) as Label
-	remote.text = "transfer"
-	remote.text_changed.emit(remote.text)
+	native_selected = native_selected and remote.text == "transfer"
 	preview.pressed.emit()
 	var unchanged := (
 		FileAccess.get_file_as_string("res://manual.txt") == "local manual.txt\n"
@@ -593,7 +602,7 @@ func _run() -> void:
 	var previous := panel
 	EditorInterface.set_plugin_enabled(ADDON, false)
 	await get_tree().process_frame
-	var removed := not is_instance_valid(previous) and _menu_action().is_empty()
+	var removed := not is_instance_valid(previous) and not is_instance_valid(native) and _menu_action().is_empty()
 	EditorInterface.set_plugin_enabled(ADDON, true)
 	var repeated := _open_panel() != null
 	EditorInterface.set_plugin_enabled(ADDON, false)
@@ -601,9 +610,9 @@ func _run() -> void:
 	repeated = repeated and _panel() == null and _menu_action().is_empty()
 	var ok := (
 		DisplayServer.get_name() == "headless" and visible and unchanged and staged and markers
-		and refused_markers and budget and crlf_side_only and ready and applied and removed and repeated
+		and refused_markers and budget and crlf_side_only and ready and applied and removed and repeated and native_selected
 	)
-	print("VCS_MERGE_PANEL visible=", visible, " unchanged=", unchanged, " staged=", staged,
+	print("VCS_MERGE_PANEL native_selected=", native_selected, " visible=", visible, " unchanged=", unchanged, " staged=", staged,
 		" markers=", markers, " refused_markers=", refused_markers, " budget=", budget, " crlf_side_only=", crlf_side_only,
 		" ready=", ready, " applied=", applied, " removed=", removed, " repeated=", repeated, " ok=", ok)
 	get_tree().quit(int(not ok))
@@ -640,7 +649,7 @@ def check_merge_panel(engine, scratch, extension):
         "GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT": str(project),
     }
     result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
-    marker = ("VCS_MERGE_PANEL visible=true unchanged=true staged=true markers=true refused_markers=true "
+    marker = ("VCS_MERGE_PANEL native_selected=true visible=true unchanged=true staged=true markers=true refused_markers=true "
               "budget=true crlf_side_only=true ready=true applied=true removed=true repeated=true ok=true")
     assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
     assert (project / "manual.txt").read_bytes() == b"resolved by editor"

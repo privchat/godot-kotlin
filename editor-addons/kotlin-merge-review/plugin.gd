@@ -13,19 +13,77 @@ var _status: Label
 var _apply: Button
 var _plan: Dictionary
 var _choices: Dictionary
+var _native_button: Button
+var _native_sync_pending := false
 
 
 func _enter_tree() -> void:
 	add_tool_menu_item(MENU_LABEL, _show_panel)
+	get_tree().node_added.connect(_native_dock_changed)
+	get_tree().node_removed.connect(_native_dock_changed)
+	_queue_native_dock_sync()
 
 
 func _exit_tree() -> void:
+	get_tree().node_added.disconnect(_native_dock_changed)
+	get_tree().node_removed.disconnect(_native_dock_changed)
 	remove_tool_menu_item(MENU_LABEL)
+	if is_instance_valid(_native_button):
+		_native_button.free()
+		_native_button = null
 	if is_instance_valid(_panel):
 		remove_control_from_bottom_panel(_panel)
 		_panel.free()
 		_panel = null
 	_clear_plan()
+
+
+func _native_dock_changed(node: Node) -> void:
+	if node is EditorDock:
+		_queue_native_dock_sync()
+
+
+func _queue_native_dock_sync() -> void:
+	if not _native_sync_pending:
+		_native_sync_pending = true
+		_sync_native_dock.call_deferred()
+
+
+func _sync_native_dock() -> void:
+	_native_sync_pending = false
+	if not is_inside_tree() or is_instance_valid(_native_button):
+		return
+	if ProjectSettings.get_setting("editor/version_control/plugin_name", "") != "KotlinGitStatus":
+		return
+	var version := Engine.get_version_info()
+	if not str(version.get("hash", "")).begins_with("cafc17a19"):
+		return
+	for dock in EditorInterface.get_base_control().find_children("*", "EditorDock", true, false):
+		if dock.layout_key != "VersionCommit":
+			continue
+		for bar in dock.find_children("*", "HFlowContainer", true, false):
+			var children := bar.get_children()
+			# Pinned native toolbar: Branches, Remotes, Fetch, Pull, Push, Extra options.
+			if (children.size() != 6 or not children[0] is OptionButton or not children[1] is OptionButton
+					or not children[2] is Button or not children[3] is Button or not children[4] is Button
+					or not children[5] is MenuButton):
+				continue
+			var remote := children[1] as OptionButton
+			_native_button = Button.new()
+			_native_button.name = &"KotlinGitNativeMergeReview"
+			_native_button.text = "Review Merge"
+			_native_button.tooltip_text = "Review conflicts from the selected remote."
+			_native_button.pressed.connect(_show_native_panel.bind(remote))
+			bar.add_child(_native_button)
+			return
+
+
+func _show_native_panel(remote: OptionButton) -> void:
+	_show_panel()
+	var selected: Variant = remote.get_selected_metadata()
+	if selected is String and not selected.is_empty():
+		_remote.text = selected
+		_remote.text_changed.emit(selected)
 
 
 func _show_panel() -> void:
