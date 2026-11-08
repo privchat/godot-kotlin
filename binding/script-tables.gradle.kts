@@ -1740,7 +1740,8 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
         }
         return if (enclosing == 'F' || enclosing == 'B' || enclosing == 'W') 'B' else 'X'
     }
-    val continuationStarts = setOf(".", "?.", "?:", ")", "]", "}", "{", "->", "&&", "||", "+", "-", "*", "/", "%", "=",
+    // The shared lexer keeps a nullable suffix as a lone '?', so it also splits the '?.' selector.
+    val continuationStarts = setOf(".", "?", "?.", "?:", ")", "]", "}", "{", "->", "&&", "||", "+", "-", "*", "/", "%", "=",
         "==", "!=", "<", ">", "<=", ">=", ",", ":", "::", "..", "+=", "-=", "*=", "/=", "%=", "|", "&")
     val continuationWords = setOf("else", "catch", "finally", "as", "is", "in", "get", "set", "where", "by")
     val endingPunct = setOf("{", "}", ";", ")", "]", "!!", "++", "--")
