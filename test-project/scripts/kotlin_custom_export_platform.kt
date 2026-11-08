@@ -1,5 +1,6 @@
 package test.project
 
+import godot.api.ClassDB
 import godot.api.DirAccess
 import godot.api.EditorExportPlatform
 import godot.api.EditorExportPlatformExtension
@@ -10,6 +11,7 @@ import godot.api.Image
 import godot.api.ImageTexture
 import godot.api.OS
 import godot.api.ProjectSettings
+import godot.api.ResourceUID
 import godot.api.Time
 import godot.api.asEditorExportPlatform
 import godot.api.call
@@ -103,18 +105,31 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
         return "res://addons/godot-kotlin/bin/$variant/libgodot_kotlin_binding.dylib"
     }
 
+    private fun hasResourceSelection(preset: EditorExportPreset): Boolean =
+        preset.getExportFilter() != EditorExportPreset.ExportFilter.EXPORT_ALL_RESOURCES ||
+            preset.getIncludeFilter().isNotEmpty() || preset.getExcludeFilter().isNotEmpty()
+
+    private fun mainScenePath(preset: EditorExportPreset): String {
+        val path = preset.getProjectSetting(StringName("application/run/main_scene")) as? String ?: return ""
+        return if (path.startsWith("uid://")) {
+            val id = ResourceUID.textToId(path)
+            if (id < 0 || !ResourceUID.hasId(id)) "" else ResourceUID.getIdPath(id)
+        } else path
+    }
+
     private fun standaloneProblem(preset: EditorExportPreset, debug: Boolean): String? {
         val template = templatePath()
         return when {
             !OS.hasFeature("macos") || !OS.hasFeature("arm64") ->
                 "Kotlin standalone apps require an Apple Silicon macOS editor."
             presetFeatures(preset) != setOf("kotlin_pack", "kotlin_macos_app") ||
-                preset.getExportFilter() != EditorExportPreset.ExportFilter.EXPORT_ALL_RESOURCES ||
-                preset.getIncludeFilter().isNotEmpty() || preset.getExcludeFilter().isNotEmpty() ||
                 preset.isDedicatedServer() || preset.getEncryptPck() || preset.getEncryptDirectory() ||
                 preset.getPatches().isNotEmpty() || preset.getScriptExportMode() != EditorExportPreset.ScriptExportMode.BINARY_TOKENS_COMPRESSED ->
-                "Kotlin standalone apps require export all resources, default script export mode, and no extra filters, features, encryption or patches."
-            (preset.getProjectSetting(StringName("application/run/main_scene")) as? String).isNullOrBlank() ->
+                "Kotlin standalone apps require the default script export mode, and no extra features, encryption or patches."
+            hasResourceSelection(preset) &&
+                !ClassDB.classHasMethod(StringName("EditorExportPlatform"), StringName("copy_resource_selection_to_preset")) ->
+                "Kotlin standalone apps require export all resources on stock Godot. Filtered export requires the resource selection patch."
+            mainScenePath(preset).isBlank() ->
                 "Kotlin standalone apps require a project main scene."
             !template.endsWith(".zip") || !FileAccess.fileExists(template) ->
                 "Kotlin standalone apps require the official Godot 4.8-beta2 macos.zip template."
@@ -149,11 +164,12 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
             if (created != GodotError.OK) return standaloneError(created, "Could not stage the app in $parent.")
             try {
                 val stagedApp = "$staging/$name"
-                val exported = exportWithMacPreset(debug, template, stagedApp, flags)
+                val filtered = hasResourceSelection(preset)
+                val exported = exportWithMacPreset(if (filtered) preset else null, debug, template, stagedApp, flags)
                 if (exported != GodotError.OK) {
                     return standaloneError(exported, "The native macOS exporter failed (${exported.value}).")
                 }
-                val runtime = inspect_standalone(stagedApp)
+                val runtime = inspectStandalone(stagedApp, if (filtered) mainScenePath(preset) else null)
                 if ("error" in runtime) return standaloneError(GodotError.ERR_INVALID_DATA, runtime.getValue("error"))
                 // Reserve the name atomically so concurrent exporters cannot overwrite each other's app.
                 val reserved = DirAccess.makeDirAbsolute(output)
@@ -177,7 +193,9 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
     }
 
     // The editor Tools action and the exporter check the same on-disk bundle before using it.
-    fun inspect_standalone(path: String): Map<String, String> {
+    fun inspect_standalone(path: String): Map<String, String> = inspectStandalone(path, null)
+
+    private fun inspectStandalone(path: String, mainScene: String?): Map<String, String> {
         val contents = "$path/Contents"
         val infoPath = "$contents/Info.plist"
         val library = "$contents/Frameworks/libgodot_kotlin_binding.dylib"
@@ -206,10 +224,50 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
             }
         } ?: false
         if (!validPack) return mapOf("error" to "The standalone app contains an invalid PCK: $path")
+        if (mainScene != null && !packContainsScene("$contents/Resources/${packs.single()}", mainScene)) {
+            return mapOf("error" to "Kotlin standalone resource selection omits the project main scene: $mainScene")
+        }
         if (OS.execute("/usr/bin/codesign", listOf("--verify", "--deep", "--strict", path)) != 0L) {
             return mapOf("error" to "The standalone app failed ad-hoc signature verification: $path")
         }
         return mapOf("executable" to executable, "resources" to "$contents/Resources")
+    }
+
+    // Godot 4.8-beta2 writes an unencrypted, non-sparse PCK v4 directory. Inspect the
+    // staged pack without mounting it or executing project code in the exporting editor.
+    private fun packContainsScene(path: String, mainScene: String): Boolean {
+        val pack = FileAccess.open(this, path, FileAccess.ModeFlags.READ) ?: return false
+        try {
+            val length = pack.getLength()
+            if (length < 76L || pack.get32() != 0x43504447L || pack.get32() != 4L) return false
+            pack.seek(20L)
+            if (pack.get32() and 5L != 0L) return false // Encrypted directory or sparse bundle.
+            pack.seek(32L)
+            val offset = pack.get64()
+            if (offset !in 72L..(length - 4L)) return false
+            pack.seek(offset)
+            val count = pack.get32()
+            if (count > (length - pack.getPosition()) / 40L) return false
+            val plain = mainScene.removePrefix("res://")
+            val names = listOf(plain, "$plain.remap").map { it.encodeToByteArray().toList() }
+            for (index in 0L until count) {
+                if (length - pack.getPosition() < 40L) return false
+                val size = pack.get32()
+                if (size <= 0 || size % 4 != 0L || size > length - pack.getPosition() - 36L) return false
+                if (names.any { ((it.size.toLong() + 3L) and -4L) == size }) {
+                    val bytes = pack.getBuffer(size).map { it.toByte() }
+                    if (names.any { bytes.take(it.size) == it && bytes.drop(it.size).all { byte -> byte == 0.toByte() } }) {
+                        return true
+                    }
+                } else {
+                    pack.seek(pack.getPosition() + size)
+                }
+                pack.seek(pack.getPosition() + 36L) // File offset, size, MD5, and flags.
+            }
+            return false
+        } finally {
+            pack.release()
+        }
     }
 
     private fun isArm64MachO(path: String, fileType: Long): Boolean {
@@ -223,13 +281,19 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
         }
     }
 
-    private fun exportWithMacPreset(debug: Boolean, template: String, output: String, flags: Long): GodotError {
+    private fun exportWithMacPreset(
+        selection: EditorExportPreset?, debug: Boolean, template: String, output: String, flags: Long,
+    ): GodotError {
         val nativeOwner = Godot.instantiateRef("EditorExportPlatformMacOS", this)
         try {
             val native = nativeOwner.asEditorExportPlatform()
             val nativePreset = native.createPreset(this)
                 ?: return standaloneError(GodotError.ERR_CANT_CREATE, "Could not create the native macOS export preset.")
             try {
+                if (selection != null &&
+                    native.call(StringName("copy_resource_selection_to_preset"), selection, nativePreset) != true) {
+                    return standaloneError(GodotError.ERR_INVALID_DATA, "Could not copy the Kotlin standalone resource selection.")
+                }
                 val options = mapOf(
                     "binary_format/architecture" to "arm64",
                     "application/bundle_identifier" to "org.godotkotlin.standalone",

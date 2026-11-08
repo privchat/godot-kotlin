@@ -282,6 +282,10 @@ binding/gradlew -p binding -Pgodot.project=<工程目录> -Pgodot.scripts=<Kotli
 
 Kotlin Pack 的示例宿主为 `kotlin_custom_export_platform_host.kt`，同目录的 `kotlin_custom_export_platform.kt` 和 `pipeline_log.kt` 一同参与构建。项目可通过常规编辑器插件配置加载宿主。预设使用 `Kotlin Pack` 平台、`kotlin_pack,kotlin_macos_app` 自定义功能、导出全部资源和默认脚本导出模式。配置入口场景后，可选择 Debug 或 Release 导出到新的绝对 `.app` 路径。模板由 `dev.py setup` 安装，应用携带对应配置的原生库并使用临时签名。
 
+在从 `cafc17a19` 构建的编辑器应用 [资源选择补丁](patches/godot-4.8-beta2/editor-export-preset-resource-selection.patch) 后，独立应用预设可选择场景或资源，也可设置包含及排除规则。选定模式下须保留入口场景、动态加载所需资源和 Kotlin 的 `.gdextension` 清单。原生 macOS 导出器使用脱离项目的预设副本，保留原生模板与签名选项。若筛选遗漏入口场景，暂存产物在发布前被拒绝。官方编辑器继续接受导出全部资源的预设。
+
+可通过 `python3 parity/custom_standalone_app.py --selection-engine <补丁编辑器二进制>` 无头验证官方路径与筛选路径。
+
 将该预设设为平台的可运行预设并保存 `.app` 导出路径后，**Project → Tools → Run Kotlin Pack App (Headless)** 可验证并无头启动已有应用。该命令用于本地试跑，限制 300 帧和 30 秒。可通过 `python3 parity/custom_standalone_app.py --launch-app <应用路径>` 复跑。原有 `kotlin_pack` 数据包模式仍可使用。
 
 ## 已知限制（macOS，2026-11-06）

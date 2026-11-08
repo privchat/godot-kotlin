@@ -39,6 +39,55 @@ func _ready() -> void:
 """
 
 
+FILTERED_PAYLOAD = """extends Node
+
+func _ready() -> void:
+	var script: Script = load("res://scripts/kotlin_item.kt")
+	var item: Resource = script.new() if script != null else null
+	var ok: bool = item != null and item.kotlin_state().begins_with("script=KotlinItem ")
+	item = null
+	var include_ok := FileAccess.get_file_as_string("res://markers/keep.txt") == "included"
+	var exclude_ok := not FileAccess.file_exists("res://markers/skip.txt")
+	var selection_ok := not ResourceLoader.exists("res://omitted.tres")
+	var expected_extra := not OS.is_debug_build()
+	var resource_ok := ResourceLoader.exists("res://release_resource.tres") == expected_extra
+	print("KOTLIN_STANDALONE_FILTER include=%s exclude=%s selection=%s resource=%s kotlin=%s" % [
+		include_ok, exclude_ok, selection_ok, resource_ok, ok])
+	get_tree().quit(int(not (include_ok and exclude_ok and selection_ok and resource_ok and ok)))
+"""
+
+FILTER_WITNESS = """@tool
+extends EditorPlugin
+
+class Witness extends EditorExportPlugin:
+	func _get_name() -> String:
+		return "SelectionWitness"
+
+	func _supports_platform(_platform: EditorExportPlatform) -> bool:
+		return true
+
+	func _export_begin(_features: PackedStringArray, _debug: bool, _path: String, _flags: int) -> void:
+		print("KOTLIN_FILTER_CALLBACK begin")
+
+	func _export_file(path: String, _type: String, _features: PackedStringArray) -> void:
+		if path == "res://markers/keep.txt":
+			print("KOTLIN_FILTER_CALLBACK payload")
+
+	func _export_end() -> void:
+		print("KOTLIN_FILTER_CALLBACK end")
+
+var witness: Witness
+
+func _enter_tree() -> void:
+	witness = Witness.new()
+	add_export_plugin(witness)
+
+func _exit_tree() -> void:
+	remove_export_plugin(witness)
+	witness = null
+"""
+
+
 MENU_DRIVER = """@tool
 extends EditorPlugin
 
@@ -245,9 +294,79 @@ def verify(engine, template, logs, temp):
     return report
 
 
+def filtered_project(project, debug, *, drop_main=False):
+    make_app_project(project)
+    (project / "payload.gd").write_text(FILTERED_PAYLOAD)
+    markers = project / "markers"
+    markers.mkdir()
+    (markers / "keep.txt").write_text("included")
+    (markers / "skip.txt").write_text("excluded")
+    for filename in ("omitted.tres", "release_resource.tres"):
+        (project / filename).write_text('[gd_resource type="Resource" format=3]\n\n[resource]\n')
+    config = project / "export_presets.cfg"
+    selected = '"res://payload.tscn"' if debug else '"res://payload.tscn", "res://release_resource.tres"'
+    kind = "scenes" if debug else "resources"
+    excluded = "markers/skip.txt,payload.tscn" if drop_main else "markers/skip.txt"
+    config.write_text(config.read_text()
+                      .replace('export_filter="all_resources"', f'export_filter="{kind}"')
+                      .replace('PackedStringArray("res://payload.tscn")', f'PackedStringArray({selected})')
+                      .replace('include_filter=""',
+                               'include_filter="markers/*.txt,addons/godot-kotlin/godot_kotlin.gdextension,scripts/kotlin_item.kt"')
+                      .replace('exclude_filter=""', f'exclude_filter="{excluded}"'))
+    witness = project / "addons/filter_witness"
+    witness.mkdir()
+    (witness / "plugin.cfg").write_text('[plugin]\nname="Selection witness"\nscript="driver.gd"\n')
+    (witness / "driver.gd").write_text(FILTER_WITNESS)
+    settings = project / "project.godot"
+    settings.write_text(settings.read_text().replace(
+        '"res://addons/custom_platform/plugin.cfg")',
+        '"res://addons/custom_platform/plugin.cfg", "res://addons/filter_witness/plugin.cfg")',
+    ))
+
+
+def verify_selection(engine, template, logs, temp):
+    version = subprocess.check_output([engine, "--headless", "--version"], text=True).strip()
+    require(version.endswith(".cafc17a19"), f"selection engine differs from pinned source: {version}")
+    report = {"godot": version, "engine_sha256": digest(engine), "apps": {}}
+    runtime = temp / "filtered-runtime"
+    runtime.mkdir()
+    for variant, debug in (("selected-scenes-debug", True), ("selected-resources-release", False)):
+        project = temp / variant
+        filtered_project(project, debug)
+        warm_editor(engine, logs, project, variant)
+        config = project / "export_presets.cfg"
+        before = config.read_bytes()
+        app = temp / f"{variant}.app"
+        result, events = export(engine, project, app, logs, variant, debug=debug, template=template)
+        require(result.returncode == 0 and app.is_dir(), f"{variant}: filtered export failed")
+        clean(result.stdout, variant)
+        callbacks = re.findall(r"^KOTLIN_FILTER_CALLBACK (\w+)$", result.stdout, re.M)
+        require(callbacks == ["begin", "payload", "end"], f"{variant}: unexpected callback sequence {callbacks}")
+        require(config.read_bytes() == before, f"{variant}: export changed the live preset")
+        executable = app_executable(app)
+        subprocess.run(["/usr/bin/codesign", "--verify", "--deep", "--strict", app], check=True)
+        result, _ = run(executable, runtime, ["--quit-after", "300"], logs / f"{variant}-runtime.log")
+        clean(result.stdout, variant + " runtime")
+        marker = "KOTLIN_STANDALONE_FILTER include=true exclude=true selection=true resource=true kotlin=true"
+        require(result.returncode == 0 and marker in result.stdout, f"{variant}: runtime selection differs")
+        report["apps"][variant] = {"runtime_exit": 0, "marker": marker, "callbacks": callbacks,
+                                   "platform_events": events, "source_preset_unchanged": True}
+    project = temp / "main-scene-excluded"
+    filtered_project(project, True, drop_main=True)
+    warm_editor(engine, logs, project, "main-scene-excluded")
+    app = temp / "main-scene-excluded.app"
+    result, events = export(engine, project, app, logs, "main-scene-excluded", template=template)
+    reason = "resource selection omits the project main scene"
+    require(result.returncode != 0 and not app.exists() and any(reason in event for event in events),
+            "main-scene exclusion must fail without publishing a partial app")
+    report["excluded_main"] = {"exit": result.returncode, "diagnostic": reason, "app_published": False}
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot-app", type=Path, default=GODOT_APP)
+    parser.add_argument("--selection-engine", type=Path, help="Pinned editor with the optional resource selection patch.")
     parser.add_argument("--template", type=Path, default=DEFAULT_TEMPLATE)
     parser.add_argument("--logs", type=Path, default=ROOT / "logs/development")
     parser.add_argument("--launch-app", type=Path, help="Run the bundle's own executable headlessly from an empty directory.")
@@ -264,6 +383,13 @@ def main():
         shutil.copytree(args.godot_app, app, symlinks=True)
         (root / "_sc_").touch()
         report = verify(app / EDITOR_BINARY, args.template.resolve(), args.logs, root)
+        if args.selection_engine:
+            selection = root / "selection"
+            selection.mkdir()
+            (selection / "_sc_").touch()
+            engine = selection / "Godot"
+            shutil.copy2(args.selection_engine, engine)
+            report["resource_selection"] = verify_selection(engine, args.template.resolve(), args.logs, root)
     (args.logs / "custom-standalone-app.json").write_text(json.dumps(report, indent=2) + "\n")
     print("Kotlin Pack standalone Debug and Release apps passed (headless)")
     return 0

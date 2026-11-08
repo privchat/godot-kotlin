@@ -1,0 +1,49 @@
+diff --git a/editor/export/editor_export_platform.h b/editor/export/editor_export_platform.h
+--- a/editor/export/editor_export_platform.h
++++ b/editor/export/editor_export_platform.h
+@@ -256,6 +256,7 @@
+ 	};
+
+ 	virtual Ref<EditorExportPreset> create_preset();
++	bool copy_resource_selection_to_preset(const Ref<EditorExportPreset> &p_source, const Ref<EditorExportPreset> &p_target) const;
+ 	virtual bool is_executable(const String &p_path) const { return false; }
+
+ 	virtual void clear_messages() { messages.clear(); }
+diff --git a/editor/export/editor_export_platform.cpp b/editor/export/editor_export_platform.cpp
+--- a/editor/export/editor_export_platform.cpp
++++ b/editor/export/editor_export_platform.cpp
+@@ -634,6 +634,26 @@
+ 	}
+
+ 	return preset;
++}
++
++bool EditorExportPlatform::copy_resource_selection_to_preset(const Ref<EditorExportPreset> &p_source, const Ref<EditorExportPreset> &p_target) const {
++	if (p_source.is_null() || p_target.is_null() || p_source == p_target || p_target->get_platform().ptr() != this) {
++		return false;
++	}
++	EditorExport *editor_export = EditorExport::get_singleton();
++	for (int i = 0; i < editor_export->get_export_preset_count(); i++) {
++		if (editor_export->get_export_preset(i) == p_target) {
++			return false;
++		}
++	}
++	// A detached native preset inherits only the resource selection. Platform options, signing,
++	// feature flags and export destinations still belong to the target platform.
++	p_target->export_filter = p_source->export_filter;
++	p_target->selected_files = p_source->selected_files;
++	p_target->customized_files = p_source->customized_files;
++	p_target->include_filter = p_source->include_filter;
++	p_target->exclude_filter = p_source->exclude_filter;
++	return true;
+ }
+
+ void EditorExportPlatform::_export_find_resources(EditorFileSystemDirectory *p_dir, HashSet<String> &p_paths) {
+@@ -2716,6 +2736,7 @@
+ 	ClassDB::bind_method(D_METHOD("get_os_name"), &EditorExportPlatform::get_os_name);
+
+ 	ClassDB::bind_method(D_METHOD("create_preset"), &EditorExportPlatform::create_preset);
++	ClassDB::bind_method(D_METHOD("copy_resource_selection_to_preset", "source", "target"), &EditorExportPlatform::copy_resource_selection_to_preset);
+
+ 	ClassDB::bind_method(D_METHOD("find_export_template", "template_file_name"), &EditorExportPlatform::_find_export_template);
+ 	ClassDB::bind_method(D_METHOD("get_current_presets"), &EditorExportPlatform::get_current_presets);
