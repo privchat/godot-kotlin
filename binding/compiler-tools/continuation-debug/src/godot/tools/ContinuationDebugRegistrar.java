@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension;
 import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext;
@@ -90,6 +91,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private static final Pattern NAMED = Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_]*\\s*=");
         private static final Pattern DESTRUCTURING = Pattern.compile("(?:val|var)\\s*\\(");
         private static final Pattern INDEX_TEMPORARY = Pattern.compile("<index_[0-9]+>");
+        private static final Set<IrStatementOrigin> INDEXED_UPDATES = Set.of(
+            IrStatementOrigin.Companion.getPLUSEQ(), IrStatementOrigin.Companion.getMINUSEQ(),
+            IrStatementOrigin.Companion.getMULTEQ(), IrStatementOrigin.Companion.getDIVEQ(),
+            IrStatementOrigin.Companion.getPERCEQ(),
+            IrStatementOrigin.Companion.getPREFIX_INCR(), IrStatementOrigin.Companion.getPREFIX_DECR(),
+            IrStatementOrigin.Companion.getPOSTFIX_INCR(), IrStatementOrigin.Companion.getPOSTFIX_DECR()
+        );
         private final IrPluginContext context;
         private final IrSimpleFunctionSymbol hook;
         private final IrFileEntry entry;
@@ -187,14 +195,24 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         @Override public IrExpression visitBlock(IrBlock expression) {
             super.visitBlock(expression);
-            if (scope == null || expression.getOrigin() != IrStatementOrigin.Companion.getPLUSEQ()) return expression;
+            var origin = expression.getOrigin();
+            if (scope == null || origin == null) return expression;
+            if (origin == IrStatementOrigin.Companion.getELVIS()) {
+                instrumentSplitElvis(expression);
+            } else if (INDEXED_UPDATES.contains(origin)) {
+                instrumentIndexedUpdate(expression);
+            }
+            return expression;
+        }
+
+        private void instrumentIndexedUpdate(IrBlock expression) {
             var statements = expression.getStatements();
             if (statements.isEmpty() || !(statements.get(0) instanceof IrVariable receiver) ||
-                !isArgumentTemporary(receiver) || !receiver.getName().asString().equals("<array>")) return expression;
+                !isArgumentTemporary(receiver) || !receiver.getName().asString().equals("<array>")) return;
             var opening = site(receiver.getStartOffset());
             if (opening == null ||
                 !lines.get(opening.line()).substring(entry.getColumnNumber(opening.offset())).stripTrailing().endsWith("["))
-                return expression;
+                return;
             for (int index = 1; index < statements.size(); index++) {
                 if (!(statements.get(index) instanceof IrVariable operand) || !isArgumentTemporary(operand) ||
                     !INDEX_TEMPORARY.matcher(operand.getName().asString()).matches()) break;
@@ -202,7 +220,24 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // leaving the receiver, right operand and the lowered read-modify-write order intact.
                 operand.setInitializer(continued(operand.getInitializer(), opening.line(), false));
             }
-            return expression;
+        }
+
+        private void instrumentSplitElvis(IrBlock expression) {
+            var statements = expression.getStatements();
+            if (statements.size() != 2 || !(statements.get(0) instanceof IrVariable subject) ||
+                !isArgumentTemporary(subject) || !(statements.get(1) instanceof IrWhen when)) return;
+            var branches = when.getBranches();
+            if (branches.size() != 2 || !(branches.get(1) instanceof IrElseBranch) ||
+                !(branches.get(1).getResult() instanceof IrGetValue cached) ||
+                cached.getSymbol() != subject.getSymbol()) return;
+            // The null branch alone evaluates the fallback. Only add a line when the source has
+            // the operator by itself immediately before the operand; the same-line case is already handled.
+            var fallback = branches.get(0);
+            var location = expressionSite(fallback.getResult());
+            var owner = site(expression.getStartOffset());
+            if (location != null && owner != null && location.line() > owner.line() + 1 &&
+                location.prefix().isEmpty() && lines.get(location.line() - 1).strip().equals("?:"))
+                fallback.setResult(instrument(fallback.getResult(), location));
         }
 
         @Override public IrStatement visitVariable(IrVariable variable) {

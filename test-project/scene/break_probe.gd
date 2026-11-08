@@ -96,6 +96,16 @@ func _ready() -> void:
 	if indexed_continuations != ["4:", "6:xv"]:
 		failures += 1
 		print("BREAK_FAIL kotlin_indexed_continuations answered %s" % str(indexed_continuations))
+	var indexed_updates = [store.call("kotlin_indexed_updates", false), store.call("kotlin_indexed_updates", true)]
+	print("BREAK_INDEXED_UPDATES ", indexed_updates)
+	if indexed_updates != ["20:-1:-1:-1:-1:", "2:3:3:1:1:abcdefghijkl"]:
+		failures += 1
+		print("BREAK_FAIL kotlin_indexed_updates answered %s" % str(indexed_updates))
+	var split_elvis = [store.call("kotlin_split_elvis", false), store.call("kotlin_split_elvis", true)]
+	print("BREAK_SPLIT_ELVIS ", split_elvis)
+	if split_elvis != ["present:s", "replacement:sf"]:
+		failures += 1
+		print("BREAK_FAIL kotlin_split_elvis answered %s" % str(split_elvis))
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

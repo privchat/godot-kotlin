@@ -430,6 +430,75 @@ class BreakStore : GodotScript() {
         }
         return "${values[0]}:$continuationTrace"
     }
+
+    private fun continuationUpdateIndex(tag: String): Int {
+        continuationTrace += tag
+        return 0
+    }
+
+    private fun continuationUpdateValue(tag: String, value: Int): Int {
+        continuationTrace += tag
+        return value
+    }
+
+    fun kotlin_indexed_updates(apply: Boolean): String {
+        continuationTrace = ""
+        val values = mutableListOf(20)
+        var prefix = -1
+        var postfix = -1
+        var predec = -1
+        var postinc = -1
+        if (apply) {
+            values[
+                continuationUpdateIndex("a")
+            ] -=
+                continuationUpdateValue("b", 2)
+            values[
+                continuationUpdateIndex("c")
+            ] *=
+                continuationUpdateValue("d", 3)
+            values[
+                continuationUpdateIndex("e")
+            ] /=
+                continuationUpdateValue("f", 2)
+            values[
+                continuationUpdateIndex("g")
+            ] %=
+                continuationUpdateValue("h", 5)
+            prefix = ++values[
+                continuationUpdateIndex("i")
+            ]
+            postfix = values[
+                continuationUpdateIndex("j")
+            ]--
+            predec = --values[
+                continuationUpdateIndex("k")
+            ]
+            postinc = values[
+                continuationUpdateIndex("l")
+            ]++
+        }
+        return "${values[0]}:$prefix:$postfix:$predec:$postinc:$continuationTrace"
+    }
+
+    private fun continuationElvisSubject(missing: Boolean): String? {
+        continuationTrace += "s"
+        return if (missing) null else "present"
+    }
+
+    private fun continuationElvisFallback(): String {
+        continuationTrace += "f"
+        return "replacement"
+    }
+
+    fun kotlin_split_elvis(missing: Boolean): String {
+        continuationTrace = ""
+        val value = continuationElvisSubject(missing)
+            ?:
+            continuationElvisFallback()
+        return "$value:$continuationTrace"
+    }
+
 }
 
 private class ContinuationPair(private val effect: (String) -> Unit) {

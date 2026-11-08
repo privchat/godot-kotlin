@@ -4702,6 +4702,34 @@ def verify_debugger_break(log_name="debugger-break"):
             re.search(r"ERROR:|BREAK_FAIL", indexed_output) or "BREAK_RESULT failures=0" not in indexed_output):
         raise RuntimeError(f"{log_name}: expected indexed assignment stops {indexed_sites}, got {indexed_actual} "
                            f"with traces {traces}; see {indexed_log}")
+    updates_start = next(i for i, line in enumerate(source) if "fun kotlin_indexed_updates(" in line)
+    updates_sites = [
+        next(i + 1 for i in range(updates_start, len(source))
+             if re.match(rf'continuationUpdate(?:Index|Value)\("{tag}"', source[i].strip()))
+        for tag in "abcdefghijkl"
+    ]
+    elvis_start = next(i for i, line in enumerate(source) if "fun kotlin_split_elvis(" in line)
+    elvis_operator = next(i + 1 for i in range(elvis_start, len(source)) if source[i].strip() == "?:")
+    elvis_fallback = next(i + 1 for i in range(elvis_start, len(source))
+                          if source[i].strip() == "continuationElvisFallback()")
+    lowered_sites = [(line, "kotlin_indexed_updates") for line in updates_sites] + [(elvis_fallback, "kotlin_split_elvis")]
+    lowered_traces = ["abcdefghijkl"[:i] for i in range(12)] + ["s"]
+    lowered_log = LOGS / f"{log_name}-lowered-updates.log"
+    lowered_run = subprocess.run(
+        [str(ENGINE), "--headless", "-d", "-b",
+         ",".join(f"res://scripts/break_store.kt:{line}" for line in (*updates_sites, elvis_operator, elvis_fallback)),
+         "--path", str(PROJECT), "res://scene/break_probe.tscn"],
+        cwd=ROOT, input="mv\nc\n" * len(lowered_sites) + "c\n" * 10,
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    lowered_output = lowered_run.stdout
+    lowered_log.write_text("\n".join(line.rstrip() for line in lowered_output.splitlines()) + "\n")
+    lowered_actual = [(int(line), name) for line, name in re.findall(
+        r"^\*Frame 0 - res://scripts/break_store.kt:(\d+) in function '([^']+)'$", lowered_output, re.M)]
+    traces = re.findall(r"^(?:debug> )?continuationTrace:[ \t]*(.*)$", lowered_output, re.M)
+    if (lowered_run.returncode or lowered_actual != lowered_sites or traces != lowered_traces or
+            re.search(r"ERROR:|BREAK_FAIL", lowered_output) or "BREAK_RESULT failures=0" not in lowered_output):
+        raise RuntimeError(f"{log_name}: expected lowered update and Elvis stops {lowered_sites}, got {lowered_actual} "
+                           f"with traces {traces}; see {lowered_log}")
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.
