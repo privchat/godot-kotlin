@@ -202,7 +202,7 @@ private fun gdVirtualSaverSave(instance: GDExtensionClassInstancePtr?, args: CPo
         else -> {
             val project = godot.api.ProjectSettings.globalizePath(path)
             val input = buildInputDirectory() + "/" + path.substringAfterLast('/')
-            if (writeText(input, text) && writeText(project, text)) 0L else ERR_FILE_CANT_WRITE
+            if (writeTextFile(input, text) && writeTextFile(project, text)) 0L else ERR_FILE_CANT_WRITE
         }
     }
     KotlinFormatSaverType.noteSave(result == 0L)
@@ -238,7 +238,7 @@ internal fun normalizePath(path: String): String {
     return (drive ?: "") + (if (absolute || drive != null) "/" else "") + parts.joinToString("/")
 }
 
-private fun writeText(path: String, text: String): Boolean {
+internal fun writeTextFile(path: String, text: String): Boolean {
     val file = platform.posix.fopen(path, "wb") ?: return false
     try {
         val bytes = text.encodeToByteArray()

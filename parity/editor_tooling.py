@@ -14,10 +14,14 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mixed-errors-engine", type=Path, help="editor built with the mixed Errors and native highlighter patches")
+    parser.add_argument("--compiler", action="store_true", help="also exercise real K2 analysis of an unsaved buffer")
     args = parser.parse_args()
     probes = [
         ("kcompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot", "KOTLIN_COMPLETION_RESULT"),
     ]
+    if args.compiler:
+        probes.append(("kcompilercompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_COMPILER_COMPLETION_RESULT"))
     if args.mixed_errors_engine:
         engine = args.mixed_errors_engine.resolve()
         probes.extend([
@@ -27,7 +31,7 @@ def main():
     for mode, source_engine, marker in probes:
         with tempfile.TemporaryDirectory(prefix="godot-kotlin-editor-tooling-") as directory:
             scratch = Path(directory)
-            if mode == "kcompletion":
+            if mode in ("kcompletion", "kcompilercompletion"):
                 app = scratch / "Godot.app"
                 subprocess.run(["cp", "-cR", source_engine.parents[2], app], check=True)
                 engine = app / "Contents/MacOS/Godot"
@@ -43,17 +47,22 @@ def main():
                     config.write('\n[editor]\nrun/main_run_args="--headless"\n')
             if mode == "knativehighlight":
                 (project / "native_highlight_probe.gd").write_text("extends Node # orange\n")
+            env = dict(os.environ, GODOT_KOTLIN_EDITOR_PROBE=mode)
+            if mode == "kcompilercompletion":
+                env["GODOT_KOTLIN_COMPLETION_HOST"] = str(ROOT / "binding/compiler-tools/editor-completion/host.py")
+            elif mode == "kcompletion":
+                env.pop("GODOT_KOTLIN_COMPLETION_HOST", None)
             result = subprocess.run(
                 [engine, "--headless", "--editor", "--path", project, "--quit-after", "6000"],
                 capture_output=True, text=True, timeout=120,
-                env=dict(os.environ, GODOT_KOTLIN_EDITOR_PROBE=mode),
+                env=env,
             )
         output = result.stdout + result.stderr
         log = ROOT / "logs/development" / f"{mode}.log"
         log.write_text(output + f"\n[exit {result.returncode}]\n")
         if result.returncode or f"{marker} failures=0" not in result.stdout:
             raise RuntimeError(f"{mode} failed; see {log}")
-        if mode == "kcompletion":
+        if mode in ("kcompletion", "kcompilercompletion"):
             unexpected = [
                 line for line in output.splitlines()
                 if "ERROR:" in line or "Leaked instance" in line or "leaked at exit" in line

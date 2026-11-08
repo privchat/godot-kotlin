@@ -24,6 +24,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_opener")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompletion":
 		call_deferred("_kotlin_completion")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompilercompletion":
+		call_deferred("_kotlin_compiler_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativehighlight":
 		call_deferred("_kotlin_native_highlighter")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kmixederrors":
@@ -4024,6 +4026,64 @@ func _kotlin_completion() -> void:
 		await _frames(3)
 	print("KOTLIN_COMPLETION_INFERENCE locals=true generics=true safe_calls=true smart_casts=true edited_buffer=true")
 	print("KOTLIN_COMPLETION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_compiler_completion() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var script_editor := get_editor_interface().get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := script_editor.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "compiler completion CodeEdit unavailable")
+	if editor != null:
+		var original := editor.text
+		var source := """package test.project
+import godot.scripting.GodotScript
+
+class DebugStore : GodotScript() {
+    fun inspect() {
+        val chosen = ChainChild().through { listOf(it).map { item -> item }.single() }
+        chosen.base_
+    }
+}
+
+private fun <T, R> T.through(block: (T) -> R): R = block(this)
+"""
+		var row := 6
+		var prefix := "base_"
+		var column := source.split("\n")[row].find(prefix)
+		editor.text = source
+		editor.set_caret_line(row)
+		editor.set_caret_column(column + prefix.length())
+		editor.request_code_completion(true)
+		var expected := ["base_only", "base_tagged"]
+		var got := await _until_ms(func():
+			var names: Array[String] = []
+			for option in editor.get_code_completion_options():
+				names.append(str(option.get("insert_text", "")))
+			return names == expected, 12000)
+		_check(got, "K2 did not infer the result of the unsaved generic extension and lambda")
+		if got:
+			editor.text = source.replace("chosen.base_", "chosen.base_only")
+			editor.symbol_lookup.emit("base_only", row, column + 1)
+			await _frames(3)
+			var target := script_editor.get_current_editor()
+			var target_code := target.get_base_editor() as CodeEdit if target != null else null
+			_check(script_editor.get_current_script().resource_path.ends_with("/chain_base.kt")
+				and target_code != null and target_code.get_line(target_code.get_caret_line()).contains("fun base_only("),
+				"K2-inferred receiver did not navigate to its inherited declaration")
+			if target_code != null:
+				target_code.tag_saved_version()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(script_editor.close_file(path) == OK, "failed to close compiler completion probe")
+		if got:
+			_check(script_editor.close_file("res://scripts/chain_base.kt") == OK, "failed to close compiler lookup target")
+		await _frames(3)
+	print("KOTLIN_COMPILER_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _mixed_error_rows() -> Array[String]:

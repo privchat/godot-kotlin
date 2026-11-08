@@ -1,6 +1,12 @@
 package godot.binding
 
-internal data class CompletionTarget(val prefix: String, val receiver: List<String>?, val before: String, val safeCall: Boolean = false)
+internal data class CompletionTarget(
+    val prefix: String,
+    val receiver: List<String>?,
+    val before: String,
+    val safeCall: Boolean = false,
+    val compilerSource: String? = null,
+)
 internal data class CompletionLocation(val path: String, val line: Int)
 
 /**
@@ -27,8 +33,16 @@ internal fun completionTarget(code: String, symbol: String? = null): CompletionT
     if (!before.endsWith('.')) return CompletionTarget(identifier, null, before)
     val safeCall = before.endsWith("?.")
     val qualified = before.dropLast(if (safeCall) 2 else 1).trimEnd()
-    val receiver = completionReceiver(qualified) ?: return null
-    return CompletionTarget(identifier, receiver.second, qualified.substring(0, receiver.first), safeCall)
+    val receiver = completionReceiver(qualified)
+    val compilerSource = if (code.length <= 256_000 && !code.contains(COMPILER_COMPLETION_MARKER)) {
+        val suffix = code.substring(end)
+        val arguments = if (suffix.trimStart().startsWith('(')) "" else "()"
+        code.substring(0, start) + COMPILER_COMPLETION_MARKER + arguments + suffix
+    } else null
+    // The FIR checker does not need a receiver grammar. Keep qualified requests even when the fast
+    // path cannot parse a trailing lambda, a generic function call, or another valid Kotlin receiver.
+    return CompletionTarget(identifier, receiver?.second.orEmpty(), qualified.substring(0, receiver?.first ?: 0),
+        safeCall, compilerSource)
 }
 
 private fun Char.isIdentifierPart(): Boolean = this == '_' || isLetterOrDigit()

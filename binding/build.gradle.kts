@@ -30,6 +30,21 @@ val continuationPluginJar = tasks.register<Jar>("continuationPluginJar") {
 }
 
 
+// The editor runs this K2 checker in a separate Native compiler process, using the project KLIB.
+val completionToolDir = layout.projectDirectory.dir("compiler-tools/editor-completion")
+val compileCompletionTool = tasks.register<JavaCompile>("compileCompletionTool") {
+    source(completionToolDir.dir("src"))
+    classpath = continuationCompilerTools
+    options.release.set(17)
+    destinationDirectory.set(layout.buildDirectory.dir("compiler-tools/completion-classes"))
+}
+val editorCompletionPluginJar = tasks.register<Jar>("editorCompletionPluginJar") {
+    archiveFileName.set("godot-editor-completion.jar")
+    destinationDirectory.set(layout.buildDirectory.dir("compiler-tools"))
+    from(compileCompletionTool.flatMap { it.destinationDirectory })
+    from(completionToolDir.dir("resources"))
+}
+
 // The one pin of the Godot API this build targets, read by both applied scripts below: `godot-api.gradle.kts`
 // generates the engine API from `godot-api/<version>/extension_api.json`, and `script-tables.gradle.kts` reads the
 // same dump's class names to refuse a `@GlobalClass` that would shadow an engine class (P1-8).
@@ -167,7 +182,7 @@ kotlin {
 tasks.register<Copy>("deployDebugMacos") {
     group = "godot-kotlin"
     description = "Copies the macOS debug dylib and its .dSYM into test-project/addons/godot-kotlin/bin/debug"
-    dependsOn("linkDebugSharedMacosArm64", "deployScriptSources")
+    dependsOn("linkDebugSharedMacosArm64", "deployScriptSources", editorCompletionPluginJar)
     from(layout.buildDirectory.dir("bin/macosArm64/debugShared")) {
         include("lib$libBaseName.dylib", "**/*.dSYM/**")
     }
