@@ -525,6 +525,28 @@ class BreakStore : GodotScript() {
         return "$and:$or:$chain:$size:$continuationTrace"
     }
 
+    fun kotlin_operator_trivia(present: Boolean): String {
+        continuationTrace = ""
+        val chain = continuationReceiver(if (present) "text" else null)
+            ?.
+            // This ?. is comment text.
+
+            drop(1)
+        val label = chain
+            ?:
+            /* Ignore a nested comment with another operator.
+                /* ?. */
+            */
+
+            continuationElvisFallback()
+        val size = continuationReceiver(label)!!
+            .
+
+            // Ignore this comment before the getter.
+            length
+        return "$label:$size:$continuationTrace"
+    }
+
 }
 
 private class ContinuationPair(private val effect: (String) -> Unit) {

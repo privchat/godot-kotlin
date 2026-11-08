@@ -111,6 +111,11 @@ func _ready() -> void:
 	if split_operators != ["false:true:null:8:acr", "true:true:EXT:3:abcdr"]:
 		failures += 1
 		print("BREAK_FAIL kotlin_split_operators answered %s" % str(split_operators))
+	var operator_trivia = [store.call("kotlin_operator_trivia", false), store.call("kotlin_operator_trivia", true)]
+	print("BREAK_OPERATOR_TRIVIA ", operator_trivia)
+	if operator_trivia != ["replacement:11:rfr", "ext:3:rr"]:
+		failures += 1
+		print("BREAK_FAIL kotlin_operator_trivia answered %s" % str(operator_trivia))
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

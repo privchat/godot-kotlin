@@ -4760,6 +4760,31 @@ def verify_debugger_break(log_name="debugger-break"):
             re.search(r"ERROR:|BREAK_FAIL", split_output) or "BREAK_RESULT failures=0" not in split_output):
         raise RuntimeError(f"{log_name}: expected split operator stops {split_expected} with {split_traces}, "
                            f"got {split_actual} with {traces}; see {split_log}")
+    trivia_start = next(i for i, line in enumerate(source) if "fun kotlin_operator_trivia(" in line)
+    trivia_sites = [next(i + 1 for i in range(trivia_start, len(source)) if source[i].strip() == marker)
+                    for marker in ("drop(1)", "continuationElvisFallback()", "length")]
+    trivia_boundaries = [i + 1 for i in range(trivia_start, trivia_sites[-1])
+                         if source[i].strip() in {"?.", "?:", "."} or
+                         source[i].strip().startswith(("//", "/*", "*/")) or not source[i].strip()]
+    drop, fallback, length = trivia_sites
+    trivia_expected = [(line, "kotlin_operator_trivia") for line in (fallback, length, drop, length)]
+    trivia_traces = ["r", "rfr", "r", "rr"]
+    trivia_log = LOGS / f"{log_name}-operator-trivia.log"
+    trivia_run = subprocess.run(
+        [str(ENGINE), "--headless", "-d", "-b",
+         ",".join(f"res://scripts/break_store.kt:{line}" for line in (*trivia_sites, *trivia_boundaries)),
+         "--path", str(PROJECT), "res://scene/break_probe.tscn"],
+        cwd=ROOT, input="mv\nc\n" * len(trivia_expected) + "c\n" * 10,
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    trivia_output = trivia_run.stdout
+    trivia_log.write_text("\n".join(line.rstrip() for line in trivia_output.splitlines()) + "\n")
+    trivia_actual = [(int(line), name) for line, name in re.findall(
+        r"^\*Frame 0 - res://scripts/break_store.kt:(\d+) in function '([^']+)'$", trivia_output, re.M)]
+    traces = re.findall(r"^(?:debug> )?continuationTrace:[ \t]*(.*)$", trivia_output, re.M)
+    if (trivia_run.returncode or trivia_actual != trivia_expected or traces != trivia_traces or
+            re.search(r"ERROR:|BREAK_FAIL", trivia_output) or "BREAK_RESULT failures=0" not in trivia_output):
+        raise RuntimeError(f"{log_name}: expected trivia-separated stops {trivia_expected} with {trivia_traces}, "
+                           f"got {trivia_actual} with {traces}; see {trivia_log}")
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

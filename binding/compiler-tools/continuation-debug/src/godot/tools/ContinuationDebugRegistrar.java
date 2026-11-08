@@ -3,6 +3,7 @@ package godot.tools;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -47,6 +48,8 @@ import org.jetbrains.kotlin.ir.expressions.impl.BuildersKt;
 import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl;
 import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol;
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid;
+import org.jetbrains.kotlin.lexer.KotlinLexer;
+import org.jetbrains.kotlin.lexer.KtTokens;
 import org.jetbrains.kotlin.name.CallableId;
 import org.jetbrains.kotlin.name.FqName;
 import org.jetbrains.kotlin.name.Name;
@@ -86,6 +89,45 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
     private record Site(int offset, int line, String prefix) {}
 
+    private record SplitOperators(Set<Integer> selectors, Set<Integer> elvisFallbacks) {
+        static SplitOperators read(List<String> lines) {
+            var selectors = new HashSet<Integer>();
+            var elvisFallbacks = new HashSet<Integer>();
+            var text = String.join("\n", lines);
+            var lexer = new KotlinLexer();
+            lexer.start(text);
+            int line = 0;
+            int lineStart = 0;
+            int lineEnd = text.indexOf('\n');
+            int operatorLine = -1;
+            int operatorEnd = -1;
+            boolean elvis = false;
+            for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
+                int start = lexer.getTokenStart();
+                while (lineEnd >= 0 && lineEnd < start) {
+                    line++;
+                    lineStart = lineEnd + 1;
+                    lineEnd = text.indexOf('\n', lineStart);
+                }
+                if (start < operatorEnd || KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
+                if (operatorLine >= 0 && line > operatorLine) {
+                    (elvis ? elvisFallbacks : selectors).add(line);
+                }
+                // The lexer emits '?' and the punctuation of a safe call or Elvis separately.
+                // Match them only when adjacent, then wait for the next nontrivia token.
+                operatorLine = -1;
+                elvis = token == KtTokens.QUEST && text.startsWith("?:", start);
+                boolean selector = token == KtTokens.DOT ||
+                    token == KtTokens.QUEST && text.startsWith("?.", start);
+                if ((elvis || selector) && text.substring(lineStart, start).isBlank()) {
+                    operatorLine = line;
+                    operatorEnd = start + (token == KtTokens.DOT ? 1 : 2);
+                }
+            }
+            return new SplitOperators(selectors, elvisFallbacks);
+        }
+    }
+
     @SuppressWarnings({"deprecation", "unchecked"})
     private static final class Continuations extends IrElementTransformerVoid {
         private static final Pattern NAMED = Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_]*\\s*=");
@@ -103,6 +145,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private final IrFileEntry entry;
         private final List<String> lines;
         private final String source;
+        private final SplitOperators splitOperators;
         private Scope scope;
 
         Continuations(IrPluginContext context, IrSimpleFunctionSymbol hook, IrFileEntry entry, List<String> lines,
@@ -112,6 +155,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             this.entry = entry;
             this.lines = lines;
             this.source = source;
+            splitOperators = SplitOperators.read(lines);
         }
 
         @Override public IrStatement visitFunction(IrFunction function) {
@@ -188,9 +232,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private boolean splitSelector(Site site) {
-            if (!site.prefix().isEmpty() || site.line() == 0) return false;
-            var previous = lines.get(site.line() - 1).strip();
-            return previous.equals(".") || previous.equals("?.");
+            return site.prefix().isEmpty() && splitOperators.selectors().contains(site.line());
         }
 
         private void instrumentInlineEntry(IrFunctionExpression lambda, int callLine) {
@@ -243,12 +285,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 !(branches.get(1).getResult() instanceof IrGetValue cached) ||
                 cached.getSymbol() != subject.getSymbol()) return;
             // The null branch alone evaluates the fallback. Only add a line when the source has
-            // the operator by itself immediately before the operand; the same-line case is already handled.
+            // a split operator before the operand; the same-line case is already handled.
             var fallback = branches.get(0);
             var location = expressionSite(fallback.getResult());
             var owner = site(expression.getStartOffset());
             if (location != null && owner != null && location.line() > owner.line() + 1 &&
-                location.prefix().isEmpty() && lines.get(location.line() - 1).strip().equals("?:"))
+                location.prefix().isEmpty() && splitOperators.elvisFallbacks().contains(location.line()))
                 fallback.setResult(instrument(fallback.getResult(), location));
         }
 
