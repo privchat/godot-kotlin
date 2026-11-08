@@ -91,6 +91,14 @@ internal object KotlinGitStatus {
                 call = staticCFunction(::gitWorktreePullCall),
                 ptrcall = staticCFunction(::gitWorktreePullPtrCall),
             )
+            registerNativeMethod(
+                it,
+                "merge_worktree_branch",
+                arguments = listOf("remote" to GDEXTENSION_VARIANT_TYPE_STRING),
+                returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
+                call = staticCFunction(::gitWorktreeMergeCall),
+                ptrcall = staticCFunction(::gitWorktreeMergePtrCall),
+            )
         }
     }
 
@@ -536,13 +544,15 @@ private fun gitWrite(instance: GDExtensionClassInstancePtr?, name: String, opera
 private fun gitWrite(project: String?, name: String, operation: (String) -> Boolean): Boolean {
     val completed = runCatching {
         project != null && hasWriteGrant(project) && projectGitRoot(project) == project && permitsStatus(project) &&
-            inProgress.none { FileAccess.fileExists("$project/.git/$it") || DirAccess.dirExistsAbsolute("$project/.git/$it") } &&
-            runGit(project, "ls-files", "--unmerged") == "" &&
-            operation(project)
+            gitOperationIdle(project) && operation(project)
     }.getOrDefault(false)
     if (!completed) report("KotlinGitStatus refused $name: local write grant or Git preconditions failed")
     return completed
 }
+
+private fun gitOperationIdle(project: String): Boolean =
+    inProgress.none { FileAccess.fileExists("$project/.git/$it") || DirAccess.dirExistsAbsolute("$project/.git/$it") } &&
+        runGit(project, "ls-files", "--unmerged") == ""
 
 private fun gitStage(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
     val path = stringFromSlot(args?.get(0)) ?: return
@@ -698,6 +708,36 @@ private fun gitWorktreePullPtrCall(
     writeBoolSlot(result, publicWorktreePull(instance, stringFromSlot(args?.get(0))))
 }
 
+private fun publicWorktreeMerge(instance: GDExtensionClassInstancePtr?, remote: String?): Boolean {
+    val project = editorProject(instance) ?: return false
+    val merged = remote != null && gitWrite(project, "worktree merge") {
+        mergeDivergedBranch(it, remote)
+    }
+    if (merged) EditorInterface.getResourceFilesystem()?.scan()
+    return merged
+}
+
+private fun gitWorktreeMergeCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    count: GDExtensionInt,
+    result: GDExtensionVariantPtr?,
+    error: CPointer<GDExtensionCallError>?,
+) {
+    val remote = worktreeMethodArgument(args, count, error) ?: return
+    variantWriteBool(result, publicWorktreeMerge(instance, remote))
+}
+
+private fun gitWorktreeMergePtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    result: GDExtensionTypePtr?,
+) {
+    writeBoolSlot(result, publicWorktreeMerge(instance, stringFromSlot(args?.get(0))))
+}
+
 /** Checkout uses Git's normal non-forcing update and refuses shapes it cannot safely preflight. */
 private fun maySwitchWorktree(project: String, head: String, target: String): Boolean {
     if (getenv("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")?.toKString() != project) {
@@ -714,16 +754,19 @@ private fun maySwitchWorktree(project: String, head: String, target: String): Bo
     if (indexed.lineSequence().any { it.isNotEmpty() && it[0] != 'H' }) {
         return checkoutPreflightRefused("the index contains nonstandard entries")
     }
-    val changes = runGit(project, "diff", "--raw", "--no-renames", head, target, "--")
-        ?: return checkoutPreflightRefused("cannot inspect changed paths")
-    val modes = setOf(":000000", ":100644", ":100755", "000000", "100644", "100755")
-    if (changes.lineSequence().filter { it.isNotEmpty() }.any { line ->
-        val entry = line.substringBefore('\t').split(' ')
-        entry.size != 5 || entry.take(2).any { it !in modes }
-    }) return checkoutPreflightRefused("the branch changes a nonregular path")
+    if (!regularChanges(project, head, target)) return checkoutPreflightRefused("the branch changes a nonregular path")
     // switch refreshes the index under its own lock before checking for untracked and ignored
     // collisions. read-tree -n uses stale index stat data and rejects unchanged touched files.
     return true
+}
+
+private fun regularChanges(project: String, from: String, to: String): Boolean {
+    val changes = runGit(project, "diff", "--raw", "--no-ext-diff", "--no-textconv", "--no-renames", from, to, "--") ?: return false
+    val modes = setOf("000000", "100644", "100755")
+    return changes.lineSequence().filter { it.isNotEmpty() }.all { line ->
+        val entry = line.substringBefore('\t').split(' ')
+        entry.size == 5 && entry[0].removePrefix(":") in modes && entry[1] in modes
+    }
 }
 
 private fun checkoutPreflightRefused(reason: String): Boolean {
@@ -951,11 +994,48 @@ private fun pullBranch(project: String, remote: String, allowWorktree: Boolean):
     }
     // The public entry point avoids the stock dock's reload-on-failure behavior.
     if (!allowWorktree || !maySwitchWorktree(project, oldTree, newTree)) return false
-    val updated = runGit(project, "-c", "submodule.recurse=false", "merge", "--ff-only", "--no-edit",
-        "--no-autostash", "--no-overwrite-ignore", incoming) != null
+    val updated = installFastForward(project, incoming)
     if (updated) report("KotlinGitStatus pulled authorized different-tree fast-forward")
     return updated
 }
+
+/** A conflicted merge may write loose objects, but never stages conflicts or touches the worktree. */
+private fun mergeDivergedBranch(project: String, remote: String): Boolean {
+    if (getenv("GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT")?.toKString() != project ||
+        !safeMergeConfig(project)) return false
+    val transport = gitTransport(project, remote) ?: return false
+    val local = transport.commit
+    if (!cleanPullBranch(project, transport) || !maySwitchWorktree(project, local, local)) return false
+    val incoming = fetchAuthorizedBranch(project, transport) ?: return false
+    if (!cleanPullBranch(project, transport) || !safeMergeConfig(project)) return false
+    // A single merge base keeps path checks meaningful. Fast-forwards use the separate Pull entry point.
+    val base = runGit(project, "merge-base", "--all", local, incoming)?.trim()
+        ?.takeIf(objectIdPattern::matches) ?: return false
+    if (base == local || base == incoming ||
+        !regularChanges(project, base, local) || !regularChanges(project, base, incoming)) return false
+
+    val tree = runGit(project, "merge-tree", "--write-tree", "--no-messages", local, incoming)
+        ?.trim()?.takeIf(objectIdPattern::matches) ?: return false
+    if (!maySwitchWorktree(project, local, tree)) return false
+    val mergeCommit = runGit(project, "-c", "user.useConfigOnly=true", "commit-tree", tree, "-p", local, "-p", incoming,
+        "-m", "Merge authorized remote branch '$remote/${transport.branch}'")
+        ?.trim()?.takeIf(objectIdPattern::matches) ?: return false
+    if (!gitOperationIdle(project) || !permitsStatus(project) || !safeMergeConfig(project) ||
+        !cleanPullBranch(project, transport)) return false
+    val merged = installFastForward(project, mergeCommit)
+    if (merged) report("KotlinGitStatus merged authorized divergent branch")
+    return merged
+}
+
+private fun installFastForward(project: String, commit: String): Boolean =
+    runGit(project, "-c", "submodule.recurse=false", "merge", "--ff-only", "--no-edit",
+        "--no-autostash", "--no-overwrite-ignore", commit) != null
+
+private fun safeMergeConfig(project: String): Boolean =
+    runGit(project, "config", "--list", "--name-only")?.lineSequence()?.none {
+        // The temporary tree must use Git's built-in drivers, with no configured merge commands.
+        it.startsWith("merge.") || it.startsWith("branch.") && it.endsWith(".mergeoptions")
+    } == true
 
 private fun cleanPullBranch(project: String, transport: GitTransport): Boolean =
     runGit(project, "symbolic-ref", "-q", "HEAD")?.trim() == transport.branchRef &&

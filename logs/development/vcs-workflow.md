@@ -24,14 +24,17 @@ HTTPS 传输也要求工作仓库写授权，并通过启动变量 `GODOT_KOTLIN
 
 不同树的快进 Pull 可从编辑器脚本调用 `KotlinGitStatus.pull_worktree_branch(remote)`，使用相同的两项仓库根授权。适配器先读取当前分支的同名远端分支，再以固定提交执行 Git 的 `--ff-only` 更新。脏文件、分支分叉、忽略或未跟踪的冲突文件及已有锁会被拒绝。跟踪引用可能在取回成功后前进，工作树及当前分支只在快进成功时更新。API 返回布尔值，调用方负责释放适配器。
 
+分叉合并通过 `KotlinGitStatus.merge_worktree_branch(remote)` 调用。除仓库写入、异树切换及远端授权外，启动时还需将 `GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT` 设为同一个规范仓库根，并在仓库本地配置提交者身份。适配器只处理具有一个共同祖先且双方各自前进的当前分支和同名远端分支。Git 先用内置驱动计算合并树；文本冲突不会进入索引，也不会创建待完成的合并。无冲突时生成有两个父节点的提交，再通过 Git 非强制更新工作树并扫描资源。远端跟踪引用在取回成功后可先前进。快进仍走独立的 Pull 入口。调用方释放自己构造的适配器。
+
 SSH 需要精确的 `GODOT_KOTLIN_VCS_SSH_REMOTE_URL`（`ssh://user@host/path`），以及 `GODOT_KOTLIN_VCS_SSH_KNOWN_HOSTS` 和 `GODOT_KOTLIN_VCS_SSH_IDENTITY` 两个规范绝对文件路径。客户端只用指定身份和主机密钥表，关闭交互、代理、SSH agent 和转发。无认证的 `git://` 需要精确的 `GODOT_KOTLIN_VCS_GIT_REMOTE_URL`，可用于 Fetch 和 Pull。该协议没有服务端身份验证，适配器拒绝向其推送。
 
 丢弃工作区内容、改写提交、未授权的协议、重定向、强制传输继续拒绝。分支更新以可信且稳定的本地仓库为前提，Git 工作树操作不能对设备写入故障提供跨文件事务保证。
 
-统一测试阶段使用已构建的 debug 扩展执行以下命令。探针只使用无头编辑器及一次性无远端 Git 仓库。
+统一测试阶段使用已构建的 debug 扩展执行以下命令。探针只使用无头编辑器及一次性 Git 仓库，传输使用本机路径或回环服务。
 
 ```sh
 python3 parity/editor_vcs.py --evidence logs/development/vcs-buffer-diff.json
+python3 parity/editor_vcs_protocols.py --evidence logs/development/editor-vcs-protocols.json
 ```
 
 探针检查真实提交列表和差异面板、活跃 VCS 对象的 GDExtension 重载及状态恢复、明确授权后的暂存、提交、同树分支切换和文件远端配置、无授权时的拒绝、已有索引锁的保留，以及上一轮的仓库边界和游戏模式隔离。缓冲区探针通过类型化调用和动态调用读取同一份未保存的 `TextEdit` 文本，核对返回结构、相同文本、拒绝路径以及磁盘和索引保持原样。脚本通过后才生成本轮证据文件。

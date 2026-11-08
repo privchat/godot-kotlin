@@ -212,6 +212,128 @@ def check_ssh_and_pull(engine, scratch, extension):
     return ssh, pull
 
 
+def check_divergent_merge(engine, scratch, extension):
+    project = initialize(scratch, extension, "merge-client")
+    bare = scratch / "merge.git"
+    peer = scratch / "merge-peer"
+    branch = "refs/heads/parity-main"
+    tracking = "refs/remotes/transfer/parity-main"
+    git(scratch, "init", "--bare", "-q", str(bare))
+    git(project, "push", "-q", str(bare), f"{branch}:{branch}")
+    git(scratch, "clone", "-q", "--branch", "parity-main", str(bare), str(peer))
+    git(project, "config", "remote.transfer.url", bare.as_uri())
+    git(project, "config", "user.name", "Parity Probe")
+    git(project, "config", "user.email", "parity@example.invalid")
+    plugin = (WORKTREE_PULL.replace("pull_worktree_branch", "merge_worktree_branch")
+              .replace("VCS_WORKTREE_PULL", "VCS_WORKTREE_MERGE"))
+    (project / "addons/probe/probe.gd").write_text(plugin)
+    options = {
+        "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project),
+        "GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT": str(project),
+    }
+    original = git(project, "rev-parse", "HEAD").strip()
+    results = {}
+
+    def action(case, *, allowed=False, grants=options, write=True, dynamic=False):
+        head = git(project, "rev-parse", "HEAD").strip()
+        index = (project / ".git/index").read_bytes()
+        tracked = git(project, "status", "--porcelain=v1", "--untracked-files=no")
+        (project / "transport_action").write_text("dynamic" if dynamic else "typed")
+        result = run(engine, project, "--editor", write=write, remote_root=bare, launch_options=grants)
+        expected = "merged authorized divergent branch" if allowed else "refused worktree merge:"
+        results[case] = witness(result, f"VCS_WORKTREE_MERGE result={str(allowed).lower()}",
+                                expected, allocations=2)
+        assert not (project / ".git/MERGE_HEAD").exists()
+        assert git(project, "ls-files", "--unmerged") == ""
+        if not allowed:
+            assert git(project, "rev-parse", "HEAD").strip() == head
+            assert (project / ".git/index").read_bytes() == index
+            assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == tracked
+
+    (peer / "remote.txt").write_text("remote branch")
+    git(peer, "add", "remote.txt")
+    remote = commit(peer, "-m", "Remote independent file")
+    git(peer, "push", "-q", "origin", "parity-main")
+    action("fast-forward-refused")
+    assert git(project, "rev-parse", tracking).strip() == remote
+    local_file = project / "local.txt"
+    local_file.write_text("local branch")
+    git(project, "add", "local.txt")
+    local = commit(project, "-m", "Local independent file")
+
+    action("missing-write-grant", write=False)
+    action("missing-merge-grant", grants={"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project)})
+    action("missing-switch-grant", grants={"GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT": str(project)})
+    local_file.write_text("unsaved worktree edit")
+    action("dirty-tracked-file")
+    assert local_file.read_text() == "unsaved worktree edit"
+    local_file.write_text("local branch")
+
+    git(project, "config", "merge.example.driver", "/usr/bin/false")
+    action("external-merge-driver")
+    git(project, "config", "--remove-section", "merge.example")
+    lock = project / ".git/index.lock"
+    lock.write_text("other process")
+    action("index-lock")
+    assert lock.read_text() == "other process"
+    lock.unlink()
+    remote_file = project / "remote.txt"
+    remote_file.write_text("local untracked content")
+    with (project / ".git/info/exclude").open("a") as exclude:
+        exclude.write("\nremote.txt\n")
+    action("ignored-collision")
+    assert remote_file.read_text() == "local untracked content"
+    remote_file.unlink()
+
+    git(project, "config", "--unset", "user.email")
+    action("missing-commit-identity")
+    git(project, "config", "user.email", "parity@example.invalid")
+
+    action("nonconflicting-two-parent-merge", allowed=True)
+    merged = git(project, "rev-parse", "HEAD").strip()
+    assert git(project, "rev-list", "--parents", "-n", "1", "HEAD").split() == [merged, local, remote]
+    assert local_file.read_text() == "local branch" and remote_file.read_text() == "remote branch"
+    assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
+    assert git(project, "rev-parse", tracking).strip() == remote
+    action("already-merged", dynamic=True)
+
+    shared = project / "shared.txt"
+    shared.write_text("local divergent edit")
+    commit(project, "-am", "Local conflicting edit")
+    (peer / "shared.txt").write_text("remote divergent edit")
+    conflict = commit(peer, "-am", "Remote conflicting edit")
+    git(peer, "push", "-q", "origin", "parity-main")
+    action("text-conflict", dynamic=True)
+    assert shared.read_text() == "local divergent edit"
+    assert git(project, "rev-parse", tracking).strip() == conflict
+    assert git(project, "merge-base", "HEAD", tracking).strip() == remote
+
+    # Resolve the disposable peer's change independently, then exercise the Variant call on a clean merge.
+    (peer / "shared.txt").write_text("baseline")
+    commit(peer, "-am", "Remove conflicting peer edit")
+    (peer / "peer-only.txt").write_text("next remote file")
+    git(peer, "add", "peer-only.txt")
+    second_remote = commit(peer, "-m", "Remote second independent file")
+    git(peer, "push", "-q", "origin", "parity-main")
+    second_local = git(project, "rev-parse", "HEAD").strip()
+    action("dynamic-nonconflicting-merge", allowed=True, dynamic=True)
+    assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [second_local, second_remote]
+    assert shared.read_text() == "local divergent edit"
+    assert (project / "peer-only.txt").read_text() == "next remote file"
+    assert git(project, "merge-base", second_local, second_remote).strip() == remote
+    assert git(project, "merge-base", local, remote).strip() == original
+
+    local_file.write_text("local regular change")
+    commit(project, "-am", "New local edit")
+    (peer / "nonregular").symlink_to("shared.txt")
+    git(peer, "add", "nonregular")
+    commit(peer, "-m", "Remote symlink")
+    git(peer, "push", "-q", "origin", "parity-main")
+    action("incoming-nonregular-path")
+    assert not (project / "nonregular").exists()
+    return results
+
+
 def check_git_daemon(engine, scratch, extension):
     project = initialize(scratch, extension, "git-daemon-client")
     bare = scratch / "daemon.git"
@@ -255,15 +377,17 @@ def main():
         engine = app / "Contents/MacOS/Godot"
         ssh, pull = check_ssh_and_pull(engine, scratch, extension)
         daemon = check_git_daemon(engine, scratch, extension)
+        merge = check_divergent_merge(engine, scratch, extension)
         data = {
             "engine": EXPECTED_VERSION,
             "library_sha256": hashlib.sha256((extension / "bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest(),
             "ssh": ssh,
             "worktree_pull": pull,
             "git_daemon": daemon,
+            "divergent_merge": merge,
         }
     args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-    print(f"VCS_PROTOCOLS_RESULT ssh={len(ssh)} worktree_pull={len(pull)} git_daemon={len(daemon)} failures=0")
+    print(f"VCS_PROTOCOLS_RESULT ssh={len(ssh)} worktree_pull={len(pull)} git_daemon={len(daemon)} divergent_merge={len(merge)} failures=0")
 
 
 if __name__ == "__main__":
