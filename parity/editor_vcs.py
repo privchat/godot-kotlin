@@ -91,6 +91,7 @@ func _run() -> void:
 					diff_ok = true
 	var mode := FileAccess.get_file_as_string("res://mutation_mode") if FileAccess.file_exists("res://mutation_mode") else ""
 	var reload_ok := false
+	var local_actions_ok := false
 	var mutation_requested := false
 	if positive and rows_ok and stage_button != null:
 		if mode == "write" and refresh_button != null and unstage_button != null and commit_button != null and commit_message != null:
@@ -101,18 +102,73 @@ func _run() -> void:
 			commit_message.text = "Headless editor commit\n\nExplicit local write"
 			commit_message.text_changed.emit()
 			commit_button.pressed.emit()
+			local_actions_ok = _local_actions()
 			mutation_requested = true
 		elif mode != "write":
 			stage_button.pressed.emit()
 			mutation_requested = true
 	var result := DisplayServer.get_name() == "headless" and native and discoverable and constructed
 	result = result and (rows_ok and branch_ok and history_ok and diff_ok and mutation_requested if positive else trees.is_empty())
-	result = result and (mode != "write" or reload_ok)
+	result = result and (mode != "write" or (reload_ok and local_actions_ok))
 	print("VCS_EDITOR positive=", positive, " native=", native, " discoverable=", discoverable,
 		" constructed=", constructed, " rows=", JSON.stringify(trees), " branch=", branch_ok,
 		" history=", history_ok, " diff=", diff_ok, " mode=", mode, " reload=", reload_ok,
-		" mutation_requested=", mutation_requested, " ok=", result)
+		" mutation_requested=", mutation_requested, " local_actions=", local_actions_ok, " ok=", result)
 	get_tree().quit(int(not result))
+
+func _local_actions() -> bool:
+	var branch_dialog: AcceptDialog
+	var remote_dialog: AcceptDialog
+	var remote_remove: AcceptDialog
+	var branch_name: LineEdit
+	var remote_name: LineEdit
+	var remote_url: LineEdit
+	var branches: OptionButton
+	var extra: MenuButton
+	for node in _descendants(get_editor_interface().get_base_control()):
+		if node is AcceptDialog:
+			if node.title == "Create New Branch":
+				branch_dialog = node
+			elif node.title == "Create New Remote":
+				remote_dialog = node
+			elif node.title == "Remove Remote":
+				remote_remove = node
+		elif node is LineEdit:
+			if node.accessibility_name == "Branch Name":
+				branch_name = node
+			elif node.accessibility_name == "Remote Name":
+				remote_name = node
+			elif node.accessibility_name == "Remote URL":
+				remote_url = node
+		elif node is OptionButton and node.tooltip_text == "Branches":
+			branches = node
+		elif node is MenuButton and node.accessibility_name == "Extra options":
+			extra = node
+	if branch_dialog == null or remote_dialog == null or remote_remove == null or extra == null:
+		return false
+	if branch_name == null or remote_name == null or remote_url == null or branches == null:
+		return false
+	branch_name.text = "parity-next"
+	branch_dialog.get_ok_button().pressed.emit()
+	var branch_ok := branches.selected >= 0 and branches.get_item_text(branches.selected) == "parity-next"
+	remote_name.text = "blocked"
+	remote_url.text = "https://example.invalid/never-contact"
+	remote_dialog.get_ok_button().pressed.emit()
+	remote_name.text = "disposable"
+	remote_url.text = FileAccess.get_file_as_string("res://remote_uri")
+	remote_dialog.get_ok_button().pressed.emit()
+	var popup := extra.get_popup()
+	popup.about_to_popup.emit()
+	for index in popup.item_count:
+		if popup.get_item_text(index) != "Remove Remote":
+			continue
+		var submenu := popup.get_item_submenu_node(index)
+		if submenu == null or submenu.item_count != 1 or submenu.get_item_text(0) != "disposable":
+			return false
+		submenu.id_pressed.emit(submenu.get_item_id(0))
+		remote_remove.get_ok_button().pressed.emit()
+		return branch_ok
+	return false
 
 func _descendants(root: Node) -> Array[Node]:
 	var nodes: Array[Node] = [root]
@@ -167,11 +223,14 @@ def prepare(project: Path, extension_dir: Path, positive: bool) -> None:
     quoted.write_text("unstaged")
 
 
-def run(engine: Path, project: Path, *args: str, write: bool = False) -> dict:
+def run(engine: Path, project: Path, *args: str, write: bool = False, remote_root: Path | None = None) -> dict:
     env = dict(os.environ, HOME=str(project.parent / "home"), LANG="en_US.UTF-8", LC_ALL="en_US.UTF-8")
     env.pop("GODOT_KOTLIN_VCS_WRITABLE_ROOT", None)
+    env.pop("GODOT_KOTLIN_VCS_FILE_REMOTE_ROOT", None)
     if write:
         env["GODOT_KOTLIN_VCS_WRITABLE_ROOT"] = str(project.resolve())
+    if remote_root is not None:
+        env["GODOT_KOTLIN_VCS_FILE_REMOTE_ROOT"] = str(remote_root.resolve())
     result = subprocess.run(
         [str(engine), "--headless", "--path", str(project), *args], cwd=project,
         env=env,
@@ -203,10 +262,14 @@ def main() -> int:
         linked = scratch / "with-linked-git"
         writable = scratch / "with-write-grant"
         locked = scratch / "with-index-lock"
+        bare = scratch / "disposable-bare.git"
+        git(scratch, "init", "--bare", "-q", str(bare))
+        bare_config = (bare / "config").read_bytes()
         prepare(good, args.extension_dir, True)
         prepare(writable, args.extension_dir, True)
         prepare(locked, args.extension_dir, True)
         (writable / "mutation_mode").write_text("write")
+        (writable / "remote_uri").write_text(bare.resolve().as_uri())
         (locked / "mutation_mode").write_text("lock")
         git(writable, "config", "user.name", "Parity Probe")
         git(writable, "config", "user.email", "parity@example.invalid")
@@ -229,7 +292,7 @@ def main() -> int:
         filter_refusal = run(engine, filtered, "--editor")
         linked_refusal = run(engine, linked, "--editor")
         runtime = run(engine, good, "--script", "res://runtime.gd")
-        writer = run(engine, writable, "--editor", write=True)
+        writer = run(engine, writable, "--editor", write=True, remote_root=bare)
         lock_refusal = run(engine, locked, "--editor", write=True)
         assert git(writable, "log", "-1", "--format=%B").strip() == "Headless editor commit\n\nExplicit local write"
         assert git(writable, "show", "HEAD:shared.txt") == "unstaged too"
@@ -237,6 +300,9 @@ def main() -> int:
         assert git(writable, "diff", "--cached", "--name-only") == ""
         assert git(writable, "ls-files", "--", "new.txt") == "" and (writable / "new.txt").exists()
         assert git(writable, "remote") == ""
+        assert git(writable, "branch", "--show-current").strip() == "parity-next"
+        assert git(writable, "rev-parse", "parity-main") == git(writable, "rev-parse", "parity-next")
+        assert (bare / "config").read_bytes() == bare_config and git(bare, "for-each-ref", "--format=%(refname)") == ""
         assert (locked / ".git/index").read_bytes() == locked_index
         assert (locked / ".git/index.lock").read_bytes() == b"owned-by-another-process"
         assert (good / ".git/index").read_bytes() == index_before, "editor changed the Git index"
@@ -252,7 +318,8 @@ def main() -> int:
         (filter_refusal, refusal_markers),
         (linked_refusal, refusal_markers),
         (runtime, ("VCS_RUNTIME extension=true adapter=false ok=true",)),
-        (writer, ("history=true diff=true mode=write reload=true", "KotlinGitStatus restored active instance",
+        (writer, ("history=true diff=true mode=write reload=true", "local_actions=true",
+                  "KotlinGitStatus restored active instance", "KotlinGitStatus refused add remote metadata:",
                   "KotlinGitStatus shut down", "KotlinGitStatus factory: allocated=1 freed=1 live=0")),
         (lock_refusal, ("history=true diff=true mode=lock", "KotlinGitStatus refused stage:",
                         "KotlinGitStatus factory: allocated=2 freed=2 live=0")),
@@ -281,6 +348,8 @@ def main() -> int:
         "filter_marker_absent": True,
         "index_lock_preserved": True,
         "explicit_local_commit_verified": True,
+        "explicit_same_tree_checkout_verified": True,
+        "file_remote_metadata_roundtrip_verified": True,
         "runs": {
             name: {"exit": result["exit"], "witness": [
                 line for line in result["output"].splitlines() if line.startswith(("VCS_", "[godot-kotlin] KotlinGitStatus", "ERROR:"))

@@ -51,9 +51,9 @@ internal object KotlinGitStatus {
                 NativeVirtual("_commit", staticCFunction(::gitCommit)),
                 NativeVirtual("_create_branch", staticCFunction(::gitCreateBranch)),
                 NativeVirtual("_remove_branch", staticCFunction(::gitRemoveBranch)),
-                NativeVirtual("_checkout_branch", staticCFunction(::gitStatusNoCheckout)),
-                NativeVirtual("_create_remote", staticCFunction(::gitStatusUnsupported)),
-                NativeVirtual("_remove_remote", staticCFunction(::gitStatusUnsupported)),
+                NativeVirtual("_checkout_branch", staticCFunction(::gitCheckoutBranch)),
+                NativeVirtual("_create_remote", staticCFunction(::gitCreateRemote)),
+                NativeVirtual("_remove_remote", staticCFunction(::gitRemoveRemote)),
                 NativeVirtual("_pull", staticCFunction(::gitStatusUnsupported)),
                 NativeVirtual("_push", staticCFunction(::gitStatusUnsupported)),
                 NativeVirtual("_fetch", staticCFunction(::gitStatusUnsupported)),
@@ -157,11 +157,6 @@ private fun gitStatusName(instance: GDExtensionClassInstancePtr?, args: CPointer
 
 private fun gitStatusUnsupported(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
     report("KotlinGitStatus refused operation: this Git operation is unavailable")
-}
-
-private fun gitStatusNoCheckout(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
-    gitStatusUnsupported(instance, args, result)
-    writeBoolSlot(result, false)
 }
 
 private fun gitStatusFiles(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
@@ -480,3 +475,57 @@ private fun validBranch(project: String, branch: String): Boolean =
         runGit(project, "check-ref-format", "refs/heads/$branch") != null
 
 private fun isBlob(project: String, spec: String): Boolean = runGit(project, "cat-file", "-t", spec)?.trim() == "blob"
+
+private fun gitCheckoutBranch(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
+    val branch = stringFromSlot(args?.get(0))
+    val switched = branch != null && gitWrite(instance, "checkout") { project ->
+        if (!validBranch(project, branch)) return@gitWrite false
+        val target = runGit(project, "rev-parse", "--verify", "refs/heads/$branch^{tree}")?.trim()
+        val head = runGit(project, "rev-parse", "--verify", "HEAD^{tree}")?.trim()
+        // A same-tree switch cannot replace working files even if Git fails during a later ref update.
+        target != null && target == head &&
+            runGit(project, "status", "--porcelain=v1", "--untracked-files=no", "--ignore-submodules=none") == "" &&
+            runGit(project, "switch", "--no-guess", branch) != null
+    }
+    writeBoolSlot(result, switched)
+}
+
+private val remoteName = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
+
+private fun allowedFileRemote(): String? {
+    val path = getenv("GODOT_KOTLIN_VCS_FILE_REMOTE_ROOT")?.toKString() ?: return null
+    if (!path.startsWith('/') || path.any { it.isWhitespace() || it in "%#?\u0000" }) return null
+    val location = runGit(path, "rev-parse", "--absolute-git-dir", "--is-bare-repository", pinRepository = false)
+        ?.removeSuffix("\n")?.split('\n')
+    return if (location == listOf(path, "true")) "file://$path" else null
+}
+
+private fun gitCreateRemote(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
+    val name = stringFromSlot(args?.get(0)) ?: return
+    val url = stringFromSlot(args?.get(1)) ?: return
+    gitWrite(instance, "add remote metadata") { project ->
+        validRemote(project, name) && allowedFileRemote() == url &&
+            runGit(project, "remote")?.lineSequence()?.none { it == name } == true &&
+            runGit(project, "config", "--local", "--add", "remote.$name.url", url) != null
+    }
+}
+
+private fun gitRemoveRemote(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
+    val name = stringFromSlot(args?.get(0)) ?: return
+    gitWrite(instance, "remove remote metadata") { project ->
+        if (!validRemote(project, name)) return@gitWrite false
+        val url = allowedFileRemote() ?: return@gitWrite false
+        val entries = runGit(project, "config", "--list") ?: return@gitWrite false
+        val referenced = entries.lineSequence().any {
+            val key = it.substringBefore('=')
+            key.startsWith("branch.") && (key.endsWith(".remote") || key.endsWith(".pushremote")) &&
+                it.substringAfter('=', "") == name
+        }
+        !referenced && runGit(project, "config", "--local", "--get-all", "remote.$name.url") == "$url\n" &&
+            runGit(project, "for-each-ref", "--format=%(refname)", "refs/remotes/$name/") == "" &&
+            runGit(project, "config", "--local", "--remove-section", "remote.$name") != null
+    }
+}
+
+private fun validRemote(project: String, name: String): Boolean =
+    remoteName.matches(name) && runGit(project, "check-ref-format", "refs/remotes/$name/probe") != null
