@@ -957,7 +957,7 @@ fun methodShapeBlocker(api: Map<String, ApiClass>, method: ApiMethod): String? {
         // P5-26 — Variant containers as answers: read through the Variant path into Kotlin collections.
         isContainerResult(type) -> Unit
         // P5-155 — a Callable answer is kept for an owner ([EngineCall.heldCallable]).
-        type == "Callable" -> Unit
+        type == "Callable" || type == "EditorInterface" -> Unit
         else -> return "return type $type"
     }
     for (argument in method.arguments) {
@@ -1176,6 +1176,7 @@ fun kotlinResultType(type: String, owned: Boolean = false): String? =
     if (owned && type.startsWith("typedarray::")) "List<${wrapperName(type.removePrefix("typedarray::"))}?>" else
     if (owned && type == "Object") "godot.scripting.GodotObject?" else
     if (type == "Callable") "godot.scripting.Callable?" else
+    if (type == "EditorInterface") "EditorInterface?" else
     apiScalarToKotlin[type] ?: apiMathTypes[type]?.let { "godot.scripting.$type" }
         ?: (if (isEnumLike(type)) (enumKotlinType(type) ?: "Long") else null) ?: apiPackedTypes[type]?.first
         ?: (if (type == "NodePath") "godot.scripting.NodePath" else null) ?: (if (type == "Variant") "Any?" else null)
@@ -1657,6 +1658,9 @@ fun callExpression(triple: String, writers: List<String>, returnType: String?, o
         "float" -> "EngineCall.double($arguments)"
         "String" -> "EngineCall.string($arguments)"
         "StringName" -> "EngineCall.stringName($arguments)"
+        // The editor owns this singleton. Reuse its wrapper only if the bind returned its actual instance.
+        "EditorInterface" -> "EngineCall.objectIdOrNull($arguments)?.let { id -> " +
+            "check(id == EditorInterface.instanceId) { \"Unexpected EditorInterface instance \$id\" }; EditorInterface }"
         in apiMathTypes -> "EngineCall.math(${mathKindOf(returnType!!)}, $arguments) as godot.scripting.$returnType"
         "NodePath" -> "EngineCall.nodePath($arguments)"
         "Variant" -> "EngineCall.variant($arguments)"

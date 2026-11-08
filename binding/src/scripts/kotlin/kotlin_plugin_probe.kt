@@ -5,6 +5,7 @@
 package test.project
 
 import godot.api.Button
+import godot.api.EditorInterface
 import godot.api.EditorPlugin
 import godot.api.Engine
 import godot.api.asButton
@@ -30,6 +31,7 @@ class KotlinPluginProbe : EditorPlugin() {
     }
 
     override fun _enter_tree() {
+        check(getEditorInterface() === EditorInterface)
         note("enter")
         val made = Godot.instantiate("Button").asButton()
         made.name = "KotlinPluginButton"

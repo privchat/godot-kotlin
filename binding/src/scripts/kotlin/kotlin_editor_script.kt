@@ -5,6 +5,7 @@
 // (owned by its root, so it is part of the scene) or notes that no scene is open.
 package test.project
 
+import godot.api.EditorInterface
 import godot.api.EditorScript
 import godot.api.owner
 import godot.scripting.GlobalClass
@@ -15,7 +16,10 @@ import godot.scripting.Tool
 @GlobalClass
 class KotlinEditorScriptProbe : EditorScript() {
     fun _run() {
+        val editor = requireNotNull(getEditorInterface())
+        check(editor === EditorInterface)
         val scene = getScene()
+        check(editor.getEditedSceneRoot()?.instanceId == scene?.instanceId)
         if (scene == null) {
             PipelineLog.note("es:run scene=none")
             return

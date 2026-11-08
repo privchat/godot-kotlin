@@ -4,7 +4,7 @@
   "handWrittenHashesChecked": 43,
   "manifest": {
     "input": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
-    "generated": "a7f2addd80d8972348a3730f9f5cd3f1af76da9729df6bbb908ccd455ad171f1",
+    "generated": "ccfc93edfad54fc4402f452fe6e4e9709d86b73f832f3af52711b1e70748a954",
     "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
   },
   "classes": [
@@ -30301,7 +30301,7 @@
       "wrapper": "EditorPlugin",
       "wrapperKind": "class",
       "inherits": "Node",
-      "methods": { "total": 76, "generated": 50, "coveredByProperty": 0, "skipped": { "return type EditorInterface": 1, "virtual (an override, not a call)": 25 } },
+      "methods": { "total": 76, "generated": 51, "coveredByProperty": 0, "skipped": { "virtual (an override, not a call)": 25 } },
       "properties": { "total": 0, "generated": 0, "skipped": {} },
       "members": [
         { "kind": "method", "name": "_apply_changes", "status": "skipped", "signature": "method EditorPlugin._apply_changes(): void #3218959716 [virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
@@ -30349,7 +30349,7 @@
         { "kind": "method", "name": "add_tool_submenu_item", "status": "generated", "signature": "method EditorPlugin.add_tool_submenu_item(String name, PopupMenu submenu): void #1019428915", "reason": null, "kotlin": "fun EditorPlugin.addToolSubmenuItem(name: String, submenu: PopupMenu)" },
         { "kind": "method", "name": "add_translation_parser_plugin", "status": "generated", "signature": "method EditorPlugin.add_translation_parser_plugin(EditorTranslationParserPlugin parser): void #3116463128", "reason": null, "kotlin": "fun EditorPlugin.addTranslationParserPlugin(parser: EditorTranslationParserPlugin)" },
         { "kind": "method", "name": "add_undo_redo_inspector_hook_callback", "status": "generated", "signature": "method EditorPlugin.add_undo_redo_inspector_hook_callback(Callable callable): void #1611583062", "reason": null, "kotlin": "fun EditorPlugin.addUndoRedoInspectorHookCallback(callable: godot.scripting.Callable)" },
-        { "kind": "method", "name": "get_editor_interface", "status": "skipped", "signature": "method EditorPlugin.get_editor_interface(): EditorInterface #4223731786", "reason": "return type EditorInterface", "kotlin": null },
+        { "kind": "method", "name": "get_editor_interface", "status": "generated", "signature": "method EditorPlugin.get_editor_interface(): EditorInterface #4223731786", "reason": null, "kotlin": "fun EditorPlugin.getEditorInterface(): EditorInterface?" },
         { "kind": "method", "name": "get_export_as_menu", "status": "generated", "signature": "method EditorPlugin.get_export_as_menu(): PopupMenu #1775878644", "reason": null, "kotlin": "fun EditorPlugin.getExportAsMenu(): PopupMenu?" },
         { "kind": "method", "name": "get_plugin_version", "status": "generated", "signature": "method EditorPlugin.get_plugin_version(): String #201670096 [const]", "reason": null, "kotlin": "fun EditorPlugin.getPluginVersion(): String" },
         { "kind": "method", "name": "get_script_create_dialog", "status": "generated", "signature": "method EditorPlugin.get_script_create_dialog(): ScriptCreateDialog #3121871482", "reason": null, "kotlin": "fun EditorPlugin.getScriptCreateDialog(): ScriptCreateDialog?" },
@@ -30768,12 +30768,12 @@
       "wrapper": "EditorScript",
       "wrapperKind": "class",
       "inherits": "RefCounted",
-      "methods": { "total": 4, "generated": 2, "coveredByProperty": 0, "skipped": { "return type EditorInterface": 1, "virtual (an override, not a call)": 1 } },
+      "methods": { "total": 4, "generated": 3, "coveredByProperty": 0, "skipped": { "virtual (an override, not a call)": 1 } },
       "properties": { "total": 0, "generated": 0, "skipped": {} },
       "members": [
         { "kind": "method", "name": "_run", "status": "skipped", "signature": "method EditorScript._run(): void #3218959716 [virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
         { "kind": "method", "name": "add_root_node", "status": "generated", "signature": "method EditorScript.add_root_node(Node node): void #1078189570", "reason": null, "kotlin": "fun EditorScript.addRootNode(node: Node)" },
-        { "kind": "method", "name": "get_editor_interface", "status": "skipped", "signature": "method EditorScript.get_editor_interface(): EditorInterface #1976662476 [const]", "reason": "return type EditorInterface", "kotlin": null },
+        { "kind": "method", "name": "get_editor_interface", "status": "generated", "signature": "method EditorScript.get_editor_interface(): EditorInterface #1976662476 [const]", "reason": null, "kotlin": "fun EditorScript.getEditorInterface(): EditorInterface?" },
         { "kind": "method", "name": "get_scene", "status": "generated", "signature": "method EditorScript.get_scene(): Node #3160264692 [const]", "reason": null, "kotlin": "fun EditorScript.getScene(): Node?" }
       ]
     },
@@ -31699,7 +31699,7 @@
   "totals": {
     "classes": 1058,
     "membersListed": 21107,
-    "methodsTotal": 16837, "methodsGenerated": 8839, "methodsCoveredByProperty": 6856, "methodsSkipped": 1142,
+    "methodsTotal": 16837, "methodsGenerated": 8841, "methodsCoveredByProperty": 6856, "methodsSkipped": 1140,
     "propertiesTotal": 4270, "propertiesGenerated": 3797, "propertiesSkipped": 473
   }
 }
