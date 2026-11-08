@@ -4344,25 +4344,31 @@ def verify_debugger_break(log_name="debugger-break"):
     if deferred_missing or deferred_run.returncode != 0:
         raise RuntimeError(f"{log_name}: deferred locals exit {deferred_run.returncode}, missing {deferred_missing[:2]}; see {deferred_log}")
     # P5-147 — a brace-less `if` body whose call continues on the next line: a breakpoint on its first line stops
-    # with the locals, `next` steps over the whole two-line statement to `return total`, and the answer is unchanged.
+    # with the locals. `next` reaches the argument continuation, then `return total` with the new value.
     wrapped_line = next(i + 1 for i, line in enumerate(source) if "total += listOf(n," in line)
+    wrapped_argument = wrapped_line + 1
     wrapped_return = wrapped_line + 2
     wrapped_log = LOGS / f"{log_name}-wrapped.log"
     wrapped_run = subprocess.run([str(ENGINE), "--headless", "-d", "-b", f"res://scripts/break_store.kt:{wrapped_line}",
                                   "--path", str(PROJECT), "res://scene/break_probe.tscn"], cwd=ROOT,
-                                 input="lv\nn\nlv\nc\n" + "c\n" * 10, text=True, stdout=subprocess.PIPE,
+                                 input="lv\nn\nlv\nn\nlv\nc\n" + "c\n" * 10, text=True, stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT, timeout=120)
     wrapped_log.write_text(wrapped_run.stdout)
     wrapped_needed = [
         f"*Frame 0 - res://scripts/break_store.kt:{wrapped_line} in function 'kotlin_wrapped'",
         "n: 4\ntotal: 0",
+        f"*Frame 0 - res://scripts/break_store.kt:{wrapped_argument} in function 'kotlin_wrapped'",
         f"*Frame 0 - res://scripts/break_store.kt:{wrapped_return} in function 'kotlin_wrapped'",
         "n: 4\ntotal: 12",
         "BREAK_WRAPPED 12",
         "BREAK_RESULT failures=0",
     ]
     wrapped_missing = [n for n in wrapped_needed if n not in wrapped_run.stdout]
-    if wrapped_missing or wrapped_run.returncode != 0:
+    wrapped_stops = re.findall(
+        r"^\*Frame 0 - res://scripts/break_store.kt:(\d+) in function 'kotlin_wrapped'\n"
+        r'Enter "help" for assistance.\ndebug> n: 4\ntotal: (\d+)\n', wrapped_run.stdout, re.M)
+    if (wrapped_stops != [(str(wrapped_line), "0"), (str(wrapped_argument), "0"), (str(wrapped_return), "12")] or
+            wrapped_missing or wrapped_run.returncode != 0):
         raise RuntimeError(f"{log_name}: wrapped body exit {wrapped_run.returncode}, missing {wrapped_missing[:2]}; see {wrapped_log}")
     # P5-148 — `sign`/`size` are assigned in every branch of an if/else chain and listed after it; `maybe`, assigned
     # only by an `if` without `else`, is not listed until its plain assignment.
