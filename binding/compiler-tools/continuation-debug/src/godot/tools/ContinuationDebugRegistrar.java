@@ -18,15 +18,21 @@ import org.jetbrains.kotlin.ir.declarations.IrFunction;
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment;
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind;
 import org.jetbrains.kotlin.ir.declarations.IrVariable;
+import org.jetbrains.kotlin.ir.expressions.IrBlockBody;
 import org.jetbrains.kotlin.ir.expressions.IrBranch;
 import org.jetbrains.kotlin.ir.expressions.IrCall;
 import org.jetbrains.kotlin.ir.expressions.IrConst;
 import org.jetbrains.kotlin.ir.expressions.IrConstKind;
+import org.jetbrains.kotlin.ir.expressions.IrElseBranch;
 import org.jetbrains.kotlin.ir.expressions.IrExpression;
 import org.jetbrains.kotlin.ir.expressions.IrFunctionAccessExpression;
+import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression;
 import org.jetbrains.kotlin.ir.expressions.IrGetField;
 import org.jetbrains.kotlin.ir.expressions.IrGetValue;
+import org.jetbrains.kotlin.ir.expressions.IrReturn;
 import org.jetbrains.kotlin.ir.expressions.IrSetValue;
+import org.jetbrains.kotlin.ir.expressions.IrSpreadElement;
+import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin;
 import org.jetbrains.kotlin.ir.expressions.IrVararg;
 import org.jetbrains.kotlin.ir.expressions.IrWhen;
 import org.jetbrains.kotlin.ir.expressions.impl.BuildersKt;
@@ -117,11 +123,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
             int receiver = -1;
             for (int index = 0; index < args.size(); index++) {
-                var parameter = parameters.get(index).getKind();
-                if (parameter == IrParameterKind.DispatchReceiver || parameter == IrParameterKind.ExtensionReceiver) {
+                var parameter = parameters.get(index);
+                var kind = parameter.getKind();
+                if (kind == IrParameterKind.DispatchReceiver || kind == IrParameterKind.ExtensionReceiver) {
                     receiver = index;
                 }
-                if (parameter != IrParameterKind.Regular) continue;
+                if (kind != IrParameterKind.Regular) continue;
                 var value = args.get(index);
                 if (value instanceof IrVararg vararg) {
                     // Keep the Vararg/Spread nodes intact for Native lowerings.
@@ -129,7 +136,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     for (int item = 0; item < elements.size(); item++) {
                         if (elements.get(item) instanceof IrExpression element)
                             elements.set(item, continued(element, site.line(), true));
+                        else if (elements.get(item) instanceof IrSpreadElement spread)
+                            spread.setExpression(continued(spread.getExpression(), site.line(), true, "*"));
                     }
+                } else if (value instanceof IrFunctionExpression lambda &&
+                           expression.getSymbol().getOwner().isInline() && !parameter.isNoinline()) {
+                    instrumentInlineEntry(lambda, site.line());
                 } else {
                     args.set(index, continued(value, site.line(), true));
                 }
@@ -150,6 +162,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
             }
             return expression;
+        }
+
+        private void instrumentInlineEntry(IrFunctionExpression lambda, int callLine) {
+            var location = site(lambda.getStartOffset());
+            if (location == null || location.line() <= callLine ||
+                !lines.get(location.line()).startsWith("{", entry.getColumnNumber(location.offset())) ||
+                !(location.prefix().isEmpty() || NAMED.matcher(location.prefix()).matches())) return;
+            if (lambda.getFunction().getBody() instanceof IrBlockBody body) {
+                // Keep the literal directly attached to the inline argument. A hook in the body
+                // runs only on invocation and cannot retarget a labeled or non-local return.
+                body.getStatements().add(0, lineCall(location));
+            }
         }
 
         @Override public IrStatement visitVariable(IrVariable variable) {
@@ -176,10 +200,33 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return assignment;
         }
 
+        @Override public IrExpression visitReturn(IrReturn expression) {
+            super.visitReturn(expression);
+            var owner = site(expression.getStartOffset());
+            if (scope != null && owner != null &&
+                lines.get(owner.line()).startsWith("return", entry.getColumnNumber(owner.offset())))
+                expression.setValue(continued(expression.getValue(), owner.line(), false));
+            return expression;
+        }
+
         @Override public IrExpression visitWhen(IrWhen expression) {
             super.visitWhen(expression);
             if (scope == null) return expression;
-            for (IrBranch branch : expression.getBranches()) {
+            var origin = expression.getOrigin();
+            var branches = expression.getBranches();
+            boolean and = origin == IrStatementOrigin.Companion.getANDAND();
+            boolean or = origin == IrStatementOrigin.Companion.getOROR();
+            if (and || or) {
+                var owner = site(expression.getStartOffset());
+                if (owner != null && branches.size() == 2 && branches.get(1) instanceof IrElseBranch) {
+                    // The other branch is a synthetic true/false constant and can share the RHS offset.
+                    // Attach only to the branch that actually evaluates the original right operand.
+                    var rhs = branches.get(and ? 0 : 1);
+                    rhs.setResult(continued(rhs.getResult(), owner.line(), false, and ? "&&" : "||"));
+                }
+                return expression;
+            }
+            for (IrBranch branch : branches) {
                 var value = branch.getResult();
                 var site = expressionSite(value);
                 if (site != null && site.prefix().equals("?:"))
@@ -220,9 +267,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private IrExpression continued(IrExpression value, int previousLine, boolean named) {
+            return continued(value, previousLine, named, null);
+        }
+
+        private IrExpression continued(IrExpression value, int previousLine, boolean named, String operator) {
             var site = expressionSite(value);
             if (site == null || site.line() <= previousLine) return value;
-            if (!site.prefix().isEmpty() && !(named && NAMED.matcher(site.prefix()).matches())) return value;
+            if (!site.prefix().isEmpty() && !site.prefix().equals(operator) &&
+                !(named && NAMED.matcher(site.prefix()).matches())) return value;
             return instrument(value, site);
         }
 

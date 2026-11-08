@@ -4492,6 +4492,7 @@ def verify_debugger_break(log_name="debugger-break"):
         return next(i + 1 for i in range(conditions_start, len(source)) if source[i].strip() == marker)
 
     first_test = condition_line("0L < n &&")
+    null_test = condition_line("text != null &&")
     final_test = condition_line("2L < n")
     smart_cast_body = condition_line("total += text.length")
     inner_if = condition_line("if (n == 4L)")
@@ -4500,7 +4501,7 @@ def verify_debugger_break(log_name="debugger-break"):
     second_case = condition_line("5L -> total += 100L")
     loop_test = condition_line("1L > rounds")
     condition_stops = [
-        (first_test, 4, 0, "s"), (final_test, 4, 0, "n"), (smart_cast_body, 4, 0, "c"),
+        (first_test, 4, 0, "s"), (null_test, 4, 0, "s"), (final_test, 4, 0, "n"), (smart_cast_body, 4, 0, "c"),
         (inner_if, 4, 4, "s"), (inner_body, 4, 4, "c"), (first_case, 4, 14, "c"),
         (loop_test, 4, 114, "c"), (loop_test, 4, 114, "c"),
         (first_test, 5, 0, "c"), (inner_if, 5, 0, "c"), (first_case, 5, 20, "c"), (second_case, 5, 20, "c"),
@@ -4566,6 +4567,39 @@ def verify_debugger_break(log_name="debugger-break"):
             'BREAK_CONTINUATIONS ["5:72:14:BC:psfr", "5:72:14:fallback:psfre"]' not in continuation_out or
             "BREAK_RESULT failures=0" not in continuation_out):
         raise RuntimeError(f"{log_name}: expected continuation stops {expected}, got {actual}; see {continuation_log}")
+    # The callback literal remains an inline argument. Break on its opening line only
+    # when invoked, and observe the side effects before the return and spread operands.
+    inline_start = next(i for i, line in enumerate(source) if "fun kotlin_inline_continuation(" in line)
+
+    def inline_line(marker):
+        return next(i + 1 for i in range(inline_start, len(source)) if source[i].strip() == marker)
+
+    entry = inline_line("{")
+    non_local_return = inline_line("continuationExit()")
+    labeled_return = inline_line('continuationPart("l", 4)')
+    condition = inline_line("continuationCondition()")
+    alternative = inline_line("continuationOr()")
+    spread = inline_line("*continuationArray(),")
+    inline_breakpoints = (entry, non_local_return, labeled_return, condition, alternative, spread)
+    inline_expected = [spread, entry, non_local_return, entry, labeled_return, condition, alternative, spread]
+    inline_trace = ["", "", "i", "", "i", "il", "ilb", "ilbo"]
+    inline_log = LOGS / f"{log_name}-inline-continuations.log"
+    inline_run = subprocess.run(
+        [str(ENGINE), "--headless", "-d", "-b",
+         ",".join(f"res://scripts/break_store.kt:{line}" for line in inline_breakpoints),
+         "--path", str(PROJECT), "res://scene/break_probe.tscn"],
+        cwd=ROOT, input="mv\nc\n" * len(inline_expected) + "c\n" * 10,
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    inline_out = inline_run.stdout
+    inline_log.write_text("\n".join(line.rstrip() for line in inline_out.splitlines()) + "\n")
+    inline_actual = re.findall(
+        r"^\*Frame 0 - res://scripts/break_store.kt:(\d+) in function 'kotlin_inline_continuation'$", inline_out, re.M)
+    traces = re.findall(r"^(?:debug> )?continuationTrace:[ \t]*(.*)$", inline_out, re.M)
+    if (list(map(int, inline_actual)) != inline_expected or traces != inline_trace or inline_run.returncode or
+            re.search(r"ERROR:|BREAK_FAIL", inline_out) or
+            'BREAK_INLINE_CONTINUATIONS ["0:false:true:5:a", "early:in", "4:true:true:5:ilboa"]' not in inline_out or
+            "BREAK_RESULT failures=0" not in inline_out):
+        raise RuntimeError(f"{log_name}: expected inline continuation stops {inline_expected}, got {inline_actual}; see {inline_log}")
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.
