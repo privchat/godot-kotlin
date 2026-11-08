@@ -332,9 +332,9 @@ class BreakStore : GodotScript() {
     }
     private fun continuationReference(): Byte = continuationPart("r", 6)
 
-    private fun continuationBoundReceiver(): String {
+    private fun continuationBoundReceiver(value: String): String {
         continuationTrace += "b"
-        return "bound"
+        return value
     }
 
     private fun continuationUseSam(callback: ContinuationSam): Boolean {
@@ -345,7 +345,9 @@ class BreakStore : GodotScript() {
     fun kotlin_callable_continuations(mode: Long): String {
         continuationTrace = ""
         val bound =
-            continuationBoundReceiver()::length
+            continuationBoundReceiver(
+                "bound",
+            )::length
         val unbound =
             String::length
         val inline = continuationInline(

@@ -4606,7 +4606,7 @@ def verify_debugger_break(log_name="debugger-break"):
     callable_start = next(i for i, line in enumerate(source) if "fun kotlin_callable_continuations(" in line)
     reference_lines = [
         i + 1 for i in range(callable_start, len(source))
-        if source[i].strip() in ("continuationBoundReceiver()::length", "String::length",
+        if source[i].strip() in ("continuationBoundReceiver(", "String::length",
                                  "::continuationReference,", '{ continuationPart("l", 6) },')
     ]
     bound, unbound, inlined, converted, adapted = reference_lines

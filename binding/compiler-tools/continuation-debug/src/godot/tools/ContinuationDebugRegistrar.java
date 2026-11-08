@@ -267,14 +267,27 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var location = site(value.getStartOffset());
             if (location == null || lines.get(location.line()).contains("godot.binding.ScriptBreaks.line("))
                 return null;
-            if (reference && !lines.get(location.line()).substring(entry.getColumnNumber(location.offset())).contains("::"))
-                return null;
+            if (reference && !hasReferenceOperator(location, value.getEndOffset())) return null;
             if (value instanceof IrCall call && !location.prefix().equals(".") && !location.prefix().equals("?.")) {
                 var receiver = expressionSite(call.getDispatchReceiver());
                 if (receiver != null && receiver.line() == location.line() && receiver.offset() < location.offset())
                     return receiver;
             }
             return location;
+        }
+
+        private boolean hasReferenceOperator(Site start, int endOffset) {
+            var end = site(endOffset);
+            if (end == null || endOffset <= start.offset() || end.line() < start.line()) return false;
+            // Use compiler line/column mapping to tolerate CRLF normalization. The bound receiver can span lines.
+            for (int line = start.line(); line <= end.line(); line++) {
+                var text = lines.get(line);
+                int first = line == start.line() ? entry.getColumnNumber(start.offset()) : 0;
+                int limit = line == end.line() ? entry.getColumnNumber(endOffset) : text.length();
+                int operator = text.indexOf("::", first);
+                if (operator >= 0 && operator + 2 <= limit) return true;
+            }
+            return false;
         }
 
         private IrExpression continued(IrExpression value, int previousLine, boolean named) {
