@@ -4314,6 +4314,8 @@ class DebugStore : GodotScript() {
 		_check(dispatch_scope, "K2 did not preserve implicit dispatch scope and overload selection")
 		var initializer_scope := await _p5236_initializer_dispatch(editor)
 		_check(initializer_scope, "K2 did not preserve property and init receiver scopes")
+		var local_initializer_scope := await _p5237_local_initializer_dispatch(editor)
+		_check(local_initializer_scope, "K2 did not preserve local class and anonymous object init receivers")
 
 		editor.text = original
 		editor.tag_saved_version()
@@ -4654,6 +4656,82 @@ class DebugStore : GodotScript() {
 	print("KOTLIN_COMPILER_INITIALIZER_DISPATCH property=", checks[0], " init=", checks[1],
 		" static_companion=", checks[2], " super_boundary=", checks[3], " overload_lookup=", lookup)
 	return checks == [true, true, true, true] and lookup
+
+func _p5237_local_initializer_dispatch(editor: CodeEdit) -> bool:
+	var source := """package test.project
+import godot.scripting.GodotScript
+
+open class P5237LocalBase<T> {
+    protected fun T.p5237ScopeInherited() = 1
+    private fun T.p5237ScopeHidden() = 2
+}
+
+class P5237ExtensionReceiver {
+    fun String.p5237ScopeFunction() = length
+}
+
+class P5237LambdaReceiver {
+    fun String.p5237ScopeLambda() = length
+}
+
+class DebugStore : GodotScript() {
+    private fun String.p5237ScopeOuter() = length
+    fun String.p5237ScopePick(value: Int) = value
+
+    private val property = object : P5237LocalBase<String>() {
+        private fun String.p5237ScopeProperty() = length
+        init { "property".length }
+    }
+
+    private fun P5237ExtensionReceiver.inspect() {
+        class Local : P5237LocalBase<String>() {
+            private fun String.p5237ScopeLocal() = length
+            fun String.p5237ScopePick(value: String) = value.length
+            init { "local".length }
+        }
+        with(P5237LambdaReceiver()) {
+            val captured = object : P5237LocalBase<String>() {
+                private fun String.p5237ScopeAnonymous() = length
+                init { "lambda".length }
+            }
+        }
+    }
+}
+"""
+	var checks := []
+	for item in [
+		['"property".length', ["p5237ScopeInherited", "p5237ScopeOuter", "p5237ScopePick", "p5237ScopeProperty"]],
+		['"local".length', ["p5237ScopeFunction", "p5237ScopeInherited", "p5237ScopeLocal", "p5237ScopeOuter", "p5237ScopePick"]],
+		['"lambda".length', ["p5237ScopeAnonymous", "p5237ScopeFunction", "p5237ScopeInherited", "p5237ScopeLambda",
+			"p5237ScopeOuter", "p5237ScopePick"]],
+	]:
+		var selected: String = item[0]
+		var row := source.left(source.find(selected)).count("\n")
+		var partial := source.replace(selected, selected.trim_suffix("length") + "p5237Scope")
+		checks.append(await _await_compiler_options(editor, partial, row, "p5237Scope", item[1], 10000))
+
+	var marked := source.replace("class P5237ExtensionReceiver", "@DslMarker\nannotation class P5237Dsl\n\n@P5237Dsl\nclass P5237ExtensionReceiver").replace(
+		"class P5237LambdaReceiver", "@P5237Dsl\nclass P5237LambdaReceiver").replace('"lambda".length', '"lambda".p5237Scope')
+	var marked_row := marked.left(marked.find('"lambda".p5237Scope')).count("\n")
+	var dsl := await _await_compiler_options(editor, marked, marked_row, "p5237Scope",
+		["p5237ScopeAnonymous", "p5237ScopeInherited", "p5237ScopeLambda", "p5237ScopeOuter", "p5237ScopePick"], 10000)
+
+	var lookups := []
+	for item in [
+		['"selected"', "p5237ScopePick(value: String)"],
+		["7", "p5237ScopePick(value: Int)"],
+	]:
+		var invocation := '"local".p5237ScopePick(%s)' % item[0]
+		var line := '            init { %s }' % invocation
+		editor.text = source.replace('"local".length', invocation)
+		editor.set_caret_line(0)
+		editor.symbol_lookup.emit("p5237ScopePick", editor.text.split("\n").find(line), line.find("p5237ScopePick") + 1)
+		lookups.append(await _until_ms(func():
+			return editor.get_line(editor.get_caret_line()).contains(item[1])
+		, 20000))
+	print("KOTLIN_COMPILER_LOCAL_INITIALIZER_DISPATCH anonymous_property=", checks[0], " local_class=", checks[1],
+		" receiver_lambda=", checks[2], " dsl_boundary=", dsl, " nearest_overload=", lookups[0], " outer_overload=", lookups[1])
+	return checks == [true, true, true] and dsl and lookups == [true, true]
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:
 	editor.cancel_code_completion()

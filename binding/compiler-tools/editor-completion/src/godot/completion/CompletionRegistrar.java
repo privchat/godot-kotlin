@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.HashSet;
 import java.util.regex.Pattern;
 import kotlin.Unit;
+import kotlin.jvm.functions.Function0;
 import org.jetbrains.kotlin.KtSourceElement;
 import org.jetbrains.kotlin.com.intellij.lang.LighterASTNode;
 import org.jetbrains.kotlin.com.intellij.openapi.util.Ref;
@@ -56,6 +57,7 @@ import org.jetbrains.kotlin.fir.scopes.FirDefaultImportsProviderHolderKt;
 import org.jetbrains.kotlin.fir.resolve.substitution.ConeSubstitutorByMap;
 import org.jetbrains.kotlin.fir.symbols.impl.FirAnonymousFunctionSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirAnonymousInitializerSymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirAnonymousObjectSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirCallableSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirNamedFunctionSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirPropertySymbol;
@@ -358,31 +360,45 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         }
 
         // FIR does not invoke expression-resolution extensions directly inside an init block.
-        // Re-enter the existing class declarations using its own tower builder. The first pass
-        // still resolved the explicit receiver and any local smart casts at the original call.
+        // Replay the enclosing declarations with FIR's own scope builders. The original pass
+        // still supplies the explicit receiver type and any smart cast at the marker call.
         var declarations = context.getContainingDeclarations();
-        if (declarations.size() < 3 || declarations.get(0) != context.getContainingFileSymbol()
-                || !(declarations.get(declarations.size() - 1) instanceof FirAnonymousInitializerSymbol initializer)) return null;
-        var owners = new ArrayList<FirRegularClassSymbol>();
-        for (var declaration : declarations.subList(1, declarations.size() - 1)) {
-            if (!(declaration instanceof FirRegularClassSymbol klass) || owners.size() == 16) return null;
-            owners.add(klass);
-        }
+        if (declarations.size() < 3 || declarations.size() > 18
+                || declarations.get(0) != context.getContainingFileSymbol()
+                || !(declarations.get(declarations.size() - 1) instanceof FirAnonymousInitializerSymbol)) return null;
         var body = new BodyResolveContext(context.getReturnTypeCalculator(),
                 new DataFlowAnalyzerContext(context.getSession()), false);
         return body.withFile(context.getContainingFileSymbol().getFir(), context,
-                () -> initializerDispatchReceivers(context, body, owners, 0, initializer));
+                () -> initializerDispatchReceivers(context, body, declarations, 1, source.getStartOffset()));
     }
 
     private static List<DispatchReceiver> initializerDispatchReceivers(
-            CheckerContext context, BodyResolveContext body, List<FirRegularClassSymbol> owners, int index,
-            FirAnonymousInitializerSymbol initializer) {
-        if (index == owners.size()) {
-            return body.withAnonymousInitializer(initializer.getFir(), context.getSession(),
-                    () -> dispatchReceivers(body.getImplicitValueStorage()));
+            CheckerContext context, BodyResolveContext body, List<FirBasedSymbol<?>> owners, int index, int offset) {
+        if (index == owners.size()) return dispatchReceivers(body.getImplicitValueStorage());
+        var owner = owners.get(index);
+        Function0<List<DispatchReceiver>> next =
+                () -> initializerDispatchReceivers(context, body, owners, index + 1, offset);
+        var session = context.getSession();
+        if (owner instanceof FirRegularClassSymbol klass) return body.forRegularClassBody(klass.getFir(), context, next);
+        if (owner instanceof FirAnonymousObjectSymbol anonymous) return body.withAnonymousObject(anonymous.getFir(), context, next);
+        if (owner instanceof FirAnonymousInitializerSymbol init) return body.withAnonymousInitializer(init.getFir(), session, next);
+        if (owner instanceof FirNamedFunctionSymbol function && containsOffset(function.getBodySource(), offset)) {
+            return body.withNamedFunction(function.getFir(), session, () -> body.forFunctionBody(function.getFir(), context, next));
         }
-        return body.forRegularClassBody(owners.get(index).getFir(), context,
-                () -> initializerDispatchReceivers(context, body, owners, index + 1, initializer));
+        if (owner instanceof FirAnonymousFunctionSymbol lambda && containsOffset(lambda.getBodySource(), offset)) {
+            return body.withAnonymousFunction(lambda.getFir(), context, next);
+        }
+        if (owner instanceof FirPropertySymbol property) {
+            var initializer = property.getFir().getInitializer();
+            if (initializer != null && containsOffset(initializer.getSource(), offset)) {
+                return body.withProperty(property.getFir(), () -> body.forPropertyInitializer(false, next));
+            }
+        }
+        return null;
+    }
+
+    private static boolean containsOffset(KtSourceElement source, int offset) {
+        return source != null && source.getStartOffset() <= offset && offset < source.getEndOffset();
     }
 
     private static void collectDispatchExtensions(CheckerContext context, ConeClassLikeType receiver,
