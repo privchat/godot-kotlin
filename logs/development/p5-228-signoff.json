@@ -1,0 +1,145 @@
+{
+  "tested_commit": "c57c82508cec70b79922d887276fa0e15d82ed2c",
+  "engine": "Godot 4.8-beta2 official cafc17a19, macOS arm64",
+  "headless": true,
+  "ci": {
+    "passed": true,
+    "steps": 7,
+    "record": "logs/development/p5-228-ci.json",
+    "demo_import_retries": 1
+  },
+  "exports": {
+    "debug": {
+      "probe_count": 26,
+      "library_sha256": "928302dbac0372b61347d8f2b63e0f2e58da4168ffabab88cef942f1ccf669d3",
+      "api": {
+        "path": "logs/development/p5-228-debug-product-api.log",
+        "sha256": "7ff5a86c1af97022fe6ad131acd5d3ccfc0983e9fa657a1a17634f1fb86af33d"
+      },
+      "virtuals": {
+        "path": "logs/development/p5-228-debug-product-virtuals.log",
+        "sha256": "cf9f34f08756f71ded4e1b36f9c30ed173340d293cf3620ad52b3c71746b06db"
+      }
+    },
+    "release": {
+      "probe_count": 26,
+      "library_sha256": "b0e5057a9442a8c501580748d2473a3423da9ca7a34113fca37ae4776c59bb36",
+      "api": {
+        "path": "logs/development/p5-228-release-product-api.log",
+        "sha256": "ddab207ae1a6f1a339527a44fbe4a8c27940d79eb4142df1dda35a49c0844638"
+      },
+      "virtuals": {
+        "path": "logs/development/p5-228-release-product-virtuals.log",
+        "sha256": "ed670ce56c3a828a873fa7132200dc3e739790f9a66bdd0ad5821a2c4f978323"
+      }
+    },
+    "same_pck_sha256": "e871de075279a1d43749b62f9e7fa6182d04fd35bcf4bfa309e595cbd36ec924",
+    "packed_kotlin_sources": 0,
+    "callable_debugger": {
+      "debug": {
+        "exit": 0,
+        "log": "logs/development/p5-228-product-debug-callable.log",
+        "ordered_lines": [
+          348,
+          352,
+          355,
+          361,
+          348,
+          352,
+          355,
+          358,
+          361
+        ],
+        "compiler_host_jars_absent": true,
+        "jvm_linkage_absent": true
+      },
+      "release": {
+        "exit": 1,
+        "log": "logs/development/p5-228-product-release-callable.log",
+        "ordered_lines": [],
+        "compiler_host_jars_absent": true,
+        "jvm_linkage_absent": true
+      }
+    },
+    "custom_standalone": {
+      "path": "logs/development/p5-228-custom-standalone.json",
+      "sha256": "93550ea2cc864dcdb611a2bbe88697ed01b9bd777292cd43a3bab8a7edd3f4fa"
+    }
+  },
+  "targeted": {
+    "vcs": {
+      "path": "logs/development/p5-228-vcs.json",
+      "sha256": "d772201f8edd4c57ad084cb236969cfd967eb8448ffa61bec2439dc74666e78b",
+      "file_transport_cases": [
+        "no-write-grant",
+        "wrong-bare-grant",
+        "url-rewrite",
+        "force-refused",
+        "active-bare-hook",
+        "push",
+        "fetch",
+        "pull-same-tree",
+        "pull-different-tree",
+        "push-non-fast-forward",
+        "fetch-rewind"
+      ]
+    },
+    "k2": {
+      "path": "logs/development/p5-228-k2-completion.log",
+      "sha256": "e3d0608c985bfaac442fc0f5c5fc50d0dede032648ce1f29dc42053655a5ca21"
+    },
+    "legacy_completion": {
+      "path": "logs/development/p5-228-legacy-completion.log",
+      "sha256": "422054fa542f232f6c9e3891a949f355918378817a1ee6793befba6650d23014"
+    },
+    "debugger": {
+      "path": "logs/development/p5-228-debugger-callable.log",
+      "sha256": "b8731fda387cf1d28dc8a37f1d34bb64142600299c51ef257cd39ffb77fa8d3f"
+    },
+    "debugger_gradle_inputs": {
+      "path": "logs/development/p5-228-debugger-gradle-input.log",
+      "sha256": "e237c9de938acdfdf691403821267fa49e00dfb1a62221eb0d9d7c28770c74d9"
+    },
+    "api": {
+      "path": "logs/development/p5-228-api.log",
+      "sha256": "809e0207f9c4fb496268adf7b1aacc80e38e96e3b413c18d4c17ec3eb1ee9f41"
+    },
+    "virtuals": {
+      "path": "logs/development/p5-228-virtuals.log",
+      "sha256": "2ab639b42ffe5b5ca7e0880cfd4a8f8a03d5a09cc0a0c557fab2ac3c1e1ef315"
+    },
+    "path_registry": {
+      "path": "logs/development/p5-228-path-registry.log",
+      "sha256": "450d8dd8b6721d26fb630bef3be47b77408d70692d9506a5472ee7efda03451c"
+    },
+    "api_coverage": {
+      "inventory": {
+        "classes": 1058,
+        "membersListed": 21107,
+        "methodsTotal": 16837,
+        "methodsGenerated": 8837,
+        "methodsCoveredByProperty": 6856,
+        "methodsSkipped": 1144,
+        "propertiesTotal": 4270,
+        "propertiesGenerated": 3797,
+        "propertiesSkipped": 473
+      },
+      "path": "logs/development/p5-228-api-coverage.log",
+      "sha256": "178866b81d875478c2980e57979b2edb74619ed528d589e578efdb2b3c528c26"
+    },
+    "gpu_capability": {
+      "path": "logs/development/p5-228-gpu-headless.log",
+      "main": false,
+      "local": false
+    }
+  },
+  "release_archive": {
+    "package": "godot-kotlin-0.1.0+c57c8250.tar.gz",
+    "files_checked": 3099,
+    "record": "logs/development/p5-228-release-verify.json"
+  },
+  "generator": {
+    "path": "logs/development/p5-228-generator.log",
+    "sha256": "0af42fd940deb326fd4bfcb571cee1eff83d8513c49ffd30740fb49d0eedb23b"
+  }
+}

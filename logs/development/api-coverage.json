@@ -1,7 +1,7 @@
 {
   "dump": "godot-api/4.8-beta2/extension_api.json",
   "apiVersion": "4.8-beta2",
-  "handWrittenHashesChecked": 42,
+  "handWrittenHashesChecked": 43,
   "manifest": {
     "input": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
     "generated": "ce8336aee8f874454e7703e9a97d735306beeb70516569a102b2db6219a39442",

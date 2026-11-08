@@ -1,0 +1,7 @@
+before: 8b2dcf9c6cef868a54438005f8e3b856f4d1b22df55be6d024589b0797fc3930  binding/build/compiler-tools/godot-continuation-debug.jar
+after: 90f67475d5c141595bb14eb12ab4ae15d1cb7b24503e9fda3f8a2eb824f1eb82  binding/build/compiler-tools/godot-continuation-debug.jar
+> Task :compileContinuationTools
+> Task :continuationPluginJar
+> Task :compileKotlinMacosArm64
+> Task :linkDebugSharedMacosArm64 UP-TO-DATE
+Build and deployment verified: de03729308c7fabe

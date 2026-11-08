@@ -1,0 +1,8 @@
+Official Godot 4.8-beta2 macOS arm64. Both invocations used --headless --display-driver headless.
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+PREVIEW_GPU_HEADLESS display=headless main=false local=false
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+PREVIEW_GPU_HEADLESS display=headless main=false local=false
+forced Metal exit=0
