@@ -4539,18 +4539,20 @@ def verify_debugger_break(log_name="debugger-break"):
     # The second positional argument has no explicit breakpoint. Next from the first has to find it.
     breakpoints = (initializer, argument, named_second, named_first, drop, uppercase, fallback)
     actions = ["n" if line == argument else "c" for line in expected]
+    trace_before = ["", "", "", "p", "ps", "psfr", "psfr", "", "", "", "p", "ps", "psfr"]
     continuation_log = LOGS / f"{log_name}-continuations.log"
     continuation_run = subprocess.run(
         [str(ENGINE), "--headless", "-d", "-b",
          ",".join(f"res://scripts/break_store.kt:{line}" for line in breakpoints),
          "--path", str(PROJECT), "res://scene/break_probe.tscn"],
-        cwd=ROOT, input="".join(f"{action}\n" for action in actions) + "c\n" * 10,
+        cwd=ROOT, input="".join(f"mv\n{action}\n" for action in actions) + "c\n" * 10,
         text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
     continuation_out = continuation_run.stdout
     continuation_log.write_text("\n".join(line.rstrip() for line in continuation_out.splitlines()) + "\n")
     actual = re.findall(r"^\*Frame 0 - res://scripts/break_store.kt:(\d+) in function 'kotlin_continuation_sites'$",
                         continuation_out, re.M)
-    if (list(map(int, actual)) != expected or continuation_run.returncode or
+    traces = re.findall(r"^(?:debug> )?continuationTrace:[ \t]*(.*)$", continuation_out, re.M)
+    if (list(map(int, actual)) != expected or traces != trace_before or continuation_run.returncode or
             re.search(r"ERROR:|BREAK_FAIL", continuation_out) or
             'BREAK_CONTINUATIONS ["5:72:14:BC:psfr", "5:72:14:fallback:psfre"]' not in continuation_out or
             "BREAK_RESULT failures=0" not in continuation_out):
