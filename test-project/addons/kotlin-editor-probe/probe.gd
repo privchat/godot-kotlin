@@ -433,7 +433,7 @@ func _verify_engine_enum_exports() -> void:
 	resource.set_script(script)
 	var entries := {}
 	for property in resource.get_property_list():
-		if property.name == &"loadError" or property.name == &"imageFlags":
+		if property.name in [&"loadError", &"imageFlags", &"loadErrors", &"imageFlagSets"]:
 			entries[property.name] = property
 	var kind: Dictionary = entries.get(&"loadError", {})
 	var mask: Dictionary = entries.get(&"imageFlags", {})
@@ -452,18 +452,36 @@ func _verify_engine_enum_exports() -> void:
 	await _frames(2)
 	var rows := _property_rows(get_editor_interface().get_inspector())
 	var rows_ok := rows.has("loadError") and not rows.has("imageFlags")
+	var list_meta: Dictionary = entries.get(&"loadErrors", {})
+	var map_meta: Dictionary = entries.get(&"imageFlagSets", {})
+	var collection_meta: bool = list_meta.get("type") == TYPE_ARRAY and list_meta.get("hint") == PROPERTY_HINT_TYPE_STRING \
+		and str(list_meta.get("hint_string")).begins_with("2/2:") \
+		and str(list_meta.get("hint_string")).contains("ERR_BUSY:%d" % ERR_BUSY) \
+		and (int(list_meta.get("usage", 0)) & PROPERTY_USAGE_EDITOR) != 0 \
+		and map_meta.get("type") == TYPE_DICTIONARY and map_meta.get("hint_string") == "4:;2:" \
+		and (int(map_meta.get("usage", 0)) & PROPERTY_USAGE_EDITOR) == 0 \
+		and (int(map_meta.get("usage", 0)) & PROPERTY_USAGE_STORAGE) != 0
+	var collection_rows := rows.has("loadErrors") and not rows.has("imageFlagSets")
 	var value := (1 << 59) | 7
+	var errors: Array[int] = [ERR_BUSY, ERR_UNAVAILABLE]
+	var flags: Dictionary[String, int] = {"wide": value, "other": -(1 << 50) | 1}
 	resource.set("loadError", ERR_UNAVAILABLE)
 	resource.set("imageFlags", value)
+	resource.set("loadErrors", errors)
+	resource.set("imageFlagSets", flags)
 	var path := "user://p5-234-enum-editor-%d.tres" % OS.get_process_id()
 	var saved := ResourceSaver.save(resource, path) == OK
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
 	var persisted: bool = loaded != null and loaded.get("loadError") == ERR_UNAVAILABLE and loaded.get("imageFlags") == value
+	var collection_persisted: bool = loaded != null and loaded.get("loadErrors") == errors and loaded.get("imageFlagSets") == flags
 	var cleaned := DirAccess.remove_absolute(path) == OK
 	print("EDITOR_ENUM_EXPORTS enum=", enum_meta, " flags=", mask_meta, " rows=", rows_ok,
 		" defaults=", defaults, " persisted=", persisted, " cleaned=", cleaned)
 	_check(enum_meta and mask_meta and rows_ok and defaults and persisted and cleaned,
 		"Godot editor enum/bitfield placeholder metadata or persistence differed")
+	print("EDITOR_ENUM_COLLECTION_EXPORTS metadata=", collection_meta, " rows=", collection_rows, " persisted=", collection_persisted)
+	_check(collection_meta and collection_rows and collection_persisted,
+		"Godot editor typed enum collections lost their element hint, storage-only flags or persisted values")
 
 func _verify() -> void:
 	# P5-159 — as in _verify_tool: wait for the edited scene, bounded, rather than a fixed 10 frames.

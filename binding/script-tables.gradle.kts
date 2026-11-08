@@ -709,10 +709,10 @@ val nullableValueBases: Set<String> by lazy {
         listOf("Long", "Double", "Boolean", "String", "Int", "Float", "Short", "Byte").flatMap { listOf("List<$it>", "Map<String, $it>") }
 }
 
-fun isNullableEngineEnum(type: String): Boolean = type.endsWith("?") && type.removeSuffix("?") in scriptEngineEnums
+fun isNullableEngineEnumValue(type: String): Boolean = type.endsWith("?") && type.removeSuffix("?") in engineEnumTypes
 
 fun isNullableValue(type: String): Boolean =
-    (type.endsWith("?") && type.removeSuffix("?") in nullableValueBases) || isNullableEngineEnum(type)
+    (type.endsWith("?") && type.removeSuffix("?") in nullableValueBases) || isNullableEngineEnumValue(type)
 
 /** The Kotlin spelling of a nullable value type in generated code (the math structs and NodePath are qualified). */
 fun qualifiedValueType(type: String): String {
@@ -834,12 +834,19 @@ val engineEnumTypes: Map<String, EngineType> by lazy {
         for (type in scriptEngineEnums.keys) {
             put(type, EngineType("GDEXTENSION_VARIANT_TYPE_INT", null, "longArg(%i)?.let { $type(it) }", "returnLong", true))
             put("List<$type>", EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null,
-                "longListArg(%i)?.map { $type(it) }", "returnLongList", false))
+                "longListArg(%i)?.map { $type(it) }", "returnLongList", true))
             put("Map<String, $type>", EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
-                "longMapArg(%i)?.mapValues { $type(it.value) }", "returnLongMap", false))
+                "longMapArg(%i)?.mapValues { $type(it.value) }", "returnLongMap", true))
         }
     }
 }
+
+// The fixed export shape audit runs before the API script has supplied its descriptor table.
+fun engineEnumDescriptor(type: String): Triple<String, Boolean, Map<String, Long>>? =
+    if (type.startsWith("godot.api.")) scriptEngineEnums[type] else null
+
+fun engineEnumHint(constants: Map<String, Long>): String =
+    constants.entries.joinToString(",") { (name, value) -> "$name:$value" }
 
 /** Engine enum values are INT Variants, including each value in the supported container shapes. */
 fun engineEnumWriteValue(type: String?, value: String): String = when {
@@ -865,7 +872,7 @@ fun enumClassName(type: String): String {
 fun enumClassArgument(type: String): String {
     val engine = scriptEngineEnums[type]
     return when {
-        isNullableEngineEnum(type) -> ", isVariant = true"
+        isNullableEngineEnumValue(type) -> ", isVariant = true"
         engine != null -> ", enumClass = \"${engine.first}\"" + if (engine.second) ", enumIsBitfield = true" else ""
         isScriptEnum(type) -> ", enumClass = \"${enumClassName(type)}\""
         else -> ""
@@ -1239,7 +1246,7 @@ fun elementBuiltinConstant(type: String): String = when (type) {
     "Projection" -> "GDEXTENSION_VARIANT_TYPE_PROJECTION"
     "Callable" -> "GDEXTENSION_VARIANT_TYPE_CALLABLE"
     "GodotSignal" -> "GDEXTENSION_VARIANT_TYPE_SIGNAL"
-    else -> "GDEXTENSION_VARIANT_TYPE_OBJECT"
+    else -> if (engineEnumDescriptor(type) != null) "GDEXTENSION_VARIANT_TYPE_INT" else "GDEXTENSION_VARIANT_TYPE_OBJECT"
 }
 
 /** A node element is filtered by `PROPERTY_HINT_NODE_TYPE`, a resource element by `…_RESOURCE_TYPE`. */
@@ -1258,10 +1265,16 @@ fun containerElementType(type: String): String =
     else type.substringAfter("<").substringBeforeLast(">")
 
 /** One container element rendered the way `gdscript_parser.cpp` renders it into `hint_string`. */
-fun containerPrefix(type: String): String =
-    if (isObjectElement(type)) "${elementBuiltinNumber(type)}/${elementHintNumber(type)}:" +
-        (if (isScriptElement(type)) scriptClassIndex.getValue(type).globalName!! else type)
-    else "${elementBuiltinNumber(type)}:"
+fun containerPrefix(type: String): String {
+    val engineEnum = engineEnumDescriptor(type)
+    return when {
+        engineEnum?.second == true -> "2:"
+        engineEnum != null -> "2/2:${engineEnumHint(engineEnum.third)}"
+        isObjectElement(type) -> "${elementBuiltinNumber(type)}/${elementHintNumber(type)}:" +
+            (if (isScriptElement(type)) scriptClassIndex.getValue(type).globalName!! else type)
+        else -> "${elementBuiltinNumber(type)}:"
+    }
+}
 
 /**
  * What to write into one `ScriptProperty`, as *source text* to be emitted — hence Strings, not values.
@@ -1297,17 +1310,15 @@ fun exportShape(type: String): ExportShape? = when {
     isScriptEnum(type) -> ExportShape("PROPERTY_HINT_ENUM",
         scriptEnumIndex.getValue(type).entries.withIndex().joinToString(",") { (index, entry) -> "$entry:$index" },
         enumClassName(type), "", "")
-    // The shape audit runs before the API script is applied and only knows its built-in export names.
-    type.startsWith("godot.api.") && type in scriptEngineEnums -> {
+    engineEnumDescriptor(type) != null -> {
         val (engineName, bitfield, constants) = scriptEngineEnums.getValue(type)
         if (bitfield) ExportShape("", "", engineName, "", "")
-        else ExportShape("PROPERTY_HINT_ENUM", constants.entries.joinToString(",") { (name, value) -> "$name:$value" },
-            engineName, "", "")
+        else ExportShape("PROPERTY_HINT_ENUM", engineEnumHint(constants), engineName, "", "")
     }
     type.startsWith("List<") || type.startsWith("Map<") -> {
         val element = containerElementType(type)
         if (element !in scalarExportTypes && element != "StringName" && !narrowScalar(element) && !isObjectElement(element) &&
-            !isMathListElement(element) && element !in emptyValueExports) null
+            !isMathListElement(element) && element !in emptyValueExports && engineEnumDescriptor(element) == null) null
         else ExportShape(
             "PROPERTY_HINT_TYPE_STRING",
             (if (type.startsWith("Map<")) "4:;" else "") + containerPrefix(element),
@@ -6882,6 +6893,7 @@ fun isMathListElement(type: String): Boolean = type in mathTypes
 
 /** One scalar element as a [PropValue] constructor call; the narrow numerics widen to the engine's INT/FLOAT. */
 fun elementValueExpression(type: String, value: String): String = when {
+    engineEnumDescriptor(type) != null -> "IntValue($value.value)"
     isMathListElement(type) -> "${type}Value($value)"
     narrowInteger(type) -> "IntValue($value.toLong())"
     type == "Float" -> "FloatValue($value.toDouble())"
@@ -7019,6 +7031,16 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
         property.type in objectExportTypes -> listOf(
             "    val id = (value as? ObjectValue)?.instanceId ?: return false",
             "    $field = if (id == 0L) null else ${referenceConstructor(property.type, "id")}",
+            "    return true",
+        )
+        engineEnumDescriptor(element) != null && property.type.startsWith("List<") -> listOf(
+            "    val items = (value as? ArrayValue)?.longs() ?: return false",
+            "    $field = items.map { $element(it) }",
+            "    return true",
+        )
+        engineEnumDescriptor(element) != null -> listOf(
+            "    val entries = (value as? DictionaryValue)?.longMap() ?: return false",
+            "    $field = entries.mapValues { $element(it.value) }",
             "    return true",
         )
         // P5-96 — Callable elements arrive as borrowed copies (`siSet` ends them after this write); the property retains
@@ -7496,7 +7518,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         line("            returnType = ${method.returnType?.let { if (isNullableValue(it)) "GDEXTENSION_VARIANT_TYPE_NIL" else types.getValue(it.removeSuffix("?")).variantEnum } ?: "null"},")
         method.returnType?.let { line("            completionType = \"${completionType(it)}\",") }
         method.returnType?.takeIf { isScriptEnum(it) }?.let { line("            returnEnumClass = \"${enumClassName(it)}\",") }
-        if (method.returnType?.let(::isNullableEngineEnum) == true) line("            returnIsVariant = true,")
+        if (method.returnType?.let(::isNullableEngineEnumValue) == true) line("            returnIsVariant = true,")
         method.returnType?.let(scriptEngineEnums::get)?.let { (engineName, bitfield) ->
             line("            returnEnumClass = \"$engineName\",")
             if (bitfield) line("            returnEnumIsBitfield = true,")
@@ -7585,8 +7607,9 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         // Inspector it still belongs to a real, saveable declaration — GDScript sets it on every `@export`,
         // which is where the measured `usage=4102` comes from.
         val engineEnum = scriptEngineEnums[property.type]
-        // The Inspector's flags widget overwrites the whole value as uint32, so keep bitfield exports storage-only.
-        val baseUsage = if (engineEnum?.second == true) "PROPERTY_USAGE_STORAGE" else "PROPERTY_USAGE_DEFAULT"
+        // The Inspector's numeric widgets cannot preserve all 64 bits of flags.
+        val bitfield = engineEnum?.second == true || engineEnumDescriptor(containerElementType(property.type))?.second == true
+        val baseUsage = if (bitfield) "PROPERTY_USAGE_STORAGE" else "PROPERTY_USAGE_DEFAULT"
         val enumUsage = when {
             engineEnum?.second == true -> " or PROPERTY_USAGE_CLASS_IS_BITFIELD"
             engineEnum != null || isScriptEnum(property.type) -> " or PROPERTY_USAGE_CLASS_IS_ENUM"

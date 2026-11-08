@@ -9,6 +9,10 @@ import godot.scripting.RID
 class KotlinResourceLifecycle : Resource() {
     @Export var loadError: GodotError = GodotError.ERR_BUSY
     @Export var imageFlags: ImageFormatLoader.LoaderFlags = ImageFormatLoader.LoaderFlags.CONVERT_COLORS
+    @Export var loadErrors: List<GodotError> = listOf()
+    @Export var imageFlagSets: Map<String, ImageFormatLoader.LoaderFlags> = mapOf()
+
+    fun kotlin_optional_errors(errors: List<GodotError>? = null): List<GodotError>? = errors
 
     fun kotlin_reverse_errors(errors: List<GodotError>): List<GodotError> = errors.reversed()
 

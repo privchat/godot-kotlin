@@ -341,6 +341,13 @@ func _packed_animation_and_xr() -> void:
 	print("EXTENSION_PACKED_WIDE playback=", input_ok, " timing=", timing_ok, " refused=", refused,
 		" area=", area_ok, " projection=", projection_ok, " snapshots=", roundtrip)
 
+func _typed_enum_collections(resource: Resource, expected_errors: Array, expected_flags: Dictionary) -> bool:
+	var errors: Array = resource.get("loadErrors")
+	var flags: Dictionary = resource.get("imageFlagSets")
+	return errors.is_typed() and errors.get_typed_builtin() == TYPE_INT and errors == expected_errors \
+		and flags.is_typed() and flags.get_typed_key_builtin() == TYPE_STRING \
+		and flags.get_typed_value_builtin() == TYPE_INT and flags == expected_flags
+
 func _enum_resource() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -357,6 +364,27 @@ func _enum_resource() -> void:
 	var wrong_map: Variant = resource.callv("kotlin_echo_flag_map", [{"valid": negative, "wrong": 1.5}])
 	var collections_refused: bool = wrong_list == null and wrong_map == null and _invalid_argument_count() == before + 2
 
+	var empty := _typed_enum_collections(resource, [], {})
+	var revert_errors: Array = resource.property_get_revert("loadErrors")
+	var revert_flags: Dictionary = resource.property_get_revert("imageFlagSets")
+	var typed_revert := revert_errors.is_empty() and revert_errors.get_typed_builtin() == TYPE_INT \
+		and revert_flags.is_empty() and revert_flags.get_typed_key_builtin() == TYPE_STRING \
+		and revert_flags.get_typed_value_builtin() == TYPE_INT
+	var optional: bool = resource.call("kotlin_optional_errors") == null \
+		and resource.call("kotlin_optional_errors", null) == null \
+		and resource.call("kotlin_optional_errors", []) == [] \
+		and resource.call("kotlin_optional_errors", errors) == errors
+	resource.set("loadErrors", errors)
+	resource.set("imageFlagSets", masks)
+	resource.set("loadErrors", [0, false])
+	resource.set("imageFlagSets", {"valid": large, "invalid": null})
+	var collection_writes := _typed_enum_collections(resource, errors, masks)
+	var exported_errors: Array = resource.get("loadErrors")
+	var exported_flags: Dictionary = resource.get("imageFlagSets")
+	exported_errors.clear()
+	exported_flags.clear()
+	var copied_on_read := _typed_enum_collections(resource, errors, masks)
+
 	var initial: bool = resource.get("loadError") == ERR_BUSY and resource.get("imageFlags") == ImageFormatLoader.FLAG_CONVERT_COLORS
 	var reverted: bool = resource.property_can_revert("loadError") and resource.property_get_revert("loadError") == ERR_BUSY \
 		and resource.property_can_revert("imageFlags") and resource.property_get_revert("imageFlags") == ImageFormatLoader.FLAG_CONVERT_COLORS
@@ -372,6 +400,7 @@ func _enum_resource() -> void:
 	var released := not is_instance_id_valid(id)
 	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
 	var persisted: bool = restored != null and restored.get("loadError") == ERR_UNAVAILABLE and restored.get("imageFlags") == large
+	var collection_persisted := restored != null and _typed_enum_collections(restored, errors, masks)
 	restored = null
 	var cleaned := DirAccess.remove_absolute(path) == OK
 	print("EXTENSION_ENUM_RESOURCE collections=", collections_ok, " rejected=", collections_refused,
@@ -379,6 +408,10 @@ func _enum_resource() -> void:
 		" persisted=", persisted, " released=", released, " cleaned=", cleaned)
 	_check(collections_ok and collections_refused and initial and reverted and invalid_preserved and persisted and released and cleaned,
 		"enum collections or scalar exports failed strict conversion or full-width storage")
+	print("EXTENSION_ENUM_COLLECTION_EXPORTS empty=", empty, " revert=", typed_revert, " optional=", optional,
+		" writes=", collection_writes, " detached=", copied_on_read, " persisted=", collection_persisted)
+	_check(empty and typed_revert and optional and collection_writes and copied_on_read and collection_persisted,
+		"typed enum collection exports lost their values, typing, detached reads, or nullable boundary")
 
 func _resource_lifecycle() -> void:
 	var resource := Resource.new()
