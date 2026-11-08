@@ -3,7 +3,8 @@ extends EditorPlugin
 
 const MENU_LABEL := "Review Kotlin Git Merge Conflicts"
 
-var _markers := RegEx.create_from_string("(?m)^(?:<{3,} |>{3,} |={3,}$|[|]{3,} )")
+const MAX_FILE_BYTES := 256000
+const MAX_TOTAL_BYTES := 2 * 1024 * 1024
 
 var _panel: VBoxContainer
 var _remote: LineEdit
@@ -125,14 +126,15 @@ func _add_conflict(conflict: Dictionary) -> void:
 	text.name = &"MergedText"
 	text.custom_minimum_size.y = 120
 	text.visible = false
-	if conflict.has("merge_text"):
-		choose.add_item("Edit merge text")
-		text.text = conflict["merge_text"]
-	row.add_child(text)
 	var suggested: String = conflict.get("merge_text", "")
+	var markers := _merge_markers(suggested)
+	if markers != null:
+		choose.add_item("Edit merge text")
+		text.text = suggested
+	row.add_child(text)
 	text.text_changed.connect(func():
 		if choose.selected == 3:
-			_set_edited_text(path, text.text, suggested)
+			_set_edited_text(path, text.text, suggested, markers)
 			_update_apply())
 	choose.item_selected.connect(func(index: int):
 		text.visible = index == 3
@@ -142,21 +144,37 @@ func _add_conflict(conflict: Dictionary) -> void:
 			2:
 				_choices[path] = "theirs"
 			3:
-				_set_edited_text(path, text.text, suggested)
+				_set_edited_text(path, text.text, suggested, markers)
 			_:
 				_choices.erase(path)
 		_update_apply())
 
 
-func _set_edited_text(path: String, text: String, suggested: String) -> void:
-	if text == suggested or _markers.search(text) != null:
+func _merge_markers(suggested: String) -> RegEx:
+	if suggested.is_empty():
+		return null
+	var opener := RegEx.create_from_string("(?m)^(<+) " + str(_plan["local"]) + "$").search(suggested)
+	if opener == null:
+		return null
+	var width := str(opener.get_string(1).length())
+	return RegEx.create_from_string("(?m)^(?:<{" + width + "} |>{" + width +
+		"} |={" + width + "}$|[|]{" + width + "} )")
+
+
+func _set_edited_text(path: String, text: String, suggested: String, markers: RegEx) -> void:
+	if markers == null or text == suggested or text.to_utf8_buffer().size() > MAX_FILE_BYTES \
+			or markers.search(text) != null:
 		_choices.erase(path)
 	else:
 		_choices[path] = {"text": text}
 
 
 func _update_apply() -> void:
-	_apply.disabled = _plan.is_empty() or _choices.size() != _plan["conflicts"].size()
+	var bytes := 0
+	for choice in _choices.values():
+		if choice is Dictionary:
+			bytes += str(choice["text"]).to_utf8_buffer().size()
+	_apply.disabled = _plan.is_empty() or _choices.size() != _plan["conflicts"].size() or bytes > MAX_TOTAL_BYTES
 
 
 func _apply_plan() -> void:

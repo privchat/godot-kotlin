@@ -1261,7 +1261,7 @@ private fun mergePreviewText(project: String, tree: String, path: String, limit:
     val size = runGit(project, "cat-file", "-s", oid)?.trim()?.toIntOrNull()?.takeIf { it in 0..limit }
         ?: return null
     val text = runGit(project, "cat-file", "blob", oid) ?: return null
-    return text.takeIf { it.encodeToByteArray().size == size && '\u0000' !in it && '\ufffd' !in it }
+    return text.takeIf { it.encodeToByteArray().size == size && '\u0000' !in it && '\ufffd' !in it && '\r' !in it }
 }
 
 private fun gitMergeResolutionCall(

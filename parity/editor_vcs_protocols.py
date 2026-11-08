@@ -553,7 +553,7 @@ func _run() -> void:
 " 		and FileAccess.get_file_as_string("res://side.txt") == "local side.txt
 "
 	var rows := conflicts.get_children()
-	var staged := rows.size() == 2 and apply.disabled
+	var staged := rows.size() == 3 and apply.disabled
 	var markers := false
 	var refused_markers := false
 	var ready := false
@@ -562,7 +562,7 @@ func _run() -> void:
 		var choose := row.get_node("Choice") as OptionButton
 		if path == "manual.txt":
 			var text := row.get_node("MergedText") as TextEdit
-			markers = choose.item_count == 4 and text.text.contains("<<<<<<<") 				and text.text.contains("local manual.txt") and text.text.contains("remote manual.txt")
+			markers = choose.item_count == 4 and text.text.contains("<< ") and not text.text.contains("<<<<<<<") 				and text.text.contains("local manual.txt") and text.text.contains("remote manual.txt")
 			choose.select(3)
 			choose.item_selected.emit(3)
 			refused_markers = apply.disabled
@@ -583,9 +583,10 @@ func _run() -> void:
 	EditorInterface.set_plugin_enabled(ADDON, false)
 	await get_tree().process_frame
 	repeated = repeated and _panel() == null and _menu_action().is_empty()
-	var ok := DisplayServer.get_name() == "headless" and visible and unchanged and staged and markers 		and refused_markers and ready and applied and removed and repeated
+	var ok := DisplayServer.get_name() == "headless" and visible and unchanged and staged and markers 		and refused_markers and budget and crlf_side_only and ready and applied and removed and repeated
 	print("VCS_MERGE_PANEL visible=", visible, " unchanged=", unchanged, " staged=", staged,
-		" markers=", markers, " refused_markers=", refused_markers, " ready=", ready, " applied=", applied,
+		" markers=", markers, " refused_markers=", refused_markers, " budget=", budget, " crlf_side_only=", crlf_side_only,
+		" ready=", ready, " applied=", applied,
 		" removed=", removed, " repeated=", repeated, " ok=", ok)
 	get_tree().quit(int(not ok))
 '''
@@ -595,10 +596,11 @@ def check_merge_panel(engine, scratch, extension):
     addon = "kotlin-merge-review"
     project = initialize(scratch, extension, "merge-panel")
     bare, peer = scratch / "merge-panel.git", scratch / "merge-panel-peer"
-    names = ("manual.txt", "side.txt")
+    names = ("manual.txt", "side.txt", "crlf.txt")
     for name in names:
-        (project / name).write_text("base\n")
-    git(project, "add", "--", *names)
+        (project / name).write_bytes(b"base\r\n" if name == "crlf.txt" else b"base\n")
+    (project / ".gitattributes").write_text("manual.txt conflict-marker-size=2\n")
+    git(project, "add", "--", *names, ".gitattributes")
     commit(project, "-m", "Panel baseline")
     git(scratch, "init", "--bare", "-q", str(bare))
     git(project, "push", "-q", str(bare), "parity-main")
@@ -609,8 +611,9 @@ def check_merge_panel(engine, scratch, extension):
     shutil.copytree(ROOT / "editor-addons" / addon, project / "addons" / addon)
     (project / "addons/probe/probe.gd").write_text(MERGE_PANEL_PROBE)
     for name in names:
-        (project / name).write_text(f"local {name}\n")
-        (peer / name).write_text(f"remote {name}\n")
+        ending = "\r\n" if name == "crlf.txt" else "\n"
+        (project / name).write_bytes(f"local {name}{ending}".encode())
+        (peer / name).write_bytes(f"remote {name}{ending}".encode())
     local = commit(project, "-am", "Local conflicts")
     incoming = commit(peer, "-am", "Peer conflicts")
     git(peer, "push", "-q", "origin", "parity-main")
@@ -620,10 +623,11 @@ def check_merge_panel(engine, scratch, extension):
     }
     result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
     marker = ("VCS_MERGE_PANEL visible=true unchanged=true staged=true markers=true refused_markers=true "
-              "ready=true applied=true removed=true repeated=true ok=true")
+              "budget=true crlf_side_only=true ready=true applied=true removed=true repeated=true ok=true")
     assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
     assert (project / "manual.txt").read_bytes() == b"resolved by editor"
     assert (project / "side.txt").read_text() == "remote side.txt\n"
+    assert (project / "crlf.txt").read_bytes() == b"remote crlf.txt\r\n"
     assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
     assert not list((project / ".git").glob("kotlin-merge-*"))
     return witness(result, marker, "resolved authorized divergent branch", allocations=3)
