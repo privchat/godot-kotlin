@@ -1453,14 +1453,15 @@ private fun validateDisplacedRename(
     if (!matchesMergePath(project, merge.transport.commit, original, null) ||
         !matchesMergePath(project, merge.incoming, original, null) ||
         !matchesMergePath(project, tree, original, null)) return null
-    val base = merge.bases.singleOrNull() ?: return null
+    // A virtual base may reconcile conflicting originals. Require the stage-one blob and mode
+    // to agree with the original at every real merge base before using this displaced layout.
     val temporaryStages = stages[temporary] ?: return null
     val consumed: List<String>
     val label: String
     if (paths.size == 2) {
         val baseBlob = temporaryStages[1] ?: return null
         if (temporaryStages.size != 2 || original in stages ||
-            !matchesMergePath(project, base, original, baseBlob)) return null
+            merge.bases.any { !matchesMergePath(project, it, original, baseBlob) }) return null
         consumed = emptyList()
         label = "File / directory + rename / delete"
     } else {
@@ -1472,8 +1473,8 @@ private fun validateDisplacedRename(
         val ours = layout.ours[paths[1]] ?: return null
         val theirs = layout.theirs[paths[2]] ?: return null
         val (oursPath, theirsPath) = paths.drop(1).map { if (it == root) temporary else it }
-        if (baseStages.size != 1 || !matchesMergePath(project, base, original, baseBlob) ||
-            stages[oursPath] != mapOf(2 to ours) || stages[theirsPath] != mapOf(3 to theirs)) return null
+        if (baseStages.size != 1 || stages[oursPath] != mapOf(2 to ours) || stages[theirsPath] != mapOf(3 to theirs) ||
+            merge.bases.any { !matchesMergePath(project, it, original, baseBlob) }) return null
         consumed = listOf(original, child)
         label = "File / directory + rename / rename"
     }

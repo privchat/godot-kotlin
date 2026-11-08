@@ -599,19 +599,27 @@ def check_rename_and_directory(engine, scratch, extension):
 
 def check_overlapping_structure(engine, scratch, extension):
     results = {}
-    for shape, side in (("rename-rename", "ours"), ("rename-rename", "theirs"),
-                        ("rename-delete", "theirs"), ("modify-delete", "theirs"),
-                        ("directory-suggestion", "refused"),
-                        ("displaced-modify-delete", "ours"),
-                        ("displaced-modify-delete-reversed", "ours"),
-                        ("displaced-rename-delete", "ours"), ("displaced-rename-delete-reversed", "ours"),
-                        ("displaced-rename-rename", "ours"), ("displaced-rename-rename-reversed", "ours")):
+    cases = [
+        ("rename-rename", "ours", ""), ("rename-rename", "theirs", ""),
+        ("rename-delete", "theirs", ""), ("modify-delete", "theirs", ""),
+        ("directory-suggestion", "refused", ""),
+        ("displaced-modify-delete", "ours", ""), ("displaced-modify-delete-reversed", "ours", ""),
+        ("displaced-rename-delete", "ours", ""), ("displaced-rename-delete-reversed", "ours", ""),
+        ("displaced-rename-rename", "ours", ""), ("displaced-rename-rename-reversed", "ours", ""),
+        ("displaced-rename-delete", "ours", "same"), ("displaced-rename-delete-reversed", "ours", "same"),
+        ("displaced-rename-rename", "ours", "same"), ("displaced-rename-rename-reversed", "ours", "same-executable"),
+        ("displaced-rename-delete", "refused", "different-content"),
+        ("displaced-rename-rename", "refused", "different-mode"),
+    ]
+    for shape, side, ancestry in cases:
         base_shape = shape.removesuffix("-reversed")
         displaced = shape.startswith("displaced-")
         rename_delete = base_shape == "displaced-rename-delete"
         rename_rename = base_shape == "displaced-rename-rename"
         displaced_rename = rename_delete or rename_rename
         name = f"overlap-{shape}-{side}"
+        if ancestry:
+            name += f"-crisscross-{ancestry}"
         project = initialize(scratch, extension, name)
         bare, peer = scratch / f"{name}.git", scratch / f"{name}-peer"
         original = "collision" if displaced and not displaced_rename else (
@@ -621,6 +629,8 @@ def check_overlapping_structure(engine, scratch, extension):
         source = project / original
         source.parent.mkdir(exist_ok=True)
         source.write_bytes(old_bytes)
+        if ancestry == "same-executable":
+            source.chmod(0o755)
         baseline = [original]
         if shape == "directory-suggestion":
             source.unlink()
@@ -629,9 +639,29 @@ def check_overlapping_structure(engine, scratch, extension):
             for path in baseline:
                 (project / path).write_text(f"Distinct unchanged file for directory rename: {path}\n")
         git(project, "add", "--", *baseline)
-        commit(project, "-m", "Overlapping conflict baseline")
+        baseline_commit = commit(project, "-m", "Overlapping conflict baseline")
+        remote_start = baseline_commit
+        bases = []
+        if ancestry:
+            (project / "base-a.txt").write_text("first independent merge base\n")
+            if ancestry == "different-content":
+                source.write_bytes(old_bytes + b"changed in just one merge base\n")
+            elif ancestry == "different-mode":
+                source.chmod(0o755)
+            git(project, "add", "--", "base-a.txt", original)
+            first = commit(project, "-m", "First independent merge base")
+            git(project, "reset", "--hard", "-q", baseline_commit)
+            (project / "base-b.txt").write_text("second independent merge base\n")
+            git(project, "add", "--", "base-b.txt")
+            second = commit(project, "-m", "Second independent merge base")
+            bases = [first, second]
+            tree = git(project, "merge-tree", "--write-tree", first, second).strip()
+            local_start = git(project, "commit-tree", tree, "-p", first, "-p", second, "-m", "Local crisscross").strip()
+            remote_start = git(project, "commit-tree", tree, "-p", second, "-p", first, "-m", "Peer crisscross").strip()
+            git(project, "reset", "--hard", "-q", local_start)
+            old_bytes = source.read_bytes()
         git(scratch, "init", "--bare", "-q", str(bare))
-        git(project, "push", "-q", str(bare), "parity-main")
+        git(project, "push", "-q", str(bare), f"{remote_start}:refs/heads/parity-main")
         git(scratch, "clone", "-q", "--branch", "parity-main", str(bare), str(peer))
         git(project, "config", "remote.transfer.url", bare.as_uri())
         git(project, "config", "user.name", "Parity Probe")
@@ -712,6 +742,7 @@ def check_overlapping_structure(engine, scratch, extension):
         def action(case, request, *, ok=False, applied=False):
             index = (project / ".git/index").read_bytes()
             before = worktree_files()
+            before_modes = {path: (project / path).stat().st_mode for path in before}
             (project / "resolution.json").write_text(json.dumps(request))
             result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
             marker = next(line for line in result["output"].splitlines() if line.startswith("VCS_RESOLUTION "))
@@ -725,6 +756,7 @@ def check_overlapping_structure(engine, scratch, extension):
                 assert (project / ".git/index").read_bytes() == index
                 assert git(project, "rev-parse", "HEAD").strip() == local
                 assert worktree_files() == before
+                assert {path: (project / path).stat().st_mode for path in before} == before_modes
             return response
 
         preview = action("preview", {}, ok=side != "refused")
@@ -773,7 +805,22 @@ def check_overlapping_structure(engine, scratch, extension):
             else:
                 assert entries[detail_at - 2:detail_at] == ["1", displaced_path]
             results[f"{name}-preview"]["relocated_stages"] = stages
+        if ancestry:
+            assert set(git(project, "merge-base", "--all", local, incoming).split()) == set(bases)
+            base_path = original if rename_rename else displaced_path
+            base_header = next(header for header, path in stage_rows if path == base_path and header.endswith(" 1"))
+            stage_mode, stage_oid, _ = base_header.split()
+            base_entries = [git(project, "ls-tree", "--full-tree", base, "--", original).strip() for base in bases]
+            expected_entry = f"{stage_mode} blob {stage_oid}\t{original}"
+            assert base_entries.count(expected_entry) == (2 if ancestry.startswith("same") else 1)
+            assert len({entry.split()[0] for entry in base_entries}) == (2 if ancestry == "different-mode" else 1)
+            assert len({entry.split()[2] for entry in base_entries}) == (2 if ancestry == "different-content" else 1)
+            results[f"{name}-preview"]["stage_one_entry"] = expected_entry
+            results[f"{name}-preview"]["actual_base_entries"] = base_entries
         if side == "refused":
+            if ancestry:
+                action("refuse-apply", {"local": local, "incoming": incoming,
+                                        "choices": {"collision": "ours", "shared.txt": "theirs"}})
             continue
         assert preview["local"] == local and preview["incoming"] == incoming
         rows = {row["path"]: row for row in preview["conflicts"]}
@@ -800,7 +847,7 @@ def check_overlapping_structure(engine, scratch, extension):
         if shape == "displaced-modify-delete":
             action("reject-relocated-key", {**request, "choices": {displaced_path: side, "shared.txt": "theirs"}})
             action("reject-text", {**request, "choices": {**choices, "collision": {"text": "not a layout"}}})
-        if shape in {"displaced-rename-delete", "displaced-rename-rename"}:
+        if not ancestry and shape in {"displaced-rename-delete", "displaced-rename-rename"}:
             action("reject-original-key", {**request, "choices": {original: side, "shared.txt": "theirs"}})
             action("reject-text", {**request, "choices": {**choices, "collision": {"text": "not a layout"}}})
         action("apply", request, ok=True, applied=True)
@@ -810,6 +857,10 @@ def check_overlapping_structure(engine, scratch, extension):
         expected["local-only.txt"] = b"local unaffected\n"
         expected["incoming-only.txt"] = b"incoming unaffected\n"
         assert worktree_files() == expected
+        if ancestry == "same-executable":
+            assert stage_mode == "100755"
+            selected_path = next(iter(ours_paths if side == "ours" else theirs_paths))
+            assert (project / selected_path).stat().st_mode & 0o111
         assert not any(path.startswith("collision~") for path in git(project, "ls-files").splitlines())
         assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
     return results
