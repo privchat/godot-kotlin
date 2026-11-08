@@ -831,6 +831,7 @@ func _ready() -> void:
 	_packed_engine_rows()
 	_typed_array_engine_rows()
 	_typed_engine_dictionaries()
+	_graph_connections()
 	_mesh_lod_virtual()
 	await _owned_mesh_after_clear()
 	await _owned_signal_tweener()
@@ -1104,6 +1105,28 @@ func _typed_engine_dictionaries() -> void:
 		and replacements == {Color.RED: Color.BLUE, Color.WHITE: Color.BLACK}
 	print("API_TYPED_DICTIONARIES kotlin=", answer, " names=", names_ok, " colors=", colors_ok)
 	_check(answer == true and names_ok and colors_ok, "X", "typed dictionary properties disagreed with the engine")
+	graph.free()
+
+func _graph_connections() -> void:
+	var graph := GraphEdit.new()
+	add_child(graph)
+	for name in [&"Source", &"Target"]:
+		var node := GraphNode.new()
+		node.name = name
+		node.add_child(Label.new())
+		graph.add_child(node)
+		node.set_slot(0, true, 0, Color.WHITE, true, 0, Color.WHITE)
+	var kotlin: bool = store.call("api_graph_connections", graph.get_instance_id())
+	var connected := graph.is_node_connected(&"Source", 0, &"Target", 0)
+	var rows := graph.get_connection_list()
+	var typed := rows.get_typed_builtin() == TYPE_DICTIONARY
+	var keep_alive: bool = rows.size() == 1 and rows[0].keep_alive
+	var cleared: bool = store.call("api_clear_graph_connections", graph.get_instance_id())
+	cleared = cleared and graph.get_connection_list().is_empty()
+	print("API_GRAPH_CONNECTIONS kotlin=", kotlin, " connected=", connected, " typed=", typed,
+		" keep_alive=", keep_alive, " cleared=", cleared)
+	_check(kotlin and connected and typed and keep_alive and cleared, "X",
+		"GraphEdit connection rows must round-trip and reject malformed rows before mutation")
 	graph.free()
 
 func _mesh_lod_virtual() -> void:

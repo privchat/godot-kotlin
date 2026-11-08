@@ -63,6 +63,22 @@ class ApiStore : Node2D() {
 
     fun kotlin_state(): String = "script=ApiStore"
 
+    fun api_graph_connections(graphId: Long): Boolean {
+        val graph = GraphEdit.wrap(graphId)
+        val edge = godot.scripting.GraphConnection(StringName("Source"), 0L, StringName("Target"), 0L, true)
+        graph.connections = listOf(edge)
+        if (graph.connections != listOf(edge) || graph.getConnectionList().size != 1) return false
+        val tooWide = edge.copy(toPort = Int.MAX_VALUE.toLong() + 1L)
+        val rejected = runCatching { graph.connections = listOf(edge, tooWide) }.exceptionOrNull()
+        return rejected is IllegalArgumentException && graph.connections == listOf(edge)
+    }
+
+    fun api_clear_graph_connections(graphId: Long): Boolean {
+        val graph = GraphEdit.wrap(graphId)
+        graph.connections = emptyList()
+        return graph.connections.isEmpty()
+    }
+
     fun api_await_tween(tween: Tween, gate: godot.scripting.GodotSignal): Long =
         tween.tweenAwait(this, gate)?.instanceId ?: 0L
 

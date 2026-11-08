@@ -1156,6 +1156,9 @@ fun withHintedArray(method: ApiMethod, typed: String): ApiMethod = when {
     else -> method
 }
 
+// GraphEdit is the only Dictionary array property with this raw hint in the pinned API.
+val graphConnectionsHint = "typedarray::27/0:"
+
 /** Typed Dictionary hints in the pinned dump whose value types need no owner. */
 val typedDictionaryShapes = mapOf(
     "typeddictionary::int;String" to ("Long, String" to "INT,STRING"),
@@ -1179,6 +1182,7 @@ fun kotlinResultType(type: String, owned: Boolean = false): String? =
         ?: (if (type == "RID") "godot.scripting.RID" else null)
         ?: (if (type == "Dictionary") "Map<Any?, Any?>" else null)
         ?: typedDictionaryShapes[type]?.first?.let { "Map<$it>" }
+        ?: (if (type == graphConnectionsHint) "List<godot.scripting.GraphConnection>" else null)
         ?: (if (type == "Array" || type.startsWith("typedarray::")) "List<Any?>" else null)
         ?: wrapperName(type)?.plus("?")
 
@@ -1202,13 +1206,15 @@ fun propertyAccessorFits(accessor: ApiMethod, index: Long?, valueArguments: Int)
 fun getterFits(property: ApiProperty, accessor: ApiMethod): Boolean =
     propertyAccessorFits(accessor, property.index, 0) &&
         (accessor.returnType == property.type || (property.type == "int" && isEnumLike(accessor.returnType ?: "")) ||
-            (property.type in typedDictionaryShapes && accessor.returnType == "Dictionary"))
+            (property.type in typedDictionaryShapes && accessor.returnType == "Dictionary") ||
+            (property.type == graphConnectionsHint && accessor.returnType == "typedarray::Dictionary"))
 
 fun setterFits(property: ApiProperty, accessor: ApiMethod): Boolean =
     propertyAccessorFits(accessor, property.index, 1) &&
         (accessor.arguments.last().type == property.type ||
             (property.type == "int" && isEnumLike(accessor.arguments.last().type)) ||
-            (property.type in typedDictionaryShapes && accessor.arguments.last().type == "Dictionary"))
+            (property.type in typedDictionaryShapes && accessor.arguments.last().type == "Dictionary") ||
+            (property.type == graphConnectionsHint && accessor.arguments.last().type == "typedarray::Dictionary"))
 
 fun generatedMethod(
     receiver: String, declaring: String, method: ApiMethod, kotlinName: String, ownedReturn: Boolean = false,
@@ -1334,6 +1340,7 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                 kotlinName in reservedKotlinNames -> "reserved Kotlin name"
                 kotlinName in occupied -> "already on the hand-written wrapper"
                 isValueType(property.type) || property.type in typedDictionaryShapes -> null
+                className == "GraphEdit" && property.name == "connections" && property.type == graphConnectionsHint -> null
                 property.type in knownObjectTypes && wrapperName(property.type) == null ->
                     "type ${property.type} has no wrapper yet"
                 // The same ownership gap [methodShapeBlocker] states for a return value — and a property read *is* a
@@ -1386,7 +1393,7 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                     continue
                 }
                 setter = found
-                if (property.index == null && property.type !in typedDictionaryShapes) coveredAccessors[property.setter] = property.name
+                if (property.index == null && property.type !in typedDictionaryShapes && property.type != graphConnectionsHint) coveredAccessors[property.setter] = property.name
             }
             // P5-29 — the dump states an enum property as `int` and its getter as `enum::X`; the property takes the
             // getter's (typed) enum, so `event.keycode = Key.A` is checked by the compiler.
@@ -1394,7 +1401,7 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
             val generated = GenProperty(receiver, kotlinName, engineType, getter, setter, property.index)
             properties.add(generated)
             // Indexed properties expose individual slots. Keep the callable accessor for arbitrary indices.
-            if (property.index == null && property.type !in typedDictionaryShapes) coveredAccessors[property.getter] = property.name
+            if (property.index == null && property.type !in typedDictionaryShapes && property.type != graphConnectionsHint) coveredAccessors[property.getter] = property.name
             propertiesGenerated++
             members.add(
                 MemberReport("property", property.name, signature, "generated", null, kotlinSignatureOf(generated)),
@@ -1654,6 +1661,7 @@ fun callExpression(triple: String, writers: List<String>, returnType: String?, o
         "Dictionary" -> "EngineCall.dictionary($arguments)"
         in typedDictionaryShapes -> "EngineCall.typedDictionary<${typedDictionaryShapes.getValue(returnType!!).first}>($arguments)"
         "Array" -> "EngineCall.array($arguments)"
+        graphConnectionsHint -> "godot.binding.graphConnections(EngineCall.array($arguments))"
         in TypedArrayResults -> "EngineCall.array($arguments)"
         "RID" -> "EngineCall.rid($arguments)"
         in apiPackedTypes -> {
@@ -1706,8 +1714,11 @@ fun renderProperty(property: GenProperty, extension: Boolean): String {
     val written = property.setter?.let { accessor ->
         // Every object property is declared nullable here, so its setter writes the NIL form the engine's own
         // `set_owner(null)` spelling reaches.
-        val writer = if (property.engineType in typedDictionaryShapes) typedDictionaryWriter(property.engineType, "value")
-            else sArgFor(property.engineType, "value", !isValueType(property.engineType))
+        val writer = when (property.engineType) {
+            graphConnectionsHint -> "godot.binding.graphConnectionsSArg(value)"
+            in typedDictionaryShapes -> typedDictionaryWriter(property.engineType, "value")
+            else -> sArgFor(property.engineType, "value", !isValueType(property.engineType))
+        }
         val arguments =
             triple("instanceId", accessor.first, accessor.second.name, accessor.second.hash, accessor.second.arguments.size) +
                 ", " + listOfNotNull(indexArgument, writer).joinToString(", ")

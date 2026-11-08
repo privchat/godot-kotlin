@@ -4,7 +4,7 @@
   "handWrittenHashesChecked": 42,
   "manifest": {
     "input": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
-    "generated": "bce205ab80729c2fc4b33478e4ad4fe4cb564a458d146ac64364de51a2250801",
+    "generated": "ce8336aee8f874454e7703e9a97d735306beeb70516569a102b2db6219a39442",
     "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
   },
   "classes": [
@@ -17261,12 +17261,12 @@
       "wrapperKind": "class",
       "inherits": "Control",
       "methods": { "total": 79, "generated": 29, "coveredByProperty": 46, "skipped": { "virtual (an override, not a call)": 4 } },
-      "properties": { "total": 25, "generated": 24, "skipped": { "type typedarray::27/0:": 1 } },
+      "properties": { "total": 25, "generated": 25, "skipped": {} },
       "members": [
         { "kind": "property", "name": "connection_lines_antialiased", "status": "generated", "signature": "property GraphEdit.connection_lines_antialiased: bool get=is_connection_lines_antialiased set=set_connection_lines_antialiased", "reason": null, "kotlin": "var GraphEdit.connectionLinesAntialiased: Boolean" },
         { "kind": "property", "name": "connection_lines_curvature", "status": "generated", "signature": "property GraphEdit.connection_lines_curvature: float get=get_connection_lines_curvature set=set_connection_lines_curvature", "reason": null, "kotlin": "var GraphEdit.connectionLinesCurvature: Double" },
         { "kind": "property", "name": "connection_lines_thickness", "status": "generated", "signature": "property GraphEdit.connection_lines_thickness: float get=get_connection_lines_thickness set=set_connection_lines_thickness", "reason": null, "kotlin": "var GraphEdit.connectionLinesThickness: Double" },
-        { "kind": "property", "name": "connections", "status": "skipped", "signature": "property GraphEdit.connections: typedarray::27/0: get=get_connection_list set=set_connections", "reason": "type typedarray::27/0:", "kotlin": null },
+        { "kind": "property", "name": "connections", "status": "generated", "signature": "property GraphEdit.connections: typedarray::27/0: get=get_connection_list set=set_connections", "reason": null, "kotlin": "var GraphEdit.connections: List<godot.scripting.GraphConnection>" },
         { "kind": "property", "name": "grid_pattern", "status": "generated", "signature": "property GraphEdit.grid_pattern: int get=get_grid_pattern set=set_grid_pattern", "reason": null, "kotlin": "var GraphEdit.gridPattern: GraphEdit.GridPattern" },
         { "kind": "property", "name": "minimap_enabled", "status": "generated", "signature": "property GraphEdit.minimap_enabled: bool get=is_minimap_enabled set=set_minimap_enabled", "reason": null, "kotlin": "var GraphEdit.minimapEnabled: Boolean" },
         { "kind": "property", "name": "minimap_opacity", "status": "generated", "signature": "property GraphEdit.minimap_opacity: float get=get_minimap_opacity set=set_minimap_opacity", "reason": null, "kotlin": "var GraphEdit.minimapOpacity: Double" },
@@ -31700,6 +31700,6 @@
     "classes": 1058,
     "membersListed": 21107,
     "methodsTotal": 16837, "methodsGenerated": 8837, "methodsCoveredByProperty": 6856, "methodsSkipped": 1144,
-    "propertiesTotal": 4270, "propertiesGenerated": 3796, "propertiesSkipped": 474
+    "propertiesTotal": 4270, "propertiesGenerated": 3797, "propertiesSkipped": 473
   }
 }
