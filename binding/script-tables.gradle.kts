@@ -6072,9 +6072,8 @@ fun readExportRange(c: Cursor, export: Annotation): String {
 /**
  * The default value one exported property may carry, returned as the source text to emit.
  *
- * The closed set is what the table can name before a scene runs: an integer literal for engine INT, a decimal for
- * engine FLOAT, `true`/`false`, a plain (non-interpolated) string, `null` for a reference, and the empty
- * `listOf()`/`mapOf()` for a container.
+ * Defaults must be values the table can name before a scene runs. References use `null`, and reference-bearing
+ * containers use empty factories. Supported value containers use the same literal rules as their scalar elements.
  */
 /**
  * P5-14 — `Mode.FAST` (or the bare `FAST` after an import of the entries is *not* read: the table names the entry

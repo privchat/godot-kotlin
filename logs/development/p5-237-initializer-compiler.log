@@ -1,0 +1,9 @@
+baseline "property".length ['p5237ScopeOuter', 'p5237ScopePick']
+baseline "local".length ['p5237ScopeLocal', 'p5237ScopePick']
+baseline "lambda".length ['p5237ScopeOuter', 'p5237ScopePick']
+current "property".length ['p5237ScopeInherited', 'p5237ScopeOuter', 'p5237ScopePick', 'p5237ScopeProperty']
+current "local".length ['p5237ScopeFunction', 'p5237ScopeInherited', 'p5237ScopeLocal', 'p5237ScopeOuter', 'p5237ScopePick']
+current "lambda".length ['p5237ScopeAnonymous', 'p5237ScopeFunction', 'p5237ScopeInherited', 'p5237ScopeLambda', 'p5237ScopeOuter', 'p5237ScopePick']
+current DSL-marked lambda ['p5237ScopeAnonymous', 'p5237ScopeInherited', 'p5237ScopeLambda', 'p5237ScopeOuter', 'p5237ScopePick']
+current overload "selected" -> fun String.p5237ScopePick(value: String) = value.length
+current overload 7 -> fun String.p5237ScopePick(value: Int) = value
