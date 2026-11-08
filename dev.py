@@ -4845,6 +4845,28 @@ def verify_debugger_break(log_name="debugger-break"):
             re.search(r"ERROR:|BREAK_FAIL", unbraced_output) or "BREAK_RESULT failures=0" not in unbraced_output):
         raise RuntimeError(f"{log_name}: expected unbraced branch stops {unbraced_expected} with {unbraced_traces}, "
                            f"got {unbraced_actual} with {traces}; see {unbraced_log}")
+    loops_start = next(i for i, line in enumerate(source) if "fun kotlin_unbraced_loops(" in line)
+    loop_sites = [next(i + 1 for i in range(loops_start, len(source)) if f'continuationPart("{tag}",' in source[i])
+                  for tag in "abc"]
+    a, b, c = loop_sites
+    loop_expected = [(line, "kotlin_unbraced_loops") for line in (b, a, a, b, b, c, c)]
+    loop_traces = ["w", "w", "waw", "wawaw", "wawawbd", "wawawbdbd", "wawawbdbdc"]
+    loops_log = LOGS / f"{log_name}-unbraced-loops.log"
+    loops_run = subprocess.run(
+        [str(ENGINE), "--headless", "-d", "-b",
+         ",".join(f"res://scripts/break_store.kt:{line}" for line in (*loop_sites, c - 1, c + 1)),
+         "--path", str(PROJECT), "res://scene/break_probe.tscn"],
+        cwd=ROOT, input="mv\nc\n" * len(loop_expected) + "c\n" * 10,
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    loops_output = loops_run.stdout
+    loops_log.write_text("\n".join(line.rstrip() for line in loops_output.splitlines()) + "\n")
+    loop_actual = [(int(line), name) for line, name in re.findall(
+        r"^\*Frame 0 - res://scripts/break_store.kt:(\d+) in function '([^']+)'$", loops_output, re.M)]
+    traces = re.findall(r"^(?:debug> )?continuationTrace:[ \t]*(.*)$", loops_output, re.M)
+    if (loops_run.returncode or loop_actual != loop_expected or traces != loop_traces or
+            re.search(r"ERROR:|BREAK_FAIL", loops_output) or "BREAK_RESULT failures=0" not in loops_output):
+        raise RuntimeError(f"{log_name}: expected unbraced loop stops {loop_expected} with {loop_traces}, "
+                           f"got {loop_actual} with {traces}; see {loops_log}")
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

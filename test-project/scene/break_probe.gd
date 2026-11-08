@@ -126,6 +126,11 @@ func _ready() -> void:
 	if unbraced_operators != ["3:5:bd", "-2:4:ac"]:
 		failures += 1
 		print("BREAK_FAIL kotlin_unbraced_operators answered %s" % str(unbraced_operators))
+	var unbraced_loops = [store.call("kotlin_unbraced_loops", 0), store.call("kotlin_unbraced_loops", 2)]
+	print("BREAK_UNBRACED_LOOPS ", unbraced_loops)
+	if unbraced_loops != ["1:1:wbd", "3:2:wawawbdbdcc"]:
+		failures += 1
+		print("BREAK_FAIL kotlin_unbraced_loops answered %s" % str(unbraced_loops))
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

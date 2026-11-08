@@ -1651,9 +1651,20 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
             }
         }
     }
-    fun isDoTrailer(index: Int): Boolean =
-        toks.getOrNull(index)?.text == "while" &&
-            braceOpenOf[index - 1]?.let { toks.getOrNull(it - 1)?.text == "do" } == true
+    fun isDoTrailer(index: Int): Boolean {
+        if (toks.getOrNull(index)?.text != "while") return false
+        val block = braceOpenOf[index - 1]
+        if (block != null) return toks.getOrNull(block - 1)?.text == "do"
+        val open = openOf[index - 1] ?: return false
+        if (toks.getOrNull(open - 1)?.text == "do") return true
+        // A parenthesized call, optionally with one unary sign, can be the entire unbraced body.
+        // Do not inject a statement between that body and its mandatory post-condition.
+        val callee = toks.getOrNull(open - 1) ?: return false
+        if (callee.kind != TokKind.ID || callee.text in setOf("if", "for", "while", "when", "catch")) return false
+        val before = toks.getOrNull(open - 2) ?: return false
+        val head = if (before.kind == TokKind.PUNCT && before.text in setOf("+", "-", "!")) open - 3 else open - 2
+        return toks.getOrNull(head)?.text == "do"
+    }
 
     fun bareId(index: Int): Tok? = toks.getOrNull(index)?.takeIf {
         it.kind == TokKind.ID && it.end - it.start == it.text.length

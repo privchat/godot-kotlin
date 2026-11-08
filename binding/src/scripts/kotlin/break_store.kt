@@ -575,6 +575,27 @@ class BreakStore : GodotScript() {
         return "$signed:$grouped:$continuationTrace"
     }
 
+    private fun continuationLoopCondition(tag: String, iteration: Long, limit: Long): Boolean {
+        continuationTrace += tag
+        return iteration < limit
+    }
+
+    fun kotlin_unbraced_loops(rounds: Long): String {
+        continuationTrace = ""
+        var entered = 0L
+        while (continuationLoopCondition("w", entered++, rounds))
+            -continuationPart("a", 2)
+        var repeated = 0L
+        do
+            +continuationPart("b", 3)
+        while (continuationLoopCondition("d", ++repeated, rounds))
+        for (index in 0L until rounds)
+            (
+                continuationPart("c", 4)
+            )
+        return "$entered:$repeated:$continuationTrace"
+    }
+
 }
 
 private class ContinuationPair(private val effect: (String) -> Unit) {

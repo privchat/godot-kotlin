@@ -34,6 +34,7 @@ import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression;
 import org.jetbrains.kotlin.ir.expressions.IrFunctionReference;
 import org.jetbrains.kotlin.ir.expressions.IrGetField;
 import org.jetbrains.kotlin.ir.expressions.IrGetValue;
+import org.jetbrains.kotlin.ir.expressions.IrLoop;
 import org.jetbrains.kotlin.ir.expressions.IrPropertyReference;
 import org.jetbrains.kotlin.ir.expressions.IrReturn;
 import org.jetbrains.kotlin.ir.expressions.IrRichCallableReference;
@@ -133,7 +134,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
     private static final class Continuations extends IrElementTransformerVoid {
         private static final Pattern NAMED = Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_]*\\s*=");
         private static final Pattern DESTRUCTURING = Pattern.compile("(?:val|var)\\s*\\(");
-        private static final Pattern GROUPED_BRANCH = Pattern.compile("(?:->|\\belse|\\))\\s*\\(\\s*$");
+        private static final Pattern GROUPED_BODY = Pattern.compile("(?:^|->|\\belse|\\bdo|\\))\\s*\\(\\s*$");
         private static final Pattern INDEX_TEMPORARY = Pattern.compile("<index_[0-9]+>");
         private static final Set<IrStatementOrigin> INDEXED_UPDATES = Set.of(
             IrStatementOrigin.Companion.getPLUSEQ(), IrStatementOrigin.Companion.getMINUSEQ(),
@@ -414,10 +415,46 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return expression;
         }
 
+        @Override public IrExpression visitLoop(IrLoop loop) {
+            super.visitLoop(loop);
+            var owner = site(loop.getStartOffset());
+            var body = loop.getBody();
+            if (scope == null || owner == null || body == null) return loop;
+
+            var origin = loop.getOrigin();
+            if (origin == IrStatementOrigin.Companion.getWHILE_LOOP() ||
+                origin == IrStatementOrigin.Companion.getDO_WHILE_LOOP()) {
+                loop.setBody(instrumentUnbracedLoopBody(body, owner.line()));
+            } else if (origin == IrStatementOrigin.Companion.getFOR_LOOP_INNER_WHILE() &&
+                       body instanceof IrBlock lowered && lowered.getOrigin() == origin) {
+                var statements = lowered.getStatements();
+                if (statements.size() == 2 && statements.get(0) instanceof IrVariable variable &&
+                    variable.getOrigin() == IrDeclarationOrigin.Companion.getFOR_LOOP_VARIABLE() &&
+                    statements.get(1) instanceof IrExpression sourceBody) {
+                    // Iterator.next() already supplied the loop variable. Preserve that ordering
+                    // and leave every generated iterator operation uninstrumented.
+                    statements.set(1, instrumentUnbracedLoopBody(sourceBody, owner.line()));
+                }
+            }
+            return loop;
+        }
+
+        private IrExpression instrumentUnbracedLoopBody(IrExpression body, int ownerLine) {
+            var coercion = body instanceof IrTypeOperatorCall conversion &&
+                conversion.getOperator() == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT ? conversion : null;
+            var value = coercion != null ? coercion.getArgument() : body;
+            var location = expressionSite(value);
+            if (location == null || location.line() <= ownerLine || !isUnbracedOperand(value, location)) return body;
+            var instrumented = instrument(value, location);
+            if (coercion == null) return instrumented;
+            coercion.setArgument(instrumented);
+            return body;
+        }
+
         private boolean isUnbracedOperand(IrExpression value, Site site) {
             if (!site.prefix().isEmpty()) return false;
             // The source wrapper avoids unary operators and parenthesized bodies whose syntax can
-            // continue the preceding expression. The resolved IR supplies the actual branch value.
+            // continue the preceding expression. The resolved IR supplies the actual body value.
             if (value instanceof IrCall call) {
                 String name = call.getSymbol().getOwner().getName().asString();
                 char sign = switch (name) {
@@ -427,7 +464,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 };
                 if (sign != 0 && lines.get(site.line()).stripLeading().startsWith(String.valueOf(sign))) return true;
             }
-            return GROUPED_BRANCH.matcher(lines.get(site.line() - 1)).find();
+            return GROUPED_BODY.matcher(lines.get(site.line() - 1)).find();
         }
 
         private static boolean isArgumentTemporary(IrVariable variable) {
