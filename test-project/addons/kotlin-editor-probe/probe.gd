@@ -4220,6 +4220,9 @@ class DebugStore : GodotScript() {
 		print("KOTLIN_COMPILER_EXTENDED_INDEX supplemental=", supplemental, " lexical=", lexical,
 			" local_lookup=", local_lookup, " binary=", binary, " binary_alias=", binary_import)
 
+		var library_lookup := await _p5231_compiler_lookup(editor, script_editor, path)
+		_check(library_lookup, "large index, argument overload, or source-only library lookup failed")
+
 		editor.text = original
 		editor.tag_saved_version()
 		_check(script_editor.close_file(path) == OK, "failed to close compiler completion probe")
@@ -4232,6 +4235,51 @@ class DebugStore : GodotScript() {
 		index_file.close()
 	print("KOTLIN_COMPILER_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+func _p5231_compiler_lookup(editor: CodeEdit, scripts: ScriptEditor, path: String) -> bool:
+	var source := """package test.project
+import godot.scripting.GodotScript
+import p5231.library.p5231LibraryLabel
+
+class DebugStore : GodotScript() {
+    fun inspect() {
+        val chosen = listOf("one")
+        chosen.p5231LibraryLabel().uppercas
+    }
+}
+
+fun List<String>.p5231Choose(value: Int) = 1
+fun List<String>.p5231Choose(value: String) = 2
+"""
+	var row := 7
+	var large_index := await _await_compiler_options(editor, source, row, "uppercas", ["uppercase"])
+	var chosen := source.replace('p5231LibraryLabel().uppercas', 'p5231Choose("two")')
+	editor.text = chosen
+	editor.set_caret_line(0)
+	var column := chosen.split("\n")[row].find("p5231Choose") + 1
+	editor.symbol_lookup.emit("p5231Choose", row, column)
+	var overload := await _until_ms(func():
+		return scripts.get_current_script().resource_path == path \
+			and editor.get_line(editor.get_caret_line()).contains("p5231Choose(value: String)")
+	, 18000)
+	var library := source.replace("p5231LibraryLabel().uppercas", "p5231LibraryLabel()")
+	editor.text = library
+	editor.symbol_lookup.emit("p5231LibraryLabel", row, library.split("\n")[row].find("p5231LibraryLabel") + 1)
+	var base := get_editor_interface().get_base_control()
+	var library_preview := await _until_ms(func():
+		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if dialog == null or not dialog.visible:
+			return false
+		var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+		return code != null and not code.editable and dialog.title.ends_with("/zz-library/Library.kt") \
+			and code.get_line(code.get_caret_line()).contains("fun List<String>.p5231LibraryLabel(")
+	, 18000)
+	var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+	if dialog != null:
+		dialog.hide()
+	print("KOTLIN_COMPILER_LARGE_PROJECT index=", large_index, " overload=", overload,
+		" source_library=", library_preview, " unrelated_files=320")
+	return large_index and overload and library_preview
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array) -> bool:
 	editor.cancel_code_completion()

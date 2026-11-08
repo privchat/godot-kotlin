@@ -28,6 +28,8 @@ import org.jetbrains.kotlin.fir.expressions.FirBlock;
 import org.jetbrains.kotlin.fir.expressions.FirFunctionCall;
 import org.jetbrains.kotlin.fir.extensions.FirExtensionRegistrar;
 import org.jetbrains.kotlin.fir.extensions.FirExtensionRegistrarAdapter;
+import org.jetbrains.kotlin.fir.references.FirResolvedErrorReference;
+import org.jetbrains.kotlin.fir.references.FirResolvedNamedReference;
 import org.jetbrains.kotlin.fir.resolve.ScopeUtilsKt;
 import org.jetbrains.kotlin.fir.resolve.providers.FirProviderKt;
 import org.jetbrains.kotlin.fir.resolve.providers.FirSymbolProviderKt;
@@ -55,6 +57,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private static final Pattern IDENTIFIER = Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_]*");
     private static final Pattern BUFFER = Pattern.compile("(?:buffer|overlay-[0-7]|indexed-[0-9]{1,3})\\.kt");
 
+    private static final String LOOKUP = System.getenv("GODOT_KOTLIN_COMPLETION_LOOKUP");
+
     @Override public String getPluginId() { return "godot.kotlin.editor-completion"; }
 
     @Override public boolean getSupportsK2() { return true; }
@@ -75,6 +79,10 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 @Override public Set<FirExpressionChecker<FirFunctionCall>> getFunctionCallCheckers() {
                     return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
                         @Override public void check(CheckerContext context, DiagnosticReporter reporter, FirFunctionCall call) {
+                            if (LOOKUP != null) {
+                                reportLookup(context, call);
+                                return;
+                            }
                             if (!call.getCalleeReference().getName().asString().equals(MARKER)) return;
                             var receiver = call.getExplicitReceiver();
                             if (receiver == null) return;
@@ -95,6 +103,18 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                     });
                 }
             };
+        }
+    }
+
+    private static void reportLookup(CheckerContext context, FirFunctionCall call) {
+        var file = context.getContainingFileSymbol().getFir().getSourceFile();
+        if (file == null || !file.getName().equals("buffer.kt")) return;
+        var reference = call.getCalleeReference();
+        var source = reference.getSource();
+        if (source == null || !LOOKUP.equals(source.getStartOffset() + ":" + source.getEndOffset())) return;
+        if (reference instanceof FirResolvedNamedReference resolved && !(reference instanceof FirResolvedErrorReference)
+                && resolved.getResolvedSymbol() instanceof FirNamedFunctionSymbol symbol) {
+            reportMember(context, symbol, reference.getName(), 1);
         }
     }
 

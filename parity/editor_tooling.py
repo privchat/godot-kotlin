@@ -57,6 +57,22 @@ fun <T : CharSequence> List<T>.p5230IndexedGeneric() = size
 fun <T : Number> List<T>.p5230IndexedWrongBound() = size
 val List<String>.p5230IndexedProperty: Int get() = size
 """)
+                library = sources / "zz-library"
+                library.mkdir()
+                (library / "Library.kt").write_text("""package p5231.library
+fun List<String>.p5231LibraryLabel() = label()
+""")
+                (library / "Dependencies.kt").write_text("""package p5231.library
+import p5231.dependency.libraryLabel
+fun label() = libraryLabel()
+""")
+                (library / "Transitive.kt").write_text("""package p5231.dependency
+fun libraryLabel() = "library source"
+""")
+                noise = sources / "aa-unrelated"
+                noise.mkdir()
+                for index in range(320):
+                    (noise / f"File{index}.kt").write_text(f"package unrelated.p{index}\nclass Unrelated{index}\n")
                 shutil.copy2(project / "scripts/chain_middle.kt", sources / "DeploymentMirror.kt")
                 outside = scratch / "outside-sources"
                 outside.mkdir()

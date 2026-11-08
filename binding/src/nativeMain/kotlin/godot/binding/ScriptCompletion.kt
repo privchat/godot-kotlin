@@ -6,7 +6,9 @@ internal data class CompletionTarget(
     val before: String,
     val safeCall: Boolean = false,
     val compilerSource: String? = null,
+    val compilerLookup: CompilerLookup? = null,
 )
+internal data class CompilerLookup(val start: Int, val end: Int, val symbol: String, val row: Int, val column: Int)
 internal data class CompletionLocation(val path: String, val line: Int)
 
 /**
@@ -30,20 +32,32 @@ internal fun completionTarget(code: String, symbol: String? = null): CompletionT
     if (masked[caret] != '\uFFFF') return null
     val before = masked.substring(0, start).trimEnd()
     if (before.endsWith("::") || before.endsWith('@')) return null
-    if (!before.endsWith('.')) return CompletionTarget(identifier, null, before)
+    val canCompile = code.length <= 256_000 && !code.contains(COMPILER_COMPLETION_MARKER)
+    val suffix = code.substring(end)
+    val next = suffix.trimStart()
+    val lookup = if (canCompile && symbol != null &&
+        (next.startsWith('(') || next.startsWith('{') || genericCallStart.containsMatchIn(next))) {
+        val lineStart = code.lastIndexOf('\n', caret - 1) + 1
+        CompilerLookup(start, end - 1, symbol, code.take(lineStart).count { it == '\n' },
+            code.substring(lineStart, caret).count { !it.isLowSurrogate() })
+    } else null
+    val exactSource = lookup?.let { code.removeRange(caret, caret + 1) }
+    if (!before.endsWith('.')) return CompletionTarget(identifier, null, before, compilerSource = exactSource,
+        compilerLookup = lookup)
     val safeCall = before.endsWith("?.")
     val qualified = before.dropLast(if (safeCall) 2 else 1).trimEnd()
     val receiver = completionReceiver(qualified)
-    val compilerSource = if (code.length <= 256_000 && !code.contains(COMPILER_COMPLETION_MARKER)) {
-        val suffix = code.substring(end)
-        val arguments = if (suffix.trimStart().startsWith('(')) "" else "()"
+    val compilerSource = exactSource ?: if (canCompile) {
+        val arguments = if (next.startsWith('(')) "" else "()"
         code.substring(0, start) + COMPILER_COMPLETION_MARKER + arguments + suffix
     } else null
     // The FIR checker does not need a receiver grammar. Keep qualified requests even when the fast
     // path cannot parse a trailing lambda, a generic function call, or another valid Kotlin receiver.
     return CompletionTarget(identifier, receiver?.second.orEmpty(), qualified.substring(0, receiver?.first ?: 0),
-        safeCall, compilerSource)
+        safeCall, compilerSource, lookup)
 }
+
+private val genericCallStart = Regex("""^<[^\n]*>\s*[({]""")
 
 private fun Char.isIdentifierPart(): Boolean = this == '_' || isLetterOrDigit()
 

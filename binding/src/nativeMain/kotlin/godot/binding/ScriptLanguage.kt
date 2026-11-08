@@ -1025,7 +1025,11 @@ private fun gdVirtualLookupCode(instance: GDExtensionClassInstancePtr?, args: CP
     val path = stringFromSlot(args?.get(2))
     val location = completionTarget(code, symbol)?.let {
         val inferred = CompilerCompletion.typeOf(path, it)
-        if (inferred == null) it.lookup(path?.let { generatedScriptPaths[it] })
+        if (inferred == null) {
+            if (it.compilerLookup == null || !CompilerCompletion.canResolveLookup()) {
+                it.lookup(path?.let { generatedScriptPaths[it] })
+            } else null
+        }
         else inferred.location(it, symbol)
     }
     fillDictionary(rRet, buildList {

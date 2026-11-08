@@ -111,6 +111,7 @@ internal object CallableBridge {
          */
         val legacy: Boolean,
         val fileSystemMenuHandler: ((FileSystemMenuContext) -> Unit)? = null,
+        val editorOwned: Boolean = false,
     ) {
         /** The heap slot holding our owned `Callable`; null once the reference has been given back. */
         var callable: CPointer<COpaquePointerVar>? = null
@@ -195,19 +196,24 @@ internal object CallableBridge {
     fun connectArgs(targetId: Long, signal: String, ownerId: Long, handler: (SignalArgs) -> Unit): Long =
         connectAt(targetId, signal, ownerId, handler, legacy = false)
 
+    /** The completion coordinator owns this connection and disconnects it when the active CodeEdit changes. */
+    fun connectEditorLookup(editorId: Long, handler: (SignalArgs) -> Unit): Long =
+        connectAt(editorId, "symbol_lookup", editorId, handler, legacy = false, editorOwned = true)
+
     private fun connectAt(
         targetId: Long,
         signal: String,
         ownerId: Long,
         handler: (SignalArgs) -> Unit,
         legacy: Boolean,
+        editorOwned: Boolean = false,
     ): Long {
-        if (KotlinScriptType.instanceState(ownerId) == null) {
+        if (!editorOwned && KotlinScriptType.instanceState(ownerId) == null) {
             report("connect refused: instance $ownerId has no live script")
             return -1
         }
         val id = withBindingLock { nextId++ }
-        val connection = Connection(id, targetId, signal, ownerId, handler, legacy)
+        val connection = Connection(id, targetId, signal, ownerId, handler, legacy, editorOwned = editorOwned)
         val slot = createCallable(id, ownerId) ?: return fail(-1, "could not build a Callable for $signal")
         connection.callable = slot
         withBindingLock { created++ }
@@ -269,7 +275,7 @@ internal object CallableBridge {
         // A handout has no Object end; its liveness is its owner's, which is also what the engine's
         // `Callable::is_valid()` asks us for (gdextension_interface.cpp:132-136).
         if (connection.targetId != 0L && !NodeAccess.isAlive(connection.targetId)) return false
-        return KotlinScriptType.instanceState(connection.ownerId) != null
+        return connection.editorOwned || KotlinScriptType.instanceState(connection.ownerId) != null
     }
 
     /**
@@ -884,6 +890,7 @@ internal object CallableBridge {
     }
 
     private fun ownerAlive(connection: Connection): Boolean {
+        if (connection.editorOwned) return NodeAccess.isAlive(connection.ownerId)
         if (KotlinScriptType.instanceState(connection.ownerId) != null) return true
         withBindingLock { refusedDeadOwner++ }
         return false
@@ -913,7 +920,7 @@ internal object CallableBridge {
         // P0-2 — a closure is the second entry point into user code, and a field it assigns goes stale exactly like
         // one a method body assigns: no callback announces either. `siCall` reconciles on its own way out; this is the
         // same rule here, reached by owner id because a connection carries no `ScriptInstanceData`.
-        KotlinScriptType.reconcilePropertyLeases(connection.ownerId)
+        if (!connection.editorOwned) KotlinScriptType.reconcilePropertyLeases(connection.ownerId)
         return ran
     }
 

@@ -1,7 +1,8 @@
-@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class, kotlin.io.encoding.ExperimentalEncodingApi::class)
 
 package godot.binding
 
+import godot.api.AcceptDialog
 import godot.api.CodeEdit
 import godot.api.DirAccess
 import godot.api.EditorInterface
@@ -14,6 +15,8 @@ import godot.api.ScriptEditor
 import godot.api.ScriptEditorBase
 import godot.api.Time
 import godot.api.asCodeEditOrNull
+import godot.scripting.Vector2i
+import kotlin.io.encoding.Base64
 
 internal const val COMPILER_COMPLETION_MARKER = "__godot_kotlin_editor_receiver_42"
 
@@ -22,7 +25,12 @@ internal data class CompilerMember(
     val name: String,
     val location: CompletionLocation?,
     val indexedDigest: String?,
-)
+    val sourceSnapshot: String?,
+) {
+    fun currentLocation(): CompletionLocation? = location?.takeIf {
+        indexedDigest == null || (FileAccess.fileExists(it.path) && FileAccess.getSha256(it.path) == indexedDigest)
+    }
+}
 
 internal data class CompilerReceiver(
     val className: String,
@@ -38,9 +46,7 @@ internal data class CompilerReceiver(
     fun location(target: CompletionTarget, symbol: String): CompletionLocation? {
         if (!usable(target)) return null
         val candidates = members.filter { it.name == symbol }.map { member ->
-            val location = member.location
-            if (location != null && member.indexedDigest != null &&
-                FileAccess.getSha256(location.path) != member.indexedDigest) null else location
+            member.currentLocation()?.takeIf { member.indexedDigest == null || it.path in generatedScriptPaths }
         }.distinct()
         if (candidates.size > 1) return null
         return candidates.singleOrNull() ?: memberTable(target)?.completionLocation(symbol)
@@ -50,7 +56,13 @@ internal data class CompilerReceiver(
 /** Main-thread coordinator for the opt-in, isolated Kotlin/Native K2 editor tool. */
 internal object CompilerCompletion {
     private data class Overlay(val path: String, val source: String)
-    private data class Request(val path: String, val source: String, val editorId: Long, val overlays: List<Overlay>)
+    private data class Request(
+        val path: String,
+        val source: String,
+        val editorId: Long,
+        val overlays: List<Overlay>,
+        val lookup: CompilerLookup?,
+    )
     private data class Job(val request: Request, val directory: String, val pid: Long, val startedAt: Long)
     private data class Result(val request: Request, val receiver: CompilerReceiver?, val indexedAt: Long = Time.getTicksMsec())
 
@@ -60,23 +72,37 @@ internal object CompilerCompletion {
     private var pending: Request? = null
     private var result: Result? = null
     private var sequence = 0L
+    private var connectedEditor = 0L
+    private var lookupConnection = -1L
+    private var navigation: Request? = null
+    private var sourceViewer: Pair<AcceptDialog, CodeEdit>? = null
 
-    fun typeOf(path: String?, target: CompletionTarget): CompilerReceiver? {
+    fun canResolveLookup(): Boolean = host != null
+
+    fun typeOf(path: String?, target: CompletionTarget, clicked: Boolean = false): CompilerReceiver? {
         if (!MainThread.isCurrent() || path == null || !path.startsWith("res://") || !path.endsWith(".kt")) return null
         val source = target.compilerSource ?: return null
         val command = host ?: return null
         if (!Engine.isEditorHint()) return null
         val scripts = EditorInterface.getScriptEditor() ?: return null
         val editor = scripts.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull() ?: return null
-        val request = Request(path, source, editor.instanceId, overlays(scripts, path, editor.instanceId, source.length))
+        val request = Request(path, source, editor.instanceId,
+            overlays(scripts, path, editor.instanceId, source.length), target.compilerLookup)
         result?.takeIf { it.request == request && Time.getTicksMsec() - it.indexedAt < 5_000 }
-            ?.let { return it.receiver }
-        if (running?.request == request) {
-            pending = null
-        } else if (running != null) {
-            pending = request
+            ?.let {
+                if (clicked) it.receiver?.members?.singleOrNull()?.let(::previewSource)
+                return it.receiver
+            }
+        if (clicked) navigation = request
+        val active = running?.request
+        if (active == request) {
+            if (clicked || pending?.lookup == null) pending = null
+        } else if (active != null) {
+            if (clicked || (navigation == null && (request.lookup != null ||
+                    (active.lookup == null && pending?.lookup == null)))) pending = request
         } else {
             start(command, request)
+            if (running == null && navigation == request) navigation = null
         }
         return null
     }
@@ -135,7 +161,11 @@ internal object CompilerCompletion {
             cleanup(directory, request.overlays.size)
             return
         }
-        val paths = listOf(request.path) + request.overlays.map { it.path }
+        val paths = buildList {
+            request.lookup?.let { add("--lookup=${it.start}:${it.end}") }
+            add(request.path)
+            addAll(request.overlays.map { it.path })
+        }
         val pid = OS.createProcess(command,
             listOf(source, "$directory/answer", ProjectSettings.globalizePath("res://")) + paths)
         if (pid <= 0) {
@@ -146,7 +176,36 @@ internal object CompilerCompletion {
         running = Job(request, directory, pid, startedAt)
     }
 
+    private fun monitorEditor() {
+        if (host == null || !Engine.isEditorHint()) return
+        val scripts = EditorInterface.getScriptEditor()
+        val editor = scripts?.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull()
+        val id = editor?.instanceId ?: 0L
+        if (id == connectedEditor) return
+        if (lookupConnection >= 0) CallableBridge.disconnect(lookupConnection)
+        connectedEditor = id
+        lookupConnection = -1L
+        navigation = null
+        if (editor == null) return
+        val resource = EngineCall.objectIdOrNull(scripts.instanceId, "ScriptEditor", "get_current_script", 2146468882L, 0)
+            ?: return
+        val path = EngineCall.string(resource, "Resource", "get_path", 201670096L, 0)
+        if (path !in generatedScriptPaths) return
+        lookupConnection = CallableBridge.connectEditorLookup(id) { args ->
+            if (scripts.getCurrentEditor()?.getBaseEditor()?.instanceId != id) return@connectEditorLookup
+            val symbol = (args.values.getOrNull(0) as? SArg.Text)?.value ?: return@connectEditorLookup
+            val row = (args.values.getOrNull(1) as? SArg.Number)?.value ?: return@connectEditorLookup
+            val column = (args.values.getOrNull(2) as? SArg.Number)?.value ?: return@connectEditorLookup
+            if (row < 0 || row >= editor.getLineCount() || column < 0 || column > editor.getLine(row).length) {
+                return@connectEditorLookup
+            }
+            val target = completionTarget(editor.getTextWithCursorChar(row, column), symbol) ?: return@connectEditorLookup
+            if (target.compilerLookup != null) typeOf(path, target, clicked = true)
+        }
+    }
+
     fun tick() {
+        monitorEditor()
         val job = running ?: return
         val answer = "${job.directory}/answer"
         val runningProcess = OS.isProcessRunning(job.pid)
@@ -159,26 +218,82 @@ internal object CompilerCompletion {
         pending = null
         if (next != null) {
             host?.let { start(it, next) }
+            if (running == null && navigation == next) navigation = null
             return
         }
         result = Result(job.request, receiver)
+        val clicked = navigation == job.request
+        if (clicked) navigation = null
         if (receiver == null) return
         val scripts = EditorInterface.getScriptEditor() ?: return
         val editor = scripts.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull() ?: return
-        if (editor.instanceId == job.request.editorId &&
-            completionTarget(editor.getTextForCodeCompletion())?.compilerSource == job.request.source &&
-            overlays(scripts, job.request.path, editor.instanceId, job.request.source.length) == job.request.overlays) {
+        if (editor.instanceId != job.request.editorId ||
+            overlays(scripts, job.request.path, editor.instanceId, job.request.source.length) != job.request.overlays) return
+        val lookup = job.request.lookup
+        if (lookup != null) {
+            if (editor.text != job.request.source) return
+            val member = receiver.members.singleOrNull() ?: return
+            if (member.currentLocation() == null) return
+            if (completionTarget(editor.getTextForSymbolLookup(), lookup.symbol)?.compilerLookup == lookup) {
+                editor.setSymbolLookupWordAsValid(true)
+            }
+            if (clicked) {
+                if (!previewSource(member)) {
+                    NodeAccess.emitSignal(editor.instanceId, "symbol_lookup", listOf(
+                        SArg.Text(lookup.symbol),
+                        SArg.Number(lookup.row.toLong()),
+                        SArg.Number(lookup.column.toLong()),
+                    ))
+                }
+            }
+        } else if (completionTarget(editor.getTextForCodeCompletion())?.compilerSource == job.request.source) {
             editor.requestCodeCompletion(true)
         }
+    }
+
+    private fun previewSource(member: CompilerMember): Boolean {
+        val location = member.currentLocation() ?: return false
+        if (member.indexedDigest == null || location.path in generatedScriptPaths) return false
+        member.sourceSnapshot?.let { showSource(location, it) }
+        return true
+    }
+
+    private fun showSource(location: CompletionLocation, source: String) {
+        if (source.isEmpty() || location.line > source.count { it == '\n' } + 1) return
+        val (dialog, code) = sourceViewer?.takeIf { it.first.isAlive && it.second.isAlive } ?: run {
+            val base = EditorInterface.getBaseControl() ?: return
+            val dialogId = NodeAccess.construct("AcceptDialog").takeIf { it != 0L } ?: return
+            val dialog = AcceptDialog.wrap(dialogId)
+            val codeId = NodeAccess.construct("CodeEdit").takeIf { it != 0L } ?: run {
+                dialog.free()
+                return
+            }
+            val code = CodeEdit.wrap(codeId)
+            dialog.name = "KotlinCompletionSource"
+            dialog.okButtonText = "Close"
+            dialog.forceNative = false
+            code.name = "KotlinSourceCode"
+            code.editable = false
+            dialog.addChild(code)
+            base.addChild(dialog)
+            (dialog to code).also { sourceViewer = it }
+        }
+        dialog.title = location.path
+        code.text = source
+        dialog.popupCenteredClamped(Vector2i(760, 500))
+        code.setCaretLine(location.line.toLong() - 1)
     }
 
     private fun parseAnswer(text: String, request: Request): CompilerReceiver? {
         val rows = text.trim().lines()
         val header = rows.first().split(' ')
-        if (header.size != 3 || header[0].isEmpty() || rows.size > 4353) return null
+        if (header.size != 3 || header[0].isEmpty() || rows.size > 4353 ||
+            (header[0] == "LOOKUP") != (request.lookup != null)) return null
         val nullable = header[1].toBooleanStrictOrNull() ?: return null
         val sourceClass = header[2].toBooleanStrictOrNull() ?: return null
-        val (files, symbolRows) = rows.drop(1).partition { it.startsWith("FILE\t") }
+        val (files, payload) = rows.drop(1).partition { it.startsWith("FILE\t") }
+        val (sources, symbolRows) = payload.partition { it.startsWith("SOURCE\t") }
+        if (sources.size > 1 || (request.lookup == null && sources.isNotEmpty())) return null
         val indexed = mutableMapOf<String, Pair<String, String>>()
         for (row in files) {
             val fields = row.split('\t')
@@ -188,6 +303,13 @@ internal object CompilerCompletion {
                 !resource.startsWith("res://") || !resource.endsWith(".kt") ||
                 resource.removePrefix("res://").split('/').any { it.isEmpty() || it.startsWith('.') } ||
                 indexed.put(id, resource to digest) != null) return null
+        }
+        val snapshot = sources.singleOrNull()?.let { row ->
+            val fields = row.split('\t', limit = 3)
+            if (fields.size != 3 || fields[1] !in indexed || fields[2].length > 341_336) return null
+            val bytes = runCatching { Base64.decode(fields[2]) }.getOrNull() ?: return null
+            if (bytes.size > 256_000) return null
+            fields[1] to bytes.decodeToString()
         }
         val members = symbolRows.map { row ->
             val fields = row.split(' ')
@@ -204,16 +326,21 @@ internal object CompilerCompletion {
                     val path = request.overlays.getOrNull(index)?.path ?: return null
                     CompletionLocation(path, line)
                 }
-                indexedFile != null && line > 0 -> indexedFile.first.takeIf { it in generatedScriptPaths }
-                    ?.let { CompletionLocation(it, line) }
+                indexedFile != null && line > 0 -> CompletionLocation(indexedFile.first, line)
                 else -> return null
             }
-            CompilerMember(kind, fields[1], location, indexedFile?.second)
+            CompilerMember(kind, fields[1], location, indexedFile?.second, snapshot?.takeIf { it.first == file }?.second)
         }
         return CompilerReceiver(header[0], nullable, sourceClass, members)
     }
 
     fun stop() {
+        if (lookupConnection >= 0) CallableBridge.disconnect(lookupConnection)
+        lookupConnection = -1L
+        connectedEditor = 0L
+        navigation = null
+        sourceViewer?.first?.takeIf { it.isAlive }?.queueFree()
+        sourceViewer = null
         running?.let { cleanup(it.directory, it.request.overlays.size) }
         running = null
         pending = null
