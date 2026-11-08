@@ -177,9 +177,11 @@ func _add_conflict(conflict: Dictionary) -> void:
 	row.add_child(title)
 	if not structure.is_empty():
 		var layouts := Label.new()
+		var ours := PackedStringArray(conflict["ours_paths"])
+		var theirs := PackedStringArray(conflict["theirs_paths"])
 		layouts.text = "Local: %s\nIncoming: %s" % [
-			", ".join(PackedStringArray(conflict["ours_paths"])),
-			", ".join(PackedStringArray(conflict["theirs_paths"]))]
+			"(delete)" if ours.is_empty() else ", ".join(ours),
+			"(delete)" if theirs.is_empty() else ", ".join(theirs)]
 		row.add_child(layouts)
 	var choose := OptionButton.new()
 	choose.name = &"Choice"

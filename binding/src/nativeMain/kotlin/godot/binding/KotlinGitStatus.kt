@@ -1202,7 +1202,8 @@ private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, L
                     !matchesMergePath(project, merge.incoming, path, theirs)) return null
                 MergeConflict(path, ours, theirs)
             }
-            "CONFLICT (rename/rename)", "CONFLICT (directory rename suggested)", "CONFLICT (file/directory)" ->
+            "CONFLICT (rename/rename)", "CONFLICT (rename/delete)",
+            "CONFLICT (directory rename suggested)", "CONFLICT (file/directory)" ->
                 structuralConflict(project, merge, tree, kind, paths, stages) ?: return null
             else -> return null
         }
@@ -1275,6 +1276,21 @@ private fun structuralConflict(
                 stages[theirsPath]?.keys != setOf(3) || candidate.keys != setOf(oursPath, theirsPath)) return null
             label = "Rename / rename"
             key = basePath
+            ours = local
+            theirs = incoming
+        }
+        "CONFLICT (rename/delete)" -> {
+            if (paths.size != 2) return null
+            val (renamed, original) = paths
+            val blob = candidate[renamed] ?: return null
+            val renamedFile = mapOf(renamed to blob)
+            if (candidate != renamedFile || stages[renamed]?.get(1) == null) return null
+            if (!(local == renamedFile && incoming.isEmpty() &&
+                    stages[renamed]?.keys == setOf(1, 2) && stages[renamed]?.get(2) == blob ||
+                    incoming == renamedFile && local.isEmpty() &&
+                    stages[renamed]?.keys == setOf(1, 3) && stages[renamed]?.get(3) == blob)) return null
+            label = "Rename / delete"
+            key = original
             ours = local
             theirs = incoming
         }

@@ -519,7 +519,7 @@ def check_conflict_resolution(engine, scratch, extension):
 def check_rename_and_directory(engine, scratch, extension):
     results = {}
     for shape, side in (("rename", "ours"), ("rename", "theirs"), ("file-directory", "ours"),
-                        ("file-directory", "theirs"), ("rename-delete", None)):
+                        ("file-directory", "theirs"), ("rename-delete", "ours"), ("rename-delete", "theirs")):
         name = f"{shape}-{side}"
         project = initialize(scratch, extension, name)
         bare, peer = scratch / f"{name}.git", scratch / f"{name}-peer"
@@ -573,17 +573,17 @@ def check_rename_and_directory(engine, scratch, extension):
                 assert git(project, "rev-parse", "HEAD").strip() == local
             return response
 
-        if side is None:
-            action("unsupported", {}, ok=False, applied=False)
-            continue
         preview = action("preview", {}, ok=True, applied=False)
         row, = preview["conflicts"]
-        key = "original.txt" if shape == "rename" else "collision"
-        ours = ["ours.txt"] if shape == "rename" else ["collision"]
-        theirs = ["theirs.txt"] if shape == "rename" else ["collision/nested.txt"]
+        key = "collision" if shape == "file-directory" else "original.txt"
+        ours = ["collision"] if shape == "file-directory" else ["ours.txt"]
+        theirs = {"rename": ["theirs.txt"], "file-directory": ["collision/nested.txt"], "rename-delete": []}[shape]
         assert row["path"] == key and row["ours_paths"] == ours and row["theirs_paths"] == theirs
         assert not row["can_edit"] and "merge_text" not in row
         request = {"local": local, "incoming": incoming, "choices": {key: side}}
+        if name == "rename-ours":
+            invalid = {**request, "choices": {key: {"text": "not a layout"}}}
+            action("reject-text", invalid, ok=False, applied=False)
         action("apply", request, ok=True, applied=True)
         assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
         expected = ours if side == "ours" else theirs
