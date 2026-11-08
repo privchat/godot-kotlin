@@ -4,7 +4,7 @@
   "handWrittenHashesChecked": 42,
   "manifest": {
     "input": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
-    "generated": "a57de099416037d3adcbe2583ae0c60d907912ea842b9af12173ad63cae0a163",
+    "generated": "bce205ab80729c2fc4b33478e4ad4fe4cb564a458d146ac64364de51a2250801",
     "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
   },
   "classes": [
@@ -1199,7 +1199,7 @@
       "wrapper": "Tween",
       "wrapperKind": "class",
       "inherits": "RefCounted",
-      "methods": { "total": 28, "generated": 27, "coveredByProperty": 0, "skipped": { "argument signal: Signal": 1 } },
+      "methods": { "total": 28, "generated": 28, "coveredByProperty": 0, "skipped": {} },
       "properties": { "total": 0, "generated": 0, "skipped": {} },
       "members": [
         { "kind": "method", "name": "bind_node", "status": "generated", "signature": "method Tween.bind_node(Node node): Tween #2946786331", "reason": null, "kotlin": "fun Tween.bindNode(owner: godot.scripting.GodotScript, node: Node): Tween?" },
@@ -1224,7 +1224,7 @@
         { "kind": "method", "name": "set_speed_scale", "status": "generated", "signature": "method Tween.set_speed_scale(float speed): Tween #3961971106", "reason": null, "kotlin": "fun Tween.setSpeedScale(owner: godot.scripting.GodotScript, speed: Double): Tween?" },
         { "kind": "method", "name": "set_trans", "status": "generated", "signature": "method Tween.set_trans(enum::Tween.TransitionType trans): Tween #3965963875", "reason": null, "kotlin": "fun Tween.setTrans(owner: godot.scripting.GodotScript, trans: Tween.TransitionType): Tween?" },
         { "kind": "method", "name": "stop", "status": "generated", "signature": "method Tween.stop(): void #3218959716", "reason": null, "kotlin": "fun Tween.stop()" },
-        { "kind": "method", "name": "tween_await", "status": "skipped", "signature": "method Tween.tween_await(Signal signal): AwaitTweener #2242837462", "reason": "argument signal: Signal", "kotlin": null },
+        { "kind": "method", "name": "tween_await", "status": "generated", "signature": "method Tween.tween_await(Signal signal): AwaitTweener #2242837462", "reason": null, "kotlin": "fun Tween.tweenAwait(owner: godot.scripting.GodotScript, signal: godot.scripting.GodotSignal): AwaitTweener?" },
         { "kind": "method", "name": "tween_callback", "status": "generated", "signature": "method Tween.tween_callback(Callable callback): CallbackTweener #1540176488", "reason": null, "kotlin": "fun Tween.tweenCallback(owner: godot.scripting.GodotScript, callback: godot.scripting.Callable): CallbackTweener?" },
         { "kind": "method", "name": "tween_interval", "status": "generated", "signature": "method Tween.tween_interval(float time): IntervalTweener #413360199", "reason": null, "kotlin": "fun Tween.tweenInterval(owner: godot.scripting.GodotScript, time: Double): IntervalTweener?" },
         { "kind": "method", "name": "tween_method", "status": "generated", "signature": "method Tween.tween_method(Callable method, Variant from, Variant to, float duration): MethodTweener #2337877153", "reason": null, "kotlin": "fun Tween.tweenMethod(owner: godot.scripting.GodotScript, method: godot.scripting.Callable, from: Any?, to: Any?, duration: Double): MethodTweener?" },
@@ -31699,7 +31699,7 @@
   "totals": {
     "classes": 1058,
     "membersListed": 21107,
-    "methodsTotal": 16837, "methodsGenerated": 8836, "methodsCoveredByProperty": 6856, "methodsSkipped": 1145,
+    "methodsTotal": 16837, "methodsGenerated": 8837, "methodsCoveredByProperty": 6856, "methodsSkipped": 1144,
     "propertiesTotal": 4270, "propertiesGenerated": 3796, "propertiesSkipped": 474
   }
 }

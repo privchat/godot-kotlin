@@ -966,7 +966,7 @@ fun methodShapeBlocker(api: Map<String, ApiClass>, method: ApiMethod): String? {
             // P5-117 — a Callable *argument* crosses as the Variant the wrapper stands for (a handout, a retained or
             // a borrowed copy), the writer `Callable.callWith`/`bind` already use. A Callable *answer* stays skipped:
             // it would need an owner to hold it past the call.
-            argument.type == "Callable" -> Unit
+            argument.type == "Callable" || argument.type == "Signal" -> Unit
             // P5-137 — an Array / Dictionary / typedarray argument whose elements have a Kotlin spelling crosses as a
             // List / Map built into the engine's container by the Variant path (a typed parameter is assigned from it
             // by the engine, which checks every element).
@@ -1063,6 +1063,7 @@ fun sArgFor(type: String, expression: String, nullable: Boolean): String = when 
     type == "NodePath" -> "godot.binding.nodePathSArg($expression)"
     type == "Variant" -> "godot.binding.variantSArg($expression)"
     type == "Callable" -> "SArg.CallableArg($expression)"
+    type == "Signal" -> "SArg.SignalValue($expression)"
     type == "typedarray::Array" -> "godot.binding.arrayRowsSArg($expression)"
     type.startsWith("typedarray::") && type.removePrefix("typedarray::") in apiPackedTypes ->
         "godot.binding.packedRowsSArg(${packedEnum(type.removePrefix("typedarray::"))}, $expression)"
@@ -1085,6 +1086,7 @@ fun kotlinParameterType(type: String, defaultLiteral: String?): String = apiScal
     ?: apiPackedTypes[type]?.first ?: (if (type == "NodePath") "godot.scripting.NodePath" else null)
     ?: (if (type == "Variant") "Any?" else null) ?: (if (type == "RID") "godot.scripting.RID" else null)
     ?: (if (type == "Callable") "godot.scripting.Callable" else null)
+    ?: (if (type == "Signal") "godot.scripting.GodotSignal" else null)
     ?: containerArgumentType(type)
     ?: if (isEnumLike(type)) (enumKotlinType(type) ?: "Long") else if (defaultLiteral == "null") "${wrapperName(type)}?" else "${wrapperName(type)}"
 

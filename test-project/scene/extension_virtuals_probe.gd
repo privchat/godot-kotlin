@@ -114,6 +114,66 @@ func _packed_virtuals() -> void:
 	print("EXTENSION_PACKED packets=", packets_ok, " bytes=", received, " ids=", ids, " refused=", refused, " geometry=", geometry_ok, " path=", path)
 	graph.free()
 
+func _packed_animation_and_xr() -> void:
+	var extension := AnimationNodeExtension.new()
+	extension.set_script(load("res://scripts/kotlin_animation_extension.kt"))
+	var machine := AnimationNodeStateMachine.new()
+	var blend := AnimationNodeBlendTree.new()
+	blend.add_node(&"custom", extension)
+	blend.connect_node(&"output", 0, &"custom")
+	machine.add_node(&"playback", blend)
+	var player := AnimationPlayer.new()
+	add_child(player)
+	var tree := AnimationTree.new()
+	tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	tree.tree_root = machine
+	add_child(tree)
+	tree.anim_player = tree.get_path_to(player)
+	tree.active = true
+	var playback: AnimationNodeStateMachinePlayback = tree.get("parameters/playback")
+	playback.start(&"playback")
+	tree.advance(0.125)
+	tree.advance(0.125)
+	var input_ok := str(extension.call("kotlin_state")).ends_with("playback=true")
+	var timing_ok := playback.get_current_length() == 3.5 and playback.get_current_play_position() == 1.25
+	_check(input_ok and timing_ok, "AnimationTree did not consume the Kotlin packed timing result")
+	var float32 := PackedFloat32Array([-0.5, 0.125, 1.25])
+	var float64 := PackedFloat64Array([-0.5, 0.125, 1.000000000000001])
+	var float32_result: Variant = extension.call("kotlin_echo_float32", float32)
+	var float64_result: Variant = extension.call("kotlin_echo_float64", float64)
+	var before := _invalid_argument_count()
+	var wrong: Variant = extension.callv("kotlin_echo_float64", [float32])
+	var refused := wrong == null and _invalid_argument_count() == before + 1
+	_check(typeof(float32_result) == TYPE_PACKED_FLOAT32_ARRAY and float32_result == float32
+		and typeof(float64_result) == TYPE_PACKED_FLOAT64_ARRAY and float64_result == float64 and refused,
+		"Packed float snapshots lost their width or accepted the wrong Variant kind")
+	tree.free()
+	player.free()
+
+	var xr := XRInterfaceExtension.new()
+	xr.set_script(load("res://scripts/kotlin_xr_area.kt"))
+	var area := xr.get_play_area()
+	var projection := xr.get_projection_for_view(1, 1.5, 0.125, 8.0)
+	var area_ok := area == PackedVector3Array([Vector3(-2, 0, 1), Vector3(3, 0, -1)])
+	var projection_ok := projection == Projection(Vector4(1, 0, 0, 0), Vector4(0, 1.5, 0, 0),
+		Vector4(0, 0, 0.125, 0), Vector4(0, 0, 0, 8))
+	var vector4 := PackedVector4Array([Vector4(1, -2, 3, -4)])
+	var wide_ints := PackedInt64Array([-9223372036854775807 - 1, 1 << 49, 9223372036854775807])
+	var colors := PackedColorArray([Color(0.75, 0.5, 0.25, 0)])
+	var empty: Variant = xr.call("kotlin_echo_vector3", PackedVector3Array())
+	var area_result: Variant = xr.call("kotlin_echo_vector3", area)
+	var vector4_result: Variant = xr.call("kotlin_echo_vector4", vector4)
+	var ints_result: Variant = xr.call("kotlin_echo_int64", wide_ints)
+	var colors_result: Variant = xr.call("kotlin_echo_color", colors)
+	var roundtrip: bool = typeof(empty) == TYPE_PACKED_VECTOR3_ARRAY and empty.is_empty() \
+		and typeof(area_result) == TYPE_PACKED_VECTOR3_ARRAY and area_result == area \
+		and typeof(vector4_result) == TYPE_PACKED_VECTOR4_ARRAY and vector4_result == vector4 \
+		and typeof(ints_result) == TYPE_PACKED_INT64_ARRAY and ints_result == wide_ints \
+		and typeof(colors_result) == TYPE_PACKED_COLOR_ARRAY and colors_result == PackedColorArray([colors[0], Color(0.25, 0.5, 1.0, 0.125)])
+	_check(area_ok and projection_ok and roundtrip, "XR geometry or the packed snapshot round trip disagreed with Godot")
+	print("EXTENSION_PACKED_WIDE playback=", input_ok, " timing=", timing_ok, " refused=", refused,
+		" area=", area_ok, " projection=", projection_ok, " snapshots=", roundtrip)
+
 func _ready() -> void:
 	await _run()
 	print("EXTENSION_RESULT failures=", failures)
@@ -237,3 +297,4 @@ func _run() -> void:
 	player.free()
 	_astar_routes()
 	_packed_virtuals()
+	_packed_animation_and_xr()

@@ -8,8 +8,14 @@ import godot.scripting.GodotObject
 import godot.scripting.Node
 import godot.scripting.Node2D
 import godot.scripting.PackedByteArray
+import godot.scripting.PackedColorArray
+import godot.scripting.PackedFloat32Array
+import godot.scripting.PackedFloat64Array
 import godot.scripting.PackedInt32Array
+import godot.scripting.PackedInt64Array
 import godot.scripting.PackedVector2Array
+import godot.scripting.PackedVector3Array
+import godot.scripting.PackedVector4Array
 import godot.scripting.RefCounted
 import godot.scripting.StringName
 import kotlinx.cinterop.*
@@ -1075,12 +1081,44 @@ internal class ScriptCallFrame(
             (it as? CValue.Number)?.value?.takeIf { value -> value in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() }?.toInt()
         }?.let(::PackedInt32Array)
 
+    fun packedInt64ArrayArg(index: Int): PackedInt64Array? =
+        packedArgument(index, GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY) {
+            (it as? CValue.Number)?.value
+        }?.let(::PackedInt64Array)
+
+    fun packedFloat32ArrayArg(index: Int): PackedFloat32Array? =
+        packedArgument(index, GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT32_ARRAY) {
+            (it as? CValue.Decimal)?.value?.toFloat()
+        }?.let(::PackedFloat32Array)
+
+    fun packedFloat64ArrayArg(index: Int): PackedFloat64Array? =
+        packedArgument(index, GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT64_ARRAY) {
+            (it as? CValue.Decimal)?.value
+        }?.let(::PackedFloat64Array)
+
+    private inline fun <reified T> packedMathArgument(
+        index: Int, packedType: GDExtensionVariantType, kind: MathKind,
+    ): List<T>? = packedArgument(index, packedType) {
+        val prop = (it as? CValue.Prop)?.value as? MathPropValue
+        prop?.takeIf { value -> value.kind == kind }
+            ?.let { value -> mathValue(kind, value.components()) as? T }
+    }
+
     fun packedVector2ArrayArg(index: Int): PackedVector2Array? =
-        packedArgument(index, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY) {
-            val prop = (it as? CValue.Prop)?.value as? MathPropValue
-            prop?.takeIf { value -> value.kind == MathKind.VECTOR2 }
-                ?.let { value -> mathValue(MathKind.VECTOR2, value.components()) as? godot.scripting.Vector2 }
-        }?.let(::PackedVector2Array)
+        packedMathArgument<godot.scripting.Vector2>(index, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY, MathKind.VECTOR2)
+            ?.let(::PackedVector2Array)
+
+    fun packedVector3ArrayArg(index: Int): PackedVector3Array? =
+        packedMathArgument<godot.scripting.Vector3>(index, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, MathKind.VECTOR3)
+            ?.let(::PackedVector3Array)
+
+    fun packedVector4ArrayArg(index: Int): PackedVector4Array? =
+        packedMathArgument<godot.scripting.Vector4>(index, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY, MathKind.VECTOR4)
+            ?.let(::PackedVector4Array)
+
+    fun packedColorArrayArg(index: Int): PackedColorArray? =
+        packedMathArgument<godot.scripting.Color>(index, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY, MathKind.COLOR)
+            ?.let(::PackedColorArray)
 
     /** P5-187 — a declared `List<List<String>>` parameter: a typed `Array[PackedStringArray]` only ([readPackedStringRows]). */
     fun packedStringRowsArg(index: Int): List<List<String>>? {
@@ -1689,6 +1727,24 @@ internal class ScriptCallFrame(
 
     fun returnPackedVector2Array(value: PackedVector2Array) =
         returnContainer(CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY, value.values.map { CValue.Prop(Vector2Value(it)) }))
+
+    fun returnPackedInt64Array(value: PackedInt64Array) =
+        returnContainer(CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY, value.values.map { CValue.Number(it) }))
+
+    fun returnPackedFloat32Array(value: PackedFloat32Array) =
+        returnContainer(CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT32_ARRAY, value.values.map { CValue.Decimal(it.toDouble()) }))
+
+    fun returnPackedFloat64Array(value: PackedFloat64Array) =
+        returnContainer(CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT64_ARRAY, value.values.map { CValue.Decimal(it) }))
+
+    fun returnPackedVector3Array(value: PackedVector3Array) =
+        returnContainer(CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, value.values.map { CValue.Prop(Vector3Value(it)) }))
+
+    fun returnPackedVector4Array(value: PackedVector4Array) =
+        returnContainer(CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY, value.values.map { CValue.Prop(Vector4Value(it)) }))
+
+    fun returnPackedColorArray(value: PackedColorArray) =
+        returnContainer(CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY, value.values.map { CValue.Prop(ColorValue(it)) }))
 
     /** P5-187 — a declared `List<List<String>>` return: a typed `Array[PackedStringArray]`, the engine's own shape. */
     fun returnPackedStringRows(value: List<List<String>>) = returnContainer(

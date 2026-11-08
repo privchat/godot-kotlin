@@ -63,6 +63,9 @@ class ApiStore : Node2D() {
 
     fun kotlin_state(): String = "script=ApiStore"
 
+    fun api_await_tween(tween: Tween, gate: godot.scripting.GodotSignal): Long =
+        tween.tweenAwait(this, gate)?.instanceId ?: 0L
+
     fun api_packed_rows(navigationId: Long, gltfId: Long, pointerId: Long): Boolean {
         val navigation = godot.scripting.GodotObject.wrap(navigationId).asNavigationMeshSourceGeometryData2D()
         val gltf = godot.scripting.GodotObject.wrap(gltfId).asGLTFState()

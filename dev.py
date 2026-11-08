@@ -519,6 +519,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         "reload_limit_probe": [r"GDExtension reloading is disabled\.", r"GDExtensions can only be reloaded in an editor build\."],
         "extension_virtuals_probe": [
             r"Error calling method from 'callv': 'MultiplayerPeerExtension\(kotlin_packet_peer\.kt\)::kotlin_echo_packet': Cannot convert argument 1 from PackedInt32Array to PackedByteArray",
+            r"Error calling method from 'callv': 'AnimationNodeExtension\(kotlin_animation_extension\.kt\)::kotlin_echo_float64': Cannot convert argument 1 from PackedFloat32Array to PackedFloat64Array",
         ],
         # P3-2c — case B hands a Node2D to a `CharacterBody2D?` parameter on purpose; `Object::callv` reports the
         # refusal with an ERR_FAIL that is not debug-gated, so both variants print this one line.

@@ -329,6 +329,18 @@ val engineTypes = mapOf(
         "packedInt32ArrayArg", "returnPackedInt32Array", false),
     "PackedVector2Array" to EngineType("GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY", null,
         "packedVector2ArrayArg", "returnPackedVector2Array", false),
+    "PackedInt64Array" to EngineType("GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY", null,
+        "packedInt64ArrayArg", "returnPackedInt64Array", false),
+    "PackedFloat32Array" to EngineType("GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT32_ARRAY", null,
+        "packedFloat32ArrayArg", "returnPackedFloat32Array", false),
+    "PackedFloat64Array" to EngineType("GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT64_ARRAY", null,
+        "packedFloat64ArrayArg", "returnPackedFloat64Array", false),
+    "PackedVector3Array" to EngineType("GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY", null,
+        "packedVector3ArrayArg", "returnPackedVector3Array", false),
+    "PackedVector4Array" to EngineType("GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY", null,
+        "packedVector4ArrayArg", "returnPackedVector4Array", false),
+    "PackedColorArray" to EngineType("GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY", null,
+        "packedColorArrayArg", "returnPackedColorArray", false),
     // P5-187 — the one nested spelling, for `EditorTranslationParserPlugin._customize_strings` / `_parse_file`
     // (`typedarray::PackedStringArray`): a typed `Array[PackedStringArray]` in both directions, read as a snapshot and
     // returned as a new typed array. Method channel only (not exportable). Every other nested container stays refused

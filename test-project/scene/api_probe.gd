@@ -1,5 +1,7 @@
 extends Node
 
+signal tween_gate
+
 # B4 acceptance: the API the pinned `extension_api.json` generated has to run on a real engine.
 #
 # The build-time half of this batch is a check (`verifyEngineApi` reads the same 7 MB dump and fails the build on a
@@ -831,6 +833,7 @@ func _ready() -> void:
 	_typed_engine_dictionaries()
 	_mesh_lod_virtual()
 	await _owned_mesh_after_clear()
+	await _owned_signal_tweener()
 
 	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
 	var consts := str(store.call("api_enum_constants"))
@@ -1167,6 +1170,33 @@ func _owned_mesh_after_clear() -> void:
 			and live_with_owner == before + 1.0 and live_after_free == before, "X",
 		"owned mesh must survive clearing the property and die with the script instance")
 	holder.free()
+
+func _owned_signal_tweener() -> void:
+	var owner := Node2D.new()
+	owner.set_script(store_script)
+	add_child(owner)
+	var before := _value(_probe(), "owned_live=")
+	var tween := create_tween()
+	tween.pause()
+	var tweener_id := int(owner.call("api_await_tween", tween, tween_gate))
+	var completed := [false]
+	tween.tween_callback(func(): completed[0] = true)
+	tween.custom_step(0.125)
+	var awaited: bool = not completed[0]
+	tween_gate.emit()
+	tween.custom_step(0.125)
+	tween.custom_step(0.125)
+	var resumed: bool = completed[0]
+	tween.kill()
+	tween = null
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var pinned := is_instance_id_valid(tweener_id) and _value(_probe(), "owned_live=") == before + 1.0
+	owner.free()
+	await get_tree().process_frame
+	var released := not is_instance_id_valid(tweener_id) and _value(_probe(), "owned_live=") == before
+	print("API_SIGNAL_TWEEN awaited=", awaited, " resumed=", resumed, " pinned=", pinned, " released=", released)
+	_check(awaited and resumed and pinned and released, "X", "Tween must consume Kotlin's Signal and release its owner-held Tweener")
 
 func _check(condition: bool, case: String, detail: String) -> void:
 	if not condition:
