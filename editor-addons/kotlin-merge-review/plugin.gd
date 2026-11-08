@@ -1,0 +1,171 @@
+@tool
+extends EditorPlugin
+
+const MENU_LABEL := "Review Kotlin Git Merge Conflicts"
+
+var _markers := RegEx.create_from_string("(?m)^(?:<{3,} |>{3,} |={3,}$|[|]{3,} )")
+
+var _panel: VBoxContainer
+var _remote: LineEdit
+var _rows: VBoxContainer
+var _status: Label
+var _apply: Button
+var _plan: Dictionary
+var _choices: Dictionary
+
+
+func _enter_tree() -> void:
+	add_tool_menu_item(MENU_LABEL, _show_panel)
+
+
+func _exit_tree() -> void:
+	remove_tool_menu_item(MENU_LABEL)
+	if is_instance_valid(_panel):
+		remove_control_from_bottom_panel(_panel)
+		_panel.free()
+		_panel = null
+	_clear_plan()
+
+
+func _show_panel() -> void:
+	if not is_instance_valid(_panel):
+		_build_panel()
+	make_bottom_panel_item_visible(_panel)
+
+
+func _build_panel() -> void:
+	_panel = VBoxContainer.new()
+	_panel.name = &"KotlinGitMergeReview"
+	_panel.custom_minimum_size.y = 220
+	var toolbar := HBoxContainer.new()
+	_panel.add_child(toolbar)
+	_remote = LineEdit.new()
+	_remote.name = &"Remote"
+	_remote.text = "origin"
+	_remote.placeholder_text = "Remote name"
+	_remote.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_remote.text_changed.connect(func(_text: String):
+		_clear_plan()
+		_status.text = "Preview conflicts for the selected remote.")
+	toolbar.add_child(_remote)
+	var preview := Button.new()
+	preview.name = &"Preview"
+	preview.text = "Preview Conflicts"
+	preview.pressed.connect(_preview)
+	toolbar.add_child(preview)
+	_apply = Button.new()
+	_apply.name = &"Apply"
+	_apply.text = "Commit Merge"
+	_apply.disabled = true
+	_apply.pressed.connect(_apply_plan)
+	toolbar.add_child(_apply)
+	_status = Label.new()
+	_status.name = &"Status"
+	_status.text = "Preview conflicts from the remote branch with the same name."
+	_panel.add_child(_status)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_panel.add_child(scroll)
+	_rows = VBoxContainer.new()
+	_rows.name = &"Conflicts"
+	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_rows)
+	add_control_to_bottom_panel(_panel, "Kotlin Git Merge")
+
+
+func _request(remote: String, resolution: Dictionary) -> Dictionary:
+	if not ClassDB.class_exists(&"KotlinGitStatus") or not ClassDB.can_instantiate(&"KotlinGitStatus"):
+		return {}
+	var adapter: Object = ClassDB.instantiate(&"KotlinGitStatus")
+	var result: Dictionary = {}
+	if adapter != null:
+		if adapter.has_method(&"resolve_worktree_merge"):
+			result = adapter.call(&"resolve_worktree_merge", remote, resolution)
+		adapter.free()
+	return result
+
+
+func _clear_plan() -> void:
+	_plan.clear()
+	_choices.clear()
+	if is_instance_valid(_rows):
+		for row in _rows.get_children():
+			row.free()
+	if is_instance_valid(_apply):
+		_apply.disabled = true
+
+
+func _preview() -> void:
+	_clear_plan()
+	var result := _request(_remote.text.strip_edges(), {})
+	if not result.get("ok", false):
+		_status.text = "No reviewable conflicts. Check the remote, Git grants and editor state."
+		return
+	_plan = result
+	_status.text = "Local %s, incoming %s. Choose a result for every file." % [
+		str(result["local"]).left(12), str(result["incoming"]).left(12)]
+	for conflict: Dictionary in result["conflicts"]:
+		_add_conflict(conflict)
+
+
+func _add_conflict(conflict: Dictionary) -> void:
+	var row := VBoxContainer.new()
+	_rows.add_child(row)
+	var path: String = conflict["path"]
+	var title := Label.new()
+	title.text = path
+	row.add_child(title)
+	var choose := OptionButton.new()
+	choose.name = &"Choice"
+	choose.add_item("Choose a resolution")
+	choose.add_item("Keep local" if not str(conflict["ours"]).is_empty() else "Delete (local)")
+	choose.add_item("Use incoming" if not str(conflict["theirs"]).is_empty() else "Delete (incoming)")
+	row.add_child(choose)
+	var text := TextEdit.new()
+	text.name = &"MergedText"
+	text.custom_minimum_size.y = 120
+	text.visible = false
+	if conflict.has("merge_text"):
+		choose.add_item("Edit merge text")
+		text.text = conflict["merge_text"]
+	row.add_child(text)
+	var suggested: String = conflict.get("merge_text", "")
+	text.text_changed.connect(func():
+		if choose.selected == 3:
+			_set_edited_text(path, text.text, suggested)
+			_update_apply())
+	choose.item_selected.connect(func(index: int):
+		text.visible = index == 3
+		match index:
+			1:
+				_choices[path] = "ours"
+			2:
+				_choices[path] = "theirs"
+			3:
+				_set_edited_text(path, text.text, suggested)
+			_:
+				_choices.erase(path)
+		_update_apply())
+
+
+func _set_edited_text(path: String, text: String, suggested: String) -> void:
+	if text == suggested or _markers.search(text) != null:
+		_choices.erase(path)
+	else:
+		_choices[path] = {"text": text}
+
+
+func _update_apply() -> void:
+	_apply.disabled = _plan.is_empty() or _choices.size() != _plan["conflicts"].size()
+
+
+func _apply_plan() -> void:
+	if _apply.disabled:
+		return
+	var outcome := _request(_remote.text.strip_edges(), {
+		"local": _plan["local"], "incoming": _plan["incoming"], "choices": _choices})
+	if outcome.get("applied", false):
+		_clear_plan()
+		_status.text = "Merge committed."
+	else:
+		_status.text = "Merge refused. Preview again if the branch, remote or editor state changed."

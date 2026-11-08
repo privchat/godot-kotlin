@@ -504,6 +504,131 @@ def check_conflict_resolution(engine, scratch, extension):
     return results
 
 
+MERGE_PANEL_PROBE = r'''@tool
+extends EditorPlugin
+
+const ADDON := "kotlin-merge-review"
+const LABEL := "Review Kotlin Git Merge Conflicts"
+
+func _enter_tree() -> void:
+	_run.call_deferred()
+
+func _menu_action() -> Array:
+	for child in EditorInterface.get_base_control().find_children("*", "PopupMenu", true, false):
+		var menu := child as PopupMenu
+		for index in menu.item_count:
+			if menu.get_item_text(index) == LABEL:
+				return [menu, index]
+	return []
+
+func _panel() -> Control:
+	return EditorInterface.get_base_control().find_child("KotlinGitMergeReview", true, false) as Control
+
+func _open_panel() -> Control:
+	var action := _menu_action()
+	if action.is_empty():
+		return null
+	action[0].index_pressed.emit(action[1])
+	return _panel()
+
+func _run() -> void:
+	for frame in 20:
+		await get_tree().process_frame
+	EditorInterface.set_plugin_enabled(ADDON, true)
+	var panel := _open_panel()
+	if panel == null:
+		push_error("Merge review menu did not open the panel.")
+		get_tree().quit(1)
+		return
+	var visible := panel.is_visible_in_tree()
+	var remote := panel.find_child("Remote", true, false) as LineEdit
+	var preview := panel.find_child("Preview", true, false) as Button
+	var apply := panel.find_child("Apply", true, false) as Button
+	var conflicts := panel.find_child("Conflicts", true, false) as VBoxContainer
+	var status := panel.find_child("Status", true, false) as Label
+	remote.text = "transfer"
+	remote.text_changed.emit(remote.text)
+	preview.pressed.emit()
+	var unchanged := FileAccess.get_file_as_string("res://manual.txt") == "local manual.txt
+" 		and FileAccess.get_file_as_string("res://side.txt") == "local side.txt
+"
+	var rows := conflicts.get_children()
+	var staged := rows.size() == 2 and apply.disabled
+	var markers := false
+	var refused_markers := false
+	var ready := false
+	for row in rows:
+		var path: String = row.get_child(0).text
+		var choose := row.get_node("Choice") as OptionButton
+		if path == "manual.txt":
+			var text := row.get_node("MergedText") as TextEdit
+			markers = choose.item_count == 4 and text.text.contains("<<<<<<<") 				and text.text.contains("local manual.txt") and text.text.contains("remote manual.txt")
+			choose.select(3)
+			choose.item_selected.emit(3)
+			refused_markers = apply.disabled
+			text.text = "resolved by editor"
+			text.text_changed.emit()
+		else:
+			choose.select(2)
+			choose.item_selected.emit(2)
+	ready = not apply.disabled
+	apply.pressed.emit()
+	var applied := status.text == "Merge committed." and apply.disabled and conflicts.get_child_count() == 0
+	var previous := panel
+	EditorInterface.set_plugin_enabled(ADDON, false)
+	await get_tree().process_frame
+	var removed := not is_instance_valid(previous) and _menu_action().is_empty()
+	EditorInterface.set_plugin_enabled(ADDON, true)
+	var repeated := _open_panel() != null
+	EditorInterface.set_plugin_enabled(ADDON, false)
+	await get_tree().process_frame
+	repeated = repeated and _panel() == null and _menu_action().is_empty()
+	var ok := DisplayServer.get_name() == "headless" and visible and unchanged and staged and markers 		and refused_markers and ready and applied and removed and repeated
+	print("VCS_MERGE_PANEL visible=", visible, " unchanged=", unchanged, " staged=", staged,
+		" markers=", markers, " refused_markers=", refused_markers, " ready=", ready, " applied=", applied,
+		" removed=", removed, " repeated=", repeated, " ok=", ok)
+	get_tree().quit(int(not ok))
+'''
+
+
+def check_merge_panel(engine, scratch, extension):
+    addon = "kotlin-merge-review"
+    project = initialize(scratch, extension, "merge-panel")
+    bare, peer = scratch / "merge-panel.git", scratch / "merge-panel-peer"
+    names = ("manual.txt", "side.txt")
+    for name in names:
+        (project / name).write_text("base\n")
+    git(project, "add", "--", *names)
+    commit(project, "-m", "Panel baseline")
+    git(scratch, "init", "--bare", "-q", str(bare))
+    git(project, "push", "-q", str(bare), "parity-main")
+    git(scratch, "clone", "-q", "--branch", "parity-main", str(bare), str(peer))
+    git(project, "config", "remote.transfer.url", bare.as_uri())
+    git(project, "config", "user.name", "Parity Probe")
+    git(project, "config", "user.email", "parity@example.invalid")
+    shutil.copytree(ROOT / "editor-addons" / addon, project / "addons" / addon)
+    (project / "addons/probe/probe.gd").write_text(MERGE_PANEL_PROBE)
+    for name in names:
+        (project / name).write_text(f"local {name}\n")
+        (peer / name).write_text(f"remote {name}\n")
+    local = commit(project, "-am", "Local conflicts")
+    incoming = commit(peer, "-am", "Peer conflicts")
+    git(peer, "push", "-q", "origin", "parity-main")
+    options = {
+        "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project),
+        "GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT": str(project),
+    }
+    result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
+    marker = ("VCS_MERGE_PANEL visible=true unchanged=true staged=true markers=true refused_markers=true "
+              "ready=true applied=true removed=true repeated=true ok=true")
+    assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
+    assert (project / "manual.txt").read_bytes() == b"resolved by editor"
+    assert (project / "side.txt").read_text() == "remote side.txt\n"
+    assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
+    assert not list((project / ".git").glob("kotlin-merge-*"))
+    return witness(result, marker, "resolved authorized divergent branch", allocations=3)
+
+
 def check_git_daemon(engine, scratch, extension):
     project = initialize(scratch, extension, "git-daemon-client")
     bare = scratch / "daemon.git"
@@ -549,6 +674,7 @@ def main():
         daemon = check_git_daemon(engine, scratch, extension)
         merge = check_divergent_merge(engine, scratch, extension)
         resolution = check_conflict_resolution(engine, scratch, extension)
+        panel = check_merge_panel(engine, scratch, extension)
         data = {
             "engine": EXPECTED_VERSION,
             "library_sha256": hashlib.sha256((extension / "bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest(),
@@ -557,9 +683,10 @@ def main():
             "git_daemon": daemon,
             "divergent_merge": merge,
             "conflict_resolution": resolution,
+            "merge_panel": panel,
         }
     args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-    print(f"VCS_PROTOCOLS_RESULT ssh={len(ssh)} worktree_pull={len(pull)} git_daemon={len(daemon)} divergent_merge={len(merge)} conflict_resolution={len(resolution)} failures=0")
+    print(f"VCS_PROTOCOLS_RESULT ssh={len(ssh)} worktree_pull={len(pull)} git_daemon={len(daemon)} divergent_merge={len(merge)} conflict_resolution={len(resolution)} merge_panel=1 failures=0")
 
 
 if __name__ == "__main__":

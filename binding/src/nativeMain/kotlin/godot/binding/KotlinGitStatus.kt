@@ -1223,11 +1223,7 @@ private fun publicMergeResolution(
         if (preview) {
             result = listOf("ok" to CValue.Flag(true), "applied" to CValue.Flag(false),
                 "local" to CValue.Text(merge.transport.commit), "incoming" to CValue.Text(merge.incoming),
-                "conflicts" to vcsRows(conflicts.map {
-                    CValue.Entries(listOf("path" to CValue.Text(it.path),
-                        "ours" to CValue.Text(it.ours?.oid.orEmpty()), "theirs" to CValue.Text(it.theirs?.oid.orEmpty()),
-                        "can_edit" to CValue.Flag(it.ours != null && it.ours.mode == it.theirs?.mode)))
-                }))
+                "conflicts" to vcsRows(previewMergePaths(project, tree, conflicts)))
             true
         } else {
             val resolved = resolveMergeTree(project, tree, conflicts, resolution.choices) ?: return@gitWrite false
@@ -1240,6 +1236,32 @@ private fun publicMergeResolution(
         return listOf("ok" to CValue.Flag(true), "applied" to CValue.Flag(true))
     }
     return result
+}
+
+private fun previewMergePaths(project: String, tree: String, conflicts: List<MergeConflict>): List<CValue> {
+    var remaining = 256_000
+    return conflicts.map { conflict ->
+        val canEdit = conflict.ours != null && conflict.ours.mode == conflict.theirs?.mode
+        val text = if (canEdit && remaining > 0) mergePreviewText(project, tree, conflict.path, minOf(remaining, 64_000))
+            else null
+        if (text != null) remaining -= text.encodeToByteArray().size
+        CValue.Entries(buildList {
+            add("path" to CValue.Text(conflict.path))
+            add("ours" to CValue.Text(conflict.ours?.oid.orEmpty()))
+            add("theirs" to CValue.Text(conflict.theirs?.oid.orEmpty()))
+            add("can_edit" to CValue.Flag(canEdit))
+            if (text != null) add("merge_text" to CValue.Text(text))
+        })
+    }
+}
+
+private fun mergePreviewText(project: String, tree: String, path: String, limit: Int): String? {
+    val oid = runGit(project, "rev-parse", "--verify", "$tree:$path")?.trim()?.takeIf(objectIdPattern::matches)
+        ?: return null
+    val size = runGit(project, "cat-file", "-s", oid)?.trim()?.toIntOrNull()?.takeIf { it in 0..limit }
+        ?: return null
+    val text = runGit(project, "cat-file", "blob", oid) ?: return null
+    return text.takeIf { it.encodeToByteArray().size == size && '\u0000' !in it && '\ufffd' !in it }
 }
 
 private fun gitMergeResolutionCall(
