@@ -57,22 +57,31 @@ fun <T : CharSequence> List<T>.p5230IndexedGeneric() = size
 fun <T : Number> List<T>.p5230IndexedWrongBound() = size
 val List<String>.p5230IndexedProperty: Int get() = size
 """)
-                library = sources / "zz-library"
+                discovered = project / "gradle-custom/native-kotlin"
+                discovered.mkdir(parents=True)
+                cache = project / ".godot"
+                cache.mkdir(exist_ok=True)
+                (cache / "kotlin-source-roots.txt").write_text(
+                    "godot-kotlin-source-roots-v1\ngradle-custom/native-kotlin\n../outside-sources\n")
+                library = discovered / "zz-library"
                 library.mkdir()
                 (library / "Library.kt").write_text("""package p5231.library
 fun List<String>.p5231LibraryLabel() = label()
 """)
                 (library / "Dependencies.kt").write_text("""package p5231.library
+fun label() = intermediateLabel()
+""")
+                (library / "Intermediate.kt").write_text("""package p5231.library
 import p5231.dependency.libraryLabel
-fun label() = libraryLabel()
+fun intermediateLabel() = libraryLabel()
 """)
                 (library / "Transitive.kt").write_text("""package p5231.dependency
 fun libraryLabel() = "library source"
 """)
-                noise = sources / "aa-unrelated"
+                noise = discovered / "aa-unrelated"
                 noise.mkdir()
                 for index in range(320):
-                    (noise / f"File{index}.kt").write_text(f"package unrelated.p{index}\nclass Unrelated{index}\n")
+                    (noise / f"File{index}.kt").write_text(f"package p5231.library\nclass Unrelated{index}\n")
                 shutil.copy2(project / "scripts/chain_middle.kt", sources / "DeploymentMirror.kt")
                 outside = scratch / "outside-sources"
                 outside.mkdir()

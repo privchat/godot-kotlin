@@ -1,3 +1,5 @@
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
 plugins {
@@ -138,6 +140,36 @@ kotlin {
         kotlin.srcDir(generatedApiDir)
     }
 
+    // Publish the actual macOS compilation model for the opt-in editor host.
+    // The editor reads data only. It never configures or runs a project's Gradle build.
+    val editorCompilation = macosArm64.compilations.getByName("main")
+    tasks.register("writeEditorCompletionSourceRoots") {
+        val projectDir = file(godotProjectPath).canonicalFile.toPath()
+        val manifest = projectDir.resolve(".godot/kotlin-source-roots.txt").toFile()
+        val roots = providers.provider {
+            editorCompilation.allKotlinSourceSets.flatMap { it.kotlin.srcDirs }
+                .filterNot { it in setOf(rewrittenScriptDir, generatedScriptDir, generatedApiDir) }
+                .map { it.canonicalFile.toPath() }
+                .filter { it != projectDir && it.startsWith(projectDir) }
+                .map { projectDir.relativize(it).joinToString("/") }
+                .filter { path -> path.none { it.code < 32 || it.code == 127 } }
+                .distinct().sorted()
+        }
+        inputs.property("roots", roots)
+        outputs.file(manifest)
+        doLast {
+            manifest.parentFile.mkdirs()
+            val temporary = Files.createTempFile(manifest.parentFile.toPath(), "kotlin-source-roots-", ".tmp")
+            try {
+                Files.write(temporary, listOf("godot-kotlin-source-roots-v1") + roots.get())
+                Files.move(temporary, manifest.toPath(), StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING)
+            } finally {
+                Files.deleteIfExists(temporary)
+            }
+        }
+    }
+
     // Generation precedes every Kotlin compilation, for every target, so a script that does not parse can
     // never leave this build deploying a dylib built from the previous table (§8 6.8 clause ④).
     nativeTargets.forEach { target ->
@@ -184,7 +216,7 @@ kotlin {
 tasks.register<Copy>("deployDebugMacos") {
     group = "godot-kotlin"
     description = "Copies the macOS debug dylib and its .dSYM into test-project/addons/godot-kotlin/bin/debug"
-    dependsOn("linkDebugSharedMacosArm64", "deployScriptSources", editorCompletionPluginJar)
+    dependsOn("linkDebugSharedMacosArm64", "deployScriptSources", "writeEditorCompletionSourceRoots", editorCompletionPluginJar)
     from(layout.buildDirectory.dir("bin/macosArm64/debugShared")) {
         include("lib$libBaseName.dylib", "**/*.dSYM/**")
     }

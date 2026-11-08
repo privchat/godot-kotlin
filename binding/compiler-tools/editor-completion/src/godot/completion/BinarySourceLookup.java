@@ -1,0 +1,159 @@
+package godot.completion;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import kotlin.Unit;
+import org.jetbrains.kotlin.KtSourceElement;
+import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension;
+import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext;
+import org.jetbrains.kotlin.backend.common.serialization.encodings.BinaryCoordinatesEncoding;
+import org.jetbrains.kotlin.backend.common.serialization.FileEntryDeserializer;
+import org.jetbrains.kotlin.backend.common.serialization.IrFileDeserializerKt;
+import org.jetbrains.kotlin.backend.common.serialization.IrInterningService;
+import org.jetbrains.kotlin.backend.common.serialization.IrKlibBytesSource;
+import org.jetbrains.kotlin.backend.common.serialization.IrLibraryFile;
+import org.jetbrains.kotlin.backend.common.serialization.IrLibraryFileFromBytes;
+import org.jetbrains.kotlin.backend.common.serialization.proto.IrDeclaration;
+import org.jetbrains.kotlin.backend.common.serialization.proto.IrFile;
+import org.jetbrains.kotlin.backend.konan.serialization.KonanManglerIr;
+import org.jetbrains.kotlin.fir.symbols.impl.FirNamedFunctionSymbol;
+import org.jetbrains.kotlin.ir.IrElement;
+import org.jetbrains.kotlin.ir.declarations.IrModuleFragment;
+import org.jetbrains.kotlin.ir.expressions.IrCall;
+import org.jetbrains.kotlin.ir.visitors.IrVisitor;
+import org.jetbrains.kotlin.library.KotlinLibrary;
+import org.jetbrains.kotlin.library.components.KlibIrComponent;
+import org.jetbrains.kotlin.library.metadata.KlibDeserializedContainerSource;
+
+/** Joins the selected source call to the exact callable's serialized Native IR coordinates. */
+final class BinarySourceLookup implements IrGenerationExtension {
+    private static final String STDLIB = System.getenv("GODOT_KOTLIN_COMPLETION_STDLIB");
+    private static Selection selected;
+
+    private record Selection(KotlinLibrary library, String pkg, String name, int start, int end) {}
+    private record Location(String file, int start, int end, int line) {}
+
+    static void select(FirNamedFunctionSymbol function, int selectorStart, KtSourceElement call) {
+        if (STDLIB == null || call == null || !(function.getContainerSource() instanceof KlibDeserializedContainerSource source)) return;
+        var library = source.getKlib();
+        if (!"stdlib".equals(library.getManifestProperties().getProperty("unique_name"))) return;
+        try {
+            if (!Path.of(STDLIB).toRealPath().equals(library.getPath().toRealPath())) return;
+        } catch (IOException unavailable) {
+            return;
+        }
+        var id = function.getCallableId();
+        var signature = new StringBuilder(id.toString()).append('|').append(function.getResolvedReceiverType());
+        for (var parameter : function.getValueParameterSymbols()) {
+            signature.append('|').append(parameter.getResolvedReturnType()).append(':').append(parameter.isVararg());
+        }
+        for (var variable : function.getOwnTypeParameterSymbols()) {
+            signature.append('|').append(variable.getResolvedBounds().stream().map(bound -> bound.getConeType().toString()).toList());
+        }
+        signature.append('|').append(function.getResolvedReturnType());
+        try {
+            var bytes = MessageDigest.getInstance("SHA-256").digest(signature.toString().getBytes(StandardCharsets.UTF_8));
+            System.out.println("GODOT_K2_BINARY_CANDIDATE " + HexFormat.of().formatHex(bytes));
+        } catch (NoSuchAlgorithmException unavailable) {
+            return;
+        }
+        selected = new Selection(library, id.getPackageName().asString(),
+                id.getClassName() == null ? id.getCallableName().asString()
+                        : id.getClassName().asString() + "." + id.getCallableName().asString(),
+                selectorStart, call.getEndOffset());
+    }
+
+    @Override public void generate(IrModuleFragment module, IrPluginContext context) {
+        var target = selected;
+        if (target == null) return;
+        var matches = new ArrayList<Location>();
+        for (var file : module.getFiles()) {
+            if (!Path.of(file.getFileEntry().getName()).getFileName().toString().equals("buffer.kt")) continue;
+            file.accept(new IrVisitor<Unit, Void>() {
+                @Override public Unit visitElement(IrElement element, Void unused) {
+                    element.acceptChildren(this, null);
+                    return Unit.INSTANCE;
+                }
+
+                @Override public Unit visitCall(IrCall call, Void unused) {
+                    if (call.getStartOffset() == target.start() && call.getEndOffset() == target.end()) {
+                        var function = call.getSymbol().getOwner();
+                        var name = target.name().substring(target.name().lastIndexOf('.') + 1);
+                        if (function.getName().asString().equals(name)) {
+                            var hash = KonanManglerIr.INSTANCE.signatureMangle(function, false);
+                            try {
+                                findLocation(target, hash, matches);
+                            } catch (IOException | RuntimeException unavailable) {
+                                matches.clear();
+                            }
+                        }
+                    }
+                    return super.visitCall(call, unused);
+                }
+            }, null);
+        }
+        if (matches.size() == 1) {
+            var location = matches.get(0);
+            var file = Base64.getUrlEncoder().withoutPadding().encodeToString(location.file().getBytes(StandardCharsets.UTF_8));
+            var name = target.name().substring(target.name().lastIndexOf('.') + 1);
+            System.out.println("GODOT_K2_BINARY " + file + " " + name + " " + location.start() + " " + location.end() + " " + location.line());
+        }
+    }
+
+    private static void findLocation(Selection target, long hash, List<Location> matches) throws IOException {
+        var ir = target.library().getComponent(KlibIrComponent.Kind.Main.INSTANCE);
+        if (ir == null || ir.getIrFileCount() > 4_096) return;
+        var entries = new FileEntryDeserializer(new IrInterningService());
+        for (int index = 0; index < ir.getIrFileCount(); index++) {
+            var bytes = new IrLibraryFileFromBytes(new IrKlibBytesSource(ir, index));
+            var file = IrFile.parseFrom(ir.irFile(index));
+            if (!target.pkg().equals(IrFileDeserializerKt.deserializeFqName(bytes, file.getFqNameList()))) continue;
+            for (int declaration : file.getDeclarationIdList()) {
+                matchDeclaration(bytes, file, entries, bytes.declaration(declaration), target, hash, 0, matches);
+            }
+        }
+    }
+
+    private static void matchDeclaration(IrLibraryFile bytes, IrFile file, FileEntryDeserializer entries, IrDeclaration declaration,
+                                         Selection target, long hash, int parentStart, List<Location> matches) throws IOException {
+        if (declaration.hasIrClass()) {
+            if (target.name().contains(".")) {
+                var base = declaration.getIrClass().getBase();
+                var coordinate = BinaryCoordinatesEncoding.INSTANCE.decode(base.hasGlobalCoordinates()
+                        ? base.getGlobalCoordinates() : base.getLocalCoordinates(), !base.hasGlobalCoordinates());
+                int classStart = coordinate.getStartOffset() + (base.hasGlobalCoordinates() ? 0 : parentStart);
+                if (classStart < 0) return;
+                for (var member : declaration.getIrClass().getDeclarationList()) {
+                    matchDeclaration(bytes, file, entries, member, target, hash, classStart, matches);
+                }
+            }
+            return;
+        }
+        if (!declaration.hasIrFunction()) return;
+        var base = declaration.getIrFunction().getBase().getBase();
+        // Pinned Native KLIB encodes the signature table index above the 8-bit symbol kind.
+        var signature = bytes.signature((int) (base.getSymbol() >>> 8));
+        if (!signature.hasPublicSig()) return;
+        var id = signature.getPublicSig();
+        if (!id.hasMemberUniqId() || id.getMemberUniqId() != hash ||
+                !target.pkg().equals(IrFileDeserializerKt.deserializeFqName(bytes, id.getPackageFqNameList())) ||
+                !target.name().equals(IrFileDeserializerKt.deserializeFqName(bytes, id.getDeclarationFqNameList()))) return;
+        var coordinate = BinaryCoordinatesEncoding.INSTANCE.decode(base.hasGlobalCoordinates()
+                ? base.getGlobalCoordinates() : base.getLocalCoordinates(), !base.hasGlobalCoordinates());
+        int start = coordinate.getStartOffset() + (base.hasGlobalCoordinates() ? 0 : parentStart);
+        int end = coordinate.getEndOffset() + (base.hasGlobalCoordinates() ? 0 : parentStart);
+        if (start < 0 || end <= start) return;
+        var entry = entries.fileEntry(bytes, file);
+        int line = entry.getLineNumber(start) + 1;
+        if (entry.getSupportsDebugInfo() && line > 0) {
+            matches.add(new Location(entry.getName(), start, end, line));
+        }
+    }
+}

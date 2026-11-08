@@ -13,6 +13,7 @@ import org.jetbrains.kotlin.KtSourceElement;
 import org.jetbrains.kotlin.com.intellij.lang.LighterASTNode;
 import org.jetbrains.kotlin.com.intellij.openapi.util.Ref;
 import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar;
+import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension;
 import org.jetbrains.kotlin.config.CompilerConfiguration;
 import org.jetbrains.kotlin.descriptors.Visibilities;
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter;
@@ -64,6 +65,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     @Override public boolean getSupportsK2() { return true; }
 
     @Override public void registerExtensions(ExtensionStorage extensions, CompilerConfiguration configuration) {
+        if (LOOKUP != null) extensions.registerExtension(IrGenerationExtension.Companion, new BinarySourceLookup());
         extensions.registerExtension(FirExtensionRegistrarAdapter.Companion, new FirExtensionRegistrar() {
             @Override protected void configurePlugin(ExtensionRegistrarContext context) {
                 context.plusAdditionalCheckersExtension((FirAdditionalCheckersExtension.Factory) Checkers::new);
@@ -115,6 +117,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (reference instanceof FirResolvedNamedReference resolved && !(reference instanceof FirResolvedErrorReference)
                 && resolved.getResolvedSymbol() instanceof FirNamedFunctionSymbol symbol) {
             reportMember(context, symbol, reference.getName(), 1);
+            BinarySourceLookup.select(symbol, source.getStartOffset(), call.getSource());
         }
     }
 

@@ -11,6 +11,9 @@ import subprocess
 import sys
 import tempfile
 import time
+import zipfile
+from collections import defaultdict, deque
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -19,11 +22,84 @@ MEMBER = re.compile(r"^GODOT_K2_MEMBER ([14]) ([^\s]+) (-|buffer\.kt|overlay-[0-
 LOOKUP = re.compile(r"[0-9]{1,6}:[0-9]{1,6}")
 PACKAGE = re.compile(r"(?m)^\s*package\s+([\w.]+)")
 IMPORT = re.compile(r"(?m)^\s*import\s+([\w.]+\*?)")
-LEADING_COMMENT = re.compile(r"(?s)/\*.*?\*/|//[^\r\n]*")
+HIDDEN_TEXT = re.compile(r"""(?s)/\*.*?\*/|//[^\r\n]*|"{3}.*?"{3}|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""")
+IDENTIFIER = re.compile(r"[^\W\d]\w*")
+DECLARATION = re.compile(r"\b(?:class|interface|object|typealias|val|var)\s+([^\W\d]\w*)|"
+                         r"\bfun\s+[^(){}=;\n]*?\b([^\W\d]\w*)\s*\(")
+GRADLE_ROOTS = ".godot/kotlin-source-roots.txt"
 KOTLIN_VERSION = re.compile(r'kotlin\("multiplatform"\) version "([^"]+)"')
 
+BINARY_CANDIDATE = re.compile(r"^GODOT_K2_BINARY_CANDIDATE ([0-9a-f]{64})$", re.MULTILINE)
+BINARY = re.compile(r"^GODOT_K2_BINARY ([A-Za-z0-9_-]+) ([^\s]+) ([0-9]+) ([0-9]+) ([0-9]+)$", re.MULTILINE)
+STDLIB_ARCHIVES = {"2.4.21": (
+    "10b80809a548bc0e8def867889c10428ff5cb03779b18d0d79593873d38d3efa",
+    "3c378d554692ececce8c489d6bdca154a2758e7f355b760c16d9abc20aa93bd4",
+)}
+STDLIB_IR_FILES = (
+    "manifest", "ir/files.knf", "ir/fileEntries.knf", "ir/irDeclarations.knd", "ir/signatures.knt", "ir/strings.knt",
+)
+STDLIB_PATHS = {
+    "libraries/stdlib/common/src/": "commonMain/",
+    "libraries/stdlib/src/kotlin/": "commonMain/kotlin/",
+    "libraries/stdlib/native-wasm/src/": "nativeWasmMain/",
+    "libraries/stdlib/unsigned/src/": "commonMain/",
+    "kotlin-native/runtime/src/main/kotlin/": "nativeMain/",
+}
 
-def infer(sources, output, env):
+
+def stdlib_source(compiler, pin, record):
+    encoded_path, name, start, end, line = record
+    ir_path = base64.urlsafe_b64decode(encoded_path + "=" * (-len(encoded_path) % 4)).decode("utf-8")
+    paths = [prefix + ir_path.removeprefix(origin) for origin, prefix in STDLIB_PATHS.items()
+             if ir_path.startswith(origin)]
+    if len(paths) != 1:
+        return ""
+    entry = paths[0]
+    if (not IDENTIFIER.fullmatch(name) or not entry.endswith(".kt")
+            or any(not part or part.startswith(".") for part in entry.split("/"))):
+        return ""
+    root = compiler.resolve().parents[1]
+    archive = root / "sources/kotlin-stdlib-native-sources.zip"
+    source_digest, ir_digest = STDLIB_ARCHIVES[pin]
+    try:
+        ir = hashlib.sha256()
+        for ir_file in STDLIB_IR_FILES:
+            with (root / "klib/common/stdlib/default" / ir_file).open("rb") as stream:
+                data = stream.read(2 * 1024 * 1024 + 1)
+                if len(data) > 2 * 1024 * 1024:
+                    return ""
+                ir.update(hashlib.sha256(data).digest())
+        if ir.hexdigest() != ir_digest:
+            return ""
+        with archive.open("rb") as stream:
+            if stream.seek(0, os.SEEK_END) > 4 * 1024 * 1024:
+                return ""
+            stream.seek(0)
+            if hashlib.sha256(stream.read()).hexdigest() != source_digest:
+                return ""
+            stream.seek(0)
+            with zipfile.ZipFile(stream) as sources:
+                member = sources.getinfo(entry)
+                if member.file_size > 256_000:
+                    return ""
+                content = sources.read(member)
+    except (KeyError, OSError, zipfile.BadZipFile):
+        return ""
+    # KLIB offsets are UTF-16 code units. Validate both the file line and the declaration
+    # span against the pinned archive, then send only the read-only source snapshot.
+    start, end, line = int(start), int(end), int(line)
+    source = content.decode("utf-8").encode("utf-16-le")
+    if not 0 <= start < end <= len(source) // 2:
+        return ""
+    before = source[:start * 2].decode("utf-16-le")
+    declaration = source[start * 2:end * 2].decode("utf-16-le")
+    if before.count("\n") + 1 != line or not re.match(
+            r"fun\s+[^=;{\n]*\b" + re.escape(name) + r"\s*\(", declaration):
+        return ""
+    return f"LIB\tstdlib/{entry}\t{line}\t{base64.b64encode(content).decode('ascii')}"
+
+
+def infer(sources, output, env, overlay_count):
     source = sources[0]
     build = Path(env.get("GODOT_KOTLIN_COMPLETION_BUILD_DIR", ROOT / "binding/build")).resolve()
     pin = KOTLIN_VERSION.search((ROOT / "binding/build.gradle.kts").read_text()).group(1)
@@ -41,33 +117,55 @@ def infer(sources, output, env):
     if not all(item.exists() for item in (compiler, klib, interop, plugin)):
         return ""
 
-    # K2 reports the intentionally unresolved selector after the checker visits it. Exit 1 is expected.
-    # The compiler only sees the temporary source and the already compiled project libraries.
-    process = subprocess.Popen([compiler, "-produce", "library", "-module-name", "godot_editor_probe",
-                                "-library", klib, "-library", interop, "-friend-modules", klib,
-                                f"-Xplugin={plugin}", *sources, "-o", output], env=env,
-                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
-                               start_new_session=True)
+    env.pop("GODOT_KOTLIN_COMPLETION_STDLIB", None)
+    if env.get("GODOT_KOTLIN_COMPLETION_LOOKUP") and pin in STDLIB_ARCHIVES:
+        env["GODOT_KOTLIN_COMPLETION_STDLIB"] = str(compiler.resolve().parents[1] / "klib/common/stdlib")
+
+    # The first pass sees the whole selected project index. On a binary lookup, unrelated
+    # source errors may prevent IR generation. Retry against the deployed libraries and
+    # editor buffers only, and accept the IR coordinates if FIR selects the same signature.
     deadline = time.monotonic() + 15
-    while True:
-        try:
-            stdout, _ = process.communicate(timeout=0.2)
-            break
-        except subprocess.TimeoutExpired:
-            if time.monotonic() >= deadline or not source.is_file():
-                try:
-                    os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                process.communicate()
-                return ""
+
+    def compile_sources(inputs):
+        process = subprocess.Popen([compiler, "-produce", "library", "-module-name", "godot_editor_probe",
+                                    "-library", klib, "-library", interop, "-friend-modules", klib,
+                                    f"-Xplugin={plugin}", *inputs, "-o", output], env=env,
+                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                                   start_new_session=True)
+        while True:
+            try:
+                stdout, _ = process.communicate(timeout=0.2)
+                return process.returncode, stdout
+            except subprocess.TimeoutExpired:
+                if time.monotonic() >= deadline or not source.is_file():
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    process.communicate()
+                    return -1, ""
+
+    exit_code, stdout = compile_sources(sources)
     members = sorted(set(MEMBER.findall(stdout)))
     if env.get("GODOT_KOTLIN_COMPLETION_LOOKUP"):
-        if process.returncode not in (0, 1) or len(members) != 1:
+        if exit_code not in (0, 1) or len(members) != 1:
             return ""
-        return "LOOKUP false false\n" + " ".join(members[0])
+        result = "LOOKUP false false\n" + " ".join(members[0])
+        binary = set(BINARY.findall(stdout))
+        candidate = set(BINARY_CANDIDATE.findall(stdout))
+        if (not binary and exit_code == 1 and members[0][2] == "-" and len(candidate) == 1
+                and len(sources) > overlay_count and time.monotonic() < deadline and source.is_file()):
+            retry_exit, retry = compile_sources(sources[:overlay_count])
+            if retry_exit == 0 and set(BINARY_CANDIDATE.findall(retry)) == candidate:
+                exit_code = retry_exit
+                binary = set(BINARY.findall(retry))
+        if exit_code == 0 and members[0][2] == "-" and len(candidate) == 1 and len(binary) == 1:
+            attached = stdlib_source(compiler, pin, binary.pop())
+            if attached:
+                result += "\n" + attached
+        return result
     types = set(ANSWER.findall(stdout))
-    if process.returncode not in (0, 1) or len(types) != 1:
+    if exit_code not in (0, 1) or len(types) != 1:
         return ""
     class_name, nullable, source_class = types.pop()
     if len(members) > 4096:
@@ -75,11 +173,29 @@ def infer(sources, output, env):
     return "\n".join([f"{class_name} {nullable} {source_class}", *(" ".join(member) for member in members)])
 
 
+def gradle_roots(project):
+    manifest = project / GRADLE_ROOTS
+    try:
+        if manifest.resolve() != manifest:
+            return []
+        fd = os.open(manifest, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                return []
+            data = stream.read(16_385)
+        if len(data) > 16_384:
+            return []
+        header, *roots = data.decode("utf-8").splitlines()
+        return roots[:32] if header == "godot-kotlin-source-roots-v1" else []
+    except (OSError, ValueError, UnicodeError):
+        return []
+
+
 def source_roots(project, configured):
-    # Supplemental roots are chosen by the launching user, never by project contents.
+    # Treat the Gradle manifest as an untrusted list and apply the same containment rules as launch roots.
     roots = []
     parts = configured.split(os.pathsep) if configured else []
-    for entry in ["scripts", *parts[:16]]:
+    for entry in ["scripts", *parts[:16], *gradle_roots(project)]:
         path = Path(entry)
         if not entry or path.is_absolute() or ".." in path.parts:
             continue
@@ -95,20 +211,84 @@ def source_roots(project, configured):
     return roots
 
 
+@dataclass
+class SourceHeader:
+    package: str
+    imports: set[str]
+    names: set[str]
+    references: set[str]
+
+
 def source_header(content):
-    header = LEADING_COMMENT.sub("", content[:16_384].decode("utf-8", errors="replace"))
+    header = HIDDEN_TEXT.sub(" ", content[:16_384].decode("utf-8", errors="replace"))
     package = PACKAGE.search(header)
-    imports = {item.rsplit(".", 1)[0] if "." in item else "" for item in IMPORT.findall(header)}
-    return package.group(1) if package else "", imports
+    imports = set(IMPORT.findall(header))
+    names = {left or right for left, right in DECLARATION.findall(header)}
+    return SourceHeader(package.group(1) if package else "", imports, names, set(IDENTIFIER.findall(header)))
 
 
-def project_sources(project, paths, scratch, overlays, configured=""):
+@dataclass
+class IndexedSource:
+    path: Path
+    resource: str
+    header: SourceHeader
+    metadata: os.stat_result
+    digest: str | None
+
+
+def prioritize_sources(indexed, overlays, prefix):
+    packages = defaultdict(list)
+    declarations = defaultdict(list)
+    for index, source in enumerate(indexed):
+        packages[source.header.package].append(index)
+        for name in source.header.names:
+            declarations[source.header.package, name].append(index)
+
+    priorities = {}
+    queue = deque((header, 0) for header in overlays)
+    known_packages = set()
+    for header in overlays:
+        known_packages.add(header.package)
+        known_packages.update(name.rpartition(".")[0] for name in header.imports)
+    if prefix:
+        for package in sorted(known_packages):
+            for index in packages[package]:
+                if any(name.startswith(prefix) for name in indexed[index].header.names):
+                    priorities[index] = 0
+                    queue.append((indexed[index].header, 1))
+
+    while queue and len(priorities) < 256:
+        header, distance = queue.popleft()
+        if distance >= 8:
+            continue
+        imports = {name.rpartition(".")[0] for name in header.imports if name.endswith(".*")}
+        candidates = set()
+        for name in sorted(header.references):
+            for package in (header.package, *sorted(imports)):
+                candidates.update(declarations.get((package, name), ()))
+        for imported in header.imports:
+            package, _, name = imported.rpartition(".")
+            if name != "*":
+                candidates.update(declarations.get((package, name), ()))
+            known_packages.add(package)
+        known_packages.add(header.package)
+        for index in sorted(candidates):
+            if index not in priorities:
+                priorities[index] = distance
+                queue.append((indexed[index].header, distance + 1))
+
+    # Preserve all files in small projects and fill unused capacity from relevant packages
+    # when lexical discovery cannot see a declaration.
+    preferred = range(len(indexed)) if len(indexed) <= 256 else (
+        index for index, source in enumerate(indexed)
+        if index in priorities or source.header.package in known_packages or source.digest is not None
+    )
+    return [indexed[index] for index in sorted(preferred, key=lambda index: priorities.get(index, 9))]
+
+
+def project_sources(project, paths, scratch, overlays, configured="", prefix=""):
     excluded = set(paths)
-    active_package, imports = source_header(overlays[0].read_bytes())
-    for overlay in overlays[1:]:
-        package, dependencies = source_header(overlay.read_bytes())
-        imports.update(dependencies)
-        imports.add(package)
+    headers = [source_header(overlay.read_bytes()) for overlay in overlays]
     indexed = []
     seen_paths = set()
     entries = 0
@@ -144,34 +324,22 @@ def project_sources(project, paths, scratch, overlays, configured=""):
                     with os.fdopen(fd, "rb") as stream:
                         if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
                             continue
-                        package, dependencies = source_header(stream.read(16_384))
+                        header = source_header(stream.read(16_384))
                         if resource in excluded:
                             stream.seek(0)
                             digest = hashlib.sha256(stream.read(2 * 1024 * 1024 + 1)).hexdigest()
                         else:
                             digest = None
-                    indexed.append((candidate, resource, package, dependencies, metadata, digest))
+                    indexed.append(IndexedSource(candidate, resource, header, metadata, digest))
                 except OSError:
                     continue
         covered_roots.add(root)
 
-    # Small projects still see the entire index. For large trees, resolve imports
-    # transitively so relevant sources get the bounded compiler budget first.
-    tiers = {package: 1 for package in imports}
-    tiers[active_package] = 0
-    for distance in range(3):
-        for _, _, package, dependencies, _, _ in indexed:
-            if tiers.get(package) == distance:
-                for dependency in dependencies:
-                    tiers.setdefault(dependency, distance + 1)
-    if len(indexed) > 256:
-        indexed = [entry for entry in indexed if entry[2] in tiers or entry[5] is not None]
-    indexed.sort(key=lambda entry: tiers.get(entry[2], 4))
-
     selected = {}
-    seen_content = {entry[5] for entry in indexed if entry[5] is not None}
+    seen_content = {source.digest for source in indexed if source.digest is not None}
     remaining = 2 * 1024 * 1024
-    for candidate, resource, _, _, metadata, digest in indexed:
+    for source in prioritize_sources(indexed, headers, prefix):
+        candidate, resource, metadata, digest = source.path, source.resource, source.metadata, source.digest
         if len(selected) == 256:
             break
         if digest is not None or metadata.st_size > remaining:
@@ -211,18 +379,24 @@ def main():
                 paths = sys.argv[4:]
                 env = os.environ.copy()
                 env.pop("GODOT_KOTLIN_COMPLETION_LOOKUP", None)
+                prefix = ""
+                if paths and paths[0].startswith("--prefix="):
+                    prefix = paths.pop(0).removeprefix("--prefix=")
+                    if len(prefix) > 256 or not IDENTIFIER.fullmatch(prefix):
+                        raise ValueError("invalid Kotlin completion prefix")
                 if paths and paths[0].startswith("--lookup="):
                     lookup = paths.pop(0).removeprefix("--lookup=")
                     if not LOOKUP.fullmatch(lookup):
                         raise ValueError("invalid Kotlin lookup offset")
                     env["GODOT_KOTLIN_COMPLETION_LOOKUP"] = lookup
                 try:
-                    indexed = project_sources(project, paths, scratch, sources, configured) if project is not None else {}
+                    indexed = project_sources(project, paths, scratch, sources, configured, prefix) if project is not None else {}
                 except OSError:
                     indexed = {}
-                result = infer([*sources, *indexed], scratch / "probe", env)
+                result = infer([*sources, *indexed], scratch / "probe", env, len(sources))
                 if result:
-                    referenced = {row.split(" ")[2] for row in result.splitlines()[1:]}
+                    referenced = {fields[2] for row in result.splitlines()[1:]
+                                  if len(fields := row.split(" ")) == 4}
                     mappings = [f"FILE\t{path.name}\t{digest}\t{resource}"
                                 for path, (resource, digest) in indexed.items() if path.name in referenced]
                     if env.get("GODOT_KOTLIN_COMPLETION_LOOKUP"):

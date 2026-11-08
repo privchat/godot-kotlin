@@ -4221,7 +4221,9 @@ class DebugStore : GodotScript() {
 			" local_lookup=", local_lookup, " binary=", binary, " binary_alias=", binary_import)
 
 		var library_lookup := await _p5231_compiler_lookup(editor, script_editor, path)
-		_check(library_lookup, "large index, argument overload, or source-only library lookup failed")
+		_check(library_lookup, "Gradle source roots, same-package index, overload, or source library lookup failed")
+		var binary_lookup := await _p5232_binary_lookup(editor)
+		_check(binary_lookup, "binary Kotlin library lookup did not open the exact stdlib overloads")
 
 		editor.text = original
 		editor.tag_saved_version()
@@ -4278,8 +4280,43 @@ fun List<String>.p5231Choose(value: String) = 2
 	if dialog != null:
 		dialog.hide()
 	print("KOTLIN_COMPILER_LARGE_PROJECT index=", large_index, " overload=", overload,
-		" source_library=", library_preview, " unrelated_files=320")
+		" source_library=", library_preview, " same_package_unrelated_files=320 gradle_manifest=true")
 	return large_index and overload and library_preview
+
+func _p5232_binary_lookup(editor: CodeEdit) -> bool:
+	var source := """package test.project
+import godot.scripting.GodotScript
+
+class DebugStore : GodotScript() {
+    fun inspect() {
+        val transformed = listOf("one").chunked(2) { it.first() }
+        val plain = listOf("two").chunked(2)
+    }
+}
+"""
+	var base := get_editor_interface().get_base_control()
+	var results := []
+	editor.text = source
+	for row in [5, 6]:
+		var column := source.split("\n")[row].find("chunked") + 1
+		editor.symbol_lookup.emit("chunked", row, column)
+		var opened := await _until_ms(func():
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog == null or not dialog.visible or dialog.title != "stdlib/commonMain/generated/_Collections.kt":
+				return false
+			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+			if code == null or code.editable:
+				return false
+			var declaration := code.get_line(code.get_caret_line())
+			return declaration.contains("Iterable<T>.chunked(size: Int") \
+				and declaration.contains("transform:") == (row == 5)
+		, 19500)
+		results.append(opened)
+		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if dialog != null:
+			dialog.hide()
+	print("KOTLIN_COMPILER_BINARY_SOURCE transform_overload=", results[0], " plain_overload=", results[1])
+	return results == [true, true]
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array) -> bool:
 	editor.cancel_code_completion()

@@ -27,6 +27,8 @@ internal data class CompilerMember(
     val indexedDigest: String?,
     val sourceSnapshot: String?,
 ) {
+    val isLibrarySource: Boolean get() = location?.path?.startsWith("stdlib/") == true
+
     fun currentLocation(): CompletionLocation? = location?.takeIf {
         indexedDigest == null || (FileAccess.fileExists(it.path) && FileAccess.getSha256(it.path) == indexedDigest)
     }
@@ -46,7 +48,9 @@ internal data class CompilerReceiver(
     fun location(target: CompletionTarget, symbol: String): CompletionLocation? {
         if (!usable(target)) return null
         val candidates = members.filter { it.name == symbol }.map { member ->
-            member.currentLocation()?.takeIf { member.indexedDigest == null || it.path in generatedScriptPaths }
+            member.currentLocation()?.takeIf {
+                !member.isLibrarySource && (member.indexedDigest == null || it.path in generatedScriptPaths)
+            }
         }.distinct()
         if (candidates.size > 1) return null
         return candidates.singleOrNull() ?: memberTable(target)?.completionLocation(symbol)
@@ -62,7 +66,10 @@ internal object CompilerCompletion {
         val editorId: Long,
         val overlays: List<Overlay>,
         val lookup: CompilerLookup?,
-    )
+        val prefix: String,
+    ) {
+        fun covers(other: Request): Boolean = copy(prefix = other.prefix) == other && other.prefix.startsWith(prefix)
+    }
     private data class Job(val request: Request, val directory: String, val pid: Long, val startedAt: Long)
     private data class Result(val request: Request, val receiver: CompilerReceiver?, val indexedAt: Long = Time.getTicksMsec())
 
@@ -87,15 +94,16 @@ internal object CompilerCompletion {
         val scripts = EditorInterface.getScriptEditor() ?: return null
         val editor = scripts.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull() ?: return null
         val request = Request(path, source, editor.instanceId,
-            overlays(scripts, path, editor.instanceId, source.length), target.compilerLookup)
-        result?.takeIf { it.request == request && Time.getTicksMsec() - it.indexedAt < 5_000 }
+            overlays(scripts, path, editor.instanceId, source.length), target.compilerLookup,
+            if (target.compilerLookup == null) target.prefix else "")
+        result?.takeIf { it.request.covers(request) && Time.getTicksMsec() - it.indexedAt < 5_000 }
             ?.let {
                 if (clicked) it.receiver?.members?.singleOrNull()?.let(::previewSource)
                 return it.receiver
             }
         if (clicked) navigation = request
         val active = running?.request
-        if (active == request) {
+        if (active?.covers(request) == true) {
             if (clicked || pending?.lookup == null) pending = null
         } else if (active != null) {
             if (clicked || (navigation == null && (request.lookup != null ||
@@ -162,6 +170,7 @@ internal object CompilerCompletion {
             return
         }
         val paths = buildList {
+            if (request.prefix.isNotEmpty() && request.prefix.length <= 256) add("--prefix=${request.prefix}")
             request.lookup?.let { add("--lookup=${it.start}:${it.end}") }
             add(request.path)
             addAll(request.overlays.map { it.path })
@@ -253,7 +262,7 @@ internal object CompilerCompletion {
 
     private fun previewSource(member: CompilerMember): Boolean {
         val location = member.currentLocation() ?: return false
-        if (member.indexedDigest == null || location.path in generatedScriptPaths) return false
+        if (!member.isLibrarySource && (member.indexedDigest == null || location.path in generatedScriptPaths)) return false
         member.sourceSnapshot?.let { showSource(location, it) }
         return true
     }
@@ -291,7 +300,18 @@ internal object CompilerCompletion {
             (header[0] == "LOOKUP") != (request.lookup != null)) return null
         val nullable = header[1].toBooleanStrictOrNull() ?: return null
         val sourceClass = header[2].toBooleanStrictOrNull() ?: return null
-        val (files, payload) = rows.drop(1).partition { it.startsWith("FILE\t") }
+        val (library, remaining) = rows.drop(1).partition { it.startsWith("LIB\t") }
+        if (library.size > 1 || (request.lookup == null && library.isNotEmpty())) return null
+        val librarySource = library.singleOrNull()?.let { row ->
+            val fields = row.split('\t', limit = 4)
+            if (fields.size != 4) return null
+            val path = fields[1]
+            if (!path.startsWith("stdlib/") || !path.endsWith(".kt") ||
+                path.split('/').any { it.isEmpty() || it.startsWith('.') }) return null
+            val line = fields[2].toIntOrNull()?.takeIf { it > 0 } ?: return null
+            CompletionLocation(path, line) to (decodeSource(fields[3]) ?: return null)
+        }
+        val (files, payload) = remaining.partition { it.startsWith("FILE\t") }
         val (sources, symbolRows) = payload.partition { it.startsWith("SOURCE\t") }
         if (sources.size > 1 || (request.lookup == null && sources.isNotEmpty())) return null
         val indexed = mutableMapOf<String, Pair<String, String>>()
@@ -306,10 +326,8 @@ internal object CompilerCompletion {
         }
         val snapshot = sources.singleOrNull()?.let { row ->
             val fields = row.split('\t', limit = 3)
-            if (fields.size != 3 || fields[1] !in indexed || fields[2].length > 341_336) return null
-            val bytes = runCatching { Base64.decode(fields[2]) }.getOrNull() ?: return null
-            if (bytes.size > 256_000) return null
-            fields[1] to bytes.decodeToString()
+            if (fields.size != 3 || fields[1] !in indexed) return null
+            fields[1] to (decodeSource(fields[2]) ?: return null)
         }
         val members = symbolRows.map { row ->
             val fields = row.split(' ')
@@ -319,7 +337,7 @@ internal object CompilerCompletion {
             val line = fields[3].toIntOrNull() ?: return null
             val indexedFile = indexed[file]
             val location = when {
-                file == "-" && line == 0 -> null
+                file == "-" && line == 0 -> librarySource?.first
                 file == "buffer.kt" && line > 0 -> CompletionLocation(request.path, line)
                 file.startsWith("overlay-") && file.endsWith(".kt") && line > 0 -> {
                     val index = file.removePrefix("overlay-").removeSuffix(".kt").toIntOrNull() ?: return null
@@ -329,9 +347,17 @@ internal object CompilerCompletion {
                 indexedFile != null && line > 0 -> CompletionLocation(indexedFile.first, line)
                 else -> return null
             }
-            CompilerMember(kind, fields[1], location, indexedFile?.second, snapshot?.takeIf { it.first == file }?.second)
+            if (request.lookup != null && fields[1] != request.lookup.symbol) return null
+            val source = if (file == "-") librarySource?.second else snapshot?.takeIf { it.first == file }?.second
+            CompilerMember(kind, fields[1], location, indexedFile?.second, source)
         }
         return CompilerReceiver(header[0], nullable, sourceClass, members)
+    }
+
+    private fun decodeSource(encoded: String): String? {
+        if (encoded.length > 341_336) return null
+        val bytes = runCatching { Base64.decode(encoded) }.getOrNull() ?: return null
+        return bytes.takeIf { it.size <= 256_000 }?.decodeToString()
     }
 
     fun stop() {
