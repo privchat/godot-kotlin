@@ -129,7 +129,7 @@ func _indexed_buffer_probe(adapter: KotlinGitStatus, positive: bool) -> bool:
 		var refused: Dictionary = adapter.indexed_buffer_diff(path, "new")
 		refusal_ok = refusal_ok and refused.get("ok") == false and refused.get("hunks") == []
 	var unchanged: Dictionary = adapter.indexed_buffer_diff("shared.txt", "staged")
-	var clean_ok := unchanged.get("ok") == positive and unchanged.get("hunks") == []
+	var clean_ok: bool = unchanged.get("ok") == positive and unchanged.get("hunks") == []
 	var rows_ok := false
 	var hunks: Array = direct.get("hunks", [])
 	if positive and direct.get("ok") == true and hunks.size() == 1:
@@ -146,7 +146,7 @@ func _indexed_buffer_probe(adapter: KotlinGitStatus, positive: bool) -> bool:
 	elif not positive:
 		rows_ok = direct.get("ok") == false and hunks.is_empty()
 	var disk_unchanged := not positive or FileAccess.get_file_as_string("res://shared.txt") == "unstaged too"
-	var ok := direct == dynamic and clean_ok and rows_ok and refusal_ok and disk_unchanged
+	var ok: bool = direct == dynamic and clean_ok and rows_ok and refusal_ok and disk_unchanged
 	print("VCS_BUFFER_DIFF positive=", positive, " identical_dispatch=", direct == dynamic, " rows=", rows_ok,
 		" clean=", clean_ok, " refused=", refusal_ok, " disk_unchanged=", disk_unchanged, " ok=", ok)
 	return ok
