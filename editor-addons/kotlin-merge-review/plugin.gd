@@ -172,13 +172,24 @@ func _add_conflict(conflict: Dictionary) -> void:
 	_rows.add_child(row)
 	var path: String = conflict["path"]
 	var title := Label.new()
-	title.text = path
+	var structure: String = conflict.get("structure", "")
+	title.text = path if structure.is_empty() else "%s: %s" % [structure, path]
 	row.add_child(title)
+	if not structure.is_empty():
+		var layouts := Label.new()
+		layouts.text = "Local: %s\nIncoming: %s" % [
+			", ".join(PackedStringArray(conflict["ours_paths"])),
+			", ".join(PackedStringArray(conflict["theirs_paths"]))]
+		row.add_child(layouts)
 	var choose := OptionButton.new()
 	choose.name = &"Choice"
 	choose.add_item("Choose a resolution")
-	choose.add_item("Keep local" if not str(conflict["ours"]).is_empty() else "Delete (local)")
-	choose.add_item("Use incoming" if not str(conflict["theirs"]).is_empty() else "Delete (incoming)")
+	if structure.is_empty():
+		choose.add_item("Keep local" if not str(conflict["ours"]).is_empty() else "Delete (local)")
+		choose.add_item("Use incoming" if not str(conflict["theirs"]).is_empty() else "Delete (incoming)")
+	else:
+		choose.add_item("Use local layout")
+		choose.add_item("Use incoming layout")
 	row.add_child(choose)
 	var text := TextEdit.new()
 	text.name = &"MergedText"

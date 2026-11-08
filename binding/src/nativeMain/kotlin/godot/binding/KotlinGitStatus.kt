@@ -17,6 +17,9 @@ import kotlinx.cinterop.*
 import platform.posix.PATH_MAX
 import platform.posix.X_OK
 import platform.posix.access
+import platform.posix.fclose
+import platform.posix.fopen
+import platform.posix.fread
 import platform.posix.getenv
 import platform.posix.mkdtemp
 import platform.posix.realpath
@@ -352,6 +355,7 @@ private fun runGitResult(
     pinRepository: Boolean = true,
     transport: GitTransport? = null,
     temporaryIndex: String? = null,
+    captureFile: String? = null,
 ): GitResult? = memScoped {
     val os = Gd.globalGetSingleton?.invoke(cachedStringName("OS").address) ?: return null
     val bind = Gd.getMethodBind?.invoke(cachedStringName("OS").address, cachedStringName("execute").address, 1488299882L)
@@ -374,8 +378,13 @@ private fun runGitResult(
     } else emptyList()) + query
     val slots = ArrayList<VariantSlot>()
     try {
-        slots.add(CValue.Text("/usr/bin/env").build(this) ?: return null)
-        slots.add(buildPacked(this, GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY, argv.map { CValue.Text(escapeGodotPipeArgument(it)) }) ?: return null)
+        val executable = if (captureFile == null) "/usr/bin/env" else "/bin/sh"
+        val arguments = if (captureFile == null) argv else listOf(
+            "-c", "output=$1; shift; ulimit -f 2048 || exit 125; exec \"$@\" > \"\$output\"",
+            "godot-kotlin-git", captureFile, "/usr/bin/env",
+        ) + argv
+        slots.add(CValue.Text(executable).build(this) ?: return null)
+        slots.add(buildPacked(this, GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY, arguments.map { CValue.Text(escapeGodotPipeArgument(it)) }) ?: return null)
         val output = CValue.Items(emptyList()).build(this) ?: return null
         slots.add(output)
         val args = allocArray<GDExtensionConstVariantPtrVar>(slots.size)
@@ -1052,16 +1061,38 @@ private fun prepareDivergedMerge(project: String, remote: String, resolution: Me
         ?.takeIf(objectIdPattern::matches) ?: return null
     if (base == local || base == incoming ||
         !regularChanges(project, base, local) || !regularChanges(project, base, incoming)) return null
-    val computed = runGitResult(project, "merge-tree", "--write-tree", "--messages", local, incoming)
-        ?.takeIf { it.code in 0L..1L } ?: return null
+    val computed = computeMergeTree(project, local, incoming) ?: return null
     return WorktreeMerge(transport, incoming, computed)
+}
+
+private fun computeMergeTree(project: String, local: String, incoming: String): GitResult? = memScoped {
+    // Godot's OS.execute text pipe truncates at NUL, which separates the structured Git records.
+    val directory = mkdtemp("$project/.git/kotlin-merge-XXXXXX".cstr.getPointer(this))?.toKString() ?: return null
+    val output = "$directory/records"
+    try {
+        val result = runGitResult(project, "merge-tree", "--write-tree", "--messages", "-z", local, incoming,
+            captureFile = output)?.takeIf { it.code in 0L..1L } ?: return null
+        val file = fopen(output, "rb") ?: return null
+        try {
+            val bytes = ByteArray(1024 * 1024 + 1)
+            val size = bytes.usePinned { fread(it.addressOf(0), 1u, bytes.size.convert(), file).toInt() }
+            if (size == bytes.size || size == 0) return null
+            val records = bytes.decodeToString(endIndex = size, throwOnInvalidSequence = true)
+            GitResult(result.code, records)
+        } finally {
+            fclose(file)
+        }
+    } finally {
+        unlink(output)
+        rmdir(directory)
+    }
 }
 
 /** A conflicted merge may write loose objects, but never stages conflicts or touches the worktree. */
 private fun mergeDivergedBranch(project: String, remote: String): Boolean {
     val merge = prepareDivergedMerge(project, remote) ?: return false
     if (merge.result.code != 0L) return false
-    val tree = merge.result.output.lineSequence().first().takeIf(objectIdPattern::matches) ?: return false
+    val tree = merge.result.output.substringBefore('\u0000').takeIf(objectIdPattern::matches) ?: return false
     val merged = installDivergedMerge(project, remote, merge, tree)
     if (merged) report("KotlinGitStatus merged authorized divergent branch")
     return merged
@@ -1082,7 +1113,9 @@ private fun installDivergedMerge(project: String, remote: String, merge: Worktre
 private const val maxMergeConflicts = 64
 private const val maxMergeTextBytes = 256_000
 private data class MergeBlob(val mode: String, val oid: String)
-private data class MergeConflict(val path: String, val ours: MergeBlob?, val theirs: MergeBlob?)
+private data class MergeConflict(
+    val path: String, val ours: MergeBlob?, val theirs: MergeBlob?, val structural: StructuralMerge? = null,
+)
 private sealed interface MergeChoice {
     data class Side(val ours: Boolean) : MergeChoice
     data class Text(val text: String) : MergeChoice
@@ -1132,36 +1165,158 @@ private fun parseMergeResolution(value: GDExtensionConstVariantPtr?): MergeResol
 
 private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, List<MergeConflict>>? {
     if (merge.result.code != 1L) return null
-    val sections = merge.result.output.trimEnd('\n').split("\n\n", limit = 2)
-    if (sections.size != 2) return null
-    val rows = sections[0].lines()
-    if (rows.size !in 2..(1 + maxMergeConflicts * 3)) return null
-    val tree = rows[0].takeIf(objectIdPattern::matches) ?: return null
-    val paths = linkedMapOf<String, MutableMap<Int, MergeBlob>>()
-    for (row in rows.drop(1)) {
+    val fields = merge.result.output.split('\u0000')
+    val tree = fields.firstOrNull()?.takeIf(objectIdPattern::matches) ?: return null
+    val stageEnd = fields.indexOf("")
+    if (stageEnd !in 1..(1 + maxMergeConflicts * 4) || fields.last() != "") return null
+    val stages = linkedMapOf<String, MutableMap<Int, MergeBlob>>()
+    for (row in fields.subList(1, stageEnd)) {
+        val header = row.substringBefore('\t').split(' ')
+        if (header.size != 3 || '\t' !in row) return null
+        val blob = regularBlob(header[0], header[1]) ?: return null
+        val stage = header[2].toIntOrNull()?.takeIf { it in 1..3 } ?: return null
+        val path = row.substringAfter('\t').takeIf(::isMergePath) ?: return null
+        if (stages.getOrPut(path) { mutableMapOf() }.put(stage, blob) != null) return null
+    }
+    val conflicts = mutableListOf<MergeConflict>()
+    val remaining = stages.keys.toMutableSet()
+    var index = stageEnd + 1
+    var structuralPaths = 0
+    while (index < fields.lastIndex) {
+        val count = fields[index++].toIntOrNull()?.takeIf { it in 0..8 } ?: return null
+        if (index + count + 2 > fields.lastIndex) return null
+        val paths = fields.subList(index, index + count)
+        index += count
+        val kind = fields[index++]
+        index++ // Human-readable message. Conflict decisions use Git's stable types and exact paths.
+        if (kind == "Auto-merging") continue
+        if (paths.isEmpty() || paths.any { !isMergePath(it) } || paths.distinct().size != paths.size) return null
+        val conflict = when (kind) {
+            "CONFLICT (contents)", "CONFLICT (binary)", "CONFLICT (add/add)", "CONFLICT (modify/delete)" -> {
+                val path = paths.singleOrNull() ?: return null
+                val pathStages = stages[path] ?: return null
+                val ours = pathStages[2]
+                val theirs = pathStages[3]
+                if (ours == null && theirs == null ||
+                    !matchesMergePath(project, merge.transport.commit, path, ours) ||
+                    !matchesMergePath(project, merge.incoming, path, theirs)) return null
+                MergeConflict(path, ours, theirs)
+            }
+            "CONFLICT (rename/rename)", "CONFLICT (directory rename suggested)", "CONFLICT (file/directory)" ->
+                structuralConflict(project, merge, tree, kind, paths, stages) ?: return null
+            else -> return null
+        }
+        val consumed = paths.filter { it in stages }
+        if (consumed.isEmpty() || consumed.any { !remaining.remove(it) }) return null
+        val structure = conflict.structural
+        if (structure != null) {
+            structuralPaths += (structure.remove + structure.ours.keys + structure.theirs.keys).size
+            if (structuralPaths > 256) return null
+        }
+        val roots = structure?.roots ?: listOf(conflict.path)
+        if (conflicts.any { previous ->
+            val prior = previous.structural?.roots ?: listOf(previous.path)
+            roots.any { a -> prior.any { b -> withinMergePath(a, b) || withinMergePath(b, a) } }
+        }) return null
+        conflicts.add(conflict)
+        if (conflicts.size > maxMergeConflicts) return null
+    }
+    return (tree to conflicts).takeIf { conflicts.isNotEmpty() && remaining.isEmpty() }
+}
+
+private fun isMergePath(path: String): Boolean = isProjectPath(path) && path.none(Char::isISOControl)
+private fun withinMergePath(path: String, root: String): Boolean = path == root || path.startsWith("$root/")
+private fun regularBlob(mode: String, oid: String): MergeBlob? =
+    if ((mode == "100644" || mode == "100755") && objectIdPattern.matches(oid)) MergeBlob(mode, oid) else null
+
+private data class StructuralMerge(
+    val label: String,
+    val roots: List<String>,
+    val remove: Set<String>,
+    val ours: Map<String, MergeBlob>,
+    val theirs: Map<String, MergeBlob>,
+)
+
+private fun mergeEntries(project: String, tree: String, roots: List<String>): Map<String, MergeBlob>? {
+    val output = runGit(project, "ls-tree", "-r", "--full-tree", tree, "--", *roots.toTypedArray()) ?: return null
+    val lines = output.lineSequence().filter { it.isNotEmpty() }.toList()
+    if (lines.size > 128) return null
+    val entries = linkedMapOf<String, MergeBlob>()
+    for (row in lines) {
         val fields = row.substringBefore('\t').split(' ')
-        if (fields.size != 3 || '\t' !in row) return null
-        val mode = fields[0].takeIf { it == "100644" || it == "100755" } ?: return null
-        val oid = fields[1].takeIf(objectIdPattern::matches) ?: return null
-        val stage = fields[2].toIntOrNull()?.takeIf { it in 1..3 } ?: return null
-        val path = decodeGitPath(row.substringAfter('\t'))?.takeIf(::isProjectPath) ?: return null
-        if (paths.getOrPut(path) { mutableMapOf() }.put(stage, MergeBlob(mode, oid)) != null) return null
+        if (fields.size != 3 || fields[1] != "blob" || '\t' !in row) return null
+        val path = decodeGitPath(row.substringAfter('\t'))?.takeIf(::isMergePath) ?: return null
+        if (roots.none { withinMergePath(path, it) }) return null
+        val blob = regularBlob(fields[0], fields[2]) ?: return null
+        if (entries.put(path, blob) != null) return null
     }
-    if (paths.size > maxMergeConflicts || paths.keys.any { path -> path.any(Char::isISOControl) }) return null
-    // Git can report structural conflicts with no unmerged index entries. Reject the
-    // entire plan unless the stage list accounts for every supported conflict message.
-    val notices = sections[1].lines().filterNot { it.startsWith("Auto-merging ") }
-    val contentConflicts = listOf("CONFLICT (content): ", "CONFLICT (add/add): ", "CONFLICT (modify/delete): ")
-    if (notices.size != paths.size || notices.any { line -> contentConflicts.none(line::startsWith) }) return null
-    val conflicts = paths.map { (path, stages) ->
-        val ours = stages[2]
-        val theirs = stages[3]
-        if (ours == null && theirs == null ||
-            !matchesMergePath(project, merge.transport.commit, path, ours) ||
-            !matchesMergePath(project, merge.incoming, path, theirs)) return null
-        MergeConflict(path, ours, theirs)
+    return entries
+}
+
+private fun structuralConflict(
+    project: String, merge: WorktreeMerge, tree: String, kind: String, paths: List<String>,
+    stages: Map<String, Map<Int, MergeBlob>>,
+): MergeConflict? {
+    if (paths.any { a -> paths.any { b -> a != b && withinMergePath(a, b) } }) return null
+    val local = mergeEntries(project, merge.transport.commit, paths) ?: return null
+    val incoming = mergeEntries(project, merge.incoming, paths) ?: return null
+    val candidate = mergeEntries(project, tree, paths) ?: return null
+    val label: String
+    val key: String
+    val ours: Map<String, MergeBlob>
+    val theirs: Map<String, MergeBlob>
+    when (kind) {
+        "CONFLICT (rename/rename)" -> {
+            if (paths.size != 3) return null
+            val (basePath, oursPath, theirsPath) = paths
+            if (local.keys != setOf(oursPath) || incoming.keys != setOf(theirsPath) ||
+                local[oursPath] != stages[oursPath]?.get(2) || incoming[theirsPath] != stages[theirsPath]?.get(3) ||
+                stages[basePath]?.keys != setOf(1) || stages[oursPath]?.keys != setOf(2) ||
+                stages[theirsPath]?.keys != setOf(3) || candidate.keys != setOf(oursPath, theirsPath)) return null
+            label = "Rename / rename"
+            key = basePath
+            ours = local
+            theirs = incoming
+        }
+        "CONFLICT (directory rename suggested)" -> {
+            if (paths.size != 2) return null
+            val (destination, original) = paths
+            val blob = candidate[destination] ?: return null
+            if (candidate.keys != setOf(destination) || stages[destination]?.size != 1) return null
+            val stayed = mapOf(original to blob)
+            val moved = mapOf(destination to blob)
+            when {
+                local == stayed && incoming.isEmpty() && stages[destination]?.get(2) == blob -> {
+                    ours = stayed
+                    theirs = moved
+                }
+                incoming == stayed && local.isEmpty() && stages[destination]?.get(3) == blob -> {
+                    ours = moved
+                    theirs = stayed
+                }
+                else -> return null
+            }
+            label = "Directory rename"
+            key = original
+        }
+        "CONFLICT (file/directory)" -> {
+            if (paths.size != 2) return null
+            val (temporary, root) = paths
+            val blob = candidate[temporary] ?: return null
+            if (!temporary.startsWith("$root~") || stages[temporary]?.size != 1) return null
+            val directory = candidate - temporary
+            if (directory.isEmpty() || directory.keys.any { !it.startsWith("$root/") }) return null
+            val file = mapOf(root to blob)
+            if (!(local == file && incoming == directory && stages[temporary]?.get(2) == blob ||
+                    incoming == file && local == directory && stages[temporary]?.get(3) == blob)) return null
+            label = "File / directory"
+            key = root
+            ours = local
+            theirs = incoming
+        }
+        else -> return null
     }
-    return tree to conflicts
+    return MergeConflict(key, null, null, StructuralMerge(label, paths, candidate.keys, ours, theirs))
 }
 
 private fun matchesMergePath(project: String, commit: String, path: String, blob: MergeBlob?): Boolean {
@@ -1182,7 +1337,21 @@ private fun resolveMergeTree(
     try {
         if (runGit(project, "read-tree", tree, temporaryIndex = index) == null) return null
         for (conflict in conflicts) {
-            val selected = when (val choice = choices.getValue(conflict.path)) {
+            val choice = choices.getValue(conflict.path)
+            val structure = conflict.structural
+            if (structure != null) {
+                val side = choice as? MergeChoice.Side ?: return null
+                val selected = if (side.ours) structure.ours else structure.theirs
+                for (path in structure.remove) {
+                    if (runGit(project, "update-index", "--force-remove", "--", path, temporaryIndex = index) == null) return null
+                }
+                for ((path, blob) in selected) {
+                    if (runGit(project, "update-index", "--add", "--cacheinfo", blob.mode, blob.oid, path,
+                            temporaryIndex = index) == null) return null
+                }
+                continue
+            }
+            val selected = when (choice) {
                 is MergeChoice.Side -> if (choice.ours) conflict.ours else conflict.theirs
                 is MergeChoice.Text -> {
                     val mode = conflict.ours?.mode?.takeIf { it == conflict.theirs?.mode } ?: return null
@@ -1251,6 +1420,11 @@ private fun previewMergePaths(project: String, tree: String, conflicts: List<Mer
             add("theirs" to CValue.Text(conflict.theirs?.oid.orEmpty()))
             add("can_edit" to CValue.Flag(canEdit))
             if (text != null) add("merge_text" to CValue.Text(text))
+            conflict.structural?.let { structure ->
+                add("structure" to CValue.Text(structure.label))
+                add("ours_paths" to CValue.Items(structure.ours.keys.map { CValue.Text(it) }))
+                add("theirs_paths" to CValue.Items(structure.theirs.keys.map { CValue.Text(it) }))
+            }
         })
     }
 }

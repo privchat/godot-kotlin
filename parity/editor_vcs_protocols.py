@@ -497,10 +497,103 @@ def check_conflict_resolution(engine, scratch, extension):
     (project / names[0]).write_text("local text conflict")
     git(project, "add", "original/c")
     local = commit(project, "-am", "Local file addition and text conflict")
-    action("mixed-structural-conflict", {})
+    structural = action("mixed-structural-preview", {}, ok=True)
+    paths = {row["path"]: row for row in structural["conflicts"]}
+    assert paths["original/c"]["structure"] == "Directory rename"
+    assert paths["original/c"]["ours_paths"] == ["original/c"]
+    assert paths["original/c"]["theirs_paths"] == ["moved/c"]
     assert git(project, "rev-parse", tracking).strip() == structural_peer
     assert (original_dir / "c").read_text() == "new file within renamed directory"
     assert not (project / "moved").exists()
+    resolution = {"local": local, "incoming": structural_peer,
+                  "choices": {"original/c": "theirs", names[0]: "ours"}}
+    action("mixed-structural-resolution", resolution, ok=True, applied=True)
+    assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, structural_peer]
+    assert not original_dir.exists()
+    assert (project / "moved/c").read_text() == "new file within renamed directory"
+    assert (project / "moved/a").read_text() == "a"
+    assert (project / names[0]).read_text() == "local text conflict"
+    return results
+
+
+def check_rename_and_directory(engine, scratch, extension):
+    results = {}
+    for shape, side in (("rename", "ours"), ("rename", "theirs"), ("file-directory", "ours"),
+                        ("file-directory", "theirs"), ("rename-delete", None)):
+        name = f"{shape}-{side}"
+        project = initialize(scratch, extension, name)
+        bare, peer = scratch / f"{name}.git", scratch / f"{name}-peer"
+        (project / "original.txt").write_text("unchanged name-only rename\n")
+        git(project, "add", "original.txt")
+        commit(project, "-m", "Structural baseline")
+        git(scratch, "init", "--bare", "-q", str(bare))
+        git(project, "push", "-q", str(bare), "parity-main")
+        git(scratch, "clone", "-q", "--branch", "parity-main", str(bare), str(peer))
+        git(project, "config", "remote.transfer.url", bare.as_uri())
+        git(project, "config", "user.name", "Parity Probe")
+        git(project, "config", "user.email", "parity@example.invalid")
+        (project / "addons/probe/probe.gd").write_text(RESOLUTION_PROBE)
+        if shape in ("rename", "rename-delete"):
+            git(project, "mv", "original.txt", "ours.txt")
+            if shape == "rename":
+                git(peer, "mv", "original.txt", "theirs.txt")
+            else:
+                git(peer, "rm", "original.txt")
+        else:
+            (project / "collision").write_text("file\n")
+            (peer / "collision").mkdir()
+            (peer / "collision/nested.txt").write_text("directory\n")
+        (project / "local-only.txt").write_text("keep local sibling\n")
+        (peer / "peer-only.txt").write_text("keep remote sibling\n")
+        git(project, "add", "local-only.txt")
+        git(peer, "add", "peer-only.txt")
+        if shape == "file-directory":
+            git(project, "add", "collision")
+            git(peer, "add", "collision")
+        local = commit(project, "-m", "Local layout")
+        incoming = commit(peer, "-m", "Incoming layout")
+        git(peer, "push", "-q", "origin", "parity-main")
+        options = {
+            "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project),
+            "GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT": str(project),
+        }
+
+        def action(case, request, *, ok, applied):
+            index = (project / ".git/index").read_bytes()
+            (project / "resolution.json").write_text(json.dumps(request))
+            result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
+            marker = next(line for line in result["output"].splitlines() if line.startswith("VCS_RESOLUTION "))
+            response = json.loads(marker.removeprefix("VCS_RESOLUTION "))
+            assert response["ok"] == ok and response.get("applied", False) == applied, response
+            results[f"{name}-{case}"] = witness(result, "VCS_RESOLUTION ", marker, allocations=2)
+            assert not list((project / ".git").glob("kotlin-merge-*"))
+            assert not (project / ".git/MERGE_HEAD").exists()
+            if not applied:
+                assert (project / ".git/index").read_bytes() == index
+                assert git(project, "rev-parse", "HEAD").strip() == local
+            return response
+
+        if side is None:
+            action("unsupported", {}, ok=False, applied=False)
+            continue
+        preview = action("preview", {}, ok=True, applied=False)
+        row, = preview["conflicts"]
+        key = "original.txt" if shape == "rename" else "collision"
+        ours = ["ours.txt"] if shape == "rename" else ["collision"]
+        theirs = ["theirs.txt"] if shape == "rename" else ["collision/nested.txt"]
+        assert row["path"] == key and row["ours_paths"] == ours and row["theirs_paths"] == theirs
+        assert not row["can_edit"] and "merge_text" not in row
+        request = {"local": local, "incoming": incoming, "choices": {key: side}}
+        action("apply", request, ok=True, applied=True)
+        assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
+        expected = ours if side == "ours" else theirs
+        assert all((project / path).is_file() for path in expected)
+        assert (project / "local-only.txt").read_text() == "keep local sibling\n"
+        assert (project / "peer-only.txt").read_text() == "keep remote sibling\n"
+        assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
+        tracked = git(project, "ls-files").splitlines()
+        assert all(path not in tracked for path in (theirs if side == "ours" else ours))
+        assert not any(path.startswith("collision~") for path in tracked)
     return results
 
 
@@ -705,6 +798,7 @@ def main():
         daemon = check_git_daemon(engine, scratch, extension)
         merge = check_divergent_merge(engine, scratch, extension)
         resolution = check_conflict_resolution(engine, scratch, extension)
+        structural = check_rename_and_directory(engine, scratch, extension)
         panel = check_merge_panel(engine, scratch, extension)
         data = {
             "engine": EXPECTED_VERSION,
@@ -714,10 +808,11 @@ def main():
             "git_daemon": daemon,
             "divergent_merge": merge,
             "conflict_resolution": resolution,
+            "structural_conflicts": structural,
             "merge_panel": panel,
         }
     args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-    print(f"VCS_PROTOCOLS_RESULT ssh={len(ssh)} worktree_pull={len(pull)} git_daemon={len(daemon)} divergent_merge={len(merge)} conflict_resolution={len(resolution)} merge_panel=1 failures=0")
+    print(f"VCS_PROTOCOLS_RESULT ssh={len(ssh)} worktree_pull={len(pull)} git_daemon={len(daemon)} divergent_merge={len(merge)} conflict_resolution={len(resolution)} structural_conflicts={len(structural)} merge_panel=1 failures=0")
 
 
 if __name__ == "__main__":
