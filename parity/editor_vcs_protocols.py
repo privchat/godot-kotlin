@@ -414,7 +414,9 @@ def check_conflict_resolution(engine, scratch, extension):
         (project / "resolution.json").write_text(json.dumps(request, ensure_ascii=False))
         index = (project / ".git/index").read_bytes()
         tracked = git(project, "status", "--porcelain=v1", "--untracked-files=no")
-        file_bytes = {name: (project / name).read_bytes() for name in names}
+        def files():
+            return {name: (project / name).read_bytes() if (project / name).is_file() else None for name in names}
+        file_bytes = files()
         result = run(engine, project, "--editor", write=write, remote_root=bare, launch_options=options)
         marker = next(line for line in result["output"].splitlines() if line.startswith("VCS_RESOLUTION "))
         response = json.loads(marker.removeprefix("VCS_RESOLUTION "))
@@ -427,7 +429,7 @@ def check_conflict_resolution(engine, scratch, extension):
             assert git(project, "rev-parse", "HEAD").strip() == local
             assert (project / ".git/index").read_bytes() == index
             assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == tracked
-            assert {name: (project / name).read_bytes() for name in names} == file_bytes
+            assert files() == file_bytes
         return response
 
     action("preview-without-write-grant", {}, write=False)
@@ -478,6 +480,27 @@ def check_conflict_resolution(engine, scratch, extension):
     assert (project / "peer-only.txt").read_text() == "remote tree\n"
     assert (project / "peer-new.txt").read_text() == "new remote commit\n"
     assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
+    # Exercise a structural rename conflict alongside an ordinary staged content conflict.
+    original_dir = project / "original"
+    original_dir.mkdir()
+    (original_dir / "a").write_text("a")
+    (original_dir / "b").write_text("b")
+    git(project, "add", "original")
+    commit(project, "-m", "Directory rename baseline")
+    git(project, "push", "-q", str(bare), "parity-main")
+    git(peer, "pull", "-q", "--ff-only", "origin", "parity-main")
+    git(peer, "mv", "original", "moved")
+    (peer / names[0]).write_text("peer text conflict")
+    structural_peer = commit(peer, "-am", "Peer directory rename and text conflict")
+    git(peer, "push", "-q", "origin", "parity-main")
+    (original_dir / "c").write_text("new file within renamed directory")
+    (project / names[0]).write_text("local text conflict")
+    git(project, "add", "original/c")
+    local = commit(project, "-am", "Local file addition and text conflict")
+    action("mixed-structural-conflict", {})
+    assert git(project, "rev-parse", tracking).strip() == structural_peer
+    assert (original_dir / "c").read_text() == "new file within renamed directory"
+    assert not (project / "moved").exists()
     return results
 
 

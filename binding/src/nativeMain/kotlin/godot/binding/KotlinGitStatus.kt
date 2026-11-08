@@ -1052,7 +1052,7 @@ private fun prepareDivergedMerge(project: String, remote: String, resolution: Me
         ?.takeIf(objectIdPattern::matches) ?: return null
     if (base == local || base == incoming ||
         !regularChanges(project, base, local) || !regularChanges(project, base, incoming)) return null
-    val computed = runGitResult(project, "merge-tree", "--write-tree", "--no-messages", local, incoming)
+    val computed = runGitResult(project, "merge-tree", "--write-tree", "--messages", local, incoming)
         ?.takeIf { it.code in 0L..1L } ?: return null
     return WorktreeMerge(transport, incoming, computed)
 }
@@ -1061,7 +1061,7 @@ private fun prepareDivergedMerge(project: String, remote: String, resolution: Me
 private fun mergeDivergedBranch(project: String, remote: String): Boolean {
     val merge = prepareDivergedMerge(project, remote) ?: return false
     if (merge.result.code != 0L) return false
-    val tree = merge.result.output.trim().takeIf(objectIdPattern::matches) ?: return false
+    val tree = merge.result.output.lineSequence().first().takeIf(objectIdPattern::matches) ?: return false
     val merged = installDivergedMerge(project, remote, merge, tree)
     if (merged) report("KotlinGitStatus merged authorized divergent branch")
     return merged
@@ -1132,7 +1132,9 @@ private fun parseMergeResolution(value: GDExtensionConstVariantPtr?): MergeResol
 
 private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, List<MergeConflict>>? {
     if (merge.result.code != 1L) return null
-    val rows = merge.result.output.trimEnd('\n').lines()
+    val sections = merge.result.output.trimEnd('\n').split("\n\n", limit = 2)
+    if (sections.size != 2) return null
+    val rows = sections[0].lines()
     if (rows.size !in 2..(1 + maxMergeConflicts * 3)) return null
     val tree = rows[0].takeIf(objectIdPattern::matches) ?: return null
     val paths = linkedMapOf<String, MutableMap<Int, MergeBlob>>()
@@ -1145,7 +1147,12 @@ private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, L
         val path = decodeGitPath(row.substringAfter('\t'))?.takeIf(::isProjectPath) ?: return null
         if (paths.getOrPut(path) { mutableMapOf() }.put(stage, MergeBlob(mode, oid)) != null) return null
     }
-    if (paths.size > maxMergeConflicts) return null
+    if (paths.size > maxMergeConflicts || paths.keys.any { path -> path.any(Char::isISOControl) }) return null
+    // Git can report structural conflicts with no unmerged index entries. Reject the
+    // entire plan unless the stage list accounts for every supported conflict message.
+    val notices = sections[1].lines().filterNot { it.startsWith("Auto-merging ") }
+    val contentConflicts = listOf("CONFLICT (content): ", "CONFLICT (add/add): ", "CONFLICT (modify/delete): ")
+    if (notices.size != paths.size || notices.any { line -> contentConflicts.none(line::startsWith) }) return null
     val conflicts = paths.map { (path, stages) ->
         val ours = stages[2]
         val theirs = stages[3]
