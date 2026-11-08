@@ -68,7 +68,7 @@ internal sealed class SArg {
      * rules a handler applies to them are [ContainerRules] — the same functions a `List<Long>` parameter runs, which
      * is what makes "the element rule is the parameter rule applied elementwise" true on this channel too.
      */
-    class Items(val values: List<CValue>) : SArg()
+    class Items(val values: List<CValue>, val elementBuiltin: Long = 0) : SArg()
 
     /**
      * A `Dictionary` whose keys were text and whose values this layer could read.
@@ -320,7 +320,7 @@ internal fun SArg.build(mem: MemScope): VariantSlot? = when (this) {
             null
         }
     }
-    is SArg.Items -> CValue.Items(values).build(mem)
+    is SArg.Items -> CValue.Items(values, elementBuiltin).build(mem)
 
     is SArg.Entries -> {
         // The text keys [readDictionary] guaranteed become the String keys the engine's dictionary writer takes.

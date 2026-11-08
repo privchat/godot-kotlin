@@ -115,6 +115,8 @@ internal sealed class CValue {
      */
     class PackedTexts(val values: List<String>) : CValue()
 
+    class Packed(val type: GDExtensionVariantType, val items: List<CValue>) : CValue()
+
     class LineColors(val colors: Map<Int, godot.scripting.Color>) : CValue()
 
     /**
@@ -164,6 +166,7 @@ internal fun liveObjectId(slot: GDExtensionConstVariantPtr?): Long? {
  * "there is nothing to destroy" — the distinction that matters when a slot is uninitialised rather than empty.
  */
 internal fun CValue.build(mem: MemScope): VariantSlot? = when (this) {
+    is CValue.Packed -> buildPacked(mem, type, items)
     is CValue.PackedTexts -> buildPacked(mem, GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY, values.map { CValue.Text(it) })
     is CValue.Text -> {
         val slot = VariantSlot.uninitialized(mem)
@@ -831,7 +834,7 @@ internal fun containerElement(slot: VariantSlot): CValue? = when (variantTypeOf(
     // engine-API answer* is read as one more level of the same values ([ContainerNesting.allowing]). Script
     // parameters and signal arguments keep refusing it at the walk, as their drivers pin. Bounded: a Godot Array may
     // hold itself, and the walk must not follow it forever.
-    GDEXTENSION_VARIANT_TYPE_ARRAY -> nested { memScoped { walkIndexed(this, slot.pointer) }?.let { CValue.Items(it) } }
+    GDEXTENSION_VARIANT_TYPE_ARRAY, in packedTypes -> nested { memScoped { walkIndexed(this, slot.pointer) }?.let { CValue.Items(it) } }
     GDEXTENSION_VARIANT_TYPE_DICTIONARY -> nested {
         readDictionary(slot.pointer)?.let { pairs ->
             val entries = pairs.map { (key, value) -> ((key as? CValue.Text)?.value ?: return@let null) to value }

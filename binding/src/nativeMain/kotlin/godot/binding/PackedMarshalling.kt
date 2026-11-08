@@ -67,15 +67,21 @@ internal fun buildNodePath(mem: MemScope, path: String): VariantSlot? {
 
 /** The `SArg` a generated call writes for a List parameter declared as a Packed array. */
 internal fun packedSArg(type: GDExtensionVariantType, values: List<Any>): SArg =
-    SArg.Packed(type, values.map { value ->
-        when (value) {
-            is Long -> CValue.Number(value)
-            is Double -> CValue.Decimal(value)
-            is String -> CValue.Text(value)
-            else -> mathComponents(value)?.let { CValue.Prop(mathPropOf(it.first, it.second)) }
-                ?: error("${value::class.simpleName} cannot be a Packed array element")
-        }
-    })
+    SArg.Packed(type, packedElements(values))
+
+/** An Array[PackedXArray] must carry the engine's element type even when it is empty. */
+internal fun packedRowsSArg(type: GDExtensionVariantType, rows: List<List<Any>>): SArg =
+    SArg.Items(rows.map { CValue.Packed(type, packedElements(it)) }, elementBuiltin = type.toLong())
+
+private fun packedElements(values: List<Any>): List<CValue> = values.map { value ->
+    when (value) {
+        is Long -> CValue.Number(value)
+        is Double -> CValue.Decimal(value)
+        is String -> CValue.Text(value)
+        else -> mathComponents(value)?.let { CValue.Prop(mathPropOf(it.first, it.second)) }
+            ?: error("${value::class.simpleName} cannot be a Packed array element")
+    }
+}
 
 /** A math struct as the property value class that writes it. */
 internal fun mathPropOf(kind: MathKind, components: DoubleArray): PropValue = object : MathPropValue(kind) {

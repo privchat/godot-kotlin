@@ -814,11 +814,14 @@ func _ready() -> void:
 		var registered := ClassDB.class_exists(editor_class)
 		_check(registered == p_class and (not registered or not ClassDB.can_instantiate(editor_class)), "X",
 			"%s must have the same editor-only class boundary as EditorPlugin" % editor_class)
-	for editor_class in [&"EditorExportPlatform", &"EditorExportPreset", &"EditorExportPlatformExtension"]:
+	for editor_class in [&"EditorExportPlatform", &"EditorExportPreset", &"EditorExportPlatformExtension",
+			&"ScriptEditorBase", &"GDScriptSyntaxHighlighter", &"EditorInspector", &"EditorProperty", &"EditorFileDialog",
+			&"EditorResourcePicker", &"EditorCommandPalette", &"ScriptCreateDialog"]:
 		_check(ClassDB.class_exists(editor_class) == p_class, "X", "%s must remain editor-only" % editor_class)
 	p_target.free()
 
 	_indexed_properties_and_engine_constraints()
+	_packed_engine_rows()
 	await _owned_mesh_after_clear()
 
 	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
@@ -1039,6 +1042,21 @@ func _value(state: String, key: String) -> float:
 	if index < 0:
 		return -1.0
 	return float(state.substr(index + key.length()).split(" ")[0])
+
+func _packed_engine_rows() -> void:
+	var navigation := NavigationMeshSourceGeometryData2D.new()
+	var gltf := GLTFState.new()
+	var property := GLTFObjectModelProperty.new()
+	var answer: Variant = store.call("api_packed_rows", navigation.get_instance_id(), gltf.get_instance_id(), property.get_instance_id())
+	var outlines: Array[PackedVector2Array] = navigation.get_traversable_outlines()
+	var buffers: Array[PackedByteArray] = gltf.get_buffers()
+	var pointers: Array[PackedStringArray] = property.get_json_pointers()
+	var outline := PackedVector2Array([Vector2.ZERO, Vector2(3, 0), Vector2(0, 4)])
+	var extra := PackedVector2Array([Vector2(0, 4), Vector2(3, 0), Vector2.ZERO])
+	print("API_PACKED_ROWS kotlin=", answer, " outlines=", outlines, " buffers=", buffers, " pointers=", pointers)
+	_check(answer == true and outlines == [outline, extra] and buffers == [PackedByteArray([0, 127, 255]), PackedByteArray()]
+		and pointers == [PackedStringArray(["nodes", "0"]), PackedStringArray(["materials", "1"])],
+		"X", "typed packed arrays disagreed with the engine")
 
 func _indexed_properties_and_engine_constraints() -> void:
 	var camera := Camera2D.new()

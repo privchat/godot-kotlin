@@ -77,6 +77,12 @@ class ToolStore : GodotScript() {
         return answer
     }
 
+    fun kotlin_editor_services(): String {
+        val inspector = requireNotNull(godot.api.EditorInterface.getInspector())
+        val palette = requireNotNull(godot.api.EditorInterface.getCommandPalette())
+        return "${inspector.instanceId}/${palette.instanceId}"
+    }
+
     fun kotlin_state(): String = "script=ToolStore enter=$enterCount ready=$readyCount label=$label"
 
     // Matrix 1.15 (P5-102) — `_get_configuration_warnings`, asked by the editor's scene tree dock (the engine's only

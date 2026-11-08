@@ -464,7 +464,9 @@ val editorApiClasses = listOf(
     "EditorContextMenuPlugin",
     // P5-202 — the editor-script extension point (run from the Command Palette).
     "EditorScript",
-    "ScriptEditor", "EditorSyntaxHighlighter",
+    "ScriptEditor", "ScriptEditorBase", "EditorSyntaxHighlighter", "GDScriptSyntaxHighlighter",
+    "EditorInspector", "EditorProperty", "EditorFileDialog", "EditorResourcePicker", "EditorCommandPalette",
+    "ScriptCreateDialog",
     "EditorExportPreset", "EditorExportPlatform", "EditorExportPlatformExtension", "EditorToaster",
     "EditorResourcePreview", "EditorResourcePreviewGenerator",
 )
@@ -969,8 +971,7 @@ fun methodShapeBlocker(api: Map<String, ApiClass>, method: ApiMethod): String? {
 /** An engine default literal in Kotlin form, or null when there is none or it cannot be spelled here. */
 /**
  * Matrix 1.2 (P5-137) — the Kotlin element spelling of a container *argument*'s element, or null when the element has
- * none: scalars, text, names, math structs, RID, NodePath, a wrapped engine class, a Dictionary. Nested arrays and
- * Packed elements stay out (the container writer carries one level of Variants).
+ * none: scalars, text, names, math structs, RID, NodePath, a wrapped engine class, a Dictionary, or a Packed array.
  */
 fun containerArgumentElement(type: String): String? = when {
     type in apiScalarToKotlin -> apiScalarToKotlin.getValue(type)
@@ -979,6 +980,7 @@ fun containerArgumentElement(type: String): String? = when {
     type == "RID" -> "godot.scripting.RID"
     type == "Dictionary" -> "Map<String, Any?>"
     type == "Variant" -> "Any?"
+    type in apiPackedTypes -> apiPackedTypes.getValue(type).first
     type in apiMathTypes -> "godot.scripting.$type"
     type in knownObjectTypes -> wrapperName(type)
     else -> null
@@ -1046,6 +1048,8 @@ fun sArgFor(type: String, expression: String, nullable: Boolean): String = when 
     type == "NodePath" -> "godot.binding.nodePathSArg($expression)"
     type == "Variant" -> "godot.binding.variantSArg($expression)"
     type == "Callable" -> "SArg.CallableArg($expression)"
+    type.startsWith("typedarray::") && type.removePrefix("typedarray::") in apiPackedTypes ->
+        "godot.binding.packedRowsSArg(${packedEnum(type.removePrefix("typedarray::"))}, $expression)"
     containerArgumentType(type) != null -> "godot.binding.variantSArg($expression)"
     type == "RID" -> "godot.binding.ridSArg($expression)"
     type == "bool" -> "SArg.Flag($expression)"

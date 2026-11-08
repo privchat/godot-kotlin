@@ -354,6 +354,11 @@ func _verify_tool() -> void:
 		print("EDITOR_TOOL_SURFACE=", surface, " gdscript_files=", gd_files.size(), " selection_now=", get_editor_interface().get_selection().get_selected_nodes())
 		_check(surface == "selected=true scripts_dir=res://scripts/ files=%d:%s config_dir=true done=kotlin-do undone=true restored=true" % [gd_files.size(), ",".join(gd_files)],
 			"the Kotlin editor surface answered %s (the editor's own listing has %d files)" % [surface, gd_files.size()])
+		var services := str(node.call("kotlin_editor_services"))
+		var editor := get_editor_interface()
+		var expected_services := "%d/%d" % [editor.get_inspector().get_instance_id(), editor.get_command_palette().get_instance_id()]
+		print("EDITOR_TOOL_SERVICES=", services, " gdscript=", expected_services)
+		_check(services == expected_services, "Kotlin Inspector and Command Palette wrappers answered %s" % services)
 		# P5-165 — the editor's filesystem lists the Kotlin sources (it skipped every `.kt` while the loader did not
 		# answer `_get_recognized_extensions`).
 		_check("tool_store.kt" in gd_files and "player.kt" in gd_files, "EditorFileSystem does not list the .kt sources: %s" % str(gd_files))

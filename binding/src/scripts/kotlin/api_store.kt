@@ -63,6 +63,27 @@ class ApiStore : Node2D() {
 
     fun kotlin_state(): String = "script=ApiStore"
 
+    fun api_packed_rows(navigationId: Long, gltfId: Long, pointerId: Long): Boolean {
+        val navigation = godot.scripting.GodotObject.wrap(navigationId).asNavigationMeshSourceGeometryData2D()
+        val gltf = godot.scripting.GodotObject.wrap(gltfId).asGLTFState()
+        val property = godot.scripting.GodotObject.wrap(pointerId).asGLTFObjectModelProperty()
+        val outline = listOf(
+            godot.scripting.Vector2(0.0, 0.0), godot.scripting.Vector2(3.0, 0.0), godot.scripting.Vector2(0.0, 4.0),
+        )
+        val extra = outline.reversed()
+        val buffers = listOf(listOf(0L, 127L, 255L), emptyList())
+        val pointers = listOf(listOf("nodes", "0"), listOf("materials", "1"))
+
+        navigation.setTraversableOutlines(emptyList())
+        if (navigation.getTraversableOutlines().isNotEmpty()) return false
+        navigation.setTraversableOutlines(listOf(outline))
+        navigation.appendTraversableOutlines(listOf(extra))
+        gltf.setBuffers(buffers)
+        property.setJsonPointers(pointers)
+        return navigation.getTraversableOutlines() == listOf(outline, extra) &&
+            gltf.getBuffers() == buffers && property.getJsonPointers() == pointers
+    }
+
     // P2-3 — a reference counted *return* from a generated call: `Resource.duplicate(owner, deep)` takes the answer's
     // reference while the engine's returned Variant is alive and registers it to this instance.
     private var duplicateSource: RefCounted? = null
