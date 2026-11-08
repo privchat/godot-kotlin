@@ -1,0 +1,142 @@
+package godot.binding
+
+/** The nested TypedArray<Dictionary> shapes consumed by the pinned EditorVCSInterface. */
+internal data class GitHunk(
+    val oldStart: Int, val newStart: Int, val oldCount: Int, val newCount: Int, val lines: List<CValue>,
+) {
+    fun value() = CValue.Entries(listOf(
+        "old_start" to CValue.Number(oldStart.toLong()), "new_start" to CValue.Number(newStart.toLong()),
+        "old_lines" to CValue.Number(oldCount.toLong()), "new_lines" to CValue.Number(newCount.toLong()),
+        "diff_lines" to vcsRows(lines),
+    ))
+}
+
+private fun gitLine(old: Int, new: Int, text: String, status: Char) = CValue.Entries(listOf(
+    "old_line_no" to CValue.Number(old.toLong()), "new_line_no" to CValue.Number(new.toLong()),
+    "content" to CValue.Text(text), "status" to CValue.Text(status.toString()),
+))
+
+private val header = Regex("^@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@.*$")
+
+internal fun gitPatch(patch: String): List<CValue>? {
+    val files = ArrayList<CValue>()
+    var oldFile: String? = null
+    var newFile: String? = null
+    val hunks = ArrayList<CValue>()
+    fun finishFile() {
+        val from = oldFile
+        val to = newFile
+        if (from != null && to != null) {
+            files.add(CValue.Entries(listOf(
+                "old_file" to CValue.Text(from), "new_file" to CValue.Text(to),
+                "diff_hunks" to vcsRows(hunks.toList()),
+            )))
+        }
+        hunks.clear()
+        oldFile = null
+        newFile = null
+    }
+
+    val lines = patch.removeSuffix("\n").split('\n')
+    var index = 0
+    while (index < lines.size) {
+        val line = lines[index++]
+        when {
+            line.startsWith("diff --git ") -> finishFile()
+            line.startsWith("--- ") -> oldFile = patchPath(line.substring(4), "a/") ?: return null
+            line.startsWith("+++ ") -> newFile = patchPath(line.substring(4), "b/") ?: return null
+            line.startsWith("@@ ") -> {
+                val fields = header.matchEntire(line)?.groupValues ?: return null
+                val from = fields[1].toIntOrNull() ?: return null
+                val removed = fields[2].ifEmpty { "1" }.toIntOrNull() ?: return null
+                val to = fields[3].toIntOrNull() ?: return null
+                val added = fields[4].ifEmpty { "1" }.toIntOrNull() ?: return null
+                if (oldFile == null || newFile == null) return null
+                val changes = ArrayList<CValue>()
+                var consumedOld = 0
+                var consumedNew = 0
+                while (consumedOld < removed || consumedNew < added) {
+                    val raw = lines.getOrNull(index++) ?: return null
+                    val status = raw.firstOrNull() ?: return null
+                    if (raw == "\\ No newline at end of file") continue
+                    val old = if (status == '+') -1 else from + consumedOld++
+                    val new = if (status == '-') -1 else to + consumedNew++
+                    if (status !in " +-" || consumedOld > removed || consumedNew > added) return null
+                    changes.add(gitLine(old, new, raw.substring(1), status))
+                }
+                hunks.add(GitHunk(from, to, removed, added, changes).value())
+            }
+        }
+    }
+    finishFile()
+    return files
+}
+
+private fun patchPath(raw: String, prefix: String): String? {
+    // Git can suffix an unquoted header path with a tab when it contains spaces.
+    val path = decodeGitPath(raw.substringBefore('\t')) ?: return null
+    if (path == "/dev/null") return path
+    return path.takeIf { it.startsWith(prefix) }?.removePrefix(prefix)
+}
+
+/** Compare the indexed file to the unsaved editor buffer, with bounded allocation and no worktree writes. */
+internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
+    if (before == after) return emptyList()
+    if (before.length > 256_000 || after.length > 256_000 || '\u0000' in before || '\u0000' in after) return null
+    fun lines(text: String): List<String> = if (text.isEmpty()) emptyList() else text.split('\n').let {
+        if (text.endsWith('\n')) it.dropLast(1) else it
+    }
+    val old = lines(before)
+    val new = lines(after)
+    val stride = new.size + 1
+    val cells = (old.size + 1L) * stride
+    if (cells > 1_000_000L) return null
+    val lengths = IntArray(cells.toInt())
+    for (i in old.indices.reversed()) for (j in new.indices.reversed()) {
+        val offset = i * stride + j
+        lengths[offset] = if (old[i] == new[j]) 1 + lengths[offset + stride + 1]
+            else maxOf(lengths[offset + stride], lengths[offset + 1])
+    }
+
+    val hunks = ArrayList<CValue>()
+    val changes = ArrayList<CValue>()
+    var i = 0
+    var j = 0
+    var startI = 0
+    var startJ = 0
+    fun finishHunk() {
+        if (changes.isEmpty()) return
+        val removed = i - startI
+        val added = j - startJ
+        hunks.add(GitHunk(startI + if (removed > 0) 1 else 0, startJ + if (added > 0) 1 else 0,
+            removed, added, changes.toList()).value())
+        changes.clear()
+    }
+    while (i < old.size || j < new.size) {
+        if (i < old.size && j < new.size && old[i] == new[j]) {
+            // An EOF newline-only change still produces a replacement for the final line.
+            if (i == old.lastIndex && j == new.lastIndex && before.endsWith('\n') != after.endsWith('\n')) {
+                finishHunk()
+                changes.add(gitLine(i + 1, -1, old[i], '-'))
+                changes.add(gitLine(-1, j + 1, new[j], '+'))
+            } else {
+                finishHunk()
+                i++
+                j++
+                startI = i
+                startJ = j
+                continue
+            }
+            i++
+            j++
+        } else if (i < old.size && (j == new.size || lengths[(i + 1) * stride + j] >= lengths[i * stride + j + 1])) {
+            changes.add(gitLine(i + 1, -1, old[i], '-'))
+            i++
+        } else {
+            changes.add(gitLine(-1, j + 1, new[j], '+'))
+            j++
+        }
+    }
+    finishHunk()
+    return hunks
+}

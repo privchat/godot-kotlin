@@ -24,7 +24,7 @@ version_control/autoload_on_startup=true
 [editor_plugins]
 enabled=PackedStringArray("res://addons/probe/plugin.cfg")
 """
-EDITOR_PROBE = '''@tool
+EDITOR_PROBE = r'''@tool
 extends EditorPlugin
 
 func _enter_tree() -> void:
@@ -42,6 +42,13 @@ func _run() -> void:
 		temporary.free()
 	var trees: Array[Dictionary] = []
 	var stage_button: Button
+	var unstage_button: Button
+	var refresh_button: Button
+	var commit_button: Button
+	var commit_message: TextEdit
+	var file_tree: Tree
+	var file_item: TreeItem
+	var history_ok := false
 	var branch_ok := false
 	for node in _descendants(get_editor_interface().get_base_control()):
 		if node is Tree and node.get_root() != null:
@@ -49,24 +56,62 @@ func _run() -> void:
 			for item in node.get_root().get_children():
 				if item.has_meta(&"file_path"):
 					rows[item.get_meta(&"file_path")] = item.get_meta(&"change_type")
+					if item.get_meta(&"file_path") == "shared.txt" and item.get_button_count(0) == 2:
+						file_tree = node
+						file_item = item
+				var history = item.get_metadata(0)
+				if history is Dictionary and history.get(&"commit_title") == "Isolated baseline":
+					history_ok = history.get(&"commit_author") == "Parity Probe"
+					history_ok = history_ok and history.get(&"commit_subtitle") == "Parity commit body"
 			if not rows.is_empty():
 				trees.append(rows)
 		elif node is Button and node.accessibility_name == "Stage all changes":
 			stage_button = node
+		elif node is Button and node.accessibility_name == "Unstage all changes":
+			unstage_button = node
+		elif node is Button and node.tooltip_text == "Detect new changes":
+			refresh_button = node
+		elif node is Button and node.text == "Commit Changes":
+			commit_button = node
+		elif node is TextEdit and node.accessibility_name == "Commit Message":
+			commit_message = node
 		elif node is OptionButton and node.tooltip_text == "Branches" and node.selected >= 0:
 			branch_ok = node.get_item_text(node.selected) == "parity-main"
 	var staged := {"new.txt": 0, "shared.txt": 1}
 	var unstaged := {'含引号 "quoted".txt': 1, "shared.txt": 1}
 	var rows_ok := trees.size() == 2 and staged in trees and unstaged in trees
-	var called_refused := false
+	var diff_ok := false
+	if positive and file_item != null:
+		file_item.select(0)
+		file_tree.item_selected.emit()
+		for node in _descendants(get_editor_interface().get_base_control()):
+			if node is RichTextLabel:
+				var text := node.get_parsed_text()
+				if "File: shared.txt" in text and "unstaged too" in text and "staged" in text:
+					diff_ok = true
+	var mode := FileAccess.get_file_as_string("res://mutation_mode") if FileAccess.file_exists("res://mutation_mode") else ""
+	var reload_ok := false
+	var mutation_requested := false
 	if positive and rows_ok and stage_button != null:
-		stage_button.pressed.emit()
-		called_refused = true
+		if mode == "write" and refresh_button != null and unstage_button != null and commit_button != null and commit_message != null:
+			reload_ok = GDExtensionManager.reload_extension("res://addons/godot-kotlin/godot_kotlin.gdextension") == GDExtensionManager.LOAD_STATUS_OK
+			refresh_button.pressed.emit()
+			unstage_button.pressed.emit()
+			stage_button.pressed.emit()
+			commit_message.text = "Headless editor commit\n\nExplicit local write"
+			commit_message.text_changed.emit()
+			commit_button.pressed.emit()
+			mutation_requested = true
+		elif mode != "write":
+			stage_button.pressed.emit()
+			mutation_requested = true
 	var result := DisplayServer.get_name() == "headless" and native and discoverable and constructed
-	result = result and (rows_ok and branch_ok and called_refused if positive else trees.is_empty())
+	result = result and (rows_ok and branch_ok and history_ok and diff_ok and mutation_requested if positive else trees.is_empty())
+	result = result and (mode != "write" or reload_ok)
 	print("VCS_EDITOR positive=", positive, " native=", native, " discoverable=", discoverable,
 		" constructed=", constructed, " rows=", JSON.stringify(trees), " branch=", branch_ok,
-		" stage_refusal_requested=", called_refused, " ok=", result)
+		" history=", history_ok, " diff=", diff_ok, " mode=", mode, " reload=", reload_ok,
+		" mutation_requested=", mutation_requested, " ok=", result)
 	get_tree().quit(int(not result))
 
 func _descendants(root: Node) -> Array[Node]:
@@ -114,7 +159,7 @@ def prepare(project: Path, extension_dir: Path, positive: bool) -> None:
     quoted.write_text("baseline")
     git(project, "add", "--", "shared.txt", quoted.name)
     git(project, "-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid",
-        "commit", "-qm", "Isolated baseline")
+        "commit", "-qm", "Isolated baseline", "-m", "Parity commit body")
     (project / "shared.txt").write_text("staged")
     (project / "new.txt").write_text("new staged file")
     git(project, "add", "--", "shared.txt", "new.txt")
@@ -122,10 +167,14 @@ def prepare(project: Path, extension_dir: Path, positive: bool) -> None:
     quoted.write_text("unstaged")
 
 
-def run(engine: Path, project: Path, *args: str) -> dict:
+def run(engine: Path, project: Path, *args: str, write: bool = False) -> dict:
+    env = dict(os.environ, HOME=str(project.parent / "home"), LANG="en_US.UTF-8", LC_ALL="en_US.UTF-8")
+    env.pop("GODOT_KOTLIN_VCS_WRITABLE_ROOT", None)
+    if write:
+        env["GODOT_KOTLIN_VCS_WRITABLE_ROOT"] = str(project.resolve())
     result = subprocess.run(
         [str(engine), "--headless", "--path", str(project), *args], cwd=project,
-        env=dict(os.environ, HOME=str(project.parent / "home"), LANG="en_US.UTF-8", LC_ALL="en_US.UTF-8"),
+        env=env,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=45)
     print(result.stdout, end="")
     if result.returncode or EXPECTED_VERSION not in result.stdout or "ObjectDB instances leaked" in result.stdout:
@@ -152,7 +201,17 @@ def main() -> int:
         bad = scratch / "without-project-git"
         filtered = scratch / "with-git-filter"
         linked = scratch / "with-linked-git"
+        writable = scratch / "with-write-grant"
+        locked = scratch / "with-index-lock"
         prepare(good, args.extension_dir, True)
+        prepare(writable, args.extension_dir, True)
+        prepare(locked, args.extension_dir, True)
+        (writable / "mutation_mode").write_text("write")
+        (locked / "mutation_mode").write_text("lock")
+        git(writable, "config", "user.name", "Parity Probe")
+        git(writable, "config", "user.email", "parity@example.invalid")
+        locked_index = (locked / ".git/index").read_bytes()
+        (locked / ".git/index.lock").write_bytes(b"owned-by-another-process")
         prepare(bad, args.extension_dir, False)
         prepare(linked, args.extension_dir, False)
         (linked / ".git").symlink_to(good / ".git", target_is_directory=True)
@@ -170,6 +229,16 @@ def main() -> int:
         filter_refusal = run(engine, filtered, "--editor")
         linked_refusal = run(engine, linked, "--editor")
         runtime = run(engine, good, "--script", "res://runtime.gd")
+        writer = run(engine, writable, "--editor", write=True)
+        lock_refusal = run(engine, locked, "--editor", write=True)
+        assert git(writable, "log", "-1", "--format=%B").strip() == "Headless editor commit\n\nExplicit local write"
+        assert git(writable, "show", "HEAD:shared.txt") == "unstaged too"
+        assert git(writable, "show", 'HEAD:含引号 "quoted".txt') == "unstaged"
+        assert git(writable, "diff", "--cached", "--name-only") == ""
+        assert git(writable, "ls-files", "--", "new.txt") == "" and (writable / "new.txt").exists()
+        assert git(writable, "remote") == ""
+        assert (locked / ".git/index").read_bytes() == locked_index
+        assert (locked / ".git/index.lock").read_bytes() == b"owned-by-another-process"
         assert (good / ".git/index").read_bytes() == index_before, "editor changed the Git index"
         assert git(good, *git_status) == status_before and git(good, "remote") == "", "repository changed"
         assert not list(scratch.rglob(SHELL_MARKER)), "shell substitution occurred"
@@ -177,12 +246,16 @@ def main() -> int:
     refusal_markers = ("VCS_EDITOR positive=false", "KotlinGitStatus refused initialization",
                        "Could not initialize KotlinGitStatus", "KotlinGitStatus factory: allocated=2 freed=2 live=0")
     expected = (
-        (editor, ("VCS_EDITOR positive=true", "KotlinGitStatus initialized", "KotlinGitStatus refused operation:",
+        (editor, ("VCS_EDITOR positive=true", "KotlinGitStatus initialized", "KotlinGitStatus refused stage:",
                   "KotlinGitStatus shut down", "KotlinGitStatus factory: allocated=2 freed=2 live=0")),
         (refusal, refusal_markers),
         (filter_refusal, refusal_markers),
         (linked_refusal, refusal_markers),
         (runtime, ("VCS_RUNTIME extension=true adapter=false ok=true",)),
+        (writer, ("history=true diff=true mode=write reload=true", "KotlinGitStatus restored active instance",
+                  "KotlinGitStatus shut down", "KotlinGitStatus factory: allocated=1 freed=1 live=0")),
+        (lock_refusal, ("history=true diff=true mode=lock", "KotlinGitStatus refused stage:",
+                        "KotlinGitStatus factory: allocated=2 freed=2 live=0")),
     )
     for result, markers in expected:
         for marker in markers:
@@ -206,13 +279,15 @@ def main() -> int:
         "no_configured_remote": True,
         "shell_marker_absent": True,
         "filter_marker_absent": True,
+        "index_lock_preserved": True,
+        "explicit_local_commit_verified": True,
         "runs": {
             name: {"exit": result["exit"], "witness": [
                 line for line in result["output"].splitlines() if line.startswith(("VCS_", "[godot-kotlin] KotlinGitStatus", "ERROR:"))
             ]}
             for name, result in (("editor", editor), ("missing_repo", refusal),
                                  ("configured_filter", filter_refusal), ("linked_git", linked_refusal),
-                                 ("runtime", runtime))
+                                 ("runtime", runtime), ("writable", writer), ("index_lock", lock_refusal))
         },
     }
     if args.evidence:
