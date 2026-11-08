@@ -153,16 +153,8 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
                 if (exported != GodotError.OK) {
                     return standaloneError(exported, "The native macOS exporter failed (${exported.value}).")
                 }
-                val contents = "$stagedApp/Contents"
-                if (!FileAccess.fileExists("$contents/Info.plist") ||
-                    !FileAccess.fileExists("$contents/Frameworks/libgodot_kotlin_binding.dylib") ||
-                    DirAccess.getFilesAt("$contents/MacOS").size != 1 ||
-                    DirAccess.getFilesAt("$contents/Resources").none { it.endsWith(".pck") }) {
-                    return standaloneError(GodotError.ERR_INVALID_DATA, "The staged bundle is missing its executable, pack or Kotlin runtime.")
-                }
-                if (OS.execute("/usr/bin/codesign", listOf("--verify", "--deep", "--strict", stagedApp)) != 0L) {
-                    return standaloneError(GodotError.ERR_INVALID_DATA, "The staged bundle failed ad-hoc signature verification.")
-                }
+                val runtime = inspect_standalone(stagedApp)
+                if ("error" in runtime) return standaloneError(GodotError.ERR_INVALID_DATA, runtime.getValue("error"))
                 // Reserve the name atomically so concurrent exporters cannot overwrite each other's app.
                 val reserved = DirAccess.makeDirAbsolute(output)
                 if (reserved != GodotError.OK) return standaloneError(reserved, "Could not reserve the app destination: $output")
@@ -182,6 +174,29 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
         } finally {
             target.release()
         }
+    }
+
+    // The editor Tools action and the exporter check the same on-disk bundle before using it.
+    fun inspect_standalone(path: String): Map<String, String> {
+        val contents = "$path/Contents"
+        val infoPath = "$contents/Info.plist"
+        if (!path.endsWith(".app") || !FileAccess.fileExists(infoPath) ||
+            !FileAccess.fileExists("$contents/Frameworks/libgodot_kotlin_binding.dylib") ||
+            !DirAccess.dirExistsAbsolute("$contents/MacOS") || !DirAccess.dirExistsAbsolute("$contents/Resources")) {
+            return mapOf("error" to "The standalone app is missing its bundle, pack or Kotlin runtime: $path")
+        }
+        val info = FileAccess.getFileAsString(infoPath)
+        val identifier = Regex("<key>CFBundleIdentifier</key>\\s*<string>org\\.godotkotlin\\.standalone</string>")
+        val executables = DirAccess.getFilesAt("$contents/MacOS")
+        val packs = DirAccess.getFilesAt("$contents/Resources").filter { it.endsWith(".pck") }
+        if (!identifier.containsMatchIn(info) || executables.size != 1 || packs.size != 1) {
+            return mapOf("error" to "The app is not a Kotlin Pack standalone bundle: $path")
+        }
+        if (OS.execute("/usr/bin/codesign", listOf("--verify", "--deep", "--strict", path)) != 0L) {
+            return mapOf("error" to "The standalone app failed ad-hoc signature verification: $path")
+        }
+        return mapOf("executable" to "$contents/MacOS/${executables.single()}",
+            "pack" to "$contents/Resources/${packs.single()}", "resources" to "$contents/Resources")
     }
 
     private fun exportWithMacPreset(debug: Boolean, template: String, output: String, flags: Long): GodotError {

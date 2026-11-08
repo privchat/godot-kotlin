@@ -39,6 +39,66 @@ func _ready() -> void:
 """
 
 
+MENU_DRIVER = """@tool
+extends EditorPlugin
+
+const LABEL := "Run Kotlin Pack App (Headless)"
+
+func _enter_tree() -> void:
+	call_deferred("_probe")
+
+func _menu_item() -> Array:
+	for node in get_tree().root.find_children("*", "PopupMenu", true, false):
+		var menu := node as PopupMenu
+		for index in menu.item_count:
+			if menu.get_item_text(index) == LABEL:
+				return [menu, index]
+	return []
+
+func _probe() -> void:
+	await get_tree().process_frame
+	var item := _menu_item()
+	var config := ConfigFile.new()
+	var events_path := OS.get_environment("GODOT_KOTLIN_PIPELINE_LOG")
+	if item.is_empty() or config.load("res://export_presets.cfg") != OK:
+		get_tree().quit(1)
+		return
+	if FileAccess.get_file_as_string(events_path).contains("custom_platform:tool_run:start"):
+		get_tree().quit(2)
+		return
+	config.set_value("runnable_presets", "Kotlin Pack", "Kotlin Pack")
+	config.set_value("preset.0", "export_path", OS.get_environment("GODOT_KOTLIN_TOOL_RUN_APP"))
+	if config.save("res://export_presets.cfg") != OK:
+		get_tree().quit(3)
+		return
+	var menu := item[0] as PopupMenu
+	menu.index_pressed.emit(item[1])
+	menu.index_pressed.emit(item[1])
+	var finished := false
+	for frame in range(1200):
+		var events := FileAccess.get_file_as_string(events_path)
+		if events.contains("custom_platform:tool_run:exit=0"):
+			finished = true
+			break
+		await get_tree().process_frame
+	if not finished:
+		get_tree().quit(4)
+		return
+	config.set_value("preset.0", "export_path", OS.get_environment("GODOT_KOTLIN_TOOL_RUN_APP") + "-missing.app")
+	if config.save("res://export_presets.cfg") != OK:
+		get_tree().quit(5)
+		return
+	menu.index_pressed.emit(item[1])
+	EditorInterface.set_plugin_enabled("custom_platform", false)
+	await get_tree().process_frame
+	if not _menu_item().is_empty():
+		get_tree().quit(6)
+		return
+	print("KOTLIN_STANDALONE_TOOL_MENU launch=1 refused=2 unregistered=true")
+	get_tree().quit()
+"""
+
+
 def app_executable(app):
     contents = app / "Contents"
     with (contents / "Info.plist").open("rb") as plist:
@@ -81,6 +141,35 @@ def export(engine, project, app, logs, case, *, debug=True, template):
     return result, events
 
 
+def verify_tool_menu(engine, app, logs, temp):
+    project = temp / "tool-menu"
+    make_app_project(project)
+    driver = project / "addons/tool_menu_probe"
+    driver.mkdir()
+    (driver / "plugin.cfg").write_text('[plugin]\nname="Tool menu probe"\nscript="driver.gd"\n')
+    (driver / "driver.gd").write_text(MENU_DRIVER)
+    settings = project / "project.godot"
+    settings.write_text(settings.read_text().replace(
+        '"res://addons/custom_platform/plugin.cfg")',
+        '"res://addons/custom_platform/plugin.cfg", "res://addons/tool_menu_probe/plugin.cfg")',
+    ))
+    result, events = run(engine, project, ["--editor", "--quit-after", "1800"], logs / "custom-app-tool-menu.log",
+                         extra_env={"GODOT_KOTLIN_TOOL_RUN_APP": str(app)})
+    clean(result.stdout, "standalone tool menu")
+    marker = "KOTLIN_STANDALONE_TOOL_MENU launch=1 refused=2 unregistered=true"
+    require(result.returncode == 0 and marker in result.stdout, f"tool menu failed ({result.returncode})")
+    require("KOTLIN_STANDALONE loaded=true template=true debug=false state=script=KotlinItem " in result.stdout,
+            "tool menu did not run the packaged Release payload")
+    require(events.count(PREFIX + "tool_run:start") == events.count(PREFIX + "tool_run:exit=0") == 1,
+            "tool menu launched a process without exactly one successful finish")
+    for diagnostic in ("already active", "missing its bundle"):
+        require(any(":tool_run:reject:" in event and diagnostic in event for event in events),
+                f"tool menu did not refuse {diagnostic}")
+    require(events.count(PREFIX + "unregister") == 1, "tool menu host did not unregister")
+    return {"exit": result.returncode, "marker": marker, "callbacks": events,
+            "shutdown": check_ownership(result.stdout, 2)}
+
+
 def verify(engine, template, logs, temp):
     version = subprocess.check_output([engine, "--headless", "--version"], text=True).strip()
     require(version == "4.8.beta2.official.cafc17a19", f"unexpected Godot version {version}")
@@ -119,6 +208,8 @@ def verify(engine, template, logs, temp):
         report["apps"][variant]["shutdown"] = check_ownership(export_output, 2)
     require(report["apps"]["debug"]["runtime_dylib_uuid"] != report["apps"]["release"]["runtime_dylib_uuid"],
             "debug and release shared libraries have the same UUID")
+
+    report["tool_menu"] = verify_tool_menu(engine, temp / "Standalone-release.app", logs, temp)
 
     bad_template = temp / "wrong.zip"
     bad_template.write_bytes(b"intentionally incompatible")
