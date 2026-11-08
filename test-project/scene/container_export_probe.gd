@@ -59,6 +59,20 @@ func _ready() -> void:
 		"waypoints": [[Vector2(2, -3)], TYPE_VECTOR2], "anchorsAt": [{"start": Vector2(4, 0)}, TYPE_VECTOR2],
 	}
 	var literal_initial := _literal_defaults_match(holder, literal_defaults, true)
+	var extra_defaults := {
+		"unsignedValues": [[0, 4294967295], TYPE_INT],
+		"unsignedLimits": [{"engine": 9223372036854775807}, TYPE_INT],
+		"namedSlots": [[&"dock", &""], TYPE_STRING_NAME],
+		"namedRoles": [{"lead": &"pilot"}, TYPE_STRING_NAME],
+	}
+	var extra_seeded := _literal_defaults_match(holder, extra_defaults, true)
+	holder.set("unsignedLimits", {"keep": 9223372036854775806})
+	holder.set("unsignedLimits", {"wrong": -1})
+	holder.set("unsignedValues", [4294967296])
+	holder.set("namedRoles", {"lead": &"navigator"})
+	holder.set("namedRoles", {"lead": false})
+	var extra_rejected: bool = holder.get("unsignedLimits") == {"keep": 9223372036854775806} \
+		and holder.get("unsignedValues") == [0, 4294967295] and holder.get("namedRoles") == {"lead": &"navigator"}
 	var expected := {
 		"ratios": [TYPE_ARRAY, "3:"], "flags": [TYPE_ARRAY, "1:"], "words": [TYPE_ARRAY, "4:"],
 		"members": [TYPE_ARRAY, "24/34:Node"], "counts": [TYPE_DICTIONARY, "4:;2:"],
@@ -240,6 +254,13 @@ func _ready() -> void:
 	add_child(again)
 	var reloaded = again.get_node("Holder")
 	var literal_restored := _literal_defaults_match(reloaded, literal_defaults, false)
+	var extra_restored := _literal_defaults_match(reloaded, extra_defaults, false)
+	var extra_persisted: bool = reloaded.get("unsignedLimits") == {"keep": 9223372036854775806} \
+		and reloaded.get("namedRoles") == {"lead": &"navigator"}
+	print("CONTAINER_UNSIGNED_NAME_DEFAULTS seeded=", extra_seeded, " rejected=", extra_rejected,
+		" restored=", extra_restored, " persisted=", extra_persisted)
+	_check(extra_seeded and extra_rejected and extra_restored and extra_persisted,
+		"unsigned or StringName container defaults failed initialization, rejection, revert or reload")
 	print("CONTAINER_LITERAL_DEFAULTS seeded=", literal_initial, " restored=", literal_restored)
 	_check(literal_initial and literal_restored, "typed literal container defaults or detached revert values differed")
 	_check(reloaded.call("kotlin_summary") == summary, "after reload Kotlin read %s" % reloaded.call("kotlin_summary"))

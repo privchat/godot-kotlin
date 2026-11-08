@@ -501,6 +501,14 @@ func _verify_container_literal_defaults() -> void:
 		and anchors == {"start": Vector2(4, 0)} and anchors.get_typed_key_builtin() == TYPE_STRING \
 		and anchors.get_typed_value_builtin() == TYPE_VECTOR2
 	var seeded: bool = preview.get("ratios") == ratios and preview.get("anchorsAt") == anchors
+	var names: Array = script.get_property_default_value("namedSlots")
+	var limits: Dictionary = script.get_property_default_value("unsignedLimits")
+	var extra_typed: bool = names == [&"dock", &""] and names.get_typed_builtin() == TYPE_STRING_NAME \
+		and limits == {"engine": 9223372036854775807} and limits.get_typed_key_builtin() == TYPE_STRING \
+		and limits.get_typed_value_builtin() == TYPE_INT
+	var extra_seeded: bool = preview.get("namedSlots") == names and preview.get("unsignedLimits") == limits
+	print("EDITOR_CONTAINER_UNSIGNED_NAME_DEFAULTS typed=", extra_typed, " seeded=", extra_seeded)
+	_check(extra_typed and extra_seeded, "editor placeholder did not seed typed unsigned or StringName containers")
 	preview.free()
 	print("EDITOR_CONTAINER_LITERAL_DEFAULTS typed=", typed, " seeded=", seeded)
 	_check(typed and seeded, "editor placeholder did not seed typed scalar and math containers")

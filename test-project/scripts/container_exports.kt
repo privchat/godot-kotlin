@@ -3,6 +3,7 @@
 package test.project
 
 import godot.scripting.Export
+import godot.scripting.StringName
 import godot.scripting.Node
 import godot.scripting.Node2D
 import godot.api.LabelSettings
@@ -57,6 +58,10 @@ class ContainerExports : Node2D() {
     @Export var octets: List<Byte> = listOf(-128, 127)
     @Export var levels: Map<String, Short> = mapOf()
     @Export var weights: Map<String, Float> = mapOf("base" to 0.5f)
+    @Export var unsignedValues: List<UInt> = listOf(0u, 4294967295u)
+    @Export var unsignedLimits: Map<String, ULong> = mapOf("engine" to 9223372036854775807uL)
+    @Export var namedSlots: List<StringName> = listOf(StringName("dock"), StringName(""))
+    @Export var namedRoles: Map<String, StringName> = mapOf("lead" to StringName("pilot"))
 
     // Matrix 1.4 — math element lists as exports (typed `Array[Vector2]`/`Array[Vector3]`/`Array[Color]`).
     @Export var waypoints: List<godot.scripting.Vector2> = listOf(godot.scripting.Vector2(2.0, -3.0))

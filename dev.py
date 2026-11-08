@@ -1041,6 +1041,22 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "    @Export var values: List<Long> = listOf(1L + 2L)\n"
      "}\n",
      "must separate literal values with commas"),
+    ("export-collection-default-unsigned-overflow",
+     "class TmpExportCollectionDefaultUnsignedOverflow : GodotScript() {\n"
+     "    @Export var values: Map<String, ULong> = mapOf(\"big\" to 9223372036854775808uL)\n"
+     "}\n",
+     "at most Long.MAX_VALUE"),
+    ("export-collection-default-unsigned-long-suffix",
+     "class TmpExportCollectionDefaultUnsignedLongSuffix : GodotScript() {\n"
+     "    @Export var values: List<UInt> = listOf(1uL)\n"
+     "}\n",
+     "must be UInt literal in range"),
+    ("export-collection-default-name-interpolation",
+     "class TmpExportCollectionDefaultNameInterpolation : GodotScript() {\n"
+     "    @Export var values: List<StringName> = listOf(StringName(\"name$word\"))\n"
+     "    private val word = \"computed\"\n"
+     "}\n",
+     "with a plain string literal"),
     ("export-collection-default-narrow-overflow",
      "class TmpExportCollectionDefaultNarrowOverflow : GodotScript() {\n"
      "    @Export var values: Map<String, Byte> = mapOf(\"big\" to 128)\n"

@@ -907,7 +907,8 @@ fun narrowIntegerRange(type: String): LongRange = when (type) {
 fun fitsNarrowInteger(spelled: String, type: String): Boolean =
     if (isUnsignedInteger(type)) {
         // Kotlin needs the suffix for an unsigned literal (`b: UInt = 100u`), so the table does too.
-        Regex("(0|[1-9][0-9_]*)[uU][lL]?").matches(spelled) &&
+        (type == "ULong" || !spelled.endsWith("L", ignoreCase = true)) &&
+            Regex("(0|[1-9][0-9_]*)[uU][lL]?").matches(spelled) &&
             spelled.replace("_", "").trimEnd('l', 'L').dropLast(1).toLongOrNull()?.let { it in narrowIntegerRange(type) } == true
     } else isIntLiteral(spelled) && spelled.replace("_", "").toLongOrNull()?.let { it in narrowIntegerRange(type) } == true
 
@@ -6139,7 +6140,7 @@ fun readExportCollectionLiteral(c: Cursor, element: String, name: String, list: 
         }
     }
     if (entries.isEmpty()) return "$factory()"
-    val valueType = qualifiedValueType(element)
+    val valueType = if (element == "StringName") "godot.scripting.StringName" else qualifiedValueType(element)
     val factoryTypes = if (list) valueType else "String, $valueType"
     return "kotlin.collections.$factory<$factoryTypes>(${entries.joinToString(", ")})"
 }
@@ -6213,8 +6214,8 @@ fun readExportValue(c: Cursor, type: String, name: String): String? {
         type.startsWith("List<") || type.startsWith("Map<") -> {
             val list = type.startsWith("List<")
             val element = containerElementType(type)
-            if (!negative && (element in scalarExportTypes || element in mathTypes ||
-                    narrowScalar(element) && !isUnsignedInteger(element) || engineEnumDescriptor(element) != null)) {
+            if (!negative && (element in scalarExportTypes || narrowScalar(element) || element in mathTypes ||
+                    element == "StringName" || engineEnumDescriptor(element) != null)) {
                 return readExportCollectionLiteral(c, element, name, list)
             }
             val constructor = if (list) "listOf" else "mapOf"
@@ -6257,7 +6258,12 @@ fun readExportValue(c: Cursor, type: String, name: String): String? {
         }
         narrowInteger(type) -> {
             if (token.kind != TokKind.NUM || !fitsNarrowInteger(spelled, type)) {
-                c.fail("exported default `$spelled` for `$name` must be $type literal in range (no `L` suffix)")
+                val suffix = when (type) {
+                    "ULong" -> "`u` or `uL` suffix, at most Long.MAX_VALUE"
+                    "UInt", "UShort", "UByte" -> "`u` suffix"
+                    else -> "no `L` suffix"
+                }
+                c.fail("exported default `$spelled` for `$name` must be $type literal in range ($suffix)")
                 return null
             }
             c.pos++
