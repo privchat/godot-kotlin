@@ -4655,6 +4655,31 @@ def verify_debugger_break(log_name="debugger-break"):
             re.search(r"ERROR:|BREAK_FAIL", type_output) or "BREAK_RESULT failures=0" not in type_output):
         raise RuntimeError(f"{log_name}: expected type operator stops {type_expected} with {type_trace}, "
                            f"got {type_actual} with {traces}; see {type_log}")
+    # A destructuring temporary evaluates before its component calls, and template text is not an operand.
+    synthetic_start = next(i for i, line in enumerate(source) if "fun kotlin_synthetic_continuations(" in line)
+    synthetic_sites = [
+        next(i + 1 for i in range(synthetic_start, len(source)) if source[i].strip() == marker)
+        for marker in ('continuationSyntheticPair()', 'left,', 'right,', '"$left/$right"', 'continuationInterpolation()')
+    ]
+    template_boundary = next(i + 1 for i in range(synthetic_start, len(source)) if source[i].strip().startswith('}:$label'))
+    synthetic_trace = ["", "p", "pl", "plr", "plr"]
+    synthetic_log = LOGS / f"{log_name}-synthetic-continuations.log"
+    synthetic_run = subprocess.run(
+        [str(ENGINE), "--headless", "-d", "-b",
+         ",".join(f"res://scripts/break_store.kt:{line}" for line in (*synthetic_sites, template_boundary)),
+         "--path", str(PROJECT), "res://scene/break_probe.tscn"],
+        cwd=ROOT, input="mv\nc\n" * len(synthetic_sites) + "c\n" * 10,
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    synthetic_output = synthetic_run.stdout
+    synthetic_log.write_text("\n".join(line.rstrip() for line in synthetic_output.splitlines()) + "\n")
+    synthetic_actual = re.findall(
+        r"^\*Frame 0 - res://scripts/break_store.kt:(\d+) in function 'kotlin_synthetic_continuations'$",
+        synthetic_output, re.M)
+    traces = re.findall(r"^(?:debug> )?continuationTrace:[ \t]*(.*)$", synthetic_output, re.M)
+    if (synthetic_run.returncode or list(map(int, synthetic_actual)) != synthetic_sites or traces != synthetic_trace or
+            re.search(r"ERROR:|BREAK_FAIL", synthetic_output) or "BREAK_RESULT failures=0" not in synthetic_output):
+        raise RuntimeError(f"{log_name}: expected synthetic expression stops {synthetic_sites} with {synthetic_trace}, "
+                           f"got {synthetic_actual} with {traces}; see {synthetic_log}")
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

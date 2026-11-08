@@ -384,6 +384,43 @@ class BreakStore : GodotScript() {
         return "$safe:$matches:$differs:$strict:$continuationTrace"
     }
 
+    private fun continuationSyntheticPair(): ContinuationPair {
+        continuationTrace += "p"
+        return ContinuationPair { continuationTrace += it }
+    }
+
+    private fun continuationInterpolation(): String {
+        continuationTrace += "i"
+        return "interpolated"
+    }
+
+    fun kotlin_synthetic_continuations(evaluate: Boolean): String {
+        continuationTrace = ""
+        if (!evaluate) return "skipped"
+        val (
+            left,
+            right,
+        ) =
+            continuationSyntheticPair()
+        val label =
+            "$left/$right"
+        val description = """${
+            continuationInterpolation()
+        }:$label"""
+        return "$description:$continuationTrace"
+    }
+}
+
+private class ContinuationPair(private val effect: (String) -> Unit) {
+    operator fun component1(): Int {
+        effect("l")
+        return 2
+    }
+
+    operator fun component2(): Int {
+        effect("r")
+        return 3
+    }
 }
 
 private fun interface ContinuationSam {

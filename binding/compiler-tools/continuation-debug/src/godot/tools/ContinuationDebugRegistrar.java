@@ -36,6 +36,7 @@ import org.jetbrains.kotlin.ir.expressions.IrRichCallableReference;
 import org.jetbrains.kotlin.ir.expressions.IrSetValue;
 import org.jetbrains.kotlin.ir.expressions.IrSpreadElement;
 import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin;
+import org.jetbrains.kotlin.ir.expressions.IrStringConcatenation;
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator;
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall;
 import org.jetbrains.kotlin.ir.expressions.IrVararg;
@@ -86,6 +87,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
     @SuppressWarnings({"deprecation", "unchecked"})
     private static final class Continuations extends IrElementTransformerVoid {
         private static final Pattern NAMED = Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_]*\\s*=");
+        private static final Pattern DESTRUCTURING = Pattern.compile("(?:val|var)\\s*\\(");
         private final IrPluginContext context;
         private final IrSimpleFunctionSymbol hook;
         private final IrFileEntry entry;
@@ -188,13 +190,61 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (isArgumentTemporary(variable)) {
                 // FIR emits a temporary to preserve source order for reordered named arguments.
                 var site = expressionSite(initializer);
-                if (site != null && NAMED.matcher(site.prefix()).matches())
+                var destructuring = destructuringSite(variable);
+                if (destructuring != null) {
+                    variable.setInitializer(continued(initializer, destructuring.line(), false));
+                } else if (site != null && NAMED.matcher(site.prefix()).matches()) {
                     variable.setInitializer(instrument(initializer, site));
+                }
             } else if (!variable.getOrigin().isSynthetic()) {
                 var owner = site(variable.getStartOffset());
-                if (owner != null) variable.setInitializer(continued(initializer, owner.line(), false));
+                if (owner != null && initializer instanceof IrCall call &&
+                    call.getOrigin() instanceof IrStatementOrigin.COMPONENT_N) {
+                    // FIR assigns componentN the binding's source span. Anchor it to the original
+                    // destructuring temporary, which was already evaluated before the component call.
+                    var receiver = call.getArguments().size() == 1 ? call.getArguments().get(0) : null;
+                    if (receiver instanceof IrGetValue get && get.getSymbol().getOwner() instanceof IrVariable temp) {
+                        var destructuring = destructuringSite(temp);
+                        if (destructuring != null)
+                            variable.setInitializer(continued(initializer, destructuring.line(), false));
+                    }
+                } else if (owner != null) {
+                    variable.setInitializer(continued(initializer, owner.line(), false));
+                }
             }
             return variable;
+        }
+
+        private Site destructuringSite(IrVariable variable) {
+            if (!isArgumentTemporary(variable) || !variable.getName().asString().equals("<destruct>")) return null;
+            var site = site(variable.getStartOffset());
+            if (site == null) return null;
+            var rest = lines.get(site.line()).substring(entry.getColumnNumber(site.offset()));
+            return DESTRUCTURING.matcher(rest).lookingAt() ? site : null;
+        }
+
+        @Override public IrExpression visitStringConcatenation(IrStringConcatenation expression) {
+            super.visitStringConcatenation(expression);
+            var template = stringTemplateSite(expression);
+            if (scope == null || template == null) return expression;
+            var args = expression.getArguments();
+            for (int index = 0; index < args.size(); index++) {
+                var arg = args.get(index);
+                // Literal text shares source offsets with interpolation boundaries. Instrument only
+                // an actual nonconstant operand at the start of a braced continuation.
+                var operand = arg instanceof IrConst ? null : expressionSite(arg);
+                if (operand != null && operand.line() > template.line() && operand.prefix().isEmpty() &&
+                    lines.get(operand.line() - 1).stripTrailing().endsWith("$" + "{"))
+                    args.set(index, instrument(arg, operand));
+            }
+            return expression;
+        }
+
+        private Site stringTemplateSite(IrStringConcatenation expression) {
+            var site = site(expression.getStartOffset());
+            return site != null && lines.get(site.line()).indexOf('"', entry.getColumnNumber(site.offset()))
+                == entry.getColumnNumber(site.offset())
+                ? site : null;
         }
 
         @Override public IrExpression visitSetValue(IrSetValue assignment) {
@@ -255,6 +305,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private Site expressionSite(IrExpression value) {
+            if (value instanceof IrStringConcatenation template) return stringTemplateSite(template);
             boolean reference = value instanceof IrFunctionReference || value instanceof IrPropertyReference ||
                                 value instanceof IrRichCallableReference;
             boolean sourceTypeOperator = value instanceof IrTypeOperatorCall conversion &&
