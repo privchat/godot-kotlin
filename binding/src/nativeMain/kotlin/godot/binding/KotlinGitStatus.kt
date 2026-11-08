@@ -750,6 +750,13 @@ private fun maySwitchWorktree(project: String, head: String, target: String): Bo
     if (listOf("HEAD.lock", "index.lock").any { FileAccess.fileExists("$project/.git/$it") }) {
         return checkoutPreflightRefused("Git already holds a checkout lock")
     }
+    val configured = runGit(project, "config", "--list", "--name-only")
+        ?: return checkoutPreflightRefused("cannot inspect Git configuration")
+    // Even a sparse index with no existing skip-worktree entries can omit an incoming file.
+    if (configured.lineSequence().any { it == "core.sparsecheckout" } &&
+        runGit(project, "config", "--type=bool", "--get", "core.sparseCheckout")?.trim() != "false") {
+        return checkoutPreflightRefused("sparse checkout is enabled")
+    }
     val indexed = runGit(project, "ls-files", "-v") ?: return checkoutPreflightRefused("cannot inspect index flags")
     if (indexed.lineSequence().any { it.isNotEmpty() && it[0] != 'H' }) {
         return checkoutPreflightRefused("the index contains nonstandard entries")
@@ -761,7 +768,8 @@ private fun maySwitchWorktree(project: String, head: String, target: String): Bo
 }
 
 private fun regularChanges(project: String, from: String, to: String): Boolean {
-    val changes = runGit(project, "diff", "--raw", "--no-ext-diff", "--no-textconv", "--no-renames", from, to, "--") ?: return false
+    val changes = runGit(project, "diff", "--raw", "--no-ext-diff", "--no-textconv",
+        "--no-renames", "--ignore-submodules=none", from, to, "--") ?: return false
     val modes = setOf("000000", "100644", "100755")
     return changes.lineSequence().filter { it.isNotEmpty() }.all { line ->
         val entry = line.substringBefore('\t').split(' ')

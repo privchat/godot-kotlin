@@ -285,6 +285,11 @@ def check_divergent_merge(engine, scratch, extension):
     assert remote_file.read_text() == "local untracked content"
     remote_file.unlink()
 
+    git(project, "sparse-checkout", "set", "--no-cone", "/*", "!/remote.txt")
+    assert all(line.startswith("H ") for line in git(project, "ls-files", "-v").splitlines())
+    action("active-sparse-checkout")
+    git(project, "sparse-checkout", "disable")
+
     git(project, "config", "--unset", "user.email")
     action("missing-commit-identity")
     git(project, "config", "user.email", "parity@example.invalid")
@@ -331,6 +336,14 @@ def check_divergent_merge(engine, scratch, extension):
     git(peer, "push", "-q", "origin", "parity-main")
     action("incoming-nonregular-path")
     assert not (project / "nonregular").exists()
+
+    git(peer, "rm", "--", "nonregular")
+    git(peer, "update-index", "--add", "--cacheinfo", f"160000,{original},module")
+    commit(peer, "-m", "Replace remote symlink with gitlink")
+    git(peer, "push", "-q", "origin", "parity-main")
+    git(project, "config", "diff.ignoreSubmodules", "all")
+    action("hidden-gitlink-refused")
+    assert not (project / "module").exists()
     return results
 
 
