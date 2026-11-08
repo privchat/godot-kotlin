@@ -114,6 +114,28 @@ func _packed_virtuals() -> void:
 	print("EXTENSION_PACKED packets=", packets_ok, " bytes=", received, " ids=", ids, " refused=", refused, " geometry=", geometry_ok, " path=", path)
 	graph.free()
 
+func _flag_metadata(methods: Array[Dictionary]) -> bool:
+	for method in methods:
+		if method["name"] != &"kotlin_echo_flags":
+			continue
+		var argument: Dictionary = method["args"][0]
+		var result: Dictionary = method["return"]
+		for property in [argument, result]:
+			if property["type"] != TYPE_INT or property["class_name"] != &"ImageFormatLoader.LoaderFlags" \
+					or (int(property["usage"]) & PROPERTY_USAGE_CLASS_IS_BITFIELD) == 0 \
+					or (int(property["usage"]) & PROPERTY_USAGE_CLASS_IS_ENUM) != 0:
+				return false
+		return true
+	return false
+
+func _error_enum_metadata(methods: Array[Dictionary], method_name: StringName) -> bool:
+	for method in methods:
+		if method["name"] == method_name:
+			var result: Dictionary = method["return"]
+			return result["type"] == TYPE_INT and result["class_name"] == &"Error" \
+				and (int(result["usage"]) & PROPERTY_USAGE_CLASS_IS_ENUM) != 0
+	return false
+
 func _image_loader() -> void:
 	var valid_path := "user://p5-231-pixel-%d.kpix" % OS.get_process_id()
 	var bad_path := "user://p5-231-bad-%d.kpix" % OS.get_process_id()
@@ -133,6 +155,18 @@ func _image_loader() -> void:
 
 	var loader := ImageFormatLoaderExtension.new()
 	loader.set_script(load("res://scripts/kotlin_image_format_loader.kt"))
+	var flag_metadata := _flag_metadata(loader.get_method_list()) and _flag_metadata(loader.get_script().get_script_method_list())
+	var error_metadata := _error_enum_metadata(loader.get_script().get_script_method_list(), &"_load_image")
+	var high_flags := (1 << 42) | 3
+	var echoed_flags: Variant = loader.call("kotlin_echo_flags", high_flags)
+	var flags_ok: bool = typeof(echoed_flags) == TYPE_INT and echoed_flags == high_flags
+	var invalid_before := _invalid_argument_count()
+	var wrong_flags: Variant = loader.callv("kotlin_echo_flags", [3.5])
+	var flags_refused: bool = wrong_flags == null and _invalid_argument_count() == invalid_before + 1
+	print("EXTENSION_ENGINE_ENUMS flags=", flags_ok, " refused=", flags_refused,
+		" flag_metadata=", flag_metadata, " error_metadata=", error_metadata)
+	_check(flags_ok and flags_refused and flag_metadata and error_metadata,
+		"typed Godot enums/bitfields lost their value, refusal, or reflected signature")
 	var loader_id := loader.get_instance_id()
 	var baseline := loader.get_reference_count()
 	var valid := Image.new()

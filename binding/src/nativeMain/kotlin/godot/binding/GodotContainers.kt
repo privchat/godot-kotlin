@@ -671,6 +671,7 @@ internal fun methodDict(
     flags: Long = METHOD_FLAGS_DEFAULT,
     defaultArgs: List<CValue> = emptyList(),
     returnEnumClass: String = "",
+    returnUsage: UInt = PROPERTY_USAGE_DEFAULT,
 ): CValue.Entries = CValue.Entries(
     listOf(
         "name" to CValue.Name(name),
@@ -679,8 +680,7 @@ internal fun methodDict(
         // in the same order the parameters appear, and GDScript's editor completion reads this key.
         "default_args" to CValue.Items(defaultArgs),
         "flags" to CValue.Number(flags),
-        "return" to if (returnEnumClass.isEmpty()) propertyDict("result", returnType) else propertyDict(
-            "result", returnType, usage = (PROPERTY_USAGE_DEFAULT or PROPERTY_USAGE_CLASS_IS_ENUM).toLong(), className = returnEnumClass),
+        "return" to propertyDict("result", returnType, usage = returnUsage.toLong(), className = returnEnumClass),
     )
 )
 

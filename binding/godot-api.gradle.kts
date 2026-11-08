@@ -909,6 +909,24 @@ val apiSingletons = setOf(
 // Kotlin `object`s). `script-tables.gradle.kts` reads this at task time.
 extra["scriptBaseClasses"] = listOf("Node", "Node2D", "RefCounted") + generatedWrappers.filter { it !in apiSingletons }
 
+// Share the enum value classes this generator owns with the script-method generator.
+extra["scriptEngineEnums"] = provider {
+    val enums = parseEngineEnums(apiDump)
+    buildMap {
+        for (enum in enums.global) {
+            val kotlinName = if (enum.name == "Error") "GodotError" else enum.name.replace(".", "")
+            put("godot.api.$kotlinName", enum.name to enum.isBitfield)
+        }
+        for (owner in apiClasses) {
+            for (enum in enums.byClass[owner].orEmpty()) {
+                val inner = enum.name.replace(".", "")
+                val kotlinName = if (owner in handWrittenWrappers) "$owner$inner" else "$owner.$inner"
+                put("godot.api.$kotlinName", "$owner.${enum.name}" to enum.isBitfield)
+            }
+        }
+    }
+}
+
 /** Whether an engine class's instances are reference counted, walking `inherits` because the dump states the flag once. */
 fun isRefCountedClass(api: Map<String, ApiClass>, type: String): Boolean {
     var current = api[type]

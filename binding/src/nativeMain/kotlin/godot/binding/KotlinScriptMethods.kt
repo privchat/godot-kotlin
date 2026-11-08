@@ -39,9 +39,19 @@ import kotlinx.cinterop.*
  */
 
 /** One declared argument of a script method or signal. */
-internal class ScriptArg(val name: String, val type: GDExtensionVariantType, val enumClass: String = "") {
-    /** P5-99 — a script enum parameter is published as GDScript publishes one: `CLASS_IS_ENUM` + `Owner.Enum`. */
-    val usage: UInt get() = if (enumClass.isEmpty()) PROPERTY_USAGE_DEFAULT else PROPERTY_USAGE_DEFAULT or PROPERTY_USAGE_CLASS_IS_ENUM
+internal class ScriptArg(
+    val name: String,
+    val type: GDExtensionVariantType,
+    val enumClass: String = "",
+    enumIsBitfield: Boolean = false,
+) {
+    val usage: UInt = enumUsage(enumClass, enumIsBitfield)
+}
+
+private fun enumUsage(enumClass: String, bitfield: Boolean): UInt = when {
+    enumClass.isEmpty() -> PROPERTY_USAGE_DEFAULT
+    bitfield -> PROPERTY_USAGE_DEFAULT or PROPERTY_USAGE_CLASS_IS_BITFIELD
+    else -> PROPERTY_USAGE_DEFAULT or PROPERTY_USAGE_CLASS_IS_ENUM
 }
 
 /**
@@ -66,6 +76,7 @@ internal class ScriptMethod(
     val returnType: GDExtensionVariantType? = null,
     /** P5-99 — `Owner.Enum` for a script enum return, published with `CLASS_IS_ENUM`; empty otherwise. */
     val returnEnumClass: String = "",
+    returnEnumIsBitfield: Boolean = false,
     /** Lowest argument count that reaches this entry; equals [argumentCount] when nothing is defaulted. */
     val requiredCount: Int = arguments.size,
     /** The trailing defaults, one per defaulted parameter, in declaration order. */
@@ -99,6 +110,8 @@ internal class ScriptMethod(
     val completionType: String? = null,
     val invoke: (ScriptObject, ScriptCallFrame) -> Unit,
 ) {
+    val returnUsage: UInt = enumUsage(returnEnumClass, returnEnumIsBitfield)
+
     /** Derived from the declaration, so the arity check and the published list can never disagree. */
     val argumentCount: Int get() = arguments.size
 
@@ -244,8 +257,7 @@ internal class MethodInfoTable(methods: List<ScriptMethod>) {
             slot.return_value.class_name = returnClassRefs[index].address
             slot.return_value.hint = PROPERTY_HINT_NONE
             slot.return_value.hint_string = emptyString()
-            slot.return_value.usage =
-                if (method.returnEnumClass.isEmpty()) PROPERTY_USAGE_DEFAULT else PROPERTY_USAGE_DEFAULT or PROPERTY_USAGE_CLASS_IS_ENUM
+            slot.return_value.usage = method.returnUsage
             slot.flags =
                 (if (method.isVararg) METHOD_FLAGS_DEFAULT or METHOD_FLAG_VARARG else METHOD_FLAGS_DEFAULT).toUInt()
             slot.id = 0
@@ -508,6 +520,7 @@ internal class ScriptClass(
             },
             returnType = method.returnType ?: GDEXTENSION_VARIANT_TYPE_NIL,
             returnEnumClass = method.returnEnumClass,
+            returnUsage = method.returnUsage,
             // The Script-level list has to carry the same VARARG bit the instance list does: GDScript's analyzer
             // reads *this* channel for a typed call and bounds it by INT_MAX only when the flag is set
             // (modules/gdscript/gdscript_analyzer.cpp:1924).

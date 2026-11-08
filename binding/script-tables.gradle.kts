@@ -413,7 +413,7 @@ val engineTypes = mapOf(
 
 val supportedBoundaryTypes =
     "Long, Double, Boolean, String, StringName, Node, Node2D, RefCounted, GodotObject, Callable, " +
-        "a top-level plain `enum class` of the script sources (as INT), " +
+        "a top-level plain `enum class` of the script sources or a generated Godot enum/bitfield (as INT), " +
         "a generated engine wrapper class (InputEvent, CharacterBody2D, Texture2D, …; method parameters and returns), " +
         "List<Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>, " +
         "Map<String, Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>"
@@ -663,10 +663,10 @@ fun varargElementSpelling(type: String): String = when {
 /** P5-98 — whether [type] may be a `vararg` element: a primitive spelling, an object type, or any other non-null boundary type. */
 fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
-        (!type.endsWith("?") && type != "Any" && type != "FileSystemMenuContext" &&
+        (!type.endsWith("?") && type != "Any" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
             !isUnsignedInteger(type) && boundaryType(type) != null)
 
-val supportedVarargTypes = "any non-null boundary type except the unsigned integers and `Any`"
+val supportedVarargTypes = "any non-null boundary type except unsigned integers, generated enum value classes, and `Any`"
 
 /**
  * P5-11 — an object vararg element: `Node`/`Node2D`/`RefCounted`/`GodotObject`, a wrapped engine class or a script
@@ -797,7 +797,7 @@ fun scriptContainerType(type: String): EngineType? {
 /** The boundary type for [type] — a fixed entry, a wrapped engine class (P3-2c), or a script class (P3-2e). */
 fun boundaryType(type: String): EngineType? =
     engineTypes[type] ?: wrappedEngineTypes[type] ?: scriptEngineType(type) ?: scriptContainerType(type) ?:
-        scriptEnumType(type)
+        scriptEnumType(type) ?: engineEnumTypes[type]
 
 /**
  * P5-14 — a top-level `enum class` declared in a script source file, used as a method parameter, a return or an
@@ -820,6 +820,17 @@ fun scriptEnumType(type: String): EngineType? = scriptEnumIndex[type]?.let { ref
 
 fun isScriptEnum(type: String): Boolean = type in scriptEnumIndex
 
+@Suppress("UNCHECKED_CAST")
+val scriptEngineEnums: Map<String, Pair<String, Boolean>> by lazy {
+    (project.extra["scriptEngineEnums"] as Provider<Map<String, Pair<String, Boolean>>>).get()
+}
+
+val engineEnumTypes: Map<String, EngineType> by lazy {
+    scriptEngineEnums.keys.associateWith { type ->
+        EngineType("GDEXTENSION_VARIANT_TYPE_INT", null, "longArg(%i)?.let { $type(it) }", "returnLong", false)
+    }
+}
+
 /**
  * Matrix 1.12 (P5-99) — the `class_name` GDScript would publish for an enum-typed member: `Owner.Enum`, the owner being
  * the script class declared in the enum's file (its global name when it has one), as `enum Stance` inside
@@ -831,8 +842,15 @@ fun enumClassName(type: String): String {
     return "${scriptClassIndex[owner]?.globalName ?: owner}.${ref.name}"
 }
 
-/** `, enumClass = "Owner.Enum"` for a script enum member's `ScriptArg`, empty otherwise. */
-fun enumClassArgument(type: String): String = if (isScriptEnum(type)) ", enumClass = \"${enumClassName(type)}\"" else ""
+/** Metadata arguments for a script or generated engine enum, with the engine's bitfield usage where applicable. */
+fun enumClassArgument(type: String): String {
+    val engine = scriptEngineEnums[type]
+    return when {
+        engine != null -> ", enumClass = \"${engine.first}\"" + if (engine.second) ", enumIsBitfield = true" else ""
+        isScriptEnum(type) -> ", enumClass = \"${enumClassName(type)}\""
+        else -> ""
+    }
+}
 
 /** P5-30 — `Int`/`Float` (and matrix 2.6 `Short`/`Byte`): carried as the engine's INT/FLOAT, narrowed in Kotlin. */
 fun narrowScalar(type: String): Boolean = type == "Float" || narrowInteger(type)
@@ -4030,6 +4048,7 @@ tasks.register("generateScriptTables") {
     inputs.file(file("script-tables.gradle.kts")).withPropertyName("generator").optional()
     // P3-2a — the base-class set is the API generator's wrapper list; a widened wrapper set re-runs this task.
     inputs.property("scriptBaseClasses", provider { project.extra["scriptBaseClasses"].toString() })
+    inputs.property("scriptEngineEnums", provider { scriptEngineEnums.toString() })
     outputs.dir(generatedScriptDir)
     outputs.dir(rewrittenScriptDir)
 
@@ -4111,7 +4130,7 @@ tasks.register("generateScriptTables") {
 
         for (script in scripts) {
             File(generatedScriptDir, "${script.className.lowercase()}-script.generated.kt")
-                .writeText(render(script, engineTypes + wrappedEngineTypes +
+                .writeText(render(script, engineTypes + wrappedEngineTypes + engineEnumTypes +
                     scriptEnumIndex.keys.associateWith { scriptEnumType(it)!! } +
                     scriptClassIndex.keys.associateWith { scriptEngineType(it)!! } +
                     scriptClassIndex.keys.flatMap { listOf("List<$it>", "Map<String, $it>") }
@@ -4897,7 +4916,8 @@ fun readQualifiedName(c: Cursor): String {
  * Built from tokens, so `Map<String,Long>`, `Map<String, Long>` and `Map< String , Long >` are one type and
  * `List<List<Long>>` reads as the nested spelling it is instead of a comma-cut fragment. Each level consumes
  * exactly one `>`, which is why `>>` is lexed as two tokens. A qualified spelling reduces to its last segment,
- * because `kotlin.collections.List<Long>` is the same declared type.
+ * because `kotlin.collections.List<Long>` is the same declared type. A generated Godot enum keeps its owner
+ * qualifier so identically named enums of distinct engine classes cannot share a converter.
  */
 fun readType(c: Cursor): String? {
     if (c.isPunct("(")) {
@@ -4910,7 +4930,12 @@ fun readType(c: Cursor): String? {
         c.fail("a type name is expected here")
         return null
     }
-    var spelling = name.substringAfterLast(".")
+    val enumType = if (name.startsWith("godot.api.")) name else "godot.api.$name"
+    var spelling = if (enumType in scriptEngineEnums && name !in scriptEnumIndex && name !in scriptClassIndex) {
+        enumType
+    } else {
+        name.substringAfterLast(".")
+    }
     if (c.isPunct("<")) {
         c.pos++
         val arguments = ArrayList<String>()
@@ -5634,6 +5659,7 @@ fun readParameterDefault(c: Cursor, type: String, parameterName: String, methodN
         return entry
     }
     val literal: String = when {
+        type in scriptEngineEnums -> refuse("on a generated Godot enum or bitfield is not supported")
         // `= null` on a nullable object is the one object default that names no object: it publishes NIL, which
         // keeps no id in the permanent table, and the call site substitutes Kotlin's own `null`.
         isNullableObject(type) -> {
@@ -7295,6 +7321,8 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
             // P5-10 — `null` answers NIL; a value is written exactly as the non-null type would be.
             line("    val result = $call")
             line("    if (result == null) frame.returnVoid() else frame.$writer(result)")
+        } else if (method.returnType?.let { it in scriptEngineEnums } == true) {
+            line("    frame.returnLong($call.value)")
         } else {
             line("    frame.$writer($call)")
         }
@@ -7398,6 +7426,10 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         line("            returnType = ${method.returnType?.let { if (isNullableValue(it)) "GDEXTENSION_VARIANT_TYPE_NIL" else types.getValue(it.removeSuffix("?")).variantEnum } ?: "null"},")
         method.returnType?.let { line("            completionType = \"${completionType(it)}\",") }
         method.returnType?.takeIf { isScriptEnum(it) }?.let { line("            returnEnumClass = \"${enumClassName(it)}\",") }
+        method.returnType?.let(scriptEngineEnums::get)?.let { (engineName, bitfield) ->
+            line("            returnEnumClass = \"$engineName\",")
+            if (bitfield) line("            returnEnumIsBitfield = true,")
+        }
         method.varargArgument?.let { rest ->
             // Published as a flag, not as one more argument — GDScript's own shape for a rest parameter.
             line("            varargType = ${types.getValue(rest.type).variantEnum},")

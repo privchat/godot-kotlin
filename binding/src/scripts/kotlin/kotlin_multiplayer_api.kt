@@ -13,7 +13,7 @@ class KotlinMultiplayerApi : MultiplayerAPIExtension() {
     private var peerReference: RefCounted? = null
     private var configuredObject = 0L
 
-    fun _poll(): Long = GodotError.ERR_BUSY.value
+    fun _poll(): GodotError = GodotError.ERR_BUSY
 
     fun _get_unique_id(): Long = 42L
 

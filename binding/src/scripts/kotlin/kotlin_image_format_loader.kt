@@ -33,14 +33,16 @@ class KotlinImageFormatLoader : ImageFormatLoaderExtension() {
         return PackedStringArray(listOf("kpix"))
     }
 
-    fun _load_image(image: Image, fileaccess: FileAccess, flags: Long, scale: Double): Long {
-        if (flags != ImageFormatLoader.LoaderFlags.NONE.value || scale != 1.0) return GodotError.ERR_UNAVAILABLE.value
+    fun kotlin_echo_flags(flags: ImageFormatLoader.LoaderFlags): ImageFormatLoader.LoaderFlags = flags
+
+    fun _load_image(image: Image, fileaccess: FileAccess, flags: ImageFormatLoader.LoaderFlags, scale: Double): GodotError {
+        if (flags != ImageFormatLoader.LoaderFlags.NONE || scale != 1.0) return GodotError.ERR_UNAVAILABLE
         if (fileaccess.getLength() != 7L || fileaccess.getBuffer(3L) != listOf(75L, 80L, 49L)) {
             rejected++
-            return GodotError.ERR_FILE_CORRUPT.value
+            return GodotError.ERR_FILE_CORRUPT
         }
         image.setData(1L, 1L, false, Image.Format.RGBA8, fileaccess.getBuffer(4L))
         loaded++
-        return GodotError.OK.value
+        return GodotError.OK
     }
 }
