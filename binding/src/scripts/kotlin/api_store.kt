@@ -64,6 +64,25 @@ class ApiStore : Node2D() {
 
     fun kotlin_state(): String = "script=ApiStore"
 
+    fun api_optional_callables(
+        mesh: NavigationMesh, geometry: NavigationMeshSourceGeometryData3D, root: Node,
+        spawner: MultiplayerSpawner, multiplayer: SceneMultiplayer,
+    ): String {
+        NavigationServer3D.parseSourceGeometryData(mesh, geometry, root)
+        val omitted = geometry.hasData()
+        val spawn = requireNotNull(spawner.getSpawnFunction(this))
+        val auth = requireNotNull(multiplayer.getAuthCallback(this))
+        spawner.setSpawnFunction(spawn)
+        multiplayer.setAuthCallback(auth)
+        spawner.setSpawnFunction(null)
+        multiplayer.setAuthCallback(null)
+        val cleared = spawner.getSpawnFunction(this) == null && multiplayer.getAuthCallback(this) == null
+        val copied = spawn.isValid() && auth.isValid()
+        val spawnReleased = spawn.release()
+        val authReleased = auth.release()
+        return "omitted=$omitted cleared=$cleared copied=$copied released=${spawnReleased && authReleased}"
+    }
+
     fun api_dynamic_object_properties(label: Label, settings: LabelSettings, printable: Node): String {
         val text = StringName("text")
         val setting = StringName("label_settings")

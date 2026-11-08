@@ -1032,6 +1032,7 @@ fun kotlinDefault(type: String, literal: String?): String? = when {
     type in apiPackedTypes && literal == "$type()" -> "emptyList()"
     // P2-8 — a Variant parameter defaulted to nothing.
     type == "Variant" && literal == "null" -> "null"
+    type == "Callable" && literal == "Callable()" -> "null"
     type == "NodePath" && literal.matches(Regex("""NodePath\("[^"\\$]*"\)""")) -> "godot.scripting.$literal"
     // P5-137 — an empty container default (`[]`, `Array[RID]([])`, `{}`).
     containerArgumentType(type) != null && (literal == "[]" || literal.matches(Regex("""Array\[[A-Za-z0-9_]+]\(\[]\)"""))) -> "emptyList()"
@@ -1062,7 +1063,8 @@ fun sArgFor(type: String, expression: String, nullable: Boolean): String = when 
     type in apiPackedTypes -> "godot.binding.packedSArg(${packedEnum(type)}, $expression)"
     type == "NodePath" -> "godot.binding.nodePathSArg($expression)"
     type == "Variant" -> "godot.binding.variantSArg($expression)"
-    type == "Callable" -> "SArg.CallableArg($expression)"
+    type == "Callable" -> if (nullable) "if ($expression == null) SArg.EmptyCallable else SArg.CallableArg($expression)"
+        else "SArg.CallableArg($expression)"
     type == "Signal" -> "SArg.SignalValue($expression)"
     type == "typedarray::Array" -> "godot.binding.arrayRowsSArg($expression)"
     type.startsWith("typedarray::") && type.removePrefix("typedarray::") in apiPackedTypes ->
@@ -1232,6 +1234,9 @@ fun generatedMethod(
         // property, and `null` is how the engine clears it (`sprite.texture = null` in GDScript, C#'s nullable
         // reference); that setter alone takes a nullable object. Every other object parameter keeps its contract.
         val clearable = clearableObject && argument.type in knownObjectTypes
+        val nullableCallable = argument.type == "Callable" && (argument.default == "Callable()" ||
+            (declaring == "MultiplayerSpawner" && method.name == "set_spawn_function") ||
+            (declaring == "SceneMultiplayer" && method.name == "set_auth_callback"))
         // The dump spells these LOD parameters as plain Dictionary. The native engine uses numeric distance keys.
         val meshLods = argument.name == "lods" && argument.type == "Dictionary" &&
             ((declaring == "ArrayMesh" && method.name == "add_surface_from_arrays") ||
@@ -1240,10 +1245,12 @@ fun generatedMethod(
         val kotlinType = when {
             clearable -> "${wrapperName(argument.type)}?"
             meshLods -> "Map<out Any, Any?>"
+            nullableCallable -> "godot.scripting.Callable?"
             else -> kotlinParameterType(argument.type, argument.default)
         }
         parameters.add(if (literal != null) "$name: $kotlinType = $literal" else "$name: $kotlinType")
-        writers.add(if (meshLods) "godot.binding.meshLodsSArg($name)" else sArgFor(argument.type, name, clearable || argument.default == "null"))
+        writers.add(if (meshLods) "godot.binding.meshLodsSArg($name)" else
+            sArgFor(argument.type, name, clearable || nullableCallable || argument.default == "null"))
     }
     // P5-156 — a vararg bind's extra arguments are Kotlin values written through the Variant path (the same writer a
     // `Variant` parameter uses); the declared count is emitted as `-(fixed + 1)`, which [godot.binding.NodeAccess]'s

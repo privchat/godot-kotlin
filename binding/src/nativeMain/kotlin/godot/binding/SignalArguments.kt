@@ -90,6 +90,9 @@ internal sealed class SArg {
      */
     class CallableArg(val value: Callable) : SArg()
 
+    /** Generated calls use this for a default or cleared callback. Godot expects CALLABLE even when it is empty. */
+    object EmptyCallable : SArg()
+
     /** Matrix 1.13 (P5-95) — an engine `Signal` value (object + name), in either direction; no lifetime of its own. */
     class SignalValue(val value: godot.scripting.GodotSignal) : SArg()
 
@@ -120,7 +123,7 @@ internal sealed class SArg {
         is Object -> "OBJECT"
         is Items -> "ARRAY"
         is Entries -> "DICTIONARY"
-        is CallableArg -> "CALLABLE"
+        is CallableArg, EmptyCallable -> "CALLABLE"
         is SignalValue -> "SIGNAL"
         is Nil -> "NIL"
         is Math -> mathKind.label
@@ -363,6 +366,10 @@ internal fun SArg.build(mem: MemScope): VariantSlot? = when (this) {
                 }
             }
         }
+    }
+    SArg.EmptyCallable -> {
+        val slot = VariantSlot.raw(mem)
+        if (variantWriteEmpty(slot.pointer, GDEXTENSION_VARIANT_TYPE_CALLABLE)) slot.also { it.markConstructed() } else null
     }
     is SArg.Packed -> buildPacked(mem, packedType, items)
     // P5-95 — a Signal value, built by the engine's own `Signal(Object, StringName)` constructor.

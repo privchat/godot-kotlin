@@ -88,6 +88,32 @@ func _orphan_statics(store: Node) -> void:
 	_check(found == expected and (id in kotlin) == (id in engine) and released, "X",
 		"static Kotlin orphan diagnostics diverged from the engine or retained the object")
 
+func _optional_callables(store: Node) -> void:
+	var root := Node3D.new()
+	var body := StaticBody3D.new()
+	var collision := CollisionShape3D.new()
+	collision.shape = BoxShape3D.new()
+	body.add_child(collision)
+	root.add_child(body)
+	add_child(root)
+	var mesh := NavigationMesh.new()
+	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	var geometry := NavigationMeshSourceGeometryData3D.new()
+	var spawner := MultiplayerSpawner.new()
+	var multiplayer := SceneMultiplayer.new()
+	spawner.spawn_function = func(_data): return null
+	multiplayer.auth_callback = func(_peer_id, _data): pass
+	var before := _probe()
+	var witness := str(store.call("api_optional_callables", mesh, geometry, root, spawner, multiplayer))
+	var parsed := geometry.has_data() and not geometry.get_vertices().is_empty()
+	var cleared := spawner.spawn_function.is_null() and multiplayer.auth_callback.is_null()
+	var balanced := _value(_probe(), "cb_held_live=") == _value(before, "cb_held_live=")
+	print("API_CALLABLE_DEFAULTS ", witness, " engine_geometry=", parsed, " engine_cleared=", cleared, " balanced=", balanced)
+	_check(witness == "omitted=true cleared=true copied=true released=true" and parsed and cleared and balanced,
+		"X", "empty Callable defaults or explicit clears lost geometry, callback state, or ownership")
+	spawner.free()
+	root.free()
+
 func _dynamic_object_methods(store: Node) -> void:
 	var label := Label.new()
 	var settings := LabelSettings.new()
@@ -125,6 +151,7 @@ func _ready() -> void:
 	print("API_STATS=", str(store.call("api_stats")))
 	_orphan_statics(store)
 	_dynamic_object_methods(store)
+	_optional_callables(store)
 
 	# B: `Timer` — the float pair, three bool pairs, the enum-valued process callback, and a generated call.
 	var answer_b := str(store.call("api_timer", 2.5, true, 1))
