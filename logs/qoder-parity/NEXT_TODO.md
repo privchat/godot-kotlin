@@ -2,6 +2,8 @@
 
 2026-11-07 评审后，当前执行入口统一为 [根 TODO](../../TODO.md)。以下保留当时的交接与验收历史。
 
+2026-11-09 P5-234 增补 Gradle 依赖、大型索引、枚举导出、分支断点和 VCS 结构冲突。未完成边界见 [根 TODO](../../TODO.md)，实跑见 [验收索引](../development/p5-234-signoff.json)。
+
 2026-11-09 P5-233 增补第三方 KLIB 附件、同包索引、行尾断点、可空枚举和合并面板。未完成边界见 [根 TODO](../../TODO.md)，实跑见 [验收索引](../development/p5-233-signoff.json)。
 
 2026-11-09 P5-232 推进 Gradle 源集、同包索引、Native 标准库跳转、合成断点、枚举和冲突解决。未完成边界见 [根 TODO](../../TODO.md)，实跑见 [验收索引](../development/p5-232-signoff.json)。

@@ -1,0 +1,4 @@
+KOTLIN_GRADLE_DEPENDENCIES offline=true direct=true transitive=true sources=2
+p5234Format ['library/gradle-8e5f4f45c09479fc964305f2/macosArm64Main/p5234/fixture/Format.kt', '3']
+detail ['library/gradle-87708e8cf7edb321596fc689/macosArm64Main/p5234/fixture/Detail.kt', '3']
+KOTLIN_GRADLE_HOST direct=true transitive=true other_project_refused=true
