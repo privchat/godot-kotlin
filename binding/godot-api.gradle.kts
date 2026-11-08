@@ -1154,6 +1154,18 @@ fun withHintedArray(method: ApiMethod, typed: String): ApiMethod = when {
     else -> method
 }
 
+/** Typed Dictionary hints in the pinned dump whose value types need no owner. */
+val typedDictionaryShapes = mapOf(
+    "typeddictionary::int;String" to ("Long, String" to "INT,STRING"),
+    "typeddictionary::Color;Color" to ("godot.scripting.Color, godot.scripting.Color" to "COLOR,COLOR"),
+)
+
+fun typedDictionaryWriter(type: String, expression: String): String {
+    val builtins = typedDictionaryShapes.getValue(type).second.split(",")
+        .joinToString(", ") { "godot.gdext.GDEXTENSION_VARIANT_TYPE_$it" }
+    return "godot.binding.typedDictionarySArg($expression, $builtins)"
+}
+
 /** The Kotlin type a return value or property is declared with. Objects are nullable; the dump promises less. */
 fun kotlinResultType(type: String, owned: Boolean = false): String? =
     if (owned && type.startsWith("typedarray::")) "List<${wrapperName(type.removePrefix("typedarray::"))}?>" else
@@ -1164,6 +1176,7 @@ fun kotlinResultType(type: String, owned: Boolean = false): String? =
         ?: (if (type == "NodePath") "godot.scripting.NodePath" else null) ?: (if (type == "Variant") "Any?" else null)
         ?: (if (type == "RID") "godot.scripting.RID" else null)
         ?: (if (type == "Dictionary") "Map<Any?, Any?>" else null)
+        ?: typedDictionaryShapes[type]?.first?.let { "Map<$it>" }
         ?: (if (type == "Array" || type.startsWith("typedarray::")) "List<Any?>" else null)
         ?: wrapperName(type)?.plus("?")
 
@@ -1186,12 +1199,14 @@ fun propertyAccessorFits(accessor: ApiMethod, index: Long?, valueArguments: Int)
 
 fun getterFits(property: ApiProperty, accessor: ApiMethod): Boolean =
     propertyAccessorFits(accessor, property.index, 0) &&
-        (accessor.returnType == property.type || (property.type == "int" && isEnumLike(accessor.returnType ?: "")))
+        (accessor.returnType == property.type || (property.type == "int" && isEnumLike(accessor.returnType ?: "")) ||
+            (property.type in typedDictionaryShapes && accessor.returnType == "Dictionary"))
 
 fun setterFits(property: ApiProperty, accessor: ApiMethod): Boolean =
     propertyAccessorFits(accessor, property.index, 1) &&
         (accessor.arguments.last().type == property.type ||
-            (property.type == "int" && isEnumLike(accessor.arguments.last().type)))
+            (property.type == "int" && isEnumLike(accessor.arguments.last().type)) ||
+            (property.type in typedDictionaryShapes && accessor.arguments.last().type == "Dictionary"))
 
 fun generatedMethod(
     receiver: String, declaring: String, method: ApiMethod, kotlinName: String, ownedReturn: Boolean = false,
@@ -1208,9 +1223,18 @@ fun generatedMethod(
         // property, and `null` is how the engine clears it (`sprite.texture = null` in GDScript, C#'s nullable
         // reference); that setter alone takes a nullable object. Every other object parameter keeps its contract.
         val clearable = clearableObject && argument.type in knownObjectTypes
-        val kotlinType = if (clearable) "${wrapperName(argument.type)}?" else kotlinParameterType(argument.type, argument.default)
+        // The dump spells these LOD parameters as plain Dictionary. The native engine uses numeric distance keys.
+        val meshLods = argument.name == "lods" && argument.type == "Dictionary" &&
+            ((declaring == "ArrayMesh" && method.name == "add_surface_from_arrays") ||
+                (declaring == "ImporterMesh" && method.name == "add_surface") ||
+                (declaring == "RenderingServer" && method.name == "mesh_add_surface_from_arrays"))
+        val kotlinType = when {
+            clearable -> "${wrapperName(argument.type)}?"
+            meshLods -> "Map<out Any, Any?>"
+            else -> kotlinParameterType(argument.type, argument.default)
+        }
         parameters.add(if (literal != null) "$name: $kotlinType = $literal" else "$name: $kotlinType")
-        writers.add(sArgFor(argument.type, name, clearable || argument.default == "null"))
+        writers.add(if (meshLods) "godot.binding.meshLodsSArg($name)" else sArgFor(argument.type, name, clearable || argument.default == "null"))
     }
     // P5-156 — a vararg bind's extra arguments are Kotlin values written through the Variant path (the same writer a
     // `Variant` parameter uses); the declared count is emitted as `-(fixed + 1)`, which [godot.binding.NodeAccess]'s
@@ -1307,7 +1331,7 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                 property.getter == null -> "no getter"
                 kotlinName in reservedKotlinNames -> "reserved Kotlin name"
                 kotlinName in occupied -> "already on the hand-written wrapper"
-                isValueType(property.type) -> null
+                isValueType(property.type) || property.type in typedDictionaryShapes -> null
                 property.type in knownObjectTypes && wrapperName(property.type) == null ->
                     "type ${property.type} has no wrapper yet"
                 // The same ownership gap [methodShapeBlocker] states for a return value — and a property read *is* a
@@ -1360,7 +1384,7 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                     continue
                 }
                 setter = found
-                if (property.index == null) coveredAccessors[property.setter] = property.name
+                if (property.index == null && property.type !in typedDictionaryShapes) coveredAccessors[property.setter] = property.name
             }
             // P5-29 — the dump states an enum property as `int` and its getter as `enum::X`; the property takes the
             // getter's (typed) enum, so `event.keycode = Key.A` is checked by the compiler.
@@ -1368,7 +1392,7 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
             val generated = GenProperty(receiver, kotlinName, engineType, getter, setter, property.index)
             properties.add(generated)
             // Indexed properties expose individual slots. Keep the callable accessor for arbitrary indices.
-            if (property.index == null) coveredAccessors[property.getter] = property.name
+            if (property.index == null && property.type !in typedDictionaryShapes) coveredAccessors[property.getter] = property.name
             propertiesGenerated++
             members.add(
                 MemberReport("property", property.name, signature, "generated", null, kotlinSignatureOf(generated)),
@@ -1626,6 +1650,7 @@ fun callExpression(triple: String, writers: List<String>, returnType: String?, o
         "NodePath" -> "EngineCall.nodePath($arguments)"
         "Variant" -> "EngineCall.variant($arguments)"
         "Dictionary" -> "EngineCall.dictionary($arguments)"
+        in typedDictionaryShapes -> "EngineCall.typedDictionary<${typedDictionaryShapes.getValue(returnType!!).first}>($arguments)"
         "Array" -> "EngineCall.array($arguments)"
         in TypedArrayResults -> "EngineCall.array($arguments)"
         "RID" -> "EngineCall.rid($arguments)"
@@ -1679,7 +1704,8 @@ fun renderProperty(property: GenProperty, extension: Boolean): String {
     val written = property.setter?.let { accessor ->
         // Every object property is declared nullable here, so its setter writes the NIL form the engine's own
         // `set_owner(null)` spelling reaches.
-        val writer = sArgFor(property.engineType, "value", !isValueType(property.engineType))
+        val writer = if (property.engineType in typedDictionaryShapes) typedDictionaryWriter(property.engineType, "value")
+            else sArgFor(property.engineType, "value", !isValueType(property.engineType))
         val arguments =
             triple("instanceId", accessor.first, accessor.second.name, accessor.second.hash, accessor.second.arguments.size) +
                 ", " + listOfNotNull(indexArgument, writer).joinToString(", ")

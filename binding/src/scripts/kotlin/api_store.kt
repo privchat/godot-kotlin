@@ -98,10 +98,16 @@ class ApiStore : Node2D() {
         surface[Mesh.ArrayType.VERTEX.value.toInt()] = godot.scripting.PackedArray.vector3(vertices)
         val blended = surface.toMutableList()
         blended[Mesh.ArrayType.VERTEX.value.toInt()] = godot.scripting.PackedArray.vector3(vertices.reversed())
+        surface[Mesh.ArrayType.INDEX.value.toInt()] = godot.scripting.PackedArray.int32(listOf(0L, 1L, 2L, 0L, 1L, 2L))
+        val lodIndices = listOf(0L, 1L, 2L)
+        val lods = mapOf(2.5 to godot.scripting.PackedArray.int32(lodIndices))
 
-        mesh.addSurfaceFromArrays(Mesh.PrimitiveType.TRIANGLES, surface)
+        mesh.addSurfaceFromArrays(Mesh.PrimitiveType.TRIANGLES, surface, lods = lods)
         importer.addBlendShape("Morph")
-        importer.addSurface(Mesh.PrimitiveType.TRIANGLES, surface, listOf(blended), name = "Kotlin surface")
+        importer.addSurface(Mesh.PrimitiveType.TRIANGLES, surface, listOf(blended), lods, name = "Kotlin surface")
+        val lodRefused = runCatching {
+            importer.addSurface(Mesh.PrimitiveType.TRIANGLES, surface, listOf(blended), mapOf(true to lods.values.first()))
+        }.exceptionOrNull()
         ogg.setPacketData(emptyList())
         if (ogg.getPacketData().isNotEmpty()) return false
         val bytes = listOf(0L, 127L, 255L)
@@ -112,9 +118,33 @@ class ApiStore : Node2D() {
         val cycleRefused = runCatching { ogg.setPacketData(listOf(cycle)) }.exceptionOrNull()
         return mesh.getSurfaceCount() == 1L && importer.getSurfaceCount() == 1L &&
             importer.getSurfaceBlendShapeArrays(0, 0).firstOrNull() == vertices.reversed() &&
+            importer.getSurfaceLodCount(0) == 1L && importer.getSurfaceLodSize(0, 0) == 2.5 &&
+            importer.getSurfaceLodIndices(0, 0) == lodIndices &&
+            lodRefused?.message == "Unsupported mesh LOD Dictionary key" &&
             ogg.getPacketData() == listOf(listOf(bytes), emptyList()) &&
             refused?.message == "Array row contains an unsupported Variant" &&
             cycleRefused?.message == refused?.message
+    }
+
+    fun api_typed_dictionaries(graphId: Long, textureId: Long): Boolean {
+        val graph = GraphEdit.wrap(graphId)
+        val texture = DPITexture.wrap(textureId)
+        val red = godot.scripting.Color(1.0, 0.0, 0.0)
+        val blue = godot.scripting.Color(0.0, 0.0, 1.0)
+        val white = godot.scripting.Color(1.0, 1.0, 1.0)
+        val black = godot.scripting.Color(0.0, 0.0, 0.0)
+        val replacements = mapOf(red to blue, white to black)
+        val names = mapOf(2L to "Output", -7L to "Input")
+
+        // Godot's plain setter can store an untyped dictionary. The new typed view must reject the wrong entries.
+        val refused = runCatching { graph.typeNames }.exceptionOrNull()?.message
+        graph.typeNames = emptyMap()
+        texture.colorMap = emptyMap()
+        if (graph.typeNames.isNotEmpty() || texture.colorMap.isNotEmpty()) return false
+        graph.typeNames = names
+        texture.colorMap = replacements
+        return refused?.contains("incompatible types") == true &&
+            graph.typeNames == names && texture.colorMap == replacements
     }
 
     fun api_editor_static_boundary(): Boolean =

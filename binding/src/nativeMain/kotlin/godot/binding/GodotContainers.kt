@@ -334,16 +334,17 @@ internal fun typedArraySlot(mem: MemScope, elementBuiltin: Long, elementClass: S
 /**
  * The same for a `Dictionary`: `Dictionary(base, key_type, key_class, key_script, value_type, value_class, value_script)`.
  *
- * [valueBuiltin] is the values' `Variant::Type`; the keys are always STRING because the Kotlin spelling this
- * binding exports is `Map<String, ·>`, and [godot.binding.readDictionary] refuses a dictionary that is not
- * string-keyed — so the type this function can honestly ask for is exactly that.
+ * Existing script exports use STRING keys. Generated typed Dictionary accessors supply the dump's key type.
  */
-internal fun typedDictionarySlot(mem: MemScope, valueBuiltin: Long, valueClass: String): VariantSlot? =
+internal fun typedDictionarySlot(
+    mem: MemScope, valueBuiltin: Long, valueClass: String,
+    keyBuiltin: Long = GDEXTENSION_VARIANT_TYPE_STRING.toLong(),
+): VariantSlot? =
     typedContainer(
         mem = mem,
         type = GDEXTENSION_VARIANT_TYPE_DICTIONARY,
         arguments = listOf(
-            CValue.Number(GDEXTENSION_VARIANT_TYPE_STRING.toLong()),
+            CValue.Number(keyBuiltin),
             CValue.Name(""),
             CValue.Nil,
             CValue.Number(valueBuiltin),
@@ -491,19 +492,56 @@ private fun dictAssign(dict: VariantSlot, key: Long, value: VariantSlot): Boolea
     dictAssign(dict, value) { variantWriteInt(it.pointer, key) }
 
 private inline fun dictAssign(dict: VariantSlot, value: VariantSlot, writeKey: (VariantSlot) -> Boolean): Boolean {
-    val assign = Gd.variantSetKeyed ?: return false
     memScoped {
         val keySlot = VariantSlot.uninitialized(this)
         if (!writeKey(keySlot)) return false
-        val valid = alloc<UByteVar>()
-        assign.invoke(dict.pointer, keySlot.pointer, value.pointer, valid.ptr)
-        keySlot.destroy()
-        if (valid.value == 0.toUByte()) {
-            KotlinScriptType.count("container_fail")
-            return false
+        try {
+            return dictAssign(this, dict, keySlot, value)
+        } finally {
+            keySlot.destroy()
         }
-        return true
     }
+}
+
+private fun dictAssign(mem: MemScope, dict: VariantSlot, key: VariantSlot, value: VariantSlot): Boolean {
+    val assign = Gd.variantSetKeyed ?: return false
+    val valid = mem.alloc<UByteVar>().also { it.value = 0.toUByte() }
+    assign.invoke(dict.pointer, key.pointer, value.pointer, valid.ptr)
+    if (valid.value != 0.toUByte()) return true
+    KotlinScriptType.count("container_fail")
+    return false
+}
+
+/** Builds a snapshot, discarding the whole dictionary if an entry cannot be written. */
+internal fun buildDictionaryEntries(
+    mem: MemScope, entries: List<Pair<CValue, CValue>>, keyBuiltin: Long, valueBuiltin: Long,
+): VariantSlot? {
+    val dictionary = if (keyBuiltin == 0L && valueBuiltin == 0L) {
+        constructBasic(mem, GDEXTENSION_VARIANT_TYPE_DICTIONARY)
+    } else {
+        typedDictionarySlot(mem, valueBuiltin, "", keyBuiltin)
+    } ?: return null
+    for ((key, value) in entries) {
+        val written = memScoped {
+            val keySlot = key.build(this) ?: return@memScoped false
+            try {
+                val valueSlot = value.build(this) ?: return@memScoped false
+                try {
+                    dictAssign(this, dictionary, keySlot, valueSlot)
+                } finally {
+                    valueSlot.destroy()
+                }
+            } finally {
+                keySlot.destroy()
+            }
+        }
+        if (!written) {
+            dictionary.destroy()
+            KotlinScriptType.count("container_fail")
+            return null
+        }
+    }
+    return dictionary
 }
 
 /**
@@ -1104,10 +1142,12 @@ private fun callNoArgs(mem: MemScope, self: GDExtensionConstVariantPtr?, method:
  * `variant_get_keyed`.
  *
  * Key order is the engine's own (`Dictionary` is a hash map), so a driver must compare entries as a set, not as
- * a sequence. Non-text keys are refused — the declared Kotlin type is `Map<String, …>`, and an int- or
- * object-keyed dictionary is not that.
+ * a sequence. The ordinary script and signal paths only accept text keys. Generated typed dictionary accessors
+ * may also opt into numeric and Color keys without changing the ordinary map contract.
  */
-internal fun readDictionary(self: GDExtensionConstVariantPtr?): List<Pair<CValue, CValue>>? = memScoped {
+internal fun readDictionary(
+    self: GDExtensionConstVariantPtr?, allowValueKeys: Boolean = false,
+): List<Pair<CValue, CValue>>? = memScoped {
     val getKeyed = Gd.variantGetKeyed ?: return null
     val keys = callNoArgs(this, self, "keys") ?: return null
     val walked = walkIndexed(this, keys.pointer)
@@ -1117,12 +1157,13 @@ internal fun readDictionary(self: GDExtensionConstVariantPtr?): List<Pair<CValue
     val valid = alloc<UByteVar>()
     val out = ArrayList<Pair<CValue, CValue>>(walked.size)
     for (key in walked) {
-        val name = key as? CValue.Text
-        if (name == null) {
+        val isValueKey = key is CValue.Number || key is CValue.Decimal ||
+            (key is CValue.Prop && (key.value as? MathPropValue)?.kind == MathKind.COLOR)
+        if (key !is CValue.Text && !(allowValueKeys && isValueKey)) {
             KotlinScriptType.count("container_fail")
             return null
         }
-        val keySlot = name.build(this)
+        val keySlot = key.build(this)
         if (keySlot == null) {
             KotlinScriptType.count("container_fail")
             return null
@@ -1140,7 +1181,7 @@ internal fun readDictionary(self: GDExtensionConstVariantPtr?): List<Pair<CValue
             KotlinScriptType.count("container_fail")
             return null
         }
-        out.add(name to held)
+        out.add(key to held)
     }
     out
 }

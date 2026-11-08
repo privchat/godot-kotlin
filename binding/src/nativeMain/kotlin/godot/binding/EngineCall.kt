@@ -358,6 +358,22 @@ internal object EngineCall {
             else -> error("Generated API call ${site(type, name)} expected DICTIONARY but the engine answered $value")
         }
 
+    /** Strict typed Dictionary property view. Dynamic and script/signal Dictionary paths keep their old key rules. */
+    inline fun <reified K : Any, reified V : Any> typedDictionary(
+        id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg,
+    ): Map<K, V> {
+        var result: Map<K, V> = emptyMap()
+        NodeAccess.callGenerated(id, type, name, hash, declaredArgs, args.toList(), allowDictionaryValueKeys = true) { answer ->
+            val entries = variantValue(answer) { "$type.$name" } as? Map<*, *>
+                ?: error("$type.$name expected a typed Dictionary")
+            result = entries.entries.associate { (key, value) ->
+                check(key is K && value is V) { "$type.$name returned a Dictionary entry with incompatible types" }
+                key to value
+            }
+        }
+        return result
+    }
+
     /** P5-26 — an `Array`/`typedarray::X` answer as a Kotlin list (elements through the Variant path). */
     fun array(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): List<Any?> =
         when (val value = variant(id, type, name, hash, declaredArgs, *args)) {

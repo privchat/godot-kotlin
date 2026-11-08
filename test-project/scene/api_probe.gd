@@ -828,6 +828,7 @@ func _ready() -> void:
 	_indexed_properties_and_engine_constraints()
 	_packed_engine_rows()
 	_typed_array_engine_rows()
+	_typed_engine_dictionaries()
 	await _owned_mesh_after_clear()
 
 	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
@@ -1078,8 +1079,25 @@ func _typed_array_engine_rows() -> void:
 			and importer.get_surface_name(0) == "Kotlin surface"
 	var packets := ogg.get_packet_data()
 	var packets_ok := packets == [[PackedByteArray([0, 127, 255])], []] and packets.get_typed_builtin() == TYPE_ARRAY
-	print("API_ARRAY_ROWS kotlin=", answer, " surfaces=", surfaces_ok, " packets=", packets_ok)
-	_check(answer == true and surfaces_ok and packets_ok, "X", "typed Array rows disagreed with the engine")
+	var lods_ok := importer.get_surface_lod_count(0) == 1 and importer.get_surface_lod_size(0, 0) == 2.5 \
+		and importer.get_surface_lod_indices(0, 0) == PackedInt32Array([0, 1, 2])
+	print("API_ARRAY_ROWS kotlin=", answer, " surfaces=", surfaces_ok, " packets=", packets_ok, " lods=", lods_ok)
+	_check(answer == true and surfaces_ok and packets_ok and lods_ok, "X", "typed Array rows or mesh LODs disagreed with the engine")
+
+func _typed_engine_dictionaries() -> void:
+	var graph := GraphEdit.new()
+	var texture := DPITexture.new()
+	graph.call("set_type_names", {"bad": "not an integer"})
+	var answer: Variant = store.call("api_typed_dictionaries", graph.get_instance_id(), texture.get_instance_id())
+	var names := graph.get_type_names()
+	var replacements := texture.get_color_map()
+	var names_ok := names.get_typed_key_builtin() == TYPE_INT and names.get_typed_value_builtin() == TYPE_STRING \
+		and names == {2: "Output", -7: "Input"}
+	var colors_ok := replacements.get_typed_key_builtin() == TYPE_COLOR and replacements.get_typed_value_builtin() == TYPE_COLOR \
+		and replacements == {Color.RED: Color.BLUE, Color.WHITE: Color.BLACK}
+	print("API_TYPED_DICTIONARIES kotlin=", answer, " names=", names_ok, " colors=", colors_ok)
+	_check(answer == true and names_ok and colors_ok, "X", "typed dictionary properties disagreed with the engine")
+	graph.free()
 
 func _indexed_properties_and_engine_constraints() -> void:
 	var camera := Camera2D.new()

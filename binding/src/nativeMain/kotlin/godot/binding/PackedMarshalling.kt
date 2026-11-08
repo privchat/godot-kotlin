@@ -82,6 +82,25 @@ internal fun arrayRowsSArg(rows: List<List<Any?>>): SArg =
 
 internal fun godot.scripting.PackedArray.containerValue(): CValue = CValue.Packed(type, packedElements(values))
 
+/** Typed Dictionary property arguments carry both element types even when empty. */
+internal fun typedDictionarySArg(
+    values: Map<out Any, Any>, keyBuiltin: GDExtensionVariantType, valueBuiltin: GDExtensionVariantType,
+): SArg = SArg.Entries(values.entries.map { (key, value) ->
+    requireNotNull(containerValue(key)) { "Unsupported typed Dictionary key" } to
+        requireNotNull(containerValue(value)) { "Unsupported typed Dictionary value" }
+}, keyBuiltin.toLong(), valueBuiltin.toLong())
+
+/** Mesh LOD dictionaries have numeric distances. Preserve the previous String-keyed call spelling. */
+internal fun meshLodsSArg(values: Map<out Any, Any?>): SArg =
+    SArg.Entries(values.entries.map { (key, value) ->
+        require(key is String || key is Byte || key is Short || key is Int || key is Long || key is Float || key is Double) {
+            "Unsupported mesh LOD Dictionary key"
+        }
+        requireNotNull(containerValue(key)) to requireNotNull(containerValue(value)) {
+            "Unsupported mesh LOD Dictionary value"
+        }
+    })
+
 private fun packedElements(values: List<Any>): List<CValue> = values.map { value ->
     when (value) {
         is Long -> CValue.Number(value)

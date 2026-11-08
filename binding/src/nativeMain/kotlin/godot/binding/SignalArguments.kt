@@ -71,13 +71,14 @@ internal sealed class SArg {
     class Items(val values: List<CValue>, val elementBuiltin: Long = 0) : SArg()
 
     /**
-     * A `Dictionary` whose keys were text and whose values this layer could read.
-     *
-     * The pairs are exactly what [godot.binding.readDictionary] answered, keyed by a [CValue.Text] it already
-     * insisted on, so the map rules in [ContainerRules] apply to this channel and the parameter channel with no
-     * adaptation between them.
+     * A `Dictionary` snapshot. Signals and script parameters keep their text-keyed contract.
+     * Generated typed Dictionary accessors can additionally carry their declared key and value types.
      */
-    class Entries(val values: List<Pair<CValue, CValue>>) : SArg()
+    class Entries(
+        val values: List<Pair<CValue, CValue>>,
+        val keyBuiltin: Long = 0,
+        val valueBuiltin: Long = 0,
+    ) : SArg()
 
     /**
      * A `Callable`, in whichever state the wrapper is in.
@@ -332,15 +333,7 @@ internal fun SArg.build(mem: MemScope): VariantSlot? = when (this) {
     }
     is SArg.Items -> CValue.Items(values, elementBuiltin).build(mem)
 
-    is SArg.Entries -> {
-        // The text keys [readDictionary] guaranteed become the String keys the engine's dictionary writer takes.
-        val pairs = ArrayList<Pair<String, CValue>>(values.size)
-        for ((key, entry) in values) {
-            val name = (key as? CValue.Text)?.value ?: return null
-            pairs.add(name to entry)
-        }
-        CValue.Entries(pairs).build(mem)
-    }
+    is SArg.Entries -> buildDictionaryEntries(mem, values, keyBuiltin, valueBuiltin)
 
     is SArg.CallableArg -> {
         val wrapper = value
@@ -430,7 +423,9 @@ internal fun readSignalArguments(args: CPointer<GDExtensionConstVariantPtrVar>?,
  * getter, which is the same division of labour the method-parameter channel has: the ledger says what broke, the
  * exception says what the script asked for.
  */
-internal fun readSignalArgument(value: GDExtensionConstVariantPtr?, borrows: MutableList<Long>): SArg {
+internal fun readSignalArgument(
+    value: GDExtensionConstVariantPtr?, borrows: MutableList<Long>, allowDictionaryValueKeys: Boolean = false,
+): SArg {
     if (value == null) return SArg.Nil
     val type = variantTypeOf(value) ?: return SArg.Unsupported("UNKNOWN")
     // Asked for only where a branch actually uses it. `variant_get_to_type_constructor` answers null *and prints an
@@ -481,7 +476,7 @@ internal fun readSignalArgument(value: GDExtensionConstVariantPtr?, borrows: Mut
         GDEXTENSION_VARIANT_TYPE_ARRAY ->
             memScoped { walkIndexed(this, value) }?.let { SArg.Items(it) } ?: SArg.Unsupported("ARRAY")
         GDEXTENSION_VARIANT_TYPE_DICTIONARY ->
-            readDictionary(value)?.let { SArg.Entries(it) } ?: SArg.Unsupported("DICTIONARY")
+            readDictionary(value, allowDictionaryValueKeys)?.let { SArg.Entries(it) } ?: SArg.Unsupported("DICTIONARY")
         GDEXTENSION_VARIANT_TYPE_CALLABLE -> {
             // A ticket, not a copy: valid until the dispatcher ends this snapshot's borrows. A handler that keeps it
             // past the call gets `cb_stale` from [CallableBridge], never a read of the emitter's stack.
