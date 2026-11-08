@@ -144,11 +144,13 @@ probe/reserved=false
 """)
 
 
-def run(engine, project, args, log):
+def run(engine, project, args, log, *, extra_env=None):
     events_file = project / "callbacks.log"
     events_file.unlink(missing_ok=True)
     env = dict(os.environ, GODOT_KOTLIN_PIPELINE_LOG=str(events_file))
     env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+    if extra_env is not None:
+        env.update(extra_env)
     result = subprocess.run(
         [str(engine), "--headless", *args], cwd=project, env=env, text=True,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=150,
@@ -176,10 +178,11 @@ def check_ownership(output, minimum_instances):
     return {name: ledger[name] for name in ("instance_create", "instance_free", "owned_open", "owned_released", *empty)}
 
 
-def warm_editor(engine, logs, project, case):
+def warm_editor(engine, logs, project, case, *, extra_env=None):
     # In the first editor launch, allow extension help data to finish its deferred initialization
     # before a fast CLI export can exit. See dev.py import_project for the pinned engine's exit race.
-    result, _ = run(engine, project, ["--editor", "--quit-after", "120"], logs / f"p5-221-{case}-prepare.log")
+    result, _ = run(engine, project, ["--editor", "--quit-after", "120"], logs / f"p5-221-{case}-prepare.log",
+                    extra_env=extra_env)
     require(result.returncode == 0, f"{case}: editor preparation exit {result.returncode}")
     clean(result.stdout, case + " preparation")
 

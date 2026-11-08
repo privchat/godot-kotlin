@@ -1,16 +1,26 @@
 package test.project
 
+import godot.api.DirAccess
+import godot.api.EditorExportPlatform
 import godot.api.EditorExportPlatformExtension
 import godot.api.EditorExportPreset
+import godot.api.FileAccess
+import godot.api.GodotError
 import godot.api.Image
 import godot.api.ImageTexture
-import godot.api.GodotError
+import godot.api.OS
+import godot.api.ProjectSettings
+import godot.api.Time
+import godot.api.asEditorExportPlatform
+import godot.api.call
 import godot.scripting.Color
+import godot.scripting.Godot
 import godot.scripting.GodotObject
 import godot.scripting.PackedStringArray
+import godot.scripting.StringName
 import godot.scripting.Tool
 
-/** A data-only pack platform. Its output runs with a compatible Godot executable. */
+/** Export a portable PCK, or opt in to a local Apple Silicon app built by the stock macOS exporter. */
 @Tool
 class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
     private var logo: ImageTexture? = null
@@ -44,25 +54,36 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
 
     fun _get_preset_features(preset: EditorExportPreset): PackedStringArray {
         PipelineLog.note("custom_platform:features:preset")
-        return PackedStringArray(if (hasPackFeature(preset)) listOf("kotlin_pack") else emptyList())
+        val features = if (hasPackFeature(preset)) listOf("kotlin_pack") else emptyList()
+        return PackedStringArray(if (isMacApp(preset)) features + listOf("macos", "arm64", "etc2", "astc") else features)
     }
 
-    private fun hasPackFeature(preset: EditorExportPreset): Boolean =
-        preset.getCustomFeatures().split(",").any { it.trim() == "kotlin_pack" }
+    private fun presetFeatures(preset: EditorExportPreset): Set<String> =
+        preset.getCustomFeatures().split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+
+    private fun hasPackFeature(preset: EditorExportPreset): Boolean = "kotlin_pack" in presetFeatures(preset)
+
+    private fun isMacApp(preset: EditorExportPreset): Boolean = "kotlin_macos_app" in presetFeatures(preset)
 
     fun _get_binary_extensions(preset: EditorExportPreset): PackedStringArray =
-        PackedStringArray(listOf("pck"))
+        PackedStringArray(listOf(if (isMacApp(preset)) "app" else "pck"))
 
     fun _has_valid_project_configuration(preset: EditorExportPreset): Boolean = true
 
     fun _has_valid_export_configuration(preset: EditorExportPreset, debug: Boolean): Boolean {
-        val valid = hasPackFeature(preset)
-        if (!valid) setConfigError("Kotlin Pack requires the kotlin_pack preset feature.")
+        val problem = when {
+            !hasPackFeature(preset) -> "Kotlin Pack requires the kotlin_pack preset feature."
+            isMacApp(preset) -> standaloneProblem(preset, debug)
+            else -> null
+        }
+        val valid = problem == null
+        if (problem != null) setConfigError(problem)
         PipelineLog.note("custom_platform:validate:debug=$debug:valid=$valid")
         return valid
     }
 
     fun _export_project(preset: EditorExportPreset, debug: Boolean, path: String, flags: Long): Long {
+        if (isMacApp(preset)) return exportStandalone(preset, debug, path, flags).value
         if (!path.endsWith(".pck")) {
             PipelineLog.note("custom_platform:reject_suffix")
             return GodotError.ERR_INVALID_PARAMETER.value
@@ -70,6 +91,152 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
         val result = savePack(preset, debug, path)["result"] as? Long ?: GodotError.FAILED.value
         PipelineLog.note("custom_platform:export:debug=$debug:result=$result")
         return result
+    }
+
+    private fun templatePath(): String =
+        OS.getEnvironment("GODOT_KOTLIN_CUSTOM_MACOS_TEMPLATE").ifBlank {
+            findExportTemplate("macos.zip")["path"] as? String ?: ""
+        }
+
+    private fun variantLibrary(debug: Boolean): String {
+        val variant = if (debug) "debug" else "release"
+        return "res://addons/godot-kotlin/bin/$variant/libgodot_kotlin_binding.dylib"
+    }
+
+    private fun standaloneProblem(preset: EditorExportPreset, debug: Boolean): String? {
+        val template = templatePath()
+        return when {
+            !OS.hasFeature("macos") || !OS.hasFeature("arm64") ->
+                "Kotlin standalone apps require an Apple Silicon macOS editor."
+            presetFeatures(preset) != setOf("kotlin_pack", "kotlin_macos_app") ||
+                preset.getExportFilter() != EditorExportPreset.ExportFilter.EXPORT_ALL_RESOURCES ||
+                preset.getIncludeFilter().isNotEmpty() || preset.getExcludeFilter().isNotEmpty() ||
+                preset.isDedicatedServer() || preset.getEncryptPck() || preset.getEncryptDirectory() ||
+                preset.getPatches().isNotEmpty() || preset.getScriptExportMode() != EditorExportPreset.ScriptExportMode.BINARY_TOKENS_COMPRESSED ->
+                "Kotlin standalone apps require export all resources, default script export mode, and no extra filters, features, encryption or patches."
+            (preset.getProjectSetting(StringName("application/run/main_scene")) as? String).isNullOrBlank() ->
+                "Kotlin standalone apps require a project main scene."
+            !template.endsWith(".zip") || !FileAccess.fileExists(template) ->
+                "Kotlin standalone apps require the official Godot 4.8-beta2 macos.zip template."
+            !FileAccess.fileExists("res://addons/godot-kotlin/godot_kotlin.gdextension") ||
+                !FileAccess.fileExists(variantLibrary(debug)) ->
+                "Kotlin standalone app runtime is missing: ${variantLibrary(debug)} or its extension manifest."
+            else -> null
+        }
+    }
+
+    private fun exportStandalone(preset: EditorExportPreset, debug: Boolean, path: String, flags: Long): GodotError {
+        standaloneProblem(preset, debug)?.let { return standaloneError(GodotError.ERR_UNCONFIGURED, it) }
+        val template = templatePath()
+        // SHA-256 of templates/macos.zip inside the verified 4.8-beta2 archive in tools.lock.json.
+        if (FileAccess.getSha256(template) != "f34137578a4930317824aa13cb426e440c4959269f7b66154442c947c49e576c") {
+            return standaloneError(GodotError.ERR_INVALID_DATA, "Kotlin standalone app template SHA-256 mismatch.")
+        }
+        val output = ProjectSettings.globalizePath(path)
+        if (!output.startsWith("/") || !output.substringAfterLast('/').endsWith(".app")) {
+            return standaloneError(GodotError.ERR_FILE_BAD_PATH, "Choose an absolute .app destination.")
+        }
+        val parent = output.substringBeforeLast('/').ifEmpty { "/" }
+        val name = output.substringAfterLast('/')
+        val target = DirAccess.open(this, parent)
+            ?: return standaloneError(GodotError.ERR_FILE_BAD_PATH, "The app destination directory does not exist.")
+        try {
+            if (target.fileExists(name) || target.dirExists(name) || target.isLink(name)) {
+                return standaloneError(GodotError.ERR_ALREADY_EXISTS, "The app destination already exists: $output")
+            }
+            val staging = "$parent/.godot-kotlin-app-${OS.getProcessId()}-${Time.getTicksUsec()}"
+            val created = DirAccess.makeDirAbsolute(staging)
+            if (created != GodotError.OK) return standaloneError(created, "Could not stage the app in $parent.")
+            try {
+                val stagedApp = "$staging/$name"
+                val exported = exportWithMacPreset(debug, template, stagedApp, flags)
+                if (exported != GodotError.OK) {
+                    return standaloneError(exported, "The native macOS exporter failed (${exported.value}).")
+                }
+                val contents = "$stagedApp/Contents"
+                if (!FileAccess.fileExists("$contents/Info.plist") ||
+                    !FileAccess.fileExists("$contents/Frameworks/libgodot_kotlin_binding.dylib") ||
+                    DirAccess.getFilesAt("$contents/MacOS").size != 1 ||
+                    DirAccess.getFilesAt("$contents/Resources").none { it.endsWith(".pck") }) {
+                    return standaloneError(GodotError.ERR_INVALID_DATA, "The staged bundle is missing its executable, pack or Kotlin runtime.")
+                }
+                if (OS.execute("/usr/bin/codesign", listOf("--verify", "--deep", "--strict", stagedApp)) != 0L) {
+                    return standaloneError(GodotError.ERR_INVALID_DATA, "The staged bundle failed ad-hoc signature verification.")
+                }
+                // Reserve the name atomically so concurrent exporters cannot overwrite each other's app.
+                val reserved = DirAccess.makeDirAbsolute(output)
+                if (reserved != GodotError.OK) return standaloneError(reserved, "Could not reserve the app destination: $output")
+                val moved = DirAccess.renameAbsolute(stagedApp, output)
+                if (moved != GodotError.OK) {
+                    DirAccess.removeAbsolute(output)
+                    return standaloneError(moved, "Could not publish the staged app at $output.")
+                }
+                PipelineLog.note("custom_platform:standalone:debug=$debug:result=0")
+                return GodotError.OK
+            } finally {
+                if (!removeStaging(staging)) {
+                    addMessage(EditorExportPlatform.ExportMessageType.EXPORT_MESSAGE_WARNING,
+                        "Kotlin Standalone", "Could not remove staging directory: $staging")
+                }
+            }
+        } finally {
+            target.release()
+        }
+    }
+
+    private fun exportWithMacPreset(debug: Boolean, template: String, output: String, flags: Long): GodotError {
+        val nativeOwner = Godot.instantiateRef("EditorExportPlatformMacOS", this)
+        try {
+            val native = nativeOwner.asEditorExportPlatform()
+            val nativePreset = native.createPreset(this)
+                ?: return standaloneError(GodotError.ERR_CANT_CREATE, "Could not create the native macOS export preset.")
+            try {
+                val options = mapOf(
+                    "binary_format/architecture" to "arm64",
+                    "application/bundle_identifier" to "org.godotkotlin.standalone",
+                    "debug/export_console_wrapper" to 0L,
+                    "codesign/codesign" to 3L,
+                    "codesign/identity" to "-",
+                    (if (debug) "custom_template/debug" else "custom_template/release") to template,
+                )
+                for ((option, value) in options) nativePreset.call(StringName("set"), StringName(option), value)
+                // The custom platform already notified editor plugins for this export.
+                val result = native.exportProject(nativePreset, debug, output, EditorExportPlatform.DebugFlags(flags), notify = false)
+                for (i in 0L until native.getMessageCount()) {
+                    addMessage(native.getMessageType(i), native.getMessageCategory(i), native.getMessageText(i))
+                }
+                return if (result == GodotError.OK &&
+                    native.getWorstMessageType() == EditorExportPlatform.ExportMessageType.EXPORT_MESSAGE_ERROR) {
+                    GodotError.FAILED
+                } else result
+            } finally {
+                nativePreset.release()
+            }
+        } finally {
+            nativeOwner.release()
+        }
+    }
+
+    private fun standaloneError(code: GodotError, message: String): GodotError {
+        addMessage(EditorExportPlatform.ExportMessageType.EXPORT_MESSAGE_ERROR, "Kotlin Standalone", message)
+        PipelineLog.note("custom_platform:standalone:reject:$message")
+        return code
+    }
+
+    private fun removeStaging(path: String): Boolean {
+        val dir = DirAccess.open(this, path) ?: return false
+        try {
+            dir.includeHidden = true
+            for (file in dir.getFiles()) if (dir.remove(file) != GodotError.OK) return false
+            for (child in dir.getDirectories()) {
+                if (dir.isLink(child)) {
+                    if (dir.remove(child) != GodotError.OK) return false
+                } else if (!removeStaging("$path/$child")) return false
+            }
+        } finally {
+            dir.release()
+        }
+        return DirAccess.removeAbsolute(path) == GodotError.OK
     }
 
     fun packed_strings_echo(value: PackedStringArray): PackedStringArray = value
