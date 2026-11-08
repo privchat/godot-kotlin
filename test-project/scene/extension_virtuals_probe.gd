@@ -114,6 +114,55 @@ func _packed_virtuals() -> void:
 	print("EXTENSION_PACKED packets=", packets_ok, " bytes=", received, " ids=", ids, " refused=", refused, " geometry=", geometry_ok, " path=", path)
 	graph.free()
 
+func _image_loader() -> void:
+	var valid_path := "user://p5-231-pixel-%d.kpix" % OS.get_process_id()
+	var bad_path := "user://p5-231-bad-%d.kpix" % OS.get_process_id()
+	var wrote := FileAccess.open(valid_path, FileAccess.WRITE)
+	var bad := FileAccess.open(bad_path, FileAccess.WRITE)
+	if wrote == null or bad == null:
+		wrote = null
+		bad = null
+		DirAccess.remove_absolute(valid_path)
+		DirAccess.remove_absolute(bad_path)
+		_check(false, "could not create the image loader fixtures")
+		return
+	wrote.store_buffer(PackedByteArray([75, 80, 49, 17, 34, 51, 255]))
+	bad.store_buffer(PackedByteArray([75, 80, 48, 17, 34, 51, 255]))
+	wrote.close()
+	bad.close()
+
+	var loader := ImageFormatLoaderExtension.new()
+	loader.set_script(load("res://scripts/kotlin_image_format_loader.kt"))
+	var loader_id := loader.get_instance_id()
+	var baseline := loader.get_reference_count()
+	var valid := Image.new()
+	var image_refs := valid.get_reference_count()
+	var unavailable := valid.load(valid_path) == ERR_FILE_UNRECOGNIZED
+	loader.call("install")
+	loader.call("install")
+	var held := loader.get_reference_count() == baseline + 1
+	var decoded := valid.load(valid_path) == OK and valid.get_size() == Vector2i.ONE \
+		and valid.get_pixel(0, 0).is_equal_approx(Color8(17, 34, 51))
+	var malformed := Image.new()
+	var rejected := malformed.load(bad_path) == ERR_FILE_CORRUPT and malformed.is_empty()
+	var borrowed := valid.get_reference_count() == image_refs
+	loader.call("uninstall")
+	loader.call("uninstall")
+	var removed := loader.get_reference_count() == baseline and Image.new().load(valid_path) == ERR_FILE_UNRECOGNIZED
+	loader.call("install")
+	var reinstalled := Image.new().load(valid_path) == OK
+	loader.call("uninstall")
+	var counted := str(loader.call("kotlin_state")) == "script=KotlinImageFormatLoader installed=false recognized=true loaded=2 rejected=1"
+	loader = null
+	var freed := not is_instance_id_valid(loader_id)
+	var fixtures_removed := DirAccess.remove_absolute(valid_path) == OK
+	fixtures_removed = DirAccess.remove_absolute(bad_path) == OK and fixtures_removed
+	print("EXTENSION_IMAGE_LOADER unavailable=", unavailable, " held=", held, " decoded=", decoded,
+		" rejected=", rejected, " borrowed=", borrowed, " removed=", removed,
+		" reinstalled=", reinstalled, " counted=", counted, " freed=", freed, " fixtures_removed=", fixtures_removed)
+	_check(unavailable and held and decoded and rejected and borrowed and removed and reinstalled and counted and freed and fixtures_removed,
+		"registered Kotlin ImageFormatLoaderExtension lost data, rejection, registration state, or ownership")
+
 func _multiplayer_dispatch() -> void:
 	var api := MultiplayerAPIExtension.new()
 	api.set_script(load("res://scripts/kotlin_multiplayer_api.kt"))
@@ -378,5 +427,6 @@ func _run() -> void:
 	_astar_routes()
 	_packed_virtuals()
 	_multiplayer_dispatch()
+	_image_loader()
 	_packed_animation_and_xr()
 	_resource_lifecycle()

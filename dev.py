@@ -518,6 +518,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # reloading is disabled, an export template that it needs an editor build (gdextension_manager.cpp:161-165).
         "reload_limit_probe": [r"GDExtension reloading is disabled\.", r"GDExtensions can only be reloaded in an editor build\."],
         "extension_virtuals_probe": [
+            r"Error loading image: 'user://p5-231-bad-[0-9]+\.kpix'",
             r"Error calling method from 'callv': 'MultiplayerPeerExtension\(kotlin_packet_peer\.kt\)::kotlin_echo_packet': Cannot convert argument 1 from PackedInt32Array to PackedByteArray",
             r"Error calling method from 'callv': 'AnimationNodeExtension\(kotlin_animation_extension\.kt\)::kotlin_echo_float64': Cannot convert argument 1 from PackedFloat32Array to PackedFloat64Array",
         ],

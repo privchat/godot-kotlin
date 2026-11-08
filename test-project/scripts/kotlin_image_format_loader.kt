@@ -1,0 +1,46 @@
+package test.project
+
+import godot.api.FileAccess
+import godot.api.GodotError
+import godot.api.Image
+import godot.api.ImageFormatLoader
+import godot.api.ImageFormatLoaderExtension
+import godot.scripting.PackedStringArray
+
+class KotlinImageFormatLoader : ImageFormatLoaderExtension() {
+    private var installed = false
+    private var recognized = 0
+    private var loaded = 0
+    private var rejected = 0
+
+    fun kotlin_state(): String = "script=KotlinImageFormatLoader installed=$installed recognized=${recognized > 0} " +
+        "loaded=$loaded rejected=$rejected"
+
+    fun install() {
+        if (installed) return
+        addFormatLoader()
+        installed = true
+    }
+
+    fun uninstall() {
+        if (!installed) return
+        removeFormatLoader()
+        installed = false
+    }
+
+    fun _get_recognized_extensions(): PackedStringArray {
+        recognized++
+        return PackedStringArray(listOf("kpix"))
+    }
+
+    fun _load_image(image: Image, fileaccess: FileAccess, flags: Long, scale: Double): Long {
+        if (flags != ImageFormatLoader.LoaderFlags.NONE.value || scale != 1.0) return GodotError.ERR_UNAVAILABLE.value
+        if (fileaccess.getLength() != 7L || fileaccess.getBuffer(3L) != listOf(75L, 80L, 49L)) {
+            rejected++
+            return GodotError.ERR_FILE_CORRUPT.value
+        }
+        image.setData(1L, 1L, false, Image.Format.RGBA8, fileaccess.getBuffer(4L))
+        loaded++
+        return GodotError.OK.value
+    }
+}

@@ -1019,7 +1019,7 @@ fun kotlinDefault(type: String, literal: String?): String? = when {
     // A `$` inside an engine default would read as a Kotlin string template, and a backslash as an escape; the
     // dump has neither today, and a parameter without a default is cheaper than a mis-transcribed one.
     type == "String" && literal.matches(Regex(""""[^"\\$]*"""")) -> literal
-    type == "StringName" && literal.matches(Regex(""""[^"\\$]*"""")) -> "StringName(${literal})"
+    type == "StringName" && literal.matches(Regex("""&?"[^"\\$]*"""")) -> "StringName(${literal.removePrefix("&")})"
     type in knownObjectTypes && literal == "null" -> "null"
     // P2-4 — `Vector2(0, 0)`, `Color(1, 1, 1, 1)`, `Transform2D(1, 0, 0, 1, 0, 0)`: transcribed only when the dump's
     // component count is exactly the Kotlin flat constructor's and every component is a plain number. Anything else
@@ -1032,6 +1032,8 @@ fun kotlinDefault(type: String, literal: String?): String? = when {
     type in apiPackedTypes && literal == "$type()" -> "emptyList()"
     // P2-8 — a Variant parameter defaulted to nothing.
     type == "Variant" && literal == "null" -> "null"
+    type == "Variant" && literal.toLongOrNull() != null -> "${literal.toLong()}L"
+    type == "RID" && literal == "RID()" -> "godot.scripting.RID(0L)"
     type == "Callable" && literal == "Callable()" -> "null"
     type == "NodePath" && literal.matches(Regex("""NodePath\("[^"\\$]*"\)""")) -> "godot.scripting.$literal"
     // P5-137 — an empty container default (`[]`, `Array[RID]([])`, `{}`).

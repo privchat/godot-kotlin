@@ -64,6 +64,25 @@ class ApiStore : Node2D() {
 
     fun kotlin_state(): String = "script=ApiStore"
 
+    fun api_engine_defaults(translation: Translation, body: godot.scripting.RID, joint: godot.scripting.RID): String {
+        val message = StringName("welcome")
+        translation.addMessage(message, StringName("默认译文"))
+        translation.addMessage(message, StringName("菜单译文"), StringName("menu"))
+        val names = translation.getMessage(message).text == "默认译文" &&
+            translation.getMessage(message, StringName("menu")).text == "菜单译文"
+
+        val regex = requireNotNull(RegEx.createFromString(this, "([A-Z]+)([0-9]+)"))
+        val match = requireNotNull(regex.search(this, "x AB12 y"))
+        val groups = match.getString() == "AB12" && match.getString(2L) == "12" &&
+            match.getStart() == 2L && match.getEnd() == 6L
+        match.release()
+        regex.release()
+
+        PhysicsServer2D.jointMakePin(joint, godot.scripting.Vector2(2.0, 3.0), body)
+        val pinned = PhysicsServer2D.jointGetType(joint) == PhysicsServer2D.JointType.PIN
+        return "names=$names groups=$groups pinned=$pinned"
+    }
+
     fun api_optional_callables(
         mesh: NavigationMesh, geometry: NavigationMeshSourceGeometryData3D, root: Node,
         spawner: MultiplayerSpawner, multiplayer: SceneMultiplayer,

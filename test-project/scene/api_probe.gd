@@ -88,6 +88,20 @@ func _orphan_statics(store: Node) -> void:
 	_check(found == expected and (id in kotlin) == (id in engine) and released, "X",
 		"static Kotlin orphan diagnostics diverged from the engine or retained the object")
 
+func _engine_defaults(store: Node) -> void:
+	var translation := Translation.new()
+	var body := PhysicsServer2D.body_create()
+	var joint := PhysicsServer2D.joint_create()
+	var unconfigured := PhysicsServer2D.joint_get_type(joint) == PhysicsServer2D.JOINT_TYPE_MAX
+	var witness := str(store.call("api_engine_defaults", translation, body, joint))
+	var names := translation.get_message(&"welcome") == &"默认译文" and translation.get_message(&"welcome", &"menu") == &"菜单译文"
+	var pinned := unconfigured and PhysicsServer2D.joint_get_type(joint) == PhysicsServer2D.JOINT_TYPE_PIN
+	PhysicsServer2D.free_rid(joint)
+	PhysicsServer2D.free_rid(body)
+	print("API_ENGINE_DEFAULTS ", witness, " engine_names=", names, " engine_pin=", pinned)
+	_check(witness == "names=true groups=true pinned=true" and names and pinned,
+		"X", "StringName, Variant, or empty RID defaults did not reach the engine")
+
 func _optional_callables(store: Node) -> void:
 	var root := Node3D.new()
 	var body := StaticBody3D.new()
@@ -152,6 +166,7 @@ func _ready() -> void:
 	_orphan_statics(store)
 	_dynamic_object_methods(store)
 	_optional_callables(store)
+	_engine_defaults(store)
 
 	# B: `Timer` — the float pair, three bool pairs, the enum-valued process callback, and a generated call.
 	var answer_b := str(store.call("api_timer", 2.5, true, 1))
