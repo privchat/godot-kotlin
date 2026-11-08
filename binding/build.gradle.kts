@@ -143,8 +143,10 @@ kotlin {
     nativeTargets.forEach { target ->
         target.compilations.configureEach {
             compileTaskProvider.configure {
-                dependsOn(continuationPluginJar)
-                compilerOptions.freeCompilerArgs.add(continuationPluginJar.flatMap { it.archiveFile }
+                val debuggerPlugin = continuationPluginJar.flatMap { it.archiveFile }
+                // The option's path stays constant when the host plugin changes.
+                inputs.file(debuggerPlugin).withPathSensitivity(PathSensitivity.NONE)
+                compilerOptions.freeCompilerArgs.add(debuggerPlugin
                     .map { "-Xplugin=${it.asFile.absolutePath}" })
                 dependsOn("generateScriptTables")
                 dependsOn("generateEngineApi")
