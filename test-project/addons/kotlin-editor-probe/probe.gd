@@ -491,6 +491,20 @@ func _verify_engine_enum_exports() -> void:
 	print("EDITOR_ENUM_COLLECTION_DEFAULTS typed=", literal_defaults)
 	_check(literal_defaults, "editor placeholder did not publish typed nonempty enum collection defaults")
 
+func _verify_container_literal_defaults() -> void:
+	var script := load("res://scripts/container_exports.kt")
+	var preview := Node2D.new()
+	preview.set_script(script)
+	var ratios: Array = script.get_property_default_value("ratios")
+	var anchors: Dictionary = script.get_property_default_value("anchorsAt")
+	var typed: bool = ratios == [-0.25, 0.5] and ratios.get_typed_builtin() == TYPE_FLOAT \
+		and anchors == {"start": Vector2(4, 0)} and anchors.get_typed_key_builtin() == TYPE_STRING \
+		and anchors.get_typed_value_builtin() == TYPE_VECTOR2
+	var seeded: bool = preview.get("ratios") == ratios and preview.get("anchorsAt") == anchors
+	preview.free()
+	print("EDITOR_CONTAINER_LITERAL_DEFAULTS typed=", typed, " seeded=", seeded)
+	_check(typed and seeded, "editor placeholder did not seed typed scalar and math containers")
+
 func _verify() -> void:
 	# P5-159 — as in _verify_tool: wait for the edited scene, bounded, rather than a fixed 10 frames.
 	await _frames(10)
@@ -540,6 +554,7 @@ func _verify() -> void:
 		else:
 			_check(false, "editor scene reload failed")
 		await _verify_engine_enum_exports()
+		_verify_container_literal_defaults()
 		var probe = KotlinScript.new()
 		var state: String = probe.probe_state()
 		print("EDITOR_PLACEHOLDER_STATE=", state)

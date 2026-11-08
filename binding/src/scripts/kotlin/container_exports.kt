@@ -9,11 +9,11 @@ import godot.api.LabelSettings
 import godot.api.Texture2D
 
 class ContainerExports : Node2D() {
-    @Export var ratios: List<Double> = listOf()
-    @Export var flags: List<Boolean> = listOf()
-    @Export var words: List<String> = listOf()
+    @Export var ratios: List<Double> = listOf(-0.25, 0.5)
+    @Export var flags: List<Boolean> = listOf(false, true)
+    @Export var words: List<String> = listOf("a", "b")
     @Export var members: List<Node> = listOf()
-    @Export var counts: Map<String, Long> = mapOf()
+    @Export var counts: Map<String, Long> = mapOf("positive" to 4L, "negative" to -2L)
     @Export var switches: Map<String, Boolean> = mapOf()
     @Export var labels: Map<String, String> = mapOf()
     @Export var anchors: Map<String, Node2D> = mapOf()
@@ -54,12 +54,12 @@ class ContainerExports : Node2D() {
 
     // Matrix 2.6 — the narrow numeric containers as exports (typed `Array[int]`/`Array[float]` and Dictionary forms).
     @Export var tallies: List<Int> = listOf()
-    @Export var octets: List<Byte> = listOf()
+    @Export var octets: List<Byte> = listOf(-128, 127)
     @Export var levels: Map<String, Short> = mapOf()
-    @Export var weights: Map<String, Float> = mapOf()
+    @Export var weights: Map<String, Float> = mapOf("base" to 0.5f)
 
     // Matrix 1.4 — math element lists as exports (typed `Array[Vector2]`/`Array[Vector3]`/`Array[Color]`).
-    @Export var waypoints: List<godot.scripting.Vector2> = listOf()
+    @Export var waypoints: List<godot.scripting.Vector2> = listOf(godot.scripting.Vector2(2.0, -3.0))
     @Export var corners: List<godot.scripting.Vector3> = listOf()
     @Export var palette: List<godot.scripting.Color> = listOf()
 
@@ -85,7 +85,7 @@ class ContainerExports : Node2D() {
         (0 until count.toInt()).map { godot.scripting.Quaternion(0.0, 0.0, it.toDouble(), 1.0) }
 
     // Matrix 1.4 (P5-85) — math structs as dictionary values: exports and method parameters/returns.
-    @Export var anchorsAt: Map<String, godot.scripting.Vector2> = mapOf()
+    @Export var anchorsAt: Map<String, godot.scripting.Vector2> = mapOf("start" to godot.scripting.Vector2(4.0, 0.0))
     @Export var tints: Map<String, godot.scripting.Color> = mapOf()
 
     fun kotlin_math_maps(): String =

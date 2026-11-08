@@ -1036,6 +1036,16 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "    fun kotlin_error(result: godot.api.GodotError = godot.api.Key.A): Long = result.value\n"
      "}\n",
      "must name a constant as"),
+    ("export-collection-default-computed-element",
+     "class TmpExportCollectionDefaultComputedElement : GodotScript() {\n"
+     "    @Export var values: List<Long> = listOf(1L + 2L)\n"
+     "}\n",
+     "must separate literal values with commas"),
+    ("export-collection-default-narrow-overflow",
+     "class TmpExportCollectionDefaultNarrowOverflow : GodotScript() {\n"
+     "    @Export var values: Map<String, Byte> = mapOf(\"big\" to 128)\n"
+     "}\n",
+     "must be Byte literal in range"),
     ("engine-enum-collection-default-wrong-owner",
      "class TmpEngineEnumCollectionDefaultWrongOwner : GodotScript() {\n"
      "    @Export var errors: List<godot.api.GodotError> = listOf(godot.api.Key.A)\n"

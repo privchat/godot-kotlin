@@ -6107,12 +6107,12 @@ fun readEngineEnumConstant(c: Cursor, type: String, what: String): String? {
     return "$type.$constant"
 }
 
-/** Read only named engine constants, with literal text keys for a map. */
-fun readEngineEnumCollectionLiteral(c: Cursor, element: String, name: String, list: Boolean): String? {
+/** Read the same literals accepted for scalar exports, with literal text keys for a map. */
+fun readExportCollectionLiteral(c: Cursor, element: String, name: String, list: Boolean): String? {
     val factory = if (list) "listOf" else "mapOf"
     val what = "exported default for `$name`"
     if (!c.isWord(factory)) {
-        c.fail("$what must use `$factory` with named Godot constants")
+        c.fail("$what must use `$factory` with literal values")
         return null
     }
     c.pos++
@@ -6132,18 +6132,17 @@ fun readEngineEnumCollectionLiteral(c: Cursor, element: String, name: String, li
             c.pos += 2
             c.slice(token)
         }
-        if (c.atEnd) {
-            c.fail("$what is missing a named Godot constant")
-            return null
-        }
-        val value = readEngineEnumConstant(c, element, what) ?: return null
+        val value = readExportValue(c, element, name) ?: return null
         entries.add(if (key == null) value else "$key to $value")
         if (!c.eatPunct(",") && !c.isPunct(")")) {
-            c.fail("$what must separate named constants with commas")
+            c.fail("$what must separate literal values with commas")
             return null
         }
     }
-    return if (entries.isEmpty()) "$factory()" else "kotlin.collections.$factory(${entries.joinToString(", ")})"
+    if (entries.isEmpty()) return "$factory()"
+    val valueType = qualifiedValueType(element)
+    val factoryTypes = if (list) valueType else "String, $valueType"
+    return "kotlin.collections.$factory<$factoryTypes>(${entries.joinToString(", ")})"
 }
 
 fun readExportLiteral(c: Cursor, type: String, name: String): String? {
@@ -6151,8 +6150,11 @@ fun readExportLiteral(c: Cursor, type: String, name: String): String? {
         c.fail("exported property `$name` needs a literal initializer — that value is the revert default")
         return null
     }
-    val negative = c.isPunct("-")
-    if (negative) c.pos++
+    return readExportValue(c, type, name)
+}
+
+fun readExportValue(c: Cursor, type: String, name: String): String? {
+    val negative = c.eatPunct("-")
     if (c.atEnd) {
         c.fail("exported property `$name` needs a literal initializer")
         return null
@@ -6212,8 +6214,9 @@ fun readExportLiteral(c: Cursor, type: String, name: String): String? {
         type.startsWith("List<") || type.startsWith("Map<") -> {
             val list = type.startsWith("List<")
             val element = containerElementType(type)
-            if (!negative && engineEnumDescriptor(element) != null) {
-                return readEngineEnumCollectionLiteral(c, element, name, list)
+            if (!negative && (element in scalarExportTypes || element in mathTypes ||
+                    narrowScalar(element) && !isUnsignedInteger(element) || engineEnumDescriptor(element) != null)) {
+                return readExportCollectionLiteral(c, element, name, list)
             }
             val constructor = if (list) "listOf" else "mapOf"
             val open = c.at(1)
@@ -7281,7 +7284,7 @@ fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape:
     property.type == "Callable" -> "CallableValue(null)"
     property.type == "GodotSignal" -> "SignalValue(null)"
     isObjectExport(property.type) -> "ObjectValue(0L)"
-    property.literal.startsWith("kotlin.collections.") && engineEnumDescriptor(containerElementType(property.type)) != null ->
+    property.literal.startsWith("kotlin.collections.") ->
         exportReadExpression(property, engine, property.literal)
     property.type.startsWith("List<") -> "ArrayValue(emptyList(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
     else -> "DictionaryValue(emptyMap(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"

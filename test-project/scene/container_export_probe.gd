@@ -17,6 +17,24 @@ func _prop(object: Object, name: String) -> Dictionary:
 			return property
 	return {}
 
+func _literal_defaults_match(holder: Node, defaults: Dictionary, initial: bool) -> bool:
+	for name in defaults:
+		var sample: Array = defaults[name]
+		var value: Variant = holder.property_get_revert(name)
+		if value != sample[0] or not value.is_typed():
+			return false
+		if value is Array:
+			if value.get_typed_builtin() != sample[1]:
+				return false
+		elif value.get_typed_key_builtin() != TYPE_STRING or value.get_typed_value_builtin() != sample[1]:
+			return false
+		if initial and holder.get(name) != value:
+			return false
+		value.clear()
+		if holder.property_get_revert(name) != sample[0]:
+			return false
+	return true
+
 func _ready() -> void:
 	var root := Node2D.new()
 	root.name = "Root"
@@ -34,6 +52,13 @@ func _ready() -> void:
 	root.add_child(b)
 	b.owner = root
 	add_child(root)
+	var literal_defaults := {
+		"ratios": [[-0.25, 0.5], TYPE_FLOAT], "flags": [[false, true], TYPE_BOOL],
+		"words": [["a", "b"], TYPE_STRING], "counts": [{"positive": 4, "negative": -2}, TYPE_INT],
+		"octets": [[-128, 127], TYPE_INT], "weights": [{"base": 0.5}, TYPE_FLOAT],
+		"waypoints": [[Vector2(2, -3)], TYPE_VECTOR2], "anchorsAt": [{"start": Vector2(4, 0)}, TYPE_VECTOR2],
+	}
+	var literal_initial := _literal_defaults_match(holder, literal_defaults, true)
 	var expected := {
 		"ratios": [TYPE_ARRAY, "3:"], "flags": [TYPE_ARRAY, "1:"], "words": [TYPE_ARRAY, "4:"],
 		"members": [TYPE_ARRAY, "24/34:Node"], "counts": [TYPE_DICTIONARY, "4:;2:"],
@@ -214,6 +239,9 @@ func _ready() -> void:
 	var again = ResourceLoader.load("user://container_exports.tscn", "", ResourceLoader.CACHE_MODE_IGNORE).instantiate()
 	add_child(again)
 	var reloaded = again.get_node("Holder")
+	var literal_restored := _literal_defaults_match(reloaded, literal_defaults, false)
+	print("CONTAINER_LITERAL_DEFAULTS seeded=", literal_initial, " restored=", literal_restored)
+	_check(literal_initial and literal_restored, "typed literal container defaults or detached revert values differed")
 	_check(reloaded.call("kotlin_summary") == summary, "after reload Kotlin read %s" % reloaded.call("kotlin_summary"))
 	_check(reloaded.call("kotlin_math_maps") == maps_summary, "after reload Kotlin read the math maps as %s" % reloaded.call("kotlin_math_maps"))
 	_check(reloaded.call("kotlin_more_math") == more_summary, "after reload Kotlin read the other math lists as %s" % reloaded.call("kotlin_more_math"))
