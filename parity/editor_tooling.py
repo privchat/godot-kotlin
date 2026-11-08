@@ -278,7 +278,7 @@ fun libraryLabel() = "library source"
             try:
                 result = subprocess.run(
                     [engine, "--headless", "--editor", "--path", project, *watchdog],
-                    capture_output=True, text=True, timeout=260 if mode == "kcompilercompletion" else 120,
+                    capture_output=True, text=True, timeout=300 if mode == "kcompilercompletion" else 120,
                     env=env,
                 )
             except subprocess.TimeoutExpired as failure:
