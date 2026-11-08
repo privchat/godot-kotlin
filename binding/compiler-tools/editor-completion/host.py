@@ -3,6 +3,8 @@
 
 import base64
 import hashlib
+import io
+import json
 import os
 import re
 import signal
@@ -25,12 +27,14 @@ IMPORT = re.compile(r"(?m)^\s*import\s+([\w.]+\*?)")
 HIDDEN_TEXT = re.compile(r"""(?s)/\*.*?\*/|//[^\r\n]*|"{3}.*?"{3}|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""")
 IDENTIFIER = re.compile(r"[^\W\d]\w*")
 DECLARATION = re.compile(r"\b(?:class|interface|object|typealias|val|var)\s+([^\W\d]\w*)|"
-                         r"\bfun\s+[^(){}=;\n]*?\b([^\W\d]\w*)\s*\(")
+                         r"\bfun\s+[^(){}=;\n]*?\b([^\W\d]\w*)\s*\(|([{}])")
 GRADLE_ROOTS = ".godot/kotlin-source-roots.txt"
 KOTLIN_VERSION = re.compile(r'kotlin\("multiplatform"\) version "([^"]+)"')
 
 BINARY_CANDIDATE = re.compile(r"^GODOT_K2_BINARY_CANDIDATE ([0-9a-f]{64})$", re.MULTILINE)
-BINARY = re.compile(r"^GODOT_K2_BINARY ([A-Za-z0-9_-]+) ([^\s]+) ([0-9]+) ([0-9]+) ([0-9]+)$", re.MULTILINE)
+ATTACHMENT_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
+SHA256 = re.compile(r"[0-9a-f]{64}")
+BINARY = re.compile(r"^GODOT_K2_BINARY ([a-z][a-z0-9_-]{0,31}) ([A-Za-z0-9_-]+) ([^\s]+) ([0-9]+) ([0-9]+) ([0-9]+)$", re.MULTILINE)
 STDLIB_ARCHIVES = {"2.4.21": (
     "10b80809a548bc0e8def867889c10428ff5cb03779b18d0d79593873d38d3efa",
     "3c378d554692ececce8c489d6bdca154a2758e7f355b760c16d9abc20aa93bd4",
@@ -47,46 +51,140 @@ STDLIB_PATHS = {
 }
 
 
-def stdlib_source(compiler, pin, record):
-    encoded_path, name, start, end, line = record
-    ir_path = base64.urlsafe_b64decode(encoded_path + "=" * (-len(encoded_path) % 4)).decode("utf-8")
-    paths = [prefix + ir_path.removeprefix(origin) for origin, prefix in STDLIB_PATHS.items()
-             if ir_path.startswith(origin)]
-    if len(paths) != 1:
-        return ""
-    entry = paths[0]
-    if (not IDENTIFIER.fullmatch(name) or not entry.endswith(".kt")
-            or any(not part or part.startswith(".") for part in entry.split("/"))):
-        return ""
-    root = compiler.resolve().parents[1]
-    archive = root / "sources/kotlin-stdlib-native-sources.zip"
-    source_digest, ir_digest = STDLIB_ARCHIVES[pin]
+@dataclass
+class Attachment:
+    klib: Path
+    sources: bytes
+    ir_prefix: str
+    archive_prefix: str
+
+
+def pinned_file(filename, limit, digest=None):
+    if not isinstance(filename, str) or not Path(filename).is_absolute():
+        return None
+    if any(ord(char) < 32 or ord(char) == 127 for char in filename):
+        return None
     try:
-        ir = hashlib.sha256()
-        for ir_file in STDLIB_IR_FILES:
-            with (root / "klib/common/stdlib/default" / ir_file).open("rb") as stream:
-                data = stream.read(2 * 1024 * 1024 + 1)
-                if len(data) > 2 * 1024 * 1024:
-                    return ""
-                ir.update(hashlib.sha256(data).digest())
-        if ir.hexdigest() != ir_digest:
+        fd = os.open(filename, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as stream:
+            metadata = os.fstat(stream.fileno())
+            if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > limit:
+                return None
+            content = stream.read(limit + 1)
+    except OSError:
+        return None
+    if len(content) > limit or (digest is not None and hashlib.sha256(content).hexdigest() != digest):
+        return None
+    return content
+
+
+def safe_relative(path):
+    return bool(path and all(part and not part.startswith(".") and "\\" not in part for part in path.split("/"))
+                and all(32 <= ord(char) != 127 for char in path))
+
+
+def load_attachments(configured, scratch):
+    raw = pinned_file(configured, 16_384)
+    if raw is None:
+        return {}
+    try:
+        manifest = json.loads(raw)
+    except (ValueError, UnicodeError, RecursionError):
+        return {}
+    if (not isinstance(manifest, dict) or manifest.get("version") != 1
+            or not isinstance(manifest.get("libraries"), list) or len(manifest["libraries"]) > 8):
+        return {}
+    attachments = {}
+    binary_budget = 64 * 1024 * 1024
+    archive_budget = 16 * 1024 * 1024
+    digests = set()
+    for item in manifest["libraries"]:
+        if not isinstance(item, dict):
+            continue
+        identifier = item.get("id")
+        binary_hash = item.get("klib_sha256")
+        source_hash = item.get("sources_sha256")
+        klib = item.get("klib")
+        sources = item.get("sources")
+        ir_prefix = item.get("ir_prefix", "")
+        archive_prefix = item.get("archive_prefix", "")
+        if (not isinstance(identifier, str) or not ATTACHMENT_ID.fullmatch(identifier)
+                or identifier == "stdlib" or identifier in attachments
+                or not isinstance(binary_hash, str) or not SHA256.fullmatch(binary_hash)
+                or binary_hash in digests or not isinstance(source_hash, str) or not SHA256.fullmatch(source_hash)
+                or not isinstance(klib, str) or not klib.endswith(".klib")
+                or not isinstance(sources, str) or not sources.endswith((".zip", ".jar"))
+                or not isinstance(ir_prefix, str)
+                or (ir_prefix and not safe_relative(ir_prefix.removeprefix("/")))
+                or not isinstance(archive_prefix, str)
+                or (archive_prefix and not safe_relative(archive_prefix))):
+            continue
+        archive = pinned_file(sources, min(archive_budget, 8 * 1024 * 1024), source_hash)
+        if archive is None:
+            continue
+        binary = pinned_file(klib, binary_budget, binary_hash)
+        if binary is None:
+            continue
+        # The exact checked bytes, never the original mutable path, go to the compiler.
+        target = scratch / f"attached-{identifier}.klib"
+        target.write_bytes(binary)
+        attachments[identifier] = Attachment(target, archive, ir_prefix, archive_prefix)
+        binary_budget -= len(binary)
+        archive_budget -= len(archive)
+        digests.add(binary_hash)
+    return attachments
+
+
+def stdlib_archive(compiler, pin):
+    root = compiler.resolve().parents[1]
+    source_digest, ir_digest = STDLIB_ARCHIVES[pin]
+    ir = hashlib.sha256()
+    for name in STDLIB_IR_FILES:
+        data = pinned_file(str(root / "klib/common/stdlib/default" / name), 2 * 1024 * 1024)
+        if data is None:
+            return None
+        ir.update(hashlib.sha256(data).digest())
+    if ir.hexdigest() != ir_digest:
+        return None
+    return pinned_file(str(root / "sources/kotlin-stdlib-native-sources.zip"), 4 * 1024 * 1024, source_digest)
+
+
+def binary_source(compiler, pin, record, attachments):
+    identifier, encoded_path, name, start, end, line = record
+    ir_path = base64.urlsafe_b64decode(encoded_path + "=" * (-len(encoded_path) % 4)).decode("utf-8")
+    if identifier == "stdlib":
+        paths = [prefix + ir_path.removeprefix(origin) for origin, prefix in STDLIB_PATHS.items()
+                 if ir_path.startswith(origin)]
+        if len(paths) != 1:
             return ""
-        with archive.open("rb") as stream:
-            if stream.seek(0, os.SEEK_END) > 4 * 1024 * 1024:
+        entry, title = paths[0], "stdlib"
+        archive = stdlib_archive(compiler, pin)
+    else:
+        attachment = attachments.get(identifier)
+        if attachment is None:
+            return ""
+        prefix = attachment.ir_prefix
+        if prefix and not ir_path.startswith(prefix + "/"):
+            return ""
+        entry = ir_path.removeprefix(prefix + "/") if prefix else ir_path
+        if not safe_relative(entry):
+            return ""
+        if attachment.archive_prefix:
+            entry = attachment.archive_prefix + "/" + entry
+        archive, title = attachment.sources, "library/" + identifier
+    if archive is None or not IDENTIFIER.fullmatch(name) or not entry.endswith(".kt") or not safe_relative(entry):
+        return ""
+    try:
+        with zipfile.ZipFile(io.BytesIO(archive)) as sources:
+            # Reject duplicate archive names rather than depending on ZIP ordering.
+            members = [member for member in sources.infolist() if member.filename == entry]
+            if len(members) != 1 or members[0].file_size > 256_000:
                 return ""
-            stream.seek(0)
-            if hashlib.sha256(stream.read()).hexdigest() != source_digest:
-                return ""
-            stream.seek(0)
-            with zipfile.ZipFile(stream) as sources:
-                member = sources.getinfo(entry)
-                if member.file_size > 256_000:
-                    return ""
-                content = sources.read(member)
-    except (KeyError, OSError, zipfile.BadZipFile):
+            content = sources.read(members[0])
+    except (OSError, RuntimeError, zipfile.BadZipFile):
         return ""
     # KLIB offsets are UTF-16 code units. Validate both the file line and the declaration
-    # span against the pinned archive, then send only the read-only source snapshot.
+    # span against the verified archive, then send only the read-only source snapshot.
     start, end, line = int(start), int(end), int(line)
     source = content.decode("utf-8").encode("utf-16-le")
     if not 0 <= start < end <= len(source) // 2:
@@ -96,7 +194,7 @@ def stdlib_source(compiler, pin, record):
     if before.count("\n") + 1 != line or not re.match(
             r"fun\s+[^=;{\n]*\b" + re.escape(name) + r"\s*\(", declaration):
         return ""
-    return f"LIB\tstdlib/{entry}\t{line}\t{base64.b64encode(content).decode('ascii')}"
+    return f"LIB\t{title}/{entry}\t{line}\t{base64.b64encode(content).decode('ascii')}"
 
 
 def infer(sources, output, env, overlay_count):
@@ -117,9 +215,14 @@ def infer(sources, output, env, overlay_count):
     if not all(item.exists() for item in (compiler, klib, interop, plugin)):
         return ""
 
-    env.pop("GODOT_KOTLIN_COMPLETION_STDLIB", None)
-    if env.get("GODOT_KOTLIN_COMPLETION_LOOKUP") and pin in STDLIB_ARCHIVES:
-        env["GODOT_KOTLIN_COMPLETION_STDLIB"] = str(compiler.resolve().parents[1] / "klib/common/stdlib")
+    attachments = load_attachments(env.get("GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"), output.parent)
+    libraries = [argument for item in attachments.values() for argument in ("-library", item.klib)]
+    env.pop("GODOT_KOTLIN_COMPLETION_LIBRARY_PATHS", None)
+    if env.get("GODOT_KOTLIN_COMPLETION_LOOKUP"):
+        paths = [f"{identifier}\t{item.klib.resolve()}" for identifier, item in attachments.items()]
+        if pin in STDLIB_ARCHIVES:
+            paths.append(f"stdlib\t{(compiler.resolve().parents[1] / 'klib/common/stdlib').resolve()}")
+        env["GODOT_KOTLIN_COMPLETION_LIBRARY_PATHS"] = "\n".join(paths)
 
     # The first pass sees the whole selected project index. On a binary lookup, unrelated
     # source errors may prevent IR generation. Retry against the deployed libraries and
@@ -129,7 +232,7 @@ def infer(sources, output, env, overlay_count):
     def compile_sources(inputs):
         process = subprocess.Popen([compiler, "-produce", "library", "-module-name", "godot_editor_probe",
                                     "-library", klib, "-library", interop, "-friend-modules", klib,
-                                    f"-Xplugin={plugin}", *inputs, "-o", output], env=env,
+                                    f"-Xplugin={plugin}", *libraries, *inputs, "-o", output], env=env,
                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                                    start_new_session=True)
         while True:
@@ -160,7 +263,7 @@ def infer(sources, output, env, overlay_count):
                 exit_code = retry_exit
                 binary = set(BINARY.findall(retry))
         if exit_code == 0 and members[0][2] == "-" and len(candidate) == 1 and len(binary) == 1:
-            attached = stdlib_source(compiler, pin, binary.pop())
+            attached = binary_source(compiler, pin, binary.pop(), attachments)
             if attached:
                 result += "\n" + attached
         return result
@@ -223,7 +326,15 @@ def source_header(content):
     header = HIDDEN_TEXT.sub(" ", content[:16_384].decode("utf-8", errors="replace"))
     package = PACKAGE.search(header)
     imports = set(IMPORT.findall(header))
-    names = {left or right for left, right in DECLARATION.findall(header)}
+    names = set()
+    depth = 0
+    for classifier_or_property, function, brace in DECLARATION.findall(header):
+        if brace == "{":
+            depth += 1
+        elif brace == "}":
+            depth = max(0, depth - 1)
+        elif depth == 0:
+            names.add(classifier_or_property or function)
     return SourceHeader(package.group(1) if package else "", imports, names, set(IDENTIFIER.findall(header)))
 
 

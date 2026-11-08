@@ -4224,6 +4224,8 @@ class DebugStore : GodotScript() {
 		_check(library_lookup, "Gradle source roots, same-package index, overload, or source library lookup failed")
 		var binary_lookup := await _p5232_binary_lookup(editor)
 		_check(binary_lookup, "binary Kotlin library lookup did not open the exact stdlib overloads")
+		var attached_lookup := await _p5233_attached_library_lookup(editor)
+		_check(attached_lookup, "third-party Kotlin library lookup did not open the exact attached overloads")
 
 		editor.text = original
 		editor.tag_saved_version()
@@ -4316,6 +4318,42 @@ class DebugStore : GodotScript() {
 		if dialog != null:
 			dialog.hide()
 	print("KOTLIN_COMPILER_BINARY_SOURCE transform_overload=", results[0], " plain_overload=", results[1])
+	return results == [true, true]
+
+func _p5233_attached_library_lookup(editor: CodeEdit) -> bool:
+	var source := """package test.project
+import godot.scripting.GodotScript
+import p5233.external.p5233Format
+
+class DebugStore : GodotScript() {
+    fun inspect() {
+        val numeric = "one".p5233Format(7)
+        val textual = "two".p5233Format("value")
+    }
+}
+"""
+	var base := get_editor_interface().get_base_control()
+	var results := []
+	editor.text = source
+	for row in [6, 7]:
+		var column := source.split("\n")[row].find("p5233Format") + 1
+		editor.symbol_lookup.emit("p5233Format", row, column)
+		var opened := await _until_ms(func():
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog == null or not dialog.visible or dialog.title != "library/external/attached/p5233/External.kt":
+				return false
+			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+			if code == null or code.editable:
+				return false
+			var declaration := code.get_line(code.get_caret_line())
+			var signature := "p5233Format(value: Int)" if row == 6 else "p5233Format(value: String)"
+			return declaration.contains(signature)
+		, 19500)
+		results.append(opened)
+		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if dialog != null:
+			dialog.hide()
+	print("KOTLIN_COMPILER_ATTACHED_LIBRARY int_overload=", results[0], " string_overload=", results[1])
 	return results == [true, true]
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array) -> bool:

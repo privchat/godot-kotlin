@@ -34,23 +34,41 @@ import org.jetbrains.kotlin.library.metadata.KlibDeserializedContainerSource;
 
 /** Joins the selected source call to the exact callable's serialized Native IR coordinates. */
 final class BinarySourceLookup implements IrGenerationExtension {
-    private static final String STDLIB = System.getenv("GODOT_KOTLIN_COMPLETION_STDLIB");
+    private static final String LIBRARIES = System.getenv("GODOT_KOTLIN_COMPLETION_LIBRARY_PATHS");
     private static Selection selected;
 
-    private record Selection(KotlinLibrary library, String pkg, String name, int start, int end) {}
+    private record Selection(String attachment, KotlinLibrary library, String pkg, String name, int start, int end) {}
     private record Location(String file, int start, int end, int line) {}
 
-    static void select(FirNamedFunctionSymbol function, int selectorStart, KtSourceElement call) {
-        if (STDLIB == null || call == null || !(function.getContainerSource() instanceof KlibDeserializedContainerSource source)) return;
-        var library = source.getKlib();
-        if (!"stdlib".equals(library.getManifestProperties().getProperty("unique_name"))) return;
+    private static String attachmentFor(KotlinLibrary library) {
+        if (LIBRARIES == null) return null;
         try {
-            if (!Path.of(STDLIB).toRealPath().equals(library.getPath().toRealPath())) return;
+            var actual = library.getPath().toRealPath();
+            for (var entry : LIBRARIES.split("\n")) {
+                var parts = entry.split("\t", 2);
+                if (parts.length != 2) continue;
+                if (actual.equals(Path.of(parts[1]))) {
+                    if (parts[0].equals("stdlib")
+                            && !"stdlib".equals(library.getManifestProperties().getProperty("unique_name"))) return null;
+                    return parts[0];
+                }
+            }
         } catch (IOException unavailable) {
-            return;
+            return null;
         }
+        return null;
+    }
+
+    static void select(FirNamedFunctionSymbol function, int selectorStart, KtSourceElement call) {
+        if (call == null || !(function.getContainerSource() instanceof KlibDeserializedContainerSource source)) return;
+        var library = source.getKlib();
+        var attachment = attachmentFor(library);
+        if (attachment == null) return;
         var id = function.getCallableId();
-        var signature = new StringBuilder(id.toString()).append('|').append(function.getResolvedReceiverType());
+        var signature = new StringBuilder(attachment).append('|').append(id).append('|').append(function.getResolvedReceiverType());
+        for (var context : function.getContextParameterSymbols()) {
+            signature.append("|context:").append(context.getResolvedReturnType());
+        }
         for (var parameter : function.getValueParameterSymbols()) {
             signature.append('|').append(parameter.getResolvedReturnType()).append(':').append(parameter.isVararg());
         }
@@ -64,7 +82,7 @@ final class BinarySourceLookup implements IrGenerationExtension {
         } catch (NoSuchAlgorithmException unavailable) {
             return;
         }
-        selected = new Selection(library, id.getPackageName().asString(),
+        selected = new Selection(attachment, library, id.getPackageName().asString(),
                 id.getClassName() == null ? id.getCallableName().asString()
                         : id.getClassName().asString() + "." + id.getCallableName().asString(),
                 selectorStart, call.getEndOffset());
@@ -87,8 +105,8 @@ final class BinarySourceLookup implements IrGenerationExtension {
                         var function = call.getSymbol().getOwner();
                         var name = target.name().substring(target.name().lastIndexOf('.') + 1);
                         if (function.getName().asString().equals(name)) {
-                            var hash = KonanManglerIr.INSTANCE.signatureMangle(function, false);
                             try {
+                                var hash = KonanManglerIr.INSTANCE.signatureMangle(function, false);
                                 findLocation(target, hash, matches);
                             } catch (IOException | RuntimeException unavailable) {
                                 matches.clear();
@@ -103,7 +121,7 @@ final class BinarySourceLookup implements IrGenerationExtension {
             var location = matches.get(0);
             var file = Base64.getUrlEncoder().withoutPadding().encodeToString(location.file().getBytes(StandardCharsets.UTF_8));
             var name = target.name().substring(target.name().lastIndexOf('.') + 1);
-            System.out.println("GODOT_K2_BINARY " + file + " " + name + " " + location.start() + " " + location.end() + " " + location.line());
+            System.out.println("GODOT_K2_BINARY " + target.attachment() + " " + file + " " + name + " " + location.start() + " " + location.end() + " " + location.line());
         }
     }
 

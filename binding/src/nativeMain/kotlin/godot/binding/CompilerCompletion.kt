@@ -27,7 +27,9 @@ internal data class CompilerMember(
     val indexedDigest: String?,
     val sourceSnapshot: String?,
 ) {
-    val isLibrarySource: Boolean get() = location?.path?.startsWith("stdlib/") == true
+    val isLibrarySource: Boolean get() = location?.path?.let {
+        it.startsWith("stdlib/") || it.startsWith("library/")
+    } == true
 
     fun currentLocation(): CompletionLocation? = location?.takeIf {
         indexedDigest == null || (FileAccess.fileExists(it.path) && FileAccess.getSha256(it.path) == indexedDigest)
@@ -306,7 +308,9 @@ internal object CompilerCompletion {
             val fields = row.split('\t', limit = 4)
             if (fields.size != 4) return null
             val path = fields[1]
-            if (!path.startsWith("stdlib/") || !path.endsWith(".kt") ||
+            val library = path.removePrefix("library/").substringBefore('/')
+            val validLibrary = path.startsWith("library/$library/") && library.matches(Regex("[a-z][a-z0-9_-]{0,31}"))
+            if ((!path.startsWith("stdlib/") && !validLibrary) || !path.endsWith(".kt") ||
                 path.split('/').any { it.isEmpty() || it.startsWith('.') }) return null
             val line = fields[2].toIntOrNull()?.takeIf { it > 0 } ?: return null
             CompletionLocation(path, line) to (decodeSource(fields[3]) ?: return null)

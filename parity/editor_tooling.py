@@ -2,13 +2,84 @@
 """Exercise Kotlin completion and, optionally, the patched remote Errors tree headlessly."""
 
 import argparse
+import hashlib
+import json
 import os
+import re
 import shutil
 from pathlib import Path
 import subprocess
 import tempfile
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def attached_library(scratch, env):
+    pin = re.search(r'kotlin\("multiplatform"\) version "([^"]+)"',
+                    (ROOT / "binding/build.gradle.kts").read_text()).group(1)
+    konan = Path(env.get("KONAN_DATA_DIR", Path.home() / ".konan"))
+    compiler = Path(env.get("GODOT_KOTLIN_COMPLETION_KONANC",
+                            konan / f"kotlin-native-prebuilt-macos-aarch64-{pin}/bin/konanc"))
+    java = Path("/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home")
+    compiler_env = dict(env)
+    if "JAVA_HOME" not in compiler_env and java.is_dir():
+        compiler_env["JAVA_HOME"] = str(java)
+
+    source_root = scratch / "external"
+    declaration = source_root / "p5233/External.kt"
+    declaration.parent.mkdir(parents=True)
+    declaration.write_text("""package p5233.external
+
+fun String.p5233Format(value: Int): String = "int:" + value
+fun String.p5233Format(value: String): String = "text:" + value
+""")
+    library = scratch / "external.klib"
+    subprocess.run([compiler, "-produce", "library", "-module-name", "p5233_external",
+                    f"-Xklib-relative-path-base={source_root.resolve()}", declaration.resolve(), "-o", library],
+                   check=True, env=compiler_env, timeout=30)
+    sources = scratch / "external-sources.zip"
+    with zipfile.ZipFile(sources, "w") as archive:
+        archive.write(declaration, "attached/p5233/External.kt")
+    pair = {
+        "id": "external",
+        "klib": str(library),
+        "klib_sha256": hashlib.sha256(library.read_bytes()).hexdigest(),
+        "sources": str(sources),
+        "sources_sha256": hashlib.sha256(sources.read_bytes()).hexdigest(),
+        "archive_prefix": "attached",
+    }
+    manifest = scratch / "attachments.json"
+    manifest.write_text(json.dumps({"version": 1, "libraries": [pair]}))
+
+    # Test the same executable host with a wrong binary digest, wrong archive digest,
+    # and a correctly hashed but coordinate-mismatched archive.
+    mismatched = scratch / "misaligned-sources.zip"
+    with zipfile.ZipFile(mismatched, "w") as archive:
+        archive.writestr("attached/p5233/External.kt", "\n" + declaration.read_text())
+    buffer = scratch / "buffer.kt"
+    content = 'import p5233.external.p5233Format\nfun inspect() = "sample".p5233Format(7)\n'
+    buffer.write_text(content)
+    start = content.rindex("p5233Format")
+    output = scratch / "answer"
+    empty_project = scratch / "empty-project"
+    empty_project.mkdir()
+    invalid = scratch / "invalid-attachments.json"
+    for override in (
+        {"klib_sha256": "0" * 64},
+        {"sources_sha256": "0" * 64},
+        {"sources": str(mismatched), "sources_sha256": hashlib.sha256(mismatched.read_bytes()).hexdigest()},
+    ):
+        invalid.write_text(json.dumps({"version": 1, "libraries": [pair | override]}))
+        subprocess.run([env["GODOT_KOTLIN_COMPLETION_HOST"], buffer, output, empty_project,
+                        f"--lookup={start}:{start + len('p5233Format')}", "res://scripts/debug_store.kt"],
+                       check=True, env=dict(env, GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS=str(invalid)),
+                       timeout=20)
+        answer = output.read_text()
+        if "LIB\t" in answer or ("sources" in override) != ("1 p5233Format - 0" in answer):
+            raise RuntimeError("third-party source attachment accepted invalid provenance or coordinates")
+    print("KOTLIN_COMPILER_ATTACHMENT_REFUSALS binary_digest=true source_digest=true coordinates=true")
+    return manifest
 
 
 def main():
@@ -50,6 +121,7 @@ def main():
             env = dict(os.environ, GODOT_KOTLIN_EDITOR_PROBE=mode)
             if mode == "kcompilercompletion":
                 env["GODOT_KOTLIN_COMPLETION_HOST"] = str(ROOT / "binding/compiler-tools/editor-completion/host.py")
+                env["GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"] = str(attached_library(scratch, env))
                 sources = project / "p5230-kotlin-sources"
                 sources.mkdir()
                 (sources / "ProjectExtensions.kt").write_text("""package test.project
@@ -81,7 +153,7 @@ fun libraryLabel() = "library source"
                 noise = discovered / "aa-unrelated"
                 noise.mkdir()
                 for index in range(320):
-                    (noise / f"File{index}.kt").write_text(f"package p5231.library\nclass Unrelated{index}\n")
+                    (noise / f"File{index}.kt").write_text(f"package p5231.library\nclass Unrelated{index} {{ fun label() = 0 }}\n")
                 shutil.copy2(project / "scripts/chain_middle.kt", sources / "DeploymentMirror.kt")
                 outside = scratch / "outside-sources"
                 outside.mkdir()
