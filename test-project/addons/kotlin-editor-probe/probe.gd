@@ -4328,6 +4328,8 @@ class DebugStore : GodotScript() {
 		_check(context_extensions, "K2 did not preserve contextual extension applicability or overload lookup")
 		var accessor_initializer_scope := await _p5238_accessor_initializer_dispatch(editor)
 		_check(accessor_initializer_scope, "K2 did not preserve accessor and constructor body init receivers")
+		var header_initializer_scope := await _p5239_header_initializer_dispatch(editor)
+		_check(header_initializer_scope, "K2 did not preserve constructor delegation and default-argument init receivers")
 
 		editor.text = original
 		editor.tag_saved_version()
@@ -4860,6 +4862,81 @@ class DebugStore : P5238Base {
 		, 20000))
 	print("KOTLIN_COMPILER_ACCESSOR_INITIALIZER_DISPATCH getter=", checks[0], " setter=", checks[1],
 		" constructor_body=", checks[2], " nearest_overload=", lookups[0], " outer_overload=", lookups[1])
+	return checks == [true, true, true] and lookups == [true, true]
+
+func _p5239_header_initializer_dispatch(editor: CodeEdit) -> bool:
+	var source := """package test.project
+import godot.scripting.GodotScript
+
+open class P5239Base(val arg: Any) : GodotScript() {
+    protected fun String.p5239ScopeInherited() = length
+}
+class P5239Receiver {
+    fun String.p5239ScopeReceiver() = length
+}
+class P5239Outer {
+    private fun String.p5239ScopeOuter() = length
+    fun String.p5239ScopePick(value: Int) = value
+
+    inner class Delegated : P5239Base {
+        private fun String.p5239ScopeNotReady() = length
+        constructor(arg: Any = object : P5239Base("") {
+            fun String.p5239ScopeConstructorDefault() = length
+            init { "ctorDefault".length }
+        }) : super(object : P5239Base(arg) {
+            fun String.p5239ScopeSuper() = length
+            init { "delegated".length }
+        })
+    }
+    inner class Primary(arg: Any = object : P5239Base("") {
+        fun String.p5239ScopePrimaryDefault() = length
+        init { "primaryDefault".length }
+    }) : P5239Base(object : P5239Base(arg) {
+        fun String.p5239ScopePrimarySuper() = length
+        init { "primarySuper".length }
+    }) {
+        private fun String.p5239ScopePrimaryNotReady() = length
+    }
+    inner class ThisCall(arg: Any) : P5239Base(arg) {
+        private fun String.p5239ScopeThisNotReady() = length
+        constructor() : this(object : P5239Base("") {
+            fun String.p5239ScopeThis() = length
+            init { "delegatedThis".length }
+        })
+    }
+    fun P5239Receiver.call(arg: Any = object : P5239Base("") {
+        fun String.p5239ScopeDefault() = length
+        fun String.p5239ScopePick(value: String) = value.length
+        init { "default".length }
+    }) = arg
+}
+"""
+	var checks := []
+	for item in [
+		['"delegated".length', ["p5239ScopeInherited", "p5239ScopeOuter", "p5239ScopePick", "p5239ScopeSuper"]],
+		['"ctorDefault".length', ["p5239ScopeConstructorDefault", "p5239ScopeInherited", "p5239ScopeOuter", "p5239ScopePick"]],
+		['"default".length', ["p5239ScopeDefault", "p5239ScopeInherited", "p5239ScopeOuter", "p5239ScopePick", "p5239ScopeReceiver"]],
+	]:
+		var selected: String = item[0]
+		var row := source.left(source.find(selected)).count("\n")
+		var partial := source.replace(selected, selected.trim_suffix("length") + "p5239Scope")
+		checks.append(await _await_compiler_options(editor, partial, row, "p5239Scope", item[1], 10000))
+
+	var lookups := []
+	for item in [
+		['"selected"', "p5239ScopePick(value: String)"],
+		["7", "p5239ScopePick(value: Int)"],
+	]:
+		var invocation := '"default".p5239ScopePick(%s)' % item[0]
+		var line := "        init { %s }" % invocation
+		editor.text = source.replace('"default".length', invocation)
+		editor.set_caret_line(0)
+		editor.symbol_lookup.emit("p5239ScopePick", editor.text.split("\n").find(line), line.find("p5239ScopePick") + 1)
+		lookups.append(await _until_ms(func():
+			return editor.get_line(editor.get_caret_line()).contains(item[1])
+		, 20000))
+	print("KOTLIN_COMPILER_HEADER_INITIALIZER_DISPATCH delegation=", checks[0], " constructor_default=", checks[1],
+		" callable_default=", checks[2], " nearest_overload=", lookups[0], " outer_overload=", lookups[1])
 	return checks == [true, true, true] and lookups == [true, true]
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:

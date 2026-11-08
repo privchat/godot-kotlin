@@ -436,14 +436,31 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (owner instanceof FirRegularClassSymbol klass) return body.forRegularClassBody(klass.getFir(), context, next);
         if (owner instanceof FirAnonymousObjectSymbol anonymous) return body.withAnonymousObject(anonymous.getFir(), context, next);
         if (owner instanceof FirAnonymousInitializerSymbol init) return body.withAnonymousInitializer(init.getFir(), session, next);
-        if (owner instanceof FirNamedFunctionSymbol function && containsOffset(function.getBodySource(), offset)) {
+        if (owner instanceof FirNamedFunctionSymbol function &&
+                (containsOffset(function.getBodySource(), offset) || function.getValueParameterSymbols().stream()
+                        .anyMatch(parameter -> containsOffset(parameter.getDefaultValueSource(), offset)))) {
             return body.withNamedFunction(function.getFir(), session, () -> body.forFunctionBody(function.getFir(), context, next));
         }
+        if (owner instanceof FirValueParameterSymbol parameter && parameter.getContainingDeclarationSymbol() == owners.get(index - 1)
+                && containsOffset(parameter.getDefaultValueSource(), offset)) return next.invoke();
         if (owner instanceof FirAnonymousFunctionSymbol lambda && containsOffset(lambda.getBodySource(), offset)) {
             return body.withAnonymousFunction(lambda.getFir(), context, next);
         }
-        if (owner instanceof FirConstructorSymbol constructor && containsOffset(constructor.getBodySource(), offset)) {
-            return body.forConstructor(constructor.getFir(), () -> body.forConstructorBody(constructor.getFir(), session, next));
+        if (owner instanceof FirConstructorSymbol constructor) {
+            var declaration = constructor.getFir();
+            if (containsOffset(constructor.getBodySource(), offset)) {
+                return body.forConstructor(declaration, () -> body.forConstructorBody(declaration, session, next));
+            }
+            if (!(owners.get(index - 1) instanceof FirRegularClassSymbol klass)) return null;
+            var delegated = declaration.getDelegatedConstructor();
+            if (delegated != null && delegated.getArgumentList().getArguments().stream()
+                    .anyMatch(argument -> containsOffset(argument.getSource(), offset))) {
+                return body.forConstructor(declaration,
+                        () -> body.forDelegatedConstructorCallChildren(declaration, klass.getFir(), context, next));
+            }
+            if (constructor.getValueParameterSymbols().stream().anyMatch(parameter -> containsOffset(parameter.getDefaultValueSource(), offset))) {
+                return body.forConstructor(declaration, () -> body.forConstructorParameters(declaration, klass.getFir(), context, next));
+            }
         }
         if (owner instanceof FirPropertySymbol property) {
             if (index + 1 < owners.size() && owners.get(index + 1) instanceof FirPropertyAccessorSymbol accessor
