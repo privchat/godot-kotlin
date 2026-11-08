@@ -1743,6 +1743,8 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
     fun isConditionLiteral(index: Int): Boolean {
         val literal = toks[index]
         if (literal.kind != TokKind.NUM || !explicitLong.matches(literal.text)) return false
+        // Long.MIN_VALUE is legal with its unary minus. Its magnitude alone cannot be the value of a run block.
+        if (literal.text.dropLast(1).replace("_", "").toLongOrNull() == null) return false
         val enclosing = openingTokens.lastOrNull() ?: return false
         if (open.asReversed().firstOrNull { it in setOf('F', 'C', 'X') } != 'F') return false
         val following = toks.getOrNull(index + 1) ?: return false
@@ -1849,7 +1851,7 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                 val next = toks.getOrNull(e + 1)
                 val nextContinues = next != null && next.kind == TokKind.PUNCT && next.text in continuationStarts && next.text != "}"
                 val structuredContinues = structured && next != null &&
-                    (next.text in setOf("(", "[", "as", "is", "in") ||
+                    (next.text in setOf("(", "[", "?", "!!", "as", "is", "in") ||
                         (next.line == last.line && next.text !in setOf("else", ";", "}")))
                 if ((!structured || structuredEnd != null) && balanced && depth == 0 && lastEnds &&
                     !nextContinues && !structuredContinues) {
