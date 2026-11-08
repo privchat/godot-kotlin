@@ -142,9 +142,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             for (int index = 0; index < args.size(); index++) {
                 var parameter = parameters.get(index);
                 var kind = parameter.getKind();
-                if (kind == IrParameterKind.DispatchReceiver || kind == IrParameterKind.ExtensionReceiver) {
-                    receiver = index;
-                }
+                if (isReceiver(kind)) receiver = index;
                 if (kind != IrParameterKind.Regular) continue;
                 var value = args.get(index);
                 if (value instanceof IrVararg vararg) {
@@ -163,9 +161,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     args.set(index, continued(value, site.line(), true));
                 }
             }
-            if (receiver >= 0 && expression instanceof IrCall call && call.getSuperQualifierSymbol() == null &&
-                (site.prefix().equals(".") || site.prefix().equals("?.")) &&
-                (call.getOrigin() == null || call.getOrigin().getDebugName().equals("GET_PROPERTY"))) {
+            if (receiver >= 0 && expression instanceof IrCall call && isSelectorCall(call) &&
+                (site.prefix().equals(".") || site.prefix().equals("?.") || splitSelector(site))) {
                 // The selector's receiver already evaluated before this line. Keep that order, and stay
                 // inside the compiler's non-null branch for a safe call. The receiver's exact type survives.
                 var value = args.get(receiver);
@@ -179,6 +176,21 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
             }
             return expression;
+        }
+
+        private static boolean isReceiver(IrParameterKind kind) {
+            return kind == IrParameterKind.DispatchReceiver || kind == IrParameterKind.ExtensionReceiver;
+        }
+
+        private static boolean isSelectorCall(IrCall call) {
+            return call.getSuperQualifierSymbol() == null &&
+                (call.getOrigin() == null || call.getOrigin().getDebugName().equals("GET_PROPERTY"));
+        }
+
+        private boolean splitSelector(Site site) {
+            if (!site.prefix().isEmpty() || site.line() == 0) return false;
+            var previous = lines.get(site.line() - 1).strip();
+            return previous.equals(".") || previous.equals("?.");
         }
 
         private void instrumentInlineEntry(IrFunctionExpression lambda, int callLine) {
@@ -331,8 +343,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (and || or) {
                 var owner = site(expression.getStartOffset());
                 if (owner != null && branches.size() == 2 && branches.get(1) instanceof IrElseBranch) {
-                    // The other branch is a synthetic true/false constant and can share the RHS offset.
-                    // Attach only to the branch that actually evaluates the original right operand.
+                    // The first condition evaluates the left operand. Only one result evaluates
+                    // the right operand; the other is synthetic and can share the same source offset.
+                    var lhs = branches.get(0);
+                    lhs.setCondition(continued(lhs.getCondition(), owner.line(), false));
                     var rhs = branches.get(and ? 0 : 1);
                     rhs.setResult(continued(rhs.getResult(), owner.line(), false, and ? "&&" : "||"));
                 }
@@ -377,6 +391,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return null;
             if (reference && !hasReferenceOperator(location, value.getEndOffset())) return null;
             if (value instanceof IrCall call && !location.prefix().equals(".") && !location.prefix().equals("?.")) {
+                if (splitSelector(location) && isSelectorCall(call) &&
+                    call.getSymbol().getOwner().getParameters().stream().anyMatch(p -> isReceiver(p.getKind())))
+                    return null; // The selector already stops after its receiver evaluates.
                 var receiver = expressionSite(call.getDispatchReceiver());
                 if (receiver != null && receiver.line() == location.line() && receiver.offset() < location.offset())
                     return receiver;

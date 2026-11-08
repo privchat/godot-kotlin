@@ -499,6 +499,32 @@ class BreakStore : GodotScript() {
         return "$value:$continuationTrace"
     }
 
+    private fun continuationBoolean(tag: String, value: Boolean): Boolean {
+        continuationTrace += tag
+        return value
+    }
+
+    fun kotlin_split_operators(enabled: Boolean): String {
+        continuationTrace = ""
+        val and = (
+            continuationBoolean("a", enabled)
+        ) &&
+            continuationBoolean("b", true)
+        val or = (
+            continuationBoolean("c", !enabled)
+        ) ||
+            continuationBoolean("d", true)
+        val chain = continuationReceiver(if (enabled) "text" else null)
+            ?.
+            drop(1)
+            ?.
+            uppercase()
+        val size = (chain ?: "fallback")
+            .
+            length
+        return "$and:$or:$chain:$size:$continuationTrace"
+    }
+
 }
 
 private class ContinuationPair(private val effect: (String) -> Unit) {

@@ -4732,6 +4732,34 @@ def verify_debugger_break(log_name="debugger-break"):
             re.search(r"ERROR:|BREAK_FAIL", lowered_output) or "BREAK_RESULT failures=0" not in lowered_output):
         raise RuntimeError(f"{log_name}: expected lowered update and Elvis stops {lowered_sites}, got {lowered_actual} "
                            f"with traces {traces}; see {lowered_log}")
+    split_start = next(i for i, line in enumerate(source) if "fun kotlin_split_operators(" in line)
+    split_markers = [f'continuationBoolean("{tag}", {value})' for tag, value in
+                     (("a", "enabled"), ("b", "true"), ("c", "!enabled"), ("d", "true"))]
+    split_markers += ["drop(1)", "uppercase()", "length"]
+    split_sites = [next(i + 1 for i in range(split_start, len(source)) if source[i].strip() == marker)
+                   for marker in split_markers]
+    split_boundaries = [i + 1 for i in range(split_start, split_sites[-1]) if source[i].strip() in {"?.", "."}]
+    a, b, c, d, drop, uppercase, length = split_sites
+    # The false run skips the AND RHS and both safe selectors, then the true run executes them.
+    split_expected = [a, c, length, a, b, c, d, drop, uppercase, length]
+    split_traces = ["", "a", "acr", "", "a", "ab", "abc", "abcdr", "abcdr", "abcdr"]
+    split_log = LOGS / f"{log_name}-split-operators.log"
+    split_run = subprocess.run(
+        [str(ENGINE), "--headless", "-d", "-b",
+         ",".join(f"res://scripts/break_store.kt:{line}" for line in (*split_sites, *split_boundaries)),
+         "--path", str(PROJECT), "res://scene/break_probe.tscn"],
+        cwd=ROOT, input="mv\nc\n" * len(split_expected) + "c\n" * 10,
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    split_output = split_run.stdout
+    split_log.write_text("\n".join(line.rstrip() for line in split_output.splitlines()) + "\n")
+    split_actual = [(int(line), name) for line, name in re.findall(
+        r"^\*Frame 0 - res://scripts/break_store.kt:(\d+) in function '([^']+)'$", split_output, re.M)]
+    split_expected_frames = [(line, "kotlin_split_operators") for line in split_expected]
+    traces = re.findall(r"^(?:debug> )?continuationTrace:[ \t]*(.*)$", split_output, re.M)
+    if (split_run.returncode or split_actual != split_expected_frames or traces != split_traces or
+            re.search(r"ERROR:|BREAK_FAIL", split_output) or "BREAK_RESULT failures=0" not in split_output):
+        raise RuntimeError(f"{log_name}: expected split operator stops {split_expected} with {split_traces}, "
+                           f"got {split_actual} with {traces}; see {split_log}")
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.
