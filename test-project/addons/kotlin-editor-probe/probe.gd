@@ -4287,6 +4287,8 @@ class DebugStore : GodotScript() {
 		_check(discovered_lookup, "Gradle-discovered Kotlin dependency sources were not opened")
 		var large_graph := await _p5234_large_dependency_graph(editor)
 		_check(large_graph, "K2 did not resolve the expanded same-package dependency graph")
+		var dispatch_scope := await _p5235_implicit_dispatch(editor)
+		_check(dispatch_scope, "K2 did not preserve implicit dispatch scope and overload selection")
 
 		editor.text = original
 		editor.tag_saved_version()
@@ -4471,6 +4473,93 @@ func _p5234_large_dependency_graph(editor: CodeEdit) -> bool:
 	var complete := await _await_compiler_options(editor, "\n".join(lines), row, "uppercas", ["uppercase"], 28000)
 	print("KOTLIN_COMPILER_LARGE_DEPENDENCY_GRAPH inferred=", complete, " files=314 dependency_depth=34")
 	return complete
+
+func _p5235_implicit_dispatch(editor: CodeEdit) -> bool:
+	var source := """package test.project
+import godot.scripting.GodotScript
+
+@DslMarker
+@Target(AnnotationTarget.CLASS, AnnotationTarget.TYPE)
+annotation class P5235Dsl
+
+open class P5235Base<T> {
+    fun T.p5235DispatchInherited() = 1
+    protected fun T.p5235DispatchProtected() = 2
+}
+
+class P5235Lambda : P5235Base<String>() {
+    fun String.p5235DispatchResolve(value: String) = value
+    private fun String.p5235DispatchPrivate() = length
+    val String.p5235DispatchProperty get() = length
+}
+
+@P5235Dsl
+class P5235OuterDsl {
+    fun String.p5235DispatchHiddenDsl() = length
+}
+
+class P5235InnerDsl {
+    fun String.p5235DispatchVisibleDsl() = length
+}
+
+fun p5235Inner(block: @P5235Dsl P5235InnerDsl.() -> Unit) = P5235InnerDsl().block()
+fun String.p5235Sentinel() = length
+
+class DebugStore : GodotScript() {
+    private fun String.p5235DispatchOuter() = length
+    fun String.p5235DispatchResolve(value: Int) = value
+    inner class Inner {
+        fun inspect() {
+            with(P5235Lambda()) {
+                with(P5235OuterDsl()) {
+                    p5235Inner {
+                        "one".p5235Dispatch
+                    }
+                }
+            }
+        }
+    }
+    class Nested {
+        fun inspect() {
+            "two".p5235Dispatch
+        }
+    }
+}
+"""
+	var marker := '                        "one".p5235Dispatch'
+	var row := source.split("\n").find(marker)
+	var expected := ["p5235DispatchInherited", "p5235DispatchOuter", "p5235DispatchProperty",
+		"p5235DispatchResolve", "p5235DispatchVisibleDsl"]
+	# Retain the active target while checking separate static-nested scope in a later request.
+	var ordinary := source.replace('            "two".p5235Dispatch', '            "two".length')
+	var scoped := await _await_compiler_options(editor, ordinary, row, "p5235Dispatch", expected)
+	editor.text = ordinary.replace(marker, marker + "Resolve")
+	editor.set_caret_line(0)
+	editor.symbol_lookup.emit("p5235DispatchResolve", row, marker.find("p5235Dispatch") + 1)
+	await _frames(3)
+	var bare_ambiguous := editor.get_caret_line() == 0
+	var results := []
+	for item in [
+		['Resolve("value")', "p5235DispatchResolve", "p5235DispatchResolve(value: String)"],
+		["Resolve(7)", "p5235DispatchResolve", "p5235DispatchResolve(value: Int)"],
+		["Inherited()", "p5235DispatchInherited", "p5235DispatchInherited() = 1"],
+	]:
+		editor.text = ordinary.replace(marker, marker + item[0])
+		editor.set_caret_line(0)
+		editor.symbol_lookup.emit(item[1], row, marker.find("p5235Dispatch") + 1)
+		var matched := await _until_ms(func():
+			return editor.get_line(editor.get_caret_line()).contains(item[2])
+		, 20000)
+		results.append(matched)
+
+	var nested := source.replace(marker, '                        "one".length').replace(
+		'            "two".p5235Dispatch', '            "two".p5235')
+	var nested_row := nested.split("\n").find('            "two".p5235')
+	var marker_options := await _await_compiler_options(editor, nested, nested_row, "p5235", ["p5235Sentinel"], 10000)
+	print("KOTLIN_COMPILER_IMPLICIT_DISPATCH scoped=", scoped, " nearest_overload=", results[0],
+		" outer_overload=", results[1], " inherited_lookup=", results[2], " static_boundary=", marker_options,
+		" bare_ambiguous=", bare_ambiguous)
+	return scoped and results == [true, true, true] and marker_options and bare_ambiguous
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:
 	editor.cancel_code_completion()

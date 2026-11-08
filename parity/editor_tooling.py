@@ -10,6 +10,7 @@ import shutil
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -189,6 +190,8 @@ def main():
             ("knativehighlight", engine, "KOTLIN_NATIVE_HIGHLIGHT_RESULT"),
         ])
     for mode, source_engine, marker in probes:
+        started = time.monotonic()
+        log = ROOT / "logs/development" / f"{mode}.log"
         with tempfile.TemporaryDirectory(prefix="godot-kotlin-editor-tooling-") as directory:
             scratch = Path(directory)
             if mode in ("kcompletion", "kcompilercompletion"):
@@ -271,14 +274,21 @@ fun libraryLabel() = "library source"
             # K2 indexes project sources in another process. A headless frame count is not
             # a wall-clock deadline for the compiler and can expire while it is still running.
             watchdog = [] if mode == "kcompilercompletion" else ["--quit-after", "6000"]
-            result = subprocess.run(
-                [engine, "--headless", "--editor", "--path", project, *watchdog],
-                capture_output=True, text=True, timeout=165 if mode == "kcompilercompletion" else 120,
-                env=env,
-            )
+            engine_started = time.monotonic()
+            try:
+                result = subprocess.run(
+                    [engine, "--headless", "--editor", "--path", project, *watchdog],
+                    capture_output=True, text=True, timeout=220 if mode == "kcompilercompletion" else 120,
+                    env=env,
+                )
+            except subprocess.TimeoutExpired as failure:
+                partial = (failure.stdout or b"") + (failure.stderr or b"")
+                log.write_text(partial.decode(errors="replace") + f"\n[timeout {failure.timeout}s]\n")
+                raise RuntimeError(f"{mode} exceeded its headless deadline; see {log}") from failure
+            engine_elapsed = time.monotonic() - engine_started
         output = result.stdout + result.stderr
-        log = ROOT / "logs/development" / f"{mode}.log"
-        log.write_text(output + f"\n[exit {result.returncode}]\n")
+        elapsed = time.monotonic() - started
+        log.write_text(output + f"\n[exit {result.returncode}]\n[engine {engine_elapsed:.1f}s, total {elapsed:.1f}s]\n")
         if result.returncode or f"{marker} failures=0" not in result.stdout:
             raise RuntimeError(f"{mode} failed; see {log}")
         if mode in ("kcompletion", "kcompilercompletion"):

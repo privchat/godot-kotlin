@@ -17,7 +17,19 @@ import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension;
 import org.jetbrains.kotlin.config.CompilerConfiguration;
 import org.jetbrains.kotlin.descriptors.Visibilities;
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter;
+import org.jetbrains.kotlin.fir.ClassMembersKt;
 import org.jetbrains.kotlin.fir.FirSession;
+import org.jetbrains.kotlin.fir.FirVisibilityCheckerKt;
+import org.jetbrains.kotlin.fir.SessionAndScopeSessionHolder;
+import org.jetbrains.kotlin.fir.extensions.FirExpressionResolutionExtension;
+import org.jetbrains.kotlin.fir.extensions.FirExpressionResolutionExtensionKt;
+import org.jetbrains.kotlin.fir.extensions.FirExtensionServiceKt;
+import org.jetbrains.kotlin.fir.resolve.BodyResolveComponents;
+import org.jetbrains.kotlin.fir.resolve.calls.ImplicitExtensionReceiverValue;
+import org.jetbrains.kotlin.fir.resolve.calls.InaccessibleImplicitReceiverValue;
+import org.jetbrains.kotlin.fir.resolve.ToSymbolUtilsKt;
+import org.jetbrains.kotlin.fir.resolve.TypeExpansionUtilsKt;
+import org.jetbrains.kotlin.fir.symbols.FirBasedSymbol;
 import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind;
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext;
 import org.jetbrains.kotlin.fir.analysis.checkers.expression.ExpressionCheckers;
@@ -25,6 +37,9 @@ import org.jetbrains.kotlin.fir.analysis.checkers.expression.FirExpressionChecke
 import org.jetbrains.kotlin.fir.analysis.extensions.FirAdditionalCheckersExtension;
 import org.jetbrains.kotlin.fir.declarations.FirResolvePhase;
 import org.jetbrains.kotlin.fir.declarations.FirNamedFunction;
+import org.jetbrains.kotlin.fir.declarations.FirAnnotationUtilsKt;
+import org.jetbrains.kotlin.fir.expressions.FirAnnotation;
+import org.jetbrains.kotlin.fir.expressions.FirExpression;
 import org.jetbrains.kotlin.fir.expressions.FirBlock;
 import org.jetbrains.kotlin.fir.expressions.FirFunctionCall;
 import org.jetbrains.kotlin.fir.extensions.FirExtensionRegistrar;
@@ -36,9 +51,11 @@ import org.jetbrains.kotlin.fir.resolve.providers.FirProviderKt;
 import org.jetbrains.kotlin.fir.resolve.providers.FirSymbolProviderKt;
 import org.jetbrains.kotlin.fir.scopes.FirDefaultImportsProviderHolderKt;
 import org.jetbrains.kotlin.fir.resolve.substitution.ConeSubstitutorByMap;
+import org.jetbrains.kotlin.fir.symbols.impl.FirAnonymousFunctionSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirCallableSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirNamedFunctionSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirPropertySymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirReceiverParameterSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirRegularClassSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirTypeParameterSymbol;
 import org.jetbrains.kotlin.fir.types.ConeClassLikeType;
@@ -46,14 +63,19 @@ import org.jetbrains.kotlin.fir.types.ConeErrorType;
 import org.jetbrains.kotlin.fir.types.ConeKotlinType;
 import org.jetbrains.kotlin.fir.types.ConeTypeParameterType;
 import org.jetbrains.kotlin.fir.types.ConeTypeUtilsKt;
+import org.jetbrains.kotlin.fir.types.CustomAnnotationTypeAttributeKt;
+import org.jetbrains.kotlin.fir.types.FunctionalTypeUtilsKt;
 import org.jetbrains.kotlin.fir.types.TypeComponentsKt;
 import org.jetbrains.kotlin.lexer.KtTokens;
+import org.jetbrains.kotlin.name.ClassId;
 import org.jetbrains.kotlin.name.FqName;
+import org.jetbrains.kotlin.name.StandardClassIds;
 import org.jetbrains.kotlin.name.Name;
 import org.jetbrains.kotlin.types.AbstractTypeChecker;
 
 /** Reads the explicit receiver resolved by K2, including its smart casts and expanded aliases. */
 public final class CompletionRegistrar extends CompilerPluginRegistrar {
+    private static final int DISPATCH_PRIORITY = -900;
     private static final String MARKER = "__godot_kotlin_editor_receiver_42";
     private static final Pattern IDENTIFIER = Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_]*");
     private static final Pattern BUFFER = Pattern.compile("(?:buffer|overlay-[0-7]|indexed-[0-9]{1,3})\\.kt");
@@ -68,9 +90,40 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (LOOKUP != null) extensions.registerExtension(IrGenerationExtension.Companion, new BinarySourceLookup());
         extensions.registerExtension(FirExtensionRegistrarAdapter.Companion, new FirExtensionRegistrar() {
             @Override protected void configurePlugin(ExtensionRegistrarContext context) {
+                if (LOOKUP == null) {
+                    context.plusExpressionResolutionExtension((FirExpressionResolutionExtension.Factory) DispatchScope::new);
+                }
                 context.plusAdditionalCheckersExtension((FirAdditionalCheckersExtension.Factory) Checkers::new);
             }
         });
+    }
+
+    private record DispatchReceiver(ConeKotlinType type, FirExpression expression, FirBasedSymbol<?> owner) {}
+    private record DispatchSnapshot(int selectorOffset, List<DispatchReceiver> receivers) {}
+
+    /** Observes the active FIR body-resolution tower without adding or replacing receivers. */
+    private static final class DispatchScope extends FirExpressionResolutionExtension {
+        private DispatchSnapshot snapshot;
+
+        DispatchScope(FirSession session) { super(session); }
+
+        @Override public List<ImplicitExtensionReceiverValue> addNewImplicitReceivers(
+                FirFunctionCall call, SessionAndScopeSessionHolder holder, FirBasedSymbol<?> owner) {
+            if (holder instanceof BodyResolveComponents body && call.getCalleeReference().getName().asString().equals(MARKER)) {
+                var source = call.getCalleeReference().getSource();
+                var file = body.getFile().getSourceFile();
+                if (source != null && file != null && file.getName().equals("buffer.kt")) {
+                    var receivers = body.getImplicitValueStorage().receiversAsReversed().stream()
+                            .filter(receiver -> !(receiver instanceof InaccessibleImplicitReceiverValue))
+                            .limit(16)
+                            .map(receiver -> new DispatchReceiver(receiver.getType(), receiver.getReceiverExpression(),
+                                    receiver.getBoundSymbol()))
+                            .toList();
+                    snapshot = new DispatchSnapshot(source.getStartOffset(), receivers);
+                }
+            }
+            return List.of();
+        }
     }
 
     private static final class Checkers extends FirAdditionalCheckersExtension {
@@ -98,7 +151,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                             && BUFFER.matcher(file.getSourceFile().getName()).matches();
                                     System.out.println("GODOT_K2_RECEIVER " + id.asSingleFqName().asString() + " " + nullable + " " + sourceClass);
                                     reportMembers(context, klass);
-                                    reportExtensions(context, klass, call.getSource());
+                                    reportExtensions(context, klass, call);
                                 }
                             }
                         }
@@ -140,7 +193,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         return Unit.INSTANCE;
     }
 
-    private static void reportExtensions(CheckerContext context, ConeClassLikeType receiver, KtSourceElement callSource) {
+    private static void reportExtensions(CheckerContext context, ConeClassLikeType receiver, FirFunctionCall call) {
         var active = context.getContainingFileSymbol().getFir();
         var provider = FirProviderKt.getFirProvider(context.getSession());
         var packages = new LinkedHashMap<FqName, Integer>();
@@ -163,7 +216,10 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         // not pick an arbitrary navigation target.
         var priorities = new LinkedHashMap<Name, Integer>();
         var candidates = new ArrayList<Extension>();
-        collectLexicalExtensions(context, receiver, callSource, candidates);
+        collectLexicalExtensions(context, receiver, call.getSource(), candidates);
+        if (!collectDispatchExtensions(context, receiver, call, candidates)) {
+            collectNearestClassExtensions(context, receiver, candidates);
+        }
         for (var pkg : packages.entrySet()) {
             for (var file : provider.getFirFilesByPackage(pkg.getKey())) {
                 for (var declaration : file.getDeclarations()) {
@@ -184,7 +240,11 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         collectLibraryExtensions(context, receiver, explicit, starImports, sourceCallables, candidates);
         for (var extension : candidates) priorities.merge(extension.name(), extension.priority(), Math::min);
         for (var extension : candidates) {
-            if (!extension.name().isSpecial() && priorities.get(extension.name()) == extension.priority()) {
+            int nearest = priorities.get(extension.name());
+            boolean otherDispatchOverload = extension.symbol() instanceof FirNamedFunctionSymbol
+                    && nearest >= DISPATCH_PRIORITY && nearest < 0
+                    && extension.priority() >= DISPATCH_PRIORITY && extension.priority() < 0;
+            if (!extension.name().isSpecial() && (nearest == extension.priority() || otherDispatchOverload)) {
                 reportMember(context, extension.symbol(), extension.name(), extension.symbol() instanceof FirPropertySymbol ? 4 : 1);
             }
         }
@@ -256,8 +316,10 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 }
             }
         }
-        // The nearest ordinary class supplies an implicit dispatch receiver. Do
-        // not walk unrelated outer classes across Kotlin's static nesting boundary.
+    }
+
+    private static void collectNearestClassExtensions(CheckerContext context, ConeClassLikeType receiver,
+                                                      List<Extension> candidates) {
         var declarations = context.getContainingDeclarations();
         for (int index = declarations.size() - 1; index >= 0; index--) {
             var containing = declarations.get(index);
@@ -269,6 +331,98 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 if (receiverMatches(context, receiver, symbol)) candidates.add(new Extension(symbol, symbol.getName(), -1));
             }
             return;
+        }
+    }
+
+    private static boolean collectDispatchExtensions(CheckerContext context, ConeClassLikeType receiver,
+                                                    FirFunctionCall call, List<Extension> candidates) {
+        var source = call.getCalleeReference().getSource();
+        if (source == null) return false;
+        var extensions = FirExpressionResolutionExtensionKt.getExpressionResolutionExtensions(
+                FirExtensionServiceKt.getExtensionService(context.getSession()));
+        for (var extension : extensions) {
+            if (!(extension instanceof DispatchScope dispatch) || dispatch.snapshot == null
+                    || dispatch.snapshot.selectorOffset() != source.getStartOffset()) continue;
+            var occupiedMarkers = new HashSet<ClassId>();
+            int priority = DISPATCH_PRIORITY;
+            for (var implicit : dispatch.snapshot.receivers()) {
+                var markers = dslMarkers(context, implicit);
+                // A nearer receiver shadows the same DSL even when it has no relevant extension.
+                if (markers.stream().anyMatch(occupiedMarkers::contains)) {
+                    occupiedMarkers.addAll(markers);
+                    continue;
+                }
+                occupiedMarkers.addAll(markers);
+                var scope = ScopeUtilsKt.scope(context, implicit.type(),
+                        context.getReturnTypeCalculator().getCallableCopyTypeCalculator(), FirResolvePhase.STATUS);
+                if (scope == null) continue;
+                int level = priority++;
+                scope.getCallableNames().stream().filter(name -> !name.isSpecial())
+                        .sorted(Comparator.comparing(Name::asString)).limit(512).forEach(name -> {
+                            scope.processFunctionsByName(name, symbol -> addDispatchExtension(
+                                    context, receiver, implicit, symbol, level, candidates));
+                            scope.processPropertiesByName(name, symbol -> addDispatchExtension(
+                                    context, receiver, implicit, symbol, level, candidates));
+                        });
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static Unit addDispatchExtension(CheckerContext context, ConeClassLikeType receiver,
+                                             DispatchReceiver implicit, FirCallableSymbol<?> symbol,
+                                             int priority, List<Extension> candidates) {
+        if (isExtension(symbol) && receiverMatches(context, receiver, symbol)
+                && FirVisibilityCheckerKt.isVisible(FirVisibilityCheckerKt.getVisibilityChecker(context.getSession()),
+                        symbol, context.getSession(), context.getContainingFileSymbol(), context.getContainingDeclarations(),
+                        implicit.expression(), false)) {
+            candidates.add(new Extension(symbol, symbol.getName(), priority));
+        }
+        return Unit.INSTANCE;
+    }
+
+    private static Set<ClassId> dslMarkers(CheckerContext context, DispatchReceiver implicit) {
+        var markers = new HashSet<ClassId>();
+        var seen = new HashSet<ClassId>();
+        collectDslMarkers(context, implicit.type(), markers, seen);
+        var owner = implicit.owner() instanceof FirReceiverParameterSymbol parameter
+                ? parameter.getContainingDeclarationSymbol() : implicit.owner();
+        if (owner instanceof FirAnonymousFunctionSymbol lambda) {
+            var expected = ClassMembersKt.getMatchingParameterFunctionType(lambda.getFir());
+            if (expected != null) {
+                addDslAnnotations(context, CustomAnnotationTypeAttributeKt.getCustomAnnotations(expected), markers);
+                collectDslMarkers(context, FunctionalTypeUtilsKt.receiverType(expected, context.getSession()), markers, seen);
+            }
+        }
+        return markers;
+    }
+
+    private static void collectDslMarkers(CheckerContext context, ConeKotlinType type,
+                                          Set<ClassId> markers, Set<ClassId> seen) {
+        if (type == null || type instanceof ConeErrorType) return;
+        addDslAnnotations(context, CustomAnnotationTypeAttributeKt.getCustomAnnotations(type), markers);
+        var expanded = TypeExpansionUtilsKt.fullyExpandedType(context, type);
+        if (expanded != type) {
+            addDslAnnotations(context, CustomAnnotationTypeAttributeKt.getCustomAnnotations(expanded), markers);
+        }
+        var klass = ToSymbolUtilsKt.toClassSymbol(context, expanded);
+        if (klass == null || !seen.add(klass.getClassId())) return;
+        addDslAnnotations(context, klass.getResolvedAnnotationsWithClassIds(), markers);
+        for (var supertype : klass.getResolvedSuperTypes()) collectDslMarkers(context, supertype, markers, seen);
+    }
+
+    private static void addDslAnnotations(CheckerContext context, List<FirAnnotation> annotations,
+                                          Set<ClassId> markers) {
+        var session = context.getSession();
+        var provider = FirSymbolProviderKt.getSymbolProvider(session);
+        for (var annotation : annotations) {
+            var id = FirAnnotationUtilsKt.toAnnotationClassIdSafe(annotation, session);
+            if (id == null) continue;
+            var symbol = provider.getClassLikeSymbolByClassId(id);
+            if (symbol != null && FirAnnotationUtilsKt.hasAnnotation(symbol, StandardClassIds.Annotations.INSTANCE.getDslMarker(), session)) {
+                markers.add(id);
+            }
         }
     }
 
@@ -326,6 +480,11 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private static void reportMember(CheckerContext context, FirCallableSymbol<?> symbol, Name visibleName, int kind) {
         var name = visibleName.asString();
         if (!IDENTIFIER.matcher(name).matches()) return;
+        var original = ClassMembersKt.getOriginalForSubstitutionOverrideAttr(symbol.getFir());
+        while (original != null && original.getSymbol() != symbol) {
+            symbol = original.getSymbol();
+            original = ClassMembersKt.getOriginalForSubstitutionOverrideAttr(symbol.getFir());
+        }
         var fileName = "-";
         var line = 0;
         if (symbol.getOrigin().getFromSource() && symbol.getSource() != null) {
