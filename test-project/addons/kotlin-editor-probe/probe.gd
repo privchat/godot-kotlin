@@ -3963,6 +3963,9 @@ func _kotlin_completion() -> void:
 		_check(script_editor.get_current_script().resource_path.ends_with("/chain_base.kt")
 			and inherited_line.contains("fun base_only("), "inherited member lookup did not reach its declaration")
 		editor.text = original
+		editor.tag_saved_version()
+		if destination_code != null:
+			destination_code.tag_saved_version()
 		get_editor_interface().edit_script(load("res://scripts/chain_middle.kt"), 1, 0, true)
 		await _frames(3)
 		var middle := script_editor.get_current_editor()
@@ -3980,6 +3983,14 @@ func _kotlin_completion() -> void:
 			_check(script_editor.get_current_script().resource_path.ends_with("/chain_base.kt")
 				and property_line.contains("var tier:"), "super property lookup did not reach its declaration")
 			middle_code.text = middle_original
+			middle_code.tag_saved_version()
+			if property_code != null:
+				property_code.tag_saved_version()
+		# Close the probe's tabs while the editor is active. Buffer versions can become dirty through
+		# completion fixture edits or indentation normalization when a target tab first opens.
+		for file in ["debug_store.kt", "chain_middle.kt", "chain_base.kt"]:
+			_check(script_editor.close_file("res://scripts/" + file) == OK, "failed to close completion tab " + file)
+		await _frames(3)
 	print("KOTLIN_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
 

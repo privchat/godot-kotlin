@@ -48,10 +48,19 @@ def main():
                 capture_output=True, text=True, timeout=120,
                 env=dict(os.environ, GODOT_KOTLIN_EDITOR_PROBE=mode),
             )
+        output = result.stdout + result.stderr
         log = ROOT / "logs/development" / f"{mode}.log"
-        log.write_text(result.stdout + result.stderr + f"\n[exit {result.returncode}]\n")
+        log.write_text(output + f"\n[exit {result.returncode}]\n")
         if result.returncode or f"{marker} failures=0" not in result.stdout:
             raise RuntimeError(f"{mode} failed; see {log}")
+        if mode == "kcompletion":
+            unexpected = [
+                line for line in output.splitlines()
+                if "ERROR:" in line or "Leaked instance" in line or "leaked at exit" in line
+                or ("[godot-kotlin] save " in line and not line.endswith(" result=0"))
+            ]
+            if unexpected:
+                raise RuntimeError(f"{mode} reported errors after navigation: {unexpected[0]}; see {log}")
         print(f"{mode}: {marker} failures=0")
 
 
