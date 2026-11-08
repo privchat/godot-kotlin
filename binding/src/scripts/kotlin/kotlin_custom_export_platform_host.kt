@@ -121,13 +121,15 @@ class KotlinCustomExportPlatformHost : EditorPlugin() {
         }
         val runtime = platform?.call(StringName("inspect_standalone"), app) as? Map<*, *>
         val executable = runtime?.get("executable") as? String
-        val pack = runtime?.get("pack") as? String
         val resources = runtime?.get("resources") as? String
-        if (executable == null || pack == null || resources == null) {
+        if (executable == null || resources == null) {
             rejectRun(runtime?.get("error") as? String ?: "The configured Kotlin Pack App could not be validated.")
             return
         }
-        val launched = OS.createProcess(executable, listOf("--headless", "--path", resources, "--main-pack", pack, "--quit-after", "300"))
+        // Official release templates reject project-path overrides. Start outside the source tree and
+        // let the app locate its bundled PCK as it does when run directly.
+        val launched = OS.createProcess("/usr/bin/env",
+            listOf("-C", resources, executable, "--headless", "--quit-after", "300"))
         if (launched <= 0) {
             rejectRun("Could not launch the Kotlin Pack App executable.")
             return

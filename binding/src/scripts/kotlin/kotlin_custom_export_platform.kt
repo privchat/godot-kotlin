@@ -195,8 +195,7 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
         if (OS.execute("/usr/bin/codesign", listOf("--verify", "--deep", "--strict", path)) != 0L) {
             return mapOf("error" to "The standalone app failed ad-hoc signature verification: $path")
         }
-        return mapOf("executable" to "$contents/MacOS/${executables.single()}",
-            "pack" to "$contents/Resources/${packs.single()}", "resources" to "$contents/Resources")
+        return mapOf("executable" to "$contents/MacOS/${executables.single()}", "resources" to "$contents/Resources")
     }
 
     private fun exportWithMacPreset(debug: Boolean, template: String, output: String, flags: Long): GodotError {
