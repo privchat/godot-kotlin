@@ -2,6 +2,8 @@
 
 2026-11-07 评审后，当前执行入口统一为 [根 TODO](../../TODO.md)。以下保留当时的交接与验收历史。
 
+2026-11-08 P5-230 增补工程索引、扩展解析、合成断点、API、SSH 与异树快进 Pull。未完成边界见 [根 TODO](../../TODO.md)，实跑见 [验收索引](../development/p5-230-signoff.json)。
+
 2026-11-08 P5-229 更新扩展声明索引、断点、API、HTTPS、异树切换和独立应用筛选。未完成边界见 [根 TODO](../../TODO.md)，实跑见 [验收索引](../development/p5-229-signoff.json)。
 
 2026-11-08 P5-228 完成有界多标签页 K2、可调用引用与 SAM 续行、API 扩面和本地裸仓库传输。未完成边界见 [根 TODO](../../TODO.md)，实跑见 [验收索引](../development/p5-228-signoff.json)。

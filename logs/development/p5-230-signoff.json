@@ -1,0 +1,197 @@
+{
+  "tested_commit": "81c939476a71b59a57c556a2b5b5e4f32948937a",
+  "engine": "Godot 4.8-beta2 official cafc17a19, macOS arm64",
+  "headless": true,
+  "ci": {
+    "passed": true,
+    "steps": 7,
+    "record": "logs/development/p5-230-ci.json",
+    "demo_import_retries": 1,
+    "logs": [
+      {
+        "path": "logs/development/p5-230-ci/ci-dev-setup.log",
+        "sha256": "ea8696812b3c502a658b79777e63706b41e1da0c003a7854898a978e6a5dde3a"
+      },
+      {
+        "path": "logs/development/p5-230-ci/ci-dev-build.log",
+        "sha256": "4a5b6eecc7676a9d02b5d30f19b5fa466c921317ec8673775786cd8988e3d694"
+      },
+      {
+        "path": "logs/development/p5-230-ci/ci-dev-verify-native-only.log",
+        "sha256": "b0d84703f945734c517c6bede0c441cc4350709cb7628da4470370b79fbee1e8"
+      },
+      {
+        "path": "logs/development/p5-230-ci/ci-dev-check.log",
+        "sha256": "52535da4bec2d376c6cef515bf21e28a608e4010ffbd29f253a211f45c428f51"
+      },
+      {
+        "path": "logs/development/p5-230-ci/ci-dev-export-macos.log",
+        "sha256": "701b80b9d4db34f4d444e3b088a6f4e52cd4e1d31c8d3933d6e94fc4cbf5507d"
+      },
+      {
+        "path": "logs/development/p5-230-ci/ci-dev-export-macos-release.log",
+        "sha256": "f5ad8630da89356ede48b9d2e73e1252156d5ae0bae17558c97aca36cc24dd49"
+      },
+      {
+        "path": "logs/development/p5-230-ci/ci-demo-check.log",
+        "sha256": "37c6862dfb0b7e64a4f53483292fe801b8e2c30efcb610e0296d372fc8176ba1"
+      }
+    ]
+  },
+  "exports": {
+    "debug": {
+      "probe_count": 26,
+      "record": {
+        "path": "logs/development/p5-230-debug-export.json",
+        "sha256": "5474c26c1fe1eeeb12fdf53c6876b925cf52e7f7ae59598644f13f9cf126b36e"
+      },
+      "library_sha256": "44b182f1099d140818f56fdc47ec30cec1c8ce69d496682c911550918ec59025",
+      "api": {
+        "path": "logs/development/p5-230-debug-product-api.log",
+        "sha256": "366adf275dba8f7f611d22b6e2c7359ffbf5e67d4c5459c2ad867993d0f594ee"
+      },
+      "virtuals": {
+        "path": "logs/development/p5-230-debug-product-virtuals.log",
+        "sha256": "88651d31f9b1215a5e7f2af7c3390cdcefc1fd992f01e50a149a3db9815bece3"
+      }
+    },
+    "release": {
+      "probe_count": 26,
+      "record": {
+        "path": "logs/development/p5-230-release-export.json",
+        "sha256": "37832fd2252c090b0f0aba512cd4f5a12de39ac511bdb3559ce04bb395b67e9b"
+      },
+      "library_sha256": "fff39cb6a6543773d1ccb8da35584cb49a82294b30c7f42f2de13c40547721a8",
+      "api": {
+        "path": "logs/development/p5-230-release-product-api.log",
+        "sha256": "4bf7f95a9094c129715b892acf5326ebc7e67db8bf6d46d6a0930682bed5f15f"
+      },
+      "virtuals": {
+        "path": "logs/development/p5-230-release-product-virtuals.log",
+        "sha256": "95bdae32ca17a51675476a802b38b532b1ac251fb4979b7dd90490396a44b681"
+      }
+    },
+    "same_pck_sha256": "4455e8bfc1179e2ff7faeba41220d6b2957b640044224c45dc94270083ae0545",
+    "packed_kotlin_sources": 0,
+    "debugger": {
+      "debug": {
+        "runs": {
+          "synthetic-continuations": {
+            "exit": 0,
+            "ordered_lines": [
+              404,
+              401,
+              402,
+              406,
+              408
+            ],
+            "artifact": {
+              "path": "logs/development/p5-230-product-debug-synthetic-continuations.log",
+              "sha256": "7e4b7dffd3900fce7678caebc8d1d4859e0eb444f33d617786fce97b5e139ac0"
+            }
+          },
+          "indexed-continuations": {
+            "exit": 0,
+            "ordered_lines": [
+              427,
+              429
+            ],
+            "artifact": {
+              "path": "logs/development/p5-230-product-debug-indexed-continuations.log",
+              "sha256": "81bb48d77658538c66b74c90ff642b772a1b273a02754e0907c1af5820dfa731"
+            }
+          }
+        },
+        "compiler_host_jars_absent": true,
+        "jvm_linkage_absent": true
+      },
+      "release": {
+        "runs": {
+          "synthetic-continuations": {
+            "exit": 1,
+            "ordered_lines": [],
+            "artifact": {
+              "path": "logs/development/p5-230-product-release-synthetic-continuations.log",
+              "sha256": "6e6b854f5acdc335a572a6c9a356c6d44891e8309e03f610becd605ea26f912b"
+            }
+          }
+        },
+        "compiler_host_jars_absent": true,
+        "jvm_linkage_absent": true
+      }
+    }
+  },
+  "targeted": {
+    "vcs": {
+      "path": "logs/development/p5-230-vcs-protocols.json",
+      "sha256": "40b6919b68b130e311eebee49a3ccdcfdd1b156125a62fa23cdb963cfe47afd0",
+      "ssh": [
+        "unauthorized-url",
+        "unknown-host-key",
+        "wrong-identity",
+        "push",
+        "fetch"
+      ],
+      "worktree_pull": [
+        "missing-worktree-grant",
+        "dirty-worktree",
+        "untracked-collision",
+        "ignored-collision",
+        "index-lock",
+        "different-tree",
+        "dynamic-different-tree",
+        "diverged"
+      ],
+      "git_daemon": [
+        "missing-grant",
+        "project-proxy-refused",
+        "fetch",
+        "push-refused"
+      ]
+    },
+    "k2": {
+      "path": "logs/development/p5-230-k2.log",
+      "sha256": "826e6d7d555d70f906dabe7ca798cc7454c2609d9bdaa56bf837c7b56207c781"
+    },
+    "debugger": {
+      "path": "logs/development/p5-230-debugger-synthetic.log",
+      "sha256": "bb17f88a73e99ed3a0fc7733eef3f27836690753c97f5b114ecfbba2d3785ef3"
+    },
+    "api": {
+      "path": "logs/development/p5-230-api.log",
+      "sha256": "bfc4f784be4b189818965bea9ef244efb28ce8904460f0c244f893e8ad79e68a"
+    },
+    "virtuals": {
+      "path": "logs/development/p5-230-virtuals.log",
+      "sha256": "b62b128f293b61df0a9fecfb673071761264fac92cf7980862998ea30d6a7720"
+    },
+    "path_registry": {
+      "path": "logs/development/p5-230-path-registry.log",
+      "sha256": "38235faa3f9ce196660d465c30c5b3f07ad8272d8d1b72b76e9072cd6279ed3e"
+    },
+    "api_coverage": {
+      "inventory": {
+        "classes": 1058,
+        "membersListed": 21107,
+        "methodsTotal": 16837,
+        "methodsGenerated": 8844,
+        "methodsCoveredByProperty": 6856,
+        "methodsSkipped": 1137,
+        "propertiesTotal": 4270,
+        "propertiesGenerated": 3797,
+        "propertiesSkipped": 473
+      },
+      "generated": "83bb2c2d2f29bdbbb1147a1798020587582ffa7d9cba47a832fbd8c55cb17189",
+      "path": "logs/development/p5-230-api-coverage.log",
+      "sha256": "64b93d6082502861c6974554631b269d0b14e3db209c82b2621818c61ac5e7d7"
+    },
+    "debugger-break-indexed-continuations": {
+      "path": "logs/development/p5-230-debugger-break-indexed-continuations.log",
+      "sha256": "b327e0affb5a6fc003a8bf9a29cc3c927704047b996a4f4b3336f5813ede3c76"
+    }
+  },
+  "generator": {
+    "path": "logs/development/p5-230-generator.log",
+    "sha256": "fe30b5febd88eb7e53140b30af74d4a4ff89785cae6f6c0f03e9f82819f1783e"
+  }
+}
