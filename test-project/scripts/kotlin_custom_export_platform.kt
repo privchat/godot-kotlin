@@ -167,7 +167,7 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
                 return GodotError.OK
             } finally {
                 if (!removeStaging(staging)) {
-                    addMessage(EditorExportPlatform.ExportMessageType.EXPORT_MESSAGE_WARNING,
+                    addMessage(EditorExportPlatform.ExportMessageType.WARNING,
                         "Kotlin Standalone", "Could not remove staging directory: $staging")
                 }
             }
@@ -221,7 +221,7 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
                     addMessage(native.getMessageType(i), native.getMessageCategory(i), native.getMessageText(i))
                 }
                 return if (result == GodotError.OK &&
-                    native.getWorstMessageType() == EditorExportPlatform.ExportMessageType.EXPORT_MESSAGE_ERROR) {
+                    native.getWorstMessageType() == EditorExportPlatform.ExportMessageType.ERROR) {
                     GodotError.FAILED
                 } else result
             } finally {
@@ -233,7 +233,7 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
     }
 
     private fun standaloneError(code: GodotError, message: String): GodotError {
-        addMessage(EditorExportPlatform.ExportMessageType.EXPORT_MESSAGE_ERROR, "Kotlin Standalone", message)
+        addMessage(EditorExportPlatform.ExportMessageType.ERROR, "Kotlin Standalone", message)
         PipelineLog.note("custom_platform:standalone:reject:$message")
         return code
     }

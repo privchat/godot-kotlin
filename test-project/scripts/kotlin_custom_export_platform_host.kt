@@ -144,7 +144,7 @@ class KotlinCustomExportPlatformHost : EditorPlugin() {
     }
 
     private fun reportRun(message: String, error: Boolean) {
-        val severity = if (error) EditorToaster.Severity.SEVERITY_ERROR else EditorToaster.Severity.SEVERITY_INFO
+        val severity = if (error) EditorToaster.Severity.ERROR else EditorToaster.Severity.INFO
         EditorInterface.getEditorToaster()?.pushToast(message, severity)
     }
 
