@@ -517,6 +517,9 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # P5-116 — the engine refusing a running game's extension reload: a tools build that is not the editor says
         # reloading is disabled, an export template that it needs an editor build (gdextension_manager.cpp:161-165).
         "reload_limit_probe": [r"GDExtension reloading is disabled\.", r"GDExtensions can only be reloaded in an editor build\."],
+        "extension_virtuals_probe": [
+            r"Error calling method from 'callv': 'MultiplayerPeerExtension\(kotlin_packet_peer\.kt\)::kotlin_echo_packet': Cannot convert argument 1 from PackedInt32Array to PackedByteArray",
+        ],
         # P3-2c — case B hands a Node2D to a `CharacterBody2D?` parameter on purpose; `Object::callv` reports the
         # refusal with an ERR_FAIL that is not debug-gated, so both variants print this one line.
         "base_probe": [r"Error calling method from 'callv': 'Control\(hud_panel\.kt\)::kotlin_body_name': Cannot convert argument 1 from Object to Object",
@@ -5644,6 +5647,7 @@ PROBES = {
     # here rather than assumed: the class-name, property, and refusal cases run against this target's own engine,
     # and `validate_scene_output` re-checks this scene's API_STATS line against the coverage report.
     "api_probe": "API_RESULT failures=0",
+    "extension_virtuals_probe": "EXTENSION_RESULT failures=0",
     # #50's source-side case is target-independent by design — the same generated table is compiled into every
     # target's dylib — so it runs here too rather than being asserted only on macOS.
     "syntax_probe": "SYNTAX_RESULT failures=0",
@@ -5736,6 +5740,7 @@ RELEASE_ERROR_LINES = {
     # changed…` lines, the same two cases the debug side requires, and this variant prints no others.
     # P5-144: plus X9's two refused typed-array element conversions (ERR_FAIL in core/variant/array.cpp, not debug-gated).
     "api_probe": 4,
+    "extension_virtuals_probe": 1,
     "syntax_probe": 0,
     "chain_probe": 0,
     "arity_probe": 1,
@@ -7163,7 +7168,7 @@ def main():
         run_scene("physics_virtuals_probe", "physics-virtuals-probe", expected="PHYSICS_VIRTUALS_RESULT failures=0")
         # P5-160 (matrix 1.15): StyleBox drawing, RichTextEffect per glyph, cursor shape, SubViewportContainer gating,
         # an AnimationRootNode processed by an AnimationTree — each through its engine caller.
-        run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0")
+        run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=1)
         run_scene("signal_probe", "signal-probe", expected="SIGNAL_RESULT failures=0")
         run_scene("signal_args_probe", "signal-args-probe", expected="ARGS_RESULT failures=0")
         run_scene("stress_probe", "stress-probe", expected="STRESS_RESULT failures=0")

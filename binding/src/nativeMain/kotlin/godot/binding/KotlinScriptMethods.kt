@@ -7,6 +7,9 @@ import godot.scripting.Callable
 import godot.scripting.GodotObject
 import godot.scripting.Node
 import godot.scripting.Node2D
+import godot.scripting.PackedByteArray
+import godot.scripting.PackedInt32Array
+import godot.scripting.PackedVector2Array
 import godot.scripting.RefCounted
 import godot.scripting.StringName
 import kotlinx.cinterop.*
@@ -1049,6 +1052,36 @@ internal class ScriptCallFrame(
         return godot.scripting.PackedStringArray(strings)
     }
 
+    private fun <T> packedArgument(
+        index: Int, type: GDExtensionVariantType, convert: (CValue) -> T?,
+    ): List<T>? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val argument = arguments[index.toLong()] ?: return null
+        if (variantTypeOf(argument) != type) return null
+        val values = memScoped { walkIndexed(this, argument) } ?: return null
+        val snapshot = values.map { convert(it) ?: return null }
+        KotlinScriptType.count("arg_reads")
+        return snapshot
+    }
+
+    fun packedByteArrayArg(index: Int): PackedByteArray? =
+        packedArgument(index, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY) {
+            (it as? CValue.Number)?.value?.takeIf { value -> value in 0L..255L }?.toUByte()
+        }?.let(::PackedByteArray)
+
+    fun packedInt32ArrayArg(index: Int): PackedInt32Array? =
+        packedArgument(index, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY) {
+            (it as? CValue.Number)?.value?.takeIf { value -> value in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() }?.toInt()
+        }?.let(::PackedInt32Array)
+
+    fun packedVector2ArrayArg(index: Int): PackedVector2Array? =
+        packedArgument(index, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY) {
+            val prop = (it as? CValue.Prop)?.value as? MathPropValue
+            prop?.takeIf { value -> value.kind == MathKind.VECTOR2 }
+                ?.let { value -> mathValue(MathKind.VECTOR2, value.components()) as? godot.scripting.Vector2 }
+        }?.let(::PackedVector2Array)
+
     /** P5-187 — a declared `List<List<String>>` parameter: a typed `Array[PackedStringArray]` only ([readPackedStringRows]). */
     fun packedStringRowsArg(index: Int): List<List<String>>? {
         val arguments = args ?: return null
@@ -1647,6 +1680,15 @@ internal class ScriptCallFrame(
 
     fun returnPackedStringArray(value: godot.scripting.PackedStringArray) =
         returnContainer(CValue.PackedTexts(value.values))
+
+    fun returnPackedByteArray(value: PackedByteArray) =
+        returnContainer(CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, value.values.map { CValue.Number(it.toLong()) }))
+
+    fun returnPackedInt32Array(value: PackedInt32Array) =
+        returnContainer(CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, value.values.map { CValue.Number(it.toLong()) }))
+
+    fun returnPackedVector2Array(value: PackedVector2Array) =
+        returnContainer(CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY, value.values.map { CValue.Prop(Vector2Value(it)) }))
 
     /** P5-187 — a declared `List<List<String>>` return: a typed `Array[PackedStringArray]`, the engine's own shape. */
     fun returnPackedStringRows(value: List<List<String>>) = returnContainer(

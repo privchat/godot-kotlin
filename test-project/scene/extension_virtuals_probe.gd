@@ -7,6 +7,8 @@ extends Node
 # AnimationRootNode processed by an AnimationTree. Each compares with the engine's own answer or with an unscripted
 # twin (the negative), and everything is freed at the end.
 
+const ROUTE_START := 1 << 40
+
 var failures := 0
 
 func _check(condition: bool, detail: String) -> void:
@@ -22,7 +24,102 @@ func _push(event: InputEvent) -> void:
 	get_viewport().push_input(event, true)
 	await get_tree().process_frame
 
+func _populate_route_graph(graph: AStar2D) -> void:
+	var positions := [Vector2.ZERO, Vector2(1, 0), Vector2(0, 2), Vector2(2, 0)]
+	for i in positions.size():
+		graph.add_point(ROUTE_START + i, positions[i])
+	for midpoint in [ROUTE_START + 1, ROUTE_START + 2]:
+		graph.connect_points(ROUTE_START, midpoint, false)
+		graph.connect_points(midpoint, ROUTE_START + 3, false)
+
+func _prepare_route_grid(grid: AStarGrid2D) -> void:
+	grid.region = Rect2i(-2, -1, 3, 3)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	grid.update()
+
+func _astar_routes() -> void:
+	var graph := AStar2D.new()
+	graph.set_script(load("res://scripts/kotlin_astar2d.kt"))
+	var control := AStar2D.new()
+	for candidate in [graph, control]:
+		_populate_route_graph(candidate)
+	var direct := PackedInt64Array([ROUTE_START, ROUTE_START + 1, ROUTE_START + 3])
+	var detour := PackedInt64Array([ROUTE_START, ROUTE_START + 2, ROUTE_START + 3])
+	var weighted := graph.get_id_path(ROUTE_START, ROUTE_START + 3)
+	var stock := control.get_id_path(ROUTE_START, ROUTE_START + 3)
+	var before := str(graph.call("kotlin_astar_state"))
+	graph.neighbor_filter_enabled = true
+	var filtered := graph.get_id_path(ROUTE_START, ROUTE_START + 3)
+	var after := str(graph.call("kotlin_astar_state"))
+	graph.neighbor_filter_enabled = false
+	var restored := graph.get_id_path(ROUTE_START, ROUTE_START + 3)
+	print("EXTENSION_ASTAR stock=", stock, " weighted=", weighted, " filtered=", filtered, " restored=", restored, " ", after)
+	_check(stock == direct and weighted == detour and filtered == direct and restored == detour
+		and before == "estimated=true penalized=true rejected=false" and after == "estimated=true penalized=true rejected=true",
+		"AStar2D did not apply Kotlin costs and neighbor filtering to the large point IDs")
+
+	var grid := AStarGrid2D.new()
+	grid.set_script(load("res://scripts/kotlin_astar_grid2d.kt"))
+	var stock_grid := AStarGrid2D.new()
+	for candidate in [grid, stock_grid]:
+		_prepare_route_grid(candidate)
+	var start := Vector2i(-2, 0)
+	var goal := Vector2i(0, 0)
+	var stock_path := stock_grid.get_id_path(start, goal)
+	var grid_path := grid.get_id_path(start, goal)
+	var grid_state := str(grid.call("kotlin_astar_state"))
+	print("EXTENSION_ASTAR_GRID stock=", stock_path, " weighted=", grid_path, " ", grid_state)
+	_check(stock_path == [start, Vector2i(-1, 0), goal] and grid_path.size() == 5
+		and grid_path.front() == start and grid_path.back() == goal and Vector2i(-1, 0) not in grid_path
+		and grid_state == "estimated=true penalized=true",
+		"AStarGrid2D did not use Kotlin cost hooks with signed Vector2i coordinates")
+
+func _invalid_argument_count() -> int:
+	var counters := KotlinScript.new().probe_state()
+	return int(counters.get_slice("err_invalid_argument=", 1).get_slice(" ", 0))
+
+func _packed_virtuals() -> void:
+	var peer := MultiplayerPeerExtension.new()
+	peer.set_script(load("res://scripts/kotlin_packet_peer.kt"))
+	var packet := PackedByteArray([0, 1, 128, 255])
+	var sent := peer.put_packet(packet)
+	var received := peer.get_packet()
+	var echoed_packet: Variant = peer.call("kotlin_echo_packet", PackedByteArray())
+	var packets_ok := sent == OK and peer.get_packet_error() == OK and received == PackedByteArray([255, 128, 1, 0])
+	_check(packets_ok and typeof(echoed_packet) == TYPE_PACKED_BYTE_ARRAY and echoed_packet.is_empty(),
+		"PacketPeer did not apply the Kotlin byte callbacks or preserve the empty packed result")
+
+	var before_refusal := _invalid_argument_count()
+	var invalid: Variant = peer.callv("kotlin_echo_packet", [PackedInt32Array([1])])
+	var refused := invalid == null and _invalid_argument_count() == before_refusal + 1
+	_check(refused, "a PackedInt32Array reached the PackedByteArray argument")
+
+	var api := MultiplayerAPIExtension.new()
+	api.set_script(load("res://scripts/kotlin_multiplayer_api.kt"))
+	var ids := api.get_peers()
+	var signed_ids := PackedInt32Array([-2147483648, 0, 2147483647])
+	var echoed_ids: Variant = api.call("kotlin_echo_peer_ids", signed_ids)
+	_check(ids == PackedInt32Array([1, 2147483647]) and typeof(echoed_ids) == TYPE_PACKED_INT32_ARRAY
+		and echoed_ids == signed_ids, "MultiplayerAPI did not apply the Kotlin peer IDs callback")
+
+	var graph := GraphEdit.new()
+	graph.set_script(load("res://scripts/kotlin_graph_lines.kt"))
+	var start := Vector2(-10, 2)
+	var finish := Vector2(7, 13)
+	var path := graph.get_connection_line(start, finish)
+	var echoed_path: Variant = graph.call("kotlin_echo_line", path)
+	var geometry_ok := path == PackedVector2Array([start, Vector2(-10, 13), finish])
+	_check(geometry_ok and typeof(echoed_path) == TYPE_PACKED_VECTOR2_ARRAY and echoed_path == path,
+		"GraphEdit did not use the Kotlin PackedVector2Array path")
+	print("EXTENSION_PACKED packets=", packets_ok, " bytes=", received, " ids=", ids, " refused=", refused, " geometry=", geometry_ok, " path=", path)
+	graph.free()
+
 func _ready() -> void:
+	await _run()
+	print("EXTENSION_RESULT failures=", failures)
+	preload("res://scene/probe_result.gd").finish(get_tree(), "extension_virtuals_probe", failures)
+
+func _run() -> void:
 	# StyleBox
 	var style := StyleBox.new()
 	style.set_script(load("res://scripts/kotlin_style_box.kt"))
@@ -138,5 +235,5 @@ func _ready() -> void:
 	_check(astate == "script=KotlinAnimNode processed=true", "the AnimationTree did not process the Kotlin root node: %s" % astate)
 	tree.free()
 	player.free()
-	print("EXTENSION_RESULT failures=", failures)
-	get_tree().quit(1 if failures > 0 else 0)
+	_astar_routes()
+	_packed_virtuals()
