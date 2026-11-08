@@ -1,6 +1,7 @@
 package godot.completion;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -27,6 +28,7 @@ import org.jetbrains.kotlin.fir.extensions.FirExpressionResolutionExtensionKt;
 import org.jetbrains.kotlin.fir.extensions.FirExtensionServiceKt;
 import org.jetbrains.kotlin.fir.resolve.BodyResolveComponents;
 import org.jetbrains.kotlin.fir.resolve.ImplicitValueStorage;
+import org.jetbrains.kotlin.fir.resolve.calls.ArgumentUtilsKt;
 import org.jetbrains.kotlin.fir.resolve.calls.ImplicitExtensionReceiverValue;
 import org.jetbrains.kotlin.fir.resolve.calls.InaccessibleImplicitReceiverValue;
 import org.jetbrains.kotlin.fir.resolve.dfa.DataFlowAnalyzerContext;
@@ -66,6 +68,7 @@ import org.jetbrains.kotlin.fir.symbols.impl.FirPropertySymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirReceiverParameterSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirRegularClassSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirTypeParameterSymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirValueParameterSymbol;
 import org.jetbrains.kotlin.fir.types.ConeClassLikeType;
 import org.jetbrains.kotlin.fir.types.ConeErrorType;
 import org.jetbrains.kotlin.fir.types.ConeKotlinType;
@@ -107,7 +110,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     }
 
     private record DispatchReceiver(ConeKotlinType type, FirExpression expression, FirBasedSymbol<?> owner) {}
-    private record DispatchSnapshot(int selectorOffset, List<DispatchReceiver> receivers) {}
+    private record CallScope(List<DispatchReceiver> receivers, List<List<ConeKotlinType>> contextGroups) {}
+    private record DispatchSnapshot(int selectorOffset, CallScope scope) {}
 
     private static List<DispatchReceiver> dispatchReceivers(ImplicitValueStorage storage) {
         return storage.receiversAsReversed().stream()
@@ -116,6 +120,29 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 .map(receiver -> new DispatchReceiver(receiver.getType(), receiver.getReceiverExpression(),
                         receiver.getBoundSymbol()))
                 .toList();
+    }
+
+    private static CallScope callScope(ImplicitValueStorage storage) {
+        var groups = new LinkedHashMap<FirBasedSymbol<?>, List<ConeKotlinType>>();
+        var values = storage.getImplicitValues();
+        // A partial tower could hide an equally near match. Over budget, only offer context-free extensions.
+        if (values.size() <= 64) {
+            for (var value : values) {
+                var expression = value.computeExpression();
+                if (ArgumentUtilsKt.isInaccessibleAndInapplicable(expression)) continue;
+                var type = expression.getConeTypeOrNull();
+                if (type == null || type instanceof ConeErrorType) continue;
+                var owner = value.getBoundSymbol();
+                if (owner instanceof FirValueParameterSymbol parameter) owner = parameter.getContainingDeclarationSymbol();
+                else if (owner instanceof FirReceiverParameterSymbol parameter) owner = parameter.getContainingDeclarationSymbol();
+                groups.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(type);
+            }
+        }
+        // As in K2's context argument lookup, parameters and receivers of the same
+        // declaration share a level, and a nearer level wins before an outer one.
+        var nearestFirst = new ArrayList<>(groups.values());
+        Collections.reverse(nearestFirst);
+        return new CallScope(dispatchReceivers(storage), nearestFirst.stream().map(List::copyOf).toList());
     }
 
     /** Observes the active FIR body-resolution tower without adding or replacing receivers. */
@@ -131,7 +158,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 var file = body.getFile().getSourceFile();
                 if (source != null && file != null && file.getName().equals("buffer.kt")) {
                     snapshot = new DispatchSnapshot(source.getStartOffset(),
-                            dispatchReceivers(body.getImplicitValueStorage()));
+                            callScope(body.getImplicitValueStorage()));
                 }
             }
             return List.of();
@@ -229,11 +256,11 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var priorities = new LinkedHashMap<Name, Integer>();
         var candidates = new ArrayList<Extension>();
         collectLexicalExtensions(context, receiver, call.getSource(), candidates);
-        var dispatch = dispatchReceiversAtCall(context, call);
-        if (dispatch == null) {
+        var scope = callScopeAtCall(context, call);
+        if (scope == null) {
             collectNearestClassExtensions(context, receiver, candidates);
         } else {
-            collectDispatchExtensions(context, receiver, dispatch, candidates);
+            collectDispatchExtensions(context, receiver, scope.receivers(), candidates);
         }
         for (var pkg : packages.entrySet()) {
             for (var file : provider.getFirFilesByPackage(pkg.getKey())) {
@@ -253,6 +280,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             }
         }
         collectLibraryExtensions(context, receiver, explicit, starImports, sourceCallables, candidates);
+        candidates.removeIf(extension -> !contextArgumentsAvailable(context, scope, extension.symbol()));
         for (var extension : candidates) priorities.merge(extension.name(), extension.priority(), Math::min);
         for (var extension : candidates) {
             int nearest = priorities.get(extension.name());
@@ -311,7 +339,31 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private static boolean isExtension(Object symbol) {
         return symbol instanceof FirCallableSymbol<?> callable
                 && (symbol instanceof FirNamedFunctionSymbol || symbol instanceof FirPropertySymbol)
-                && callable.getReceiverParameterSymbol() != null && callable.getContextParameterSymbols().isEmpty();
+                && callable.getReceiverParameterSymbol() != null;
+    }
+
+    private static boolean contextArgumentsAvailable(CheckerContext context, CallScope scope, FirCallableSymbol<?> symbol) {
+        var parameters = symbol.getContextParameterSymbols();
+        if (parameters.isEmpty()) return true;
+        if (scope == null || parameters.size() > 8) return false;
+        var types = TypeComponentsKt.getTypeContext(context.getSession());
+        for (var parameter : parameters) {
+            var required = parameter.getResolvedReturnType();
+            // This pass has no call arguments or constraint system. Leave context-dependent generic
+            // requirements to K2's exact call lookup rather than offering a speculative completion.
+            if (ConeTypeUtilsKt.contains(required, type -> type instanceof ConeTypeParameterType || type instanceof ConeErrorType)) return false;
+            boolean matched = false;
+            for (var level : scope.contextGroups()) {
+                long count = level.stream().filter(actual -> AbstractTypeChecker.INSTANCE.isSubtypeOf(types, actual, required, false))
+                        .limit(2).count();
+                if (count == 0) continue;
+                if (count != 1) return false;
+                matched = true;
+                break;
+            }
+            if (!matched) return false;
+        }
+        return true;
     }
 
     private static void collectLexicalExtensions(CheckerContext context, ConeClassLikeType receiver,
@@ -349,7 +401,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         }
     }
 
-    private static List<DispatchReceiver> dispatchReceiversAtCall(CheckerContext context, FirFunctionCall call) {
+    private static CallScope callScopeAtCall(CheckerContext context, FirFunctionCall call) {
         var source = call.getCalleeReference().getSource();
         if (source == null) return null;
         var extensions = FirExpressionResolutionExtensionKt.getExpressionResolutionExtensions(
@@ -357,7 +409,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         for (var extension : extensions) {
             if (extension instanceof DispatchScope dispatch && dispatch.snapshot != null
                     && dispatch.snapshot.selectorOffset() == source.getStartOffset()) {
-                return dispatch.snapshot.receivers();
+                return dispatch.snapshot.scope();
             }
         }
 
@@ -374,11 +426,11 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 () -> initializerDispatchReceivers(context, body, declarations, 1, source.getStartOffset()));
     }
 
-    private static List<DispatchReceiver> initializerDispatchReceivers(
+    private static CallScope initializerDispatchReceivers(
             CheckerContext context, BodyResolveContext body, List<FirBasedSymbol<?>> owners, int index, int offset) {
-        if (index == owners.size()) return dispatchReceivers(body.getImplicitValueStorage());
+        if (index == owners.size()) return callScope(body.getImplicitValueStorage());
         var owner = owners.get(index);
-        Function0<List<DispatchReceiver>> next =
+        Function0<CallScope> next =
                 () -> initializerDispatchReceivers(context, body, owners, index + 1, offset);
         var session = context.getSession();
         if (owner instanceof FirRegularClassSymbol klass) return body.forRegularClassBody(klass.getFir(), context, next);

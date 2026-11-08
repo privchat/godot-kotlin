@@ -4324,6 +4324,8 @@ class DebugStore : GodotScript() {
 		_check(initializer_scope, "K2 did not preserve property and init receiver scopes")
 		var local_initializer_scope := await _p5237_local_initializer_dispatch(editor)
 		_check(local_initializer_scope, "K2 did not preserve local class and anonymous object init receivers")
+		var context_extensions := await _p5239_context_extensions(editor)
+		_check(context_extensions, "K2 did not preserve contextual extension applicability or overload lookup")
 		var accessor_initializer_scope := await _p5238_accessor_initializer_dispatch(editor)
 		_check(accessor_initializer_scope, "K2 did not preserve accessor and constructor body init receivers")
 
@@ -4742,6 +4744,57 @@ class DebugStore : GodotScript() {
 	print("KOTLIN_COMPILER_LOCAL_INITIALIZER_DISPATCH anonymous_property=", checks[0], " local_class=", checks[1],
 		" receiver_lambda=", checks[2], " dsl_boundary=", dsl, " nearest_overload=", lookups[0], " outer_overload=", lookups[1])
 	return checks == [true, true, true] and dsl and lookups == [true, true]
+
+func _p5239_context_extensions(editor: CodeEdit) -> bool:
+	var source := """package test.project
+
+open class ContextEnv
+class ContextToken
+class ContextMissing
+
+context(environment: ContextEnv)
+fun String.p5239ContextPick(value: String) = value.length
+context(environment: ContextEnv)
+fun String.p5239ContextPick(value: Int) = value
+context(environment: ContextEnv)
+val String.p5239ContextProperty: Int get() = length
+context(environment: ContextEnv, token: ContextToken)
+fun String.p5239ContextPair() = length
+context(missing: ContextMissing)
+fun String.p5239ContextMissing() = length
+fun String.p5239ContextOrdinary() = length
+
+context(environment: ContextEnv, token: ContextToken)
+fun uniqueContext() = "unique".length
+fun missingContext() = "missing".length
+context(first: ContextEnv, second: ContextEnv)
+fun ambiguousContext() = "ambiguous".length
+context(environment: ContextEnv)
+fun nestedContext() = context(ContextEnv()) { "nested".length }
+"""
+	var checks := []
+	for item in [
+		['"unique".length', ["p5239ContextOrdinary", "p5239ContextPair", "p5239ContextPick", "p5239ContextProperty"]],
+		['"missing".length', ["p5239ContextOrdinary"]],
+		['"ambiguous".length', ["p5239ContextOrdinary"]],
+		['"nested".length', ["p5239ContextOrdinary", "p5239ContextPick", "p5239ContextProperty"]],
+	]:
+		var selected: String = item[0]
+		var row := source.left(source.find(selected)).count("\n")
+		var partial := source.replace(selected, selected.trim_suffix("length") + "p5239Context")
+		checks.append(await _await_compiler_options(editor, partial, row, "p5239Context", item[1], 16000))
+
+	var invocation := '"unique".p5239ContextPick(7)'
+	var line := "fun uniqueContext() = %s" % invocation
+	editor.text = source.replace('"unique".length', invocation)
+	editor.set_caret_line(0)
+	editor.symbol_lookup.emit("p5239ContextPick", editor.text.split("\n").find(line), line.find("p5239ContextPick") + 1)
+	var lookup := await _until_ms(func():
+		return editor.get_line(editor.get_caret_line()).contains("p5239ContextPick(value: Int)")
+	, 25000)
+	print("KOTLIN_COMPILER_CONTEXT_EXTENSIONS unique=", checks[0], " missing=", checks[1],
+		" ambiguous=", checks[2], " nearest=", checks[3], " overload=", lookup)
+	return checks == [true, true, true, true] and lookup
 
 func _p5238_accessor_initializer_dispatch(editor: CodeEdit) -> bool:
 	var source := """package test.project
