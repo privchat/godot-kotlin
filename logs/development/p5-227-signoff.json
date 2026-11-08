@@ -1,0 +1,130 @@
+{
+  "tested_commit": "e93e8d618462fe2d609494bcae3a1d30e1edca45",
+  "headless": true,
+  "engine": "Godot 4.8-beta2 official cafc17a19, macOS arm64",
+  "ci": {
+    "passed": true,
+    "steps": 7,
+    "evidence": "logs/development/p5-227-ci.json",
+    "demo_import": {
+      "retries": 1,
+      "reason": "Godot 4.8-beta2 editor crashed on shutdown after import",
+      "passed_after_retry": true,
+      "log": "logs/development/p5-227-ci/ci-demo-check.log"
+    }
+  },
+  "exports": {
+    "debug": {
+      "product_probes": 26,
+      "library_sha256": "9c9bbf9935355c2fffc9dcee1ca3268d052769b2a1f635e5356fa2e25765354d",
+      "api": {
+        "path": "logs/development/p5-227-debug-product-api.log",
+        "sha256": "33d7f45eba8e0b2d05fd6f84aae8ef26dcaf85ce78201be22fb50d0f180b95e6"
+      },
+      "virtuals": {
+        "path": "logs/development/p5-227-debug-product-virtuals.log",
+        "sha256": "0f44eaad93e3f3b6f8d6c2d3e90f84802c532d7af81a797b133033e9af436b67"
+      }
+    },
+    "release": {
+      "product_probes": 26,
+      "library_sha256": "44fe02a3fe43c927e87862f2e548ad548bd0ad6c91c6c309d14697ce320335c2",
+      "api": {
+        "path": "logs/development/p5-227-release-product-api.log",
+        "sha256": "cfeb008cf9d139f8de5c9c2d44ca27ad3e0ca0dbe28688a01f7da02cedd994d8"
+      },
+      "virtuals": {
+        "path": "logs/development/p5-227-release-product-virtuals.log",
+        "sha256": "f19d764fe24bb5e45754fbc3454f1be55983fbd4e26d77644debe150276c7557"
+      }
+    },
+    "same_pck_sha256": "79c37feb23c855aa26bf8562959517395afc5f646864fdb5fbb72a5e7a359cd8",
+    "packed_kotlin_sources": 0,
+    "inline_debugger": {
+      "debug": {
+        "exit": 0,
+        "log": "logs/development/p5-227-product-debug-inline.log",
+        "compiler_host_jars_absent": true,
+        "jvm_linkage_absent": true,
+        "ordered_lines": [
+          329,
+          314,
+          317,
+          314,
+          320,
+          325,
+          327,
+          329
+        ]
+      },
+      "release": {
+        "exit": 1,
+        "log": "logs/development/p5-227-product-release-inline.log",
+        "compiler_host_jars_absent": true,
+        "jvm_linkage_absent": true,
+        "ordered_lines": []
+      }
+    }
+  },
+  "targeted": {
+    "k2_completion": {
+      "path": "logs/development/p5-227-k2-completion.log",
+      "sha256": "606dfd9f38a8e925ef493b37e535a644014dea275327d530d11d14bc9b45fb59"
+    },
+    "legacy_completion": {
+      "path": "logs/development/p5-227-legacy-completion.log",
+      "sha256": "696474dd29420c33baf94a0e514367390420e670838512bdc988984393c67b04"
+    },
+    "compiler_cancellation": {
+      "path": "logs/development/p5-227-compiler-cancellation.log",
+      "sha256": "de178fab04deb29e77b5f5ce9c3ce46bbfaa5803680698141dad4899e0bb9120"
+    },
+    "inline_breakpoints": {
+      "lines": [
+        329,
+        314,
+        317,
+        314,
+        320,
+        325,
+        327,
+        329
+      ],
+      "path": "logs/development/p5-227-debugger-inline.log",
+      "sha256": "50343e78cd08130a0ebcac50fccf9cb42e24d20eb14cfd75b19126d9ce48dff9"
+    },
+    "api": {
+      "inventory": {
+        "classes": 1058,
+        "membersListed": 21107,
+        "methodsTotal": 16837,
+        "methodsGenerated": 8836,
+        "methodsCoveredByProperty": 6856,
+        "methodsSkipped": 1145,
+        "propertiesTotal": 4270,
+        "propertiesGenerated": 3796,
+        "propertiesSkipped": 474
+      },
+      "path": "logs/development/p5-227-api-probe.log",
+      "sha256": "4b0ce114d6993f8a483309b11be031f91773f8ffc27f2a8dbe74db41034890e6"
+    },
+    "extension_virtuals": {
+      "path": "logs/development/p5-227-extension-virtuals.log",
+      "sha256": "b85d1c91297fadc2dc001d29fa0d12ae3e088c4c6181ab92e312c012e4a78fbe"
+    },
+    "path_registry": {
+      "path": "logs/development/p5-227-path-registry.log",
+      "sha256": "dbff846134198599456f0e3bbbdcbd6791ec50a7c0ff3ae2cd3c93c5301eabf3"
+    }
+  },
+  "generator": {
+    "checkout": "779316a73fbff74040f12fd1e59920f71d9d8082",
+    "path": "logs/development/p5-227-generator.log",
+    "sha256": "c23b3c935fd91011a77db3f05997f73dc2a121de41f70f3b296386d0fb82e46b"
+  },
+  "api_coverage": {
+    "binding_digest_prefix": "c3d90c46c5e14c1d",
+    "path": "logs/development/p5-227-coverage.log",
+    "sha256": "86da51596a5231fbd80d90811af4d8dcdea515e8dd3cb9cc4392e5805d2c45c3"
+  }
+}

@@ -5,6 +5,8 @@
 
 ## 当前交付（2026-11-08）
 
+P5-227 在真实 CodeEdit 接入 Kotlin/Native K2，覆盖内联 lambda、短路与展开实参的续行断点，并新增类型化字典和 10 个实测引擎虚方法。干净副本运行七步无头 CI，双配置分别运行 26 个包内探针。见 [根 TODO](../../TODO.md) 和 [验收索引](../development/p5-227-signoff.json)。
+
 P5-226 增补局部类型推断、Kotlin/Native 编译器续行断点、全部编辑器 API 类包装与类型化嵌套数组，并增加实际 ScriptEditor 的 Git 缓冲区差异面板。最终功能提交 `f01fc4a7` 的干净副本无头七步通过，Debug 与 Release 各 25 个产物内探针通过。见 [根 TODO](../../TODO.md) 和 [验收索引](../development/p5-226-signoff.json)。
 
 P5-225 完成公开 VCS 缓冲区逐行差异、内置补全与跨文件声明跳转、受限条件断点与单步、类型化 Packed 数组调用和八个编辑器 API 包装类。干净副本 `c8bdf72b` 七步无头验收、Debug/Release 各 25 个产物探针、生成器和 API 覆盖均通过。范围及余项见 [根 TODO](../../TODO.md)，运行见 [验收索引](../development/p5-225-signoff.json)。

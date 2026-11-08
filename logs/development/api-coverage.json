@@ -4,7 +4,7 @@
   "handWrittenHashesChecked": 42,
   "manifest": {
     "input": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
-    "generated": "78e97a42f9c11342cd0b35aed480079c87fdf1625fa4f39aba77b1f99b93a097",
+    "generated": "a57de099416037d3adcbe2583ae0c60d907912ea842b9af12173ad63cae0a163",
     "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
   },
   "classes": [
@@ -10178,7 +10178,7 @@
         { "kind": "method", "name": "material_set_shader", "status": "generated", "signature": "method RenderingServer.material_set_shader(RID shader_material, RID shader): void #395945892", "reason": null, "kotlin": "fun RenderingServer.materialSetShader(shaderMaterial: godot.scripting.RID, shader: godot.scripting.RID)" },
         { "kind": "method", "name": "material_set_use_debanding", "status": "generated", "signature": "method RenderingServer.material_set_use_debanding(bool enable): void #2586408642", "reason": null, "kotlin": "fun RenderingServer.materialSetUseDebanding(enable: Boolean)" },
         { "kind": "method", "name": "mesh_add_surface", "status": "generated", "signature": "method RenderingServer.mesh_add_surface(RID mesh, Dictionary surface): void #1217542888", "reason": null, "kotlin": "fun RenderingServer.meshAddSurface(mesh: godot.scripting.RID, surface: Map<String, Any?>)" },
-        { "kind": "method", "name": "mesh_add_surface_from_arrays", "status": "generated", "signature": "method RenderingServer.mesh_add_surface_from_arrays(RID mesh, enum::RenderingServer.PrimitiveType primitive, Array arrays, Array blend_shapes = [], Dictionary lods = {}, bitfield::RenderingServer.ArrayFormat compress_format = 0): void #2342446560", "reason": null, "kotlin": "fun RenderingServer.meshAddSurfaceFromArrays(mesh: godot.scripting.RID, primitive: RenderingServer.PrimitiveType, arrays: List<Any?>, blendShapes: List<Any?> = emptyList(), lods: Map<String, Any?> = emptyMap(), compressFormat: RenderingServer.ArrayFormat = RenderingServer.ArrayFormat(0L))" },
+        { "kind": "method", "name": "mesh_add_surface_from_arrays", "status": "generated", "signature": "method RenderingServer.mesh_add_surface_from_arrays(RID mesh, enum::RenderingServer.PrimitiveType primitive, Array arrays, Array blend_shapes = [], Dictionary lods = {}, bitfield::RenderingServer.ArrayFormat compress_format = 0): void #2342446560", "reason": null, "kotlin": "fun RenderingServer.meshAddSurfaceFromArrays(mesh: godot.scripting.RID, primitive: RenderingServer.PrimitiveType, arrays: List<Any?>, blendShapes: List<Any?> = emptyList(), lods: Map<out Any, Any?> = emptyMap(), compressFormat: RenderingServer.ArrayFormat = RenderingServer.ArrayFormat(0L))" },
         { "kind": "method", "name": "mesh_clear", "status": "generated", "signature": "method RenderingServer.mesh_clear(RID mesh): void #2722037293", "reason": null, "kotlin": "fun RenderingServer.meshClear(mesh: godot.scripting.RID)" },
         { "kind": "method", "name": "mesh_create", "status": "generated", "signature": "method RenderingServer.mesh_create(): RID #529393457", "reason": null, "kotlin": "fun RenderingServer.meshCreate(): godot.scripting.RID" },
         { "kind": "method", "name": "mesh_create_from_surfaces", "status": "generated", "signature": "method RenderingServer.mesh_create_from_surfaces(typedarray::Dictionary surfaces, int blend_shape_count = 0): RID #4291747531", "reason": null, "kotlin": "fun RenderingServer.meshCreateFromSurfaces(surfaces: List<Map<String, Any?>>, blendShapeCount: Long = 0L): godot.scripting.RID" },
@@ -12301,7 +12301,7 @@
         { "kind": "property", "name": "custom_aabb", "status": "generated", "signature": "property ArrayMesh.custom_aabb: AABB get=get_custom_aabb set=set_custom_aabb", "reason": null, "kotlin": "var ArrayMesh.customAabb: godot.scripting.AABB" },
         { "kind": "property", "name": "shadow_mesh", "status": "skipped", "signature": "property ArrayMesh.shadow_mesh: ArrayMesh get=get_shadow_mesh set=set_shadow_mesh", "reason": "type ArrayMesh is reference counted: the Variant path keeps no reference", "kotlin": null },
         { "kind": "method", "name": "add_blend_shape", "status": "generated", "signature": "method ArrayMesh.add_blend_shape(StringName name): void #3304788590", "reason": null, "kotlin": "fun ArrayMesh.addBlendShape(name: StringName)" },
-        { "kind": "method", "name": "add_surface_from_arrays", "status": "generated", "signature": "method ArrayMesh.add_surface_from_arrays(enum::Mesh.PrimitiveType primitive, Array arrays, typedarray::Array blend_shapes = [], Dictionary lods = {}, bitfield::Mesh.ArrayFormat flags = 0): void #1796411378", "reason": null, "kotlin": "fun ArrayMesh.addSurfaceFromArrays(primitive: Mesh.PrimitiveType, arrays: List<Any?>, blendShapes: List<List<Any?>> = emptyList(), lods: Map<String, Any?> = emptyMap(), flags: Mesh.ArrayFormat = Mesh.ArrayFormat(0L))" },
+        { "kind": "method", "name": "add_surface_from_arrays", "status": "generated", "signature": "method ArrayMesh.add_surface_from_arrays(enum::Mesh.PrimitiveType primitive, Array arrays, typedarray::Array blend_shapes = [], Dictionary lods = {}, bitfield::Mesh.ArrayFormat flags = 0): void #1796411378", "reason": null, "kotlin": "fun ArrayMesh.addSurfaceFromArrays(primitive: Mesh.PrimitiveType, arrays: List<Any?>, blendShapes: List<List<Any?>> = emptyList(), lods: Map<out Any, Any?> = emptyMap(), flags: Mesh.ArrayFormat = Mesh.ArrayFormat(0L))" },
         { "kind": "method", "name": "clear_blend_shapes", "status": "generated", "signature": "method ArrayMesh.clear_blend_shapes(): void #3218959716", "reason": null, "kotlin": "fun ArrayMesh.clearBlendShapes()" },
         { "kind": "method", "name": "clear_surfaces", "status": "generated", "signature": "method ArrayMesh.clear_surfaces(): void #3218959716", "reason": null, "kotlin": "fun ArrayMesh.clearSurfaces()" },
         { "kind": "method", "name": "get_blend_shape_count", "status": "generated", "signature": "method ArrayMesh.get_blend_shape_count(): int #3905245786 [const]", "reason": null, "kotlin": "fun ArrayMesh.getBlendShapeCount(): Long" },
@@ -15601,10 +15601,10 @@
       "wrapperKind": "class",
       "inherits": "Texture2D",
       "methods": { "total": 15, "generated": 7, "coveredByProperty": 8, "skipped": {} },
-      "properties": { "total": 5, "generated": 4, "skipped": { "type typeddictionary::Color;Color": 1 } },
+      "properties": { "total": 5, "generated": 5, "skipped": {} },
       "members": [
         { "kind": "property", "name": "base_scale", "status": "generated", "signature": "property DPITexture.base_scale: float get=get_base_scale set=set_base_scale", "reason": null, "kotlin": "var DPITexture.baseScale: Double" },
-        { "kind": "property", "name": "color_map", "status": "skipped", "signature": "property DPITexture.color_map: typeddictionary::Color;Color get=get_color_map set=set_color_map", "reason": "type typeddictionary::Color;Color", "kotlin": null },
+        { "kind": "property", "name": "color_map", "status": "generated", "signature": "property DPITexture.color_map: typeddictionary::Color;Color get=get_color_map set=set_color_map", "reason": null, "kotlin": "var DPITexture.colorMap: Map<godot.scripting.Color, godot.scripting.Color>" },
         { "kind": "property", "name": "fix_alpha_border", "status": "generated", "signature": "property DPITexture.fix_alpha_border: bool get=get_fix_alpha_border set=set_fix_alpha_border", "reason": null, "kotlin": "var DPITexture.fixAlphaBorder: Boolean" },
         { "kind": "property", "name": "premult_alpha", "status": "generated", "signature": "property DPITexture.premult_alpha: bool get=get_premult_alpha set=set_premult_alpha", "reason": null, "kotlin": "var DPITexture.premultAlpha: Boolean" },
         { "kind": "property", "name": "saturation", "status": "generated", "signature": "property DPITexture.saturation: float get=get_saturation set=set_saturation", "reason": null, "kotlin": "var DPITexture.saturation: Double" },
@@ -17261,7 +17261,7 @@
       "wrapperKind": "class",
       "inherits": "Control",
       "methods": { "total": 79, "generated": 29, "coveredByProperty": 46, "skipped": { "virtual (an override, not a call)": 4 } },
-      "properties": { "total": 25, "generated": 23, "skipped": { "type typedarray::27/0:": 1, "type typeddictionary::int;String": 1 } },
+      "properties": { "total": 25, "generated": 24, "skipped": { "type typedarray::27/0:": 1 } },
       "members": [
         { "kind": "property", "name": "connection_lines_antialiased", "status": "generated", "signature": "property GraphEdit.connection_lines_antialiased: bool get=is_connection_lines_antialiased set=set_connection_lines_antialiased", "reason": null, "kotlin": "var GraphEdit.connectionLinesAntialiased: Boolean" },
         { "kind": "property", "name": "connection_lines_curvature", "status": "generated", "signature": "property GraphEdit.connection_lines_curvature: float get=get_connection_lines_curvature set=set_connection_lines_curvature", "reason": null, "kotlin": "var GraphEdit.connectionLinesCurvature: Double" },
@@ -17283,7 +17283,7 @@
         { "kind": "property", "name": "show_zoom_label", "status": "generated", "signature": "property GraphEdit.show_zoom_label: bool get=is_showing_zoom_label set=set_show_zoom_label", "reason": null, "kotlin": "var GraphEdit.showZoomLabel: Boolean" },
         { "kind": "property", "name": "snapping_distance", "status": "generated", "signature": "property GraphEdit.snapping_distance: int get=get_snapping_distance set=set_snapping_distance", "reason": null, "kotlin": "var GraphEdit.snappingDistance: Long" },
         { "kind": "property", "name": "snapping_enabled", "status": "generated", "signature": "property GraphEdit.snapping_enabled: bool get=is_snapping_enabled set=set_snapping_enabled", "reason": null, "kotlin": "var GraphEdit.snappingEnabled: Boolean" },
-        { "kind": "property", "name": "type_names", "status": "skipped", "signature": "property GraphEdit.type_names: typeddictionary::int;String get=get_type_names set=set_type_names", "reason": "type typeddictionary::int;String", "kotlin": null },
+        { "kind": "property", "name": "type_names", "status": "generated", "signature": "property GraphEdit.type_names: typeddictionary::int;String get=get_type_names set=set_type_names", "reason": null, "kotlin": "var GraphEdit.typeNames: Map<Long, String>" },
         { "kind": "property", "name": "zoom", "status": "generated", "signature": "property GraphEdit.zoom: float get=get_zoom set=set_zoom", "reason": null, "kotlin": "var GraphEdit.zoom: Double" },
         { "kind": "property", "name": "zoom_max", "status": "generated", "signature": "property GraphEdit.zoom_max: float get=get_zoom_max set=set_zoom_max", "reason": null, "kotlin": "var GraphEdit.zoomMax: Double" },
         { "kind": "property", "name": "zoom_min", "status": "generated", "signature": "property GraphEdit.zoom_min: float get=get_zoom_min set=set_zoom_min", "reason": null, "kotlin": "var GraphEdit.zoomMin: Double" },
@@ -17857,7 +17857,7 @@
       "properties": { "total": 0, "generated": 0, "skipped": {} },
       "members": [
         { "kind": "method", "name": "add_blend_shape", "status": "generated", "signature": "method ImporterMesh.add_blend_shape(String name): void #83702148", "reason": null, "kotlin": "fun ImporterMesh.addBlendShape(name: String)" },
-        { "kind": "method", "name": "add_surface", "status": "generated", "signature": "method ImporterMesh.add_surface(enum::Mesh.PrimitiveType primitive, Array arrays, typedarray::Array blend_shapes = Array[Array]([]), Dictionary lods = {}, Material material = null, String name = \"\", int flags = 0): void #1740448849", "reason": null, "kotlin": "fun ImporterMesh.addSurface(primitive: Mesh.PrimitiveType, arrays: List<Any?>, blendShapes: List<List<Any?>> = emptyList(), lods: Map<String, Any?> = emptyMap(), material: Material? = null, name: String = \"\", flags: Long = 0L)" },
+        { "kind": "method", "name": "add_surface", "status": "generated", "signature": "method ImporterMesh.add_surface(enum::Mesh.PrimitiveType primitive, Array arrays, typedarray::Array blend_shapes = Array[Array]([]), Dictionary lods = {}, Material material = null, String name = \"\", int flags = 0): void #1740448849", "reason": null, "kotlin": "fun ImporterMesh.addSurface(primitive: Mesh.PrimitiveType, arrays: List<Any?>, blendShapes: List<List<Any?>> = emptyList(), lods: Map<out Any, Any?> = emptyMap(), material: Material? = null, name: String = \"\", flags: Long = 0L)" },
         { "kind": "method", "name": "clear", "status": "generated", "signature": "method ImporterMesh.clear(): void #3218959716", "reason": null, "kotlin": "fun ImporterMesh.clear()" },
         { "kind": "method", "name": "from_mesh", "status": "generated", "signature": "method ImporterMesh.from_mesh(Mesh mesh): ImporterMesh #283226343 [static]", "reason": null, "kotlin": "fun ImporterMesh.fromMesh(owner: godot.scripting.GodotScript, mesh: Mesh): ImporterMesh?" },
         { "kind": "method", "name": "generate_lods", "status": "generated", "signature": "method ImporterMesh.generate_lods(float normal_merge_angle, float normal_split_angle, Array bone_transform_array): void #2491878677", "reason": null, "kotlin": "fun ImporterMesh.generateLods(normalMergeAngle: Double, normalSplitAngle: Double, boneTransformArray: List<Any?>)" },
@@ -31700,6 +31700,6 @@
     "classes": 1058,
     "membersListed": 21107,
     "methodsTotal": 16837, "methodsGenerated": 8836, "methodsCoveredByProperty": 6856, "methodsSkipped": 1145,
-    "propertiesTotal": 4270, "propertiesGenerated": 3794, "propertiesSkipped": 476
+    "propertiesTotal": 4270, "propertiesGenerated": 3796, "propertiesSkipped": 474
   }
 }

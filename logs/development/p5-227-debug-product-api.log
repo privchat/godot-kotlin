@@ -1,0 +1,136 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
+[godot-kotlin] automatic Kotlin resource loader started
+PROBE_REQUEST channel=env scene=api_probe
+API_BEGIN godot=4.8-beta2 (official)
+API_HEAD_STATE=created=2 freed=0 recreated=0 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=0 notification=7 ready=1 user_notification=0 user_notification_fail=0 last_notification=13 has_method=6 call=2 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=0 table_miss=8 hits= miss_names=_enter_tree:1,_ready:1 arg_reads=0 dispatch_error=2 instances_alive=1 err_invalid_method=2 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=1 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=0 ref_destroy=0 pending_release=1 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_handout_live=0 conn_slot_bad=0 cb_held=0 cb_held_drops=0 cb_hold_fail=0 cb_held_live=0 cb_borrowed=0 cb_invoke=0 cb_invoke_fail=0 cb_stale=0 cb_elem_copies=0 cb_elem_drops=0 cb_elem_live=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 method_get_ok=0 method_get_fail=0 signal_get_ok=0 signal_get_fail=0 arity_ok=0 arity_miss=0 arity_ambiguous=0 nil_args=0 new_ok=0 new_fail=0 api_owned_return=0 defaults_applied=0 variant_longs=3 slot_alloc=2922 slot_destroyed=2922 slot_destroy_skipped=0 slot_destroy_repeat=0 slot_return_carved=1 slot_return_unconstructed=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 name_fail=0 obj_gone=0 typed_array_fail=0 typed_dict_fail=0 prop_get_dead=0 prop_lease_fail=0 prop_reconcile_take=0 prop_reconcile_drop=0 prop_reconcile_fail=0 prop_reconcile_skip=0 prop_write_take=0 prop_write_release=0 prop_write_detached=0 prop_settle_changed=0 prop_container_take=0 prop_container_release=0 prop_container_attach=0 prop_container_detach=0 prop_container_raw=0 prop_container_unheld=0 prop_take_dead=0 prop_write_raw_refused=0 sig_emits=0 sig_emit_refused=0 sig_emit_quiet=0 sig_emit_handler_failed=0 user_prop_fallback=0 user_prop_fallback_miss=0 sig_emit_deferred=0 sig_reads=0 sig_arg_refused=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0 unbound=0 api_call_refused=0 api_call_arity_refused=0 api_editor_refused=0 bind_ok=1 bind_miss=0 bind_miss_names=
+API_STATS=classes=1058 methods=8836 properties=3796 skipped=1619 manifest=a57de099416037d3
+API_TIMER=wait=2.5 one_shot=true autostart=true paused=false callback=1 stopped=false left_positive=true stopped_after=true autostart_after_stop=false
+API_LEDGER B obj_gone=0.0 delta=0.0 boundary=0.0
+API_FLAGS1=one_shot=true autostart=false paused=true
+API_FLAGS2=one_shot=false autostart=true paused=false
+API_LEDGER Bf obj_gone=0.0 delta=0.0 boundary=0.0
+API_LABEL=text=hp-bar align=1 ratio=0.25 clip=true tip=hover focus=2 upper=false class=Label
+API_LEDGER C obj_gone=0.0 delta=0.0 boundary=0.0
+API_CONTROL=filter=1 cursor=4 clip=true tip=panel rtl=false font_size=16 override=22 has=true after_remove=false
+API_LEDGER D obj_gone=0.0 delta=0.0 boundary=0.0
+API_TREE=found=true named=leaf owned_default_found=false ancestor=true children=1 index=0 leaf_name=leaf parent_same=true path=/root/SimulatorAcceptance/ApiProbe/host/branch/leaf
+API_LEDGER E obj_gone=0.0 delta=0.0 boundary=0.0
+API_RESOURCE_CLASS=LabelSettings
+API_RESOURCE_READ=name=hero-settings path= builtin=true local=true class=LabelSettings refs=2
+API_RESOURCE_RELEASED=released=false alive=true engine_valid=true
+API_LEDGER F obj_gone=0.0 delta=0.0 boundary=0.0
+API_RESOURCE_ALONE=before=1 released=true alive=false
+API_LEDGER Fb obj_gone=0.0 delta=0.0 boundary=0.0
+API_OBJECT=class=Node id_matches=true has_free=true is_node=true meta=false args=3 args_child=2 args_count=1 can_revert=false is_control=false
+API_LEDGER G obj_gone=0.0 delta=0.0 boundary=0.0
+API_WRONG_CLASS=ERROR Godot object 27078428066 is not a Label nullable=null
+API_LEDGER H obj_gone=0.0 delta=0.0 boundary=0.0
+API_DEAD_OBJECT=ERROR Godot object 27111982499 is no longer alive alive=false
+API_LEDGER I obj_gone=0.0 delta=0.0 boundary=0.0
+ERROR: Method 'Label.get_text' has changed and no compatibility fallback has been provided. Please open an issue.
+   at: gdextension_classdb_get_method_bind (core/extension/gdextension_interface.cpp:1650)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scene/api_probe.gd:300)
+       [1] _ready (res://scene/simulator_acceptance.gd:13)
+   Kotlin backtrace (most recent call first):
+       [0] api_stale_triple (res://scripts/api_store.kt:1020)
+API_STALE_TRIPLE=ERROR Missing Godot method Label.get_text
+API_LEDGER J obj_gone=0.0 delta=0.0 boundary=0.0
+API_TYPE_MISMATCH=ERROR Generated API call Timer.get_wait_time expected STRING but the engine answered FLOAT
+API_LEDGER K obj_gone=0.0 delta=0.0 boundary=0.0
+API_SLOTS M0 alloc=11766.0 destroyed=11766.0 skipped=0.0 repeat=0.0 ret=85.0 ret_unconstructed=0.0
+API_SLOT_CALL M1 slots=1/1/0/0 ret=1/0 answer=slot
+API_SLOT_CALL M2 slots=0/0/0/0 ret=0/0 answer=ERROR Godot object 27330086309 is not a Label
+API_SLOT_CALL M3 slots=0/0/0/0 ret=0/0 answer=ERROR Godot object 27346863527 is no longer alive
+ERROR: Method 'Label.get_text' has changed and no compatibility fallback has been provided. Please open an issue.
+   at: gdextension_classdb_get_method_bind (core/extension/gdextension_interface.cpp:1650)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scene/api_probe.gd:384)
+       [1] _ready (res://scene/simulator_acceptance.gd:13)
+   Kotlin backtrace (most recent call first):
+       [0] slot_stale_hash (res://scripts/api_store.kt:1085)
+API_SLOT_CALL M4 slots=9/9/0/0 ret=0/0 answer=ERROR Missing Godot method Label.get_text
+API_SLOT_CALL M5 slots=3/3/0/0 ret=1/0 answer=ERROR Godot could not call Object.call on object 27279754659 (engine call error 1)
+API_SLOT_CALL M6 slots=0/0/0/0 ret=0/0 answer=ERROR Godot method Label.set_text declares 1 argument(s) but this call site passed 0; the engine's own arity check is DEBUG-only, so the call is refused here
+API_ARITY_REFUSED=1
+API_SLOTS M7 alloc=13909.0 destroyed=13909.0 skipped=0.0 repeat=0.0 ret=87.0 ret_unconstructed=0.0
+API_LEDGER M obj_gone=0.0 delta=0.0 boundary=0.0
+API_MATH=min=Vector2(x=64.0, y=16.0) pivot=Vector2(x=2.5, y=-1.0) modulate=Color(r=1.0, g=0.5, b=0.25, a=0.75) size=Vector2(x=120.0, y=40.0) rect=Rect2(position=Vector2(x=0.0, y=0.0), size=Vector2(x=120.0, y=40.0)) xf=Transform2D(x=Vector2(x=1.0, y=0.0), y=Vector2(x=0.0, y=1.0), origin=Vector2(x=0.0, y=0.0))
+API_LEDGER S obj_gone=0.0 delta=0.0 boundary=0.0
+API_CLASSES=sprite=true/Vector2(x=3.0, y=-4.0)/2 zoom=Vector2(x=2.0, y=0.5) monitoring=false button=Go/true layer=7 volume=-6.0 speed=1.5 font=22/3 texture_width=0
+API_LEDGER T obj_gone=0.0 delta=0.0 boundary=0.0
+API_ENUMS=offset=12.0 error=0 copied=enum-source
+API_LEDGER U obj_gone=0.0 delta=0.0 boundary=0.0
+API_PACKED=neighbor=../ProbeEnumPanel path_ends=true has=true tabs=[10.0, 24.5] colors=[font_color, outline_color]
+API_LEDGER V obj_gone=0.0 delta=0.0 boundary=0.0
+API_VARIANT=n=42:Long d=2.5:Double s=text:String v=Vector2(x=1.0, y=-1.0):Vector2 l=[1, 2, 3]:ArrayList self=true missing=fallback uid_len=5 tween=5.0
+API_LEDGER W obj_gone=0.0 delta=0.0 boundary=0.0
+API_SINGLETONS=scale=0.75 frames_ok=true editor=false os=macOS ticks_ok=true action=true/false nodes_ok=true root=root floor=false collided=false velocity=Vector2(x=30.0, y=0.0) shape=Vector2(x=8.0, y=4.0) spatial=Vector3(x=1.0, y=2.0, z=3.0) icon=true/true/true
+API_LEDGER X obj_gone=0.0 delta=0.0 boundary=0.0
+API_MORE_SINGLETONS=objects=1469 body=true mode=1 item=true gdscript_objects=1469
+API_SERVER_SINGLETONS=locale=en_US echo=kotlin-untranslated body=true mode=2 map=true cell=1.0 active=false
+API_RUNTIME_SINGLETONS=inside=true outside=false node=true bogus=false uid=-1 nav3d=0.25 b64=a290bGlu back=kotlin font=16 scale=1.0 xr=2 monitoring=false addresses=18 debugger=false
+API_WORKER_POOL=runs=1 waited=true off_main=true released=true
+API_GAME_CLASSES=pixel=1.0 tex=4 curve=5.0 gradient=0.5 style=0.75 line=2 ray=50.0/10.0 marker=2.5 agent=12.0
+API_BULK_CLASSES=noise=26441 path=1+2+3 group=answer json={"k":1} lines=3 arm=4.5 decal=3.0 bones=2
+API_CONTAINER_ARGUMENTS=unix=1793966400 excluded=1/true prefixes=2 text=via callv
+API_CONTAINER_PROPERTIES=options=[en, 3] nodes=[../Peer, Child] exclude=1/true pairs_before=(,[ pairs_after=<> refused=true names=num=2,word=1
+ERROR: Unable to convert array index 0 from 'String' to 'RID'.
+   at: assign (core/variant/array.cpp:259)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scene/api_probe.gd:628)
+       [1] _ready (res://scene/simulator_acceptance.gd:13)
+   Kotlin backtrace (most recent call first):
+       [0] api_container_wrong_element (res://scripts/api_store.kt:691)
+ERROR: Unable to convert array index 0 from 'String' to 'RID'.
+   at: assign (core/variant/array.cpp:259)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scene/api_probe.gd:631)
+       [1] _ready (res://scene/simulator_acceptance.gd:13)
+API_CONTAINER_WRONG kotlin=exclude=0 gdscript=[]
+API_REFCOUNTED_PROPERTIES=texture=8x4 owns=true same=true mesh_set=true mesh_cleared=true
+API_REFCOUNTED_CLEAR=cleared=true texture=<Object#null> weak=<null>
+API_REFCOUNTED_ARRAYS=fallbacks=true replaced=true ids=-9223372006940998202,-9223372006924220985,-9223372006907443768 keys=[65, 66] refused_write=true kept=[65, 66]
+API_REFCOUNTED_ARRAYS_WRONG=refused=true named=true refs=2->2
+API_OBJECT_RETURNS=hit=true singleton=true owner_owned=true owner_released=true resource_refs=1->1
+API_OBJECT_EXPIRED=stale_refused=true now=null engine=<Object#null>
+API_CALLABLE_RETURNS=empty=true | held=true ran=true valid=true | old_ran=true new_ran=true fresh_released=true | kept=true | expired_valid=false released=true again=false calls=["old:21", "old:5", "new:5"]
+API_VARARG=read=via vararg children=3 now=via vararg made=[3, four] unknown=1 short=4 ref_refused=true
+API_EDITOR_BOUNDARY=singleton=0 refused=true has_singleton=false class_registered=false editor_hint=false refused_count=1.0
+API_PLUGIN_BOUNDARY=call_refused=true script_loaded=true base=EditorPlugin class_registered=false engine_can_instantiate=false refused_count=1.0
+API_INDEXED kotlin=camera=-125/375 light=9.5/0.75 gdscript=camera=-125/375 light=9.5/0.75
+API_MAX_SIZE native=(-1.0, -1.0) kotlin=(80.0, 45.0) combined=(35.0, 45.0)
+API_PACKED_ROWS kotlin=true outlines=[[(0.0, 0.0), (3.0, 0.0), (0.0, 4.0)], [(0.0, 4.0), (3.0, 0.0), (0.0, 0.0)]] buffers=[[0, 127, 255], []] pointers=[["nodes", "0"], ["materials", "1"]]
+API_ARRAY_ROWS kotlin=true surfaces=true packets=true lods=true
+API_TYPED_DICTIONARIES kotlin=true names=true colors=true
+API_MESH_LOD_VIRTUAL surfaces=true lods=true released=true
+API_MESH_OWNER same=true cleared=true held=true released=true ledger=7.0/8.0/7.0
+API_ENUMS_NAMED=side_right=2 key_a=65 key_0=48 mouse_left=1 focus_all=2 preset_full=15 process_always=3 cache_ignore=0 error_ok=0 ok_is_zero=true kotlin_error=still kotlin.Error
+API_ENUMS_TYPED=mask=3 has_left=true has_middle=false and=2 side=3 equal=true align_back=true
+API_ENUMS_FOREIGN=autowrap=3 typed=true overrun=3
+API_RID=valid=true id=1060856922128 meta_same=true
+API_LEDGER R obj_gone=1.0 delta=1.0 boundary=0.0
+API_TAIL_STATE=created=78 freed=76 recreated=0 instance_create=4 instance_create_fail=0 base_refused=0 instance_free=4 notification=88 ready=3 user_notification=0 user_notification_fail=0 last_notification=24 has_method=18 call=212 ref_inc=4 ref_dec=5 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=79 table_miss=151 hits=_get_blend_shape_count:1,_get_maximum_size:3,_get_surface_count:2,_surface_get_arrays:1,_surface_get_blend_shape_arrays:1,_surface_get_format:1,_surface_get_lods:1,_surface_get_material:1,_surface_get_primitive_type:1,api_array_rows:1,api_bulk_classes:1,api_callable_returns:5,api_classes:1,api_container_arguments:1,api_container_properties:1,api_container_wrong_element:1,api_control:1,api_dead_object:1,api_duplicate:1,api_duplicate_later:1,api_duplicate_release:1,api_editor_boundary:1,api_editor_static_boundary:1,api_enum_constants:1,api_enums:1,api_flags:2,api_foreign_enums:1,api_game_classes:1,api_indexed_properties:1,api_label:1,api_math:1,api_more_singletons:1,api_object:1,api_object_expired:1,api_object_returns:1,api_packed:1,api_packed_rows:1,api_pin_mesh_after_clear:1,api_plugin_boundary:1,api_refcounted_arrays:1,api_refcounted_arrays_clear:1,api_refcounted_arrays_wrong:1,api_refcounted_clear:1,api_refcounted_properties:1,api_resource:1,api_resource_alone:1,api_resource_read:1,api_resource_release:1,api_rid:1,api_rid_echo:1,api_runtime_singletons:1,api_server_singletons:1,api_singletons:1,api_stale_triple:1,api_stats:1,api_timer:1,api_tree:1,api_type_mismatch:1,api_typed_dictionaries:1,api_typed_enums:1,api_vararg:1,api_variant:1,api_worker_pool:1,api_wrong_class:1,kotlin_state:1,slot_arity_refused:1,slot_engine_refused:1,slot_read:3,slot_stale_hash:1 miss_names=call:66,get_node_or_null:43,_top_level_raise_self:8,_enter_tree:3,_ready:3,_get_minimum_size:3,add_child:2,_draw:2,_exit_tree:2,set_script:1 arg_reads=75 dispatch_error=133 instances_alive=0 err_invalid_method=133 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=49 ref_take_fail=0 ref_release=82 ref_destroy=55 pending_release=0 ref_bind_fail=0] owned[owned_open=45 owned_released=37 owned_dropped_on_free=8 owned_gone=1 owned_live=0] conn[conn_created=1 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=1 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=1 conn_bind_fail=0 conn_handouts=1 conn_handout_drops=1 conn_handout_live=0 conn_slot_bad=0 cb_held=3 cb_held_drops=3 cb_hold_fail=0 cb_held_live=0 cb_borrowed=4 cb_invoke=3 cb_invoke_fail=0 cb_stale=0 cb_elem_copies=0 cb_elem_drops=0 cb_elem_live=0] ref_empty=0 ref_hit=0 prop_set=1 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=1 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 method_get_ok=0 method_get_fail=0 signal_get_ok=0 signal_get_fail=0 arity_ok=0 arity_miss=0 arity_ambiguous=0 nil_args=0 new_ok=1 new_fail=0 api_owned_return=23 defaults_applied=0 variant_longs=3 slot_alloc=47525 slot_destroyed=47783 slot_destroy_skipped=0 slot_destroy_repeat=0 slot_return_carved=402 slot_return_unconstructed=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=1 name_fail=0 obj_gone=1 typed_array_fail=0 typed_dict_fail=0 prop_get_dead=0 prop_lease_fail=0 prop_reconcile_take=0 prop_reconcile_drop=0 prop_reconcile_fail=0 prop_reconcile_skip=0 prop_write_take=0 prop_write_release=0 prop_write_detached=0 prop_settle_changed=0 prop_container_take=0 prop_container_release=0 prop_container_attach=0 prop_container_detach=0 prop_container_raw=0 prop_container_unheld=0 prop_take_dead=0 prop_write_raw_refused=0 sig_emits=0 sig_emit_refused=0 sig_emit_quiet=0 sig_emit_handler_failed=0 user_prop_fallback=0 user_prop_fallback_miss=0 sig_emit_deferred=0 sig_reads=0 sig_arg_refused=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0 unbound=0 api_call_refused=1 api_call_arity_refused=1 api_editor_refused=3 bind_ok=33 bind_miss=0 bind_miss_names=
+API_RESULT failures=0
+PROBE_REQUEST channel=env scene=api_probe
+PROBE_CLEANUP scene=api_probe failures=0
+[godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
+[godot-kotlin] Kotlin resource savers at shutdown: created=0 freed=0 reclaimed=0
+[godot-kotlin] script counters: created=79 freed=79 recreated=0 instance_create=4 instance_create_fail=0 base_refused=0 instance_free=4 notification=88 ready=3 user_notification=0 user_notification_fail=0 last_notification=24 has_method=18 call=212 ref_inc=4 ref_dec=5 to_string=0 owner=0 script=1 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=79 table_miss=151 hits=_get_blend_shape_count:1,_get_maximum_size:3,_get_surface_count:2,_surface_get_arrays:1,_surface_get_blend_shape_arrays:1,_surface_get_format:1,_surface_get_lods:1,_surface_get_material:1,_surface_get_primitive_type:1,api_array_rows:1,api_bulk_classes:1,api_callable_returns:5,api_classes:1,api_container_arguments:1,api_container_properties:1,api_container_wrong_element:1,api_control:1,api_dead_object:1,api_duplicate:1,api_duplicate_later:1,api_duplicate_release:1,api_editor_boundary:1,api_editor_static_boundary:1,api_enum_constants:1,api_enums:1,api_flags:2,api_foreign_enums:1,api_game_classes:1,api_indexed_properties:1,api_label:1,api_math:1,api_more_singletons:1,api_object:1,api_object_expired:1,api_object_returns:1,api_packed:1,api_packed_rows:1,api_pin_mesh_after_clear:1,api_plugin_boundary:1,api_refcounted_arrays:1,api_refcounted_arrays_clear:1,api_refcounted_arrays_wrong:1,api_refcounted_clear:1,api_refcounted_properties:1,api_resource:1,api_resource_alone:1,api_resource_read:1,api_resource_release:1,api_rid:1,api_rid_echo:1,api_runtime_singletons:1,api_server_singletons:1,api_singletons:1,api_stale_triple:1,api_stats:1,api_timer:1,api_tree:1,api_type_mismatch:1,api_typed_dictionaries:1,api_typed_enums:1,api_vararg:1,api_variant:1,api_worker_pool:1,api_wrong_class:1,kotlin_state:1,slot_arity_refused:1,slot_engine_refused:1,slot_read:3,slot_stale_hash:1 miss_names=call:66,get_node_or_null:43,_top_level_raise_self:8,_enter_tree:3,_ready:3,_get_minimum_size:3,add_child:2,_draw:2,_exit_tree:2,set_script:1 arg_reads=75 dispatch_error=133 instances_alive=0 err_invalid_method=133 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=49 ref_take_fail=0 ref_release=83 ref_destroy=56 pending_release=0 ref_bind_fail=0] owned[owned_open=45 owned_released=37 owned_dropped_on_free=8 owned_gone=1 owned_live=0] conn[conn_created=1 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=1 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=1 conn_bind_fail=0 conn_handouts=1 conn_handout_drops=1 conn_handout_live=0 conn_slot_bad=0 cb_held=3 cb_held_drops=3 cb_hold_fail=0 cb_held_live=0 cb_borrowed=4 cb_invoke=3 cb_invoke_fail=0 cb_stale=0 cb_elem_copies=0 cb_elem_drops=0 cb_elem_live=0] ref_empty=0 ref_hit=0 prop_set=1 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=1 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 method_get_ok=0 method_get_fail=0 signal_get_ok=0 signal_get_fail=0 arity_ok=0 arity_miss=0 arity_ambiguous=0 nil_args=0 new_ok=1 new_fail=0 api_owned_return=23 defaults_applied=0 variant_longs=3 slot_alloc=47565 slot_destroyed=47823 slot_destroy_skipped=0 slot_destroy_repeat=0 slot_return_carved=402 slot_return_unconstructed=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=1 name_fail=0 obj_gone=1 typed_array_fail=0 typed_dict_fail=0 prop_get_dead=0 prop_lease_fail=0 prop_reconcile_take=0 prop_reconcile_drop=0 prop_reconcile_fail=0 prop_reconcile_skip=0 prop_write_take=0 prop_write_release=0 prop_write_detached=0 prop_settle_changed=0 prop_container_take=0 prop_container_release=0 prop_container_attach=0 prop_container_detach=0 prop_container_raw=0 prop_container_unheld=0 prop_take_dead=0 prop_write_raw_refused=0 sig_emits=0 sig_emit_refused=0 sig_emit_quiet=0 sig_emit_handler_failed=0 user_prop_fallback=0 user_prop_fallback_miss=0 sig_emit_deferred=0 sig_reads=0 sig_arg_refused=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0 unbound=0 api_call_refused=1 api_call_arity_refused=1 api_editor_refused=3 bind_ok=33 bind_miss=0 bind_miss_names=
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=36 thread_enter=1 thread_exit=1 name_calls=5 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] unregister_script_language returned 0
+DEVELOPMENT_EXIT_CODE=0
