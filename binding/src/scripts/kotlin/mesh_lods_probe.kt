@@ -7,6 +7,8 @@ import godot.scripting.PackedArray
 import godot.scripting.Vector3
 
 class MeshLodsProbe : Mesh() {
+    fun kotlin_state(): String = "script=MeshLodsProbe"
+
     fun _get_surface_count(): Long = 1L
 
     fun _get_blend_shape_count(): Long = 0L

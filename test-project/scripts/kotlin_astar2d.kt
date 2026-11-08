@@ -3,6 +3,8 @@ package test.project
 import godot.api.AStar2D
 
 class KotlinAStar2D : AStar2D() {
+    fun kotlin_state(): String = "script=KotlinAStar2D"
+
     private val startId = 1L shl 40
     private var estimated = false
     private var penalized = false

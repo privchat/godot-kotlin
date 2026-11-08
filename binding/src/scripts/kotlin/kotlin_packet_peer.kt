@@ -5,6 +5,8 @@ import godot.api.MultiplayerPeerExtension
 import godot.scripting.PackedByteArray
 
 class KotlinPacketPeer : MultiplayerPeerExtension() {
+    fun kotlin_state(): String = "script=KotlinPacketPeer"
+
     private var packet = emptyList<UByte>()
 
     fun _put_packet_script(buffer: PackedByteArray): Long {

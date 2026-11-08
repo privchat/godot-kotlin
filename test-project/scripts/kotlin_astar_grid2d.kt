@@ -4,6 +4,8 @@ import godot.api.AStarGrid2D
 import godot.scripting.Vector2i
 
 class KotlinAStarGrid2D : AStarGrid2D() {
+    fun kotlin_state(): String = "script=KotlinAStarGrid2D"
+
     private var estimated = false
     private var penalized = false
 
