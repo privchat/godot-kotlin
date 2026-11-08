@@ -7318,6 +7318,9 @@ def main():
         verify_editor()
         output = execute([sys.executable, "parity/editor_tooling.py", "--compiler"], "editor-completion", timeout=180)
         print(output.strip())
+        execute([sys.executable, "parity/editor_vcs.py", "--evidence", str(LOGS / "editor-vcs.json")],
+                "editor-vcs", timeout=300)
+        print("editor-vcs: headless repository and file transport checks passed")
         # P1-12: the add → rename → delete regression, last because it rebuilds three times and restores the set.
         verify_path_lifecycle()
         if not args.headless:

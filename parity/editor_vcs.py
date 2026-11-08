@@ -222,6 +222,47 @@ func _initialize() -> void:
 """ % EXTENSION
 
 
+TRANSPORT_PROBE = r'''@tool
+extends EditorPlugin
+
+func _enter_tree() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var action := FileAccess.get_file_as_string("res://transport_action")
+	var button: Button
+	var menu: PopupMenu
+	var remotes: OptionButton
+	for node in _descendants(get_editor_interface().get_base_control()):
+		if node is Button and node.tooltip_text == action:
+			button = node
+		elif node is OptionButton and node.tooltip_text == "Remotes":
+			remotes = node
+		elif node is MenuButton and node.accessibility_name == "Extra options":
+			menu = node.get_popup()
+	var ready := remotes != null and remotes.selected >= 0 and remotes.get_item_text(remotes.selected) == "transfer"
+	var invoked := false
+	if ready and action == "Force Push" and menu != null:
+		for index in menu.item_count:
+			if menu.get_item_text(index) == action:
+				menu.id_pressed.emit(menu.get_item_id(index))
+				invoked = true
+	elif ready and button != null:
+		button.pressed.emit()
+		invoked = true
+	print("VCS_TRANSPORT action=", action, " invoked=", invoked)
+	get_tree().quit(int(not invoked))
+
+func _descendants(root: Node) -> Array[Node]:
+	var nodes: Array[Node] = [root]
+	for child in root.get_children(true):
+		nodes.append_array(_descendants(child))
+	return nodes
+'''
+
+
 def git(project: Path, *args: str) -> str:
     env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"}
     return subprocess.check_output(["/usr/bin/git", "--no-optional-locks", "-C", str(project), *args], text=True, env=env)
@@ -279,6 +320,88 @@ def run(engine: Path, project: Path, *args: str, write: bool = False, remote_roo
     if result.returncode or EXPECTED_VERSION not in result.stdout or "ObjectDB instances leaked" in result.stdout:
         raise RuntimeError(f"Unexpected Godot run result ({result.returncode})")
     return {"exit": result.returncode, "output": result.stdout}
+
+
+def verify_transport(engine, scratch, extension_dir):
+    project = scratch / "transport-worktree"
+    bare = scratch / "transport.git"
+    other = scratch / "not-authorized.git"
+    branch = "refs/heads/parity-main"
+    tracking = "refs/remotes/transfer/parity-main"
+    git(scratch, "init", "--bare", "-q", str(bare))
+    git(scratch, "init", "--bare", "-q", str(other))
+    prepare(project, extension_dir, True)
+    (project / "addons/probe/probe.gd").write_text(TRANSPORT_PROBE)
+    git(project, "reset", "--hard", "-q")
+    git(project, "config", "user.name", "Parity Transport")
+    git(project, "config", "user.email", "transport@example.invalid")
+    git(project, "config", "remote.transfer.url", bare.resolve().as_uri())
+    original = git(project, "rev-parse", branch).strip()
+    state = (project / "shared.txt").read_bytes()
+    index = (project / ".git/index").read_bytes()
+    outcomes = {}
+
+    def action(case, label, expected, *, grant=True, remote=bare):
+        (project / "transport_action").write_text(label)
+        result = run(engine, project, "--editor", write=grant, remote_root=remote)
+        output = result["output"]
+        assert f"VCS_TRANSPORT action={label} invoked=true" in output, output
+        assert expected in output and "KotlinGitStatus factory: allocated=1 freed=1 live=0" in output
+        assert "ERROR:" not in output, output
+        assert (project / "shared.txt").read_bytes() == state
+        assert (project / ".git/index").read_bytes() == index
+        assert not (project / ".git/FETCH_HEAD").exists()
+        outcomes[case] = {"exit": result["exit"], "witness": [
+            line for line in output.splitlines() if line.startswith(("VCS_TRANSPORT", "[godot-kotlin] KotlinGitStatus"))
+        ]}
+
+    action("no-write-grant", "Push", "refused push:", grant=False)
+    action("wrong-bare-grant", "Push", "refused push:", remote=other)
+    git(project, "config", f"url.{other.resolve().as_uri()}.insteadOf", bare.resolve().as_uri())
+    action("url-rewrite", "Push", "refused push:")
+    git(project, "config", "--remove-section", f"url.{other.resolve().as_uri()}")
+    action("force-refused", "Force Push", "refused push:")
+    assert git(bare, "for-each-ref", "--format=%(refname)") == ""
+    assert git(other, "for-each-ref", "--format=%(refname)") == ""
+
+    hook = bare / "hooks/pre-receive"
+    hook.write_text("#!/bin/sh\nexit 1\n")
+    hook.chmod(0o700)
+    try:
+        action("active-bare-hook", "Push", "refused push:")
+        assert git(bare, "for-each-ref", "--format=%(refname)") == ""
+    finally:
+        hook.unlink()
+    action("push", "Push", "pushed authorized local branch")
+    assert git(bare, "rev-parse", branch).strip() == original
+    action("fetch", "Fetch", "fetched authorized local branch")
+    assert git(project, "rev-parse", tracking).strip() == original
+
+    # Create successive remote commits independently of the worktree used by Godot.
+    peer = scratch / "transport-peer"
+    git(scratch, "clone", "-q", "--branch", "parity-main", str(bare), str(peer))
+    git(peer, "config", "user.name", "Parity Peer")
+    git(peer, "config", "user.email", "peer@example.invalid")
+    git(peer, "commit", "--allow-empty", "-qm", "Same tree fast-forward")
+    same = git(peer, "rev-parse", "HEAD").strip()
+    git(peer, "push", "-q", "origin", "parity-main")
+    action("pull-same-tree", "Pull", "pulled authorized same-tree fast-forward")
+    assert git(project, "rev-parse", branch).strip() == same
+    assert git(project, "rev-parse", tracking).strip() == same
+
+    (peer / "shared.txt").write_text("different tree")
+    git(peer, "commit", "-qam", "Different tree")
+    different = git(peer, "rev-parse", "HEAD").strip()
+    git(peer, "push", "-q", "origin", "parity-main")
+    action("pull-different-tree", "Pull", "refused pull:")
+    assert git(project, "rev-parse", branch).strip() == same
+    assert git(project, "rev-parse", tracking).strip() == different
+    action("push-non-fast-forward", "Push", "refused push:")
+    assert git(bare, "rev-parse", branch).strip() == different
+    git(bare, "update-ref", branch, original, different)
+    action("fetch-rewind", "Fetch", "refused fetch:")
+    assert git(project, "rev-parse", tracking).strip() == different
+    return outcomes
 
 
 def main() -> int:
@@ -349,6 +472,7 @@ def main() -> int:
         assert git(good, *git_status) == status_before and git(good, "remote") == "", "repository changed"
         assert not list(scratch.rglob(SHELL_MARKER)), "shell substitution occurred"
         assert not list(scratch.rglob(FILTER_MARKER)), "Git filter executed"
+        transport = verify_transport(engine, scratch, args.extension_dir)
     positive_buffer = "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true"
     negative_buffer = positive_buffer.replace("positive=true", "positive=false")
     refusal_markers = ("VCS_EDITOR positive=false", negative_buffer, "KotlinGitStatus refused initialization",
@@ -393,6 +517,7 @@ def main() -> int:
         "explicit_same_tree_checkout_verified": True,
         "file_remote_metadata_roundtrip_verified": True,
         "public_indexed_buffer_diff_verified": True,
+        "file_remote_transport": transport,
         "runs": {
             name: {"exit": result["exit"], "witness": [
                 line for line in result["output"].splitlines() if line.startswith(("VCS_", "[godot-kotlin] KotlinGitStatus", "ERROR:"))
