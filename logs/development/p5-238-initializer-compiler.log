@@ -1,0 +1,8 @@
+baseline "getter".length ['p5238ScopeOuter', 'p5238ScopePick']
+baseline "setter".length ['p5238ScopeSet']
+baseline "ctor".length ['p5238ScopeOuter', 'p5238ScopePick']
+current "getter".length ['p5238ScopeGet', 'p5238ScopeInherited', 'p5238ScopeOuter', 'p5238ScopePick', 'p5238ScopeReceiver']
+current "setter".length ['p5238ScopeInherited', 'p5238ScopeOuter', 'p5238ScopePick', 'p5238ScopeReceiver', 'p5238ScopeSet']
+current "ctor".length ['p5238ScopeConstructor', 'p5238ScopeInherited', 'p5238ScopeOuter', 'p5238ScopePick']
+current overload "selected" -> fun String.p5238ScopePick(value: String) = value.length
+current overload 7 -> fun String.p5238ScopePick(value: Int) = value
