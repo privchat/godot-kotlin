@@ -133,6 +133,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
     private static final class Continuations extends IrElementTransformerVoid {
         private static final Pattern NAMED = Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_]*\\s*=");
         private static final Pattern DESTRUCTURING = Pattern.compile("(?:val|var)\\s*\\(");
+        private static final Pattern GROUPED_BRANCH = Pattern.compile("(?:->|\\belse|\\))\\s*\\(\\s*$");
         private static final Pattern INDEX_TEMPORARY = Pattern.compile("<index_[0-9]+>");
         private static final Set<IrStatementOrigin> INDEXED_UPDATES = Set.of(
             IrStatementOrigin.Companion.getPLUSEQ(), IrStatementOrigin.Companion.getMINUSEQ(),
@@ -399,13 +400,34 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
                 return expression;
             }
+            boolean explicitBranch = origin == IrStatementOrigin.Companion.getIF() ||
+                origin == IrStatementOrigin.Companion.getWHEN();
+            var owner = explicitBranch ? site(expression.getStartOffset()) : null;
             for (IrBranch branch : branches) {
                 var value = branch.getResult();
                 var site = expressionSite(value);
-                if (site != null && site.prefix().equals("?:"))
+                if (site == null) continue;
+                if (site.prefix().equals("?:") ||
+                    owner != null && site.line() > owner.line() && isUnbracedOperand(value, site))
                     branch.setResult(instrument(value, site));
             }
             return expression;
+        }
+
+        private boolean isUnbracedOperand(IrExpression value, Site site) {
+            if (!site.prefix().isEmpty()) return false;
+            // The source wrapper avoids unary operators and parenthesized bodies whose syntax can
+            // continue the preceding expression. The resolved IR supplies the actual branch value.
+            if (value instanceof IrCall call) {
+                String name = call.getSymbol().getOwner().getName().asString();
+                char sign = switch (name) {
+                    case "unaryPlus" -> '+';
+                    case "unaryMinus" -> '-';
+                    default -> 0;
+                };
+                if (sign != 0 && lines.get(site.line()).stripLeading().startsWith(String.valueOf(sign))) return true;
+            }
+            return GROUPED_BRANCH.matcher(lines.get(site.line() - 1)).find();
         }
 
         private static boolean isArgumentTemporary(IrVariable variable) {

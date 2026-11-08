@@ -558,6 +558,23 @@ class BreakStore : GodotScript() {
         return "$label:$size:$continuationTrace"
     }
 
+    fun kotlin_unbraced_operators(positive: Boolean): String {
+        continuationTrace = ""
+        val signed = if (positive)
+            -continuationPart("a", 2)
+        else
+            +continuationPart("b", 3)
+        val grouped = when (signed) {
+            -2 -> (
+                continuationPart("c", 4)
+            )
+            else -> (
+                continuationPart("d", 5)
+            )
+        }
+        return "$signed:$grouped:$continuationTrace"
+    }
+
 }
 
 private class ContinuationPair(private val effect: (String) -> Unit) {
