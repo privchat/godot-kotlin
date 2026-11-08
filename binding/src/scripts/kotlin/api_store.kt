@@ -76,8 +76,9 @@ class ApiStore : Node2D() {
 
         navigation.setTraversableOutlines(emptyList())
         if (navigation.getTraversableOutlines().isNotEmpty()) return false
-        navigation.setTraversableOutlines(listOf(outline))
-        navigation.appendTraversableOutlines(listOf(extra))
+        navigation.appendTraversableOutlines(listOf(outline))
+        if (navigation.getTraversableOutlines() != listOf(outline)) return false
+        navigation.setTraversableOutlines(listOf(outline, extra))
         gltf.setBuffers(buffers)
         property.setJsonPointers(pointers)
         return navigation.getTraversableOutlines() == listOf(outline, extra) &&
