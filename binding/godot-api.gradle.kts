@@ -466,6 +466,7 @@ val editorApiClasses = listOf(
     "EditorScript",
     "ScriptEditor", "EditorSyntaxHighlighter",
     "EditorExportPreset", "EditorExportPlatform", "EditorExportPlatformExtension",
+    "EditorResourcePreview", "EditorResourcePreviewGenerator",
 )
 
 val apiClasses: List<String> by lazy { explicitApiClasses + bulkCoreClasses + editorApiClasses }
@@ -1375,6 +1376,10 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
             val kotlinName = camelCase(method.name)
             val reason = when {
                 blocker != null -> blocker
+                className == "EditorResourcePreview" && method.name in setOf("add_preview_generator", "remove_preview_generator") ->
+                    "raw worker registration does not pin a Kotlin script incarnation; use the main-thread preview adapter"
+                className == "EditorResourcePreviewGenerator" && method.name == "request_draw_and_wait" ->
+                    "renderer wait is incompatible with main-thread Kotlin preview callbacks"
                 // A hand-written wrapper is extended, not regenerated, so it has no companion to put a static in.
                 method.isStatic && className in handWrittenWrappers -> "static on a hand-written wrapper"
                 kotlinName in reservedKotlinNames -> "reserved Kotlin name"

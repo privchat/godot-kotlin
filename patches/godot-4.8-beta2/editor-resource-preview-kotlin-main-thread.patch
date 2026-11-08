@@ -1,0 +1,275 @@
+--- a/editor/inspector/editor_resource_preview.cpp
++++ b/editor/inspector/editor_resource_preview.cpp
+@@ -36,6 +36,7 @@
+ #include "core/io/resource_saver.h"
+ #include "core/object/callable_mp.h"
+ #include "core/object/class_db.h"
++#include "core/object/message_queue.h"
+ #include "core/os/os.h"
+ #include "core/variant/variant_utility.h"
+ #include "editor/editor_node.h"
+@@ -578,6 +579,205 @@
+ 	preview_generators.erase(p_generator);
+ }
+
++class MainThreadPreviewGenerator : public EditorResourcePreviewGenerator {
++public:
++	enum Kind { HANDLES, RESOURCE, PATH };
++
++	struct Request {
++		Kind kind;
++		String text;
++		ObjectID resource;
++		Size2 size;
++	};
++
++	struct Result {
++		bool handles = false;
++		Ref<ImageTexture> image;
++	};
++
++private:
++	ObjectID previewer;
++	ObjectID target;
++	mutable Mutex mutex;
++	mutable Semaphore done;
++	mutable bool canceled = false;
++	mutable bool pending = false;
++	mutable Request request;
++	mutable Result result;
++
++	Result _run(const Request &p_request) const {
++		const bool on_main = Thread::is_main_thread();
++		{
++			MutexLock lock(mutex);
++			if (canceled) {
++				return {};
++			}
++			if (!on_main) {
++				request = p_request;
++				pending = true;
++			}
++		}
++		if (on_main) {
++			Result answer = _invoke(p_request);
++			MutexLock lock(mutex);
++			return canceled ? Result{} : answer;
++		}
++		// IDs only: neither a script-attached generator nor a resource argument is retained by
++		// the deferred call. The worker's QueueItem holds the resource until we answer.
++		const Error err = MessageQueue::get_singleton()->push_callable(
++				callable_mp_static(&EditorResourcePreview::_dispatch_main_thread_preview),
++				uint64_t(previewer), uint64_t(target), uint64_t(get_instance_id()));
++		if (err != OK) {
++			MutexLock lock(mutex);
++			pending = false;
++			return {};
++		}
++		done.wait();
++		MutexLock lock(mutex);
++		return canceled ? Result{} : std::move(result);
++	}
++
++	Result _invoke(const Request &p_request) const {
++		// The registry owns the target on the main thread. Take a local Ref in case user
++		// code unregisters itself while its callback is running.
++		Ref<EditorResourcePreviewGenerator> generator(ObjectDB::get_instance<EditorResourcePreviewGenerator>(target));
++		if (generator.is_null()) {
++			return {};
++		}
++		if (p_request.kind == HANDLES) {
++			return { generator->handles(p_request.text), {} };
++		}
++
++		Dictionary metadata;
++		Ref<Texture2D> texture;
++		if (p_request.kind == RESOURCE) {
++			Ref<Resource> resource(ObjectDB::get_instance<Resource>(p_request.resource));
++			if (resource.is_valid()) {
++				texture = generator->generate(resource, p_request.size, metadata);
++			}
++		} else {
++			texture = generator->generate_from_path(p_request.text, p_request.size, metadata);
++		}
++		// CPU preview output only. Worker-owned texture Refs must never run script or
++		// extension reference hooks. The normal preview cache takes its own reference.
++		if (texture.is_null() || texture->get_class() != "ImageTexture" || texture->get_script_instance()) {
++			return {};
++		}
++		return { false, texture };
++	}
++
++public:
++	MainThreadPreviewGenerator(ObjectID p_previewer, ObjectID p_target) :
++			previewer(p_previewer), target(p_target) {}
++
++	void dispatch() {
++		Request next;
++		{
++			MutexLock lock(mutex);
++			if (!pending) {
++				return;
++			}
++			next = request;
++		}
++		Result answer = _invoke(next);
++		{
++			MutexLock lock(mutex);
++			if (pending) {
++				result = std::move(answer);
++				pending = false;
++				done.post();
++			}
++		}
++	}
++
++	void abort() override {
++		MutexLock lock(mutex);
++		canceled = true;
++		if (pending) {
++			pending = false;
++			done.post();
++		}
++	}
++
++	bool handles(const String &p_type) const override {
++		return _run({ HANDLES, p_type, {}, {} }).handles;
++	}
++
++	Ref<Texture2D> generate(const Ref<Resource> &p_from, const Size2 &p_size, Dictionary &) const override {
++		return _run({ RESOURCE, {}, p_from->get_instance_id(), p_size }).image;
++	}
++
++	Ref<Texture2D> generate_from_path(const String &p_path, const Size2 &p_size, Dictionary &) const override {
++		return _run({ PATH, p_path, {}, p_size }).image;
++	}
++};
++
++bool EditorResourcePreview::add_main_thread_preview_generator(const Ref<EditorResourcePreviewGenerator> &p_target) {
++	ERR_FAIL_COND_V(!Thread::is_main_thread(), false);
++	ERR_FAIL_COND_V(p_target.is_null(), false);
++	ObjectID id = p_target->get_instance_id();
++	if (exiting.is_set() || main_thread_generators.has(id)) {
++		return false;
++	}
++	Ref<EditorResourcePreviewGenerator> proxy(memnew(MainThreadPreviewGenerator(get_instance_id(), id)));
++	Callable changed = callable_mp(this, &EditorResourcePreview::_invalidate_main_thread_preview).bind(uint64_t(id));
++	if (p_target->connect(SNAME("script_changed"), changed) != OK) {
++		return false;
++	}
++	main_thread_generators.insert(id, MainThreadPreviewRegistration{ p_target, proxy, changed });
++	add_preview_generator(proxy);
++	return true;
++}
++
++bool EditorResourcePreview::remove_main_thread_preview_generator(uint64_t p_target) {
++	ERR_FAIL_COND_V(!Thread::is_main_thread(), false);
++	ObjectID id(p_target);
++	const MainThreadPreviewRegistration *registration = main_thread_generators.getptr(id);
++	if (!registration) {
++		return false;
++	}
++	MainThreadPreviewRegistration removed = *registration;
++	main_thread_generators.erase(id);
++	removed.proxy->abort();
++	remove_preview_generator(removed.proxy);
++	removed.target->disconnect(SNAME("script_changed"), removed.changed);
++	return true;
++}
++
++void EditorResourcePreview::_invalidate_main_thread_preview(uint64_t p_target) {
++	const MainThreadPreviewRegistration *registration = main_thread_generators.getptr(ObjectID(p_target));
++	if (!registration) {
++		return;
++	}
++	registration->proxy->abort();
++	// Object::set_script is still on the stack. Keep its target Ref until it returns.
++	callable_mp_static(&EditorResourcePreview::_finish_main_thread_preview_invalidation).call_deferred(
++			uint64_t(get_instance_id()), p_target, uint64_t(registration->proxy->get_instance_id()));
++}
++
++void EditorResourcePreview::_finish_main_thread_preview_invalidation(uint64_t p_previewer, uint64_t p_target, uint64_t p_proxy) {
++	EditorResourcePreview *service = ObjectDB::get_instance<EditorResourcePreview>(ObjectID(p_previewer));
++	if (service) {
++		const MainThreadPreviewRegistration *registration = service->main_thread_generators.getptr(ObjectID(p_target));
++		if (registration && uint64_t(registration->proxy->get_instance_id()) == p_proxy) {
++			service->remove_main_thread_preview_generator(p_target);
++		}
++	}
++}
++
++void EditorResourcePreview::_dispatch_main_thread_preview(uint64_t p_previewer, uint64_t p_target, uint64_t p_proxy) {
++	EditorResourcePreview *service = ObjectDB::get_instance<EditorResourcePreview>(ObjectID(p_previewer));
++	if (!service) {
++		return;
++	}
++	const MainThreadPreviewRegistration *registration = service->main_thread_generators.getptr(ObjectID(p_target));
++	if (registration && uint64_t(registration->proxy->get_instance_id()) == p_proxy) {
++		// Dispatch may invoke a callback that unregisters this very proxy.
++		Ref<EditorResourcePreviewGenerator> proxy = registration->proxy;
++		static_cast<MainThreadPreviewGenerator *>(proxy.ptr())->dispatch();
++	}
++}
++
+ EditorResourcePreview *EditorResourcePreview::get_singleton() {
+ 	return singleton;
+ }
+@@ -587,6 +787,8 @@
+ 	ClassDB::bind_method(D_METHOD("queue_edited_resource_preview", "resource", "receiver", "receiver_func", "userdata"), &EditorResourcePreview::_queue_edited_resource_preview);
+ 	ClassDB::bind_method(D_METHOD("add_preview_generator", "generator"), &EditorResourcePreview::add_preview_generator);
+ 	ClassDB::bind_method(D_METHOD("remove_preview_generator", "generator"), &EditorResourcePreview::remove_preview_generator);
++	ClassDB::bind_method(D_METHOD("add_main_thread_preview_generator", "generator"), &EditorResourcePreview::add_main_thread_preview_generator);
++	ClassDB::bind_method(D_METHOD("remove_main_thread_preview_generator", "generator_id"), &EditorResourcePreview::remove_main_thread_preview_generator);
+ 	ClassDB::bind_method(D_METHOD("check_for_invalidation", "path"), &EditorResourcePreview::check_for_invalidation);
+
+ 	ADD_SIGNAL(MethodInfo("preview_invalidated", PropertyInfo(Variant::STRING, "path")));
+@@ -675,4 +877,8 @@
+
+ EditorResourcePreview::~EditorResourcePreview() {
+ 	stop();
+-}
++	while (!main_thread_generators.is_empty()) {
++		remove_main_thread_preview_generator(uint64_t(main_thread_generators.begin()->key));
++	}
++	singleton = nullptr;
++}
+--- a/editor/inspector/editor_resource_preview.h
++++ b/editor/inspector/editor_resource_preview.h
+@@ -72,6 +72,8 @@
+ 	void request_draw_and_wait(RID viewport) const;
+ };
+
++class MainThreadPreviewGenerator;
++
+ class EditorResourcePreview : public Node {
+ 	GDCLASS(EditorResourcePreview, Node);
+
+@@ -119,6 +121,19 @@
+ 	Vector<Ref<EditorResourcePreviewGenerator>> preview_generators;
+ 	Ref<EditorResourcePreviewGenerator> active_generator;
+
++	// Main-thread only. The worker sees the unscripted proxy, never target or its script.
++	friend class MainThreadPreviewGenerator;
++	struct MainThreadPreviewRegistration {
++		Ref<EditorResourcePreviewGenerator> target;
++		Ref<EditorResourcePreviewGenerator> proxy;
++		Callable changed;
++	};
++	HashMap<ObjectID, MainThreadPreviewRegistration> main_thread_generators;
++
++	static void _dispatch_main_thread_preview(uint64_t p_previewer, uint64_t p_target, uint64_t p_proxy);
++	static void _finish_main_thread_preview_invalidation(uint64_t p_previewer, uint64_t p_target, uint64_t p_proxy);
++	void _invalidate_main_thread_preview(uint64_t p_target);
++
+ 	void _update_thumbnail_sizes();
+
+ 	// TODO: These should be deprecated and the new methods exposed instead.
+@@ -145,6 +160,8 @@
+
+ 	void add_preview_generator(const Ref<EditorResourcePreviewGenerator> &p_generator);
+ 	void remove_preview_generator(const Ref<EditorResourcePreviewGenerator> &p_generator);
++	bool add_main_thread_preview_generator(const Ref<EditorResourcePreviewGenerator> &p_target);
++	bool remove_main_thread_preview_generator(uint64_t p_target);
+ 	void check_for_invalidation(const String &p_path);
+
+ 	void start();

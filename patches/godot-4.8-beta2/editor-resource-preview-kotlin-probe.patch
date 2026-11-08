@@ -1,0 +1,38 @@
+--- a/editor/inspector/editor_resource_preview.cpp
++++ b/editor/inspector/editor_resource_preview.cpp
+@@ -679,6 +679,11 @@
+ 	MainThreadPreviewGenerator(ObjectID p_previewer, ObjectID p_target) :
+ 			previewer(p_previewer), target(p_target) {}
+
++	uint64_t pending_resource_for_probe() const {
++		MutexLock lock(mutex);
++		return pending && request.kind == RESOURCE ? uint64_t(request.resource) : 0;
++	}
++
+ 	void dispatch() {
+ 		Request next;
+ 		{
+@@ -783,7 +788,14 @@
+ 	if (registration && uint64_t(registration->proxy->get_instance_id()) == p_proxy) {
+ 		// Dispatch may invoke a callback that unregisters this very proxy.
+ 		Ref<EditorResourcePreviewGenerator> proxy = registration->proxy;
+-		static_cast<MainThreadPreviewGenerator *>(proxy.ptr())->dispatch();
++		MainThreadPreviewGenerator *worker_proxy = static_cast<MainThreadPreviewGenerator *>(proxy.ptr());
++		if (_preview_worker_probe()) {
++			uint64_t resource = worker_proxy->pending_resource_for_probe();
++			if (resource) {
++				service->emit_signal(SNAME("_preview_worker_probe_before_main_dispatch"), p_target, resource);
++			}
++		}
++		worker_proxy->dispatch();
+ 	}
+ }
+
+@@ -794,6 +806,7 @@
+ void EditorResourcePreview::_bind_methods() {
+ 	ClassDB::bind_method(D_METHOD("_preview_worker_probe_stop"), &EditorResourcePreview::stop);
+ 	ADD_SIGNAL(MethodInfo("_preview_worker_probe_abort_removed"));
++	ADD_SIGNAL(MethodInfo("_preview_worker_probe_before_main_dispatch", PropertyInfo(Variant::INT, "target_id"), PropertyInfo(Variant::INT, "resource_id")));
+
+ 	ClassDB::bind_method(D_METHOD("queue_resource_preview", "path", "receiver", "receiver_func", "userdata"), &EditorResourcePreview::_queue_resource_preview);
+ 	ClassDB::bind_method(D_METHOD("queue_edited_resource_preview", "resource", "receiver", "receiver_func", "userdata"), &EditorResourcePreview::_queue_edited_resource_preview);
