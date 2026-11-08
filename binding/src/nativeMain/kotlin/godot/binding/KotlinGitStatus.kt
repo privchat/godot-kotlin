@@ -18,7 +18,10 @@ import platform.posix.PATH_MAX
 import platform.posix.X_OK
 import platform.posix.access
 import platform.posix.getenv
+import platform.posix.mkdtemp
 import platform.posix.realpath
+import platform.posix.rmdir
+import platform.posix.unlink
 
 /**
  * Godot's VersionControlEditorPlugin discovers native ClassDB children of EditorVCSInterface.
@@ -98,6 +101,15 @@ internal object KotlinGitStatus {
                 returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
                 call = staticCFunction(::gitWorktreeMergeCall),
                 ptrcall = staticCFunction(::gitWorktreeMergePtrCall),
+            )
+            registerNativeMethod(
+                it,
+                "resolve_worktree_merge",
+                arguments = listOf("remote" to GDEXTENSION_VARIANT_TYPE_STRING,
+                    "resolution" to GDEXTENSION_VARIANT_TYPE_DICTIONARY),
+                returnType = GDEXTENSION_VARIANT_TYPE_DICTIONARY,
+                call = staticCFunction(::gitMergeResolutionCall),
+                ptrcall = staticCFunction(::gitMergeResolutionPtrCall),
             )
         }
     }
@@ -322,13 +334,25 @@ private fun projectGitRoot(project: String): String? {
 private fun permitsStatus(project: String): Boolean =
     runGit(project, "config", "--list", "--name-only")?.lineSequence()?.none { it.startsWith("filter.") } == true
 
-/** OS.execute appends stdout to its Array argument. Keep that Variant alive and read it before destroying it. */
 private fun runGit(
     project: String,
     vararg query: String,
     pinRepository: Boolean = true,
     transport: GitTransport? = null,
-): String? = memScoped {
+    temporaryIndex: String? = null,
+): String? = runGitResult(project, *query, pinRepository = pinRepository, transport = transport,
+    temporaryIndex = temporaryIndex)?.takeIf { it.code == 0L }?.output
+
+private data class GitResult(val code: Long, val output: String)
+
+/** OS.execute appends stdout to its Array argument. Keep that Variant alive and read it before destroying it. */
+private fun runGitResult(
+    project: String,
+    vararg query: String,
+    pinRepository: Boolean = true,
+    transport: GitTransport? = null,
+    temporaryIndex: String? = null,
+): GitResult? = memScoped {
     val os = Gd.globalGetSingleton?.invoke(cachedStringName("OS").address) ?: return null
     val bind = Gd.getMethodBind?.invoke(cachedStringName("OS").address, cachedStringName("execute").address, 1488299882L)
         ?: return null
@@ -341,10 +365,13 @@ private fun runGit(
         "GIT_TERMINAL_PROMPT=0", "GIT_ASKPASS=/usr/bin/false", "GCM_INTERACTIVE=Never",
         "GIT_NO_LAZY_FETCH=1", "GIT_NO_REPLACE_OBJECTS=1",
         "GIT_ALLOW_PROTOCOL=${transport?.protocol.orEmpty()}",
+    ) + listOfNotNull(temporaryIndex?.let { "GIT_INDEX_FILE=$it" }) + listOf(
         "/usr/bin/git", "--no-optional-locks", "--literal-pathspecs", "-c", "core.fsmonitor=false", "-c", "core.quotePath=true",
         "-c", "core.hooksPath=/dev/null", "-c", "status.submoduleSummary=false",
         "-c", "commit.gpgSign=false", "-c", "core.editor=false", "-c", "core.logAllRefUpdates=true",
-    ) + scope + transport?.gitOptions.orEmpty() + query
+    ) + scope + transport?.gitOptions.orEmpty() + (if (temporaryIndex != null) {
+        listOf("-c", "core.splitIndex=false", "-c", "index.sparse=false")
+    } else emptyList()) + query
     val slots = ArrayList<VariantSlot>()
     try {
         slots.add(CValue.Text("/usr/bin/env").build(this) ?: return null)
@@ -358,8 +385,10 @@ private fun runGit(
         execute.invoke(bind, os, args, slots.size.toLong(), result.pointer, error.ptr)
         result.markConstructed()
         try {
-            if (error.error != GDEXTENSION_CALL_OK || (readSignalArgument(result.pointer, mutableListOf()) as? SArg.Number)?.value != 0L) return null
-            (walkIndexed(this, output.pointer)?.singleOrNull() as? CValue.Text)?.value
+            if (error.error != GDEXTENSION_CALL_OK) return null
+            val code = (readSignalArgument(result.pointer, mutableListOf()) as? SArg.Number)?.value ?: return null
+            val text = (walkIndexed(this, output.pointer)?.singleOrNull() as? CValue.Text)?.value ?: return null
+            GitResult(code, text)
         } finally {
             result.destroy()
         }
@@ -1007,32 +1036,261 @@ private fun pullBranch(project: String, remote: String, allowWorktree: Boolean):
     return updated
 }
 
+private data class WorktreeMerge(val transport: GitTransport, val incoming: String, val result: GitResult)
+
+private fun prepareDivergedMerge(project: String, remote: String, resolution: MergeResolution? = null): WorktreeMerge? {
+    if (getenv("GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT")?.toKString() != project ||
+        !safeMergeConfig(project)) return null
+    val transport = gitTransport(project, remote) ?: return null
+    val local = transport.commit
+    if ((resolution != null && local != resolution.local) ||
+        !cleanPullBranch(project, transport) || !maySwitchWorktree(project, local, local)) return null
+    val incoming = fetchAuthorizedBranch(project, transport) ?: return null
+    if ((resolution != null && incoming != resolution.incoming) ||
+        !cleanPullBranch(project, transport) || !permitsStatus(project) || !safeMergeConfig(project)) return null
+    val base = runGit(project, "merge-base", "--all", local, incoming)?.trim()
+        ?.takeIf(objectIdPattern::matches) ?: return null
+    if (base == local || base == incoming ||
+        !regularChanges(project, base, local) || !regularChanges(project, base, incoming)) return null
+    val computed = runGitResult(project, "merge-tree", "--write-tree", "--no-messages", local, incoming)
+        ?.takeIf { it.code in 0L..1L } ?: return null
+    return WorktreeMerge(transport, incoming, computed)
+}
+
 /** A conflicted merge may write loose objects, but never stages conflicts or touches the worktree. */
 private fun mergeDivergedBranch(project: String, remote: String): Boolean {
-    if (getenv("GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT")?.toKString() != project ||
-        !safeMergeConfig(project)) return false
-    val transport = gitTransport(project, remote) ?: return false
-    val local = transport.commit
-    if (!cleanPullBranch(project, transport) || !maySwitchWorktree(project, local, local)) return false
-    val incoming = fetchAuthorizedBranch(project, transport) ?: return false
-    if (!cleanPullBranch(project, transport) || !safeMergeConfig(project)) return false
-    // A single merge base keeps path checks meaningful. Fast-forwards use the separate Pull entry point.
-    val base = runGit(project, "merge-base", "--all", local, incoming)?.trim()
-        ?.takeIf(objectIdPattern::matches) ?: return false
-    if (base == local || base == incoming ||
-        !regularChanges(project, base, local) || !regularChanges(project, base, incoming)) return false
+    val merge = prepareDivergedMerge(project, remote) ?: return false
+    if (merge.result.code != 0L) return false
+    val tree = merge.result.output.trim().takeIf(objectIdPattern::matches) ?: return false
+    val merged = installDivergedMerge(project, remote, merge, tree)
+    if (merged) report("KotlinGitStatus merged authorized divergent branch")
+    return merged
+}
 
-    val tree = runGit(project, "merge-tree", "--write-tree", "--no-messages", local, incoming)
-        ?.trim()?.takeIf(objectIdPattern::matches) ?: return false
+private fun installDivergedMerge(project: String, remote: String, merge: WorktreeMerge, tree: String): Boolean {
+    val transport = merge.transport
+    val local = transport.commit
     if (!maySwitchWorktree(project, local, tree)) return false
-    val mergeCommit = runGit(project, "-c", "user.useConfigOnly=true", "commit-tree", tree, "-p", local, "-p", incoming,
-        "-m", "Merge authorized remote branch '$remote/${transport.branch}'")
+    val commit = runGit(project, "-c", "user.useConfigOnly=true", "commit-tree", tree,
+        "-p", local, "-p", merge.incoming, "-m", "Merge authorized remote branch '$remote/${transport.branch}'")
         ?.trim()?.takeIf(objectIdPattern::matches) ?: return false
     if (!gitOperationIdle(project) || !permitsStatus(project) || !safeMergeConfig(project) ||
         !cleanPullBranch(project, transport)) return false
-    val merged = installFastForward(project, mergeCommit)
-    if (merged) report("KotlinGitStatus merged authorized divergent branch")
-    return merged
+    return installFastForward(project, commit)
+}
+
+private const val maxMergeConflicts = 64
+private const val maxMergeTextBytes = 256_000
+private data class MergeBlob(val mode: String, val oid: String)
+private data class MergeConflict(val path: String, val ours: MergeBlob?, val theirs: MergeBlob?)
+private sealed interface MergeChoice {
+    data class Side(val ours: Boolean) : MergeChoice
+    data class Text(val text: String) : MergeChoice
+}
+private data class MergeResolution(val local: String, val incoming: String, val choices: Map<String, MergeChoice>)
+
+private fun strictGitString(value: GDExtensionConstVariantPtr?): String? =
+    if (variantTypeOf(value) == GDEXTENSION_VARIANT_TYPE_STRING) variantText(value) else null
+
+private fun parseMergeResolution(value: GDExtensionConstVariantPtr?): MergeResolution? {
+    if (variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+    var bytes = 0
+    val fields = readDictionaryWith(value) { item ->
+        if (variantTypeOf(item) == GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+            readDictionaryWith(item) choices@{ choice ->
+                when (strictGitString(choice)) {
+                    "ours" -> MergeChoice.Side(true)
+                    "theirs" -> MergeChoice.Side(false)
+                    else -> {
+                        if (variantTypeOf(choice) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return@choices null
+                        val text = readDictionaryWith(choice, ::strictGitString)
+                            ?.takeIf { it.keys == setOf("text") }?.get("text") ?: return@choices null
+                        val size = text.encodeToByteArray().size
+                        bytes += size
+                        text.takeIf { size <= maxMergeTextBytes && bytes <= 2 * 1024 * 1024 && '\u0000' !in it }
+                            ?.let(MergeChoice::Text)
+                    }
+                }
+            }
+        } else strictGitString(item)
+    } ?: return null
+    if (fields.isEmpty()) return MergeResolution("", "", emptyMap())
+    if (fields.keys != setOf("local", "incoming", "choices")) return null
+    val local = (fields["local"] as? String)?.takeIf(objectIdPattern::matches) ?: return null
+    val incoming = (fields["incoming"] as? String)?.takeIf(objectIdPattern::matches) ?: return null
+    val raw = fields["choices"] as? Map<*, *> ?: return null
+    if (raw.isEmpty() || raw.size > maxMergeConflicts) return null
+    val choices = buildMap {
+        for ((key, item) in raw) {
+            val path = (key as? String)?.takeIf(::isProjectPath) ?: return null
+            val choice = item as? MergeChoice ?: return null
+            put(path, choice)
+        }
+    }
+    return MergeResolution(local, incoming, choices)
+}
+
+private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, List<MergeConflict>>? {
+    if (merge.result.code != 1L) return null
+    val rows = merge.result.output.trimEnd('\n').lines()
+    if (rows.size !in 2..(1 + maxMergeConflicts * 3)) return null
+    val tree = rows[0].takeIf(objectIdPattern::matches) ?: return null
+    val paths = linkedMapOf<String, MutableMap<Int, MergeBlob>>()
+    for (row in rows.drop(1)) {
+        val fields = row.substringBefore('\t').split(' ')
+        if (fields.size != 3 || '\t' !in row) return null
+        val mode = fields[0].takeIf { it == "100644" || it == "100755" } ?: return null
+        val oid = fields[1].takeIf(objectIdPattern::matches) ?: return null
+        val stage = fields[2].toIntOrNull()?.takeIf { it in 1..3 } ?: return null
+        val path = decodeGitPath(row.substringAfter('\t'))?.takeIf(::isProjectPath) ?: return null
+        if (paths.getOrPut(path) { mutableMapOf() }.put(stage, MergeBlob(mode, oid)) != null) return null
+    }
+    if (paths.size > maxMergeConflicts) return null
+    val conflicts = paths.map { (path, stages) ->
+        val ours = stages[2]
+        val theirs = stages[3]
+        if (ours == null && theirs == null ||
+            !matchesMergePath(project, merge.transport.commit, path, ours) ||
+            !matchesMergePath(project, merge.incoming, path, theirs)) return null
+        MergeConflict(path, ours, theirs)
+    }
+    return tree to conflicts
+}
+
+private fun matchesMergePath(project: String, commit: String, path: String, blob: MergeBlob?): Boolean {
+    val row = runGit(project, "ls-tree", "--full-tree", commit, "--", path)?.trimEnd('\n') ?: return false
+    return if (blob == null) row.isEmpty() else '\t' in row &&
+        row.substringBefore('\t') == "${blob.mode} blob ${blob.oid}" &&
+        decodeGitPath(row.substringAfter('\t')) == path
+}
+
+private fun resolveMergeTree(
+    project: String, tree: String, conflicts: List<MergeConflict>, choices: Map<String, MergeChoice>,
+): String? = memScoped {
+    if (choices.keys != conflicts.map { it.path }.toSet()) return null
+    // mkdtemp creates a private directory. Neither Git nor the resolver ever uses the real index here.
+    val directory = mkdtemp("$project/.git/kotlin-merge-XXXXXX".cstr.getPointer(this))?.toKString() ?: return null
+    val index = "$directory/index"
+    val text = "$directory/content"
+    try {
+        if (runGit(project, "read-tree", tree, temporaryIndex = index) == null) return null
+        for (conflict in conflicts) {
+            val selected = when (val choice = choices.getValue(conflict.path)) {
+                is MergeChoice.Side -> if (choice.ours) conflict.ours else conflict.theirs
+                is MergeChoice.Text -> {
+                    val mode = conflict.ours?.mode?.takeIf { it == conflict.theirs?.mode } ?: return null
+                    if (!writeTextFile(text, choice.text)) return null
+                    val oid = runGit(project, "hash-object", "-w", "--no-filters", "--", text)
+                        ?.trim()?.takeIf(objectIdPattern::matches) ?: return null
+                    if (runGit(project, "cat-file", "-s", oid)?.trim()?.toIntOrNull() !=
+                        choice.text.encodeToByteArray().size) return null
+                    MergeBlob(mode, oid)
+                }
+            }
+            val query = if (selected == null) {
+                listOf("update-index", "--force-remove", "--", conflict.path)
+            } else listOf("update-index", "--add", "--cacheinfo", selected.mode, selected.oid, conflict.path)
+            if (runGit(project, *query.toTypedArray(), temporaryIndex = index) == null) return null
+        }
+        runGit(project, "write-tree", temporaryIndex = index)?.trim()?.takeIf(objectIdPattern::matches)
+    } finally {
+        unlink(text)
+        unlink("$index.lock")
+        unlink(index)
+        rmdir(directory)
+    }
+}
+
+private fun publicMergeResolution(
+    instance: GDExtensionClassInstancePtr?, remote: String?, value: GDExtensionConstVariantPtr?,
+): List<Pair<String, CValue>> {
+    val refused = listOf<Pair<String, CValue>>("ok" to CValue.Flag(false))
+    val project = editorProject(instance) ?: return refused
+    val resolution = parseMergeResolution(value) ?: return refused
+    if (remote == null) return refused
+    var result = refused
+    val preview = resolution.local.isEmpty()
+    val completed = gitWrite(project, "worktree conflict resolution") {
+        val merge = prepareDivergedMerge(project, remote, resolution.takeUnless { preview }) ?: return@gitWrite false
+        val (tree, conflicts) = conflictPaths(project, merge) ?: return@gitWrite false
+        if (preview) {
+            result = listOf("ok" to CValue.Flag(true), "applied" to CValue.Flag(false),
+                "local" to CValue.Text(merge.transport.commit), "incoming" to CValue.Text(merge.incoming),
+                "conflicts" to vcsRows(conflicts.map {
+                    CValue.Entries(listOf("path" to CValue.Text(it.path),
+                        "ours" to CValue.Text(it.ours?.oid.orEmpty()), "theirs" to CValue.Text(it.theirs?.oid.orEmpty()),
+                        "can_edit" to CValue.Flag(it.ours != null && it.ours.mode == it.theirs?.mode)))
+                }))
+            true
+        } else {
+            val resolved = resolveMergeTree(project, tree, conflicts, resolution.choices) ?: return@gitWrite false
+            installDivergedMerge(project, remote, merge, resolved)
+        }
+    }
+    if (completed && !preview) {
+        EditorInterface.getResourceFilesystem()?.scan()
+        report("KotlinGitStatus resolved authorized divergent branch")
+        return listOf("ok" to CValue.Flag(true), "applied" to CValue.Flag(true))
+    }
+    return result
+}
+
+private fun gitMergeResolutionCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    count: GDExtensionInt,
+    result: GDExtensionVariantPtr?,
+    error: CPointer<GDExtensionCallError>?,
+) {
+    val remote = if (count == 2L) args?.get(0) else null
+    val value = if (count == 2L) args?.get(1) else null
+    if (result == null) return
+    if (count != 2L || strictGitString(remote) == null || variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+        error?.pointed?.apply {
+            this.error = when {
+                count < 2L -> GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS
+                count > 2L -> GDEXTENSION_CALL_ERROR_TOO_MANY_ARGUMENTS
+                else -> GDEXTENSION_CALL_ERROR_INVALID_ARGUMENT
+            }
+            argument = if (strictGitString(remote) == null) 0 else 1
+            expected = when {
+                count != 2L -> 2
+                argument == 0 -> GDEXTENSION_VARIANT_TYPE_STRING.toInt()
+                else -> GDEXTENSION_VARIANT_TYPE_DICTIONARY.toInt()
+            }
+        }
+        return
+    }
+    val copy = Gd.variantNewCopy ?: return
+    memScoped {
+        val dictionary = CValue.Entries(publicMergeResolution(instance, strictGitString(remote), value)).build(this) ?: return
+        try {
+            copy.invoke(result, dictionary.pointer)
+        } finally {
+            dictionary.destroy()
+        }
+    }
+}
+
+private fun gitMergeResolutionPtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    result: GDExtensionTypePtr?,
+) {
+    if (result == null) return
+    val value = args?.get(1) ?: return
+    val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_DICTIONARY) ?: return
+    memScoped {
+        val slot = VariantSlot.uninitialized(this)
+        toVariant.invoke(slot.pointer, value)
+        try {
+            fillDictionary(result, publicMergeResolution(instance, stringFromSlot(args?.get(0)), slot.pointer))
+        } finally {
+            slot.destroy()
+        }
+    }
 }
 
 private fun installFastForward(project: String, commit: String): Boolean =

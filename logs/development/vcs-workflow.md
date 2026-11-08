@@ -26,6 +26,21 @@ HTTPS 传输也要求工作仓库写授权，并通过启动变量 `GODOT_KOTLIN
 
 分叉合并通过 `KotlinGitStatus.merge_worktree_branch(remote)` 调用。除仓库写入、异树切换及远端授权外，启动时还需将 `GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT` 设为同一个规范仓库根，并在仓库本地配置提交者身份。适配器只处理具有一个合并基且双方各自前进的当前分支和同名远端分支。启用稀疏检出、改变子模块引用或改变符号链接的合并会被拒绝。Git 先用内置驱动计算合并树；文本冲突不会进入索引，也不会创建待完成的合并。无冲突时生成有两个父节点的提交，再通过 Git 非强制更新工作树并扫描资源。远端跟踪引用在取回成功后可先前进。快进仍走独立的 Pull 入口。调用方释放自己构造的适配器。
 
+有冲突时，使用同样授权调用 `KotlinGitStatus.resolve_worktree_merge(remote, {})` 预览。成功响应含 `ok`、`local`、`incoming` 和 `conflicts`，每个冲突含路径、两端 blob ID 和 `can_edit`。空 blob ID 表示该端删除文件。随后用同一远端和提交对提交完整的选择。下面的例子保留一个本地文件，并用手工解决后的 UTF-8 文本替换另一个文件。
+
+```gdscript
+var preview := adapter.resolve_worktree_merge("origin", {})
+if preview.get("ok", false):
+    var outcome := adapter.resolve_worktree_merge("origin", {
+        "local": preview.local,
+        "incoming": preview.incoming,
+        "choices": {"one.txt": "ours", "two.txt": {"text": "Resolved text\n"}},
+    })
+    print(outcome.get("applied", false))
+```
+
+逐文件选择 `"ours"` 或 `"theirs"`，也可在两端均为相同权限的普通文件时提交 `{"text": "…"}`。选择删除的一侧会删去该文件。最多处理 64 个冲突，每份手工文本至多 256,000 字节，合计至多 2 MiB。预览和应用都会重新验证普通文件及提交身份，应用时两端必须仍与预览一致，且冲突路径必须全部给出。冲突内容先写入临时索引，成功后才更新工作区。工作区、实际索引和当前分支在拒绝时保持原样，已取回的对象及远端跟踪引用可保留。涉及重命名或目录冲突时，若冲突路径无法与双方树中对应路径核对，则拒绝。Godot 原生面板的 Pull 规则保持原样。
+
 SSH 需要精确的 `GODOT_KOTLIN_VCS_SSH_REMOTE_URL`（`ssh://user@host/path`），以及 `GODOT_KOTLIN_VCS_SSH_KNOWN_HOSTS` 和 `GODOT_KOTLIN_VCS_SSH_IDENTITY` 两个规范绝对文件路径。客户端只用指定身份和主机密钥表，关闭交互、代理、SSH agent 和转发。无认证的 `git://` 需要精确的 `GODOT_KOTLIN_VCS_GIT_REMOTE_URL`，可用于 Fetch 和 Pull。该协议没有服务端身份验证，适配器拒绝向其推送。
 
 丢弃工作区内容、改写提交、未授权的协议、重定向、强制传输继续拒绝。分支更新以可信且稳定的本地仓库为前提，Git 工作树操作不能对设备写入故障提供跨文件事务保证。

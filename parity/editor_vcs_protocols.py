@@ -347,6 +347,140 @@ def check_divergent_merge(engine, scratch, extension):
     return results
 
 
+RESOLUTION_PROBE = r'''@tool
+extends EditorPlugin
+
+func _enter_tree() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var adapter := KotlinGitStatus.new()
+	var request: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://resolution.json"))
+	var response: Dictionary
+	if FileAccess.file_exists("res://dynamic_resolution"):
+		response = adapter.call(&"resolve_worktree_merge", "transfer", request)
+	else:
+		response = adapter.resolve_worktree_merge("transfer", request)
+	adapter.free()
+	print("VCS_RESOLUTION ", JSON.stringify(response))
+	await get_tree().process_frame
+	get_tree().quit()
+'''
+
+
+def check_conflict_resolution(engine, scratch, extension):
+    project = initialize(scratch, extension, "resolution-client")
+    bare, peer = scratch / "resolution.git", scratch / "resolution-peer"
+    names = ("ours.txt", "theirs.txt", '含引号 "manual".txt', "deleted.txt")
+    for name in names:
+        (project / name).write_text("base\n")
+    git(project, "add", "--", *names)
+    commit(project, "-m", "Resolution fixture")
+    git(scratch, "init", "--bare", "-q", str(bare))
+    git(project, "push", "-q", str(bare), "parity-main")
+    git(scratch, "clone", "-q", "--branch", "parity-main", str(bare), str(peer))
+    git(project, "config", "remote.transfer.url", bare.as_uri())
+    git(project, "config", "user.name", "Parity Probe")
+    git(project, "config", "user.email", "parity@example.invalid")
+    (project / "addons/probe/probe.gd").write_text(RESOLUTION_PROBE)
+    options = {
+        "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project),
+        "GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT": str(project),
+    }
+    results = {}
+    tracking = "refs/remotes/transfer/parity-main"
+
+    for name in names:
+        (project / name).write_text(f"local {name}\n")
+    (project / "local-only.txt").write_text("local tree\n")
+    git(project, "add", "--", *names, "local-only.txt")
+    local = commit(project, "-m", "Local changes")
+    for name in names[:-1]:
+        (peer / name).write_text(f"remote {name}\n")
+    git(peer, "rm", "--", names[-1])
+    (peer / "peer-only.txt").write_text("remote tree\n")
+    git(peer, "add", "--", *names[:-1], "peer-only.txt")
+    incoming = commit(peer, "-m", "Incoming changes")
+    git(peer, "push", "-q", "origin", "parity-main")
+
+    def action(case, request, *, ok=False, applied=False, dynamic=False, write=True):
+        flag = project / "dynamic_resolution"
+        if dynamic:
+            flag.touch()
+        else:
+            flag.unlink(missing_ok=True)
+        (project / "resolution.json").write_text(json.dumps(request, ensure_ascii=False))
+        index = (project / ".git/index").read_bytes()
+        tracked = git(project, "status", "--porcelain=v1", "--untracked-files=no")
+        file_bytes = {name: (project / name).read_bytes() for name in names}
+        result = run(engine, project, "--editor", write=write, remote_root=bare, launch_options=options)
+        marker = next(line for line in result["output"].splitlines() if line.startswith("VCS_RESOLUTION "))
+        response = json.loads(marker.removeprefix("VCS_RESOLUTION "))
+        assert response["ok"] == ok and response.get("applied", False) == applied, response
+        results[case] = witness(result, "VCS_RESOLUTION ", marker, allocations=2)
+        assert not (project / ".git/MERGE_HEAD").exists()
+        assert not list((project / ".git").glob("kotlin-merge-*"))
+        assert git(project, "ls-files", "--unmerged") == ""
+        if not applied:
+            assert git(project, "rev-parse", "HEAD").strip() == local
+            assert (project / ".git/index").read_bytes() == index
+            assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == tracked
+            assert {name: (project / name).read_bytes() for name in names} == file_bytes
+        return response
+
+    action("preview-without-write-grant", {}, write=False)
+    preview = action("typed-preview", {}, ok=True)
+    assert preview["local"] == local and preview["incoming"] == incoming
+    assert git(project, "rev-parse", tracking).strip() == incoming
+    conflicts = {row["path"]: row for row in preview["conflicts"]}
+    assert set(conflicts) == set(names)
+    for name, row in conflicts.items():
+        assert row["ours"] == git(project, "rev-parse", f"{local}:{name}").strip()
+        assert row["theirs"] == (git(project, "rev-parse", f"{incoming}:{name}").strip() if name != names[-1] else "")
+        assert row["can_edit"] == (name != names[-1])
+
+    text = "resolved λ\nlast line without newline"
+    choices = dict(zip(names, ("ours", "theirs", {"text": text}, "theirs")))
+    request = {"local": local, "incoming": incoming, "choices": choices}
+    action("stale-local", {**request, "local": incoming})
+    action("partial-selection", {**request, "choices": {names[0]: "ours"}})
+    action("unexpected-path", {**request, "choices": {**choices, "unrelated.txt": "ours"}})
+    action("invalid-choice-type", {**request, "choices": {**choices, names[0]: 17}})
+    action("text-over-budget", {**request, "choices": {**choices, names[2]: {"text": "a" * 256_001}}})
+    action("text-for-deletion", {**request, "choices": {**choices, names[3]: {"text": "invalid mode"}}})
+
+    (peer / "peer-new.txt").write_text("new remote commit\n")
+    git(peer, "add", "peer-new.txt")
+    newer = commit(peer, "-m", "Advance after the user preview")
+    git(peer, "push", "-q", "origin", "parity-main")
+    action("stale-incoming", request)
+    assert git(project, "rev-parse", tracking).strip() == newer
+    preview = action("dynamic-preview", {}, ok=True, dynamic=True)
+    assert preview["incoming"] == newer
+    request["incoming"] = newer
+
+    ignored = project / "peer-new.txt"
+    ignored.write_text("local ignored data\n")
+    with (project / ".git/info/exclude").open("a") as excludes:
+        excludes.write("\npeer-new.txt\n")
+    action("ignored-collision", request)
+    assert ignored.read_text() == "local ignored data\n"
+    ignored.unlink()
+    action("dynamic-resolution", request, ok=True, applied=True, dynamic=True)
+    assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, newer]
+    assert (project / names[0]).read_text() == f"local {names[0]}\n"
+    assert (project / names[1]).read_text() == f"remote {names[1]}\n"
+    assert (project / names[2]).read_bytes() == text.encode()
+    assert not (project / names[3]).exists()
+    assert (project / "local-only.txt").read_text() == "local tree\n"
+    assert (project / "peer-only.txt").read_text() == "remote tree\n"
+    assert (project / "peer-new.txt").read_text() == "new remote commit\n"
+    assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
+    return results
+
+
 def check_git_daemon(engine, scratch, extension):
     project = initialize(scratch, extension, "git-daemon-client")
     bare = scratch / "daemon.git"
@@ -391,6 +525,7 @@ def main():
         ssh, pull = check_ssh_and_pull(engine, scratch, extension)
         daemon = check_git_daemon(engine, scratch, extension)
         merge = check_divergent_merge(engine, scratch, extension)
+        resolution = check_conflict_resolution(engine, scratch, extension)
         data = {
             "engine": EXPECTED_VERSION,
             "library_sha256": hashlib.sha256((extension / "bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest(),
@@ -398,9 +533,10 @@ def main():
             "worktree_pull": pull,
             "git_daemon": daemon,
             "divergent_merge": merge,
+            "conflict_resolution": resolution,
         }
     args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-    print(f"VCS_PROTOCOLS_RESULT ssh={len(ssh)} worktree_pull={len(pull)} git_daemon={len(daemon)} divergent_merge={len(merge)} failures=0")
+    print(f"VCS_PROTOCOLS_RESULT ssh={len(ssh)} worktree_pull={len(pull)} git_daemon={len(daemon)} divergent_merge={len(merge)} conflict_resolution={len(resolution)} failures=0")
 
 
 if __name__ == "__main__":
