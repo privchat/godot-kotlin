@@ -1080,7 +1080,7 @@ func _typed_array_engine_rows() -> void:
 	var packets := ogg.get_packet_data()
 	var packets_ok := packets == [[PackedByteArray([0, 127, 255])], []] and packets.get_typed_builtin() == TYPE_ARRAY
 	var mesh_lods: Array = RenderingServer.mesh_get_surface(mesh.get_rid(), 0).get("lods", [])
-	var lods_ok := importer.get_surface_lod_count(0) == 1 and importer.get_surface_lod_size(0, 0) == 2.5 \
+	var lods_ok: bool = importer.get_surface_lod_count(0) == 1 and importer.get_surface_lod_size(0, 0) == 2.5 \
 		and importer.get_surface_lod_indices(0, 0) == PackedInt32Array([0, 1, 2]) \
 		and mesh_lods.size() == 1 and mesh_lods[0]["edge_length"] == 2.5 \
 		and mesh_lods[0]["index_data"].size() == 6
