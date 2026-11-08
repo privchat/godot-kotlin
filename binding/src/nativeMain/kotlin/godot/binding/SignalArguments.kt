@@ -213,7 +213,7 @@ internal fun signalArgument(value: Any?): SArg? = when (value) {
 }
 
 /** A container element as the writer that builds the engine's Variant wants it, or null when it has no spelling. */
-private fun containerValue(value: Any?): CValue? = when (value) {
+internal fun containerValue(value: Any?, nesting: Int = 0): CValue? = when (value) {
     is Long -> CValue.Number(value)
     is Double -> CValue.Decimal(value)
     is Int -> CValue.Number(value.toLong())
@@ -235,8 +235,18 @@ private fun containerValue(value: Any?): CValue? = when (value) {
     is StringName -> CValue.Name(value.text)
     is godot.scripting.NodePath -> CValue.Prop(NodePathValue(value))
     is godot.scripting.RID -> CValue.Prop(RidPropValue(value.id))
-    is List<*> -> CValue.Items(value.map { containerValue(it) ?: return null })
-    is Map<*, *> -> CValue.Entries(value.entries.map { (key, item) -> ((key as? String) ?: return null) to (containerValue(item) ?: return null) })
+    is godot.scripting.PackedArray -> value.containerValue()
+    is godot.scripting.PackedStringArray -> CValue.PackedTexts(value.values)
+    is List<*> -> {
+        if (nesting >= MAX_CONTAINER_NESTING) return null
+        CValue.Items(value.map { containerValue(it, nesting + 1) ?: return null })
+    }
+    is Map<*, *> -> {
+        if (nesting >= MAX_CONTAINER_NESTING) return null
+        CValue.Entries(value.entries.map { (key, item) ->
+            ((key as? String) ?: return null) to (containerValue(item, nesting + 1) ?: return null)
+        })
+    }
     else -> mathComponents(value)?.let { (kind, components) -> CValue.Prop(mathPropOf(kind, components)) }
 }
 

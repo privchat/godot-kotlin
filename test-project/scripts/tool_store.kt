@@ -83,6 +83,22 @@ class ToolStore : GodotScript() {
         return "${inspector.instanceId}/${palette.instanceId}"
     }
 
+    fun kotlin_editor_profile(profileId: Long, sliderId: Long): Boolean {
+        val profile = godot.api.EditorFeatureProfile.wrap(profileId)
+        val slider = godot.api.EditorSpinSlider.wrap(sliderId)
+        val className = godot.scripting.StringName("Sprite2D")
+        profile.setDisableClass(className, true)
+        slider.label = "Kotlin gain"
+        val previous = godot.api.EditorInspector.getPropertyClipboard()
+        return try {
+            godot.api.EditorInspector.setPropertyClipboard("Kotlin clipboard")
+            profile.isClassDisabled(className) && slider.label == "Kotlin gain" &&
+                godot.api.EditorInspector.getPropertyClipboard() == "Kotlin clipboard"
+        } finally {
+            godot.api.EditorInspector.setPropertyClipboard(previous)
+        }
+    }
+
     fun kotlin_state(): String = "script=ToolStore enter=$enterCount ready=$readyCount label=$label"
 
     // Matrix 1.15 (P5-102) — `_get_configuration_warnings`, asked by the editor's scene tree dock (the engine's only

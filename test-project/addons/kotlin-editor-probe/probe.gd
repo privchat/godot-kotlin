@@ -359,6 +359,13 @@ func _verify_tool() -> void:
 		var expected_services := "%d/%d" % [editor.get_inspector().get_instance_id(), editor.get_command_palette().get_instance_id()]
 		print("EDITOR_TOOL_SERVICES=", services, " gdscript=", expected_services)
 		_check(services == expected_services, "Kotlin Inspector and Command Palette wrappers answered %s" % services)
+		var profile := EditorFeatureProfile.new()
+		var slider := EditorSpinSlider.new()
+		var profile_answer: Variant = node.call("kotlin_editor_profile", profile.get_instance_id(), slider.get_instance_id())
+		var profile_ok := profile.is_class_disabled(&"Sprite2D") and slider.label == "Kotlin gain"
+		print("EDITOR_TOOL_PROFILE kotlin=", profile_answer, " engine=", profile_ok)
+		_check(profile_answer == true and profile_ok, "Kotlin profile, slider and static editor method bindings")
+		slider.free()
 		# P5-165 — the editor's filesystem lists the Kotlin sources (it skipped every `.kt` while the loader did not
 		# answer `_get_recognized_extensions`).
 		_check("tool_store.kt" in gd_files and "player.kt" in gd_files, "EditorFileSystem does not list the .kt sources: %s" % str(gd_files))

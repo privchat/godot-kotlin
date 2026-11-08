@@ -469,6 +469,20 @@ val editorApiClasses = listOf(
     "ScriptCreateDialog",
     "EditorExportPreset", "EditorExportPlatform", "EditorExportPlatformExtension", "EditorToaster",
     "EditorResourcePreview", "EditorResourcePreviewGenerator",
+    "EditorFeatureProfile", "EditorFileSystemImportFormatSupportQuery", "EditorScriptPicker", "EditorSpinSlider",
+    "EditorVCSInterface", "GridMapEditorPlugin", "ScenePaint2DEditor",
+    "OpenXRBindingModifierEditor", "OpenXRInteractionProfileEditorBase", "OpenXRInteractionProfileEditor",
+    "GDScriptLanguageProtocol", "GDScriptTextDocument", "GDScriptWorkspace",
+    "EditorExportPlatformAndroid", "EditorExportPlatformAppleEmbedded", "EditorExportPlatformIOS",
+    "EditorExportPlatformVisionOS", "EditorExportPlatformPC", "EditorExportPlatformLinuxBSD",
+    "EditorExportPlatformMacOS", "EditorExportPlatformWeb", "EditorExportPlatformWindows",
+    "EditorSceneFormatImporterBlend", "EditorSceneFormatImporterFBX2GLTF", "EditorSceneFormatImporterGLTF",
+    "EditorSceneFormatImporterUFBX",
+    "ResourceImporterBMFont", "ResourceImporterBitMap", "ResourceImporterCSVTranslation",
+    "ResourceImporterDynamicFont", "ResourceImporterImage", "ResourceImporterImageFont",
+    "ResourceImporterLayeredTexture", "ResourceImporterMP3", "ResourceImporterOBJ", "ResourceImporterOggVorbis",
+    "ResourceImporterSVG", "ResourceImporterScene", "ResourceImporterShaderFile", "ResourceImporterStreamedTexture",
+    "ResourceImporterTexture", "ResourceImporterTextureAtlas", "ResourceImporterWAV",
 )
 
 val apiClasses: List<String> by lazy { explicitApiClasses + bulkCoreClasses + editorApiClasses }
@@ -979,6 +993,7 @@ fun containerArgumentElement(type: String): String? = when {
     type == "NodePath" -> "godot.scripting.NodePath"
     type == "RID" -> "godot.scripting.RID"
     type == "Dictionary" -> "Map<String, Any?>"
+    type == "Array" -> "List<Any?>"
     type == "Variant" -> "Any?"
     type in apiPackedTypes -> apiPackedTypes.getValue(type).first
     type in apiMathTypes -> "godot.scripting.$type"
@@ -1048,6 +1063,7 @@ fun sArgFor(type: String, expression: String, nullable: Boolean): String = when 
     type == "NodePath" -> "godot.binding.nodePathSArg($expression)"
     type == "Variant" -> "godot.binding.variantSArg($expression)"
     type == "Callable" -> "SArg.CallableArg($expression)"
+    type == "typedarray::Array" -> "godot.binding.arrayRowsSArg($expression)"
     type.startsWith("typedarray::") && type.removePrefix("typedarray::") in apiPackedTypes ->
         "godot.binding.packedRowsSArg(${packedEnum(type.removePrefix("typedarray::"))}, $expression)"
     containerArgumentType(type) != null -> "godot.binding.variantSArg($expression)"

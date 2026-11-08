@@ -85,6 +85,42 @@ class ApiStore : Node2D() {
             gltf.getBuffers() == buffers && property.getJsonPointers() == pointers
     }
 
+    fun api_array_rows(meshId: Long, importerId: Long, oggId: Long): Boolean {
+        val mesh = ArrayMesh.wrap(meshId)
+        val importer = ImporterMesh.wrap(importerId)
+        val ogg = OggPacketSequence.wrap(oggId)
+        val vertices = listOf(
+            godot.scripting.Vector3(0.0, 0.0, 0.0),
+            godot.scripting.Vector3(2.0, 0.0, 0.0),
+            godot.scripting.Vector3(0.0, 3.0, 0.0),
+        )
+        val surface = MutableList<Any?>(Mesh.ArrayType.MAX.value.toInt()) { null }
+        surface[Mesh.ArrayType.VERTEX.value.toInt()] = godot.scripting.PackedArray.vector3(vertices)
+        val blended = surface.toMutableList()
+        blended[Mesh.ArrayType.VERTEX.value.toInt()] = godot.scripting.PackedArray.vector3(vertices.reversed())
+
+        mesh.addSurfaceFromArrays(Mesh.PrimitiveType.TRIANGLES, surface)
+        importer.addBlendShape("Morph")
+        importer.addSurface(Mesh.PrimitiveType.TRIANGLES, surface, listOf(blended), name = "Kotlin surface")
+        ogg.setPacketData(emptyList())
+        if (ogg.getPacketData().isNotEmpty()) return false
+        val bytes = listOf(0L, 127L, 255L)
+        ogg.setPacketData(listOf(listOf(godot.scripting.PackedArray.bytes(bytes)), emptyList()))
+        val refused = runCatching { ogg.setPacketData(listOf(listOf(Any()))) }.exceptionOrNull()
+        val cycle = mutableListOf<Any?>()
+        cycle.add(cycle)
+        val cycleRefused = runCatching { ogg.setPacketData(listOf(cycle)) }.exceptionOrNull()
+        return mesh.getSurfaceCount() == 1L && importer.getSurfaceCount() == 1L &&
+            importer.getSurfaceBlendShapeArrays(0, 0).firstOrNull() == vertices.reversed() &&
+            ogg.getPacketData() == listOf(listOf(bytes), emptyList()) &&
+            refused?.message == "Array row contains an unsupported Variant" &&
+            cycleRefused?.message == refused?.message
+    }
+
+    fun api_editor_static_boundary(): Boolean =
+        runCatching { EditorInspector.getPropertyClipboard() }.exceptionOrNull()?.message
+            ?.startsWith("EditorInspector is editor API") == true
+
     // P2-3 — a reference counted *return* from a generated call: `Resource.duplicate(owner, deep)` takes the answer's
     // reference while the engine's returned Variant is alive and registers it to this instance.
     private var duplicateSource: RefCounted? = null

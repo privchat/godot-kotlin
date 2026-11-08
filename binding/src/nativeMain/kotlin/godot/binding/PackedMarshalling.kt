@@ -73,6 +73,15 @@ internal fun packedSArg(type: GDExtensionVariantType, values: List<Any>): SArg =
 internal fun packedRowsSArg(type: GDExtensionVariantType, rows: List<List<Any>>): SArg =
     SArg.Items(rows.map { CValue.Packed(type, packedElements(it)) }, elementBuiltin = type.toLong())
 
+/** A typed Array of ordinary Variants, used by mesh blend shapes and Ogg packet pages. */
+internal fun arrayRowsSArg(rows: List<List<Any?>>): SArg =
+    SArg.Items(
+        rows.map { row -> requireNotNull(containerValue(row)) { "Array row contains an unsupported Variant" } },
+        elementBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong(),
+    )
+
+internal fun godot.scripting.PackedArray.containerValue(): CValue = CValue.Packed(type, packedElements(values))
+
 private fun packedElements(values: List<Any>): List<CValue> = values.map { value ->
     when (value) {
         is Long -> CValue.Number(value)
@@ -99,6 +108,8 @@ internal fun nodePathSArg(path: godot.scripting.NodePath): SArg = SArg.Path(path
 internal fun variantSArg(value: Any?): SArg = when (value) {
     null -> SArg.Nil
     is godot.scripting.NodePath -> SArg.Path(value.path)
+    is godot.scripting.PackedArray -> packedSArg(value.type, value.values)
+    is godot.scripting.PackedStringArray -> packedSArg(GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY, value.values)
     else -> signalArgument(value) ?: error("${value::class.simpleName} has no Variant spelling on this boundary")
 }
 

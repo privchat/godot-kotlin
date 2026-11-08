@@ -791,6 +791,11 @@ func _ready() -> void:
 			and not Engine.is_editor_hint(),
 		"X", "the editor surface outside the editor answered %s" % e_answer)
 
+	var static_before := _value(_probe(), "api_editor_refused=")
+	var static_refused: Variant = store.call("api_editor_static_boundary")
+	_check(static_refused == true and _value(_probe(), "api_editor_refused=") == static_before + 1, "X",
+		"editor static call must be refused outside an editor session")
+
 	# X15 (P5-169): the Kotlin EditorPlugin outside the editor. The plugin script loads (it is in the registry) and the
 	# engine knows its base; whether EditorPlugin exists depends on the binary, and Kotlin's calls are refused either way.
 	var p_script = load("res://scripts/kotlin_plugin_probe.kt")
@@ -816,12 +821,13 @@ func _ready() -> void:
 			"%s must have the same editor-only class boundary as EditorPlugin" % editor_class)
 	for editor_class in [&"EditorExportPlatform", &"EditorExportPreset", &"EditorExportPlatformExtension",
 			&"ScriptEditorBase", &"GDScriptSyntaxHighlighter", &"EditorInspector", &"EditorProperty", &"EditorFileDialog",
-			&"EditorResourcePicker", &"EditorCommandPalette", &"ScriptCreateDialog"]:
+			&"EditorResourcePicker", &"EditorCommandPalette", &"ScriptCreateDialog", &"EditorFeatureProfile", &"EditorSpinSlider"]:
 		_check(ClassDB.class_exists(editor_class) == p_class, "X", "%s must remain editor-only" % editor_class)
 	p_target.free()
 
 	_indexed_properties_and_engine_constraints()
 	_packed_engine_rows()
+	_typed_array_engine_rows()
 	await _owned_mesh_after_clear()
 
 	# Y (P2-14): generated enum constants, each compared with the engine's own named constant.
@@ -1057,6 +1063,23 @@ func _packed_engine_rows() -> void:
 	_check(answer == true and outlines == [outline, extra] and buffers == [PackedByteArray([0, 127, 255]), PackedByteArray()]
 		and pointers == [PackedStringArray(["nodes", "0"]), PackedStringArray(["materials", "1"])],
 		"X", "typed packed arrays disagreed with the engine")
+
+func _typed_array_engine_rows() -> void:
+	var mesh := ArrayMesh.new()
+	var importer := ImporterMesh.new()
+	var ogg := OggPacketSequence.new()
+	var answer: Variant = store.call("api_array_rows", mesh.get_instance_id(), importer.get_instance_id(), ogg.get_instance_id())
+	var base := PackedVector3Array([Vector3.ZERO, Vector3(2, 0, 0), Vector3(0, 3, 0)])
+	var blend := PackedVector3Array([Vector3(0, 3, 0), Vector3(2, 0, 0), Vector3.ZERO])
+	var surfaces_ok := false
+	if mesh.get_surface_count() == 1 and importer.get_surface_count() == 1:
+		surfaces_ok = importer.get_surface_arrays(0)[Mesh.ARRAY_VERTEX] == base \
+			and importer.get_surface_blend_shape_arrays(0, 0)[Mesh.ARRAY_VERTEX] == blend \
+			and importer.get_surface_name(0) == "Kotlin surface"
+	var packets := ogg.get_packet_data()
+	var packets_ok := packets == [[PackedByteArray([0, 127, 255])], []] and packets.get_typed_builtin() == TYPE_ARRAY
+	print("API_ARRAY_ROWS kotlin=", answer, " surfaces=", surfaces_ok, " packets=", packets_ok)
+	_check(answer == true and surfaces_ok and packets_ok, "X", "typed Array rows disagreed with the engine")
 
 func _indexed_properties_and_engine_constraints() -> void:
 	var camera := Camera2D.new()

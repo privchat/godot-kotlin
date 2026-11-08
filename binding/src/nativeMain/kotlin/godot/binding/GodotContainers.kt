@@ -846,7 +846,7 @@ internal fun containerElement(slot: VariantSlot): CValue? = when (variantTypeOf(
         ?.let { CValue.Prop(it) }
 }
 
-private const val MAX_NESTING = 8
+internal const val MAX_CONTAINER_NESTING = 8
 
 @kotlin.native.concurrent.ThreadLocal
 private var nestingDepth = 0
@@ -867,9 +867,9 @@ internal object ContainerNesting {
     }
 }
 
-/** One level deeper into a nested container, or null (a refused element) outside an API answer or past [MAX_NESTING]. */
+/** One level deeper into a nested container, or null (a refused element) outside an API answer or past [MAX_CONTAINER_NESTING]. */
 private inline fun nested(read: () -> CValue?): CValue? {
-    if (!ContainerNesting.allowed || nestingDepth >= MAX_NESTING) return null
+    if (!ContainerNesting.allowed || nestingDepth >= MAX_CONTAINER_NESTING) return null
     nestingDepth++
     try {
         return read()
@@ -948,7 +948,7 @@ internal fun readPackedStringRows(self: GDExtensionConstVariantPtr?): List<List<
 /**
  * P5-193 — `EditorSceneFormatImporter._import_scene`'s option Dictionary as a [godot.scripting.SceneImportOptions]
  * deep copy. The walk is the bounded nested read the generated engine-API answers already use
- * ([ContainerNesting.allowing], at most [MAX_NESTING] levels), applied to this one declared parameter type; the copy then
+ * ([ContainerNesting.allowing], at most [MAX_CONTAINER_NESTING] levels), applied to this one declared parameter type; the copy then
  * keeps only the value kinds P5-192 measured in real imports (int, float, bool, String/StringName, Nil, a string-keyed
  * Dictionary). An Array, an object, a math value, a non-text key or a walk failure refuses the whole argument
  * (`container_fail`). No other parameter type reads nested containers: this reader is reached only through the

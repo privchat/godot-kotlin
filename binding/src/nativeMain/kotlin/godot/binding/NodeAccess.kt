@@ -513,8 +513,9 @@ internal object NodeAccess {
         // from the editor binary the class exists but the editor singleton does not (its object resolved to id 0).
         // P5-169 — and outside the editor at all: a game run of the tools binary registers the editor classes (an
         // `EditorPlugin` can even be instantiated there) but has no editor behind them, and their binds reach for it.
+        val staticCall = id == 0L && "$type.$name" in godot.api.generatedStaticCalls
         if (type in godot.api.generatedEditorClasses &&
-            (id == 0L || !insideEditor || Gd.classTag?.invoke(cachedStringName(type).address) == null)) {
+            ((!staticCall && id == 0L) || !insideEditor || Gd.classTag?.invoke(cachedStringName(type).address) == null)) {
             KotlinScriptType.count("api_editor_refused")
             error("$type is editor API: it is available only inside the Godot editor, not in this process")
         }
@@ -543,7 +544,7 @@ internal object NodeAccess {
             val bind = method(type, name, hash)
             // P2-8 — a static bind has no receiver. Only the generated static set may ask for one, so a wrapper whose
             // id is still 0 calling an instance method is refused by `objectOf` exactly as before.
-            val receiver = if (id == 0L && "$type.$name" in godot.api.generatedStaticCalls) null else objectOf(id, type)
+            val receiver = if (staticCall) null else objectOf(id, type)
             val result = VariantSlot.returnSlot(this)
             val callError = alloc<GDExtensionCallError>()
             try {
