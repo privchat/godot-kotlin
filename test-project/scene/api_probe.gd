@@ -88,6 +88,20 @@ func _orphan_statics(store: Node) -> void:
 	_check(found == expected and (id in kotlin) == (id in engine) and released, "X",
 		"static Kotlin orphan diagnostics diverged from the engine or retained the object")
 
+func _dynamic_object_methods(store: Node) -> void:
+	var label := Label.new()
+	var settings := LabelSettings.new()
+	var printable := Node.new()
+	printable.set_script(load("res://scripts/object_virtuals.kt"))
+	var baseline := settings.get_reference_count()
+	var witness := str(store.call("api_dynamic_object_properties", label, settings, printable))
+	var balanced := settings.get_reference_count() == baseline
+	print("API_OBJECT_METHODS ", witness, " balanced=", balanced)
+	_check(witness == "text=true refused=true retained=true cleared=true released=true printed=true" and balanced,
+		"X", "dynamic Object methods lost their property values, ownership, or string virtual")
+	printable.free()
+	label.free()
+
 func _ready() -> void:
 	print("API_BEGIN godot=", Engine.get_version_info().get("string", "?"))
 	store_script = ResourceLoader.load(STORE_PATH)
@@ -110,6 +124,7 @@ func _ready() -> void:
 	_check(str(store.call("kotlin_state")) == "script=ApiStore", "A", "the dispatcher is not running ApiStore")
 	print("API_STATS=", str(store.call("api_stats")))
 	_orphan_statics(store)
+	_dynamic_object_methods(store)
 
 	# B: `Timer` — the float pair, three bool pairs, the enum-valued process callback, and a generated call.
 	var answer_b := str(store.call("api_timer", 2.5, true, 1))

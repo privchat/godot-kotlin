@@ -64,6 +64,24 @@ class ApiStore : Node2D() {
 
     fun kotlin_state(): String = "script=ApiStore"
 
+    fun api_dynamic_object_properties(label: Label, settings: LabelSettings, printable: Node): String {
+        val text = StringName("text")
+        val setting = StringName("label_settings")
+        label.setPropertyValue(text, "property through Object")
+        val textOk = label.getPropertyValue(text) == "property through Object" && label.text == "property through Object"
+        label.setPropertyValue(setting, settings)
+        val refused = runCatching { label.getPropertyValue(setting) }.exceptionOrNull()
+            ?.message?.contains("RefCounted inside a Variant") == true
+        val reference = label.getRef(setting.text, this)
+        val retained = reference?.ownsReference == true && reference.instanceId == settings.instanceId
+        label.setPropertyValue(setting, null)
+        val cleared = label.getPropertyValue(setting) == null && reference?.isAlive == true
+        reference?.release()
+        val released = reference?.ownsReference == false
+        val printed = printable.engineString() == "ObjectVirtuals(asked=1)"
+        return "text=$textOk refused=$refused retained=$retained cleared=$cleared released=$released printed=$printed"
+    }
+
     fun api_graph_connections(graphId: Long): Boolean {
         val graph = GraphEdit.wrap(graphId)
         val edge = godot.scripting.GraphConnection(StringName("Source"), 0L, StringName("Target"), 0L, true)

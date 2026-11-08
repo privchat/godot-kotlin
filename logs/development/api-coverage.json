@@ -4,7 +4,7 @@
   "handWrittenHashesChecked": 43,
   "manifest": {
     "input": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
-    "generated": "ccfc93edfad54fc4402f452fe6e4e9709d86b73f832f3af52711b1e70748a954",
+    "generated": "ae18443f4b79aa123317eec2b91c324f1257270ca95883d4df98a3a5f42ddfad",
     "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
   },
   "classes": [
@@ -13,7 +13,7 @@
       "wrapper": "GodotObject",
       "wrapperKind": "extension",
       "inherits": null,
-      "methods": { "total": 49, "generated": 45, "coveredByProperty": 0, "skipped": { "already on the hand-written wrapper": 1, "reserved Kotlin name": 3 } },
+      "methods": { "total": 49, "generated": 48, "coveredByProperty": 0, "skipped": { "already on the hand-written wrapper": 1 } },
       "properties": { "total": 0, "generated": 0, "skipped": {} },
       "members": [
         { "kind": "method", "name": "add_user_signal", "status": "generated", "signature": "method Object.add_user_signal(String signal, Array arguments = []): void #85656714", "reason": null, "kotlin": "fun GodotObject.addUserSignal(signal: String, arguments: List<Any?> = emptyList())" },
@@ -25,7 +25,7 @@
         { "kind": "method", "name": "connect", "status": "generated", "signature": "method Object.connect(StringName signal, Callable callable, int flags = 0): enum::Error #1518946055", "reason": null, "kotlin": "fun GodotObject.connect(signal: StringName, callable: godot.scripting.Callable, flags: Long = 0L): GodotError" },
         { "kind": "method", "name": "disconnect", "status": "generated", "signature": "method Object.disconnect(StringName signal, Callable callable): void #1874754934", "reason": null, "kotlin": "fun GodotObject.disconnect(signal: StringName, callable: godot.scripting.Callable)" },
         { "kind": "method", "name": "emit_signal", "status": "skipped", "signature": "method Object.emit_signal(StringName signal): enum::Error #4047867050 [vararg]", "reason": "already on the hand-written wrapper", "kotlin": null },
-        { "kind": "method", "name": "get", "status": "skipped", "signature": "method Object.get(StringName property): Variant #2760726917 [const]", "reason": "reserved Kotlin name", "kotlin": null },
+        { "kind": "method", "name": "get", "status": "generated", "signature": "method Object.get(StringName property): Variant #2760726917 [const]", "reason": null, "kotlin": "fun GodotObject.getPropertyValue(property: StringName): Any?" },
         { "kind": "method", "name": "get_class", "status": "generated", "signature": "method Object.get_class(): String #201670096 [const]", "reason": null, "kotlin": "fun GodotObject.getClass(): String" },
         { "kind": "method", "name": "get_incoming_connections", "status": "generated", "signature": "method Object.get_incoming_connections(): typedarray::Dictionary #3995934104 [const]", "reason": null, "kotlin": "fun GodotObject.getIncomingConnections(): List<Any?>" },
         { "kind": "method", "name": "get_indexed", "status": "generated", "signature": "method Object.get_indexed(NodePath property_path): Variant #4006125091 [const]", "reason": null, "kotlin": "fun GodotObject.getIndexed(propertyPath: godot.scripting.NodePath): Any?" },
@@ -54,7 +54,7 @@
         { "kind": "method", "name": "property_get_revert", "status": "generated", "signature": "method Object.property_get_revert(StringName property): Variant #2760726917 [const]", "reason": null, "kotlin": "fun GodotObject.propertyGetRevert(property: StringName): Any?" },
         { "kind": "method", "name": "remove_meta", "status": "generated", "signature": "method Object.remove_meta(StringName name): void #3304788590", "reason": null, "kotlin": "fun GodotObject.removeMeta(name: StringName)" },
         { "kind": "method", "name": "remove_user_signal", "status": "generated", "signature": "method Object.remove_user_signal(StringName signal): void #3304788590", "reason": null, "kotlin": "fun GodotObject.removeUserSignal(signal: StringName)" },
-        { "kind": "method", "name": "set", "status": "skipped", "signature": "method Object.set(StringName property, Variant value): void #3776071444", "reason": "reserved Kotlin name", "kotlin": null },
+        { "kind": "method", "name": "set", "status": "generated", "signature": "method Object.set(StringName property, Variant value): void #3776071444", "reason": null, "kotlin": "fun GodotObject.setPropertyValue(property: StringName, value: Any?)" },
         { "kind": "method", "name": "set_block_signals", "status": "generated", "signature": "method Object.set_block_signals(bool enable): void #2586408642", "reason": null, "kotlin": "fun GodotObject.setBlockSignals(enable: Boolean)" },
         { "kind": "method", "name": "set_deferred", "status": "generated", "signature": "method Object.set_deferred(StringName property, Variant value): void #3776071444", "reason": null, "kotlin": "fun GodotObject.setDeferred(property: StringName, value: Any?)" },
         { "kind": "method", "name": "set_indexed", "status": "generated", "signature": "method Object.set_indexed(NodePath property_path, Variant value): void #3500910842", "reason": null, "kotlin": "fun GodotObject.setIndexed(propertyPath: godot.scripting.NodePath, value: Any?)" },
@@ -62,7 +62,7 @@
         { "kind": "method", "name": "set_meta", "status": "generated", "signature": "method Object.set_meta(StringName name, Variant value): void #3776071444", "reason": null, "kotlin": "fun GodotObject.setMeta(name: StringName, value: Any?)" },
         { "kind": "method", "name": "set_script", "status": "generated", "signature": "method Object.set_script(Variant script): void #1114965689", "reason": null, "kotlin": "fun GodotObject.setScript(script: Any?)" },
         { "kind": "method", "name": "set_translation_domain", "status": "generated", "signature": "method Object.set_translation_domain(StringName domain): void #3304788590", "reason": null, "kotlin": "fun GodotObject.setTranslationDomain(domain: StringName)" },
-        { "kind": "method", "name": "to_string", "status": "skipped", "signature": "method Object.to_string(): String #2841200299", "reason": "reserved Kotlin name", "kotlin": null },
+        { "kind": "method", "name": "to_string", "status": "generated", "signature": "method Object.to_string(): String #2841200299", "reason": null, "kotlin": "fun GodotObject.engineString(): String" },
         { "kind": "method", "name": "tr", "status": "generated", "signature": "method Object.tr(StringName message, StringName context = &\"\"): String #1195764410 [const]", "reason": null, "kotlin": "fun GodotObject.tr(message: StringName, context: StringName): String" },
         { "kind": "method", "name": "tr_n", "status": "generated", "signature": "method Object.tr_n(StringName message, StringName plural_message, int n, StringName context = &\"\"): String #162698058 [const]", "reason": null, "kotlin": "fun GodotObject.trN(message: StringName, pluralMessage: StringName, n: Long, context: StringName): String" }
       ]
@@ -31699,7 +31699,7 @@
   "totals": {
     "classes": 1058,
     "membersListed": 21107,
-    "methodsTotal": 16837, "methodsGenerated": 8841, "methodsCoveredByProperty": 6856, "methodsSkipped": 1140,
+    "methodsTotal": 16837, "methodsGenerated": 8844, "methodsCoveredByProperty": 6856, "methodsSkipped": 1137,
     "propertiesTotal": 4270, "propertiesGenerated": 3797, "propertiesSkipped": 473
   }
 }

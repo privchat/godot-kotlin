@@ -1428,7 +1428,12 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                 continue
             }
             val blocker = methodShapeBlocker(api, method)
-            val kotlinName = camelCase(method.name)
+            val kotlinName = if (className == "Object") when (method.name) {
+                "get" -> "getPropertyValue"
+                "set" -> "setPropertyValue"
+                "to_string" -> "engineString"
+                else -> camelCase(method.name)
+            } else camelCase(method.name)
             val reason = when {
                 blocker != null -> blocker
                 className == "EditorResourcePreview" && method.name in setOf("add_preview_generator", "remove_preview_generator") ->

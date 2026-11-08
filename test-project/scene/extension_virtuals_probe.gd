@@ -114,6 +114,47 @@ func _packed_virtuals() -> void:
 	print("EXTENSION_PACKED packets=", packets_ok, " bytes=", received, " ids=", ids, " refused=", refused, " geometry=", geometry_ok, " path=", path)
 	graph.free()
 
+func _multiplayer_dispatch() -> void:
+	var api := MultiplayerAPIExtension.new()
+	api.set_script(load("res://scripts/kotlin_multiplayer_api.kt"))
+	var target := Node.new()
+	var poll_ok := api.poll() == ERR_BUSY and api.get_unique_id() == 42 and api.get_remote_sender_id() == 314
+	var added := api.object_configuration_add(target, {"mode": "local"}) == OK
+	var payload := ["payload", 1 << 41, null]
+	var rpc_ok := api.rpc(7, target, &"receive", payload) == OK \
+		and api.rpc(7, target, &"wrong", payload) == ERR_INVALID_PARAMETER
+	var removed := api.object_configuration_remove(target, null) == OK \
+		and api.rpc(7, target, &"receive", payload) == ERR_INVALID_PARAMETER
+	target.free()
+
+	var first := OfflineMultiplayerPeer.new()
+	var first_id := first.get_instance_id()
+	api.multiplayer_peer = first
+	api.multiplayer_peer = first
+	first = null
+	var current := api.multiplayer_peer
+	var held := is_instance_id_valid(first_id) and current != null and current.get_instance_id() == first_id
+	current = null
+	var second := OfflineMultiplayerPeer.new()
+	var second_id := second.get_instance_id()
+	api.multiplayer_peer = second
+	second = null
+	current = api.multiplayer_peer
+	var replaced := not is_instance_id_valid(first_id) and current != null and current.get_instance_id() == second_id
+	current = null
+	api.multiplayer_peer = null
+	var cleared := api.multiplayer_peer == null and not is_instance_id_valid(second_id)
+	var last := OfflineMultiplayerPeer.new()
+	var last_id := last.get_instance_id()
+	api.multiplayer_peer = last
+	last = null
+	api = null
+	var owner_released := not is_instance_id_valid(last_id)
+	print("EXTENSION_MULTIPLAYER poll=", poll_ok, " config=", added and removed, " rpc=", rpc_ok,
+		" held=", held, " replaced=", replaced, " cleared=", cleared, " owner_released=", owner_released)
+	_check(poll_ok and added and removed and rpc_ok and held and replaced and cleared and owner_released,
+		"MultiplayerAPI virtual dispatch or peer ownership differed from the Kotlin implementation")
+
 func _packed_animation_and_xr() -> void:
 	var extension := AnimationNodeExtension.new()
 	extension.set_script(load("res://scripts/kotlin_animation_extension.kt"))
@@ -336,5 +377,6 @@ func _run() -> void:
 	player.free()
 	_astar_routes()
 	_packed_virtuals()
+	_multiplayer_dispatch()
 	_packed_animation_and_xr()
 	_resource_lifecycle()
