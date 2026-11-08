@@ -4297,6 +4297,8 @@ class DebugStore : GodotScript() {
 		_check(large_graph, "K2 did not resolve the expanded same-package dependency graph")
 		var dispatch_scope := await _p5235_implicit_dispatch(editor)
 		_check(dispatch_scope, "K2 did not preserve implicit dispatch scope and overload selection")
+		var initializer_scope := await _p5236_initializer_dispatch(editor)
+		_check(initializer_scope, "K2 did not preserve property and init receiver scopes")
 
 		editor.text = original
 		editor.tag_saved_version()
@@ -4568,6 +4570,75 @@ class DebugStore : GodotScript() {
 		" outer_overload=", results[1], " inherited_lookup=", results[2], " static_boundary=", marker_options,
 		" bare_ambiguous=", bare_ambiguous)
 	return scoped and results == [true, true, true] and marker_options and bare_ambiguous
+
+func _p5236_initializer_dispatch(editor: CodeEdit) -> bool:
+	var source := """package test.project
+import godot.scripting.GodotScript
+
+open class P5236InitBase<T>(seed: Int) {
+    fun T.p5236InitInherited() = 1
+    protected fun T.p5236InitProtected() = 2
+    private fun T.p5236InitHidden() = 3
+}
+
+class P5236InitNear {
+    fun String.p5236InitNear() = length
+    fun String.p5236InitPick(value: String) = value.length
+    private fun String.p5236InitHiddenNear() = length
+}
+
+class DebugStore : GodotScript() {
+    private fun String.p5236InitOuter() = length
+    fun String.p5236InitPick(value: Int) = value
+
+    companion object {
+        private fun String.p5236InitCompanion() = length
+    }
+
+    inner class Inner : P5236InitBase<String>("super".length) {
+        private fun String.p5236InitInner() = length
+        val initialized = with(P5236InitNear()) { "property".length }
+        init {
+            val candidate: Any = "body"
+            if (candidate is String) candidate.length
+        }
+    }
+
+    class StaticNested {
+        init { "static".length }
+    }
+}
+"""
+	var property_marker := '"property".length'
+	var init_marker := 'candidate.length'
+	var init_names := ["p5236InitCompanion", "p5236InitInherited", "p5236InitInner",
+		"p5236InitOuter", "p5236InitPick", "p5236InitProtected"]
+	var property_names := init_names.duplicate()
+	property_names.insert(3, "p5236InitNear")
+	var checks := []
+	for item in [
+		[property_marker, property_names],
+		[init_marker, init_names],
+		['"static".length', ["p5236InitCompanion"]],
+		['"super".length', ["p5236InitCompanion", "p5236InitOuter", "p5236InitPick"]],
+	]:
+		var selected: String = item[0]
+		var row := source.left(source.find(selected)).count("\n")
+		var partial := source.replace(selected, selected.trim_suffix("length") + "p5236Init")
+		checks.append(await _await_compiler_options(editor, partial, row, "p5236Init", item[1], 10000))
+
+	var complete := source.replace(property_marker, '"property".p5236InitPick("chosen")')
+	var line := '        val initialized = with(P5236InitNear()) { "property".p5236InitPick("chosen") }'
+	var row := complete.split("\n").find(line)
+	editor.text = complete
+	editor.set_caret_line(0)
+	editor.symbol_lookup.emit("p5236InitPick", row, line.find("p5236InitPick") + 1)
+	var lookup := await _until_ms(func():
+		return editor.get_line(editor.get_caret_line()).contains("p5236InitPick(value: String)")
+	, 20000)
+	print("KOTLIN_COMPILER_INITIALIZER_DISPATCH property=", checks[0], " init=", checks[1],
+		" static_companion=", checks[2], " super_boundary=", checks[3], " overload_lookup=", lookup)
+	return checks == [true, true, true, true] and lookup
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:
 	editor.cancel_code_completion()

@@ -25,8 +25,11 @@ import org.jetbrains.kotlin.fir.extensions.FirExpressionResolutionExtension;
 import org.jetbrains.kotlin.fir.extensions.FirExpressionResolutionExtensionKt;
 import org.jetbrains.kotlin.fir.extensions.FirExtensionServiceKt;
 import org.jetbrains.kotlin.fir.resolve.BodyResolveComponents;
+import org.jetbrains.kotlin.fir.resolve.ImplicitValueStorage;
 import org.jetbrains.kotlin.fir.resolve.calls.ImplicitExtensionReceiverValue;
 import org.jetbrains.kotlin.fir.resolve.calls.InaccessibleImplicitReceiverValue;
+import org.jetbrains.kotlin.fir.resolve.dfa.DataFlowAnalyzerContext;
+import org.jetbrains.kotlin.fir.resolve.transformers.body.resolve.BodyResolveContext;
 import org.jetbrains.kotlin.fir.resolve.ToSymbolUtilsKt;
 import org.jetbrains.kotlin.fir.resolve.TypeExpansionUtilsKt;
 import org.jetbrains.kotlin.fir.symbols.FirBasedSymbol;
@@ -52,6 +55,7 @@ import org.jetbrains.kotlin.fir.resolve.providers.FirSymbolProviderKt;
 import org.jetbrains.kotlin.fir.scopes.FirDefaultImportsProviderHolderKt;
 import org.jetbrains.kotlin.fir.resolve.substitution.ConeSubstitutorByMap;
 import org.jetbrains.kotlin.fir.symbols.impl.FirAnonymousFunctionSymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirAnonymousInitializerSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirCallableSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirNamedFunctionSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirPropertySymbol;
@@ -101,6 +105,15 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private record DispatchReceiver(ConeKotlinType type, FirExpression expression, FirBasedSymbol<?> owner) {}
     private record DispatchSnapshot(int selectorOffset, List<DispatchReceiver> receivers) {}
 
+    private static List<DispatchReceiver> dispatchReceivers(ImplicitValueStorage storage) {
+        return storage.receiversAsReversed().stream()
+                .filter(receiver -> !(receiver instanceof InaccessibleImplicitReceiverValue))
+                .limit(16)
+                .map(receiver -> new DispatchReceiver(receiver.getType(), receiver.getReceiverExpression(),
+                        receiver.getBoundSymbol()))
+                .toList();
+    }
+
     /** Observes the active FIR body-resolution tower without adding or replacing receivers. */
     private static final class DispatchScope extends FirExpressionResolutionExtension {
         private DispatchSnapshot snapshot;
@@ -113,13 +126,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 var source = call.getCalleeReference().getSource();
                 var file = body.getFile().getSourceFile();
                 if (source != null && file != null && file.getName().equals("buffer.kt")) {
-                    var receivers = body.getImplicitValueStorage().receiversAsReversed().stream()
-                            .filter(receiver -> !(receiver instanceof InaccessibleImplicitReceiverValue))
-                            .limit(16)
-                            .map(receiver -> new DispatchReceiver(receiver.getType(), receiver.getReceiverExpression(),
-                                    receiver.getBoundSymbol()))
-                            .toList();
-                    snapshot = new DispatchSnapshot(source.getStartOffset(), receivers);
+                    snapshot = new DispatchSnapshot(source.getStartOffset(),
+                            dispatchReceivers(body.getImplicitValueStorage()));
                 }
             }
             return List.of();
@@ -217,8 +225,11 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var priorities = new LinkedHashMap<Name, Integer>();
         var candidates = new ArrayList<Extension>();
         collectLexicalExtensions(context, receiver, call.getSource(), candidates);
-        if (!collectDispatchExtensions(context, receiver, call, candidates)) {
+        var dispatch = dispatchReceiversAtCall(context, call);
+        if (dispatch == null) {
             collectNearestClassExtensions(context, receiver, candidates);
+        } else {
+            collectDispatchExtensions(context, receiver, dispatch, candidates);
         }
         for (var pkg : packages.entrySet()) {
             for (var file : provider.getFirFilesByPackage(pkg.getKey())) {
@@ -334,40 +345,70 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         }
     }
 
-    private static boolean collectDispatchExtensions(CheckerContext context, ConeClassLikeType receiver,
-                                                    FirFunctionCall call, List<Extension> candidates) {
+    private static List<DispatchReceiver> dispatchReceiversAtCall(CheckerContext context, FirFunctionCall call) {
         var source = call.getCalleeReference().getSource();
-        if (source == null) return false;
+        if (source == null) return null;
         var extensions = FirExpressionResolutionExtensionKt.getExpressionResolutionExtensions(
                 FirExtensionServiceKt.getExtensionService(context.getSession()));
         for (var extension : extensions) {
-            if (!(extension instanceof DispatchScope dispatch) || dispatch.snapshot == null
-                    || dispatch.snapshot.selectorOffset() != source.getStartOffset()) continue;
-            var occupiedMarkers = new HashSet<ClassId>();
-            int priority = DISPATCH_PRIORITY;
-            for (var implicit : dispatch.snapshot.receivers()) {
-                var markers = dslMarkers(context, implicit);
-                // A nearer receiver shadows the same DSL even when it has no relevant extension.
-                if (markers.stream().anyMatch(occupiedMarkers::contains)) {
-                    occupiedMarkers.addAll(markers);
-                    continue;
-                }
-                occupiedMarkers.addAll(markers);
-                var scope = ScopeUtilsKt.scope(context, implicit.type(),
-                        context.getReturnTypeCalculator().getCallableCopyTypeCalculator(), FirResolvePhase.STATUS);
-                if (scope == null) continue;
-                int level = priority++;
-                scope.getCallableNames().stream().filter(name -> !name.isSpecial())
-                        .sorted(Comparator.comparing(Name::asString)).limit(512).forEach(name -> {
-                            scope.processFunctionsByName(name, symbol -> addDispatchExtension(
-                                    context, receiver, implicit, symbol, level, candidates));
-                            scope.processPropertiesByName(name, symbol -> addDispatchExtension(
-                                    context, receiver, implicit, symbol, level, candidates));
-                        });
+            if (extension instanceof DispatchScope dispatch && dispatch.snapshot != null
+                    && dispatch.snapshot.selectorOffset() == source.getStartOffset()) {
+                return dispatch.snapshot.receivers();
             }
-            return true;
         }
-        return false;
+
+        // FIR does not invoke expression-resolution extensions directly inside an init block.
+        // Re-enter the existing class declarations using its own tower builder. The first pass
+        // still resolved the explicit receiver and any local smart casts at the original call.
+        var declarations = context.getContainingDeclarations();
+        if (declarations.size() < 3 || declarations.get(0) != context.getContainingFileSymbol()
+                || !(declarations.get(declarations.size() - 1) instanceof FirAnonymousInitializerSymbol initializer)) return null;
+        var owners = new ArrayList<FirRegularClassSymbol>();
+        for (var declaration : declarations.subList(1, declarations.size() - 1)) {
+            if (!(declaration instanceof FirRegularClassSymbol klass) || owners.size() == 16) return null;
+            owners.add(klass);
+        }
+        var body = new BodyResolveContext(context.getReturnTypeCalculator(),
+                new DataFlowAnalyzerContext(context.getSession()), false);
+        return body.withFile(context.getContainingFileSymbol().getFir(), context,
+                () -> initializerDispatchReceivers(context, body, owners, 0, initializer));
+    }
+
+    private static List<DispatchReceiver> initializerDispatchReceivers(
+            CheckerContext context, BodyResolveContext body, List<FirRegularClassSymbol> owners, int index,
+            FirAnonymousInitializerSymbol initializer) {
+        if (index == owners.size()) {
+            return body.withAnonymousInitializer(initializer.getFir(), context.getSession(),
+                    () -> dispatchReceivers(body.getImplicitValueStorage()));
+        }
+        return body.forRegularClassBody(owners.get(index).getFir(), context,
+                () -> initializerDispatchReceivers(context, body, owners, index + 1, initializer));
+    }
+
+    private static void collectDispatchExtensions(CheckerContext context, ConeClassLikeType receiver,
+                                                  List<DispatchReceiver> dispatch, List<Extension> candidates) {
+        var occupiedMarkers = new HashSet<ClassId>();
+        int priority = DISPATCH_PRIORITY;
+        for (var implicit : dispatch) {
+            var markers = dslMarkers(context, implicit);
+            // A nearer receiver shadows the same DSL even when it has no relevant extension.
+            if (markers.stream().anyMatch(occupiedMarkers::contains)) {
+                occupiedMarkers.addAll(markers);
+                continue;
+            }
+            occupiedMarkers.addAll(markers);
+            var scope = ScopeUtilsKt.scope(context, implicit.type(),
+                    context.getReturnTypeCalculator().getCallableCopyTypeCalculator(), FirResolvePhase.STATUS);
+            if (scope == null) continue;
+            int level = priority++;
+            scope.getCallableNames().stream().filter(name -> !name.isSpecial())
+                    .sorted(Comparator.comparing(Name::asString)).limit(512).forEach(name -> {
+                        scope.processFunctionsByName(name, symbol -> addDispatchExtension(
+                                context, receiver, implicit, symbol, level, candidates));
+                        scope.processPropertiesByName(name, symbol -> addDispatchExtension(
+                                context, receiver, implicit, symbol, level, candidates));
+                    });
+        }
     }
 
     private static Unit addDispatchExtension(CheckerContext context, ConeClassLikeType receiver,
