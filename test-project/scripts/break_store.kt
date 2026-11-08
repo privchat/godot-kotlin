@@ -244,6 +244,44 @@ class BreakStore : GodotScript() {
         }
         return total + rounds
     }
+
+    @Export var continuationTrace: String = ""
+
+    private fun continuationPart(tag: String, value: Byte): Byte {
+        continuationTrace += tag
+        return value
+    }
+
+    private fun continuationPair(first: Byte, second: Byte): Int = first * 10 + second
+
+    private fun continuationReceiver(value: String?): String? {
+        continuationTrace += "r"
+        return value
+    }
+
+    private fun continuationFallback(): String {
+        continuationTrace += "e"
+        return "fallback"
+    }
+
+    fun kotlin_continuation_sites(value: String?): String {
+        continuationTrace = ""
+        val starting: Byte =
+            5
+        val positional = continuationPair(
+            7,
+            continuationPart("p", 2),
+        )
+        val named = continuationPair(
+            second = continuationPart("s", 4),
+            first = continuationPart("f", 1),
+        )
+        val chain = continuationReceiver(value)
+            ?.drop(1)
+            ?.uppercase()
+            ?: continuationFallback()
+        return "$starting:$positional:$named:$chain:$continuationTrace"
+    }
 }
 
 private class BreakProbeException(private val onFormat: () -> Unit) : IllegalArgumentException("four") {

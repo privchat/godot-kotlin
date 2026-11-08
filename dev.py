@@ -4519,6 +4519,42 @@ def verify_debugger_break(log_name="debugger-break"):
             condition_run.returncode or re.search(r"ERROR:|BREAK_FAIL", condition_out) or
             "BREAK_CONDITIONS [115, 120, 999]" not in condition_out or "BREAK_RESULT failures=0" not in condition_out):
         raise RuntimeError(f"{log_name}: control-flow behavior failed; see {condition_log}")
+    # Compiler IR continuations: Byte literal context, positional and reordered named arguments,
+    # and selectors/fallback on the two mutually exclusive safe-call paths.
+    continuation_start = next(i for i, line in enumerate(source) if "fun kotlin_continuation_sites(" in line)
+
+    def continuation_line(marker):
+        return next(i + 1 for i in range(continuation_start, len(source)) if source[i].strip() == marker)
+
+    initializer = continuation_line("5")
+    argument = continuation_line("7,")
+    next_argument = continuation_line('continuationPart("p", 2),')
+    named_second = continuation_line('second = continuationPart("s", 4),')
+    named_first = continuation_line('first = continuationPart("f", 1),')
+    drop = continuation_line("?.drop(1)")
+    uppercase = continuation_line("?.uppercase()")
+    fallback = continuation_line("?: continuationFallback()")
+    leading = [initializer, argument, next_argument, named_second, named_first]
+    expected = leading + [drop, uppercase] + leading + [fallback]
+    # The second positional argument has no explicit breakpoint. Next from the first has to find it.
+    breakpoints = (initializer, argument, named_second, named_first, drop, uppercase, fallback)
+    actions = ["n" if line == argument else "c" for line in expected]
+    continuation_log = LOGS / f"{log_name}-continuations.log"
+    continuation_run = subprocess.run(
+        [str(ENGINE), "--headless", "-d", "-b",
+         ",".join(f"res://scripts/break_store.kt:{line}" for line in breakpoints),
+         "--path", str(PROJECT), "res://scene/break_probe.tscn"],
+        cwd=ROOT, input="".join(f"{action}\n" for action in actions) + "c\n" * 10,
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    continuation_out = continuation_run.stdout
+    continuation_log.write_text("\n".join(line.rstrip() for line in continuation_out.splitlines()) + "\n")
+    actual = re.findall(r"^\*Frame 0 - res://scripts/break_store.kt:(\d+) in function 'kotlin_continuation_sites'$",
+                        continuation_out, re.M)
+    if (list(map(int, actual)) != expected or continuation_run.returncode or
+            re.search(r"ERROR:|BREAK_FAIL", continuation_out) or
+            'BREAK_CONTINUATIONS ["5:72:14:BC:psfr", "5:72:14:fallback:psfre"]' not in continuation_out or
+            "BREAK_RESULT failures=0" not in continuation_out):
+        raise RuntimeError(f"{log_name}: expected continuation stops {expected}, got {actual}; see {continuation_log}")
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

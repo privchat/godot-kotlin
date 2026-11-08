@@ -62,6 +62,11 @@ func _ready() -> void:
 	if conditions != [115, 120, 999]:
 		failures += 1
 		print("BREAK_FAIL kotlin_condition_sites answered %s" % str(conditions))
+	var continuations = [store.call("kotlin_continuation_sites", "abc"), store.call("kotlin_continuation_sites", null)]
+	print("BREAK_CONTINUATIONS ", continuations)
+	if continuations != ["5:72:14:BC:psfr", "5:72:14:fallback:psfre"]:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_sites answered %s" % str(continuations))
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)
