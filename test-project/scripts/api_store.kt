@@ -103,6 +103,13 @@ class ApiStore : Node2D() {
         val lods = mapOf(2.5 to godot.scripting.PackedArray.int32(lodIndices))
 
         mesh.addSurfaceFromArrays(Mesh.PrimitiveType.TRIANGLES, surface, lods = lods)
+        val serverMesh = RenderingServer.meshCreate()
+        val serverLod = try {
+            RenderingServer.meshAddSurfaceFromArrays(serverMesh, RenderingServer.PrimitiveType.TRIANGLES, surface, lods = lods)
+            meshHasLod(serverMesh)
+        } finally {
+            RenderingServer.freeRid(serverMesh)
+        }
         importer.addBlendShape("Morph")
         importer.addSurface(Mesh.PrimitiveType.TRIANGLES, surface, listOf(blended), lods, name = "Kotlin surface")
         val lodRefused = runCatching {
@@ -116,7 +123,8 @@ class ApiStore : Node2D() {
         val cycle = mutableListOf<Any?>()
         cycle.add(cycle)
         val cycleRefused = runCatching { ogg.setPacketData(listOf(cycle)) }.exceptionOrNull()
-        return mesh.getSurfaceCount() == 1L && importer.getSurfaceCount() == 1L &&
+        return mesh.getSurfaceCount() == 1L && meshHasLod(mesh.getRid()) && serverLod &&
+            importer.getSurfaceCount() == 1L &&
             importer.getSurfaceBlendShapeArrays(0, 0).firstOrNull() == vertices.reversed() &&
             importer.getSurfaceLodCount(0) == 1L && importer.getSurfaceLodSize(0, 0) == 2.5 &&
             importer.getSurfaceLodIndices(0, 0) == lodIndices &&
@@ -124,6 +132,13 @@ class ApiStore : Node2D() {
             ogg.getPacketData() == listOf(listOf(bytes), emptyList()) &&
             refused?.message == "Array row contains an unsupported Variant" &&
             cycleRefused?.message == refused?.message
+    }
+
+    private fun meshHasLod(rid: godot.scripting.RID): Boolean {
+        if (RenderingServer.meshGetSurfaceCount(rid) != 1L) return false
+        val rows = RenderingServer.meshGetSurface(rid, 0)["lods"] as? List<*>
+        val row = rows?.singleOrNull() as? Map<*, *> ?: return false
+        return row["edge_length"] == 2.5 && (row["index_data"] as? List<*>)?.size == 6
     }
 
     fun api_typed_dictionaries(graphId: Long, textureId: Long): Boolean {
