@@ -137,6 +137,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private static final Pattern NAMED = Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_]*\\s*=");
         private static final Pattern DESTRUCTURING = Pattern.compile("(?:val|var)\\s*\\(");
         private static final Pattern GROUPED_BODY = Pattern.compile("(?:^|->|\\belse|\\bdo|\\))\\s*\\(\\s*$");
+        private static final Pattern CONSTRUCTOR_QUALIFIER = Pattern.compile("(?:[\\p{L}_][\\p{L}\\p{N}_]*\\.)+");
         private static final Pattern INDEX_TEMPORARY = Pattern.compile("<index_[0-9]+>");
         private static final Set<IrStatementOrigin> INDEXED_UPDATES = Set.of(
             IrStatementOrigin.Companion.getPLUSEQ(), IrStatementOrigin.Companion.getMINUSEQ(),
@@ -400,25 +401,33 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         @Override public IrExpression visitReturn(IrReturn expression) {
             super.visitReturn(expression);
-            var owner = site(expression.getStartOffset());
-            if (scope != null && owner != null &&
-                lines.get(owner.line()).startsWith("return", entry.getColumnNumber(owner.offset())))
-                expression.setValue(continued(expression.getValue(), owner.line(), false));
+            expression.setValue(explicitTransferOperand(expression, expression.getValue(), "return"));
             return expression;
         }
 
         @Override public IrExpression visitThrow(IrThrow expression) {
             super.visitThrow(expression);
-            var owner = site(expression.getStartOffset());
-            if (scope == null || owner == null ||
-                !lines.get(owner.line()).startsWith("throw", entry.getColumnNumber(owner.offset()))) return expression;
-            var value = expression.getValue();
-            // Only the author's throw operand can stop. Grouping delimiters are not operands.
-            var operand = value instanceof IrConstructorCall ? site(value.getStartOffset()) : expressionSite(value);
-            if (operand != null && operand.line() > owner.line() && operand.prefix().isEmpty() &&
-                !lines.get(operand.line()).contains("godot.binding.ScriptBreaks.line("))
-                expression.setValue(instrument(value, operand));
+            expression.setValue(explicitTransferOperand(expression, expression.getValue(), "throw"));
             return expression;
+        }
+
+        private IrExpression explicitTransferOperand(IrExpression transfer, IrExpression value, String keyword) {
+            var owner = site(transfer.getStartOffset());
+            if (scope == null || owner == null) return value;
+            var text = lines.get(owner.line());
+            int column = entry.getColumnNumber(owner.offset());
+            int after = column + keyword.length();
+            if (!text.startsWith(keyword, column) ||
+                after < text.length() && Character.isJavaIdentifierPart(text.charAt(after))) return value;
+            // A directly constructed value is still an explicit operand. FIR can start a qualified
+            // constructor's source at its callee after the qualifier rather than at the whole call.
+            boolean constructor = value instanceof IrConstructorCall call && call.getOrigin() == null;
+            var operand = constructor ? site(value.getStartOffset()) : expressionSite(value);
+            if (operand != null && operand.line() > owner.line() &&
+                (operand.prefix().isEmpty() || constructor && CONSTRUCTOR_QUALIFIER.matcher(operand.prefix()).matches()) &&
+                !lines.get(operand.line()).contains("godot.binding.ScriptBreaks.line("))
+                return instrument(value, operand);
+            return value;
         }
 
         @Override public IrExpression visitWhen(IrWhen expression) {

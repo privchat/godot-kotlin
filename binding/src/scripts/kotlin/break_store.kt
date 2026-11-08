@@ -676,6 +676,35 @@ class BreakStore : GodotScript() {
         return continuationTrace
     }
 
+    private fun continuationReturnPart(tag: String, value: Int): Int {
+        continuationTrace += tag
+        return value
+    }
+
+    fun kotlin_return_sources(mode: Long): godot.scripting.Vector2i {
+        continuationTrace = ""
+        try {
+            continuationTrace += "s"
+            if (mode == 1L) {
+                return (
+                    godot.scripting.Vector2i(continuationReturnPart("a", 1), continuationReturnPart("b", 2))
+                )
+            }
+            val pair = run selected@{
+                if (mode == 2L) {
+                    return@selected (
+                        godot.scripting.Vector2i(continuationReturnPart("c", 3), continuationReturnPart("d", 4))
+                    )
+                }
+                godot.scripting.Vector2i(continuationReturnPart("n", 0), 0)
+            }
+            continuationTrace += "l"
+            return pair
+        } finally {
+            continuationTrace += "f"
+        }
+    }
+
 }
 
 private class ContinuationIterable(private val count: Long, private val effect: (String) -> Unit) {

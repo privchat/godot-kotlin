@@ -149,6 +149,15 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_throw_sources answered %s" % str(throw_sources))
 
+	var return_sources: Array[String] = []
+	for mode in range(3):
+		var pair: Vector2i = store.call("kotlin_return_sources", mode)
+		return_sources.append("%d:%d:%s" % [pair.x, pair.y, store.get("continuationTrace")])
+	print("BREAK_RETURN_SOURCES ", return_sources)
+	if return_sources != ["0:0:snlf", "1:2:sabf", "3:4:scdlf"]:
+		failures += 1
+		print("BREAK_FAIL kotlin_return_sources answered %s" % str(return_sources))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

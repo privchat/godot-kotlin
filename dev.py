@@ -4929,6 +4929,12 @@ def verify_debugger_break(log_name="debugger-break"):
                               (throw_call, throw_constructor, throw_constructor + 1),
                               (throw_call, throw_constructor), ["s", "s"])
 
+    return_constructor = next(i + 1 for i, line in enumerate(source) if 'Vector2i(continuationReturnPart("a",' in line)
+    labeled_constructor = next(i + 1 for i, line in enumerate(source) if 'Vector2i(continuationReturnPart("c",' in line)
+    verify_continuation_stops("return-sources", "kotlin_return_sources",
+                              (return_constructor, return_constructor + 1, labeled_constructor, labeled_constructor + 1),
+                              (return_constructor, labeled_constructor), ["s", "s"])
+
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.
