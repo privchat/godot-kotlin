@@ -1,0 +1,78 @@
+{
+  "tested_commit": "3695a79395b37f89f70f27c6717e128c7418cf90",
+  "headless": true,
+  "ci_steps_passed": 7,
+  "standard_export": {
+    "debug_probes": 25,
+    "release_probes": 25,
+    "same_pck_sha256": "19cdddfec04215610e1cc087b0716c033706759052b80866f56ab1953dfe59fe",
+    "packed_kotlin_sources": 0
+  },
+  "targeted": {
+    "preview": {
+      "exit": 0,
+      "stdout_sha256": "afee01406f5f217b6b546512fdf267df74531e2b6dc2c9775774a184e02b5080",
+      "markers": [
+        "KOTLIN_PREVIEW_TEXTURE size=8x4 callbacks=1 cached=true main=true",
+        "KOTLIN_PREVIEW_UNREGISTER pending=cancelled later=none",
+        "KOTLIN_PREVIEW_RELOAD pending=cancelled re_registered=true new_calls=1",
+        "KOTLIN_PREVIEW_STOP pending=cancelled",
+        "KOTLIN_PREVIEW_RESULT failed=false display=headless",
+        "KOTLIN_PREVIEW_PROCESS exit=0 mode=worker",
+        "KOTLIN_PREVIEW_TEXTURE size=8x4 callbacks=1 cached=true main=true",
+        "KOTLIN_PREVIEW_IDLE worker_dispatches=0 queued_after_unregister=none",
+        "KOTLIN_PREVIEW_RESULT failed=false display=headless",
+        "KOTLIN_PREVIEW_PROCESS exit=0 mode=idle",
+        "KOTLIN_PREVIEW_OFFICIAL registered=false display=headless",
+        "KOTLIN_PREVIEW_PROCESS exit=0 mode=official"
+      ]
+    },
+    "vcs": {
+      "exit": 0,
+      "cases": [
+        "editor",
+        "missing_repo",
+        "configured_filter",
+        "linked_git",
+        "runtime",
+        "writable",
+        "index_lock"
+      ]
+    },
+    "tooling": {
+      "exit": 0,
+      "markers": [
+        "kcompletion: KOTLIN_COMPLETION_RESULT failures=0",
+        "kmixederrors: KOTLIN_MIXED_ERRORS_RESULT failures=0",
+        "knativehighlight: KOTLIN_NATIVE_HIGHLIGHT_RESULT failures=0"
+      ]
+    },
+    "profiler": {
+      "exit": 0,
+      "sessions": [
+        "PROFILER_SESSION 0 calls=78 worker=22",
+        "PROFILER_SESSION 1 calls=1 worker=22"
+      ]
+    },
+    "data_export": {
+      "exit": 0
+    },
+    "standalone_export": {
+      "exit": 0,
+      "rejections": [
+        "missing-template",
+        "wrong-template",
+        "missing-runtime",
+        "broken-runtime",
+        "unsupported-filter",
+        "existing-destination"
+      ],
+      "tool_menu": "KOTLIN_STANDALONE_TOOL_MENU launch=1 refused=2 unregistered=true"
+    }
+  },
+  "generator_and_api_coverage": {
+    "exit": 0,
+    "checkout": "379cff6c",
+    "generator_inputs_identical": true
+  }
+}

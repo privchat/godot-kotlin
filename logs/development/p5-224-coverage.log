@@ -1,0 +1,16 @@
+Checkout: 379cff6c (same API and script generators as the signoff source)
+Command: python3 dev.py verify-coverage
+Exit: 0
+Build and deployment verified: 08be2e848da9dcdf
+verify-coverage/baseline: report, dump and generated sources agree
+verify-coverage: 20898 member(s) listed one by one across 1007 classes (input c5ac31a4a415f97d, generated 3456ea3e5e46904c)
+verify-coverage/edited-source restored: report, dump and generated sources agree
+verify-coverage/edited-source: caught — the generated sources on disk digest to 2189953a36be0f91e5441e64ef4aa60ef16ec264dbcf5f56a0fc11de59f1fee5 but the report recorded 3456ea3e5e46904c97ec8
+verify-coverage/inflated-total: caught — totals.methodsGenerated is 8720 but the per-class summaries add to 8719
+verify-coverage/dropped-member: caught — the classes list 20897 member(s) but totals.membersListed says 20898
+verify-coverage/malformed: caught — verify-coverage/malformed: logs/development/api-coverage.json is not valid JSON (Expecting ':' delimiter: line 10 column 13 (char 919))
+verify-coverage/unlisted-member: caught — the report lists 8716 generated method(s) but this build emitted 8719; emitted and not listed: fun Timer.isStopped(): Boolean, fun Timer.start(timeSec
+Build and deployment verified: 08be2e848da9dcdf
+verify-coverage/recovered: report, dump and generated sources agree
+coverage-api-probe: passed
+verify-coverage/product: the binary states API_STATS=classes=1007 methods=8719 properties=3769 skipped=1604 manifest=3456ea3e5e46904c

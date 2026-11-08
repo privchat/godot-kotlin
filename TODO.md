@@ -8,6 +8,7 @@
 
 ### 已实现并实测
 
+- [x] **Kotlin Pack 独立应用与一键运行**。Apple Silicon Debug 和 Release 产物含匹配的原生库，签名和打包内容核对后从无源码目录运行 Kotlin 场景。编辑器实际工具菜单成功启动 Release，拒绝重复启动和无效包。损坏运行库、预设和路径错误均拒绝发布。见 [独立应用](logs/development/custom-standalone-app.json)。
 - [x] **Kotlin CPU 资源预览**。可选补丁将 Kotlin 回调交给主线程。工作线程和空闲调度都生成 8×4 纹理并命中缓存。工作线程还实测在途注销、真实重载后的代际恢复和退出取消。官方引擎拒绝注册对照和引用账本均通过。见 [使用方式](docs/KOTLIN_RESOURCE_PREVIEW.md) 和 [三组实跑](logs/development/kotlin-resource-preview.json)。
 - [x] **原生 VCS 历史、差异和受控本地操作**。无头编辑器七组验收覆盖提交列表与差异面板、活跃实例重载、授权暂存和提交、同树分支切换、本地远端配置及索引锁保护。缓冲区逐行差异已有实现，锁定版缺少公开编辑器触发入口。见 [使用范围](logs/development/vcs-workflow.md) 和 [实跑结果](logs/development/vcs-workflow.json)。
 - [x] **内置补全、工作线程分析与委托局部**。选择内置编辑器后可补全关键字和已编译成员。两轮分析各计入 22 次工作线程调用。断点 Locals 显示委托占位值，用户 getter 保持零调用。见 [内置补全](logs/development/kcompletion.log)、[工作线程分析](logs/development/script-profiler.log) 和 [委托局部](logs/development/debugger-break-structured.log)。
@@ -22,7 +23,8 @@
 - [x] **自定义数据包导出平台（P5-221）**。Kotlin 通过编辑器正式注册 `Kotlin Pack`。Debug、Release 与 `--export-pack` 三种 PCK 在空运行目录加载，非法预设、错误后缀和禁用插件均拒绝，两轮注销释放平台及标志纹理。见 [自定义平台验收](logs/development/p5-221-custom-export-platform.json)。
 - [x] **编辑器候选边界核对**。预览无头探针确认请求排队、注销与释放。VCS 依赖原生 ClassDB 入口，导出平台有公开注册和 PCK/ZIP 回退，GridMap 使用内置工厂。见 [源码边界与后续判据](logs/development/p5-209-editor-extension-boundaries.md)。
 - [x] **最近一轮 C# 与 ABI 复验**。四个共享探针两端均通过，当轮驱动打印的 31 条输出一致。双精度再次因 40 字节 Variant 超出 32 字节槽而拒绝注册，单精度和官方正对照运行 Kotlin 场景。见 [C#](logs/development/csharp-reference.json) 和 [ABI](logs/development/abi-precision.json)。
-- [x] **同基线无头验收与发布包（P5-223）**。锁定工具的干净副本 `727fd8ad` 七步全过。macOS Debug/Release 各有 25 个产物内探针通过，两份 PCK 的 SHA-256 一致，均无 Kotlin 源码。发布包 `godot-kotlin-0.1.0+727fd8ad.tar.gz` 校验 2,976 个文件，解包后重新构建并运行示例。生成器和 API 覆盖独立复验通过。见 [CI](logs/development/ci-results-clean-copy.json)、[生成器](logs/development/p5-223-generator.log)、[覆盖](logs/development/p5-223-coverage.log)、[Debug](logs/development/macos-export.json)、[Release](logs/development/macos-release-export.json) 和 [解包验收](logs/development/p5-223-release-verify.json)。
+- [x] **统一无头验收（P5-224）**。最终功能提交 `3695a793` 的干净副本七步通过，六组新增功能探针全过。标准 macOS Debug/Release 各通过 25 个产物内探针，PCK 摘要相同且没有 Kotlin 源文件。脚本生成器和 API 覆盖单独通过。见 [统一结果](logs/development/p5-224-signoff.json)、[CI](logs/development/ci-results-clean-copy.json)、[生成器](logs/development/p5-224-generator.log) 和 [覆盖](logs/development/p5-224-coverage.log)。
+- [x] **历史发布包（P5-223）**。`godot-kotlin-0.1.0+727fd8ad.tar.gz` 核对 2,976 个文件，解包后重新构建并运行示例。见 [发布包记录](logs/development/p5-223-release-verify.json)。
 
 ### 尚需独立验收或决定的工作
 
@@ -30,7 +32,7 @@
 - [ ] **8.5 远端 CI**。本地通过后仍需指定分支并授权推送，再核对对应提交在 `git@github.com:privchat/godot-kotlin.git` 的 CI 及产物记录。
 - [ ] **资源预览渲染后端**。CPU 预览的工作线程、空闲调度与脚本换代已通过无头验收。真实 GPU 像素读回、渲染等待和取消仍需独立环境。可选代理目前接收无脚本的原生 ImageTexture，Kotlin 回调在主线程执行。
 - [ ] **VCS 剩余操作**。远端传输、丢弃或改写工作区和提交，以及切换到不同内容的分支，仍需明确的执行权限和失败回滚策略。缓冲区逐行差异已有逻辑，仍需可公开调用的编辑器入口。
-- [ ] **自定义可执行平台**。另验收独立导出模板、原生扩展依赖打包和一键运行。GridMap 内置编辑器与 GDScript 内置高亮器的工厂边界另保留。
+- [ ] **编辑器扩展边界**。GridMap 仍通过内置工厂。独立应用已覆盖锁定的 Apple Silicon 模板与对应 Kotlin 运行库，公证、额外原生插件和自定义导出过滤配置尚未验收。
 - [ ] **其余有界 API 与调试缺口**。按具体使用场景选未包装签名或虚方法，保留显式 owner 语义。无花括号且有歧义的控制流、条件行、续行仍需保持 Kotlin 语义的编译器级判据。内置补全覆盖词法前缀和已编译成员，语义类型解析及跨文件查找另列。官方引擎仍只在 Errors 页转发首个语言栈。
 - **保留的已证边界**。2.5 按名查询的引擎元数据只返回一个签名。3.4 非空对象容器拒绝空槽，允许空值时使用可空元素声明。4.6 正常编辑器重载可用，运行中的游戏进程由引擎拒绝重载。iOS、Android、Windows/Linux 继续保留历史记录。
 
@@ -386,3 +388,4 @@
 - 2026-11-07：**P5-203/204** 更新覆盖清单及同基线复验，`04af4b71` 生成发布包，`3553a1c3` 记录解包与示例实跑。干净副本 CI 的提交级证据见当前待办。
 - 2026-11-07：**P5-206 至 P5-218 本地收口**。实测高亮、提示框、新版 FileSystem 菜单、索引属性和结构化调试，修复 JDK 查找和 LLDB 停点判据。无头干净副本、双配置导出、C#/ABI 与发布包证据见当前待办。
 - 2026-11-07：**P5-219 至 P5-223 本地验收**。引擎预览同步 `80a435eb`、原生只读 VCS `6b381911`、Kotlin 数据包平台 `1046bd9e`、脚本分析器 `6ada2c7b` 已合并。干净副本与发布包绑定 `727fd8ad`，证据与开放边界见当前待办。
+- 2026-11-08：**P5-224 功能与验收**。并行交付 CPU 预览代理、原生 VCS 历史与本地操作、独立应用及编辑器运行、补全和调试补充。统一无头结果绑定 `3695a793`，开放边界见当前待办。

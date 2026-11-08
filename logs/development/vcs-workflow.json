@@ -1,7 +1,7 @@
 {
   "engine": "4.8.beta2.official.cafc17a19",
   "godot_sha256": "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80",
-  "library_sha256": "09c8553f2d65a544cc53caad86cd01285d4451b7c70e1c22992c608fb50d7065",
+  "library_sha256": "f174474a7245f0093623a3d523b0c91a42ce5306f5721eee13beec0cc64ad79e",
   "local_git": "git version 2.54.0 (Apple Git-157)",
   "index_and_status_unchanged": true,
   "no_configured_remote": true,

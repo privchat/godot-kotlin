@@ -92,7 +92,7 @@ for row, evidence in {
     '1.2': 'P5 批次更新：类型化索引属性与实际 owner 清理见 p5-api-indexed.log',
     '1.3': 'Camera2D 和 OmniLight3D 索引属性与 GDScript 逐值比对',
     '1.15': '真实 Control 约束调用触发 Kotlin _get_maximum_size',
-    '3.9': 'P5-206/208 及新版菜单实跑见 editor-syntax-highlighting.log、editor-filesystem-tooltip.log、editor-context-menu.log。P5-219 可选补丁实测无头 CPU 预览。新 Kotlin 代理实测工作线程、空闲调度、重载及所有权，见 kotlin-resource-preview.json。P5-220 原生 VCS 适配器只读状态见 p5-220-vcs.json。P5-221 自定义数据 PCK 的三种导出与运行见 p5-221-custom-export-platform.json',
+    '3.9': 'P5-206/208 及新版菜单实跑见 editor-syntax-highlighting.log、editor-filesystem-tooltip.log、editor-context-menu.log。P5-219 可选补丁实测无头 CPU 预览。新 Kotlin 代理实测工作线程、空闲调度、重载及所有权，见 kotlin-resource-preview.json。P5-220 原生 VCS 适配器只读状态见 p5-220-vcs.json。P5-221 自定义数据 PCK 见 p5-221-custom-export-platform.json。独立 Apple Silicon 应用和工具菜单见 custom-standalone-app.json',
     '5.1': 'P5-207 结构化控制流的断点与 10 个有序落点',
     '5.2': 'P5-207 结构化控制流的 Step/Next',
     '5.4': 'P5-207 catch 局部以类型摘要显示。委托局部显示占位值，getter 副作用负例通过',

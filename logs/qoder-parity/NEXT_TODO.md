@@ -148,7 +148,7 @@
 
 ## 当前 macOS 待办
 
-根 [TODO](../../TODO.md) 维护现行清单。P5-219 至 P5-222 已分别记录 CPU 预览同步、只读 VCS 原生注册、自定义数据 PCK 和主线程脚本分析的实测。Kotlin 预览工作线程、VCS 历史和 diff、自定义可执行模板有独立验收门槛。逐项分类见 [macOS 逐格核销](../../docs/MACOS_SIGNOFF.md) 和 [API 清单](../../docs/API_SURFACE.md)。
+根 [TODO](../../TODO.md) 维护现行清单。P5-224 已验证 Kotlin CPU 预览工作线程和空闲调度、VCS 历史及本地受控操作、独立应用和工具菜单、内置补全、混合栈、原生高亮克隆和工作线程分析。GPU、系统级 GUI、Git 传输与破坏性操作、远端 CI、语义调试和 API 扩面分别保留验收门槛。逐项分类见 [macOS 逐格核销](../../docs/MACOS_SIGNOFF.md) 和 [API 清单](../../docs/API_SURFACE.md)。
 
 ## 每轮结束的交接格式
 

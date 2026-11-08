@@ -260,6 +260,8 @@ lldb -o "command script import ~/.konan/kotlin-native-prebuilt-macos-aarch64-2.4
 
 在 Kotlin 异常抛出处停：`breakpoint set -n ThrowException -s libgodot_kotlin_binding.dylib`。VS Code（CodeLLDB）用仓库里的 `.vscode/launch.json`（图形界面未在本机实测）。
 
+`python3 parity/script_profiler.py` 验证主线程与工作线程的 Kotlin 派发采样。可选的 Godot 4.8-beta2 补丁补充 Errors 混合语言栈和内置 GDScript 高亮器复制行为。将两个补丁应用到固定引擎源码后，运行 `python3 parity/editor_tooling.py --mixed-errors-engine <补丁引擎可执行文件>` 可无头复跑。见 [Errors 补丁](patches/godot-4.8-beta2/debugger-mixed-language-errors.patch) 和 [高亮器补丁](patches/godot-4.8-beta2/gdscript-highlighter-clone-script.patch)。
+
 ## 示例游戏与在自己的工程里使用（P5-3）
 
 `examples/kotlin-dodge` 是一个用 Kotlin 写的完整小游戏（输入、运动、碰撞、动画、音效、UI、存档、切场景），见其 README。绑定构建可以指向任意 Godot 工程：
@@ -271,6 +273,12 @@ binding/gradlew -p binding -Pgodot.project=<工程目录> -Pgodot.scripts=<Kotli
 源目录里的 `.kt` 部署到 `<工程>/scripts/`，库部署到 `<工程>/addons/godot-kotlin/bin/`；插件、导出插件、构建面板与 `.gdextension` 从 `test-project/addons/godot-kotlin` 复制（`demo.py` 即这样做）。
 
 已知引擎缺陷：Godot 4.8-beta2 编辑器对**全新工程**的首次 `--import` 可能在导入完成后退出时崩溃（`_gen_extensions_docs` 在 `cleanup_doc` 之后执行），再导入一次即可；`dev.py`/`demo.py` 的导入步骤遇到这一签名会说明并重跑一次（`logs/qoder-parity/p5-3-first-import-crash.log`）。
+
+## Kotlin Pack 独立 macOS 应用
+
+Kotlin Pack 的示例宿主为 `kotlin_custom_export_platform_host.kt`，同目录的 `kotlin_custom_export_platform.kt` 和 `pipeline_log.kt` 一同参与构建。项目可通过常规编辑器插件配置加载宿主。预设使用 `Kotlin Pack` 平台、`kotlin_pack,kotlin_macos_app` 自定义功能、导出全部资源和默认脚本导出模式。配置入口场景后，可选择 Debug 或 Release 导出到新的绝对 `.app` 路径。模板由 `dev.py setup` 安装，应用携带对应配置的原生库并使用临时签名。
+
+将该预设设为平台的可运行预设并保存 `.app` 导出路径后，**Project → Tools → Run Kotlin Pack App (Headless)** 可验证并无头启动已有应用。该命令用于本地试跑，限制 300 帧和 30 秒。可通过 `python3 parity/custom_standalone_app.py --launch-app <应用路径>` 复跑。原有 `kotlin_pack` 数据包模式仍可使用。
 
 ## 已知限制（macOS，2026-11-06）
 
