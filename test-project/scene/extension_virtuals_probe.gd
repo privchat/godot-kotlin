@@ -341,6 +341,45 @@ func _packed_animation_and_xr() -> void:
 	print("EXTENSION_PACKED_WIDE playback=", input_ok, " timing=", timing_ok, " refused=", refused,
 		" area=", area_ok, " projection=", projection_ok, " snapshots=", roundtrip)
 
+func _enum_resource() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var negative := -(1 << 44) | 3
+	var large := (1 << 58) | 5
+	var errors: Array[int] = [ERR_BUSY, large, negative]
+	var reversed: Variant = resource.call("kotlin_reverse_errors", errors)
+	var masks: Dictionary[String, int] = {"negative": negative, "wide": large}
+	var copied: Variant = resource.call("kotlin_echo_flag_map", masks)
+	var collections_ok: bool = reversed == [negative, large, ERR_BUSY] and copied == masks \
+		and resource.call("kotlin_reverse_errors", []) == [] and resource.call("kotlin_echo_flag_map", {}) == {}
+	var before := _invalid_argument_count()
+	var wrong_list: Variant = resource.callv("kotlin_reverse_errors", [[ERR_BUSY, "invalid"]])
+	var wrong_map: Variant = resource.callv("kotlin_echo_flag_map", [{"valid": negative, "wrong": 1.5}])
+	var collections_refused: bool = wrong_list == null and wrong_map == null and _invalid_argument_count() == before + 2
+
+	var initial: bool = resource.get("loadError") == ERR_BUSY and resource.get("imageFlags") == ImageFormatLoader.FLAG_CONVERT_COLORS
+	var reverted: bool = resource.property_can_revert("loadError") and resource.property_get_revert("loadError") == ERR_BUSY \
+		and resource.property_can_revert("imageFlags") and resource.property_get_revert("imageFlags") == ImageFormatLoader.FLAG_CONVERT_COLORS
+	resource.set("loadError", ERR_UNAVAILABLE)
+	resource.set("imageFlags", large)
+	resource.set("loadError", "invalid")
+	resource.set("imageFlags", 1.5)
+	var invalid_preserved: bool = resource.get("loadError") == ERR_UNAVAILABLE and resource.get("imageFlags") == large
+	var path := "user://p5-234-enum-runtime-%d.tres" % OS.get_process_id()
+	var id := resource.get_instance_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	resource = null
+	var released := not is_instance_id_valid(id)
+	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = restored != null and restored.get("loadError") == ERR_UNAVAILABLE and restored.get("imageFlags") == large
+	restored = null
+	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_ENUM_RESOURCE collections=", collections_ok, " rejected=", collections_refused,
+		" defaults=", initial, " revert=", reverted, " writes=", invalid_preserved,
+		" persisted=", persisted, " released=", released, " cleaned=", cleaned)
+	_check(collections_ok and collections_refused and initial and reverted and invalid_preserved and persisted and released and cleaned,
+		"enum collections or scalar exports failed strict conversion or full-width storage")
+
 func _resource_lifecycle() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -507,3 +546,4 @@ func _run() -> void:
 	_image_loader()
 	_packed_animation_and_xr()
 	_resource_lifecycle()
+	_enum_resource()

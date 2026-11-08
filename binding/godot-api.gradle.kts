@@ -921,13 +921,13 @@ extra["scriptEngineEnums"] = provider {
     buildMap {
         for (enum in enums.global) {
             val kotlinName = if (enum.name == "Error") "GodotError" else enum.name.replace(".", "")
-            put("godot.api.$kotlinName", Triple(enum.name, enum.isBitfield, enumConstants(enum).keys))
+            put("godot.api.$kotlinName", Triple(enum.name, enum.isBitfield, enumConstants(enum)))
         }
         for (owner in apiClasses) {
             for (enum in enums.byClass[owner].orEmpty()) {
                 val inner = enum.name.replace(".", "")
                 val kotlinName = if (owner in handWrittenWrappers) "$owner$inner" else "$owner.$inner"
-                put("godot.api.$kotlinName", Triple("$owner.${enum.name}", enum.isBitfield, enumConstants(enum).keys))
+                put("godot.api.$kotlinName", Triple("$owner.${enum.name}", enum.isBitfield, enumConstants(enum)))
             }
         }
     }

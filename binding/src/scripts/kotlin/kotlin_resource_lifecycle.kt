@@ -1,9 +1,19 @@
 package test.project
 
+import godot.api.GodotError
+import godot.api.ImageFormatLoader
 import godot.api.Resource
+import godot.scripting.Export
 import godot.scripting.RID
 
 class KotlinResourceLifecycle : Resource() {
+    @Export var loadError: GodotError = GodotError.ERR_BUSY
+    @Export var imageFlags: ImageFormatLoader.LoaderFlags = ImageFormatLoader.LoaderFlags.CONVERT_COLORS
+
+    fun kotlin_reverse_errors(errors: List<GodotError>): List<GodotError> = errors.reversed()
+
+    fun kotlin_echo_flag_map(flags: Map<String, ImageFormatLoader.LoaderFlags>): Map<String, ImageFormatLoader.LoaderFlags> = flags
+
     private var setupScene = 0L
     private var resets = 0L
     private var cachedPath = ""

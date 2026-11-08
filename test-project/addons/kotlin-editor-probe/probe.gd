@@ -427,6 +427,44 @@ func _warning_tooltip(tree: Tree, node: Node) -> String:
 		tips.append(item.get_button_tooltip_text(0, b))
 	return "\n".join(tips)
 
+func _verify_engine_enum_exports() -> void:
+	var script := load("res://scripts/kotlin_resource_lifecycle.kt") as Script
+	var resource := Resource.new()
+	resource.set_script(script)
+	var entries := {}
+	for property in resource.get_property_list():
+		if property.name == &"loadError" or property.name == &"imageFlags":
+			entries[property.name] = property
+	var kind: Dictionary = entries.get(&"loadError", {})
+	var mask: Dictionary = entries.get(&"imageFlags", {})
+	var kind_usage := int(kind.get("usage", 0))
+	var mask_usage := int(mask.get("usage", 0))
+	var enum_meta: bool = kind.get("type") == TYPE_INT and kind.get("class_name") == &"Error" \
+		and kind.get("hint") == PROPERTY_HINT_ENUM and str(kind.get("hint_string")).contains("ERR_BUSY:%d" % ERR_BUSY) \
+		and (kind_usage & (PROPERTY_USAGE_CLASS_IS_ENUM | PROPERTY_USAGE_EDITOR)) == (PROPERTY_USAGE_CLASS_IS_ENUM | PROPERTY_USAGE_EDITOR)
+	var mask_meta: bool = mask.get("type") == TYPE_INT and mask.get("class_name") == &"ImageFormatLoader.LoaderFlags" \
+		and (mask_usage & PROPERTY_USAGE_CLASS_IS_BITFIELD) != 0 and (mask_usage & PROPERTY_USAGE_STORAGE) != 0 \
+		and (mask_usage & PROPERTY_USAGE_EDITOR) == 0
+	var defaults: bool = resource.get("loadError") == ERR_BUSY and resource.get("imageFlags") == ImageFormatLoader.FLAG_CONVERT_COLORS \
+		and script.get_property_default_value("loadError") == ERR_BUSY \
+		and script.get_property_default_value("imageFlags") == ImageFormatLoader.FLAG_CONVERT_COLORS
+	get_editor_interface().edit_resource(resource)
+	await _frames(2)
+	var rows := _property_rows(get_editor_interface().get_inspector())
+	var rows_ok := rows.has("loadError") and not rows.has("imageFlags")
+	var value := (1 << 59) | 7
+	resource.set("loadError", ERR_UNAVAILABLE)
+	resource.set("imageFlags", value)
+	var path := "user://p5-234-enum-editor-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = loaded != null and loaded.get("loadError") == ERR_UNAVAILABLE and loaded.get("imageFlags") == value
+	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("EDITOR_ENUM_EXPORTS enum=", enum_meta, " flags=", mask_meta, " rows=", rows_ok,
+		" defaults=", defaults, " persisted=", persisted, " cleaned=", cleaned)
+	_check(enum_meta and mask_meta and rows_ok and defaults and persisted and cleaned,
+		"Godot editor enum/bitfield placeholder metadata or persistence differed")
+
 func _verify() -> void:
 	# P5-159 — as in _verify_tool: wait for the edited scene, bounded, rather than a fixed 10 frames.
 	await _frames(10)
@@ -475,6 +513,7 @@ func _verify() -> void:
 			copy.free()
 		else:
 			_check(false, "editor scene reload failed")
+		await _verify_engine_enum_exports()
 		var probe = KotlinScript.new()
 		var state: String = probe.probe_state()
 		print("EDITOR_PLACEHOLDER_STATE=", state)
