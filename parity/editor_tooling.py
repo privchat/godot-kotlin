@@ -15,17 +15,22 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def attached_library(scratch, env):
+def compiler_toolchain(env):
     pin = re.search(r'kotlin\("multiplatform"\) version "([^"]+)"',
                     (ROOT / "binding/build.gradle.kts").read_text()).group(1)
     konan = Path(env.get("KONAN_DATA_DIR", Path.home() / ".konan"))
     compiler = Path(env.get("GODOT_KOTLIN_COMPLETION_KONANC",
                             konan / f"kotlin-native-prebuilt-macos-aarch64-{pin}/bin/konanc"))
     java = Path("/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home")
-    compiler_env = dict(env)
-    if "JAVA_HOME" not in compiler_env and java.is_dir():
-        compiler_env["JAVA_HOME"] = str(java)
+    tool_env = dict(env)
+    if "JAVA_HOME" not in tool_env and java.is_dir():
+        tool_env["JAVA_HOME"] = str(java)
 
+    return compiler, tool_env
+
+
+def attached_library(scratch, env):
+    compiler, compiler_env = compiler_toolchain(env)
     source_root = scratch / "external"
     declaration = source_root / "p5233/External.kt"
     declaration.parent.mkdir(parents=True)
@@ -82,6 +87,90 @@ fun String.p5233Format(value: String): String = "text:" + value
     return manifest
 
 
+def gradle_dependencies(scratch, project, env):
+    compiler, tool_env = compiler_toolchain(env)
+    repository = scratch / "maven"
+    source_root = scratch / "gradle-producer" / "p5234" / "fixture"
+    source_root.mkdir(parents=True)
+    group, version = "p5234.fixture", "1.0"
+    native_attributes = {
+        "org.jetbrains.kotlin.platform.type": "native",
+        "org.jetbrains.kotlin.native.target": "macos_arm64",
+    }
+    libraries = {}
+    for module, body, dependency in (
+        ("detail", 'fun detail(value: Int): String = value.toString()\n', None),
+        ("format", 'fun String.p5234Format(value: Int): String = this + detail(value)\n', "detail"),
+    ):
+        folder = repository / "p5234/fixture" / module / version
+        folder.mkdir(parents=True)
+        declaration = source_root / (module.capitalize() + ".kt")
+        declaration.write_text("package p5234.fixture\n\n" + body)
+        binary = folder / f"{module}-{version}.klib"
+        dependencies = ["-library", libraries[dependency]] if dependency else []
+        subprocess.run([compiler, "-produce", "library", "-module-name", f"p5234_{module}",
+                        *dependencies, declaration.resolve(), "-o", binary], check=True, env=tool_env, timeout=30)
+        libraries[module] = binary
+        archive = folder / f"{module}-{version}-sources.jar"
+        with zipfile.ZipFile(archive, "w") as sources:
+            sources.write(declaration, f"macosArm64Main/p5234/fixture/{declaration.name}")
+        binary_variant = {
+            "name": "macosArm64ApiElements-published",
+            "attributes": native_attributes | {"org.gradle.category": "library", "org.gradle.usage": "kotlin-api"},
+            "files": [{"name": binary.name, "url": binary.name}],
+        }
+        if dependency:
+            binary_variant["dependencies"] = [{"group": group, "module": dependency, "version": {"requires": version}}]
+        source_variant = {
+            "name": "macosArm64SourcesElements-published",
+            "attributes": native_attributes | {"org.gradle.category": "documentation", "org.gradle.docstype": "sources"},
+            "files": [{"name": archive.name, "url": archive.name}],
+        }
+        metadata = {"formatVersion": "1.1", "component": {"group": group, "module": module, "version": version},
+                    "variants": [binary_variant, source_variant]}
+        (folder / f"{module}-{version}.module").write_text(json.dumps(metadata))
+        (folder / f"{module}-{version}.pom").write_text(
+            f"<project><!-- do_not_remove: published-with-gradle-metadata -->"
+            f"<modelVersion>4.0.0</modelVersion><groupId>{group}</groupId>"
+            f"<artifactId>{module}</artifactId><version>{version}</version></project>")
+
+    model = scratch / "editor-build"
+    tools = model / "compiler-tools"
+    tools.mkdir(parents=True)
+    build = Path(env.get("GODOT_KOTLIN_COMPLETION_BUILD_DIR", ROOT / "binding/build")).resolve()
+    (model / "classes").symlink_to(build / "classes")
+    (tools / "godot-editor-completion.jar").symlink_to(build / "compiler-tools/godot-editor-completion.jar")
+    init = scratch / "local-dependencies.gradle"
+    init.write_text("""
+settingsEvaluated { settings ->
+    settings.dependencyResolutionManagement.repositories.maven {
+        url = uri(System.getenv("GODOT_KOTLIN_GRADLE_PROBE_REPO"))
+        content { includeGroup("p5234.fixture") }
+    }
+}
+gradle.projectsEvaluated {
+    rootProject.extensions.getByName("kotlin").sourceSets.getByName("macosArm64Main").dependencies {
+        implementation("p5234.fixture:format:1.0")
+    }
+}
+""")
+    result = subprocess.run([ROOT / "binding/gradlew", "-p", ROOT / "binding", "--offline", "--console=plain",
+                             "--max-workers=2", "-I", init, f"-Pgodot.project={project}",
+                             f"-Pgodot.buildDir={model}", "writeEditorCompletionDependencyAttachments"],
+                            capture_output=True, text=True, timeout=50,
+                            env=dict(tool_env, GODOT_KOTLIN_GRADLE_PROBE_REPO=str(repository)))
+    log = ROOT / "logs/development/kcompilercompletion-gradle.log"
+    log.write_text(result.stdout + result.stderr + f"\n[exit {result.returncode}]\n")
+    manifest = tools / "gradle-dependencies/attachments.json"
+    if result.returncode or "KOTLIN_GRADLE_DEPENDENCIES binaries=2 sources=2" not in result.stdout:
+        raise RuntimeError(f"offline Gradle dependency discovery failed; see {log}")
+    entries = json.loads(manifest.read_text())["libraries"]
+    if {entry["component"] for entry in entries} != {f"{group}:detail:{version}", f"{group}:format:{version}"}:
+        raise RuntimeError("offline Gradle omitted a transitive dependency or changed the selected components")
+    print("KOTLIN_GRADLE_DEPENDENCIES offline=true direct=true transitive=true sources=2")
+    return model
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mixed-errors-engine", type=Path, help="editor built with the mixed Errors and native highlighter patches")
@@ -122,6 +211,8 @@ def main():
             if mode == "kcompilercompletion":
                 env["GODOT_KOTLIN_COMPLETION_HOST"] = str(ROOT / "binding/compiler-tools/editor-completion/host.py")
                 env["GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"] = str(attached_library(scratch, env))
+                env["GODOT_KOTLIN_COMPLETION_BUILD_DIR"] = str(gradle_dependencies(scratch, project, env))
+                env["GODOT_KOTLIN_COMPLETION_LARGE_INDEX"] = "1"
                 sources = project / "p5230-kotlin-sources"
                 sources.mkdir()
                 (sources / "ProjectExtensions.kt").write_text("""package test.project
@@ -150,6 +241,15 @@ fun intermediateLabel() = libraryLabel()
                 (library / "Transitive.kt").write_text("""package p5231.dependency
 fun libraryLabel() = "library source"
 """)
+                budget = discovered / "zz-budget"
+                budget.mkdir()
+                for index in range(280):
+                    (budget / f"Budget{index:03}.kt").write_text(
+                        f"package p5234.budget\nfun budget{index:03}() = {index}\n")
+                for index in range(34):
+                    value = f"chain{index + 1:02}()" if index < 33 else '"deep"'
+                    (budget / f"Chain{index:02}.kt").write_text(
+                        f"package p5234.budget\nfun chain{index:02}() = {value}\n")
                 noise = discovered / "aa-unrelated"
                 noise.mkdir()
                 for index in range(320):

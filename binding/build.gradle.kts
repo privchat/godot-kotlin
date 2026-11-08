@@ -1,5 +1,12 @@
+import groovy.json.JsonOutput
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+import org.gradle.api.attributes.Category
+import org.gradle.api.attributes.DocsType
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
 plugins {
@@ -167,6 +174,95 @@ kotlin {
             } finally {
                 Files.deleteIfExists(temporary)
             }
+        }
+    }
+
+    tasks.register("writeEditorCompletionDependencyAttachments") {
+        group = "godot-kotlin"
+        description = "Snapshots already available macOS Native dependency artifacts for the Kotlin editor"
+        val model = layout.buildDirectory.dir("compiler-tools/gradle-dependencies")
+        outputs.dir(model)
+        outputs.upToDateWhen { false }
+        doLast {
+            check(gradle.startParameter.isOffline) {
+                "Run writeEditorCompletionDependencyAttachments with --offline to use only locally available artifacts"
+            }
+            val target = model.get().asFile.toPath()
+            Files.createDirectories(target)
+            val binaryConfiguration = configurations.getByName(editorCompilation.compileDependencyConfigurationName)
+            val direct = binaryConfiguration.incoming.resolutionResult.rootComponent.get().dependencies
+                .filterIsInstance<ResolvedDependencyResult>().map { it.selected.id }.toSet()
+            val binaries = binaryConfiguration.incoming.artifactView {
+                isLenient = true
+                componentFilter { it is ModuleComponentIdentifier }
+            }.artifacts.artifacts.filter { it.file.extension == "klib" }
+                .groupBy { it.id.componentIdentifier as ModuleComponentIdentifier }
+            val sources = binaryConfiguration.incoming.artifactView {
+                isLenient = true
+                withVariantReselection()
+                componentFilter { it in binaries }
+                attributes {
+                    attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.DOCUMENTATION))
+                    attribute(DocsType.DOCS_TYPE_ATTRIBUTE, objects.named(DocsType.SOURCES))
+                    attribute(KotlinPlatformType.attribute, KotlinPlatformType.native)
+                    attribute(Attribute.of("org.jetbrains.kotlin.native.target", String::class.java), macosArm64.konanTarget.name)
+                }
+            }.artifacts.artifacts.filter { it.file.extension in setOf("jar", "zip") }
+                .groupBy { it.id.componentIdentifier }
+
+            var binaryBytes = 64L * 1024 * 1024
+            var sourceBytes = 16L * 1024 * 1024
+            val retained = mutableSetOf<String>()
+            fun snapshot(artifact: File, budget: Long): Pair<String, String>? {
+                if (!artifact.isFile || artifact.length() !in 1..budget) return null
+                val bytes = artifact.inputStream().use { it.readNBytes((budget + 1).toInt()) }
+                if (bytes.size.toLong() !in 1..budget) return null
+                val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+                val filename = "dep-$digest.${artifact.extension}"
+                val temporary = Files.createTempFile(target, "attachment-", ".tmp")
+                try {
+                    Files.write(temporary, bytes)
+                    Files.move(temporary, target.resolve(filename), StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING)
+                    retained.add(filename)
+                    return filename to digest
+                } finally {
+                    Files.deleteIfExists(temporary)
+                }
+            }
+
+            val ordered = binaries.entries.sortedWith(compareBy({ it.key !in direct }, { it.key.displayName }))
+            val attachments = ordered.asSequence().mapNotNull { (component, artifacts) ->
+                val binary = artifacts.singleOrNull()?.file ?: return@mapNotNull null
+                val (binaryFile, binaryHash) = snapshot(binary, binaryBytes) ?: return@mapNotNull null
+                binaryBytes -= Files.size(target.resolve(binaryFile))
+                val id = "gradle-${binaryHash.take(24)}"
+                val fields = linkedMapOf("id" to id, "component" to component.displayName,
+                    "klib" to binaryFile, "klib_sha256" to binaryHash)
+                sources[component]?.singleOrNull()?.file?.let { source ->
+                    snapshot(source, minOf(sourceBytes, 8L * 1024 * 1024))?.let { (sourceFile, sourceHash) ->
+                        sourceBytes -= Files.size(target.resolve(sourceFile))
+                        fields["sources"] = sourceFile
+                        fields["sources_sha256"] = sourceHash
+                    }
+                }
+                fields
+            }.take(8).toList()
+            val content = JsonOutput.toJson(mapOf("version" to 1, "project" to file(godotProjectPath).canonicalPath,
+                "libraries" to attachments))
+            val temporary = Files.createTempFile(target, "manifest-", ".tmp")
+            try {
+                Files.writeString(temporary, content)
+                Files.move(temporary, target.resolve("attachments.json"), StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING)
+            } finally {
+                Files.deleteIfExists(temporary)
+            }
+            Files.list(target).use { paths ->
+                paths.filter { it.fileName.toString().matches(Regex("dep-[a-f0-9]{64}\\.(klib|zip|jar)"))
+                    && it.fileName.toString() !in retained }.forEach { Files.deleteIfExists(it) }
+            }
+            logger.lifecycle("KOTLIN_GRADLE_DEPENDENCIES binaries=${attachments.size} sources=${attachments.count { "sources" in it }}")
         }
     }
 

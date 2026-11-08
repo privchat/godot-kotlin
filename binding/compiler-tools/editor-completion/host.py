@@ -54,9 +54,10 @@ STDLIB_PATHS = {
 @dataclass
 class Attachment:
     klib: Path
-    sources: bytes
+    sources: bytes | None
     ir_prefix: str
     archive_prefix: str
+    discovered: bool
 
 
 def pinned_file(filename, limit, digest=None):
@@ -83,8 +84,8 @@ def safe_relative(path):
                 and all(32 <= ord(char) != 127 for char in path))
 
 
-def load_attachments(configured, scratch):
-    raw = pinned_file(configured, 16_384)
+def read_attachment_manifest(path):
+    raw = pinned_file(path, 16_384)
     if raw is None:
         return {}
     try:
@@ -94,11 +95,25 @@ def load_attachments(configured, scratch):
     if (not isinstance(manifest, dict) or manifest.get("version") != 1
             or not isinstance(manifest.get("libraries"), list) or len(manifest["libraries"]) > 8):
         return {}
+    return manifest
+
+
+def load_attachments(configured, scratch, build, project):
+    explicit = read_attachment_manifest(configured).get("libraries", [])
+    discovered_root = build / "compiler-tools/gradle-dependencies"
+    discovered = {}
+    if project is not None and discovered_root.resolve() == discovered_root:
+        discovered = read_attachment_manifest(str(discovered_root / "attachments.json"))
+    published = discovered.get("libraries", []) if discovered.get("project") == str(project) else []
+
     attachments = {}
     binary_budget = 64 * 1024 * 1024
     archive_budget = 16 * 1024 * 1024
     digests = set()
-    for item in manifest["libraries"]:
+    entries = [(item, False) for item in explicit] + [(item, True) for item in published]
+    for item, from_gradle in entries:
+        if len(attachments) >= 8:
+            break
         if not isinstance(item, dict):
             continue
         identifier = item.get("id")
@@ -111,16 +126,29 @@ def load_attachments(configured, scratch):
         if (not isinstance(identifier, str) or not ATTACHMENT_ID.fullmatch(identifier)
                 or identifier == "stdlib" or identifier in attachments
                 or not isinstance(binary_hash, str) or not SHA256.fullmatch(binary_hash)
-                or binary_hash in digests or not isinstance(source_hash, str) or not SHA256.fullmatch(source_hash)
-                or not isinstance(klib, str) or not klib.endswith(".klib")
-                or not isinstance(sources, str) or not sources.endswith((".zip", ".jar"))
+                or binary_hash in digests or not isinstance(klib, str) or not klib.endswith(".klib")
                 or not isinstance(ir_prefix, str)
                 or (ir_prefix and not safe_relative(ir_prefix.removeprefix("/")))
                 or not isinstance(archive_prefix, str)
                 or (archive_prefix and not safe_relative(archive_prefix))):
             continue
-        archive = pinned_file(sources, min(archive_budget, 8 * 1024 * 1024), source_hash)
-        if archive is None:
+        if from_gradle:
+            if klib != f"dep-{binary_hash}.klib":
+                continue
+            klib = str(discovered_root / klib)
+            if sources is not None and sources not in (f"dep-{source_hash}.jar", f"dep-{source_hash}.zip"):
+                continue
+            if sources is not None:
+                sources = str(discovered_root / sources)
+        archive = None
+        if sources is not None:
+            if (not isinstance(sources, str) or not sources.endswith((".zip", ".jar"))
+                    or not isinstance(source_hash, str) or not SHA256.fullmatch(source_hash)):
+                continue
+            archive = pinned_file(sources, min(archive_budget, 8 * 1024 * 1024), source_hash)
+            if archive is None:
+                continue
+        elif not from_gradle:
             continue
         binary = pinned_file(klib, binary_budget, binary_hash)
         if binary is None:
@@ -128,9 +156,9 @@ def load_attachments(configured, scratch):
         # The exact checked bytes, never the original mutable path, go to the compiler.
         target = scratch / f"attached-{identifier}.klib"
         target.write_bytes(binary)
-        attachments[identifier] = Attachment(target, archive, ir_prefix, archive_prefix)
+        attachments[identifier] = Attachment(target, archive, ir_prefix, archive_prefix, from_gradle)
         binary_budget -= len(binary)
-        archive_budget -= len(archive)
+        archive_budget -= len(archive) if archive is not None else 0
         digests.add(binary_hash)
     return attachments
 
@@ -167,6 +195,8 @@ def binary_source(compiler, pin, record, attachments):
         if prefix and not ir_path.startswith(prefix + "/"):
             return ""
         entry = ir_path.removeprefix(prefix + "/") if prefix else ir_path
+        if attachment.discovered:
+            entry = entry.removeprefix("/")
         if not safe_relative(entry):
             return ""
         if attachment.archive_prefix:
@@ -176,10 +206,28 @@ def binary_source(compiler, pin, record, attachments):
         return ""
     try:
         with zipfile.ZipFile(io.BytesIO(archive)) as sources:
-            # Reject duplicate archive names rather than depending on ZIP ordering.
             members = [member for member in sources.infolist() if member.filename == entry]
+            if not members and identifier != "stdlib" and attachment.discovered:
+                # Maven source archives often omit a producer path prefix or add a source-set folder.
+                # A unique multi-component suffix still has to pass the exact IR coordinate check below.
+                path = entry.split("/")
+                best = 1
+                for member in sources.infolist():
+                    if not safe_relative(member.filename) or not member.filename.endswith(".kt"):
+                        continue
+                    parts = member.filename.split("/")
+                    matches = 0
+                    for producer, published in zip(reversed(path), reversed(parts)):
+                        if producer != published:
+                            break
+                        matches += 1
+                    if matches > best:
+                        best, members = matches, [member]
+                    elif matches == best and matches > 1:
+                        members.append(member)
             if len(members) != 1 or members[0].file_size > 256_000:
                 return ""
+            entry = members[0].filename
             content = sources.read(members[0])
     except (OSError, RuntimeError, zipfile.BadZipFile):
         return ""
@@ -197,7 +245,7 @@ def binary_source(compiler, pin, record, attachments):
     return f"LIB\t{title}/{entry}\t{line}\t{base64.b64encode(content).decode('ascii')}"
 
 
-def infer(sources, output, env, overlay_count):
+def infer(sources, output, env, overlay_count, project):
     source = sources[0]
     build = Path(env.get("GODOT_KOTLIN_COMPLETION_BUILD_DIR", ROOT / "binding/build")).resolve()
     pin = KOTLIN_VERSION.search((ROOT / "binding/build.gradle.kts").read_text()).group(1)
@@ -215,11 +263,11 @@ def infer(sources, output, env, overlay_count):
     if not all(item.exists() for item in (compiler, klib, interop, plugin)):
         return ""
 
-    attachments = load_attachments(env.get("GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"), output.parent)
+    attachments = load_attachments(env.get("GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"), output.parent, build, project)
     libraries = [argument for item in attachments.values() for argument in ("-library", item.klib)]
     env.pop("GODOT_KOTLIN_COMPLETION_LIBRARY_PATHS", None)
     if env.get("GODOT_KOTLIN_COMPLETION_LOOKUP"):
-        paths = [f"{identifier}\t{item.klib.resolve()}" for identifier, item in attachments.items()]
+        paths = [f"{identifier}\t{item.klib.resolve()}" for identifier, item in attachments.items() if item.sources is not None]
         if pin in STDLIB_ARCHIVES:
             paths.append(f"stdlib\t{(compiler.resolve().parents[1] / 'klib/common/stdlib').resolve()}")
         env["GODOT_KOTLIN_COMPLETION_LIBRARY_PATHS"] = "\n".join(paths)
@@ -227,7 +275,7 @@ def infer(sources, output, env, overlay_count):
     # The first pass sees the whole selected project index. On a binary lookup, unrelated
     # source errors may prevent IR generation. Retry against the deployed libraries and
     # editor buffers only, and accept the IR coordinates if FIR selects the same signature.
-    deadline = time.monotonic() + 15
+    deadline = time.monotonic() + (23 if env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 15)
 
     def compile_sources(inputs):
         process = subprocess.Popen([compiler, "-produce", "library", "-module-name", "godot_editor_probe",
@@ -347,7 +395,7 @@ class IndexedSource:
     digest: str | None
 
 
-def prioritize_sources(indexed, overlays, prefix):
+def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit):
     packages = defaultdict(list)
     declarations = defaultdict(list)
     for index, source in enumerate(indexed):
@@ -368,9 +416,9 @@ def prioritize_sources(indexed, overlays, prefix):
                     priorities[index] = 0
                     queue.append((indexed[index].header, 1))
 
-    while queue and len(priorities) < 256:
+    while queue and len(priorities) < file_limit:
         header, distance = queue.popleft()
-        if distance >= 8:
+        if distance >= depth_limit:
             continue
         imports = {name.rpartition(".")[0] for name in header.imports if name.endswith(".*")}
         candidates = set()
@@ -397,7 +445,7 @@ def prioritize_sources(indexed, overlays, prefix):
     return [indexed[index] for index in sorted(preferred, key=lambda index: priorities.get(index, 9))]
 
 
-def project_sources(project, paths, scratch, overlays, configured="", prefix=""):
+def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False):
     excluded = set(paths)
     headers = [source_header(overlay.read_bytes()) for overlay in overlays]
     indexed = []
@@ -448,10 +496,11 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="")
 
     selected = {}
     seen_content = {source.digest for source in indexed if source.digest is not None}
-    remaining = 2 * 1024 * 1024
-    for source in prioritize_sources(indexed, headers, prefix):
+    file_limit, byte_limit, depth_limit = (768, 6, 64) if large else (256, 2, 8)
+    remaining = byte_limit * 1024 * 1024
+    for source in prioritize_sources(indexed, headers, prefix, file_limit, depth_limit):
         candidate, resource, metadata, digest = source.path, source.resource, source.metadata, source.digest
-        if len(selected) == 256:
+        if len(selected) == file_limit:
             break
         if digest is not None or metadata.st_size > remaining:
             continue
@@ -500,11 +549,12 @@ def main():
                     if not LOOKUP.fullmatch(lookup):
                         raise ValueError("invalid Kotlin lookup offset")
                     env["GODOT_KOTLIN_COMPLETION_LOOKUP"] = lookup
+                large = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1"
                 try:
-                    indexed = project_sources(project, paths, scratch, sources, configured, prefix) if project is not None else {}
+                    indexed = project_sources(project, paths, scratch, sources, configured, prefix, large) if project is not None else {}
                 except OSError:
                     indexed = {}
-                result = infer([*sources, *indexed], scratch / "probe", env, len(sources))
+                result = infer([*sources, *indexed], scratch / "probe", env, len(sources), project)
                 if result:
                     referenced = {fields[2] for row in result.splitlines()[1:]
                                   if len(fields := row.split(" ")) == 4}

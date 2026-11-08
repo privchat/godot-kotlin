@@ -77,6 +77,9 @@ internal object CompilerCompletion {
 
     // The executable is selected by the launch environment, never by a project setting.
     private val host by lazy { OS.getEnvironment("GODOT_KOTLIN_COMPLETION_HOST").takeIf { it.startsWith('/') } }
+    private val compilerDeadline by lazy {
+        if (OS.getEnvironment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1") 30_000 else 20_000
+    }
     private var running: Job? = null
     private var pending: Request? = null
     private var result: Result? = null
@@ -220,7 +223,7 @@ internal object CompilerCompletion {
         val job = running ?: return
         val answer = "${job.directory}/answer"
         val runningProcess = OS.isProcessRunning(job.pid)
-        if (runningProcess && Time.getTicksMsec() - job.startedAt < 20_000) return
+        if (runningProcess && Time.getTicksMsec() - job.startedAt < compilerDeadline) return
         val receiver = if (FileAccess.fileExists(answer)) parseAnswer(FileAccess.getFileAsString(answer), job.request) else null
         cleanup(job.directory, job.request.overlays.size)
         // Removing the source cancels the host's compiler without signaling a potentially reused PID.
@@ -298,7 +301,7 @@ internal object CompilerCompletion {
     private fun parseAnswer(text: String, request: Request): CompilerReceiver? {
         val rows = text.trim().lines()
         val header = rows.first().split(' ')
-        if (header.size != 3 || header[0].isEmpty() || rows.size > 4353 ||
+        if (header.size != 3 || header[0].isEmpty() || rows.size > 4866 ||
             (header[0] == "LOOKUP") != (request.lookup != null)) return null
         val nullable = header[1].toBooleanStrictOrNull() ?: return null
         val sourceClass = header[2].toBooleanStrictOrNull() ?: return null

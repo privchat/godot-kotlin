@@ -4265,6 +4265,10 @@ class DebugStore : GodotScript() {
 		_check(binary_lookup, "binary Kotlin library lookup did not open the exact stdlib overloads")
 		var attached_lookup := await _p5233_attached_library_lookup(editor)
 		_check(attached_lookup, "third-party Kotlin library lookup did not open the exact attached overloads")
+		var discovered_lookup := await _p5234_gradle_lookup(editor)
+		_check(discovered_lookup, "Gradle-discovered Kotlin dependency sources were not opened")
+		var large_graph := await _p5234_large_dependency_graph(editor)
+		_check(large_graph, "K2 did not resolve the expanded same-package dependency graph")
 
 		editor.text = original
 		editor.tag_saved_version()
@@ -4395,7 +4399,62 @@ class DebugStore : GodotScript() {
 	print("KOTLIN_COMPILER_ATTACHED_LIBRARY int_overload=", results[0], " string_overload=", results[1])
 	return results == [true, true]
 
-func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array) -> bool:
+func _p5234_gradle_lookup(editor: CodeEdit) -> bool:
+	var source := """package test.project
+import godot.scripting.GodotScript
+import p5234.fixture.p5234Format
+import p5234.fixture.detail
+
+class DebugStore : GodotScript() {
+    fun inspect() {
+        val direct = "one".p5234Format(7)
+        val transitive = detail(7)
+    }
+}
+"""
+	var base := get_editor_interface().get_base_control()
+	var results := []
+	editor.text = source
+	for row in [7, 8]:
+		var member := "p5234Format" if row == 7 else "detail"
+		var filename := "Format.kt" if row == 7 else "Detail.kt"
+		var column := source.split("\n")[row].find(member) + 1
+		editor.symbol_lookup.emit(member, row, column)
+		var opened := await _until_ms(func():
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog == null or not dialog.visible or not dialog.title.begins_with("library/gradle-"):
+				return false
+			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+			return dialog.title.ends_with("/macosArm64Main/p5234/fixture/" + filename) \
+				and code != null and not code.editable and code.get_line(code.get_caret_line()).contains(member + "(")
+		, 25000)
+		results.append(opened)
+		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if dialog != null:
+			dialog.hide()
+	print("KOTLIN_COMPILER_GRADLE_ATTACHMENTS direct=", results[0], " transitive=", results[1])
+	return results == [true, true]
+
+func _p5234_large_dependency_graph(editor: CodeEdit) -> bool:
+	var lines: Array[String] = [
+		"package test.project",
+		"import godot.scripting.GodotScript",
+		"import p5234.budget.*",
+		"class DebugStore : GodotScript() {",
+		"    fun inspect() {",
+	]
+	for index in range(280):
+		lines.append("        budget%03d()" % index)
+	lines.append("        val chosen = chain00()")
+	lines.append("        chosen.uppercas")
+	var row := lines.size() - 1
+	lines.append("    }")
+	lines.append("}")
+	var complete := await _await_compiler_options(editor, "\n".join(lines), row, "uppercas", ["uppercase"], 28000)
+	print("KOTLIN_COMPILER_LARGE_DEPENDENCY_GRAPH inferred=", complete, " files=314 dependency_depth=34")
+	return complete
+
+func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:
 	editor.cancel_code_completion()
 	editor.text = source
 	editor.set_caret_line(row)
@@ -4405,7 +4464,7 @@ func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix:
 		var names: Array[String] = []
 		for option in editor.get_code_completion_options():
 			names.append(str(option.get("insert_text", "")))
-		return names == expected, 18000)
+		return names == expected, timeout)
 
 func _mixed_error_rows() -> Array[String]:
 	for tree in get_editor_interface().get_base_control().find_children("*", "Tree", true, false):
