@@ -86,7 +86,7 @@ func _run() -> void:
 		file_tree.item_selected.emit()
 		for node in _descendants(get_editor_interface().get_base_control()):
 			if node is RichTextLabel:
-				var text := node.get_parsed_text()
+				var text: String = node.get_parsed_text()
 				if "File: shared.txt" in text and "unstaged too" in text and "staged" in text:
 					diff_ok = true
 	var mode := FileAccess.get_file_as_string("res://mutation_mode") if FileAccess.file_exists("res://mutation_mode") else ""
@@ -231,10 +231,14 @@ def run(engine: Path, project: Path, *args: str, write: bool = False, remote_roo
         env["GODOT_KOTLIN_VCS_WRITABLE_ROOT"] = str(project.resolve())
     if remote_root is not None:
         env["GODOT_KOTLIN_VCS_FILE_REMOTE_ROOT"] = str(remote_root.resolve())
-    result = subprocess.run(
-        [str(engine), "--headless", "--path", str(project), *args], cwd=project,
-        env=env,
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=45)
+    try:
+        result = subprocess.run(
+            [str(engine), "--headless", "--path", str(project), *args], cwd=project,
+            env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=45)
+    except subprocess.TimeoutExpired as error:
+        # TimeoutExpired captures bytes even when subprocess.run uses text mode.
+        print((error.output or b"").decode(errors="replace"), end="", flush=True)
+        raise RuntimeError(f"Headless Godot timed out in {project.name}") from error
     print(result.stdout, end="")
     if result.returncode or EXPECTED_VERSION not in result.stdout or "ObjectDB instances leaked" in result.stdout:
         raise RuntimeError(f"Unexpected Godot run result ({result.returncode})")
