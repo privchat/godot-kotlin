@@ -7274,6 +7274,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
     script.parent?.let { parent -> scriptFileByClass[parent] }?.let { line("    parentPath = \"$scriptResRoot$it\",") }
     // Matrix 5.7 — the class's own file, the source an exception in its constructor or one of its closures names.
     line("    sourcePath = \"$scriptResRoot${script.fileName}\",")
+    line("    qualifiedName = \"${script.packageName}.${script.className}\",")
     // Matrix 1.12 (P5-99) — the enums declared in this script's file are its constants.
     scriptEnumIndex.values.distinct().filter { it.fileName == script.fileName }.takeIf { it.isNotEmpty() }?.let { enums ->
         line("    constants = mapOf(" + enums.joinToString(", ") { ref ->

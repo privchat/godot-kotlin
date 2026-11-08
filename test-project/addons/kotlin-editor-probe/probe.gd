@@ -3920,6 +3920,12 @@ func _completion_choices(editor: CodeEdit, source: String) -> Array[String]:
 		choices.append(str(choice.get("insert_text", "")))
 	return choices
 
+func _completion_lookup(editor: CodeEdit, source: String, symbol: String) -> void:
+	editor.text = source
+	var row := editor.get_line_count() - 1
+	var column := editor.get_line(row).find(symbol)
+	editor.symbol_lookup.emit(symbol, row, column + 1)
+
 func _kotlin_completion() -> void:
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
@@ -3937,7 +3943,43 @@ func _kotlin_completion() -> void:
 		_check(_completion_choices(editor, "other.debug_").is_empty(), "arbitrary receiver suggestions")
 		_check(_completion_choices(editor, "/* /* inner */ debug_").is_empty(), "comment suggestions")
 		_check(_completion_choices(editor, 'val s = "debug_').is_empty(), "string suggestions")
+		var typed := "package test.project\nimport test.project.ChainMiddle as ParentAlias\nclass DebugStore : GodotScript() {\n    fun inspect(target: ParentAlias) {\n        "
+		var same_package := "package test.project\nclass DebugStore : GodotScript() {\n    fun inspect(target: ChainBase) {\n        "
+		_check(_completion_choices(editor, typed + "target.base_") == ["base_only", "base_tagged"], "typed alias receiver missed inherited members")
+		_check(_completion_choices(editor, same_package + "target.ti") == ["tier"], "same-package receiver missed exported property")
+		_check(_completion_choices(editor, typed + 'val target = "shadow"\n        target.base_').is_empty(), "shadowed receiver received compiled suggestions")
+		_check(_completion_choices(editor, typed.replace("ParentAlias) {", "ParentAlias?) {") + "target.base_").is_empty(), "nullable receiver received unsafe dot suggestions")
+		_check(_completion_choices(editor, typed + "run { target.base_").is_empty(), "nested lambda received unproved receiver suggestions")
+		_check(_completion_choices(editor, typed + 'val text = "${ "inner" + target.base_').is_empty(), "string interpolation received outer-buffer suggestions")
+
+		_completion_lookup(editor, typed + "other.base_only(1L)", "base_only")
+		await _frames(3)
+		_check(script_editor.get_current_script().resource_path.ends_with("/debug_store.kt"), "unresolved receiver jumped to a declaration")
+		_completion_lookup(editor, typed + "target.base_only(1L)", "base_only")
+		await _frames(3)
+		var destination := script_editor.get_current_editor()
+		var destination_code := destination.get_base_editor() as CodeEdit if destination != null else null
+		var inherited_line := destination_code.get_line(destination_code.get_caret_line()) if destination_code != null else ""
+		_check(script_editor.get_current_script().resource_path.ends_with("/chain_base.kt")
+			and inherited_line.contains("fun base_only("), "inherited member lookup did not reach its declaration")
 		editor.text = original
+		get_editor_interface().edit_script(load("res://scripts/chain_middle.kt"), 1, 0, true)
+		await _frames(3)
+		var middle := script_editor.get_current_editor()
+		var middle_code := middle.get_base_editor() as CodeEdit if middle != null else null
+		_check(middle_code != null, "parent lookup tab unavailable")
+		if middle_code != null:
+			var middle_original := middle_code.text
+			var middle_source := "package test.project\nclass ChainMiddle : ChainBase() {\n    fun inspect() {\n        "
+			_check(_completion_choices(middle_code, middle_source + "super.base_") == ["base_only", "base_tagged"], "super receiver missed parent members")
+			_completion_lookup(middle_code, middle_source + "super.tier", "tier")
+			await _frames(3)
+			var property_editor := script_editor.get_current_editor()
+			var property_code := property_editor.get_base_editor() as CodeEdit if property_editor != null else null
+			var property_line := property_code.get_line(property_code.get_caret_line()) if property_code != null else ""
+			_check(script_editor.get_current_script().resource_path.ends_with("/chain_base.kt")
+				and property_line.contains("var tier:"), "super property lookup did not reach its declaration")
+			middle_code.text = middle_original
 	print("KOTLIN_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
 

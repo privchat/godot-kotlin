@@ -984,11 +984,11 @@ private fun gdVirtualOverridesExternalEditor(instance: GDExtensionClassInstanceP
 private fun gdVirtualCompleteCode(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {
     val code = stringFromSlot(args?.get(0)).orEmpty()
     val path = stringFromSlot(args?.get(1))
-    val table = path?.let { generatedScriptPaths[it] }
     val target = completionTarget(code)
+    val table = target?.memberTable(path?.let { generatedScriptPaths[it] })
     val options = if (target == null) emptyList() else {
         val symbols = buildList {
-            if (!target.member) kotlinReservedWords.forEach { add(10L to it) }
+            if (target.receiver == null) kotlinReservedWords.forEach { add(10L to it) }
             table?.completionMethods?.forEach { add(1L to it) }
             table?.signals?.forEach { add(2L to it.name) }
             table?.properties?.forEach { add(4L to it.name) }
@@ -1013,7 +1013,19 @@ private fun gdVirtualCompleteCode(instance: GDExtensionClassInstancePtr?, args: 
 }
 
 private fun gdVirtualLookupCode(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {
-    fillDictionary(rRet, listOf("result" to CValue.Number(ERR_UNAVAILABLE_CODE), "type" to CValue.Number(0L)))
+    val code = stringFromSlot(args?.get(0)).orEmpty()
+    val symbol = stringFromSlot(args?.get(1)).orEmpty()
+    val path = stringFromSlot(args?.get(2))
+    val location = completionTarget(code, symbol)?.lookup(path?.let { generatedScriptPaths[it] })
+    fillDictionary(rRet, buildList {
+        add("result" to CValue.Number(if (location == null) ERR_UNAVAILABLE_CODE else 0L))
+        // LOOKUP_RESULT_SCRIPT_LOCATION, editor_language.h.
+        add("type" to CValue.Number(0L))
+        if (location != null) {
+            add("script_path" to CValue.Text(location.path))
+            add("location" to CValue.Number(location.line.toLong()))
+        }
+    })
 }
 
 /** `auto_indent_code` returns the code it was given: the engine assigns the answer back over the buffer. */

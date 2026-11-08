@@ -294,10 +294,22 @@ internal class ScriptClass(
      * (`Script.get_script_constant_map`, and what GDScript's analyzer resolves `Loadout.Stance` through).
      */
     val constants: Map<String, List<String>> = emptyMap(),
+    val qualifiedName: String = name,
 ) {
     /** StringNames built once per method: `stringNameEquals` allocates two Variants per comparison. */
     private val nameRefs = methods.map { cachedStringName(it.name) }
     val completionMethods: List<String> by lazy { methods.map { it.name }.distinct() }
+
+    fun completionLocation(name: String): CompletionLocation? {
+        val candidates = buildList {
+            methods.filter { it.name == name && it.line > 0 && it.sourcePath.isNotEmpty() }
+                .forEach { add(CompletionLocation(it.sourcePath, it.line)) }
+            properties.filter { it.name == name && it.line > 0 && it.ownerPath.isNotEmpty() }
+                .forEach { add(CompletionLocation(it.ownerPath, it.line)) }
+        }
+        return candidates.distinct().singleOrNull()
+    }
+
     private val propertyRefs = properties.map { cachedStringName(it.name) }
     private val signalRefs = signals.map { cachedStringName(it.name) }
 
