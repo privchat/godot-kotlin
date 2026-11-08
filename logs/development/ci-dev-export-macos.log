@@ -1,5 +1,5 @@
-Build and deployment verified: f174474a7245f009
-NOTE: cross-variant checks skipped: library dc4d7b51f16d8233 against a deployed 67bd733d1f9bf642, project fb661e6108031520 against a current 7fead8f2f96379e9 — re-export both variants after touching a source to keep the compare live
+Build and deployment verified: a05027a608b73eb7
+NOTE: cross-variant checks skipped: library 39d6ea4d95b140c0 against a deployed 67bd733d1f9bf642, project 7fead8f2f96379e9 against a current ea2d3b765b1e089d — re-export both variants after touching a source to keep the compare live
 macos export negative pass: exit 0 with an unloadable extension, caught by the log scan
 macos-product-defect_probe: passed
 macos-product-callable_probe: passed
@@ -26,4 +26,4 @@ macos-product-container_export_probe: passed
 macos-product-bind_probe: passed
 macos-product-query_probe: passed
 macos-product-stress_probe: passed
-macos product: godot-kotlin-phase1 (arm64, 72615104 B template binary) runs the game preview and 25 probe scenes from the packed PCK with the extension loaded from Contents/Frameworks and no 94-file Kotlin source set in it; 119 MB, PCK 668584 B, smoke 1.16s -> logs/development/macos-export.json
+macos product: godot-kotlin-phase1 (arm64, 72615104 B template binary) runs the game preview and 25 probe scenes from the packed PCK with the extension loaded from Contents/Frameworks and no 94-file Kotlin source set in it; 119 MB, PCK 664360 B, smoke 0.95s -> logs/development/macos-export.json

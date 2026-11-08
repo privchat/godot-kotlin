@@ -3,8 +3,8 @@
   "apiVersion": "4.8-beta2",
   "handWrittenHashesChecked": 42,
   "manifest": {
-    "input": "c5ac31a4a415f97d5fb8f543a9fa5cc432ecbf88f55d3642a1b8e37adfaa617d",
-    "generated": "3456ea3e5e46904c97ec843fb24eeeb454a67b703857e910eb91d58261e53ea0",
+    "input": "3e516c7bafea925a672c8f912373a8f0ad0d2aa12412fe95f68d6c6dc3e19fc1",
+    "generated": "7b9f7914696bf23c25e6ce6fa34d4fb32477e353db1f13087894ad81690eee11",
     "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
   },
   "classes": [
@@ -15990,7 +15990,7 @@
       "wrapper": "GLTFState",
       "wrapperKind": "class",
       "inherits": "Resource",
-      "methods": { "total": 71, "generated": 40, "coveredByProperty": 30, "skipped": { "argument buffers: typedarray::PackedByteArray": 1 } },
+      "methods": { "total": 71, "generated": 41, "coveredByProperty": 30, "skipped": {} },
       "properties": { "total": 31, "generated": 15, "skipped": { "getter get_accessors has an incompatible signature": 1, "getter get_animations has an incompatible signature": 1, "getter get_buffer_views has an incompatible signature": 1, "getter get_buffers has an incompatible signature": 1, "getter get_cameras has an incompatible signature": 1, "getter get_images has an incompatible signature": 1, "getter get_lights has an incompatible signature": 1, "getter get_materials has an incompatible signature": 1, "getter get_meshes has an incompatible signature": 1, "getter get_nodes has an incompatible signature": 1, "getter get_skeletons has an incompatible signature": 1, "getter get_skins has an incompatible signature": 1, "getter get_texture_samplers has an incompatible signature": 1, "getter get_textures has an incompatible signature": 1, "getter get_unique_animation_names has an incompatible signature": 1, "getter get_unique_names has an incompatible signature": 1 } },
       "members": [
         { "kind": "property", "name": "accessors", "status": "skipped", "signature": "property GLTFState.accessors: Array get=get_accessors set=set_accessors", "reason": "getter get_accessors has an incompatible signature", "kotlin": null },
@@ -16069,7 +16069,7 @@
         { "kind": "method", "name": "set_bake_fps", "status": "coveredByProperty", "signature": "method GLTFState.set_bake_fps(float value): void #373806689", "reason": "accessor of the generated property `bake_fps`", "kotlin": null },
         { "kind": "method", "name": "set_base_path", "status": "coveredByProperty", "signature": "method GLTFState.set_base_path(String base_path): void #83702148", "reason": "accessor of the generated property `base_path`", "kotlin": null },
         { "kind": "method", "name": "set_buffer_views", "status": "generated", "signature": "method GLTFState.set_buffer_views(typedarray::GLTFBufferView buffer_views): void #381264803", "reason": null, "kotlin": "fun GLTFState.setBufferViews(bufferViews: List<GLTFBufferView>)" },
-        { "kind": "method", "name": "set_buffers", "status": "skipped", "signature": "method GLTFState.set_buffers(typedarray::PackedByteArray buffers): void #381264803", "reason": "argument buffers: typedarray::PackedByteArray", "kotlin": null },
+        { "kind": "method", "name": "set_buffers", "status": "generated", "signature": "method GLTFState.set_buffers(typedarray::PackedByteArray buffers): void #381264803", "reason": null, "kotlin": "fun GLTFState.setBuffers(buffers: List<List<Long>>)" },
         { "kind": "method", "name": "set_cameras", "status": "generated", "signature": "method GLTFState.set_cameras(typedarray::GLTFCamera cameras): void #381264803", "reason": null, "kotlin": "fun GLTFState.setCameras(cameras: List<GLTFCamera>)" },
         { "kind": "method", "name": "set_copyright", "status": "coveredByProperty", "signature": "method GLTFState.set_copyright(String copyright): void #83702148", "reason": "accessor of the generated property `copyright`", "kotlin": null },
         { "kind": "method", "name": "set_create_animations", "status": "coveredByProperty", "signature": "method GLTFState.set_create_animations(bool create_animations): void #2586408642", "reason": "accessor of the generated property `create_animations`", "kotlin": null },
@@ -16773,7 +16773,7 @@
       "wrapper": "GLTFObjectModelProperty",
       "wrapperKind": "class",
       "inherits": "RefCounted",
-      "methods": { "total": 18, "generated": 13, "coveredByProperty": 4, "skipped": { "argument json_pointers: typedarray::PackedStringArray": 1 } },
+      "methods": { "total": 18, "generated": 14, "coveredByProperty": 4, "skipped": {} },
       "properties": { "total": 6, "generated": 2, "skipped": { "getter get_json_pointers has an incompatible signature": 1, "getter get_node_paths has an incompatible signature": 1, "type Expression is reference counted: the Variant path keeps no reference": 2 } },
       "members": [
         { "kind": "property", "name": "gltf_to_godot_expression", "status": "skipped", "signature": "property GLTFObjectModelProperty.gltf_to_godot_expression: Expression get=get_gltf_to_godot_expression set=set_gltf_to_godot_expression", "reason": "type Expression is reference counted: the Variant path keeps no reference", "kotlin": null },
@@ -16795,7 +16795,7 @@
         { "kind": "method", "name": "has_node_paths", "status": "generated", "signature": "method GLTFObjectModelProperty.has_node_paths(): bool #36873697 [const]", "reason": null, "kotlin": "fun GLTFObjectModelProperty.hasNodePaths(): Boolean" },
         { "kind": "method", "name": "set_gltf_to_godot_expression", "status": "generated", "signature": "method GLTFObjectModelProperty.set_gltf_to_godot_expression(Expression gltf_to_godot_expr): void #1815845073", "reason": null, "kotlin": "fun GLTFObjectModelProperty.setGltfToGodotExpression(gltfToGodotExpr: Expression?)" },
         { "kind": "method", "name": "set_godot_to_gltf_expression", "status": "generated", "signature": "method GLTFObjectModelProperty.set_godot_to_gltf_expression(Expression godot_to_gltf_expr): void #1815845073", "reason": null, "kotlin": "fun GLTFObjectModelProperty.setGodotToGltfExpression(godotToGltfExpr: Expression?)" },
-        { "kind": "method", "name": "set_json_pointers", "status": "skipped", "signature": "method GLTFObjectModelProperty.set_json_pointers(typedarray::PackedStringArray json_pointers): void #381264803", "reason": "argument json_pointers: typedarray::PackedStringArray", "kotlin": null },
+        { "kind": "method", "name": "set_json_pointers", "status": "generated", "signature": "method GLTFObjectModelProperty.set_json_pointers(typedarray::PackedStringArray json_pointers): void #381264803", "reason": null, "kotlin": "fun GLTFObjectModelProperty.setJsonPointers(jsonPointers: List<List<String>>)" },
         { "kind": "method", "name": "set_node_paths", "status": "generated", "signature": "method GLTFObjectModelProperty.set_node_paths(typedarray::NodePath node_paths): void #381264803", "reason": null, "kotlin": "fun GLTFObjectModelProperty.setNodePaths(nodePaths: List<godot.scripting.NodePath>)" },
         { "kind": "method", "name": "set_object_model_type", "status": "coveredByProperty", "signature": "method GLTFObjectModelProperty.set_object_model_type(enum::GLTFObjectModelProperty.GLTFObjectModelType type): void #4108684086", "reason": "accessor of the generated property `object_model_type`", "kotlin": null },
         { "kind": "method", "name": "set_types", "status": "generated", "signature": "method GLTFObjectModelProperty.set_types(enum::Variant.Type variant_type, enum::GLTFObjectModelProperty.GLTFObjectModelType obj_model_type): void #4150728237", "reason": null, "kotlin": "fun GLTFObjectModelProperty.setTypes(variantType: VariantType, objModelType: GLTFObjectModelProperty.GLTFObjectModelType)" },
@@ -19432,7 +19432,7 @@
       "wrapper": "NavigationMeshSourceGeometryData2D",
       "wrapperKind": "class",
       "inherits": "Resource",
-      "methods": { "total": 16, "generated": 10, "coveredByProperty": 2, "skipped": { "argument obstruction_outlines: typedarray::PackedVector2Array": 2, "argument traversable_outlines: typedarray::PackedVector2Array": 2 } },
+      "methods": { "total": 16, "generated": 14, "coveredByProperty": 2, "skipped": {} },
       "properties": { "total": 3, "generated": 1, "skipped": { "getter get_obstruction_outlines has an incompatible signature": 1, "getter get_traversable_outlines has an incompatible signature": 1 } },
       "members": [
         { "kind": "property", "name": "obstruction_outlines", "status": "skipped", "signature": "property NavigationMeshSourceGeometryData2D.obstruction_outlines: Array get=get_obstruction_outlines set=set_obstruction_outlines", "reason": "getter get_obstruction_outlines has an incompatible signature", "kotlin": null },
@@ -19441,8 +19441,8 @@
         { "kind": "method", "name": "add_obstruction_outline", "status": "generated", "signature": "method NavigationMeshSourceGeometryData2D.add_obstruction_outline(PackedVector2Array shape_outline): void #1509147220", "reason": null, "kotlin": "fun NavigationMeshSourceGeometryData2D.addObstructionOutline(shapeOutline: List<godot.scripting.Vector2>)" },
         { "kind": "method", "name": "add_projected_obstruction", "status": "generated", "signature": "method NavigationMeshSourceGeometryData2D.add_projected_obstruction(PackedVector2Array vertices, bool carve): void #3882407395", "reason": null, "kotlin": "fun NavigationMeshSourceGeometryData2D.addProjectedObstruction(vertices: List<godot.scripting.Vector2>, carve: Boolean)" },
         { "kind": "method", "name": "add_traversable_outline", "status": "generated", "signature": "method NavigationMeshSourceGeometryData2D.add_traversable_outline(PackedVector2Array shape_outline): void #1509147220", "reason": null, "kotlin": "fun NavigationMeshSourceGeometryData2D.addTraversableOutline(shapeOutline: List<godot.scripting.Vector2>)" },
-        { "kind": "method", "name": "append_obstruction_outlines", "status": "skipped", "signature": "method NavigationMeshSourceGeometryData2D.append_obstruction_outlines(typedarray::PackedVector2Array obstruction_outlines): void #381264803", "reason": "argument obstruction_outlines: typedarray::PackedVector2Array", "kotlin": null },
-        { "kind": "method", "name": "append_traversable_outlines", "status": "skipped", "signature": "method NavigationMeshSourceGeometryData2D.append_traversable_outlines(typedarray::PackedVector2Array traversable_outlines): void #381264803", "reason": "argument traversable_outlines: typedarray::PackedVector2Array", "kotlin": null },
+        { "kind": "method", "name": "append_obstruction_outlines", "status": "generated", "signature": "method NavigationMeshSourceGeometryData2D.append_obstruction_outlines(typedarray::PackedVector2Array obstruction_outlines): void #381264803", "reason": null, "kotlin": "fun NavigationMeshSourceGeometryData2D.appendObstructionOutlines(obstructionOutlines: List<List<godot.scripting.Vector2>>)" },
+        { "kind": "method", "name": "append_traversable_outlines", "status": "generated", "signature": "method NavigationMeshSourceGeometryData2D.append_traversable_outlines(typedarray::PackedVector2Array traversable_outlines): void #381264803", "reason": null, "kotlin": "fun NavigationMeshSourceGeometryData2D.appendTraversableOutlines(traversableOutlines: List<List<godot.scripting.Vector2>>)" },
         { "kind": "method", "name": "clear", "status": "generated", "signature": "method NavigationMeshSourceGeometryData2D.clear(): void #3218959716", "reason": null, "kotlin": "fun NavigationMeshSourceGeometryData2D.clear()" },
         { "kind": "method", "name": "clear_projected_obstructions", "status": "generated", "signature": "method NavigationMeshSourceGeometryData2D.clear_projected_obstructions(): void #3218959716", "reason": null, "kotlin": "fun NavigationMeshSourceGeometryData2D.clearProjectedObstructions()" },
         { "kind": "method", "name": "get_bounds", "status": "generated", "signature": "method NavigationMeshSourceGeometryData2D.get_bounds(): Rect2 #3248174", "reason": null, "kotlin": "fun NavigationMeshSourceGeometryData2D.getBounds(): godot.scripting.Rect2" },
@@ -19451,9 +19451,9 @@
         { "kind": "method", "name": "get_traversable_outlines", "status": "generated", "signature": "method NavigationMeshSourceGeometryData2D.get_traversable_outlines(): typedarray::PackedVector2Array #3995934104 [const]", "reason": null, "kotlin": "fun NavigationMeshSourceGeometryData2D.getTraversableOutlines(): List<Any?>" },
         { "kind": "method", "name": "has_data", "status": "generated", "signature": "method NavigationMeshSourceGeometryData2D.has_data(): bool #2240911060", "reason": null, "kotlin": "fun NavigationMeshSourceGeometryData2D.hasData(): Boolean" },
         { "kind": "method", "name": "merge", "status": "generated", "signature": "method NavigationMeshSourceGeometryData2D.merge(NavigationMeshSourceGeometryData2D other_geometry): void #742424872", "reason": null, "kotlin": "fun NavigationMeshSourceGeometryData2D.merge(otherGeometry: NavigationMeshSourceGeometryData2D)" },
-        { "kind": "method", "name": "set_obstruction_outlines", "status": "skipped", "signature": "method NavigationMeshSourceGeometryData2D.set_obstruction_outlines(typedarray::PackedVector2Array obstruction_outlines): void #381264803", "reason": "argument obstruction_outlines: typedarray::PackedVector2Array", "kotlin": null },
+        { "kind": "method", "name": "set_obstruction_outlines", "status": "generated", "signature": "method NavigationMeshSourceGeometryData2D.set_obstruction_outlines(typedarray::PackedVector2Array obstruction_outlines): void #381264803", "reason": null, "kotlin": "fun NavigationMeshSourceGeometryData2D.setObstructionOutlines(obstructionOutlines: List<List<godot.scripting.Vector2>>)" },
         { "kind": "method", "name": "set_projected_obstructions", "status": "coveredByProperty", "signature": "method NavigationMeshSourceGeometryData2D.set_projected_obstructions(Array projected_obstructions): void #381264803", "reason": "accessor of the generated property `projected_obstructions`", "kotlin": null },
-        { "kind": "method", "name": "set_traversable_outlines", "status": "skipped", "signature": "method NavigationMeshSourceGeometryData2D.set_traversable_outlines(typedarray::PackedVector2Array traversable_outlines): void #381264803", "reason": "argument traversable_outlines: typedarray::PackedVector2Array", "kotlin": null }
+        { "kind": "method", "name": "set_traversable_outlines", "status": "generated", "signature": "method NavigationMeshSourceGeometryData2D.set_traversable_outlines(typedarray::PackedVector2Array traversable_outlines): void #381264803", "reason": null, "kotlin": "fun NavigationMeshSourceGeometryData2D.setTraversableOutlines(traversableOutlines: List<List<godot.scripting.Vector2>>)" }
       ]
     },
     {
@@ -19971,10 +19971,10 @@
       "wrapperKind": "class",
       "inherits": "Resource",
       "methods": { "total": 7, "generated": 2, "coveredByProperty": 4, "skipped": { "argument packet_data: typedarray::Array": 1 } },
-      "properties": { "total": 3, "generated": 2, "skipped": { "type typedarray::PackedByteArray": 1 } },
+      "properties": { "total": 3, "generated": 2, "skipped": { "getter get_packet_data has an incompatible signature": 1 } },
       "members": [
         { "kind": "property", "name": "granule_positions", "status": "generated", "signature": "property OggPacketSequence.granule_positions: PackedInt64Array get=get_packet_granule_positions set=set_packet_granule_positions", "reason": null, "kotlin": "var OggPacketSequence.granulePositions: List<Long>" },
-        { "kind": "property", "name": "packet_data", "status": "skipped", "signature": "property OggPacketSequence.packet_data: typedarray::PackedByteArray get=get_packet_data set=set_packet_data", "reason": "type typedarray::PackedByteArray", "kotlin": null },
+        { "kind": "property", "name": "packet_data", "status": "skipped", "signature": "property OggPacketSequence.packet_data: typedarray::PackedByteArray get=get_packet_data set=set_packet_data", "reason": "getter get_packet_data has an incompatible signature", "kotlin": null },
         { "kind": "property", "name": "sampling_rate", "status": "generated", "signature": "property OggPacketSequence.sampling_rate: float get=get_sampling_rate set=set_sampling_rate", "reason": null, "kotlin": "var OggPacketSequence.samplingRate: Double" },
         { "kind": "method", "name": "get_length", "status": "generated", "signature": "method OggPacketSequence.get_length(): float #1740695150 [const]", "reason": null, "kotlin": "fun OggPacketSequence.getLength(): Double" },
         { "kind": "method", "name": "get_packet_data", "status": "generated", "signature": "method OggPacketSequence.get_packet_data(): typedarray::Array #3995934104 [const]", "reason": null, "kotlin": "fun OggPacketSequence.getPacketData(): List<Any?>" },
@@ -23698,7 +23698,7 @@
       "wrapper": "RenderingDevice",
       "wrapperKind": "class",
       "inherits": "Object",
-      "methods": { "total": 135, "generated": 134, "coveredByProperty": 0, "skipped": { "argument data: typedarray::PackedByteArray": 1 } },
+      "methods": { "total": 135, "generated": 135, "coveredByProperty": 0, "skipped": {} },
       "properties": { "total": 0, "generated": 0, "skipped": {} },
       "members": [
         { "kind": "method", "name": "barrier", "status": "generated", "signature": "method RenderingDevice.barrier(bitfield::RenderingDevice.BarrierMask from = 32767, bitfield::RenderingDevice.BarrierMask to = 32767): void #3718155691", "reason": null, "kotlin": "fun RenderingDevice.barrier(from: RenderingDevice.BarrierMask = RenderingDevice.BarrierMask(32767L), to: RenderingDevice.BarrierMask = RenderingDevice.BarrierMask(32767L))" },
@@ -23813,7 +23813,7 @@
         { "kind": "method", "name": "texture_buffer_create", "status": "generated", "signature": "method RenderingDevice.texture_buffer_create(int size_bytes, enum::RenderingDevice.DataFormat format, PackedByteArray data = PackedByteArray()): RID #1470338698", "reason": null, "kotlin": "fun RenderingDevice.textureBufferCreate(sizeBytes: Long, format: RenderingDevice.DataFormat, data: List<Long> = emptyList()): godot.scripting.RID" },
         { "kind": "method", "name": "texture_clear", "status": "generated", "signature": "method RenderingDevice.texture_clear(RID texture, Color color, int base_mipmap, int mipmap_count, int base_layer, int layer_count): enum::Error #3477703247", "reason": null, "kotlin": "fun RenderingDevice.textureClear(texture: godot.scripting.RID, color: godot.scripting.Color, baseMipmap: Long, mipmapCount: Long, baseLayer: Long, layerCount: Long): GodotError" },
         { "kind": "method", "name": "texture_copy", "status": "generated", "signature": "method RenderingDevice.texture_copy(RID from_texture, RID to_texture, Vector3 from_pos, Vector3 to_pos, Vector3 size, int src_mipmap, int dst_mipmap, int src_layer, int dst_layer): enum::Error #2859522160", "reason": null, "kotlin": "fun RenderingDevice.textureCopy(fromTexture: godot.scripting.RID, toTexture: godot.scripting.RID, fromPos: godot.scripting.Vector3, toPos: godot.scripting.Vector3, size: godot.scripting.Vector3, srcMipmap: Long, dstMipmap: Long, srcLayer: Long, dstLayer: Long): GodotError" },
-        { "kind": "method", "name": "texture_create", "status": "skipped", "signature": "method RenderingDevice.texture_create(RDTextureFormat format, RDTextureView view, typedarray::PackedByteArray data = []): RID #3709173589", "reason": "argument data: typedarray::PackedByteArray", "kotlin": null },
+        { "kind": "method", "name": "texture_create", "status": "generated", "signature": "method RenderingDevice.texture_create(RDTextureFormat format, RDTextureView view, typedarray::PackedByteArray data = []): RID #3709173589", "reason": null, "kotlin": "fun RenderingDevice.textureCreate(format: RDTextureFormat, view: RDTextureView, data: List<List<Long>> = emptyList()): godot.scripting.RID" },
         { "kind": "method", "name": "texture_create_from_extension", "status": "generated", "signature": "method RenderingDevice.texture_create_from_extension(enum::RenderingDevice.TextureType type, enum::RenderingDevice.DataFormat format, enum::RenderingDevice.TextureSamples samples, bitfield::RenderingDevice.TextureUsageBits usage_flags, int image, int width, int height, int depth, int layers, int mipmaps = 1): RID #3732868568", "reason": null, "kotlin": "fun RenderingDevice.textureCreateFromExtension(type: RenderingDevice.TextureType, format: RenderingDevice.DataFormat, samples: RenderingDevice.TextureSamples, usageFlags: RenderingDevice.TextureUsageBits, image: Long, width: Long, height: Long, depth: Long, layers: Long, mipmaps: Long = 1L): godot.scripting.RID" },
         { "kind": "method", "name": "texture_create_shared", "status": "generated", "signature": "method RenderingDevice.texture_create_shared(RDTextureView view, RID with_texture): RID #3178156134", "reason": null, "kotlin": "fun RenderingDevice.textureCreateShared(view: RDTextureView, withTexture: godot.scripting.RID): godot.scripting.RID" },
         { "kind": "method", "name": "texture_create_shared_from_slice", "status": "generated", "signature": "method RenderingDevice.texture_create_shared_from_slice(RDTextureView view, RID with_texture, int layer, int mipmap, int mipmaps = 1, enum::RenderingDevice.TextureSliceType slice_type = 0, int layers = 0): RID #1274035419", "reason": null, "kotlin": "fun RenderingDevice.textureCreateSharedFromSlice(view: RDTextureView, withTexture: godot.scripting.RID, layer: Long, mipmap: Long, mipmaps: Long = 1L, sliceType: RenderingDevice.TextureSliceType = RenderingDevice.TextureSliceType(0L), layers: Long = 0L): godot.scripting.RID" },
@@ -30084,7 +30084,7 @@
       "wrapper": "EditorInterface",
       "wrapperKind": "class",
       "inherits": "Object",
-      "methods": { "total": 74, "generated": 67, "coveredByProperty": 4, "skipped": { "return type EditorCommandPalette": 1, "return type EditorInspector": 1, "return type ScenePaint2DEditor": 1 } },
+      "methods": { "total": 74, "generated": 69, "coveredByProperty": 4, "skipped": { "return type ScenePaint2DEditor": 1 } },
       "properties": { "total": 2, "generated": 2, "skipped": {} },
       "members": [
         { "kind": "property", "name": "distraction_free_mode", "status": "generated", "signature": "property EditorInterface.distraction_free_mode: bool get=is_distraction_free_mode_enabled set=set_distraction_free_mode", "reason": null, "kotlin": "var EditorInterface.distractionFreeMode: Boolean" },
@@ -30095,7 +30095,7 @@
         { "kind": "method", "name": "edit_resource", "status": "generated", "signature": "method EditorInterface.edit_resource(Resource resource): void #968641751", "reason": null, "kotlin": "fun EditorInterface.editResource(resource: Resource)" },
         { "kind": "method", "name": "edit_script", "status": "generated", "signature": "method EditorInterface.edit_script(Script script, int line = -1, int column = 0, bool grab_focus = true): void #219829402", "reason": null, "kotlin": "fun EditorInterface.editScript(script: Script, line: Long = -1L, column: Long = 0L, grabFocus: Boolean = true)" },
         { "kind": "method", "name": "get_base_control", "status": "generated", "signature": "method EditorInterface.get_base_control(): Control #2783021301 [const]", "reason": null, "kotlin": "fun EditorInterface.getBaseControl(): Control?" },
-        { "kind": "method", "name": "get_command_palette", "status": "skipped", "signature": "method EditorInterface.get_command_palette(): EditorCommandPalette #2471163807 [const]", "reason": "return type EditorCommandPalette", "kotlin": null },
+        { "kind": "method", "name": "get_command_palette", "status": "generated", "signature": "method EditorInterface.get_command_palette(): EditorCommandPalette #2471163807 [const]", "reason": null, "kotlin": "fun EditorInterface.getCommandPalette(): EditorCommandPalette?" },
         { "kind": "method", "name": "get_current_directory", "status": "generated", "signature": "method EditorInterface.get_current_directory(): String #201670096 [const]", "reason": null, "kotlin": "fun EditorInterface.getCurrentDirectory(): String" },
         { "kind": "method", "name": "get_current_feature_profile", "status": "generated", "signature": "method EditorInterface.get_current_feature_profile(): String #201670096 [const]", "reason": null, "kotlin": "fun EditorInterface.getCurrentFeatureProfile(): String" },
         { "kind": "method", "name": "get_current_path", "status": "generated", "signature": "method EditorInterface.get_current_path(): String #201670096 [const]", "reason": null, "kotlin": "fun EditorInterface.getCurrentPath(): String" },
@@ -30112,7 +30112,7 @@
         { "kind": "method", "name": "get_editor_viewport_2d", "status": "generated", "signature": "method EditorInterface.get_editor_viewport_2d(): SubViewport #3750751911 [const]", "reason": null, "kotlin": "fun EditorInterface.getEditorViewport2d(): SubViewport?" },
         { "kind": "method", "name": "get_editor_viewport_3d", "status": "generated", "signature": "method EditorInterface.get_editor_viewport_3d(int idx = 0): SubViewport #1970834490 [const]", "reason": null, "kotlin": "fun EditorInterface.getEditorViewport3d(idx: Long = 0L): SubViewport?" },
         { "kind": "method", "name": "get_file_system_dock", "status": "generated", "signature": "method EditorInterface.get_file_system_dock(): FileSystemDock #3751012327 [const]", "reason": null, "kotlin": "fun EditorInterface.getFileSystemDock(): FileSystemDock?" },
-        { "kind": "method", "name": "get_inspector", "status": "skipped", "signature": "method EditorInterface.get_inspector(): EditorInspector #3517113938 [const]", "reason": "return type EditorInspector", "kotlin": null },
+        { "kind": "method", "name": "get_inspector", "status": "generated", "signature": "method EditorInterface.get_inspector(): EditorInspector #3517113938 [const]", "reason": null, "kotlin": "fun EditorInterface.getInspector(): EditorInspector?" },
         { "kind": "method", "name": "get_node_3d_rotate_snap", "status": "generated", "signature": "method EditorInterface.get_node_3d_rotate_snap(): float #1740695150 [const]", "reason": null, "kotlin": "fun EditorInterface.getNode3dRotateSnap(): Double" },
         { "kind": "method", "name": "get_node_3d_scale_snap", "status": "generated", "signature": "method EditorInterface.get_node_3d_scale_snap(): float #1740695150 [const]", "reason": null, "kotlin": "fun EditorInterface.getNode3dScaleSnap(): Double" },
         { "kind": "method", "name": "get_node_3d_translate_snap", "status": "generated", "signature": "method EditorInterface.get_node_3d_translate_snap(): float #1740695150 [const]", "reason": null, "kotlin": "fun EditorInterface.getNode3dTranslateSnap(): Double" },
@@ -30301,7 +30301,7 @@
       "wrapper": "EditorPlugin",
       "wrapperKind": "class",
       "inherits": "Node",
-      "methods": { "total": 76, "generated": 49, "coveredByProperty": 0, "skipped": { "return type EditorInterface": 1, "return type ScriptCreateDialog": 1, "virtual (an override, not a call)": 25 } },
+      "methods": { "total": 76, "generated": 50, "coveredByProperty": 0, "skipped": { "return type EditorInterface": 1, "virtual (an override, not a call)": 25 } },
       "properties": { "total": 0, "generated": 0, "skipped": {} },
       "members": [
         { "kind": "method", "name": "_apply_changes", "status": "skipped", "signature": "method EditorPlugin._apply_changes(): void #3218959716 [virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
@@ -30352,7 +30352,7 @@
         { "kind": "method", "name": "get_editor_interface", "status": "skipped", "signature": "method EditorPlugin.get_editor_interface(): EditorInterface #4223731786", "reason": "return type EditorInterface", "kotlin": null },
         { "kind": "method", "name": "get_export_as_menu", "status": "generated", "signature": "method EditorPlugin.get_export_as_menu(): PopupMenu #1775878644", "reason": null, "kotlin": "fun EditorPlugin.getExportAsMenu(): PopupMenu?" },
         { "kind": "method", "name": "get_plugin_version", "status": "generated", "signature": "method EditorPlugin.get_plugin_version(): String #201670096 [const]", "reason": null, "kotlin": "fun EditorPlugin.getPluginVersion(): String" },
-        { "kind": "method", "name": "get_script_create_dialog", "status": "skipped", "signature": "method EditorPlugin.get_script_create_dialog(): ScriptCreateDialog #3121871482", "reason": "return type ScriptCreateDialog", "kotlin": null },
+        { "kind": "method", "name": "get_script_create_dialog", "status": "generated", "signature": "method EditorPlugin.get_script_create_dialog(): ScriptCreateDialog #3121871482", "reason": null, "kotlin": "fun EditorPlugin.getScriptCreateDialog(): ScriptCreateDialog?" },
         { "kind": "method", "name": "get_undo_redo", "status": "generated", "signature": "method EditorPlugin.get_undo_redo(): EditorUndoRedoManager #773492341", "reason": null, "kotlin": "fun EditorPlugin.getUndoRedo(): EditorUndoRedoManager?" },
         { "kind": "method", "name": "hide_bottom_panel", "status": "generated", "signature": "method EditorPlugin.hide_bottom_panel(): void #3218959716", "reason": null, "kotlin": "fun EditorPlugin.hideBottomPanel()" },
         { "kind": "method", "name": "make_bottom_panel_item_visible", "status": "generated", "signature": "method EditorPlugin.make_bottom_panel_item_visible(Control item): void #1496901182", "reason": null, "kotlin": "fun EditorPlugin.makeBottomPanelItemVisible(item: Control)" },
@@ -30782,13 +30782,13 @@
       "wrapper": "ScriptEditor",
       "wrapperKind": "class",
       "inherits": "EditorDock",
-      "methods": { "total": 16, "generated": 15, "coveredByProperty": 0, "skipped": { "return type ScriptEditorBase": 1 } },
+      "methods": { "total": 16, "generated": 16, "coveredByProperty": 0, "skipped": {} },
       "properties": { "total": 0, "generated": 0, "skipped": {} },
       "members": [
         { "kind": "method", "name": "clear_docs_from_script", "status": "generated", "signature": "method ScriptEditor.clear_docs_from_script(Script script): void #3657522847", "reason": null, "kotlin": "fun ScriptEditor.clearDocsFromScript(script: Script)" },
         { "kind": "method", "name": "close_file", "status": "generated", "signature": "method ScriptEditor.close_file(String path): enum::Error #166001499", "reason": null, "kotlin": "fun ScriptEditor.closeFile(path: String): GodotError" },
         { "kind": "method", "name": "get_breakpoints", "status": "generated", "signature": "method ScriptEditor.get_breakpoints(): PackedStringArray #2981934095", "reason": null, "kotlin": "fun ScriptEditor.getBreakpoints(): List<String>" },
-        { "kind": "method", "name": "get_current_editor", "status": "skipped", "signature": "method ScriptEditor.get_current_editor(): ScriptEditorBase #1906266726 [const]", "reason": "return type ScriptEditorBase", "kotlin": null },
+        { "kind": "method", "name": "get_current_editor", "status": "generated", "signature": "method ScriptEditor.get_current_editor(): ScriptEditorBase #1906266726 [const]", "reason": null, "kotlin": "fun ScriptEditor.getCurrentEditor(): ScriptEditorBase?" },
         { "kind": "method", "name": "get_current_script", "status": "generated", "signature": "method ScriptEditor.get_current_script(): Script #2146468882", "reason": null, "kotlin": "fun ScriptEditor.getCurrentScript(owner: godot.scripting.GodotScript): Script?" },
         { "kind": "method", "name": "get_open_script_editors", "status": "generated", "signature": "method ScriptEditor.get_open_script_editors(): typedarray::ScriptEditorBase #3995934104 [const]", "reason": null, "kotlin": "fun ScriptEditor.getOpenScriptEditors(): List<Any?>" },
         { "kind": "method", "name": "get_open_scripts", "status": "generated", "signature": "method ScriptEditor.get_open_scripts(): typedarray::Script #3995934104 [const]", "reason": null, "kotlin": "fun ScriptEditor.getOpenScripts(owner: godot.scripting.GodotScript): List<Script?>" },
@@ -30804,6 +30804,18 @@
       ]
     },
     {
+      "name": "ScriptEditorBase",
+      "wrapper": "ScriptEditorBase",
+      "wrapperKind": "class",
+      "inherits": "VBoxContainer",
+      "methods": { "total": 2, "generated": 2, "coveredByProperty": 0, "skipped": {} },
+      "properties": { "total": 0, "generated": 0, "skipped": {} },
+      "members": [
+        { "kind": "method", "name": "add_syntax_highlighter", "status": "generated", "signature": "method ScriptEditorBase.add_syntax_highlighter(EditorSyntaxHighlighter highlighter): void #1092774468", "reason": null, "kotlin": "fun ScriptEditorBase.addSyntaxHighlighter(highlighter: EditorSyntaxHighlighter)" },
+        { "kind": "method", "name": "get_base_editor", "status": "generated", "signature": "method ScriptEditorBase.get_base_editor(): Control #2783021301 [const]", "reason": null, "kotlin": "fun ScriptEditorBase.getBaseEditor(): Control?" }
+      ]
+    },
+    {
       "name": "EditorSyntaxHighlighter",
       "wrapper": "EditorSyntaxHighlighter",
       "wrapperKind": "class",
@@ -30814,6 +30826,158 @@
         { "kind": "method", "name": "_create", "status": "skipped", "signature": "method EditorSyntaxHighlighter._create(): EditorSyntaxHighlighter #3789807118 [const,virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
         { "kind": "method", "name": "_get_name", "status": "skipped", "signature": "method EditorSyntaxHighlighter._get_name(): String #201670096 [const,virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
         { "kind": "method", "name": "_get_supported_languages", "status": "skipped", "signature": "method EditorSyntaxHighlighter._get_supported_languages(): PackedStringArray #1139954409 [const,virtual]", "reason": "virtual (an override, not a call)", "kotlin": null }
+      ]
+    },
+    {
+      "name": "GDScriptSyntaxHighlighter",
+      "wrapper": "GDScriptSyntaxHighlighter",
+      "wrapperKind": "class",
+      "inherits": "EditorSyntaxHighlighter",
+      "methods": { "total": 0, "generated": 0, "coveredByProperty": 0, "skipped": {} },
+      "properties": { "total": 0, "generated": 0, "skipped": {} },
+      "members": [
+      ]
+    },
+    {
+      "name": "EditorInspector",
+      "wrapper": "EditorInspector",
+      "wrapperKind": "class",
+      "inherits": "ScrollContainer",
+      "methods": { "total": 10, "generated": 10, "coveredByProperty": 0, "skipped": {} },
+      "properties": { "total": 0, "generated": 0, "skipped": {} },
+      "members": [
+        { "kind": "method", "name": "collapse_all_folding", "status": "generated", "signature": "method EditorInspector.collapse_all_folding(): void #3218959716", "reason": null, "kotlin": "fun EditorInspector.collapseAllFolding()" },
+        { "kind": "method", "name": "create_default_inspector", "status": "generated", "signature": "method EditorInspector.create_default_inspector(LineEdit filter_line_edit = null): EditorInspector #2419746798 [static]", "reason": null, "kotlin": "fun EditorInspector.createDefaultInspector(filterLineEdit: LineEdit? = null): EditorInspector?" },
+        { "kind": "method", "name": "edit", "status": "generated", "signature": "method EditorInspector.edit(Object object): void #3975164845", "reason": null, "kotlin": "fun EditorInspector.edit(arg0: GodotObject)" },
+        { "kind": "method", "name": "expand_all_folding", "status": "generated", "signature": "method EditorInspector.expand_all_folding(): void #3218959716", "reason": null, "kotlin": "fun EditorInspector.expandAllFolding()" },
+        { "kind": "method", "name": "expand_revertable", "status": "generated", "signature": "method EditorInspector.expand_revertable(): void #3218959716", "reason": null, "kotlin": "fun EditorInspector.expandRevertable()" },
+        { "kind": "method", "name": "get_edited_object", "status": "generated", "signature": "method EditorInspector.get_edited_object(): Object #2050059866", "reason": null, "kotlin": "fun EditorInspector.getEditedObject(owner: godot.scripting.GodotScript): godot.scripting.GodotObject?" },
+        { "kind": "method", "name": "get_property_clipboard", "status": "generated", "signature": "method EditorInspector.get_property_clipboard(): Variant #1460262497 [static]", "reason": null, "kotlin": "fun EditorInspector.getPropertyClipboard(): Any?" },
+        { "kind": "method", "name": "get_selected_path", "status": "generated", "signature": "method EditorInspector.get_selected_path(): String #201670096 [const]", "reason": null, "kotlin": "fun EditorInspector.getSelectedPath(): String" },
+        { "kind": "method", "name": "instantiate_property_editor", "status": "generated", "signature": "method EditorInspector.instantiate_property_editor(Object object, enum::Variant.Type type, String path, enum::PropertyHint hint, String hint_text, int usage, bool wide = false): EditorProperty #1429914152 [static]", "reason": null, "kotlin": "fun EditorInspector.instantiatePropertyEditor(arg0: GodotObject, type: VariantType, path: String, hint: PropertyHint, hintText: String, usage: Long, wide: Boolean = false): EditorProperty?" },
+        { "kind": "method", "name": "set_property_clipboard", "status": "generated", "signature": "method EditorInspector.set_property_clipboard(Variant value): void #1114965689 [static]", "reason": null, "kotlin": "fun EditorInspector.setPropertyClipboard(value: Any?)" }
+      ]
+    },
+    {
+      "name": "EditorProperty",
+      "wrapper": "EditorProperty",
+      "wrapperKind": "class",
+      "inherits": "Container",
+      "methods": { "total": 37, "generated": 11, "coveredByProperty": 24, "skipped": { "virtual (an override, not a call)": 2 } },
+      "properties": { "total": 12, "generated": 12, "skipped": {} },
+      "members": [
+        { "kind": "property", "name": "checkable", "status": "generated", "signature": "property EditorProperty.checkable: bool get=is_checkable set=set_checkable", "reason": null, "kotlin": "var EditorProperty.checkable: Boolean" },
+        { "kind": "property", "name": "checked", "status": "generated", "signature": "property EditorProperty.checked: bool get=is_checked set=set_checked", "reason": null, "kotlin": "var EditorProperty.checked: Boolean" },
+        { "kind": "property", "name": "deletable", "status": "generated", "signature": "property EditorProperty.deletable: bool get=is_deletable set=set_deletable", "reason": null, "kotlin": "var EditorProperty.deletable: Boolean" },
+        { "kind": "property", "name": "draw_background", "status": "generated", "signature": "property EditorProperty.draw_background: bool get=is_draw_background set=set_draw_background", "reason": null, "kotlin": "var EditorProperty.drawBackground: Boolean" },
+        { "kind": "property", "name": "draw_label", "status": "generated", "signature": "property EditorProperty.draw_label: bool get=is_draw_label set=set_draw_label", "reason": null, "kotlin": "var EditorProperty.drawLabel: Boolean" },
+        { "kind": "property", "name": "draw_warning", "status": "generated", "signature": "property EditorProperty.draw_warning: bool get=is_draw_warning set=set_draw_warning", "reason": null, "kotlin": "var EditorProperty.drawWarning: Boolean" },
+        { "kind": "property", "name": "keying", "status": "generated", "signature": "property EditorProperty.keying: bool get=is_keying set=set_keying", "reason": null, "kotlin": "var EditorProperty.keying: Boolean" },
+        { "kind": "property", "name": "label", "status": "generated", "signature": "property EditorProperty.label: String get=get_label set=set_label", "reason": null, "kotlin": "var EditorProperty.label: String" },
+        { "kind": "property", "name": "name_split_ratio", "status": "generated", "signature": "property EditorProperty.name_split_ratio: float get=get_name_split_ratio set=set_name_split_ratio", "reason": null, "kotlin": "var EditorProperty.nameSplitRatio: Double" },
+        { "kind": "property", "name": "read_only", "status": "generated", "signature": "property EditorProperty.read_only: bool get=is_read_only set=set_read_only", "reason": null, "kotlin": "var EditorProperty.readOnly: Boolean" },
+        { "kind": "property", "name": "selectable", "status": "generated", "signature": "property EditorProperty.selectable: bool get=is_selectable set=set_selectable", "reason": null, "kotlin": "var EditorProperty.selectable: Boolean" },
+        { "kind": "property", "name": "use_folding", "status": "generated", "signature": "property EditorProperty.use_folding: bool get=is_using_folding set=set_use_folding", "reason": null, "kotlin": "var EditorProperty.useFolding: Boolean" },
+        { "kind": "method", "name": "_set_read_only", "status": "skipped", "signature": "method EditorProperty._set_read_only(bool read_only): void #2586408642 [virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
+        { "kind": "method", "name": "_update_property", "status": "skipped", "signature": "method EditorProperty._update_property(): void #3218959716 [virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
+        { "kind": "method", "name": "add_focusable", "status": "generated", "signature": "method EditorProperty.add_focusable(Control control): void #1496901182", "reason": null, "kotlin": "fun EditorProperty.addFocusable(control: Control)" },
+        { "kind": "method", "name": "deselect", "status": "generated", "signature": "method EditorProperty.deselect(): void #3218959716", "reason": null, "kotlin": "fun EditorProperty.deselect()" },
+        { "kind": "method", "name": "emit_changed", "status": "generated", "signature": "method EditorProperty.emit_changed(StringName property, Variant value, StringName field = &\"\", bool changing = false): void #1822500399", "reason": null, "kotlin": "fun EditorProperty.emitChanged(property: StringName, value: Any?, arg2: StringName, changing: Boolean = false)" },
+        { "kind": "method", "name": "get_edited_object", "status": "generated", "signature": "method EditorProperty.get_edited_object(): Object #2050059866", "reason": null, "kotlin": "fun EditorProperty.getEditedObject(owner: godot.scripting.GodotScript): godot.scripting.GodotObject?" },
+        { "kind": "method", "name": "get_edited_property", "status": "generated", "signature": "method EditorProperty.get_edited_property(): StringName #2002593661 [const]", "reason": null, "kotlin": "fun EditorProperty.getEditedProperty(): StringName" },
+        { "kind": "method", "name": "get_label", "status": "coveredByProperty", "signature": "method EditorProperty.get_label(): String #201670096 [const]", "reason": "accessor of the generated property `label`", "kotlin": null },
+        { "kind": "method", "name": "get_name_split_ratio", "status": "coveredByProperty", "signature": "method EditorProperty.get_name_split_ratio(): float #1740695150 [const]", "reason": "accessor of the generated property `name_split_ratio`", "kotlin": null },
+        { "kind": "method", "name": "is_checkable", "status": "coveredByProperty", "signature": "method EditorProperty.is_checkable(): bool #36873697 [const]", "reason": "accessor of the generated property `checkable`", "kotlin": null },
+        { "kind": "method", "name": "is_checked", "status": "coveredByProperty", "signature": "method EditorProperty.is_checked(): bool #36873697 [const]", "reason": "accessor of the generated property `checked`", "kotlin": null },
+        { "kind": "method", "name": "is_deletable", "status": "coveredByProperty", "signature": "method EditorProperty.is_deletable(): bool #36873697 [const]", "reason": "accessor of the generated property `deletable`", "kotlin": null },
+        { "kind": "method", "name": "is_draw_background", "status": "coveredByProperty", "signature": "method EditorProperty.is_draw_background(): bool #36873697 [const]", "reason": "accessor of the generated property `draw_background`", "kotlin": null },
+        { "kind": "method", "name": "is_draw_label", "status": "coveredByProperty", "signature": "method EditorProperty.is_draw_label(): bool #36873697 [const]", "reason": "accessor of the generated property `draw_label`", "kotlin": null },
+        { "kind": "method", "name": "is_draw_warning", "status": "coveredByProperty", "signature": "method EditorProperty.is_draw_warning(): bool #36873697 [const]", "reason": "accessor of the generated property `draw_warning`", "kotlin": null },
+        { "kind": "method", "name": "is_keying", "status": "coveredByProperty", "signature": "method EditorProperty.is_keying(): bool #36873697 [const]", "reason": "accessor of the generated property `keying`", "kotlin": null },
+        { "kind": "method", "name": "is_read_only", "status": "coveredByProperty", "signature": "method EditorProperty.is_read_only(): bool #36873697 [const]", "reason": "accessor of the generated property `read_only`", "kotlin": null },
+        { "kind": "method", "name": "is_selectable", "status": "coveredByProperty", "signature": "method EditorProperty.is_selectable(): bool #36873697 [const]", "reason": "accessor of the generated property `selectable`", "kotlin": null },
+        { "kind": "method", "name": "is_selected", "status": "generated", "signature": "method EditorProperty.is_selected(): bool #36873697 [const]", "reason": null, "kotlin": "fun EditorProperty.isSelected(): Boolean" },
+        { "kind": "method", "name": "is_using_folding", "status": "coveredByProperty", "signature": "method EditorProperty.is_using_folding(): bool #36873697 [const]", "reason": "accessor of the generated property `use_folding`", "kotlin": null },
+        { "kind": "method", "name": "select", "status": "generated", "signature": "method EditorProperty.select(int focusable = -1): void #1025054187", "reason": null, "kotlin": "fun EditorProperty.select(focusable: Long = -1L)" },
+        { "kind": "method", "name": "set_bottom_editor", "status": "generated", "signature": "method EditorProperty.set_bottom_editor(Control editor): void #1496901182", "reason": null, "kotlin": "fun EditorProperty.setBottomEditor(editor: Control)" },
+        { "kind": "method", "name": "set_checkable", "status": "coveredByProperty", "signature": "method EditorProperty.set_checkable(bool checkable): void #2586408642", "reason": "accessor of the generated property `checkable`", "kotlin": null },
+        { "kind": "method", "name": "set_checked", "status": "coveredByProperty", "signature": "method EditorProperty.set_checked(bool checked): void #2586408642", "reason": "accessor of the generated property `checked`", "kotlin": null },
+        { "kind": "method", "name": "set_deletable", "status": "coveredByProperty", "signature": "method EditorProperty.set_deletable(bool deletable): void #2586408642", "reason": "accessor of the generated property `deletable`", "kotlin": null },
+        { "kind": "method", "name": "set_draw_background", "status": "coveredByProperty", "signature": "method EditorProperty.set_draw_background(bool draw_background): void #2586408642", "reason": "accessor of the generated property `draw_background`", "kotlin": null },
+        { "kind": "method", "name": "set_draw_label", "status": "coveredByProperty", "signature": "method EditorProperty.set_draw_label(bool draw_label): void #2586408642", "reason": "accessor of the generated property `draw_label`", "kotlin": null },
+        { "kind": "method", "name": "set_draw_warning", "status": "coveredByProperty", "signature": "method EditorProperty.set_draw_warning(bool draw_warning): void #2586408642", "reason": "accessor of the generated property `draw_warning`", "kotlin": null },
+        { "kind": "method", "name": "set_keying", "status": "coveredByProperty", "signature": "method EditorProperty.set_keying(bool keying): void #2586408642", "reason": "accessor of the generated property `keying`", "kotlin": null },
+        { "kind": "method", "name": "set_label", "status": "coveredByProperty", "signature": "method EditorProperty.set_label(String text): void #83702148", "reason": "accessor of the generated property `label`", "kotlin": null },
+        { "kind": "method", "name": "set_label_reference", "status": "generated", "signature": "method EditorProperty.set_label_reference(Control control): void #1496901182", "reason": null, "kotlin": "fun EditorProperty.setLabelReference(control: Control)" },
+        { "kind": "method", "name": "set_name_split_ratio", "status": "coveredByProperty", "signature": "method EditorProperty.set_name_split_ratio(float ratio): void #373806689", "reason": "accessor of the generated property `name_split_ratio`", "kotlin": null },
+        { "kind": "method", "name": "set_object_and_property", "status": "generated", "signature": "method EditorProperty.set_object_and_property(Object object, StringName property): void #4157606280", "reason": null, "kotlin": "fun EditorProperty.setObjectAndProperty(arg0: GodotObject, property: StringName)" },
+        { "kind": "method", "name": "set_read_only", "status": "coveredByProperty", "signature": "method EditorProperty.set_read_only(bool read_only): void #2586408642", "reason": "accessor of the generated property `read_only`", "kotlin": null },
+        { "kind": "method", "name": "set_selectable", "status": "coveredByProperty", "signature": "method EditorProperty.set_selectable(bool selectable): void #2586408642", "reason": "accessor of the generated property `selectable`", "kotlin": null },
+        { "kind": "method", "name": "set_use_folding", "status": "coveredByProperty", "signature": "method EditorProperty.set_use_folding(bool use_folding): void #2586408642", "reason": "accessor of the generated property `use_folding`", "kotlin": null },
+        { "kind": "method", "name": "update_property", "status": "generated", "signature": "method EditorProperty.update_property(): void #3218959716", "reason": null, "kotlin": "fun EditorProperty.updateProperty()" }
+      ]
+    },
+    {
+      "name": "EditorFileDialog",
+      "wrapper": "EditorFileDialog",
+      "wrapperKind": "class",
+      "inherits": "FileDialog",
+      "methods": { "total": 3, "generated": 1, "coveredByProperty": 2, "skipped": {} },
+      "properties": { "total": 1, "generated": 1, "skipped": {} },
+      "members": [
+        { "kind": "property", "name": "disable_overwrite_warning", "status": "generated", "signature": "property EditorFileDialog.disable_overwrite_warning: bool get=is_overwrite_warning_disabled set=set_disable_overwrite_warning", "reason": null, "kotlin": "var EditorFileDialog.disableOverwriteWarning: Boolean" },
+        { "kind": "method", "name": "add_side_menu", "status": "generated", "signature": "method EditorFileDialog.add_side_menu(Control menu, String title = \"\"): void #402368861", "reason": null, "kotlin": "fun EditorFileDialog.addSideMenu(menu: Control, title: String = \"\")" },
+        { "kind": "method", "name": "is_overwrite_warning_disabled", "status": "coveredByProperty", "signature": "method EditorFileDialog.is_overwrite_warning_disabled(): bool #36873697 [const]", "reason": "accessor of the generated property `disable_overwrite_warning`", "kotlin": null },
+        { "kind": "method", "name": "set_disable_overwrite_warning", "status": "coveredByProperty", "signature": "method EditorFileDialog.set_disable_overwrite_warning(bool disable): void #2586408642", "reason": "accessor of the generated property `disable_overwrite_warning`", "kotlin": null }
+      ]
+    },
+    {
+      "name": "EditorResourcePicker",
+      "wrapper": "EditorResourcePicker",
+      "wrapperKind": "class",
+      "inherits": "HBoxContainer",
+      "methods": { "total": 12, "generated": 4, "coveredByProperty": 6, "skipped": { "virtual (an override, not a call)": 2 } },
+      "properties": { "total": 4, "generated": 3, "skipped": { "type Resource is reference counted: the Variant path keeps no reference": 1 } },
+      "members": [
+        { "kind": "property", "name": "base_type", "status": "generated", "signature": "property EditorResourcePicker.base_type: String get=get_base_type set=set_base_type", "reason": null, "kotlin": "var EditorResourcePicker.baseType: String" },
+        { "kind": "property", "name": "editable", "status": "generated", "signature": "property EditorResourcePicker.editable: bool get=is_editable set=set_editable", "reason": null, "kotlin": "var EditorResourcePicker.editable: Boolean" },
+        { "kind": "property", "name": "edited_resource", "status": "skipped", "signature": "property EditorResourcePicker.edited_resource: Resource get=get_edited_resource set=set_edited_resource", "reason": "type Resource is reference counted: the Variant path keeps no reference", "kotlin": null },
+        { "kind": "property", "name": "toggle_mode", "status": "generated", "signature": "property EditorResourcePicker.toggle_mode: bool get=is_toggle_mode set=set_toggle_mode", "reason": null, "kotlin": "var EditorResourcePicker.toggleMode: Boolean" },
+        { "kind": "method", "name": "_handle_menu_selected", "status": "skipped", "signature": "method EditorResourcePicker._handle_menu_selected(int id): bool #3067735520 [virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
+        { "kind": "method", "name": "_set_create_options", "status": "skipped", "signature": "method EditorResourcePicker._set_create_options(Object menu_node): void #3975164845 [virtual]", "reason": "virtual (an override, not a call)", "kotlin": null },
+        { "kind": "method", "name": "get_allowed_types", "status": "generated", "signature": "method EditorResourcePicker.get_allowed_types(): PackedStringArray #1139954409 [const]", "reason": null, "kotlin": "fun EditorResourcePicker.getAllowedTypes(): List<String>" },
+        { "kind": "method", "name": "get_base_type", "status": "coveredByProperty", "signature": "method EditorResourcePicker.get_base_type(): String #201670096 [const]", "reason": "accessor of the generated property `base_type`", "kotlin": null },
+        { "kind": "method", "name": "get_edited_resource", "status": "generated", "signature": "method EditorResourcePicker.get_edited_resource(): Resource #2674603643", "reason": null, "kotlin": "fun EditorResourcePicker.getEditedResource(owner: godot.scripting.GodotScript): Resource?" },
+        { "kind": "method", "name": "is_editable", "status": "coveredByProperty", "signature": "method EditorResourcePicker.is_editable(): bool #36873697 [const]", "reason": "accessor of the generated property `editable`", "kotlin": null },
+        { "kind": "method", "name": "is_toggle_mode", "status": "coveredByProperty", "signature": "method EditorResourcePicker.is_toggle_mode(): bool #36873697 [const]", "reason": "accessor of the generated property `toggle_mode`", "kotlin": null },
+        { "kind": "method", "name": "set_base_type", "status": "coveredByProperty", "signature": "method EditorResourcePicker.set_base_type(String base_type): void #83702148", "reason": "accessor of the generated property `base_type`", "kotlin": null },
+        { "kind": "method", "name": "set_editable", "status": "coveredByProperty", "signature": "method EditorResourcePicker.set_editable(bool enable): void #2586408642", "reason": "accessor of the generated property `editable`", "kotlin": null },
+        { "kind": "method", "name": "set_edited_resource", "status": "generated", "signature": "method EditorResourcePicker.set_edited_resource(Resource resource): void #968641751", "reason": null, "kotlin": "fun EditorResourcePicker.setEditedResource(resource: Resource?)" },
+        { "kind": "method", "name": "set_toggle_mode", "status": "coveredByProperty", "signature": "method EditorResourcePicker.set_toggle_mode(bool enable): void #2586408642", "reason": "accessor of the generated property `toggle_mode`", "kotlin": null },
+        { "kind": "method", "name": "set_toggle_pressed", "status": "generated", "signature": "method EditorResourcePicker.set_toggle_pressed(bool pressed): void #2586408642", "reason": null, "kotlin": "fun EditorResourcePicker.setTogglePressed(pressed: Boolean)" }
+      ]
+    },
+    {
+      "name": "EditorCommandPalette",
+      "wrapper": "EditorCommandPalette",
+      "wrapperKind": "class",
+      "inherits": "ConfirmationDialog",
+      "methods": { "total": 2, "generated": 2, "coveredByProperty": 0, "skipped": {} },
+      "properties": { "total": 0, "generated": 0, "skipped": {} },
+      "members": [
+        { "kind": "method", "name": "add_command", "status": "generated", "signature": "method EditorCommandPalette.add_command(String command_name, String key_name, Callable binded_callable, String shortcut_text = \"None\"): void #864043298", "reason": null, "kotlin": "fun EditorCommandPalette.addCommand(commandName: String, keyName: String, bindedCallable: godot.scripting.Callable, shortcutText: String = \"None\")" },
+        { "kind": "method", "name": "remove_command", "status": "generated", "signature": "method EditorCommandPalette.remove_command(String key_name): void #83702148", "reason": null, "kotlin": "fun EditorCommandPalette.removeCommand(keyName: String)" }
+      ]
+    },
+    {
+      "name": "ScriptCreateDialog",
+      "wrapper": "ScriptCreateDialog",
+      "wrapperKind": "class",
+      "inherits": "ConfirmationDialog",
+      "methods": { "total": 1, "generated": 1, "coveredByProperty": 0, "skipped": {} },
+      "properties": { "total": 0, "generated": 0, "skipped": {} },
+      "members": [
+        { "kind": "method", "name": "config", "status": "generated", "signature": "method ScriptCreateDialog.config(String inherits, String path, bool built_in_enabled = true, bool load_enabled = true): void #869314288", "reason": null, "kotlin": "fun ScriptCreateDialog.config(inherits: String, path: String, builtInEnabled: Boolean = true, loadEnabled: Boolean = true)" }
       ]
     },
     {
@@ -30978,9 +31142,9 @@
     }
   ],
   "totals": {
-    "classes": 1007,
-    "membersListed": 20898,
-    "methodsTotal": 16654, "methodsGenerated": 8719, "methodsCoveredByProperty": 6806, "methodsSkipped": 1129,
-    "propertiesTotal": 4244, "propertiesGenerated": 3769, "propertiesSkipped": 475
+    "classes": 1015,
+    "membersListed": 20982,
+    "methodsTotal": 16721, "methodsGenerated": 8761, "methodsCoveredByProperty": 6838, "methodsSkipped": 1122,
+    "propertiesTotal": 4261, "propertiesGenerated": 3785, "propertiesSkipped": 476
   }
 }

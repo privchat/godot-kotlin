@@ -5,13 +5,12 @@
   "desktop game run (tools binary)": true
  },
  "summary": {
-  "editor: editor object": 7,
-  "editor: generated": 33,
+  "editor: generated": 41,
   "editor: built-in importer / export platform": 30,
-  "editor: editor UI (Control)": 10,
+  "editor: editor object": 4,
+  "editor: editor UI (Control)": 6,
   "editor: extension point": 1,
   "editor: singleton": 1,
-  "editor: built-in GDScript highlighter": 1,
   "editor: built-in GridMap editor": 1,
   "other platform bridge": 5,
   "out of scope: server registry singleton": 4,
@@ -21,8 +20,8 @@
   {
    "class": "EditorCommandPalette",
    "api_type": "editor",
-   "kind": "editor: editor object",
-   "reason": "objects the editor hands to plugins and tools (sessions, presets, profiles, previews)",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 2,
    "runtime": "editor process only"
   },
@@ -173,8 +172,8 @@
   {
    "class": "EditorFileDialog",
    "api_type": "editor",
-   "kind": "editor: editor object",
-   "reason": "objects the editor hands to plugins and tools (sessions, presets, profiles, previews)",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 3,
    "runtime": "editor process only"
   },
@@ -213,8 +212,8 @@
   {
    "class": "EditorInspector",
    "api_type": "editor",
-   "kind": "editor: editor UI (Control)",
-   "reason": "nodes of the editor's own UI, owned by the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 10,
    "runtime": "editor process only"
   },
@@ -269,8 +268,8 @@
   {
    "class": "EditorProperty",
    "api_type": "editor",
-   "kind": "editor: editor UI (Control)",
-   "reason": "nodes of the editor's own UI, owned by the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 37,
    "runtime": "editor process only"
   },
@@ -285,8 +284,8 @@
   {
    "class": "EditorResourcePicker",
    "api_type": "editor",
-   "kind": "editor: editor UI (Control)",
-   "reason": "nodes of the editor's own UI, owned by the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 12,
    "runtime": "editor process only"
   },
@@ -469,8 +468,8 @@
   {
    "class": "GDScriptSyntaxHighlighter",
    "api_type": "editor",
-   "kind": "editor: built-in GDScript highlighter",
-   "reason": "stock native factory drops an attached script; the optional pinned clone patch preserves it",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 0,
    "runtime": "editor process only"
   },
@@ -757,8 +756,8 @@
   {
    "class": "ScriptCreateDialog",
    "api_type": "editor",
-   "kind": "editor: editor object",
-   "reason": "objects the editor hands to plugins and tools (sessions, presets, profiles, previews)",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 1,
    "runtime": "editor process only"
   },
@@ -773,8 +772,8 @@
   {
    "class": "ScriptEditorBase",
    "api_type": "editor",
-   "kind": "editor: editor UI (Control)",
-   "reason": "nodes of the editor's own UI, owned by the editor",
+   "kind": "editor: generated",
+   "reason": "editor API reached from an editor object or a Kotlin tool script",
    "methods": 2,
    "runtime": "editor process only"
   }

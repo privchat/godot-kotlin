@@ -1,0 +1,124 @@
+{
+  "tested_commit": "c8bdf72bb561dd2fa9b996ab92a0360556ee5c44",
+  "headless": true,
+  "engine": "4.8.beta2.official.cafc17a19",
+  "debug_library_sha256": "a05027a608b73eb730ca4d4aea2a558535bc616b7a86c3cdc72a726aa753bd02",
+  "clean_ci": {
+    "passed": true,
+    "steps": 7,
+    "evidence": "logs/development/ci-results-clean-copy.json"
+  },
+  "standard_export": {
+    "debug_probes": 25,
+    "release_probes": 25,
+    "same_pck_sha256": "4f266622e45f4098557763e0a30f499bffd6a88bd3ca0d9922e401f21a12028f",
+    "packed_kotlin_sources": 0,
+    "api_witnesses": [
+      {
+        "log": "logs/development/p5-225-macos-product-api_probe.log",
+        "sha256": "a384cb1672c90c752c12696d7b09e059e886f1474374b0023c8e2ab6f4f17e88"
+      },
+      {
+        "log": "logs/development/p5-225-macos-release-product-api_probe.log",
+        "sha256": "242dbb2f1bfdd4368efe0065b8d6d13de782f8cc86ec85173cc126611c49543f"
+      }
+    ]
+  },
+  "targeted": {
+    "vcs": {
+      "cases": [
+        "editor",
+        "missing_repo",
+        "configured_filter",
+        "linked_git",
+        "runtime",
+        "writable",
+        "index_lock"
+      ],
+      "evidence": {
+        "log": "logs/development/vcs-buffer-diff.json",
+        "sha256": "64d2b9fc47f19cef2beb749f06a9d64a64aacf634b804c38fb57b608f88079e7"
+      }
+    },
+    "completion_and_lookup": {
+      "log": "logs/development/kcompletion.log",
+      "sha256": "4434f53766e0a83c535d775b821e287af26ad6b903b30ce1c4fc7a0dd4323776"
+    },
+    "debugger": {
+      "ordered_stops": 15,
+      "result": [
+        115,
+        120,
+        999
+      ],
+      "evidence": {
+        "log": "logs/development/debugger-break-conditions.log",
+        "sha256": "9d783d78cb7bcf23062c548cac00d587f1467aba91e79966019ba22269585337"
+      }
+    },
+    "api": {
+      "inventory": {
+        "classes": 1015,
+        "membersListed": 20982,
+        "methodsTotal": 16721,
+        "methodsGenerated": 8761,
+        "methodsCoveredByProperty": 6838,
+        "methodsSkipped": 1122,
+        "propertiesTotal": 4261,
+        "propertiesGenerated": 3785,
+        "propertiesSkipped": 476
+      },
+      "source_project": "logs/development/api-probe.log",
+      "editor": "logs/development/editor-tool.log"
+    },
+    "cpu_preview": {
+      "markers": [
+        "KOTLIN_PREVIEW_TEXTURE size=8x4 callbacks=1 cached=true main=true",
+        "KOTLIN_PREVIEW_UNREGISTER pending=cancelled later=none",
+        "KOTLIN_PREVIEW_RELOAD pending=cancelled re_registered=true new_calls=1",
+        "KOTLIN_PREVIEW_STOP pending=cancelled",
+        "KOTLIN_PREVIEW_RESULT failed=false display=headless",
+        "KOTLIN_PREVIEW_PROCESS exit=0 mode=worker",
+        "KOTLIN_PREVIEW_TEXTURE size=8x4 callbacks=1 cached=true main=true",
+        "KOTLIN_PREVIEW_IDLE worker_dispatches=0 queued_after_unregister=none",
+        "KOTLIN_PREVIEW_RESULT failed=false display=headless",
+        "KOTLIN_PREVIEW_PROCESS exit=0 mode=idle",
+        "KOTLIN_PREVIEW_OFFICIAL registered=false display=headless",
+        "KOTLIN_PREVIEW_PROCESS exit=0 mode=official"
+      ]
+    },
+    "editor_patches": [
+      "kcompletion: KOTLIN_COMPLETION_RESULT failures=0",
+      "kmixederrors: KOTLIN_MIXED_ERRORS_RESULT failures=0",
+      "knativehighlight: KOTLIN_NATIVE_HIGHLIGHT_RESULT failures=0"
+    ],
+    "profiler": "script profiler: frame samples, exact main/worker counts, and restart reset passed",
+    "custom_data_export": {
+      "result": "P5-221 custom export platform passed (headless)",
+      "variants": [
+        "debug",
+        "release",
+        "pack"
+      ]
+    },
+    "custom_standalone": {
+      "exit": 0,
+      "checkout": "7c480b64852343fe6c7b763a5a166d17a8172973",
+      "evidence": "logs/development/p5-225-custom-standalone-app.json"
+    }
+  },
+  "generator_and_api_coverage": {
+    "checkout": "7c480b64852343fe6c7b763a5a166d17a8172973",
+    "generator_inputs_identical": true,
+    "evidence": [
+      {
+        "log": "logs/development/p5-225-generator.log",
+        "sha256": "63006f51ad5d3c5bf164b526e07f8be9ca1820fd0c30e05d864de2e9dfe68579"
+      },
+      {
+        "log": "logs/development/p5-225-coverage.log",
+        "sha256": "eafa8c550a15e2e7b645f98043e51f3047e3df41a304f3ff9832761944833911"
+      }
+    ]
+  }
+}
