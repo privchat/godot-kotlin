@@ -19,11 +19,16 @@ internal const val COMPILER_COMPLETION_MARKER = "__godot_kotlin_editor_receiver_
 
 internal data class CompilerMember(val kind: Long, val name: String, val location: CompletionLocation?)
 
-internal data class CompilerReceiver(val className: String, val nullable: Boolean, val members: List<CompilerMember>) {
+internal data class CompilerReceiver(
+    val className: String,
+    val nullable: Boolean,
+    val sourceClass: Boolean,
+    val members: List<CompilerMember>,
+) {
     fun usable(target: CompletionTarget): Boolean = !nullable || target.safeCall
 
     fun memberTable(target: CompletionTarget): ScriptClass? =
-        if (!usable(target)) null else generatedScriptPaths.values.singleOrNull { it.qualifiedName == className }
+        if (!usable(target) || sourceClass) null else generatedScriptPaths.values.singleOrNull { it.qualifiedName == className }
 
     fun location(target: CompletionTarget, symbol: String): CompletionLocation? {
         if (!usable(target)) return null
@@ -158,8 +163,9 @@ internal object CompilerCompletion {
     private fun parseAnswer(text: String, request: Request): CompilerReceiver? {
         val rows = text.trim().lines()
         val header = rows.first().split(' ')
-        if (header.size != 2 || header[0].isEmpty() || rows.size > 4097) return null
+        if (header.size != 3 || header[0].isEmpty() || rows.size > 4097) return null
         val nullable = header[1].toBooleanStrictOrNull() ?: return null
+        val sourceClass = header[2].toBooleanStrictOrNull() ?: return null
         val members = rows.drop(1).map { row ->
             val fields = row.split(' ')
             if (fields.size != 4) return null
@@ -178,7 +184,7 @@ internal object CompilerCompletion {
             }
             CompilerMember(kind, fields[1], location)
         }
-        return CompilerReceiver(header[0], nullable, members)
+        return CompilerReceiver(header[0], nullable, sourceClass, members)
     }
 
     fun stop() {

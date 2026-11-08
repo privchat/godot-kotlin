@@ -4055,16 +4055,8 @@ private fun <T, R> T.through(block: (T) -> R): R = block(this)
 		var row := 6
 		var prefix := "base_"
 		var column := source.split("\n")[row].find(prefix)
-		editor.text = source
-		editor.set_caret_line(row)
-		editor.set_caret_column(column + prefix.length())
-		editor.request_code_completion(true)
 		var expected := ["base_only", "base_tagged"]
-		var got := await _until_ms(func():
-			var names: Array[String] = []
-			for option in editor.get_code_completion_options():
-				names.append(str(option.get("insert_text", "")))
-			return names == expected, 12000)
+		var got := await _await_compiler_options(editor, source, row, prefix, expected)
 		_check(got, "K2 did not infer the result of the unsaved generic extension and lambda")
 		if got:
 			editor.text = source.replace("chosen.base_", "chosen.base_only")
@@ -4123,6 +4115,13 @@ fun ChainChild.liveOverlay() = CompilerOverlayValue()
 					and overlay.get_line(overlay.get_caret_line()).contains("fun compilerOnlyVisible(")
 				_check(location_ok, "FIR member lookup did not reach the unsaved second-tab declaration")
 			print("KOTLIN_COMPILER_MEMBERS stdlib=", library_ok, " public_only=", member_ok, " dirty_lookup=", location_ok)
+			get_editor_interface().edit_script(load(path), 1, 0, false)
+			await _frames(3)
+			overlay.text = overlay_original.replace("fun middle_only(", "fun middle_fresh(")
+			var renamed_source := overlay_source.replace("ChainChild().liveOverlay()", "ChainMiddle()").replace("chosen.base_", "chosen.middle_")
+			var renamed_ok := await _await_compiler_options(editor, renamed_source, row, "middle_", ["middle_fresh"])
+			_check(renamed_ok, "compiled table reintroduced a member removed from the current Kotlin class")
+			print("KOTLIN_COMPILER_SOURCE_CLASS stale_member_excluded=", renamed_ok)
 			overlay.text = overlay_original
 			overlay.tag_saved_version()
 			_check(script_editor.close_file(overlay_path) == OK, "failed to close compiler overlay tab")

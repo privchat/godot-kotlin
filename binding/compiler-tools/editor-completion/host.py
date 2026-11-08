@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-ANSWER = re.compile(r"^GODOT_K2_RECEIVER ([^\s]+) (true|false)$", re.MULTILINE)
+ANSWER = re.compile(r"^GODOT_K2_RECEIVER ([^\s]+) (true|false) (true|false)$", re.MULTILINE)
 MEMBER = re.compile(r"^GODOT_K2_MEMBER ([14]) ([^\s]+) (-|buffer\.kt|overlay-[0-7]\.kt) ([0-9]+)$", re.MULTILINE)
 KOTLIN_VERSION = re.compile(r'kotlin\("multiplatform"\) version "([^"]+)"')
 
@@ -57,11 +57,11 @@ def infer(sources, output, env):
     types = set(ANSWER.findall(stdout))
     if process.returncode not in (0, 1) or len(types) != 1:
         return ""
-    class_name, nullable = types.pop()
+    class_name, nullable, source_class = types.pop()
     members = sorted(set(MEMBER.findall(stdout)))
     if len(members) > 4096:
         return ""
-    return "\n".join([f"{class_name} {nullable}", *(" ".join(member) for member in members)])
+    return "\n".join([f"{class_name} {nullable} {source_class}", *(" ".join(member) for member in members)])
 
 
 def main():

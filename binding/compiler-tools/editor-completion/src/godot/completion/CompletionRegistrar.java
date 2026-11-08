@@ -60,7 +60,10 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                 var id = klass.getLookupTag().getClassId();
                                 if (!id.isLocal()) {
                                     boolean nullable = ConeTypeUtilsKt.isMarkedOrFlexiblyNullable(type);
-                                    System.out.println("GODOT_K2_RECEIVER " + id.asSingleFqName().asString() + " " + nullable);
+                                    var file = FirProviderKt.getFirProvider(context.getSession()).getFirClassifierContainerFileIfAny(id);
+                                    boolean sourceClass = file != null && file.getSourceFile() != null
+                                            && BUFFER.matcher(file.getSourceFile().getName()).matches();
+                                    System.out.println("GODOT_K2_RECEIVER " + id.asSingleFqName().asString() + " " + nullable + " " + sourceClass);
                                     reportMembers(context, klass);
                                 }
                             }
