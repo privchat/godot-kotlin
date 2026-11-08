@@ -1047,7 +1047,9 @@ private fun pullBranch(project: String, remote: String, allowWorktree: Boolean):
     return updated
 }
 
-private data class WorktreeMerge(val transport: GitTransport, val incoming: String, val result: GitResult)
+private data class WorktreeMerge(
+    val transport: GitTransport, val incoming: String, val result: GitResult, val bases: List<String>,
+)
 
 private fun prepareDivergedMerge(project: String, remote: String, resolution: MergeResolution? = null): WorktreeMerge? {
     if (getenv("GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT")?.toKString() != project ||
@@ -1066,7 +1068,7 @@ private fun prepareDivergedMerge(project: String, remote: String, resolution: Me
     // before asking it to merge, so a nonregular change cannot be hidden by picking one ancestor.
     if (bases.any { !regularChanges(project, it, local) || !regularChanges(project, it, incoming) }) return null
     val computed = computeMergeTree(project, local, incoming) ?: return null
-    return WorktreeMerge(transport, incoming, computed)
+    return WorktreeMerge(transport, incoming, computed, bases)
 }
 
 private fun computeMergeTree(project: String, local: String, incoming: String): GitResult? = memScoped {
@@ -1188,7 +1190,9 @@ private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, L
     val conflicts = mutableListOf<MergeConflict>()
     val binaryPaths = mutableSetOf<String>()
     val displacedModifications = mutableSetOf<String>()
-    val expectedDisplacedModifications = mutableSetOf<String>()
+    val baseStagesAtDisplacedFiles = mutableSetOf<String>()
+    val displacedFiles = mutableMapOf<String, Pair<String, Int>>()
+    val displacedRenames = mutableMapOf<String, List<String>>()
     val remaining = stages.keys.toMutableSet()
     var index = stageEnd + 1
     var structuralPaths = 0
@@ -1207,6 +1211,20 @@ private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, L
             continue
         }
         if (paths.isEmpty() || paths.any { !isMergePath(it) } || paths.distinct().size != paths.size) return null
+        // A rename can describe the intended path while its stage lives at the temporary
+        // file/directory path. Either message may arrive first, so reconcile after parsing.
+        val displacedRoot = when {
+            kind == "CONFLICT (rename/delete)" && paths.size == 2 && paths[0] !in stages -> paths[0]
+            kind == "CONFLICT (rename/rename)" && paths.size == 3 ->
+                paths.drop(1).singleOrNull { root ->
+                    root !in stages && paths.drop(1).any { it != root && withinMergePath(it, root) }
+                }
+            else -> null
+        }
+        if (displacedRoot != null) {
+            if (displacedRenames.size == maxMergeConflicts || displacedRenames.put(displacedRoot, paths) != null) return null
+            continue
+        }
         val conflict = when (kind) {
             "CONFLICT (contents)", "CONFLICT (add/add)", "CONFLICT (modify/delete)" -> {
                 val path = paths.singleOrNull() ?: return null
@@ -1227,8 +1245,11 @@ private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, L
             "CONFLICT (rename/rename)", "CONFLICT (rename/delete)",
             "CONFLICT (directory rename suggested)", "CONFLICT (file/directory)" -> {
                 val structure = structuralConflict(project, merge, tree, kind, paths, stages) ?: return null
-                if (kind == "CONFLICT (file/directory)" && stages[paths.first()]?.containsKey(1) == true &&
-                    !expectedDisplacedModifications.add(paths.first())) return null
+                if (kind == "CONFLICT (file/directory)") {
+                    val (temporary, root) = paths
+                    if (displacedFiles.put(root, temporary to conflicts.size) != null) return null
+                    if (stages[temporary]?.containsKey(1) == true) baseStagesAtDisplacedFiles.add(temporary)
+                }
                 structure
             }
             else -> return null
@@ -1243,7 +1264,15 @@ private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, L
         conflicts.add(conflict)
         if (conflicts.size > maxMergeConflicts) return null
     }
-    if (conflicts.isEmpty() || remaining.isNotEmpty() || displacedModifications != expectedDisplacedModifications ||
+    for ((root, paths) in displacedRenames) {
+        val (temporary, conflictIndex) = displacedFiles[root] ?: return null
+        val structure = conflicts[conflictIndex].structural ?: return null
+        val rename = validateDisplacedRename(project, merge, tree, paths, temporary, structure, stages) ?: return null
+        if (rename.consumed.any { !remaining.remove(it) }) return null
+        if (paths.size == 2 && !baseStagesAtDisplacedFiles.remove(temporary)) return null
+        conflicts[conflictIndex] = conflicts[conflictIndex].copy(structural = rename.layout)
+    }
+    if (conflicts.isEmpty() || remaining.isNotEmpty() || displacedModifications != baseStagesAtDisplacedFiles ||
         binaryPaths.any { path -> conflicts.none { it.path == path && it.structural == null } }) return null
     val classified = conflicts.map { conflict ->
         if (conflict.path in binaryPaths) conflict.copy(binary = true) else conflict
@@ -1410,6 +1439,45 @@ private fun structuralConflict(
         else -> return null
     }
     return MergeConflict(key, null, null, StructuralMerge(label, paths, candidate.keys, ours, theirs))
+}
+
+private data class DisplacedRename(val layout: StructuralMerge, val consumed: List<String>)
+
+private fun validateDisplacedRename(
+    project: String, merge: WorktreeMerge, tree: String, paths: List<String>, temporary: String,
+    layout: StructuralMerge, stages: Map<String, Map<Int, MergeBlob>>,
+): DisplacedRename? {
+    val original = if (paths.size == 2) paths[1] else paths[0]
+    if (layout.roots.any { withinMergePath(original, it) || withinMergePath(it, original) }) return null
+    // No extra source path may be removed or introduced by choosing the file/directory layout.
+    if (!matchesMergePath(project, merge.transport.commit, original, null) ||
+        !matchesMergePath(project, merge.incoming, original, null) ||
+        !matchesMergePath(project, tree, original, null)) return null
+    val base = merge.bases.singleOrNull() ?: return null
+    val temporaryStages = stages[temporary] ?: return null
+    val consumed: List<String>
+    val label: String
+    if (paths.size == 2) {
+        val baseBlob = temporaryStages[1] ?: return null
+        if (temporaryStages.size != 2 || original in stages ||
+            !matchesMergePath(project, base, original, baseBlob)) return null
+        consumed = emptyList()
+        label = "File / directory + rename / delete"
+    } else {
+        val root = layout.roots[1]
+        val child = paths.drop(1).singleOrNull { it != root } ?: return null
+        if (!withinMergePath(child, root)) return null
+        val baseStages = stages[original] ?: return null
+        val baseBlob = baseStages[1] ?: return null
+        val ours = layout.ours[paths[1]] ?: return null
+        val theirs = layout.theirs[paths[2]] ?: return null
+        val (oursPath, theirsPath) = paths.drop(1).map { if (it == root) temporary else it }
+        if (baseStages.size != 1 || !matchesMergePath(project, base, original, baseBlob) ||
+            stages[oursPath] != mapOf(2 to ours) || stages[theirsPath] != mapOf(3 to theirs)) return null
+        consumed = listOf(original, child)
+        label = "File / directory + rename / rename"
+    }
+    return DisplacedRename(layout.copy(label = label, roots = layout.roots + original), consumed)
 }
 
 private fun matchesMergePath(project: String, commit: String, path: String, blob: MergeBlob?): Boolean {
