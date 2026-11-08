@@ -656,11 +656,12 @@ func _run() -> void:
 		and FileAccess.get_file_as_string("res://side.txt") == "local side.txt\n"
 	)
 	var rows := conflicts.get_children()
-	var staged := rows.size() == 3 and apply.disabled
+	var staged := rows.size() == 4 and apply.disabled
 	var markers := false
 	var refused_markers := false
 	var budget := false
 	var crlf_side_only := false
+	var structural_layout := false
 	var manual: VBoxContainer
 	for row in rows:
 		if row.get_child(0).text == "manual.txt":
@@ -669,6 +670,11 @@ func _run() -> void:
 			var choose := row.get_node("Choice") as OptionButton
 			if row.get_child(0).text == "crlf.txt":
 				crlf_side_only = choose.item_count == 3
+			if row.get_child(0).text == "Rename / rename: renamed.txt":
+				structural_layout = (
+					choose.item_count == 3 and choose.get_item_text(2) == "Use incoming layout"
+					and row.get_child(1).text == "Local: panel-local.txt\nIncoming: panel-incoming.txt"
+				)
 			choose.select(2)
 			choose.item_selected.emit(2)
 	if manual != null:
@@ -703,11 +709,11 @@ func _run() -> void:
 	repeated = repeated and _panel() == null and _menu_action().is_empty()
 	var ok := (
 		DisplayServer.get_name() == "headless" and visible and unchanged and staged and markers
-		and refused_markers and budget and crlf_side_only and ready and applied and removed and repeated and native_selected
+		and refused_markers and budget and crlf_side_only and structural_layout and ready and applied and removed and repeated and native_selected
 	)
 	print("VCS_MERGE_PANEL native_selected=", native_selected, " visible=", visible, " unchanged=", unchanged, " staged=", staged,
 		" markers=", markers, " refused_markers=", refused_markers, " budget=", budget, " crlf_side_only=", crlf_side_only,
-		" ready=", ready, " applied=", applied, " removed=", removed, " repeated=", repeated, " ok=", ok)
+		" structural_layout=", structural_layout, " ready=", ready, " applied=", applied, " removed=", removed, " repeated=", repeated, " ok=", ok)
 	get_tree().quit(int(not ok))
 '''
 
@@ -720,7 +726,8 @@ def check_merge_panel(engine, scratch, extension):
     for name in names:
         (project / name).write_bytes(b"base\r\n" if name == "crlf.txt" else b"base\n")
     (project / ".gitattributes").write_text("manual.txt conflict-marker-size=2\n")
-    git(project, "add", "--", *names, ".gitattributes")
+    (project / "renamed.txt").write_text("choose exactly one layout")
+    git(project, "add", "--", *names, ".gitattributes", "renamed.txt")
     commit(project, "-m", "Panel baseline")
     git(scratch, "init", "--bare", "-q", str(bare))
     git(project, "push", "-q", str(bare), "parity-main")
@@ -734,6 +741,8 @@ def check_merge_panel(engine, scratch, extension):
         ending = "\r\n" if name == "crlf.txt" else "\n"
         (project / name).write_bytes(f"local {name}{ending}".encode())
         (peer / name).write_bytes(f"remote {name}{ending}".encode())
+    git(project, "mv", "renamed.txt", "panel-local.txt")
+    git(peer, "mv", "renamed.txt", "panel-incoming.txt")
     local = commit(project, "-am", "Local conflicts")
     incoming = commit(peer, "-am", "Peer conflicts")
     git(peer, "push", "-q", "origin", "parity-main")
@@ -743,11 +752,13 @@ def check_merge_panel(engine, scratch, extension):
     }
     result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
     marker = ("VCS_MERGE_PANEL native_selected=true visible=true unchanged=true staged=true markers=true refused_markers=true "
-              "budget=true crlf_side_only=true ready=true applied=true removed=true repeated=true ok=true")
+              "budget=true crlf_side_only=true structural_layout=true ready=true applied=true removed=true repeated=true ok=true")
     assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
     assert (project / "manual.txt").read_bytes() == b"resolved by editor"
     assert (project / "side.txt").read_text() == "remote side.txt\n"
     assert (project / "crlf.txt").read_bytes() == b"remote crlf.txt\r\n"
+    assert (project / "panel-incoming.txt").read_text() == "choose exactly one layout"
+    assert not (project / "panel-local.txt").exists()
     assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
     assert not list((project / ".git").glob("kotlin-merge-*"))
     return witness(result, marker, "resolved authorized divergent branch", allocations=3)
