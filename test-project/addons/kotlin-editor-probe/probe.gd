@@ -4032,6 +4032,23 @@ func _kotlin_compiler_completion() -> void:
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var script_editor := get_editor_interface().get_script_editor()
+	var index_path := "res://scripts/chain_child.kt"
+	var index_original := FileAccess.get_file_as_string(index_path)
+	var index_source := index_original + """
+
+/** The index points to the declaration name, not this comment. */
+fun ChainBase.p5ClosedExtension() = "indexed"
+fun <T : ChainBase> T.p5ClosedGeneric() = "generic receiver"
+fun <T : Number> T.p5ClosedWrongBound() = "wrong bound"
+val ChainBase.p5ClosedProperty: String get() = "indexed"
+private fun ChainBase.p5ClosedHidden() = "hidden"
+fun KotlinItem.p5ClosedWrong() = "wrong receiver"
+"""
+	var index_file := FileAccess.open(index_path, FileAccess.WRITE)
+	_check(index_file != null, "closed project-index fixture was not writable")
+	if index_file != null:
+		index_file.store_string(index_source)
+		index_file.close()
 	var path := "res://scripts/debug_store.kt"
 	get_editor_interface().edit_script(load(path), 1, 0, false)
 	await _frames(10)
@@ -4066,7 +4083,9 @@ private fun <T, R> T.through(block: (T) -> R): R = block(this)
 			var target_code := target.get_base_editor() as CodeEdit if target != null else null
 			_check(script_editor.get_current_script().resource_path.ends_with("/chain_base.kt")
 				and target_code != null and target_code.get_line(target_code.get_caret_line()).contains("fun base_only("),
-				"K2-inferred receiver did not navigate to its inherited declaration")
+				"K2-inferred receiver did not navigate to its inherited declaration at " +
+				script_editor.get_current_script().resource_path + " " +
+				(target_code.get_line(target_code.get_caret_line()) if target_code != null else "(no CodeEdit)"))
 			if target_code != null:
 				target_code.tag_saved_version()
 		var overlay_path := "res://scripts/chain_middle.kt"
@@ -4125,12 +4144,42 @@ fun ChainChild.liveOverlay() = CompilerOverlayValue()
 			overlay.text = overlay_original
 			overlay.tag_saved_version()
 			_check(script_editor.close_file(overlay_path) == OK, "failed to close compiler overlay tab")
+		get_editor_interface().edit_script(load(path), 1, 0, false)
+		await _frames(3)
+		var index_probe := source.replace("chosen.base_", "chosen.p5Closed")
+		var indexed := await _await_compiler_options(editor, index_probe, row, "p5Closed", ["p5ClosedExtension", "p5ClosedGeneric", "p5ClosedProperty"])
+		_check(indexed, "closed extension completion missed its receiver type or scope")
+		var alias_probe := index_probe.replace("import godot.scripting.GodotScript", "import godot.scripting.GodotScript\nimport test.project.p5ClosedExtension as p5AliasExtension").replace("chosen.p5Closed", "chosen.p5Alias")
+		var alias_row := row + 1
+		var aliased := await _await_compiler_options(editor, alias_probe, alias_row, "p5Alias", ["p5AliasExtension"])
+		_check(aliased, "FIR extension completion missed the import alias")
+		var indexed_location := false
+		if aliased:
+			editor.text = alias_probe.replace("chosen.p5Alias", "chosen.p5AliasExtension")
+			editor.symbol_lookup.emit("p5AliasExtension", alias_row, alias_probe.split("\n")[alias_row].find("p5Alias") + 1)
+			await _frames(3)
+			var indexed_tab := script_editor.get_current_editor()
+			var indexed_code := indexed_tab.get_base_editor() as CodeEdit if indexed_tab != null else null
+			indexed_location = script_editor.get_current_script().resource_path == index_path and indexed_code != null \
+				and indexed_code.get_line(indexed_code.get_caret_line()).contains("fun ChainBase.p5ClosedExtension(")
+			_check(indexed_location, "lookup did not open the closed extension declaration")
+			if indexed_location:
+				indexed_code.tag_saved_version()
+				_check(script_editor.close_file(index_path) == OK, "could not close indexed declaration tab")
+		get_editor_interface().edit_script(load(path), 1, 0, false)
+		await _frames(3)
+		_check(FileAccess.get_file_as_string(index_path) == index_source, "K2 project indexing rewrote the source")
+		print("KOTLIN_COMPILER_PROJECT_INDEX extensions=", indexed, " alias=", aliased, " closed_lookup=", indexed_location)
 		editor.text = original
 		editor.tag_saved_version()
 		_check(script_editor.close_file(path) == OK, "failed to close compiler completion probe")
 		if got:
 			_check(script_editor.close_file("res://scripts/chain_base.kt") == OK, "failed to close compiler lookup target")
 		await _frames(3)
+	index_file = FileAccess.open(index_path, FileAccess.WRITE)
+	if index_file != null:
+		index_file.store_string(index_original)
+		index_file.close()
 	print("KOTLIN_COMPILER_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
@@ -4144,7 +4193,7 @@ func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix:
 		var names: Array[String] = []
 		for option in editor.get_code_completion_options():
 			names.append(str(option.get("insert_text", "")))
-		return names == expected, 12000)
+		return names == expected, 18000)
 
 func _mixed_error_rows() -> Array[String]:
 	for tree in get_editor_interface().get_base_control().find_children("*", "Tree", true, false):

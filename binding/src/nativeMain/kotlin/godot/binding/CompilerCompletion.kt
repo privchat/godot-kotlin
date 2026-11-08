@@ -17,7 +17,12 @@ import godot.api.asCodeEditOrNull
 
 internal const val COMPILER_COMPLETION_MARKER = "__godot_kotlin_editor_receiver_42"
 
-internal data class CompilerMember(val kind: Long, val name: String, val location: CompletionLocation?)
+internal data class CompilerMember(
+    val kind: Long,
+    val name: String,
+    val location: CompletionLocation?,
+    val indexedDigest: String?,
+)
 
 internal data class CompilerReceiver(
     val className: String,
@@ -32,7 +37,11 @@ internal data class CompilerReceiver(
 
     fun location(target: CompletionTarget, symbol: String): CompletionLocation? {
         if (!usable(target)) return null
-        val candidates = members.filter { it.name == symbol }.map { it.location }.distinct()
+        val candidates = members.filter { it.name == symbol }.map { member ->
+            val location = member.location
+            if (location != null && member.indexedDigest != null &&
+                FileAccess.getSha256(location.path) != member.indexedDigest) null else location
+        }.distinct()
         if (candidates.size > 1) return null
         return candidates.singleOrNull() ?: memberTable(target)?.completionLocation(symbol)
     }
@@ -43,7 +52,7 @@ internal object CompilerCompletion {
     private data class Overlay(val path: String, val source: String)
     private data class Request(val path: String, val source: String, val editorId: Long, val overlays: List<Overlay>)
     private data class Job(val request: Request, val directory: String, val pid: Long, val startedAt: Long)
-    private data class Result(val request: Request, val receiver: CompilerReceiver?)
+    private data class Result(val request: Request, val receiver: CompilerReceiver?, val indexedAt: Long = Time.getTicksMsec())
 
     // The executable is selected by the launch environment, never by a project setting.
     private val host by lazy { OS.getEnvironment("GODOT_KOTLIN_COMPLETION_HOST").takeIf { it.startsWith('/') } }
@@ -60,7 +69,8 @@ internal object CompilerCompletion {
         val scripts = EditorInterface.getScriptEditor() ?: return null
         val editor = scripts.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull() ?: return null
         val request = Request(path, source, editor.instanceId, overlays(scripts, path, editor.instanceId, source.length))
-        result?.takeIf { it.request == request }?.let { return it.receiver }
+        result?.takeIf { it.request == request && Time.getTicksMsec() - it.indexedAt < 5_000 }
+            ?.let { return it.receiver }
         if (running?.request == request) {
             pending = null
         } else if (running != null) {
@@ -125,7 +135,9 @@ internal object CompilerCompletion {
             cleanup(directory, request.overlays.size)
             return
         }
-        val pid = OS.createProcess(command, listOf(source, "$directory/answer"))
+        val paths = listOf(request.path) + request.overlays.map { it.path }
+        val pid = OS.createProcess(command,
+            listOf(source, "$directory/answer", ProjectSettings.globalizePath("res://")) + paths)
         if (pid <= 0) {
             cleanup(directory, request.overlays.size)
             result = Result(request, null)
@@ -163,15 +175,27 @@ internal object CompilerCompletion {
     private fun parseAnswer(text: String, request: Request): CompilerReceiver? {
         val rows = text.trim().lines()
         val header = rows.first().split(' ')
-        if (header.size != 3 || header[0].isEmpty() || rows.size > 4097) return null
+        if (header.size != 3 || header[0].isEmpty() || rows.size > 4353) return null
         val nullable = header[1].toBooleanStrictOrNull() ?: return null
         val sourceClass = header[2].toBooleanStrictOrNull() ?: return null
-        val members = rows.drop(1).map { row ->
+        val (files, symbolRows) = rows.drop(1).partition { it.startsWith("FILE\t") }
+        val indexed = mutableMapOf<String, Pair<String, String>>()
+        for (row in files) {
+            val fields = row.split('\t')
+            if (fields.size != 4) return null
+            val (_, id, digest, resource) = fields
+            if (!id.matches(Regex("indexed-[0-9]{1,3}\\.kt")) || !digest.matches(Regex("[0-9a-f]{64}")) ||
+                !resource.startsWith("res://scripts/") || !resource.endsWith(".kt") ||
+                resource.split('/').any { it == "." || it == ".." } ||
+                indexed.put(id, resource to digest) != null) return null
+        }
+        val members = symbolRows.map { row ->
             val fields = row.split(' ')
             if (fields.size != 4) return null
             val kind = fields[0].toLongOrNull()?.takeIf { it == 1L || it == 4L } ?: return null
             val file = fields[2]
             val line = fields[3].toIntOrNull() ?: return null
+            val indexedFile = indexed[file]
             val location = when {
                 file == "-" && line == 0 -> null
                 file == "buffer.kt" && line > 0 -> CompletionLocation(request.path, line)
@@ -180,9 +204,11 @@ internal object CompilerCompletion {
                     val path = request.overlays.getOrNull(index)?.path ?: return null
                     CompletionLocation(path, line)
                 }
+                indexedFile != null && line > 0 -> indexedFile.first.takeIf { it in generatedScriptPaths }
+                    ?.let { CompletionLocation(it, line) }
                 else -> return null
             }
-            CompilerMember(kind, fields[1], location)
+            CompilerMember(kind, fields[1], location, indexedFile?.second)
         }
         return CompilerReceiver(header[0], nullable, sourceClass, members)
     }

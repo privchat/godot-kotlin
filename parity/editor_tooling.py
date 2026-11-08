@@ -52,9 +52,12 @@ def main():
                 env["GODOT_KOTLIN_COMPLETION_HOST"] = str(ROOT / "binding/compiler-tools/editor-completion/host.py")
             elif mode == "kcompletion":
                 env.pop("GODOT_KOTLIN_COMPLETION_HOST", None)
+            # K2 indexes project sources in another process. A headless frame count is not
+            # a wall-clock deadline for the compiler and can expire while it is still running.
+            watchdog = [] if mode == "kcompilercompletion" else ["--quit-after", "6000"]
             result = subprocess.run(
-                [engine, "--headless", "--editor", "--path", project, "--quit-after", "6000"],
-                capture_output=True, text=True, timeout=120,
+                [engine, "--headless", "--editor", "--path", project, *watchdog],
+                capture_output=True, text=True, timeout=165 if mode == "kcompilercompletion" else 120,
                 env=env,
             )
         output = result.stdout + result.stderr
