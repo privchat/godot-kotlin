@@ -3,6 +3,7 @@
 
 import argparse
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -23,9 +24,18 @@ def main():
             ("kmixederrors", engine, "KOTLIN_MIXED_ERRORS_RESULT"),
             ("knativehighlight", engine, "KOTLIN_NATIVE_HIGHLIGHT_RESULT"),
         ])
-    for mode, engine, marker in probes:
+    for mode, source_engine, marker in probes:
         with tempfile.TemporaryDirectory(prefix="godot-kotlin-editor-tooling-") as directory:
-            project = Path(directory) / "project"
+            scratch = Path(directory)
+            if mode == "kcompletion":
+                app = scratch / "Godot.app"
+                subprocess.run(["cp", "-cR", source_engine.parents[2], app], check=True)
+                engine = app / "Contents/MacOS/Godot"
+            else:
+                engine = scratch / "Godot"
+                shutil.copy2(source_engine, engine)
+            (scratch / "_sc_").touch()
+            project = scratch / "project"
             subprocess.run(["cp", "-cR", ROOT / "test-project", project], check=True)
             settings = project / "project.godot"
             if mode == "kmixederrors":

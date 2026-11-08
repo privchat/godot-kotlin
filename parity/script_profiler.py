@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise Godot's local script profiler against Kotlin dispatch in a headless copy."""
+import argparse
 import re
 import subprocess
 import sys
@@ -68,7 +69,10 @@ func worker_calls(store: Object, initial_hits: int) -> int:
 
 
 def main():
-    subprocess.run([sys.executable, ROOT / "dev.py", "build"], check=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--skip-build", action="store_true", help="use the binding already built in this checkout")
+    if not parser.parse_args().skip_build:
+        subprocess.run([sys.executable, ROOT / "dev.py", "build"], check=True)
     with tempfile.TemporaryDirectory(prefix="godot-kotlin-profiler-") as directory:
         project = Path(directory) / "project"
         subprocess.run(["cp", "-cR", str(ROOT / "test-project"), str(project)], check=True)
