@@ -664,11 +664,63 @@ func _nullable_integer_collections() -> void:
 	_check(defaults and reverted and detached and methods and rejected and released and persisted and cleaned,
 		"nullable Long collection methods or exports lost exact integers, NIL or atomic writes")
 
+func _nullable_double_collections() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var expected_list: Array[Variant] = [null, -1.25, 2.5e-4]
+	var expected_names: Dictionary[String, Variant] = {"unset": null, "half": 0.5}
+	var initial_list: Array = resource.get("optionalDoubles")
+	var initial_names: Dictionary = resource.get("optionalNamedDoubles")
+	var initial_empty: Dictionary = resource.get("optionalEmptyDoubles")
+	var revert: Dictionary = resource.property_get_revert("optionalNamedDoubles")
+	var defaults: bool = initial_list == expected_list and not initial_list.is_typed() \
+		and initial_names == expected_names and initial_names.get_typed_key_builtin() == TYPE_STRING \
+		and not initial_names.is_typed_value() and initial_empty.is_empty() \
+		and initial_empty.get_typed_key_builtin() == TYPE_STRING and not initial_empty.is_typed_value() \
+		and revert == expected_names and resource.property_get_revert("optionalDoubles") == expected_list
+	initial_list.clear()
+	revert.clear()
+	var detached: bool = resource.get("optionalDoubles") == expected_list \
+		and resource.property_get_revert("optionalNamedDoubles") == expected_names
+	var precise := 1.0000000000009095
+	var fractional := -1.2345678901234567
+	var values: Array[Variant] = [null, precise, fractional, null]
+	var names: Dictionary[String, Variant] = {"unset": null, "precise": precise, "fractional": fractional}
+	resource.set("optionalDoubles", values)
+	resource.set("optionalNamedDoubles", names)
+	var named_answer: Variant = resource.call("kotlin_nullable_double_names", resource.get("optionalNamedDoubles"))
+	var methods: bool = resource.call("kotlin_nullable_doubles", resource.get("optionalDoubles")) == [null, fractional, precise, null] \
+		and named_answer == names and named_answer.get_typed_key_builtin() == TYPE_STRING and not named_answer.is_typed_value()
+	var target := Resource.new()
+	var target_id := target.get_instance_id()
+	var before := _invalid_argument_count()
+	var huge := 9007199254740993
+	var wrong_list: Variant = resource.callv("kotlin_nullable_doubles", [[null, precise, huge]])
+	var wrong_names: Variant = resource.callv("kotlin_nullable_double_names", [{"unset": null, "wrong": target}])
+	resource.set("optionalDoubles", [null, precise, huge])
+	resource.set("optionalNamedDoubles", {"unset": null, "wrong": target})
+	resource.set("optionalNamedDoubles", {"unset": null, 1: precise})
+	var rejected: bool = wrong_list == null and wrong_names == null and _invalid_argument_count() == before + 2 \
+		and resource.get("optionalDoubles") == values and resource.get("optionalNamedDoubles") == names
+	target = null
+	var released := not is_instance_id_valid(target_id)
+	var path := "user://p5-251-nullable-double-collections-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = restored != null and restored.get("optionalDoubles") == values \
+		and restored.get("optionalNamedDoubles") == names
+	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_NULLABLE_DOUBLE_COLLECTIONS defaults=", defaults, " detached=", detached, " methods=", methods,
+		" rejected=", rejected, " released=", released, " persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and detached and methods and rejected and released and persisted and cleaned,
+		"nullable Double collection lost exact FLOAT values, NIL or strict writes")
+
 func _enum_resource() -> void:
 	_int_key_enum_exports()
 	_string_key_nullable_enum_export()
 	_nullable_enum_list_export()
 	_nullable_integer_collections()
+	_nullable_double_collections()
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var negative := -(1 << 44) | 3

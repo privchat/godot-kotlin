@@ -44,6 +44,13 @@ class KotlinResourceLifecycle : Resource() {
     @Export var optionalLongs: List<Long?> = listOf(null, -13L, 0L)
     @Export var optionalNamedLongs: Map<String, Long?> = mapOf("missing" to null, "value" to -13L)
     @Export var optionalIndexedLongs: Map<Long, Long?> = mapOf()
+    @Export var optionalDoubles: List<Double?> = listOf(null, -1.25, 2.5e-4)
+    @Export var optionalNamedDoubles: Map<String, Double?> = mapOf("unset" to null, "half" to 0.5)
+    @Export var optionalEmptyDoubles: Map<String, Double?> = mapOf()
+
+    fun kotlin_nullable_doubles(values: List<Double?>): List<Double?> = values.reversed()
+
+    fun kotlin_nullable_double_names(values: Map<String, Double?>): Map<String, Double?> = values
 
     fun kotlin_nullable_longs(values: List<Long?>): List<Long?> = values.reversed()
 

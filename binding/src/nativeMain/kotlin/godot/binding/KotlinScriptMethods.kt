@@ -1159,6 +1159,8 @@ internal class ScriptCallFrame(
     /** A declared `List<Double>` parameter — [doubleArg]'s rule applied elementwise: FLOAT, or INT widened. */
     fun doubleListArg(index: Int): List<Double>? = arrayElements(index)?.let { items -> ContainerRules.doubles(items) }
 
+    fun nullableDoubleListArg(index: Int): List<Double?>? = arrayElements(index)?.let(ContainerRules::nullableDoubles)
+
     /**
      * A declared `List<Boolean>` parameter. BOOL only: [boolArg] refuses an INT, so `0` does not become false
      * inside an array either — GDScript's truthiness is not this boundary's conversion rule.
@@ -1182,6 +1184,8 @@ internal class ScriptCallFrame(
 
     /** A declared `Map<String, Double>` parameter — same value rule as [doubleListArg]. */
     fun doubleMapArg(index: Int): Map<String, Double>? = dictionaryPairs(index)?.let { pairs -> ContainerRules.doubleMap(pairs) }
+
+    fun nullableDoubleMapArg(index: Int): Map<String, Double?>? = dictionaryPairs(index)?.let(ContainerRules::nullableDoubleMap)
 
     /** A declared `Map<String, Boolean>` parameter — same value rule as [booleanListArg]. */
     fun booleanMapArg(index: Int): Map<String, Boolean>? = dictionaryPairs(index)?.let { pairs -> ContainerRules.booleanMap(pairs) }
@@ -1806,12 +1810,20 @@ internal class ScriptCallFrame(
     /** A declared `List<Double>` return value; GDScript receives an untyped `Array` of floats. */
     fun returnDoubleList(value: List<Double>) = returnContainer(CValue.Items(value.map { CValue.Decimal(it) }))
 
+    fun returnNullableDoubleList(value: List<Double?>) =
+        returnContainer(CValue.Items(value.map { it?.let { decimal -> CValue.Decimal(decimal) } ?: CValue.Nil }))
+
     /** A declared `List<Boolean>` return value. */
     fun returnBooleanList(value: List<Boolean>) = returnContainer(CValue.Items(value.map { CValue.Flag(it) }))
 
     /** A declared `Map<String, Double>` return value. */
     fun returnDoubleMap(value: Map<String, Double>) =
         returnContainer(CValue.Entries(value.entries.map { (key, value) -> key to CValue.Decimal(value) }))
+
+    fun returnNullableDoubleMap(value: Map<String, Double?>) =
+        returnContainer(CValue.Entries(value.entries.map { (key, item) ->
+            key to (item?.let { CValue.Decimal(it) } ?: CValue.Nil)
+        }, typedStringKeys = true))
 
     /** A declared `Map<String, Boolean>` return value. */
     fun returnBooleanMap(value: Map<String, Boolean>) =

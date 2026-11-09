@@ -726,6 +726,15 @@ internal object ContainerRules {
         }
     }
 
+    /** FLOAT only for present elements. Widening INT would lose values beyond Double's integer precision. */
+    fun nullableDoubles(items: List<CValue>): List<Double?>? = items.map { item ->
+        when (item) {
+            CValue.Nil -> null
+            is CValue.Decimal -> item.value
+            else -> return null
+        }
+    }
+
     /** A `List<Double>` rule — [godot.scripting.ScriptCallFrame]'s `doubleArg`: FLOAT, or INT widened. */
     fun doubles(items: List<CValue>): List<Double>? = scalars(items) { value ->
         when (value) {
@@ -755,6 +764,8 @@ internal object ContainerRules {
     fun longMap(pairs: List<Pair<CValue, CValue>>): Map<String, Long>? = values(pairs, ::longs)
 
     fun nullableLongMap(pairs: List<Pair<CValue, CValue>>): Map<String, Long?>? = values(pairs, ::nullableLongs)
+
+    fun nullableDoubleMap(pairs: List<Pair<CValue, CValue>>): Map<String, Double?>? = values(pairs, ::nullableDoubles)
 
     inline fun <T> intKeyValues(pairs: List<Pair<CValue, CValue>>, readValue: (CValue) -> T): Map<Long, T>? {
         val result = LinkedHashMap<Long, T>(pairs.size)
