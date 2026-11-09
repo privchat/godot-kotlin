@@ -1078,11 +1078,16 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "    private fun key(): String = \"runtime\"\n"
      "}\n",
      "needs a plain string key followed by"),
-    ("engine-enum-collection-export-nullable-element",
-     "class TmpEngineEnumCollectionExportNullableElement : GodotScript() {\n"
-     "    @Export var errors: List<godot.api.GodotError?> = listOf()\n"
+    ("primitive-collection-export-nullable-element",
+     "class TmpPrimitiveCollectionExportNullableElement : GodotScript() {\n"
+     "    @Export var values: List<Long?> = listOf()\n"
      "}\n",
      "only a container of a Node or Resource class may declare nullable elements"),
+    ("engine-enum-collection-export-nullable-list-wrong-owner",
+     "class TmpEngineEnumCollectionExportNullableListWrongOwner : GodotScript() {\n"
+     "    @Export var errors: List<godot.api.GodotError?> = listOf(null, godot.api.Key.A)\n"
+     "}\n",
+     "must name a constant as"),
     ("engine-enum-collection-export-int-key-text",
      "class TmpEngineEnumCollectionExportIntKeyText : GodotScript() {\n"
      "    @Export var errors: Map<Long, godot.api.GodotError> = mapOf(\"0\" to godot.api.GodotError.ERR_BUSY)\n"

@@ -35,6 +35,12 @@ class KotlinResourceLifecycle : Resource() {
         "ready" to (ImageFormatLoader.LoaderFlags.FORCE_LINEAR or ImageFormatLoader.LoaderFlags.CONVERT_COLORS),
     )
     @Export var nullableNamedErrors: Map<String, GodotError?> = mapOf()
+    @Export var nullableFlagList: List<ImageFormatLoader.LoaderFlags?> = listOf(
+        null,
+        ImageFormatLoader.LoaderFlags.FORCE_LINEAR or ImageFormatLoader.LoaderFlags.CONVERT_COLORS,
+        null,
+    )
+    @Export var nullableErrorList: List<GodotError?> = listOf()
 
     fun kotlin_optional_errors(errors: List<GodotError>? = null): List<GodotError>? = errors
 

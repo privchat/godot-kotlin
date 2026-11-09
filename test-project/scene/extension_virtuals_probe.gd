@@ -565,9 +565,51 @@ func _string_key_nullable_enum_export() -> void:
 	_check(defaults and detached and rejected and method and released and persisted and cleaned,
 		"string-keyed nullable enum export lost NIL presence, atomic writes or persistence")
 
+func _nullable_enum_list_export() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var combined := ImageFormatLoader.FLAG_FORCE_LINEAR | ImageFormatLoader.FLAG_CONVERT_COLORS
+	var expected: Array[Variant] = [null, combined, null]
+	var seeded: Array = resource.get("nullableFlagList")
+	var empty: Array = resource.get("nullableErrorList")
+	var revert: Array = resource.property_get_revert("nullableFlagList")
+	var defaults := seeded == expected and revert == expected and empty.is_empty()
+	for item in [seeded, empty, revert, resource.property_get_revert("nullableErrorList")]:
+		defaults = defaults and not item.is_typed()
+	seeded.remove_at(0)
+	revert.clear()
+	var detached: bool = resource.get("nullableFlagList") == expected \
+		and resource.property_get_revert("nullableFlagList") == expected
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var masks: Array[Variant] = [null, low, high, null, 0]
+	var errors: Array[Variant] = [ERR_BUSY, null, ERR_UNAVAILABLE]
+	resource.set("nullableFlagList", masks)
+	resource.set("nullableErrorList", errors)
+	var target := Resource.new()
+	var target_id := target.get_instance_id()
+	resource.set("nullableFlagList", [null, low, target])
+	resource.set("nullableErrorList", [ERR_BUSY, null, 1.5])
+	var rejected: bool = resource.get("nullableFlagList") == masks and resource.get("nullableErrorList") == errors
+	var method: bool = resource.call("kotlin_reverse_nullable_errors", resource.get("nullableErrorList")) \
+		== [ERR_UNAVAILABLE, null, ERR_BUSY]
+	target = null
+	var released := not is_instance_id_valid(target_id)
+	var path := "user://p5-249-nullable-enum-list-runtime-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = restored != null and restored.get("nullableFlagList") == masks \
+		and restored.get("nullableErrorList") == errors and restored.property_get_revert("nullableFlagList") == expected
+	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_NULLABLE_ENUM_LIST_EXPORT defaults=", defaults, " detached=", detached,
+		" rejected=", rejected, " method=", method, " released=", released, " persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and detached and rejected and method and released and persisted and cleaned,
+		"nullable enum list export lost NIL positions, exact values, atomic writes or persistence")
+
 func _enum_resource() -> void:
 	_int_key_enum_exports()
 	_string_key_nullable_enum_export()
+	_nullable_enum_list_export()
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var negative := -(1 << 44) | 3

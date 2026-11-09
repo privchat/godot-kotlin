@@ -840,7 +840,7 @@ val engineEnumTypes: Map<String, EngineType> by lazy {
             put("Map<Long, $type>", EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
                 "intKeyLongMapArg(%i)?.mapValues { $type(it.value) }", "returnIntKeyLongMap", true))
             put("List<$type?>", EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null,
-                "nullableLongListArg(%i)?.map { it?.let { value -> $type(value) } }", "returnNullableLongList", false))
+                "nullableLongListArg(%i)?.map { it?.let { value -> $type(value) } }", "returnNullableLongList", true))
             put("Map<String, $type?>", EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
                 "nullableLongMapArg(%i)?.mapValues { it.value?.let { value -> $type(value) } }", "returnNullableLongMap", true))
             put("Map<Long, $type?>", EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
@@ -1284,6 +1284,12 @@ fun isNullableEngineEnumDictionary(type: String): Boolean {
     return element.endsWith("?") && engineEnumDescriptor(element.removeSuffix("?")) != null
 }
 
+fun isNullableEngineEnumList(type: String): Boolean {
+    if (!type.startsWith("List<")) return false
+    val element = containerElementType(type)
+    return element.endsWith("?") && engineEnumDescriptor(element.removeSuffix("?")) != null
+}
+
 /** One container element rendered the way `gdscript_parser.cpp` renders it into `hint_string`. */
 fun containerPrefix(type: String): String {
     val engineEnum = engineEnumDescriptor(type)
@@ -1339,6 +1345,7 @@ fun exportShape(type: String): ExportShape? = when {
         "PROPERTY_HINT_DICTIONARY_TYPE",
         "${if (hasIntegerDictionaryKeys(type)) "int" else "String"};Variant", "",
         if (hasIntegerDictionaryKeys(type)) "" else "GDEXTENSION_VARIANT_TYPE_INT.toLong()", "")
+    isNullableEngineEnumList(type) -> ExportShape("", "", "", "GDEXTENSION_VARIANT_TYPE_INT.toLong()", "")
     type.startsWith("List<") || type.startsWith("Map<") -> {
         val element = containerElementType(type)
         if (element !in scalarExportTypes && element != "StringName" && !narrowScalar(element) && !isObjectElement(element) &&
@@ -5865,16 +5872,16 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
     // is checked from here on exactly as its non-null spelling.
     val elementNullable = (rawType.startsWith("List<") || rawType.startsWith("Map<")) &&
         containerElementType(rawType).endsWith("?")
-    val nullableEngineEnumDictionary = isNullableEngineEnumDictionary(rawType)
-    val type = if (elementNullable && !nullableEngineEnumDictionary) rawType.replace("?>", ">") else rawType
-    if (elementNullable && !nullableEngineEnumDictionary) {
+    val nullableEngineEnumCollection = isNullableEngineEnumDictionary(rawType) || isNullableEngineEnumList(rawType)
+    val type = if (elementNullable && !nullableEngineEnumCollection) rawType.replace("?>", ">") else rawType
+    if (elementNullable && !nullableEngineEnumCollection) {
         val element = containerElementType(type)
         if (element != "Node" && element != "Node2D" && !isNodeWrapperElement(element) && !isReferenceElement(element) &&
             !isScriptElement(element)) {
             c.failAt(
                 nameToken,
                 "`@Export …: $declared` — only a container of a Node or Resource class may declare nullable elements " +
-                    "as empty Inspector slots; a string- or integer-keyed engine enum dictionary can store nullable values",
+                    "as empty Inspector slots; a generated engine enum list or dictionary can store nullable values",
             )
             return null
         }
@@ -6293,7 +6300,8 @@ fun readExportValue(c: Cursor, type: String, name: String, inMapPair: Boolean = 
             val list = type.startsWith("List<")
             val element = containerElementType(type)
             if (!negative && (element in scalarExportTypes || narrowScalar(element) || element in mathTypes ||
-                    element == "StringName" || engineEnumDescriptor(element) != null || isNullableEngineEnumDictionary(type))) {
+                    element == "StringName" || engineEnumDescriptor(element) != null ||
+                    isNullableEngineEnumDictionary(type) || isNullableEngineEnumList(type))) {
                 return readExportCollectionLiteral(c, element, name, list, hasIntegerDictionaryKeys(type))
             }
             val constructor = if (list) "listOf" else "mapOf"
@@ -7072,6 +7080,7 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
         property.type == "Callable" -> "CallableValue($field)"
         property.type == "GodotSignal" -> "SignalValue($field)"
         isObjectExport(property.type) -> "ObjectValue($field?.instanceId ?: 0L)"
+        isNullableEngineEnumList(property.type) -> "nullableEnumArrayValue($field.map { it?.value })"
         property.type.startsWith("List<") -> {
             val reader = if (property.elementNullable) "ObjectValue(it?.instanceId ?: 0L)"
                 else if (isObjectElement(element)) "ObjectValue(it.instanceId)" else elementValueExpression(element, "it")
@@ -7165,6 +7174,11 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
         property.type in objectExportTypes -> listOf(
             "    val id = (value as? ObjectValue)?.instanceId ?: return false",
             "    $field = if (id == 0L) null else ${referenceConstructor(property.type, "id")}",
+            "    return true",
+        )
+        isNullableEngineEnumList(property.type) -> listOf(
+            "    val items = (value as? ArrayValue)?.nullableLongs() ?: return false",
+            "    $field = items.map { it?.let { raw -> ${element.removeSuffix("?")}(raw) } }",
             "    return true",
         )
         engineEnumDescriptor(element) != null && property.type.startsWith("List<") -> listOf(
@@ -7384,6 +7398,7 @@ fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape:
     isObjectExport(property.type) -> "ObjectValue(0L)"
     property.literal.startsWith("kotlin.collections.") ->
         exportReadExpression(property, engine, property.literal)
+    isNullableEngineEnumList(property.type) -> "nullableEnumArrayValue(emptyList())"
     property.type.startsWith("List<") -> "ArrayValue(emptyList(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
     hasIntegerDictionaryKeys(property.type) -> "IntKeyEnumDictionaryValue(emptyMap(), nullableValues = ${property.elementNullable})"
     isNullableEngineEnumDictionary(property.type) -> "nullableStringEnumDictionaryValue(emptyMap())"
@@ -7758,7 +7773,8 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         // The Inspector's numeric widgets cannot preserve all 64 bits of flags or integer dictionary keys.
         val bitfield = engineEnum?.second == true || engineEnumDescriptor(containerElementType(property.type))?.second == true
         val intDictionaryKeys = hasIntegerDictionaryKeys(property.type)
-        val baseUsage = if (bitfield || intDictionaryKeys || isNullableEngineEnumDictionary(property.type))
+        val baseUsage = if (bitfield || intDictionaryKeys || isNullableEngineEnumDictionary(property.type) ||
+            isNullableEngineEnumList(property.type))
             "PROPERTY_USAGE_STORAGE" else "PROPERTY_USAGE_DEFAULT"
         val enumUsage = when {
             engineEnum?.second == true -> " or PROPERTY_USAGE_CLASS_IS_BITFIELD"

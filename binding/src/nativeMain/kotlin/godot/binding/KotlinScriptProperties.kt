@@ -306,6 +306,10 @@ internal class ArrayValue(
     /** The elements as `Long`s, or null as soon as one is not an INT — the declared rule, applied elementwise. */
     fun longs(): List<Long>? = every { (it as? IntValue)?.value }
 
+    fun nullableLongs(): List<Long?>? {
+        return items.map { it.readNullableEnumLong { return null } }
+    }
+
     /** The elements as `Double`s; [godot.binding.readPropertyValue] already widened what it accepted. */
     fun doubles(): List<Double>? = every { (it as? FloatValue)?.value }
 
@@ -361,13 +365,7 @@ internal class DictionaryValue(
     fun longMap(): Map<String, Long>? = every { (it as? IntValue)?.value }
 
     fun nullableLongMap(): Map<String, Long?>? {
-        return entries.mapValues { (_, item) ->
-            when (item) {
-                is IntValue -> item.value
-                is ObjectValue -> if (item.instanceId == 0L) null else return null
-                else -> return null
-            }
-        }
+        return entries.mapValues { (_, item) -> item.readNullableEnumLong { return null } }
     }
 
     /** The values as `Double`s. */
@@ -392,9 +390,21 @@ internal class DictionaryValue(
     }
 }
 
+private inline fun PropValue.readNullableEnumLong(refuse: () -> Nothing): Long? = when (this) {
+    is IntValue -> value
+    is ObjectValue -> if (instanceId == 0L) null else refuse()
+    else -> refuse()
+}
+
+private fun nullableEnumPropertyElement(item: Long?): PropValue = item?.let(::IntValue) ?: ObjectValue(0L)
+
+/** Variant elements keep the exact positions of both INT and NIL. */
+internal fun nullableEnumArrayValue(items: List<Long?>): ArrayValue =
+    ArrayValue(items.map(::nullableEnumPropertyElement))
+
 /** String keys remain typed even though INT and NIL require Variant values. */
 internal fun nullableStringEnumDictionaryValue(entries: Map<String, Long?>): DictionaryValue =
-    DictionaryValue(entries.mapValues { (_, item) -> item?.let(::IntValue) ?: ObjectValue(0L) }, typedStringKeys = true)
+    DictionaryValue(entries.mapValues { (_, item) -> nullableEnumPropertyElement(item) }, typedStringKeys = true)
 
 /** Storage-only integer-keyed engine enum values, with a typed dictionary on each read or revert. */
 internal class IntKeyEnumDictionaryValue(
@@ -517,6 +527,9 @@ private fun readArrayProperty(
             ?.let { ArrayValue(it, property.elementBuiltin, "") }
     }
     val items = memScoped { walkIndexed(this, slot) } ?: return null
+    if (property.elementNullable && property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_INT.toLong()) {
+        return ContainerRules.nullableLongs(items)?.let(::nullableEnumArrayValue)
+    }
     val values = when (property.elementBuiltin) {
         GDEXTENSION_VARIANT_TYPE_INT.toLong() -> ContainerRules.longs(items)?.map { IntValue(it) }
         GDEXTENSION_VARIANT_TYPE_FLOAT.toLong() -> ContainerRules.doubles(items)?.map { FloatValue(it) }

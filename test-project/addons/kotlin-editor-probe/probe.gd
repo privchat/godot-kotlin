@@ -591,6 +591,7 @@ func _verify_engine_enum_exports() -> void:
 	_check(nullable_defaults and nullable_storage and nullable_persisted and cleaned,
 		"editor lost NIL integer-keyed defaults, stock storage metadata or full-width overrides")
 	_verify_string_key_nullable_enum_export(script, resource, rows, expected_mask)
+	_verify_nullable_enum_list_export(script, resource, rows, expected_mask)
 
 func _verify_string_key_nullable_enum_export(script: Script, resource: Resource, rows: PackedStringArray, expected_mask: int) -> void:
 	var flags: Dictionary = script.get_property_default_value("nullableNamedFlags")
@@ -622,6 +623,36 @@ func _verify_string_key_nullable_enum_export(script: Script, resource: Resource,
 		" persisted=", persisted, " cleaned=", cleaned)
 	_check(defaults and storage and persisted and cleaned,
 		"editor lost NIL string-keyed defaults, stock storage metadata or full-width overrides")
+
+func _verify_nullable_enum_list_export(script: Script, resource: Resource, rows: PackedStringArray, expected_mask: int) -> void:
+	var flags: Array = script.get_property_default_value("nullableFlagList")
+	var errors: Array = script.get_property_default_value("nullableErrorList")
+	var defaults: bool = flags == [null, expected_mask, null] and errors.is_empty() \
+		and not flags.is_typed() and not errors.is_typed() \
+		and resource.get("nullableFlagList") == flags and resource.get("nullableErrorList") == errors
+	var count := 0
+	for meta in resource.get_property_list():
+		if meta.name in [&"nullableFlagList", &"nullableErrorList"] and meta.type == TYPE_ARRAY \
+				and meta.hint == PROPERTY_HINT_NONE and meta.hint_string.is_empty() \
+				and (int(meta.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE \
+				and not rows.has(str(meta.name)):
+			count += 1
+	var storage := count == 2
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var override_values: Array[Variant] = [null, low, high, null, 0]
+	resource.set("nullableFlagList", override_values)
+	resource.set("nullableErrorList", override_values)
+	var path := "user://p5-249-nullable-enum-list-editor-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = loaded != null and loaded.get("nullableFlagList") == override_values \
+		and loaded.get("nullableErrorList") == override_values
+	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("EDITOR_NULLABLE_ENUM_LIST_EXPORT defaults=", defaults, " storage_only=", storage,
+		" persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and storage and persisted and cleaned,
+		"editor lost NIL list defaults, stock storage metadata or full-width overrides")
 
 func _verify_container_literal_defaults() -> void:
 	var script := load("res://scripts/container_exports.kt")
