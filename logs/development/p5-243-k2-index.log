@@ -1,0 +1,4 @@
+green: selected=768 chain_selected=34 leaf=True
+red: selected=768 chain_selected=10 leaf=False
+green 0
+red 1
