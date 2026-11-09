@@ -561,6 +561,66 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
                    {name: value for name, value in options.items() if name != ca_option})
             assert len(tunnels) > established and len(requests) == before
             assert git(project, "rev-parse", tracking).strip() == same
+        tcp_helper = scratch / "tcp-socks-helper"
+        tcp_calls = scratch / "tcp-socks-helper-calls"
+        proxy_user = "GODOT_KOTLIN_VCS_HTTPS_PROXY_USER"
+        proxy_helper_option = "GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER"
+        for resolve_at_proxy in (True, False):
+            destination = named_url if resolve_at_proxy else url
+            git(project, "config", "remote.transfer.url", destination)
+            with socks_proxy(origin, resolve_at_proxy=resolve_at_proxy,
+                             credentials=(b"proxy-test", proxy_token.encode())) as (proxy, tunnels, connections):
+                parts = urlsplit(proxy)
+                scheme, authority = parts.scheme, parts.netloc
+                case = f"tcp-{scheme}-auth"
+                options = {**valid, url_option: destination, proxy_key: proxy}
+                granted = {**options, proxy_user: "proxy-test", proxy_helper_option: str(tcp_helper)}
+
+                def write_tcp_helper(secret):
+                    tcp_helper.write_text(
+                        '#!/bin/sh\n'
+                        '[ "$1" = get ] || exit 0\n'
+                        'request=$(cat)\n'
+                        f'printf "%s\\n" "$request" >> "{tcp_calls}"\n'
+                        f'printf "%s\\n" "$request" | /usr/bin/grep -Fx "protocol={scheme}" >/dev/null || exit 0\n'
+                        f'printf "%s\\n" "$request" | /usr/bin/grep -Fx "host={authority}" >/dev/null || exit 0\n'
+                        'printf "%s\\n" "$request" | /usr/bin/grep -Fx "username=proxy-test" >/dev/null || exit 0\n'
+                        f'printf "username=proxy-test\\npassword={secret}\\n"\n'
+                    )
+                    tcp_helper.chmod(0o700)
+
+                before = len(requests)
+                tcp_calls.unlink(missing_ok=True)
+                write_tcp_helper("incorrect")
+                if resolve_at_proxy:
+                    action("tcp-http-auth-refused", "Fetch", "refused fetch:",
+                           {**granted, proxy_key: f"http://{authority}"})
+                    action(f"{case}-missing-helper-refused", "Fetch", "refused fetch:",
+                           {**options, proxy_user: "proxy-test"})
+                    assert not connections and not tcp_calls.exists()
+                    action(f"{case}-missing-refused", "Fetch", "refused fetch:", options)
+                    assert connections and not tunnels and len(requests) == before
+                    action(f"{case}-wrong-refused", "Fetch", "refused fetch:", granted)
+                    wrong_helper_called = tcp_calls.is_file()
+                    assert not tunnels and len(requests) == before
+                    assert git(project, "rev-parse", tracking).strip() == same
+                write_tcp_helper(proxy_token)
+                previous_branch = git(project, "rev-parse", branch).strip()
+                latest = commit(peer, "--allow-empty", "-m", f"Same tree through authenticated {scheme}")
+                git(peer, "push", "-q", "origin", "parity-main")
+                action(f"{case}-fetch", "Fetch", "fetched authorized HTTPS branch", granted)
+                if resolve_at_proxy:
+                    assert wrong_helper_called
+                target_host = "godot-origin.invalid" if resolve_at_proxy else host
+                assert set(tunnels) == {(target_host, urlsplit(origin).port)}
+                assert any(kind == "authenticated" for kind, _ in requests[before:])
+                assert git(project, "rev-parse", tracking).strip() == latest
+                assert git(project, "rev-parse", branch).strip() == previous_branch
+                observed = tcp_calls.read_text().splitlines()
+                for key, expected in (("protocol", scheme), ("host", authority), ("username", "proxy-test")):
+                    assert {line for line in observed if line.startswith(key + "=")} == {key + "=" + expected}
+                same = latest
+        git(project, "config", "remote.transfer.url", url)
         if host == "127.0.0.1":
             with tempfile.TemporaryDirectory(prefix="godot-socks-", dir="/private/tmp") as directory:
                 socket_dir = Path(directory)

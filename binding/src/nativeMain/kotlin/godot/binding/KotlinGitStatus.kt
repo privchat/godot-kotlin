@@ -928,7 +928,7 @@ private fun sshOptions(): List<String>? {
 private fun sshGrantFile(variable: String): String? =
     getenv(variable)?.toKString()?.takeIf { helperPath.matches(it) && isCanonical(it) && FileAccess.fileExists(it) }
 
-private val httpsLoopbackProxy = Regex("(?:http|socks5h?)://(?:127\\.0\\.0\\.1|\\[::1\\]):([0-9]{1,5})")
+private val httpsLoopbackProxy = Regex("(?:http|(?<socks>socks5h?))://(?:127\\.0\\.0\\.1|\\[::1\\]):(?<port>[0-9]{1,5})")
 
 private val httpsTlsProxy = Regex("https://(?<host>$gitScopedNetworkHost):(?<port>[0-9]{1,5})")
 
@@ -965,19 +965,21 @@ private fun httpsOptions(url: String): List<String>? {
     if (proxy != null && "%25" in url.substringAfter("https://").substringBefore('/')) return null
     val tlsProxy = proxy?.let(httpsTlsProxy::matchEntire)
     val tlsHost = tlsProxy?.groups?.get("host")?.value
+    val loopbackProxy = proxy?.let(httpsLoopbackProxy::matchEntire)
     val socketPath = proxy?.let(httpsUnixSocksProxy::matchEntire)?.groupValues?.get(1)
     if (socketPath != null) {
         if (!trustedSocksSocket(socketPath)) return null
     } else if (proxy != null) {
-        val port = (tlsProxy?.groups?.get("port")?.value ?: httpsLoopbackProxy.matchEntire(proxy)?.groupValues?.get(1))
+        val port = (tlsProxy?.groups?.get("port")?.value ?: loopbackProxy?.groups?.get("port")?.value)
             ?.toIntOrNull() ?: return null
         if (port !in 1..65535) return null
         if (tlsHost != null && !validBracketedHost(tlsHost)) return null
     }
     val proxyUser = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_USER")?.toKString()
     val proxyHelper = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER")?.toKString()
+    val socksProxy = socketPath != null || loopbackProxy?.groups?.get("socks") != null
     val authenticatedProxy = if (proxyUser == null && proxyHelper == null) null else {
-        if ((tlsProxy == null && socketPath == null) || proxy == null || proxyUser == null || proxyHelper == null ||
+        if ((tlsProxy == null && !socksProxy) || proxy == null || proxyUser == null || proxyHelper == null ||
             !gitSshUser.matches(proxyUser) || !validHttpsHelper(proxyHelper)) return null
         val scheme = proxy.substringBefore("://")
         val authorityAndPath = proxy.substringAfter("://")
