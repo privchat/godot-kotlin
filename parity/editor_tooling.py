@@ -272,6 +272,23 @@ fun libraryLabel() = "library source"
                 ignored.mkdir()
                 (ignored / ".gdignore").touch()
                 (ignored / "Hidden.kt").write_text("package test.project\nfun List<String>.p5230IndexedHidden() = size\n")
+                sibling = outside / "sibling-kotlin"
+                sibling.mkdir()
+                (sibling / "External.kt").write_text("""package p5244.sibling
+fun String.p5244ExternalFormat(value: String) = this + value
+fun String.p5244ExternalFormat(value: Int) = repeat(value)
+val String.p5244ExternalLength get() = length
+""")
+                refused = outside / "unauthorized"
+                refused.mkdir()
+                (refused / "Refused.kt").write_text(
+                    "package p5244.sibling\nfun String.p5244ExternalEscape() = length\n")
+                (sibling / "Escaped.kt").symlink_to(refused / "Refused.kt")
+                alias = outside / "alias-kotlin"
+                alias.symlink_to(refused, target_is_directory=True)
+                env["GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT"] = str(project.resolve())
+                env["GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS"] = os.pathsep.join(
+                    (str(sibling.resolve()), str(alias.parent.resolve() / alias.name), str(project.parent.resolve())))
                 env["GODOT_KOTLIN_COMPLETION_SOURCE_ROOTS"] = os.pathsep.join(
                     ("p5230-kotlin-sources", "../outside-sources", str(outside)))
             elif mode == "kcompletion":

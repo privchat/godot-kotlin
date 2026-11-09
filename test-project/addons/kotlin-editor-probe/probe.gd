@@ -4368,6 +4368,9 @@ class DebugStore : GodotScript() {
 		_check(attached_lookup, "third-party Kotlin library lookup did not open the exact attached overloads")
 		var discovered_lookup := await _p5234_gradle_lookup(editor)
 		_check(discovered_lookup, "Gradle-discovered Kotlin dependency sources were not opened")
+		var external_root := await _p5244_external_source_root(editor)
+		_check(external_root, "K2 external project source grant or declaration coordinates failed")
+
 		var large_graph := await _p5234_large_dependency_graph(editor)
 		_check(large_graph, "K2 did not resolve the expanded same-package dependency graph")
 		var dispatch_scope := await _p5235_implicit_dispatch(editor)
@@ -4551,6 +4554,39 @@ class DebugStore : GodotScript() {
 			dialog.hide()
 	print("KOTLIN_COMPILER_GRADLE_ATTACHMENTS direct=", results[0], " transitive=", results[1])
 	return results == [true, true]
+
+func _p5244_external_source_root(editor: CodeEdit) -> bool:
+	var source := """package test.project
+import p5244.sibling.*
+
+fun inspect() = "hello".p5244External
+"""
+	var row := 3
+	var prefix := "p5244External"
+	var complete := await _await_compiler_options(editor, source, row, prefix,
+		["p5244ExternalFormat", "p5244ExternalLength"], 25000)
+	var results := []
+	var base := get_editor_interface().get_base_control()
+	if complete:
+		for argument in ["7", '"world"']:
+			var call := "p5244ExternalFormat(" + argument + ")"
+			editor.text = source.replace(prefix, call)
+			editor.symbol_lookup.emit("p5244ExternalFormat", row, source.split("\n")[row].find(prefix) + 1)
+			var expected := "value: Int" if argument == "7" else "value: String"
+			results.append(await _until_ms(func():
+				var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+				if dialog == null or not dialog.visible or dialog.title != "library/workspace-root-1/External.kt":
+					return false
+				var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+				return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(expected)
+			, 25000))
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog != null:
+				dialog.hide()
+	var lookup := results == [true, true]
+	print("KOTLIN_COMPILER_EXTERNAL_SOURCE_ROOT completion_and_escape_refusal=", complete,
+		" exact_overloads_and_read_only=", lookup)
+	return complete and lookup
 
 func _p5234_large_dependency_graph(editor: CodeEdit) -> bool:
 	var lines: Array[String] = [

@@ -362,6 +362,27 @@ def source_roots(project, configured):
     return roots
 
 
+def external_source_roots(project, configured_project, configured):
+    # An opened project can supply a Gradle manifest, but only the trusted editor launch
+    # can grant extra reads. Bind the grant to one canonical project.
+    if project is None or configured_project != str(project):
+        return []
+    roots = []
+    for index, entry in enumerate(configured.split(os.pathsep)[:8], start=1):
+        root = Path(entry)
+        if (not root.is_absolute() or not root.name or root.is_relative_to(project)
+                or project.is_relative_to(root) or not safe_relative(root.as_posix()[1:])):
+            continue
+        try:
+            if root.resolve(strict=True) != root or not root.is_dir() or (root / ".gdignore").exists():
+                continue
+        except (OSError, RuntimeError):
+            continue
+        if not any(root.is_relative_to(previous) for previous, _ in roots):
+            roots.append((root, f"library/workspace-root-{index}/"))
+    return roots
+
+
 @dataclass
 class SourceHeader:
     package: str
@@ -446,7 +467,7 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit):
     return [indexed[index] for index in sorted(preferred, key=lambda index: priorities.get(index, depth_limit))]
 
 
-def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False):
+def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=()):
     excluded = set(paths)
     headers = [source_header(overlay.read_bytes()) for overlay in overlays]
     indexed = []
@@ -454,7 +475,9 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     entries = 0
     deadline = time.monotonic() + 4
     covered_roots = set()
-    for root in source_roots(project, configured):
+    roots = [(root, "res://") for root in source_roots(project, configured)]
+    for root, namespace in [*roots, *external_roots]:
+        external = namespace != "res://"
         if entries > 32_768 or time.monotonic() >= deadline:
             break
         for directory, folders, files, directory_fd in os.fwalk(root, follow_symlinks=False):
@@ -471,11 +494,13 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
                 if time.monotonic() >= deadline:
                     break
                 candidate = base / name
-                resource = "res://" + candidate.relative_to(project).as_posix()
-                if (not name.endswith(".kt") or name.startswith(".") or resource in seen_paths
-                        or any(ord(char) < 32 or ord(char) == 127 for char in resource)):
+                relative = candidate.relative_to(root if external else project).as_posix()
+                resource = namespace + relative
+                if (not name.endswith(".kt") or name.startswith(".") or candidate in seen_paths
+                        or any(ord(char) < 32 or ord(char) == 127 for char in resource)
+                        or (external and not safe_relative(relative))):
                     continue
-                seen_paths.add(resource)
+                seen_paths.add(candidate)
                 try:
                     metadata = os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
                     if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > 2 * 1024 * 1024:
@@ -506,6 +531,8 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
         if digest is not None or metadata.st_size > remaining:
             continue
         try:
+            if not resource.startswith("res://") and candidate.resolve(strict=True) != candidate:
+                continue
             fd = os.open(candidate, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
             with os.fdopen(fd, "rb") as stream:
                 actual = os.fstat(stream.fileno())
@@ -525,6 +552,36 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
         target.write_bytes(content)
         selected[target] = (resource, digest)
     return selected
+
+
+def indexed_answer(result, indexed, lookup):
+    rows = result.splitlines()
+    selected = {path.name: (path, resource, digest) for path, (resource, digest) in indexed.items()}
+    metadata = []
+    mapped = set()
+    for index, row in enumerate(rows[1:], start=1):
+        fields = row.split(" ")
+        if len(fields) != 4 or fields[0] not in ("1", "4") or fields[2] not in selected:
+            continue
+        path, resource, digest = selected[fields[2]]
+        if resource.startswith("res://"):
+            if path in mapped:
+                continue
+            mapped.add(path)
+            metadata.append(f"FILE\t{path.name}\t{digest}\t{resource}")
+            if lookup and path.stat().st_size <= 256_000:
+                encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+                metadata.append(f"SOURCE\t{path.name}\t{encoded}")
+            continue
+        # Use the same read-only snapshot envelope as attached library source.
+        # The engine never receives an external filesystem path.
+        rows[index] = " ".join([*fields[:2], "-", "0"])
+        if lookup:
+            if path.stat().st_size > 256_000:
+                return ""
+            encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+            metadata.append(f"LIB\t{resource}\t{fields[3]}\t{encoded}")
+    return "\n".join([*rows, *metadata])
 
 
 def main():
@@ -552,22 +609,16 @@ def main():
                     env["GODOT_KOTLIN_COMPLETION_LOOKUP"] = lookup
                 large = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1"
                 try:
-                    indexed = project_sources(project, paths, scratch, sources, configured, prefix, large) if project is not None else {}
+                    external = external_source_roots(
+                        project, env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT", ""),
+                        env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS", ""),
+                    )
+                    indexed = project_sources(project, paths, scratch, sources, configured, prefix, large, external) if project is not None else {}
                 except OSError:
                     indexed = {}
                 result = infer([*sources, *indexed], scratch / "probe", env, len(sources), project)
                 if result:
-                    referenced = {fields[2] for row in result.splitlines()[1:]
-                                  if len(fields := row.split(" ")) == 4}
-                    mappings = [f"FILE\t{path.name}\t{digest}\t{resource}"
-                                for path, (resource, digest) in indexed.items() if path.name in referenced]
-                    if env.get("GODOT_KOTLIN_COMPLETION_LOOKUP"):
-                        for path in indexed:
-                            if path.name not in referenced or path.stat().st_size > 256_000:
-                                continue
-                            encoded = base64.b64encode(path.read_bytes()).decode("ascii")
-                            mappings.append(f"SOURCE\t{path.name}\t{encoded}")
-                    result = "\n".join([result, *mappings])
+                    result = indexed_answer(result, indexed, bool(env.get("GODOT_KOTLIN_COMPLETION_LOOKUP")))
     except (OSError, AttributeError, UnicodeError, ValueError):
         pass
     partial = response.with_suffix(".partial")
