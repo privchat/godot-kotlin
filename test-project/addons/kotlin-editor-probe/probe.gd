@@ -4333,6 +4333,8 @@ class DebugStore : GodotScript() {
 		_check(accessor_initializer_scope, "K2 did not preserve accessor and constructor body init receivers")
 		var header_initializer_scope := await _p5239_header_initializer_dispatch(editor)
 		_check(header_initializer_scope, "K2 did not preserve constructor delegation and default-argument init receivers")
+		var generic_context := await _p5240_generic_context_extensions(editor)
+		_check(generic_context, "K2 did not preserve receiver-fixed generic context applicability or overload lookup")
 
 		editor.text = original
 		editor.tag_saved_version()
@@ -4941,6 +4943,80 @@ class P5239Outer {
 	print("KOTLIN_COMPILER_HEADER_INITIALIZER_DISPATCH delegation=", checks[0], " constructor_default=", checks[1],
 		" callable_default=", checks[2], " nearest_overload=", lookups[0], " outer_overload=", lookups[1])
 	return checks == [true, true, true] and lookups == [true, true]
+
+func _p5240_generic_context_extensions(editor: CodeEdit) -> bool:
+	var source := """package test.project
+
+open class P5240Box<T>(val item: T)
+class P5240StringBox : P5240Box<String>("value")
+class P5240Ticket<T>(val value: T)
+class P5240Envelope<T>(val value: T)
+class P5240Pair<A, B>(val first: A, val second: B)
+fun Any.p5240ContextOrdinary() = 1
+
+context(ticket: P5240Ticket<T>)
+fun <T> P5240Box<T>.p5240ContextPick(value: String) = value.length
+context(ticket: P5240Ticket<T>)
+fun <T> P5240Box<T>.p5240ContextPick(value: Int) = value
+context(ticket: P5240Ticket<T>)
+val <T> P5240Box<T>.p5240ContextProperty: T get() = ticket.value
+context(ticket: P5240Ticket<T>)
+fun <T : CharSequence> P5240Box<T>.p5240ContextBound() = ticket.value.length
+context(ticket: P5240Ticket<T>)
+fun <T> P5240Envelope<P5240Box<T>>.p5240ContextNested() = ticket.value
+context(ticket: P5240Ticket<T>)
+fun <T> List<T>.p5240ContextCovariant() = ticket.value
+context(ticket: P5240Ticket<T>)
+fun <T> P5240Pair<T, List<T>>.p5240ContextMixedVariance() = ticket.value
+
+context(ticket: P5240Ticket<String>)
+fun typed(receiver: P5240Box<String>) = receiver.item
+context(ticket: P5240Ticket<String>)
+fun inherited(receiver: P5240StringBox) = receiver.item
+context(ticket: P5240Ticket<Int>)
+fun wrong(receiver: P5240Box<String>) = receiver.item
+fun missing(receiver: P5240Box<String>) = receiver.item
+context(first: P5240Ticket<String>, second: P5240Ticket<String>)
+fun ambiguous(receiver: P5240Box<String>) = receiver.item
+context(ticket: P5240Ticket<String>)
+fun nested(receiver: P5240Envelope<P5240Box<String>>) = receiver.value
+context(ticket: P5240Ticket<String>)
+fun covariant(receiver: List<String>) = receiver.size
+context(ticket: P5240Ticket<String>)
+fun mixed(receiver: P5240Pair<String, List<String>>) = receiver.first
+"""
+	var eligible := ["p5240ContextBound", "p5240ContextOrdinary", "p5240ContextPick", "p5240ContextProperty"]
+	var ordinary := ["p5240ContextOrdinary"]
+	var checks := []
+	for item in [
+		["typed", eligible],
+		["inherited", eligible],
+		["wrong", ordinary],
+		["missing", ordinary],
+		["ambiguous", ordinary],
+		["nested", ["p5240ContextNested", "p5240ContextOrdinary"]],
+		["covariant", ordinary],
+		["mixed", ["p5240ContextMixedVariance", "p5240ContextOrdinary"]],
+	]:
+		var lines := source.split("\n")
+		var row := 0
+		while not lines[row].begins_with("fun %s(" % item[0]):
+			row += 1
+		var selected := lines[row]
+		var partial := source.replace(selected, selected.get_slice(" = ", 0) + " = receiver.p5240Context")
+		checks.append(await _await_compiler_options(editor, partial, row, "p5240Context", item[1], 18000))
+
+	var invocation := "fun typed(receiver: P5240Box<String>) = receiver.p5240ContextPick(7)"
+	editor.text = source.replace("fun typed(receiver: P5240Box<String>) = receiver.item", invocation)
+	editor.set_caret_line(0)
+	editor.symbol_lookup.emit("p5240ContextPick", editor.text.split("\n").find(invocation), invocation.find("p5240ContextPick") + 1)
+	var lookup := await _until_ms(func():
+		return editor.get_line(editor.get_caret_line()).contains("p5240ContextPick(value: Int)")
+	, 25000)
+	print("KOTLIN_COMPILER_GENERIC_CONTEXT_EXTENSIONS invariant=", checks[0], " inherited=", checks[1],
+		" wrong=", checks[2], " missing=", checks[3], " ambiguous=", checks[4],
+		" nested=", checks[5], " covariant_boundary=", checks[6], " mixed_variance=", checks[7], " overload=", lookup)
+	return checks == [true, true, true, true, true, true, true, true] and lookup
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:
 	editor.cancel_code_completion()
