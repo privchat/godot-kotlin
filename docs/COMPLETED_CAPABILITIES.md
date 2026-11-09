@@ -7,18 +7,23 @@
 | 能力 | 已实测范围 | 证据 |
 | --- | --- | --- |
 | 原生脚本运行 | 官方 GDExtension 加载，节点和资源挂载真实 `.kt`，按路径派发多个脚本，处理生命周期、回调异常、销毁和过期引用。双精度 ABI 不兼容时明确拒绝注册，单精度正对照正常运行。 | [脚本 ABI](M2_SCRIPT_LANGUAGE_ABI.md)、[精度探针](../logs/development/abi-precision.json) |
-| 绑定与属性 | 类型化节点、资源、数学类型、枚举、位标志和已覆盖的容器签名。导出属性可通过引擎读写、回退和保存重载。已测标量及列表、字典的位标志默认值可用同类型命名常量组合。生成清单为 1,058 类、8,844 方法和 3,797 属性，实际行为按矩阵逐项验收。 | [API 清单](API_SURFACE.md)、[最新运行时探针](../logs/development/p5-260-nullable-vector2-runtime.log) |
+| 绑定与属性 | 类型化节点、资源、数学类型、枚举、位标志和已覆盖的容器签名。导出属性可通过引擎读写、回退和保存重载。已测标量及列表、字典的位标志默认值可用同类型命名常量组合。生成清单为 1,058 类、8,844 方法和 3,797 属性，实际行为按矩阵逐项验收。 | [API 清单](API_SURFACE.md)、[最新运行时探针](../logs/development/p5-261-nullable-vector2i-runtime.log) |
 | 编辑器与构建 | Inspector 占位、撤销与恢复、工具脚本、信号及已覆盖的菜单、导入和导出扩展。编辑器可保留现场重建，真实失败路径验证部署回滚。CPU 资源预览覆盖工作线程、空闲调度、脚本换代与清理。 | [macOS 核销表](MACOS_SIGNOFF.md)、[资源预览](KOTLIN_RESOURCE_PREVIEW.md) |
-| Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-260-k2.log) |
-| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-260-debugger-bitwise-range-locals.log) |
-| Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[156 个协议用例](../logs/development/p5-260-vcs.json)、[HTTPS 验收](../logs/development/p5-260-vcs-advanced.json) |
-| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-260 验收](../logs/development/p5-260-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
+| Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-261-k2.log) |
+| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-261-debugger-shift-range-locals.log) |
+| Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[156 个协议用例](../logs/development/p5-261-vcs.json)、[HTTPS 验收](../logs/development/p5-261-vcs-advanced.json) |
+| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-261 验收](../logs/development/p5-261-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
 | C# 对照 | 锁定的官方 .NET 版本执行四个共享探针，27 条行为输出一致。矩阵当前为 71 完整、12 部分、0 阻塞、5 范围外。 | [C# 参照](../logs/development/csharp-reference.json)、[对等矩阵](CSHARP_PARITY_MATRIX.md) |
 
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
 
+- [x] **P5-261 统一无头验收**。功能提交 `b9b6a727` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。268 个 Git 协议和扩展用例、24 个文件传输用例及 165 个生成器拒绝用例通过。示例导入后的已知引擎退出崩溃重试一次后通过。见 [验收索引](../logs/development/p5-261-signoff.json)和[七步记录](../logs/development/p5-261-ci.json)。
+- [x] **P5-261 长未保存缓冲区的依赖发现**。依赖引用可从大小受限的完整未保存缓冲区提取。真实 CodeEdit 在超过 30 KiB 的编辑缓冲区和 800 个同包候选下验证末段接收者补全及精确跳转。磁盘扫描保留 16 KiB 上限。见 [CodeEdit](../logs/development/p5-261-k2.log)。
+- [x] **P5-261 整数位移端点的续行停点**。内置 `Int` 和 `Long` 的 `shl`、`shr`、`ushr` 可计算范围端点，覆盖超宽和负位移数。十四个停点刷新捕获值，另七个有副作用的位移数停点保留语句快照且仅求值一次。见 [调试日志](../logs/development/p5-261-debugger-shift-range-locals.log)。
+- [x] **P5-261 可空 Vector2i 集合**。列表、字符串键和 Int64 键字典支持方法及仅存储属性，实测有符号分量极值、NIL、拒绝浮点向量、保存回读和清理。见 [编辑器](../logs/development/p5-261-nullable-vector2i-editor.log)和[运行时](../logs/development/p5-261-nullable-vector2i-runtime.log)。
+- [x] **P5-261 含空格的本机文件远端**。明确授权的规范裸仓库路径可通过 `%20` 编码的文件 URL 执行推送、取回和同树快进。实测拒绝原样或双重编码空格、错误授权、接收钩子及非快进。见 [文件远端证据](../logs/development/p5-261-vcs-file-remotes.json)。
 - [x] **P5-260 统一无头验收**。功能提交 `357b7ded` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包核对十二个续行停点，Release 按预期拒绝调试。两组共 268 个 Git 用例及 164 个生成器拒绝用例通过。示例导入后的已知引擎退出崩溃重试一次后通过。见 [验收索引](../logs/development/p5-260-signoff.json)和[七步记录](../logs/development/p5-260-ci.json)。
 - [x] **P5-260 大项目索引依赖优先**。当前缓冲区明确引用的依赖优先进入索引。真实 CodeEdit 用 800 个同包前缀候选复现接收者依赖被挤掉，修复后在原 768 文件上限内正确补全。见 [CodeEdit](../logs/development/p5-260-k2.log)。
 - [x] **P5-260 整数按位运算端点的续行停点**。内置同宽 `Int` 和 `Long` 的 `and`、`or`、`xor`、`inv` 可计算范围端点。六条路径上的十二个停点均刷新捕获局部值，覆盖负下界、半开及闭区间。见 [调试日志](../logs/development/p5-260-debugger-bitwise-range-locals.log)。
