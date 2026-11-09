@@ -1,0 +1,7 @@
+red: selected=768 chain_selected=31 selected_bytes=6258740 reachable_chain_bytes=6766793
+green: selected=768 chain_selected=34 selected_bytes=6799497 reachable_chain_bytes=6766793
+default: selected=768 chain_selected=31 selected_bytes=6258740 reachable_chain_bytes=6766793
+green: normal_2mib_unchanged=true
+green 0
+red 1
+default 1

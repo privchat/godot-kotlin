@@ -1,0 +1,60 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
+[godot-kotlin] automatic Kotlin resource loader started
+[godot-kotlin] Kotlin resource saver started (editor)
+[godot-kotlin] registered KotlinGitStatus : EditorVCSInterface
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+KOTLIN_COMPILER_OVERLAYS inferred=true revised=true disk_unchanged=true
+KOTLIN_COMPILER_MEMBERS stdlib=true public_only=true dirty_lookup=true
+KOTLIN_COMPILER_SOURCE_CLASS stale_member_excluded=true
+KOTLIN_COMPILER_PROJECT_INDEX extensions=true alias=true closed_lookup=true
+KOTLIN_COMPILER_EXTENDED_INDEX supplemental=true lexical=true local_lookup=true binary=true binary_alias=true
+KOTLIN_COMPILER_LARGE_PROJECT index=true overload=true source_library=true same_package_unrelated_files=320 gradle_manifest=true
+KOTLIN_COMPILER_BINARY_SOURCE transform_overload=true plain_overload=true
+KOTLIN_COMPILER_ATTACHED_LIBRARY int_overload=true string_overload=true multiline_utf16=true
+KOTLIN_COMPILER_BINARY_PROPERTY_SOURCE member=true safe_alias_extension=true
+KOTLIN_COMPILER_BINARY_SETTER_SOURCE member_write=true safe_alias_write=true
+KOTLIN_COMPILER_BINARY_CONSTRUCTOR_SOURCE positional_int=true named_string_alias=true
+KOTLIN_COMPILER_GRADLE_ATTACHMENTS direct=true transitive=true
+KOTLIN_COMPILER_EXTERNAL_SOURCE_ROOT completion_and_escape_refusal=true exact_overloads_and_read_only=true
+KOTLIN_COMPILER_LARGE_DEPENDENCY_GRAPH inferred=true lookup=true files=1114 dependency_depth=34 file_budget=768 reachable_bytes_gt_6mib=true requested_profile_mib=12 dirty_competing_references=800 dirty_visible=true
+KOTLIN_COMPILER_IMPLICIT_DISPATCH scoped=true nearest_overload=true outer_overload=true inherited_lookup=true static_boundary=true bare_ambiguous=true
+KOTLIN_COMPILER_INITIALIZER_DISPATCH property=true init=true static_companion=true super_boundary=true overload_lookup=true
+KOTLIN_COMPILER_LOCAL_INITIALIZER_DISPATCH anonymous_property=true local_class=true receiver_lambda=true dsl_boundary=true nearest_overload=true outer_overload=true
+KOTLIN_COMPILER_CONTEXT_EXTENSIONS unique=true missing=true ambiguous=true nearest=true overload=true
+KOTLIN_COMPILER_ACCESSOR_INITIALIZER_DISPATCH getter=true setter=true constructor_body=true nearest_overload=true outer_overload=true
+KOTLIN_COMPILER_HEADER_INITIALIZER_DISPATCH delegation=true constructor_default=true callable_default=true nearest_overload=true outer_overload=true
+KOTLIN_COMPILER_GENERIC_CONTEXT_EXTENSIONS invariant=true inherited=true wrong=true missing=true ambiguous=true nested=true covariant_boundary=true mixed_variance=true overload=true
+KOTLIN_COMPILER_INFERRED_CONTEXT_EXTENSIONS inherited=true bound=true covariant=true ambiguous=true missing=true projected_boundary=true nearest=true
+KOTLIN_COMPILER_JOINT_CONTEXT_EXTENSIONS shared=true conflict=true duplicate=true receiver=true lookup=true
+KOTLIN_COMPILER_ARGUMENT_CONTEXT_EXTENSIONS disambiguated=true duplicate_refusal=true mismatch_refusal=true exact_lookup=true
+KOTLIN_COMPILER_NAMED_CONTEXT_EXTENSIONS reordered_and_default=true unknown_refusal=true exact_lookup=true
+KOTLIN_COMPILER_VARARG_CONTEXT_EXTENSIONS same_type=true conflicting_elements_refusal=true exact_lookup=true
+
+[timeout 620s]
