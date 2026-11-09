@@ -373,6 +373,8 @@ val engineTypes = mapOf(
     // declared width (one out-of-range element refuses the container). Exportable as typed `Array[int]`/`Array[float]`
     // (and the Dictionary forms), the write checking every element's width the same way.
     "List<Int>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "intListArg", "returnIntList", true),
+    "List<Int?>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null,
+        "nullableLongListArg(%i)?.let { values -> ${narrowNullableIntValues("values", false)} }", "returnNullableLongList", true),
     // Matrix 2.6 (P5-97) — unsigned elements: range-checked INT elements (`2:`), as the scalar unsigned types are.
     "List<UInt>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "uintListArg", "returnUIntList", true),
     "Map<String, UInt>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "uintMapArg", "returnUIntMap", true),
@@ -383,6 +385,10 @@ val engineTypes = mapOf(
     "List<ULong>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "ulongListArg", "returnULongList", true),
     "Map<String, ULong>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "ulongMapArg", "returnULongMap", true),
     "Map<String, Int>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "intMapArg", "returnIntMap", true),
+    "Map<String, Int?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
+        "nullableLongMapArg(%i)?.let { values -> ${narrowNullableIntValues("values", true)} }", "returnNullableLongMap", true),
+    "Map<Long, Int?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
+        "intKeyNullableLongMapArg(%i)?.let { values -> ${narrowNullableIntValues("values", true)} }", "returnIntKeyNullableLongMap", true),
     "List<Short>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "shortListArg", "returnShortList", true),
     "Map<String, Short>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "shortMapArg", "returnShortMap", true),
     "List<Byte>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "byteListArg", "returnByteList", true),
@@ -872,9 +878,11 @@ fun engineEnumDescriptor(type: String): Triple<String, Boolean, Map<String, Long
 fun engineEnumHint(constants: Map<String, Long>): String =
     constants.entries.joinToString(",") { (name, value) -> "$name:$value" }
 
-/** Engine enum values are INT Variants, including each value in the supported container shapes. */
-fun engineEnumWriteValue(type: String?, value: String): String = when {
+/** Engine enum and narrow nullable integer values use INT Variants. */
+fun methodBoundaryWriteValue(type: String?, value: String): String = when {
     type == null -> value
+    type == "List<Int?>" -> "$value.map { it?.toLong() }"
+    type == "Map<String, Int?>" || type == "Map<Long, Int?>" -> "$value.mapValues { it.value?.toLong() }"
     type in scriptEngineEnums -> "$value.value"
     type.startsWith("List<") && containerElementType(type) in scriptEngineEnums -> "$value.map { it.value }"
     type.startsWith("Map<") && containerElementType(type) in scriptEngineEnums -> "$value.mapValues { it.value.value }"
@@ -917,6 +925,14 @@ fun isUnsignedInteger(type: String): Boolean = type == "UInt" || type == "UShort
 /** The bounds a narrow integer write checks, as Kotlin source (`ULong` stops at Long.MAX: an engine INT is signed). */
 fun narrowBounds(type: String): Pair<String, String> =
     if (type == "ULong") "0L" to "Long.MAX_VALUE" else "$type.MIN_VALUE.toLong()" to "$type.MAX_VALUE.toLong()"
+
+/** Check every present value before narrowing, preserving NIL without treating a refusal as NIL. */
+fun narrowNullableIntValues(values: String, dictionary: Boolean): String {
+    val elements = if (dictionary) "source.values" else "source"
+    val read = if (dictionary) "mapValues { it.value?.toInt() }" else "map { it?.toInt() }"
+    val (minimum, maximum) = narrowBounds("Int")
+    return "$values.takeIf { source -> $elements.all { it == null || it in $minimum..$maximum } }?.$read"
+}
 
 /** The inclusive range a narrow integer type holds. */
 fun narrowIntegerRange(type: String): LongRange = when (type) {
@@ -1296,13 +1312,15 @@ fun hasIntegerDictionaryKeys(type: String): Boolean = type.startsWith("Map<Long,
 fun isNullableIntegerDictionary(type: String): Boolean {
     if (!hasIntegerDictionaryKeys(type) && !type.startsWith("Map<String, ")) return false
     val element = containerElementType(type)
-    return element == "Long?" || (element.endsWith("?") && engineEnumDescriptor(element.removeSuffix("?")) != null)
+    return element == "Long?" || element == "Int?" ||
+        (element.endsWith("?") && engineEnumDescriptor(element.removeSuffix("?")) != null)
 }
 
 fun isNullableIntegerList(type: String): Boolean {
     if (!type.startsWith("List<")) return false
     val element = containerElementType(type)
-    return element == "Long?" || (element.endsWith("?") && engineEnumDescriptor(element.removeSuffix("?")) != null)
+    return element == "Long?" || element == "Int?" ||
+        (element.endsWith("?") && engineEnumDescriptor(element.removeSuffix("?")) != null)
 }
 
 fun nullableScalarElement(type: String): String? {
@@ -7126,14 +7144,22 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
             else -> "nullableString${nullableScalar}DictionaryValue($field)"
         }
         isNullableIntegerList(property.type) ->
-            "nullableIntegerArrayValue(${if (element == "Long?") field else "$field.map { it?.value }"})"
+            "nullableIntegerArrayValue(${when (element) {
+                "Long?" -> field
+                "Int?" -> "$field.map { it?.toLong() }"
+                else -> "$field.map { it?.value }"
+            }})"
         property.type.startsWith("List<") -> {
             val reader = if (property.elementNullable) "ObjectValue(it?.instanceId ?: 0L)"
                 else if (isObjectElement(element)) "ObjectValue(it.instanceId)" else elementValueExpression(element, "it")
             "ArrayValue($field.map { $reader }, ${elementBuiltinConstant(element)}.toLong(), \"${if (isObjectElement(element)) exportElementClass(element) else ""}\")"
         }
         isNullableIntegerDictionary(property.type) -> {
-            val entries = if (element == "Long?") field else "$field.mapValues { it.value?.value }"
+            val entries = when (element) {
+                "Long?" -> field
+                "Int?" -> "$field.mapValues { it.value?.toLong() }"
+                else -> "$field.mapValues { it.value?.value }"
+            }
             if (hasIntegerDictionaryKeys(property.type)) "IntKeyIntegerDictionaryValue($entries, nullableValues = true)"
             else "nullableStringIntegerDictionaryValue($entries)"
         }
@@ -7235,8 +7261,11 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
         }
         isNullableIntegerList(property.type) -> listOf(
             "    val items = (value as? ArrayValue)?.nullableLongs() ?: return false",
-            if (element == "Long?") "    $field = items"
-            else "    $field = items.map { it?.let { raw -> ${element.removeSuffix("?")}(raw) } }",
+            when (element) {
+                "Long?" -> "    $field = items"
+                "Int?" -> "    $field = ${narrowNullableIntValues("items", false)} ?: return false"
+                else -> "    $field = items.map { it?.let { raw -> ${element.removeSuffix("?")}(raw) } }"
+            },
             "    return true",
         )
         engineEnumDescriptor(element) != null && property.type.startsWith("List<") -> listOf(
@@ -7247,8 +7276,11 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
         isNullableIntegerDictionary(property.type) -> listOf(
             if (hasIntegerDictionaryKeys(property.type)) "    val entries = (value as? IntKeyIntegerDictionaryValue)?.entries ?: return false"
             else "    val entries = (value as? DictionaryValue)?.nullableLongMap() ?: return false",
-            if (element == "Long?") "    $field = entries"
-            else "    $field = entries.mapValues { it.value?.let { raw -> ${element.removeSuffix("?")}(raw) } }",
+            when (element) {
+                "Long?" -> "    $field = entries"
+                "Int?" -> "    $field = ${narrowNullableIntValues("entries", true)} ?: return false"
+                else -> "    $field = entries.mapValues { it.value?.let { raw -> ${element.removeSuffix("?")}(raw) } }"
+            },
             "    return true",
         )
         hasIntegerDictionaryKeys(property.type) -> listOf(
@@ -7637,10 +7669,10 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         } else if (method.returnType != null && isNullableValue(method.returnType)) {
             // P5-10 — `null` answers NIL; a value is written exactly as the non-null type would be.
             line("    val result = $call")
-            val value = engineEnumWriteValue(method.returnType.removeSuffix("?"), "result")
+            val value = methodBoundaryWriteValue(method.returnType.removeSuffix("?"), "result")
             line("    if (result == null) frame.returnVoid() else frame.$writer($value)")
         } else {
-            line("    frame.$writer(${engineEnumWriteValue(method.returnType, call)})")
+            line("    frame.$writer(${methodBoundaryWriteValue(method.returnType, call)})")
         }
         line("}")
     }

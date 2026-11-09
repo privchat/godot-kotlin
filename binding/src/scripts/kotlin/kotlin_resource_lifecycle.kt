@@ -59,6 +59,15 @@ class KotlinResourceLifecycle : Resource() {
     @Export var optionalStringNames: List<StringName?> = listOf(null, StringName(""), StringName("猫🎮"))
     @Export var optionalNamedStringNames: Map<String, StringName?> = mapOf("unset" to null, "empty" to StringName(""))
     @Export var optionalIndexedStringNames: Map<Long, StringName?> = mapOf()
+    @Export var optionalInts: List<Int?> = listOf(null, -2147483648, 2147483647)
+    @Export var optionalNamedInts: Map<String, Int?> = mapOf("unset" to null, "max" to 2147483647)
+    @Export var optionalIndexedInts: Map<Long, Int?> = mapOf()
+
+    fun kotlin_nullable_ints(values: List<Int?>): List<Int?> = values.reversed()
+
+    fun kotlin_nullable_int_names(values: Map<String, Int?>): Map<String, Int?> = values
+
+    fun kotlin_nullable_int_indices(values: Map<Long, Int?>): Map<Long, Int?> = values
 
     fun kotlin_nullable_string_names_list(values: List<StringName?>): List<StringName?> = values.reversed()
 

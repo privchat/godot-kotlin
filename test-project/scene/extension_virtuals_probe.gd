@@ -945,6 +945,65 @@ func _nullable_string_name_collections() -> void:
 	_check(defaults and detached and methods and rejected and released and persisted and cleaned,
 		"nullable StringName collections lost element types, empty/NIL, atomic writes or persistence")
 
+func _nullable_narrow_int_collections() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var low := -2147483648
+	var high := 2147483647
+	var min_key := -9223372036854775807 - 1
+	var max_key := 9223372036854775807
+	var expected_list: Array[Variant] = [null, low, high]
+	var expected_names: Dictionary[String, Variant] = {"unset": null, "max": high}
+	var initial_list: Array = resource.get("optionalInts")
+	var initial_names: Dictionary = resource.get("optionalNamedInts")
+	var initial_indices: Dictionary = resource.get("optionalIndexedInts")
+	var revert: Dictionary = resource.property_get_revert("optionalNamedInts")
+	var defaults: bool = initial_list == expected_list and not initial_list.is_typed() \
+		and initial_names == expected_names and initial_names.has("unset") and initial_names.get_typed_key_builtin() == TYPE_STRING \
+		and not initial_names.is_typed_value() and initial_indices.is_empty() \
+		and initial_indices.get_typed_key_builtin() == TYPE_INT and not initial_indices.is_typed_value() \
+		and revert == expected_names and resource.property_get_revert("optionalInts") == expected_list
+	initial_list.clear()
+	revert.erase("unset")
+	var detached: bool = resource.get("optionalInts") == expected_list \
+		and resource.property_get_revert("optionalNamedInts") == expected_names
+	var values: Array[Variant] = [null, high, low, null]
+	var names: Dictionary[String, Variant] = {"unset": null, "min": low, "max": high}
+	var indices: Dictionary[int, Variant] = {min_key: null, max_key: low, 0: high}
+	resource.set("optionalInts", values)
+	resource.set("optionalNamedInts", names)
+	resource.set("optionalIndexedInts", indices)
+	var named_answer: Variant = resource.call("kotlin_nullable_int_names", resource.get("optionalNamedInts"))
+	var indexed_answer: Variant = resource.call("kotlin_nullable_int_indices", resource.get("optionalIndexedInts"))
+	var methods: bool = resource.call("kotlin_nullable_ints", resource.get("optionalInts")) == [null, low, high, null] \
+		and named_answer == names and indexed_answer == indices and indexed_answer.get_typed_key_builtin() == TYPE_INT
+	var target := Resource.new()
+	var target_id := target.get_instance_id()
+	var before := _invalid_argument_count()
+	var wrong_list: Variant = resource.callv("kotlin_nullable_ints", [[null, low, high + 1]])
+	var wrong_names: Variant = resource.callv("kotlin_nullable_int_names", [{"unset": null, "low": low - 1}])
+	var wrong_indices: Variant = resource.callv("kotlin_nullable_int_indices", [{min_key: null, max_key: target}])
+	resource.set("optionalInts", [null, low, high + 1])
+	resource.set("optionalNamedInts", {"unset": null, "low": low - 1})
+	resource.set("optionalIndexedInts", {min_key: null, max_key: target})
+	resource.set("optionalIndexedInts", {min_key: null, max_key: high + 1})
+	resource.set("optionalIndexedInts", {min_key: null, max_key: 2.0})
+	var rejected: bool = wrong_list == null and wrong_names == null and wrong_indices == null \
+		and _invalid_argument_count() == before + 3 and resource.get("optionalInts") == values \
+		and resource.get("optionalNamedInts") == names and resource.get("optionalIndexedInts") == indices
+	target = null
+	var released := not is_instance_id_valid(target_id)
+	var path := "user://p5-256-nullable-narrow-int-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = restored != null and restored.get("optionalInts") == values \
+		and restored.get("optionalNamedInts") == names and restored.get("optionalIndexedInts") == indices
+	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_NULLABLE_NARROW_INT_COLLECTIONS defaults=", defaults, " detached=", detached, " methods=", methods,
+		" rejected=", rejected, " released=", released, " persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and detached and methods and rejected and released and persisted and cleaned,
+		"nullable Int collections lost NIL, signed bounds, strict refusal or persistence")
+
 func _enum_resource() -> void:
 	_int_key_enum_exports()
 	_string_key_nullable_enum_export()
@@ -955,6 +1014,7 @@ func _enum_resource() -> void:
 	_nullable_boolean_collections()
 	_nullable_string_collections()
 	_nullable_string_name_collections()
+	_nullable_narrow_int_collections()
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var negative := -(1 << 44) | 3
