@@ -932,6 +932,8 @@ private val httpsLoopbackProxy = Regex("(?:http|(?<socks>socks5h?))://(?:127\\.0
 
 private val httpsTlsProxy = Regex("https://(?<host>$gitScopedNetworkHost):(?<port>[0-9]{1,5})")
 
+private val httpsScopedSocksProxy = Regex("socks5h?://(?<host>\\[${scopedIpv6.pattern}\\]):(?<port>[0-9]{1,5})")
+
 private val httpsUnixSocksProxy = Regex("socks5h?://localhost(/[A-Za-z0-9._/-]+)")
 
 private fun trustedSocksSocket(path: String): Boolean = memScoped {
@@ -964,16 +966,17 @@ private fun httpsOptions(url: String): List<String>? {
     // A direct HTTPS connection can preserve the granted interface; a proxy may resolve its own zone.
     if (proxy != null && "%25" in url.substringAfter("https://").substringBefore('/')) return null
     val tlsProxy = proxy?.let(httpsTlsProxy::matchEntire)
-    val tlsHost = tlsProxy?.groups?.get("host")?.value
+    val scopedSocks = proxy?.let(httpsScopedSocksProxy::matchEntire)
     val loopbackProxy = proxy?.let(httpsLoopbackProxy::matchEntire)
     val socketPath = proxy?.let(httpsUnixSocksProxy::matchEntire)?.groupValues?.get(1)
     if (socketPath != null) {
         if (!trustedSocksSocket(socketPath)) return null
     } else if (proxy != null) {
-        val port = (tlsProxy?.groups?.get("port")?.value ?: loopbackProxy?.groups?.get("port")?.value)
-            ?.toIntOrNull() ?: return null
+        val networkProxy = tlsProxy ?: scopedSocks ?: loopbackProxy ?: return null
+        val port = networkProxy.groups["port"]?.value?.toIntOrNull() ?: return null
         if (port !in 1..65535) return null
-        if (tlsHost != null && !validBracketedHost(tlsHost)) return null
+        val checkedHost = (tlsProxy ?: scopedSocks)?.groups?.get("host")?.value
+        if (checkedHost != null && !validBracketedHost(checkedHost)) return null
     }
     val proxyUser = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_USER")?.toKString()
     val proxyHelper = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER")?.toKString()

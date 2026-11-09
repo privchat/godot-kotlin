@@ -267,8 +267,9 @@ def relay(client, upstream):
 
 
 @contextmanager
-def socks_proxy(origin, *, resolve_at_proxy=True, socket_path=None, credentials=None):
+def socks_proxy(origin, *, resolve_at_proxy=True, socket_path=None, credentials=None, bind_host=None, zone=None):
     target = urlsplit(origin)
+    listening_host = bind_host or target.hostname
     requests = []
     connections = []
     expected_host = "godot-origin.invalid" if resolve_at_proxy else target.hostname
@@ -330,17 +331,23 @@ def socks_proxy(origin, *, resolve_at_proxy=True, socket_path=None, credentials=
                 self.wfile.write(b"\x05\x00\x00\x01" + bytes(6))
                 relay(self.connection, upstream)
 
-    class LoopbackServer(ThreadingTCPServer):
-        address_family = socket.AF_INET6 if ":" in target.hostname else socket.AF_INET
+    class LocalServer(ThreadingTCPServer):
+        address_family = socket.AF_INET6 if ":" in listening_host else socket.AF_INET
 
+    address = (listening_host, 0, 0, socket.if_nametoindex(zone)) if zone else (listening_host, 0)
     server = (ThreadingUnixStreamServer(str(socket_path), Handler) if socket_path is not None
-              else LoopbackServer((target.hostname, 0), Handler))
+              else LocalServer(address, Handler))
     with server:
         thread = Thread(target=server.serve_forever)
         thread.start()
         try:
-            authority = (f"localhost{socket_path}" if socket_path is not None
-                         else f"{target.netloc.rsplit(':', 1)[0]}:{server.server_address[1]}")
+            if socket_path is not None:
+                authority = f"localhost{socket_path}"
+            else:
+                authority = listening_host
+                if server.address_family == socket.AF_INET6:
+                    authority = f"[{authority}%25{zone}]" if zone else f"[{authority}]"
+                authority += f":{server.server_address[1]}"
             yield f"{scheme}://{authority}", requests, connections
         finally:
             server.shutdown()
@@ -786,6 +793,42 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
                     assert {line for line in observed if line.startswith("username=")} == {"username=proxy-test"}
                     scoped_calls.unlink()
                     same = latest
+            for resolve_at_proxy in (True, False):
+                destination = named_url if resolve_at_proxy else url
+                git(project, "config", "remote.transfer.url", destination)
+                with socks_proxy(origin, resolve_at_proxy=resolve_at_proxy,
+                                 bind_host="fe80::1", zone="lo0") as (proxy, tunnels, connections):
+                    options = {**valid, url_option: destination, proxy_key: proxy}
+                    scheme = urlsplit(proxy).scheme
+                    before = len(requests)
+                    if resolve_at_proxy:
+                        refused = {
+                            "raw-zone": {proxy_key: proxy.replace("%25", "%")},
+                            "unknown-interface": {proxy_key: proxy.replace("lo0", "gknotaniface")},
+                            "inline-user": {proxy_key: proxy.replace("://", "://proxy-test@")},
+                            "auth-helper": {"GODOT_KOTLIN_VCS_HTTPS_PROXY_USER": "proxy-test",
+                                            "GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER": str(scoped_helper)},
+                        }
+                        for case, override in refused.items():
+                            action(f"scoped-socks-{case}-refused", "Fetch", "refused fetch:", {**options, **override})
+                        assert not connections and not tunnels and not scoped_calls.exists()
+                    previous_branch = git(project, "rev-parse", branch).strip()
+                    latest = commit(peer, "--allow-empty", "-m", f"Same tree through scoped {scheme}")
+                    git(peer, "push", "-q", "origin", "parity-main")
+                    action(f"scoped-{scheme}-fetch", "Fetch", "fetched authorized HTTPS branch", options)
+                    target_host = "godot-origin.invalid" if resolve_at_proxy else host
+                    assert set(tunnels) == {(target_host, urlsplit(origin).port)}
+                    assert any(kind == "authenticated" for kind, _ in requests[before:])
+                    assert git(project, "rev-parse", tracking).strip() == latest
+                    assert git(project, "rev-parse", branch).strip() == previous_branch
+                    same = latest
+                    if resolve_at_proxy:
+                        established, before = len(tunnels), len(requests)
+                        action("scoped-socks-untrusted-origin-refused", "Fetch", "refused fetch:",
+                               {name: value for name, value in options.items() if name != ca_option})
+                        assert len(tunnels) > established and len(requests) == before
+                        assert git(project, "rev-parse", tracking).strip() == latest
+            git(project, "config", "remote.transfer.url", url)
             proxy_dir = scratch / "tls-proxy"
             proxy_dir.mkdir()
             proxy_ca, key = tls_server_identity(proxy_dir, "localhost", "DNS:localhost")
