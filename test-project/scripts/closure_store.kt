@@ -78,3 +78,6 @@ class ClosureStore : GodotScript() {
 internal inline fun continuationModuleInvoke(value: Long, body: (Long) -> Long): Long = body(value)
 
 internal inline fun continuationModuleTransformed(value: Long, body: (Long) -> Long): Long = body(value) + 1L
+
+internal inline fun continuationModuleBranch(flag: Boolean, yes: Long, no: Long, body: (Long) -> Long): Long =
+    if (flag) body(yes) else body(no)

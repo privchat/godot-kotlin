@@ -4993,7 +4993,7 @@ def verify_debugger_break(log_name="debugger-break"):
         log = LOGS / f"{log_name}-{suffix}.log"
         run = subprocess.run(
             [str(ENGINE), "--headless", "-d", "-b",
-             ",".join(f"res://scripts/break_store.kt:{line}" for line in sites),
+             ",".join(f"res://scripts/break_store.kt:{line}" for line in dict.fromkeys(sites)),
              "--path", str(PROJECT), "res://scene/break_probe.tscn"],
             cwd=ROOT, input="lv\nc\n" * len(sites), text=True, stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT, timeout=120)
@@ -5058,6 +5058,13 @@ def verify_debugger_break(log_name="debugger-break"):
         "cross-file-locals", "kotlin_continuation_cross_file_locals", cross_file_sites,
         ["n: 3\ntally: 9\ntotal: 11\nlocal: 11", "n: 3\ntotal: 3\ntally: 9\nfresh: 42\nvalue: 13"],
         "BREAK_CONTINUATION_CROSS_FILE_LOCALS 98")
+
+    branch_inline_site = next(i + 1 for i, line in enumerate(source)
+                              if line.strip() == "continuationBranchInlineScalar(count + calls + delta),")
+    verify_continuation_locals(
+        "branch-inline-locals", "kotlin_continuation_branch_inline_locals", (branch_inline_site, branch_inline_site),
+        ["n: 3\ncalls: 1\ncount: 11\ndelta: 7", "n: -3\ncalls: 1\ncount: 13\ndelta: 7"],
+        "BREAK_CONTINUATION_BRANCH_INLINE_LOCALS [34, 32]")
 
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a

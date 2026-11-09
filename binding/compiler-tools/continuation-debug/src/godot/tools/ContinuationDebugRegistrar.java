@@ -340,7 +340,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 IrUtilsKt.isSuspend(lambda.getFunction().getSymbol())) return null;
             var block = parameters.get(parameters.size() - 1);
             if (block.getKind() != IrParameterKind.Regular || block.isNoinline() || block.isCrossinline() ||
-                !(knownScopeFunction(callee) || directlyInvokesScriptBlock(callee, block))) return null;
+                !(knownScopeFunction(callee) || invokesScriptBlockOnce(callee, block))) return null;
             var start = site(lambda.getStartOffset());
             if (start == null) return null;
             var tail = lines.get(start.line()).substring(entry.getColumnNumber(start.offset()));
@@ -363,13 +363,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             };
         }
 
-        private boolean directlyInvokesScriptBlock(IrSimpleFunction callee, IrValueParameter block) {
+        private boolean invokesScriptBlockOnce(IrSimpleFunction callee, IrValueParameter block) {
             var file = IrUtilsKt.getFileOrNull(callee);
             if (file == null || !scriptFiles.contains(file)) return false;
             int offset = callee.getStartOffset();
             if (offset < 0 || offset >= file.getFileEntry().getMaxOffset()) return false;
-            // Prove the script inline helper returns a single direct invoke. Forwarded reads
-            // may supply its arguments, but there is no intervening callback or transfer.
+            // Prove the script inline helper returns exactly one direct invoke along each
+            // path. Forwarded reads cannot transfer control before invoking the block.
             IrExpression result;
             if (callee.getBody() instanceof IrExpressionBody expression) {
                 result = expression.getExpression();
@@ -380,6 +380,21 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             } else {
                 return false;
             }
+            if (result instanceof IrWhen conditional && conditional.getOrigin() == IrStatementOrigin.Companion.getIF()) {
+                var branches = conditional.getBranches();
+                // Require both mutually exclusive results and a plain Boolean parameter
+                // test, which cannot invoke the lambda or any other code.
+                return branches.size() == 2 && branches.get(1) instanceof IrElseBranch &&
+                    branches.get(0).getCondition() instanceof IrGetValue condition &&
+                    condition.getType().equals(context.getIrBuiltIns().getBooleanType()) &&
+                    callee.getParameters().contains(condition.getSymbol().getOwner()) &&
+                    isDirectBlockInvoke(branches.get(0).getResult(), callee, block) &&
+                    isDirectBlockInvoke(branches.get(1).getResult(), callee, block);
+            }
+            return isDirectBlockInvoke(result, callee, block);
+        }
+
+        private static boolean isDirectBlockInvoke(IrExpression result, IrSimpleFunction callee, IrValueParameter block) {
             if (!(result instanceof IrCall invoke) || !(invoke.getDispatchReceiver() instanceof IrGetValue receiver) ||
                 receiver.getSymbol() != block.getSymbol()) return false;
             var arguments = invoke.getArguments();
