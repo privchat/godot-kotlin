@@ -536,6 +536,9 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_booleans': Cannot convert argument 1 from Array to Array",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_boolean_names': Cannot convert argument 1 from Dictionary to Dictionary",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_boolean_indices': Cannot convert argument 1 from Dictionary to Dictionary",
+            r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_strings': Cannot convert argument 1 from Array to Array",
+            r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_string_names': Cannot convert argument 1 from Dictionary to Dictionary",
+            r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_string_indices': Cannot convert argument 1 from Dictionary to Dictionary",
             r"Error loading image: 'user://p5-231-bad-[0-9]+\.kpix'",
             r"Error calling method from 'callv': 'MultiplayerPeerExtension\(kotlin_packet_peer\.kt\)::kotlin_echo_packet': Cannot convert argument 1 from PackedInt32Array to PackedByteArray",
             r"Error calling method from 'callv': 'AnimationNodeExtension\(kotlin_animation_extension\.kt\)::kotlin_echo_float64': Cannot convert argument 1 from PackedFloat32Array to PackedFloat64Array",
@@ -1089,9 +1092,15 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "needs a plain string key followed by"),
     ("primitive-collection-export-nullable-element",
      "class TmpPrimitiveCollectionExportNullableElement : GodotScript() {\n"
-     "    @Export var values: List<String?> = listOf()\n"
+     "    @Export var values: List<Int?> = listOf()\n"
      "}\n",
      "only a container of a Node or Resource class may declare nullable elements"),
+    ("nullable-string-collection-default-interpolated",
+     "class TmpNullableStringCollectionDefaultInterpolated : GodotScript() {\n"
+     "    private val suffix = \"sample\"\n"
+     "    @Export var values: List<String?> = listOf(null, \"text $suffix\")\n"
+     "}\n",
+     "must be a plain string literal"),
     ("nullable-boolean-collection-default-integer",
      "class TmpNullableBooleanCollectionDefaultInteger : GodotScript() {\n"
      "    @Export var values: Map<Long, Boolean?> = mapOf(0L to null, 1L to 0L)\n"
@@ -1630,10 +1639,10 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "}\n",
      "a container of the script class `TmpPlainItem` is exportable only when",
      [("tmp_plain_item.kt", "class TmpPlainItem : godot.api.Resource()\n")]),
-    # A nullable STRING value with integer keys is still outside the property codec.
+    # A nullable narrow Int value with integer keys is still outside the property codec.
     ("export-value-container-nullable",
      "class TmpExportValueContainerNullable : Node2D() {\n"
-     "    @Export var counts: Map<Long, String?> = mapOf()\n"
+     "    @Export var counts: Map<Long, Int?> = mapOf()\n"
      "}\n",
      "only a container of a Node or Resource class may declare nullable elements"),
     ("export-node-container-on-object",
@@ -6351,7 +6360,7 @@ RELEASE_ERROR_LINES = {
     # P5-144: plus X9's two refused typed-array element conversions (ERR_FAIL in core/variant/array.cpp, not debug-gated).
     "api_probe": 4,
     # Both templates report the deliberately corrupt image in addition to the six callv refusals.
-    "extension_virtuals_probe": 26,
+    "extension_virtuals_probe": 29,
     "syntax_probe": 0,
     "chain_probe": 0,
     "arity_probe": 1,
@@ -7779,7 +7788,7 @@ def main():
         run_scene("physics_virtuals_probe", "physics-virtuals-probe", expected="PHYSICS_VIRTUALS_RESULT failures=0")
         # P5-160 (matrix 1.15): StyleBox drawing, RichTextEffect per glyph, cursor shape, SubViewportContainer gating,
         # an AnimationRootNode processed by an AnimationTree — each through its engine caller.
-        run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=26)
+        run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=29)
         run_scene("signal_probe", "signal-probe", expected="SIGNAL_RESULT failures=0")
         run_scene("signal_args_probe", "signal-args-probe", expected="ARGS_RESULT failures=0")
         run_scene("stress_probe", "stress-probe", expected="STRESS_RESULT failures=0")

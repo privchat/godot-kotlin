@@ -1048,6 +1048,8 @@ internal class ScriptCallFrame(
     /** A declared `List<String>` parameter; STRING_NAME elements are accepted as text, as [stringArg] does. */
     fun stringListArg(index: Int): List<String>? = arrayElements(index)?.let { items -> ContainerRules.texts(items) }
 
+    fun nullableStringListArg(index: Int): List<String?>? = arrayElements(index)?.let(ContainerRules::nullableStrings)
+
     /** P5-193 — a declared `SceneImportOptions` parameter: a read-only deep copy of the option Dictionary ([readSceneImportOptions]). */
     fun sceneImportOptionsArg(index: Int): godot.scripting.SceneImportOptions? {
         val arguments = args ?: return null
@@ -1188,6 +1190,9 @@ internal class ScriptCallFrame(
     fun intKeyNullableBooleanMapArg(index: Int): Map<Long, Boolean?>? =
         intKeyPairs(index)?.let(ContainerRules::intKeyNullableBooleanMap)
 
+    fun intKeyNullableStringMapArg(index: Int): Map<Long, String?>? =
+        intKeyPairs(index)?.let(ContainerRules::intKeyNullableStringMap)
+
     fun nullableLongMapArg(index: Int): Map<String, Long?>? = dictionaryPairs(index)?.let(ContainerRules::nullableLongMap)
 
     /** A declared `Map<String, Double>` parameter — same value rule as [doubleListArg]. */
@@ -1203,6 +1208,8 @@ internal class ScriptCallFrame(
 
     /** A declared `Map<String, String>` parameter. */
     fun stringMapArg(index: Int): Map<String, String>? = dictionaryPairs(index)?.let { pairs -> ContainerRules.textMap(pairs) }
+
+    fun nullableStringMapArg(index: Int): Map<String, String?>? = dictionaryPairs(index)?.let(ContainerRules::nullableStringMap)
 
     /**
      * A declared `List<Node>` parameter: a snapshot of the caller's array, every element an alive Node.
@@ -1827,6 +1834,9 @@ internal class ScriptCallFrame(
     fun returnNullableBooleanList(value: List<Boolean?>) =
         returnContainer(CValue.Items(value.map { it?.let { flag -> CValue.Flag(flag) } ?: CValue.Nil }))
 
+    fun returnNullableStringList(value: List<String?>) =
+        returnContainer(CValue.Items(value.map { it?.let { text -> CValue.Text(text) } ?: CValue.Nil }))
+
     /** A declared `List<Boolean>` return value. */
     fun returnBooleanList(value: List<Boolean>) = returnContainer(CValue.Items(value.map { CValue.Flag(it) }))
 
@@ -1842,6 +1852,11 @@ internal class ScriptCallFrame(
     fun returnNullableBooleanMap(value: Map<String, Boolean?>) =
         returnContainer(CValue.Entries(value.entries.map { (key, item) ->
             key to (item?.let { CValue.Flag(it) } ?: CValue.Nil)
+        }, typedStringKeys = true))
+
+    fun returnNullableStringMap(value: Map<String, String?>) =
+        returnContainer(CValue.Entries(value.entries.map { (key, item) ->
+            key to (item?.let { CValue.Text(it) } ?: CValue.Nil)
         }, typedStringKeys = true))
 
     /** A declared `Map<String, Boolean>` return value. */
@@ -1866,6 +1881,9 @@ internal class ScriptCallFrame(
 
     fun returnIntKeyNullableBooleanMap(value: Map<Long, Boolean?>) =
         returnContainer { buildIntKeyNullableBooleanDictionary(this, value) }
+
+    fun returnIntKeyNullableStringMap(value: Map<Long, String?>) =
+        returnContainer { buildIntKeyNullableStringDictionary(this, value) }
 
     fun returnNullableLongMap(value: Map<String, Long?>) =
         returnContainer(CValue.Entries(value.entries.map { (key, item) ->

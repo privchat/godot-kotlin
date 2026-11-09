@@ -440,7 +440,8 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                         default.elementBuiltin,
                         default.elementClass,
                     )
-                    is IntKeyIntegerDictionaryValue, is IntKeyDoubleDictionaryValue, is IntKeyBooleanDictionaryValue -> CValue.Prop(default)
+                    is IntKeyIntegerDictionaryValue, is IntKeyDoubleDictionaryValue,
+                    is IntKeyBooleanDictionaryValue, is IntKeyStringDictionaryValue -> CValue.Prop(default)
                     is DictionaryValue -> CValue.Entries(
                         default.entries.map { (key, value) ->
                             key to (value.toContainerElement() ?: return@mapNotNull null)
@@ -550,25 +551,24 @@ internal fun buildDictionaryEntries(
 /** The shared method/property writer for integer-keyed enum dictionaries. */
 internal fun buildIntKeyLongDictionary(
     mem: MemScope, value: Map<Long, Long?>, valueType: GDExtensionVariantType,
+): VariantSlot? = buildIntKeyScalarDictionary(mem, value, valueType) { CValue.Number(it) }
+
+internal fun buildIntKeyNullableDoubleDictionary(mem: MemScope, value: Map<Long, Double?>): VariantSlot? =
+    buildIntKeyScalarDictionary(mem, value, GDEXTENSION_VARIANT_TYPE_NIL) { CValue.Decimal(it) }
+
+internal fun buildIntKeyNullableBooleanDictionary(mem: MemScope, value: Map<Long, Boolean?>): VariantSlot? =
+    buildIntKeyScalarDictionary(mem, value, GDEXTENSION_VARIANT_TYPE_NIL) { CValue.Flag(it) }
+
+internal fun buildIntKeyNullableStringDictionary(mem: MemScope, value: Map<Long, String?>): VariantSlot? =
+    buildIntKeyScalarDictionary(mem, value, GDEXTENSION_VARIANT_TYPE_NIL) { CValue.Text(it) }
+
+private inline fun <T : Any> buildIntKeyScalarDictionary(
+    mem: MemScope, value: Map<Long, T?>, valueType: GDExtensionVariantType, encode: (T) -> CValue,
 ): VariantSlot? {
     val entries = value.entries.map { (key, item) ->
-        CValue.Number(key) to (item?.let { CValue.Number(it) } ?: CValue.Nil)
+        CValue.Number(key) to (item?.let(encode) ?: CValue.Nil)
     }
     return buildDictionaryEntries(mem, entries, GDEXTENSION_VARIANT_TYPE_INT.toLong(), valueType.toLong())
-}
-
-internal fun buildIntKeyNullableDoubleDictionary(mem: MemScope, value: Map<Long, Double?>): VariantSlot? {
-    val entries = value.entries.map { (key, item) ->
-        CValue.Number(key) to (item?.let { CValue.Decimal(it) } ?: CValue.Nil)
-    }
-    return buildDictionaryEntries(mem, entries, GDEXTENSION_VARIANT_TYPE_INT.toLong(), GDEXTENSION_VARIANT_TYPE_NIL.toLong())
-}
-
-internal fun buildIntKeyNullableBooleanDictionary(mem: MemScope, value: Map<Long, Boolean?>): VariantSlot? {
-    val entries = value.entries.map { (key, item) ->
-        CValue.Number(key) to (item?.let { CValue.Flag(it) } ?: CValue.Nil)
-    }
-    return buildDictionaryEntries(mem, entries, GDEXTENSION_VARIANT_TYPE_INT.toLong(), GDEXTENSION_VARIANT_TYPE_NIL.toLong())
 }
 
 /**
@@ -732,22 +732,10 @@ internal object ContainerRules {
     fun longs(items: List<CValue>): List<Long>? = scalars(items) { (it as? CValue.Number)?.value }
 
     /** Nullable engine enum elements cross as INT or NIL in a Variant container. */
-    fun nullableLongs(items: List<CValue>): List<Long?>? = items.map { item ->
-        when (item) {
-            CValue.Nil -> null
-            is CValue.Number -> item.value
-            else -> return null
-        }
-    }
+    fun nullableLongs(items: List<CValue>): List<Long?>? = nullableScalars(items) { (it as? CValue.Number)?.value }
 
     /** FLOAT only for present elements. Widening INT would lose values beyond Double's integer precision. */
-    fun nullableDoubles(items: List<CValue>): List<Double?>? = items.map { item ->
-        when (item) {
-            CValue.Nil -> null
-            is CValue.Decimal -> item.value
-            else -> return null
-        }
-    }
+    fun nullableDoubles(items: List<CValue>): List<Double?>? = nullableScalars(items) { (it as? CValue.Decimal)?.value }
 
     /** A `List<Double>` rule — [godot.scripting.ScriptCallFrame]'s `doubleArg`: FLOAT, or INT widened. */
     fun doubles(items: List<CValue>): List<Double>? = scalars(items) { value ->
@@ -761,16 +749,12 @@ internal object ContainerRules {
     /** A `List<Boolean>` rule: BOOL only. GDScript's truthiness is not a conversion this boundary performs. */
     fun booleans(items: List<CValue>): List<Boolean>? = scalars(items) { (it as? CValue.Flag)?.value }
 
-    fun nullableBooleans(items: List<CValue>): List<Boolean?>? = items.map { item ->
-        when (item) {
-            CValue.Nil -> null
-            is CValue.Flag -> item.value
-            else -> return null
-        }
-    }
+    fun nullableBooleans(items: List<CValue>): List<Boolean?>? = nullableScalars(items) { (it as? CValue.Flag)?.value }
 
     /** A `List<String>` rule. A STRING_NAME element is text already — [containerElement] normalised it on the read. */
     fun texts(items: List<CValue>): List<String>? = scalars(items) { (it as? CValue.Text)?.value }
+
+    fun nullableStrings(items: List<CValue>): List<String?>? = nullableScalars(items) { (it as? CValue.Text)?.value }
 
     /**
      * The instance ids of a container whose every element is an engine object.
@@ -791,6 +775,8 @@ internal object ContainerRules {
 
     fun nullableBooleanMap(pairs: List<Pair<CValue, CValue>>): Map<String, Boolean?>? = values(pairs, ::nullableBooleans)
 
+    fun nullableStringMap(pairs: List<Pair<CValue, CValue>>): Map<String, String?>? = values(pairs, ::nullableStrings)
+
     inline fun <T> intKeyValues(pairs: List<Pair<CValue, CValue>>, readValue: (CValue) -> T): Map<Long, T>? {
         val result = LinkedHashMap<Long, T>(pairs.size)
         for ((key, item) in pairs) {
@@ -804,34 +790,26 @@ internal object ContainerRules {
         return intKeyValues(pairs) { (it as? CValue.Number)?.value ?: return null }
     }
 
-    fun intKeyNullableLongMap(pairs: List<Pair<CValue, CValue>>): Map<Long, Long?>? {
-        return intKeyValues(pairs) { item ->
-            when (item) {
-                CValue.Nil -> null
-                is CValue.Number -> item.value
-                else -> return null
-            }
-        }
+    fun intKeyNullableLongMap(pairs: List<Pair<CValue, CValue>>): Map<Long, Long?>? =
+        intKeyNullableScalars(pairs) { (it as? CValue.Number)?.value }
+
+    fun intKeyNullableDoubleMap(pairs: List<Pair<CValue, CValue>>): Map<Long, Double?>? =
+        intKeyNullableScalars(pairs) { (it as? CValue.Decimal)?.value }
+
+    fun intKeyNullableBooleanMap(pairs: List<Pair<CValue, CValue>>): Map<Long, Boolean?>? =
+        intKeyNullableScalars(pairs) { (it as? CValue.Flag)?.value }
+
+    fun intKeyNullableStringMap(pairs: List<Pair<CValue, CValue>>): Map<Long, String?>? =
+        intKeyNullableScalars(pairs) { (it as? CValue.Text)?.value }
+
+    private inline fun <T : Any> nullableScalars(items: List<CValue>, read: (CValue) -> T?): List<T?>? {
+        return items.map { if (it === CValue.Nil) null else read(it) ?: return null }
     }
 
-    fun intKeyNullableDoubleMap(pairs: List<Pair<CValue, CValue>>): Map<Long, Double?>? {
-        return intKeyValues(pairs) { item ->
-            when (item) {
-                CValue.Nil -> null
-                is CValue.Decimal -> item.value
-                else -> return null
-            }
-        }
-    }
-
-    fun intKeyNullableBooleanMap(pairs: List<Pair<CValue, CValue>>): Map<Long, Boolean?>? {
-        return intKeyValues(pairs) { item ->
-            when (item) {
-                CValue.Nil -> null
-                is CValue.Flag -> item.value
-                else -> return null
-            }
-        }
+    private inline fun <T : Any> intKeyNullableScalars(
+        pairs: List<Pair<CValue, CValue>>, read: (CValue) -> T?,
+    ): Map<Long, T?>? {
+        return intKeyValues(pairs) { if (it === CValue.Nil) null else read(it) ?: return null }
     }
 
     /** A `Map<String, Double>` rule — the same value rule as [doubles]. */
