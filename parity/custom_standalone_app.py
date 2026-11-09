@@ -51,9 +51,25 @@ func _ready() -> void:
 	var selection_ok := not ResourceLoader.exists("res://omitted.tres")
 	var expected_extra := EXPECTED_EXTRA
 	var resource_ok := ResourceLoader.exists("res://release_resource.tres") == expected_extra
+	var textures_ok := true
+	if EXPECT_CUSTOMIZED_TEXTURES:
+		var stripped := ResourceLoader.load("res://textures/stripped.tres") as PlaceholderTexture2D
+		var kept := ResourceLoader.load("res://textures/kept.tres") as GradientTexture2D
+		textures_ok = stripped != null and stripped.get_size() == Vector2(8, 4) and kept != null and kept.gradient != null
+		print("KOTLIN_STANDALONE_CUSTOMIZED strip_and_override=%s" % textures_ok)
 	print("KOTLIN_STANDALONE_FILTER include=%s exclude=%s selection=%s resource=%s kotlin=%s" % [
 		include_ok, exclude_ok, selection_ok, resource_ok, ok])
-	get_tree().quit(int(not (include_ok and exclude_ok and selection_ok and resource_ok and ok)))
+	get_tree().quit(int(not (include_ok and exclude_ok and selection_ok and resource_ok and ok and textures_ok)))
+"""
+
+GRADIENT_TEXTURE = """[gd_resource type="GradientTexture2D" load_steps=2 format=3]
+
+[sub_resource type="Gradient" id="Gradient_test"]
+
+[resource]
+gradient = SubResource("Gradient_test")
+width = 8
+height = 4
 """
 
 FILTER_WITNESS = """@tool
@@ -297,7 +313,13 @@ def verify(engine, template, logs, temp):
 def filtered_project(project, kind, *, drop_main=False):
     make_app_project(project)
     expected_extra = "false" if kind == "scenes" else "true"
-    (project / "payload.gd").write_text(FILTERED_PAYLOAD.replace("EXPECTED_EXTRA", expected_extra))
+    payload = FILTERED_PAYLOAD.replace("EXPECTED_EXTRA", expected_extra)
+    (project / "payload.gd").write_text(payload.replace("EXPECT_CUSTOMIZED_TEXTURES", str(kind == "customized").lower()))
+    if kind == "customized":
+        textures = project / "textures"
+        textures.mkdir()
+        for name in ("stripped.tres", "kept.tres"):
+            (textures / name).write_text(GRADIENT_TEXTURE)
     markers = project / "markers"
     markers.mkdir()
     (markers / "keep.txt").write_text("included")
@@ -313,7 +335,7 @@ def filtered_project(project, kind, *, drop_main=False):
     }[kind]
     filter_setting = f'export_filter="{kind}"'
     if kind == "customized":
-        filter_setting += '\ncustomized_files={"res://": "keep", "res://omitted.tres": "remove"}'
+        filter_setting += '\ncustomized_files={"res://": "keep", "res://omitted.tres": "remove", "res://textures/": "strip", "res://textures/kept.tres": "keep"}'
     excluded = "markers/skip.txt,payload.tscn" if drop_main else "markers/skip.txt"
     config.write_text(config.read_text()
                       .replace('export_filter="all_resources"', filter_setting)
@@ -362,6 +384,10 @@ def verify_selection(engine, template, logs, temp):
         require(result.returncode == 0 and marker in result.stdout, f"{variant}: runtime selection differs")
         report["apps"][variant] = {"runtime_exit": 0, "marker": marker, "callbacks": callbacks,
                                    "platform_events": events, "source_preset_unchanged": True}
+        if kind == "customized":
+            texture_marker = "KOTLIN_STANDALONE_CUSTOMIZED strip_and_override=true"
+            require(texture_marker in result.stdout, "customized-resources-release: expected strip and keep override")
+            report["apps"][variant]["texture_marker"] = texture_marker
     project = temp / "main-scene-excluded"
     filtered_project(project, "scenes", drop_main=True)
     warm_editor(engine, logs, project, "main-scene-excluded")
