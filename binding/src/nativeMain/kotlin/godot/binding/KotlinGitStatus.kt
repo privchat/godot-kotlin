@@ -1180,7 +1180,8 @@ private fun pullBranch(project: String, remote: String, allowWorktree: Boolean):
 }
 
 // Bound Git's virtual merge inputs separately from the distinct trees we inspect.
-private const val maxMergeBases = 128
+private const val defaultMaxMergeBases = 128
+private const val wideMaxMergeBases = 256
 private const val maxMergeBaseTrees = 64
 
 private data class WorktreeMerge(
@@ -1198,6 +1199,8 @@ private fun prepareDivergedMerge(project: String, remote: String, resolution: Me
     if ((resolution != null && incoming != resolution.incoming) ||
         !cleanPullBranch(project, transport) || !permitsStatus(project) || !safeMergeConfig(project)) return null
     val bases = runGit(project, "merge-base", "--all", local, incoming)?.trimEnd('\n')?.lines() ?: return null
+    val maxMergeBases = if (getenv("GODOT_KOTLIN_VCS_WIDE_MERGE_BASES_ROOT")?.toKString() == project)
+        wideMaxMergeBases else defaultMaxMergeBases
     if (bases.size !in 1..maxMergeBases || bases.distinct().size != bases.size ||
         bases.any { !objectIdPattern.matches(it) || it == local || it == incoming }) return null
     // Every real ancestor contributes its tree. Equal trees have identical paths, modes and

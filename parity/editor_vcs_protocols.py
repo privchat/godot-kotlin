@@ -1078,10 +1078,12 @@ def check_crisscross_merge(engine, scratch, extension):
     results = {}
     distinct_shapes = {"sixteen-bases": 16, "sixty-four-bases": 64, "sixty-four-conflict": 64,
                        "sixty-four-nonregular": 64, "too-many-distinct-trees": 65}
-    shared_shapes = {"shared-128-conflict": 128, "shared-128-nonregular": 128, "too-many-bases": 129}
+    shared_conflicts = {"shared-128-conflict": 128, "shared-256-conflict": 256}
+    base_limit_shapes = {"too-many-bases": 129, "too-many-wide-bases": 257}
+    shared_shapes = {**shared_conflicts, "shared-128-nonregular": 128, **base_limit_shapes}
     for shape in ("clean", "conflict", "nonregular", *distinct_shapes, *shared_shapes):
         base_count = distinct_shapes.get(shape)
-        conflicting = shape in ("conflict", "sixty-four-conflict", "shared-128-conflict")
+        conflicting = shape in ("conflict", "sixty-four-conflict", *shared_conflicts)
         project = initialize(scratch, extension, f"crisscross-{shape}")
         bare, peer = scratch / f"crisscross-{shape}.git", scratch / f"crisscross-peer-{shape}"
         git(project, "config", "user.name", "Parity Probe")
@@ -1093,7 +1095,7 @@ def check_crisscross_merge(engine, scratch, extension):
 
         if shape in shared_shapes:
             other_tree = base_tree
-            if shape != "too-many-bases":
+            if shape not in base_limit_shapes:
                 if shape == "shared-128-nonregular":
                     (project / "nonregular").symlink_to("shared.txt")
                     git(project, "add", "nonregular")
@@ -1104,7 +1106,7 @@ def check_crisscross_merge(engine, scratch, extension):
             bases = [git(project, "commit-tree", other_tree if index == 0 else base_tree,
                          "-p", base, "-m", f"Independent {index}").strip()
                      for index in range(shared_shapes[shape])]
-            merged_tree = other_tree if shape == "shared-128-conflict" else base_tree
+            merged_tree = other_tree if shape in shared_conflicts else base_tree
         elif base_count is not None:
             bases = []
             for index in range(base_count):
@@ -1160,19 +1162,20 @@ def check_crisscross_merge(engine, scratch, extension):
         git(project, "fetch", "-q", str(bare), "parity-main")
         assert set(git(project, "merge-base", "--all", local, incoming).split()) == set(bases)
         tree_count = len(set(git(project, "rev-parse", *(f"{item}^{{tree}}" for item in bases)).split()))
-        expected_trees = (1 if shape == "too-many-bases" else 2 if shape in shared_shapes else len(bases))
+        expected_trees = (1 if shape in base_limit_shapes else 2 if shape in shared_shapes else len(bases))
         assert tree_count == expected_trees
         options = {
             "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project),
             "GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT": str(project),
         }
 
-        def action(case, plugin, expected, request=None):
+        def action(case, plugin, expected, request=None, *, wide_root=None):
             (project / "addons/probe/probe.gd").write_text(plugin)
             if request is not None:
                 (project / "resolution.json").write_text(json.dumps(request))
             index = (project / ".git/index").read_bytes()
-            result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
+            grants = options if wide_root is None else {**options, "GODOT_KOTLIN_VCS_WIDE_MERGE_BASES_ROOT": str(wide_root)}
+            result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=grants)
             results[f"{shape}-{case}"] = witness(result, expected, expected, allocations=2)
             results[f"{shape}-{case}"].update(merge_base_count=len(bases), distinct_base_trees=tree_count)
             assert not (project / ".git/MERGE_HEAD").exists()
@@ -1186,13 +1189,18 @@ def check_crisscross_merge(engine, scratch, extension):
         merge_plugin = (WORKTREE_PULL.replace("pull_worktree_branch", "merge_worktree_branch")
                         .replace("VCS_WORKTREE_PULL", "VCS_WORKTREE_MERGE"))
         if shape in ("nonregular", "sixty-four-nonregular", "shared-128-nonregular",
-                     "too-many-distinct-trees", "too-many-bases"):
-            action("refused", merge_plugin, "VCS_WORKTREE_MERGE result=false")
+                     "too-many-distinct-trees", *base_limit_shapes):
+            wide_root = project if shape in ("too-many-wide-bases", "too-many-distinct-trees") else None
+            action("refused", merge_plugin, "VCS_WORKTREE_MERGE result=false", wide_root=wide_root)
             assert not (project / "remote-tip.txt").exists()
             assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
             continue
         if conflicting:
-            preview = action("preview", RESOLUTION_PROBE, '"applied":false', {})
+            wide_root = project if shape == "shared-256-conflict" else None
+            if wide_root is not None:
+                action("missing-grant-refused", RESOLUTION_PROBE, 'VCS_RESOLUTION {"ok":false}', {})
+                action("wrong-root-refused", RESOLUTION_PROBE, 'VCS_RESOLUTION {"ok":false}', {}, wide_root=scratch)
+            preview = action("preview", RESOLUTION_PROBE, '"applied":false', {}, wide_root=wide_root)
             record = next(line for line in preview["output"].splitlines() if line.startswith("VCS_RESOLUTION "))
             response = json.loads(record.removeprefix("VCS_RESOLUTION "))
             assert response["local"] == local and response["incoming"] == incoming
@@ -1202,9 +1210,9 @@ def check_crisscross_merge(engine, scratch, extension):
             request = {"local": local, "incoming": incoming,
                        "choices": {"shared.txt": "theirs", "binary.bin": "ours"}}
             invalid = {**request, "choices": {**request["choices"], "binary.bin": {"text": "not a binary"}}}
-            action("binary-text-refused", RESOLUTION_PROBE, 'VCS_RESOLUTION {"ok":false}', invalid)
+            action("binary-text-refused", RESOLUTION_PROBE, 'VCS_RESOLUTION {"ok":false}', invalid, wide_root=wide_root)
             assert (project / "binary.bin").read_bytes() == b"local\0binary"
-            action("apply", RESOLUTION_PROBE, 'VCS_RESOLUTION {"applied":true,"ok":true}', request)
+            action("apply", RESOLUTION_PROBE, 'VCS_RESOLUTION {"applied":true,"ok":true}', request, wide_root=wide_root)
             assert (project / "shared.txt").read_text() == "remote conflict"
             assert (project / "binary.bin").read_bytes() == b"local\0binary"
         else:
@@ -1213,7 +1221,7 @@ def check_crisscross_merge(engine, scratch, extension):
         if base_count is not None:
             for index in range(base_count):
                 assert (project / f"from-base-{index}.txt").read_text() == f"merge base {index}\n"
-        elif shape == "shared-128-conflict":
+        elif shape in shared_conflicts:
             assert (project / "from-shared-base.txt").read_text() == "second distinct snapshot\n"
         else:
             assert (project / "from-a.txt").read_text() == "first merge base\n"
