@@ -4569,7 +4569,7 @@ fun inspect() = "hello".p5244External
 	var base := get_editor_interface().get_base_control()
 	if complete:
 		for argument in ["7", '"world"']:
-			var call := "p5244ExternalFormat(" + argument + ")"
+			var call: String = "p5244ExternalFormat(" + argument + ")"
 			editor.text = source.replace(prefix, call)
 			editor.symbol_lookup.emit("p5244ExternalFormat", row, source.split("\n")[row].find(prefix) + 1)
 			var expected := "value: Int" if argument == "7" else "value: String"
