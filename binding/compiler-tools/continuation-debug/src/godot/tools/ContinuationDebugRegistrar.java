@@ -505,12 +505,20 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return range.getArguments().stream().allMatch(endpoint -> isRangeEndpoint(endpoint, type, owner, parameters));
         }
 
-        private static boolean isRangeEndpoint(IrExpression endpoint, IrType type, String owner,
-                                               List<IrValueParameter> parameters) {
+        private boolean isRangeEndpoint(IrExpression endpoint, IrType type, String owner,
+                                        List<IrValueParameter> parameters) {
             if (endpoint == null || !endpoint.getType().equals(type)) return false;
             if (endpoint instanceof IrConst) return true;
             if (endpoint instanceof IrGetValue read) return parameters.contains(read.getSymbol().getOwner());
             if (!(endpoint instanceof IrCall operation) || owner.equals("kotlin.Char")) return false;
+            if (isNamedCall(operation, owner + ".shl", 2) || isNamedCall(operation, owner + ".shr", 2) ||
+                isNamedCall(operation, owner + ".ushr", 2)) {
+                // Both receiver widths take an Int distance. Keep Kotlin's original
+                // shift so signed and oversized distances are masked as usual.
+                return isRangeEndpoint(operation.getArguments().get(0), type, owner, parameters) &&
+                    isRangeEndpoint(operation.getArguments().get(1), context.getIrBuiltIns().getIntType(),
+                                    "kotlin.Int", parameters);
+            }
             if (isNamedCall(operation, owner + ".div", 2) || isNamedCall(operation, owner + ".rem", 2)) {
                 // A literal nonzero divisor proves there is no divide-by-zero path.
                 // Keep the resolved operation so Kotlin also owns signed overflow.

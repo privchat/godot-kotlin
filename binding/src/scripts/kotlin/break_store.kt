@@ -1189,6 +1189,41 @@ class BreakStore : GodotScript() {
         return first + second + calls + count
     }
 
+    private fun continuationIntShiftRangeScalar(value: Long): Long = value
+    private fun continuationLongShiftRangeScalar(value: Long): Long = value
+    private fun continuationOpaqueShiftRangeScalar(value: Long): Long = value
+
+    fun kotlin_continuation_shift_range_locals(n: Long): Long {
+        var count = n
+        var calls = 0L
+        val first = continuationModuleIntShiftRange(n.toInt(), -1, 33, -16, 11L, 13L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationIntShiftRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleLongShiftRange(n, -16L, 65, Long.MIN_VALUE, 17L, 19L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationLongShiftRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueShiftRange(n, -4L, 6L, 23L, 29L, { reads += 1L; 1 }) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueShiftRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + calls + reads + count
+    }
+
 }
 
 private class ContinuationIterable(private val count: Long, private val effect: (String) -> Unit) {

@@ -219,3 +219,25 @@ internal inline fun continuationModuleLongBitwiseRange(selector: Long, start: Lo
         in (start xor mask).inv()..((end and 6L) or 1L) -> block(hit)
         else -> block(miss)
     }
+
+internal inline fun continuationModuleIntShiftRange(selector: Int, start: Int, distance: Int, end: Int,
+                                                     hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (selector) {
+        in (start shl distance)..<((end ushr (distance - 3)) shr 1) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleLongShiftRange(selector: Long, start: Long, distance: Int, end: Long,
+                                                      hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (selector) {
+        in (start shr (3 - distance))..((end ushr (distance - 3)) shl distance) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueShiftRange(selector: Long, start: Long, end: Long,
+                                                        hit: Long, miss: Long, distance: () -> Int,
+                                                        block: (Long) -> Long): Long =
+    when (selector) {
+        in (start shl distance())..end -> block(hit)
+        else -> block(miss)
+    }
