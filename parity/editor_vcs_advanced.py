@@ -7,6 +7,7 @@ import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+from socketserver import StreamRequestHandler, ThreadingTCPServer
 import secrets
 import select
 import shutil
@@ -172,7 +173,7 @@ def tls_server_identity(scratch, host, san):
 
 @contextmanager
 def https_backend(scratch, token, host):
-    cert, key = tls_server_identity(scratch, host, f"IP:{host}")
+    cert, key = tls_server_identity(scratch, host, f"IP:{host},DNS:godot-origin.invalid")
     backend = Path(subprocess.check_output(["/usr/bin/git", "--exec-path"], text=True).strip()) / "git-http-backend"
     requests = []
     authorization = "Basic " + base64.b64encode(f"parity:{token}".encode()).decode()
@@ -247,6 +248,68 @@ def https_backend(scratch, token, host):
         thread.join()
 
 
+def relay(client, upstream):
+    client.settimeout(10)
+    sockets = (client, upstream)
+    while True:
+        ready = ([client] if isinstance(client, ssl.SSLSocket) and client.pending()
+                 else select.select(sockets, (), (), 10)[0])
+        if not ready:
+            return
+        for source in ready:
+            data = source.recv(16384)
+            if not data:
+                return
+            peer = upstream if source is client else client
+            peer.sendall(data)
+
+
+@contextmanager
+def socks_proxy(origin):
+    target = urlsplit(origin)
+    requests = []
+    connections = []
+
+    class Handler(StreamRequestHandler):
+        def handle(self):
+            connections.append(True)
+            self.connection.settimeout(10)
+            header = self.rfile.read(2)
+            if len(header) != 2:
+                return
+            version, count = header
+            methods = self.rfile.read(count)
+            if version != 5 or 0 not in methods:
+                self.wfile.write(b"\x05\xff")
+                return
+            self.wfile.write(b"\x05\x00")
+            if self.rfile.read(4) != b"\x05\x01\x00\x03":
+                self.wfile.write(b"\x05\x08\x00\x01" + bytes(6))
+                return
+            size = self.rfile.read(1)[0]
+            host = self.rfile.read(size).decode("ascii")
+            port = int.from_bytes(self.rfile.read(2), "big")
+            requests.append((host, port))
+            if (host, port) != ("godot-origin.invalid", target.port):
+                self.wfile.write(b"\x05\x02\x00\x01" + bytes(6))
+                return
+            with socket.create_connection((target.hostname, target.port), timeout=10) as upstream:
+                self.wfile.write(b"\x05\x00\x00\x01" + bytes(6))
+                relay(self.connection, upstream)
+
+    class LoopbackServer(ThreadingTCPServer):
+        address_family = socket.AF_INET6 if ":" in target.hostname else socket.AF_INET
+
+    with LoopbackServer((target.hostname, 0), Handler) as server:
+        thread = Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            yield f"socks5h://{target.netloc.rsplit(':', 1)[0]}:{server.server_address[1]}", requests, connections
+        finally:
+            server.shutdown()
+            thread.join()
+
+
 @contextmanager
 def https_connect_proxy(origin, *, certificate=None, key=None, authenticate=None, challenge=None):
     target = urlsplit(origin)
@@ -273,19 +336,7 @@ def https_connect_proxy(origin, *, certificate=None, key=None, authenticate=None
             with socket.create_connection((target.hostname, target.port), timeout=10) as upstream:
                 self.send_response(200)
                 self.end_headers()
-                self.connection.settimeout(10)
-                sockets = (self.connection, upstream)
-                while True:
-                    ready = ([self.connection] if isinstance(self.connection, ssl.SSLSocket) and self.connection.pending()
-                             else select.select(sockets, (), (), 10)[0])
-                    if not ready:
-                        return
-                    for source in ready:
-                        data = source.recv(16384)
-                        if not data:
-                            return
-                        peer = upstream if source is self.connection else self.connection
-                        peer.sendall(data)
+                relay(self.connection, upstream)
 
     class LoopbackServer(ThreadingHTTPServer):
         address_family = socket.AF_INET6 if ":" in target.hostname else socket.AF_INET
@@ -420,6 +471,35 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
             assert len(tunnels) > 1 and all(value == urlsplit(origin).netloc for value in tunnels)
             assert any(kind == "authenticated" for kind, _ in requests[before:])
             assert git(project, "rev-parse", tracking).strip() == same
+        named_url = f"https://godot-origin.invalid:{urlsplit(origin).port}/authorized.git"
+        git(project, "config", "remote.transfer.url", named_url)
+        with socks_proxy(origin) as (proxy, tunnels, connections):
+            options = {**valid, url_option: named_url, proxy_key: proxy}
+            before = len(requests)
+            refused = {
+                "socks5h-credentials-refused": {proxy_key: proxy.replace("://", "://user@")},
+                "socks5h-unapproved-address-refused": {proxy_key: f"socks5h://127.0.0.2:{urlsplit(proxy).port}"},
+                "socks5h-local-dns-scheme-refused": {proxy_key: proxy.replace("socks5h:", "socks5:")},
+                "socks5h-proxy-auth-refused": {"GODOT_KOTLIN_VCS_HTTPS_PROXY_AUTH_METHOD": "basic"},
+                "socks5h-proxy-ca-refused": {"GODOT_KOTLIN_VCS_HTTPS_PROXY_CA_FILE": str(ca)},
+            }
+            for case, override in refused.items():
+                action(case, "Fetch", "refused fetch:", {**options, **override})
+            assert not connections and not tunnels and len(requests) == before
+            fresh = commit(peer, "--allow-empty", "-m", "Same tree through SOCKS")
+            git(peer, "push", "-q", "origin", "parity-main")
+            action("socks5h-fetch", "Fetch", "fetched authorized HTTPS branch", options)
+            assert len(tunnels) > 1 and set(tunnels) == {("godot-origin.invalid", urlsplit(origin).port)}
+            assert any(kind == "authenticated" for kind, _ in requests[before:])
+            assert git(project, "rev-parse", tracking).strip() == fresh
+            assert git(project, "rev-parse", branch).strip() == same
+            same = fresh
+            before = len(requests)
+            established = len(tunnels)
+            action("socks5h-untrusted-origin-refused", "Fetch", "refused fetch:",
+                   {name: value for name, value in options.items() if name != ca_option})
+            assert len(tunnels) > established and len(requests) == before
+        git(project, "config", "remote.transfer.url", url)
         if host == "127.0.0.1":
             proxy_dir = scratch / "tls-proxy"
             proxy_dir.mkdir()

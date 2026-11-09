@@ -910,7 +910,7 @@ private fun sshOptions(): List<String>? {
 private fun sshGrantFile(variable: String): String? =
     getenv(variable)?.toKString()?.takeIf { helperPath.matches(it) && isCanonical(it) && FileAccess.fileExists(it) }
 
-private val httpsLoopbackProxy = Regex("http://(?:127\\.0\\.0\\.1|\\[::1\\]):([0-9]{1,5})")
+private val httpsLoopbackProxy = Regex("(?:http|socks5h)://(?:127\\.0\\.0\\.1|\\[::1\\]):([0-9]{1,5})")
 
 private val httpsTlsProxy = Regex("https://($gitNetworkHost):([0-9]{1,5})")
 
