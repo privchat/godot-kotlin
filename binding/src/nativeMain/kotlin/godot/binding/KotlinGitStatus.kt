@@ -843,18 +843,20 @@ private fun isCanonical(path: String): Boolean =
 
 private const val gitHost = "[A-Za-z0-9][A-Za-z0-9.-]*"
 private const val gitIpv6Host = "\\[[0-9A-Fa-f:.]{2,45}\\]"
+private const val gitNetworkHost = "(?:$gitHost|$gitIpv6Host)"
 private const val gitPortAndPath = "(?::[0-9]{1,5})?/[A-Za-z0-9._~/-]+"
-private val httpsUrl = Regex("https://$gitHost$gitPortAndPath")
-private val sshUrl = Regex("ssh://[A-Za-z0-9_][A-Za-z0-9._-]*@$gitHost$gitPortAndPath")
-private val daemonUrl = Regex("git://(?:$gitHost|$gitIpv6Host)$gitPortAndPath")
+private val httpsUrl = Regex("https://$gitNetworkHost$gitPortAndPath")
+private val sshUrl = Regex("ssh://[A-Za-z0-9_][A-Za-z0-9._-]*@$gitNetworkHost$gitPortAndPath")
+private val daemonUrl = Regex("git://$gitNetworkHost$gitPortAndPath")
 private val helperPath = Regex("/[A-Za-z0-9._/-]+")
 
 private fun allowedNetworkRemote(variable: String, shape: Regex): String? {
     val url = getenv(variable)?.toKString() ?: return null
     if (!shape.matches(url)) return null
     val addressAndPath = url.substringAfter("://")
-    if (addressAndPath.startsWith('[')) {
-        val literal = addressAndPath.substring(1, addressAndPath.indexOf(']'))
+    val authority = addressAndPath.substringBefore('/').substringAfter('@')
+    if (authority.startsWith('[')) {
+        val literal = authority.substring(1, authority.indexOf(']'))
         if (!isNumericIpv6(literal)) return null
     }
     return url.takeIf {

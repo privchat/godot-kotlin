@@ -10,6 +10,7 @@ from pathlib import Path
 import secrets
 import shutil
 import ssl
+import socket
 import subprocess
 import tempfile
 from threading import Thread
@@ -155,12 +156,12 @@ def check_checkout(engine, scratch, extension):
 
 
 @contextmanager
-def https_backend(scratch, token):
+def https_backend(scratch, token, host):
     cert = scratch / "ca.pem"
     key = scratch / "key.pem"
     conf = scratch / "openssl.cnf"
     conf.write_text("[req]\ndistinguished_name=dn\nx509_extensions=extensions\nprompt=no\n"
-                    "[dn]\nCN=127.0.0.1\n[extensions]\nsubjectAltName=IP:127.0.0.1\n"
+                    f"[dn]\nCN={host}\n[extensions]\nsubjectAltName=IP:{host}\n"
                     "basicConstraints=critical,CA:TRUE\nkeyUsage=critical,digitalSignature,keyEncipherment,keyCertSign\n")
     subprocess.run(["/usr/bin/openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
                     "-config", str(conf), "-keyout", str(key), "-out", str(cert)],
@@ -221,21 +222,27 @@ def https_backend(scratch, token):
             self.end_headers()
             self.wfile.write(body)
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    class LoopbackServer(ThreadingHTTPServer):
+        address_family = socket.AF_INET6 if ":" in host else socket.AF_INET
+
+    server = LoopbackServer((host, 0), Handler)
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls.load_cert_chain(cert, key)
     server.socket = tls.wrap_socket(server.socket, server_side=True)
     thread = Thread(target=server.serve_forever)
     thread.start()
     try:
-        yield f"https://127.0.0.1:{server.server_port}", cert, requests
+        authority = f"[{host}]" if ":" in host else host
+        yield f"https://{authority}:{server.server_port}", cert, requests
     finally:
         server.shutdown()
         server.server_close()
         thread.join()
 
 
-def check_https(engine, scratch, extension):
+def check_https(engine, scratch, extension, *, host="127.0.0.1"):
+    scratch.mkdir(exist_ok=True)
+    (scratch / "home").mkdir(exist_ok=True)
     project = scratch / "https-client"
     bare = scratch / "authorized.git"
     branch = "refs/heads/parity-main"
@@ -252,7 +259,7 @@ def check_https(engine, scratch, extension):
     helper.write_text(f'#!/bin/sh\nif [ "$1" = get ]; then printf "username=parity\\npassword={token}\\n"; fi\n')
     helper.chmod(0o700)
     cases = {}
-    with https_backend(scratch, token) as (origin, ca, requests):
+    with https_backend(scratch, token, host) as (origin, ca, requests):
         url = f"{origin}/authorized.git"
         git(project, "config", "remote.transfer.url", url)
         url_option = "GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL"
@@ -270,6 +277,10 @@ def check_https(engine, scratch, extension):
 
         action("unauthorized-url", "Push", "refused push:", {**valid, url_option: url + "-wrong"})
         assert not requests
+        if ":" in host:
+            alternate = url.replace("[::1]", "[0:0:0:0:0:0:0:1]")
+            action("alternate-address-refused", "Push", "refused push:", {**valid, url_option: alternate})
+            assert not requests
         action("unknown-ca", "Push", "refused push:", {url_option: url, helper_option: valid[helper_option]})
         assert not requests
         action("no-credential-helper", "Push", "refused push:", {url_option: url, ca_option: valid[ca_option]})
@@ -316,9 +327,10 @@ def main():
         data = {"engine": EXPECTED_VERSION,
                 "library_sha256": hashlib.sha256((extension / "bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest(),
                 "checkout": check_checkout(engine, scratch, extension),
-                "https": check_https(engine, scratch, extension)}
+                "https": check_https(engine, scratch, extension),
+                "https_ipv6": check_https(engine, scratch / "ipv6", extension, host="::1")}
     args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-    print(f"VCS_ADVANCED_RESULT checkout={len(data['checkout'])} https={len(data['https'])} failures=0")
+    print(f"VCS_ADVANCED_RESULT checkout={len(data['checkout'])} https={len(data['https'])} https_ipv6={len(data['https_ipv6'])} failures=0")
 
 
 if __name__ == "__main__":

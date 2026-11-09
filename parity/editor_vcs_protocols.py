@@ -72,7 +72,7 @@ def serve(command, port, log, host="127.0.0.1"):
 
 
 @contextmanager
-def ssh_remote(scratch, bare):
+def ssh_remote(scratch, bare, address):
     root = scratch / "ssh-keys"
     root.mkdir(mode=0o700)
     host, identity = root / "host", root / "client"
@@ -81,13 +81,13 @@ def ssh_remote(scratch, bare):
     authorized = root / "authorized"
     authorized.write_text("restrict " + identity.with_suffix(".pub").read_text())
     authorized.chmod(0o600)
-    port = free_port()
+    port = free_port(address)
     username = pwd.getpwuid(os.getuid()).pw_name
     known = root / "known_hosts"
     wrong = root / "wrong_known_hosts"
     for key, file in ((host, known), (identity, wrong)):
         key_data = " ".join(key.with_suffix(".pub").read_text().split()[:2])
-        file.write_text(f"[127.0.0.1]:{port} {key_data}\n")
+        file.write_text(f"[{address}]:{port} {key_data}\n")
     guard = root / "git-only"
     guard.write_text(
         '#!/bin/sh\n'
@@ -100,13 +100,14 @@ def ssh_remote(scratch, bare):
     guard.chmod(0o700)
     config = root / "sshd_config"
     config.write_text(
-        f"Port {port}\nListenAddress 127.0.0.1\nHostKey {host}\nPidFile {root / 'pid'}\n"
+        f"Port {port}\nListenAddress {address}\nHostKey {host}\nPidFile {root / 'pid'}\n"
         f"AuthorizedKeysFile {authorized}\nAllowUsers {username}\nForceCommand {guard}\n"
         "StrictModes no\nUsePAM no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\n"
         "PermitTTY no\nDisableForwarding yes\n"
     )
-    with serve(["/usr/sbin/sshd", "-D", "-e", "-f", config], port, root / "sshd.log"):
-        url = f"ssh://{username}@127.0.0.1:{port}{bare}"
+    with serve(["/usr/sbin/sshd", "-D", "-e", "-f", config], port, root / "sshd.log", address):
+        authority = f"[{address}]" if ":" in address else address
+        url = f"ssh://{username}@{authority}:{port}{bare}"
         yield url, known, wrong, identity, host
 
 
@@ -124,7 +125,9 @@ def transport_action(engine, project, action, expected, options):
     return witness(result, f"VCS_TRANSPORT action={action} invoked=true", expected)
 
 
-def check_ssh_and_pull(engine, scratch, extension):
+def check_ssh_and_pull(engine, scratch, extension, *, address="127.0.0.1"):
+    scratch.mkdir(exist_ok=True)
+    (scratch / "home").mkdir(exist_ok=True)
     project = initialize(scratch, extension, "ssh-client")
     bare = scratch / "ssh.git"
     branch = "refs/heads/parity-main"
@@ -133,7 +136,7 @@ def check_ssh_and_pull(engine, scratch, extension):
     original = git(project, "rev-parse", branch).strip()
     ssh = {}
     pull = {}
-    with ssh_remote(scratch, bare) as (url, known, wrong, identity, wrong_identity):
+    with ssh_remote(scratch, bare, address) as (url, known, wrong, identity, wrong_identity):
         git(project, "config", "remote.transfer.url", url)
         url_key = "GODOT_KOTLIN_VCS_SSH_REMOTE_URL"
         known_key = "GODOT_KOTLIN_VCS_SSH_KNOWN_HOSTS"
@@ -146,6 +149,10 @@ def check_ssh_and_pull(engine, scratch, extension):
         ):
             ssh[name] = transport_action(engine, project, "Push", "refused push:", options)
             assert git(bare, "for-each-ref", "--format=%(refname)") == ""
+        if ":" in address:
+            alternate = {**valid, url_key: url.replace("[::1]", "[0:0:0:0:0:0:0:1]")}
+            ssh["alternate-address-refused"] = transport_action(engine, project, "Push", "refused push:", alternate)
+            assert git(bare, "for-each-ref").strip() == ""
         ssh["push"] = transport_action(engine, project, "Push", "pushed authorized SSH branch", valid)
         assert git(bare, "rev-parse", branch).strip() == original
         ssh["fetch"] = transport_action(engine, project, "Fetch", "fetched authorized SSH branch", valid)
@@ -153,6 +160,14 @@ def check_ssh_and_pull(engine, scratch, extension):
 
         peer = scratch / "ssh-peer"
         git(scratch, "clone", "-q", "--branch", "parity-main", str(bare), str(peer))
+        if ":" in address:
+            incoming = commit(peer, "--allow-empty", "-m", "IPv6 SSH same-tree fast-forward")
+            git(peer, "push", "-q", "origin", "parity-main")
+            ssh["pull"] = transport_action(engine, project, "Pull", "pulled authorized same-tree fast-forward", valid)
+            assert git(project, "rev-parse", branch).strip() == incoming
+            assert git(project, "rev-parse", tracking).strip() == incoming
+            assert git(project, "status", "--porcelain", "--untracked-files=no").strip() == ""
+            return ssh, pull
         (peer / "shared.txt").write_text("incoming tree")
         (peer / "collision.txt").write_text("incoming new file")
         git(peer, "add", "shared.txt", "collision.txt")
@@ -1234,6 +1249,7 @@ def main():
         (scratch / "_sc_").touch()
         engine = app / "Contents/MacOS/Godot"
         ssh, pull = check_ssh_and_pull(engine, scratch, extension)
+        ssh_ipv6, _ = check_ssh_and_pull(engine, scratch / "ipv6-ssh", extension, address="::1")
         daemon = check_git_daemon(engine, scratch, extension)
         daemon.update({f"ipv6-{key}": value for key, value in
                        check_git_daemon(engine, scratch / "ipv6", extension, host="::1").items()})
@@ -1247,6 +1263,7 @@ def main():
             "engine": EXPECTED_VERSION,
             "library_sha256": hashlib.sha256((extension / "bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest(),
             "ssh": ssh,
+            "ssh_ipv6": ssh_ipv6,
             "worktree_pull": pull,
             "git_daemon": daemon,
             "divergent_merge": merge,
@@ -1257,7 +1274,7 @@ def main():
             "crisscross": crisscross,
         }
     args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-    print(f"VCS_PROTOCOLS_RESULT ssh={len(ssh)} worktree_pull={len(pull)} git_daemon={len(daemon)} divergent_merge={len(merge)} conflict_resolution={len(resolution)} structural_conflicts={len(structural)} overlapping_conflicts={len(overlaps)} merge_panel=1 crisscross={len(crisscross)} failures=0")
+    print(f"VCS_PROTOCOLS_RESULT ssh={len(ssh)} ssh_ipv6={len(ssh_ipv6)} worktree_pull={len(pull)} git_daemon={len(daemon)} divergent_merge={len(merge)} conflict_resolution={len(resolution)} structural_conflicts={len(structural)} overlapping_conflicts={len(overlaps)} merge_panel=1 crisscross={len(crisscross)} failures=0")
 
 
 if __name__ == "__main__":
