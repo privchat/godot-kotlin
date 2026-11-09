@@ -391,7 +391,10 @@ val engineTypes = mapOf(
     "Map<String, Float>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "floatMapArg", "returnFloatMap", true),
     // P5-28 — StringName elements: either text spelling read, a real STRING_NAME written (typed `Array[StringName]`).
     "List<StringName>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "stringNameListArg", "returnStringNameList", true),
+    "List<StringName?>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "nullableStringNameListArg", "returnNullableStringNameList", true),
     "Map<String, StringName>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "stringNameMapArg", "returnStringNameMap", true),
+    "Map<String, StringName?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "nullableStringNameMapArg", "returnNullableStringNameMap", true),
+    "Map<Long, StringName?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "intKeyNullableStringNameMapArg", "returnIntKeyNullableStringNameMap", true),
     // The container that holds objects — #44. Same ARRAY/DICTIONARY Variant as the scalar six, with one more rule:
     // an element crosses as its **instance id**, read without dereferencing anything
     // (`variant_get_object_instance_id`), so a freed object refuses the whole container instead of handing the
@@ -1308,6 +1311,7 @@ fun nullableScalarElement(type: String): String? {
         "Double?" -> "Double"
         "Boolean?" -> "Boolean"
         "String?" -> "String"
+        "StringName?" -> "StringName"
         else -> null
     }
 }
@@ -1372,6 +1376,7 @@ fun exportShape(type: String): ExportShape? = when {
         val builtin = when (containerElementType(type)) {
             "Double?" -> "FLOAT"
             "Boolean?" -> "BOOL"
+            "StringName?" -> "STRING_NAME"
             else -> "STRING"
         }
         if (type.startsWith("List<")) ExportShape("", "", "", "GDEXTENSION_VARIANT_TYPE_$builtin.toLong()", "")
@@ -6219,7 +6224,7 @@ fun readExportCollectionLiteral(c: Cursor, element: String, name: String, list: 
         }
     }
     if (entries.isEmpty()) return "$factory()"
-    val valueType = if (element == "StringName") "godot.scripting.StringName" else qualifiedValueType(element)
+    val valueType = if (element.removeSuffix("?") == "StringName") "godot.scripting.$element" else qualifiedValueType(element)
     val factoryTypes = if (list) valueType else "${if (intKeys) "Long" else "String"}, $valueType"
     return "kotlin.collections.$factory<$factoryTypes>(${entries.joinToString(", ")})"
 }

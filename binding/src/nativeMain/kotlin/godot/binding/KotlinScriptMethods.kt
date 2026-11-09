@@ -1154,9 +1154,15 @@ internal class ScriptCallFrame(
     fun stringNameListArg(index: Int): List<godot.scripting.StringName>? =
         stringListArg(index)?.map { godot.scripting.StringName(it) }
 
+    fun nullableStringNameListArg(index: Int): List<StringName?>? =
+        nullableStringListArg(index)?.map { it?.let(::StringName) }
+
     /** P5-28 — a declared `Map<String, StringName>` parameter. */
     fun stringNameMapArg(index: Int): Map<String, godot.scripting.StringName>? =
         stringMapArg(index)?.mapValues { godot.scripting.StringName(it.value) }
+
+    fun nullableStringNameMapArg(index: Int): Map<String, StringName?>? =
+        nullableStringMapArg(index)?.mapValues { (_, item) -> item?.let(::StringName) }
 
     /** A declared `List<Double>` parameter — [doubleArg]'s rule applied elementwise: FLOAT, or INT widened. */
     fun doubleListArg(index: Int): List<Double>? = arrayElements(index)?.let { items -> ContainerRules.doubles(items) }
@@ -1192,6 +1198,9 @@ internal class ScriptCallFrame(
 
     fun intKeyNullableStringMapArg(index: Int): Map<Long, String?>? =
         intKeyPairs(index)?.let(ContainerRules::intKeyNullableStringMap)
+
+    fun intKeyNullableStringNameMapArg(index: Int): Map<Long, StringName?>? =
+        intKeyNullableStringMapArg(index)?.mapValues { (_, item) -> item?.let(::StringName) }
 
     fun nullableLongMapArg(index: Int): Map<String, Long?>? = dictionaryPairs(index)?.let(ContainerRules::nullableLongMap)
 
@@ -1821,9 +1830,17 @@ internal class ScriptCallFrame(
     fun returnStringNameList(value: List<godot.scripting.StringName>) =
         returnContainer(CValue.Items(value.map { CValue.Name(it.text) }))
 
+    fun returnNullableStringNameList(value: List<StringName?>) =
+        returnContainer(CValue.Items(value.map { it?.let { name -> CValue.Name(name.text) } ?: CValue.Nil }))
+
     /** P5-28 — a declared `Map<String, StringName>` return. */
     fun returnStringNameMap(value: Map<String, godot.scripting.StringName>) =
         returnContainer(CValue.Entries(value.entries.map { (key, value) -> key to CValue.Name(value.text) }))
+
+    fun returnNullableStringNameMap(value: Map<String, StringName?>) =
+        returnContainer(CValue.Entries(value.entries.map { (key, item) ->
+            key to (item?.let { CValue.Name(it.text) } ?: CValue.Nil)
+        }, typedStringKeys = true))
 
     /** A declared `List<Double>` return value; GDScript receives an untyped `Array` of floats. */
     fun returnDoubleList(value: List<Double>) = returnContainer(CValue.Items(value.map { CValue.Decimal(it) }))
@@ -1884,6 +1901,9 @@ internal class ScriptCallFrame(
 
     fun returnIntKeyNullableStringMap(value: Map<Long, String?>) =
         returnContainer { buildIntKeyNullableStringDictionary(this, value) }
+
+    fun returnIntKeyNullableStringNameMap(value: Map<Long, StringName?>) =
+        returnContainer { buildIntKeyNullableStringNameDictionary(this, value) }
 
     fun returnNullableLongMap(value: Map<String, Long?>) =
         returnContainer(CValue.Entries(value.entries.map { (key, item) ->

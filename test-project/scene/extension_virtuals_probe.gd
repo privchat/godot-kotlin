@@ -880,6 +880,71 @@ func _nullable_string_collections() -> void:
 	_check(defaults and detached and methods and normalized and rejected and released and persisted and cleaned,
 		"nullable String collections lost empty/NIL, Unicode, exact keys, atomic writes or persistence")
 
+func _nullable_string_name_collections() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var name := &"猫🎮"
+	var expected_list: Array[Variant] = [null, &"", name]
+	var expected_names: Dictionary[String, Variant] = {"unset": null, "empty": &""}
+	var initial_list: Array = resource.get("optionalStringNames")
+	var initial_names: Dictionary = resource.get("optionalNamedStringNames")
+	var initial_indices: Dictionary = resource.get("optionalIndexedStringNames")
+	var revert: Dictionary = resource.property_get_revert("optionalNamedStringNames")
+	var defaults: bool = initial_list == expected_list and not initial_list.is_typed() and typeof(initial_list[1]) == TYPE_STRING_NAME \
+		and initial_names == expected_names and initial_names.has("unset") and not initial_names.has("missing") \
+		and typeof(initial_names["empty"]) == TYPE_STRING_NAME and initial_names.get_typed_key_builtin() == TYPE_STRING \
+		and not initial_names.is_typed_value() and initial_indices.is_empty() and initial_indices.get_typed_key_builtin() == TYPE_INT \
+		and not initial_indices.is_typed_value() and revert == expected_names and typeof(revert["empty"]) == TYPE_STRING_NAME \
+		and resource.property_get_revert("optionalStringNames") == expected_list
+	initial_list.clear()
+	revert.erase("unset")
+	var detached: bool = resource.get("optionalStringNames") == expected_list \
+		and resource.property_get_revert("optionalNamedStringNames") == expected_names
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var values: Array[Variant] = [null, &"", name, null]
+	var names: Dictionary[String, Variant] = {"unset": null, "empty": &"", "name": name}
+	var indices: Dictionary[int, Variant] = {low: null, high: &"", 0: name}
+	resource.set("optionalStringNames", values)
+	resource.set("optionalNamedStringNames", names)
+	resource.set("optionalIndexedStringNames", indices)
+	var list_answer: Variant = resource.call("kotlin_nullable_string_names_list", [null, "", "猫🎮", null])
+	var named_answer: Variant = resource.call("kotlin_nullable_string_name_values", resource.get("optionalNamedStringNames"))
+	var indexed_answer: Variant = resource.call("kotlin_nullable_string_name_indices", resource.get("optionalIndexedStringNames"))
+	var methods: bool = list_answer == [null, name, &"", null] \
+		and typeof(list_answer[1]) == TYPE_STRING_NAME and typeof(list_answer[2]) == TYPE_STRING_NAME \
+		and named_answer == names and named_answer.get_typed_key_builtin() == TYPE_STRING and not named_answer.is_typed_value() \
+		and typeof(named_answer["empty"]) == TYPE_STRING_NAME \
+		and indexed_answer == indices and indexed_answer.get_typed_key_builtin() == TYPE_INT and not indexed_answer.is_typed_value() \
+		and typeof(indexed_answer[high]) == TYPE_STRING_NAME
+	var target := Resource.new()
+	var target_id := target.get_instance_id()
+	var before := _invalid_argument_count()
+	var wrong_list: Variant = resource.callv("kotlin_nullable_string_names_list", [[null, &"", 0]])
+	var wrong_names: Variant = resource.callv("kotlin_nullable_string_name_values", [{"unset": null, "wrong": target}])
+	var wrong_indices: Variant = resource.callv("kotlin_nullable_string_name_indices", [{low: null, 1.5: &""}])
+	resource.set("optionalStringNames", [null, &"", 0])
+	resource.set("optionalNamedStringNames", {"unset": null, "wrong": target})
+	resource.set("optionalIndexedStringNames", {low: null, 1.5: &""})
+	var rejected: bool = wrong_list == null and wrong_names == null and wrong_indices == null \
+		and _invalid_argument_count() == before + 3 and resource.get("optionalStringNames") == values \
+		and resource.get("optionalNamedStringNames") == names and resource.get("optionalIndexedStringNames") == indices
+	target = null
+	var released := not is_instance_id_valid(target_id)
+	var path := "user://p5-255-nullable-string-name-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = restored != null and restored.get("optionalStringNames") == values \
+		and restored.get("optionalNamedStringNames") == names and restored.get("optionalIndexedStringNames") == indices \
+		and typeof(restored.get("optionalStringNames")[1]) == TYPE_STRING_NAME \
+		and typeof(restored.get("optionalNamedStringNames")["empty"]) == TYPE_STRING_NAME \
+		and typeof(restored.get("optionalIndexedStringNames")[high]) == TYPE_STRING_NAME
+	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_NULLABLE_STRING_NAME_COLLECTIONS defaults=", defaults, " detached=", detached, " methods=", methods,
+		" rejected=", rejected, " released=", released, " persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and detached and methods and rejected and released and persisted and cleaned,
+		"nullable StringName collections lost element types, empty/NIL, atomic writes or persistence")
+
 func _enum_resource() -> void:
 	_int_key_enum_exports()
 	_string_key_nullable_enum_export()
@@ -889,6 +954,7 @@ func _enum_resource() -> void:
 	_int_key_nullable_double_collections()
 	_nullable_boolean_collections()
 	_nullable_string_collections()
+	_nullable_string_name_collections()
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var negative := -(1 << 44) | 3

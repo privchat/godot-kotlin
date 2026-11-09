@@ -5,6 +5,7 @@ import godot.api.ImageFormatLoader
 import godot.api.Resource
 import godot.scripting.Export
 import godot.scripting.RID
+import godot.scripting.StringName
 
 class KotlinResourceLifecycle : Resource() {
     @Export var loadError: GodotError = GodotError.ERR_BUSY
@@ -55,6 +56,15 @@ class KotlinResourceLifecycle : Resource() {
     @Export var optionalStrings: List<String?> = listOf(null, "", "猫\n🎮")
     @Export var optionalNamedStrings: Map<String, String?> = mapOf("unset" to null, "empty" to "")
     @Export var optionalIndexedStrings: Map<Long, String?> = mapOf()
+    @Export var optionalStringNames: List<StringName?> = listOf(null, StringName(""), StringName("猫🎮"))
+    @Export var optionalNamedStringNames: Map<String, StringName?> = mapOf("unset" to null, "empty" to StringName(""))
+    @Export var optionalIndexedStringNames: Map<Long, StringName?> = mapOf()
+
+    fun kotlin_nullable_string_names_list(values: List<StringName?>): List<StringName?> = values.reversed()
+
+    fun kotlin_nullable_string_name_values(values: Map<String, StringName?>): Map<String, StringName?> = values
+
+    fun kotlin_nullable_string_name_indices(values: Map<Long, StringName?>): Map<Long, StringName?> = values
 
     fun kotlin_nullable_strings(values: List<String?>): List<String?> = values.reversed()
 

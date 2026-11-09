@@ -174,11 +174,10 @@ internal fun CValue.build(mem: MemScope): VariantSlot? = when (this) {
         if (variantWriteString(slot.pointer, value)) slot else null
     }
     is CValue.Name -> {
-        val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_STRING_NAME)
-        if (toVariant == null) null else {
-            val slot = VariantSlot.uninitialized(mem)
-            toVariant.invoke(slot.pointer, cachedStringName(value).address)
-            slot
+        val slot = VariantSlot.uninitialized(mem)
+        if (variantWriteStringName(slot, value)) slot else {
+            slot.destroy()
+            null
         }
     }
     is CValue.Number -> {
@@ -441,7 +440,8 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                         default.elementClass,
                     )
                     is IntKeyIntegerDictionaryValue, is IntKeyDoubleDictionaryValue,
-                    is IntKeyBooleanDictionaryValue, is IntKeyStringDictionaryValue -> CValue.Prop(default)
+                    is IntKeyBooleanDictionaryValue, is IntKeyStringDictionaryValue,
+                    is IntKeyStringNameDictionaryValue -> CValue.Prop(default)
                     is DictionaryValue -> CValue.Entries(
                         default.entries.map { (key, value) ->
                             key to (value.toContainerElement() ?: return@mapNotNull null)
@@ -561,6 +561,11 @@ internal fun buildIntKeyNullableBooleanDictionary(mem: MemScope, value: Map<Long
 
 internal fun buildIntKeyNullableStringDictionary(mem: MemScope, value: Map<Long, String?>): VariantSlot? =
     buildIntKeyScalarDictionary(mem, value, GDEXTENSION_VARIANT_TYPE_NIL) { CValue.Text(it) }
+
+internal fun buildIntKeyNullableStringNameDictionary(
+    mem: MemScope, value: Map<Long, godot.scripting.StringName?>,
+): VariantSlot? =
+    buildIntKeyScalarDictionary(mem, value, GDEXTENSION_VARIANT_TYPE_NIL) { CValue.Name(it.text) }
 
 private inline fun <T : Any> buildIntKeyScalarDictionary(
     mem: MemScope, value: Map<Long, T?>, valueType: GDExtensionVariantType, encode: (T) -> CValue,
