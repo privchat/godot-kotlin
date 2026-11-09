@@ -765,6 +765,30 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    private fun continuationInlineCaptured(value: Long): Long = value
+    private fun continuationOpaqueCaptured(value: Long): Long = value
+    private fun continuationInvoke(body: () -> Long): Long = body()
+
+    fun kotlin_continuation_captured_locals(n: Long): Long {
+        var subtotal = n
+        val inlined = run {
+            var delta = n + 1L
+            val result = listOf(
+                run { subtotal += 4L; delta += 5L; subtotal },
+                continuationInlineCaptured(subtotal + delta),
+            ).sum()
+            result
+        }
+        val opaque = continuationInvoke {
+            val result = listOf(
+                run { subtotal += 2L; subtotal },
+                continuationOpaqueCaptured(subtotal),
+            ).sum()
+            result
+        }
+        return inlined + opaque
+    }
+
 }
 
 private class ContinuationIterable(private val count: Long, private val effect: (String) -> Unit) {

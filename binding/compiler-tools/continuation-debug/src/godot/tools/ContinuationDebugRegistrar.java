@@ -57,6 +57,7 @@ import org.jetbrains.kotlin.ir.expressions.IrWhen;
 import org.jetbrains.kotlin.ir.expressions.impl.BuildersKt;
 import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl;
 import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol;
+import org.jetbrains.kotlin.ir.util.IrUtilsKt;
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid;
 import org.jetbrains.kotlin.lexer.KotlinLexer;
 import org.jetbrains.kotlin.lexer.KtTokens;
@@ -166,6 +167,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private final String source;
         private final SplitOperators splitOperators;
         private Scope scope;
+        private IrFunction frameFunction;
+        private IrFunction inlineFrameBody;
         private Map<Name, IrVariable> liveScalars = Map.of();
 
         Continuations(IrPluginContext context, IrSimpleFunctionSymbol hook, IrSimpleFunctionSymbol localsHook,
@@ -181,24 +184,32 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         @Override public IrStatement visitFunction(IrFunction function) {
-            var body = function.getBody();
-            if (body != null) {
-                Scope enclosing = scope;
-                var enclosingScalars = liveScalars;
-                scope = new Scope(function.getSymbol());
-                liveScalars = Map.of();
-                try {
-                    if (body instanceof IrBlockBody block && !function.getName().isSpecial()) {
-                        transformScopedStatements(block.getStatements());
-                    } else {
-                        body.transformChildren(this, null);
-                    }
-                } finally {
-                    liveScalars = enclosingScalars;
-                    scope = enclosing;
-                }
-            }
+            transformFunctionBody(function, function == inlineFrameBody);
             return function;
+        }
+
+        private void transformFunctionBody(IrFunction function, boolean inCurrentFrame) {
+            var body = function.getBody();
+            if (body == null) return;
+            var enclosingScope = scope;
+            var enclosingFrame = frameFunction;
+            var enclosingScalars = liveScalars;
+            scope = new Scope(function.getSymbol());
+            if (!inCurrentFrame) {
+                frameFunction = function.getName().isSpecial() ? null : function;
+                liveScalars = Map.of();
+            }
+            try {
+                if (body instanceof IrBlockBody block && frameFunction != null) {
+                    transformScopedStatements(block.getStatements());
+                } else {
+                    body.transformChildren(this, null);
+                }
+            } finally {
+                liveScalars = enclosingScalars;
+                frameFunction = enclosingFrame;
+                scope = enclosingScope;
+            }
         }
 
         private void transformScopedStatements(List<IrStatement> statements) {
@@ -254,7 +265,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         @Override public IrExpression visitFunctionAccess(IrFunctionAccessExpression expression) {
-            expression.transformChildren(this, null);
+            var inlineBody = immediateRunBody(expression);
+            var enclosingInlineBody = inlineFrameBody;
+            if (inlineBody != null) inlineFrameBody = inlineBody;
+            try {
+                expression.transformChildren(this, null);
+            } finally {
+                inlineFrameBody = enclosingInlineBody;
+            }
             if (scope == null) return expression;
 
             var site = site(expression.getStartOffset());
@@ -301,6 +319,26 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
             }
             return expression;
+        }
+
+        private IrFunction immediateRunBody(IrFunctionAccessExpression expression) {
+            if (frameFunction == null || !(expression instanceof IrCall call)) return null;
+            var args = call.getArguments();
+            var callee = call.getSymbol().getOwner();
+            var parameters = callee.getParameters();
+            if (args.isEmpty() || args.size() > 2 || args.size() != parameters.size() ||
+                !(args.get(args.size() - 1) instanceof IrFunctionExpression lambda) ||
+                args.size() == 2 && parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver) return null;
+            var name = IrUtilsKt.getFqNameWhenAvailable(callee);
+            // The stdlib run overloads invoke this literal in the current Kotlin frame.
+            // A general callable, even one given a lambda literal, can retain it for later.
+            if (!callee.isInline() || name == null || !name.asString().equals("kotlin.run")) return null;
+            var start = site(lambda.getStartOffset());
+            if (start == null) return null;
+            var tail = lines.get(start.line()).substring(entry.getColumnNumber(start.offset()));
+            if (!tail.startsWith("{") || tail.substring(1).stripLeading()
+                    .startsWith("if (godot.binding.ScriptBreaks.on)")) return null;
+            return lambda.getFunction();
         }
 
         private static boolean isReceiver(IrParameterKind kind) {
@@ -731,9 +769,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private IrExpression continuationCall(Site site) {
-            if (liveScalars.isEmpty()) return lineCall(site);
-            var function = (IrFunction) scope.getScopeOwnerSymbol().getOwner();
-            var declaration = site(function.getStartOffset());
+            if (liveScalars.isEmpty() || frameFunction == null) return lineCall(site);
+            var declaration = site(frameFunction.getStartOffset());
             if (declaration == null) return lineCall(site);
 
             int offset = site.offset();
@@ -741,7 +778,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var call = BuildersKt.IrCallImpl(offset, offset, types.getUnitType(), localsHook, 0, null, null);
             setLineArguments(call, site);
             call.getArguments().set(2, IrConstImpl.Companion.string(offset, offset, types.getStringType(),
-                function.getName().asString()));
+                frameFunction.getName().asString()));
             call.getArguments().set(3, BuildersKt.IrConstImpl(offset, offset, types.getIntType(), IrConstKind.Int.INSTANCE,
                 declaration.line() + 1));
             var pairs = new ArrayList<IrVarargElement>();

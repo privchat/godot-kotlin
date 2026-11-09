@@ -176,6 +176,12 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_delayed_locals answered %s" % str(delayed_locals))
 
+	var captured_locals = store.call("kotlin_continuation_captured_locals", 3)
+	print("BREAK_CONTINUATION_CAPTURED_LOCALS ", captured_locals)
+	if captured_locals != 41:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_captured_locals answered %s" % str(captured_locals))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)
