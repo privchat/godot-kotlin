@@ -3,6 +3,7 @@
 package godot.binding
 
 import godot.gdext.*
+import godot.scripting.NodePath
 import kotlinx.cinterop.*
 
 /**
@@ -567,6 +568,9 @@ internal fun buildIntKeyNullableStringNameDictionary(
 ): VariantSlot? =
     buildIntKeyScalarDictionary(mem, value, GDEXTENSION_VARIANT_TYPE_NIL) { CValue.Name(it.text) }
 
+internal fun buildIntKeyNullableNodePathDictionary(mem: MemScope, value: Map<Long, NodePath?>): VariantSlot? =
+    buildIntKeyScalarDictionary(mem, value, GDEXTENSION_VARIANT_TYPE_NIL) { CValue.Prop(NodePathValue(it)) }
+
 private inline fun <T : Any> buildIntKeyScalarDictionary(
     mem: MemScope, value: Map<Long, T?>, valueType: GDExtensionVariantType, encode: (T) -> CValue,
 ): VariantSlot? {
@@ -761,6 +765,11 @@ internal object ContainerRules {
 
     fun nullableStrings(items: List<CValue>): List<String?>? = nullableScalars(items) { (it as? CValue.Text)?.value }
 
+    /** Preserve the native NODE_PATH tag and distinguish empty paths from NIL. */
+    fun nullableNodePaths(items: List<CValue>): List<NodePath?>? = nullableScalars(items, ::nodePath)
+
+    private fun nodePath(value: CValue): NodePath? = ((value as? CValue.Prop)?.value as? NodePathValue)?.value
+
     /**
      * The instance ids of a container whose every element is an engine object.
      *
@@ -781,6 +790,8 @@ internal object ContainerRules {
     fun nullableBooleanMap(pairs: List<Pair<CValue, CValue>>): Map<String, Boolean?>? = values(pairs, ::nullableBooleans)
 
     fun nullableStringMap(pairs: List<Pair<CValue, CValue>>): Map<String, String?>? = values(pairs, ::nullableStrings)
+
+    fun nullableNodePathMap(pairs: List<Pair<CValue, CValue>>): Map<String, NodePath?>? = values(pairs, ::nullableNodePaths)
 
     inline fun <T> intKeyValues(pairs: List<Pair<CValue, CValue>>, readValue: (CValue) -> T): Map<Long, T>? {
         val result = LinkedHashMap<Long, T>(pairs.size)
@@ -806,6 +817,9 @@ internal object ContainerRules {
 
     fun intKeyNullableStringMap(pairs: List<Pair<CValue, CValue>>): Map<Long, String?>? =
         intKeyNullableScalars(pairs) { (it as? CValue.Text)?.value }
+
+    fun intKeyNullableNodePathMap(pairs: List<Pair<CValue, CValue>>): Map<Long, NodePath?>? =
+        intKeyNullableScalars(pairs, ::nodePath)
 
     private inline fun <T : Any> nullableScalars(items: List<CValue>, read: (CValue) -> T?): List<T?>? {
         return items.map { if (it === CValue.Nil) null else read(it) ?: return null }

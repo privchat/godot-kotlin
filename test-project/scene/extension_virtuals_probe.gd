@@ -945,6 +945,71 @@ func _nullable_string_name_collections() -> void:
 	_check(defaults and detached and methods and rejected and released and persisted and cleaned,
 		"nullable StringName collections lost element types, empty/NIL, atomic writes or persistence")
 
+func _nullable_node_path_collections() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var name := ^"/猫/🎮:属性"
+	var expected_list: Array[Variant] = [null, ^"", name]
+	var expected_names: Dictionary[String, Variant] = {"unset": null, "empty": ^""}
+	var initial_list: Array = resource.get("optionalNodePaths")
+	var initial_names: Dictionary = resource.get("optionalNamedNodePaths")
+	var initial_indices: Dictionary = resource.get("optionalIndexedNodePaths")
+	var revert: Dictionary = resource.property_get_revert("optionalNamedNodePaths")
+	var defaults: bool = initial_list == expected_list and not initial_list.is_typed() and typeof(initial_list[1]) == TYPE_NODE_PATH \
+		and initial_names == expected_names and initial_names.has("unset") and not initial_names.has("missing") \
+		and typeof(initial_names["empty"]) == TYPE_NODE_PATH and initial_names.get_typed_key_builtin() == TYPE_STRING \
+		and not initial_names.is_typed_value() and initial_indices.is_empty() and initial_indices.get_typed_key_builtin() == TYPE_INT \
+		and not initial_indices.is_typed_value() and revert == expected_names and typeof(revert["empty"]) == TYPE_NODE_PATH \
+		and resource.property_get_revert("optionalNodePaths") == expected_list
+	initial_list.clear()
+	revert.erase("unset")
+	var detached: bool = resource.get("optionalNodePaths") == expected_list \
+		and resource.property_get_revert("optionalNamedNodePaths") == expected_names
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var values: Array[Variant] = [null, ^"", name, ^"/"]
+	var names: Dictionary[String, Variant] = {"unset": null, "empty": ^"", "name": name}
+	var indices: Dictionary[int, Variant] = {low: null, high: ^"", 0: name}
+	resource.set("optionalNodePaths", values)
+	resource.set("optionalNamedNodePaths", names)
+	resource.set("optionalIndexedNodePaths", indices)
+	var list_answer: Variant = resource.call("kotlin_nullable_node_paths", values)
+	var named_answer: Variant = resource.call("kotlin_nullable_node_path_names", resource.get("optionalNamedNodePaths"))
+	var indexed_answer: Variant = resource.call("kotlin_nullable_node_path_indices", resource.get("optionalIndexedNodePaths"))
+	var methods: bool = list_answer == [^"/", name, ^"", null] \
+		and typeof(list_answer[1]) == TYPE_NODE_PATH and typeof(list_answer[2]) == TYPE_NODE_PATH \
+		and named_answer == names and named_answer.get_typed_key_builtin() == TYPE_STRING and not named_answer.is_typed_value() \
+		and typeof(named_answer["empty"]) == TYPE_NODE_PATH \
+		and indexed_answer == indices and indexed_answer.get_typed_key_builtin() == TYPE_INT and not indexed_answer.is_typed_value() \
+		and typeof(indexed_answer[high]) == TYPE_NODE_PATH
+	var target := Resource.new()
+	var target_id := target.get_instance_id()
+	var before := _invalid_argument_count()
+	var wrong_list: Variant = resource.callv("kotlin_nullable_node_paths", [[null, ^"", "/plain/string"]])
+	var wrong_names: Variant = resource.callv("kotlin_nullable_node_path_names", [{"unset": null, "wrong": target}])
+	var wrong_indices: Variant = resource.callv("kotlin_nullable_node_path_indices", [{low: null, 1.5: ^""}])
+	resource.set("optionalNodePaths", [null, ^"", "/plain/string"])
+	resource.set("optionalNamedNodePaths", {"unset": null, "wrong": target})
+	resource.set("optionalIndexedNodePaths", {low: null, 1.5: ^""})
+	var rejected: bool = wrong_list == null and wrong_names == null and wrong_indices == null \
+		and _invalid_argument_count() == before + 3 and resource.get("optionalNodePaths") == values \
+		and resource.get("optionalNamedNodePaths") == names and resource.get("optionalIndexedNodePaths") == indices
+	target = null
+	var released := not is_instance_id_valid(target_id)
+	var path := "user://p5-259-nullable-node-path-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = restored != null and restored.get("optionalNodePaths") == values \
+		and restored.get("optionalNamedNodePaths") == names and restored.get("optionalIndexedNodePaths") == indices \
+		and typeof(restored.get("optionalNodePaths")[1]) == TYPE_NODE_PATH \
+		and typeof(restored.get("optionalNamedNodePaths")["empty"]) == TYPE_NODE_PATH \
+		and typeof(restored.get("optionalIndexedNodePaths")[high]) == TYPE_NODE_PATH
+	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_NULLABLE_NODE_PATH_COLLECTIONS defaults=", defaults, " detached=", detached, " methods=", methods,
+		" rejected=", rejected, " released=", released, " persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and detached and methods and rejected and released and persisted and cleaned,
+		"nullable NodePath collections lost element types, empty/NIL, atomic writes or persistence")
+
 func _nullable_narrow_int_collections() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -1078,6 +1143,7 @@ func _enum_resource() -> void:
 	_nullable_boolean_collections()
 	_nullable_string_collections()
 	_nullable_string_name_collections()
+	_nullable_node_path_collections()
 	_nullable_narrow_int_collections()
 	_nullable_narrow_integer_collections("Short", -32768, 32767)
 	_nullable_narrow_integer_collections("Byte", -128, 127)

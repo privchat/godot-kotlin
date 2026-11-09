@@ -542,6 +542,9 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_string_names_list': Cannot convert argument 1 from Array to Array",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_string_name_values': Cannot convert argument 1 from Dictionary to Dictionary",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_string_name_indices': Cannot convert argument 1 from Dictionary to Dictionary",
+            r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_node_paths': Cannot convert argument 1 from Array to Array",
+            r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_node_path_names': Cannot convert argument 1 from Dictionary to Dictionary",
+            r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_node_path_indices': Cannot convert argument 1 from Dictionary to Dictionary",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_ints': Cannot convert argument 1 from Array to Array",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_int_names': Cannot convert argument 1 from Dictionary to Dictionary",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_int_indices': Cannot convert argument 1 from Dictionary to Dictionary",
@@ -1143,6 +1146,12 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "class TmpNullableStringNameCollectionDefaultInterpolated : GodotScript() {\n"
      "    private val suffix = \"sample\"\n"
      "    @Export var values: List<StringName?> = listOf(null, StringName(\"name $suffix\"))\n"
+     "}\n",
+     "with a plain string literal"),
+    ("nullable-node-path-collection-default-interpolated",
+     "class TmpNullableNodePathCollectionDefaultInterpolated : GodotScript() {\n"
+     "    private val suffix = \"sample\"\n"
+     "    @Export var values: List<NodePath?> = listOf(null, NodePath(\"child/$suffix\"))\n"
      "}\n",
      "with a plain string literal"),
     ("nullable-boolean-collection-default-integer",
@@ -6455,7 +6464,7 @@ RELEASE_ERROR_LINES = {
     # P5-144: plus X9's two refused typed-array element conversions (ERR_FAIL in core/variant/array.cpp, not debug-gated).
     "api_probe": 4,
     # Both templates report the deliberately corrupt image in addition to the six callv refusals.
-    "extension_virtuals_probe": 50,
+    "extension_virtuals_probe": 53,
     "syntax_probe": 0,
     "chain_probe": 0,
     "arity_probe": 1,
@@ -7883,7 +7892,7 @@ def main():
         run_scene("physics_virtuals_probe", "physics-virtuals-probe", expected="PHYSICS_VIRTUALS_RESULT failures=0")
         # P5-160 (matrix 1.15): StyleBox drawing, RichTextEffect per glyph, cursor shape, SubViewportContainer gating,
         # an AnimationRootNode processed by an AnimationTree — each through its engine caller.
-        run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=50)
+        run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=53)
         run_scene("signal_probe", "signal-probe", expected="SIGNAL_RESULT failures=0")
         run_scene("signal_args_probe", "signal-args-probe", expected="ARGS_RESULT failures=0")
         run_scene("stress_probe", "stress-probe", expected="STRESS_RESULT failures=0")
