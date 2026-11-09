@@ -1,0 +1,13 @@
+red reordered ['p5251Ordinary']
+red positional_default ['p5251Ordinary']
+red named_default ['p5251Ordinary']
+red mismatch ['p5251Named', 'p5251Ordinary']
+red unknown ['p5251Named', 'p5251Ordinary']
+red duplicate ['p5251Named', 'p5251Ordinary']
+red wrong_type ['p5251Named', 'p5251Ordinary']
+green reordered ['p5251Ordinary']
+Traceback (most recent call last):
+  File "/tmp/p5251-context-direct.py", line 39, in <module>
+    assert ('p5251Named' in hits)==expected,(case,hits)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('reordered', ['p5251Ordinary'])
