@@ -440,7 +440,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                         default.elementBuiltin,
                         default.elementClass,
                     )
-                    is IntKeyIntegerDictionaryValue -> CValue.Prop(default)
+                    is IntKeyIntegerDictionaryValue, is IntKeyDoubleDictionaryValue -> CValue.Prop(default)
                     is DictionaryValue -> CValue.Entries(
                         default.entries.map { (key, value) ->
                             key to (value.toContainerElement() ?: return@mapNotNull null)
@@ -555,6 +555,13 @@ internal fun buildIntKeyLongDictionary(
         CValue.Number(key) to (item?.let { CValue.Number(it) } ?: CValue.Nil)
     }
     return buildDictionaryEntries(mem, entries, GDEXTENSION_VARIANT_TYPE_INT.toLong(), valueType.toLong())
+}
+
+internal fun buildIntKeyNullableDoubleDictionary(mem: MemScope, value: Map<Long, Double?>): VariantSlot? {
+    val entries = value.entries.map { (key, item) ->
+        CValue.Number(key) to (item?.let { CValue.Decimal(it) } ?: CValue.Nil)
+    }
+    return buildDictionaryEntries(mem, entries, GDEXTENSION_VARIANT_TYPE_INT.toLong(), GDEXTENSION_VARIANT_TYPE_NIL.toLong())
 }
 
 /**
@@ -785,6 +792,16 @@ internal object ContainerRules {
             when (item) {
                 CValue.Nil -> null
                 is CValue.Number -> item.value
+                else -> return null
+            }
+        }
+    }
+
+    fun intKeyNullableDoubleMap(pairs: List<Pair<CValue, CValue>>): Map<Long, Double?>? {
+        return intKeyValues(pairs) { item ->
+            when (item) {
+                CValue.Nil -> null
+                is CValue.Decimal -> item.value
                 else -> return null
             }
         }

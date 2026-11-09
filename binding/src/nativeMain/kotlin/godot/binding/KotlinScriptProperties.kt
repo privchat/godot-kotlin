@@ -423,16 +423,26 @@ internal fun nullableStringDoubleDictionaryValue(entries: Map<String, Double?>):
 internal class IntKeyIntegerDictionaryValue(
     val entries: Map<Long, Long?>, private val nullableValues: Boolean = false,
 ) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
-    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean {
-        if (slot == null) return false
-        val duplicate = Gd.variantDuplicate ?: return false
-        return memScoped {
-            val valueType = if (nullableValues) GDEXTENSION_VARIANT_TYPE_NIL else GDEXTENSION_VARIANT_TYPE_INT
-            val value = buildIntKeyLongDictionary(this, entries, valueType) ?: return@memScoped false
-            duplicate.invoke(value.pointer, slot, 0u.toUByte())
-            value.destroy()
-            true
-        }
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean = writeIntKeyDictionary(slot) {
+        val valueType = if (nullableValues) GDEXTENSION_VARIANT_TYPE_NIL else GDEXTENSION_VARIANT_TYPE_INT
+        buildIntKeyLongDictionary(this, entries, valueType)
+    }
+}
+
+/** Typed INT keys and only FLOAT/NIL values, held in an independent storage snapshot. */
+internal class IntKeyDoubleDictionaryValue(val entries: Map<Long, Double?>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writeIntKeyDictionary(slot) { buildIntKeyNullableDoubleDictionary(this, entries) }
+}
+
+private fun writeIntKeyDictionary(slot: GDExtensionVariantPtr?, build: MemScope.() -> VariantSlot?): Boolean {
+    if (slot == null) return false
+    val duplicate = Gd.variantDuplicate ?: return false
+    return memScoped {
+        val value = build() ?: return@memScoped false
+        duplicate.invoke(value.pointer, slot, 0u.toUByte())
+        value.destroy()
+        true
     }
 }
 
@@ -576,6 +586,9 @@ private fun readDictionaryProperty(
     if (actual != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
     if (property.intDictionaryKeys) {
         val pairs = readDictionary(slot, allowValueKeys = true) ?: return null
+        if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_FLOAT.toLong()) {
+            return ContainerRules.intKeyNullableDoubleMap(pairs)?.let(::IntKeyDoubleDictionaryValue)
+        }
         val values = if (property.elementNullable) ContainerRules.intKeyNullableLongMap(pairs) else ContainerRules.intKeyLongMap(pairs)
         return values?.let { IntKeyIntegerDictionaryValue(it, property.elementNullable) }
     }

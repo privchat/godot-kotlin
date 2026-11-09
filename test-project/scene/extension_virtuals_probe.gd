@@ -715,12 +715,61 @@ func _nullable_double_collections() -> void:
 	_check(defaults and detached and methods and rejected and released and persisted and cleaned,
 		"nullable Double collection lost exact FLOAT values, NIL or strict writes")
 
+func _int_key_nullable_double_collections() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var expected: Dictionary[int, Variant] = {-7: null, 0: 1.25e-3}
+	var seeded: Dictionary = resource.get("optionalIndexedDoubles")
+	var empty: Dictionary = resource.get("optionalEmptyIndexedDoubles")
+	var revert: Dictionary = resource.property_get_revert("optionalIndexedDoubles")
+	var defaults := seeded == expected and seeded.has(-7) and empty.is_empty() and revert == expected
+	for item in [seeded, empty, revert, resource.property_get_revert("optionalEmptyIndexedDoubles")]:
+		defaults = defaults and item.get_typed_key_builtin() == TYPE_INT and not item.is_typed_value()
+	seeded.clear()
+	revert.erase(-7)
+	var detached: bool = resource.get("optionalIndexedDoubles") == expected \
+		and resource.property_get_revert("optionalIndexedDoubles") == expected
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var precise := 1.0000000000009095
+	var fractional := -1.2345678901234567
+	var values: Dictionary[int, Variant] = {low: null, high: precise, 0: fractional}
+	resource.set("optionalIndexedDoubles", values)
+	resource.set("optionalEmptyIndexedDoubles", values)
+	var answer: Variant = resource.call("kotlin_nullable_double_indices", resource.get("optionalIndexedDoubles"))
+	var empty_answer: Variant = resource.call("kotlin_nullable_double_indices", {})
+	var methods: bool = answer == values and answer.get_typed_key_builtin() == TYPE_INT and not answer.is_typed_value() \
+		and empty_answer.is_empty() and empty_answer.get_typed_key_builtin() == TYPE_INT and not empty_answer.is_typed_value()
+	var target := Resource.new()
+	var target_id := target.get_instance_id()
+	var before := _invalid_argument_count()
+	var huge := 9007199254740993
+	var wrong: Variant = resource.callv("kotlin_nullable_double_indices", [{low: null, high: huge}])
+	resource.set("optionalIndexedDoubles", {low: null, high: huge})
+	resource.set("optionalIndexedDoubles", {low: null, 1.5: precise})
+	resource.set("optionalIndexedDoubles", {low: null, high: target})
+	var rejected: bool = wrong == null and _invalid_argument_count() == before + 1 \
+		and resource.get("optionalIndexedDoubles") == values
+	target = null
+	var released := not is_instance_id_valid(target_id)
+	var path := "user://p5-252-int-key-double-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = restored != null and restored.get("optionalIndexedDoubles") == values \
+		and restored.get("optionalEmptyIndexedDoubles") == values and restored.property_get_revert("optionalIndexedDoubles") == expected
+	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_INT_KEY_NULLABLE_DOUBLE_MAP defaults=", defaults, " detached=", detached, " methods=", methods,
+		" rejected=", rejected, " released=", released, " persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and detached and methods and rejected and released and persisted and cleaned,
+		"nullable Double dictionary lost exact key/value types, NIL or atomic writes")
+
 func _enum_resource() -> void:
 	_int_key_enum_exports()
 	_string_key_nullable_enum_export()
 	_nullable_enum_list_export()
 	_nullable_integer_collections()
 	_nullable_double_collections()
+	_int_key_nullable_double_collections()
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var negative := -(1 << 44) | 3

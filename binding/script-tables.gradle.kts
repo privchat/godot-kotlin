@@ -360,6 +360,7 @@ val engineTypes = mapOf(
     "Map<Long, Long?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "intKeyNullableLongMapArg", "returnIntKeyNullableLongMap", true),
     "Map<String, Double>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "doubleMapArg", "returnDoubleMap", true),
     "Map<String, Double?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "nullableDoubleMapArg", "returnNullableDoubleMap", true),
+    "Map<Long, Double?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "intKeyNullableDoubleMapArg", "returnIntKeyNullableDoubleMap", true),
     "Map<String, Boolean>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "booleanMapArg", "returnBooleanMap", true),
     "Map<String, String>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "stringMapArg", "returnStringMap", true),
     // Matrix 2.6 — narrow numeric elements on the method channel: INT/FLOAT elements, each checked against the
@@ -1295,7 +1296,8 @@ fun isNullableIntegerList(type: String): Boolean {
     return element == "Long?" || (element.endsWith("?") && engineEnumDescriptor(element.removeSuffix("?")) != null)
 }
 
-fun isNullableDoubleCollection(type: String): Boolean = type == "List<Double?>" || type == "Map<String, Double?>"
+fun isNullableDoubleCollection(type: String): Boolean =
+    type == "List<Double?>" || type == "Map<String, Double?>" || type == "Map<Long, Double?>"
 
 /** One container element rendered the way `gdscript_parser.cpp` renders it into `hint_string`. */
 fun containerPrefix(type: String): String {
@@ -1354,8 +1356,9 @@ fun exportShape(type: String): ExportShape? = when {
         if (hasIntegerDictionaryKeys(type)) "" else "GDEXTENSION_VARIANT_TYPE_INT.toLong()", "")
     isNullableIntegerList(type) -> ExportShape("", "", "", "GDEXTENSION_VARIANT_TYPE_INT.toLong()", "")
     type == "List<Double?>" -> ExportShape("", "", "", "GDEXTENSION_VARIANT_TYPE_FLOAT.toLong()", "")
-    type == "Map<String, Double?>" -> ExportShape(
-        "PROPERTY_HINT_DICTIONARY_TYPE", "String;Variant", "", "GDEXTENSION_VARIANT_TYPE_FLOAT.toLong()", "")
+    type == "Map<String, Double?>" || type == "Map<Long, Double?>" -> ExportShape(
+        "PROPERTY_HINT_DICTIONARY_TYPE",
+        "${if (hasIntegerDictionaryKeys(type)) "int" else "String"};Variant", "", "GDEXTENSION_VARIANT_TYPE_FLOAT.toLong()", "")
     type.startsWith("List<") || type.startsWith("Map<") -> {
         val element = containerElementType(type)
         if (element !in scalarExportTypes && element != "StringName" && !narrowScalar(element) && !isObjectElement(element) &&
@@ -5611,7 +5614,7 @@ fun parseFunction(c: Cursor): MethodShape? {
                             " — a container carries either the four scalars or one declared object class, so " +
                                 "List<List<Long>> and Map<String, List<Long>> are refused (the one nested exception is " +
                                 "List<List<String>>, a typed Array[PackedStringArray]); a map uses text keys " +
-                                "or Long keys with nullable Long or generated Godot enum values"
+                                "or Long keys with nullable Long, nullable Double or generated Godot enum values"
                         } else "",
                 )
                 return null
@@ -7093,6 +7096,7 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
         isObjectExport(property.type) -> "ObjectValue($field?.instanceId ?: 0L)"
         property.type == "List<Double?>" -> "nullableDoubleArrayValue($field)"
         property.type == "Map<String, Double?>" -> "nullableStringDoubleDictionaryValue($field)"
+        property.type == "Map<Long, Double?>" -> "IntKeyDoubleDictionaryValue($field)"
         isNullableIntegerList(property.type) ->
             "nullableIntegerArrayValue(${if (element == "Long?") field else "$field.map { it?.value }"})"
         property.type.startsWith("List<") -> {
@@ -7198,6 +7202,10 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
         )
         property.type == "Map<String, Double?>" -> listOf(
             "    $field = (value as? DictionaryValue)?.nullableDoubleMap() ?: return false",
+            "    return true",
+        )
+        property.type == "Map<Long, Double?>" -> listOf(
+            "    $field = (value as? IntKeyDoubleDictionaryValue)?.entries ?: return false",
             "    return true",
         )
         isNullableIntegerList(property.type) -> listOf(
@@ -7426,6 +7434,7 @@ fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape:
         exportReadExpression(property, engine, property.literal)
     property.type == "List<Double?>" -> "nullableDoubleArrayValue(emptyList())"
     property.type == "Map<String, Double?>" -> "nullableStringDoubleDictionaryValue(emptyMap())"
+    property.type == "Map<Long, Double?>" -> "IntKeyDoubleDictionaryValue(emptyMap())"
     isNullableIntegerList(property.type) -> "nullableIntegerArrayValue(emptyList())"
     property.type.startsWith("List<") -> "ArrayValue(emptyList(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
     hasIntegerDictionaryKeys(property.type) -> "IntKeyIntegerDictionaryValue(emptyMap(), nullableValues = ${property.elementNullable})"

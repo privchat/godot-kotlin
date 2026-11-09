@@ -1180,6 +1180,9 @@ internal class ScriptCallFrame(
 
     fun intKeyNullableLongMapArg(index: Int): Map<Long, Long?>? = intKeyPairs(index)?.let(ContainerRules::intKeyNullableLongMap)
 
+    fun intKeyNullableDoubleMapArg(index: Int): Map<Long, Double?>? =
+        intKeyPairs(index)?.let(ContainerRules::intKeyNullableDoubleMap)
+
     fun nullableLongMapArg(index: Int): Map<String, Long?>? = dictionaryPairs(index)?.let(ContainerRules::nullableLongMap)
 
     /** A declared `Map<String, Double>` parameter — same value rule as [doubleListArg]. */
@@ -1841,6 +1844,9 @@ internal class ScriptCallFrame(
 
     /** The keys stay typed INT; Variant values are required to represent both INT and NIL. */
     fun returnIntKeyNullableLongMap(value: Map<Long, Long?>) = returnIntKeyMap(value, GDEXTENSION_VARIANT_TYPE_NIL)
+
+    fun returnIntKeyNullableDoubleMap(value: Map<Long, Double?>) =
+        returnContainer { buildIntKeyNullableDoubleDictionary(this, value) }
 
     fun returnNullableLongMap(value: Map<String, Long?>) =
         returnContainer(CValue.Entries(value.entries.map { (key, item) ->
