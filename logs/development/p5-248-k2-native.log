@@ -1,0 +1,8 @@
+coordinates Library 4 'constructor(value: Int) { this.value = value.toString() }'
+Library attached= True 'LOOKUP false false\n1 Library - 0\nLIB\tlibrary/header/Library.kt\t4\tcGFja2FnZSBwNTI0OC5iaW5hc'
+coordinates Library 5 'constructor(value: String) { this.value = value }'
+Renamed attached= True 'LOOKUP false false\n1 Renamed - 0\nLIB\tlibrary/header/Library.kt\t5\tcGFja2FnZSBwNTI0OC5iaW5hc'
+coordinates Explicit 7 'constructor(val text: String)'
+Explicit attached= True 'LOOKUP false false\n1 Explicit - 0\nLIB\tlibrary/header/Library.kt\t7\tcGFja2FnZSBwNTI0OC5iaW5h'
+coordinates Implicit 8 '(val text: String)'
+Implicit attached= True 'LOOKUP false false\n1 Implicit - 0\nLIB\tlibrary/header/Library.kt\t8\tcGFja2FnZSBwNTI0OC5iaW5h'
