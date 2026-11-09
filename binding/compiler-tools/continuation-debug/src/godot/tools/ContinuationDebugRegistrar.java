@@ -511,6 +511,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (endpoint instanceof IrConst) return true;
             if (endpoint instanceof IrGetValue read) return parameters.contains(read.getSymbol().getOwner());
             if (!(endpoint instanceof IrCall operation) || owner.equals("kotlin.Char")) return false;
+            // Prove the original primitive conversion's input at its own width.
+            // Leave narrowing and sign extension to the resolved Kotlin operation.
+            if (owner.equals("kotlin.Int") && isNamedCall(operation, "kotlin.Long.toInt", 1)) {
+                return isRangeEndpoint(operation.getArguments().get(0), context.getIrBuiltIns().getLongType(),
+                                       "kotlin.Long", parameters);
+            }
+            if (owner.equals("kotlin.Long") && isNamedCall(operation, "kotlin.Int.toLong", 1)) {
+                return isRangeEndpoint(operation.getArguments().get(0), context.getIrBuiltIns().getIntType(),
+                                       "kotlin.Int", parameters);
+            }
             if (isNamedCall(operation, owner + ".shl", 2) || isNamedCall(operation, owner + ".shr", 2) ||
                 isNamedCall(operation, owner + ".ushr", 2)) {
                 // Both receiver widths take an Int distance. Keep Kotlin's original

@@ -241,3 +241,25 @@ internal inline fun continuationModuleOpaqueShiftRange(selector: Long, start: Lo
         in (start shl distance())..end -> block(hit)
         else -> block(miss)
     }
+
+internal inline fun continuationModuleNarrowedRange(selector: Int, start: Long, end: Long,
+                                                    hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (selector) {
+        in (start + 1L).toInt()..<end.toInt() -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleWidenedRange(selector: Long, start: Int, end: Int,
+                                                   hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (selector) {
+        in start.toLong()..(end - 1).toLong() -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueConversionRange(selector: Long, end: Long,
+                                                            hit: Long, miss: Long, start: () -> Int,
+                                                            block: (Long) -> Long): Long =
+    when (selector) {
+        in start().toLong()..end -> block(hit)
+        else -> block(miss)
+    }

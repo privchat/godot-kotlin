@@ -5337,6 +5337,22 @@ def verify_debugger_break(log_name="debugger-break"):
         "shift-range-locals", "kotlin_continuation_shift_range_locals", shift_range_sites * 7,
         shift_range_snapshots, "BREAK_CONTINUATION_SHIFT_RANGE_LOCALS [136, 133, 131, 133, 138, 141, 146]")
 
+    conversion_range_sites = tuple(next(i + 1 for i, line in enumerate(source)
+                                        if line.strip() == f"continuation{kind}RangeScalar(count + calls + delta),")
+                                   for kind in ("Narrowed", "Widened", "OpaqueConversion"))
+    conversion_range_snapshots = []
+    for n, int_count, long_count in [(-6, 13, 19), (-5, 13, 17), (-3, 11, 17), (1, 11, 17), (2, 13, 17),
+                                     (4, 13, 17), (5, 13, 19)]:
+        first, second = 2 * int_count + 8, 2 * long_count + 9
+        conversion_range_snapshots.extend([
+            f"n: {n}\ncalls: 1\ncount: {int_count}\ndelta: 7",
+            f"n: {n}\ncalls: 2\nfirst: {first}\ncount: {long_count}\ndelta: 7",
+            f"n: {n}\ncalls: 2\nfirst: {first}\nsecond: {second}\nreads: 1\ncount: 23\ndelta: 2",
+        ])
+    verify_continuation_locals(
+        "conversion-range-locals", "kotlin_continuation_conversion_range_locals", conversion_range_sites * 7,
+        conversion_range_snapshots, "BREAK_CONTINUATION_CONVERSION_RANGE_LOCALS [135, 132, 130, 134, 139, 141, 146]")
+
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.
