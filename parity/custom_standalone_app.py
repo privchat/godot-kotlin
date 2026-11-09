@@ -384,9 +384,9 @@ def verify_stock_filters(engine, template, logs, temp):
         config = project / "export_presets.cfg"
         before = config.read_bytes()
         app = temp / f"{case}.app"
-        result, events = export(engine, project, app, logs, case, template=template)
+        result, _ = export(engine, project, app, logs, case, template=template)
         reason = "require export all resources on stock Godot"
-        require(result.returncode > 0 and not app.exists() and any(reason in event for event in events),
+        require(result.returncode > 0 and not app.exists() and reason in result.stdout,
                 f"{case}: stock editor must reject filtered export without publishing")
         require(config.read_bytes() == before, f"{case}: export changed the live preset")
         report[kind] = {"exit": result.returncode, "diagnostic": reason, "app_published": False,
