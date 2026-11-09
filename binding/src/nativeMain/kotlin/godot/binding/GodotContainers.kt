@@ -439,6 +439,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                         default.elementBuiltin,
                         default.elementClass,
                     )
+                    is IntKeyEnumDictionaryValue -> CValue.Prop(default)
                     is DictionaryValue -> CValue.Entries(
                         default.entries.map { (key, value) ->
                             key to (value.toContainerElement() ?: return@mapNotNull null)
@@ -542,6 +543,16 @@ internal fun buildDictionaryEntries(
         }
     }
     return dictionary
+}
+
+/** The shared method/property writer for integer-keyed enum dictionaries. */
+internal fun buildIntKeyLongDictionary(
+    mem: MemScope, value: Map<Long, Long?>, valueType: GDExtensionVariantType,
+): VariantSlot? {
+    val entries = value.entries.map { (key, item) ->
+        CValue.Number(key) to (item?.let { CValue.Number(it) } ?: CValue.Nil)
+    }
+    return buildDictionaryEntries(mem, entries, GDEXTENSION_VARIANT_TYPE_INT.toLong(), valueType.toLong())
 }
 
 /**
@@ -742,6 +753,19 @@ internal object ContainerRules {
     fun longMap(pairs: List<Pair<CValue, CValue>>): Map<String, Long>? = values(pairs, ::longs)
 
     fun nullableLongMap(pairs: List<Pair<CValue, CValue>>): Map<String, Long?>? = values(pairs, ::nullableLongs)
+
+    inline fun <T> intKeyValues(pairs: List<Pair<CValue, CValue>>, readValue: (CValue) -> T): Map<Long, T>? {
+        val result = LinkedHashMap<Long, T>(pairs.size)
+        for ((key, item) in pairs) {
+            val id = (key as? CValue.Number)?.value ?: return null
+            result[id] = readValue(item)
+        }
+        return result
+    }
+
+    fun intKeyLongMap(pairs: List<Pair<CValue, CValue>>): Map<Long, Long>? {
+        return intKeyValues(pairs) { (it as? CValue.Number)?.value ?: return null }
+    }
 
     /** A `Map<String, Double>` rule — the same value rule as [doubles]. */
     fun doubleMap(pairs: List<Pair<CValue, CValue>>): Map<String, Double>? = values(pairs, ::doubles)

@@ -454,7 +454,48 @@ func _int_key_nullable_flag_collection(resource: Resource) -> void:
 	_check(typed and roundtrip and detached and rejected and released,
 		"integer-keyed nullable enum map lost NIL presence, key typing, strict refusal or cleanup")
 
+func _int_key_enum_exports() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var combined := ImageFormatLoader.FLAG_CONVERT_COLORS | ImageFormatLoader.FLAG_FORCE_LINEAR
+	var expected: Dictionary[int, int] = {-7: combined, 0: ImageFormatLoader.FLAG_CONVERT_COLORS}
+	var seeded: Dictionary = resource.get("indexedFlags")
+	var empty: Dictionary = resource.get("indexedErrors")
+	var revert: Dictionary = resource.property_get_revert("indexedFlags")
+	var defaults := seeded == expected and revert == expected and empty.is_empty()
+	for item in [seeded, empty, revert, resource.property_get_revert("indexedErrors")]:
+		defaults = defaults and item.get_typed_key_builtin() == TYPE_INT and item.get_typed_value_builtin() == TYPE_INT
+	seeded.clear()
+	revert.clear()
+	var detached: bool = resource.get("indexedFlags") == expected and resource.property_get_revert("indexedFlags") == expected
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var overrides: Dictionary[int, int] = {low: high, high: low}
+	var errors: Dictionary[int, int] = {high: ERR_BUSY}
+	resource.set("indexedFlags", overrides)
+	resource.set("indexedErrors", errors)
+	var target := Resource.new()
+	var target_id := target.get_instance_id()
+	resource.set("indexedFlags", {low: high, 1.5: low})
+	resource.set("indexedFlags", {low: high, high: target})
+	resource.set("indexedErrors", {high: ERR_BUSY, "0": ERR_UNAVAILABLE})
+	var rejected: bool = resource.get("indexedFlags") == overrides and resource.get("indexedErrors") == errors
+	var method: bool = resource.call("kotlin_int_key_flags", resource.get("indexedFlags")) == overrides
+	target = null
+	var released := not is_instance_id_valid(target_id)
+	var path := "user://p5-246-int-key-enum-runtime-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = restored != null and restored.get("indexedFlags") == overrides \
+		and restored.get("indexedErrors") == errors and restored.property_get_revert("indexedFlags") == expected
+	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_INT_KEY_ENUM_EXPORT defaults=", defaults, " detached=", detached, " rejected=", rejected,
+		" method=", method, " released=", released, " persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and detached and rejected and method and released and persisted and cleaned,
+		"integer-keyed enum export lost typed defaults, strict writes or persistence")
+
 func _enum_resource() -> void:
+	_int_key_enum_exports()
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var negative := -(1 << 44) | 3

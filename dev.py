@@ -1083,11 +1083,11 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "    @Export var errors: List<godot.api.GodotError?> = listOf()\n"
      "}\n",
      "only a container of a Node or Resource class may declare nullable elements"),
-    ("engine-enum-collection-export-int-key",
-     "class TmpEngineEnumCollectionExportIntKey : GodotScript() {\n"
-     "    @Export var errors: Map<Long, godot.api.GodotError> = mapOf()\n"
+    ("engine-enum-collection-export-int-key-text",
+     "class TmpEngineEnumCollectionExportIntKeyText : GodotScript() {\n"
+     "    @Export var errors: Map<Long, godot.api.GodotError> = mapOf(\"0\" to godot.api.GodotError.ERR_BUSY)\n"
      "}\n",
-     "has no Inspector widget on this boundary yet"),
+     "must be an integer literal"),
     ("engine-bitfield-export-or-wrong-owner",
      "class TmpEngineBitfieldExportOrWrongOwner : GodotScript() {\n"
      "    @Export var flags: godot.api.ImageFormatLoader.LoaderFlags = "

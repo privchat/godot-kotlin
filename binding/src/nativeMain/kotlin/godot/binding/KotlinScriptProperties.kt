@@ -59,8 +59,7 @@ import kotlinx.cinterop.*
  * of `get_property_list()` on 4.8-beta2 and is re-asserted by `test-project/scene/export_probe.gd`.
  *
  * [elementBuiltin] is the container's element `Variant::Type` number. For a dictionary that is its **value** type:
- * keys are STRING on this boundary, which is what a Kotlin `Map<String, ·>` declares and what
- * [godot.binding.readDictionary] insists on.
+ * keys are STRING unless [intDictionaryKeys] selects the storage-only integer-keyed enum dictionary.
  */
 internal class ScriptProperty(
     val name: String,
@@ -74,6 +73,7 @@ internal class ScriptProperty(
     val className: String = "",
     val elementBuiltin: Long = 0,
     val elementClass: String = "",
+    val intDictionaryKeys: Boolean = false,
     /** P5-23 — the declared node elements are nullable: an empty slot is accepted as a null element. */
     val elementNullable: Boolean = false,
     /** P5-24 — the 1-based line of the `@Export` declaration in its `.kt`, or 0 when unknown. */
@@ -381,6 +381,20 @@ internal class DictionaryValue(
     }
 }
 
+/** Storage-only integer-keyed engine enum values, with a typed dictionary on each read or revert. */
+internal class IntKeyEnumDictionaryValue(val entries: Map<Long, Long>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean {
+        if (slot == null) return false
+        val duplicate = Gd.variantDuplicate ?: return false
+        return memScoped {
+            val value = buildIntKeyLongDictionary(this, entries, GDEXTENSION_VARIANT_TYPE_INT) ?: return@memScoped false
+            duplicate.invoke(value.pointer, slot, 0u.toUByte())
+            value.destroy()
+            true
+        }
+    }
+}
+
 /**
  * This value as a container element, or null when it is not one this boundary can carry.
  *
@@ -513,6 +527,9 @@ private fun readDictionaryProperty(
     property: ScriptProperty,
 ): PropValue? {
     if (actual != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+    if (property.intDictionaryKeys) {
+        return readDictionary(slot, allowValueKeys = true)?.let(ContainerRules::intKeyLongMap)?.let(::IntKeyEnumDictionaryValue)
+    }
     if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_CALLABLE.toLong()) {
         val copies = ArrayList<Long>()
         val read = readDictionaryWith(slot) { element -> callableElementCopy(element, copies) }

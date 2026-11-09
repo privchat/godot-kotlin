@@ -20,6 +20,11 @@ class KotlinResourceLifecycle : Resource() {
         "disk" to (ImageFormatLoader.LoaderFlags.FORCE_LINEAR or ImageFormatLoader.LoaderFlags.CONVERT_COLORS),
         "editor" to ImageFormatLoader.LoaderFlags.CONVERT_COLORS,
     )
+    @Export var indexedFlags: Map<Long, ImageFormatLoader.LoaderFlags> = mapOf(
+        -7L to (ImageFormatLoader.LoaderFlags.FORCE_LINEAR or ImageFormatLoader.LoaderFlags.CONVERT_COLORS),
+        0L to ImageFormatLoader.LoaderFlags.CONVERT_COLORS,
+    )
+    @Export var indexedErrors: Map<Long, GodotError> = mapOf()
 
     fun kotlin_optional_errors(errors: List<GodotError>? = null): List<GodotError>? = errors
 

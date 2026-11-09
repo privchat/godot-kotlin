@@ -1169,23 +1169,16 @@ internal class ScriptCallFrame(
     fun longMapArg(index: Int): Map<String, Long>? = dictionaryPairs(index)?.let { pairs -> ContainerRules.longMap(pairs) }
 
     /** The method-only INT-keyed engine enum dictionary, read before invoking user code. */
-    private inline fun <T> intKeyMapArg(index: Int, readValue: (CValue) -> T): Map<Long, T>? {
+    private fun intKeyPairs(index: Int): List<Pair<CValue, CValue>>? {
         val value = containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY) ?: return null
-        val entries = readDictionary(value, allowValueKeys = true) ?: return null
-        val result = LinkedHashMap<Long, T>(entries.size)
-        for ((key, item) in entries) {
-            val id = (key as? CValue.Number)?.value ?: return null
-            result[id] = readValue(item)
-        }
-        return result
+        return readDictionary(value, allowValueKeys = true)
     }
 
-    fun intKeyLongMapArg(index: Int): Map<Long, Long>? {
-        return intKeyMapArg(index) { (it as? CValue.Number)?.value ?: return null }
-    }
+    fun intKeyLongMapArg(index: Int): Map<Long, Long>? = intKeyPairs(index)?.let(ContainerRules::intKeyLongMap)
 
     fun intKeyNullableLongMapArg(index: Int): Map<Long, Long?>? {
-        return intKeyMapArg(index) { item ->
+        val pairs = intKeyPairs(index) ?: return null
+        return ContainerRules.intKeyValues(pairs) { item ->
             when (item) {
                 CValue.Nil -> null
                 is CValue.Number -> item.value
@@ -1838,8 +1831,7 @@ internal class ScriptCallFrame(
         returnContainer(CValue.Entries(value.entries.map { (key, value) -> key to CValue.Number(value) }))
 
     private fun returnIntKeyMap(value: Map<Long, Long?>, valueType: GDExtensionVariantType) = returnContainer {
-        val entries = value.entries.map { (key, item) -> CValue.Number(key) to (item?.let { CValue.Number(it) } ?: CValue.Nil) }
-        buildDictionaryEntries(this, entries, GDEXTENSION_VARIANT_TYPE_INT.toLong(), valueType.toLong())
+        buildIntKeyLongDictionary(this, value, valueType)
     }
 
     fun returnIntKeyLongMap(value: Map<Long, Long>) = returnIntKeyMap(value, GDEXTENSION_VARIANT_TYPE_INT)

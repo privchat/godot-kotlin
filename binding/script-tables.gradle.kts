@@ -838,7 +838,7 @@ val engineEnumTypes: Map<String, EngineType> by lazy {
             put("Map<String, $type>", EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
                 "longMapArg(%i)?.mapValues { $type(it.value) }", "returnLongMap", true))
             put("Map<Long, $type>", EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
-                "intKeyLongMapArg(%i)?.mapValues { $type(it.value) }", "returnIntKeyLongMap", false))
+                "intKeyLongMapArg(%i)?.mapValues { $type(it.value) }", "returnIntKeyLongMap", true))
             put("List<$type?>", EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null,
                 "nullableLongListArg(%i)?.map { it?.let { value -> $type(value) } }", "returnNullableLongList", false))
             put("Map<String, $type?>", EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
@@ -1276,6 +1276,8 @@ fun containerElementType(type: String): String =
     if (type.startsWith("Map<")) type.substringAfterLast(",").trim().removeSuffix(">")
     else type.substringAfter("<").substringBeforeLast(">")
 
+fun hasIntegerDictionaryKeys(type: String): Boolean = type.startsWith("Map<Long, ")
+
 /** One container element rendered the way `gdscript_parser.cpp` renders it into `hint_string`. */
 fun containerPrefix(type: String): String {
     val engineEnum = engineEnumDescriptor(type)
@@ -1333,7 +1335,7 @@ fun exportShape(type: String): ExportShape? = when {
             !isMathListElement(element) && element !in emptyValueExports && engineEnumDescriptor(element) == null) null
         else ExportShape(
             "PROPERTY_HINT_TYPE_STRING",
-            (if (type.startsWith("Map<")) "4:;" else "") + containerPrefix(element),
+            (if (hasIntegerDictionaryKeys(type)) "2:;" else if (type.startsWith("Map<")) "4:;" else "") + containerPrefix(element),
             "",
             "${elementBuiltinConstant(element)}.toLong()",
             if (isObjectElement(element)) exportElementClass(element) else "",
@@ -6125,7 +6127,7 @@ fun readEngineEnumConstant(c: Cursor, type: String, what: String): String? {
 }
 
 /** Read the same literals accepted for scalar exports, with literal text keys for a map. */
-fun readExportCollectionLiteral(c: Cursor, element: String, name: String, list: Boolean): String? {
+fun readExportCollectionLiteral(c: Cursor, element: String, name: String, list: Boolean, intKeys: Boolean): String? {
     val factory = if (list) "listOf" else "mapOf"
     val what = "exported default for `$name`"
     if (!c.isWord(factory)) {
@@ -6139,7 +6141,14 @@ fun readExportCollectionLiteral(c: Cursor, element: String, name: String, list: 
     }
     val entries = mutableListOf<String>()
     while (!c.eatPunct(")")) {
-        val key = if (list) null else {
+        val key = if (list) null else if (intKeys) {
+            val literal = readExportValue(c, "Long", name) ?: return null
+            if (!c.eatWord("to")) {
+                c.fail("$what needs an integer literal key followed by `to`")
+                return null
+            }
+            literal
+        } else {
             val token = c.at(0)
             val separator = c.at(1)
             if (token?.kind != TokKind.STR || !token.plain || separator?.kind != TokKind.ID || separator.text != "to") {
@@ -6158,7 +6167,7 @@ fun readExportCollectionLiteral(c: Cursor, element: String, name: String, list: 
     }
     if (entries.isEmpty()) return "$factory()"
     val valueType = if (element == "StringName") "godot.scripting.StringName" else qualifiedValueType(element)
-    val factoryTypes = if (list) valueType else "String, $valueType"
+    val factoryTypes = if (list) valueType else "${if (intKeys) "Long" else "String"}, $valueType"
     return "kotlin.collections.$factory<$factoryTypes>(${entries.joinToString(", ")})"
 }
 
@@ -6273,7 +6282,7 @@ fun readExportValue(c: Cursor, type: String, name: String, inMapPair: Boolean = 
             val element = containerElementType(type)
             if (!negative && (element in scalarExportTypes || narrowScalar(element) || element in mathTypes ||
                     element == "StringName" || engineEnumDescriptor(element) != null)) {
-                return readExportCollectionLiteral(c, element, name, list)
+                return readExportCollectionLiteral(c, element, name, list, hasIntegerDictionaryKeys(type))
             }
             val constructor = if (list) "listOf" else "mapOf"
             val open = c.at(1)
@@ -7056,6 +7065,7 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
                 else if (isObjectElement(element)) "ObjectValue(it.instanceId)" else elementValueExpression(element, "it")
             "ArrayValue($field.map { $reader }, ${elementBuiltinConstant(element)}.toLong(), \"${if (isObjectElement(element)) exportElementClass(element) else ""}\")"
         }
+        hasIntegerDictionaryKeys(property.type) -> "IntKeyEnumDictionaryValue($field.mapValues { it.value.value })"
         else -> {
             val reader = if (property.elementNullable) "ObjectValue(it.value?.instanceId ?: 0L)"
                 else if (isObjectElement(element)) "ObjectValue(it.value.instanceId)" else elementValueExpression(element, "it.value")
@@ -7145,6 +7155,11 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
         engineEnumDescriptor(element) != null && property.type.startsWith("List<") -> listOf(
             "    val items = (value as? ArrayValue)?.longs() ?: return false",
             "    $field = items.map { $element(it) }",
+            "    return true",
+        )
+        hasIntegerDictionaryKeys(property.type) -> listOf(
+            "    val entries = (value as? IntKeyEnumDictionaryValue)?.entries ?: return false",
+            "    $field = entries.mapValues { $element(it.value) }",
             "    return true",
         )
         engineEnumDescriptor(element) != null -> listOf(
@@ -7349,6 +7364,7 @@ fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape:
     property.literal.startsWith("kotlin.collections.") ->
         exportReadExpression(property, engine, property.literal)
     property.type.startsWith("List<") -> "ArrayValue(emptyList(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
+    hasIntegerDictionaryKeys(property.type) -> "IntKeyEnumDictionaryValue(emptyMap())"
     else -> "DictionaryValue(emptyMap(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
 }
 /**
@@ -7717,9 +7733,10 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         // Inspector it still belongs to a real, saveable declaration — GDScript sets it on every `@export`,
         // which is where the measured `usage=4102` comes from.
         val engineEnum = scriptEngineEnums[property.type]
-        // The Inspector's numeric widgets cannot preserve all 64 bits of flags.
+        // The Inspector's numeric widgets cannot preserve all 64 bits of flags or integer dictionary keys.
         val bitfield = engineEnum?.second == true || engineEnumDescriptor(containerElementType(property.type))?.second == true
-        val baseUsage = if (bitfield) "PROPERTY_USAGE_STORAGE" else "PROPERTY_USAGE_DEFAULT"
+        val intDictionaryKeys = hasIntegerDictionaryKeys(property.type)
+        val baseUsage = if (bitfield || intDictionaryKeys) "PROPERTY_USAGE_STORAGE" else "PROPERTY_USAGE_DEFAULT"
         val enumUsage = when {
             engineEnum?.second == true -> " or PROPERTY_USAGE_CLASS_IS_BITFIELD"
             engineEnum != null || isScriptEnum(property.type) -> " or PROPERTY_USAGE_CLASS_IS_ENUM"
@@ -7742,6 +7759,9 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         }
         if (shape.elementBuiltin.isNotEmpty()) {
             line("            elementBuiltin = ${shape.elementBuiltin},")
+        }
+        if (intDictionaryKeys) {
+            line("            intDictionaryKeys = true,")
         }
         if (property.elementNullable) {
             line("            elementNullable = true,")
