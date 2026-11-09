@@ -355,8 +355,11 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             var required = parameter.getResolvedReturnType();
             if (ConeTypeUtilsKt.contains(required, type -> type instanceof ConeTypeParameterType)) {
                 if (receiverBindings == null) receiverBindings = invariantReceiverBindings(context, receiver, symbol);
-                if (receiverBindings == null) return false;
-                required = receiverBindings.substituteOrSelf(required);
+                var resolved = receiverBindings == null ? required : receiverBindings.substituteOrSelf(required);
+                if (unresolvedContextType(resolved)) {
+                    return parameters.size() == 1 && contextInfersExtension(context, scope, receiver, symbol, required);
+                }
+                required = resolved;
             }
             if (unresolvedContextType(required)) return false;
             var resolved = required;
@@ -372,6 +375,48 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             if (!matched) return false;
         }
         return true;
+    }
+
+    private static boolean contextInfersExtension(CheckerContext context, CallScope scope, ConeClassLikeType receiver,
+                                                  FirCallableSymbol<?> symbol, ConeKotlinType required) {
+        if (!(required instanceof ConeClassLikeType shape) || ConeTypeUtilsKt.isMarkedOrFlexiblyNullable(shape)) return false;
+        var variables = symbol.getOwnTypeParameterSymbols();
+        var klass = ToSymbolUtilsKt.toClassSymbol(context, shape);
+        if (klass == null || variables.isEmpty()) return false;
+        var formal = shape.getTypeArguments();
+        var slots = klass.getTypeParameterSymbols();
+        if (formal.length != slots.size()) return false;
+        var fixed = new HashSet<FirTypeParameterSymbol>();
+        for (int index = 0; index < formal.length; index++) {
+            if (slots.get(index).getVariance() != Variance.INVARIANT
+                    || !(formal[index] instanceof ConeKotlinType type)) return false;
+            if (type instanceof ConeTypeParameterType variable && !ConeTypeUtilsKt.isMarkedOrFlexiblyNullable(type)) {
+                fixed.add(variable.getLookupTag().getTypeParameterSymbol());
+            } else if (unresolvedContextType(type)) return false;
+        }
+        // A single invariant context can pin all type arguments without knowing the call's value arguments.
+        if (!fixed.equals(Set.copyOf(variables))) return false;
+        var types = TypeComponentsKt.getTypeContext(context.getSession());
+        var checker = AbstractTypeChecker.INSTANCE;
+        for (var level : scope.contextGroups()) {
+            boolean matched = false;
+            for (var implicit : level) {
+                if (!(implicit instanceof ConeClassLikeType actual)) return false;
+                for (var candidate : correspondingReceivers(context, actual, shape)) {
+                    var bindings = new LinkedHashMap<FirTypeParameterSymbol, ConeKotlinType>();
+                    if (!collectInvariantReceiverBindings(context, shape, candidate, variables, bindings)
+                            || bindings.size() != variables.size()
+                            || bindings.values().stream().anyMatch(CompletionRegistrar::unresolvedContextType)) return false;
+                    var substitutor = ConeSubstitutorByMap.Companion.create(bindings, context.getSession(), false);
+                    if (!checker.isSubtypeOf(types, actual, substitutor.substituteOrSelf(shape), false)
+                            || !validReceiverBindings(context, receiver, symbol.getResolvedReceiverType(), bindings, substitutor)) continue;
+                    if (matched) return false;
+                    matched = true;
+                }
+            }
+            if (matched) return true;
+        }
+        return false;
     }
 
     private static void collectLexicalExtensions(CheckerContext context, ConeClassLikeType receiver,
