@@ -49,7 +49,7 @@ func _ready() -> void:
 	var include_ok := FileAccess.get_file_as_string("res://markers/keep.txt") == "included"
 	var exclude_ok := not FileAccess.file_exists("res://markers/skip.txt")
 	var selection_ok := not ResourceLoader.exists("res://omitted.tres")
-	var expected_extra := not OS.is_debug_build()
+	var expected_extra := EXPECTED_EXTRA
 	var resource_ok := ResourceLoader.exists("res://release_resource.tres") == expected_extra
 	print("KOTLIN_STANDALONE_FILTER include=%s exclude=%s selection=%s resource=%s kotlin=%s" % [
 		include_ok, exclude_ok, selection_ok, resource_ok, ok])
@@ -294,9 +294,10 @@ def verify(engine, template, logs, temp):
     return report
 
 
-def filtered_project(project, debug, *, drop_main=False):
+def filtered_project(project, kind, *, drop_main=False):
     make_app_project(project)
-    (project / "payload.gd").write_text(FILTERED_PAYLOAD)
+    expected_extra = "false" if kind == "scenes" else "true"
+    (project / "payload.gd").write_text(FILTERED_PAYLOAD.replace("EXPECTED_EXTRA", expected_extra))
     markers = project / "markers"
     markers.mkdir()
     (markers / "keep.txt").write_text("included")
@@ -304,11 +305,18 @@ def filtered_project(project, debug, *, drop_main=False):
     for filename in ("omitted.tres", "release_resource.tres"):
         (project / filename).write_text('[gd_resource type="Resource" format=3]\n\n[resource]\n')
     config = project / "export_presets.cfg"
-    selected = '"res://payload.tscn"' if debug else '"res://payload.tscn", "res://release_resource.tres"'
-    kind = "scenes" if debug else "resources"
+    selected = {
+        "scenes": '"res://payload.tscn"',
+        "resources": '"res://payload.tscn", "res://release_resource.tres"',
+        "exclude": '"res://omitted.tres"',
+        "customized": "",
+    }[kind]
+    filter_setting = f'export_filter="{kind}"'
+    if kind == "customized":
+        filter_setting += '\ncustomized_files={"res://": "keep", "res://omitted.tres": "remove"}'
     excluded = "markers/skip.txt,payload.tscn" if drop_main else "markers/skip.txt"
     config.write_text(config.read_text()
-                      .replace('export_filter="all_resources"', f'export_filter="{kind}"')
+                      .replace('export_filter="all_resources"', filter_setting)
                       .replace('PackedStringArray("res://payload.tscn")', f'PackedStringArray({selected})')
                       .replace('include_filter=""',
                                'include_filter="markers/*.txt,addons/godot-kotlin/godot_kotlin.gdextension,scripts/kotlin_item.kt"')
@@ -330,9 +338,12 @@ def verify_selection(engine, template, logs, temp):
     report = {"godot": version, "engine_sha256": digest(engine), "apps": {}}
     runtime = temp / "filtered-runtime"
     runtime.mkdir()
-    for variant, debug in (("selected-scenes-debug", True), ("selected-resources-release", False)):
+    for variant, debug, kind in (("selected-scenes-debug", True, "scenes"),
+                                 ("selected-resources-release", False, "resources"),
+                                 ("excluded-resources-debug", True, "exclude"),
+                                 ("customized-resources-release", False, "customized")):
         project = temp / variant
-        filtered_project(project, debug)
+        filtered_project(project, kind)
         warm_editor(engine, logs, project, variant)
         config = project / "export_presets.cfg"
         before = config.read_bytes()
@@ -352,7 +363,7 @@ def verify_selection(engine, template, logs, temp):
         report["apps"][variant] = {"runtime_exit": 0, "marker": marker, "callbacks": callbacks,
                                    "platform_events": events, "source_preset_unchanged": True}
     project = temp / "main-scene-excluded"
-    filtered_project(project, True, drop_main=True)
+    filtered_project(project, "scenes", drop_main=True)
     warm_editor(engine, logs, project, "main-scene-excluded")
     app = temp / "main-scene-excluded.app"
     result, events = export(engine, project, app, logs, "main-scene-excluded", template=template)
@@ -360,6 +371,26 @@ def verify_selection(engine, template, logs, temp):
     require(result.returncode != 0 and not app.exists() and any(reason in event for event in events),
             "main-scene exclusion must fail without publishing a partial app")
     report["excluded_main"] = {"exit": result.returncode, "diagnostic": reason, "app_published": False}
+    return report
+
+
+def verify_stock_filters(engine, template, logs, temp):
+    report = {}
+    for kind in ("exclude", "customized"):
+        case = f"stock-{kind}-refused"
+        project = temp / case
+        filtered_project(project, kind)
+        warm_editor(engine, logs, project, case)
+        config = project / "export_presets.cfg"
+        before = config.read_bytes()
+        app = temp / f"{case}.app"
+        result, events = export(engine, project, app, logs, case, template=template)
+        reason = "require export all resources on stock Godot"
+        require(result.returncode > 0 and not app.exists() and any(reason in event for event in events),
+                f"{case}: stock editor must reject filtered export without publishing")
+        require(config.read_bytes() == before, f"{case}: export changed the live preset")
+        report[kind] = {"exit": result.returncode, "diagnostic": reason, "app_published": False,
+                        "source_preset_unchanged": True}
     return report
 
 
@@ -384,6 +415,7 @@ def main():
         (root / "_sc_").touch()
         report = verify(app / EDITOR_BINARY, args.template.resolve(), args.logs, root)
         if args.selection_engine:
+            report["stock_resource_selection"] = verify_stock_filters(app / EDITOR_BINARY, args.template.resolve(), args.logs, root)
             selection = root / "selection"
             selection.mkdir()
             (selection / "_sc_").touch()
