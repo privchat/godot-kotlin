@@ -1,0 +1,256 @@
+{
+  "tested_commit": "357b7dedd6ee834beacdaec0214cb36e372532e7",
+  "engine": "Godot 4.8-beta2 official cafc17a19, macOS arm64",
+  "headless": true,
+  "ci": {
+    "passed": true,
+    "steps": 7,
+    "record": "logs/development/p5-260-ci.json",
+    "logs": [
+      {
+        "path": "logs/development/p5-260-ci/ci-dev-setup.log",
+        "sha256": "ea8696812b3c502a658b79777e63706b41e1da0c003a7854898a978e6a5dde3a"
+      },
+      {
+        "path": "logs/development/p5-260-ci/ci-dev-build.log",
+        "sha256": "abe0f3761873af072b18d6d5f2462c93aeb9f1d500be84ec43f77cb62d138325"
+      },
+      {
+        "path": "logs/development/p5-260-ci/ci-dev-verify-native-only.log",
+        "sha256": "605b2476dec15895d89af812297b4fc442d5c6d202b15a9ea1cb9ba8391bd3f9"
+      },
+      {
+        "path": "logs/development/p5-260-ci/ci-dev-check.log",
+        "sha256": "88b0bfd38702e9920163b7b4a46f9de1d31efdb4cd3fd60b39696975554e27de"
+      },
+      {
+        "path": "logs/development/p5-260-ci/ci-dev-export-macos.log",
+        "sha256": "6fe7c073e2184fe1403ec163b4c988fb4bf191d27bce1f0648640842e95f7c18"
+      },
+      {
+        "path": "logs/development/p5-260-ci/ci-dev-export-macos-release.log",
+        "sha256": "a29ee6c7f6d0e4a0ffbb8e062d8826f0accba9442ccc2b688de487fb657fbbf8"
+      },
+      {
+        "path": "logs/development/p5-260-ci/ci-demo-check.log",
+        "sha256": "84bcc45b4b10d0db3ada0657c2f5eb656010d19a3e8d40da4a8fbae067cc7af1"
+      }
+    ],
+    "demo_import_retries": 1
+  },
+  "exports": {
+    "debug": {
+      "probe_count": 26,
+      "library_sha256": "9b58e85bc918cf024d5ffdf600f7a9ad0c156da489810d7291601689fd258b63",
+      "record": {
+        "path": "logs/development/p5-260-debug-export.json",
+        "sha256": "e050420e6229ab3747187400f79762bfb5b9fefede7b86f76ac293c83d65ff14"
+      },
+      "virtuals": {
+        "path": "logs/development/p5-260-debug-product-virtuals.log",
+        "sha256": "91126e4bb4a0e9b73f178f3193ba4758143dd70215e64952932bf7398dd87114"
+      }
+    },
+    "release": {
+      "probe_count": 26,
+      "library_sha256": "16780cde979772710c8d55e4171b0dba8a7b851b2c8043050cfb1c9905af3b54",
+      "record": {
+        "path": "logs/development/p5-260-release-export.json",
+        "sha256": "91a7cecbf11a013cf9eee68cef4bd21ce0e036f65ca96d7fde0c81419d6c8314"
+      },
+      "virtuals": {
+        "path": "logs/development/p5-260-release-product-virtuals.log",
+        "sha256": "877cf054a247dae35ff42013959abf97af822840eb0660fbb9ac3f0ed38eeacd"
+      }
+    },
+    "same_pck_sha256": "d7c15cefbecca45f0a74fb302fe2bad1feea700f089f06938b778367a435c24d",
+    "packed_kotlin_sources": 0,
+    "debugger": {
+      "debug": {
+        "exit": 0,
+        "ordered_lines": [
+          1177,
+          1185,
+          1177,
+          1185,
+          1177,
+          1185,
+          1177,
+          1185,
+          1177,
+          1185,
+          1177,
+          1185
+        ],
+        "locals": [
+          {
+            "n": "-3",
+            "calls": "1",
+            "count": "13",
+            "delta": "7"
+          },
+          {
+            "n": "-3",
+            "calls": "2",
+            "first": "34",
+            "count": "19",
+            "delta": "7"
+          },
+          {
+            "n": "-2",
+            "calls": "1",
+            "count": "13",
+            "delta": "7"
+          },
+          {
+            "n": "-2",
+            "calls": "2",
+            "first": "34",
+            "count": "17",
+            "delta": "7"
+          },
+          {
+            "n": "2",
+            "calls": "1",
+            "count": "11",
+            "delta": "7"
+          },
+          {
+            "n": "2",
+            "calls": "2",
+            "first": "30",
+            "count": "17",
+            "delta": "7"
+          },
+          {
+            "n": "4",
+            "calls": "1",
+            "count": "11",
+            "delta": "7"
+          },
+          {
+            "n": "4",
+            "calls": "2",
+            "first": "30",
+            "count": "17",
+            "delta": "7"
+          },
+          {
+            "n": "5",
+            "calls": "1",
+            "count": "13",
+            "delta": "7"
+          },
+          {
+            "n": "5",
+            "calls": "2",
+            "first": "34",
+            "count": "17",
+            "delta": "7"
+          },
+          {
+            "n": "6",
+            "calls": "1",
+            "count": "13",
+            "delta": "7"
+          },
+          {
+            "n": "6",
+            "calls": "2",
+            "first": "34",
+            "count": "19",
+            "delta": "7"
+          }
+        ],
+        "compiler_host_jars_absent": true,
+        "jvm_linkage_absent": true,
+        "artifact": {
+          "path": "logs/development/p5-260-product-debug-bitwise-range-locals.log",
+          "sha256": "e90f04e7b1de672058a1cb07ebd58ee743cfb973181ce269849acba2f397b767"
+        }
+      },
+      "release": {
+        "exit": 1,
+        "ordered_lines": [],
+        "locals": [],
+        "compiler_host_jars_absent": true,
+        "jvm_linkage_absent": true,
+        "artifact": {
+          "path": "logs/development/p5-260-product-release-bitwise-range-locals.log",
+          "sha256": "6e6b854f5acdc335a572a6c9a356c6d44891e8309e03f610becd605ea26f912b"
+        }
+      }
+    }
+  },
+  "targeted": {
+    "inspector_precision": {
+      "path": "logs/development/p5-260-inspector-precision.log",
+      "sha256": "2408aad2f63943e45bfa01aeca9ca4f9ab161154d4219f9314bc29e898a26701"
+    },
+    "vcs_red": {
+      "path": "logs/development/p5-260-vcs-wide-bases-red.log",
+      "sha256": "83e158b5af17b6a67553bf0db23d4e8882c06e48a82661021fa6f875e1ae96db"
+    },
+    "debugger_red": {
+      "path": "logs/development/p5-260-debugger-red.log",
+      "sha256": "bdaf5a59c2f6ee6b6cdcdf417dcb488daf2c1cdd409a5712a3f14ba46155ed1f"
+    },
+    "vcs": {
+      "path": "logs/development/p5-260-vcs.json",
+      "sha256": "2924be2b80f78b54292179dbf67a4400892696881615d8c981680710f2ebd477",
+      "cases": 156
+    },
+    "vcs_advanced": {
+      "path": "logs/development/p5-260-vcs-advanced.json",
+      "sha256": "d1255410c3e3665a1772b2cf0adff46cfaa79f2ab4f1efae2becb3cc3375d222",
+      "cases": 112
+    },
+    "k2_red": {
+      "path": "logs/development/p5-260-k2-red.log",
+      "sha256": "9daa6aa7c3041d21fa1c016b23c2894760833388f128561e6189ce32724b8d79"
+    },
+    "k2_green": {
+      "path": "logs/development/p5-260-k2-focused.log",
+      "sha256": "eca6504791aa00a9a05dcd2ca8a0adce8e90a6ceaa3e560374e4cbe3977c19d7"
+    },
+    "k2": {
+      "path": "logs/development/p5-260-k2.log",
+      "sha256": "2eec68363a3c85f882edce22228d3008c53f1b450c5f30db4ba069808cc3470f"
+    },
+    "debugger": {
+      "path": "logs/development/p5-260-debugger-bitwise-range-locals.log",
+      "sha256": "8a2b81a651d7adc56e6ae2eeba12a86a494ec5bf29220b9f732dfe568bee4158"
+    },
+    "vector2_editor": {
+      "path": "logs/development/p5-260-nullable-vector2-editor.log",
+      "sha256": "c8b7f96e35787e6a5f5041215113e120c02fa79313ef005d797a99b9af4b6074"
+    },
+    "vector2_runtime": {
+      "path": "logs/development/p5-260-nullable-vector2-runtime.log",
+      "sha256": "20f4c8fb9ec747776172cb4063a49aff85ca38aaffeb288ed400160d2c3b8515"
+    },
+    "generated_api": {
+      "classes": 1058,
+      "methods": 8844,
+      "properties": 3797,
+      "manifest": {
+        "input": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
+        "generated": "9bb91af783a4d088971d77fabe702ba2f5d3c460ddaa2beac08b2987d6ac9b31",
+        "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
+      }
+    },
+    "generator": {
+      "path": "logs/development/p5-260-generator.json",
+      "sha256": "6a613892c760806b9ed7f01d41f990837fd393d23856d6127b06f6baf9d65aac",
+      "cases": 164,
+      "run": {
+        "path": "logs/development/p5-260-generator.log",
+        "sha256": "78014329d258f827bfc9d86e9e7dbfe3bbe4b166b59db93cf3f54c6599fb4859"
+      },
+      "coverage": {
+        "path": "logs/development/p5-260-coverage.log",
+        "sha256": "508be727dfc68fac6b3ac2c08166ccc9cb8cb56f810d27b06fa18f56c981d353"
+      }
+    }
+  }
+}
