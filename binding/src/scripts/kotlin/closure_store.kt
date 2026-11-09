@@ -170,3 +170,17 @@ internal inline fun <reified T> continuationModuleReifiedSubject(selector: Any?,
         !is Long? -> body(second)
         else -> body(other)
     }
+
+internal inline fun continuationModuleIntProductRange(selector: Int, start: Int, factor: Int, end: Int,
+                                                      matched: Long, other: Long, body: (Long) -> Long): Long =
+    when (selector) {
+        in (start * factor)..<end -> body(matched)
+        else -> body(other)
+    }
+
+internal inline fun continuationModuleLongProductRange(selector: Long, start: Long, factor: Long, end: Long,
+                                                       matched: Long, other: Long, body: (Long) -> Long): Long =
+    when (selector) {
+        in (start * factor)..end -> body(matched)
+        else -> body(other)
+    }

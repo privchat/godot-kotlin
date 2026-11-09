@@ -298,6 +298,16 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_reified_subject_locals answered %s" % str(reified_subject_locals))
 
+	var product_range_locals = [store.call("kotlin_continuation_product_range_locals", -3),
+		store.call("kotlin_continuation_product_range_locals", -2),
+		store.call("kotlin_continuation_product_range_locals", 0),
+		store.call("kotlin_continuation_product_range_locals", 1),
+		store.call("kotlin_continuation_product_range_locals", 2)]
+	print("BREAK_CONTINUATION_PRODUCT_RANGE_LOCALS ", product_range_locals)
+	if product_range_locals != [80, 73, 75, 80, 85]:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_product_range_locals answered %s" % str(product_range_locals))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

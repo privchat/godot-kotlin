@@ -513,6 +513,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (!(endpoint instanceof IrCall operation) || owner.equals("kotlin.Char")) return false;
             // Same-width Int/Long arithmetic here has no user dispatch or throwing path.
             if (!isNamedCall(operation, owner + ".plus", 2) && !isNamedCall(operation, owner + ".minus", 2) &&
+                !isNamedCall(operation, owner + ".times", 2) &&
                 !isNamedCall(operation, owner + ".unaryMinus", 1)) return false;
             return operation.getArguments().stream().allMatch(operand -> isRangeEndpoint(operand, type, owner, parameters));
         }
