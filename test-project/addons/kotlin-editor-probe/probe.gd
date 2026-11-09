@@ -5083,6 +5083,10 @@ context(ticket: P5241Ticket<T>)
 fun <T> List<T>.p5241ContextCovariant(): T = ticket.value
 context(ticket: P5241Ticket<T>, aux: P5241Aux<T>)
 fun <T> String.p5241ContextCoupled(): T = ticket.value
+context(ticket: P5241Ticket<T>, aux: P5241Aux<U>)
+fun <T, U> String.p5241ContextIndependent(): Pair<T, P5241Aux<U>> = ticket.value to aux
+context(ticket: P5241Ticket<T>, aux: P5241Aux<U>)
+fun <T, U> P5241Ticket<T>.p5241ReceiverAndContext(): Pair<T, P5241Aux<U>> = ticket.value to aux
 context(ticket: P5241Ticket<out T>)
 fun <T> String.p5241ContextProjected(): T = ticket.value
 
@@ -5101,6 +5105,12 @@ context(outer: P5241Ticket<String>)
 fun nearest() = context(P5241Ticket(1)) { "nearest".length }
 context(ticket: P5241Ticket<String>, aux: P5241Aux<String>)
 fun coupled() = "coupled".length
+context(ticket: P5241Ticket<String>, aux: P5241Aux<Int>)
+fun conflict() = "conflict".length
+context(first: P5241Ticket<String>, second: P5241Ticket<Int>, aux: P5241Aux<String>)
+fun duplicate() = "duplicate".length
+context(ticket: P5241Ticket<String>, aux: P5241Aux<Int>)
+fun receiverAndContext(receiver: P5241Ticket<String>) = receiver.value
 """
 	var eligible := ["p5241ContextBound", "p5241ContextInferred", "p5241ContextOrdinary"]
 	var ordinary := ["p5241ContextOrdinary"]
@@ -5113,7 +5123,9 @@ fun coupled() = "coupled".length
 		["missing", ordinary],
 		["projected", ordinary],
 		["nearest", eligible],
-		["coupled", eligible],
+		["coupled", ["p5241ContextBound", "p5241ContextCoupled", "p5241ContextIndependent", "p5241ContextInferred", "p5241ContextOrdinary"]],
+		["conflict", ["p5241ContextBound", "p5241ContextIndependent", "p5241ContextInferred", "p5241ContextOrdinary"]],
+		["duplicate", ["p5241ContextBound", "p5241ContextOrdinary"]],
 	]:
 		var start := source.find("fun %s(" % item[0])
 		var row := source.left(start).count("\n")
@@ -5121,17 +5133,23 @@ fun coupled() = "coupled".length
 		var partial := source.replace(line, line.replace(".length", ".p5241Context").replace(".size", ".p5241Context"))
 		checks.append(await _await_compiler_options(editor, partial, row, "p5241Context", item[1], 18000))
 
-	var invocation := 'fun inherited() = "inherited".p5241ContextInferred()'
-	editor.text = source.replace('fun inherited() = "inherited".length', invocation)
+	var receiver_site := "fun receiverAndContext(receiver: P5241Ticket<String>) = receiver."
+	var receiver_source := source.replace(receiver_site + "value", receiver_site + "p5241Receiver")
+	var receiver_row := receiver_source.left(receiver_source.find(receiver_site)).count("\n")
+	var receiver_match := await _await_compiler_options(editor, receiver_source, receiver_row, "p5241Receiver", ["p5241ReceiverAndContext"], 18000)
+	var invocation := 'fun coupled() = "coupled".p5241ContextCoupled()'
+	editor.text = source.replace('fun coupled() = "coupled".length', invocation)
 	editor.set_caret_line(0)
-	editor.symbol_lookup.emit("p5241ContextInferred", editor.text.split("\n").find(invocation), invocation.find("p5241ContextInferred") + 1)
+	editor.symbol_lookup.emit("p5241ContextCoupled", editor.text.split("\n").find(invocation), invocation.find("p5241ContextCoupled") + 1)
 	var lookup := await _until_ms(func():
-		return editor.get_line(editor.get_caret_line()).contains("fun <T> String.p5241ContextInferred()")
+		return editor.get_line(editor.get_caret_line()).contains("fun <T> String.p5241ContextCoupled()")
 	, 25000)
 	print("KOTLIN_COMPILER_INFERRED_CONTEXT_EXTENSIONS inherited=", checks[0], " bound=", checks[1],
 		" covariant=", checks[2], " ambiguous=", checks[3], " missing=", checks[4],
-		" projected_boundary=", checks[5], " nearest=", checks[6], " coupled_boundary=", checks[7], " lookup=", lookup)
-	return checks == [true, true, true, true, true, true, true, true] and lookup
+		" projected_boundary=", checks[5], " nearest=", checks[6])
+	print("KOTLIN_COMPILER_JOINT_CONTEXT_EXTENSIONS shared=", checks[7], " conflict=", checks[8],
+		" duplicate=", checks[9], " receiver=", receiver_match, " lookup=", lookup)
+	return not checks.has(false) and receiver_match and lookup
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:
 	editor.cancel_code_completion()
