@@ -442,7 +442,8 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit):
         index for index, source in enumerate(indexed)
         if index in priorities or source.header.package in known_packages or source.digest is not None
     )
-    return [indexed[index] for index in sorted(preferred, key=lambda index: priorities.get(index, 9))]
+    # Fallback files never outrank a reachable dependency, even in the larger index.
+    return [indexed[index] for index in sorted(preferred, key=lambda index: priorities.get(index, depth_limit))]
 
 
 def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False):

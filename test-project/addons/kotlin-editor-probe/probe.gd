@@ -4563,13 +4563,30 @@ func _p5234_large_dependency_graph(editor: CodeEdit) -> bool:
 	for index in range(280):
 		lines.append("        budget%03d()" % index)
 	lines.append("        val chosen = chain00()")
-	lines.append("        chosen.uppercas")
+	lines.append("        chosen.p5243LeafR")
 	var row := lines.size() - 1
 	lines.append("    }")
 	lines.append("}")
-	var complete := await _await_compiler_options(editor, "\n".join(lines), row, "uppercas", ["uppercase"], 28000)
-	print("KOTLIN_COMPILER_LARGE_DEPENDENCY_GRAPH inferred=", complete, " files=314 dependency_depth=34")
-	return complete
+	var source := "\n".join(lines)
+	var complete := await _await_compiler_options(editor, source, row, "p5243LeafR", ["p5243LeafResult"], 28000)
+	var lookup := false
+	if complete:
+		editor.text = source.replace("p5243LeafR", "p5243LeafResult()")
+		editor.symbol_lookup.emit("p5243LeafResult", row, lines[row].find("p5243LeafR") + 1)
+		var base := get_editor_interface().get_base_control()
+		lookup = await _until_ms(func():
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog == null or not dialog.visible or not dialog.title.ends_with("/zz-budget/Chain33.kt"):
+				return false
+			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains("fun p5243LeafResult(")
+		, 25000)
+		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if dialog != null:
+			dialog.hide()
+	print("KOTLIN_COMPILER_LARGE_DEPENDENCY_GRAPH inferred=", complete, " lookup=", lookup,
+		" files=1114 dependency_depth=34 file_budget=768")
+	return complete and lookup
 
 func _p5235_implicit_dispatch(editor: CodeEdit) -> bool:
 	var source := """package test.project

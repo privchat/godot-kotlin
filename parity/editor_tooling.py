@@ -249,10 +249,15 @@ fun libraryLabel() = "library source"
                 for index in range(280):
                     (budget / f"Budget{index:03}.kt").write_text(
                         f"package p5234.budget\nfun budget{index:03}() = {index}\n")
-                for index in range(34):
-                    value = f"chain{index + 1:02}()" if index < 33 else '"deep"'
+                for index in range(33):
                     (budget / f"Chain{index:02}.kt").write_text(
-                        f"package p5234.budget\nfun chain{index:02}() = {value}\n")
+                        f"package p5234.budget\nfun chain{index:02}() = chain{index + 1:02}()\n")
+                (budget / "Chain33.kt").write_text(
+                    'package p5234.budget\nfun chain33() = P5243GraphLeaf()\n'
+                    'class P5243GraphLeaf { fun p5243LeafResult() = "deep" }\n')
+                for index in range(800):
+                    (budget / f"Decoy{index:03}.kt").write_text(
+                        f"package p5234.budget\nfun unrelated{index:03}() = {index}\n")
                 noise = discovered / "aa-unrelated"
                 noise.mkdir()
                 for index in range(320):
