@@ -68,6 +68,33 @@ class KotlinResourceLifecycle : Resource() {
     @Export var optionalBytes: List<Byte?> = listOf(null, -128, 127)
     @Export var optionalNamedBytes: Map<String, Byte?> = mapOf("unset" to null, "max" to 127)
     @Export var optionalIndexedBytes: Map<Long, Byte?> = mapOf()
+    @Export var optionalUBytes: List<UByte?> = listOf(null, 0u, 255u)
+    @Export var optionalNamedUBytes: Map<String, UByte?> = mapOf("unset" to null, "max" to 255u)
+    @Export var optionalIndexedUBytes: Map<Long, UByte?> = mapOf()
+    @Export var optionalUShorts: List<UShort?> = listOf(null, 0u, 65535u)
+    @Export var optionalNamedUShorts: Map<String, UShort?> = mapOf("unset" to null, "max" to 65535u)
+    @Export var optionalIndexedUShorts: Map<Long, UShort?> = mapOf()
+    @Export var optionalUInts: List<UInt?> = listOf(null, 0u, 4294967295u)
+    @Export var optionalNamedUInts: Map<String, UInt?> = mapOf("unset" to null, "max" to 4294967295u)
+    @Export var optionalIndexedUInts: Map<Long, UInt?> = mapOf()
+
+    fun kotlin_nullable_ubytes(values: List<UByte?>): List<UByte?> = values.reversed()
+
+    fun kotlin_nullable_ubyte_names(values: Map<String, UByte?>): Map<String, UByte?> = values
+
+    fun kotlin_nullable_ubyte_indices(values: Map<Long, UByte?>): Map<Long, UByte?> = values
+
+    fun kotlin_nullable_ushorts(values: List<UShort?>): List<UShort?> = values.reversed()
+
+    fun kotlin_nullable_ushort_names(values: Map<String, UShort?>): Map<String, UShort?> = values
+
+    fun kotlin_nullable_ushort_indices(values: Map<Long, UShort?>): Map<Long, UShort?> = values
+
+    fun kotlin_nullable_uints(values: List<UInt?>): List<UInt?> = values.reversed()
+
+    fun kotlin_nullable_uint_names(values: Map<String, UInt?>): Map<String, UInt?> = values
+
+    fun kotlin_nullable_uint_indices(values: Map<Long, UInt?>): Map<Long, UInt?> = values
 
     fun kotlin_nullable_shorts(values: List<Short?>): List<Short?> = values.reversed()
 

@@ -598,8 +598,11 @@ func _verify_engine_enum_exports() -> void:
 	_verify_nullable_string_collections(script, resource, rows)
 	_verify_nullable_string_name_collections(script, resource, rows)
 	_verify_nullable_narrow_int_collections(script, resource, rows)
-	_verify_nullable_small_signed_collections(script, resource, rows, "short", -32768, 32767)
-	_verify_nullable_small_signed_collections(script, resource, rows, "byte", -128, 127)
+	_verify_nullable_narrow_integer_collections(script, resource, rows, "Short", -32768, 32767)
+	_verify_nullable_narrow_integer_collections(script, resource, rows, "Byte", -128, 127)
+	_verify_nullable_narrow_integer_collections(script, resource, rows, "UByte", 0, 255)
+	_verify_nullable_narrow_integer_collections(script, resource, rows, "UShort", 0, 65535)
+	_verify_nullable_narrow_integer_collections(script, resource, rows, "UInt", 0, 4294967295)
 
 func _verify_string_key_nullable_enum_export(script: Script, resource: Resource, rows: PackedStringArray, expected_mask: int) -> void:
 	var flags: Dictionary = script.get_property_default_value("nullableNamedFlags")
@@ -922,8 +925,8 @@ func _verify_nullable_narrow_int_collections(script: Script, resource: Resource,
 	_check(defaults and storage and persisted and cleaned,
 		"editor lost nullable narrow Int defaults, storage metadata or exact signed bounds")
 
-func _verify_nullable_small_signed_collections(script: Script, resource: Resource, rows: PackedStringArray, kind: String, low: int, high: int) -> void:
-	var prefix := kind.capitalize()
+func _verify_nullable_narrow_integer_collections(script: Script, resource: Resource, rows: PackedStringArray, prefix: String, low: int, high: int) -> void:
+	var kind := prefix.to_lower()
 	var list_property := "optional%ss" % prefix
 	var named_property := "optionalNamed%ss" % prefix
 	var indexed_property := "optionalIndexed%ss" % prefix
@@ -954,16 +957,17 @@ func _verify_nullable_small_signed_collections(script: Script, resource: Resourc
 	resource.set(list_property, values)
 	resource.set(named_property, names)
 	resource.set(indexed_property, indices)
-	var path := "user://p5-257-nullable-%s-editor-%d.tres" % [kind, OS.get_process_id()]
+	var path := "user://p5-258-nullable-%s-editor-%d.tres" % [kind, OS.get_process_id()]
 	var saved := ResourceSaver.save(resource, path) == OK
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
 	var persisted: bool = loaded != null and loaded.get(list_property) == values \
 		and loaded.get(named_property) == names and loaded.get(indexed_property) == indices
 	var cleaned := DirAccess.remove_absolute(path) == OK
-	print("EDITOR_NULLABLE_SMALL_SIGNED_COLLECTIONS kind=", kind, " defaults=", defaults, " storage_only=", storage,
+	var marker := "EDITOR_NULLABLE_UNSIGNED_COLLECTIONS" if low == 0 else "EDITOR_NULLABLE_SMALL_SIGNED_COLLECTIONS"
+	print(marker, " kind=", kind, " defaults=", defaults, " storage_only=", storage,
 		" persisted=", persisted, " cleaned=", cleaned)
 	_check(defaults and storage and persisted and cleaned,
-		"editor lost nullable %s defaults, storage metadata or exact signed bounds" % kind)
+		"editor lost nullable %s defaults, storage metadata or exact integer bounds" % kind)
 
 func _verify_container_literal_defaults() -> void:
 	var script := load("res://scripts/container_exports.kt")

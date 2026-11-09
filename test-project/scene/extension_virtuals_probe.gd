@@ -1004,10 +1004,10 @@ func _nullable_narrow_int_collections() -> void:
 	_check(defaults and detached and methods and rejected and released and persisted and cleaned,
 		"nullable Int collections lost NIL, signed bounds, strict refusal or persistence")
 
-func _nullable_small_signed_collections(kind: String, low: int, high: int) -> void:
+func _nullable_narrow_integer_collections(prefix: String, low: int, high: int) -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
-	var prefix := kind.capitalize()
+	var kind := prefix.to_lower()
 	var list_property := "optional%ss" % prefix
 	var named_property := "optionalNamed%ss" % prefix
 	var indexed_property := "optionalIndexed%ss" % prefix
@@ -1056,13 +1056,14 @@ func _nullable_small_signed_collections(kind: String, low: int, high: int) -> vo
 		and resource.get(named_property) == names and resource.get(indexed_property) == indices
 	target = null
 	var released := not is_instance_id_valid(target_id)
-	var path := "user://p5-257-nullable-%s-%d.tres" % [kind, OS.get_process_id()]
+	var path := "user://p5-258-nullable-%s-%d.tres" % [kind, OS.get_process_id()]
 	var saved := ResourceSaver.save(resource, path) == OK
 	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
 	var persisted: bool = restored != null and restored.get(list_property) == values \
 		and restored.get(named_property) == names and restored.get(indexed_property) == indices
 	var cleaned := DirAccess.remove_absolute(path) == OK
-	print("EXTENSION_NULLABLE_SMALL_SIGNED_COLLECTIONS kind=", kind, " defaults=", defaults, " detached=", detached, " methods=", methods,
+	var marker := "EXTENSION_NULLABLE_UNSIGNED_COLLECTIONS" if low == 0 else "EXTENSION_NULLABLE_SMALL_SIGNED_COLLECTIONS"
+	print(marker, " kind=", kind, " defaults=", defaults, " detached=", detached, " methods=", methods,
 		" rejected=", rejected, " released=", released, " persisted=", persisted, " cleaned=", cleaned)
 	_check(defaults and detached and methods and rejected and released and persisted and cleaned,
 		"nullable %s collections lost NIL, bounds, strict refusal or persistence" % kind)
@@ -1078,8 +1079,11 @@ func _enum_resource() -> void:
 	_nullable_string_collections()
 	_nullable_string_name_collections()
 	_nullable_narrow_int_collections()
-	_nullable_small_signed_collections("short", -32768, 32767)
-	_nullable_small_signed_collections("byte", -128, 127)
+	_nullable_narrow_integer_collections("Short", -32768, 32767)
+	_nullable_narrow_integer_collections("Byte", -128, 127)
+	_nullable_narrow_integer_collections("UByte", 0, 255)
+	_nullable_narrow_integer_collections("UShort", 0, 65535)
+	_nullable_narrow_integer_collections("UInt", 0, 4294967295)
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var negative := -(1 << 44) | 3
