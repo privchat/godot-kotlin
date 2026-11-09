@@ -115,12 +115,7 @@
 - 双精度：标准精度库（Debug `cd7726762a357f94…`）真实加载，见证行 `CaretInfo=72 variant=40 slot=32 real_t=double`，随后 `ERROR: engine Variant is 40 bytes but this binding's slots hold 32 — Kotlin not registered`；ClassDB 无 KotlinScript、脚本语言只有 GDScript；进程 exit 0、无 handle_crash。同引擎跑 Kotlin 场景：两个 `.kt` 均 `No loader found`、驱动不编译，无任何 Kotlin 代码运行，exit 0、不崩。
 - 正对照：同源单精度与官方引擎都见证 `CaretInfo=40 variant=24 slot=32 real_t=float`、注册 KotlinScriptLanguage、`kotlin_names` 答 123、Kotlin 场景 `PHYSICS_VIRTUALS_RESULT failures=0`。
 - 记录：`logs/development/abi-precision.json`、`abi-precision-{double,single,official}{,-scene}.log`、`abi-precision-build/`。
-## 去重：TODO.md / NEXT_TODO.md 中仍未勾选但已由后续编号闭合的条目
+## 交付与待办
 
-- TODO.md：GUI 挂载/Inspector/撤销/存盘（P3-1、P5-15）、@Tool（P1-9）、Connections 面板（P5-15）、新建模板与诊断跳转（P3-3/3.1/3.12）、干净构建/CI/发布包（P5-4）——均已有验收，见上表对应行；iOS/Android 条目范围外。
-- NEXT_TODO.md：bind 尾参/并发（P5-19/P5-20）、类型选择器 GUI（P5-15）、热重载迁移（P5-16）、示例游戏（P5-3）、干净副本/CI/发布包（P5-4）已闭合。
-- 仍真实开着的条目即上表“部分/阻塞”各行的缺口列；STATUS.md 与 CODEX_REVIEW.md 无未勾选项。
-
-## 上次全量运行
-
-近期批次与实跑状态见根 TODO。无头模式的 CI 记录在 `logs/development/ci-results-clean-copy.json`，窗口与远端 CI 的证据单列。
+- [已验收能力](COMPLETED_CAPABILITIES.md) 汇总功能范围、历史批次和运行证据。窗口与远端 CI 单独记录。
+- [TODO](../TODO.md) 跟踪剩余事项。项目架构和验收规则见 [SPEC](SPEC.md)。

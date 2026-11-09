@@ -1,6 +1,6 @@
 # Godot Kotlin 开发预览
 
-Kotlin/Native + GDExtension，固定 Godot 4.8-beta2。**支持平台：仅 macOS（Apple Silicon）**——2026-11-05 起的范围决定；仓库里的 iOS/Android/Linux/Windows 流水线与其历史验收记录保留，但不在当前支持与验收范围内。当前是可执行的集成预览，不是已经与 C# 全面对等的发布版。整体任务和验收门槛见 [TODO.md](TODO.md)。
+Kotlin/Native + GDExtension，固定 Godot 4.8-beta2。**支持平台：仅 macOS（Apple Silicon）**——2026-11-05 起的范围决定；仓库里的 iOS/Android/Linux/Windows 流水线与其历史验收记录保留，但不在当前支持与验收范围内。当前是可执行的集成预览，不是已经与 C# 全面对等的发布版。项目约定和验收门槛见 [SPEC](docs/SPEC.md)，已交付功能和证据见 [已验收能力](docs/COMPLETED_CAPABILITIES.md)，剩余工作见 [TODO](TODO.md)。
 
 ## 引擎版本策略
 
@@ -146,7 +146,7 @@ Kotlin 闭包可以直接连到引擎信号：`Godot.connect(target, "kotlin_dam
 
 普通脚本在编辑器由 Godot 原生占位实例承载属性，不创建 Kotlin 游戏对象；按运行后才实例化 Kotlin。当前尚不支持 @Tool 工具脚本。测试专用的假继承 Script 资源也只在手动探针模式使用。
 
-源码调试的现有支持：Godot 加载库内的断点、调用栈、部分基元值。需匹配 dSYM，并满足引擎允许调试 attach 的条件；对象字段展开尚有限制。详见 SPEC_V2 的 M2-F 记录。
+源码调试的现有支持：Godot 加载库内的断点、调用栈、部分基元值。需匹配 dSYM，并满足引擎允许调试 attach 的条件；对象字段展开尚有限制。现行调试规则见 [SPEC](docs/SPEC.md)，实测范围见 [已验收能力](docs/COMPLETED_CAPABILITIES.md)。
 
 Android/iOS 构建与真机验收分开记录。生成 ARM64 库不代表 APK/IPA 已能运行；Android 的两个变体 APK 已在 arm64 模拟器上完成打包、安装与产品内验收（见下面的 Android 章节），iOS 真机的设备/签名仍未验收。**崩溃符号化**：macOS 两个变体已实测（`symbolicate`），Android 只有"按名字解"的输入（`.so` 无 build-id、release 无 DWARF），iOS 真机待验。
 

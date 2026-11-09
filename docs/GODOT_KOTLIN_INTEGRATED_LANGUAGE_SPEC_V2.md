@@ -1,6 +1,6 @@
 # Godot × Kotlin 语言集成规格 V2
 
-状态：**现行方案**（取代 `GODOT_KOTLIN_NATIVE_FORK_BUILD_SPEC_V1.md`）
+状态：**历史设计稿**。现行支持范围与验收规则见 [集成规格](SPEC.md)，现行进度见 [已验收能力](COMPLETED_CAPABILITIES.md) 与 [待办](../TODO.md)。
 作者日期：2026-10-31
 目标引擎：Godot 4.8-beta2（`cafc17a19`，MIT）。**2026-11-05 用户决策：仅面向新版本向前升级，不支持 4.7.2，不维护旧版兼容分支或 ABI 回退；升级基线须同步头文件/API dump/导出模板并通过 Debug/Release 与目标平台回归。未验证的新版本不自动声明兼容。**
 度量口径：本文所有数字均为本机实测或官方源码行号，标注 `[已验证]`；推断标注 `[假设]`；未查证标注 `[未验证]`。
@@ -9,7 +9,7 @@
 
 **后续增量**：普通脚本的 _can_instantiate 在 editor_hint 下返回 false，使用 Godot 原生 PlaceHolderScriptInstance；脚本属性列表与默认值接口已实现。verify-editor 在实际 EditorInspector 取到 speed/lives/title/active 行，并通过编辑器 UndoRedo、恢复默认、保存重开；Kotlin instance_create/ready 均为 0。测试用假继承 Script 已隔离到手动探针模式，普通项目不再携带它。显式 @Tool 支持和 GUI 可视交互仍未完成。
 
-**当前执行入口：[TODO.md](../TODO.md)；使用命令与限制：[README.md](../README.md)。下文 2026-11-01 的执行顺序及单项状态是历史快照，已由本段和 TODO 的勾选状态更新，不应继续当作最新进度。**
+**本节和下文执行顺序记录早期开发预览。**
 
 - 自动资源 loader 在扩展初始化时注册并持有，语言 finish 移除和释放，deinitialize 幂等兜底；普通场景不再手工初始化。
 - dev.py 提供 build/run/preview/check/verify-failure/verify-rebuild/verify-editor。成功后部署并核对库哈希、脚本集合与字节、dSYM UUID；使用库的 Godot 进程存在时拒绝覆盖。未解析符号和 Vector2→String 两个真实编译负例均能定位用户文件行号，部署版本不变，finally 恢复源码。直接调用 Gradle 部署不具有 dev.py 的进程占用检测。

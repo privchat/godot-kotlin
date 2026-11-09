@@ -4,7 +4,7 @@
 
 ## 当前入口与不可回退的基线
 
-- 工作目录 `/Users/brian/projects/MMORPG/godot-kotlin`，先读仓库适用的 AGENTS.md（若存在）、TODO.md、README.md、docs/GODOT_KOTLIN_INTEGRATED_LANGUAGE_SPEC_V2.md 与 docs/M2_SCRIPT_LANGUAGE_ABI.md。
+- 工作目录 `/Users/brian/projects/MMORPG/godot-kotlin`，先读仓库适用的 AGENTS.md（若存在）、TODO.md、README.md、docs/SPEC.md 与 docs/M2_SCRIPT_LANGUAGE_ABI.md。
 - 交接基线 `a1dfe4a`。核对当前 HEAD 和工作树；保留后来合法变更，不回滚用户或其他代理工作。
 - Godot 固定 4.8-beta2；引擎源码位于相邻 godot 目录，官方编辑器在 tools/Godot.app。Kotlin/Native，不转 JVM。
 - 最新桌面 `python3 dev.py check`：47 场；defect_probe：5 组 443 条真实断言。iOS `python3 ios_simulator.py probes`：defect/Callable/对象容器/信号参数四场完整运行通过，结果和日志在 logs/development。Android ARM64 只做到了链接，不是 APK 运行通过。
