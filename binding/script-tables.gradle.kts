@@ -5708,11 +5708,17 @@ fun readParameterDefault(c: Cursor, type: String, parameterName: String, methodN
         }
         return entry
     }
-    if (type in scriptEngineEnums) {
+    val nonNullType = type.removeSuffix("?")
+    val bitfield = engineEnumDescriptor(nonNullType)?.second == true
+    if (type in scriptEngineEnums || (bitfield && !c.isWord("null"))) {
         if (negative) return refuse("cannot negate a Godot enum or bitfield constant")
-        val constant = readEngineEnumConstant(c, type, "default for `$parameterName` of `$methodName`") ?: return null
+        val what = "default for `$parameterName` of `$methodName`"
+        val constant = if (bitfield) readBitfieldExportValue(c, nonNullType, what, inMapPair = false)
+            else readEngineEnumConstant(c, type, what)
+        if (constant == null) return null
         if (!c.isPunct(",") && !c.isPunct(")")) {
-            return refuse("must be one named Godot enum or bitfield constant")
+            return refuse(if (bitfield) "supports only named bitfield constants joined by `or`"
+                else "must be one named Godot enum constant")
         }
         return constant
     }
@@ -7423,10 +7429,10 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
             if (isNullableObject(argument.type) || isNullableValue(argument.type)) {
                 // P1-6 — a supplied NIL is the caller's `null` and arrives as Kotlin's; anything else still has to
                 // be a live object of the declared class, so a wrong class or a freed object is refused exactly as
-                // for the non-null spelling. An omitted defaulted argument takes the declared `null`.
-                val omitted = if (argument.default == null) "" else "!frame.hasArgument($index) || "
+                // for the non-null spelling. An omitted argument takes its declared default independently of NIL.
+                val omitted = argument.default?.let { "if (!frame.hasArgument($index)) $it else " }.orEmpty()
                 val declared = if (isNullableValue(argument.type)) qualifiedValueType(argument.type) else qualifiedObjectType(argument.type)
-                line("    val kotlinArg_${argument.name}: $declared = if (${omitted}frame.isNilArg($index)) null else {")
+                line("    val kotlinArg_${argument.name}: $declared = ${omitted}if (frame.isNilArg($index)) null else {")
                 line("        val given = frame.${readerCall(engine, index.toString())}")
                 line("        if (given == null) {")
                 line("            frame.invalidArgument($index, ${engine.variantEnum})")
@@ -7628,7 +7634,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
             line("            requiredCount = ${method.requiredCount},")
             line("            defaults = listOf(")
             for (argument in defaulted) {
-                if (isNullableObject(argument.type) || isNullableValue(argument.type)) {
+                if (argument.default == "null") {
                     // Id 0 is the binding's "no object", and `ObjectValue.writeInto` writes it as NIL — the published
                     // `null` of a nullable object or (matrix 2.6) a nullable value alike.
                     line("                ObjectValue(0L),")
@@ -7638,7 +7644,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
                     line("                IntValue(${argument.default}.ordinal.toLong()),")
                     continue
                 }
-                if (argument.type in scriptEngineEnums) {
+                if (argument.type.removeSuffix("?") in scriptEngineEnums) {
                     line("                IntValue(${argument.default}.value),")
                     continue
                 }

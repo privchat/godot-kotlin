@@ -138,21 +138,23 @@ func _error_enum_metadata(methods: Array[Dictionary], method_name: StringName) -
 
 func _enum_defaults_metadata(methods: Array[Dictionary]) -> bool:
 	var found := {}
+	var combined := ImageFormatLoader.FLAG_CONVERT_COLORS | ImageFormatLoader.FLAG_FORCE_LINEAR
 	for method in methods:
 		var name: StringName = method["name"]
 		if name == &"kotlin_default_error":
 			found[name] = method["default_args"] == [ERR_BUSY]
 		elif name == &"kotlin_default_flags":
-			found[name] = method["default_args"] == [ImageFormatLoader.FLAG_CONVERT_COLORS]
-		elif name == &"kotlin_optional_flags":
-			var valid: bool = method["default_args"] == [null]
+			found[name] = method["default_args"] == [combined]
+		elif name == &"kotlin_optional_flags" or name == &"kotlin_nullable_default_flags":
+			var expected: Variant = null if name == &"kotlin_optional_flags" else combined
+			var valid: bool = method["default_args"] == [expected]
 			for property in [method["args"][0], method["return"]]:
 				var usage := int(property["usage"])
 				valid = valid and property["type"] == TYPE_NIL and property["class_name"] == &"" \
 					and (usage & PROPERTY_USAGE_NIL_IS_VARIANT) != 0 \
 					and (usage & (PROPERTY_USAGE_CLASS_IS_ENUM | PROPERTY_USAGE_CLASS_IS_BITFIELD)) == 0
 			found[name] = valid
-	return found.size() == 3 and not found.values().has(false)
+	return found.size() == 4 and not found.values().has(false)
 
 func _enum_defaults(loader: ImageFormatLoaderExtension) -> void:
 	var from_script := _enum_defaults_metadata(loader.get_script().get_script_method_list())
@@ -161,9 +163,10 @@ func _enum_defaults(loader: ImageFormatLoaderExtension) -> void:
 	var explicit_error: Variant = loader.call("kotlin_default_error", ERR_UNAVAILABLE)
 	var default_flags: Variant = loader.call("kotlin_default_flags")
 	var flag_mask := -(1 << 43) | ImageFormatLoader.FLAG_FORCE_LINEAR
+	var combined := ImageFormatLoader.FLAG_CONVERT_COLORS | ImageFormatLoader.FLAG_FORCE_LINEAR
 	var explicit_flags: Variant = loader.call("kotlin_default_flags", flag_mask)
 	var defaults_ok: bool = default_error == ERR_BUSY and explicit_error == ERR_UNAVAILABLE \
-		and default_flags == ImageFormatLoader.FLAG_CONVERT_COLORS and explicit_flags == flag_mask
+		and default_flags == combined and explicit_flags == flag_mask
 	var omitted: Variant = loader.call("kotlin_optional_flags")
 	var explicit_nil: Variant = loader.call("kotlin_optional_flags", null)
 	var zero: Variant = loader.call("kotlin_optional_flags", 0)
@@ -173,6 +176,16 @@ func _enum_defaults(loader: ImageFormatLoaderExtension) -> void:
 	var invalid_before := _invalid_argument_count()
 	var wrong: Variant = loader.callv("kotlin_optional_flags", ["3"])
 	var refused: bool = wrong == null and _invalid_argument_count() == invalid_before + 1
+	var nullable_default: Variant = loader.call("kotlin_nullable_default_flags")
+	var nullable_override: Variant = loader.call("kotlin_nullable_default_flags", flag_mask)
+	var nullable_clear: Variant = loader.call("kotlin_nullable_default_flags", null)
+	var wrong_combined: Variant = loader.callv("kotlin_nullable_default_flags", ["3"])
+	var combined_refused: bool = wrong_combined == null and _invalid_argument_count() == invalid_before + 2
+	var combined_ok: bool = typeof(nullable_default) == TYPE_INT and nullable_default == combined \
+		and nullable_override == flag_mask and nullable_clear == null
+	print("EXTENSION_BITFIELD_METHOD_DEFAULTS combined=", combined_ok and defaults_ok, " explicit_nil=", nullable_clear == null,
+		" rejected=", combined_refused, " script_meta=", from_script, " object_meta=", from_object)
+	_check(combined_ok and combined_refused, "named bitfield method defaults did not distinguish omission from explicit NIL")
 	print("EXTENSION_ENUM_DEFAULTS defaults=", defaults_ok, " nullable=", nullable_ok,
 		" rejected=", refused, " script_meta=", from_script, " object_meta=", from_object)
 	_check(defaults_ok and nullable_ok and refused and from_script and from_object,

@@ -38,8 +38,12 @@ class KotlinImageFormatLoader : ImageFormatLoaderExtension() {
     fun kotlin_default_error(result: GodotError = godot.api.GodotError.ERR_BUSY): GodotError = result
 
     fun kotlin_default_flags(
-        flags: ImageFormatLoader.LoaderFlags = ImageFormatLoader.LoaderFlags.CONVERT_COLORS,
+        flags: ImageFormatLoader.LoaderFlags = ImageFormatLoader.LoaderFlags.CONVERT_COLORS or ImageFormatLoader.LoaderFlags.FORCE_LINEAR,
     ): ImageFormatLoader.LoaderFlags = flags
+
+    fun kotlin_nullable_default_flags(
+        flags: ImageFormatLoader.LoaderFlags? = (ImageFormatLoader.LoaderFlags.FORCE_LINEAR or ImageFormatLoader.LoaderFlags.CONVERT_COLORS),
+    ): ImageFormatLoader.LoaderFlags? = flags
 
     fun kotlin_optional_flags(flags: ImageFormatLoader.LoaderFlags? = null): ImageFormatLoader.LoaderFlags? = flags
 
