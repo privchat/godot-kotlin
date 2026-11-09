@@ -1169,16 +1169,29 @@ internal class ScriptCallFrame(
     fun longMapArg(index: Int): Map<String, Long>? = dictionaryPairs(index)?.let { pairs -> ContainerRules.longMap(pairs) }
 
     /** The method-only INT-keyed engine enum dictionary, read before invoking user code. */
-    fun intKeyLongMapArg(index: Int): Map<Long, Long>? {
+    private inline fun <T> intKeyMapArg(index: Int, readValue: (CValue) -> T): Map<Long, T>? {
         val value = containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY) ?: return null
         val entries = readDictionary(value, allowValueKeys = true) ?: return null
-        val result = LinkedHashMap<Long, Long>(entries.size)
+        val result = LinkedHashMap<Long, T>(entries.size)
         for ((key, item) in entries) {
             val id = (key as? CValue.Number)?.value ?: return null
-            val number = (item as? CValue.Number)?.value ?: return null
-            result[id] = number
+            result[id] = readValue(item)
         }
         return result
+    }
+
+    fun intKeyLongMapArg(index: Int): Map<Long, Long>? {
+        return intKeyMapArg(index) { (it as? CValue.Number)?.value ?: return null }
+    }
+
+    fun intKeyNullableLongMapArg(index: Int): Map<Long, Long?>? {
+        return intKeyMapArg(index) { item ->
+            when (item) {
+                CValue.Nil -> null
+                is CValue.Number -> item.value
+                else -> return null
+            }
+        }
     }
 
     fun nullableLongMapArg(index: Int): Map<String, Long?>? = dictionaryPairs(index)?.let(ContainerRules::nullableLongMap)
@@ -1824,10 +1837,15 @@ internal class ScriptCallFrame(
     fun returnLongMap(value: Map<String, Long>) =
         returnContainer(CValue.Entries(value.entries.map { (key, value) -> key to CValue.Number(value) }))
 
-    fun returnIntKeyLongMap(value: Map<Long, Long>) = returnContainer {
-        val intType = GDEXTENSION_VARIANT_TYPE_INT.toLong()
-        buildDictionaryEntries(this, value.entries.map { (key, item) -> CValue.Number(key) to CValue.Number(item) }, intType, intType)
+    private fun returnIntKeyMap(value: Map<Long, Long?>, valueType: GDExtensionVariantType) = returnContainer {
+        val entries = value.entries.map { (key, item) -> CValue.Number(key) to (item?.let { CValue.Number(it) } ?: CValue.Nil) }
+        buildDictionaryEntries(this, entries, GDEXTENSION_VARIANT_TYPE_INT.toLong(), valueType.toLong())
     }
+
+    fun returnIntKeyLongMap(value: Map<Long, Long>) = returnIntKeyMap(value, GDEXTENSION_VARIANT_TYPE_INT)
+
+    /** The keys stay typed INT; Variant values are required to represent both INT and NIL. */
+    fun returnIntKeyNullableLongMap(value: Map<Long, Long?>) = returnIntKeyMap(value, GDEXTENSION_VARIANT_TYPE_NIL)
 
     fun returnNullableLongMap(value: Map<String, Long?>) =
         returnContainer(CValue.Entries(value.entries.map { (key, item) ->

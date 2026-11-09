@@ -843,6 +843,9 @@ val engineEnumTypes: Map<String, EngineType> by lazy {
                 "nullableLongListArg(%i)?.map { it?.let { value -> $type(value) } }", "returnNullableLongList", false))
             put("Map<String, $type?>", EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
                 "nullableLongMapArg(%i)?.mapValues { it.value?.let { value -> $type(value) } }", "returnNullableLongMap", false))
+            put("Map<Long, $type?>", EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
+                "intKeyNullableLongMapArg(%i)?.mapValues { it.value?.let { value -> $type(value) } }",
+                "returnIntKeyNullableLongMap", false))
         }
     }
 }

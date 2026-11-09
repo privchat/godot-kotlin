@@ -50,6 +50,11 @@ class KotlinResourceLifecycle : Resource() {
 
     fun kotlin_int_key_flag_calls(): Long = intKeyFlagCalls
 
+    fun kotlin_int_key_nullable_flags(flags: Map<Long, ImageFormatLoader.LoaderFlags?>): Map<Long, ImageFormatLoader.LoaderFlags?> {
+        intKeyFlagCalls++
+        return flags
+    }
+
     private var setupScene = 0L
     private var resets = 0L
     private var cachedPath = ""
