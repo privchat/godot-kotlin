@@ -4934,6 +4934,8 @@ class DebugStore : GodotScript() {
 		_check(trailing_lambda, "K2 did not validate a resolved trailing lambda after contextual varargs")
 		var prefix_budget := await _p5260_prefix_budget(editor)
 		_check(prefix_budget, "prefix candidates exhausted the active receiver's dependency budget")
+		var late_buffer_reference := await _p5261_late_buffer_reference(editor)
+		_check(late_buffer_reference, "a reference after the disk header budget lost its receiver or declaration")
 
 
 
@@ -6138,6 +6140,30 @@ fun inspectP5260() {
 	var completed := await _await_compiler_options(editor, source, 3, "p5260Pick", ["p5260PickExact"], 28000)
 	print("KOTLIN_COMPILER_PREFIX_BUDGET receiver_dependency=", completed)
 	return completed
+
+func _p5261_late_buffer_reference(editor: CodeEdit) -> bool:
+	var decoys := PackedStringArray()
+	for index in range(800):
+		decoys.append("p5260PickNoise%03d" % index)
+	var source := "package p5234.budget\n/*\n" + " ".join(decoys) + "\n" + "x".repeat(17000) + "\n*/\n"
+	source += "fun inspectP5261() {\n    val chosen = createP5260Subject()\n    chosen.p5260Pick\n}\n"
+	var row := source.left(source.find("    chosen.p5260Pick")).count("\n")
+	var completed := await _await_compiler_options(editor, source, row, "p5260Pick", ["p5260PickExact"], 28000)
+	editor.text = source.replace("chosen.p5260Pick", "chosen.p5260PickExact()")
+	editor.symbol_lookup.emit("p5260PickExact", row, "    chosen.".length() + 1)
+	var base := get_editor_interface().get_base_control()
+	var lookup := await _until_ms(func():
+		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if dialog == null or not dialog.visible or not dialog.title.ends_with("/ZZIndexReceiver.kt"):
+			return false
+		var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+		return code != null and not code.editable and code.get_line(code.get_caret_line()).contains("fun p5260PickExact(")
+	, 25000)
+	var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+	if dialog != null:
+		dialog.hide()
+	print("KOTLIN_COMPILER_LATE_BUFFER_REFERENCE receiver_dependency=", completed, " exact_lookup=", lookup)
+	return completed and lookup
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:
 	editor.cancel_code_completion()

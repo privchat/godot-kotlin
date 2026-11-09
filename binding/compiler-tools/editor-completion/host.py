@@ -24,10 +24,11 @@ MEMBER = re.compile(r"^GODOT_K2_MEMBER ([14]) ([^\s]+) (-|buffer\.kt|overlay-[0-
 LOOKUP = re.compile(r"[0-9]{1,6}:[0-9]{1,6}")
 PACKAGE = re.compile(r"(?m)^\s*package\s+([\w.]+)")
 IMPORT = re.compile(r"(?m)^\s*import\s+([\w.]+\*?)")
-HIDDEN_TEXT = re.compile(r"""(?s)/\*.*?\*/|//[^\r\n]*|"{3}.*?"{3}|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""")
+HIDDEN_TEXT = re.compile(r"""(?s)/\*.*?(?:\*/|\Z)|//[^\r\n]*|"{3}.*?(?:"{3}|\Z)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""")
 IDENTIFIER = re.compile(r"[^\W\d]\w*")
 DECLARATION = re.compile(r"\b(?:class|interface|object|typealias|val|var)\s+([^\W\d]\w*)|"
                          r"\bfun\s+[^(){}=;\n]*?\b([^\W\d]\w*)\s*\(|([{}])")
+SOURCE_HEADER_BYTES = 16_384
 GRADLE_ROOTS = ".godot/kotlin-source-roots.txt"
 KOTLIN_VERSION = re.compile(r'kotlin\("multiplatform"\) version "([^"]+)"')
 
@@ -439,8 +440,8 @@ class SourceHeader:
     references: set[str]
 
 
-def source_header(content):
-    header = HIDDEN_TEXT.sub(" ", content[:16_384].decode("utf-8", errors="replace"))
+def source_header(content, *, complete_references=False):
+    header = HIDDEN_TEXT.sub(" ", content[:SOURCE_HEADER_BYTES].decode("utf-8", errors="replace"))
     package = PACKAGE.search(header)
     imports = set(IMPORT.findall(header))
     names = set()
@@ -452,7 +453,12 @@ def source_header(content):
             depth = max(0, depth - 1)
         elif depth == 0:
             names.add(classifier_or_property or function)
-    return SourceHeader(package.group(1) if package else "", imports, names, set(IDENTIFIER.findall(header)))
+    # Unsaved sources already fit the request's aggregate byte cap. Their late
+    # references still need disk declarations, even though the disk scan is header-only.
+    references = header
+    if complete_references and len(content) > SOURCE_HEADER_BYTES:
+        references = HIDDEN_TEXT.sub(" ", content.decode("utf-8", errors="replace"))
+    return SourceHeader(package.group(1) if package else "", imports, names, set(IDENTIFIER.findall(references)))
 
 
 @dataclass
@@ -492,8 +498,9 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit):
                 continue
             imports = {name.rpartition(".")[0] for name in header.imports if name.endswith(".*")}
             candidates = set()
-            for name in sorted(header.references):
-                for package in (header.package, *sorted(imports)):
+            search_packages = (header.package, *imports)
+            for name in header.references:
+                for package in search_packages:
                     candidates.update(declarations.get((package, name), ()))
             for imported in header.imports:
                 package, _, name = imported.rpartition(".")
@@ -545,7 +552,7 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit):
 def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=(),
                     *, extra_bytes=False):
     excluded = set(paths)
-    headers = [source_header(overlay.read_bytes()) for overlay in overlays]
+    headers = [source_header(overlay.read_bytes(), complete_references=True) for overlay in overlays]
     indexed = []
     seen_paths = set()
     entries = 0
@@ -585,7 +592,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
                     with os.fdopen(fd, "rb") as stream:
                         if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
                             continue
-                        header = source_header(stream.read(16_384))
+                        header = source_header(stream.read(SOURCE_HEADER_BYTES))
                         if resource in excluded:
                             stream.seek(0)
                             digest = hashlib.sha256(stream.read(2 * 1024 * 1024 + 1)).hexdigest()
