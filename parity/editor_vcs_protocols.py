@@ -1066,10 +1066,12 @@ def check_merge_panel(engine, scratch, extension):
 
 def check_crisscross_merge(engine, scratch, extension):
     results = {}
-    large_shapes = {"sixteen-bases": 16, "sixty-four-bases": 64, "sixty-four-conflict": 64, "sixty-four-nonregular": 64}
-    for shape in ("clean", "conflict", "nonregular", *large_shapes, "too-many-bases"):
-        base_count = large_shapes.get(shape)
-        conflicting = shape in ("conflict", "sixty-four-conflict")
+    distinct_shapes = {"sixteen-bases": 16, "sixty-four-bases": 64, "sixty-four-conflict": 64,
+                       "sixty-four-nonregular": 64, "too-many-distinct-trees": 65}
+    shared_shapes = {"shared-128-conflict": 128, "shared-128-nonregular": 128, "too-many-bases": 129}
+    for shape in ("clean", "conflict", "nonregular", *distinct_shapes, *shared_shapes):
+        base_count = distinct_shapes.get(shape)
+        conflicting = shape in ("conflict", "sixty-four-conflict", "shared-128-conflict")
         project = initialize(scratch, extension, f"crisscross-{shape}")
         bare, peer = scratch / f"crisscross-{shape}.git", scratch / f"crisscross-peer-{shape}"
         git(project, "config", "user.name", "Parity Probe")
@@ -1079,10 +1081,20 @@ def check_crisscross_merge(engine, scratch, extension):
         base = git(project, "rev-parse", "HEAD").strip()
         base_tree = git(project, "rev-parse", "HEAD^{tree}").strip()
 
-        if shape == "too-many-bases":
-            bases = [git(project, "commit-tree", base_tree, "-p", base, "-m", f"Independent {i}").strip()
-                     for i in range(65)]
-            merged_tree = base_tree
+        if shape in shared_shapes:
+            other_tree = base_tree
+            if shape != "too-many-bases":
+                if shape == "shared-128-nonregular":
+                    (project / "nonregular").symlink_to("shared.txt")
+                    git(project, "add", "nonregular")
+                else:
+                    (project / "from-shared-base.txt").write_text("second distinct snapshot\n")
+                    git(project, "add", "from-shared-base.txt")
+                other_tree = git(project, "write-tree").strip()
+            bases = [git(project, "commit-tree", other_tree if index == 0 else base_tree,
+                         "-p", base, "-m", f"Independent {index}").strip()
+                     for index in range(shared_shapes[shape])]
+            merged_tree = other_tree if shape == "shared-128-conflict" else base_tree
         elif base_count is not None:
             bases = []
             for index in range(base_count):
@@ -1137,6 +1149,9 @@ def check_crisscross_merge(engine, scratch, extension):
         git(peer, "push", "-q", "origin", "parity-main")
         git(project, "fetch", "-q", str(bare), "parity-main")
         assert set(git(project, "merge-base", "--all", local, incoming).split()) == set(bases)
+        tree_count = len(set(git(project, "rev-parse", *(f"{item}^{{tree}}" for item in bases)).split()))
+        expected_trees = (1 if shape == "too-many-bases" else 2 if shape in shared_shapes else len(bases))
+        assert tree_count == expected_trees
         options = {
             "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project),
             "GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT": str(project),
@@ -1149,7 +1164,7 @@ def check_crisscross_merge(engine, scratch, extension):
             index = (project / ".git/index").read_bytes()
             result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
             results[f"{shape}-{case}"] = witness(result, expected, expected, allocations=2)
-            results[f"{shape}-{case}"]["merge_base_count"] = len(bases)
+            results[f"{shape}-{case}"].update(merge_base_count=len(bases), distinct_base_trees=tree_count)
             assert not (project / ".git/MERGE_HEAD").exists()
             assert not list((project / ".git").glob("kotlin-merge-*"))
             if case != "apply":
@@ -1160,7 +1175,8 @@ def check_crisscross_merge(engine, scratch, extension):
 
         merge_plugin = (WORKTREE_PULL.replace("pull_worktree_branch", "merge_worktree_branch")
                         .replace("VCS_WORKTREE_PULL", "VCS_WORKTREE_MERGE"))
-        if shape in ("nonregular", "sixty-four-nonregular", "too-many-bases"):
+        if shape in ("nonregular", "sixty-four-nonregular", "shared-128-nonregular",
+                     "too-many-distinct-trees", "too-many-bases"):
             action("refused", merge_plugin, "VCS_WORKTREE_MERGE result=false")
             assert not (project / "remote-tip.txt").exists()
             assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
@@ -1187,6 +1203,8 @@ def check_crisscross_merge(engine, scratch, extension):
         if base_count is not None:
             for index in range(base_count):
                 assert (project / f"from-base-{index}.txt").read_text() == f"merge base {index}\n"
+        elif shape == "shared-128-conflict":
+            assert (project / "from-shared-base.txt").read_text() == "second distinct snapshot\n"
         else:
             assert (project / "from-a.txt").read_text() == "first merge base\n"
             assert (project / "from-b.txt").read_text() == "second merge base\n"

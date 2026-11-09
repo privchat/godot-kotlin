@@ -1165,11 +1165,12 @@ private fun pullBranch(project: String, remote: String, allowWorktree: Boolean):
     return updated
 }
 
-// Bound the number of ancestor checks before invoking Git’s virtual merge.
-private const val maxMergeBases = 64
+// Bound Git's virtual merge inputs separately from the distinct trees we inspect.
+private const val maxMergeBases = 128
+private const val maxMergeBaseTrees = 64
 
 private data class WorktreeMerge(
-    val transport: GitTransport, val incoming: String, val result: GitResult, val bases: List<String>,
+    val transport: GitTransport, val incoming: String, val result: GitResult, val baseTrees: List<String>,
 )
 
 private fun prepareDivergedMerge(project: String, remote: String, resolution: MergeResolution? = null): WorktreeMerge? {
@@ -1185,11 +1186,16 @@ private fun prepareDivergedMerge(project: String, remote: String, resolution: Me
     val bases = runGit(project, "merge-base", "--all", local, incoming)?.trimEnd('\n')?.lines() ?: return null
     if (bases.size !in 1..maxMergeBases || bases.distinct().size != bases.size ||
         bases.any { !objectIdPattern.matches(it) || it == local || it == incoming }) return null
-    // Git's ort strategy computes virtual ancestors for crisscross histories. Check every real base
-    // before asking it to merge, so a nonregular change cannot be hidden by picking one ancestor.
-    if (bases.any { !regularChanges(project, it, local) || !regularChanges(project, it, incoming) }) return null
+    // Every real ancestor contributes its tree. Equal trees have identical paths, modes and
+    // objects, so checking each distinct tree once also covers repeated ancestor snapshots.
+    val treeSpecs = bases.map { "$it^{tree}" }.toTypedArray()
+    val trees = runGit(project, "rev-parse", *treeSpecs)?.trimEnd('\n')?.lines() ?: return null
+    if (trees.size != bases.size || trees.any { !objectIdPattern.matches(it) }) return null
+    val baseTrees = trees.distinct()
+    if (baseTrees.size > maxMergeBaseTrees ||
+        baseTrees.any { !regularChanges(project, it, local) || !regularChanges(project, it, incoming) }) return null
     val computed = computeMergeTree(project, local, incoming) ?: return null
-    return WorktreeMerge(transport, incoming, computed, bases)
+    return WorktreeMerge(transport, incoming, computed, baseTrees)
 }
 
 private fun computeMergeTree(project: String, local: String, incoming: String): GitResult? = memScoped {
@@ -1582,7 +1588,7 @@ private fun validateDisplacedRename(
     if (paths.size == 2) {
         val baseBlob = temporaryStages[1] ?: return null
         if (temporaryStages.size != 2 || original in stages ||
-            merge.bases.any { !matchesMergePath(project, it, original, baseBlob) }) return null
+            merge.baseTrees.any { !matchesMergePath(project, it, original, baseBlob) }) return null
         consumed = emptyList()
         label = "File / directory + rename / delete"
     } else {
@@ -1595,15 +1601,15 @@ private fun validateDisplacedRename(
         val theirs = layout.theirs[paths[2]] ?: return null
         val (oursPath, theirsPath) = paths.drop(1).map { if (it == root) temporary else it }
         if (baseStages.size != 1 || stages[oursPath] != mapOf(2 to ours) || stages[theirsPath] != mapOf(3 to theirs) ||
-            merge.bases.any { !matchesMergePath(project, it, original, baseBlob) }) return null
+            merge.baseTrees.any { !matchesMergePath(project, it, original, baseBlob) }) return null
         consumed = listOf(original, child)
         label = "File / directory + rename / rename"
     }
     return DisplacedRename(layout.copy(label = label, roots = layout.roots + original), consumed)
 }
 
-private fun matchesMergePath(project: String, commit: String, path: String, blob: MergeBlob?): Boolean {
-    val row = runGit(project, "ls-tree", "--full-tree", commit, "--", path)?.trimEnd('\n') ?: return false
+private fun matchesMergePath(project: String, treeish: String, path: String, blob: MergeBlob?): Boolean {
+    val row = runGit(project, "ls-tree", "--full-tree", treeish, "--", path)?.trimEnd('\n') ?: return false
     return if (blob == null) row.isEmpty() else '\t' in row &&
         row.substringBefore('\t') == "${blob.mode} blob ${blob.oid}" &&
         decodeGitPath(row.substringAfter('\t')) == path
