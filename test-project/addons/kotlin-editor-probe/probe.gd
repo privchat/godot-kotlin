@@ -4592,6 +4592,9 @@ class DebugStore : GodotScript() {
 		_check(argument_context, "K2 did not apply invariant ordinary arguments to contextual extensions")
 		var named_context := await _p5251_named_context_extensions(editor)
 		_check(named_context, "K2 did not apply reordered named and omitted default contextual arguments")
+		var vararg_context := await _p5252_vararg_context_extensions(editor)
+		_check(vararg_context, "K2 did not apply ordinary vararg elements to contextual arguments")
+
 
 
 
@@ -5569,6 +5572,37 @@ fun unknown(box: P5251Box<String>) = "".length
 	, 25000)
 	print("KOTLIN_COMPILER_NAMED_CONTEXT_EXTENSIONS reordered_and_default=", inferred,
 		" unknown_refusal=", refused, " exact_lookup=", lookup)
+	return inferred and refused and lookup
+
+func _p5252_vararg_context_extensions(editor: CodeEdit) -> bool:
+	var source := """package test.project
+class P5252Ticket<T>(val value: T)
+class P5252Box<T>(val value: T)
+fun String.p5252Ordinary() = 1
+context(ticket: P5252Ticket<T>)
+fun <T> String.p5252Vararg(vararg payload: P5252Box<T>): T = ticket.value
+context(first: P5252Ticket<String>, second: P5252Ticket<Int>)
+fun eligible(first: P5252Box<String>, second: P5252Box<String>) = "".length
+context(ticket: P5252Ticket<String>)
+fun conflict(first: P5252Box<String>, second: P5252Box<Int>) = "".length
+"""
+	var eligible := 'fun eligible(first: P5252Box<String>, second: P5252Box<String>) = "".length'
+	var eligible_row := source.left(source.find(eligible)).count("\n")
+	var partial := source.replace(eligible, eligible.replace(".length", ".p5252(first, second)"))
+	var inferred := await _await_compiler_options(editor, partial, eligible_row, "p5252", ["p5252Ordinary", "p5252Vararg"])
+	var conflict := 'fun conflict(first: P5252Box<String>, second: P5252Box<Int>) = "".length'
+	var conflict_row := source.left(source.find(conflict)).count("\n")
+	partial = source.replace(conflict, conflict.replace(".length", ".p5252(first, second)"))
+	var refused := await _await_compiler_options(editor, partial, conflict_row, "p5252", ["p5252Ordinary"])
+	var invocation := eligible.replace(".length", ".p5252Vararg(first, second)")
+	editor.text = source.replace(eligible, invocation)
+	editor.set_caret_line(0)
+	editor.symbol_lookup.emit("p5252Vararg", eligible_row, invocation.find("p5252Vararg") + 1)
+	var lookup := await _until_ms(func():
+		return editor.get_line(editor.get_caret_line()).contains("fun <T> String.p5252Vararg(")
+	, 25000)
+	print("KOTLIN_COMPILER_VARARG_CONTEXT_EXTENSIONS same_type=", inferred,
+		" conflicting_elements_refusal=", refused, " exact_lookup=", lookup)
 	return inferred and refused and lookup
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:

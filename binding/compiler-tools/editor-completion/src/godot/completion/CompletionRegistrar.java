@@ -81,6 +81,7 @@ import org.jetbrains.kotlin.fir.symbols.impl.FirRegularClassSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirTypeParameterSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirValueParameterSymbol;
 import org.jetbrains.kotlin.fir.types.ConeCapturedType;
+import org.jetbrains.kotlin.fir.types.FirTypeUtilsKt;
 import org.jetbrains.kotlin.fir.types.ConeClassLikeType;
 import org.jetbrains.kotlin.fir.types.ConeErrorType;
 import org.jetbrains.kotlin.fir.types.ConeKotlinType;
@@ -423,15 +424,14 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (mapped == null) return null;
         if (mapped.isEmpty()) return false;
         var bindings = new LinkedHashMap<>(receiverBindings);
-        var actualTypes = new LinkedHashMap<FirValueParameterSymbol, ConeKotlinType>();
+        var argumentTypes = new ArrayList<ArgumentTypes>();
         boolean argumentBindsVariable = false;
-        for (var entry : mapped.entrySet()) {
-            var parameter = entry.getKey();
-            var argument = entry.getValue();
-            var actual = argument.getConeTypeOrNull();
-            var formal = parameter.getResolvedReturnType();
-            if (actual == null || unresolvedContextType(actual)) return null;
-            actualTypes.put(parameter, actual);
+        for (var entry : mapped) {
+            var actual = entry.expression().getConeTypeOrNull();
+            var formal = entry.parameter().getResolvedReturnType();
+            if (entry.parameter().isVararg()) formal = FirTypeUtilsKt.arrayElementType(formal, true);
+            if (formal == null || actual == null || unresolvedContextType(actual)) return null;
+            argumentTypes.add(new ArgumentTypes(actual, formal));
             if (!unresolvedContextType(formal)) continue;
             var fixed = invariantTypeVariables(context, formal, variables);
             if (fixed.isEmpty() || !(actual instanceof ConeClassLikeType actualClass)) return null;
@@ -452,20 +452,25 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var substitutor = ConeSubstitutorByMap.Companion.create(bindings, context.getSession(), false);
         if (!validReceiverBindings(context, receiver, symbol.getResolvedReceiverType(), bindings, substitutor)) return false;
         var types = TypeComponentsKt.getTypeContext(context.getSession());
-        for (var entry : actualTypes.entrySet()) {
-            var resolved = substitutor.substituteOrSelf(entry.getKey().getResolvedReturnType());
-            if (!AbstractTypeChecker.INSTANCE.isSubtypeOf(types, entry.getValue(), resolved, false)) return false;
+        for (var entry : argumentTypes) {
+            var resolved = substitutor.substituteOrSelf(entry.formal());
+            if (!AbstractTypeChecker.INSTANCE.isSubtypeOf(types, entry.actual(), resolved, false)) return false;
         }
         return contextRequirementsAvailable(context, scope, requirements.stream().map(substitutor::substituteOrSelf).toList());
     }
 
+    private record ArgumentTypes(ConeKotlinType actual, ConeKotlinType formal) {}
+    private record MappedArgument(FirValueParameterSymbol parameter, FirExpression expression) {}
+
     // Null leaves an unsupported or unfinished call to the original completion path.
     // An empty mapping denotes a named call that cannot target this declaration.
-    private static Map<FirValueParameterSymbol, FirExpression> mapCallArguments(
+    private static List<MappedArgument> mapCallArguments(
             FirNamedFunctionSymbol function, List<FirExpression> arguments, List<Name> argumentNames) {
         var parameters = function.getValueParameterSymbols();
-        if (parameters.size() > 8 || parameters.stream().anyMatch(FirValueParameterSymbol::isVararg)) return null;
-        var mapped = new LinkedHashMap<FirValueParameterSymbol, FirExpression>();
+        if (parameters.size() > 8 || parameters.stream().limit(Math.max(0, parameters.size() - 1))
+                .anyMatch(FirValueParameterSymbol::isVararg)) return null;
+        var mapped = new ArrayList<MappedArgument>();
+        var assigned = new HashSet<FirValueParameterSymbol>();
         int nextPosition = 0;
         boolean reordered = false;
         for (int index = 0; index < arguments.size(); index++) {
@@ -480,17 +485,20 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             if (name != null) {
                 if (!function.getResolvedStatus().getHasStableParameterNames()) return null;
                 parameter = parameters.stream().filter(item -> item.getName().equals(name)).findFirst().orElse(null);
-                if (parameter == null) return Map.of();
+                if (parameter == null) return List.of();
+                if (parameter.isVararg()) return null;
                 if (nextPosition < parameters.size() && parameter == parameters.get(nextPosition)) nextPosition++;
                 else reordered = true;
             } else {
                 if (reordered || nextPosition >= parameters.size()) return null;
-                parameter = parameters.get(nextPosition++);
+                parameter = parameters.get(nextPosition);
+                if (!parameter.isVararg()) nextPosition++;
             }
-            if (mapped.putIfAbsent(parameter, argument) != null) return Map.of();
+            if (!assigned.add(parameter) && !parameter.isVararg()) return List.of();
+            mapped.add(new MappedArgument(parameter, argument));
         }
         for (var parameter : parameters) {
-            if (!mapped.containsKey(parameter) && !parameter.getHasDefaultValue()) return null;
+            if (!assigned.contains(parameter) && !parameter.isVararg() && !parameter.getHasDefaultValue()) return null;
         }
         return mapped;
     }
