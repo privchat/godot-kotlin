@@ -247,7 +247,7 @@ def https_backend(scratch, token, host):
 
 
 @contextmanager
-def https_connect_proxy(origin, *, certificate=None, key=None):
+def https_connect_proxy(origin, *, certificate=None, key=None, authorization=None):
     target = urlsplit(origin)
     requests = []
 
@@ -259,6 +259,12 @@ def https_connect_proxy(origin, *, certificate=None, key=None):
             requests.append(self.path)
             if self.path != target.netloc:
                 self.send_error(403)
+                return
+            if authorization and not secrets.compare_digest(self.headers.get("Proxy-Authorization", ""), authorization):
+                self.send_response(407)
+                self.send_header("Proxy-Authenticate", 'Basic realm="VCS proxy parity"')
+                self.send_header("Content-Length", "0")
+                self.end_headers()
                 return
             with socket.create_connection((target.hostname, target.port), timeout=10) as upstream:
                 self.send_response(200)
@@ -312,6 +318,7 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
     original = git(project, "rev-parse", branch).strip()
     index = (project / ".git/index").read_bytes()
     token = secrets.token_hex(20)
+    proxy_token = secrets.token_hex(20)
     helper = scratch / "test-credential-helper"
     helper.write_text(f'#!/bin/sh\nif [ "$1" = get ]; then printf "username=parity\\npassword={token}\\n"; fi\n')
     helper.chmod(0o700)
@@ -327,7 +334,7 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
         def action(case, label, expected, options=valid):
             (project / "transport_action").write_text(label)
             result = run(engine, project, "--editor", write=True, launch_options=options)
-            assert token not in result["output"]
+            assert token not in result["output"] and proxy_token not in result["output"]
             cases[case] = witness(result, f"VCS_TRANSPORT action={label} invoked=true", expected)
             assert (project / ".git/index").read_bytes() == index
             assert (project / "shared.txt").read_text() == "baseline"
@@ -400,6 +407,44 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
                 action("tls-proxy-fetch", "Fetch", "fetched authorized HTTPS branch", options)
                 assert len(tunnels) > 1 and all(value == urlsplit(origin).netloc for value in tunnels)
                 assert any(kind == "authenticated" for kind, _ in requests[before:])
+                assert git(project, "rev-parse", tracking).strip() == same
+            authorization = "Basic " + base64.b64encode(f"proxy-test:{proxy_token}".encode()).decode()
+            proxy_helper = proxy_dir / "helper"
+            calls = proxy_dir / "helper-calls"
+            user_option = "GODOT_KOTLIN_VCS_HTTPS_PROXY_USER"
+            helper_option_proxy = "GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER"
+            with https_connect_proxy(origin, certificate=proxy_ca, key=key, authorization=authorization) as (numeric_proxy, tunnels):
+                proxy = numeric_proxy.replace("127.0.0.1", "localhost")
+                authority = urlsplit(proxy).netloc
+                proxy_helper.write_text(
+                    '#!/bin/sh\n'
+                    '[ "$1" = get ] || exit 0\n'
+                    'request=$(cat)\n'
+                    f'printf "%s\\n" "$request" >> "{calls}"\n'
+                    f'printf "%s\\n" "$request" | /usr/bin/grep -Fx "host={authority}" >/dev/null || exit 0\n'
+                    'printf "%s\\n" "$request" | /usr/bin/grep -Fx "username=proxy-test" >/dev/null || exit 0\n'
+                    f'printf "username=proxy-test\\npassword={proxy_token}\\n"\n'
+                )
+                proxy_helper.chmod(0o700)
+                options = {**valid, proxy_key: proxy, proxy_ca_key: str(proxy_ca)}
+                before = len(requests)
+                action("tls-proxy-missing-auth-refused", "Fetch", "refused fetch:", options)
+                assert tunnels and len(requests) == before and not calls.exists()
+                action("tls-proxy-missing-helper-refused", "Fetch", "refused fetch:",
+                       {**options, user_option: "proxy-test"})
+                assert not calls.exists()
+                credentials = {**options, user_option: "proxy-test", helper_option_proxy: str(proxy_helper)}
+                git(project, "config", "remote.transfer.proxy", proxy)
+                contacts = len(tunnels)
+                action("tls-proxy-project-override-refused", "Fetch", "refused fetch:", credentials)
+                assert not calls.exists() and len(tunnels) == contacts
+                git(project, "config", "--unset", "remote.transfer.proxy")
+                action("tls-proxy-authenticated-fetch", "Fetch", "fetched authorized HTTPS branch", credentials)
+                observed = calls.read_text().splitlines()
+                assert f"host={authority}" in observed and "username=proxy-test" in observed
+                assert all(line == f"host={authority}" for line in observed if line.startswith("host="))
+                assert any(kind == "authenticated" for kind, _ in requests[before:])
+                assert all(value == urlsplit(origin).netloc for value in tunnels)
                 assert git(project, "rev-parse", tracking).strip() == same
     return cases
 

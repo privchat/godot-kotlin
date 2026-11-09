@@ -846,7 +846,9 @@ private const val gitIpv6Host = "\\[[0-9A-Fa-f:.]{2,45}\\]"
 private const val gitNetworkHost = "(?:$gitHost|$gitIpv6Host)"
 private const val gitPortAndPath = "(?::[0-9]{1,5})?/[A-Za-z0-9._~/-]+"
 private val httpsUrl = Regex("https://$gitNetworkHost$gitPortAndPath")
-private val sshUrl = Regex("ssh://[A-Za-z0-9_][A-Za-z0-9._-]*@$gitNetworkHost$gitPortAndPath")
+private const val gitUser = "[A-Za-z0-9_][A-Za-z0-9._-]*"
+private val gitSshUser = Regex(gitUser)
+private val sshUrl = Regex("ssh://$gitUser@$gitNetworkHost$gitPortAndPath")
 private val daemonUrl = Regex("git://$gitNetworkHost$gitPortAndPath")
 private val helperPath = Regex("/[A-Za-z0-9._/-]+")
 
@@ -912,7 +914,7 @@ private val httpsLoopbackProxy = Regex("http://(?:127\\.0\\.0\\.1|\\[::1\\]):([0
 
 private val httpsTlsProxy = Regex("https://($gitNetworkHost):([0-9]{1,5})")
 
-private fun httpsOptions(): List<String>? {
+private fun httpsOptions(url: String): List<String>? {
     val proxy = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY")?.toKString()
     val tlsProxy = proxy?.let(httpsTlsProxy::matchEntire)
     if (proxy != null) {
@@ -922,8 +924,19 @@ private fun httpsOptions(): List<String>? {
         val host = tlsProxy?.groupValues?.get(1)
         if (host != null && host.startsWith('[') && !isNumericIpv6(host.substring(1, host.lastIndex))) return null
     }
+    val proxyUser = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_USER")?.toKString()
+    val proxyHelper = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER")?.toKString()
+    val authenticatedProxy = if (proxyUser == null && proxyHelper == null) null else {
+        if (tlsProxy == null || proxy == null || proxyUser == null || proxyHelper == null ||
+            !gitSshUser.matches(proxyUser) || !validHttpsHelper(proxyHelper)) return null
+        val proxyAuthority = proxy.removePrefix("https://")
+        val originAuthority = url.removePrefix("https://").substringBefore('/')
+        if (proxyAuthority.removeSuffix(":443").equals(originAuthority.removeSuffix(":443"), ignoreCase = true)) return null
+        "https://$proxyUser@$proxyAuthority"
+    }
     val config = mutableListOf(
-        "-c", "http.followRedirects=false", "-c", "http.sslVerify=true", "-c", "http.proxy=${proxy.orEmpty()}",
+        "-c", "http.followRedirects=false", "-c", "http.sslVerify=true",
+        "-c", "http.proxy=${(authenticatedProxy ?: proxy).orEmpty()}",
         "-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=15",
         "-c", "credential.helper=", "-c", "credential.useHttpPath=true", "-c", "credential.interactive=never",
     )
@@ -935,13 +948,19 @@ private fun httpsOptions(): List<String>? {
         if (!ca.startsWith('/') || !isCanonical(ca) || !FileAccess.fileExists(ca)) return null
         config += listOf("-c", "http.sslCAInfo=$ca")
     }
+    if (authenticatedProxy != null) {
+        config += listOf("-c", "http.proxyAuthMethod=basic", "-c", "credential.$authenticatedProxy.helper=$proxyHelper")
+    }
     getenv("GODOT_KOTLIN_VCS_HTTPS_HELPER")?.toKString()?.let { helper ->
-        if (!helperPath.matches(helper) || !isCanonical(helper) ||
-            !FileAccess.fileExists(helper) || access(helper, X_OK) != 0) return null
-        config += listOf("-c", "credential.helper=$helper")
+        if (!validHttpsHelper(helper)) return null
+        val key = if (authenticatedProxy == null) "credential.helper" else "credential.$url.helper"
+        config += listOf("-c", "$key=$helper")
     }
     return config
 }
+
+private fun validHttpsHelper(path: String): Boolean =
+    helperPath.matches(path) && isCanonical(path) && FileAccess.fileExists(path) && access(path, X_OK) == 0
 
 private fun grantedRemote(url: String): Boolean = grantedProtocol(url) != null
 
@@ -1002,11 +1021,12 @@ private fun gitTransport(project: String, remote: String): GitTransport? {
     // Keep destinations and credentials independent of project configuration.
     if (config.lineSequence().any {
         it.startsWith("url.") ||
-            (protocol == "https" && (it.startsWith("http.") || it.startsWith("credential."))) ||
+            (protocol == "https" && (it.startsWith("http.") || it.startsWith("credential.") ||
+                (it.startsWith("remote.") && (it.endsWith(".proxy") || it.endsWith(".proxyauthmethod"))))) ||
             (protocol == "git" && it == "core.gitproxy")
     }) return null
     val options = when (protocol) {
-        "https" -> httpsOptions() ?: return null
+        "https" -> httpsOptions(url) ?: return null
         "ssh" -> sshOptions() ?: return null
         else -> emptyList()
     }
