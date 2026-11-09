@@ -1088,7 +1088,8 @@ private fun pullBranch(project: String, remote: String, allowWorktree: Boolean):
     return updated
 }
 
-private const val maxMergeBases = 16
+// Bound the number of ancestor checks before invoking Git’s virtual merge.
+private const val maxMergeBases = 32
 
 private data class WorktreeMerge(
     val transport: GitTransport, val incoming: String, val result: GitResult, val bases: List<String>,
