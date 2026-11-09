@@ -4983,6 +4983,8 @@ class DebugStore : GodotScript() {
 		_check(late_buffer_reference, "a reference after the disk header budget lost its receiver or declaration")
 		var projected_arguments := await _p5262_projected_context_arguments(editor)
 		_check(projected_arguments, "K2 did not validate projected arguments after exact contextual bindings")
+		var nested_projection := await _p5263_nested_projection_arguments(editor)
+		_check(nested_projection, "K2 did not fix an invariant type inside a projected argument")
 
 
 
@@ -6243,6 +6245,39 @@ fun use(anchor: P5262Box<String>, producer: P5262Box<String>, consumer: P5262Box
 	print("KOTLIN_COMPILER_PROJECTED_CONTEXT_ARGUMENTS mixed_variance=", positive,
 		" wrong_out_refusal=", refused_out, " wrong_in_refusal=", refused_in, " exact_lookup=", lookup)
 	return positive and refused_out and refused_in and lookup
+
+func _p5263_nested_projection_arguments(editor: CodeEdit) -> bool:
+	var source := """package test.project
+class P5263Ticket<T>(val value: T)
+class P5263Anchor<T>
+class P5263Envelope<P, A, C>
+fun String.p5263Ordinary() = 1
+context(ticket: P5263Ticket<T>)
+fun <T> String.p5263Projected(value: P5263Envelope<out T, P5263Anchor<T>, in T>): T = ticket.value
+context(text: P5263Ticket<String>, number: P5263Ticket<Int>)
+fun use(mixed: P5263Envelope<out String, P5263Anchor<String>, in Any>, star: P5263Envelope<*, P5263Anchor<String>, Any>, wrong: P5263Envelope<String, P5263Anchor<String>, Int>) = "".length
+"""
+	var row := source.left(source.find("fun use(")).count("\n")
+	var usage := source.split("\n")[row]
+	var valid := usage.replace(".length", ".p5263(mixed)")
+	var positive := await _await_compiler_options(editor, source.replace(usage, valid), row,
+		"p5263", ["p5263Ordinary", "p5263Projected"])
+	var star := valid.replace(".p5263(mixed)", ".p5263(star)")
+	var refused_star := await _await_compiler_options(editor, source.replace(usage, star), row,
+		"p5263", ["p5263Ordinary"])
+	var wrong := valid.replace(".p5263(mixed)", ".p5263(wrong)")
+	var refused_wrong := await _await_compiler_options(editor, source.replace(usage, wrong), row,
+		"p5263", ["p5263Ordinary"])
+	var invocation := valid.replace(".p5263(", ".p5263Projected(")
+	editor.text = source.replace(usage, invocation)
+	editor.set_caret_line(0)
+	editor.symbol_lookup.emit("p5263Projected", row, invocation.find("p5263Projected") + 1)
+	var lookup := await _until_ms(func():
+		return editor.get_line(editor.get_caret_line()).contains("fun <T> String.p5263Projected(")
+	, 25000)
+	print("KOTLIN_COMPILER_NESTED_PROJECTION_ARGUMENTS nested_invariant=", positive,
+		" star_refusal=", refused_star, " wrong_consumer_refusal=", refused_wrong, " exact_lookup=", lookup)
+	return positive and refused_star and refused_wrong and lookup
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:
 	editor.cancel_code_completion()

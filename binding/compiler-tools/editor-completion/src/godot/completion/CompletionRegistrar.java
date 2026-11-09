@@ -457,15 +457,19 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             if (!entry.packed()) argumentTypes.add(new ArgumentTypes(actual, formal));
             // Keep projected arguments and resolved lambdas for the final subtype check.
             // Only the existing invariant proof may supply bindings.
-            if (entry.trailingLambda() || !unresolvedContextType(formal)) continue;
-            var fixed = invariantTypeVariables(context, formal, variables);
-            if (fixed.isEmpty()) continue;
+            if (entry.trailingLambda() || !unresolvedContextType(formal)
+                    || !(formal instanceof ConeClassLikeType shape) || ConeTypeUtilsKt.isMarkedOrFlexiblyNullable(shape)) continue;
+            // Matching the pattern against itself identifies the same nested invariant
+            // slots that must match the actual type. Other slots only constrain validation.
+            var expected = new LinkedHashMap<FirTypeParameterSymbol, ConeKotlinType>();
+            if (!collectInvariantReceiverBindings(context, shape, shape, variables, expected)) return null;
+            if (expected.isEmpty()) continue;
             if (!(actual instanceof ConeClassLikeType actualClass)) return null;
             var candidates = correspondingReceivers(context, actualClass, formal);
             if (candidates.size() != 1) return null;
             var observed = new LinkedHashMap<FirTypeParameterSymbol, ConeKotlinType>();
             if (!collectInvariantReceiverBindings(context, formal, candidates.get(0), variables, observed)
-                    || !observed.keySet().equals(fixed)
+                    || !observed.keySet().equals(expected.keySet())
                     || observed.values().stream().anyMatch(type -> unresolvedContextType(type)
                         || ConeTypeUtilsKt.contains(type, item -> item instanceof ConeCapturedType))) return null;
             argumentBindsVariable = true;
