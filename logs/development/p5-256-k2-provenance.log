@@ -1,0 +1,4 @@
+KOTLIN_COMPILER_ATTACHMENT_REFUSALS binary_digest=true source_digest=true coordinates=true comment_only=true constructor_owner=true property_mutability=true compound_setter=true
+KOTLIN_COMPILER_ATTACHMENT_REFUSALS binary_digest=true source_digest=true coordinates=true comment_only=true constructor_owner=true property_mutability=true compound_setter=true
+green 0
+red 1
