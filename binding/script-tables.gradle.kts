@@ -351,6 +351,7 @@ val engineTypes = mapOf(
     // Method-channel snapshots for bounded integer rows and the engine translation parser’s packed text rows.
     "List<List<String>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "packedStringRowsArg", "returnPackedStringRows", false),
     "List<List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "longRowsArg", "returnLongRows", false),
+    "Map<String, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "longRowMapArg", "returnLongRowMap", false),
     // An editor highlighter returns the engine's integer-column Dictionary of color records. Return only.
     "SyntaxHighlighting" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnSyntaxHighlighting", false),
     // P5-193 — `EditorSceneFormatImporter._import_scene`'s option Dictionary, as a read-only deep copy
@@ -5679,8 +5680,8 @@ fun parseFunction(c: Cursor): MethodShape? {
                     "parameter `$parameterName: $type` of `$name` needs a supported type ($supportedBoundaryTypes)" +
                         if (type.contains("<")) {
                             " — a container carries either the four scalars or one declared object class, so " +
-                                "only List<List<Long>> and List<List<String>> support nested rows; a map uses text keys " +
-                                "or Long keys with supported nullable scalars or generated Godot enum values"
+                                "nested rows support List<List<Long>>, Map<String, List<Long>>, or List<List<String>>; " +
+                                "other maps use text keys or Long keys with supported nullable scalars or generated Godot enum values"
                         } else "",
                 )
                 return null

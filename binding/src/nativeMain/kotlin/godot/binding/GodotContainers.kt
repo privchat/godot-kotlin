@@ -1090,13 +1090,32 @@ internal fun readLongRows(self: GDExtensionConstVariantPtr?): List<List<Long>>? 
     if (self == null || variantTypeOf(self) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
     var rowCount = 0
     return walkIndexedWith(self) { row ->
-        if (++rowCount > MAX_LONG_ROW_SIZE || variantTypeOf(row) != GDEXTENSION_VARIANT_TYPE_ARRAY)
-            return@walkIndexedWith null
-        var cellCount = 0
-        walkIndexedWith(row) { cell ->
-            if (++cellCount > MAX_LONG_ROW_SIZE || variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_INT) null
-            else variantReadInt(cell)
-        }
+        if (++rowCount > MAX_LONG_ROW_SIZE) null else readLongRow(row)
+    }
+}
+
+/** Snapshot a Dictionary with real STRING keys and the same bounded Int64 rows as an Array of rows. */
+internal fun readLongRowMap(self: GDExtensionConstVariantPtr?): Map<String, List<Long>>? {
+    if (self == null || variantTypeOf(self) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+    val count = memScoped {
+        val size = callNoArgs(this, self, "size") ?: return@memScoped null
+        val found = variantReadInt(size.pointer)
+        size.destroy()
+        found
+    } ?: return null
+    if (count !in 0L..MAX_LONG_ROW_SIZE.toLong()) {
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    return readDictionaryValues(self, exactStringKeys = true, read = ::readLongRow)
+}
+
+private fun readLongRow(row: GDExtensionConstVariantPtr): List<Long>? {
+    if (variantTypeOf(row) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
+    var cellCount = 0
+    return walkIndexedWith(row) { cell ->
+        if (++cellCount > MAX_LONG_ROW_SIZE || variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_INT) null
+        else variantReadInt(cell)
     }
 }
 
@@ -1233,10 +1252,23 @@ internal fun <T> walkIndexedWith(self: GDExtensionConstVariantPtr?, read: (GDExt
 }
 
 /** P5-95 — [readDictionary] with the same per-value reader as [walkIndexedWith]; keys are text, as for every map. */
-internal fun <T> readDictionaryWith(self: GDExtensionConstVariantPtr?, read: (GDExtensionConstVariantPtr) -> T?): Map<String, T>? = memScoped {
+internal fun <T> readDictionaryWith(self: GDExtensionConstVariantPtr?, read: (GDExtensionConstVariantPtr) -> T?): Map<String, T>? =
+    readDictionaryValues(self, exactStringKeys = false, read = read)
+
+private fun <T> readDictionaryValues(
+    self: GDExtensionConstVariantPtr?,
+    exactStringKeys: Boolean,
+    read: (GDExtensionConstVariantPtr) -> T?,
+): Map<String, T>? = memScoped {
     val getKeyed = Gd.variantGetKeyed ?: return null
     val keys = callNoArgs(this, self, "keys") ?: return null
-    val walked = walkIndexed(this, keys.pointer)
+    val walked = if (exactStringKeys) {
+        walkIndexedWith(keys.pointer) { key ->
+            if (variantTypeOf(key) != GDEXTENSION_VARIANT_TYPE_STRING) null else variantText(key)?.let { CValue.Text(it) }
+        }
+    } else {
+        walkIndexed(this, keys.pointer)
+    }
     keys.destroy()
     if (walked == null) return null
     val value = VariantSlot.raw(this)

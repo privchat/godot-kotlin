@@ -1151,6 +1151,14 @@ internal class ScriptCallFrame(
         return rows
     }
 
+    fun longRowMapArg(index: Int): Map<String, List<Long>>? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val rows = readLongRowMap(arguments[index.toLong()]) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return rows
+    }
+
     /** P5-187 — a declared `List<List<String>>` parameter: a typed `Array[PackedStringArray]` only ([readPackedStringRows]). */
     fun packedStringRowsArg(index: Int): List<List<String>>? {
         val arguments = args ?: return null
@@ -1844,15 +1852,26 @@ internal class ScriptCallFrame(
     fun returnPackedColorArray(value: PackedColorArray) =
         returnContainer(CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY, value.values.map { CValue.Prop(ColorValue(it)) }))
 
+    private fun longRowValue(row: List<Long>): CValue.Items =
+        CValue.Items(row.map { CValue.Number(it) }, elementBuiltin = GDEXTENSION_VARIANT_TYPE_INT.toLong())
+
+    private fun boundedLongRows(rows: Collection<List<Long>>): Boolean {
+        val bounded = rows.size <= MAX_LONG_ROW_SIZE && rows.all { it.size <= MAX_LONG_ROW_SIZE }
+        if (!bounded) KotlinScriptType.count("container_fail")
+        return bounded
+    }
+
     fun returnLongRows(value: List<List<Long>>) = returnContainer {
-        if (value.size > MAX_LONG_ROW_SIZE || value.any { it.size > MAX_LONG_ROW_SIZE }) {
-            KotlinScriptType.count("container_fail")
-            return@returnContainer null
-        }
-        val rows = value.map { row ->
-            CValue.Items(row.map { CValue.Number(it) }, elementBuiltin = GDEXTENSION_VARIANT_TYPE_INT.toLong())
-        }
-        CValue.Items(rows, elementBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()).build(this)
+        if (!boundedLongRows(value)) return@returnContainer null
+        CValue.Items(value.map(::longRowValue), elementBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()).build(this)
+    }
+
+    fun returnLongRowMap(value: Map<String, List<Long>>) = returnContainer {
+        if (!boundedLongRows(value.values)) return@returnContainer null
+        CValue.Entries(
+            value.entries.map { (key, row) -> key to longRowValue(row) },
+            valueBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong(),
+        ).build(this)
     }
 
     /** P5-187 — a declared `List<List<String>>` return: a typed `Array[PackedStringArray]`, the engine's own shape. */
