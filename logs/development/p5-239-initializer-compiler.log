@@ -1,0 +1,14 @@
+baseline "delegated".length ['p5239ScopeNotReady']
+baseline "ctorDefault".length ['p5239ScopeNotReady']
+baseline "default".length ['p5239ScopeOuter', 'p5239ScopePick']
+baseline "primaryDefault".length ['p5239ScopePrimaryNotReady']
+baseline "primarySuper".length ['p5239ScopePrimaryNotReady']
+baseline "delegatedThis".length ['p5239ScopeThisNotReady']
+current "delegated".length ['p5239ScopeInherited', 'p5239ScopeOuter', 'p5239ScopePick', 'p5239ScopeSuper']
+current "ctorDefault".length ['p5239ScopeConstructorDefault', 'p5239ScopeInherited', 'p5239ScopeOuter', 'p5239ScopePick']
+current "default".length ['p5239ScopeDefault', 'p5239ScopeInherited', 'p5239ScopeOuter', 'p5239ScopePick', 'p5239ScopeReceiver']
+current "primaryDefault".length ['p5239ScopeInherited', 'p5239ScopeOuter', 'p5239ScopePick', 'p5239ScopePrimaryDefault']
+current "primarySuper".length ['p5239ScopeInherited', 'p5239ScopeOuter', 'p5239ScopePick', 'p5239ScopePrimarySuper']
+current "delegatedThis".length ['p5239ScopeInherited', 'p5239ScopeOuter', 'p5239ScopePick', 'p5239ScopeThis']
+current overload "selected" -> fun String.p5239ScopePick(value: String) = value.length
+current overload 7 -> fun String.p5239ScopePick(value: Int) = value
