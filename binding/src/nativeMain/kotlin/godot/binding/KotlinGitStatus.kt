@@ -17,6 +17,14 @@ import kotlinx.cinterop.*
 import platform.posix.AF_INET6
 import platform.posix.AI_NUMERICHOST
 import platform.posix.PATH_MAX
+import platform.posix.S_IFDIR
+import platform.posix.S_IFMT
+import platform.posix.S_IFSOCK
+import platform.posix.S_IRWXG
+import platform.posix.S_IRWXO
+import platform.posix.S_ISVTX
+import platform.posix.S_IWGRP
+import platform.posix.S_IWOTH
 import platform.posix.X_OK
 import platform.posix.access
 import platform.posix.addrinfo
@@ -28,9 +36,12 @@ import platform.posix.fread
 import platform.posix.freeaddrinfo
 import platform.posix.getaddrinfo
 import platform.posix.getenv
+import platform.posix.getuid
+import platform.posix.lstat
 import platform.posix.mkdtemp
 import platform.posix.realpath
 import platform.posix.rmdir
+import platform.posix.stat
 import platform.posix.unlink
 
 /**
@@ -914,10 +925,40 @@ private val httpsLoopbackProxy = Regex("(?:http|socks5h?)://(?:127\\.0\\.0\\.1|\
 
 private val httpsTlsProxy = Regex("https://($gitNetworkHost):([0-9]{1,5})")
 
+private val httpsUnixSocksProxy = Regex("socks5h?://localhost(/[A-Za-z0-9._/-]+)")
+
+private fun trustedSocksSocket(path: String): Boolean = memScoped {
+    if (!isCanonical(path)) return@memScoped false
+    val info = alloc<stat>()
+    val user = getuid()
+    if (lstat(path, info.ptr) != 0 || info.st_uid != user || info.st_mode.toInt() and S_IFMT != S_IFSOCK)
+        return@memScoped false
+
+    // A private direct parent protects socket access. Higher writable directories must be
+    // sticky and owned by root or this user so another user cannot swap a path component.
+    var directory = path.substringBeforeLast('/').ifEmpty { "/" }
+    var parent = true
+    while (true) {
+        if (lstat(directory, info.ptr) != 0) return@memScoped false
+        val mode = info.st_mode.toInt()
+        if (mode and S_IFMT != S_IFDIR || (info.st_uid != user && info.st_uid != 0u)) return@memScoped false
+        if (parent && (info.st_uid != user || mode and (S_IRWXG or S_IRWXO) != 0)) return@memScoped false
+        if (mode and (S_IWGRP or S_IWOTH) != 0 && mode and S_ISVTX == 0) return@memScoped false
+        if (directory == "/") break
+        directory = directory.substringBeforeLast('/').ifEmpty { "/" }
+        parent = false
+    }
+    true
+}
+
+
 private fun httpsOptions(url: String): List<String>? {
     val proxy = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY")?.toKString()
     val tlsProxy = proxy?.let(httpsTlsProxy::matchEntire)
-    if (proxy != null) {
+    val socketPath = proxy?.let(httpsUnixSocksProxy::matchEntire)?.groupValues?.get(1)
+    if (socketPath != null) {
+        if (!trustedSocksSocket(socketPath)) return null
+    } else if (proxy != null) {
         val port = (tlsProxy?.groupValues?.get(2) ?: httpsLoopbackProxy.matchEntire(proxy)?.groupValues?.get(1))
             ?.toIntOrNull() ?: return null
         if (port !in 1..65535) return null

@@ -7,7 +7,7 @@ import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
-from socketserver import StreamRequestHandler, ThreadingTCPServer
+from socketserver import StreamRequestHandler, ThreadingTCPServer, ThreadingUnixStreamServer
 import secrets
 import select
 import shutil
@@ -265,7 +265,7 @@ def relay(client, upstream):
 
 
 @contextmanager
-def socks_proxy(origin, *, resolve_at_proxy=True):
+def socks_proxy(origin, *, resolve_at_proxy=True, socket_path=None):
     target = urlsplit(origin)
     requests = []
     connections = []
@@ -316,11 +316,15 @@ def socks_proxy(origin, *, resolve_at_proxy=True):
     class LoopbackServer(ThreadingTCPServer):
         address_family = socket.AF_INET6 if ":" in target.hostname else socket.AF_INET
 
-    with LoopbackServer((target.hostname, 0), Handler) as server:
+    server = (ThreadingUnixStreamServer(str(socket_path), Handler) if socket_path is not None
+              else LoopbackServer((target.hostname, 0), Handler))
+    with server:
         thread = Thread(target=server.serve_forever)
         thread.start()
         try:
-            yield f"{scheme}://{target.netloc.rsplit(':', 1)[0]}:{server.server_address[1]}", requests, connections
+            authority = (f"localhost{socket_path}" if socket_path is not None
+                         else f"{target.netloc.rsplit(':', 1)[0]}:{server.server_address[1]}")
+            yield f"{scheme}://{authority}", requests, connections
         finally:
             server.shutdown()
             thread.join()
@@ -537,6 +541,45 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
             assert len(tunnels) > established and len(requests) == before
             assert git(project, "rev-parse", tracking).strip() == same
         if host == "127.0.0.1":
+            with tempfile.TemporaryDirectory(prefix="godot-socks-", dir="/private/tmp") as directory:
+                socket_dir = Path(directory)
+                socket_path = socket_dir / "p.sock"
+                with socks_proxy(origin, resolve_at_proxy=False, socket_path=socket_path) as (proxy, tunnels, connections):
+                    options = {**valid, proxy_key: proxy}
+                    before = len(requests)
+                    alias = socket_dir / "alias.sock"
+                    alias.symlink_to(socket_path)
+                    regular = socket_dir / "regular"
+                    regular.touch()
+                    for case, path in (("symlink", alias), ("regular-file", regular)):
+                        action(f"unix-socks5-{case}-refused", "Fetch", "refused fetch:",
+                               {**options, proxy_key: f"socks5://localhost{path}"})
+                    socket_dir.chmod(0o755)
+                    try:
+                        action("unix-socks5-public-parent-refused", "Fetch", "refused fetch:", options)
+                    finally:
+                        socket_dir.chmod(0o700)
+                    assert not connections and len(requests) == before
+                    latest = commit(peer, "--allow-empty", "-m", "Same tree through a SOCKS socket")
+                    git(peer, "push", "-q", "origin", "parity-main")
+                    action("unix-socks5-fetch", "Fetch", "fetched authorized HTTPS branch", options)
+                    assert git(project, "rev-parse", tracking).strip() == latest
+                    assert git(project, "rev-parse", branch).strip() == same
+                    assert set(tunnels) == {(host, urlsplit(origin).port)}
+                    assert any(kind == "authenticated" for kind, _ in requests[before:])
+                    same = latest
+                    before = len(requests)
+                    established = len(tunnels)
+                    action("unix-socks5-untrusted-origin-refused", "Fetch", "refused fetch:",
+                           {name: value for name, value in options.items() if name != ca_option})
+                    assert len(tunnels) > established and len(requests) == before
+                git(project, "config", "remote.transfer.url", named_url)
+                with socks_proxy(origin, socket_path=socket_dir / "h.sock") as (proxy, tunnels, _):
+                    action("unix-socks5h-fetch", "Fetch", "fetched authorized HTTPS branch",
+                           {**valid, url_option: named_url, proxy_key: proxy})
+                    assert set(tunnels) == {("godot-origin.invalid", urlsplit(origin).port)}
+                    assert git(project, "rev-parse", tracking).strip() == same
+                git(project, "config", "remote.transfer.url", url)
             proxy_dir = scratch / "tls-proxy"
             proxy_dir.mkdir()
             proxy_ca, key = tls_server_identity(proxy_dir, "localhost", "DNS:localhost")
