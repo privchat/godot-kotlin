@@ -1,0 +1,12 @@
+/tmp/p5254-vararg-witness-neg.kt:13:71: error: argument type mismatch: actual type is 'Array<CapturedType(in Box<String>)>', but 'Array<out Box<String>>' was expected.
+fun contravariant(array: Array<in Box<String>>): String = "".resolve(*array)
+                                                                      ^^^^^
+/tmp/p5254-vararg-witness-neg.kt:15:67: error: argument type mismatch: actual type is 'Box<String>', but 'Array<out Box<String>>' was expected.
+fun wrongShape(value: Box<String>): String = "".resolve(payload = value)
+                                                                  ^^^^^
+/tmp/p5254-vararg-witness-neg.kt:15:67: error: assigning single elements to varargs in named form is prohibited.
+fun wrongShape(value: Box<String>): String = "".resolve(payload = value)
+                                                                  ^^^^^
+/tmp/p5254-vararg-witness-neg.kt:17:84: error: argument type mismatch: actual type is 'Box<Int>', but 'Box<String>' was expected.
+fun mixed(array: Array<Box<String>>, value: Box<Int>): String = "".resolve(*array, value)
+                                                                                   ^^^^^
