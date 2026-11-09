@@ -324,7 +324,7 @@ def infer(sources, output, env, overlay_count, project):
     return "\n".join([f"{class_name} {nullable} {source_class}", *(" ".join(member) for member in members)])
 
 
-def gradle_roots(project):
+def gradle_roots(project, absolute=False):
     manifest = project / GRADLE_ROOTS
     try:
         if manifest.resolve() != manifest:
@@ -337,7 +337,9 @@ def gradle_roots(project):
         if len(data) > 16_384:
             return []
         header, *roots = data.decode("utf-8").splitlines()
-        return roots[:32] if header == "godot-kotlin-source-roots-v1" else []
+        if header != "godot-kotlin-source-roots-v1":
+            return []
+        return [root for root in roots if Path(root).is_absolute() == absolute][:32]
     except (OSError, ValueError, UnicodeError):
         return []
 
@@ -362,24 +364,45 @@ def source_roots(project, configured):
     return roots
 
 
-def external_source_roots(project, configured_project, configured):
+def external_source_roots(project, configured_project, configured, configured_gradle_bases=""):
     # An opened project can supply a Gradle manifest, but only the trusted editor launch
     # can grant extra reads. Bind the grant to one canonical project.
     if project is None or configured_project != str(project):
         return []
-    roots = []
-    for index, entry in enumerate(configured.split(os.pathsep)[:8], start=1):
-        root = Path(entry)
+
+    def usable_root(root):
         if (not root.is_absolute() or not root.name or root.is_relative_to(project)
                 or project.is_relative_to(root) or not safe_relative(root.as_posix()[1:])):
-            continue
+            return False
         try:
-            if root.resolve(strict=True) != root or not root.is_dir() or (root / ".gdignore").exists():
-                continue
+            return root.resolve(strict=True) == root and root.is_dir() and not (root / ".gdignore").exists()
         except (OSError, RuntimeError):
-            continue
-        if not any(root.is_relative_to(previous) for previous, _ in roots):
+            return False
+
+    roots = []
+    explicit = configured.split(os.pathsep)[:8] if configured else []
+    for index, entry in enumerate(explicit, start=1):
+        root = Path(entry)
+        if usable_root(root) and not any(root.is_relative_to(previous) for previous, _ in roots):
             roots.append((root, f"library/workspace-root-{index}/"))
+
+    bases = [Path(entry) for entry in configured_gradle_bases.split(os.pathsep)[:8]]
+    bases = [base for base in bases if usable_root(base)]
+    if bases:
+        next_index = len(explicit) + 1
+        for entry in gradle_roots(project, absolute=True):
+            if len(roots) == 8:
+                break
+            root = Path(entry)
+            if not any(root != base and root.is_relative_to(base) for base in bases):
+                continue
+            if not usable_root(root) or any(root.is_relative_to(previous) for previous, _ in roots):
+                continue
+            if any((ancestor / ".gdignore").exists() for ancestor in root.parents
+                   if any(ancestor.is_relative_to(base) for base in bases)):
+                continue
+            roots.append((root, f"library/workspace-root-{next_index}/"))
+            next_index += 1
     return roots
 
 
@@ -612,6 +635,7 @@ def main():
                     external = external_source_roots(
                         project, env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT", ""),
                         env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS", ""),
+                        env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_GRADLE_BASES", ""),
                     )
                     indexed = project_sources(project, paths, scratch, sources, configured, prefix, large, external) if project is not None else {}
                 except OSError:

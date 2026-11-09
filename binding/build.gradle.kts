@@ -1,5 +1,6 @@
 import groovy.json.JsonOutput
 import java.nio.file.Files
+import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
@@ -157,10 +158,12 @@ kotlin {
             editorCompilation.allKotlinSourceSets.flatMap { it.kotlin.srcDirs }
                 .filterNot { it in setOf(rewrittenScriptDir, generatedScriptDir, generatedApiDir) }
                 .map { it.canonicalFile.toPath() }
-                .filter { it != projectDir && it.startsWith(projectDir) }
-                .map { projectDir.relativize(it).joinToString("/") }
+                .filter { it != projectDir && !projectDir.startsWith(it) }
+                .map { path -> if (path.startsWith(projectDir)) projectDir.relativize(path).joinToString("/") else path.toString() }
                 .filter { path -> path.none { it.code < 32 || it.code == 127 } }
                 .distinct().sorted()
+                .partition { !Path.of(it).isAbsolute }
+                .let { (local, external) -> local.take(32) + external.take(32) }
         }
         inputs.property("roots", roots)
         outputs.file(manifest)
@@ -168,7 +171,15 @@ kotlin {
             manifest.parentFile.mkdirs()
             val temporary = Files.createTempFile(manifest.parentFile.toPath(), "kotlin-source-roots-", ".tmp")
             try {
-                Files.write(temporary, listOf("godot-kotlin-source-roots-v1") + roots.get())
+                val model = StringBuilder("godot-kotlin-source-roots-v1\n")
+                var remaining = 16_384 - model.length
+                for (root in roots.get()) {
+                    val bytes = root.toByteArray(Charsets.UTF_8).size + 1
+                    if (bytes > remaining) continue
+                    model.append(root).append('\n')
+                    remaining -= bytes
+                }
+                Files.writeString(temporary, model)
                 Files.move(temporary, manifest.toPath(), StandardCopyOption.ATOMIC_MOVE,
                     StandardCopyOption.REPLACE_EXISTING)
             } finally {

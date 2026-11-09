@@ -150,16 +150,28 @@ settingsEvaluated { settings ->
     }
 }
 gradle.projectsEvaluated {
-    rootProject.extensions.getByName("kotlin").sourceSets.getByName("macosArm64Main").dependencies {
-        implementation("p5234.fixture:format:1.0")
-    }
+    def sourceSet = rootProject.extensions.getByName("kotlin").sourceSets.getByName("macosArm64Main")
+    sourceSet.dependencies { implementation("p5234.fixture:format:1.0") }
+    sourceSet.kotlin.srcDir(System.getenv("GODOT_KOTLIN_GRADLE_PROBE_LOCAL"))
+    sourceSet.kotlin.srcDir(System.getenv("GODOT_KOTLIN_GRADLE_PROBE_EXTERNAL"))
+    sourceSet.kotlin.srcDir(System.getenv("GODOT_KOTLIN_GRADLE_PROBE_REFUSED"))
+    sourceSet.kotlin.srcDir(System.getenv("GODOT_KOTLIN_GRADLE_PROBE_ALIAS"))
 }
 """)
+    local = project / "gradle-custom/native-kotlin"
+    external = scratch / "outside-sources/trusted-workspace/sibling-kotlin"
+    refused = scratch / "outside-sources/unauthorized"
+    alias = external.parent / "alias-kotlin"
     result = subprocess.run([ROOT / "binding/gradlew", "-p", ROOT / "binding", "--offline", "--console=plain",
                              "--max-workers=2", "-I", init, f"-Pgodot.project={project}",
-                             f"-Pgodot.buildDir={model}", "writeEditorCompletionDependencyAttachments"],
-                            capture_output=True, text=True, timeout=50,
-                            env=dict(tool_env, GODOT_KOTLIN_GRADLE_PROBE_REPO=str(repository)))
+                             f"-Pgodot.buildDir={model}", "writeEditorCompletionDependencyAttachments",
+                             "writeEditorCompletionSourceRoots"],
+                            capture_output=True, text=True, timeout=60,
+                            env=dict(tool_env, GODOT_KOTLIN_GRADLE_PROBE_REPO=str(repository),
+                                     GODOT_KOTLIN_GRADLE_PROBE_LOCAL=str(local),
+                                     GODOT_KOTLIN_GRADLE_PROBE_EXTERNAL=str(external),
+                                     GODOT_KOTLIN_GRADLE_PROBE_REFUSED=str(refused),
+                                     GODOT_KOTLIN_GRADLE_PROBE_ALIAS=str(alias)))
     log = ROOT / "logs/development/kcompilercompletion-gradle.log"
     log.write_text(result.stdout + result.stderr + f"\n[exit {result.returncode}]\n")
     manifest = tools / "gradle-dependencies/attachments.json"
@@ -168,7 +180,13 @@ gradle.projectsEvaluated {
     entries = json.loads(manifest.read_text())["libraries"]
     if {entry["component"] for entry in entries} != {f"{group}:detail:{version}", f"{group}:format:{version}"}:
         raise RuntimeError("offline Gradle omitted a transitive dependency or changed the selected components")
+    roots = (project / ".godot/kotlin-source-roots.txt").read_text().splitlines()
+    expected = {local.relative_to(project).as_posix(), str(external.resolve()),
+                str(refused.resolve()), str(alias.resolve())}
+    if not expected.issubset(roots[1:]) or roots[0] != "godot-kotlin-source-roots-v1":
+        raise RuntimeError(f"Gradle did not publish the configured macOS local and external source sets; see {log}")
     print("KOTLIN_GRADLE_DEPENDENCIES offline=true direct=true transitive=true sources=2")
+    print("KOTLIN_GRADLE_SOURCE_ROOTS local=true external=true authorization_required=true")
     return model
 
 
@@ -225,10 +243,6 @@ val List<String>.p5230IndexedProperty: Int get() = size
 """)
                 discovered = project / "gradle-custom/native-kotlin"
                 discovered.mkdir(parents=True)
-                cache = project / ".godot"
-                cache.mkdir(exist_ok=True)
-                (cache / "kotlin-source-roots.txt").write_text(
-                    "godot-kotlin-source-roots-v1\ngradle-custom/native-kotlin\n../outside-sources\n")
                 library = discovered / "zz-library"
                 library.mkdir()
                 (library / "Library.kt").write_text("""package p5231.library
@@ -272,8 +286,13 @@ fun libraryLabel() = "library source"
                 ignored.mkdir()
                 (ignored / ".gdignore").touch()
                 (ignored / "Hidden.kt").write_text("package test.project\nfun List<String>.p5230IndexedHidden() = size\n")
-                sibling = outside / "sibling-kotlin"
-                sibling.mkdir()
+                workspace = outside / "trusted-workspace"
+                sibling = workspace / "sibling-kotlin"
+                sibling.mkdir(parents=True)
+                unused = workspace / "unused-kotlin"
+                unused.mkdir()
+                (unused / "Unused.kt").write_text(
+                    "package p5244.sibling\nfun String.p5244ExternalUnpublished() = length\n")
                 (sibling / "External.kt").write_text("""package p5244.sibling
 fun String.p5244ExternalFormat(value: String) = this + value
 fun String.p5244ExternalFormat(value: Int) = repeat(value)
@@ -284,11 +303,11 @@ val String.p5244ExternalLength get() = length
                 (refused / "Refused.kt").write_text(
                     "package p5244.sibling\nfun String.p5244ExternalEscape() = length\n")
                 (sibling / "Escaped.kt").symlink_to(refused / "Refused.kt")
-                alias = outside / "alias-kotlin"
+                alias = workspace / "alias-kotlin"
                 alias.symlink_to(refused, target_is_directory=True)
                 env["GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT"] = str(project.resolve())
-                env["GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS"] = os.pathsep.join(
-                    (str(sibling.resolve()), str(alias.parent.resolve() / alias.name), str(project.parent.resolve())))
+                env["GODOT_KOTLIN_COMPLETION_EXTERNAL_GRADLE_BASES"] = str(workspace.resolve())
+                env.pop("GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS", None)
                 env["GODOT_KOTLIN_COMPLETION_SOURCE_ROOTS"] = os.pathsep.join(
                     ("p5230-kotlin-sources", "../outside-sources", str(outside)))
             elif mode == "kcompletion":
