@@ -978,8 +978,7 @@ private fun httpsOptions(url: String): List<String>? {
     val proxyHelper = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER")?.toKString()
     val authenticatedProxy = if (proxyUser == null && proxyHelper == null) null else {
         if ((tlsProxy == null && socketPath == null) || proxy == null || proxyUser == null || proxyHelper == null ||
-            !gitSshUser.matches(proxyUser) || !validHttpsHelper(proxyHelper) ||
-            tlsHost?.contains("%25") == true) return null
+            !gitSshUser.matches(proxyUser) || !validHttpsHelper(proxyHelper)) return null
         val scheme = proxy.substringBefore("://")
         val authorityAndPath = proxy.substringAfter("://")
         val originAuthority = url.removePrefix("https://").substringBefore('/')

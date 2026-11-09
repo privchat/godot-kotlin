@@ -661,9 +661,8 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
                        {**options, proxy_key: proxy.replace("%25", "%")})
                 action("scoped-tls-proxy-unknown-interface-refused", "Fetch", "refused fetch:",
                        {**options, proxy_key: proxy.replace("lo0", "gknotaniface")})
-                action("scoped-tls-proxy-auth-refused", "Fetch", "refused fetch:",
-                       {**options, "GODOT_KOTLIN_VCS_HTTPS_PROXY_USER": "proxy-test",
-                        "GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER": str(helper)})
+                action("scoped-tls-proxy-missing-helper-refused", "Fetch", "refused fetch:",
+                       {**options, "GODOT_KOTLIN_VCS_HTTPS_PROXY_USER": "proxy-test"})
                 action("scoped-tls-proxy-unknown-ca-refused", "Fetch", "refused fetch:",
                        {name: value for name, value in options.items() if name != proxy_ca_key})
                 assert not tunnels and len(requests) == before
@@ -679,6 +678,52 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
                 action("scoped-tls-proxy-untrusted-origin-refused", "Fetch", "refused fetch:",
                        {name: value for name, value in options.items() if name != ca_option})
                 assert len(tunnels) > established and len(requests) == before
+            scoped_helper = scoped_dir / "helper"
+            scoped_calls = scoped_dir / "helper-calls"
+            authorization = "Basic " + base64.b64encode(f"proxy-test:{proxy_token}".encode()).decode()
+
+            def scoped_basic(header, _target):
+                return secrets.compare_digest(header, authorization)
+
+            verify, digest_challenge = digest_proxy_auth("proxy-test", proxy_token, secrets.token_hex(16))
+            method_option = "GODOT_KOTLIN_VCS_HTTPS_PROXY_AUTH_METHOD"
+            for method, authenticate, challenge in (("basic", scoped_basic, 'Basic realm="VCS parity"'),
+                                                    ("digest", verify, digest_challenge)):
+                with https_connect_proxy(origin, certificate=proxy_ca, key=key,
+                                         authenticate=authenticate, challenge=challenge,
+                                         bind_host="fe80::1", zone="lo0") as (proxy, tunnels):
+                    authority = urlsplit(proxy).netloc.replace("%25", "%")
+                    scoped_helper.write_text(
+                        '#!/bin/sh\n'
+                        '[ "$1" = get ] || exit 0\n'
+                        'request=$(cat)\n'
+                        f'printf "%s\\n" "$request" >> "{scoped_calls}"\n'
+                        'printf "%s\\n" "$request" | /usr/bin/grep -Fx "protocol=https" >/dev/null || exit 0\n'
+                        f'printf "%s\\n" "$request" | /usr/bin/grep -Fx "host={authority}" >/dev/null || exit 0\n'
+                        'printf "%s\\n" "$request" | /usr/bin/grep -Fx "username=proxy-test" >/dev/null || exit 0\n'
+                        f'printf "username=proxy-test\\npassword={proxy_token}\\n"\n'
+                    )
+                    scoped_helper.chmod(0o700)
+                    options = {**valid, proxy_key: proxy, proxy_ca_key: str(proxy_ca),
+                               "GODOT_KOTLIN_VCS_HTTPS_PROXY_USER": "proxy-test",
+                               "GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER": str(scoped_helper)}
+                    before = len(requests)
+                    if method == "basic":
+                        action("scoped-tls-proxy-unsupported-auth-refused", "Fetch", "refused fetch:",
+                               {**options, method_option: "ntlm"})
+                        assert not tunnels and not scoped_calls.exists() and len(requests) == before
+                    latest = commit(peer, "--allow-empty", "-m", f"Same tree through scoped {method}")
+                    git(peer, "push", "-q", "origin", "parity-main")
+                    action(f"scoped-tls-proxy-{method}-fetch", "Fetch", "fetched authorized HTTPS branch",
+                           {**options, method_option: method})
+                    assert set(tunnels) == {urlsplit(origin).netloc}
+                    assert any(kind == "authenticated" for kind, _ in requests[before:])
+                    assert git(project, "rev-parse", tracking).strip() == latest
+                    observed = scoped_calls.read_text().splitlines()
+                    assert {line for line in observed if line.startswith("host=")} == {f"host={authority}"}
+                    assert {line for line in observed if line.startswith("username=")} == {"username=proxy-test"}
+                    scoped_calls.unlink()
+                    same = latest
             proxy_dir = scratch / "tls-proxy"
             proxy_dir.mkdir()
             proxy_ca, key = tls_server_identity(proxy_dir, "localhost", "DNS:localhost")
