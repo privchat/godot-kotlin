@@ -475,8 +475,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             IrCall membership = guard;
             if (isNamedCall(guard, "kotlin.Boolean.not", 1) &&
                 guard.getDispatchReceiver() instanceof IrCall negated) membership = negated;
-            // Built-in ranges may read literal bounds or original parameters.
             // The proof leaves the range construction and membership evaluation in place.
+            // Any arithmetic in the bounds must resolve to the original primitive operators.
             if (!isNamedCall(membership, "kotlin.ranges." + kind + "Range.contains", 2) ||
                 !(membership.getArguments().get(1) instanceof IrGetValue read) ||
                 read.getSymbol() != subject.getSymbol() ||
@@ -485,9 +485,19 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (!isNamedCall(range, owner + ".rangeTo", 2) && !isNamedCall(range, owner + ".rangeUntil", 2))
                 return false;
             var parameters = callee.getParameters();
-            return range.getArguments().stream().allMatch(endpoint -> endpoint != null && endpoint.getType().equals(type) &&
-                (endpoint instanceof IrConst ||
-                 endpoint instanceof IrGetValue readEndpoint && parameters.contains(readEndpoint.getSymbol().getOwner())));
+            return range.getArguments().stream().allMatch(endpoint -> isRangeEndpoint(endpoint, type, owner, parameters));
+        }
+
+        private static boolean isRangeEndpoint(IrExpression endpoint, IrType type, String owner,
+                                               List<IrValueParameter> parameters) {
+            if (endpoint == null || !endpoint.getType().equals(type)) return false;
+            if (endpoint instanceof IrConst) return true;
+            if (endpoint instanceof IrGetValue read) return parameters.contains(read.getSymbol().getOwner());
+            if (!(endpoint instanceof IrCall operation) || owner.equals("kotlin.Char")) return false;
+            // Same-width Int/Long arithmetic here has no user dispatch or throwing path.
+            if (!isNamedCall(operation, owner + ".plus", 2) && !isNamedCall(operation, owner + ".minus", 2) &&
+                !isNamedCall(operation, owner + ".unaryMinus", 1)) return false;
+            return operation.getArguments().stream().allMatch(operand -> isRangeEndpoint(operand, type, owner, parameters));
         }
 
         private static boolean isNamedCall(IrCall call, String qualifiedName, int argumentCount) {

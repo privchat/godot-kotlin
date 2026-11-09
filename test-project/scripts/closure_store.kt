@@ -154,3 +154,11 @@ internal inline fun continuationModuleTypeSubject(selector: Any?, first: Long, s
         !is Long? -> body(second)
         else -> body(other)
     }
+
+internal inline fun continuationModuleComputedRange(selector: Long, lower: Long, split: Long, upper: Long,
+                                                   first: Long, second: Long, other: Long, body: (Long) -> Long): Long =
+    when (selector) {
+        in (-lower + 1L)..(split - 1L) -> body(first)
+        !in (split + 1L)..<(upper + 1L) -> body(second)
+        else -> body(other)
+    }
