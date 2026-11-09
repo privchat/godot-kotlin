@@ -1,0 +1,6 @@
+/tmp/p5250-context-witness-neg.kt:7:46: error: multiple potential context arguments for 'ticket: Ticket<T>' in scope.
+fun ambiguous(box: Box<String>): String = "".resolve(box)
+                                             ^^^^^^^
+/tmp/p5250-context-witness-neg.kt:9:45: error: no context argument for 'ticket: Ticket<T>' found.
+fun mismatch(box: Box<String>): String = "".resolve(box)
+                                            ^^^^^^^

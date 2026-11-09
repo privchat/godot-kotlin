@@ -1,0 +1,6 @@
+red eligible ['p5250Ordinary']
+red ambiguous ['p5250Ordinary']
+red mismatch ['p5250ContextArgument', 'p5250Ordinary']
+green eligible ['p5250ContextArgument', 'p5250Ordinary']
+green ambiguous ['p5250Ordinary']
+green mismatch ['p5250Ordinary']
