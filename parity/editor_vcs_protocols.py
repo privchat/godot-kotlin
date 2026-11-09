@@ -39,14 +39,15 @@ func _run() -> void:
 '''
 
 
-def free_port():
-    with socket.socket() as listener:
-        listener.bind(("127.0.0.1", 0))
+def free_port(host="127.0.0.1"):
+    family = socket.AF_INET6 if ":" in host else socket.AF_INET
+    with socket.socket(family) as listener:
+        listener.bind((host, 0))
         return listener.getsockname()[1]
 
 
 @contextmanager
-def serve(command, port, log):
+def serve(command, port, log, host="127.0.0.1"):
     with log.open("w") as output:
         process = subprocess.Popen(command, stdout=output, stderr=subprocess.STDOUT)
         try:
@@ -55,7 +56,7 @@ def serve(command, port, log):
                 if process.poll() is not None or time.monotonic() >= deadline:
                     raise RuntimeError(f"Loopback service did not start: {log.read_text()}")
                 try:
-                    with socket.create_connection(("127.0.0.1", port), timeout=0.2):
+                    with socket.create_connection((host, port), timeout=0.2):
                         break
                 except OSError:
                     time.sleep(0.05)
@@ -1170,28 +1171,49 @@ def check_crisscross_merge(engine, scratch, extension):
     return results
 
 
-def check_git_daemon(engine, scratch, extension):
+def check_git_daemon(engine, scratch, extension, *, host="127.0.0.1"):
+    scratch.mkdir(exist_ok=True)
+    (scratch / "home").mkdir(exist_ok=True)
     project = initialize(scratch, extension, "git-daemon-client")
     bare = scratch / "daemon.git"
     git(scratch, "init", "--bare", "-q", str(bare))
     branch = "refs/heads/parity-main"
     git(project, "push", "-q", str(bare), f"{branch}:{branch}")
     original = git(project, "rev-parse", branch).strip()
-    port = free_port()
-    url = f"git://127.0.0.1:{port}/daemon.git"
+    port = free_port(host)
+    authority = f"[{host}]" if ":" in host else host
+    url = f"git://{authority}:{port}/daemon.git"
     git(project, "config", "remote.transfer.url", url)
     valid = {"GODOT_KOTLIN_VCS_GIT_REMOTE_URL": url}
     result = {}
     # Push must refuse even when this disposable daemon permits receive-pack.
-    cmd = ["/usr/bin/git", "daemon", "--reuseaddr", "--listen=127.0.0.1", f"--port={port}",
+    cmd = ["/usr/bin/git", "daemon", "--reuseaddr", f"--listen={host}", f"--port={port}",
            f"--base-path={scratch}", "--export-all", "--enable=receive-pack", "--strict-paths", str(bare)]
-    with serve(cmd, port, scratch / "git-daemon.log"):
+    with serve(cmd, port, scratch / "git-daemon.log", host):
         result["missing-grant"] = transport_action(engine, project, "Fetch", "refused fetch:", {})
+        if ":" in host:
+            git(project, "config", "remote.transfer.url", url.replace("[::1]", "[0:0:0:0:0:0:0:1]"))
+            result["alternate-address-refused"] = transport_action(engine, project, "Fetch", "refused fetch:", valid)
+            assert git(project, "for-each-ref", "refs/remotes/transfer").strip() == ""
+            git(project, "config", "remote.transfer.url", url)
         git(project, "config", "core.gitProxy", "/usr/bin/false")
         result["project-proxy-refused"] = transport_action(engine, project, "Fetch", "refused fetch:", valid)
         git(project, "config", "--unset", "core.gitProxy")
         result["fetch"] = transport_action(engine, project, "Fetch", "fetched authorized Git daemon branch", valid)
-        assert git(project, "rev-parse", "refs/remotes/transfer/parity-main").strip() == original
+        tracking = "refs/remotes/transfer/parity-main"
+        assert git(project, "rev-parse", tracking).strip() == original
+        if ":" in host:
+            peer = scratch / "daemon-peer"
+            git(scratch, "clone", "-q", "--branch", "parity-main", str(bare), str(peer))
+            incoming = commit(peer, "--allow-empty", "-m", "IPv6 same-tree fast-forward")
+            git(peer, "push", "-q", "origin", "parity-main")
+            contents = (project / "shared.txt").read_bytes()
+            result["pull"] = transport_action(engine, project, "Pull", "pulled authorized same-tree fast-forward", valid)
+            assert git(project, "rev-parse", branch).strip() == incoming
+            assert git(project, "rev-parse", tracking).strip() == incoming
+            assert (project / "shared.txt").read_bytes() == contents
+            assert git(project, "status", "--porcelain", "--untracked-files=no").strip() == ""
+            original = incoming
         (project / "shared.txt").write_text("must not upload")
         commit(project, "-am", "Do not push to daemon")
         result["push-refused"] = transport_action(engine, project, "Push", "refused push:", valid)
@@ -1213,6 +1235,8 @@ def main():
         engine = app / "Contents/MacOS/Godot"
         ssh, pull = check_ssh_and_pull(engine, scratch, extension)
         daemon = check_git_daemon(engine, scratch, extension)
+        daemon.update({f"ipv6-{key}": value for key, value in
+                       check_git_daemon(engine, scratch / "ipv6", extension, host="::1").items()})
         merge = check_divergent_merge(engine, scratch, extension)
         resolution = check_conflict_resolution(engine, scratch, extension)
         structural = check_rename_and_directory(engine, scratch, extension)

@@ -14,14 +14,19 @@ import godot.gdext.*
 import godot.scripting.GodotObject
 import godot.scripting.StringName
 import kotlinx.cinterop.*
+import platform.posix.AF_INET6
+import platform.posix.AI_NUMERICHOST
 import platform.posix.PATH_MAX
 import platform.posix.X_OK
 import platform.posix.access
+import platform.posix.addrinfo
 import platform.posix.fclose
 import platform.posix.feof
 import platform.posix.ferror
 import platform.posix.fopen
 import platform.posix.fread
+import platform.posix.freeaddrinfo
+import platform.posix.getaddrinfo
 import platform.posix.getenv
 import platform.posix.mkdtemp
 import platform.posix.realpath
@@ -836,18 +841,45 @@ private fun allowedFileRemote(): String? {
 private fun isCanonical(path: String): Boolean =
     memScoped { realpath(path, allocArray<ByteVar>(PATH_MAX))?.toKString() == path }
 
-private const val gitHostAndPath = "[A-Za-z0-9][A-Za-z0-9.-]*(?::[0-9]{1,5})?/[A-Za-z0-9._~/-]+"
-private val httpsUrl = Regex("https://$gitHostAndPath")
-private val sshUrl = Regex("ssh://[A-Za-z0-9_][A-Za-z0-9._-]*@$gitHostAndPath")
-private val daemonUrl = Regex("git://$gitHostAndPath")
+private const val gitHost = "[A-Za-z0-9][A-Za-z0-9.-]*"
+private const val gitIpv6Host = "\\[[0-9A-Fa-f:.]{2,45}\\]"
+private const val gitPortAndPath = "(?::[0-9]{1,5})?/[A-Za-z0-9._~/-]+"
+private val httpsUrl = Regex("https://$gitHost$gitPortAndPath")
+private val sshUrl = Regex("ssh://[A-Za-z0-9_][A-Za-z0-9._-]*@$gitHost$gitPortAndPath")
+private val daemonUrl = Regex("git://(?:$gitHost|$gitIpv6Host)$gitPortAndPath")
 private val helperPath = Regex("/[A-Za-z0-9._/-]+")
 
-private fun allowedNetworkRemote(variable: String, shape: Regex): String? =
-    getenv(variable)?.toKString()?.takeIf { url ->
-        shape.matches(url) && url.substringAfter("://").substringAfter('/').split('/').all { part ->
+private fun allowedNetworkRemote(variable: String, shape: Regex): String? {
+    val url = getenv(variable)?.toKString() ?: return null
+    if (!shape.matches(url)) return null
+    val addressAndPath = url.substringAfter("://")
+    if (addressAndPath.startsWith('[')) {
+        val literal = addressAndPath.substring(1, addressAndPath.indexOf(']'))
+        if (!isNumericIpv6(literal)) return null
+    }
+    return url.takeIf {
+        addressAndPath.substringAfter('/').split('/').all { part ->
             part.isNotEmpty() && part != "." && part != ".."
         }
     }
+}
+
+private fun isNumericIpv6(literal: String): Boolean = memScoped {
+    val hints = alloc<addrinfo> {
+        ai_family = AF_INET6
+        ai_flags = AI_NUMERICHOST
+        ai_socktype = 0
+        ai_protocol = 0
+        ai_addrlen = 0u
+        ai_addr = null
+        ai_canonname = null
+        ai_next = null
+    }
+    val result = alloc<CPointerVar<addrinfo>>()
+    if (getaddrinfo(literal, null, hints.ptr, result.ptr) != 0) return@memScoped false
+    freeaddrinfo(result.value)
+    true
+}
 
 private fun grantedProtocol(url: String): String? = when (url) {
     allowedNetworkRemote("GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL", httpsUrl) -> "https"
