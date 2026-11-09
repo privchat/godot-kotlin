@@ -459,42 +459,67 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit):
     packages = defaultdict(list)
     declarations = defaultdict(list)
     for index, source in enumerate(indexed):
+        if source.digest is not None:
+            continue  # The open buffer supplies the declarations for this disk file.
         packages[source.header.package].append(index)
         for name in source.header.names:
             declarations[source.header.package, name].append(index)
+    # Negative IDs refer to already supplied editor buffers and do not spend disk slots.
+    for index, header in enumerate(overlays):
+        for name in header.names:
+            declarations[header.package, name].append(-index - 1)
 
+    def visible_packages(header):
+        return {header.package, *(name.rpartition(".")[0] for name in header.imports)}
+
+    known_packages = set().union(*(visible_packages(header) for header in overlays))
     priorities = {}
-    queue = deque((header, 0) for header in overlays)
-    known_packages = set()
-    for header in overlays:
-        known_packages.add(header.package)
-        known_packages.update(name.rpartition(".")[0] for name in header.imports)
-    if prefix:
-        for package in sorted(known_packages):
-            for index in packages[package]:
-                if any(name.startswith(prefix) for name in indexed[index].header.names):
-                    priorities[index] = 0
-                    queue.append((indexed[index].header, 1))
+    visited_overlays = set()
 
-    while queue and len(priorities) < file_limit:
-        header, distance = queue.popleft()
-        if distance >= depth_limit:
-            continue
-        imports = {name.rpartition(".")[0] for name in header.imports if name.endswith(".*")}
-        candidates = set()
-        for name in sorted(header.references):
-            for package in (header.package, *sorted(imports)):
-                candidates.update(declarations.get((package, name), ()))
-        for imported in header.imports:
-            package, _, name = imported.rpartition(".")
-            if name != "*":
-                candidates.update(declarations.get((package, name), ()))
-            known_packages.add(package)
-        known_packages.add(header.package)
-        for index in sorted(candidates):
-            if index not in priorities:
-                priorities[index] = distance
-                queue.append((indexed[index].header, distance + 1))
+    def expand(queue, rank):
+        while queue and len(priorities) < file_limit:
+            header, distance = queue.popleft()
+            if distance >= depth_limit:
+                continue
+            imports = {name.rpartition(".")[0] for name in header.imports if name.endswith(".*")}
+            candidates = set()
+            for name in sorted(header.references):
+                for package in (header.package, *sorted(imports)):
+                    candidates.update(declarations.get((package, name), ()))
+            for imported in header.imports:
+                package, _, name = imported.rpartition(".")
+                if name != "*":
+                    candidates.update(declarations.get((package, name), ()))
+                known_packages.add(package)
+            known_packages.add(header.package)
+            for index in sorted(candidates):
+                if index < 0:
+                    if index not in visited_overlays and distance + 1 < depth_limit:
+                        visited_overlays.add(index)
+                        queue.append((overlays[-index - 1], distance + 1))
+                elif index not in priorities and len(priorities) < file_limit:
+                    priorities[index] = rank + distance
+                    queue.append((indexed[index].header, distance + 1))
+
+    if overlays:
+        active = overlays[0]
+        visited_overlays.add(-1)
+        queue = deque([(active, 0)])
+        if prefix:
+            for package in sorted(visible_packages(active)):
+                for index in packages[package]:
+                    if len(priorities) >= file_limit:
+                        break
+                    if any(name.startswith(prefix) for name in indexed[index].header.names):
+                        priorities[index] = 0
+                        queue.append((indexed[index].header, 1))
+        expand(queue, 0)
+        # Unrelated dirty tabs still reach the compiler, but their disk dependency
+        # closure cannot consume the active tab's budget before it has been explored.
+        queue = deque((header, 0) for index, header in enumerate(overlays[1:], start=1)
+                      if -index - 1 not in visited_overlays)
+        visited_overlays.update(-index - 1 for index in range(1, len(overlays)))
+        expand(queue, depth_limit)
 
     # Preserve all files in small projects and fill unused capacity from relevant packages
     # when lexical discovery cannot see a declaration.
@@ -502,8 +527,7 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit):
         index for index, source in enumerate(indexed)
         if index in priorities or source.header.package in known_packages or source.digest is not None
     )
-    # Fallback files never outrank a reachable dependency, even in the larger index.
-    return [indexed[index] for index in sorted(preferred, key=lambda index: priorities.get(index, depth_limit))]
+    return [indexed[index] for index in sorted(preferred, key=lambda index: priorities.get(index, 2 * depth_limit))]
 
 
 def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=()):

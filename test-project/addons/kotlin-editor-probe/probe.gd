@@ -4589,7 +4589,7 @@ class DebugStore : GodotScript() {
 		var external_root := await _p5244_external_source_root(editor)
 		_check(external_root, "K2 external project source grant or declaration coordinates failed")
 
-		var large_graph := await _p5234_large_dependency_graph(editor)
+		var large_graph := await _p5234_large_dependency_graph(editor, script_editor, path)
 		_check(large_graph, "K2 did not resolve the expanded same-package dependency graph")
 		var dispatch_scope := await _p5235_implicit_dispatch(editor)
 		_check(dispatch_scope, "K2 did not preserve implicit dispatch scope and overload selection")
@@ -4909,7 +4909,26 @@ fun inspect() = "hello".p5244External
 		" exact_overloads_and_read_only=", lookup)
 	return complete and lookup
 
-func _p5234_large_dependency_graph(editor: CodeEdit) -> bool:
+func _p5234_large_dependency_graph(editor: CodeEdit, scripts: ScriptEditor, path: String) -> bool:
+	var competing_path := "res://scripts/chain_middle.kt"
+	get_editor_interface().edit_script(load(competing_path), 1, 0, false)
+	await _frames(3)
+	var tab := scripts.get_current_editor()
+	var competing := tab.get_base_editor() as CodeEdit if tab != null else null
+	if competing == null:
+		return false
+	var original := competing.text
+	var dirty := PackedStringArray([original.replace("package test.project", "package test.project\nimport p5234.budget.*"),
+		"fun p5253WideOverlay() {"])
+	for index in range(800):
+		dirty.append("unrelated%03d()" % index)
+	dirty.append("}")
+	competing.text = "\n".join(dirty)
+	await _frames(3)
+	var dirty_visible := scripts.get_unsaved_files().has(competing_path)
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(3)
+
 	var lines: Array[String] = [
 		"package test.project",
 		"import godot.scripting.GodotScript",
@@ -4941,9 +4960,12 @@ func _p5234_large_dependency_graph(editor: CodeEdit) -> bool:
 		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if dialog != null:
 			dialog.hide()
+	competing.text = original
+	competing.tag_saved_version()
+	var closed := scripts.close_file(competing_path) == OK
 	print("KOTLIN_COMPILER_LARGE_DEPENDENCY_GRAPH inferred=", complete, " lookup=", lookup,
-		" files=1114 dependency_depth=34 file_budget=768")
-	return complete and lookup
+		" files=1114 dependency_depth=34 file_budget=768 dirty_competing_references=800 dirty_visible=", dirty_visible)
+	return complete and lookup and dirty_visible and closed
 
 func _p5235_implicit_dispatch(editor: CodeEdit) -> bool:
 	var source := """package test.project
