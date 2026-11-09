@@ -34,7 +34,7 @@ KOTLIN_VERSION = re.compile(r'kotlin\("multiplatform"\) version "([^"]+)"')
 BINARY_CANDIDATE = re.compile(r"^GODOT_K2_BINARY_CANDIDATE ([0-9a-f]{64})$", re.MULTILINE)
 ATTACHMENT_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
-BINARY = re.compile(r"^GODOT_K2_BINARY ([a-z][a-z0-9_-]{0,31}) ([A-Za-z0-9_-]+) ([^\s]+) ([0-9]+) ([0-9]+) ([0-9]+)(?: ([0-9]+|write))?$", re.MULTILINE)
+BINARY = re.compile(r"^GODOT_K2_BINARY ([a-z][a-z0-9_-]{0,31}) ([A-Za-z0-9_-]+) ([^\s]+) ([0-9]+) ([0-9]+) ([0-9]+)(?: ([0-9]+|write|compound:[0-9]+))?$", re.MULTILINE)
 STDLIB_ARCHIVES = {"2.4.21": (
     "10b80809a548bc0e8def867889c10428ff5cb03779b18d0d79593873d38d3efa",
     "3c378d554692ececce8c489d6bdca154a2758e7f355b760c16d9abc20aa93bd4",
@@ -241,12 +241,13 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
     # The callable header can cross lines. Mask comments and literals before matching
     # its name, and bound the lexical check independently of the body size.
     declaration = HIDDEN_TEXT.sub(" ", source[start * 2:end * 2].decode("utf-16-le")[:16_384])
-    keyword = ("var" if qualifier == "write" else "(?:val|var)") if property_read else "fun"
+    compound = qualifier.startswith("compound:")
+    keyword = ("var" if qualifier == "write" or compound else "(?:val|var)") if property_read else "fun"
     header = keyword + r"\s+[^=;{]*?\b"
     suffix = r"(?=\s*(?::|=|\b(?:by|get|set)\b|$))" if property_read else r"\s*\("
     if before.count("\n") + 1 != line:
         return ""
-    if qualifier and qualifier != "write":
+    if qualifier and qualifier != "write" and not compound:
         owner_start = int(qualifier)
         if not 0 <= owner_start < start:
             return ""
@@ -258,6 +259,14 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
             return ""
     elif not re.match(header + re.escape(name) + suffix, declaration):
         return ""
+    if compound:
+        setter_start = int(qualifier.removeprefix("compound:"))
+        if not start < setter_start < end:
+            return ""
+        setter = HIDDEN_TEXT.sub(" ", source[setter_start * 2:end * 2].decode("utf-16-le")[:16_384])
+        if not re.match(r"set\s*\(", setter):
+            return ""
+        line = source[:setter_start * 2].decode("utf-16-le").count("\n") + 1
     return f"LIB\t{title}/{entry}\t{line}\t{base64.b64encode(content).decode('ascii')}"
 
 

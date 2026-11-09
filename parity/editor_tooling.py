@@ -48,6 +48,13 @@ fun String.
 class P5247BinaryModel {
     val p5247BinaryMember: Int get() = 7
     var p5249BinaryMember: Int = 0
+    var p5256Compound: Int = 0
+        set(value) { field = value }
+    val p5256Accumulator = P5256Accumulator()
+}
+
+class P5256Accumulator {
+    operator fun plusAssign(value: Int) { check(value >= 0) }
 }
 
 val String.p5247BinaryExtension: Int get() = length
@@ -55,6 +62,10 @@ val String.p5247BinaryExtension: Int get() = length
 var String.p5249BinaryExtension: Int
     get() = length
     set(value) { check(value >= 0) }
+
+var String.p5256CompoundExtension: Int
+    get() = length
+    set(value) { check(value >= 1) }
 
 class P5248ConstructorModel {
     val value: String
@@ -135,8 +146,12 @@ class P5248ConstructorModel {
     refuse_source("wrong-property-mutability.zip", text.replace(f"var {name}", f"val {name}"),
                   "import p5233.external.P5247BinaryModel\n"
                   f"fun inspect(model: P5247BinaryModel) {{ model.{name} = 7 }}\n", name, 4)
+    name = "p5256Compound"
+    refuse_source("wrong-compound-setter.zip", text.replace("set(value) { field = value }", "get(value) { field = value }"),
+                  "import p5233.external.P5247BinaryModel\n"
+                  f"fun inspect(model: P5247BinaryModel) {{ model.{name} += 7 }}\n", name, 4)
     print("KOTLIN_COMPILER_ATTACHMENT_REFUSALS binary_digest=true source_digest=true coordinates=true comment_only=true "
-          "constructor_owner=true property_mutability=true")
+          "constructor_owner=true property_mutability=true compound_setter=true")
     return manifest
 
 

@@ -13,6 +13,7 @@ import java.util.HashSet;
 import java.util.regex.Pattern;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
+import org.jetbrains.kotlin.KtFakeSourceElementKind;
 import org.jetbrains.kotlin.KtNodeTypes;
 import org.jetbrains.kotlin.KtRealSourceElementKind;
 import org.jetbrains.kotlin.KtSourceElement;
@@ -57,6 +58,7 @@ import org.jetbrains.kotlin.fir.expressions.FirNamedArgumentExpression;
 import org.jetbrains.kotlin.fir.expressions.FirSpreadArgumentExpression;
 import org.jetbrains.kotlin.fir.expressions.FirPropertyAccessExpression;
 import org.jetbrains.kotlin.fir.expressions.FirVariableAssignment;
+import org.jetbrains.kotlin.fir.expressions.FirDesugaredAssignmentValueReferenceExpression;
 import org.jetbrains.kotlin.fir.expressions.FirWrappedArgumentExpression;
 import org.jetbrains.kotlin.fir.references.FirNamedReference;
 import org.jetbrains.kotlin.fir.extensions.FirExtensionRegistrar;
@@ -189,7 +191,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                     return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
                         @Override public void check(CheckerContext context, DiagnosticReporter reporter, FirFunctionCall call) {
                             if (LOOKUP != null) {
-                                reportLookup(context, call.getCalleeReference(), call.getSource(), Lookup.CALL);
+                                reportLookup(context, call.getCalleeReference(), call.getSource(), BinarySourceLookup.Access.CALL);
                                 return;
                             }
                             if (!call.getCalleeReference().getName().asString().equals(MARKER)) return;
@@ -216,7 +218,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                     return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
                         @Override public void check(CheckerContext context, DiagnosticReporter reporter,
                                                     FirPropertyAccessExpression access) {
-                            reportLookup(context, access.getCalleeReference(), access.getSource(), Lookup.PROPERTY_READ);
+                            reportLookup(context, access.getCalleeReference(), access.getSource(), BinarySourceLookup.Access.PROPERTY_READ);
                         }
                     });
                 }
@@ -226,9 +228,15 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                         @Override public void check(CheckerContext context, DiagnosticReporter reporter,
                                                     FirVariableAssignment assignment) {
                             var source = assignment.getSource();
-                            if (source != null && source.getKind() == KtRealSourceElementKind.INSTANCE
-                                    && assignment.getLValue() instanceof FirPropertyAccessExpression access) {
-                                reportLookup(context, access.getCalleeReference(), source, Lookup.PROPERTY_WRITE);
+                            if (source == null) return;
+                            var left = assignment.getLValue();
+                            if (source.getKind() == KtRealSourceElementKind.INSTANCE
+                                    && left instanceof FirPropertyAccessExpression access) {
+                                reportLookup(context, access.getCalleeReference(), source, BinarySourceLookup.Access.PROPERTY_WRITE);
+                            } else if (source.getKind() instanceof KtFakeSourceElementKind.DesugaredAugmentedAssign
+                                    && left instanceof FirDesugaredAssignmentValueReferenceExpression reference
+                                    && reference.getExpressionRef().getValue() instanceof FirPropertyAccessExpression access) {
+                                reportLookup(context, access.getCalleeReference(), source, BinarySourceLookup.Access.COMPOUND_WRITE);
                             }
                         }
                     });
@@ -237,10 +245,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         }
     }
 
-    private enum Lookup { CALL, PROPERTY_READ, PROPERTY_WRITE }
-
     private static void reportLookup(CheckerContext context, FirNamedReference reference,
-                                     KtSourceElement expression, Lookup lookup) {
+                                     KtSourceElement expression, BinarySourceLookup.Access lookup) {
         var file = context.getContainingFileSymbol().getFir().getSourceFile();
         if (file == null || !file.getName().equals("buffer.kt")) return;
         var source = reference.getSource();
@@ -251,11 +257,11 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var accepted = switch (lookup) {
             case CALL -> symbol instanceof FirNamedFunctionSymbol || symbol instanceof FirConstructorSymbol;
             case PROPERTY_READ -> symbol instanceof FirPropertySymbol;
-            case PROPERTY_WRITE -> symbol instanceof FirPropertySymbol property && property.isVar();
+            case PROPERTY_WRITE, COMPOUND_WRITE -> symbol instanceof FirPropertySymbol property && property.isVar();
         };
         if (accepted) {
-            reportMember(context, callable, reference.getName(), lookup == Lookup.CALL ? 1 : 4);
-            BinarySourceLookup.select(callable, source.getStartOffset(), expression, lookup == Lookup.PROPERTY_WRITE);
+            reportMember(context, callable, reference.getName(), lookup == BinarySourceLookup.Access.CALL ? 1 : 4);
+            BinarySourceLookup.select(callable, source.getStartOffset(), expression, lookup);
         }
     }
 
