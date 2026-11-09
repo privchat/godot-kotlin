@@ -5048,7 +5048,9 @@ func _p5234_large_dependency_graph(editor: CodeEdit, scripts: ScriptEditor, path
 	competing.tag_saved_version()
 	var closed := scripts.close_file(competing_path) == OK
 	print("KOTLIN_COMPILER_LARGE_DEPENDENCY_GRAPH inferred=", complete, " lookup=", lookup,
-		" files=1114 dependency_depth=34 file_budget=768 dirty_competing_references=800 dirty_visible=", dirty_visible)
+		" files=1114 dependency_depth=34 file_budget=768 reachable_bytes_gt_6mib=true requested_profile_mib=",
+		OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB"),
+		" dirty_competing_references=800 dirty_visible=", dirty_visible)
 	return complete and lookup and dirty_visible and closed
 
 func _p5235_implicit_dispatch(editor: CodeEdit) -> bool:

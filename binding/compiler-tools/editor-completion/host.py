@@ -530,7 +530,8 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit):
     return [indexed[index] for index in sorted(preferred, key=lambda index: priorities.get(index, 2 * depth_limit))]
 
 
-def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=()):
+def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=(),
+                    *, extra_bytes=False):
     excluded = set(paths)
     headers = [source_header(overlay.read_bytes()) for overlay in overlays]
     indexed = []
@@ -585,7 +586,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
 
     selected = {}
     seen_content = {source.digest for source in indexed if source.digest is not None}
-    file_limit, byte_limit, depth_limit = (768, 6, 64) if large else (256, 2, 8)
+    file_limit, byte_limit, depth_limit = (768, 12 if extra_bytes else 6, 64) if large else (256, 2, 8)
     remaining = byte_limit * 1024 * 1024
     for source in prioritize_sources(indexed, headers, prefix, file_limit, depth_limit):
         candidate, resource, metadata, digest = source.path, source.resource, source.metadata, source.digest
@@ -671,13 +672,15 @@ def main():
                         raise ValueError("invalid Kotlin lookup offset")
                     env["GODOT_KOTLIN_COMPLETION_LOOKUP"] = lookup
                 large = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1"
+                extra_bytes = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB") == "12"
                 try:
                     external = external_source_roots(
                         project, env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT", ""),
                         env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS", ""),
                         env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_GRADLE_BASES", ""),
                     )
-                    indexed = project_sources(project, paths, scratch, sources, configured, prefix, large, external) if project is not None else {}
+                    indexed = project_sources(project, paths, scratch, sources, configured, prefix, large, external,
+                                              extra_bytes=extra_bytes) if project is not None else {}
                 except OSError:
                     indexed = {}
                 result = infer([*sources, *indexed], scratch / "probe", env, len(sources), project)

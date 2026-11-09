@@ -286,6 +286,7 @@ def main():
                 env["GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"] = str(attached_library(scratch, env))
                 env["GODOT_KOTLIN_COMPLETION_BUILD_DIR"] = str(gradle_dependencies(scratch, project, env))
                 env["GODOT_KOTLIN_COMPLETION_LARGE_INDEX"] = "1"
+                env["GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB"] = "12"
                 sources = project / "p5230-kotlin-sources"
                 sources.mkdir()
                 (sources / "ProjectExtensions.kt").write_text("""package test.project
@@ -315,9 +316,11 @@ fun libraryLabel() = "library source"
                 for index in range(280):
                     (budget / f"Budget{index:03}.kt").write_text(
                         f"package p5234.budget\nfun budget{index:03}() = {index}\n")
+                # The reachable chain alone exceeds the default expanded 6 MiB budget.
+                padding = "// " + "x" * 205_000 + "\n"
                 for index in range(33):
                     (budget / f"Chain{index:02}.kt").write_text(
-                        f"package p5234.budget\nfun chain{index:02}() = chain{index + 1:02}()\n")
+                        f"package p5234.budget\nfun chain{index:02}() = chain{index + 1:02}()\n" + padding)
                 (budget / "Chain33.kt").write_text(
                     'package p5234.budget\nfun chain33() = P5243GraphLeaf()\n'
                     'class P5243GraphLeaf { fun p5243LeafResult() = "deep" }\n')
