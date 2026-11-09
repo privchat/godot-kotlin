@@ -150,6 +150,10 @@ class KotlinResourceLifecycle : Resource() {
 
     fun kotlin_nullable_vector2i_indices(values: Map<Long, Vector2i?>): Map<Long, Vector2i?> = values
 
+    fun kotlin_long_rows(rows: List<List<Long>>): List<List<Long>> = rows.asReversed()
+
+    fun kotlin_oversized_long_rows(): List<List<Long>> = listOf(List(257) { 0L })
+
     fun kotlin_nullable_strings(values: List<String?>): List<String?> = values.reversed()
 
     fun kotlin_nullable_string_names(values: Map<String, String?>): Map<String, String?> = values

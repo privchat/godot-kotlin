@@ -109,7 +109,7 @@
 //     so it cannot be shadowed or reached through the engine.
 //   * rejected at the boundary: `Int`/`Float` (engine INT is int64, engine FLOAT is double — accepting them would
 //     truncate silently), a container of `StringName` (the scalar name type has a writer, an element does not),
-//     nested containers (`List<List<Long>>` — an element would need its own element rule) and a container of
+//     nested containers outside the explicit method-channel row shapes and a container of
 //     `Callable` (same reason: `GodotContainers` deliberately reads only scalars and object ids), an
 //     `Object`-typed export in any shape (`GodotObject` promises no class for the Inspector to filter on, and
 //     GDScript's parser refuses the identical export), `vararg`, a generic method, an extension function,
@@ -348,11 +348,9 @@ val engineTypes = mapOf(
         "packedVector4ArrayArg", "returnPackedVector4Array", false),
     "PackedColorArray" to EngineType("GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY", null,
         "packedColorArrayArg", "returnPackedColorArray", false),
-    // P5-187 — the one nested spelling, for `EditorTranslationParserPlugin._customize_strings` / `_parse_file`
-    // (`typedarray::PackedStringArray`): a typed `Array[PackedStringArray]` in both directions, read as a snapshot and
-    // returned as a new typed array. Method channel only (not exportable). Every other nested container stays refused
-    // here (`List<List<Long>>`, `Map<String, List<Long>>`) and at the runtime walk.
+    // Method-channel snapshots for bounded integer rows and the engine translation parser’s packed text rows.
     "List<List<String>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "packedStringRowsArg", "returnPackedStringRows", false),
+    "List<List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "longRowsArg", "returnLongRows", false),
     // An editor highlighter returns the engine's integer-column Dictionary of color records. Return only.
     "SyntaxHighlighting" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnSyntaxHighlighting", false),
     // P5-193 — `EditorSceneFormatImporter._import_scene`'s option Dictionary, as a read-only deep copy
@@ -5681,8 +5679,7 @@ fun parseFunction(c: Cursor): MethodShape? {
                     "parameter `$parameterName: $type` of `$name` needs a supported type ($supportedBoundaryTypes)" +
                         if (type.contains("<")) {
                             " — a container carries either the four scalars or one declared object class, so " +
-                                "List<List<Long>> and Map<String, List<Long>> are refused (the one nested exception is " +
-                                "List<List<String>>, a typed Array[PackedStringArray]); a map uses text keys " +
+                                "only List<List<Long>> and List<List<String>> support nested rows; a map uses text keys " +
                                 "or Long keys with supported nullable scalars or generated Godot enum values"
                         } else "",
                 )

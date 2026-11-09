@@ -1083,8 +1083,25 @@ internal fun walkIndexed(mem: MemScope, self: GDExtensionConstVariantPtr?): List
     }
 }
 
+internal const val MAX_LONG_ROW_SIZE = 256
+
+/** Copy an Array of Array rows with exact INT cells, bounded in both dimensions. */
+internal fun readLongRows(self: GDExtensionConstVariantPtr?): List<List<Long>>? {
+    if (self == null || variantTypeOf(self) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
+    var rowCount = 0
+    return walkIndexedWith(self) { row ->
+        if (++rowCount > MAX_LONG_ROW_SIZE || variantTypeOf(row) != GDEXTENSION_VARIANT_TYPE_ARRAY)
+            return@walkIndexedWith null
+        var cellCount = 0
+        walkIndexedWith(row) { cell ->
+            if (++cellCount > MAX_LONG_ROW_SIZE || variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_INT) null
+            else variantReadInt(cell)
+        }
+    }
+}
+
 /**
- * P5-187 — the one nested container a script method parameter may carry: a **typed** `Array[PackedStringArray]`, the
+ * P5-187 — the packed text rows a script method parameter may carry: a **typed** `Array[PackedStringArray]`, the
  * argument of `EditorTranslationParserPlugin._customize_strings` (extension_api.json `typedarray::PackedStringArray`;
  * editor_translation_parser.cpp:93-101 builds it typed). Read as a snapshot — the rows are copied out, as every
  * container parameter of this boundary is (the declared `List<List<String>>` is a value, like C#'s copied `string[]`
@@ -1092,8 +1109,7 @@ internal fun walkIndexed(mem: MemScope, self: GDExtensionConstVariantPtr?): List
  * new_strings)`), so a Kotlin implementation edits by returning, which is how the engine reads it anyway.
  *
  * Strict on purpose: an untyped Array — even one holding only PackedStringArrays — is refused, as GDScript's typed
- * `Array[PackedStringArray]` parameter refuses it; so is any other element type. Every other nested container
- * (an Array of Arrays, of Dictionaries, of other Packed arrays) keeps being refused at [walkIndexed], unchanged.
+ * `Array[PackedStringArray]` parameter refuses it. The reader also refuses every other element type.
  */
 internal fun readPackedStringRows(self: GDExtensionConstVariantPtr?): List<List<String>>? {
     if (self == null || variantTypeOf(self) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null

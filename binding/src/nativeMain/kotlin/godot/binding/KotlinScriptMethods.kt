@@ -1143,6 +1143,14 @@ internal class ScriptCallFrame(
         packedMathArgument<godot.scripting.Color>(index, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY, MathKind.COLOR)
             ?.let(::PackedColorArray)
 
+    fun longRowsArg(index: Int): List<List<Long>>? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val rows = readLongRows(arguments[index.toLong()]) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return rows
+    }
+
     /** P5-187 — a declared `List<List<String>>` parameter: a typed `Array[PackedStringArray]` only ([readPackedStringRows]). */
     fun packedStringRowsArg(index: Int): List<List<String>>? {
         val arguments = args ?: return null
@@ -1835,6 +1843,17 @@ internal class ScriptCallFrame(
 
     fun returnPackedColorArray(value: PackedColorArray) =
         returnContainer(CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY, value.values.map { CValue.Prop(ColorValue(it)) }))
+
+    fun returnLongRows(value: List<List<Long>>) = returnContainer {
+        if (value.size > MAX_LONG_ROW_SIZE || value.any { it.size > MAX_LONG_ROW_SIZE }) {
+            KotlinScriptType.count("container_fail")
+            return@returnContainer null
+        }
+        val rows = value.map { row ->
+            CValue.Items(row.map { CValue.Number(it) }, elementBuiltin = GDEXTENSION_VARIANT_TYPE_INT.toLong())
+        }
+        CValue.Items(rows, elementBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()).build(this)
+    }
 
     /** P5-187 — a declared `List<List<String>>` return: a typed `Array[PackedStringArray]`, the engine's own shape. */
     fun returnPackedStringRows(value: List<List<String>>) = returnContainer(

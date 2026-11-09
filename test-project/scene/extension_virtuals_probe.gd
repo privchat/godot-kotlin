@@ -1140,6 +1140,44 @@ func _nullable_vector2i_collections() -> void:
 	_check(defaults and detached and methods and rejected and released and persisted and cleaned,
 		"nullable Vector2i collections lost element types, zero/NIL, atomic writes or persistence")
 
+func _bounded_long_rows() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var shared: Array[int] = [low, high]
+	var rows: Array[Array] = [shared, [], [17], shared]
+	var returned: Variant = resource.call("kotlin_long_rows", rows)
+	var empty: Variant = resource.call("kotlin_long_rows", [])
+	var exact: bool = (returned == [[low, high], [17], [], [low, high]]
+		and returned.get_typed_builtin() == TYPE_ARRAY and empty.is_empty() and empty.get_typed_builtin() == TYPE_ARRAY)
+	for row in returned:
+		exact = exact and row.get_typed_builtin() == TYPE_INT
+	returned[0][0] = 99
+	var detached: bool = shared[0] == low and returned[3][0] == low
+	var bounded_row := []
+	bounded_row.resize(256)
+	bounded_row.fill(high)
+	var bounded_rows := []
+	bounded_rows.resize(256)
+	bounded_rows.fill([])
+	bounded_rows[0] = bounded_row
+	var at_limit: Variant = resource.call("kotlin_long_rows", bounded_rows)
+	var limits: bool = (at_limit.size() == 256 and at_limit.back() == bounded_row
+		and resource.call("kotlin_oversized_long_rows") == null)
+	bounded_row.append(low)
+	bounded_rows.append([])
+	var cycle := []
+	cycle.append(cycle)
+	var before := _invalid_argument_count()
+	var refused := true
+	for bad in [[0], [PackedInt64Array([0])], [[1.0]], [[null]], cycle, [bounded_row], bounded_rows]:
+		refused = resource.callv("kotlin_long_rows", [bad]) == null and refused
+	cycle.clear()
+	refused = refused and _invalid_argument_count() == before + 7
+	print("EXTENSION_BOUNDED_LONG_ROWS exact=", exact, " detached=", detached, " limits=", limits, " refused=", refused)
+	_check(exact and detached and limits and refused, "nested Long rows lost shape, isolation, limits or refusal")
+
 func _nullable_narrow_int_collections() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -1276,6 +1314,7 @@ func _enum_resource() -> void:
 	_nullable_node_path_collections()
 	_nullable_vector2_collections()
 	_nullable_vector2i_collections()
+	_bounded_long_rows()
 	_nullable_narrow_int_collections()
 	_nullable_narrow_integer_collections("Short", -32768, 32767)
 	_nullable_narrow_integer_collections("Byte", -128, 127)
