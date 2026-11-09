@@ -15,7 +15,7 @@ internal data class CompletionLocation(val path: String, val line: Int)
  * Identify a bare symbol or a single receiver followed by a dot. The lexer masks comments and literals while keeping
  * their offsets so text inside them cannot supply a receiver, declaration or lookup location.
  */
-internal fun completionTarget(code: String, symbol: String? = null): CompletionTarget? {
+internal fun completionTarget(code: String, symbol: String? = null, qualifiedLookup: Boolean = false): CompletionTarget? {
     val caret = code.indexOf('\uFFFF')
     if (caret < 0 || caret > 256_000) return null
     var start = caret
@@ -36,7 +36,8 @@ internal fun completionTarget(code: String, symbol: String? = null): CompletionT
     val suffix = code.substring(end)
     val next = suffix.trimStart()
     val lookup = if (canCompile && symbol != null &&
-        (before.endsWith('.') || next.startsWith('(') || next.startsWith('{') || genericCallStart.containsMatchIn(next))) {
+        ((qualifiedLookup && before.endsWith('.')) || next.startsWith('(') ||
+            next.startsWith('{') || genericCallStart.containsMatchIn(next))) {
         val lineStart = code.lastIndexOf('\n', caret - 1) + 1
         CompilerLookup(start, end - 1, symbol, code.take(lineStart).count { it == '\n' },
             code.substring(lineStart, caret).count { !it.isLowSurrogate() })

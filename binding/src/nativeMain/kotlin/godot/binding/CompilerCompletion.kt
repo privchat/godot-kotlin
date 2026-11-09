@@ -91,7 +91,8 @@ internal object CompilerCompletion {
 
     fun canResolveLookup(): Boolean = host != null
 
-    fun typeOf(path: String?, target: CompletionTarget, clicked: Boolean = false): CompilerReceiver? {
+    fun typeOf(path: String?, target: CompletionTarget, clicked: Boolean = false,
+               cachedOnly: Boolean = false): CompilerReceiver? {
         if (!MainThread.isCurrent() || path == null || !path.startsWith("res://") || !path.endsWith(".kt")) return null
         val source = target.compilerSource ?: return null
         val command = host ?: return null
@@ -106,6 +107,7 @@ internal object CompilerCompletion {
                 if (clicked) it.receiver?.members?.singleOrNull()?.let(::previewSource)
                 return it.receiver
             }
+        if (cachedOnly) return null
         if (clicked) navigation = request
         val active = running?.request
         if (active?.covers(request) == true) {
@@ -213,7 +215,14 @@ internal object CompilerCompletion {
             if (row < 0 || row >= editor.getLineCount() || column < 0 || column > editor.getLine(row).length) {
                 return@connectEditorLookup
             }
-            val target = completionTarget(editor.getTextWithCursorChar(row, column), symbol) ?: return@connectEditorLookup
+            val code = editor.getTextWithCursorChar(row, column)
+            var target = completionTarget(code, symbol) ?: return@connectEditorLookup
+            if (target.compilerLookup == null) {
+                // Preserve the existing immediate jump for a warm, unique source member.
+                // A binary property has no location in the completion result and needs FIR's actual read.
+                if (typeOf(path, target, cachedOnly = true)?.location(target, symbol) != null) return@connectEditorLookup
+                target = completionTarget(code, symbol, qualifiedLookup = true) ?: return@connectEditorLookup
+            }
             if (target.compilerLookup != null) typeOf(path, target, clicked = true)
         }
     }
@@ -248,7 +257,7 @@ internal object CompilerCompletion {
             if (editor.text != job.request.source) return
             val member = receiver.members.singleOrNull() ?: return
             if (member.currentLocation() == null) return
-            if (completionTarget(editor.getTextForSymbolLookup(), lookup.symbol)?.compilerLookup == lookup) {
+            if (completionTarget(editor.getTextForSymbolLookup(), lookup.symbol, qualifiedLookup = true)?.compilerLookup == lookup) {
                 editor.setSymbolLookupWordAsValid(true)
             }
             if (clicked) {
