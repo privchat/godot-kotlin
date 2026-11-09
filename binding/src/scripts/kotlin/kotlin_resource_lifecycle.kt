@@ -27,6 +27,20 @@ class KotlinResourceLifecycle : Resource() {
 
     fun kotlin_echo_flag_map(flags: Map<String, ImageFormatLoader.LoaderFlags>): Map<String, ImageFormatLoader.LoaderFlags> = flags
 
+    private var nullableEnumCalls = 0L
+
+    fun kotlin_reverse_nullable_errors(errors: List<GodotError?>): List<GodotError?> {
+        nullableEnumCalls++
+        return errors.reversed()
+    }
+
+    fun kotlin_echo_nullable_flag_map(flags: Map<String, ImageFormatLoader.LoaderFlags?>): Map<String, ImageFormatLoader.LoaderFlags?> {
+        nullableEnumCalls++
+        return flags
+    }
+
+    fun kotlin_nullable_enum_calls(): Long = nullableEnumCalls
+
     private var setupScene = 0L
     private var resets = 0L
     private var cachedPath = ""

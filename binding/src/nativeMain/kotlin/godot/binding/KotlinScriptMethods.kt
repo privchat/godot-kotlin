@@ -1004,6 +1004,8 @@ internal class ScriptCallFrame(
     /** A declared `List<Long>` parameter. One FLOAT or STRING element refuses the whole array — no truncation. */
     fun longListArg(index: Int): List<Long>? = arrayElements(index)?.let { items -> ContainerRules.longs(items) }
 
+    fun nullableLongListArg(index: Int): List<Long?>? = arrayElements(index)?.let(ContainerRules::nullableLongs)
+
     /**
      * Matrix 2.6 — `List<Int|Short|Byte>` / `Map<String, Int|Short|Byte>` parameters: [longListArg]'s INT-only element
      * rule, then every element checked against the declared width; one out-of-range element refuses the whole
@@ -1165,6 +1167,8 @@ internal class ScriptCallFrame(
 
     /** A declared `Map<String, Long>` parameter. */
     fun longMapArg(index: Int): Map<String, Long>? = dictionaryPairs(index)?.let { pairs -> ContainerRules.longMap(pairs) }
+
+    fun nullableLongMapArg(index: Int): Map<String, Long?>? = dictionaryPairs(index)?.let(ContainerRules::nullableLongMap)
 
     /** A declared `Map<String, Double>` parameter — same value rule as [doubleListArg]. */
     fun doubleMapArg(index: Int): Map<String, Double>? = dictionaryPairs(index)?.let { pairs -> ContainerRules.doubleMap(pairs) }
@@ -1690,6 +1694,9 @@ internal class ScriptCallFrame(
     /** A declared `List<Long>` return value. */
     fun returnLongList(value: List<Long>) = returnContainer(CValue.Items(value.map { CValue.Number(it) }))
 
+    fun returnNullableLongList(value: List<Long?>) =
+        returnContainer(CValue.Items(value.map { it?.let { number -> CValue.Number(number) } ?: CValue.Nil }))
+
     /** Matrix 2.6 — narrow numeric containers return as the engine's INT/FLOAT elements. */
     fun returnIntList(value: List<Int>) = returnLongList(value.map { it.toLong() })
 
@@ -1801,6 +1808,11 @@ internal class ScriptCallFrame(
     /** A declared `Map<String, Long>` return value. */
     fun returnLongMap(value: Map<String, Long>) =
         returnContainer(CValue.Entries(value.entries.map { (key, value) -> key to CValue.Number(value) }))
+
+    fun returnNullableLongMap(value: Map<String, Long?>) =
+        returnContainer(CValue.Entries(value.entries.map { (key, item) ->
+            key to (item?.let { CValue.Number(it) } ?: CValue.Nil)
+        }))
 
     /** A declared `Map<String, String>` return value. */
     fun returnStringMap(value: Map<String, String>) =

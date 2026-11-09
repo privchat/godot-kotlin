@@ -704,6 +704,15 @@ internal object ContainerRules {
     /** A `List<Long>` rule: engine INT only — a FLOAT truncates and a BOOL is not a number to this boundary. */
     fun longs(items: List<CValue>): List<Long>? = scalars(items) { (it as? CValue.Number)?.value }
 
+    /** Nullable engine enum elements cross as INT or NIL in a Variant container. */
+    fun nullableLongs(items: List<CValue>): List<Long?>? = items.map { item ->
+        when (item) {
+            CValue.Nil -> null
+            is CValue.Number -> item.value
+            else -> return null
+        }
+    }
+
     /** A `List<Double>` rule — [godot.scripting.ScriptCallFrame]'s `doubleArg`: FLOAT, or INT widened. */
     fun doubles(items: List<CValue>): List<Double>? = scalars(items) { value ->
         when (value) {
@@ -731,6 +740,8 @@ internal object ContainerRules {
 
     /** A `Map<String, Long>` rule. Keys are text because [readDictionary] refuses a dictionary that is not. */
     fun longMap(pairs: List<Pair<CValue, CValue>>): Map<String, Long>? = values(pairs, ::longs)
+
+    fun nullableLongMap(pairs: List<Pair<CValue, CValue>>): Map<String, Long?>? = values(pairs, ::nullableLongs)
 
     /** A `Map<String, Double>` rule — the same value rule as [doubles]. */
     fun doubleMap(pairs: List<Pair<CValue, CValue>>): Map<String, Double>? = values(pairs, ::doubles)

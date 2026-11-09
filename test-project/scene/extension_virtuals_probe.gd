@@ -361,11 +361,42 @@ func _typed_enum_collections(resource: Resource, expected_errors: Array, expecte
 		and flags.is_typed() and flags.get_typed_key_builtin() == TYPE_STRING \
 		and flags.get_typed_value_builtin() == TYPE_INT and flags == expected_flags
 
+func _nullable_enum_collections(resource: Resource, negative: int, large: int) -> void:
+	var errors := [ERR_BUSY, null, large, negative]
+	var flags := {"negative": negative, "unset": null, "wide": large}
+	var reversed: Variant = resource.call("kotlin_reverse_nullable_errors", errors)
+	var copied: Variant = resource.call("kotlin_echo_nullable_flag_map", flags)
+	var roundtrip: bool = reversed == [negative, large, null, ERR_BUSY] and copied == flags \
+		and copied.has("unset") and not reversed.is_typed() and not copied.is_typed()
+	var detached := false
+	if reversed is Array and copied is Dictionary:
+		reversed.clear()
+		copied.clear()
+		detached = errors.size() == 4 and flags.size() == 3
+	var empty: bool = resource.call("kotlin_reverse_nullable_errors", []) == [] \
+		and resource.call("kotlin_echo_nullable_flag_map", {}) == {}
+	var target := Resource.new()
+	var target_id := target.get_instance_id()
+	var before := _invalid_argument_count()
+	var calls: int = resource.call("kotlin_nullable_enum_calls")
+	var wrong_object: Variant = resource.callv("kotlin_reverse_nullable_errors", [[ERR_BUSY, null, target]])
+	var wrong_nested: Variant = resource.callv("kotlin_echo_nullable_flag_map", [{"valid": null, "wrong": [large]}])
+	var wrong_key: Variant = resource.callv("kotlin_echo_nullable_flag_map", [{"valid": null, 1: large}])
+	var rejected: bool = wrong_object == null and wrong_nested == null and wrong_key == null \
+		and _invalid_argument_count() == before + 3 and resource.call("kotlin_nullable_enum_calls") == calls and calls == 4
+	target = null
+	var released := not is_instance_id_valid(target_id)
+	print("EXTENSION_NULLABLE_ENUM_ELEMENTS roundtrip=", roundtrip, " detached=", detached, " empty=", empty,
+		" rejected=", rejected, " released=", released)
+	_check(roundtrip and detached and empty and rejected and released,
+		"nullable enum elements lost their NIL holes, refused call atomicity, or value snapshot")
+
 func _enum_resource() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var negative := -(1 << 44) | 3
 	var large := (1 << 58) | 5
+	_nullable_enum_collections(resource, negative, large)
 	var errors: Array[int] = [ERR_BUSY, large, negative]
 	var reversed: Variant = resource.call("kotlin_reverse_errors", errors)
 	var masks: Dictionary[String, int] = {"negative": negative, "wide": large}

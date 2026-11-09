@@ -837,6 +837,10 @@ val engineEnumTypes: Map<String, EngineType> by lazy {
                 "longListArg(%i)?.map { $type(it) }", "returnLongList", true))
             put("Map<String, $type>", EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
                 "longMapArg(%i)?.mapValues { $type(it.value) }", "returnLongMap", true))
+            put("List<$type?>", EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null,
+                "nullableLongListArg(%i)?.map { it?.let { value -> $type(value) } }", "returnNullableLongList", false))
+            put("Map<String, $type?>", EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
+                "nullableLongMapArg(%i)?.mapValues { it.value?.let { value -> $type(value) } }", "returnNullableLongMap", false))
         }
     }
 }
@@ -854,6 +858,8 @@ fun engineEnumWriteValue(type: String?, value: String): String = when {
     type in scriptEngineEnums -> "$value.value"
     type.startsWith("List<") && containerElementType(type) in scriptEngineEnums -> "$value.map { it.value }"
     type.startsWith("Map<") && containerElementType(type) in scriptEngineEnums -> "$value.mapValues { it.value.value }"
+    type.startsWith("List<") && containerElementType(type).removeSuffix("?") in scriptEngineEnums -> "$value.map { it?.value }"
+    type.startsWith("Map<") && containerElementType(type).removeSuffix("?") in scriptEngineEnums -> "$value.mapValues { it.value?.value }"
     else -> value
 }
 
