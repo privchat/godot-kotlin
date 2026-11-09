@@ -47,9 +47,14 @@ fun String.
 
 class P5247BinaryModel {
     val p5247BinaryMember: Int get() = 7
+    var p5249BinaryMember: Int = 0
 }
 
 val String.p5247BinaryExtension: Int get() = length
+
+var String.p5249BinaryExtension: Int
+    get() = length
+    set(value) { check(value >= 0) }
 
 class P5248ConstructorModel {
     val value: String
@@ -101,42 +106,37 @@ class P5248ConstructorModel {
         answer = output.read_text()
         if "LIB\t" in answer or ("sources" in override) != ("1 p5233Format - 0" in answer):
             raise RuntimeError("third-party source attachment accepted invalid provenance or coordinates")
-    # Retain the same UTF-16 length and line positions, but put the expected name
-    # inside a comment in the declaration's span. A name found only there is not a source match.
-    misleading = scratch / "comment-only-sources.zip"
-    text = declaration.read_text().replace("    p5233Format(", "  /*p5233Format(")
-    text = text.replace("        value: String,", "      */value: String,")
-    with zipfile.ZipFile(misleading, "w") as archive:
-        archive.writestr("attached/p5233/External.kt", text)
-    invalid.write_text(json.dumps({"version": 1, "libraries": [pair | {
-        "sources": str(misleading), "sources_sha256": hashlib.sha256(misleading.read_bytes()).hexdigest(),
-    }]}))
-    content = content.replace("p5233Format(7)", 'p5233Format("value")')
-    buffer.write_text(content)
-    subprocess.run([env["GODOT_KOTLIN_COMPLETION_HOST"], buffer, output, empty_project,
-                    f"--lookup={start}:{start + len('p5233Format')}", "res://scripts/debug_store.kt"],
-                   check=True, env=dict(env, GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS=str(invalid)), timeout=20)
-    answer = output.read_text()
-    if "LIB\t" in answer or "1 p5233Format - 0" not in answer:
-        raise RuntimeError("third-party source attachment treated a comment as a declaration")
-    wrong_owner = scratch / "wrong-constructor-owner.zip"
-    text = declaration.read_text().replace("class P5248ConstructorModel", "class X5248ConstructorModel")
-    with zipfile.ZipFile(wrong_owner, "w") as archive:
-        archive.writestr("attached/p5233/External.kt", text)
-    invalid.write_text(json.dumps({"version": 1, "libraries": [pair | {
-        "sources": str(wrong_owner), "sources_sha256": hashlib.sha256(wrong_owner.read_bytes()).hexdigest(),
-    }]}))
+    def refuse_source(filename, text, content, name, kind):
+        archive_path = scratch / filename
+        with zipfile.ZipFile(archive_path, "w") as archive:
+            archive.writestr("attached/p5233/External.kt", text)
+        invalid.write_text(json.dumps({"version": 1, "libraries": [pair | {
+            "sources": str(archive_path), "sources_sha256": hashlib.sha256(archive_path.read_bytes()).hexdigest(),
+        }]}))
+        buffer.write_text(content)
+        start = content.rindex(name)
+        subprocess.run([env["GODOT_KOTLIN_COMPLETION_HOST"], buffer, output, empty_project,
+                        f"--lookup={start}:{start + len(name)}", "res://scripts/debug_store.kt"],
+                       check=True, env=dict(env, GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS=str(invalid)), timeout=20)
+        answer = output.read_text()
+        if "LIB\t" in answer or f"{kind} {name} - 0" not in answer:
+            raise RuntimeError(f"third-party source attachment accepted invalid {filename}")
+
+    # Retain the same UTF-16 length and line positions in each mismatched archive.
+    text = declaration.read_text()
+    misleading = text.replace("    p5233Format(", "  /*p5233Format(")
+    misleading = misleading.replace("        value: String,", "      */value: String,")
+    refuse_source("comment-only-sources.zip", misleading,
+                  content.replace("p5233Format(7)", 'p5233Format("value")'), "p5233Format", 1)
     name = "P5248ConstructorModel"
-    content = f"import p5233.external.{name}\nfun inspect() = {name}(7)\n"
-    buffer.write_text(content)
-    start = content.rindex(name)
-    subprocess.run([env["GODOT_KOTLIN_COMPLETION_HOST"], buffer, output, empty_project,
-                    f"--lookup={start}:{start + len(name)}", "res://scripts/debug_store.kt"],
-                   check=True, env=dict(env, GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS=str(invalid)), timeout=20)
-    answer = output.read_text()
-    if "LIB\t" in answer or f"1 {name} - 0" not in answer:
-        raise RuntimeError("third-party constructor source attachment accepted a mismatched owner")
-    print("KOTLIN_COMPILER_ATTACHMENT_REFUSALS binary_digest=true source_digest=true coordinates=true comment_only=true constructor_owner=true")
+    refuse_source("wrong-constructor-owner.zip", text.replace(f"class {name}", "class X5248ConstructorModel"),
+                  f"import p5233.external.{name}\nfun inspect() = {name}(7)\n", name, 1)
+    name = "p5249BinaryMember"
+    refuse_source("wrong-property-mutability.zip", text.replace(f"var {name}", f"val {name}"),
+                  "import p5233.external.P5247BinaryModel\n"
+                  f"fun inspect(model: P5247BinaryModel) {{ model.{name} = 7 }}\n", name, 4)
+    print("KOTLIN_COMPILER_ATTACHMENT_REFUSALS binary_digest=true source_digest=true coordinates=true comment_only=true "
+          "constructor_owner=true property_mutability=true")
     return manifest
 
 

@@ -4449,6 +4449,9 @@ class DebugStore : GodotScript() {
 		var attached_properties := await _p5247_attached_library_properties(editor)
 		_check(attached_properties, "binary Kotlin property lookup did not open the getter declarations")
 
+		var attached_writes := await _p5249_attached_library_writes(editor)
+		_check(attached_writes, "binary Kotlin property write lookup did not open the setter-backed declarations")
+
 		var attached_constructors := await _p5248_attached_library_constructors(editor)
 		_check(attached_constructors, "binary Kotlin constructor lookup did not open the selected overloads")
 
@@ -4637,6 +4640,37 @@ fun inspect(model: P5247BinaryModel, text: String?) {
 		if dialog != null:
 			dialog.hide()
 	print("KOTLIN_COMPILER_BINARY_PROPERTY_SOURCE member=", results[0], " safe_alias_extension=", results[1])
+	return results == [true, true]
+
+func _p5249_attached_library_writes(editor: CodeEdit) -> bool:
+	var source := """package test.project
+import p5233.external.P5247BinaryModel
+import p5233.external.p5249BinaryExtension as p5249WriteAlias
+
+fun inspect(model: P5247BinaryModel, text: String?) {
+    model.p5249BinaryMember = 7
+    text?.p5249WriteAlias = 7
+}
+"""
+	var base := get_editor_interface().get_base_control()
+	var results := []
+	editor.text = source
+	for row in [5, 6]:
+		var symbol := "p5249BinaryMember" if row == 5 else "p5249WriteAlias"
+		var expected := "var p5249BinaryMember:" if row == 5 else "var String.p5249BinaryExtension:"
+		var column := source.split("\n")[row].find(symbol) + 1
+		editor.symbol_lookup.emit(symbol, row, column)
+		results.append(await _until_ms(func():
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog == null or not dialog.visible or dialog.title != "library/external/attached/p5233/External.kt":
+				return false
+			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(expected)
+		, 25000))
+		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if dialog != null:
+			dialog.hide()
+	print("KOTLIN_COMPILER_BINARY_SETTER_SOURCE member_write=", results[0], " safe_alias_write=", results[1])
 	return results == [true, true]
 
 func _p5248_attached_library_constructors(editor: CodeEdit) -> bool:

@@ -42,7 +42,7 @@ final class BinarySourceLookup implements IrGenerationExtension {
     private static final String LIBRARIES = System.getenv("GODOT_KOTLIN_COMPLETION_LIBRARY_PATHS");
     private static Selection selected;
 
-    private enum Kind { FUNCTION, PROPERTY, CONSTRUCTOR }
+    private enum Kind { FUNCTION, PROPERTY_READ, PROPERTY_WRITE, CONSTRUCTOR }
     private record Selection(String attachment, KotlinLibrary library, String pkg, String name,
                              String sourceName, int start, int end, Kind kind) {}
     private record Location(String file, int start, int end, int line, int ownerStart) {}
@@ -66,15 +66,18 @@ final class BinarySourceLookup implements IrGenerationExtension {
         return null;
     }
 
-    static void select(FirCallableSymbol<?> callable, int selectorStart, KtSourceElement expression) {
+    static void select(FirCallableSymbol<?> callable, int selectorStart, KtSourceElement expression, boolean write) {
         if (expression == null || !(callable.getContainerSource() instanceof KlibDeserializedContainerSource source)) return;
         var library = source.getKlib();
         var attachment = attachmentFor(library);
         if (attachment == null) return;
         var id = callable.getCallableId();
         var kind = callable instanceof FirConstructorSymbol ? Kind.CONSTRUCTOR
-                : callable instanceof FirPropertySymbol ? Kind.PROPERTY : Kind.FUNCTION;
-        var signature = new StringBuilder(attachment).append('|').append(kind).append('|')
+                : callable instanceof FirPropertySymbol ? (write ? Kind.PROPERTY_WRITE : Kind.PROPERTY_READ) : Kind.FUNCTION;
+        if (kind == Kind.PROPERTY_READ && selected != null && selected.kind() == Kind.PROPERTY_WRITE
+                && selected.start() == selectorStart) return;
+        var signature = new StringBuilder(attachment).append('|')
+                .append(kind == Kind.PROPERTY_WRITE ? Kind.PROPERTY_READ : kind).append('|')
                 .append(id).append('|').append(callable.getResolvedReceiverType());
         for (var context : callable.getContextParameterSymbols()) {
             signature.append("|context:").append(context.getResolvedReturnType());
@@ -120,9 +123,10 @@ final class BinarySourceLookup implements IrGenerationExtension {
                             && call.getEndOffset() == target.end()) {
                         var function = call.getSymbol().getOwner();
                         IrDeclarationWithName declaration = function;
-                        if (target.kind() == Kind.PROPERTY) {
+                        if (target.kind() == Kind.PROPERTY_READ || target.kind() == Kind.PROPERTY_WRITE) {
                             var property = function.getCorrespondingPropertySymbol();
-                            if (property == null || !function.getName().asString().startsWith("<get-")) {
+                            var accessor = target.kind() == Kind.PROPERTY_WRITE ? "<set-" : "<get-";
+                            if (property == null || !function.getName().asString().startsWith(accessor)) {
                                 return super.visitCall(call, unused);
                             }
                             declaration = property.getOwner();
@@ -153,9 +157,13 @@ final class BinarySourceLookup implements IrGenerationExtension {
         if (matches.size() == 1) {
             var location = matches.get(0);
             var file = Base64.getUrlEncoder().withoutPadding().encodeToString(location.file().getBytes(StandardCharsets.UTF_8));
-            var ownerCoordinate = target.kind() == Kind.CONSTRUCTOR ? " " + location.ownerStart() : "";
+            var qualifier = switch (target.kind()) {
+                case CONSTRUCTOR -> " " + location.ownerStart();
+                case PROPERTY_WRITE -> " write";
+                default -> "";
+            };
             System.out.println("GODOT_K2_BINARY " + target.attachment() + " " + file + " " + target.sourceName()
-                    + " " + location.start() + " " + location.end() + " " + location.line() + ownerCoordinate);
+                    + " " + location.start() + " " + location.end() + " " + location.line() + qualifier);
         }
     }
 
@@ -190,7 +198,9 @@ final class BinarySourceLookup implements IrGenerationExtension {
         }
         var base = switch (target.kind()) {
             case FUNCTION -> declaration.hasIrFunction() ? declaration.getIrFunction().getBase().getBase() : null;
-            case PROPERTY -> declaration.hasIrProperty() ? declaration.getIrProperty().getBase() : null;
+            case PROPERTY_READ -> declaration.hasIrProperty() ? declaration.getIrProperty().getBase() : null;
+            case PROPERTY_WRITE -> declaration.hasIrProperty() && declaration.getIrProperty().hasSetter()
+                    ? declaration.getIrProperty().getBase() : null;
             case CONSTRUCTOR -> declaration.hasIrConstructor() ? declaration.getIrConstructor().getBase().getBase() : null;
         };
         if (base == null) return;
