@@ -7,18 +7,23 @@
 | 能力 | 已实测范围 | 证据 |
 | --- | --- | --- |
 | 原生脚本运行 | 官方 GDExtension 加载，节点和资源挂载真实 `.kt`，按路径派发多个脚本，处理生命周期、回调异常、销毁和过期引用。双精度 ABI 不兼容时明确拒绝注册，单精度正对照正常运行。 | [脚本 ABI](M2_SCRIPT_LANGUAGE_ABI.md)、[精度探针](../logs/development/abi-precision.json) |
-| 绑定与属性 | 类型化节点、资源、数学类型、枚举、位标志和已覆盖的容器签名。导出属性可通过引擎读写、回退和保存重载。已测标量位标志可用同类型命名常量组合。生成清单为 1,058 类、8,844 方法和 3,797 属性，实际行为按矩阵逐项验收。 | [API 清单](API_SURFACE.md)、[最新运行时探针](../logs/development/p5-239-virtuals.log) |
+| 绑定与属性 | 类型化节点、资源、数学类型、枚举、位标志和已覆盖的容器签名。导出属性可通过引擎读写、回退和保存重载。已测标量及列表、字典的位标志默认值可用同类型命名常量组合。生成清单为 1,058 类、8,844 方法和 3,797 属性，实际行为按矩阵逐项验收。 | [API 清单](API_SURFACE.md)、[最新运行时探针](../logs/development/p5-239-virtuals.log) |
 | 编辑器与构建 | Inspector 占位、撤销与恢复、工具脚本、信号及已覆盖的菜单、导入和导出扩展。编辑器可保留现场重建，真实失败路径验证部署回滚。CPU 资源预览覆盖工作线程、空闲调度、脚本换代与清理。 | [macOS 核销表](MACOS_SIGNOFF.md)、[资源预览](KOTLIN_RESOURCE_PREVIEW.md) |
-| Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置确定的泛型要求，验证缺失、同层歧义和最近匹配。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-240-k2.log) |
-| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体内已初始化的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-240-debugger-live-locals.log) |
-| Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[110 个协议用例](../logs/development/p5-240-vcs.json) |
-| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-240 验收](../logs/development/p5-240-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
+| Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或单个不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-241-k2.log) |
+| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-241-debugger-scoped-locals.log) |
+| Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[116 个协议用例](../logs/development/p5-241-vcs.json) |
+| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-241 验收](../logs/development/p5-241-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
 | C# 对照 | 锁定的官方 .NET 版本执行四个共享探针，27 条行为输出一致。矩阵当前为 71 完整、12 部分、0 阻塞、5 范围外。 | [C# 参照](../logs/development/csharp-reference.json)、[对等矩阵](CSHARP_PARITY_MATRIX.md) |
 
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
 
+- [x] **P5-241 统一无头验收**。功能提交 `38294730` 在干净副本通过七步。Debug 和 Release 各通过 26 个包内场景，PCK 摘要一致。Debug 包复验两个续行停点，Release 按预期拒绝调试器，两份包均通过 JVM 与编译器工具隔离。生成器 144 个拒绝用例及 API 覆盖回归通过。示例导入后的引擎退出崩溃按现有规则重试一次后通过。见 [验收索引](../logs/development/p5-241-signoff.json)和[七步记录](../logs/development/p5-241-ci.json)。
+- [x] **P5-241 上下文参数推断**。一个不变上下文参数能确定扩展的泛型实参时，补全按真实类型核对接收者、上界及最近匹配层级。实测继承、协变接收者、精确跳转，以及缺失、歧义、投影和联合约束的边界。见 [CodeEdit](../logs/development/p5-241-k2.log)。
+- [x] **P5-241 嵌套续行局部值**。源码花括号块内读取已初始化的可变标量。实际停点读到更新后的外层变量与遮蔽变量，离开块后恢复外层绑定。见 [无头调试](../logs/development/p5-241-debugger-scoped-locals.log)。
+- [x] **P5-241 位标志集合默认值**。列表和字典接受同类型命名常量的 `or` 组合。实测存储属性、64 位值、回退、独立副本、错误拒绝和保存重载。见 [编辑器](../logs/development/p5-241-bitfield-editor.log)和[运行时](../logs/development/p5-241-debug-product-virtuals.log)。
+- [x] **P5-241 IPv6 Git daemon**。显式授权带方括号的数字地址后可 Fetch 和同树 Pull。实测未授权、不同拼写、项目代理及 Push 均被拒绝。见 [VCS 协议证据](../logs/development/p5-241-vcs.json)。
 - [x] **P5-240 统一无头验收**。功能提交 `6d228804` 在干净副本通过七步回归。Debug 和 Release 各通过 26 个包内场景，PCK 摘要一致。Debug 包复验续行局部值，Release 按预期拒绝调试，两份包均通过 JVM 与编译器工具隔离。示例导入后的引擎退出崩溃按现有规则重试一次后通过。独立筛选探针单独运行，验收记录标明对应探针提交和引擎摘要。见 [验收索引](../logs/development/p5-240-signoff.json) 和 [七步记录](../logs/development/p5-240-ci.json)。
 - [x] **P5-240 泛型上下文扩展**。K2 补全支持由不变接收者位置固定的类型参数，覆盖继承、嵌套及混合变型接收者。实测实参重载跳转、缺失、歧义和仅协变推断拒绝。见 [CodeEdit](../logs/development/p5-240-k2.log)。
 - [x] **P5-240 续行断点局部值**。已初始化的函数体可变 `Long`、`Int`、`Double` 和 `Boolean` 在匹配的帧中按停点读取。真实调试器在内联调用后的续行看到 `subtotal: 7`，旧版显示 `3`，函数结果仍为 `24`。见 [无头调试](../logs/development/p5-240-debugger-live-locals.log)。
