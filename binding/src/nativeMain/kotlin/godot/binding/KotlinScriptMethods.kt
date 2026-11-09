@@ -1176,16 +1176,7 @@ internal class ScriptCallFrame(
 
     fun intKeyLongMapArg(index: Int): Map<Long, Long>? = intKeyPairs(index)?.let(ContainerRules::intKeyLongMap)
 
-    fun intKeyNullableLongMapArg(index: Int): Map<Long, Long?>? {
-        val pairs = intKeyPairs(index) ?: return null
-        return ContainerRules.intKeyValues(pairs) { item ->
-            when (item) {
-                CValue.Nil -> null
-                is CValue.Number -> item.value
-                else -> return null
-            }
-        }
-    }
+    fun intKeyNullableLongMapArg(index: Int): Map<Long, Long?>? = intKeyPairs(index)?.let(ContainerRules::intKeyNullableLongMap)
 
     fun nullableLongMapArg(index: Int): Map<String, Long?>? = dictionaryPairs(index)?.let(ContainerRules::nullableLongMap)
 

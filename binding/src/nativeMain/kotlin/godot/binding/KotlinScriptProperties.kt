@@ -382,12 +382,15 @@ internal class DictionaryValue(
 }
 
 /** Storage-only integer-keyed engine enum values, with a typed dictionary on each read or revert. */
-internal class IntKeyEnumDictionaryValue(val entries: Map<Long, Long>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+internal class IntKeyEnumDictionaryValue(
+    val entries: Map<Long, Long?>, private val nullableValues: Boolean = false,
+) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean {
         if (slot == null) return false
         val duplicate = Gd.variantDuplicate ?: return false
         return memScoped {
-            val value = buildIntKeyLongDictionary(this, entries, GDEXTENSION_VARIANT_TYPE_INT) ?: return@memScoped false
+            val valueType = if (nullableValues) GDEXTENSION_VARIANT_TYPE_NIL else GDEXTENSION_VARIANT_TYPE_INT
+            val value = buildIntKeyLongDictionary(this, entries, valueType) ?: return@memScoped false
             duplicate.invoke(value.pointer, slot, 0u.toUByte())
             value.destroy()
             true
@@ -528,7 +531,9 @@ private fun readDictionaryProperty(
 ): PropValue? {
     if (actual != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
     if (property.intDictionaryKeys) {
-        return readDictionary(slot, allowValueKeys = true)?.let(ContainerRules::intKeyLongMap)?.let(::IntKeyEnumDictionaryValue)
+        val pairs = readDictionary(slot, allowValueKeys = true) ?: return null
+        val values = if (property.elementNullable) ContainerRules.intKeyNullableLongMap(pairs) else ContainerRules.intKeyLongMap(pairs)
+        return values?.let { IntKeyEnumDictionaryValue(it, property.elementNullable) }
     }
     if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_CALLABLE.toLong()) {
         val copies = ArrayList<Long>()

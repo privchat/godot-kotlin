@@ -319,6 +319,7 @@ internal const val PROPERTY_HINT_TOOL_BUTTON: UInt = 39u
  */
 internal const val PROPERTY_HINT_RESOURCE_TYPE: UInt = 17u
 internal const val PROPERTY_HINT_TYPE_STRING: UInt = 23u
+internal const val PROPERTY_HINT_DICTIONARY_TYPE: UInt = 38u
 internal const val PROPERTY_HINT_NODE_TYPE: UInt = 34u
 
 /**

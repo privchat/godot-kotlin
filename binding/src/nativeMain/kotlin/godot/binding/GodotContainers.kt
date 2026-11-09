@@ -767,6 +767,16 @@ internal object ContainerRules {
         return intKeyValues(pairs) { (it as? CValue.Number)?.value ?: return null }
     }
 
+    fun intKeyNullableLongMap(pairs: List<Pair<CValue, CValue>>): Map<Long, Long?>? {
+        return intKeyValues(pairs) { item ->
+            when (item) {
+                CValue.Nil -> null
+                is CValue.Number -> item.value
+                else -> return null
+            }
+        }
+    }
+
     /** A `Map<String, Double>` rule — the same value rule as [doubles]. */
     fun doubleMap(pairs: List<Pair<CValue, CValue>>): Map<String, Double>? = values(pairs, ::doubles)
 

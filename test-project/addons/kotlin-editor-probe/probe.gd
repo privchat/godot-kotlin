@@ -467,7 +467,7 @@ func _verify_engine_enum_exports() -> void:
 	var entries := {}
 	for property in resource.get_property_list():
 		if property.name in [&"loadError", &"imageFlags", &"loadErrors", &"imageFlagSets", &"importMasks", &"importFlags",
-				&"indexedFlags", &"indexedErrors"]:
+				&"indexedFlags", &"indexedErrors", &"nullableIndexedFlags", &"nullableIndexedErrors"]:
 			entries[property.name] = property
 	var kind: Dictionary = entries.get(&"loadError", {})
 	var mask: Dictionary = entries.get(&"imageFlags", {})
@@ -532,6 +532,21 @@ func _verify_engine_enum_exports() -> void:
 	var low := -9223372036854775807 - 1
 	var high := 9223372036854775807
 	var indexed_override: Dictionary[int, int] = {low: high, high: low}
+	var nullable_flags: Dictionary = script.get_property_default_value("nullableIndexedFlags")
+	var nullable_errors: Dictionary = script.get_property_default_value("nullableIndexedErrors")
+	var nullable_defaults: bool = nullable_flags == {-7: null, 0: expected_mask} and nullable_flags.has(-7) \
+		and nullable_errors.is_empty() and resource.get("nullableIndexedFlags") == nullable_flags \
+		and resource.get("nullableIndexedErrors") == nullable_errors
+	for item in [nullable_flags, nullable_errors]:
+		nullable_defaults = nullable_defaults and item.get_typed_key_builtin() == TYPE_INT and not item.is_typed_value()
+	var nullable_storage := true
+	for name in [&"nullableIndexedFlags", &"nullableIndexedErrors"]:
+		var meta: Dictionary = entries.get(name, {})
+		nullable_storage = nullable_storage and meta.get("type") == TYPE_DICTIONARY \
+			and meta.get("hint") == PROPERTY_HINT_DICTIONARY_TYPE and meta.get("hint_string") == "int;Variant" \
+			and (int(meta.get("usage", 0)) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE \
+			and not rows.has(str(name))
+	var nullable_override: Dictionary[int, Variant] = {low: null, high: low, 0: high}
 	resource.set("loadError", ERR_UNAVAILABLE)
 	resource.set("imageFlags", value)
 	resource.set("loadErrors", errors)
@@ -540,6 +555,8 @@ func _verify_engine_enum_exports() -> void:
 	resource.set("importFlags", flags)
 	resource.set("indexedFlags", indexed_override)
 	resource.set("indexedErrors", indexed_override)
+	resource.set("nullableIndexedFlags", nullable_override)
+	resource.set("nullableIndexedErrors", nullable_override)
 	var path := "user://p5-234-enum-editor-%d.tres" % OS.get_process_id()
 	var saved := ResourceSaver.save(resource, path) == OK
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
@@ -548,6 +565,8 @@ func _verify_engine_enum_exports() -> void:
 	var masks_persisted: bool = loaded != null and loaded.get("importMasks") == masks and loaded.get("importFlags") == flags
 	var indexed_persisted: bool = loaded != null and loaded.get("indexedFlags") == indexed_override \
 		and loaded.get("indexedErrors") == indexed_override
+	var nullable_persisted: bool = loaded != null and loaded.get("nullableIndexedFlags") == nullable_override \
+		and loaded.get("nullableIndexedErrors") == nullable_override
 	var cleaned := DirAccess.remove_absolute(path) == OK
 	print("EDITOR_BITFIELD_EXPORT_DEFAULT combined=", bitfield_default, " storage_only=", mask_meta and rows_ok)
 	print("EDITOR_ENUM_EXPORTS enum=", enum_meta, " flags=", mask_meta, " rows=", rows_ok,
@@ -567,6 +586,10 @@ func _verify_engine_enum_exports() -> void:
 		" persisted=", indexed_persisted, " cleaned=", cleaned)
 	_check(indexed_defaults and indexed_storage and indexed_persisted and cleaned,
 		"editor lost integer-keyed enum defaults, storage-only metadata or full-width overrides")
+	print("EDITOR_INT_KEY_NULLABLE_ENUM_EXPORT defaults=", nullable_defaults, " storage_only=", nullable_storage,
+		" persisted=", nullable_persisted, " cleaned=", cleaned)
+	_check(nullable_defaults and nullable_storage and nullable_persisted and cleaned,
+		"editor lost NIL integer-keyed defaults, stock storage metadata or full-width overrides")
 
 func _verify_container_literal_defaults() -> void:
 	var script := load("res://scripts/container_exports.kt")

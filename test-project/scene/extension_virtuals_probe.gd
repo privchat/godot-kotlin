@@ -472,15 +472,37 @@ func _int_key_enum_exports() -> void:
 	var high := 9223372036854775807
 	var overrides: Dictionary[int, int] = {low: high, high: low}
 	var errors: Dictionary[int, int] = {high: ERR_BUSY}
+	var nullable_expected: Dictionary[int, Variant] = {-7: null, 0: combined}
+	var nullable_flags: Dictionary = resource.get("nullableIndexedFlags")
+	var nullable_empty: Dictionary = resource.get("nullableIndexedErrors")
+	var nullable_revert: Dictionary = resource.property_get_revert("nullableIndexedFlags")
+	var nullable_defaults: bool = nullable_flags == nullable_expected and nullable_flags.has(-7) \
+		and nullable_empty.is_empty() and nullable_revert == nullable_expected
+	for item in [nullable_flags, nullable_empty, nullable_revert, resource.property_get_revert("nullableIndexedErrors")]:
+		nullable_defaults = nullable_defaults and item.get_typed_key_builtin() == TYPE_INT and not item.is_typed_value()
+	nullable_flags.erase(-7)
+	nullable_revert.clear()
+	var nullable_detached: bool = resource.get("nullableIndexedFlags") == nullable_expected \
+		and resource.property_get_revert("nullableIndexedFlags") == nullable_expected
+	var nullable_override: Dictionary[int, Variant] = {low: null, high: low, 0: high}
+	var nullable_errors: Dictionary[int, Variant] = {low: ERR_BUSY, high: null}
 	resource.set("indexedFlags", overrides)
 	resource.set("indexedErrors", errors)
+	resource.set("nullableIndexedFlags", nullable_override)
+	resource.set("nullableIndexedErrors", nullable_errors)
 	var target := Resource.new()
 	var target_id := target.get_instance_id()
 	resource.set("indexedFlags", {low: high, 1.5: low})
 	resource.set("indexedFlags", {low: high, high: target})
 	resource.set("indexedErrors", {high: ERR_BUSY, "0": ERR_UNAVAILABLE})
+	resource.set("nullableIndexedFlags", {low: null, 1.5: low})
+	resource.set("nullableIndexedFlags", {low: null, high: target})
+	resource.set("nullableIndexedErrors", {low: null, high: false})
 	var rejected: bool = resource.get("indexedFlags") == overrides and resource.get("indexedErrors") == errors
+	var nullable_rejected: bool = resource.get("nullableIndexedFlags") == nullable_override \
+		and resource.get("nullableIndexedErrors") == nullable_errors
 	var method: bool = resource.call("kotlin_int_key_flags", resource.get("indexedFlags")) == overrides
+	var nullable_method: bool = resource.call("kotlin_int_key_nullable_flags", resource.get("nullableIndexedFlags")) == nullable_override
 	target = null
 	var released := not is_instance_id_valid(target_id)
 	var path := "user://p5-246-int-key-enum-runtime-%d.tres" % OS.get_process_id()
@@ -488,11 +510,19 @@ func _int_key_enum_exports() -> void:
 	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
 	var persisted: bool = restored != null and restored.get("indexedFlags") == overrides \
 		and restored.get("indexedErrors") == errors and restored.property_get_revert("indexedFlags") == expected
+	var nullable_persisted: bool = restored != null and restored.get("nullableIndexedFlags") == nullable_override \
+		and restored.get("nullableIndexedErrors") == nullable_errors \
+		and restored.property_get_revert("nullableIndexedFlags") == nullable_expected
 	var cleaned := DirAccess.remove_absolute(path) == OK
 	print("EXTENSION_INT_KEY_ENUM_EXPORT defaults=", defaults, " detached=", detached, " rejected=", rejected,
 		" method=", method, " released=", released, " persisted=", persisted, " cleaned=", cleaned)
 	_check(defaults and detached and rejected and method and released and persisted and cleaned,
 		"integer-keyed enum export lost typed defaults, strict writes or persistence")
+	print("EXTENSION_INT_KEY_NULLABLE_ENUM_EXPORT defaults=", nullable_defaults, " detached=", nullable_detached,
+		" rejected=", nullable_rejected, " method=", nullable_method, " released=", released,
+		" persisted=", nullable_persisted, " cleaned=", cleaned)
+	_check(nullable_defaults and nullable_detached and nullable_rejected and nullable_method and released and nullable_persisted and cleaned,
+		"integer-keyed nullable enum export lost a NIL entry, strict writes or persistence")
 
 func _enum_resource() -> void:
 	_int_key_enum_exports()
