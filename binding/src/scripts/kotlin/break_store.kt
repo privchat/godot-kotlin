@@ -1259,6 +1259,41 @@ class BreakStore : GodotScript() {
         return first + second + third + calls + reads + count
     }
 
+    private fun continuationIntRelationScalar(value: Long): Long = value
+    private fun continuationLongRelationScalar(value: Long): Long = value
+    private fun continuationOpaqueRelationScalar(value: Long): Long = value
+
+    fun kotlin_continuation_relation_guard_locals(n: Long): Long {
+        var count = n
+        var calls = 0L
+        val first = continuationModuleIntRelation(n.toInt(), -3, 2, 11L, 13L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationIntRelationScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleLongRelation(n, -5L, 5L, 17L, 19L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationLongRelationScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueRelation(n, 4L, 23L, 29L, { reads += 1L; true }) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueRelationScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + calls + reads + count
+    }
+
 }
 
 private class ContinuationIterable(private val count: Long, private val effect: (String) -> Unit) {
