@@ -434,15 +434,39 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     isPrimitiveSubjectCase(branches.get(0).getCondition(), subject) &&
                     isPrimitiveSubjectCase(branches.get(1).getResult(), subject);
             }
+            if (!(guard instanceof IrCall equal)) return false;
             var types = context.getIrBuiltIns();
-            if (!(guard instanceof IrCall equal) || equal.getSymbol() != types.getEqeqSymbol() ||
-                equal.getArguments().size() != 2) return false;
+            if (equal.getSymbol() != types.getEqeqSymbol())
+                return subject.getType().equals(types.getLongType()) && isLongRangeSubjectCase(equal, subject);
+            if (equal.getArguments().size() != 2) return false;
             var left = primitiveEqualityOperand(equal.getArguments().get(0));
             var right = primitiveEqualityOperand(equal.getArguments().get(1));
             return left instanceof IrGetValue read && read.getSymbol() == subject.getSymbol() &&
                 right instanceof IrConst constant && right.getType().equals(subject.getType()) &&
                 (constant.getValue() instanceof Long || constant.getValue() instanceof Integer ||
                  constant.getValue() instanceof Character);
+        }
+
+        private boolean isLongRangeSubjectCase(IrCall guard, IrVariable subject) {
+            IrCall membership = guard;
+            if (isNamedCall(guard, "kotlin.Boolean.not", 1) &&
+                guard.getDispatchReceiver() instanceof IrCall negated) membership = negated;
+            // A built-in closed LongRange with literal endpoints can only compare the
+            // subject. Range objects, dynamic endpoints and custom contains stay out.
+            if (!isNamedCall(membership, "kotlin.ranges.LongRange.contains", 2) ||
+                !(membership.getArguments().get(1) instanceof IrGetValue read) ||
+                read.getSymbol() != subject.getSymbol() ||
+                !(membership.getDispatchReceiver() instanceof IrCall range) ||
+                !isNamedCall(range, "kotlin.Long.rangeTo", 2)) return false;
+            var longType = context.getIrBuiltIns().getLongType();
+            return range.getArguments().stream().allMatch(endpoint -> endpoint instanceof IrConst constant &&
+                endpoint.getType().equals(longType) && constant.getValue() instanceof Long);
+        }
+
+        private static boolean isNamedCall(IrCall call, String qualifiedName, int argumentCount) {
+            var name = IrUtilsKt.getFqNameWhenAvailable(call.getSymbol());
+            return call.getSuperQualifierSymbol() == null && call.getArguments().size() == argumentCount &&
+                name != null && name.asString().equals(qualifiedName);
         }
 
         private IrExpression primitiveEqualityOperand(IrExpression operand) {
@@ -459,10 +483,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (guard instanceof IrGetValue read) return callee.getParameters().contains(read.getSymbol().getOwner());
             if (guard instanceof IrConst constant) return constant.getValue() instanceof Boolean;
             if (guard instanceof IrCall call) {
-                var name = IrUtilsKt.getFqNameWhenAvailable(call.getSymbol());
                 var receiver = call.getDispatchReceiver();
-                return call.getSuperQualifierSymbol() == null && call.getArguments().size() == 1 &&
-                    name != null && name.asString().equals("kotlin.Boolean.not") && receiver != null &&
+                return isNamedCall(call, "kotlin.Boolean.not", 1) && receiver != null &&
                     isPureBooleanGuard(receiver, callee);
             }
             if (!(guard instanceof IrWhen shortCircuit)) return false;

@@ -112,3 +112,11 @@ internal inline fun continuationModuleCharSubject(selector: Char, matched: Long,
         'a', 'b' -> body(matched)
         else -> body(other)
     }
+
+internal inline fun continuationModuleRangeSubject(selector: Long, first: Long, second: Long,
+                                                  other: Long, body: (Long) -> Long): Long =
+    when (selector) {
+        in 1L..3L -> body(first)
+        !in 5L..8L -> body(second)
+        else -> body(other)
+    }
