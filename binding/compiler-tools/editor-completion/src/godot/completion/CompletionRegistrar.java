@@ -54,6 +54,7 @@ import org.jetbrains.kotlin.fir.expressions.FirExpression;
 import org.jetbrains.kotlin.fir.expressions.FirBlock;
 import org.jetbrains.kotlin.fir.expressions.FirFunctionCall;
 import org.jetbrains.kotlin.fir.expressions.FirNamedArgumentExpression;
+import org.jetbrains.kotlin.fir.expressions.FirSpreadArgumentExpression;
 import org.jetbrains.kotlin.fir.expressions.FirPropertyAccessExpression;
 import org.jetbrains.kotlin.fir.expressions.FirVariableAssignment;
 import org.jetbrains.kotlin.fir.expressions.FirWrappedArgumentExpression;
@@ -325,8 +326,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             }
         }
         collectLibraryExtensions(context, receiver, explicit, starImports, sourceCallables, candidates);
-        var argumentNames = sourceArgumentNames(call);
-        candidates.removeIf(extension -> !contextArgumentsAvailable(context, scope, receiver, extension.symbol(), call, argumentNames));
+        var argumentSyntax = sourceArgumentSyntax(call);
+        candidates.removeIf(extension -> !contextArgumentsAvailable(context, scope, receiver, extension.symbol(), call, argumentSyntax));
         for (var extension : candidates) priorities.merge(extension.name(), extension.priority(), Math::min);
         for (var extension : candidates) {
             int nearest = priorities.get(extension.name());
@@ -390,7 +391,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
 
     private static boolean contextArgumentsAvailable(CheckerContext context, CallScope scope,
                                                      ConeClassLikeType receiver, FirCallableSymbol<?> symbol,
-                                                     FirFunctionCall call, List<Name> argumentNames) {
+                                                     FirFunctionCall call, List<ArgumentSyntax> argumentSyntax) {
         var parameters = symbol.getContextParameterSymbols();
         if (parameters.isEmpty()) return true;
         if (scope == null || parameters.size() > 8) return false;
@@ -400,7 +401,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         }
         var bindings = invariantReceiverBindings(context, receiver, symbol);
         var argumentMatch = contextFromCallArguments(context, scope, receiver, symbol, requirements, bindings,
-                call.getArgumentList().getArguments(), argumentNames);
+                call.getArgumentList().getArguments(), argumentSyntax);
         if (argumentMatch != null) return argumentMatch;
         var receiverBindings = ConeSubstitutorByMap.Companion.create(bindings, context.getSession(), false);
         var resolved = requirements.stream().map(receiverBindings::substituteOrSelf).toList();
@@ -416,11 +417,11 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private static Boolean contextFromCallArguments(CheckerContext context, CallScope scope, ConeClassLikeType receiver,
                                                     FirCallableSymbol<?> symbol, List<ConeKotlinType> requirements,
                                                     Map<FirTypeParameterSymbol, ConeKotlinType> receiverBindings,
-                                                    List<FirExpression> arguments, List<Name> argumentNames) {
-        if (!(symbol instanceof FirNamedFunctionSymbol function) || argumentNames == null) return null;
+                                                    List<FirExpression> arguments, List<ArgumentSyntax> argumentSyntax) {
+        if (!(symbol instanceof FirNamedFunctionSymbol function) || argumentSyntax == null) return null;
         var variables = function.getOwnTypeParameterSymbols();
         if (arguments.isEmpty() || arguments.size() > 8 || variables.isEmpty()) return null;
-        var mapped = mapCallArguments(function, arguments, argumentNames);
+        var mapped = mapCallArguments(function, arguments, argumentSyntax);
         if (mapped == null) return null;
         if (mapped.isEmpty()) return false;
         var bindings = new LinkedHashMap<>(receiverBindings);
@@ -429,9 +430,23 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         for (var entry : mapped) {
             var actual = entry.expression().getConeTypeOrNull();
             var formal = entry.parameter().getResolvedReturnType();
-            if (entry.parameter().isVararg()) formal = FirTypeUtilsKt.arrayElementType(formal, true);
-            if (formal == null || actual == null || unresolvedContextType(actual)) return null;
-            argumentTypes.add(new ArgumentTypes(actual, formal));
+            if (actual == null || unresolvedContextType(actual)) return null;
+            if (entry.parameter().isVararg()) {
+                var element = FirTypeUtilsKt.arrayElementType(formal, true);
+                if (element == null) return null;
+                if (entry.packed()) {
+                    argumentTypes.add(new ArgumentTypes(actual, formal));
+                    var array = actual;
+                    actual = FirTypeUtilsKt.arrayElementType(array, true);
+                    if (actual == null) {
+                        if (array instanceof ConeClassLikeType klass
+                                && !klass.getLookupTag().getClassId().equals(StandardClassIds.INSTANCE.getArray())) return false;
+                        return null;
+                    }
+                }
+                formal = element;
+            }
+            if (!entry.packed()) argumentTypes.add(new ArgumentTypes(actual, formal));
             if (!unresolvedContextType(formal)) continue;
             var fixed = invariantTypeVariables(context, formal, variables);
             if (fixed.isEmpty() || !(actual instanceof ConeClassLikeType actualClass)) return null;
@@ -460,12 +475,13 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     }
 
     private record ArgumentTypes(ConeKotlinType actual, ConeKotlinType formal) {}
-    private record MappedArgument(FirValueParameterSymbol parameter, FirExpression expression) {}
+    private record MappedArgument(FirValueParameterSymbol parameter, FirExpression expression, boolean packed) {}
+    private record ArgumentSyntax(Name name, boolean spread) {}
 
     // Null leaves an unsupported or unfinished call to the original completion path.
     // An empty mapping denotes a named call that cannot target this declaration.
     private static List<MappedArgument> mapCallArguments(
-            FirNamedFunctionSymbol function, List<FirExpression> arguments, List<Name> argumentNames) {
+            FirNamedFunctionSymbol function, List<FirExpression> arguments, List<ArgumentSyntax> argumentSyntax) {
         var parameters = function.getValueParameterSymbols();
         if (parameters.size() > 8 || parameters.stream().limit(Math.max(0, parameters.size() - 1))
                 .anyMatch(FirValueParameterSymbol::isVararg)) return null;
@@ -475,10 +491,14 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         boolean reordered = false;
         for (int index = 0; index < arguments.size(); index++) {
             var argument = arguments.get(index);
-            var name = argumentNames.get(index);
+            var syntax = argumentSyntax.get(index);
+            var name = syntax.name();
             if (argument instanceof FirNamedArgumentExpression named) {
-                if (!named.getName().equals(name) || named.isSpread()) return null;
+                if (!named.getName().equals(name) || named.isSpread() != syntax.spread()) return null;
                 argument = named.getExpression();
+            } else if (argument instanceof FirSpreadArgumentExpression spread) {
+                if (!syntax.spread() || name != null) return null;
+                argument = spread.getExpression();
             }
             if (argument instanceof FirWrappedArgumentExpression) return null;
             FirValueParameterSymbol parameter;
@@ -486,7 +506,6 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 if (!function.getResolvedStatus().getHasStableParameterNames()) return null;
                 parameter = parameters.stream().filter(item -> item.getName().equals(name)).findFirst().orElse(null);
                 if (parameter == null) return List.of();
-                if (parameter.isVararg()) return null;
                 if (nextPosition < parameters.size() && parameter == parameters.get(nextPosition)) nextPosition++;
                 else reordered = true;
             } else {
@@ -494,8 +513,9 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 parameter = parameters.get(nextPosition);
                 if (!parameter.isVararg()) nextPosition++;
             }
-            if (!assigned.add(parameter) && !parameter.isVararg()) return List.of();
-            mapped.add(new MappedArgument(parameter, argument));
+            if (syntax.spread() && !parameter.isVararg()) return List.of();
+            if (!assigned.add(parameter) && (!parameter.isVararg() || name != null)) return List.of();
+            mapped.add(new MappedArgument(parameter, argument, syntax.spread() || (parameter.isVararg() && name != null)));
         }
         for (var parameter : parameters) {
             if (!assigned.contains(parameter) && !parameter.isVararg() && !parameter.getHasDefaultValue()) return null;
@@ -503,9 +523,9 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         return mapped;
     }
 
-    // The unresolved completion marker keeps argument expressions in FIR but loses their
-    // named wrappers. Pair them with the compiler's syntax nodes before using any labels.
-    private static List<Name> sourceArgumentNames(FirFunctionCall call) {
+    // The unresolved completion marker keeps argument expressions in FIR but can lose named
+    // and spread wrappers. Pair them with the compiler's syntax nodes before mapping arguments.
+    private static List<ArgumentSyntax> sourceArgumentSyntax(FirFunctionCall call) {
         var arguments = call.getArgumentList().getArguments();
         var callee = call.getCalleeReference().getSource();
         if (arguments.isEmpty() || arguments.size() > 8 || callee == null) return null;
@@ -521,34 +541,39 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             var list = children.stream().filter(child -> child.getTokenType() == KtNodeTypes.VALUE_ARGUMENT_LIST)
                     .findFirst().orElse(null);
             return list == null ? null : withSyntaxChildren(tree, list,
-                    nodes -> readArgumentNames(tree, nodes, arguments, offset));
+                    nodes -> readArgumentSyntax(tree, nodes, arguments, offset));
         });
     }
 
-    private static List<Name> readArgumentNames(FlyweightCapableTreeStructure<LighterASTNode> tree,
+    private static List<ArgumentSyntax> readArgumentSyntax(FlyweightCapableTreeStructure<LighterASTNode> tree,
                                                 List<LighterASTNode> nodes, List<FirExpression> arguments, int offset) {
         var syntax = nodes.stream().filter(child -> child.getTokenType() == KtNodeTypes.VALUE_ARGUMENT).toList();
         if (syntax.size() != arguments.size()) return null;
-        var names = new ArrayList<Name>();
+        var shapes = new ArrayList<ArgumentSyntax>();
         for (int index = 0; index < syntax.size(); index++) {
             var argument = syntax.get(index);
             var expression = arguments.get(index).getSource();
             if (expression == null || expression.getStartOffset() < offset + tree.getStartOffset(argument)
                     || expression.getEndOffset() > offset + tree.getEndOffset(argument)) return null;
-            var label = withSyntaxChildren(tree, argument, children -> {
-                String name = null;
+            var shape = withSyntaxChildren(tree, argument, children -> {
+                Name name = null;
+                boolean spread = false;
                 for (var child : children) {
-                    if (child.getTokenType() == KtTokens.MUL) return "";
+                    if (child.getTokenType() == KtTokens.MUL) {
+                        if (spread) return null;
+                        spread = true;
+                    }
                     if (child.getTokenType() != KtNodeTypes.VALUE_ARGUMENT_NAME) continue;
-                    if (name != null) return "";
-                    name = tree.toString(child).toString().strip();
+                    var label = tree.toString(child).toString().strip();
+                    if (name != null || !IDENTIFIER.matcher(label).matches()) return null;
+                    name = Name.identifier(label);
                 }
-                return name;
+                return new ArgumentSyntax(name, spread);
             });
-            if (label != null && !IDENTIFIER.matcher(label).matches()) return null;
-            names.add(label == null ? null : Name.identifier(label));
+            if (shape == null) return null;
+            shapes.add(shape);
         }
-        return names;
+        return shapes;
     }
 
     private static <T> T withSyntaxChildren(FlyweightCapableTreeStructure<LighterASTNode> tree, LighterASTNode node,

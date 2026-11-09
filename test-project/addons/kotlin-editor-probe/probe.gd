@@ -4653,6 +4653,9 @@ class DebugStore : GodotScript() {
 		_check(named_context, "K2 did not apply reordered named and omitted default contextual arguments")
 		var vararg_context := await _p5252_vararg_context_extensions(editor)
 		_check(vararg_context, "K2 did not apply ordinary vararg elements to contextual arguments")
+		var packed_vararg := await _p5254_packed_vararg_context_extensions(editor)
+		_check(packed_vararg, "K2 did not preserve array shapes in contextual varargs")
+
 
 
 
@@ -5685,6 +5688,35 @@ fun conflict(first: P5252Box<String>, second: P5252Box<Int>) = "".length
 	print("KOTLIN_COMPILER_VARARG_CONTEXT_EXTENSIONS same_type=", inferred,
 		" conflicting_elements_refusal=", refused, " exact_lookup=", lookup)
 	return inferred and refused and lookup
+
+func _p5254_packed_vararg_context_extensions(editor: CodeEdit) -> bool:
+	var source := """package test.project
+class P5254Ticket<T>(val value: T)
+class P5254Box<T>(val value: T)
+fun String.p5254Ordinary() = 1
+context(ticket: P5254Ticket<T>)
+fun <T> String.p5254Vararg(vararg payload: P5254Box<T>): T = ticket.value
+context(first: P5254Ticket<String>, second: P5254Ticket<Int>)
+fun spread(array: Array<out P5254Box<String>>) = "".length
+context(first: P5254Ticket<String>, second: P5254Ticket<Int>)
+fun named(array: Array<P5254Box<Int>>) = "".length
+context(ticket: P5254Ticket<String>)
+fun incompatible(array: Array<in P5254Box<String>>) = "".length
+"""
+	var checks := []
+	for item in [
+		["spread", "*array", ["p5254Ordinary", "p5254Vararg"]],
+		["named", "payload = array", ["p5254Ordinary", "p5254Vararg"]],
+		["incompatible", "*array", ["p5254Ordinary"]],
+	]:
+		var start := source.find("fun %s(" % item[0])
+		var row := source.left(start).count("\n")
+		var line := source.split("\n")[row]
+		var partial := source.replace(line, line.replace(".length", ".p5254(%s)" % item[1]))
+		checks.append(await _await_compiler_options(editor, partial, row, "p5254", item[2], 18000))
+	print("KOTLIN_COMPILER_PACKED_VARARG_CONTEXT_EXTENSIONS spread_out=", checks[0],
+		" named_array=", checks[1], " contravariant_refusal=", checks[2])
+	return checks == [true, true, true]
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:
 	editor.cancel_code_completion()
