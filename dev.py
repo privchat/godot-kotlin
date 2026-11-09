@@ -1609,10 +1609,10 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "}\n",
      "a container of the script class `TmpPlainItem` is exportable only when",
      [("tmp_plain_item.kt", "class TmpPlainItem : godot.api.Resource()\n")]),
-    # P5-23/P5-93 — nullable elements only for a container of a Node or a Resource-like class.
+    # A nullable FLOAT value still has no property-boundary codec.
     ("export-value-container-nullable",
      "class TmpExportValueContainerNullable : Node2D() {\n"
-     "    @Export var counts: List<Long?> = listOf()\n"
+     "    @Export var counts: Map<String, Double?> = mapOf()\n"
      "}\n",
      "only a container of a Node or Resource class may declare nullable elements"),
     ("export-node-container-on-object",
