@@ -1165,8 +1165,9 @@ func _bounded_long_rows() -> void:
 	var at_limit: Variant = resource.call("kotlin_long_rows", bounded_rows)
 	var limits: bool = (at_limit.size() == 256 and at_limit.back() == bounded_row
 		and resource.call("kotlin_oversized_long_rows") == null)
-	bounded_row.append(low)
+	bounded_rows[0] = []
 	bounded_rows.append([])
+	bounded_row.append(low)
 	var cycle := []
 	cycle.append(cycle)
 	var before := _invalid_argument_count()
