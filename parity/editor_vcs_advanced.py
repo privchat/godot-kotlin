@@ -156,17 +156,22 @@ def check_checkout(engine, scratch, extension):
     return actions
 
 
-@contextmanager
-def https_backend(scratch, token, host):
+def tls_server_identity(scratch, host, san):
     cert = scratch / "ca.pem"
     key = scratch / "key.pem"
     conf = scratch / "openssl.cnf"
     conf.write_text("[req]\ndistinguished_name=dn\nx509_extensions=extensions\nprompt=no\n"
-                    f"[dn]\nCN={host}\n[extensions]\nsubjectAltName=IP:{host}\n"
+                    f"[dn]\nCN={host}\n[extensions]\nsubjectAltName={san}\n"
                     "basicConstraints=critical,CA:TRUE\nkeyUsage=critical,digitalSignature,keyEncipherment,keyCertSign\n")
     subprocess.run(["/usr/bin/openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
                     "-config", str(conf), "-keyout", str(key), "-out", str(cert)],
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return cert, key
+
+
+@contextmanager
+def https_backend(scratch, token, host):
+    cert, key = tls_server_identity(scratch, host, f"IP:{host}")
     backend = Path(subprocess.check_output(["/usr/bin/git", "--exec-path"], text=True).strip()) / "git-http-backend"
     requests = []
     authorization = "Basic " + base64.b64encode(f"parity:{token}".encode()).decode()
@@ -242,7 +247,7 @@ def https_backend(scratch, token, host):
 
 
 @contextmanager
-def https_connect_proxy(origin):
+def https_connect_proxy(origin, *, certificate=None, key=None):
     target = urlsplit(origin)
     requests = []
 
@@ -260,7 +265,11 @@ def https_connect_proxy(origin):
                 self.end_headers()
                 self.connection.settimeout(10)
                 sockets = (self.connection, upstream)
-                while ready := select.select(sockets, (), (), 10)[0]:
+                while True:
+                    ready = ([self.connection] if isinstance(self.connection, ssl.SSLSocket) and self.connection.pending()
+                             else select.select(sockets, (), (), 10)[0])
+                    if not ready:
+                        return
                     for source in ready:
                         data = source.recv(16384)
                         if not data:
@@ -272,11 +281,16 @@ def https_connect_proxy(origin):
         address_family = socket.AF_INET6 if ":" in target.hostname else socket.AF_INET
 
     server = LoopbackServer((target.hostname, 0), Handler)
+    if certificate is not None:
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls.load_cert_chain(certificate, key)
+        server.socket = tls.wrap_socket(server.socket, server_side=True)
     thread = Thread(target=server.serve_forever)
     thread.start()
     try:
         authority = f"[{target.hostname}]" if ":" in target.hostname else target.hostname
-        yield f"http://{authority}:{server.server_port}", requests
+        scheme = "https" if certificate is not None else "http"
+        yield f"{scheme}://{authority}:{server.server_port}", requests
     finally:
         server.shutdown()
         server.server_close()
@@ -368,6 +382,25 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
             assert len(tunnels) > 1 and all(value == urlsplit(origin).netloc for value in tunnels)
             assert any(kind == "authenticated" for kind, _ in requests[before:])
             assert git(project, "rev-parse", tracking).strip() == same
+        if host == "127.0.0.1":
+            proxy_dir = scratch / "tls-proxy"
+            proxy_dir.mkdir()
+            proxy_ca, key = tls_server_identity(proxy_dir, "localhost", "DNS:localhost")
+            proxy_ca_key = "GODOT_KOTLIN_VCS_HTTPS_PROXY_CA_FILE"
+            with https_connect_proxy(origin, certificate=proxy_ca, key=key) as (numeric_proxy, tunnels):
+                proxy = numeric_proxy.replace("127.0.0.1", "localhost")
+                options = {**valid, proxy_key: proxy, proxy_ca_key: str(proxy_ca)}
+                before = len(requests)
+                action("tls-proxy-untrusted-ca-refused", "Fetch", "refused fetch:", {**valid, proxy_key: proxy})
+                action("tls-proxy-wrong-host-refused", "Fetch", "refused fetch:", {**options, proxy_key: numeric_proxy})
+                assert not tunnels and len(requests) == before
+                action("tls-proxy-untrusted-origin-refused", "Fetch", "refused fetch:",
+                       {name: value for name, value in options.items() if name != ca_option})
+                assert tunnels and len(requests) == before
+                action("tls-proxy-fetch", "Fetch", "fetched authorized HTTPS branch", options)
+                assert len(tunnels) > 1 and all(value == urlsplit(origin).netloc for value in tunnels)
+                assert any(kind == "authenticated" for kind, _ in requests[before:])
+                assert git(project, "rev-parse", tracking).strip() == same
     return cases
 
 

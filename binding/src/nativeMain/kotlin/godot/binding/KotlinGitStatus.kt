@@ -910,17 +910,27 @@ private fun sshGrantFile(variable: String): String? =
 
 private val httpsLoopbackProxy = Regex("http://(?:127\\.0\\.0\\.1|\\[::1\\]):([0-9]{1,5})")
 
+private val httpsTlsProxy = Regex("https://($gitNetworkHost):([0-9]{1,5})")
+
 private fun httpsOptions(): List<String>? {
     val proxy = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY")?.toKString()
+    val tlsProxy = proxy?.let(httpsTlsProxy::matchEntire)
     if (proxy != null) {
-        val port = httpsLoopbackProxy.matchEntire(proxy)?.groupValues?.get(1)?.toIntOrNull() ?: return null
+        val port = (tlsProxy?.groupValues?.get(2) ?: httpsLoopbackProxy.matchEntire(proxy)?.groupValues?.get(1))
+            ?.toIntOrNull() ?: return null
         if (port !in 1..65535) return null
+        val host = tlsProxy?.groupValues?.get(1)
+        if (host != null && host.startsWith('[') && !isNumericIpv6(host.substring(1, host.lastIndex))) return null
     }
     val config = mutableListOf(
         "-c", "http.followRedirects=false", "-c", "http.sslVerify=true", "-c", "http.proxy=${proxy.orEmpty()}",
         "-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=15",
         "-c", "credential.helper=", "-c", "credential.useHttpPath=true", "-c", "credential.interactive=never",
     )
+    getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_CA_FILE")?.toKString()?.let { ca ->
+        if (tlsProxy == null || !ca.startsWith('/') || !isCanonical(ca) || !FileAccess.fileExists(ca)) return null
+        config += listOf("-c", "http.proxySSLCAInfo=$ca")
+    }
     getenv("GODOT_KOTLIN_VCS_HTTPS_CA_FILE")?.toKString()?.let { ca ->
         if (!ca.startsWith('/') || !isCanonical(ca) || !FileAccess.fileExists(ca)) return null
         config += listOf("-c", "http.sslCAInfo=$ca")
