@@ -5265,6 +5265,21 @@ def verify_debugger_break(log_name="debugger-break"):
         "product-range-locals", "kotlin_continuation_product_range_locals", product_range_sites * 5,
         product_range_snapshots, "BREAK_CONTINUATION_PRODUCT_RANGE_LOCALS [80, 73, 75, 80, 85]")
 
+    division_range_sites = tuple(next(i + 1 for i, line in enumerate(source)
+                                      if line.strip() == f"continuation{kind}DivisionRangeScalar(count + calls + delta),")
+                                 for kind in ("Int", "Long", "Dynamic"))
+    division_range_snapshots = []
+    for n, int_count, long_count in [(-3, 11, 17), (-2, 11, 19), (-1, 13, 19)]:
+        first, second = 2 * int_count + 8, 2 * long_count + 9
+        division_range_snapshots.extend([
+            f"n: {n}\ncalls: 1\ncount: {int_count}\ndelta: 7",
+            f"n: {n}\ncalls: 2\nfirst: {first}\ncount: {long_count}\ndelta: 7",
+            f"n: {n}\ncalls: 2\nfirst: {first}\nsecond: {second}\ncount: 23\ndelta: 2",
+        ])
+    verify_continuation_locals(
+        "division-range-locals", "kotlin_continuation_division_range_locals", division_range_sites * 3,
+        division_range_snapshots, "BREAK_CONTINUATION_DIVISION_RANGE_LOCALS [129, 134, 139]")
+
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

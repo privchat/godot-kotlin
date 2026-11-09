@@ -184,3 +184,24 @@ internal inline fun continuationModuleLongProductRange(selector: Long, start: Lo
         in (start * factor)..end -> body(matched)
         else -> body(other)
     }
+
+internal inline fun continuationModuleIntDivisionRange(selector: Int, start: Int, end: Int,
+                                                       hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (selector) {
+        in (start / -1)..<(end % 2) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleLongDivisionRange(selector: Long, start: Long, end: Long,
+                                                        hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (selector) {
+        in (start / -1L)..(end % 5L) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleDynamicDivisionRange(selector: Long, start: Long, divisor: Long, end: Long,
+                                                           hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (selector) {
+        in (start / divisor)..end -> block(hit)
+        else -> block(miss)
+    }

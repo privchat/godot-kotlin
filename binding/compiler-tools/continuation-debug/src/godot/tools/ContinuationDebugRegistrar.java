@@ -511,11 +511,25 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (endpoint instanceof IrConst) return true;
             if (endpoint instanceof IrGetValue read) return parameters.contains(read.getSymbol().getOwner());
             if (!(endpoint instanceof IrCall operation) || owner.equals("kotlin.Char")) return false;
-            // Same-width Int/Long arithmetic here has no user dispatch or throwing path.
-            if (!isNamedCall(operation, owner + ".plus", 2) && !isNamedCall(operation, owner + ".minus", 2) &&
+            if (isNamedCall(operation, owner + ".div", 2) || isNamedCall(operation, owner + ".rem", 2)) {
+                // A literal nonzero divisor proves there is no divide-by-zero path.
+                // Keep the resolved operation so Kotlin also owns signed overflow.
+                if (!isNonzeroRangeDivisor(operation.getArguments().get(1), owner)) return false;
+            } else if (!isNamedCall(operation, owner + ".plus", 2) && !isNamedCall(operation, owner + ".minus", 2) &&
                 !isNamedCall(operation, owner + ".times", 2) &&
-                !isNamedCall(operation, owner + ".unaryMinus", 1)) return false;
+                !isNamedCall(operation, owner + ".unaryMinus", 1)) {
+                return false;
+            }
             return operation.getArguments().stream().allMatch(operand -> isRangeEndpoint(operand, type, owner, parameters));
+        }
+
+        private static boolean isNonzeroRangeDivisor(IrExpression divisor, String owner) {
+            if (divisor instanceof IrConst constant)
+                return constant.getValue() instanceof Number number && number.longValue() != 0L;
+            // Kotlin may retain a signed literal as a unary call. Negating even
+            // MIN_VALUE cannot turn a nonzero integer into zero.
+            return divisor instanceof IrCall negate && isNamedCall(negate, owner + ".unaryMinus", 1) &&
+                isNonzeroRangeDivisor(negate.getArguments().get(0), owner);
         }
 
         private static boolean isNamedCall(IrCall call, String qualifiedName, int argumentCount) {

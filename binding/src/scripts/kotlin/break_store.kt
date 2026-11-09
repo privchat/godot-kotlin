@@ -1130,6 +1130,40 @@ class BreakStore : GodotScript() {
         return first + second + calls + count
     }
 
+    private fun continuationIntDivisionRangeScalar(value: Long): Long = value
+    private fun continuationLongDivisionRangeScalar(value: Long): Long = value
+    private fun continuationDynamicDivisionRangeScalar(value: Long): Long = value
+
+    fun kotlin_continuation_division_range_locals(n: Long): Long {
+        var count = n
+        var calls = 0L
+        val first = continuationModuleIntDivisionRange(n.toInt(), Int.MIN_VALUE, -3, 11L, 13L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationIntDivisionRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleLongDivisionRange(n, Long.MIN_VALUE, -8L, 17L, 19L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationLongDivisionRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val third = continuationModuleDynamicDivisionRange(n, -6L, 2L, -1L, 23L, 29L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationDynamicDivisionRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + calls + count
+    }
+
 }
 
 private class ContinuationIterable(private val count: Long, private val effect: (String) -> Unit) {
