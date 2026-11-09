@@ -870,17 +870,20 @@ private fun allowedNetworkRemote(variable: String, shape: Regex): String? {
     if (!shape.matches(url)) return null
     val addressAndPath = url.substringAfter("://")
     val authority = addressAndPath.substringBefore('/').substringAfter('@')
-    if (authority.startsWith('[')) {
-        val literal = authority.substring(1, authority.indexOf(']'))
-        val scoped = scopedIpv6.matchEntire(literal)
-        val numeric = if (scoped == null) literal else "${scoped.groupValues[1]}%${scoped.groupValues[2]}"
-        if (!isNumericIpv6(numeric)) return null
-    }
+    if (!validBracketedHost(authority)) return null
     return url.takeIf {
         addressAndPath.substringAfter('/').split('/').all { part ->
             part.isNotEmpty() && part != "." && part != ".."
         }
     }
+}
+
+private fun validBracketedHost(host: String): Boolean {
+    if (!host.startsWith('[')) return true
+    val literal = host.substring(1, host.indexOf(']'))
+    val scoped = scopedIpv6.matchEntire(literal)
+    val numeric = if (scoped == null) literal else "${scoped.groupValues[1]}%${scoped.groupValues[2]}"
+    return isNumericIpv6(numeric)
 }
 
 private fun isNumericIpv6(literal: String): Boolean = memScoped {
@@ -927,7 +930,7 @@ private fun sshGrantFile(variable: String): String? =
 
 private val httpsLoopbackProxy = Regex("(?:http|socks5h?)://(?:127\\.0\\.0\\.1|\\[::1\\]):([0-9]{1,5})")
 
-private val httpsTlsProxy = Regex("https://($gitNetworkHost):([0-9]{1,5})")
+private val httpsTlsProxy = Regex("https://(?<host>$gitScopedNetworkHost):(?<port>[0-9]{1,5})")
 
 private val httpsUnixSocksProxy = Regex("socks5h?://localhost(/[A-Za-z0-9._/-]+)")
 
@@ -961,21 +964,22 @@ private fun httpsOptions(url: String): List<String>? {
     // A direct HTTPS connection can preserve the granted interface; a proxy may resolve its own zone.
     if (proxy != null && "%25" in url.substringAfter("https://").substringBefore('/')) return null
     val tlsProxy = proxy?.let(httpsTlsProxy::matchEntire)
+    val tlsHost = tlsProxy?.groups?.get("host")?.value
     val socketPath = proxy?.let(httpsUnixSocksProxy::matchEntire)?.groupValues?.get(1)
     if (socketPath != null) {
         if (!trustedSocksSocket(socketPath)) return null
     } else if (proxy != null) {
-        val port = (tlsProxy?.groupValues?.get(2) ?: httpsLoopbackProxy.matchEntire(proxy)?.groupValues?.get(1))
+        val port = (tlsProxy?.groups?.get("port")?.value ?: httpsLoopbackProxy.matchEntire(proxy)?.groupValues?.get(1))
             ?.toIntOrNull() ?: return null
         if (port !in 1..65535) return null
-        val host = tlsProxy?.groupValues?.get(1)
-        if (host != null && host.startsWith('[') && !isNumericIpv6(host.substring(1, host.lastIndex))) return null
+        if (tlsHost != null && !validBracketedHost(tlsHost)) return null
     }
     val proxyUser = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_USER")?.toKString()
     val proxyHelper = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER")?.toKString()
     val authenticatedProxy = if (proxyUser == null && proxyHelper == null) null else {
         if ((tlsProxy == null && socketPath == null) || proxy == null || proxyUser == null || proxyHelper == null ||
-            !gitSshUser.matches(proxyUser) || !validHttpsHelper(proxyHelper)) return null
+            !gitSshUser.matches(proxyUser) || !validHttpsHelper(proxyHelper) ||
+            tlsHost?.contains("%25") == true) return null
         val scheme = proxy.substringBefore("://")
         val authorityAndPath = proxy.substringAfter("://")
         val originAuthority = url.removePrefix("https://").substringBefore('/')

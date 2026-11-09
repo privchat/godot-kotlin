@@ -348,8 +348,10 @@ def socks_proxy(origin, *, resolve_at_proxy=True, socket_path=None, credentials=
 
 
 @contextmanager
-def https_connect_proxy(origin, *, certificate=None, key=None, authenticate=None, challenge=None):
+def https_connect_proxy(origin, *, certificate=None, key=None, authenticate=None, challenge=None,
+                        bind_host=None, zone=None):
     target = urlsplit(origin)
+    host = bind_host or target.hostname
     requests = []
 
     class Handler(BaseHTTPRequestHandler):
@@ -376,9 +378,10 @@ def https_connect_proxy(origin, *, certificate=None, key=None, authenticate=None
                 relay(self.connection, upstream)
 
     class LoopbackServer(ThreadingHTTPServer):
-        address_family = socket.AF_INET6 if ":" in target.hostname else socket.AF_INET
+        address_family = socket.AF_INET6 if ":" in host else socket.AF_INET
 
-    server = LoopbackServer((target.hostname, 0), Handler)
+    address = (host, 0, 0, socket.if_nametoindex(zone)) if zone else (host, 0)
+    server = LoopbackServer(address, Handler)
     if certificate is not None:
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         tls.load_cert_chain(certificate, key)
@@ -386,7 +389,8 @@ def https_connect_proxy(origin, *, certificate=None, key=None, authenticate=None
     thread = Thread(target=server.serve_forever)
     thread.start()
     try:
-        authority = f"[{target.hostname}]" if ":" in target.hostname else target.hostname
+        literal = f"{host}%25{zone}" if zone else host
+        authority = f"[{literal}]" if ":" in host else host
         scheme = "https" if certificate is not None else "http"
         yield f"{scheme}://{authority}:{server.server_port}", requests
     finally:
@@ -645,6 +649,36 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
                         assert {line for line in observed if line.startswith(key + "=")} == {key + "=" + expected}
                     same = latest
                 git(project, "config", "remote.transfer.url", url)
+            scoped_dir = scratch / "scoped-tls-proxy"
+            scoped_dir.mkdir()
+            proxy_ca, key = tls_server_identity(scoped_dir, "fe80::1", "IP:fe80::1")
+            proxy_ca_key = "GODOT_KOTLIN_VCS_HTTPS_PROXY_CA_FILE"
+            with https_connect_proxy(origin, certificate=proxy_ca, key=key,
+                                     bind_host="fe80::1", zone="lo0") as (proxy, tunnels):
+                options = {**valid, proxy_key: proxy, proxy_ca_key: str(proxy_ca)}
+                before = len(requests)
+                action("scoped-tls-proxy-raw-zone-refused", "Fetch", "refused fetch:",
+                       {**options, proxy_key: proxy.replace("%25", "%")})
+                action("scoped-tls-proxy-unknown-interface-refused", "Fetch", "refused fetch:",
+                       {**options, proxy_key: proxy.replace("lo0", "gknotaniface")})
+                action("scoped-tls-proxy-auth-refused", "Fetch", "refused fetch:",
+                       {**options, "GODOT_KOTLIN_VCS_HTTPS_PROXY_USER": "proxy-test",
+                        "GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER": str(helper)})
+                action("scoped-tls-proxy-unknown-ca-refused", "Fetch", "refused fetch:",
+                       {name: value for name, value in options.items() if name != proxy_ca_key})
+                assert not tunnels and len(requests) == before
+                latest = commit(peer, "--allow-empty", "-m", "Same tree through an interface-scoped HTTPS proxy")
+                git(peer, "push", "-q", "origin", "parity-main")
+                action("scoped-tls-proxy-fetch", "Fetch", "fetched authorized HTTPS branch", options)
+                assert set(tunnels) == {urlsplit(origin).netloc}
+                assert any(kind == "authenticated" for kind, _ in requests[before:])
+                assert git(project, "rev-parse", tracking).strip() == latest
+                same = latest
+                established = len(tunnels)
+                before = len(requests)
+                action("scoped-tls-proxy-untrusted-origin-refused", "Fetch", "refused fetch:",
+                       {name: value for name, value in options.items() if name != ca_option})
+                assert len(tunnels) > established and len(requests) == before
             proxy_dir = scratch / "tls-proxy"
             proxy_dir.mkdir()
             proxy_ca, key = tls_server_identity(proxy_dir, "localhost", "DNS:localhost")
