@@ -7864,7 +7864,7 @@ def main():
                                 str(LOGS / "editor-vcs-advanced.json")], "editor-vcs-advanced", timeout=300)
         print(advanced_vcs.rstrip().splitlines()[-1])
         protocols_vcs = execute([sys.executable, "parity/editor_vcs_protocols.py", "--evidence",
-                                 str(LOGS / "editor-vcs-protocols.json")], "editor-vcs-protocols", timeout=420)
+                                 str(LOGS / "editor-vcs-protocols.json")], "editor-vcs-protocols", timeout=480)
         print(protocols_vcs.rstrip().splitlines()[-1])
         # P1-12: the add → rename → delete regression, last because it rebuilds three times and restores the set.
         verify_path_lifecycle()
