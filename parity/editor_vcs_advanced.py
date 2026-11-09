@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import secrets
+import select
 import shutil
 import ssl
 import socket
@@ -240,6 +241,44 @@ def https_backend(scratch, token, host):
         thread.join()
 
 
+@contextmanager
+def https_connect_proxy(origin):
+    target = urlsplit(origin)
+    requests = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_CONNECT(self):
+            requests.append(self.path)
+            if self.path != target.netloc:
+                self.send_error(403)
+                return
+            with socket.create_connection((target.hostname, target.port), timeout=10) as upstream:
+                self.send_response(200)
+                self.end_headers()
+                self.connection.settimeout(10)
+                sockets = (self.connection, upstream)
+                while ready := select.select(sockets, (), (), 10)[0]:
+                    for source in ready:
+                        data = source.recv(16384)
+                        if not data:
+                            return
+                        peer = upstream if source is self.connection else self.connection
+                        peer.sendall(data)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = Thread(target=server.serve_forever)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}", requests
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
 def check_https(engine, scratch, extension, *, host="127.0.0.1"):
     scratch.mkdir(exist_ok=True)
     (scratch / "home").mkdir(exist_ok=True)
@@ -309,6 +348,22 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
         assert git(project, "rev-parse", branch).strip() == same
         assert git(project, "rev-parse", tracking).strip() == same
         assert ("authenticated", "POST") in requests
+        if host == "127.0.0.1":
+            proxy_key = "GODOT_KOTLIN_VCS_HTTPS_PROXY"
+            with https_connect_proxy(origin) as (proxy, tunnels):
+                for label, invalid in (("proxy-credentials-refused", proxy.replace("://", "://user@")),
+                                       ("proxy-non-loopback-refused", proxy.replace("127.0.0.1", "127.0.0.2"))):
+                    before = len(requests)
+                    action(label, "Fetch", "refused fetch:", {**valid, proxy_key: invalid})
+                    assert len(requests) == before and not tunnels
+                action("proxy-untrusted-ca-refused", "Fetch", "refused fetch:",
+                       {url_option: url, helper_option: valid[helper_option], proxy_key: proxy})
+                assert tunnels == [urlsplit(origin).netloc]
+                before = len(requests)
+                action("proxy-fetch", "Fetch", "fetched authorized HTTPS branch", {**valid, proxy_key: proxy})
+                assert len(tunnels) > 1 and all(value == urlsplit(origin).netloc for value in tunnels)
+                assert any(kind == "authenticated" for kind, _ in requests[before:])
+                assert git(project, "rev-parse", tracking).strip() == same
     return cases
 
 

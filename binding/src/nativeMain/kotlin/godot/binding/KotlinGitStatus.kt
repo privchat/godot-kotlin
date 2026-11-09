@@ -908,9 +908,16 @@ private fun sshOptions(): List<String>? {
 private fun sshGrantFile(variable: String): String? =
     getenv(variable)?.toKString()?.takeIf { helperPath.matches(it) && isCanonical(it) && FileAccess.fileExists(it) }
 
+private val httpsLoopbackProxy = Regex("http://(?:127\\.0\\.0\\.1|\\[::1\\]):([0-9]{1,5})")
+
 private fun httpsOptions(): List<String>? {
+    val proxy = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY")?.toKString()
+    if (proxy != null) {
+        val port = httpsLoopbackProxy.matchEntire(proxy)?.groupValues?.get(1)?.toIntOrNull() ?: return null
+        if (port !in 1..65535) return null
+    }
     val config = mutableListOf(
-        "-c", "http.followRedirects=false", "-c", "http.sslVerify=true", "-c", "http.proxy=",
+        "-c", "http.followRedirects=false", "-c", "http.sslVerify=true", "-c", "http.proxy=${proxy.orEmpty()}",
         "-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=15",
         "-c", "credential.helper=", "-c", "credential.useHttpPath=true", "-c", "credential.interactive=never",
     )
