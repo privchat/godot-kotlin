@@ -177,7 +177,7 @@ def stdlib_archive(compiler, pin):
     return pinned_file(str(root / "sources/kotlin-stdlib-native-sources.zip"), 4 * 1024 * 1024, source_digest)
 
 
-def binary_source(compiler, pin, record, attachments):
+def binary_source(compiler, pin, record, attachments, property_read=False):
     identifier, encoded_path, name, start, end, line = record
     ir_path = base64.urlsafe_b64decode(encoded_path + "=" * (-len(encoded_path) % 4)).decode("utf-8")
     if identifier == "stdlib":
@@ -241,8 +241,9 @@ def binary_source(compiler, pin, record, attachments):
     # The callable header can cross lines. Mask comments and literals before matching
     # its name, and bound the lexical check independently of the body size.
     declaration = HIDDEN_TEXT.sub(" ", source[start * 2:end * 2].decode("utf-16-le")[:16_384])
-    if before.count("\n") + 1 != line or not re.match(
-            r"fun\s+[^=;{]*?\b" + re.escape(name) + r"\s*\(", declaration):
+    header = r"(?:val|var)\s+[^=;{]*?\b" if property_read else r"fun\s+[^=;{]*?\b"
+    suffix = r"(?=\s*(?::|=|\b(?:by|get|set)\b|$))" if property_read else r"\s*\("
+    if before.count("\n") + 1 != line or not re.match(header + re.escape(name) + suffix, declaration):
         return ""
     return f"LIB\t{title}/{entry}\t{line}\t{base64.b64encode(content).decode('ascii')}"
 
@@ -313,7 +314,7 @@ def infer(sources, output, env, overlay_count, project):
                 exit_code = retry_exit
                 binary = set(BINARY.findall(retry))
         if exit_code == 0 and members[0][2] == "-" and len(candidate) == 1 and len(binary) == 1:
-            attached = binary_source(compiler, pin, binary.pop(), attachments)
+            attached = binary_source(compiler, pin, binary.pop(), attachments, members[0][0] == "4")
             if attached:
                 result += "\n" + attached
         return result

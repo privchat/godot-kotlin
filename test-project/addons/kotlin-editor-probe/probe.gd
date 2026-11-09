@@ -4391,6 +4391,9 @@ class DebugStore : GodotScript() {
 		_check(binary_lookup, "binary Kotlin library lookup did not open the exact stdlib overloads")
 		var attached_lookup := await _p5233_attached_library_lookup(editor)
 		_check(attached_lookup, "third-party Kotlin library lookup did not open the exact attached overloads")
+		var attached_properties := await _p5247_attached_library_properties(editor)
+		_check(attached_properties, "binary Kotlin property lookup did not open the getter declarations")
+
 		var discovered_lookup := await _p5234_gradle_lookup(editor)
 		_check(discovered_lookup, "Gradle-discovered Kotlin dependency sources were not opened")
 		var external_root := await _p5244_external_source_root(editor)
@@ -4545,6 +4548,37 @@ class DebugStore : GodotScript() {
 			dialog.hide()
 	print("KOTLIN_COMPILER_ATTACHED_LIBRARY int_overload=", results[0], " string_overload=", results[1],
 		" multiline_utf16=", results[1])
+	return results == [true, true]
+
+func _p5247_attached_library_properties(editor: CodeEdit) -> bool:
+	var source := """package test.project
+import p5233.external.P5247BinaryModel
+import p5233.external.p5247BinaryExtension as p5247BinaryAlias
+
+fun inspect(model: P5247BinaryModel, text: String?) {
+    val member = model.p5247BinaryMember
+    val extension = text?.p5247BinaryAlias
+}
+"""
+	var base := get_editor_interface().get_base_control()
+	var results := []
+	editor.text = source
+	for row in [5, 6]:
+		var symbol := "p5247BinaryMember" if row == 5 else "p5247BinaryAlias"
+		var expected := "val p5247BinaryMember:" if row == 5 else "val String.p5247BinaryExtension:"
+		var column := source.split("\n")[row].find(symbol) + 1
+		editor.symbol_lookup.emit(symbol, row, column)
+		results.append(await _until_ms(func():
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog == null or not dialog.visible or dialog.title != "library/external/attached/p5233/External.kt":
+				return false
+			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(expected)
+		, 25000))
+		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if dialog != null:
+			dialog.hide()
+	print("KOTLIN_COMPILER_BINARY_PROPERTY_SOURCE member=", results[0], " safe_alias_extension=", results[1])
 	return results == [true, true]
 
 func _p5234_gradle_lookup(editor: CodeEdit) -> bool:

@@ -36,7 +36,7 @@ internal fun completionTarget(code: String, symbol: String? = null): CompletionT
     val suffix = code.substring(end)
     val next = suffix.trimStart()
     val lookup = if (canCompile && symbol != null &&
-        (next.startsWith('(') || next.startsWith('{') || genericCallStart.containsMatchIn(next))) {
+        (before.endsWith('.') || next.startsWith('(') || next.startsWith('{') || genericCallStart.containsMatchIn(next))) {
         val lineStart = code.lastIndexOf('\n', caret - 1) + 1
         CompilerLookup(start, end - 1, symbol, code.take(lineStart).count { it == '\n' },
             code.substring(lineStart, caret).count { !it.isLowSurrogate() })

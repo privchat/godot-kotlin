@@ -44,6 +44,12 @@ fun String.
     p5233Format(
         value: String,
     ): String = "text:" + value
+
+class P5247BinaryModel {
+    val p5247BinaryMember: Int get() = 7
+}
+
+val String.p5247BinaryExtension: Int get() = length
 """)
     library = scratch / "external.klib"
     subprocess.run([compiler, "-produce", "library", "-module-name", "p5233_external",
@@ -342,7 +348,7 @@ val String.p5244ExternalLength get() = length
             try:
                 result = subprocess.run(
                     [engine, "--headless", "--editor", "--path", project, *watchdog],
-                    capture_output=True, text=True, timeout=460 if mode == "kcompilercompletion" else 120,
+                    capture_output=True, text=True, timeout=500 if mode == "kcompilercompletion" else 120,
                     env=env,
                 )
             except subprocess.TimeoutExpired as failure:

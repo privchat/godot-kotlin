@@ -23,8 +23,11 @@ import org.jetbrains.kotlin.backend.common.serialization.IrLibraryFileFromBytes;
 import org.jetbrains.kotlin.backend.common.serialization.proto.IrDeclaration;
 import org.jetbrains.kotlin.backend.common.serialization.proto.IrFile;
 import org.jetbrains.kotlin.backend.konan.serialization.KonanManglerIr;
+import org.jetbrains.kotlin.fir.symbols.impl.FirCallableSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirNamedFunctionSymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirPropertySymbol;
 import org.jetbrains.kotlin.ir.IrElement;
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName;
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment;
 import org.jetbrains.kotlin.ir.expressions.IrCall;
 import org.jetbrains.kotlin.ir.visitors.IrVisitor;
@@ -32,12 +35,13 @@ import org.jetbrains.kotlin.library.KotlinLibrary;
 import org.jetbrains.kotlin.library.components.KlibIrComponent;
 import org.jetbrains.kotlin.library.metadata.KlibDeserializedContainerSource;
 
-/** Joins the selected source call to the exact callable's serialized Native IR coordinates. */
+/** Joins a selected call or property read to the callable's serialized Native IR coordinates. */
 final class BinarySourceLookup implements IrGenerationExtension {
     private static final String LIBRARIES = System.getenv("GODOT_KOTLIN_COMPLETION_LIBRARY_PATHS");
     private static Selection selected;
 
-    private record Selection(String attachment, KotlinLibrary library, String pkg, String name, int start, int end) {}
+    private record Selection(String attachment, KotlinLibrary library, String pkg, String name,
+                             int start, int end, boolean property) {}
     private record Location(String file, int start, int end, int line) {}
 
     private static String attachmentFor(KotlinLibrary library) {
@@ -59,23 +63,27 @@ final class BinarySourceLookup implements IrGenerationExtension {
         return null;
     }
 
-    static void select(FirNamedFunctionSymbol function, int selectorStart, KtSourceElement call) {
-        if (call == null || !(function.getContainerSource() instanceof KlibDeserializedContainerSource source)) return;
+    static void select(FirCallableSymbol<?> callable, int selectorStart, KtSourceElement expression) {
+        if (expression == null || !(callable.getContainerSource() instanceof KlibDeserializedContainerSource source)) return;
         var library = source.getKlib();
         var attachment = attachmentFor(library);
         if (attachment == null) return;
-        var id = function.getCallableId();
-        var signature = new StringBuilder(attachment).append('|').append(id).append('|').append(function.getResolvedReceiverType());
-        for (var context : function.getContextParameterSymbols()) {
+        var id = callable.getCallableId();
+        boolean property = callable instanceof FirPropertySymbol;
+        var signature = new StringBuilder(attachment).append('|').append(property).append('|')
+                .append(id).append('|').append(callable.getResolvedReceiverType());
+        for (var context : callable.getContextParameterSymbols()) {
             signature.append("|context:").append(context.getResolvedReturnType());
         }
-        for (var parameter : function.getValueParameterSymbols()) {
-            signature.append('|').append(parameter.getResolvedReturnType()).append(':').append(parameter.isVararg());
+        if (callable instanceof FirNamedFunctionSymbol function) {
+            for (var parameter : function.getValueParameterSymbols()) {
+                signature.append('|').append(parameter.getResolvedReturnType()).append(':').append(parameter.isVararg());
+            }
         }
-        for (var variable : function.getOwnTypeParameterSymbols()) {
+        for (var variable : callable.getOwnTypeParameterSymbols()) {
             signature.append('|').append(variable.getResolvedBounds().stream().map(bound -> bound.getConeType().toString()).toList());
         }
-        signature.append('|').append(function.getResolvedReturnType());
+        signature.append('|').append(callable.getResolvedReturnType());
         try {
             var bytes = MessageDigest.getInstance("SHA-256").digest(signature.toString().getBytes(StandardCharsets.UTF_8));
             System.out.println("GODOT_K2_BINARY_CANDIDATE " + HexFormat.of().formatHex(bytes));
@@ -85,7 +93,7 @@ final class BinarySourceLookup implements IrGenerationExtension {
         selected = new Selection(attachment, library, id.getPackageName().asString(),
                 id.getClassName() == null ? id.getCallableName().asString()
                         : id.getClassName().asString() + "." + id.getCallableName().asString(),
-                selectorStart, call.getEndOffset());
+                selectorStart, expression.getEndOffset(), property);
     }
 
     @Override public void generate(IrModuleFragment module, IrPluginContext context) {
@@ -103,10 +111,18 @@ final class BinarySourceLookup implements IrGenerationExtension {
                 @Override public Unit visitCall(IrCall call, Void unused) {
                     if (call.getStartOffset() == target.start() && call.getEndOffset() == target.end()) {
                         var function = call.getSymbol().getOwner();
+                        IrDeclarationWithName declaration = function;
+                        if (target.property()) {
+                            var property = function.getCorrespondingPropertySymbol();
+                            if (property == null || !function.getName().asString().startsWith("<get-")) {
+                                return super.visitCall(call, unused);
+                            }
+                            declaration = property.getOwner();
+                        }
                         var name = target.name().substring(target.name().lastIndexOf('.') + 1);
-                        if (function.getName().asString().equals(name)) {
+                        if (declaration.getName().asString().equals(name)) {
                             try {
-                                var hash = KonanManglerIr.INSTANCE.signatureMangle(function, false);
+                                var hash = KonanManglerIr.INSTANCE.signatureMangle(declaration, false);
                                 findLocation(target, hash, matches);
                             } catch (IOException | RuntimeException unavailable) {
                                 matches.clear();
@@ -154,8 +170,8 @@ final class BinarySourceLookup implements IrGenerationExtension {
             }
             return;
         }
-        if (!declaration.hasIrFunction()) return;
-        var base = declaration.getIrFunction().getBase().getBase();
+        if (target.property() ? !declaration.hasIrProperty() : !declaration.hasIrFunction()) return;
+        var base = target.property() ? declaration.getIrProperty().getBase() : declaration.getIrFunction().getBase().getBase();
         // Pinned Native KLIB encodes the signature table index above the 8-bit symbol kind.
         var signature = bytes.signature((int) (base.getSymbol() >>> 8));
         if (!signature.hasPublicSig()) return;

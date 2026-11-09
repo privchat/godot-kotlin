@@ -48,6 +48,8 @@ import org.jetbrains.kotlin.fir.expressions.FirAnnotation;
 import org.jetbrains.kotlin.fir.expressions.FirExpression;
 import org.jetbrains.kotlin.fir.expressions.FirBlock;
 import org.jetbrains.kotlin.fir.expressions.FirFunctionCall;
+import org.jetbrains.kotlin.fir.expressions.FirPropertyAccessExpression;
+import org.jetbrains.kotlin.fir.references.FirNamedReference;
 import org.jetbrains.kotlin.fir.extensions.FirExtensionRegistrar;
 import org.jetbrains.kotlin.fir.extensions.FirExtensionRegistrarAdapter;
 import org.jetbrains.kotlin.fir.references.FirResolvedErrorReference;
@@ -176,7 +178,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                     return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
                         @Override public void check(CheckerContext context, DiagnosticReporter reporter, FirFunctionCall call) {
                             if (LOOKUP != null) {
-                                reportLookup(context, call);
+                                reportLookup(context, call.getCalleeReference(), call.getSource(), false);
                                 return;
                             }
                             if (!call.getCalleeReference().getName().asString().equals(MARKER)) return;
@@ -198,20 +200,30 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                         }
                     });
                 }
+                @Override public Set<FirExpressionChecker<FirPropertyAccessExpression>> getPropertyAccessExpressionCheckers() {
+                    if (LOOKUP == null) return Set.of();
+                    return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
+                        @Override public void check(CheckerContext context, DiagnosticReporter reporter,
+                                                    FirPropertyAccessExpression access) {
+                            reportLookup(context, access.getCalleeReference(), access.getSource(), true);
+                        }
+                    });
+                }
             };
         }
     }
 
-    private static void reportLookup(CheckerContext context, FirFunctionCall call) {
+    private static void reportLookup(CheckerContext context, FirNamedReference reference,
+                                     KtSourceElement expression, boolean property) {
         var file = context.getContainingFileSymbol().getFir().getSourceFile();
         if (file == null || !file.getName().equals("buffer.kt")) return;
-        var reference = call.getCalleeReference();
         var source = reference.getSource();
         if (source == null || !LOOKUP.equals(source.getStartOffset() + ":" + source.getEndOffset())) return;
-        if (reference instanceof FirResolvedNamedReference resolved && !(reference instanceof FirResolvedErrorReference)
-                && resolved.getResolvedSymbol() instanceof FirNamedFunctionSymbol symbol) {
-            reportMember(context, symbol, reference.getName(), 1);
-            BinarySourceLookup.select(symbol, source.getStartOffset(), call.getSource());
+        if (!(reference instanceof FirResolvedNamedReference resolved) || reference instanceof FirResolvedErrorReference) return;
+        if (resolved.getResolvedSymbol() instanceof FirCallableSymbol<?> symbol
+                && (property ? symbol instanceof FirPropertySymbol : symbol instanceof FirNamedFunctionSymbol)) {
+            reportMember(context, symbol, reference.getName(), property ? 4 : 1);
+            BinarySourceLookup.select(symbol, source.getStartOffset(), expression);
         }
     }
 
