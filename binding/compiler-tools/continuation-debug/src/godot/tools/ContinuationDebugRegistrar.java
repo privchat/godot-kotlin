@@ -437,7 +437,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (!(guard instanceof IrCall equal)) return false;
             var types = context.getIrBuiltIns();
             if (equal.getSymbol() != types.getEqeqSymbol())
-                return subject.getType().equals(types.getLongType()) && isLongRangeSubjectCase(equal, subject);
+                return isPrimitiveRangeSubjectCase(equal, subject);
             if (equal.getArguments().size() != 2) return false;
             var left = primitiveEqualityOperand(equal.getArguments().get(0));
             var right = primitiveEqualityOperand(equal.getArguments().get(1));
@@ -447,20 +447,29 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                  constant.getValue() instanceof Character);
         }
 
-        private boolean isLongRangeSubjectCase(IrCall guard, IrVariable subject) {
+        private boolean isPrimitiveRangeSubjectCase(IrCall guard, IrVariable subject) {
+            var type = subject.getType();
+            var types = context.getIrBuiltIns();
+            String kind;
+            if (type.equals(types.getLongType())) kind = "Long";
+            else if (type.equals(types.getIntType())) kind = "Int";
+            else if (type.equals(types.getCharType())) kind = "Char";
+            else return false;
+
             IrCall membership = guard;
             if (isNamedCall(guard, "kotlin.Boolean.not", 1) &&
                 guard.getDispatchReceiver() instanceof IrCall negated) membership = negated;
-            // A built-in closed LongRange with literal endpoints can only compare the
-            // subject. Range objects, dynamic endpoints and custom contains stay out.
-            if (!isNamedCall(membership, "kotlin.ranges.LongRange.contains", 2) ||
+            // Only built-in ranges with literal endpoints are safe. The resolved
+            // range method preserves inclusive/exclusive bounds without re-evaluation.
+            if (!isNamedCall(membership, "kotlin.ranges." + kind + "Range.contains", 2) ||
                 !(membership.getArguments().get(1) instanceof IrGetValue read) ||
                 read.getSymbol() != subject.getSymbol() ||
-                !(membership.getDispatchReceiver() instanceof IrCall range) ||
-                !isNamedCall(range, "kotlin.Long.rangeTo", 2)) return false;
-            var longType = context.getIrBuiltIns().getLongType();
-            return range.getArguments().stream().allMatch(endpoint -> endpoint instanceof IrConst constant &&
-                endpoint.getType().equals(longType) && constant.getValue() instanceof Long);
+                !(membership.getDispatchReceiver() instanceof IrCall range)) return false;
+            String owner = "kotlin." + kind;
+            if (!isNamedCall(range, owner + ".rangeTo", 2) && !isNamedCall(range, owner + ".rangeUntil", 2))
+                return false;
+            return range.getArguments().stream().allMatch(endpoint -> endpoint instanceof IrConst &&
+                endpoint.getType().equals(type));
         }
 
         private static boolean isNamedCall(IrCall call, String qualifiedName, int argumentCount) {

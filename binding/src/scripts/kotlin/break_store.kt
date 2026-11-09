@@ -984,6 +984,40 @@ class BreakStore : GodotScript() {
         return result + calls + count
     }
 
+    private fun continuationIntRangeScalar(value: Long): Long = value
+    private fun continuationCharRangeScalar(value: Long): Long = value
+    private fun continuationLongRangeScalar(value: Long): Long = value
+
+    fun kotlin_continuation_builtin_range_locals(n: Long): Long {
+        var count = n
+        var calls = 0L
+        val first = continuationModuleIntRange(n.toInt(), 11L, 13L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationIntRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleCharRange(('a'.code + n.toInt()).toChar(), 17L, 19L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationCharRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val third = continuationModuleLongRange(n, 23L, 29L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationLongRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + calls + count
+    }
+
 }
 
 private class ContinuationIterable(private val count: Long, private val effect: (String) -> Unit) {

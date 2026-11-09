@@ -120,3 +120,21 @@ internal inline fun continuationModuleRangeSubject(selector: Long, first: Long, 
         !in 5L..8L -> body(second)
         else -> body(other)
     }
+
+internal inline fun continuationModuleIntRange(selector: Int, matched: Long, other: Long, body: (Long) -> Long): Long =
+    when (selector) {
+        in 1..3 -> body(matched)
+        else -> body(other)
+    }
+
+internal inline fun continuationModuleCharRange(selector: Char, matched: Long, other: Long, body: (Long) -> Long): Long =
+    when (selector) {
+        in 'a'..<'d' -> body(matched)
+        else -> body(other)
+    }
+
+internal inline fun continuationModuleLongRange(selector: Long, matched: Long, other: Long, body: (Long) -> Long): Long =
+    when (selector) {
+        !in 1L..<4L -> body(matched)
+        else -> body(other)
+    }
