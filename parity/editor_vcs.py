@@ -323,9 +323,9 @@ def run(engine: Path, project: Path, *args: str, write: bool = False, remote_roo
     return {"exit": result.returncode, "output": result.stdout}
 
 
-def verify_transport(engine, scratch, extension_dir):
+def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git"):
     project = scratch / "transport-worktree"
-    bare = scratch / "transport.git"
+    bare = scratch / bare_name
     other = scratch / "not-authorized.git"
     branch = "refs/heads/parity-main"
     tracking = "refs/remotes/transfer/parity-main"
@@ -358,6 +358,14 @@ def verify_transport(engine, scratch, extension_dir):
 
     action("no-write-grant", "Push", "refused push:", grant=False)
     action("wrong-bare-grant", "Push", "refused push:", remote=other)
+    if " " in bare_name:
+        approved = bare.resolve().as_uri()
+        assert "%20" in approved
+        for case, url in (("raw-space-refused", approved.replace("%20", " ")),
+                          ("double-encoded-space-refused", approved.replace("%20", "%2520"))):
+            git(project, "config", "remote.transfer.url", url)
+            action(case, "Push", "refused push:")
+        git(project, "config", "remote.transfer.url", approved)
     git(project, "config", f"url.{other.resolve().as_uri()}.insteadOf", bare.resolve().as_uri())
     action("url-rewrite", "Push", "refused push:")
     git(project, "config", "--remove-section", f"url.{other.resolve().as_uri()}")
@@ -474,6 +482,10 @@ def main() -> int:
         assert not list(scratch.rglob(SHELL_MARKER)), "shell substitution occurred"
         assert not list(scratch.rglob(FILTER_MARKER)), "Git filter executed"
         transport = verify_transport(engine, scratch, args.extension_dir)
+        encoded_scratch = scratch / "encoded-file-remote"
+        (encoded_scratch / "home").mkdir(parents=True)
+        encoded_transport = verify_transport(engine, encoded_scratch, args.extension_dir,
+                                             bare_name="transport with spaces.git")
     positive_buffer = "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true"
     negative_buffer = positive_buffer.replace("positive=true", "positive=false")
     refusal_markers = ("VCS_EDITOR positive=false", negative_buffer, "KotlinGitStatus refused initialization",
@@ -519,6 +531,7 @@ def main() -> int:
         "file_remote_metadata_roundtrip_verified": True,
         "public_indexed_buffer_diff_verified": True,
         "file_remote_transport": transport,
+        "file_remote_encoded_space_transport": encoded_transport,
         "runs": {
             name: {"exit": result["exit"], "witness": [
                 line for line in result["output"].splitlines() if line.startswith(("VCS_", "[godot-kotlin] KotlinGitStatus", "ERROR:"))
