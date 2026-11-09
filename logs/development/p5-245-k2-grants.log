@@ -1,0 +1,8 @@
+green Gradle published local, external, unauthorized and later-aliased source roots
+green authorized_roots= 1
+red Gradle published local, external, unauthorized and later-aliased source roots
+mismatch Gradle published local, external, unauthorized and later-aliased source roots
+mismatch authorized_roots= 0
+green 0
+red 1
+mismatch 1

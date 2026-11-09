@@ -1,0 +1,8 @@
+Starting a Gradle Daemon, 2 busy and 1 incompatible and 8 stopped Daemons could not be reused, use --status for details
+> Task :writeEditorCompletionSourceRoots
+
+BUILD SUCCESSFUL in 7s
+1 actionable task: 1 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
+
+KOTLIN_GRADLE_SOURCE_ROOT_BUDGET bytes=16202 local=32 external=28
