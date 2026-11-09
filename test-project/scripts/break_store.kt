@@ -789,6 +789,46 @@ class BreakStore : GodotScript() {
         return inlined + opaque
     }
 
+    private fun continuationScopeLet(value: Long): Long = value
+    private fun continuationScopeAlso(value: Long): Long = value
+    private fun continuationScopeApply(value: Long): Long = value
+    private fun continuationScopeWith(value: Long): Long = value
+
+    fun kotlin_continuation_scope_function_locals(n: Long): Long {
+        var subtotal = n
+        var it = 100L
+        val letResult = 11L.let { subtotal ->
+            var delta = n
+            val result = listOf(
+                run { it += 5L; delta += 2L; subtotal },
+                continuationScopeLet(subtotal + it + delta),
+            ).sum()
+            result
+        }
+        val alsoResult = 13L.also {
+            val result = listOf(
+                run { subtotal += 4L; it },
+                continuationScopeAlso(subtotal + it),
+            ).sum()
+            continuationTrace += result.toString()
+        }
+        val applied = mutableListOf<Long>().apply {
+            val result = listOf(
+                run { subtotal += 6L; add(subtotal); subtotal },
+                continuationScopeApply(subtotal + first()),
+            ).sum()
+            add(result)
+        }
+        val withResult = with(applied) {
+            val result = listOf(
+                run { subtotal += 8L; first() },
+                continuationScopeWith(subtotal + last()),
+            ).sum()
+            result
+        }
+        return letResult + alsoResult + applied.sum() + withResult + subtotal + it
+    }
+
 }
 
 private class ContinuationIterable(private val count: Long, private val effect: (String) -> Unit) {

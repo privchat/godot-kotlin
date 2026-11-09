@@ -184,18 +184,19 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         @Override public IrStatement visitFunction(IrFunction function) {
-            transformFunctionBody(function, function == inlineFrameBody);
-            return function;
-        }
-
-        private void transformFunctionBody(IrFunction function, boolean inCurrentFrame) {
             var body = function.getBody();
-            if (body == null) return;
+            if (body == null) return function;
             var enclosingScope = scope;
             var enclosingFrame = frameFunction;
             var enclosingScalars = liveScalars;
             scope = new Scope(function.getSymbol());
-            if (!inCurrentFrame) {
+            if (function == inlineFrameBody) {
+                var captures = new LinkedHashMap<>(enclosingScalars);
+                // The statement snapshot uses the lambda binding for a shadowed name.
+                // Refreshing from the caller's symbol would overwrite that argument.
+                for (var parameter : function.getParameters()) captures.remove(parameter.getName());
+                liveScalars = captures;
+            } else {
                 frameFunction = function.getName().isSpecial() ? null : function;
                 liveScalars = Map.of();
             }
@@ -210,6 +211,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 frameFunction = enclosingFrame;
                 scope = enclosingScope;
             }
+            return function;
         }
 
         private void transformScopedStatements(List<IrStatement> statements) {
@@ -265,7 +267,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         @Override public IrExpression visitFunctionAccess(IrFunctionAccessExpression expression) {
-            var inlineBody = immediateRunBody(expression);
+            var inlineBody = immediateScopeFunctionBody(expression);
             var enclosingInlineBody = inlineFrameBody;
             if (inlineBody != null) inlineFrameBody = inlineBody;
             try {
@@ -321,18 +323,27 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return expression;
         }
 
-        private IrFunction immediateRunBody(IrFunctionAccessExpression expression) {
+        private IrFunction immediateScopeFunctionBody(IrFunctionAccessExpression expression) {
             if (frameFunction == null || !(expression instanceof IrCall call)) return null;
             var args = call.getArguments();
             var callee = call.getSymbol().getOwner();
             var parameters = callee.getParameters();
             if (args.isEmpty() || args.size() > 2 || args.size() != parameters.size() ||
-                !(args.get(args.size() - 1) instanceof IrFunctionExpression lambda) ||
-                args.size() == 2 && parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver) return null;
+                !(args.get(args.size() - 1) instanceof IrFunctionExpression lambda)) return null;
+            var block = parameters.get(parameters.size() - 1);
+            if (block.getKind() != IrParameterKind.Regular || block.isNoinline() || block.isCrossinline()) return null;
             var name = IrUtilsKt.getFqNameWhenAvailable(callee);
-            // The stdlib run overloads invoke this literal in the current Kotlin frame.
-            // A general callable, even one given a lambda literal, can retain it for later.
-            if (!callee.isInline() || name == null || !name.asString().equals("kotlin.run")) return null;
+            // These stdlib overloads invoke their block immediately in the current Kotlin frame.
+            // An arbitrary callable can retain its block beyond this frame.
+            if (!callee.isInline() || name == null) return null;
+            boolean extension = args.size() == 2 && parameters.get(0).getKind() == IrParameterKind.ExtensionReceiver;
+            boolean immediate = switch (name.asString()) {
+                case "kotlin.run" -> args.size() == 1 || extension;
+                case "kotlin.let", "kotlin.also", "kotlin.apply" -> extension;
+                case "kotlin.with" -> args.size() == 2 && parameters.get(0).getKind() == IrParameterKind.Regular;
+                default -> false;
+            };
+            if (!immediate) return null;
             var start = site(lambda.getStartOffset());
             if (start == null) return null;
             var tail = lines.get(start.line()).substring(entry.getColumnNumber(start.offset()));
