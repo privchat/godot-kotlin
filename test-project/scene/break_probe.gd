@@ -316,6 +316,17 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_division_range_locals answered %s" % str(division_range_locals))
 
+	var bitwise_range_locals = [store.call("kotlin_continuation_bitwise_range_locals", -3),
+		store.call("kotlin_continuation_bitwise_range_locals", -2),
+		store.call("kotlin_continuation_bitwise_range_locals", 2),
+		store.call("kotlin_continuation_bitwise_range_locals", 4),
+		store.call("kotlin_continuation_bitwise_range_locals", 5),
+		store.call("kotlin_continuation_bitwise_range_locals", 6)]
+	print("BREAK_CONTINUATION_BITWISE_RANGE_LOCALS ", bitwise_range_locals)
+	if bitwise_range_locals != [80, 77, 77, 79, 84, 89]:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_bitwise_range_locals answered %s" % str(bitwise_range_locals))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

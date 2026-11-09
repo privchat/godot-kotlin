@@ -1164,6 +1164,31 @@ class BreakStore : GodotScript() {
         return first + second + third + calls + count
     }
 
+    private fun continuationIntBitwiseRangeScalar(value: Long): Long = value
+    private fun continuationLongBitwiseRangeScalar(value: Long): Long = value
+
+    fun kotlin_continuation_bitwise_range_locals(n: Long): Long {
+        var count = n
+        var calls = 0L
+        val first = continuationModuleIntBitwiseRange(n.toInt(), Int.MIN_VALUE, 0x55, 4, 11L, 13L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationIntBitwiseRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleLongBitwiseRange(n, 0L, 1L, 4L, 17L, 19L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationLongBitwiseRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + calls + count
+    }
+
 }
 
 private class ContinuationIterable(private val count: Long, private val effect: (String) -> Unit) {

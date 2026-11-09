@@ -205,3 +205,17 @@ internal inline fun continuationModuleDynamicDivisionRange(selector: Long, start
         in (start / divisor)..end -> block(hit)
         else -> block(miss)
     }
+
+internal inline fun continuationModuleIntBitwiseRange(selector: Int, start: Int, mask: Int, end: Int,
+                                                       hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (selector) {
+        in ((start xor mask).inv() and 3)..<(end or 1) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleLongBitwiseRange(selector: Long, start: Long, mask: Long, end: Long,
+                                                        hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (selector) {
+        in (start xor mask).inv()..((end and 6L) or 1L) -> block(hit)
+        else -> block(miss)
+    }

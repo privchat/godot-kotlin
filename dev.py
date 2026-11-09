@@ -5289,6 +5289,20 @@ def verify_debugger_break(log_name="debugger-break"):
         "division-range-locals", "kotlin_continuation_division_range_locals", division_range_sites * 3,
         division_range_snapshots, "BREAK_CONTINUATION_DIVISION_RANGE_LOCALS [129, 134, 139]")
 
+    bitwise_range_sites = tuple(next(i + 1 for i, line in enumerate(source)
+                                     if line.strip() == f"continuation{kind}BitwiseRangeScalar(count + calls + delta),")
+                                for kind in ("Int", "Long"))
+    bitwise_range_snapshots = []
+    for n, int_count, long_count in [(-3, 13, 19), (-2, 13, 17), (2, 11, 17), (4, 11, 17), (5, 13, 17), (6, 13, 19)]:
+        first = 2 * int_count + 8
+        bitwise_range_snapshots.extend([
+            f"n: {n}\ncalls: 1\ncount: {int_count}\ndelta: 7",
+            f"n: {n}\ncalls: 2\nfirst: {first}\ncount: {long_count}\ndelta: 7",
+        ])
+    verify_continuation_locals(
+        "bitwise-range-locals", "kotlin_continuation_bitwise_range_locals", bitwise_range_sites * 6,
+        bitwise_range_snapshots, "BREAK_CONTINUATION_BITWISE_RANGE_LOCALS [80, 77, 77, 79, 84, 89]")
+
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

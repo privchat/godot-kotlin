@@ -517,6 +517,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (!isNonzeroRangeDivisor(operation.getArguments().get(1), owner)) return false;
             } else if (!isNamedCall(operation, owner + ".plus", 2) && !isNamedCall(operation, owner + ".minus", 2) &&
                 !isNamedCall(operation, owner + ".times", 2) &&
+                !isNamedCall(operation, owner + ".and", 2) &&
+                !isNamedCall(operation, owner + ".or", 2) &&
+                !isNamedCall(operation, owner + ".xor", 2) &&
+                !isNamedCall(operation, owner + ".inv", 1) &&
                 !isNamedCall(operation, owner + ".unaryMinus", 1)) {
                 return false;
             }
