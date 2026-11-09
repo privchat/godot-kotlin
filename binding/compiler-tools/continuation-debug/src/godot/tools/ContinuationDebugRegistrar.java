@@ -386,13 +386,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private boolean invokesBlockOnEveryPath(IrExpression result, IrSimpleFunction callee, IrValueParameter block) {
             if (result instanceof IrBlock lowered && lowered.getOrigin() == IrStatementOrigin.Companion.getWHEN()) {
                 var statements = lowered.getStatements();
-                var longType = context.getIrBuiltIns().getLongType();
                 if (statements.size() != 2 || !(statements.get(0) instanceof IrVariable subject) ||
-                    subject.isVar() || !subject.getType().equals(longType) ||
-                    !(subject.getInitializer() instanceof IrGetValue read) ||
-                    !read.getType().equals(longType) || !callee.getParameters().contains(read.getSymbol().getOwner()) ||
+                    subject.isVar() || !(subject.getInitializer() instanceof IrGetValue read) ||
+                    !read.getType().equals(subject.getType()) ||
+                    !callee.getParameters().contains(read.getSymbol().getOwner()) ||
                     !(statements.get(1) instanceof IrWhen conditional) ||
                     conditional.getOrigin() != IrStatementOrigin.Companion.getWHEN()) return false;
+                var type = subject.getType();
+                var types = context.getIrBuiltIns();
+                if (!type.equals(types.getLongType()) && !type.equals(types.getIntType()) &&
+                    !type.equals(types.getCharType())) return false;
                 return invokesBlockInBranches(conditional, callee, block, subject);
             }
             if (!(result instanceof IrWhen conditional)) return isDirectBlockInvoke(result, callee, block);
@@ -411,7 +414,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             for (var branch : branches) {
                 if (!(branch instanceof IrElseBranch)) {
                     var guard = branch.getCondition();
-                    if (subject == null ? !isPureBooleanGuard(guard, callee) : !isLongSubjectCase(guard, subject))
+                    if (subject == null ? !isPureBooleanGuard(guard, callee) : !isPrimitiveSubjectCase(guard, subject))
                         return false;
                 }
                 if (!invokesBlockOnEveryPath(branch.getResult(), callee, block)) return false;
@@ -419,15 +422,27 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return true;
         }
 
-        private boolean isLongSubjectCase(IrExpression guard, IrVariable subject) {
+        private boolean isPrimitiveSubjectCase(IrExpression guard, IrVariable subject) {
+            if (guard instanceof IrWhen grouped &&
+                (grouped.getOrigin() == IrStatementOrigin.Companion.getOROR() ||
+                 grouped.getOrigin() == IrStatementOrigin.Companion.getWHEN_COMMA())) {
+                var branches = grouped.getBranches();
+                // Comma-separated labels lower to a short-circuit OR: every
+                // alternative must compare the same subject to a primitive constant.
+                return branches.size() == 2 && branches.get(1) instanceof IrElseBranch &&
+                    branches.get(0).getResult() instanceof IrConst matched && Boolean.TRUE.equals(matched.getValue()) &&
+                    isPrimitiveSubjectCase(branches.get(0).getCondition(), subject) &&
+                    isPrimitiveSubjectCase(branches.get(1).getResult(), subject);
+            }
             var types = context.getIrBuiltIns();
             if (!(guard instanceof IrCall equal) || equal.getSymbol() != types.getEqeqSymbol() ||
                 equal.getArguments().size() != 2) return false;
             var left = primitiveEqualityOperand(equal.getArguments().get(0));
             var right = primitiveEqualityOperand(equal.getArguments().get(1));
             return left instanceof IrGetValue read && read.getSymbol() == subject.getSymbol() &&
-                right instanceof IrConst constant && right.getType().equals(types.getLongType()) &&
-                constant.getValue() instanceof Long;
+                right instanceof IrConst constant && right.getType().equals(subject.getType()) &&
+                (constant.getValue() instanceof Long || constant.getValue() instanceof Integer ||
+                 constant.getValue() instanceof Character);
         }
 
         private IrExpression primitiveEqualityOperand(IrExpression operand) {

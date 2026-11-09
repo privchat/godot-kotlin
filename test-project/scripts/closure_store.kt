@@ -100,3 +100,15 @@ internal inline fun continuationModuleSubject(selector: Long, first: Long, secon
         2L -> body(second)
         else -> body(other)
     }
+
+internal inline fun continuationModuleIntSubject(selector: Int, matched: Long, other: Long, body: (Long) -> Long): Long =
+    when (selector) {
+        1, 3 -> body(matched)
+        else -> body(other)
+    }
+
+internal inline fun continuationModuleCharSubject(selector: Char, matched: Long, other: Long, body: (Long) -> Long): Long =
+    when (selector) {
+        'a', 'b' -> body(matched)
+        else -> body(other)
+    }

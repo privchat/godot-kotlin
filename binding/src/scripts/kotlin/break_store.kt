@@ -943,6 +943,31 @@ class BreakStore : GodotScript() {
         return result + calls + count
     }
 
+    private fun continuationIntSubjectScalar(value: Long): Long = value
+    private fun continuationCharSubjectScalar(value: Long): Long = value
+
+    fun kotlin_continuation_grouped_subject_locals(n: Long): Long {
+        var count = n
+        var calls = 0L
+        val first = continuationModuleIntSubject(n.toInt(), 11L, 13L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationIntSubjectScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleCharSubject(('a'.code + n.toInt()).toChar(), 17L, 19L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationCharSubjectScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + calls + count
+    }
+
 }
 
 private class ContinuationIterable(private val count: Long, private val effect: (String) -> Unit) {

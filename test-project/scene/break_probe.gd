@@ -232,6 +232,14 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_subject_guard_locals answered %s" % str(subject_guard_locals))
 
+	var grouped_subject_locals = [store.call("kotlin_continuation_grouped_subject_locals", 0),
+		store.call("kotlin_continuation_grouped_subject_locals", 1),
+		store.call("kotlin_continuation_grouped_subject_locals", 3)]
+	print("BREAK_CONTINUATION_GROUPED_SUBJECT_LOCALS ", grouped_subject_locals)
+	if grouped_subject_locals != [79, 76, 82]:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_grouped_subject_locals answered %s" % str(grouped_subject_locals))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)
