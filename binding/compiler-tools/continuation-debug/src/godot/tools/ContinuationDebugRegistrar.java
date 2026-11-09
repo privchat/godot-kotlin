@@ -59,7 +59,10 @@ import org.jetbrains.kotlin.ir.expressions.IrVarargElement;
 import org.jetbrains.kotlin.ir.expressions.IrWhen;
 import org.jetbrains.kotlin.ir.expressions.impl.BuildersKt;
 import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl;
+import org.jetbrains.kotlin.ir.symbols.IrClassSymbol;
 import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol;
+import org.jetbrains.kotlin.ir.types.IrSimpleType;
+import org.jetbrains.kotlin.ir.types.IrType;
 import org.jetbrains.kotlin.ir.util.IrUtilsKt;
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid;
 import org.jetbrains.kotlin.lexer.KotlinLexer;
@@ -394,8 +397,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     conditional.getOrigin() != IrStatementOrigin.Companion.getWHEN()) return false;
                 var type = subject.getType();
                 var types = context.getIrBuiltIns();
-                if (!type.equals(types.getLongType()) && !type.equals(types.getIntType()) &&
-                    !type.equals(types.getCharType())) return false;
+                if (!isPrimitiveSubjectType(type) && !type.equals(types.getAnyType()) &&
+                    !type.equals(types.getAnyNType())) return false;
                 return invokesBlockInBranches(conditional, callee, block, subject);
             }
             if (!(result instanceof IrWhen conditional)) return isDirectBlockInvoke(result, callee, block);
@@ -414,7 +417,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             for (var branch : branches) {
                 if (!(branch instanceof IrElseBranch)) {
                     var guard = branch.getCondition();
-                    if (subject == null ? !isPureBooleanGuard(guard, callee) : !isPrimitiveSubjectCase(guard, subject, callee))
+                    if (subject == null ? !isPureBooleanGuard(guard, callee) : !isSubjectCase(guard, subject, callee))
                         return false;
                 }
                 if (!invokesBlockOnEveryPath(branch.getResult(), callee, block)) return false;
@@ -422,29 +425,42 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return true;
         }
 
-        private boolean isPrimitiveSubjectCase(IrExpression guard, IrVariable subject, IrSimpleFunction callee) {
+        private boolean isSubjectCase(IrExpression guard, IrVariable subject, IrSimpleFunction callee) {
             if (guard instanceof IrWhen grouped &&
                 (grouped.getOrigin() == IrStatementOrigin.Companion.getOROR() ||
                  grouped.getOrigin() == IrStatementOrigin.Companion.getWHEN_COMMA())) {
                 var branches = grouped.getBranches();
-                // Comma-separated labels lower to a short-circuit OR: every
-                // alternative must compare the same subject to a primitive constant.
+                // Comma-separated labels lower to a short-circuit OR: each
+                // alternative must independently prove a safe subject test.
                 return branches.size() == 2 && branches.get(1) instanceof IrElseBranch &&
                     branches.get(0).getResult() instanceof IrConst matched && Boolean.TRUE.equals(matched.getValue()) &&
-                    isPrimitiveSubjectCase(branches.get(0).getCondition(), subject, callee) &&
-                    isPrimitiveSubjectCase(branches.get(1).getResult(), subject, callee);
+                    isSubjectCase(branches.get(0).getCondition(), subject, callee) &&
+                    isSubjectCase(branches.get(1).getResult(), subject, callee);
+            }
+            if (guard instanceof IrTypeOperatorCall test &&
+                (test.getOperator() == IrTypeOperator.INSTANCEOF || test.getOperator() == IrTypeOperator.NOT_INSTANCEOF)) {
+                // Concrete class checks, including nullable class types, inspect the
+                // original subject without running user code or re-evaluating it.
+                return test.getArgument() instanceof IrGetValue read && read.getSymbol() == subject.getSymbol() &&
+                    test.getTypeOperand() instanceof IrSimpleType target &&
+                    target.getClassifier() instanceof IrClassSymbol && target.getArguments().isEmpty();
             }
             if (!(guard instanceof IrCall equal)) return false;
             var types = context.getIrBuiltIns();
             if (equal.getSymbol() != types.getEqeqSymbol())
                 return isPrimitiveRangeSubjectCase(equal, subject, callee);
-            if (equal.getArguments().size() != 2) return false;
+            if (!isPrimitiveSubjectType(subject.getType()) || equal.getArguments().size() != 2) return false;
             var left = primitiveEqualityOperand(equal.getArguments().get(0));
             var right = primitiveEqualityOperand(equal.getArguments().get(1));
             return left instanceof IrGetValue read && read.getSymbol() == subject.getSymbol() &&
                 right instanceof IrConst constant && right.getType().equals(subject.getType()) &&
                 (constant.getValue() instanceof Long || constant.getValue() instanceof Integer ||
                  constant.getValue() instanceof Character);
+        }
+
+        private boolean isPrimitiveSubjectType(IrType type) {
+            var types = context.getIrBuiltIns();
+            return type.equals(types.getLongType()) || type.equals(types.getIntType()) || type.equals(types.getCharType());
         }
 
         private boolean isPrimitiveRangeSubjectCase(IrCall guard, IrVariable subject, IrSimpleFunction callee) {

@@ -146,3 +146,11 @@ internal inline fun continuationModuleParameterRange(selector: Long, lower: Long
         !in split..<upper -> body(second)
         else -> body(other)
     }
+
+internal inline fun continuationModuleTypeSubject(selector: Any?, first: Long, second: Long,
+                                                 other: Long, body: (Long) -> Long): Long =
+    when (selector) {
+        is String -> body(first)
+        !is Long? -> body(second)
+        else -> body(other)
+    }
