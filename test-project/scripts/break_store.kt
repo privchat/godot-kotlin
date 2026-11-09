@@ -717,6 +717,29 @@ class BreakStore : GodotScript() {
         return result + fixed
     }
 
+    private fun continuationNestedScalar(value: Long): Long = value
+    private fun continuationOuterScalar(value: Long): Long = value
+
+    fun kotlin_continuation_scoped_locals(n: Long): Long {
+        var subtotal = n
+        var inherited = n + 1L
+        var nestedResult = 0L
+        if (n > 0L) {
+            var subtotal = n + 10L
+            val fixed = 10L
+            val result = listOf(
+                run { subtotal += 4L; inherited += 5L; subtotal },
+                continuationNestedScalar(subtotal),
+            ).sum()
+            nestedResult = result + fixed
+        }
+        val tail = listOf(
+            run { subtotal += 7L; subtotal },
+            continuationOuterScalar(subtotal),
+        ).sum()
+        return nestedResult + tail + inherited
+    }
+
 }
 
 private class ContinuationIterable(private val count: Long, private val effect: (String) -> Unit) {

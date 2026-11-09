@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -19,6 +20,7 @@ import org.jetbrains.kotlin.ir.builders.Scope;
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin;
 import org.jetbrains.kotlin.ir.declarations.IrFile;
 import org.jetbrains.kotlin.ir.declarations.IrFunction;
+import org.jetbrains.kotlin.ir.declarations.IrLocalDelegatedProperty;
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment;
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind;
 import org.jetbrains.kotlin.ir.declarations.IrVariable;
@@ -26,6 +28,7 @@ import org.jetbrains.kotlin.ir.expressions.IrBlock;
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody;
 import org.jetbrains.kotlin.ir.expressions.IrBranch;
 import org.jetbrains.kotlin.ir.expressions.IrCall;
+import org.jetbrains.kotlin.ir.expressions.IrCatch;
 import org.jetbrains.kotlin.ir.expressions.IrConst;
 import org.jetbrains.kotlin.ir.expressions.IrConstKind;
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall;
@@ -162,7 +165,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private final String source;
         private final SplitOperators splitOperators;
         private Scope scope;
-        private List<IrVariable> liveScalars = List.of();
+        private Map<Name, IrVariable> liveScalars = Map.of();
 
         Continuations(IrPluginContext context, IrSimpleFunctionSymbol hook, IrSimpleFunctionSymbol localsHook,
                       IrSimpleFunctionSymbol activeHook, IrFileEntry entry, List<String> lines, String source) {
@@ -182,19 +185,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 Scope enclosing = scope;
                 var enclosingScalars = liveScalars;
                 scope = new Scope(function.getSymbol());
-                liveScalars = List.of();
+                liveScalars = Map.of();
                 try {
                     if (body instanceof IrBlockBody block && !function.getName().isSpecial()) {
-                        var initialized = new ArrayList<IrVariable>();
-                        liveScalars = initialized;
-                        var statements = block.getStatements();
-                        for (int index = 0; index < statements.size(); index++) {
-                            var statement = statements.get(index);
-                            statements.set(index, (IrStatement) statement.transform(this, null));
-                            if (statement instanceof IrVariable variable && refreshableScalar(variable)) {
-                                initialized.add(variable);
-                            }
-                        }
+                        transformScopedStatements(block.getStatements());
                     } else {
                         body.transformChildren(this, null);
                     }
@@ -206,8 +200,24 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return function;
         }
 
-        // Only direct, already initialized function-body variables can be refreshed. Nested
-        // blocks, delegated getters and compiler temporaries keep the existing snapshot.
+        private void transformScopedStatements(List<IrStatement> statements) {
+            var initialized = new LinkedHashMap<>(liveScalars);
+            liveScalars = initialized;
+            for (int index = 0; index < statements.size(); index++) {
+                var statement = statements.get(index);
+                statements.set(index, (IrStatement) statement.transform(this, null));
+                // An initializer still sees the preceding scope. Afterward even a declaration
+                // we cannot refresh must hide an earlier scalar with the same source name.
+                if (statement instanceof IrVariable variable) {
+                    initialized.remove(variable.getName());
+                    if (refreshableScalar(variable)) initialized.put(variable.getName(), variable);
+                } else if (statement instanceof IrLocalDelegatedProperty property) {
+                    initialized.remove(property.getName());
+                }
+            }
+        }
+
+        // Only direct, already initialized scalars can be read without invoking user code.
         private boolean refreshableScalar(IrVariable variable) {
             if (!variable.isVar() || variable.getInitializer() == null || variable.getName().isSpecial() ||
                 variable.getOrigin() != IrDeclarationOrigin.Companion.getDEFINED()) return false;
@@ -296,15 +306,34 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
         }
 
-        @Override public IrExpression visitBlock(IrBlock expression) {
+        @Override public IrCatch visitCatch(IrCatch expression) {
             var enclosingScalars = liveScalars;
-            liveScalars = List.of();
+            var visible = new LinkedHashMap<>(enclosingScalars);
+            visible.remove(expression.getCatchParameter().getName());
+            liveScalars = visible;
             try {
-                super.visitBlock(expression);
+                return super.visitCatch(expression);
             } finally {
                 liveScalars = enclosingScalars;
             }
+        }
+
+        @Override public IrExpression visitBlock(IrBlock expression) {
+            var enclosingScalars = liveScalars;
             var origin = expression.getOrigin();
+            var start = site(expression.getStartOffset());
+            try {
+                if (scope != null && origin == null && start != null &&
+                    lines.get(start.line()).startsWith("{", entry.getColumnNumber(start.offset()))) {
+                    transformScopedStatements(expression.getStatements());
+                } else {
+                    // A lowered block can introduce bindings whose source scope is ambiguous.
+                    liveScalars = Map.of();
+                    super.visitBlock(expression);
+                }
+            } finally {
+                liveScalars = enclosingScalars;
+            }
             if (scope == null || origin == null) return expression;
             if (origin == IrStatementOrigin.Companion.getFOR_LOOP()) {
                 return instrumentForSource(expression);
@@ -686,7 +715,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             call.getArguments().set(3, BuildersKt.IrConstImpl(offset, offset, types.getIntType(), IrConstKind.Int.INSTANCE,
                 declaration.line() + 1));
             var pairs = new ArrayList<IrVarargElement>();
-            for (var variable : liveScalars) {
+            for (var variable : liveScalars.values()) {
                 pairs.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(),
                     variable.getName().asString()));
                 var read = BuildersKt.IrGetValueImpl(offset, offset, variable.getType(), variable.getSymbol(), null);

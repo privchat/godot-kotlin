@@ -4968,22 +4968,36 @@ def verify_debugger_break(log_name="debugger-break"):
                               (return_constructor, return_constructor + 1, labeled_constructor, labeled_constructor + 1),
                               (return_constructor, labeled_constructor), ["s", "s"])
 
+    def verify_continuation_locals(suffix, function, sites, expected_locals, marker):
+        log = LOGS / f"{log_name}-{suffix}.log"
+        run = subprocess.run(
+            [str(ENGINE), "--headless", "-d", "-b",
+             ",".join(f"res://scripts/break_store.kt:{line}" for line in sites),
+             "--path", str(PROJECT), "res://scene/break_probe.tscn"],
+            cwd=ROOT, input="lv\nc\n" * len(sites), text=True, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, timeout=120)
+        output = run.stdout
+        log.write_text("\n".join(line.rstrip() for line in output.splitlines()) + "\n")
+        stops = re.findall(r"^\*Frame 0 - (.*)$", output, re.M)
+        snapshots = re.findall(r'^Enter "help" for assistance\.\ndebug> (.*?)\ndebug>', output, re.M | re.S)
+        expected_stops = [f"res://scripts/break_store.kt:{line} in function '{function}'" for line in sites]
+        if (run.returncode or stops != expected_stops or snapshots != expected_locals or marker not in output or
+                "BREAK_RESULT failures=0" not in output or re.search(r"ERROR:|BREAK_FAIL", output)):
+            raise RuntimeError(f"{log_name}: expected {suffix} stops {expected_stops} with {expected_locals}, "
+                               f"got {stops} with {snapshots}; see {log}")
+
     live_local_site = next(i + 1 for i, line in enumerate(source)
                            if line.strip() == "continuationLiveLocal(subtotal),")
-    live_local_log = LOGS / f"{log_name}-live-locals.log"
-    live_local_run = subprocess.run(
-        [str(ENGINE), "--headless", "-d", "-b", f"res://scripts/break_store.kt:{live_local_site}",
-         "--path", str(PROJECT), "res://scene/break_probe.tscn"],
-        cwd=ROOT, input="lv\nc\n", text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
-    live_local_output = live_local_run.stdout
-    live_local_log.write_text("\n".join(line.rstrip() for line in live_local_output.splitlines()) + "\n")
-    if (live_local_run.returncode or
-            re.findall(r"^\*Frame 0 - (.*)$", live_local_output, re.M) != [
-                f"res://scripts/break_store.kt:{live_local_site} in function 'kotlin_continuation_live_locals'"] or
-            "debug> n: 3\nsubtotal: 7\nfixed: 10\n" not in live_local_output or
-            "BREAK_CONTINUATION_LIVE_LOCALS 24" not in live_local_output or
-            "BREAK_RESULT failures=0" not in live_local_output or re.search(r"ERROR:|BREAK_FAIL", live_local_output)):
-        raise RuntimeError(f"{log_name}: continuation locals did not refresh; see {live_local_log}")
+    verify_continuation_locals("live-locals", "kotlin_continuation_live_locals", (live_local_site,),
+                               ["n: 3\nsubtotal: 7\nfixed: 10"], "BREAK_CONTINUATION_LIVE_LOCALS 24")
+
+    scoped_sites = tuple(next(i + 1 for i, line in enumerate(source)
+                              if line.strip() == f"continuation{scope}Scalar(subtotal),")
+                         for scope in ("Nested", "Outer"))
+    verify_continuation_locals("scoped-locals", "kotlin_continuation_scoped_locals", scoped_sites,
+                               ["n: 3\ninherited: 9\nnestedResult: 0\nsubtotal: 17\nfixed: 10",
+                                "n: 3\nsubtotal: 10\ninherited: 9\nnestedResult: 44"],
+                               "BREAK_CONTINUATION_SCOPED_LOCALS 73")
 
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
