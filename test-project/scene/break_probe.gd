@@ -215,6 +215,15 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_nested_branch_inline_locals answered %s" % str(nested_branch_inline_locals))
 
+	var computed_guard_locals = [store.call("kotlin_continuation_computed_guard_locals", 1),
+		store.call("kotlin_continuation_computed_guard_locals", 0),
+		store.call("kotlin_continuation_computed_guard_locals", -1),
+		store.call("kotlin_continuation_computed_guard_locals", -2)]
+	print("BREAK_CONTINUATION_COMPUTED_GUARD_LOCALS ", computed_guard_locals)
+	if computed_guard_locals != [36, 31, 30, 33]:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_computed_guard_locals answered %s" % str(computed_guard_locals))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

@@ -88,3 +88,7 @@ internal inline fun continuationModuleNested(first: Boolean, second: Boolean, ye
         second -> body(other)
         else -> body(no)
     }
+
+internal inline fun continuationModuleComputed(first: Boolean, second: Boolean, third: Boolean, yes: Long,
+                                              no: Long, body: (Long) -> Long): Long =
+    if ((!first && second) || third) body(yes) else body(no)

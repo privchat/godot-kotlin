@@ -390,16 +390,38 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return false;
             var branches = conditional.getBranches();
             if (branches.isEmpty() || !(branches.get(branches.size() - 1) instanceof IrElseBranch)) return false;
-            // Every path must reach one invoke. A plain Boolean parameter read can
-            // select a branch without invoking the lambda or running other code.
+            // Every path must reach one invoke. Guards may only use operations
+            // whose IR proves they cannot invoke the block or run other code.
             for (var branch : branches) {
-                if (!(branch instanceof IrElseBranch) &&
-                    (!(branch.getCondition() instanceof IrGetValue condition) ||
-                     !condition.getType().equals(context.getIrBuiltIns().getBooleanType()) ||
-                     !callee.getParameters().contains(condition.getSymbol().getOwner()))) return false;
+                if (!(branch instanceof IrElseBranch) && !isPureBooleanGuard(branch.getCondition(), callee))
+                    return false;
                 if (!invokesBlockOnEveryPath(branch.getResult(), callee, block)) return false;
             }
             return true;
+        }
+
+        private boolean isPureBooleanGuard(IrExpression guard, IrSimpleFunction callee) {
+            if (!guard.getType().equals(context.getIrBuiltIns().getBooleanType())) return false;
+            if (guard instanceof IrGetValue read) return callee.getParameters().contains(read.getSymbol().getOwner());
+            if (guard instanceof IrConst constant) return constant.getValue() instanceof Boolean;
+            if (guard instanceof IrCall call) {
+                var name = IrUtilsKt.getFqNameWhenAvailable(call.getSymbol());
+                var receiver = call.getDispatchReceiver();
+                return call.getSuperQualifierSymbol() == null && call.getArguments().size() == 1 &&
+                    name != null && name.asString().equals("kotlin.Boolean.not") && receiver != null &&
+                    isPureBooleanGuard(receiver, callee);
+            }
+            if (!(guard instanceof IrWhen shortCircuit)) return false;
+            var origin = shortCircuit.getOrigin();
+            boolean and = origin == IrStatementOrigin.Companion.getANDAND();
+            if (!and && origin != IrStatementOrigin.Companion.getOROR()) return false;
+            var branches = shortCircuit.getBranches();
+            if (branches.size() != 2 || !(branches.get(1) instanceof IrElseBranch) ||
+                !isPureBooleanGuard(branches.get(0).getCondition(), callee)) return false;
+            var skipped = branches.get(and ? 1 : 0).getResult();
+            var evaluated = branches.get(and ? 0 : 1).getResult();
+            return skipped instanceof IrConst constant && Boolean.valueOf(!and).equals(constant.getValue()) &&
+                isPureBooleanGuard(evaluated, callee);
         }
 
         private static boolean isDirectBlockInvoke(IrExpression result, IrSimpleFunction callee, IrValueParameter block) {
