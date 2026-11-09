@@ -855,6 +855,30 @@ class BreakStore : GodotScript() {
         return direct + cross + total + shared
     }
 
+    private fun continuationCrossFileInlineScalar(value: Long): Long = value
+    private fun continuationCrossFileFallbackScalar(value: Long): Long = value
+
+    fun kotlin_continuation_cross_file_locals(n: Long): Long {
+        var total = n
+        var tally = n + 1L
+        val fresh = continuationModuleInvoke(11L) { total ->
+            var local = n + 2L
+            val result = listOf(
+                run { tally += 5L; local += 6L; total },
+                continuationCrossFileInlineScalar(total + tally + local),
+            ).sum()
+            result
+        }
+        val fallback = continuationModuleTransformed(13L) { value ->
+            val result = listOf(
+                run { total += 7L; value },
+                continuationCrossFileFallbackScalar(total + value),
+            ).sum()
+            result
+        }
+        return fresh + fallback + total + tally
+    }
+
 }
 
 private class ContinuationIterable(private val count: Long, private val effect: (String) -> Unit) {

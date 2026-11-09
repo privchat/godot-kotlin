@@ -194,6 +194,12 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_custom_inline_locals answered %s" % str(custom_inline_locals))
 
+	var cross_file_locals = store.call("kotlin_continuation_cross_file_locals", 3)
+	print("BREAK_CONTINUATION_CROSS_FILE_LOCALS ", cross_file_locals)
+	if cross_file_locals != 98:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_cross_file_locals answered %s" % str(cross_file_locals))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

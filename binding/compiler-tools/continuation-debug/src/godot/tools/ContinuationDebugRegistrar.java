@@ -85,6 +85,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return path.getParent() != null && path.getParent().getFileName().toString().equals("godotScriptSources");
             }).toList();
             if (files.isEmpty()) return;
+            var scriptFiles = Set.copyOf(files);
 
             var hook = debugHook(context, "debugContinuationLine");
             var localsHook = debugHook(context, "debugContinuationWithLocals");
@@ -92,7 +93,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             for (IrFile file : files) {
                 var path = Path.of(file.getFileEntry().getName());
                 try {
-                    file.transform(new Continuations(context, hook, localsHook, activeHook, file.getFileEntry(),
+                    file.transform(new Continuations(context, hook, localsHook, activeHook, scriptFiles, file.getFileEntry(),
                         Files.readAllLines(path), "res://scripts/" + path.getFileName()), null);
                 } catch (IOException e) {
                     throw new IllegalStateException("Cannot map debugger lines in " + path, e);
@@ -165,6 +166,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private final IrSimpleFunctionSymbol hook;
         private final IrSimpleFunctionSymbol localsHook;
         private final IrSimpleFunctionSymbol activeHook;
+        private final Set<IrFile> scriptFiles;
         private final IrFileEntry entry;
         private final List<String> lines;
         private final String source;
@@ -175,11 +177,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private Map<Name, IrVariable> liveScalars = Map.of();
 
         Continuations(IrPluginContext context, IrSimpleFunctionSymbol hook, IrSimpleFunctionSymbol localsHook,
-                      IrSimpleFunctionSymbol activeHook, IrFileEntry entry, List<String> lines, String source) {
+                      IrSimpleFunctionSymbol activeHook, Set<IrFile> scriptFiles, IrFileEntry entry,
+                      List<String> lines, String source) {
             this.context = context;
             this.hook = hook;
             this.localsHook = localsHook;
             this.activeHook = activeHook;
+            this.scriptFiles = scriptFiles;
             this.entry = entry;
             this.lines = lines;
             this.source = source;
@@ -336,7 +340,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 IrUtilsKt.isSuspend(lambda.getFunction().getSymbol())) return null;
             var block = parameters.get(parameters.size() - 1);
             if (block.getKind() != IrParameterKind.Regular || block.isNoinline() || block.isCrossinline() ||
-                !(knownScopeFunction(callee) || directlyInvokesLocalBlock(callee, block))) return null;
+                !(knownScopeFunction(callee) || directlyInvokesScriptBlock(callee, block))) return null;
             var start = site(lambda.getStartOffset());
             if (start == null) return null;
             var tail = lines.get(start.line()).substring(entry.getColumnNumber(start.offset()));
@@ -359,10 +363,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             };
         }
 
-        private boolean directlyInvokesLocalBlock(IrSimpleFunction callee, IrValueParameter block) {
+        private boolean directlyInvokesScriptBlock(IrSimpleFunction callee, IrValueParameter block) {
             var file = IrUtilsKt.getFileOrNull(callee);
-            if (file == null || file.getFileEntry() != entry || site(callee.getStartOffset()) == null) return false;
-            // Prove the local inline helper returns a single direct invoke. Forwarded reads
+            if (file == null || !scriptFiles.contains(file)) return false;
+            int offset = callee.getStartOffset();
+            if (offset < 0 || offset >= file.getFileEntry().getMaxOffset()) return false;
+            // Prove the script inline helper returns a single direct invoke. Forwarded reads
             // may supply its arguments, but there is no intervening callback or transfer.
             IrExpression result;
             if (callee.getBody() instanceof IrExpressionBody expression) {

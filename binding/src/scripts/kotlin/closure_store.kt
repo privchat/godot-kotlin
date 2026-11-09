@@ -74,3 +74,7 @@ class ClosureStore : GodotScript() {
         return "id=$instanceId script=$scriptName label=$label hits=$hits total=$total started=$started"
     }
 }
+
+internal inline fun continuationModuleInvoke(value: Long, body: (Long) -> Long): Long = body(value)
+
+internal inline fun continuationModuleTransformed(value: Long, body: (Long) -> Long): Long = body(value) + 1L
