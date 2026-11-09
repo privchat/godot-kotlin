@@ -9,16 +9,22 @@
 | 原生脚本运行 | 官方 GDExtension 加载，节点和资源挂载真实 `.kt`，按路径派发多个脚本，处理生命周期、回调异常、销毁和过期引用。双精度 ABI 不兼容时明确拒绝注册，单精度正对照正常运行。 | [脚本 ABI](M2_SCRIPT_LANGUAGE_ABI.md)、[精度探针](../logs/development/abi-precision.json) |
 | 绑定与属性 | 类型化节点、资源、数学类型、枚举、位标志和已覆盖的容器签名。导出属性可通过引擎读写、回退和保存重载。已测标量位标志可用同类型命名常量组合。生成清单为 1,058 类、8,844 方法和 3,797 属性，实际行为按矩阵逐项验收。 | [API 清单](API_SURFACE.md)、[最新运行时探针](../logs/development/p5-239-virtuals.log) |
 | 编辑器与构建 | Inspector 占位、撤销与恢复、工具脚本、信号及已覆盖的菜单、导入和导出扩展。编辑器可保留现场重建，真实失败路径验证部署回滚。CPU 资源预览覆盖工作线程、空闲调度、脚本换代与清理。 | [macOS 核销表](MACOS_SIGNOFF.md)、[资源预览](KOTLIN_RESOURCE_PREVIEW.md) |
-| Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。具体上下文要求的扩展补全验证缺失、同层歧义和最近匹配。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-239-k2.log) |
-| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。 | [macOS 核销表](MACOS_SIGNOFF.md)、[return 断点](../logs/development/p5-239-debugger-return-sources.log) |
-| Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[109 个协议用例](../logs/development/p5-239-vcs.json) |
-| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-239 验收](../logs/development/p5-239-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
+| Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置确定的泛型要求，验证缺失、同层歧义和最近匹配。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-240-k2.log) |
+| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体内已初始化的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-240-debugger-live-locals.log) |
+| Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[110 个协议用例](../logs/development/p5-240-vcs.json) |
+| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-240 验收](../logs/development/p5-240-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
 | C# 对照 | 锁定的官方 .NET 版本执行四个共享探针，27 条行为输出一致。矩阵当前为 71 完整、12 部分、0 阻塞、5 范围外。 | [C# 参照](../logs/development/csharp-reference.json)、[对等矩阵](CSHARP_PARITY_MATRIX.md) |
 
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
 
+- [x] **P5-240 统一无头验收**。功能提交 `6d228804` 在干净副本通过七步回归。Debug 和 Release 各通过 26 个包内场景，PCK 摘要一致。Debug 包复验续行局部值，Release 按预期拒绝调试，两份包均通过 JVM 与编译器工具隔离。示例导入后的引擎退出崩溃按现有规则重试一次后通过。独立筛选探针单独运行，验收记录标明对应探针提交和引擎摘要。见 [验收索引](../logs/development/p5-240-signoff.json) 和 [七步记录](../logs/development/p5-240-ci.json)。
+- [x] **P5-240 泛型上下文扩展**。K2 补全支持由不变接收者位置固定的类型参数，覆盖继承、嵌套及混合变型接收者。实测实参重载跳转、缺失、歧义和仅协变推断拒绝。见 [CodeEdit](../logs/development/p5-240-k2.log)。
+- [x] **P5-240 续行断点局部值**。已初始化的函数体可变 `Long`、`Int`、`Double` 和 `Boolean` 在匹配的帧中按停点读取。真实调试器在内联调用后的续行看到 `subtotal: 7`，旧版显示 `3`，函数结果仍为 `24`。见 [无头调试](../logs/development/p5-240-debugger-live-locals.log)。
+- [x] **P5-240 官方 GridMap 插件访问**。Kotlin 在编辑器主线程借用引擎创建的唯一内置插件。实际操作两个单元格并恢复选择和面板状态，引擎继续持有插件，游戏运行时访问返回空。见 [编辑器](../logs/development/p5-240-gridmap-editor.log)。
+- [x] **P5-240 十六个合并基**。合并真实分叉历史并保留所有祖先及两端内容。十七个合并基保持拒绝，分支、索引和工作区一致。见 [VCS](../logs/development/p5-240-vcs.json)。
+- [x] **P5-240 独立应用筛选验收**。可选引擎实测排除资源 Debug 包和自定义保留／移除 Release 包，核对回调顺序、临时签名和包内资源。目录裁剪生成同尺寸占位纹理，文件保留规则覆盖目录裁剪。官方引擎明确拒绝这两种筛选，源预设字节未变。见 [筛选记录](../logs/development/p5-240-standalone.json)。
 - [x] **P5-239 统一无头验收**。功能提交 `77abbc16` 在干净副本通过七步回归。Debug 和 Release 各通过 26 个包内场景，PCK 摘要一致。Debug 包复验 2 次跨行 return 构造器停点，Release 拒绝启用调试器，两份包通过 JVM 与编译器工具隔离。首次回归在 VCS 协议组达到 300 秒总时限，调整到 420 秒后回归通过。会话中断后在同一干净副本续跑 Release 和示例。示例导入遇到锁定引擎已知的退出崩溃，按现有规则重试一次后通过。见 [验收索引](../logs/development/p5-239-signoff.json) 和 [七步记录](../logs/development/p5-239-ci.json)。
 - [x] **P5-239 位标志导出默认值**。标量导出属性支持同一类型命名常量的 `or` 组合。实测组合初值、回退、64 位存储和资源回读。见 [运行时](../logs/development/p5-239-virtuals.log) 和 [编辑器](../logs/development/p5-239-editor-collections.log)。
 - [x] **P5-239 构造委托与默认参数里的初始化器接收者**。使用 FIR 对应的参数和委托作用域验证嵌套对象，保留外层、继承与实参重载，过滤构造完成前不可用的接收者。见 [CodeEdit](../logs/development/p5-239-k2.log)。

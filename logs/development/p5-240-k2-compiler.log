@@ -1,0 +1,21 @@
+baseline typed []
+baseline inherited []
+baseline wrong []
+baseline missing []
+baseline ambiguous []
+baseline nested []
+baseline covariant []
+baseline mixed []
+current typed ['p5240ContextBound', 'p5240ContextPick', 'p5240ContextProperty']
+current inherited ['p5240ContextBound', 'p5240ContextPick', 'p5240ContextProperty']
+current wrong []
+current missing []
+current ambiguous []
+current nested ['p5240ContextNested']
+current covariant []
+current mixed ['p5240ContextMixedVariance']
+current exact lookup typed fun <T> P5240Box<T>.p5240ContextPick(value: Int) = value
+current exact lookup inherited fun <T> P5240Box<T>.p5240ContextPick(value: String) = value.length
+current exact lookup refused missing
+current exact lookup refused wrong
+current exact lookup refused ambiguous
