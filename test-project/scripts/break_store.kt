@@ -829,6 +829,32 @@ class BreakStore : GodotScript() {
         return letResult + alsoResult + applied.sum() + withResult + subtotal + it
     }
 
+    private inline fun continuationDirectInvoke(value: Long, body: (Long) -> Long): Long = body(value)
+    private inline fun continuationCrossInvoke(value: Long, crossinline body: (Long) -> Long): Long = body(value)
+    private fun continuationDirectInlineScalar(value: Long): Long = value
+    private fun continuationCrossInlineScalar(value: Long): Long = value
+
+    fun kotlin_continuation_custom_inline_locals(n: Long): Long {
+        var total = n
+        var shared = n + 1L
+        val direct = continuationDirectInvoke(10L) { total ->
+            var delta = n
+            val result = listOf(
+                run { shared += 5L; delta += 4L; total },
+                continuationDirectInlineScalar(total + shared + delta),
+            ).sum()
+            result
+        }
+        val cross = continuationCrossInvoke(12L) { value ->
+            val result = listOf(
+                run { total += 2L; value },
+                continuationCrossInlineScalar(total + value),
+            ).sum()
+            result
+        }
+        return direct + cross + total + shared
+    }
+
 }
 
 private class ContinuationIterable(private val count: Long, private val effect: (String) -> Unit) {

@@ -23,6 +23,8 @@ import org.jetbrains.kotlin.ir.declarations.IrFunction;
 import org.jetbrains.kotlin.ir.declarations.IrLocalDelegatedProperty;
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment;
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind;
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction;
+import org.jetbrains.kotlin.ir.declarations.IrValueParameter;
 import org.jetbrains.kotlin.ir.declarations.IrVariable;
 import org.jetbrains.kotlin.ir.expressions.IrBlock;
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody;
@@ -34,6 +36,7 @@ import org.jetbrains.kotlin.ir.expressions.IrConstKind;
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall;
 import org.jetbrains.kotlin.ir.expressions.IrElseBranch;
 import org.jetbrains.kotlin.ir.expressions.IrExpression;
+import org.jetbrains.kotlin.ir.expressions.IrExpressionBody;
 import org.jetbrains.kotlin.ir.expressions.IrFunctionAccessExpression;
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression;
 import org.jetbrains.kotlin.ir.expressions.IrFunctionReference;
@@ -267,7 +270,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         @Override public IrExpression visitFunctionAccess(IrFunctionAccessExpression expression) {
-            var inlineBody = immediateScopeFunctionBody(expression);
+            var inlineBody = immediateInlineBody(expression);
             var enclosingInlineBody = inlineFrameBody;
             if (inlineBody != null) inlineFrameBody = inlineBody;
             try {
@@ -323,33 +326,63 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return expression;
         }
 
-        private IrFunction immediateScopeFunctionBody(IrFunctionAccessExpression expression) {
+        private IrFunction immediateInlineBody(IrFunctionAccessExpression expression) {
             if (frameFunction == null || !(expression instanceof IrCall call)) return null;
             var args = call.getArguments();
             var callee = call.getSymbol().getOwner();
             var parameters = callee.getParameters();
-            if (args.isEmpty() || args.size() > 2 || args.size() != parameters.size() ||
-                !(args.get(args.size() - 1) instanceof IrFunctionExpression lambda)) return null;
+            if (!callee.isInline() || callee.isSuspend() || args.isEmpty() || args.size() != parameters.size() ||
+                !(args.get(args.size() - 1) instanceof IrFunctionExpression lambda) ||
+                IrUtilsKt.isSuspend(lambda.getFunction().getSymbol())) return null;
             var block = parameters.get(parameters.size() - 1);
-            if (block.getKind() != IrParameterKind.Regular || block.isNoinline() || block.isCrossinline()) return null;
-            var name = IrUtilsKt.getFqNameWhenAvailable(callee);
-            // These stdlib overloads invoke their block immediately in the current Kotlin frame.
-            // An arbitrary callable can retain its block beyond this frame.
-            if (!callee.isInline() || name == null) return null;
-            boolean extension = args.size() == 2 && parameters.get(0).getKind() == IrParameterKind.ExtensionReceiver;
-            boolean immediate = switch (name.asString()) {
-                case "kotlin.run" -> args.size() == 1 || extension;
-                case "kotlin.let", "kotlin.also", "kotlin.apply" -> extension;
-                case "kotlin.with" -> args.size() == 2 && parameters.get(0).getKind() == IrParameterKind.Regular;
-                default -> false;
-            };
-            if (!immediate) return null;
+            if (block.getKind() != IrParameterKind.Regular || block.isNoinline() || block.isCrossinline() ||
+                !(knownScopeFunction(callee) || directlyInvokesLocalBlock(callee, block))) return null;
             var start = site(lambda.getStartOffset());
             if (start == null) return null;
             var tail = lines.get(start.line()).substring(entry.getColumnNumber(start.offset()));
             if (!tail.startsWith("{") || tail.substring(1).stripLeading()
                     .startsWith("if (godot.binding.ScriptBreaks.on)")) return null;
             return lambda.getFunction();
+        }
+
+        private static boolean knownScopeFunction(IrSimpleFunction callee) {
+            var name = IrUtilsKt.getFqNameWhenAvailable(callee);
+            if (name == null) return false;
+            var parameters = callee.getParameters();
+            boolean pair = parameters.size() == 2;
+            boolean extension = pair && parameters.get(0).getKind() == IrParameterKind.ExtensionReceiver;
+            return switch (name.asString()) {
+                case "kotlin.run" -> parameters.size() == 1 || extension;
+                case "kotlin.let", "kotlin.also", "kotlin.apply" -> extension;
+                case "kotlin.with" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular;
+                default -> false;
+            };
+        }
+
+        private boolean directlyInvokesLocalBlock(IrSimpleFunction callee, IrValueParameter block) {
+            var file = IrUtilsKt.getFileOrNull(callee);
+            if (file == null || file.getFileEntry() != entry || site(callee.getStartOffset()) == null) return false;
+            // Prove the local inline helper returns a single direct invoke. Forwarded reads
+            // may supply its arguments, but there is no intervening callback or transfer.
+            IrExpression result;
+            if (callee.getBody() instanceof IrExpressionBody expression) {
+                result = expression.getExpression();
+            } else if (callee.getBody() instanceof IrBlockBody body && body.getStatements().size() == 1 &&
+                body.getStatements().get(0) instanceof IrReturn returned &&
+                returned.getReturnTargetSymbol() == callee.getSymbol()) {
+                result = returned.getValue();
+            } else {
+                return false;
+            }
+            if (!(result instanceof IrCall invoke) || !(invoke.getDispatchReceiver() instanceof IrGetValue receiver) ||
+                receiver.getSymbol() != block.getSymbol()) return false;
+            var arguments = invoke.getArguments();
+            var name = IrUtilsKt.getFqNameWhenAvailable(invoke.getSymbol());
+            if (name == null || !name.asString().equals("kotlin.Function" + (arguments.size() - 1) + ".invoke"))
+                return false;
+            var parameters = callee.getParameters();
+            return arguments.stream().skip(1).allMatch(argument -> argument instanceof IrGetValue read &&
+                parameters.contains(read.getSymbol().getOwner()));
         }
 
         private static boolean isReceiver(IrParameterKind kind) {
