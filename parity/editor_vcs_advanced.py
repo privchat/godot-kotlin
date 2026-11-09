@@ -608,14 +608,16 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
                 previous_branch = git(project, "rev-parse", branch).strip()
                 latest = commit(peer, "--allow-empty", "-m", f"Same tree through authenticated {scheme}")
                 git(peer, "push", "-q", "origin", "parity-main")
-                action(f"{case}-fetch", "Fetch", "fetched authorized HTTPS branch", granted)
                 if resolve_at_proxy:
+                    action(f"{case}-fetch", "Fetch", "fetched authorized HTTPS branch", granted)
                     assert wrong_helper_called
+                else:
+                    action(f"{case}-pull", "Pull", "pulled authorized same-tree fast-forward", granted)
                 target_host = "godot-origin.invalid" if resolve_at_proxy else host
                 assert set(tunnels) == {(target_host, urlsplit(origin).port)}
                 assert any(kind == "authenticated" for kind, _ in requests[before:])
                 assert git(project, "rev-parse", tracking).strip() == latest
-                assert git(project, "rev-parse", branch).strip() == previous_branch
+                assert git(project, "rev-parse", branch).strip() == (previous_branch if resolve_at_proxy else latest)
                 observed = tcp_calls.read_text().splitlines()
                 for key, expected in (("protocol", scheme), ("host", authority), ("username", "proxy-test")):
                     assert {line for line in observed if line.startswith(key + "=")} == {key + "=" + expected}
