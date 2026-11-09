@@ -1,0 +1,6 @@
+/tmp/p5252-vararg-witness-neg.kt:11:64: error: argument type mismatch: actual type is 'Box<Int>', but 'Box<String>' was expected.
+fun mixed(a: Box<String>, b: Box<Int>): String = "".resolve(a, b)
+                                                               ^
+/tmp/p5252-vararg-witness-neg.kt:13:60: error: no context argument for 'ticket: Ticket<T>' found.
+fun unmatched(a: Box<String>, b: Box<String>): String = "".resolve(a, b)
+                                                           ^^^^^^^

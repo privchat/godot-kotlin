@@ -1,0 +1,248 @@
+{
+  "tested_commit": "0bcc4da178348afa9a70dd2932877c7e981b0c3a",
+  "engine": "Godot 4.8-beta2 official cafc17a19, macOS arm64",
+  "headless": true,
+  "ci": {
+    "passed": true,
+    "steps": 7,
+    "record": "logs/development/p5-252-ci.json",
+    "demo_import_retries": 1,
+    "logs": [
+      {
+        "path": "logs/development/p5-252-ci/ci-dev-setup.log",
+        "sha256": "ea8696812b3c502a658b79777e63706b41e1da0c003a7854898a978e6a5dde3a"
+      },
+      {
+        "path": "logs/development/p5-252-ci/ci-dev-build.log",
+        "sha256": "cf6abb559ee7498905dfcd5c75fd4cfb753682e1046b77cf5e26c59f8b16b13f"
+      },
+      {
+        "path": "logs/development/p5-252-ci/ci-dev-verify-native-only.log",
+        "sha256": "c1bd3e05eb42d75702a913e2b630ecf2ba0e4c9bf02607031b6991ce0e86c80f"
+      },
+      {
+        "path": "logs/development/p5-252-ci/ci-dev-check.log",
+        "sha256": "57501a7588d0f087e71c8619b874a26f321ce9593d45b29ac674f7dbc31e05f2"
+      },
+      {
+        "path": "logs/development/p5-252-ci/ci-dev-export-macos.log",
+        "sha256": "9559c733f0f67867509a7fbfc28c8bec0c7c728608517c82402f9825ee3d2874"
+      },
+      {
+        "path": "logs/development/p5-252-ci/ci-dev-export-macos-release.log",
+        "sha256": "b4f18e38df3897bb1d4e6d4d14af426cc88957dec8380a6a078d5cf51d6dd7cb"
+      },
+      {
+        "path": "logs/development/p5-252-ci/ci-demo-check.log",
+        "sha256": "801dc1901d54cffb2c36bb713909166c220ba8b823f850421193879850a1457e"
+      }
+    ]
+  },
+  "exports": {
+    "debug": {
+      "probe_count": 26,
+      "library_sha256": "6223658f8ba7431ceae182910ce5b80997ed1b54b02112e67938c4e4832754aa",
+      "record": {
+        "path": "logs/development/p5-252-debug-export.json",
+        "sha256": "e9eefda8863a0a8452fb7a33903744816d61ee3102c3e6433ab0e16226791abb"
+      },
+      "virtuals": {
+        "path": "logs/development/p5-252-debug-product-virtuals.log",
+        "sha256": "1b7334e03f7f5988056164796f3f323840d149159740889e0f1415d211822bc0"
+      }
+    },
+    "release": {
+      "probe_count": 26,
+      "library_sha256": "6b2e53d40d6eb2462edae926f596dab410eac8b9713bbc386aed73b1edcb74ca",
+      "record": {
+        "path": "logs/development/p5-252-release-export.json",
+        "sha256": "7b6d6119634a9eb0b7e7fd6c90fbe95a5ca6c36e83923a73d1aa37d6a1a07a07"
+      },
+      "virtuals": {
+        "path": "logs/development/p5-252-release-product-virtuals.log",
+        "sha256": "91b9a6a07f59a945d6001cb2015127b60a7839f70da9d4ba4f0cc591820d403b"
+      }
+    },
+    "same_pck_sha256": "92d3a0e59dc624a66c50c244c46e171c9ce3a643571bc8986f7f49dcc21f5986",
+    "packed_kotlin_sources": 0,
+    "debugger": {
+      "debug": {
+        "exit": 0,
+        "ordered_lines": [
+          980,
+          980,
+          980,
+          980,
+          980
+        ],
+        "locals": [
+          {
+            "n": "1",
+            "calls": "1",
+            "count": "11",
+            "delta": "7"
+          },
+          {
+            "n": "3",
+            "calls": "1",
+            "count": "11",
+            "delta": "7"
+          },
+          {
+            "n": "4",
+            "calls": "1",
+            "count": "13",
+            "delta": "7"
+          },
+          {
+            "n": "5",
+            "calls": "1",
+            "count": "17",
+            "delta": "7"
+          },
+          {
+            "n": "8",
+            "calls": "1",
+            "count": "17",
+            "delta": "7"
+          }
+        ],
+        "compiler_host_jars_absent": true,
+        "jvm_linkage_absent": true,
+        "artifact": {
+          "path": "logs/development/p5-252-product-debug-range-subject-locals.log",
+          "sha256": "f7efd1916f7717160ee3f93f506dbe280c73319996d37acd2ec14fb7f9c49c0b"
+        }
+      },
+      "release": {
+        "exit": 1,
+        "ordered_lines": [],
+        "locals": [],
+        "compiler_host_jars_absent": true,
+        "jvm_linkage_absent": true,
+        "artifact": {
+          "path": "logs/development/p5-252-product-release-range-subject-locals.log",
+          "sha256": "6e6b854f5acdc335a572a6c9a356c6d44891e8309e03f610becd605ea26f912b"
+        }
+      }
+    }
+  },
+  "targeted": {
+    "vcs": {
+      "path": "logs/development/p5-252-vcs.json",
+      "sha256": "89475b037108a64ff080e60d43f77eb32bd371d00bc8c902ba9ae95e743c606a",
+      "cases": 128,
+      "merge_panel": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus resolved authorized divergent branch",
+          "VCS_MERGE_PANEL native_selected=true visible=true unchanged=true staged=true markers=true refused_markers=true budget=true crlf_side_only=true structural_layout=true overlapping_layout=true ready=true applied=true removed=true repeated=true ok=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=3 freed=3 live=0"
+        ]
+      },
+      "verified_bases": 64,
+      "over_limit_bases": 65
+    },
+    "vcs_advanced": {
+      "path": "logs/development/p5-252-vcs-advanced.json",
+      "sha256": "c289fabd31e15774f8ecbe1f5ba9b23c8059fd7023fbb0dc40424e178ee27ada",
+      "socks_cases": [
+        "socks5h-fetch",
+        "socks5h-credentials-refused",
+        "socks5h-unapproved-address-refused",
+        "socks4a-scheme-refused",
+        "socks5h-proxy-auth-refused",
+        "socks5h-proxy-ca-refused",
+        "socks5h-untrusted-origin-refused"
+      ],
+      "address_families": [
+        "IPv4",
+        "IPv6"
+      ],
+      "cases": 78,
+      "unix_socks_cases": [
+        "unix-socks5-fetch",
+        "unix-socks5h-fetch",
+        "unix-socks5-symlink-refused",
+        "unix-socks5-regular-file-refused",
+        "unix-socks5-public-parent-refused",
+        "unix-socks5-untrusted-origin-refused"
+      ],
+      "unix_socks_auth_cases": [
+        "unix-socks-auth-fetch",
+        "unix-socks-auth-missing-helper-refused",
+        "unix-socks-auth-http-method-refused",
+        "unix-socks-auth-missing-refused",
+        "unix-socks-auth-wrong-refused"
+      ]
+    },
+    "vcs_red": {
+      "path": "logs/development/p5-252-vcs-unix-socks-red.log",
+      "sha256": "0c8e0d2e7bea3ac6c0cbfdfb0ad01d6c76d4ed2636ae693610ac58b3c7e570bf"
+    },
+    "k2": {
+      "path": "logs/development/p5-252-k2.log",
+      "sha256": "2609f9613bec199175a439cdd5a44707a0c4f80e9c8e364e1b05522c33f401c1"
+    },
+    "k2_red": {
+      "path": "logs/development/p5-252-k2-red.log",
+      "sha256": "b9f65ba43334589c155a9f2e011f1a7482dfa3c43b7a8ff2c71ae5029e147088"
+    },
+    "k2_direct": {
+      "path": "logs/development/p5-252-k2-direct.log",
+      "sha256": "b3c0b39c090ca335aeaff1870dc9c13050c07faf68676653eca53a71fb26c871"
+    },
+    "k2_negative": {
+      "path": "logs/development/p5-252-k2-negative.log",
+      "sha256": "8afe31e489885e53f979f3c0a77fe16c0e13917d7cb4cf739ffd2d72bef34180"
+    },
+    "debugger": {
+      "path": "logs/development/p5-252-debugger-range-subject-locals.log",
+      "sha256": "7700f12cd3804c94a46a2c94899ace888b47757b395c17c5287f72cdc482d4ef"
+    },
+    "debugger_red": {
+      "path": "logs/development/p5-252-debugger-red.log",
+      "sha256": "013a857e2fe9824ab9a6b1a61163bbb38851aaa9dd2cd310a88f5aed7b437d36"
+    },
+    "nullable_double_editor": {
+      "path": "logs/development/p5-252-int-key-double-editor.log",
+      "sha256": "f678f1e29ba2b92ccf18c2e294b6ed0e6e97e1b44be3fc70f24de3a73e6dde1b"
+    },
+    "nullable_double_runtime": {
+      "path": "logs/development/p5-252-int-key-double-runtime.log",
+      "sha256": "90fccf4009efc25d7eed5e590feb508fa8188eed221c715529d3dd913ac67f5d"
+    },
+    "nullable_double_stock": {
+      "path": "logs/development/p5-252-int-key-double-stock.log",
+      "sha256": "d7a8472ad25b7ccf9c002d68a4c46da11ab132d5fedba91eb2b936e60057f765"
+    },
+    "generator": {
+      "tested_commit": "22a02d42ea2c8b248ec18704a879f569833a939a",
+      "negative_cases": 153,
+      "record": {
+        "path": "logs/development/p5-252-generator.json",
+        "sha256": "8a4ee65a3a04bb8f8299dacf0a5b6732b40ea50af03c44a1e84dbe303de92714"
+      },
+      "run": {
+        "path": "logs/development/p5-252-generator.log",
+        "sha256": "240ffea5bd858b759713c205dd4238895bcbe26ecccc32eea5a6edbce24688be"
+      },
+      "coverage": {
+        "path": "logs/development/p5-252-coverage.log",
+        "sha256": "3c712d60116904362a6332f9e605ff6620da7f897504709b8ee8f78269f5f789"
+      }
+    },
+    "generated_api": {
+      "classes": 1058,
+      "methods": 8844,
+      "properties": 3797,
+      "manifest": {
+        "input": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
+        "generated": "9bb91af783a4d088971d77fabe702ba2f5d3c460ddaa2beac08b2987d6ac9b31",
+        "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
+      }
+    }
+  }
+}

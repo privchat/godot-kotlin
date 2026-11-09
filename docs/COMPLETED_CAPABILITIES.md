@@ -9,16 +9,21 @@
 | 原生脚本运行 | 官方 GDExtension 加载，节点和资源挂载真实 `.kt`，按路径派发多个脚本，处理生命周期、回调异常、销毁和过期引用。双精度 ABI 不兼容时明确拒绝注册，单精度正对照正常运行。 | [脚本 ABI](M2_SCRIPT_LANGUAGE_ABI.md)、[精度探针](../logs/development/abi-precision.json) |
 | 绑定与属性 | 类型化节点、资源、数学类型、枚举、位标志和已覆盖的容器签名。导出属性可通过引擎读写、回退和保存重载。已测标量及列表、字典的位标志默认值可用同类型命名常量组合。生成清单为 1,058 类、8,844 方法和 3,797 属性，实际行为按矩阵逐项验收。 | [API 清单](API_SURFACE.md)、[最新运行时探针](../logs/development/p5-239-virtuals.log) |
 | 编辑器与构建 | Inspector 占位、撤销与恢复、工具脚本、信号及已覆盖的菜单、导入和导出扩展。编辑器可保留现场重建，真实失败路径验证部署回滚。CPU 资源预览覆盖工作线程、空闲调度、脚本换代与清理。 | [macOS 核销表](MACOS_SIGNOFF.md)、[资源预览](KOTLIN_RESOURCE_PREVIEW.md) |
-| Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-251-k2.log) |
-| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-251-debugger-grouped-subject-locals.log) |
-| Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[128 个协议用例](../logs/development/p5-251-vcs.json)、[HTTPS 验收](../logs/development/p5-251-vcs-advanced.json) |
-| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-251 验收](../logs/development/p5-251-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
+| Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-252-k2.log) |
+| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-252-debugger-range-subject-locals.log) |
+| Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[128 个协议用例](../logs/development/p5-252-vcs.json)、[HTTPS 验收](../logs/development/p5-252-vcs-advanced.json) |
+| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-252 验收](../logs/development/p5-252-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
 | C# 对照 | 锁定的官方 .NET 版本执行四个共享探针，27 条行为输出一致。矩阵当前为 71 完整、12 部分、0 阻塞、5 范围外。 | [C# 参照](../logs/development/csharp-reference.json)、[对等矩阵](CSHARP_PARITY_MATRIX.md) |
 
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
 
+- [x] **P5-252 统一无头验收**。功能提交 `0bcc4da1` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包复验五个区间分支停点，Release 按预期拒绝调试。两份包均通过 JVM 与编译器工具隔离。生成器 153 个拒绝用例和 API 覆盖验证通过。示例导入后的已知引擎退出崩溃重试一次后通过。见 [验收索引](../logs/development/p5-252-signoff.json)和[七步记录](../logs/development/p5-252-ci.json)。
+- [x] **P5-252 尾部变参的泛型上下文补全**。普通位置实参可通过同一不变泛型约束推断尾部变参的元素类型。真实 CodeEdit 实测同类型元素补全、混合元素拒绝和精确声明跳转。展开及命名数组仍保留边界。见 [CodeEdit](../logs/development/p5-252-k2.log)。
+- [x] **P5-252 LongRange 分支续行**。编译器确认字面量闭区间的 `in`、`!in` 使用内置运算且每条路径直接调用闭包一次时，续行局部值随捕获变量刷新。五个边界和分支停点均读取 `calls=1`、`delta=7`。见 [调试日志](../logs/development/p5-252-debugger-range-subject-locals.log)。
+- [x] **P5-252 整数键可空 Double 字典**。方法和仅存储属性支持 `Map<Long, Double?>`，实测完整 Int64 键、FLOAT/NIL、错型原子拒绝、回退和保存重载。见 [编辑器](../logs/development/p5-252-int-key-double-editor.log)和[运行时](../logs/development/p5-252-int-key-double-runtime.log)。
+- [x] **P5-252 私有 SOCKS 套接字鉴权**。代理凭据助手限定到 SOCKS 协议、用户名及套接字地址，源站继续使用独立助手和 TLS。实测真实 HTTPS Git Fetch，验证错误或缺失凭据、缺少助手及错误认证模式的拒绝。见 [HTTPS](../logs/development/p5-252-vcs-advanced.json)。
 - [x] **P5-251 统一无头验收**。功能提交 `21533815` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包复验六个分组分支停点，Release 按预期拒绝调试。两份包均通过 JVM 与编译器工具隔离。生成器 152 个拒绝用例和 API 覆盖验证通过。独立 CodeEdit 首跑超出原 580 秒时限，测试时限调整后的完整复验通过，调整单独提交。示例导入后的已知引擎退出崩溃重试一次后通过。见 [验收索引](../logs/development/p5-251-signoff.json)和[七步记录](../logs/development/p5-251-ci.json)。
 - [x] **P5-251 命名和默认实参的泛型上下文补全**。CodeEdit 按命名实参匹配声明参数，支持重排和省略已声明默认值的参数，实测未知参数名拒绝和精确声明跳转。编译器探针另验重复标签及类型不符的拒绝。见 [CodeEdit](../logs/development/p5-251-k2.log)。
 - [x] **P5-251 Int 和 Char 的分组分支续行**。`when` 的分组常量标签和 `else` 都直接调用闭包一次时，续行读取更新后的捕获值。实测六个停点、各分支实参和调用次数。见 [调试日志](../logs/development/p5-251-debugger-grouped-subject-locals.log)。
