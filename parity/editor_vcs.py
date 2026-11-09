@@ -369,6 +369,12 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
                 ("unescaped-reserved-refused", approved.replace("%23", "#").replace("%3F", "?")),
                 ("literal-escape-decoded-refused", approved.replace("%2520", "%20")),
             ])
+        if not bare_name.isascii():
+            assert "%E8%BF%9C" in approved and "%F0%9F%99%82" in approved
+            refused_spellings.extend([
+                ("invalid-utf8-refused", approved.replace("%E8", "%FF", 1)),
+                ("mixed-utf8-spelling-refused", approved.replace("%E8%BF%9C", "远", 1)),
+            ])
         for case, url in refused_spellings:
             git(project, "config", "remote.transfer.url", url)
             action(case, "Push", "refused push:")
@@ -392,6 +398,12 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
     assert git(bare, "rev-parse", branch).strip() == original
     action("fetch", "Fetch", "fetched authorized local branch")
     assert git(project, "rev-parse", tracking).strip() == original
+    if not bare_name.isascii():
+        raw = str(bare.resolve()).replace(" ", "%20")
+        git(project, "config", "remote.transfer.url", f"file://{raw}")
+        action("literal-unicode-fetch", "Fetch", "fetched authorized local branch")
+        assert git(project, "rev-parse", tracking).strip() == original
+        git(project, "config", "remote.transfer.url", bare.resolve().as_uri())
 
     # Create successive remote commits independently of the worktree used by Godot.
     peer = scratch / "transport-peer"
@@ -497,6 +509,10 @@ def main() -> int:
         (reserved_scratch / "home").mkdir(parents=True)
         reserved_transport = verify_transport(engine, reserved_scratch, args.extension_dir,
                                               bare_name="transport #? %20.git")
+        unicode_scratch = scratch / "unicode-file-remote"
+        (unicode_scratch / "home").mkdir(parents=True)
+        unicode_transport = verify_transport(engine, unicode_scratch, args.extension_dir,
+                                             bare_name="远端 🙂.git")
     positive_buffer = "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true"
     negative_buffer = positive_buffer.replace("positive=true", "positive=false")
     refusal_markers = ("VCS_EDITOR positive=false", negative_buffer, "KotlinGitStatus refused initialization",
@@ -544,6 +560,7 @@ def main() -> int:
         "file_remote_transport": transport,
         "file_remote_encoded_space_transport": encoded_transport,
         "file_remote_encoded_reserved_transport": reserved_transport,
+        "file_remote_encoded_utf8_transport": unicode_transport,
         "runs": {
             name: {"exit": result["exit"], "witness": [
                 line for line in result["output"].splitlines() if line.startswith(("VCS_", "[godot-kotlin] KotlinGitStatus", "ERROR:"))

@@ -855,10 +855,24 @@ private fun allowedFileRemote(url: String): String? {
             }
         }
     }
-    if (url != encoded || !isCanonical(path)) return null
+    // Keep the existing literal Unicode spelling and accept the canonical UTF-8 URI spelling.
+    if (url != encoded && url != encodeFileRemoteUtf8(encoded)) return null
+    if (!isCanonical(path)) return null
     val location = runGit(path, "rev-parse", "--absolute-git-dir", "--is-bare-repository", pinRepository = false)
         ?.removeSuffix("\n")?.split('\n')
     return path.takeIf { location == listOf(path, "true") }
+}
+
+private fun encodeFileRemoteUtf8(url: String): String = buildString {
+    val hex = "0123456789ABCDEF"
+    for (byte in url.encodeToByteArray()) {
+        val value = byte.toInt() and 0xff
+        if (value < 0x80) {
+            append(value.toChar())
+        } else {
+            append('%').append(hex[value shr 4]).append(hex[value and 0xf])
+        }
+    }
 }
 
 private fun isCanonical(path: String): Boolean =
