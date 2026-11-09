@@ -361,8 +361,15 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
     if " " in bare_name:
         approved = bare.resolve().as_uri()
         assert "%20" in approved
-        for case, url in (("raw-space-refused", approved.replace("%20", " ")),
-                          ("double-encoded-space-refused", approved.replace("%20", "%2520"))):
+        refused_spellings = [("raw-space-refused", approved.replace("%20", " ")),
+                             ("double-encoded-space-refused", approved.replace("%20", "%2520"))]
+        if "%" in bare_name:
+            assert all(escape in approved for escape in ("%23", "%3F", "%2520"))
+            refused_spellings.extend([
+                ("unescaped-reserved-refused", approved.replace("%23", "#").replace("%3F", "?")),
+                ("literal-escape-decoded-refused", approved.replace("%2520", "%20")),
+            ])
+        for case, url in refused_spellings:
             git(project, "config", "remote.transfer.url", url)
             action(case, "Push", "refused push:")
         git(project, "config", "remote.transfer.url", approved)
@@ -486,6 +493,10 @@ def main() -> int:
         (encoded_scratch / "home").mkdir(parents=True)
         encoded_transport = verify_transport(engine, encoded_scratch, args.extension_dir,
                                              bare_name="transport with spaces.git")
+        reserved_scratch = scratch / "reserved-file-remote"
+        (reserved_scratch / "home").mkdir(parents=True)
+        reserved_transport = verify_transport(engine, reserved_scratch, args.extension_dir,
+                                              bare_name="transport #? %20.git")
     positive_buffer = "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true"
     negative_buffer = positive_buffer.replace("positive=true", "positive=false")
     refusal_markers = ("VCS_EDITOR positive=false", negative_buffer, "KotlinGitStatus refused initialization",
@@ -532,6 +543,7 @@ def main() -> int:
         "public_indexed_buffer_diff_verified": True,
         "file_remote_transport": transport,
         "file_remote_encoded_space_transport": encoded_transport,
+        "file_remote_encoded_reserved_transport": reserved_transport,
         "runs": {
             name: {"exit": result["exit"], "witness": [
                 line for line in result["output"].splitlines() if line.startswith(("VCS_", "[godot-kotlin] KotlinGitStatus", "ERROR:"))

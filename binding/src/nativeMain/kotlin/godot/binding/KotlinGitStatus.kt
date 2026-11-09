@@ -840,13 +840,25 @@ private fun checkoutPreflightRefused(reason: String): Boolean {
 
 private val remoteName = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 
-private fun allowedFileRemote(): String? {
+private fun allowedFileRemote(url: String): String? {
     val path = getenv("GODOT_KOTLIN_VCS_FILE_REMOTE_ROOT")?.toKString() ?: return null
-    if (!path.startsWith('/') || path.any { (it.isWhitespace() && it != ' ') || it in "%#?\u0000" }) return null
-    if (!isCanonical(path)) return null
+    if (!path.startsWith('/') || path.any { (it.isWhitespace() && it != ' ') || it.isISOControl() }) return null
+    val encoded = buildString {
+        append("file://")
+        for (character in path) {
+            when (character) {
+                ' ' -> append("%20")
+                '%' -> append("%25")
+                '#' -> append("%23")
+                '?' -> append("%3F")
+                else -> append(character)
+            }
+        }
+    }
+    if (url != encoded || !isCanonical(path)) return null
     val location = runGit(path, "rev-parse", "--absolute-git-dir", "--is-bare-repository", pinRepository = false)
         ?.removeSuffix("\n")?.split('\n')
-    return if (location == listOf(path, "true")) "file://${path.replace(" ", "%20")}" else null
+    return path.takeIf { location == listOf(path, "true") }
 }
 
 private fun isCanonical(path: String): Boolean =
@@ -907,8 +919,7 @@ private fun grantedProtocol(url: String): String? = when (url) {
     allowedNetworkRemote("GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL", httpsUrl) -> "https"
     allowedNetworkRemote("GODOT_KOTLIN_VCS_SSH_REMOTE_URL", sshUrl) -> "ssh"
     allowedNetworkRemote("GODOT_KOTLIN_VCS_GIT_REMOTE_URL", daemonUrl) -> "git"
-    allowedFileRemote() -> "file"
-    else -> null
+    else -> if (allowedFileRemote(url) != null) "file" else null
 }
 
 private fun sshOptions(): List<String>? {
@@ -1137,8 +1148,8 @@ private fun gitPush(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExt
         // The unauthenticated native Git transport is read-only.
         if (transport.protocol == "git") return@gitWrite false
         val receiver = if (transport.protocol == "file") {
-            // This URL matched the canonical grant. The only allowed escape is an encoded space.
-            val remotePath = transport.url.removePrefix("file://").replace("%20", " ")
+            // Use the granted filesystem path for hook inspection, including literal escape text.
+            val remotePath = allowedFileRemote(transport.url) ?: return@gitWrite false
             val remoteConfig = runGit(remotePath, "config", "--local", "--includes", "--list", "--name-only", pinRepository = false)
                 ?: return@gitWrite false
             if (remoteConfig.lineSequence().any { it == "core.hookspath" } ||
