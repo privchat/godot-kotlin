@@ -81,3 +81,10 @@ internal inline fun continuationModuleTransformed(value: Long, body: (Long) -> L
 
 internal inline fun continuationModuleBranch(flag: Boolean, yes: Long, no: Long, body: (Long) -> Long): Long =
     if (flag) body(yes) else body(no)
+
+internal inline fun continuationModuleNested(first: Boolean, second: Boolean, yes: Long, other: Long,
+                                            no: Long, body: (Long) -> Long): Long =
+    if (first) body(yes) else when {
+        second -> body(other)
+        else -> body(no)
+    }

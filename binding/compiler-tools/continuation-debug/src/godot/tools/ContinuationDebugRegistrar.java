@@ -380,18 +380,26 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             } else {
                 return false;
             }
-            if (result instanceof IrWhen conditional && conditional.getOrigin() == IrStatementOrigin.Companion.getIF()) {
-                var branches = conditional.getBranches();
-                // Require both mutually exclusive results and a plain Boolean parameter
-                // test, which cannot invoke the lambda or any other code.
-                return branches.size() == 2 && branches.get(1) instanceof IrElseBranch &&
-                    branches.get(0).getCondition() instanceof IrGetValue condition &&
-                    condition.getType().equals(context.getIrBuiltIns().getBooleanType()) &&
-                    callee.getParameters().contains(condition.getSymbol().getOwner()) &&
-                    isDirectBlockInvoke(branches.get(0).getResult(), callee, block) &&
-                    isDirectBlockInvoke(branches.get(1).getResult(), callee, block);
+            return invokesBlockOnEveryPath(result, callee, block);
+        }
+
+        private boolean invokesBlockOnEveryPath(IrExpression result, IrSimpleFunction callee, IrValueParameter block) {
+            if (!(result instanceof IrWhen conditional)) return isDirectBlockInvoke(result, callee, block);
+            var origin = conditional.getOrigin();
+            if (origin != IrStatementOrigin.Companion.getIF() && origin != IrStatementOrigin.Companion.getWHEN())
+                return false;
+            var branches = conditional.getBranches();
+            if (branches.isEmpty() || !(branches.get(branches.size() - 1) instanceof IrElseBranch)) return false;
+            // Every path must reach one invoke. A plain Boolean parameter read can
+            // select a branch without invoking the lambda or running other code.
+            for (var branch : branches) {
+                if (!(branch instanceof IrElseBranch) &&
+                    (!(branch.getCondition() instanceof IrGetValue condition) ||
+                     !condition.getType().equals(context.getIrBuiltIns().getBooleanType()) ||
+                     !callee.getParameters().contains(condition.getSymbol().getOwner()))) return false;
+                if (!invokesBlockOnEveryPath(branch.getResult(), callee, block)) return false;
             }
-            return isDirectBlockInvoke(result, callee, block);
+            return true;
         }
 
         private static boolean isDirectBlockInvoke(IrExpression result, IrSimpleFunction callee, IrValueParameter block) {
