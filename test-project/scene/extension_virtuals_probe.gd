@@ -606,10 +606,69 @@ func _nullable_enum_list_export() -> void:
 	_check(defaults and detached and rejected and method and released and persisted and cleaned,
 		"nullable enum list export lost NIL positions, exact values, atomic writes or persistence")
 
+func _nullable_integer_collections() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var expected_list: Array[Variant] = [null, -13, 0]
+	var expected_names: Dictionary[String, Variant] = {"missing": null, "value": -13}
+	var expected_indices: Dictionary[int, Variant] = {}
+	var initial_list: Array = resource.get("optionalLongs")
+	var initial_names: Dictionary = resource.get("optionalNamedLongs")
+	var initial_indices: Dictionary = resource.get("optionalIndexedLongs")
+	var defaults: bool = initial_list == expected_list and not initial_list.is_typed() \
+		and initial_names == expected_names and initial_names.get_typed_key_builtin() == TYPE_STRING \
+		and not initial_names.is_typed_value() and initial_indices == expected_indices \
+		and initial_indices.get_typed_key_builtin() == TYPE_INT and not initial_indices.is_typed_value()
+	var revert: Dictionary = resource.property_get_revert("optionalNamedLongs")
+	var reverted: bool = revert == expected_names and resource.property_get_revert("optionalLongs") == expected_list \
+		and resource.property_get_revert("optionalIndexedLongs") == expected_indices
+	revert.clear()
+	initial_list.clear()
+	initial_names.clear()
+	var detached: bool = resource.get("optionalLongs") == expected_list and resource.get("optionalNamedLongs") == expected_names \
+		and resource.property_get_revert("optionalNamedLongs") == expected_names
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var values: Array[Variant] = [null, low, high, null]
+	var names: Dictionary[String, Variant] = {"missing": null, "min": low, "max": high}
+	var indices: Dictionary[int, Variant] = {low: null, high: low, 0: high}
+	resource.set("optionalLongs", values)
+	resource.set("optionalNamedLongs", names)
+	resource.set("optionalIndexedLongs", indices)
+	var indexed_answer: Variant = resource.call("kotlin_nullable_long_indices", resource.get("optionalIndexedLongs"))
+	var methods: bool = resource.call("kotlin_nullable_longs", resource.get("optionalLongs")) == [null, high, low, null] \
+		and resource.call("kotlin_nullable_long_names", resource.get("optionalNamedLongs")) == names \
+		and indexed_answer == indices and indexed_answer.get_typed_key_builtin() == TYPE_INT and not indexed_answer.is_typed_value()
+	var target := Resource.new()
+	var target_id := target.get_instance_id()
+	var before := _invalid_argument_count()
+	var wrong_list: Variant = resource.callv("kotlin_nullable_longs", [[low, null, false]])
+	var wrong_named: Variant = resource.callv("kotlin_nullable_long_names", [{"missing": null, 1: high}])
+	var wrong_indexed: Variant = resource.callv("kotlin_nullable_long_indices", [{low: null, high: target}])
+	resource.set("optionalLongs", [low, null, false])
+	resource.set("optionalNamedLongs", {"missing": null, 1: high})
+	resource.set("optionalIndexedLongs", {low: null, high: target})
+	var rejected: bool = wrong_list == null and wrong_named == null and wrong_indexed == null \
+		and _invalid_argument_count() == before + 3 and resource.get("optionalLongs") == values \
+		and resource.get("optionalNamedLongs") == names and resource.get("optionalIndexedLongs") == indices
+	target = null
+	var released := not is_instance_id_valid(target_id)
+	var path := "user://p5-250-nullable-long-collections-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = restored != null and restored.get("optionalLongs") == values \
+		and restored.get("optionalNamedLongs") == names and restored.get("optionalIndexedLongs") == indices
+	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_NULLABLE_LONG_COLLECTIONS defaults=", defaults and reverted, " detached=", detached, " methods=", methods,
+		" rejected=", rejected, " released=", released, " persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and reverted and detached and methods and rejected and released and persisted and cleaned,
+		"nullable Long collection methods or exports lost exact integers, NIL or atomic writes")
+
 func _enum_resource() -> void:
 	_int_key_enum_exports()
 	_string_key_nullable_enum_export()
 	_nullable_enum_list_export()
+	_nullable_integer_collections()
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var negative := -(1 << 44) | 3

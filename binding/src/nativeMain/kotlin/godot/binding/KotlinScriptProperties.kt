@@ -307,7 +307,7 @@ internal class ArrayValue(
     fun longs(): List<Long>? = every { (it as? IntValue)?.value }
 
     fun nullableLongs(): List<Long?>? {
-        return items.map { it.readNullableEnumLong { return null } }
+        return items.map { it.readNullableInteger { return null } }
     }
 
     /** The elements as `Double`s; [godot.binding.readPropertyValue] already widened what it accepted. */
@@ -365,7 +365,7 @@ internal class DictionaryValue(
     fun longMap(): Map<String, Long>? = every { (it as? IntValue)?.value }
 
     fun nullableLongMap(): Map<String, Long?>? {
-        return entries.mapValues { (_, item) -> item.readNullableEnumLong { return null } }
+        return entries.mapValues { (_, item) -> item.readNullableInteger { return null } }
     }
 
     /** The values as `Double`s. */
@@ -390,24 +390,24 @@ internal class DictionaryValue(
     }
 }
 
-private inline fun PropValue.readNullableEnumLong(refuse: () -> Nothing): Long? = when (this) {
+private inline fun PropValue.readNullableInteger(refuse: () -> Nothing): Long? = when (this) {
     is IntValue -> value
     is ObjectValue -> if (instanceId == 0L) null else refuse()
     else -> refuse()
 }
 
-private fun nullableEnumPropertyElement(item: Long?): PropValue = item?.let(::IntValue) ?: ObjectValue(0L)
+private fun nullableIntegerPropertyElement(item: Long?): PropValue = item?.let(::IntValue) ?: ObjectValue(0L)
 
 /** Variant elements keep the exact positions of both INT and NIL. */
-internal fun nullableEnumArrayValue(items: List<Long?>): ArrayValue =
-    ArrayValue(items.map(::nullableEnumPropertyElement))
+internal fun nullableIntegerArrayValue(items: List<Long?>): ArrayValue =
+    ArrayValue(items.map(::nullableIntegerPropertyElement))
 
 /** String keys remain typed even though INT and NIL require Variant values. */
-internal fun nullableStringEnumDictionaryValue(entries: Map<String, Long?>): DictionaryValue =
-    DictionaryValue(entries.mapValues { (_, item) -> nullableEnumPropertyElement(item) }, typedStringKeys = true)
+internal fun nullableStringIntegerDictionaryValue(entries: Map<String, Long?>): DictionaryValue =
+    DictionaryValue(entries.mapValues { (_, item) -> nullableIntegerPropertyElement(item) }, typedStringKeys = true)
 
 /** Storage-only integer-keyed engine enum values, with a typed dictionary on each read or revert. */
-internal class IntKeyEnumDictionaryValue(
+internal class IntKeyIntegerDictionaryValue(
     val entries: Map<Long, Long?>, private val nullableValues: Boolean = false,
 ) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean {
@@ -528,7 +528,7 @@ private fun readArrayProperty(
     }
     val items = memScoped { walkIndexed(this, slot) } ?: return null
     if (property.elementNullable && property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_INT.toLong()) {
-        return ContainerRules.nullableLongs(items)?.let(::nullableEnumArrayValue)
+        return ContainerRules.nullableLongs(items)?.let(::nullableIntegerArrayValue)
     }
     val values = when (property.elementBuiltin) {
         GDEXTENSION_VARIANT_TYPE_INT.toLong() -> ContainerRules.longs(items)?.map { IntValue(it) }
@@ -561,7 +561,7 @@ private fun readDictionaryProperty(
     if (property.intDictionaryKeys) {
         val pairs = readDictionary(slot, allowValueKeys = true) ?: return null
         val values = if (property.elementNullable) ContainerRules.intKeyNullableLongMap(pairs) else ContainerRules.intKeyLongMap(pairs)
-        return values?.let { IntKeyEnumDictionaryValue(it, property.elementNullable) }
+        return values?.let { IntKeyIntegerDictionaryValue(it, property.elementNullable) }
     }
     if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_CALLABLE.toLong()) {
         val copies = ArrayList<Long>()
@@ -575,7 +575,7 @@ private fun readDictionaryProperty(
     }
     val pairs = readDictionary(slot) ?: return null
     if (property.elementNullable && property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_INT.toLong()) {
-        return ContainerRules.nullableLongMap(pairs)?.let(::nullableStringEnumDictionaryValue)
+        return ContainerRules.nullableLongMap(pairs)?.let(::nullableStringIntegerDictionaryValue)
     }
     val values = when (property.elementBuiltin) {
         GDEXTENSION_VARIANT_TYPE_INT.toLong() -> ContainerRules.longMap(pairs)?.mapValues { IntValue(it.value) }

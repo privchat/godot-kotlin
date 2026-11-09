@@ -41,6 +41,15 @@ class KotlinResourceLifecycle : Resource() {
         null,
     )
     @Export var nullableErrorList: List<GodotError?> = listOf()
+    @Export var optionalLongs: List<Long?> = listOf(null, -13L, 0L)
+    @Export var optionalNamedLongs: Map<String, Long?> = mapOf("missing" to null, "value" to -13L)
+    @Export var optionalIndexedLongs: Map<Long, Long?> = mapOf()
+
+    fun kotlin_nullable_longs(values: List<Long?>): List<Long?> = values.reversed()
+
+    fun kotlin_nullable_long_names(values: Map<String, Long?>): Map<String, Long?> = values
+
+    fun kotlin_nullable_long_indices(values: Map<Long, Long?>): Map<Long, Long?> = values
 
     fun kotlin_optional_errors(errors: List<GodotError>? = null): List<GodotError>? = errors
 
