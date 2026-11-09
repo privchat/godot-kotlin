@@ -138,3 +138,11 @@ internal inline fun continuationModuleLongRange(selector: Long, matched: Long, o
         !in 1L..<4L -> body(matched)
         else -> body(other)
     }
+
+internal inline fun continuationModuleParameterRange(selector: Long, lower: Long, split: Long, upper: Long,
+                                                    first: Long, second: Long, other: Long, body: (Long) -> Long): Long =
+    when (selector) {
+        in lower..split -> body(first)
+        !in split..<upper -> body(second)
+        else -> body(other)
+    }

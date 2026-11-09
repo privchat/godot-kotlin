@@ -259,6 +259,16 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_builtin_range_locals answered %s" % str(builtin_range_locals))
 
+	var parameter_range_locals = [store.call("kotlin_continuation_parameter_range_locals", 1),
+		store.call("kotlin_continuation_parameter_range_locals", 3),
+		store.call("kotlin_continuation_parameter_range_locals", 4),
+		store.call("kotlin_continuation_parameter_range_locals", 5),
+		store.call("kotlin_continuation_parameter_range_locals", 8)]
+	print("BREAK_CONTINUATION_PARAMETER_RANGE_LOCALS ", parameter_range_locals)
+	if parameter_range_locals != [155, 157, 170, 171, 166]:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_parameter_range_locals answered %s" % str(parameter_range_locals))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

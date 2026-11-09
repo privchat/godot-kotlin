@@ -414,7 +414,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             for (var branch : branches) {
                 if (!(branch instanceof IrElseBranch)) {
                     var guard = branch.getCondition();
-                    if (subject == null ? !isPureBooleanGuard(guard, callee) : !isPrimitiveSubjectCase(guard, subject))
+                    if (subject == null ? !isPureBooleanGuard(guard, callee) : !isPrimitiveSubjectCase(guard, subject, callee))
                         return false;
                 }
                 if (!invokesBlockOnEveryPath(branch.getResult(), callee, block)) return false;
@@ -422,7 +422,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return true;
         }
 
-        private boolean isPrimitiveSubjectCase(IrExpression guard, IrVariable subject) {
+        private boolean isPrimitiveSubjectCase(IrExpression guard, IrVariable subject, IrSimpleFunction callee) {
             if (guard instanceof IrWhen grouped &&
                 (grouped.getOrigin() == IrStatementOrigin.Companion.getOROR() ||
                  grouped.getOrigin() == IrStatementOrigin.Companion.getWHEN_COMMA())) {
@@ -431,13 +431,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // alternative must compare the same subject to a primitive constant.
                 return branches.size() == 2 && branches.get(1) instanceof IrElseBranch &&
                     branches.get(0).getResult() instanceof IrConst matched && Boolean.TRUE.equals(matched.getValue()) &&
-                    isPrimitiveSubjectCase(branches.get(0).getCondition(), subject) &&
-                    isPrimitiveSubjectCase(branches.get(1).getResult(), subject);
+                    isPrimitiveSubjectCase(branches.get(0).getCondition(), subject, callee) &&
+                    isPrimitiveSubjectCase(branches.get(1).getResult(), subject, callee);
             }
             if (!(guard instanceof IrCall equal)) return false;
             var types = context.getIrBuiltIns();
             if (equal.getSymbol() != types.getEqeqSymbol())
-                return isPrimitiveRangeSubjectCase(equal, subject);
+                return isPrimitiveRangeSubjectCase(equal, subject, callee);
             if (equal.getArguments().size() != 2) return false;
             var left = primitiveEqualityOperand(equal.getArguments().get(0));
             var right = primitiveEqualityOperand(equal.getArguments().get(1));
@@ -447,7 +447,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                  constant.getValue() instanceof Character);
         }
 
-        private boolean isPrimitiveRangeSubjectCase(IrCall guard, IrVariable subject) {
+        private boolean isPrimitiveRangeSubjectCase(IrCall guard, IrVariable subject, IrSimpleFunction callee) {
             var type = subject.getType();
             var types = context.getIrBuiltIns();
             String kind;
@@ -459,8 +459,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             IrCall membership = guard;
             if (isNamedCall(guard, "kotlin.Boolean.not", 1) &&
                 guard.getDispatchReceiver() instanceof IrCall negated) membership = negated;
-            // Only built-in ranges with literal endpoints are safe. The resolved
-            // range method preserves inclusive/exclusive bounds without re-evaluation.
+            // Built-in ranges may read literal bounds or original parameters.
+            // The proof leaves the range construction and membership evaluation in place.
             if (!isNamedCall(membership, "kotlin.ranges." + kind + "Range.contains", 2) ||
                 !(membership.getArguments().get(1) instanceof IrGetValue read) ||
                 read.getSymbol() != subject.getSymbol() ||
@@ -468,8 +468,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             String owner = "kotlin." + kind;
             if (!isNamedCall(range, owner + ".rangeTo", 2) && !isNamedCall(range, owner + ".rangeUntil", 2))
                 return false;
-            return range.getArguments().stream().allMatch(endpoint -> endpoint instanceof IrConst &&
-                endpoint.getType().equals(type));
+            var parameters = callee.getParameters();
+            return range.getArguments().stream().allMatch(endpoint -> endpoint != null && endpoint.getType().equals(type) &&
+                (endpoint instanceof IrConst ||
+                 endpoint instanceof IrGetValue readEndpoint && parameters.contains(readEndpoint.getSymbol().getOwner())));
         }
 
         private static boolean isNamedCall(IrCall call, String qualifiedName, int argumentCount) {
