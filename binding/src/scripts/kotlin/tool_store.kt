@@ -5,6 +5,10 @@
 package test.project
 
 import godot.api.call
+import godot.scripting.AABB
+import godot.scripting.Vector3
+import godot.scripting.Vector3i
+import godot.scripting.findGridMapEditorPlugin
 import godot.scripting.Export
 import godot.scripting.ExportToolButton
 import godot.scripting.GodotScript
@@ -96,6 +100,25 @@ class ToolStore : GodotScript() {
                 godot.api.EditorInspector.getPropertyClipboard() == "Kotlin clipboard"
         } finally {
             godot.api.EditorInspector.setPropertyClipboard(previous)
+        }
+    }
+
+    fun kotlin_grid_map_editor(gridId: Long): String {
+        val plugin = findGridMapEditorPlugin() ?: return "missing"
+        val active = plugin.getCurrentGridMap()?.instanceId == gridId
+        if (!active || plugin.hasSelection()) return "unexpected initial state"
+        val oldPalette = plugin.getSelectedPaletteItem()
+        val begin = Vector3i(0, 0, 0)
+        val end = Vector3i(1, 0, 0)
+        return try {
+            plugin.setSelection(begin, end)
+            val selected = plugin.hasSelection() && plugin.getSelection() == AABB(Vector3(0.0, 0.0, 0.0), Vector3(1.0, 0.0, 0.0))
+            val cells = plugin.getSelectedCells() == listOf(begin, end)
+            plugin.setSelectedPaletteItem(0)
+            "id=${plugin.instanceId} active=$active selection=$selected cells=$cells palette=${plugin.getSelectedPaletteItem() == 0L}"
+        } finally {
+            plugin.clearSelection()
+            plugin.setSelectedPaletteItem(oldPalette)
         }
     }
 

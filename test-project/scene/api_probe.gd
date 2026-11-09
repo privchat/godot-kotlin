@@ -866,6 +866,10 @@ func _ready() -> void:
 			and not Engine.is_editor_hint(),
 		"X", "the editor surface outside the editor answered %s" % e_answer)
 
+	var grid_editor_absent: bool = store.call("api_grid_map_editor_boundary") == true
+	print("API_GRID_MAP_EDITOR_BOUNDARY absent=", grid_editor_absent)
+	_check(grid_editor_absent, "X", "GridMap editor lookup exposed a plugin to a game process")
+
 	var static_before := _value(_probe(), "api_editor_refused=")
 	var static_refused: Variant = store.call("api_editor_static_boundary")
 	_check(static_refused == true and _value(_probe(), "api_editor_refused=") == static_before + 1, "X",

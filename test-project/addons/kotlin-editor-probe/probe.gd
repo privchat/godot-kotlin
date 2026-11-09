@@ -373,6 +373,7 @@ func _verify_tool() -> void:
 		_check("tool_store.kt" in gd_files and "player.kt" in gd_files, "EditorFileSystem does not list the .kt sources: %s" % str(gd_files))
 		_check(get_editor_interface().get_selection().get_selected_nodes().is_empty() and str(root.editor_description) != "kotlin-do",
 			"the editor was not left as found: selection %s, description %s" % [str(get_editor_interface().get_selection().get_selected_nodes()), root.editor_description])
+		await _verify_grid_map_editor(root, node)
 		var processed_before := int(node.call("kotlin_processed"))
 		for i in 10:
 			await get_tree().process_frame
@@ -408,6 +409,38 @@ func _verify_tool() -> void:
 		probe = null
 	print("EDITOR_TOOL_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)
+
+func _verify_grid_map_editor(root: Node, tool: Node) -> void:
+	var editor := get_editor_interface()
+	var children := editor.get_base_control().get_parent().get_children()
+	var plugins := children.filter(func(child): return child.get_class() == "GridMapEditorPlugin")
+	_check(plugins.size() == 1, "editor did not expose exactly one built-in GridMap plugin")
+	if plugins.size() != 1:
+		return
+	var plugin: GridMapEditorPlugin = plugins[0]
+	var grid := GridMap.new()
+	var library := MeshLibrary.new()
+	library.create_item(0)
+	library.set_item_mesh(0, BoxMesh.new())
+	grid.mesh_library = library
+	grid.set_cell_item(Vector3i.ZERO, 0)
+	grid.set_cell_item(Vector3i.RIGHT, 0)
+	root.add_child(grid)
+	editor.edit_node(grid)
+	await _until(func(): return plugin.get_current_grid_map() == grid, 300)
+	var before_palette := plugin.get_selected_palette_item()
+	var response := str(tool.call("kotlin_grid_map_editor", grid.get_instance_id()))
+	var expected := "id=%d active=true selection=true cells=true palette=true" % plugin.get_instance_id()
+	var cleared := not plugin.has_selection() and plugin.get_selected_cells().is_empty() \
+		and plugin.get_selected_palette_item() == before_palette
+	editor.edit_node(tool)
+	editor.get_selection().clear()
+	grid.free()
+	await _frames(2)
+	var retained := is_instance_valid(plugin) and plugin.get_current_grid_map() == null
+	print("EDITOR_GRID_MAP_PLUGIN factory_owned=", plugins.size() == 1, " typed=", response == expected,
+		" cleared=", cleared, " retained=", retained)
+	_check(response == expected and cleared and retained, "GridMap editor lookup or selection failed: %s" % response)
 
 func _scene_dock_tree() -> Tree:
 	var editor := _find_class(get_editor_interface().get_base_control(), "SceneTreeEditor")

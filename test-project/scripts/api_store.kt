@@ -58,6 +58,7 @@ import godot.scripting.Node
 import godot.scripting.Node2D
 import godot.scripting.RefCounted
 import godot.scripting.StringName
+import godot.scripting.findGridMapEditorPlugin
 
 class ApiStore : Node2D() {
     var resourceHeld: RefCounted? = null
@@ -237,6 +238,8 @@ class ApiStore : Node2D() {
         return refused?.contains("incompatible types") == true &&
             graph.typeNames == names && texture.colorMap == replacements
     }
+
+    fun api_grid_map_editor_boundary(): Boolean = findGridMapEditorPlugin() == null
 
     fun api_editor_static_boundary(): Boolean =
         runCatching { EditorInspector.getPropertyClipboard() }.exceptionOrNull()?.message
