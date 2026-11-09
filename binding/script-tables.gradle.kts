@@ -837,6 +837,8 @@ val engineEnumTypes: Map<String, EngineType> by lazy {
                 "longListArg(%i)?.map { $type(it) }", "returnLongList", true))
             put("Map<String, $type>", EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
                 "longMapArg(%i)?.mapValues { $type(it.value) }", "returnLongMap", true))
+            put("Map<Long, $type>", EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
+                "intKeyLongMapArg(%i)?.mapValues { $type(it.value) }", "returnIntKeyLongMap", false))
             put("List<$type?>", EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null,
                 "nullableLongListArg(%i)?.map { it?.let { value -> $type(value) } }", "returnNullableLongList", false))
             put("Map<String, $type?>", EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
@@ -5576,8 +5578,8 @@ fun parseFunction(c: Cursor): MethodShape? {
                         if (type.contains("<")) {
                             " — a container carries either the four scalars or one declared object class, so " +
                                 "List<List<Long>> and Map<String, List<Long>> are refused (the one nested exception is " +
-                                "List<List<String>>, a typed Array[PackedStringArray]); a map's " +
-                                "keys are always text"
+                                "List<List<String>>, a typed Array[PackedStringArray]); a map uses text keys " +
+                                "or Long keys with generated Godot enum values"
                         } else "",
                 )
                 return null

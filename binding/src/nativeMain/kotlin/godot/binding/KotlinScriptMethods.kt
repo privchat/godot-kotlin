@@ -1168,6 +1168,19 @@ internal class ScriptCallFrame(
     /** A declared `Map<String, Long>` parameter. */
     fun longMapArg(index: Int): Map<String, Long>? = dictionaryPairs(index)?.let { pairs -> ContainerRules.longMap(pairs) }
 
+    /** The method-only INT-keyed engine enum dictionary, read before invoking user code. */
+    fun intKeyLongMapArg(index: Int): Map<Long, Long>? {
+        val value = containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY) ?: return null
+        val entries = readDictionary(value, allowValueKeys = true) ?: return null
+        val result = LinkedHashMap<Long, Long>(entries.size)
+        for ((key, item) in entries) {
+            val id = (key as? CValue.Number)?.value ?: return null
+            val number = (item as? CValue.Number)?.value ?: return null
+            result[id] = number
+        }
+        return result
+    }
+
     fun nullableLongMapArg(index: Int): Map<String, Long?>? = dictionaryPairs(index)?.let(ContainerRules::nullableLongMap)
 
     /** A declared `Map<String, Double>` parameter — same value rule as [doubleListArg]. */
@@ -1668,10 +1681,12 @@ internal class ScriptCallFrame(
      * by the container that rolled back), so [returnContainer] does not raise the generic total a second time: a
      * driver reading `container_fail=1` knows one thing went wrong, not two.
      */
-    private fun returnContainer(value: CValue) {
+    private fun returnContainer(value: CValue) = returnContainer { value.build(this) }
+
+    private fun returnContainer(build: MemScope.() -> VariantSlot?) {
         val duplicate = Gd.variantDuplicate
         memScoped {
-            val slot = value.build(this)
+            val slot = build()
             when {
                 slot == null -> variantWriteNil(rReturn)
                 duplicate == null -> {
@@ -1808,6 +1823,11 @@ internal class ScriptCallFrame(
     /** A declared `Map<String, Long>` return value. */
     fun returnLongMap(value: Map<String, Long>) =
         returnContainer(CValue.Entries(value.entries.map { (key, value) -> key to CValue.Number(value) }))
+
+    fun returnIntKeyLongMap(value: Map<Long, Long>) = returnContainer {
+        val intType = GDEXTENSION_VARIANT_TYPE_INT.toLong()
+        buildDictionaryEntries(this, value.entries.map { (key, item) -> CValue.Number(key) to CValue.Number(item) }, intType, intType)
+    }
 
     fun returnNullableLongMap(value: Map<String, Long?>) =
         returnContainer(CValue.Entries(value.entries.map { (key, item) ->

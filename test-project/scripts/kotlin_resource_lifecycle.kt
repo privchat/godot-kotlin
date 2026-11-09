@@ -41,6 +41,15 @@ class KotlinResourceLifecycle : Resource() {
 
     fun kotlin_nullable_enum_calls(): Long = nullableEnumCalls
 
+    private var intKeyFlagCalls = 0L
+
+    fun kotlin_int_key_flags(flags: Map<Long, ImageFormatLoader.LoaderFlags>): Map<Long, ImageFormatLoader.LoaderFlags> {
+        intKeyFlagCalls++
+        return flags
+    }
+
+    fun kotlin_int_key_flag_calls(): Long = intKeyFlagCalls
+
     private var setupScene = 0L
     private var resets = 0L
     private var cachedPath = ""

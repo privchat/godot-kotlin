@@ -391,12 +391,43 @@ func _nullable_enum_collections(resource: Resource, negative: int, large: int) -
 	_check(roundtrip and detached and empty and rejected and released,
 		"nullable enum elements lost their NIL holes, refused call atomicity, or value snapshot")
 
+func _int_key_flag_collection(resource: Resource) -> void:
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var flags: Dictionary[int, int] = {low: high, high: low, 0: ImageFormatLoader.FLAG_FORCE_LINEAR}
+	var copied: Variant = resource.call("kotlin_int_key_flags", flags)
+	var empty: Variant = resource.call("kotlin_int_key_flags", {})
+	var typed: bool = copied is Dictionary and empty is Dictionary \
+		and copied.get_typed_key_builtin() == TYPE_INT and copied.get_typed_value_builtin() == TYPE_INT \
+		and empty.get_typed_key_builtin() == TYPE_INT and empty.get_typed_value_builtin() == TYPE_INT
+	var roundtrip: bool = typed and copied == flags and empty.is_empty()
+	var detached := false
+	if copied is Dictionary:
+		copied.clear()
+		detached = flags.size() == 3 and flags[low] == high and flags[high] == low
+	var target := Resource.new()
+	var target_id := target.get_instance_id()
+	var before := _invalid_argument_count()
+	var calls: int = resource.call("kotlin_int_key_flag_calls")
+	var wrong_text: Variant = resource.callv("kotlin_int_key_flags", [{low: high, "0": low}])
+	var wrong_float: Variant = resource.callv("kotlin_int_key_flags", [{low: high, 1.5: low}])
+	var wrong_value: Variant = resource.callv("kotlin_int_key_flags", [{low: high, high: target}])
+	var rejected: bool = wrong_text == null and wrong_float == null and wrong_value == null \
+		and _invalid_argument_count() == before + 3 and resource.call("kotlin_int_key_flag_calls") == calls and calls == 2
+	target = null
+	var released := not is_instance_id_valid(target_id)
+	print("EXTENSION_INT_KEY_ENUM_MAP typed=", typed, " roundtrip=", roundtrip, " detached=", detached,
+		" rejected=", rejected, " released=", released)
+	_check(typed and roundtrip and detached and rejected and released,
+		"integer-keyed enum map lost key/value width, typed return or atomic refusal")
+
 func _enum_resource() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var negative := -(1 << 44) | 3
 	var large := (1 << 58) | 5
 	_nullable_enum_collections(resource, negative, large)
+	_int_key_flag_collection(resource)
 	var errors: Array[int] = [ERR_BUSY, large, negative]
 	var reversed: Variant = resource.call("kotlin_reverse_errors", errors)
 	var masks: Dictionary[String, int] = {"negative": negative, "wide": large}
