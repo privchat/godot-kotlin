@@ -4508,15 +4508,18 @@ class DebugStore : GodotScript() {
 			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
 			if code == null or code.editable:
 				return false
-			var declaration := code.get_line(code.get_caret_line())
-			var signature := "p5233Format(value: Int)" if row == 6 else "p5233Format(value: String)"
-			return declaration.contains(signature)
+			var line := code.get_caret_line()
+			if row == 6:
+				return code.get_line(line).contains("p5233Format(value: Int)")
+			return code.get_line(line) == "fun String." and code.get_line(line + 1).strip_edges() == "p5233Format(" \
+				and code.get_line(line + 2).strip_edges() == "value: String,"
 		, 19500)
 		results.append(opened)
 		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if dialog != null:
 			dialog.hide()
-	print("KOTLIN_COMPILER_ATTACHED_LIBRARY int_overload=", results[0], " string_overload=", results[1])
+	print("KOTLIN_COMPILER_ATTACHED_LIBRARY int_overload=", results[0], " string_overload=", results[1],
+		" multiline_utf16=", results[1])
 	return results == [true, true]
 
 func _p5234_gradle_lookup(editor: CodeEdit) -> bool:

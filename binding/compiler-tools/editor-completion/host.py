@@ -238,9 +238,11 @@ def binary_source(compiler, pin, record, attachments):
     if not 0 <= start < end <= len(source) // 2:
         return ""
     before = source[:start * 2].decode("utf-16-le")
-    declaration = source[start * 2:end * 2].decode("utf-16-le")
+    # The callable header can cross lines. Mask comments and literals before matching
+    # its name, and bound the lexical check independently of the body size.
+    declaration = HIDDEN_TEXT.sub(" ", source[start * 2:end * 2].decode("utf-16-le")[:16_384])
     if before.count("\n") + 1 != line or not re.match(
-            r"fun\s+[^=;{\n]*\b" + re.escape(name) + r"\s*\(", declaration):
+            r"fun\s+[^=;{]*?\b" + re.escape(name) + r"\s*\(", declaration):
         return ""
     return f"LIB\t{title}/{entry}\t{line}\t{base64.b64encode(content).decode('ascii')}"
 

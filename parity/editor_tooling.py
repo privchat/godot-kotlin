@@ -38,7 +38,12 @@ def attached_library(scratch, env):
     declaration.write_text("""package p5233.external
 
 fun String.p5233Format(value: Int): String = "int:" + value
-fun String.p5233Format(value: String): String = "text:" + value
+
+// 🧪 The multiline overload follows a supplementary UTF-16 character.
+fun String.
+    p5233Format(
+        value: String,
+    ): String = "text:" + value
 """)
     library = scratch / "external.klib"
     subprocess.run([compiler, "-produce", "library", "-module-name", "p5233_external",
@@ -84,7 +89,25 @@ fun String.p5233Format(value: String): String = "text:" + value
         answer = output.read_text()
         if "LIB\t" in answer or ("sources" in override) != ("1 p5233Format - 0" in answer):
             raise RuntimeError("third-party source attachment accepted invalid provenance or coordinates")
-    print("KOTLIN_COMPILER_ATTACHMENT_REFUSALS binary_digest=true source_digest=true coordinates=true")
+    # Retain the same UTF-16 length and line positions, but put the expected name
+    # inside a comment in the declaration's span. A name found only there is not a source match.
+    misleading = scratch / "comment-only-sources.zip"
+    text = declaration.read_text().replace("    p5233Format(", "  /*p5233Format(")
+    text = text.replace("        value: String,", "      */value: String,")
+    with zipfile.ZipFile(misleading, "w") as archive:
+        archive.writestr("attached/p5233/External.kt", text)
+    invalid.write_text(json.dumps({"version": 1, "libraries": [pair | {
+        "sources": str(misleading), "sources_sha256": hashlib.sha256(misleading.read_bytes()).hexdigest(),
+    }]}))
+    content = content.replace("p5233Format(7)", 'p5233Format("value")')
+    buffer.write_text(content)
+    subprocess.run([env["GODOT_KOTLIN_COMPLETION_HOST"], buffer, output, empty_project,
+                    f"--lookup={start}:{start + len('p5233Format')}", "res://scripts/debug_store.kt"],
+                   check=True, env=dict(env, GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS=str(invalid)), timeout=20)
+    answer = output.read_text()
+    if "LIB\t" in answer or "1 p5233Format - 0" not in answer:
+        raise RuntimeError("third-party source attachment treated a comment as a declaration")
+    print("KOTLIN_COMPILER_ATTACHMENT_REFUSALS binary_digest=true source_digest=true coordinates=true comment_only=true")
     return manifest
 
 
