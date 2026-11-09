@@ -384,20 +384,59 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private boolean invokesBlockOnEveryPath(IrExpression result, IrSimpleFunction callee, IrValueParameter block) {
+            if (result instanceof IrBlock lowered && lowered.getOrigin() == IrStatementOrigin.Companion.getWHEN()) {
+                var statements = lowered.getStatements();
+                var longType = context.getIrBuiltIns().getLongType();
+                if (statements.size() != 2 || !(statements.get(0) instanceof IrVariable subject) ||
+                    subject.isVar() || !subject.getType().equals(longType) ||
+                    !(subject.getInitializer() instanceof IrGetValue read) ||
+                    !read.getType().equals(longType) || !callee.getParameters().contains(read.getSymbol().getOwner()) ||
+                    !(statements.get(1) instanceof IrWhen conditional) ||
+                    conditional.getOrigin() != IrStatementOrigin.Companion.getWHEN()) return false;
+                return invokesBlockInBranches(conditional, callee, block, subject);
+            }
             if (!(result instanceof IrWhen conditional)) return isDirectBlockInvoke(result, callee, block);
             var origin = conditional.getOrigin();
             if (origin != IrStatementOrigin.Companion.getIF() && origin != IrStatementOrigin.Companion.getWHEN())
                 return false;
+            return invokesBlockInBranches(conditional, callee, block, null);
+        }
+
+        private boolean invokesBlockInBranches(IrWhen conditional, IrSimpleFunction callee, IrValueParameter block,
+                                               IrVariable subject) {
             var branches = conditional.getBranches();
             if (branches.isEmpty() || !(branches.get(branches.size() - 1) instanceof IrElseBranch)) return false;
             // Every path must reach one invoke. Guards may only use operations
             // whose IR proves they cannot invoke the block or run other code.
             for (var branch : branches) {
-                if (!(branch instanceof IrElseBranch) && !isPureBooleanGuard(branch.getCondition(), callee))
-                    return false;
+                if (!(branch instanceof IrElseBranch)) {
+                    var guard = branch.getCondition();
+                    if (subject == null ? !isPureBooleanGuard(guard, callee) : !isLongSubjectCase(guard, subject))
+                        return false;
+                }
                 if (!invokesBlockOnEveryPath(branch.getResult(), callee, block)) return false;
             }
             return true;
+        }
+
+        private boolean isLongSubjectCase(IrExpression guard, IrVariable subject) {
+            var types = context.getIrBuiltIns();
+            if (!(guard instanceof IrCall equal) || equal.getSymbol() != types.getEqeqSymbol() ||
+                equal.getArguments().size() != 2) return false;
+            var left = primitiveEqualityOperand(equal.getArguments().get(0));
+            var right = primitiveEqualityOperand(equal.getArguments().get(1));
+            return left instanceof IrGetValue read && read.getSymbol() == subject.getSymbol() &&
+                right instanceof IrConst constant && right.getType().equals(types.getLongType()) &&
+                constant.getValue() instanceof Long;
+        }
+
+        private IrExpression primitiveEqualityOperand(IrExpression operand) {
+            // The equality intrinsic may widen the operand to its nullable Any parameter.
+            if (operand instanceof IrTypeOperatorCall conversion &&
+                conversion.getOperator() == IrTypeOperator.IMPLICIT_CAST &&
+                conversion.getTypeOperand().equals(context.getIrBuiltIns().getAnyNType()))
+                return conversion.getArgument();
+            return operand;
         }
 
         private boolean isPureBooleanGuard(IrExpression guard, IrSimpleFunction callee) {

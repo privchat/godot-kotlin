@@ -5097,6 +5097,14 @@ def verify_debugger_break(log_name="debugger-break"):
          "n: -1\ncalls: 1\ncount: 11\ndelta: 7", "n: -2\ncalls: 1\ncount: 13\ndelta: 7"],
         "BREAK_CONTINUATION_COMPUTED_GUARD_LOCALS [36, 31, 30, 33]")
 
+    subject_guard_site = next(i + 1 for i, line in enumerate(source)
+                              if line.strip() == "continuationSubjectGuardScalar(count + calls + delta),")
+    verify_continuation_locals(
+        "subject-guard-locals", "kotlin_continuation_subject_guard_locals", (subject_guard_site,) * 3,
+        ["n: 1\ncalls: 1\ncount: 11\ndelta: 7", "n: 2\ncalls: 1\ncount: 13\ndelta: 7",
+         "n: -2\ncalls: 1\ncount: 17\ndelta: 7"],
+        "BREAK_CONTINUATION_SUBJECT_GUARD_LOCALS [32, 37, 41]")
+
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.
