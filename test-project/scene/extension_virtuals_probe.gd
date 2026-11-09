@@ -1004,6 +1004,69 @@ func _nullable_narrow_int_collections() -> void:
 	_check(defaults and detached and methods and rejected and released and persisted and cleaned,
 		"nullable Int collections lost NIL, signed bounds, strict refusal or persistence")
 
+func _nullable_small_signed_collections(kind: String, low: int, high: int) -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var prefix := kind.capitalize()
+	var list_property := "optional%ss" % prefix
+	var named_property := "optionalNamed%ss" % prefix
+	var indexed_property := "optionalIndexed%ss" % prefix
+	var list_method := "kotlin_nullable_%ss" % kind
+	var named_method := "kotlin_nullable_%s_names" % kind
+	var indexed_method := "kotlin_nullable_%s_indices" % kind
+	var min_key := -9223372036854775807 - 1
+	var max_key := 9223372036854775807
+	var expected_list: Array[Variant] = [null, low, high]
+	var expected_names: Dictionary[String, Variant] = {"unset": null, "max": high}
+	var initial_list: Array = resource.get(list_property)
+	var initial_names: Dictionary = resource.get(named_property)
+	var initial_indices: Dictionary = resource.get(indexed_property)
+	var revert: Dictionary = resource.property_get_revert(named_property)
+	var defaults: bool = initial_list == expected_list and not initial_list.is_typed() \
+		and initial_names == expected_names and initial_names.get_typed_key_builtin() == TYPE_STRING \
+		and not initial_names.is_typed_value() and initial_indices.is_empty() \
+		and initial_indices.get_typed_key_builtin() == TYPE_INT and not initial_indices.is_typed_value() \
+		and revert == expected_names and resource.property_get_revert(list_property) == expected_list
+	initial_list.clear()
+	revert.erase("unset")
+	var detached: bool = resource.get(list_property) == expected_list and resource.property_get_revert(named_property) == expected_names
+	var values: Array[Variant] = [null, high, low, null]
+	var names: Dictionary[String, Variant] = {"unset": null, "min": low, "max": high}
+	var indices: Dictionary[int, Variant] = {min_key: null, max_key: low, 0: high}
+	resource.set(list_property, values)
+	resource.set(named_property, names)
+	resource.set(indexed_property, indices)
+	var indexed_answer: Variant = resource.call(indexed_method, resource.get(indexed_property))
+	var methods: bool = resource.call(list_method, resource.get(list_property)) == [null, low, high, null] \
+		and resource.call(named_method, resource.get(named_property)) == names and indexed_answer == indices \
+		and indexed_answer.get_typed_key_builtin() == TYPE_INT and not indexed_answer.is_typed_value()
+	var target := Resource.new()
+	var target_id := target.get_instance_id()
+	var before := _invalid_argument_count()
+	var wrong_list: Variant = resource.callv(list_method, [[null, low, high + 1]])
+	var wrong_names: Variant = resource.callv(named_method, [{"unset": null, "low": low - 1}])
+	var wrong_indices: Variant = resource.callv(indexed_method, [{min_key: null, max_key: high + 1}])
+	resource.set(list_property, [null, low, high + 1])
+	resource.set(named_property, {"unset": null, "low": low - 1})
+	resource.set(indexed_property, {min_key: null, max_key: high + 1})
+	resource.set(indexed_property, {min_key: null, max_key: target})
+	resource.set(indexed_property, {min_key: null, max_key: 2.0})
+	var rejected: bool = wrong_list == null and wrong_names == null and wrong_indices == null \
+		and _invalid_argument_count() == before + 3 and resource.get(list_property) == values \
+		and resource.get(named_property) == names and resource.get(indexed_property) == indices
+	target = null
+	var released := not is_instance_id_valid(target_id)
+	var path := "user://p5-257-nullable-%s-%d.tres" % [kind, OS.get_process_id()]
+	var saved := ResourceSaver.save(resource, path) == OK
+	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = restored != null and restored.get(list_property) == values \
+		and restored.get(named_property) == names and restored.get(indexed_property) == indices
+	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_NULLABLE_SMALL_SIGNED_COLLECTIONS kind=", kind, " defaults=", defaults, " detached=", detached, " methods=", methods,
+		" rejected=", rejected, " released=", released, " persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and detached and methods and rejected and released and persisted and cleaned,
+		"nullable %s collections lost NIL, bounds, strict refusal or persistence" % kind)
+
 func _enum_resource() -> void:
 	_int_key_enum_exports()
 	_string_key_nullable_enum_export()
@@ -1015,6 +1078,8 @@ func _enum_resource() -> void:
 	_nullable_string_collections()
 	_nullable_string_name_collections()
 	_nullable_narrow_int_collections()
+	_nullable_small_signed_collections("short", -32768, 32767)
+	_nullable_small_signed_collections("byte", -128, 127)
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var negative := -(1 << 44) | 3

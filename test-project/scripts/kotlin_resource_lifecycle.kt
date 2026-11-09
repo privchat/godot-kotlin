@@ -62,6 +62,24 @@ class KotlinResourceLifecycle : Resource() {
     @Export var optionalInts: List<Int?> = listOf(null, -2147483648, 2147483647)
     @Export var optionalNamedInts: Map<String, Int?> = mapOf("unset" to null, "max" to 2147483647)
     @Export var optionalIndexedInts: Map<Long, Int?> = mapOf()
+    @Export var optionalShorts: List<Short?> = listOf(null, -32768, 32767)
+    @Export var optionalNamedShorts: Map<String, Short?> = mapOf("unset" to null, "max" to 32767)
+    @Export var optionalIndexedShorts: Map<Long, Short?> = mapOf()
+    @Export var optionalBytes: List<Byte?> = listOf(null, -128, 127)
+    @Export var optionalNamedBytes: Map<String, Byte?> = mapOf("unset" to null, "max" to 127)
+    @Export var optionalIndexedBytes: Map<Long, Byte?> = mapOf()
+
+    fun kotlin_nullable_shorts(values: List<Short?>): List<Short?> = values.reversed()
+
+    fun kotlin_nullable_short_names(values: Map<String, Short?>): Map<String, Short?> = values
+
+    fun kotlin_nullable_short_indices(values: Map<Long, Short?>): Map<Long, Short?> = values
+
+    fun kotlin_nullable_bytes(values: List<Byte?>): List<Byte?> = values.reversed()
+
+    fun kotlin_nullable_byte_names(values: Map<String, Byte?>): Map<String, Byte?> = values
+
+    fun kotlin_nullable_byte_indices(values: Map<Long, Byte?>): Map<Long, Byte?> = values
 
     fun kotlin_nullable_ints(values: List<Int?>): List<Int?> = values.reversed()
 
