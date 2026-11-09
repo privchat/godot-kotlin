@@ -4509,6 +4509,9 @@ class DebugStore : GodotScript() {
 		_check(generic_context, "K2 did not preserve receiver-fixed generic context applicability or overload lookup")
 		var inferred_context := await _p5241_inferred_context_extensions(editor)
 		_check(inferred_context, "K2 did not preserve context-fixed generic extension applicability or navigation")
+		var argument_context := await _p5250_argument_context_extensions(editor)
+		_check(argument_context, "K2 did not apply invariant ordinary arguments to contextual extensions")
+
 
 		editor.text = original
 		editor.tag_saved_version()
@@ -5417,6 +5420,43 @@ fun receiverAndContext(receiver: P5241Ticket<String>) = receiver.value
 	print("KOTLIN_COMPILER_JOINT_CONTEXT_EXTENSIONS shared=", checks[7], " conflict=", checks[8],
 		" duplicate=", checks[9], " receiver=", receiver_match, " lookup=", lookup)
 	return not checks.has(false) and receiver_match and lookup
+
+func _p5250_argument_context_extensions(editor: CodeEdit) -> bool:
+	var source := """package test.project
+class P5250Ticket<T>(val value: T)
+class P5250Box<T>(val value: T)
+fun String.p5250Ordinary(box: P5250Box<*>) = 1
+context(ticket: P5250Ticket<T>)
+fun <T> String.p5250ContextArgument(box: P5250Box<T>): T = ticket.value
+context(first: P5250Ticket<String>, second: P5250Ticket<Int>)
+fun eligible(box: P5250Box<String>) = "".length
+context(first: P5250Ticket<String>, second: P5250Ticket<String>, other: P5250Ticket<Int>)
+fun ambiguous(box: P5250Box<String>) = "".length
+context(other: P5250Ticket<Int>)
+fun mismatch(box: P5250Box<String>) = "".length
+"""
+	var checks := []
+	for item in [
+		["eligible", ["p5250ContextArgument", "p5250Ordinary"]],
+		["ambiguous", ["p5250Ordinary"]],
+		["mismatch", ["p5250Ordinary"]],
+	]:
+		var start := source.find("fun %s(" % item[0])
+		var row := source.left(start).count("\n")
+		var line := source.split("\n")[row]
+		var partial := source.replace(line, line.replace(".length", ".p5250(box)"))
+		checks.append(await _await_compiler_options(editor, partial, row, "p5250", item[1], 18000))
+	var invocation := 'fun eligible(box: P5250Box<String>): String = "".p5250ContextArgument(box)'
+	editor.text = source.replace('fun eligible(box: P5250Box<String>) = "".length', invocation)
+	editor.set_caret_line(0)
+	editor.symbol_lookup.emit("p5250ContextArgument", editor.text.split("\n").find(invocation),
+		invocation.find("p5250ContextArgument") + 1)
+	var lookup := await _until_ms(func():
+		return editor.get_line(editor.get_caret_line()).contains("fun <T> String.p5250ContextArgument(")
+	, 25000)
+	print("KOTLIN_COMPILER_ARGUMENT_CONTEXT_EXTENSIONS disambiguated=", checks[0], " duplicate_refusal=", checks[1],
+		" mismatch_refusal=", checks[2], " exact_lookup=", lookup)
+	return checks == [true, true, true] and lookup
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:
 	editor.cancel_code_completion()
