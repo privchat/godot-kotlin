@@ -6132,7 +6132,7 @@ fun readExportCollectionLiteral(c: Cursor, element: String, name: String, list: 
             c.pos += 2
             c.slice(token)
         }
-        val value = readExportValue(c, element, name) ?: return null
+        val value = readExportValue(c, element, name, inMapPair = key != null) ?: return null
         entries.add(if (key == null) value else "$key to $value")
         if (!c.eatPunct(",") && !c.isPunct(")")) {
             c.fail("$what must separate literal values with commas")
@@ -6151,17 +6151,9 @@ fun readExportLiteral(c: Cursor, type: String, name: String): String? {
         return null
     }
     val literal = readExportValue(c, type, name) ?: return null
-    if (engineEnumDescriptor(type)?.second != true || !c.isWord("or")) return literal
+    if (engineEnumDescriptor(type)?.second != true || !literal.startsWith("(")) return literal
 
     val what = "exported default for `$name`"
-    val constants = mutableListOf(literal)
-    while (c.eatWord("or")) {
-        if (c.atEnd) {
-            c.fail("$what must end with a named bitfield constant")
-            return null
-        }
-        constants.add(readEngineEnumConstant(c, type, what) ?: return null)
-    }
     val onNewLine = !c.atEnd && c.cur().line > c.toks[c.pos - 1].line
     val accessor = onNewLine && (c.isWord("get") || c.isWord("set") ||
         (c.word() in setOf("private", "protected", "internal", "public") && c.at(1)?.text in setOf("get", "set")))
@@ -6169,10 +6161,37 @@ fun readExportLiteral(c: Cursor, type: String, name: String): String? {
         c.fail("$what supports only named bitfield constants joined by `or`")
         return null
     }
-    return constants.joinToString(" or ", prefix = "(", postfix = ")")
+    return literal
 }
 
-fun readExportValue(c: Cursor, type: String, name: String): String? {
+fun readBitfieldExportValue(c: Cursor, type: String, what: String, inMapPair: Boolean): String? {
+    val grouped = c.eatPunct("(")
+    if (c.atEnd) {
+        c.fail("$what must name a bitfield constant")
+        return null
+    }
+    val first = readEngineEnumConstant(c, type, what) ?: return null
+    // Kotlin parses ungrouped `key to first or second` as `(key to first) or second`.
+    if (inMapPair && !grouped && c.isWord("or")) {
+        c.fail("$what must parenthesize a bitfield combination after `to`")
+        return null
+    }
+    val constants = mutableListOf(first)
+    while (c.eatWord("or")) {
+        if (c.atEnd) {
+            c.fail("$what must end with a named bitfield constant")
+            return null
+        }
+        constants.add(readEngineEnumConstant(c, type, what) ?: return null)
+    }
+    if (grouped && !c.eatPunct(")")) {
+        c.fail("$what must close the named bitfield value with `)`")
+        return null
+    }
+    return if (grouped || constants.size > 1) constants.joinToString(" or ", prefix = "(", postfix = ")") else first
+}
+
+fun readExportValue(c: Cursor, type: String, name: String, inMapPair: Boolean = false): String? {
     val negative = c.eatPunct("-")
     if (c.atEnd) {
         c.fail("exported property `$name` needs a literal initializer")
@@ -6187,7 +6206,9 @@ fun readExportValue(c: Cursor, type: String, name: String): String? {
                 c.fail("exported default for `$name` cannot negate a Godot enum or bitfield constant")
                 return null
             }
-            readEngineEnumConstant(c, type, "exported default for `$name`") ?: return null
+            val what = "exported default for `$name`"
+            if (engineEnumDescriptor(type)?.second == true) readBitfieldExportValue(c, type, what, inMapPair) ?: return null
+            else readEngineEnumConstant(c, type, what) ?: return null
         }
         type in mathTypes -> {
             if (negative) c.pos--

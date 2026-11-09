@@ -365,7 +365,18 @@ func _enum_resource() -> void:
 	var collections_refused: bool = wrong_list == null and wrong_map == null and _invalid_argument_count() == before + 2
 
 	var expected_errors: Array[int] = [ERR_BUSY, ERR_UNAVAILABLE]
-	var expected_flags: Dictionary[String, int] = {"disk": ImageFormatLoader.FLAG_FORCE_LINEAR, "editor": ImageFormatLoader.FLAG_CONVERT_COLORS}
+	var expected_mask := ImageFormatLoader.FLAG_CONVERT_COLORS | ImageFormatLoader.FLAG_FORCE_LINEAR
+	var expected_flags: Dictionary[String, int] = {"disk": expected_mask, "editor": ImageFormatLoader.FLAG_CONVERT_COLORS}
+	var expected_masks: Array[int] = [expected_mask, ImageFormatLoader.FLAG_FORCE_LINEAR]
+	var mask_override: Array[int] = [negative, large]
+	var seeded_masks: Array = resource.get("importMasks")
+	var default_masks: Array = resource.property_get_revert("importMasks")
+	var masks_seeded := seeded_masks == expected_masks and seeded_masks.get_typed_builtin() == TYPE_INT
+	var masks_reverted := default_masks == expected_masks and default_masks.get_typed_builtin() == TYPE_INT
+	seeded_masks.clear()
+	default_masks.clear()
+	var masks_detached: bool = resource.get("importMasks") == expected_masks \
+		and resource.property_get_revert("importMasks") == expected_masks
 	var seeded_errors: Array = resource.get("preferredErrors")
 	var seeded_flags: Dictionary = resource.get("importFlags")
 	var seeded := seeded_errors == expected_errors and seeded_errors.get_typed_builtin() == TYPE_INT \
@@ -379,7 +390,11 @@ func _enum_resource() -> void:
 	var defaults_detached: bool = resource.property_get_revert("preferredErrors") == expected_errors \
 		and resource.property_get_revert("importFlags") == expected_flags
 	resource.set("preferredErrors", errors)
+	resource.set("importMasks", mask_override)
+	resource.set("importMasks", [large, null])
 	resource.set("importFlags", masks)
+	resource.set("importFlags", {"valid": large, "invalid": null})
+	var masks_rejected: bool = resource.get("importMasks") == mask_override and resource.get("importFlags") == masks
 
 	var empty := _typed_enum_collections(resource, [], {})
 	var revert_errors: Array = resource.property_get_revert("loadErrors")
@@ -402,7 +417,6 @@ func _enum_resource() -> void:
 	exported_flags.clear()
 	var copied_on_read := _typed_enum_collections(resource, errors, masks)
 
-	var expected_mask := ImageFormatLoader.FLAG_CONVERT_COLORS | ImageFormatLoader.FLAG_FORCE_LINEAR
 	var bitfield_seeded: bool = resource.get("imageFlags") == expected_mask
 	var initial: bool = resource.get("loadError") == ERR_BUSY and bitfield_seeded
 	var reverted: bool = resource.property_can_revert("loadError") and resource.property_get_revert("loadError") == ERR_BUSY \
@@ -425,6 +439,8 @@ func _enum_resource() -> void:
 		and restored.get("importFlags") == masks \
 		and restored.property_get_revert("preferredErrors") == expected_errors \
 		and restored.property_get_revert("importFlags") == expected_flags
+	var masks_persisted: bool = restored != null and restored.get("importMasks") == mask_override \
+		and restored.property_get_revert("importMasks") == expected_masks
 	restored = null
 	var cleaned := DirAccess.remove_absolute(path) == OK
 	print("EXTENSION_BITFIELD_EXPORT_DEFAULT combined=", bitfield_seeded, " revert=", bitfield_revert, " persisted=", persisted)
@@ -442,6 +458,11 @@ func _enum_resource() -> void:
 		" detached=", defaults_detached, " persisted=", literal_persisted)
 	_check(seeded and literal_revert and defaults_detached and literal_persisted,
 		"named enum collection defaults lost their seed, revert, detached read or persisted override")
+	print("EXTENSION_BITFIELD_COLLECTION_DEFAULTS seeded=", masks_seeded and seeded, " revert=", masks_reverted and literal_revert,
+		" detached=", masks_detached and defaults_detached, " rejected=", masks_rejected,
+		" persisted=", masks_persisted and literal_persisted, " cleaned=", cleaned)
+	_check(masks_seeded and masks_reverted and masks_detached and masks_rejected and masks_persisted and cleaned,
+		"combined bitfield collection defaults lost their type, rejected write or stored override")
 
 func _resource_lifecycle() -> void:
 	var resource := Resource.new()

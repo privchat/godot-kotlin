@@ -1093,6 +1093,26 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "godot.api.ImageFormatLoader.LoaderFlags.CONVERT_COLORS): Long = flags.value\n"
      "}\n",
      "must be one named Godot enum or bitfield constant"),
+    ("engine-bitfield-collection-default-wrong-owner",
+     "class TmpEngineBitfieldCollectionDefaultWrongOwner : GodotScript() {\n"
+     "    @Export var flags: List<godot.api.ImageFormatLoader.LoaderFlags> = listOf("
+     "godot.api.ImageFormatLoader.LoaderFlags.FORCE_LINEAR or godot.api.Key.A)\n"
+     "}\n",
+     "must name a constant as"),
+    ("engine-bitfield-collection-default-expression",
+     "class TmpEngineBitfieldCollectionDefaultExpression : GodotScript() {\n"
+     "    @Export var flags: Map<String, godot.api.ImageFormatLoader.LoaderFlags> = mapOf("
+     "\"disk\" to (godot.api.ImageFormatLoader.LoaderFlags.FORCE_LINEAR and "
+     "godot.api.ImageFormatLoader.LoaderFlags.CONVERT_COLORS))\n"
+     "}\n",
+     "must close the named bitfield value"),
+    ("engine-bitfield-collection-default-ungrouped-pair",
+     "class TmpEngineBitfieldCollectionDefaultUngroupedPair : GodotScript() {\n"
+     "    @Export var flags: Map<String, godot.api.ImageFormatLoader.LoaderFlags> = mapOf("
+     "\"disk\" to godot.api.ImageFormatLoader.LoaderFlags.FORCE_LINEAR or "
+     "godot.api.ImageFormatLoader.LoaderFlags.CONVERT_COLORS)\n"
+     "}\n",
+     "must parenthesize a bitfield combination"),
     ("default-interpolated",
      "class TmpDefaultInterpolated : GodotScript() {\n"
      "    fun kotlin_text(label: String = \"a$b\"): String = label\n"

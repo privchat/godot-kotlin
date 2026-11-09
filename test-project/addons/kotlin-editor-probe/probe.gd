@@ -466,7 +466,7 @@ func _verify_engine_enum_exports() -> void:
 	resource.set_script(script)
 	var entries := {}
 	for property in resource.get_property_list():
-		if property.name in [&"loadError", &"imageFlags", &"loadErrors", &"imageFlagSets"]:
+		if property.name in [&"loadError", &"imageFlags", &"loadErrors", &"imageFlagSets", &"importMasks", &"importFlags"]:
 			entries[property.name] = property
 	var kind: Dictionary = entries.get(&"loadError", {})
 	var mask: Dictionary = entries.get(&"imageFlags", {})
@@ -500,21 +500,33 @@ func _verify_engine_enum_exports() -> void:
 	var literal_errors: Array = script.get_property_default_value("preferredErrors")
 	var literal_flags: Dictionary = script.get_property_default_value("importFlags")
 	var literal_defaults: bool = literal_errors == [ERR_BUSY, ERR_UNAVAILABLE] and literal_errors.get_typed_builtin() == TYPE_INT \
-		and literal_flags == {"disk": ImageFormatLoader.FLAG_FORCE_LINEAR, "editor": ImageFormatLoader.FLAG_CONVERT_COLORS} \
+		and literal_flags == {"disk": expected_mask, "editor": ImageFormatLoader.FLAG_CONVERT_COLORS} \
 		and literal_flags.get_typed_key_builtin() == TYPE_STRING and literal_flags.get_typed_value_builtin() == TYPE_INT \
 		and resource.get("preferredErrors") == literal_errors and resource.get("importFlags") == literal_flags
 	var value := (1 << 59) | 7
 	var errors: Array[int] = [ERR_BUSY, ERR_UNAVAILABLE]
 	var flags: Dictionary[String, int] = {"wide": value, "other": -(1 << 50) | 1}
+	var literal_masks: Array = script.get_property_default_value("importMasks")
+	var masks_meta: Dictionary = entries.get(&"importMasks", {})
+	var flags_meta: Dictionary = entries.get(&"importFlags", {})
+	var combined_defaults: bool = literal_masks == [expected_mask, ImageFormatLoader.FLAG_FORCE_LINEAR] \
+		and literal_masks.get_typed_builtin() == TYPE_INT and resource.get("importMasks") == literal_masks and literal_defaults
+	var masks_storage := (int(masks_meta.get("usage", 0)) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE \
+		and (int(flags_meta.get("usage", 0)) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE \
+		and not rows.has("importMasks") and not rows.has("importFlags")
+	var masks: Array[int] = [value, -(1 << 50) | 1]
 	resource.set("loadError", ERR_UNAVAILABLE)
 	resource.set("imageFlags", value)
 	resource.set("loadErrors", errors)
 	resource.set("imageFlagSets", flags)
+	resource.set("importMasks", masks)
+	resource.set("importFlags", flags)
 	var path := "user://p5-234-enum-editor-%d.tres" % OS.get_process_id()
 	var saved := ResourceSaver.save(resource, path) == OK
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
 	var persisted: bool = loaded != null and loaded.get("loadError") == ERR_UNAVAILABLE and loaded.get("imageFlags") == value
 	var collection_persisted: bool = loaded != null and loaded.get("loadErrors") == errors and loaded.get("imageFlagSets") == flags
+	var masks_persisted: bool = loaded != null and loaded.get("importMasks") == masks and loaded.get("importFlags") == flags
 	var cleaned := DirAccess.remove_absolute(path) == OK
 	print("EDITOR_BITFIELD_EXPORT_DEFAULT combined=", bitfield_default, " storage_only=", mask_meta and rows_ok)
 	print("EDITOR_ENUM_EXPORTS enum=", enum_meta, " flags=", mask_meta, " rows=", rows_ok,
@@ -526,6 +538,10 @@ func _verify_engine_enum_exports() -> void:
 		"Godot editor typed enum collections lost their element hint, storage-only flags or persisted values")
 	print("EDITOR_ENUM_COLLECTION_DEFAULTS typed=", literal_defaults)
 	_check(literal_defaults, "editor placeholder did not publish typed nonempty enum collection defaults")
+	print("EDITOR_BITFIELD_COLLECTION_DEFAULTS combined=", combined_defaults, " storage_only=", masks_storage,
+		" persisted=", masks_persisted, " cleaned=", cleaned)
+	_check(combined_defaults and masks_storage and masks_persisted and cleaned,
+		"editor placeholder lost combined bitfield defaults, full-width storage or persisted overrides")
 
 func _verify_container_literal_defaults() -> void:
 	var script := load("res://scripts/container_exports.kt")
