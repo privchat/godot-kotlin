@@ -544,10 +544,13 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_string_name_indices': Cannot convert argument 1 from Dictionary to Dictionary",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_node_paths': Cannot convert argument 1 from Array to Array",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_vector2s': Cannot convert argument 1 from Array to Array",
+            r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_vector2is': Cannot convert argument 1 from Array to Array",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_node_path_names': Cannot convert argument 1 from Dictionary to Dictionary",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_vector2_names': Cannot convert argument 1 from Dictionary to Dictionary",
+            r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_vector2i_names': Cannot convert argument 1 from Dictionary to Dictionary",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_node_path_indices': Cannot convert argument 1 from Dictionary to Dictionary",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_vector2_indices': Cannot convert argument 1 from Dictionary to Dictionary",
+            r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_vector2i_indices': Cannot convert argument 1 from Dictionary to Dictionary",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_ints': Cannot convert argument 1 from Array to Array",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_int_names': Cannot convert argument 1 from Dictionary to Dictionary",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_int_indices': Cannot convert argument 1 from Dictionary to Dictionary",
@@ -1163,6 +1166,12 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "    @Export var values: List<Vector2?> = listOf(null, Vector2(x, 0.0))\n"
      "}\n",
      "decimal literal"),
+    ("nullable-vector2i-collection-default-computed",
+     "class TmpNullableVector2iCollectionDefaultComputed : GodotScript() {\n"
+     "    private val x = 1\n"
+     "    @Export var values: List<Vector2i?> = listOf(null, Vector2i(x, 0))\n"
+     "}\n",
+     "integer literal"),
     ("nullable-boolean-collection-default-integer",
      "class TmpNullableBooleanCollectionDefaultInteger : GodotScript() {\n"
      "    @Export var values: Map<Long, Boolean?> = mapOf(0L to null, 1L to 0L)\n"
@@ -6503,7 +6512,7 @@ RELEASE_ERROR_LINES = {
     # P5-144: plus X9's two refused typed-array element conversions (ERR_FAIL in core/variant/array.cpp, not debug-gated).
     "api_probe": 4,
     # Both templates report the deliberately corrupt image in addition to the six callv refusals.
-    "extension_virtuals_probe": 56,
+    "extension_virtuals_probe": 59,
     "syntax_probe": 0,
     "chain_probe": 0,
     "arity_probe": 1,
@@ -7931,7 +7940,7 @@ def main():
         run_scene("physics_virtuals_probe", "physics-virtuals-probe", expected="PHYSICS_VIRTUALS_RESULT failures=0")
         # P5-160 (matrix 1.15): StyleBox drawing, RichTextEffect per glyph, cursor shape, SubViewportContainer gating,
         # an AnimationRootNode processed by an AnimationTree — each through its engine caller.
-        run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=56)
+        run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=59)
         run_scene("signal_probe", "signal-probe", expected="SIGNAL_RESULT failures=0")
         run_scene("signal_args_probe", "signal-args-probe", expected="ARGS_RESULT failures=0")
         run_scene("stress_probe", "stress-probe", expected="STRESS_RESULT failures=0")

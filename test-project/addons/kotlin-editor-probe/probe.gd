@@ -599,6 +599,7 @@ func _verify_engine_enum_exports() -> void:
 	_verify_nullable_string_name_collections(script, resource, rows)
 	_verify_nullable_node_path_collections(script, resource, rows)
 	_verify_nullable_vector2_collections(script, resource, rows)
+	_verify_nullable_vector2i_collections(script, resource, rows)
 	_verify_nullable_narrow_int_collections(script, resource, rows)
 	_verify_nullable_narrow_integer_collections(script, resource, rows, "Short", -32768, 32767)
 	_verify_nullable_narrow_integer_collections(script, resource, rows, "Byte", -128, 127)
@@ -973,6 +974,50 @@ func _verify_nullable_vector2_collections(script: Script, resource: Resource, ro
 		" persisted=", persisted, " cleaned=", cleaned)
 	_check(defaults and storage and persisted and cleaned,
 		"editor lost nullable Vector2 types, stock metadata or zero/nonzero/NIL values")
+
+func _verify_nullable_vector2i_collections(script: Script, resource: Resource, rows: PackedStringArray) -> void:
+	var label := Vector2i(-2147483648, 2147483647)
+	var initial_list: Array = script.get_property_default_value("optionalVector2is")
+	var initial_names: Dictionary = script.get_property_default_value("optionalNamedVector2is")
+	var initial_indices: Dictionary = script.get_property_default_value("optionalIndexedVector2is")
+	var defaults: bool = initial_list == [null, Vector2i.ZERO, label] and not initial_list.is_typed() \
+		and typeof(initial_list[1]) == TYPE_VECTOR2I and initial_names == {"unset": null, "empty": Vector2i.ZERO} \
+		and initial_names.has("unset") and not initial_names.has("missing") and typeof(initial_names["empty"]) == TYPE_VECTOR2I \
+		and initial_names.get_typed_key_builtin() == TYPE_STRING and not initial_names.is_typed_value() \
+		and initial_indices.is_empty() and initial_indices.get_typed_key_builtin() == TYPE_INT and not initial_indices.is_typed_value()
+	var expected_hints := {
+		"optionalVector2is": [TYPE_ARRAY, PROPERTY_HINT_NONE, ""],
+		"optionalNamedVector2is": [TYPE_DICTIONARY, PROPERTY_HINT_DICTIONARY_TYPE, "String;Variant"],
+		"optionalIndexedVector2is": [TYPE_DICTIONARY, PROPERTY_HINT_DICTIONARY_TYPE, "int;Variant"],
+	}
+	var count := 0
+	for meta in resource.get_property_list():
+		if expected_hints.get(str(meta.name)) == [meta.type, meta.hint, meta.hint_string] \
+				and (int(meta.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE \
+				and not rows.has(str(meta.name)):
+			count += 1
+	var storage := count == expected_hints.size()
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var values: Array[Variant] = [null, Vector2i.ZERO, label, Vector2i(2147483647, -2147483648)]
+	var names: Dictionary[String, Variant] = {"unset": null, "empty": Vector2i.ZERO, "name": label}
+	var indices: Dictionary[int, Variant] = {low: null, high: Vector2i.ZERO, 0: label}
+	resource.set("optionalVector2is", values)
+	resource.set("optionalNamedVector2is", names)
+	resource.set("optionalIndexedVector2is", indices)
+	var path := "user://p5-261-nullable-vector2i-editor-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = loaded != null and loaded.get("optionalVector2is") == values \
+		and loaded.get("optionalNamedVector2is") == names and loaded.get("optionalIndexedVector2is") == indices \
+		and typeof(loaded.get("optionalVector2is")[1]) == TYPE_VECTOR2I \
+		and typeof(loaded.get("optionalNamedVector2is")["empty"]) == TYPE_VECTOR2I \
+		and typeof(loaded.get("optionalIndexedVector2is")[high]) == TYPE_VECTOR2I
+	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("EDITOR_NULLABLE_VECTOR2I_COLLECTIONS defaults=", defaults, " storage_only=", storage,
+		" persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and storage and persisted and cleaned,
+		"editor lost nullable Vector2i types, stock metadata or zero/nonzero/NIL values")
 
 func _verify_nullable_narrow_int_collections(script: Script, resource: Resource, rows: PackedStringArray) -> void:
 	var low := -2147483648

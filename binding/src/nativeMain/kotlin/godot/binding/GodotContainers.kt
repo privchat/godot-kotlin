@@ -5,6 +5,7 @@ package godot.binding
 import godot.gdext.*
 import godot.scripting.NodePath
 import godot.scripting.Vector2
+import godot.scripting.Vector2i
 import kotlinx.cinterop.*
 
 /**
@@ -444,7 +445,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is IntKeyIntegerDictionaryValue, is IntKeyDoubleDictionaryValue,
                     is IntKeyBooleanDictionaryValue, is IntKeyStringDictionaryValue,
                     is IntKeyStringNameDictionaryValue, is IntKeyNodePathDictionaryValue,
-                    is IntKeyVector2DictionaryValue -> CValue.Prop(default)
+                    is IntKeyVector2DictionaryValue, is IntKeyVector2iDictionaryValue -> CValue.Prop(default)
                     is DictionaryValue -> CValue.Entries(
                         default.entries.map { (key, value) ->
                             key to (value.toContainerElement() ?: return@mapNotNull null)
@@ -575,6 +576,9 @@ internal fun buildIntKeyNullableNodePathDictionary(mem: MemScope, value: Map<Lon
 
 internal fun buildIntKeyNullableVector2Dictionary(mem: MemScope, value: Map<Long, Vector2?>): VariantSlot? =
     buildIntKeyScalarDictionary(mem, value, GDEXTENSION_VARIANT_TYPE_NIL) { CValue.Prop(Vector2Value(it)) }
+
+internal fun buildIntKeyNullableVector2iDictionary(mem: MemScope, value: Map<Long, Vector2i?>): VariantSlot? =
+    buildIntKeyScalarDictionary(mem, value, GDEXTENSION_VARIANT_TYPE_NIL) { CValue.Prop(Vector2iValue(it)) }
 
 private inline fun <T : Any> buildIntKeyScalarDictionary(
     mem: MemScope, value: Map<Long, T?>, valueType: GDExtensionVariantType, encode: (T) -> CValue,
@@ -780,6 +784,10 @@ internal object ContainerRules {
 
     private fun vector2(value: CValue): Vector2? = ((value as? CValue.Prop)?.value as? Vector2Value)?.value
 
+    fun nullableVector2is(items: List<CValue>): List<Vector2i?>? = nullableScalars(items, ::vector2i)
+
+    private fun vector2i(value: CValue): Vector2i? = ((value as? CValue.Prop)?.value as? Vector2iValue)?.value
+
     /**
      * The instance ids of a container whose every element is an engine object.
      *
@@ -804,6 +812,8 @@ internal object ContainerRules {
     fun nullableNodePathMap(pairs: List<Pair<CValue, CValue>>): Map<String, NodePath?>? = values(pairs, ::nullableNodePaths)
 
     fun nullableVector2Map(pairs: List<Pair<CValue, CValue>>): Map<String, Vector2?>? = values(pairs, ::nullableVector2s)
+
+    fun nullableVector2iMap(pairs: List<Pair<CValue, CValue>>): Map<String, Vector2i?>? = values(pairs, ::nullableVector2is)
 
     inline fun <T> intKeyValues(pairs: List<Pair<CValue, CValue>>, readValue: (CValue) -> T): Map<Long, T>? {
         val result = LinkedHashMap<Long, T>(pairs.size)
@@ -835,6 +845,9 @@ internal object ContainerRules {
 
     fun intKeyNullableVector2Map(pairs: List<Pair<CValue, CValue>>): Map<Long, Vector2?>? =
         intKeyNullableScalars(pairs, ::vector2)
+
+    fun intKeyNullableVector2iMap(pairs: List<Pair<CValue, CValue>>): Map<Long, Vector2i?>? =
+        intKeyNullableScalars(pairs, ::vector2i)
 
     private inline fun <T : Any> nullableScalars(items: List<CValue>, read: (CValue) -> T?): List<T?>? {
         return items.map { if (it === CValue.Nil) null else read(it) ?: return null }

@@ -1075,6 +1075,71 @@ func _nullable_vector2_collections() -> void:
 	_check(defaults and detached and methods and rejected and released and persisted and cleaned,
 		"nullable Vector2 collections lost element types, zero/NIL, atomic writes or persistence")
 
+func _nullable_vector2i_collections() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var name := Vector2i(-2147483648, 2147483647)
+	var expected_list: Array[Variant] = [null, Vector2i.ZERO, name]
+	var expected_names: Dictionary[String, Variant] = {"unset": null, "empty": Vector2i.ZERO}
+	var initial_list: Array = resource.get("optionalVector2is")
+	var initial_names: Dictionary = resource.get("optionalNamedVector2is")
+	var initial_indices: Dictionary = resource.get("optionalIndexedVector2is")
+	var revert: Dictionary = resource.property_get_revert("optionalNamedVector2is")
+	var defaults: bool = initial_list == expected_list and not initial_list.is_typed() and typeof(initial_list[1]) == TYPE_VECTOR2I \
+		and initial_names == expected_names and initial_names.has("unset") and not initial_names.has("missing") \
+		and typeof(initial_names["empty"]) == TYPE_VECTOR2I and initial_names.get_typed_key_builtin() == TYPE_STRING \
+		and not initial_names.is_typed_value() and initial_indices.is_empty() and initial_indices.get_typed_key_builtin() == TYPE_INT \
+		and not initial_indices.is_typed_value() and revert == expected_names and typeof(revert["empty"]) == TYPE_VECTOR2I \
+		and resource.property_get_revert("optionalVector2is") == expected_list
+	initial_list.clear()
+	revert.erase("unset")
+	var detached: bool = resource.get("optionalVector2is") == expected_list \
+		and resource.property_get_revert("optionalNamedVector2is") == expected_names
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var values: Array[Variant] = [null, Vector2i.ZERO, name, Vector2i(2147483647, -2147483648)]
+	var names: Dictionary[String, Variant] = {"unset": null, "empty": Vector2i.ZERO, "name": name}
+	var indices: Dictionary[int, Variant] = {low: null, high: Vector2i.ZERO, 0: name}
+	resource.set("optionalVector2is", values)
+	resource.set("optionalNamedVector2is", names)
+	resource.set("optionalIndexedVector2is", indices)
+	var list_answer: Variant = resource.call("kotlin_nullable_vector2is", values)
+	var named_answer: Variant = resource.call("kotlin_nullable_vector2i_names", resource.get("optionalNamedVector2is"))
+	var indexed_answer: Variant = resource.call("kotlin_nullable_vector2i_indices", resource.get("optionalIndexedVector2is"))
+	var methods: bool = list_answer == [Vector2i(2147483647, -2147483648), name, Vector2i.ZERO, null] \
+		and typeof(list_answer[1]) == TYPE_VECTOR2I and typeof(list_answer[2]) == TYPE_VECTOR2I \
+		and named_answer == names and named_answer.get_typed_key_builtin() == TYPE_STRING and not named_answer.is_typed_value() \
+		and typeof(named_answer["empty"]) == TYPE_VECTOR2I \
+		and indexed_answer == indices and indexed_answer.get_typed_key_builtin() == TYPE_INT and not indexed_answer.is_typed_value() \
+		and typeof(indexed_answer[high]) == TYPE_VECTOR2I
+	var target := Resource.new()
+	var target_id := target.get_instance_id()
+	var before := _invalid_argument_count()
+	var wrong_list: Variant = resource.callv("kotlin_nullable_vector2is", [[null, Vector2i.ZERO, Vector2(3.0, 4.0)]])
+	var wrong_names: Variant = resource.callv("kotlin_nullable_vector2i_names", [{"unset": null, "wrong": target}])
+	var wrong_indices: Variant = resource.callv("kotlin_nullable_vector2i_indices", [{low: null, 1.5: Vector2i.ZERO}])
+	resource.set("optionalVector2is", [null, Vector2i.ZERO, Vector2(3.0, 4.0)])
+	resource.set("optionalNamedVector2is", {"unset": null, "wrong": target})
+	resource.set("optionalIndexedVector2is", {low: null, 1.5: Vector2i.ZERO})
+	var rejected: bool = wrong_list == null and wrong_names == null and wrong_indices == null \
+		and _invalid_argument_count() == before + 3 and resource.get("optionalVector2is") == values \
+		and resource.get("optionalNamedVector2is") == names and resource.get("optionalIndexedVector2is") == indices
+	target = null
+	var released := not is_instance_id_valid(target_id)
+	var path := "user://p5-261-nullable-vector2i-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = restored != null and restored.get("optionalVector2is") == values \
+		and restored.get("optionalNamedVector2is") == names and restored.get("optionalIndexedVector2is") == indices \
+		and typeof(restored.get("optionalVector2is")[1]) == TYPE_VECTOR2I \
+		and typeof(restored.get("optionalNamedVector2is")["empty"]) == TYPE_VECTOR2I \
+		and typeof(restored.get("optionalIndexedVector2is")[high]) == TYPE_VECTOR2I
+	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_NULLABLE_VECTOR2I_COLLECTIONS defaults=", defaults, " detached=", detached, " methods=", methods,
+		" rejected=", rejected, " released=", released, " persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and detached and methods and rejected and released and persisted and cleaned,
+		"nullable Vector2i collections lost element types, zero/NIL, atomic writes or persistence")
+
 func _nullable_narrow_int_collections() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -1210,6 +1275,7 @@ func _enum_resource() -> void:
 	_nullable_string_name_collections()
 	_nullable_node_path_collections()
 	_nullable_vector2_collections()
+	_nullable_vector2i_collections()
 	_nullable_narrow_int_collections()
 	_nullable_narrow_integer_collections("Short", -32768, 32767)
 	_nullable_narrow_integer_collections("Byte", -128, 127)
