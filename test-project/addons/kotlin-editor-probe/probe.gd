@@ -4840,6 +4840,8 @@ class DebugStore : GodotScript() {
 		_check(packed_vararg, "K2 did not preserve array shapes in contextual varargs")
 		var non_tail_vararg := await _p5258_non_tail_vararg_context_extensions(editor)
 		_check(non_tail_vararg, "K2 did not map named parameters after a contextual vararg")
+		var trailing_lambda := await _p5259_trailing_lambda_context_extensions(editor)
+		_check(trailing_lambda, "K2 did not validate a resolved trailing lambda after contextual varargs")
 
 
 
@@ -6003,6 +6005,35 @@ fun ambiguous(box: P5258Box<String>) = "".length
 	, 25000)
 	print("KOTLIN_COMPILER_NON_TAIL_VARARG_CONTEXT_EXTENSIONS named_tail=", inferred,
 		" ambiguous_refusal=", refused, " exact_lookup=", lookup)
+	return inferred and refused and lookup
+
+func _p5259_trailing_lambda_context_extensions(editor: CodeEdit) -> bool:
+	var source := """package test.project
+class P5259Ticket<T>(val value: T)
+class P5259Box<T>(val value: T)
+fun String.p5259Ordinary() = 1
+context(ticket: P5259Ticket<T>)
+fun <T> String.p5259Vararg(vararg payload: P5259Box<T>, finish: (T) -> String): String = finish(ticket.value)
+context(ctxText: P5259Ticket<String>, ctxNumber: P5259Ticket<Int>)
+fun use(box: P5259Box<String>) = "".length
+"""
+	var usage := 'fun use(box: P5259Box<String>) = "".length'
+	var row := source.left(source.find(usage)).count("\n")
+	var correct := usage.replace(".length", ".p5259(box) { value: String -> value }")
+	var wrong := usage.replace(".length", ".p5259(box) { value: Int -> value.toString() }")
+	var inferred := await _await_compiler_options(editor, source.replace(usage, correct), row,
+		"p5259", ["p5259Ordinary", "p5259Vararg"])
+	var refused := await _await_compiler_options(editor, source.replace(usage, wrong), row,
+		"p5259", ["p5259Ordinary"])
+	var invocation := correct.replace(".p5259(", ".p5259Vararg(")
+	editor.text = source.replace(usage, invocation)
+	editor.set_caret_line(0)
+	editor.symbol_lookup.emit("p5259Vararg", row, invocation.find("p5259Vararg") + 1)
+	var lookup := await _until_ms(func():
+		return editor.get_line(editor.get_caret_line()).contains("fun <T> String.p5259Vararg(")
+	, 25000)
+	print("KOTLIN_COMPILER_TRAILING_LAMBDA_CONTEXT_EXTENSIONS vararg_then_lambda=", inferred,
+		" wrong_type_refusal=", refused, " exact_lookup=", lookup)
 	return inferred and refused and lookup
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:
