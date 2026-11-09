@@ -1023,14 +1023,23 @@ private fun gdVirtualLookupCode(instance: GDExtensionClassInstancePtr?, args: CP
     val code = stringFromSlot(args?.get(0)).orEmpty()
     val symbol = stringFromSlot(args?.get(1)).orEmpty()
     val path = stringFromSlot(args?.get(2))
-    val location = completionTarget(code, symbol)?.let {
-        val inferred = CompilerCompletion.typeOf(path, it)
+    val location = completionTarget(code, symbol)?.let { target ->
+        if (target.compilerLookup == null) {
+            // The explicit click may have already resolved a qualified property. Consume that
+            // cached declaration when the coordinator replays the signal for a project script.
+            val exact = completionTarget(code, symbol, qualifiedLookup = true)
+            if (exact?.compilerLookup != null) {
+                val resolved = CompilerCompletion.typeOf(path, exact, cachedOnly = true)?.location(exact, symbol)
+                if (resolved != null) return@let resolved
+            }
+        }
+        val inferred = CompilerCompletion.typeOf(path, target)
         if (inferred == null) {
-            if (it.compilerLookup == null || !CompilerCompletion.canResolveLookup()) {
-                it.lookup(path?.let { generatedScriptPaths[it] })
+            if (target.compilerLookup == null || !CompilerCompletion.canResolveLookup()) {
+                target.lookup(path?.let { generatedScriptPaths[it] })
             } else null
         }
-        else inferred.location(it, symbol)
+        else inferred.location(target, symbol)
     }
     fillDictionary(rRet, buildList {
         add("result" to CValue.Number(if (location == null) ERR_UNAVAILABLE_CODE else 0L))
