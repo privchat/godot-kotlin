@@ -740,6 +740,31 @@ class BreakStore : GodotScript() {
         return nestedResult + tail + inherited
     }
 
+    private fun continuationDelayedInit(value: Long): Long = value
+    private fun continuationDelayedLive(value: Long): Long = value
+
+    fun kotlin_continuation_delayed_locals(n: Long): Long {
+        var subtotal: Long
+        subtotal =
+            continuationDelayedInit(n)
+        var branchTotal: Long
+        if (n > 0L) {
+            branchTotal = n + 1L
+        } else {
+            branchTotal = 0L
+        }
+        var maybe: Long
+        if (n < 0L) {
+            maybe = n
+            continuationTrace += maybe.toString()
+        }
+        val result = listOf(
+            run { subtotal += 4L; branchTotal += 5L; subtotal },
+            continuationDelayedLive(subtotal + branchTotal),
+        ).sum()
+        return result
+    }
+
 }
 
 private class ContinuationIterable(private val count: Long, private val effect: (String) -> Unit) {

@@ -42,6 +42,7 @@ import org.jetbrains.kotlin.ir.expressions.IrGetValue;
 import org.jetbrains.kotlin.ir.expressions.IrLoop;
 import org.jetbrains.kotlin.ir.expressions.IrPropertyReference;
 import org.jetbrains.kotlin.ir.expressions.IrReturn;
+import org.jetbrains.kotlin.ir.expressions.IrReturnableBlock;
 import org.jetbrains.kotlin.ir.expressions.IrRichCallableReference;
 import org.jetbrains.kotlin.ir.expressions.IrSetValue;
 import org.jetbrains.kotlin.ir.expressions.IrSpreadElement;
@@ -203,6 +204,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private void transformScopedStatements(List<IrStatement> statements) {
             var initialized = new LinkedHashMap<>(liveScalars);
             liveScalars = initialized;
+            var uninitialized = new ArrayList<IrVariable>();
             for (int index = 0; index < statements.size(); index++) {
                 var statement = statements.get(index);
                 statements.set(index, (IrStatement) statement.transform(this, null));
@@ -210,16 +212,40 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // we cannot refresh must hide an earlier scalar with the same source name.
                 if (statement instanceof IrVariable variable) {
                     initialized.remove(variable.getName());
-                    if (refreshableScalar(variable)) initialized.put(variable.getName(), variable);
+                    if (refreshableScalar(variable)) {
+                        if (variable.getInitializer() == null) uninitialized.add(variable);
+                        else initialized.put(variable.getName(), variable);
+                    }
                 } else if (statement instanceof IrLocalDelegatedProperty property) {
                     initialized.remove(property.getName());
+                } else if (!uninitialized.isEmpty()) {
+                    // Track only writes which dominate the following statements in this scope.
+                    // The RHS itself is transformed before the write makes the local readable.
+                    uninitialized.removeIf(variable -> {
+                        if (!assignsOnFallthrough(statement, variable)) return false;
+                        initialized.put(variable.getName(), variable);
+                        return true;
+                    });
                 }
             }
         }
 
-        // Only direct, already initialized scalars can be read without invoking user code.
+        private boolean assignsOnFallthrough(IrStatement statement, IrVariable variable) {
+            if (statement instanceof IrSetValue write) return write.getSymbol() == variable.getSymbol();
+            if (statement instanceof IrBlock block && !(block instanceof IrReturnableBlock) && sourceBlock(block))
+                return block.getStatements().stream().anyMatch(child -> assignsOnFallthrough(child, variable));
+            if (statement instanceof IrWhen choice && (choice.getOrigin() == IrStatementOrigin.Companion.getIF() ||
+                choice.getOrigin() == IrStatementOrigin.Companion.getWHEN())) {
+                var branches = choice.getBranches();
+                return !branches.isEmpty() && branches.get(branches.size() - 1) instanceof IrElseBranch &&
+                    branches.stream().allMatch(branch -> assignsOnFallthrough(branch.getResult(), variable));
+            }
+            return false;
+        }
+
+        // Plain mutable scalars can be read without invoking user code once assigned.
         private boolean refreshableScalar(IrVariable variable) {
-            if (!variable.isVar() || variable.getInitializer() == null || variable.getName().isSpecial() ||
+            if (!variable.isVar() || variable.getName().isSpecial() ||
                 variable.getOrigin() != IrDeclarationOrigin.Companion.getDEFINED()) return false;
             var types = context.getIrBuiltIns();
             var type = variable.getType();
@@ -318,13 +344,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
         }
 
+        private boolean sourceBlock(IrBlock block) {
+            var start = site(block.getStartOffset());
+            return block.getOrigin() == null && start != null &&
+                lines.get(start.line()).startsWith("{", entry.getColumnNumber(start.offset()));
+        }
+
         @Override public IrExpression visitBlock(IrBlock expression) {
             var enclosingScalars = liveScalars;
             var origin = expression.getOrigin();
-            var start = site(expression.getStartOffset());
             try {
-                if (scope != null && origin == null && start != null &&
-                    lines.get(start.line()).startsWith("{", entry.getColumnNumber(start.offset()))) {
+                if (scope != null && sourceBlock(expression)) {
                     transformScopedStatements(expression.getStatements());
                 } else {
                     // A lowered block can introduce bindings whose source scope is ambiguous.
