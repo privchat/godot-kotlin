@@ -513,22 +513,25 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit):
     if overlays:
         active = overlays[0]
         visited_overlays.add(-1)
-        queue = deque([(active, 0)])
+        # A broad completion prefix can match more files than the entire budget.
+        # Resolve the active buffer's explicit names before spending slots on those candidates.
+        expand(deque([(active, 0)]), 0)
+        queue = deque()
         if prefix:
             for package in sorted(visible_packages(active)):
                 for index in packages[package]:
                     if len(priorities) >= file_limit:
                         break
                     if any(name.startswith(prefix) for name in indexed[index].header.names):
-                        priorities[index] = 0
+                        priorities.setdefault(index, depth_limit)
                         queue.append((indexed[index].header, 1))
-        expand(queue, 0)
+        expand(queue, depth_limit)
         # Unrelated dirty tabs still reach the compiler, but their disk dependency
         # closure cannot consume the active tab's budget before it has been explored.
         queue = deque((header, 0) for index, header in enumerate(overlays[1:], start=1)
                       if -index - 1 not in visited_overlays)
         visited_overlays.update(-index - 1 for index in range(1, len(overlays)))
-        expand(queue, depth_limit)
+        expand(queue, 2 * depth_limit)
 
     # Preserve all files in small projects and fill unused capacity from relevant packages
     # when lexical discovery cannot see a declaration.
@@ -536,7 +539,7 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit):
         index for index, source in enumerate(indexed)
         if index in priorities or source.header.package in known_packages or source.digest is not None
     )
-    return [indexed[index] for index in sorted(preferred, key=lambda index: priorities.get(index, 2 * depth_limit))]
+    return [indexed[index] for index in sorted(preferred, key=lambda index: priorities.get(index, 3 * depth_limit))]
 
 
 def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=(),

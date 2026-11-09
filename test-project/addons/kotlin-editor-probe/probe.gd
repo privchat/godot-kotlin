@@ -4887,6 +4887,8 @@ class DebugStore : GodotScript() {
 		_check(non_tail_vararg, "K2 did not map named parameters after a contextual vararg")
 		var trailing_lambda := await _p5259_trailing_lambda_context_extensions(editor)
 		_check(trailing_lambda, "K2 did not validate a resolved trailing lambda after contextual varargs")
+		var prefix_budget := await _p5260_prefix_budget(editor)
+		_check(prefix_budget, "prefix candidates exhausted the active receiver's dependency budget")
 
 
 
@@ -6080,6 +6082,17 @@ fun use(box: P5259Box<String>) = "".length
 	print("KOTLIN_COMPILER_TRAILING_LAMBDA_CONTEXT_EXTENSIONS vararg_then_lambda=", inferred,
 		" wrong_type_refusal=", refused, " exact_lookup=", lookup)
 	return inferred and refused and lookup
+
+func _p5260_prefix_budget(editor: CodeEdit) -> bool:
+	var source := """package p5234.budget
+fun inspectP5260() {
+    val chosen = createP5260Subject()
+    chosen.p5260Pick
+}
+"""
+	var completed := await _await_compiler_options(editor, source, 3, "p5260Pick", ["p5260PickExact"], 28000)
+	print("KOTLIN_COMPILER_PREFIX_BUDGET receiver_dependency=", completed)
+	return completed
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:
 	editor.cancel_code_completion()

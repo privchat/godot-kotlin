@@ -341,7 +341,10 @@ fun libraryLabel() = "library source"
                     'class P5243GraphLeaf { fun p5243LeafResult() = "deep" }\n')
                 for index in range(800):
                     (budget / f"Decoy{index:03}.kt").write_text(
-                        f"package p5234.budget\nfun unrelated{index:03}() = {index}\n")
+                        f"package p5234.budget\nfun p5260PickNoise{index:03}() = {index}\n")
+                (budget / "ZZIndexReceiver.kt").write_text(
+                    "package p5234.budget\nfun createP5260Subject() = P5260Subject()\n"
+                    "class P5260Subject { fun p5260PickExact() = 260 }\n")
                 noise = discovered / "aa-unrelated"
                 noise.mkdir()
                 for index in range(320):
