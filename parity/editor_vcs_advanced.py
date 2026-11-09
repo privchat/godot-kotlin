@@ -265,10 +265,12 @@ def relay(client, upstream):
 
 
 @contextmanager
-def socks_proxy(origin):
+def socks_proxy(origin, *, resolve_at_proxy=True):
     target = urlsplit(origin)
     requests = []
     connections = []
+    expected_host = "godot-origin.invalid" if resolve_at_proxy else target.hostname
+    scheme = "socks5h" if resolve_at_proxy else "socks5"
 
     class Handler(StreamRequestHandler):
         def handle(self):
@@ -283,14 +285,28 @@ def socks_proxy(origin):
                 self.wfile.write(b"\x05\xff")
                 return
             self.wfile.write(b"\x05\x00")
-            if self.rfile.read(4) != b"\x05\x01\x00\x03":
+            command = self.rfile.read(4)
+            if len(command) != 4 or command[:3] != b"\x05\x01\x00":
+                return
+            address_type = command[3]
+            if resolve_at_proxy and address_type == 3:
+                size = self.rfile.read(1)
+                if not size:
+                    return
+                host = self.rfile.read(size[0]).decode("ascii")
+            elif not resolve_at_proxy and address_type in (1, 4):
+                family = socket.AF_INET if address_type == 1 else socket.AF_INET6
+                size = 4 if address_type == 1 else 16
+                address = self.rfile.read(size)
+                if len(address) != size:
+                    return
+                host = socket.inet_ntop(family, address)
+            else:
                 self.wfile.write(b"\x05\x08\x00\x01" + bytes(6))
                 return
-            size = self.rfile.read(1)[0]
-            host = self.rfile.read(size).decode("ascii")
             port = int.from_bytes(self.rfile.read(2), "big")
             requests.append((host, port))
-            if (host, port) != ("godot-origin.invalid", target.port):
+            if (host, port) != (expected_host, target.port):
                 self.wfile.write(b"\x05\x02\x00\x01" + bytes(6))
                 return
             with socket.create_connection((target.hostname, target.port), timeout=10) as upstream:
@@ -304,7 +320,7 @@ def socks_proxy(origin):
         thread = Thread(target=server.serve_forever)
         thread.start()
         try:
-            yield f"socks5h://{target.netloc.rsplit(':', 1)[0]}:{server.server_address[1]}", requests, connections
+            yield f"{scheme}://{target.netloc.rsplit(':', 1)[0]}:{server.server_address[1]}", requests, connections
         finally:
             server.shutdown()
             thread.join()
@@ -479,7 +495,7 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
             refused = {
                 "socks5h-credentials-refused": {proxy_key: proxy.replace("://", "://user@")},
                 "socks5h-unapproved-address-refused": {proxy_key: f"socks5h://127.0.0.2:{urlsplit(proxy).port}"},
-                "socks5h-local-dns-scheme-refused": {proxy_key: proxy.replace("socks5h:", "socks5:")},
+                "socks4a-scheme-refused": {proxy_key: proxy.replace("socks5h:", "socks4a:")},
                 "socks5h-proxy-auth-refused": {"GODOT_KOTLIN_VCS_HTTPS_PROXY_AUTH_METHOD": "basic"},
                 "socks5h-proxy-ca-refused": {"GODOT_KOTLIN_VCS_HTTPS_PROXY_CA_FILE": str(ca)},
             }
@@ -500,6 +516,26 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
                    {name: value for name, value in options.items() if name != ca_option})
             assert len(tunnels) > established and len(requests) == before
         git(project, "config", "remote.transfer.url", url)
+        with socks_proxy(origin, resolve_at_proxy=False) as (proxy, tunnels, connections):
+            options = {**valid, proxy_key: proxy}
+            remote_port = urlsplit(origin).port
+            before = len(requests)
+            action("socks5-path-refused", "Fetch", "refused fetch:", {**options, proxy_key: proxy + "/proxy.sock"})
+            assert not connections and len(requests) == before
+            action("socks5-fetch", "Fetch", "fetched authorized HTTPS branch", options)
+            assert git(project, "rev-parse", tracking).strip() == same
+            assert git(project, "rev-parse", branch).strip() != same
+            action("socks5-pull", "Pull", "pulled authorized same-tree fast-forward", options)
+            assert git(project, "rev-parse", branch).strip() == same
+            assert git(project, "rev-parse", tracking).strip() == same
+            assert len(tunnels) > 1 and set(tunnels) == {(host, remote_port)}
+            assert any(kind == "authenticated" for kind, _ in requests[before:])
+            before = len(requests)
+            established = len(tunnels)
+            action("socks5-untrusted-origin-refused", "Fetch", "refused fetch:",
+                   {name: value for name, value in options.items() if name != ca_option})
+            assert len(tunnels) > established and len(requests) == before
+            assert git(project, "rev-parse", tracking).strip() == same
         if host == "127.0.0.1":
             proxy_dir = scratch / "tls-proxy"
             proxy_dir.mkdir()
