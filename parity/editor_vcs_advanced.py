@@ -265,7 +265,7 @@ def relay(client, upstream):
 
 
 @contextmanager
-def socks_proxy(origin, *, resolve_at_proxy=True, socket_path=None):
+def socks_proxy(origin, *, resolve_at_proxy=True, socket_path=None, credentials=None):
     target = urlsplit(origin)
     requests = []
     connections = []
@@ -281,10 +281,25 @@ def socks_proxy(origin, *, resolve_at_proxy=True, socket_path=None):
                 return
             version, count = header
             methods = self.rfile.read(count)
-            if version != 5 or 0 not in methods:
+            method = 0 if credentials is None else 2
+            if version != 5 or method not in methods:
                 self.wfile.write(b"\x05\xff")
                 return
-            self.wfile.write(b"\x05\x00")
+            self.wfile.write(bytes((5, method)))
+            if credentials is not None:
+                auth = self.rfile.read(2)
+                if len(auth) != 2 or auth[0] != 1:
+                    return
+                user = self.rfile.read(auth[1])
+                size = self.rfile.read(1)
+                if not size:
+                    return
+                password = self.rfile.read(size[0])
+                valid_user = secrets.compare_digest(user, credentials[0])
+                valid_password = secrets.compare_digest(password, credentials[1])
+                self.wfile.write(bytes((1, 0 if valid_user and valid_password else 1)))
+                if not (valid_user and valid_password):
+                    return
             command = self.rfile.read(4)
             if len(command) != 4 or command[:3] != b"\x05\x01\x00":
                 return
@@ -579,6 +594,54 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
                            {**valid, url_option: named_url, proxy_key: proxy})
                     assert set(tunnels) == {("godot-origin.invalid", urlsplit(origin).port)}
                     assert git(project, "rev-parse", tracking).strip() == same
+                private_path = socket_dir / "auth.sock"
+                proxy_helper = socket_dir / "credential-helper"
+                helper_calls = socket_dir / "credential-calls"
+                user_option = "GODOT_KOTLIN_VCS_HTTPS_PROXY_USER"
+                proxy_helper_option = "GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER"
+                method_option = "GODOT_KOTLIN_VCS_HTTPS_PROXY_AUTH_METHOD"
+
+                def write_socket_helper(secret):
+                    proxy_helper.write_text(
+                        '#!/bin/sh\n'
+                        '[ "$1" = get ] || exit 0\n'
+                        'request=$(cat)\n'
+                        f'printf "%s\\n" "$request" >> "{helper_calls}"\n'
+                        'printf "%s\\n" "$request" | /usr/bin/grep -Fx "protocol=socks5h" >/dev/null || exit 0\n'
+                        'printf "%s\\n" "$request" | /usr/bin/grep -Fx "host=localhost" >/dev/null || exit 0\n'
+                        f'printf "%s\\n" "$request" | /usr/bin/grep -Fx "path={str(private_path).lstrip("/")}" >/dev/null || exit 0\n'
+                        'printf "%s\\n" "$request" | /usr/bin/grep -Fx "username=proxy-test" >/dev/null || exit 0\n'
+                        f'printf "username=proxy-test\\npassword={secret}\\n"\n'
+                    )
+                    proxy_helper.chmod(0o700)
+
+                with socks_proxy(origin, socket_path=private_path,
+                                 credentials=(b"proxy-test", proxy_token.encode())) as (proxy, tunnels, connections):
+                    options = {**valid, url_option: named_url, proxy_key: proxy}
+                    granted = {**options, user_option: "proxy-test", proxy_helper_option: str(proxy_helper)}
+                    write_socket_helper("incorrect")
+                    before = len(requests)
+                    action("unix-socks-auth-missing-helper-refused", "Fetch", "refused fetch:",
+                           {**options, user_option: "proxy-test"})
+                    action("unix-socks-auth-http-method-refused", "Fetch", "refused fetch:",
+                           {**granted, method_option: "basic"})
+                    assert not connections and not helper_calls.exists()
+                    action("unix-socks-auth-missing-refused", "Fetch", "refused fetch:", options)
+                    assert connections and not tunnels and len(requests) == before
+                    action("unix-socks-auth-wrong-refused", "Fetch", "refused fetch:", granted)
+                    assert not tunnels and len(requests) == before
+                    write_socket_helper(proxy_token)
+                    latest = commit(peer, "--allow-empty", "-m", "Same tree through an authenticated SOCKS socket")
+                    git(peer, "push", "-q", "origin", "parity-main")
+                    action("unix-socks-auth-fetch", "Fetch", "fetched authorized HTTPS branch", granted)
+                    assert git(project, "rev-parse", tracking).strip() == latest
+                    assert set(tunnels) == {("godot-origin.invalid", urlsplit(origin).port)}
+                    assert any(kind == "authenticated" for kind, _ in requests[before:])
+                    observed = helper_calls.read_text().splitlines()
+                    assert f'path={str(private_path).lstrip("/")}' in observed
+                    for key, expected in (("protocol", "socks5h"), ("host", "localhost"), ("username", "proxy-test")):
+                        assert {line for line in observed if line.startswith(key + "=")} == {key + "=" + expected}
+                    same = latest
                 git(project, "config", "remote.transfer.url", url)
             proxy_dir = scratch / "tls-proxy"
             proxy_dir.mkdir()

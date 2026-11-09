@@ -968,17 +968,18 @@ private fun httpsOptions(url: String): List<String>? {
     val proxyUser = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_USER")?.toKString()
     val proxyHelper = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER")?.toKString()
     val authenticatedProxy = if (proxyUser == null && proxyHelper == null) null else {
-        if (tlsProxy == null || proxy == null || proxyUser == null || proxyHelper == null ||
+        if ((tlsProxy == null && socketPath == null) || proxy == null || proxyUser == null || proxyHelper == null ||
             !gitSshUser.matches(proxyUser) || !validHttpsHelper(proxyHelper)) return null
-        val proxyAuthority = proxy.removePrefix("https://")
+        val scheme = proxy.substringBefore("://")
+        val authorityAndPath = proxy.substringAfter("://")
         val originAuthority = url.removePrefix("https://").substringBefore('/')
-        if (proxyAuthority.removeSuffix(":443").equals(originAuthority.removeSuffix(":443"), ignoreCase = true)) return null
-        "https://$proxyUser@$proxyAuthority"
+        if (tlsProxy != null &&
+            authorityAndPath.removeSuffix(":443").equals(originAuthority.removeSuffix(":443"), ignoreCase = true)) return null
+        "$scheme://$proxyUser@$authorityAndPath"
     }
     val proxyMethod = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_AUTH_METHOD")?.toKString()
-    if (proxyMethod != null && (authenticatedProxy == null || (proxyMethod != "basic" && proxyMethod != "digest"))) {
-        return null
-    }
+    if (proxyMethod != null && (tlsProxy == null || authenticatedProxy == null ||
+            (proxyMethod != "basic" && proxyMethod != "digest"))) return null
     val config = mutableListOf(
         "-c", "http.followRedirects=false", "-c", "http.sslVerify=true",
         "-c", "http.proxy=${(authenticatedProxy ?: proxy).orEmpty()}",
@@ -994,7 +995,8 @@ private fun httpsOptions(url: String): List<String>? {
         config += listOf("-c", "http.sslCAInfo=$ca")
     }
     if (authenticatedProxy != null) {
-        config += listOf("-c", "http.proxyAuthMethod=${proxyMethod ?: "basic"}", "-c", "credential.$authenticatedProxy.helper=$proxyHelper")
+        if (tlsProxy != null) config += listOf("-c", "http.proxyAuthMethod=${proxyMethod ?: "basic"}")
+        config += listOf("-c", "credential.$authenticatedProxy.helper=$proxyHelper")
     }
     getenv("GODOT_KOTLIN_VCS_HTTPS_HELPER")?.toKString()?.let { helper ->
         if (!validHttpsHelper(helper)) return null
