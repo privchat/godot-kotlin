@@ -9,16 +9,21 @@
 | 原生脚本运行 | 官方 GDExtension 加载，节点和资源挂载真实 `.kt`，按路径派发多个脚本，处理生命周期、回调异常、销毁和过期引用。双精度 ABI 不兼容时明确拒绝注册，单精度正对照正常运行。 | [脚本 ABI](M2_SCRIPT_LANGUAGE_ABI.md)、[精度探针](../logs/development/abi-precision.json) |
 | 绑定与属性 | 类型化节点、资源、数学类型、枚举、位标志和已覆盖的容器签名。导出属性可通过引擎读写、回退和保存重载。已测标量及列表、字典的位标志默认值可用同类型命名常量组合。生成清单为 1,058 类、8,844 方法和 3,797 属性，实际行为按矩阵逐项验收。 | [API 清单](API_SURFACE.md)、[最新运行时探针](../logs/development/p5-239-virtuals.log) |
 | 编辑器与构建 | Inspector 占位、撤销与恢复、工具脚本、信号及已覆盖的菜单、导入和导出扩展。编辑器可保留现场重建，真实失败路径验证部署回滚。CPU 资源预览覆盖工作线程、空闲调度、脚本换代与清理。 | [macOS 核销表](MACOS_SIGNOFF.md)、[资源预览](KOTLIN_RESOURCE_PREVIEW.md) |
-| Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-243-k2.log) |
-| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-243-debugger-captured-locals.log) |
+| Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-244-k2.log) |
+| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-244-debugger-scope-function-locals.log) |
 | Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[123 个协议用例](../logs/development/p5-242-vcs.json)、[HTTPS 验收](../logs/development/p5-243-vcs-advanced.json) |
-| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-243 验收](../logs/development/p5-243-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
+| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-244 验收](../logs/development/p5-244-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
 | C# 对照 | 锁定的官方 .NET 版本执行四个共享探针，27 条行为输出一致。矩阵当前为 71 完整、12 部分、0 阻塞、5 范围外。 | [C# 参照](../logs/development/csharp-reference.json)、[对等矩阵](CSHARP_PARITY_MATRIX.md) |
 
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
 
+- [x] **P5-244 统一无头验收**。功能提交 `103b7b8d` 在干净副本通过七步。Debug 和 Release 各通过 26 个包内场景，PCK 摘要一致。Debug 包复验四处作用域函数续行断点，Release 按预期拒绝调试，两份包均通过 JVM 与编译器工具隔离。生成器 147 个拒绝用例及 API 覆盖回归通过。示例导入后的已知引擎退出崩溃重试一次后通过。见 [验收索引](../logs/development/p5-244-signoff.json)和[七步记录](../logs/development/p5-244-ci.json)。
+- [x] **P5-244 项目外 Kotlin 源码根**。编辑器启动时可显式为指定项目授权外部源码根，共用有界索引。真实 CodeEdit 实测补全和两个重载的只读跳转，拒绝错误项目授权、Gradle 清单里未经授权的外部路径及符号链接逃逸。见 [CodeEdit](../logs/development/p5-244-k2.log)。
+- [x] **P5-244 作用域函数续行局部值**。真实停点实测标准库 `let`、`also`、`apply` 和 `with` 的捕获标量刷新，以及同名显式参数和隐式 `it` 的遮蔽。见 [调试日志](../logs/development/p5-244-debugger-scope-function-locals.log)。
+- [x] **P5-244 整数键枚举字典**。生成枚举和位标志支持 `Map<Long, E>` 方法参数及返回值，按类型化 INT 字典往返。实测空字典、64 位极值、独立副本、整次调用拒绝和清理。见 [运行时](../logs/development/p5-244-int-key-map-runtime.log)。
+- [x] **P5-244 三十二个合并基**。实测真实分叉历史的干净合并、冲突预览、二进制拒绝手工文本及按端解决。三十三个合并基安全拒绝。见 [VCS](../logs/development/p5-244-vcs.json)。
 - [x] **P5-243 统一无头验收**。功能提交 `af95e080` 在干净副本通过七步。Debug 和 Release 各通过 26 个包内场景，PCK 摘要一致。Debug 包复验闭包续行，Release 按预期拒绝调试，两份包均通过 JVM 与编译器工具隔离。生成器 146 个拒绝用例及 API 覆盖回归通过。示例导入后的已知引擎退出崩溃重试一次后通过。见 [验收索引](../logs/development/p5-243-signoff.json)和[七步记录](../logs/development/p5-243-ci.json)。
 - [x] **P5-243 大项目依赖优先索引**。同包 1,114 个源文件超过索引上限时，在原有 768 文件预算内保留 34 层已追踪依赖，恢复最末端类型推断和只读源码跳转。见 [CodeEdit](../logs/development/p5-243-k2.log)。
 - [x] **P5-243 直接内联闭包续行局部值**。编译器解析到标准库 `run` 时，续行停点刷新捕获和闭包自身的可变标量。实测 `subtotal` 更新为 7、`delta` 更新为 9，并复验非内联对照。见 [调试日志](../logs/development/p5-243-debugger-captured-locals.log)。

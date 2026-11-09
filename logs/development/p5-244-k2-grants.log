@@ -1,0 +1,5 @@
+mismatch authorized_roots= 0
+green authorized_roots= 1
+green 0
+red 1
+mismatch 1
