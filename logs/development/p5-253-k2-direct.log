@@ -1,0 +1,5 @@
+green: selected=768 chain_selected=34 leaf=True
+red: selected=768 chain_selected=1 leaf=False
+green: dependent_dirty_bridge=true
+green 0
+red 1
