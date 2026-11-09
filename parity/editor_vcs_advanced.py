@@ -253,6 +253,8 @@ def https_connect_proxy(origin, *, certificate=None, key=None, authenticate=None
     requests = []
 
     class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
         def log_message(self, *args):
             pass
 
@@ -267,6 +269,7 @@ def https_connect_proxy(origin, *, certificate=None, key=None, authenticate=None
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
+            self.close_connection = True
             with socket.create_connection((target.hostname, target.port), timeout=10) as upstream:
                 self.send_response(200)
                 self.end_headers()
