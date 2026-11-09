@@ -455,10 +455,12 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 formal = element;
             }
             if (!entry.packed()) argumentTypes.add(new ArgumentTypes(actual, formal));
-            // Validate a resolved lambda after substitution, without deriving bindings from it.
+            // Keep projected arguments and resolved lambdas for the final subtype check.
+            // Only the existing invariant proof may supply bindings.
             if (entry.trailingLambda() || !unresolvedContextType(formal)) continue;
             var fixed = invariantTypeVariables(context, formal, variables);
-            if (fixed.isEmpty() || !(actual instanceof ConeClassLikeType actualClass)) return null;
+            if (fixed.isEmpty()) continue;
+            if (!(actual instanceof ConeClassLikeType actualClass)) return null;
             var candidates = correspondingReceivers(context, actualClass, formal);
             if (candidates.size() != 1) return null;
             var observed = new LinkedHashMap<FirTypeParameterSymbol, ConeKotlinType>();
@@ -478,6 +480,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var types = TypeComponentsKt.getTypeContext(context.getSession());
         for (var entry : argumentTypes) {
             var resolved = substitutor.substituteOrSelf(entry.formal());
+            if (unresolvedContextType(resolved)) return null;
             if (!AbstractTypeChecker.INSTANCE.isSubtypeOf(types, entry.actual(), resolved, false)) return false;
         }
         return contextRequirementsAvailable(context, scope, requirements.stream().map(substitutor::substituteOrSelf).toList());

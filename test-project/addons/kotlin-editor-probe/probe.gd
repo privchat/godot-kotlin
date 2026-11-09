@@ -4981,6 +4981,8 @@ class DebugStore : GodotScript() {
 		_check(prefix_budget, "prefix candidates exhausted the active receiver's dependency budget")
 		var late_buffer_reference := await _p5261_late_buffer_reference(editor)
 		_check(late_buffer_reference, "a reference after the disk header budget lost its receiver or declaration")
+		var projected_arguments := await _p5262_projected_context_arguments(editor)
+		_check(projected_arguments, "K2 did not validate projected arguments after exact contextual bindings")
 
 
 
@@ -6209,6 +6211,38 @@ func _p5261_late_buffer_reference(editor: CodeEdit) -> bool:
 		dialog.hide()
 	print("KOTLIN_COMPILER_LATE_BUFFER_REFERENCE receiver_dependency=", completed, " exact_lookup=", lookup)
 	return completed and lookup
+
+func _p5262_projected_context_arguments(editor: CodeEdit) -> bool:
+	var source := """package test.project
+class P5262Ticket<T>(val value: T)
+class P5262Box<T>
+fun String.p5262Ordinary() = 1
+context(ticket: P5262Ticket<T>)
+fun <T> String.p5262Projected(produce: P5262Box<out T>, anchor: P5262Box<T>, consume: P5262Box<in T>): T = ticket.value
+context(text: P5262Ticket<String>, number: P5262Ticket<Int>)
+fun use(anchor: P5262Box<String>, producer: P5262Box<String>, consumer: P5262Box<Any>, wrong: P5262Box<Int>) = "".length
+"""
+	var usage := 'fun use(anchor: P5262Box<String>, producer: P5262Box<String>, consumer: P5262Box<Any>, wrong: P5262Box<Int>) = "".length'
+	var row := source.left(source.find(usage)).count("\n")
+	var valid := usage.replace(".length", ".p5262(producer, anchor, consumer)")
+	var positive := await _await_compiler_options(editor, source.replace(usage, valid), row,
+		"p5262", ["p5262Ordinary", "p5262Projected"])
+	var wrong_out := valid.replace("p5262(producer,", "p5262(wrong,")
+	var refused_out := await _await_compiler_options(editor, source.replace(usage, wrong_out), row,
+		"p5262", ["p5262Ordinary"])
+	var wrong_in := valid.replace("anchor, consumer)", "anchor, wrong)")
+	var refused_in := await _await_compiler_options(editor, source.replace(usage, wrong_in), row,
+		"p5262", ["p5262Ordinary"])
+	var invocation := valid.replace(".p5262(", ".p5262Projected(")
+	editor.text = source.replace(usage, invocation)
+	editor.set_caret_line(0)
+	editor.symbol_lookup.emit("p5262Projected", row, invocation.find("p5262Projected") + 1)
+	var lookup := await _until_ms(func():
+		return editor.get_line(editor.get_caret_line()).contains("fun <T> String.p5262Projected(")
+	, 25000)
+	print("KOTLIN_COMPILER_PROJECTED_CONTEXT_ARGUMENTS mixed_variance=", positive,
+		" wrong_out_refusal=", refused_out, " wrong_in_refusal=", refused_in, " exact_lookup=", lookup)
+	return positive and refused_out and refused_in and lookup
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:
 	editor.cancel_code_completion()
