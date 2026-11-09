@@ -19,6 +19,7 @@ import godot.scripting.PackedVector3Array
 import godot.scripting.PackedVector4Array
 import godot.scripting.RefCounted
 import godot.scripting.StringName
+import godot.scripting.Vector2
 import kotlinx.cinterop.*
 
 /**
@@ -1160,6 +1161,8 @@ internal class ScriptCallFrame(
 
     fun nullableNodePathListArg(index: Int): List<NodePath?>? = arrayElements(index)?.let(ContainerRules::nullableNodePaths)
 
+    fun nullableVector2ListArg(index: Int): List<Vector2?>? = arrayElements(index)?.let(ContainerRules::nullableVector2s)
+
     /** P5-28 — a declared `Map<String, StringName>` parameter. */
     fun stringNameMapArg(index: Int): Map<String, godot.scripting.StringName>? =
         stringMapArg(index)?.mapValues { godot.scripting.StringName(it.value) }
@@ -1168,6 +1171,8 @@ internal class ScriptCallFrame(
         nullableStringMapArg(index)?.mapValues { (_, item) -> item?.let(::StringName) }
 
     fun nullableNodePathMapArg(index: Int): Map<String, NodePath?>? = dictionaryPairs(index)?.let(ContainerRules::nullableNodePathMap)
+
+    fun nullableVector2MapArg(index: Int): Map<String, Vector2?>? = dictionaryPairs(index)?.let(ContainerRules::nullableVector2Map)
 
     /** A declared `List<Double>` parameter — [doubleArg]'s rule applied elementwise: FLOAT, or INT widened. */
     fun doubleListArg(index: Int): List<Double>? = arrayElements(index)?.let { items -> ContainerRules.doubles(items) }
@@ -1209,6 +1214,9 @@ internal class ScriptCallFrame(
 
     fun intKeyNullableNodePathMapArg(index: Int): Map<Long, NodePath?>? =
         intKeyPairs(index)?.let(ContainerRules::intKeyNullableNodePathMap)
+
+    fun intKeyNullableVector2MapArg(index: Int): Map<Long, Vector2?>? =
+        intKeyPairs(index)?.let(ContainerRules::intKeyNullableVector2Map)
 
     fun nullableLongMapArg(index: Int): Map<String, Long?>? = dictionaryPairs(index)?.let(ContainerRules::nullableLongMap)
 
@@ -1845,6 +1853,10 @@ internal class ScriptCallFrame(
         value.map { if (it == null) CValue.Nil else CValue.Prop(NodePathValue(it)) },
     ))
 
+    fun returnNullableVector2List(value: List<Vector2?>) = returnContainer(CValue.Items(
+        value.map { if (it == null) CValue.Nil else CValue.Prop(Vector2Value(it)) },
+    ))
+
     /** P5-28 — a declared `Map<String, StringName>` return. */
     fun returnStringNameMap(value: Map<String, godot.scripting.StringName>) =
         returnContainer(CValue.Entries(value.entries.map { (key, value) -> key to CValue.Name(value.text) }))
@@ -1857,6 +1869,11 @@ internal class ScriptCallFrame(
     fun returnNullableNodePathMap(value: Map<String, NodePath?>) =
         returnContainer(CValue.Entries(value.entries.map { (key, item) ->
             key to (if (item == null) CValue.Nil else CValue.Prop(NodePathValue(item)))
+        }, typedStringKeys = true))
+
+    fun returnNullableVector2Map(value: Map<String, Vector2?>) =
+        returnContainer(CValue.Entries(value.entries.map { (key, item) ->
+            key to (if (item == null) CValue.Nil else CValue.Prop(Vector2Value(item)))
         }, typedStringKeys = true))
 
     /** A declared `List<Double>` return value; GDScript receives an untyped `Array` of floats. */
@@ -1924,6 +1941,9 @@ internal class ScriptCallFrame(
 
     fun returnIntKeyNullableNodePathMap(value: Map<Long, NodePath?>) =
         returnContainer { buildIntKeyNullableNodePathDictionary(this, value) }
+
+    fun returnIntKeyNullableVector2Map(value: Map<Long, Vector2?>) =
+        returnContainer { buildIntKeyNullableVector2Dictionary(this, value) }
 
     fun returnNullableLongMap(value: Map<String, Long?>) =
         returnContainer(CValue.Entries(value.entries.map { (key, item) ->

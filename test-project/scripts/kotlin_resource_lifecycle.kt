@@ -7,6 +7,7 @@ import godot.scripting.Export
 import godot.scripting.NodePath
 import godot.scripting.RID
 import godot.scripting.StringName
+import godot.scripting.Vector2
 
 class KotlinResourceLifecycle : Resource() {
     @Export var loadError: GodotError = GodotError.ERR_BUSY
@@ -59,8 +60,11 @@ class KotlinResourceLifecycle : Resource() {
     @Export var optionalIndexedStrings: Map<Long, String?> = mapOf()
     @Export var optionalStringNames: List<StringName?> = listOf(null, StringName(""), StringName("猫🎮"))
     @Export var optionalNodePaths: List<NodePath?> = listOf(null, NodePath(""), NodePath("/猫/🎮:属性"))
+    @Export var optionalVector2s: List<Vector2?> = listOf(null, Vector2(0.0, 0.0), Vector2(-1.25, 2.5))
     @Export var optionalNamedNodePaths: Map<String, NodePath?> = mapOf("unset" to null, "empty" to NodePath(""))
+    @Export var optionalNamedVector2s: Map<String, Vector2?> = mapOf("unset" to null, "empty" to Vector2(0.0, 0.0))
     @Export var optionalIndexedNodePaths: Map<Long, NodePath?> = mapOf()
+    @Export var optionalIndexedVector2s: Map<Long, Vector2?> = mapOf()
     @Export var optionalNamedStringNames: Map<String, StringName?> = mapOf("unset" to null, "empty" to StringName(""))
     @Export var optionalIndexedStringNames: Map<Long, StringName?> = mapOf()
     @Export var optionalInts: List<Int?> = listOf(null, -2147483648, 2147483647)
@@ -129,6 +133,12 @@ class KotlinResourceLifecycle : Resource() {
     fun kotlin_nullable_node_path_names(values: Map<String, NodePath?>): Map<String, NodePath?> = values
 
     fun kotlin_nullable_node_path_indices(values: Map<Long, NodePath?>): Map<Long, NodePath?> = values
+
+    fun kotlin_nullable_vector2s(values: List<Vector2?>): List<Vector2?> = values.reversed()
+
+    fun kotlin_nullable_vector2_names(values: Map<String, Vector2?>): Map<String, Vector2?> = values
+
+    fun kotlin_nullable_vector2_indices(values: Map<Long, Vector2?>): Map<Long, Vector2?> = values
 
     fun kotlin_nullable_strings(values: List<String?>): List<String?> = values.reversed()
 

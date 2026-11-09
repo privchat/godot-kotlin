@@ -401,6 +401,9 @@ val engineTypes = mapOf(
     "List<NodePath?>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "nullableNodePathListArg", "returnNullableNodePathList", true),
     "Map<String, NodePath?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "nullableNodePathMapArg", "returnNullableNodePathMap", true),
     "Map<Long, NodePath?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "intKeyNullableNodePathMapArg", "returnIntKeyNullableNodePathMap", true),
+    "List<Vector2?>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "nullableVector2ListArg", "returnNullableVector2List", true),
+    "Map<String, Vector2?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "nullableVector2MapArg", "returnNullableVector2Map", true),
+    "Map<Long, Vector2?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "intKeyNullableVector2MapArg", "returnIntKeyNullableVector2Map", true),
     // The container that holds objects — #44. Same ARRAY/DICTIONARY Variant as the scalar six, with one more rule:
     // an element crosses as its **instance id**, read without dereferencing anything
     // (`variant_get_object_instance_id`), so a freed object refuses the whole container instead of handing the
@@ -1345,6 +1348,7 @@ fun nullableScalarElement(type: String): String? {
         "String?" -> "String"
         "StringName?" -> "StringName"
         "NodePath?" -> "NodePath"
+        "Vector2?" -> "Vector2"
         else -> null
     }
 }
@@ -1411,6 +1415,7 @@ fun exportShape(type: String): ExportShape? = when {
             "Boolean?" -> "BOOL"
             "StringName?" -> "STRING_NAME"
             "NodePath?" -> "NODE_PATH"
+            "Vector2?" -> "VECTOR2"
             else -> "STRING"
         }
         if (type.startsWith("List<")) ExportShape("", "", "", "GDEXTENSION_VARIANT_TYPE_$builtin.toLong()", "")
