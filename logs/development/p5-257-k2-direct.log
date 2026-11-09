@@ -1,0 +1,17 @@
+case prefix_inc
+coordinates member compound:69 3 'var member: Int = 0\n        set(value) { field = value }'
+member attached= True 'LOOKUP false false\n4 member - 0\nLIB\tlibrary/header/Library.kt\t4\tcGFja2FnZSBwNTI1Ny5iaW5hcn'
+case postfix_inc
+coordinates member compound:69 3 'var member: Int = 0\n        set(value) { field = value }'
+member attached= True 'LOOKUP false false\n4 member - 0\nLIB\tlibrary/header/Library.kt\t4\tcGFja2FnZSBwNTI1Ny5iaW5hcn'
+case prefix_dec
+coordinates member compound:69 3 'var member: Int = 0\n        set(value) { field = value }'
+member attached= True 'LOOKUP false false\n4 member - 0\nLIB\tlibrary/header/Library.kt\t4\tcGFja2FnZSBwNTI1Ny5iaW5hcn'
+case postfix_dec
+coordinates member compound:69 3 'var member: Int = 0\n        set(value) { field = value }'
+member attached= True 'LOOKUP false false\n4 member - 0\nLIB\tlibrary/header/Library.kt\t4\tcGFja2FnZSBwNTI1Ny5iaW5hcn'
+case SafeAlias
+coordinates extension compound:332 11 'var String.extension: Int\n    get() = length\n    set(value) { check(value >= 0) }'
+SafeAlias attached= True 'LOOKUP false false\n4 SafeAlias - 0\nLIB\tlibrary/header/Library.kt\t13\tcGFja2FnZSBwNTI1Ny5iaW'
+case immutable
+immutable attached= False 'LOOKUP false false\n4 immutable - 0'

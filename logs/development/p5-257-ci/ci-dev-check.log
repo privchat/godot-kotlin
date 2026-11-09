@@ -1,0 +1,152 @@
+Build and deployment verified: 7fd6ded9a4d5fb4d
+global-class-import: cache carries KotlinEditorScriptProbe, KotlinItem, SyntaxStore
+defect-probe: passed
+ownership-smoke: passed
+preview-smoke: passed
+typed-node: passed
+creation-smoke: passed
+array-probe: passed
+object-list-probe: passed
+boundary-probe: passed
+member-probe: passed
+refcount-probe: passed
+closure-probe: passed
+callable-probe: passed
+reload-limit-probe: passed
+physics-virtuals-probe: passed
+extension-virtuals-probe: passed
+signal-probe: passed
+signal-args-probe: passed
+stress-probe: passed
+thread-ref: passed
+threaded-load: passed
+export-probe: passed
+api-probe: passed
+syntax-probe: passed
+chain-probe: passed
+arity-probe: passed
+sourceless-probe: passed
+debugger-probe: passed
+math-probe: passed
+game-probe: passed
+scene-change: passed
+base-probe: passed
+thread-signal-probe: passed
+lifecycle-probe: passed
+container-export-probe: passed
+bind-probe: passed
+query-probe: passed
+leaked-loader: passed
+leaked-loader: shutdown reclaimed the user loader and exited 0
+leaked-saver: passed
+leaked-saver: shutdown reclaimed the user saver and exited 0
+leaked-script: passed
+leaked-script: two KotlinScripts and one instance left alive at exit — counted, warned, exit 0
+leak-none: passed
+leak-plain: passed
+leak-kotlin: passed
+leak-instance: passed
+leak-reference: passed
+leak-closure: passed
+fault-probe-baseline: passed
+fault-probe-1: passed
+fault-probe-2: passed
+fault-probe-3: passed
+automatic-loader-1: passed
+automatic-loader-2: passed
+automatic-loader-3: passed
+automatic-loader-4: passed
+automatic-loader-5: passed
+automatic-loader-6: passed
+regression-Main: passed
+regression-1b: passed
+regression-1c: passed
+regression-1d: passed
+regression-1e: passed
+regression-1f: passed
+regression-1g: passed
+regression-1h: passed
+regression-1i: passed
+regression-1j: passed
+regression-1k: passed
+regression-1l: passed
+editor-1: passed
+editor-2: passed
+editor-3: passed
+Editor placeholders: passed
+Editor tool script: passed
+kcompletion: KOTLIN_COMPLETION_RESULT failures=0
+KOTLIN_COMPILER_ATTACHMENT_REFUSALS binary_digest=true source_digest=true coordinates=true comment_only=true constructor_owner=true property_mutability=true compound_setter=true
+KOTLIN_GRADLE_DEPENDENCIES offline=true direct=true transitive=true sources=2
+KOTLIN_GRADLE_SOURCE_ROOTS local=true external=true authorization_required=true
+kcompilercompletion: KOTLIN_COMPILER_COMPLETION_RESULT failures=0
+editor-vcs: headless repository and file transport checks passed
+VCS_ADVANCED_RESULT checkout=9 https=54 https_ipv6=24 https_scoped_ipv6=6 failures=0
+VCS_PROTOCOLS_RESULT ssh=5 ssh_ipv6=7 ssh_scoped_ipv6=9 git_daemon_scoped_ipv6=8 worktree_pull=8 git_daemon=10 divergent_merge=16 conflict_resolution=14 structural_conflicts=13 overlapping_conflicts=43 merge_panel=1 crisscross=17 failures=0
+Build and deployment verified: 2d1861f7544dc5e0
+path-lifecycle-added: passed
+path-lifecycle-added: passed (res://scripts/tmp_path_life_a.kt=TmpPathLife;res://scripts/tmp_path_life_b.kt=-)
+Build and deployment verified: 1f445d904f4f3145
+path-lifecycle-renamed: passed
+path-lifecycle-renamed: passed (res://scripts/tmp_path_life_a.kt=-;res://scripts/tmp_path_life_b.kt=TmpPathLife)
+Build and deployment verified: 7fd6ded9a4d5fb4d
+path-lifecycle-deleted: passed
+path-lifecycle-deleted: passed (res://scripts/tmp_path_life_a.kt=-;res://scripts/tmp_path_life_b.kt=-)
+Build and deployment verified: 7fd6ded9a4d5fb4d
+verify-path-lifecycle: add, rename and delete each left exactly the source set deployed and resolvable
+Build and deployment verified: 7fd6ded9a4d5fb4d
+Build and deployment verified: cbfcef04508d521e
+Build and deployment verified: 7fd6ded9a4d5fb4d
+editor-hot-reload: passed (tool instance on the rebuilt code with its edit, placeholder edit kept, unchanged focus-in did not reload)
+debugger-break: passed (breakpoint at break_store.kt:16, step through :17/:18 into kotlin_inner:22; body-line breakpoint :18, next over the call to :19)
+verify-editor-opener: no command → one non-modal notice per file (two opens, one notice); a command that cannot start → a notice naming the setting; the system was never asked to open the .kt
+Build and deployment verified: 7fd6ded9a4d5fb4d
+verify-editor-plugin: a Kotlin EditorPlugin enabled, called back, disabled and re-enabled through plugin.cfg; ledgers balanced, isolated copy removed (exit 0)
+Build and deployment verified: 7fd6ded9a4d5fb4d
+verify-editor-pipeline: Kotlin import plugin imported, reimported (source and option) and stopped on disable, twice; Kotlin export plugin added its file and skipped one in real Debug and Release exports, silent when disabled
+Build and deployment verified: 7fd6ded9a4d5fb4d
+verify-editor-gizmo: EDITOR_GIZMO_LEDGER before={ "instances_alive": 0, "instance_create": 0, "instance_free": 0, "conn_handout_live": 0, "owned_live": 0, "cb_held_live": 0, "conn_l
+verify-editor-gizmo: the engine asked the Kotlin gizmo plugin, made its gizmo for the target only, redrew it on each transform change and selection, and after disable ran no Kotlin callback and kept no Kotlin gizmo, twice
+Build and deployment verified: 7fd6ded9a4d5fb4d
+verify-editor-debugger: EDITOR_DEBUGGER_LEDGER before={ "instances_alive": 0, "instance_create": 0, "instance_free": 0, "conn_handout_live": 0, "owned_live": 0, "cb_held_live": 0, "con
+verify-editor-debugger: three played games over the editor's local debugger; the Kotlin plugin got its session, started/stopped, the kotlin: messages with their data and answered the game; silent while disabled; no game process left
+Build and deployment verified: 7fd6ded9a4d5fb4d
+verify-editor-translation: EDITOR_TRANSLATION_LEDGER before={ "instances_alive": 0, "instance_create": 0, "instance_free": 0, "conn_handout_live": 0, "owned_live": 0, "cb_held_live": 0, "
+verify-editor-translation: 5 templates generated through the Localization tab; the Kotlin parser's entries (context, plural, comment) are in the enabled ones, absent and uncalled while disabled; _customize_strings edits them through the typed Array[PackedStringArray] (empty in, empty out, four bad inputs refused)
+Build and deployment verified: 7fd6ded9a4d5fb4d
+verify-editor-import-presets: EDITOR_PRESETS_LEDGER before={ "instances_alive": 0, "instance_create": 0, "instance_free": 0, "conn_handout_live": 0, "owned_live": 0, "cb_held_live": 0, "conn
+verify-editor-import-presets: the Import dock listed the Kotlin presets, asked Kotlin for the chosen preset's options and reimported only the selected file with them; each .import kept its own options through a joint reimport
+Build and deployment verified: 7fd6ded9a4d5fb4d
+verify-editor-scene-importer: EDITOR_SCENE_LEDGER before={ "instances_alive": 0, "instance_create": 0, "instance_free": 0, "conn_handout_live": 0, "owned_live": 0, "cb_held_live": 0, "conn_l
+verify-editor-scene-importer: the engine imported the .kscn through Kotlin twice, Kotlin read the options copy (scalars, Nil and the nested _subresources) and the .import edits changed the scene; a bad shape was refused whole and repaired; silent once disabled; refused shapes refused directly
+Build and deployment verified: 7fd6ded9a4d5fb4d
+verify-editor-converter: EDITOR_CONVERT_LEDGER before={ "instances_alive": 0, "instance_create": 0, "instance_free": 0, "conn_handout_live": 0, "owned_live": 0, "cb_held_live": 0, "conn
+verify-editor-converter: the Inspector's resource menu asked Kotlin, offered Convert to SphereShape3D and assigned Kotlin's sphere to the property, twice; no conversion item and no Kotlin call once disabled
+Build and deployment verified: 7fd6ded9a4d5fb4d
+verify-editor-post-import: EDITOR_POST_LEDGER before={ "instances_alive": 0, "instance_create": 0, "instance_free": 0, "conn_handout_live": 0, "owned_live": 0, "cb_held_live": 0, "conn_li
+verify-editor-post-import: the engine's .escn import ran Kotlin's options, pre/internal/post processing; the saved scene carried Kotlin_<marker> and followed an option edit, twice; plain again and no Kotlin call once disabled
+Build and deployment verified: 7fd6ded9a4d5fb4d
+verify-editor-post-import-script: EDITOR_POSTSCRIPT_LEDGER before={ "instances_alive": 0, "instance_create": 0, "instance_free": 0, "conn_handout_live": 0, "owned_live": 0, "cb_held_live": 0, "c
+verify-editor-post-import-script: the import option ran the Kotlin post-import script (Script_sample in the saved scene, source path seen), twice; cleared, plain and silent; a Kotlin script of another base refused by the engine
+Build and deployment verified: 7fd6ded9a4d5fb4d
+verify-editor-context-menu: EDITOR_CONTEXT_LEDGER before={ "instances_alive": 0, "instance_create": 0, "instance_free": 0, "conn_handout_live": 0, "owned_live": 0, "cb_held_live": 0, "conn
+verify-editor-context-menu: both FileSystem menu callbacks and actions ran twice; malformed context refused, no callbacks after disable, held action invalid and plugin freed
+Build and deployment verified: 7fd6ded9a4d5fb4d
+verify-editor-syntax-highlighting: EDITOR_SYNTAX_LEDGER before={ "instances_alive": 0, "instance_create": 0, "instance_free": 0, "conn_handout_live": 0, "owned_live": 0, "cb_held_live": 0, "conn_
+verify-editor-syntax-highlighting: actual script tab selected Kotlin colors, cache invalidated, invalid output refused, two registrations and clones cleaned up
+Build and deployment verified: 7fd6ded9a4d5fb4d
+verify-editor-script: EDITOR_SCRIPT_LEDGER before={ "instances_alive": 0, "instance_create": 0, "instance_free": 0, "conn_handout_live": 0, "owned_live": 0, "cb_held_live": 0, "conn_
+verify-editor-script: the Command Palette listed the Kotlin EditorScript and running it changed the edited scene, twice (one instance per run, freed); after closing the scene it acted on the one the editor edits
+native-only-annotation-handwritten: refused — src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only annotation `@JvmInline`
+native-only-annotation-use-site: refused — src/scripts/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `@get:JvmName`
+native-only-annotation-file-target: refused — src/nativeMain/kotlin/tmp_jvm_probe.kt:1: JVM-only annotation `@file:JvmName`
+native-only-annotation-array: refused — src/nativeMain/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `JvmName` in `@get:[JvmName("x") JvmSynthetic]`
+native-only-star-import-kotlin-jvm: refused — src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `kotlin.jvm.*`
+native-only-star-import-java: refused — src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `java.util.*`
+native-only-annotation-generated: refused — build/generated/godotApi/engine-openxrspatialcomponentmarkerlist.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+native-only-jvm-target: refused — JVM compilation target `jvm` (jvm) — this product is Kotlin/Native only
+native-only-jvm-dependency: refused — JVM runtime dependency `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm` in `nativeMainImplementation`
+verify-native-only: clean tree passes; JVM annotation (hand-written, use-site, file target, array, generated), kotlin.jvm/java star imports, JVM target and JVM dependency each refused; products link no JVM (debug: 7 libraries)
+verify-scene-uids: 77 committed scenes carry their own uid and a unique_id on every node (guard refused a uid-less scene and an id-less node)
+check: window-only probes skipped (editor-workflow, editor-gui, editor-debug-panel, editor-build, editor-loop, editor-new-script)
+ide-debug: breakpoint at debug_store.kt:34, locals and arguments, step over to :35, object fields, stack through the generated bridge, Kotlin throw at :45
