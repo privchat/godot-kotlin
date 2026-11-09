@@ -16,6 +16,7 @@ import subprocess
 import tempfile
 from threading import Thread
 from urllib.parse import urlsplit
+from urllib.request import parse_http_list, parse_keqv_list
 
 from editor_vcs import EXPECTED_VERSION, ROOT, TRANSPORT_PROBE, git, prepare, run
 
@@ -247,7 +248,7 @@ def https_backend(scratch, token, host):
 
 
 @contextmanager
-def https_connect_proxy(origin, *, certificate=None, key=None, authorization=None):
+def https_connect_proxy(origin, *, certificate=None, key=None, authenticate=None, challenge=None):
     target = urlsplit(origin)
     requests = []
 
@@ -260,9 +261,9 @@ def https_connect_proxy(origin, *, certificate=None, key=None, authorization=Non
             if self.path != target.netloc:
                 self.send_error(403)
                 return
-            if authorization and not secrets.compare_digest(self.headers.get("Proxy-Authorization", ""), authorization):
+            if authenticate and not authenticate(self.headers.get("Proxy-Authorization", ""), self.path):
                 self.send_response(407)
-                self.send_header("Proxy-Authenticate", 'Basic realm="VCS proxy parity"')
+                self.send_header("Proxy-Authenticate", challenge)
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
@@ -301,6 +302,33 @@ def https_connect_proxy(origin, *, certificate=None, key=None, authorization=Non
         server.shutdown()
         server.server_close()
         thread.join()
+
+
+def digest_proxy_auth(user, password, nonce):
+    realm = "VCS proxy parity"
+    challenge = f'Digest realm="{realm}", nonce="{nonce}", algorithm=SHA-256, qop="auth"'
+
+    def digest(value):
+        return hashlib.sha256(value.encode("ascii")).hexdigest()
+
+    def verify(header, target):
+        if not header.startswith("Digest "):
+            return False
+        try:
+            fields = parse_keqv_list(parse_http_list(header.removeprefix("Digest ")))
+        except ValueError:
+            return False
+        if any(fields.get(name) != value for name, value in
+               (("username", user), ("realm", realm), ("nonce", nonce), ("uri", target), ("qop", "auth"))):
+            return False
+        if not fields.get("nc") or not fields.get("cnonce"):
+            return False
+        identity = digest(f"{user}:{realm}:{password}")
+        request = digest(f"CONNECT:{target}")
+        response = digest(f"{identity}:{nonce}:{fields['nc']}:{fields['cnonce']}:auth:{request}")
+        return secrets.compare_digest(response, fields.get("response", ""))
+
+    return verify, challenge
 
 
 def check_https(engine, scratch, extension, *, host="127.0.0.1"):
@@ -413,7 +441,7 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
             calls = proxy_dir / "helper-calls"
             user_option = "GODOT_KOTLIN_VCS_HTTPS_PROXY_USER"
             helper_option_proxy = "GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER"
-            with https_connect_proxy(origin, certificate=proxy_ca, key=key, authorization=authorization) as (numeric_proxy, tunnels):
+            def proxy_credentials(numeric_proxy):
                 proxy = numeric_proxy.replace("127.0.0.1", "localhost")
                 authority = urlsplit(proxy).netloc
                 proxy_helper.write_text(
@@ -426,6 +454,14 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
                     f'printf "username=proxy-test\\npassword={proxy_token}\\n"\n'
                 )
                 proxy_helper.chmod(0o700)
+                return proxy, authority
+
+            def basic(header, _target):
+                return secrets.compare_digest(header, authorization)
+
+            with https_connect_proxy(origin, certificate=proxy_ca, key=key, authenticate=basic,
+                                     challenge='Basic realm="VCS proxy parity"') as (numeric_proxy, tunnels):
+                proxy, authority = proxy_credentials(numeric_proxy)
                 options = {**valid, proxy_key: proxy, proxy_ca_key: str(proxy_ca)}
                 before = len(requests)
                 action("tls-proxy-missing-auth-refused", "Fetch", "refused fetch:", options)
@@ -445,6 +481,28 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
                 assert all(line == f"host={authority}" for line in observed if line.startswith("host="))
                 assert any(kind == "authenticated" for kind, _ in requests[before:])
                 assert all(value == urlsplit(origin).netloc for value in tunnels)
+                assert git(project, "rev-parse", tracking).strip() == same
+            calls.unlink()
+            verify, challenge = digest_proxy_auth("proxy-test", proxy_token, secrets.token_hex(16))
+            method_option = "GODOT_KOTLIN_VCS_HTTPS_PROXY_AUTH_METHOD"
+            with https_connect_proxy(origin, certificate=proxy_ca, key=key, authenticate=verify,
+                                     challenge=challenge) as (numeric_proxy, tunnels):
+                proxy, authority = proxy_credentials(numeric_proxy)
+                credentials = {**valid, proxy_key: proxy, proxy_ca_key: str(proxy_ca),
+                               user_option: "proxy-test", helper_option_proxy: str(proxy_helper)}
+                before = len(requests)
+                action("tls-proxy-digest-no-basic-fallback", "Fetch", "refused fetch:", credentials)
+                assert tunnels and len(requests) == before
+                action("tls-proxy-digest-fetch", "Fetch", "fetched authorized HTTPS branch",
+                       {**credentials, method_option: "digest"})
+                assert any(kind == "authenticated" for kind, _ in requests[before:])
+                assert all(value == urlsplit(origin).netloc for value in tunnels)
+                assert all(line == f"host={authority}" for line in calls.read_text().splitlines() if line.startswith("host="))
+                contacts = len(tunnels)
+                observed = calls.read_bytes()
+                action("tls-proxy-unsupported-method-refused", "Fetch", "refused fetch:",
+                       {**credentials, method_option: "ntlm"})
+                assert len(tunnels) == contacts and calls.read_bytes() == observed
                 assert git(project, "rev-parse", tracking).strip() == same
     return cases
 

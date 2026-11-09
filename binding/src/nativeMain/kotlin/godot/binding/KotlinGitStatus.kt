@@ -934,6 +934,10 @@ private fun httpsOptions(url: String): List<String>? {
         if (proxyAuthority.removeSuffix(":443").equals(originAuthority.removeSuffix(":443"), ignoreCase = true)) return null
         "https://$proxyUser@$proxyAuthority"
     }
+    val proxyMethod = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_AUTH_METHOD")?.toKString()
+    if (proxyMethod != null && (authenticatedProxy == null || (proxyMethod != "basic" && proxyMethod != "digest"))) {
+        return null
+    }
     val config = mutableListOf(
         "-c", "http.followRedirects=false", "-c", "http.sslVerify=true",
         "-c", "http.proxy=${(authenticatedProxy ?: proxy).orEmpty()}",
@@ -949,7 +953,7 @@ private fun httpsOptions(url: String): List<String>? {
         config += listOf("-c", "http.sslCAInfo=$ca")
     }
     if (authenticatedProxy != null) {
-        config += listOf("-c", "http.proxyAuthMethod=basic", "-c", "credential.$authenticatedProxy.helper=$proxyHelper")
+        config += listOf("-c", "http.proxyAuthMethod=${proxyMethod ?: "basic"}", "-c", "credential.$authenticatedProxy.helper=$proxyHelper")
     }
     getenv("GODOT_KOTLIN_VCS_HTTPS_HELPER")?.toKString()?.let { helper ->
         if (!validHttpsHelper(helper)) return null
