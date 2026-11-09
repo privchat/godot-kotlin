@@ -1,0 +1,3 @@
+coordinates p5247PropertyExtension 19 'val String.p5247PropertyExtension get() = length'
+p5247AliasProperty attached= True 'LOOKUP false false\n4 p5247AliasProperty - 0\nLIB\tlibrary/header/Library.kt\t19\tcGFja2FnZSBwN'
+p5247Const attached= False 'LOOKUP false false\n4 p5247Const - 0'
