@@ -1050,7 +1050,7 @@ def check_merge_panel(engine, scratch, extension):
 
 def check_crisscross_merge(engine, scratch, extension):
     results = {}
-    for shape in ("clean", "conflict", "nonregular", "too-many-bases"):
+    for shape in ("clean", "conflict", "nonregular", "sixteen-bases", "too-many-bases"):
         project = initialize(scratch, extension, f"crisscross-{shape}")
         bare, peer = scratch / f"crisscross-{shape}.git", scratch / f"crisscross-peer-{shape}"
         git(project, "config", "user.name", "Parity Probe")
@@ -1062,8 +1062,20 @@ def check_crisscross_merge(engine, scratch, extension):
 
         if shape == "too-many-bases":
             bases = [git(project, "commit-tree", base_tree, "-p", base, "-m", f"Independent {i}").strip()
-                     for i in range(9)]
+                     for i in range(17)]
             merged_tree = base_tree
+        elif shape == "sixteen-bases":
+            bases = []
+            for index in range(16):
+                git(project, "reset", "--hard", "-q", base)
+                name = f"from-base-{index}.txt"
+                (project / name).write_text(f"merge base {index}\n")
+                git(project, "add", name)
+                bases.append(commit(project, "-m", f"Independent {index}"))
+            for index in range(16):
+                (project / f"from-base-{index}.txt").write_text(f"merge base {index}\n")
+            git(project, "add", *[f"from-base-{index}.txt" for index in range(16)])
+            merged_tree = git(project, "write-tree").strip()
         else:
             (project / "from-a.txt").write_text("first merge base\n")
             git(project, "add", "from-a.txt")
@@ -1113,6 +1125,7 @@ def check_crisscross_merge(engine, scratch, extension):
             index = (project / ".git/index").read_bytes()
             result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
             results[f"{shape}-{case}"] = witness(result, expected, expected, allocations=2)
+            results[f"{shape}-{case}"]["merge_base_count"] = len(bases)
             assert not (project / ".git/MERGE_HEAD").exists()
             assert not list((project / ".git").glob("kotlin-merge-*"))
             if case != "apply":
@@ -1145,8 +1158,12 @@ def check_crisscross_merge(engine, scratch, extension):
         else:
             action("apply", merge_plugin, "VCS_WORKTREE_MERGE result=true")
         assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
-        assert (project / "from-a.txt").read_text() == "first merge base\n"
-        assert (project / "from-b.txt").read_text() == "second merge base\n"
+        if shape == "sixteen-bases":
+            for index in range(16):
+                assert (project / f"from-base-{index}.txt").read_text() == f"merge base {index}\n"
+        else:
+            assert (project / "from-a.txt").read_text() == "first merge base\n"
+            assert (project / "from-b.txt").read_text() == "second merge base\n"
         assert (project / "local-tip.txt").read_text() == "local after crisscross\n"
         assert (project / "remote-tip.txt").read_text() == "remote after crisscross\n"
         assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""

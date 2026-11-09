@@ -1047,6 +1047,8 @@ private fun pullBranch(project: String, remote: String, allowWorktree: Boolean):
     return updated
 }
 
+private const val maxMergeBases = 16
+
 private data class WorktreeMerge(
     val transport: GitTransport, val incoming: String, val result: GitResult, val bases: List<String>,
 )
@@ -1062,7 +1064,7 @@ private fun prepareDivergedMerge(project: String, remote: String, resolution: Me
     if ((resolution != null && incoming != resolution.incoming) ||
         !cleanPullBranch(project, transport) || !permitsStatus(project) || !safeMergeConfig(project)) return null
     val bases = runGit(project, "merge-base", "--all", local, incoming)?.trimEnd('\n')?.lines() ?: return null
-    if (bases.size !in 1..8 || bases.distinct().size != bases.size ||
+    if (bases.size !in 1..maxMergeBases || bases.distinct().size != bases.size ||
         bases.any { !objectIdPattern.matches(it) || it == local || it == incoming }) return null
     // Git's ort strategy computes virtual ancestors for crisscross histories. Check every real base
     // before asking it to merge, so a nonregular change cannot be hidden by picking one ancestor.
