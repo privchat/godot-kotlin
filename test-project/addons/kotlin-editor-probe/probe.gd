@@ -4551,6 +4551,9 @@ class DebugStore : GodotScript() {
 		_check(inferred_context, "K2 did not preserve context-fixed generic extension applicability or navigation")
 		var argument_context := await _p5250_argument_context_extensions(editor)
 		_check(argument_context, "K2 did not apply invariant ordinary arguments to contextual extensions")
+		var named_context := await _p5251_named_context_extensions(editor)
+		_check(named_context, "K2 did not apply reordered named and omitted default contextual arguments")
+
 
 
 		editor.text = original
@@ -5497,6 +5500,37 @@ fun mismatch(box: P5250Box<String>) = "".length
 	print("KOTLIN_COMPILER_ARGUMENT_CONTEXT_EXTENSIONS disambiguated=", checks[0], " duplicate_refusal=", checks[1],
 		" mismatch_refusal=", checks[2], " exact_lookup=", lookup)
 	return checks == [true, true, true] and lookup
+
+func _p5251_named_context_extensions(editor: CodeEdit) -> bool:
+	var source := """package test.project
+class P5251Ticket<T>(val value: T)
+class P5251Box<T>(val value: T)
+fun String.p5251Ordinary(box: P5251Box<*>) = 1
+context(ticket: P5251Ticket<T>)
+fun <T> String.p5251Named(payload: P5251Box<T>, label: String = "sample", flag: Boolean = true): T = ticket.value
+context(first: P5251Ticket<String>, second: P5251Ticket<Int>)
+fun competing(box: P5251Box<String>) = "".length
+context(ticket: P5251Ticket<String>)
+fun unknown(box: P5251Box<String>) = "".length
+"""
+	var competing := 'fun competing(box: P5251Box<String>) = "".length'
+	var competing_row := source.left(source.find(competing)).count("\n")
+	var partial := source.replace(competing, competing.replace(".length", ".p5251(flag = false, payload = box)"))
+	var inferred := await _await_compiler_options(editor, partial, competing_row, "p5251", ["p5251Named", "p5251Ordinary"])
+	var unknown := 'fun unknown(box: P5251Box<String>) = "".length'
+	var unknown_row := source.left(source.find(unknown)).count("\n")
+	partial = source.replace(unknown, unknown.replace(".length", ".p5251(missing = box)"))
+	var refused := await _await_compiler_options(editor, partial, unknown_row, "p5251", ["p5251Ordinary"])
+	var invocation := 'fun competing(box: P5251Box<String>): String = "".p5251Named(flag = false, payload = box)'
+	editor.text = source.replace(competing, invocation)
+	editor.set_caret_line(0)
+	editor.symbol_lookup.emit("p5251Named", competing_row, invocation.find("p5251Named") + 1)
+	var lookup := await _until_ms(func():
+		return editor.get_line(editor.get_caret_line()).contains("fun <T> String.p5251Named(")
+	, 25000)
+	print("KOTLIN_COMPILER_NAMED_CONTEXT_EXTENSIONS reordered_and_default=", inferred,
+		" unknown_refusal=", refused, " exact_lookup=", lookup)
+	return inferred and refused and lookup
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:
 	editor.cancel_code_completion()

@@ -1,6 +1,8 @@
 package godot.completion;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.function.Function;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -11,9 +13,11 @@ import java.util.HashSet;
 import java.util.regex.Pattern;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
+import org.jetbrains.kotlin.KtNodeTypes;
 import org.jetbrains.kotlin.KtRealSourceElementKind;
 import org.jetbrains.kotlin.KtSourceElement;
 import org.jetbrains.kotlin.com.intellij.lang.LighterASTNode;
+import org.jetbrains.kotlin.com.intellij.util.diff.FlyweightCapableTreeStructure;
 import org.jetbrains.kotlin.com.intellij.openapi.util.Ref;
 import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar;
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension;
@@ -49,6 +53,7 @@ import org.jetbrains.kotlin.fir.expressions.FirAnnotation;
 import org.jetbrains.kotlin.fir.expressions.FirExpression;
 import org.jetbrains.kotlin.fir.expressions.FirBlock;
 import org.jetbrains.kotlin.fir.expressions.FirFunctionCall;
+import org.jetbrains.kotlin.fir.expressions.FirNamedArgumentExpression;
 import org.jetbrains.kotlin.fir.expressions.FirPropertyAccessExpression;
 import org.jetbrains.kotlin.fir.expressions.FirVariableAssignment;
 import org.jetbrains.kotlin.fir.expressions.FirWrappedArgumentExpression;
@@ -319,7 +324,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             }
         }
         collectLibraryExtensions(context, receiver, explicit, starImports, sourceCallables, candidates);
-        candidates.removeIf(extension -> !contextArgumentsAvailable(context, scope, receiver, extension.symbol(), call));
+        var argumentNames = sourceArgumentNames(call);
+        candidates.removeIf(extension -> !contextArgumentsAvailable(context, scope, receiver, extension.symbol(), call, argumentNames));
         for (var extension : candidates) priorities.merge(extension.name(), extension.priority(), Math::min);
         for (var extension : candidates) {
             int nearest = priorities.get(extension.name());
@@ -383,7 +389,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
 
     private static boolean contextArgumentsAvailable(CheckerContext context, CallScope scope,
                                                      ConeClassLikeType receiver, FirCallableSymbol<?> symbol,
-                                                     FirFunctionCall call) {
+                                                     FirFunctionCall call, List<Name> argumentNames) {
         var parameters = symbol.getContextParameterSymbols();
         if (parameters.isEmpty()) return true;
         if (scope == null || parameters.size() > 8) return false;
@@ -392,7 +398,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             return contextRequirementsAvailable(context, scope, requirements);
         }
         var bindings = invariantReceiverBindings(context, receiver, symbol);
-        var argumentMatch = contextFromCallArguments(context, scope, receiver, symbol, requirements, bindings, call);
+        var argumentMatch = contextFromCallArguments(context, scope, receiver, symbol, requirements, bindings,
+                call.getArgumentList().getArguments(), argumentNames);
         if (argumentMatch != null) return argumentMatch;
         var receiverBindings = ConeSubstitutorByMap.Companion.create(bindings, context.getSession(), false);
         var resolved = requirements.stream().map(receiverBindings::substituteOrSelf).toList();
@@ -408,23 +415,23 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private static Boolean contextFromCallArguments(CheckerContext context, CallScope scope, ConeClassLikeType receiver,
                                                     FirCallableSymbol<?> symbol, List<ConeKotlinType> requirements,
                                                     Map<FirTypeParameterSymbol, ConeKotlinType> receiverBindings,
-                                                    FirFunctionCall call) {
-        if (!(symbol instanceof FirNamedFunctionSymbol function)) return null;
-        var arguments = call.getArgumentList().getArguments();
-        var parameters = function.getValueParameterSymbols();
+                                                    List<FirExpression> arguments, List<Name> argumentNames) {
+        if (!(symbol instanceof FirNamedFunctionSymbol function) || argumentNames == null) return null;
         var variables = function.getOwnTypeParameterSymbols();
-        if (arguments.isEmpty() || arguments.size() > 8 || arguments.size() != parameters.size() || variables.isEmpty()) return null;
+        if (arguments.isEmpty() || arguments.size() > 8 || variables.isEmpty()) return null;
+        var mapped = mapCallArguments(function, arguments, argumentNames);
+        if (mapped == null) return null;
+        if (mapped.isEmpty()) return false;
         var bindings = new LinkedHashMap<>(receiverBindings);
-        var actualTypes = new ArrayList<ConeKotlinType>();
+        var actualTypes = new LinkedHashMap<FirValueParameterSymbol, ConeKotlinType>();
         boolean argumentBindsVariable = false;
-        for (int index = 0; index < arguments.size(); index++) {
-            var argument = arguments.get(index);
-            var parameter = parameters.get(index);
-            if (argument instanceof FirWrappedArgumentExpression || parameter.isVararg()) return null;
+        for (var entry : mapped.entrySet()) {
+            var parameter = entry.getKey();
+            var argument = entry.getValue();
             var actual = argument.getConeTypeOrNull();
             var formal = parameter.getResolvedReturnType();
             if (actual == null || unresolvedContextType(actual)) return null;
-            actualTypes.add(actual);
+            actualTypes.put(parameter, actual);
             if (!unresolvedContextType(formal)) continue;
             var fixed = invariantTypeVariables(context, formal, variables);
             if (fixed.isEmpty() || !(actual instanceof ConeClassLikeType actualClass)) return null;
@@ -436,20 +443,117 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                     || observed.values().stream().anyMatch(type -> unresolvedContextType(type)
                         || ConeTypeUtilsKt.contains(type, item -> item instanceof ConeCapturedType))) return null;
             argumentBindsVariable = true;
-            for (var entry : observed.entrySet()) {
-                var previous = bindings.putIfAbsent(entry.getKey(), entry.getValue());
-                if (previous != null && !previous.equals(entry.getValue())) return false;
+            for (var binding : observed.entrySet()) {
+                var previous = bindings.putIfAbsent(binding.getKey(), binding.getValue());
+                if (previous != null && !previous.equals(binding.getValue())) return false;
             }
         }
         if (!argumentBindsVariable || bindings.size() != variables.size()) return null;
         var substitutor = ConeSubstitutorByMap.Companion.create(bindings, context.getSession(), false);
         if (!validReceiverBindings(context, receiver, symbol.getResolvedReceiverType(), bindings, substitutor)) return false;
         var types = TypeComponentsKt.getTypeContext(context.getSession());
-        for (int index = 0; index < actualTypes.size(); index++) {
-            var resolved = substitutor.substituteOrSelf(parameters.get(index).getResolvedReturnType());
-            if (!AbstractTypeChecker.INSTANCE.isSubtypeOf(types, actualTypes.get(index), resolved, false)) return false;
+        for (var entry : actualTypes.entrySet()) {
+            var resolved = substitutor.substituteOrSelf(entry.getKey().getResolvedReturnType());
+            if (!AbstractTypeChecker.INSTANCE.isSubtypeOf(types, entry.getValue(), resolved, false)) return false;
         }
         return contextRequirementsAvailable(context, scope, requirements.stream().map(substitutor::substituteOrSelf).toList());
+    }
+
+    // Null leaves an unsupported or unfinished call to the original completion path.
+    // An empty mapping denotes a named call that cannot target this declaration.
+    private static Map<FirValueParameterSymbol, FirExpression> mapCallArguments(
+            FirNamedFunctionSymbol function, List<FirExpression> arguments, List<Name> argumentNames) {
+        var parameters = function.getValueParameterSymbols();
+        if (parameters.size() > 8 || parameters.stream().anyMatch(FirValueParameterSymbol::isVararg)) return null;
+        var mapped = new LinkedHashMap<FirValueParameterSymbol, FirExpression>();
+        int nextPosition = 0;
+        boolean reordered = false;
+        for (int index = 0; index < arguments.size(); index++) {
+            var argument = arguments.get(index);
+            var name = argumentNames.get(index);
+            if (argument instanceof FirNamedArgumentExpression named) {
+                if (!named.getName().equals(name) || named.isSpread()) return null;
+                argument = named.getExpression();
+            }
+            if (argument instanceof FirWrappedArgumentExpression) return null;
+            FirValueParameterSymbol parameter;
+            if (name != null) {
+                if (!function.getResolvedStatus().getHasStableParameterNames()) return null;
+                parameter = parameters.stream().filter(item -> item.getName().equals(name)).findFirst().orElse(null);
+                if (parameter == null) return Map.of();
+                if (nextPosition < parameters.size() && parameter == parameters.get(nextPosition)) nextPosition++;
+                else reordered = true;
+            } else {
+                if (reordered || nextPosition >= parameters.size()) return null;
+                parameter = parameters.get(nextPosition++);
+            }
+            if (mapped.putIfAbsent(parameter, argument) != null) return Map.of();
+        }
+        for (var parameter : parameters) {
+            if (!mapped.containsKey(parameter) && !parameter.getHasDefaultValue()) return null;
+        }
+        return mapped;
+    }
+
+    // The unresolved completion marker keeps argument expressions in FIR but loses their
+    // named wrappers. Pair them with the compiler's syntax nodes before using any labels.
+    private static List<Name> sourceArgumentNames(FirFunctionCall call) {
+        var arguments = call.getArgumentList().getArguments();
+        var callee = call.getCalleeReference().getSource();
+        if (arguments.isEmpty() || arguments.size() > 8 || callee == null) return null;
+        var tree = callee.getTreeStructure();
+        var calleeNode = callee.getLighterASTNode();
+        var node = calleeNode;
+        for (int depth = 0; node != null && node.getTokenType() != KtNodeTypes.CALL_EXPRESSION && depth < 3; depth++) {
+            node = tree.getParent(node);
+        }
+        if (node == null || node.getTokenType() != KtNodeTypes.CALL_EXPRESSION) return null;
+        int offset = callee.getStartOffset() - tree.getStartOffset(calleeNode);
+        return withSyntaxChildren(tree, node, children -> {
+            var list = children.stream().filter(child -> child.getTokenType() == KtNodeTypes.VALUE_ARGUMENT_LIST)
+                    .findFirst().orElse(null);
+            return list == null ? null : withSyntaxChildren(tree, list,
+                    nodes -> readArgumentNames(tree, nodes, arguments, offset));
+        });
+    }
+
+    private static List<Name> readArgumentNames(FlyweightCapableTreeStructure<LighterASTNode> tree,
+                                                List<LighterASTNode> nodes, List<FirExpression> arguments, int offset) {
+        var syntax = nodes.stream().filter(child -> child.getTokenType() == KtNodeTypes.VALUE_ARGUMENT).toList();
+        if (syntax.size() != arguments.size()) return null;
+        var names = new ArrayList<Name>();
+        for (int index = 0; index < syntax.size(); index++) {
+            var argument = syntax.get(index);
+            var expression = arguments.get(index).getSource();
+            if (expression == null || expression.getStartOffset() < offset + tree.getStartOffset(argument)
+                    || expression.getEndOffset() > offset + tree.getEndOffset(argument)) return null;
+            var label = withSyntaxChildren(tree, argument, children -> {
+                String name = null;
+                for (var child : children) {
+                    if (child.getTokenType() == KtTokens.MUL) return "";
+                    if (child.getTokenType() != KtNodeTypes.VALUE_ARGUMENT_NAME) continue;
+                    if (name != null) return "";
+                    name = tree.toString(child).toString().strip();
+                }
+                return name;
+            });
+            if (label != null && !IDENTIFIER.matcher(label).matches()) return null;
+            names.add(label == null ? null : Name.identifier(label));
+        }
+        return names;
+    }
+
+    private static <T> T withSyntaxChildren(FlyweightCapableTreeStructure<LighterASTNode> tree, LighterASTNode node,
+                                            Function<List<LighterASTNode>, T> read) {
+        var childrenRef = new Ref<LighterASTNode[]>();
+        int count = tree.getChildren(node, childrenRef);
+        var children = childrenRef.get();
+        if (children == null) return read.apply(List.of());
+        try {
+            return read.apply(Arrays.asList(children).subList(0, count));
+        } finally {
+            tree.disposeChildren(children, count);
+        }
     }
 
     private static boolean contextRequirementsAvailable(CheckerContext context, CallScope scope,
