@@ -442,7 +442,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     )
                     is IntKeyIntegerDictionaryValue, is IntKeyDoubleDictionaryValue,
                     is IntKeyBooleanDictionaryValue, is IntKeyStringDictionaryValue,
-                    is IntKeyStringNameDictionaryValue -> CValue.Prop(default)
+                    is IntKeyStringNameDictionaryValue, is IntKeyNodePathDictionaryValue -> CValue.Prop(default)
                     is DictionaryValue -> CValue.Entries(
                         default.entries.map { (key, value) ->
                             key to (value.toContainerElement() ?: return@mapNotNull null)
