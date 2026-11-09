@@ -50,6 +50,12 @@ class P5247BinaryModel {
 }
 
 val String.p5247BinaryExtension: Int get() = length
+
+class P5248ConstructorModel {
+    val value: String
+    constructor(value: Int) { this.value = value.toString() }
+    constructor(value: String) { this.value = value }
+}
 """)
     library = scratch / "external.klib"
     subprocess.run([compiler, "-produce", "library", "-module-name", "p5233_external",
@@ -113,7 +119,24 @@ val String.p5247BinaryExtension: Int get() = length
     answer = output.read_text()
     if "LIB\t" in answer or "1 p5233Format - 0" not in answer:
         raise RuntimeError("third-party source attachment treated a comment as a declaration")
-    print("KOTLIN_COMPILER_ATTACHMENT_REFUSALS binary_digest=true source_digest=true coordinates=true comment_only=true")
+    wrong_owner = scratch / "wrong-constructor-owner.zip"
+    text = declaration.read_text().replace("class P5248ConstructorModel", "class X5248ConstructorModel")
+    with zipfile.ZipFile(wrong_owner, "w") as archive:
+        archive.writestr("attached/p5233/External.kt", text)
+    invalid.write_text(json.dumps({"version": 1, "libraries": [pair | {
+        "sources": str(wrong_owner), "sources_sha256": hashlib.sha256(wrong_owner.read_bytes()).hexdigest(),
+    }]}))
+    name = "P5248ConstructorModel"
+    content = f"import p5233.external.{name}\nfun inspect() = {name}(7)\n"
+    buffer.write_text(content)
+    start = content.rindex(name)
+    subprocess.run([env["GODOT_KOTLIN_COMPLETION_HOST"], buffer, output, empty_project,
+                    f"--lookup={start}:{start + len(name)}", "res://scripts/debug_store.kt"],
+                   check=True, env=dict(env, GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS=str(invalid)), timeout=20)
+    answer = output.read_text()
+    if "LIB\t" in answer or f"1 {name} - 0" not in answer:
+        raise RuntimeError("third-party constructor source attachment accepted a mismatched owner")
+    print("KOTLIN_COMPILER_ATTACHMENT_REFUSALS binary_digest=true source_digest=true coordinates=true comment_only=true constructor_owner=true")
     return manifest
 
 

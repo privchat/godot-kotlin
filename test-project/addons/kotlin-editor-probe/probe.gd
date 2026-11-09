@@ -4417,6 +4417,9 @@ class DebugStore : GodotScript() {
 		var attached_properties := await _p5247_attached_library_properties(editor)
 		_check(attached_properties, "binary Kotlin property lookup did not open the getter declarations")
 
+		var attached_constructors := await _p5248_attached_library_constructors(editor)
+		_check(attached_constructors, "binary Kotlin constructor lookup did not open the selected overloads")
+
 		var discovered_lookup := await _p5234_gradle_lookup(editor)
 		_check(discovered_lookup, "Gradle-discovered Kotlin dependency sources were not opened")
 		var external_root := await _p5244_external_source_root(editor)
@@ -4602,6 +4605,35 @@ fun inspect(model: P5247BinaryModel, text: String?) {
 		if dialog != null:
 			dialog.hide()
 	print("KOTLIN_COMPILER_BINARY_PROPERTY_SOURCE member=", results[0], " safe_alias_extension=", results[1])
+	return results == [true, true]
+
+func _p5248_attached_library_constructors(editor: CodeEdit) -> bool:
+	var source := """package test.project
+import p5233.external.P5248ConstructorModel as ModelAlias
+
+fun inspect() {
+    val numeric = ModelAlias(7)
+    val textual = ModelAlias(value = "seven")
+}
+"""
+	var base := get_editor_interface().get_base_control()
+	var results := []
+	editor.text = source
+	for row in [4, 5]:
+		var expected := "constructor(value: Int)" if row == 4 else "constructor(value: String)"
+		var column := source.split("\n")[row].find("ModelAlias") + 1
+		editor.symbol_lookup.emit("ModelAlias", row, column)
+		results.append(await _until_ms(func():
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog == null or not dialog.visible or dialog.title != "library/external/attached/p5233/External.kt":
+				return false
+			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(expected)
+		, 25000))
+		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if dialog != null:
+			dialog.hide()
+	print("KOTLIN_COMPILER_BINARY_CONSTRUCTOR_SOURCE positional_int=", results[0], " named_string_alias=", results[1])
 	return results == [true, true]
 
 func _p5234_gradle_lookup(editor: CodeEdit) -> bool:

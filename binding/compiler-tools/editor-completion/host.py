@@ -34,7 +34,7 @@ KOTLIN_VERSION = re.compile(r'kotlin\("multiplatform"\) version "([^"]+)"')
 BINARY_CANDIDATE = re.compile(r"^GODOT_K2_BINARY_CANDIDATE ([0-9a-f]{64})$", re.MULTILINE)
 ATTACHMENT_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
-BINARY = re.compile(r"^GODOT_K2_BINARY ([a-z][a-z0-9_-]{0,31}) ([A-Za-z0-9_-]+) ([^\s]+) ([0-9]+) ([0-9]+) ([0-9]+)$", re.MULTILINE)
+BINARY = re.compile(r"^GODOT_K2_BINARY ([a-z][a-z0-9_-]{0,31}) ([A-Za-z0-9_-]+) ([^\s]+) ([0-9]+) ([0-9]+) ([0-9]+)(?: ([0-9]+))?$", re.MULTILINE)
 STDLIB_ARCHIVES = {"2.4.21": (
     "10b80809a548bc0e8def867889c10428ff5cb03779b18d0d79593873d38d3efa",
     "3c378d554692ececce8c489d6bdca154a2758e7f355b760c16d9abc20aa93bd4",
@@ -178,7 +178,7 @@ def stdlib_archive(compiler, pin):
 
 
 def binary_source(compiler, pin, record, attachments, property_read=False):
-    identifier, encoded_path, name, start, end, line = record
+    identifier, encoded_path, name, start, end, line, owner_start = record
     ir_path = base64.urlsafe_b64decode(encoded_path + "=" * (-len(encoded_path) % 4)).decode("utf-8")
     if identifier == "stdlib":
         paths = [prefix + ir_path.removeprefix(origin) for origin, prefix in STDLIB_PATHS.items()
@@ -243,7 +243,19 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
     declaration = HIDDEN_TEXT.sub(" ", source[start * 2:end * 2].decode("utf-16-le")[:16_384])
     header = r"(?:val|var)\s+[^=;{]*?\b" if property_read else r"fun\s+[^=;{]*?\b"
     suffix = r"(?=\s*(?::|=|\b(?:by|get|set)\b|$))" if property_read else r"\s*\("
-    if before.count("\n") + 1 != line or not re.match(header + re.escape(name) + suffix, declaration):
+    if before.count("\n") + 1 != line:
+        return ""
+    if owner_start:
+        owner_start = int(owner_start)
+        if not 0 <= owner_start < start:
+            return ""
+        owner = HIDDEN_TEXT.sub(" ", source[owner_start * 2:start * 2].decode("utf-16-le")[:16_384])
+        if not re.match(r"class\s+" + re.escape(name) + r"\b", owner):
+            return ""
+        if not re.match(r"constructor\s*\(", declaration) and (
+                not declaration.startswith("(") or start - owner_start > 16_384 or re.search(r"[{=;]", owner)):
+            return ""
+    elif not re.match(header + re.escape(name) + suffix, declaration):
         return ""
     return f"LIB\t{title}/{entry}\t{line}\t{base64.b64encode(content).decode('ascii')}"
 

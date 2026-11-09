@@ -221,7 +221,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (source == null || !LOOKUP.equals(source.getStartOffset() + ":" + source.getEndOffset())) return;
         if (!(reference instanceof FirResolvedNamedReference resolved) || reference instanceof FirResolvedErrorReference) return;
         if (resolved.getResolvedSymbol() instanceof FirCallableSymbol<?> symbol
-                && (property ? symbol instanceof FirPropertySymbol : symbol instanceof FirNamedFunctionSymbol)) {
+                && (property ? symbol instanceof FirPropertySymbol
+                        : symbol instanceof FirNamedFunctionSymbol || symbol instanceof FirConstructorSymbol)) {
             reportMember(context, symbol, reference.getName(), property ? 4 : 1);
             BinarySourceLookup.select(symbol, source.getStartOffset(), expression);
         }
