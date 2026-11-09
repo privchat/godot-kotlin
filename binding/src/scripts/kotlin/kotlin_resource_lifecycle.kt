@@ -49,6 +49,15 @@ class KotlinResourceLifecycle : Resource() {
     @Export var optionalEmptyDoubles: Map<String, Double?> = mapOf()
     @Export var optionalIndexedDoubles: Map<Long, Double?> = mapOf(-7L to null, 0L to 1.25e-3)
     @Export var optionalEmptyIndexedDoubles: Map<Long, Double?> = mapOf()
+    @Export var optionalBooleans: List<Boolean?> = listOf(null, false, true)
+    @Export var optionalNamedBooleans: Map<String, Boolean?> = mapOf("unset" to null, "off" to false)
+    @Export var optionalIndexedBooleans: Map<Long, Boolean?> = mapOf()
+
+    fun kotlin_nullable_booleans(values: List<Boolean?>): List<Boolean?> = values.reversed()
+
+    fun kotlin_nullable_boolean_names(values: Map<String, Boolean?>): Map<String, Boolean?> = values
+
+    fun kotlin_nullable_boolean_indices(values: Map<Long, Boolean?>): Map<Long, Boolean?> = values
 
     fun kotlin_nullable_doubles(values: List<Double?>): List<Double?> = values.reversed()
 

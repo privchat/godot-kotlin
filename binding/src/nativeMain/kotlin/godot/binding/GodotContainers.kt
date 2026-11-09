@@ -440,7 +440,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                         default.elementBuiltin,
                         default.elementClass,
                     )
-                    is IntKeyIntegerDictionaryValue, is IntKeyDoubleDictionaryValue -> CValue.Prop(default)
+                    is IntKeyIntegerDictionaryValue, is IntKeyDoubleDictionaryValue, is IntKeyBooleanDictionaryValue -> CValue.Prop(default)
                     is DictionaryValue -> CValue.Entries(
                         default.entries.map { (key, value) ->
                             key to (value.toContainerElement() ?: return@mapNotNull null)
@@ -560,6 +560,13 @@ internal fun buildIntKeyLongDictionary(
 internal fun buildIntKeyNullableDoubleDictionary(mem: MemScope, value: Map<Long, Double?>): VariantSlot? {
     val entries = value.entries.map { (key, item) ->
         CValue.Number(key) to (item?.let { CValue.Decimal(it) } ?: CValue.Nil)
+    }
+    return buildDictionaryEntries(mem, entries, GDEXTENSION_VARIANT_TYPE_INT.toLong(), GDEXTENSION_VARIANT_TYPE_NIL.toLong())
+}
+
+internal fun buildIntKeyNullableBooleanDictionary(mem: MemScope, value: Map<Long, Boolean?>): VariantSlot? {
+    val entries = value.entries.map { (key, item) ->
+        CValue.Number(key) to (item?.let { CValue.Flag(it) } ?: CValue.Nil)
     }
     return buildDictionaryEntries(mem, entries, GDEXTENSION_VARIANT_TYPE_INT.toLong(), GDEXTENSION_VARIANT_TYPE_NIL.toLong())
 }
@@ -754,6 +761,14 @@ internal object ContainerRules {
     /** A `List<Boolean>` rule: BOOL only. GDScript's truthiness is not a conversion this boundary performs. */
     fun booleans(items: List<CValue>): List<Boolean>? = scalars(items) { (it as? CValue.Flag)?.value }
 
+    fun nullableBooleans(items: List<CValue>): List<Boolean?>? = items.map { item ->
+        when (item) {
+            CValue.Nil -> null
+            is CValue.Flag -> item.value
+            else -> return null
+        }
+    }
+
     /** A `List<String>` rule. A STRING_NAME element is text already — [containerElement] normalised it on the read. */
     fun texts(items: List<CValue>): List<String>? = scalars(items) { (it as? CValue.Text)?.value }
 
@@ -773,6 +788,8 @@ internal object ContainerRules {
     fun nullableLongMap(pairs: List<Pair<CValue, CValue>>): Map<String, Long?>? = values(pairs, ::nullableLongs)
 
     fun nullableDoubleMap(pairs: List<Pair<CValue, CValue>>): Map<String, Double?>? = values(pairs, ::nullableDoubles)
+
+    fun nullableBooleanMap(pairs: List<Pair<CValue, CValue>>): Map<String, Boolean?>? = values(pairs, ::nullableBooleans)
 
     inline fun <T> intKeyValues(pairs: List<Pair<CValue, CValue>>, readValue: (CValue) -> T): Map<Long, T>? {
         val result = LinkedHashMap<Long, T>(pairs.size)
@@ -802,6 +819,16 @@ internal object ContainerRules {
             when (item) {
                 CValue.Nil -> null
                 is CValue.Decimal -> item.value
+                else -> return null
+            }
+        }
+    }
+
+    fun intKeyNullableBooleanMap(pairs: List<Pair<CValue, CValue>>): Map<Long, Boolean?>? {
+        return intKeyValues(pairs) { item ->
+            when (item) {
+                CValue.Nil -> null
+                is CValue.Flag -> item.value
                 else -> return null
             }
         }

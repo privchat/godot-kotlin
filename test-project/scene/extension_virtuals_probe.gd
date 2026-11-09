@@ -763,6 +763,62 @@ func _int_key_nullable_double_collections() -> void:
 	_check(defaults and detached and methods and rejected and released and persisted and cleaned,
 		"nullable Double dictionary lost exact key/value types, NIL or atomic writes")
 
+func _nullable_boolean_collections() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var expected_list: Array[Variant] = [null, false, true]
+	var expected_names: Dictionary[String, Variant] = {"unset": null, "off": false}
+	var initial_list: Array = resource.get("optionalBooleans")
+	var initial_names: Dictionary = resource.get("optionalNamedBooleans")
+	var initial_indices: Dictionary = resource.get("optionalIndexedBooleans")
+	var revert: Dictionary = resource.property_get_revert("optionalNamedBooleans")
+	var defaults: bool = initial_list == expected_list and not initial_list.is_typed() \
+		and initial_names == expected_names and initial_names.has("unset") and initial_names.get_typed_key_builtin() == TYPE_STRING \
+		and not initial_names.is_typed_value() and initial_indices.is_empty() \
+		and initial_indices.get_typed_key_builtin() == TYPE_INT and not initial_indices.is_typed_value() \
+		and revert == expected_names and resource.property_get_revert("optionalBooleans") == expected_list
+	initial_list.clear()
+	revert.erase("unset")
+	var detached: bool = resource.get("optionalBooleans") == expected_list \
+		and resource.property_get_revert("optionalNamedBooleans") == expected_names
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var values: Array[Variant] = [null, false, true, null]
+	var names: Dictionary[String, Variant] = {"unset": null, "off": false, "on": true}
+	var indices: Dictionary[int, Variant] = {low: null, high: false, 0: true}
+	resource.set("optionalBooleans", values)
+	resource.set("optionalNamedBooleans", names)
+	resource.set("optionalIndexedBooleans", indices)
+	var named_answer: Variant = resource.call("kotlin_nullable_boolean_names", resource.get("optionalNamedBooleans"))
+	var indexed_answer: Variant = resource.call("kotlin_nullable_boolean_indices", resource.get("optionalIndexedBooleans"))
+	var methods: bool = resource.call("kotlin_nullable_booleans", resource.get("optionalBooleans")) == [null, true, false, null] \
+		and named_answer == names and named_answer.get_typed_key_builtin() == TYPE_STRING and not named_answer.is_typed_value() \
+		and indexed_answer == indices and indexed_answer.get_typed_key_builtin() == TYPE_INT and not indexed_answer.is_typed_value()
+	var target := Resource.new()
+	var target_id := target.get_instance_id()
+	var before := _invalid_argument_count()
+	var wrong_list: Variant = resource.callv("kotlin_nullable_booleans", [[null, false, 0]])
+	var wrong_names: Variant = resource.callv("kotlin_nullable_boolean_names", [{"unset": null, "wrong": target}])
+	var wrong_indices: Variant = resource.callv("kotlin_nullable_boolean_indices", [{low: null, 1.5: false}])
+	resource.set("optionalBooleans", [null, false, 0])
+	resource.set("optionalNamedBooleans", {"unset": null, "wrong": target})
+	resource.set("optionalIndexedBooleans", {low: null, 1.5: false})
+	var rejected: bool = wrong_list == null and wrong_names == null and wrong_indices == null \
+		and _invalid_argument_count() == before + 3 and resource.get("optionalBooleans") == values \
+		and resource.get("optionalNamedBooleans") == names and resource.get("optionalIndexedBooleans") == indices
+	target = null
+	var released := not is_instance_id_valid(target_id)
+	var path := "user://p5-253-nullable-boolean-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = restored != null and restored.get("optionalBooleans") == values \
+		and restored.get("optionalNamedBooleans") == names and restored.get("optionalIndexedBooleans") == indices
+	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_NULLABLE_BOOLEAN_COLLECTIONS defaults=", defaults, " detached=", detached, " methods=", methods,
+		" rejected=", rejected, " released=", released, " persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and detached and methods and rejected and released and persisted and cleaned,
+		"nullable Boolean collections lost false/NIL, exact keys, atomic writes or persistence")
+
 func _enum_resource() -> void:
 	_int_key_enum_exports()
 	_string_key_nullable_enum_export()
@@ -770,6 +826,7 @@ func _enum_resource() -> void:
 	_nullable_integer_collections()
 	_nullable_double_collections()
 	_int_key_nullable_double_collections()
+	_nullable_boolean_collections()
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var negative := -(1 << 44) | 3

@@ -594,6 +594,7 @@ func _verify_engine_enum_exports() -> void:
 	_verify_nullable_enum_list_export(script, resource, rows, expected_mask)
 	_verify_nullable_integer_collections(script, resource, rows)
 	_verify_nullable_double_collections(script, resource, rows)
+	_verify_nullable_boolean_collections(script, resource, rows)
 
 func _verify_string_key_nullable_enum_export(script: Script, resource: Resource, rows: PackedStringArray, expected_mask: int) -> void:
 	var flags: Dictionary = script.get_property_default_value("nullableNamedFlags")
@@ -751,6 +752,45 @@ func _verify_nullable_double_collections(script: Script, resource: Resource, row
 		" persisted=", indexed_persisted, " cleaned=", cleaned)
 	_check(indexed_defaults and storage and indexed_persisted and cleaned,
 		"editor lost nullable Double integer-keyed defaults, storage metadata or exact persisted values")
+
+func _verify_nullable_boolean_collections(script: Script, resource: Resource, rows: PackedStringArray) -> void:
+	var initial_list: Array = script.get_property_default_value("optionalBooleans")
+	var initial_names: Dictionary = script.get_property_default_value("optionalNamedBooleans")
+	var initial_indices: Dictionary = script.get_property_default_value("optionalIndexedBooleans")
+	var defaults: bool = initial_list == [null, false, true] and not initial_list.is_typed() \
+		and initial_names == {"unset": null, "off": false} and initial_names.has("unset") \
+		and initial_names.get_typed_key_builtin() == TYPE_STRING and not initial_names.is_typed_value() \
+		and initial_indices.is_empty() and initial_indices.get_typed_key_builtin() == TYPE_INT and not initial_indices.is_typed_value()
+	var expected_hints := {
+		"optionalBooleans": [TYPE_ARRAY, PROPERTY_HINT_NONE, ""],
+		"optionalNamedBooleans": [TYPE_DICTIONARY, PROPERTY_HINT_DICTIONARY_TYPE, "String;Variant"],
+		"optionalIndexedBooleans": [TYPE_DICTIONARY, PROPERTY_HINT_DICTIONARY_TYPE, "int;Variant"],
+	}
+	var count := 0
+	for meta in resource.get_property_list():
+		if expected_hints.get(str(meta.name)) == [meta.type, meta.hint, meta.hint_string] \
+				and (int(meta.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE \
+				and not rows.has(str(meta.name)):
+			count += 1
+	var storage := count == expected_hints.size()
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var values: Array[Variant] = [null, false, true, null]
+	var names: Dictionary[String, Variant] = {"unset": null, "off": false, "on": true}
+	var indices: Dictionary[int, Variant] = {low: null, high: false, 0: true}
+	resource.set("optionalBooleans", values)
+	resource.set("optionalNamedBooleans", names)
+	resource.set("optionalIndexedBooleans", indices)
+	var path := "user://p5-253-nullable-boolean-editor-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = loaded != null and loaded.get("optionalBooleans") == values \
+		and loaded.get("optionalNamedBooleans") == names and loaded.get("optionalIndexedBooleans") == indices
+	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("EDITOR_NULLABLE_BOOLEAN_COLLECTIONS defaults=", defaults, " storage_only=", storage,
+		" persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and storage and persisted and cleaned,
+		"editor lost nullable Boolean defaults, stock storage metadata or false/NIL values")
 
 func _verify_container_literal_defaults() -> void:
 	var script := load("res://scripts/container_exports.kt")

@@ -1161,6 +1161,8 @@ internal class ScriptCallFrame(
 
     fun nullableDoubleListArg(index: Int): List<Double?>? = arrayElements(index)?.let(ContainerRules::nullableDoubles)
 
+    fun nullableBooleanListArg(index: Int): List<Boolean?>? = arrayElements(index)?.let(ContainerRules::nullableBooleans)
+
     /**
      * A declared `List<Boolean>` parameter. BOOL only: [boolArg] refuses an INT, so `0` does not become false
      * inside an array either — GDScript's truthiness is not this boundary's conversion rule.
@@ -1183,12 +1185,18 @@ internal class ScriptCallFrame(
     fun intKeyNullableDoubleMapArg(index: Int): Map<Long, Double?>? =
         intKeyPairs(index)?.let(ContainerRules::intKeyNullableDoubleMap)
 
+    fun intKeyNullableBooleanMapArg(index: Int): Map<Long, Boolean?>? =
+        intKeyPairs(index)?.let(ContainerRules::intKeyNullableBooleanMap)
+
     fun nullableLongMapArg(index: Int): Map<String, Long?>? = dictionaryPairs(index)?.let(ContainerRules::nullableLongMap)
 
     /** A declared `Map<String, Double>` parameter — same value rule as [doubleListArg]. */
     fun doubleMapArg(index: Int): Map<String, Double>? = dictionaryPairs(index)?.let { pairs -> ContainerRules.doubleMap(pairs) }
 
     fun nullableDoubleMapArg(index: Int): Map<String, Double?>? = dictionaryPairs(index)?.let(ContainerRules::nullableDoubleMap)
+
+    fun nullableBooleanMapArg(index: Int): Map<String, Boolean?>? =
+        dictionaryPairs(index)?.let(ContainerRules::nullableBooleanMap)
 
     /** A declared `Map<String, Boolean>` parameter — same value rule as [booleanListArg]. */
     fun booleanMapArg(index: Int): Map<String, Boolean>? = dictionaryPairs(index)?.let { pairs -> ContainerRules.booleanMap(pairs) }
@@ -1816,6 +1824,9 @@ internal class ScriptCallFrame(
     fun returnNullableDoubleList(value: List<Double?>) =
         returnContainer(CValue.Items(value.map { it?.let { decimal -> CValue.Decimal(decimal) } ?: CValue.Nil }))
 
+    fun returnNullableBooleanList(value: List<Boolean?>) =
+        returnContainer(CValue.Items(value.map { it?.let { flag -> CValue.Flag(flag) } ?: CValue.Nil }))
+
     /** A declared `List<Boolean>` return value. */
     fun returnBooleanList(value: List<Boolean>) = returnContainer(CValue.Items(value.map { CValue.Flag(it) }))
 
@@ -1826,6 +1837,11 @@ internal class ScriptCallFrame(
     fun returnNullableDoubleMap(value: Map<String, Double?>) =
         returnContainer(CValue.Entries(value.entries.map { (key, item) ->
             key to (item?.let { CValue.Decimal(it) } ?: CValue.Nil)
+        }, typedStringKeys = true))
+
+    fun returnNullableBooleanMap(value: Map<String, Boolean?>) =
+        returnContainer(CValue.Entries(value.entries.map { (key, item) ->
+            key to (item?.let { CValue.Flag(it) } ?: CValue.Nil)
         }, typedStringKeys = true))
 
     /** A declared `Map<String, Boolean>` return value. */
@@ -1847,6 +1863,9 @@ internal class ScriptCallFrame(
 
     fun returnIntKeyNullableDoubleMap(value: Map<Long, Double?>) =
         returnContainer { buildIntKeyNullableDoubleDictionary(this, value) }
+
+    fun returnIntKeyNullableBooleanMap(value: Map<Long, Boolean?>) =
+        returnContainer { buildIntKeyNullableBooleanDictionary(this, value) }
 
     fun returnNullableLongMap(value: Map<String, Long?>) =
         returnContainer(CValue.Entries(value.entries.map { (key, item) ->

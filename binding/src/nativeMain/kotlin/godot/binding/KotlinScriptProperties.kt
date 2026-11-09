@@ -307,11 +307,11 @@ internal class ArrayValue(
     fun longs(): List<Long>? = every { (it as? IntValue)?.value }
 
     fun nullableLongs(): List<Long?>? {
-        return items.map { it.readNullableNumber({ value -> (value as? IntValue)?.value }) { return null } }
+        return items.map { it.readNullableScalar({ value -> (value as? IntValue)?.value }) { return null } }
     }
 
     fun nullableDoubles(): List<Double?>? {
-        return items.map { it.readNullableNumber({ value -> (value as? FloatValue)?.value }) { return null } }
+        return items.map { it.readNullableScalar({ value -> (value as? FloatValue)?.value }) { return null } }
     }
 
     /** The elements as `Double`s; [godot.binding.readPropertyValue] already widened what it accepted. */
@@ -319,6 +319,10 @@ internal class ArrayValue(
 
     /** The elements as `Boolean`s. */
     fun booleans(): List<Boolean>? = every { (it as? BoolValue)?.value }
+
+    fun nullableBooleans(): List<Boolean?>? {
+        return items.map { it.readNullableScalar({ value -> (value as? BoolValue)?.value }) { return null } }
+    }
 
     /** The elements as text. */
     fun texts(): List<String>? = every { (it as? StringValue)?.value }
@@ -369,11 +373,11 @@ internal class DictionaryValue(
     fun longMap(): Map<String, Long>? = every { (it as? IntValue)?.value }
 
     fun nullableLongMap(): Map<String, Long?>? {
-        return entries.mapValues { (_, item) -> item.readNullableNumber({ (it as? IntValue)?.value }) { return null } }
+        return entries.mapValues { (_, item) -> item.readNullableScalar({ (it as? IntValue)?.value }) { return null } }
     }
 
     fun nullableDoubleMap(): Map<String, Double?>? {
-        return entries.mapValues { (_, item) -> item.readNullableNumber({ (it as? FloatValue)?.value }) { return null } }
+        return entries.mapValues { (_, item) -> item.readNullableScalar({ (it as? FloatValue)?.value }) { return null } }
     }
 
     /** The values as `Double`s. */
@@ -381,6 +385,10 @@ internal class DictionaryValue(
 
     /** The values as `Boolean`s. */
     fun booleanMap(): Map<String, Boolean>? = every { (it as? BoolValue)?.value }
+
+    fun nullableBooleanMap(): Map<String, Boolean?>? {
+        return entries.mapValues { (_, item) -> item.readNullableScalar({ (it as? BoolValue)?.value }) { return null } }
+    }
 
     /** The values as text. */
     fun textMap(): Map<String, String>? = every { (it as? StringValue)?.value }
@@ -398,12 +406,14 @@ internal class DictionaryValue(
     }
 }
 
-private inline fun <T> PropValue.readNullableNumber(read: (PropValue) -> T?, refuse: () -> Nothing): T? =
+private inline fun <T> PropValue.readNullableScalar(read: (PropValue) -> T?, refuse: () -> Nothing): T? =
     if (this is ObjectValue && instanceId == 0L) null else read(this) ?: refuse()
 
 private fun nullableIntegerPropertyElement(item: Long?): PropValue = item?.let(::IntValue) ?: ObjectValue(0L)
 
 private fun nullableDoublePropertyElement(item: Double?): PropValue = item?.let(::FloatValue) ?: ObjectValue(0L)
+
+private fun nullableBooleanPropertyElement(item: Boolean?): PropValue = item?.let(::BoolValue) ?: ObjectValue(0L)
 
 /** Variant elements keep the exact positions of both INT and NIL. */
 internal fun nullableIntegerArrayValue(items: List<Long?>): ArrayValue =
@@ -412,12 +422,18 @@ internal fun nullableIntegerArrayValue(items: List<Long?>): ArrayValue =
 internal fun nullableDoubleArrayValue(items: List<Double?>): ArrayValue =
     ArrayValue(items.map(::nullableDoublePropertyElement))
 
+internal fun nullableBooleanArrayValue(items: List<Boolean?>): ArrayValue =
+    ArrayValue(items.map(::nullableBooleanPropertyElement))
+
 /** String keys remain typed even though INT and NIL require Variant values. */
 internal fun nullableStringIntegerDictionaryValue(entries: Map<String, Long?>): DictionaryValue =
     DictionaryValue(entries.mapValues { (_, item) -> nullableIntegerPropertyElement(item) }, typedStringKeys = true)
 
 internal fun nullableStringDoubleDictionaryValue(entries: Map<String, Double?>): DictionaryValue =
     DictionaryValue(entries.mapValues { (_, item) -> nullableDoublePropertyElement(item) }, typedStringKeys = true)
+
+internal fun nullableStringBooleanDictionaryValue(entries: Map<String, Boolean?>): DictionaryValue =
+    DictionaryValue(entries.mapValues { (_, item) -> nullableBooleanPropertyElement(item) }, typedStringKeys = true)
 
 /** Storage-only integer-keyed engine enum values, with a typed dictionary on each read or revert. */
 internal class IntKeyIntegerDictionaryValue(
@@ -433,6 +449,12 @@ internal class IntKeyIntegerDictionaryValue(
 internal class IntKeyDoubleDictionaryValue(val entries: Map<Long, Double?>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
         writeIntKeyDictionary(slot) { buildIntKeyNullableDoubleDictionary(this, entries) }
+}
+
+/** Typed INT keys and only BOOL/NIL values. */
+internal class IntKeyBooleanDictionaryValue(val entries: Map<Long, Boolean?>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writeIntKeyDictionary(slot) { buildIntKeyNullableBooleanDictionary(this, entries) }
 }
 
 private fun writeIntKeyDictionary(slot: GDExtensionVariantPtr?, build: MemScope.() -> VariantSlot?): Boolean {
@@ -556,6 +578,9 @@ private fun readArrayProperty(
     if (property.elementNullable && property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_FLOAT.toLong()) {
         return ContainerRules.nullableDoubles(items)?.let(::nullableDoubleArrayValue)
     }
+    if (property.elementNullable && property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_BOOL.toLong()) {
+        return ContainerRules.nullableBooleans(items)?.let(::nullableBooleanArrayValue)
+    }
     val values = when (property.elementBuiltin) {
         GDEXTENSION_VARIANT_TYPE_INT.toLong() -> ContainerRules.longs(items)?.map { IntValue(it) }
         GDEXTENSION_VARIANT_TYPE_FLOAT.toLong() -> ContainerRules.doubles(items)?.map { FloatValue(it) }
@@ -589,6 +614,9 @@ private fun readDictionaryProperty(
         if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_FLOAT.toLong()) {
             return ContainerRules.intKeyNullableDoubleMap(pairs)?.let(::IntKeyDoubleDictionaryValue)
         }
+        if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_BOOL.toLong()) {
+            return ContainerRules.intKeyNullableBooleanMap(pairs)?.let(::IntKeyBooleanDictionaryValue)
+        }
         val values = if (property.elementNullable) ContainerRules.intKeyNullableLongMap(pairs) else ContainerRules.intKeyLongMap(pairs)
         return values?.let { IntKeyIntegerDictionaryValue(it, property.elementNullable) }
     }
@@ -608,6 +636,9 @@ private fun readDictionaryProperty(
     }
     if (property.elementNullable && property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_FLOAT.toLong()) {
         return ContainerRules.nullableDoubleMap(pairs)?.let(::nullableStringDoubleDictionaryValue)
+    }
+    if (property.elementNullable && property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_BOOL.toLong()) {
+        return ContainerRules.nullableBooleanMap(pairs)?.let(::nullableStringBooleanDictionaryValue)
     }
     val values = when (property.elementBuiltin) {
         GDEXTENSION_VARIANT_TYPE_INT.toLong() -> ContainerRules.longMap(pairs)?.mapValues { IntValue(it.value) }
