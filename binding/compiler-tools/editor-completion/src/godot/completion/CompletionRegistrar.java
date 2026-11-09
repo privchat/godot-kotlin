@@ -233,7 +233,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                             if (source.getKind() == KtRealSourceElementKind.INSTANCE
                                     && left instanceof FirPropertyAccessExpression access) {
                                 reportLookup(context, access.getCalleeReference(), source, BinarySourceLookup.Access.PROPERTY_WRITE);
-                            } else if (source.getKind() instanceof KtFakeSourceElementKind.DesugaredAugmentedAssign
+                            } else if ((source.getKind() instanceof KtFakeSourceElementKind.DesugaredAugmentedAssign
+                                        || source.getKind() instanceof KtFakeSourceElementKind.DesugaredIncrementOrDecrement)
                                     && left instanceof FirDesugaredAssignmentValueReferenceExpression reference
                                     && reference.getExpressionRef().getValue() instanceof FirPropertyAccessExpression access) {
                                 reportLookup(context, access.getCalleeReference(), source, BinarySourceLookup.Access.COMPOUND_WRITE);

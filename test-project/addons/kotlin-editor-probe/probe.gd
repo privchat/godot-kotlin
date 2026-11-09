@@ -4750,6 +4750,9 @@ class DebugStore : GodotScript() {
 		_check(attached_writes, "binary Kotlin property write lookup did not open the setter-backed declarations")
 		var compound_writes := await _p5256_attached_compound_writes(editor)
 		_check(compound_writes, "binary Kotlin compound lookup did not distinguish write-back and in-place reads")
+		var update_writes := await _p5257_attached_update_writes(editor)
+		_check(update_writes, "binary Kotlin prefix/postfix lookup did not open the exact setter")
+
 
 
 		var attached_constructors := await _p5248_attached_library_constructors(editor)
@@ -5020,6 +5023,38 @@ fun inspect(model: P5247BinaryModel, text: String?) {
 	print("KOTLIN_COMPILER_BINARY_COMPOUND_SOURCE member_setter=", results[0],
 		" safe_alias_setter=", results[1], " inplace_getter=", results[2])
 	return results == [true, true, true]
+
+func _p5257_attached_update_writes(editor: CodeEdit) -> bool:
+	var source := """package test.project
+import p5233.external.P5247BinaryModel
+import p5233.external.p5256CompoundExtension as p5257UpdateAlias
+
+fun inspect(model: P5247BinaryModel, text: String?) {
+    val before = ++model.p5256Compound
+    val after = text?.p5257UpdateAlias--
+}
+"""
+	var base := get_editor_interface().get_base_control()
+	var results := []
+	editor.text = source
+	for row in [5, 6]:
+		var symbol := "p5256Compound" if row == 5 else "p5257UpdateAlias"
+		var expected := "set(value) { field = value }" if row == 5 else "set(value) { check(value >= 1) }"
+		var column := source.split("\n")[row].find(symbol) + 1
+		editor.symbol_lookup.emit(symbol, row, column)
+		results.append(await _until_ms(func():
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog == null or not dialog.visible or dialog.title != "library/external/attached/p5233/External.kt":
+				return false
+			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(expected)
+		, 25000))
+		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if dialog != null:
+			dialog.hide()
+	print("KOTLIN_COMPILER_BINARY_UPDATE_SOURCE prefix_increment=", results[0],
+		" safe_alias_postfix_decrement=", results[1])
+	return results == [true, true]
 
 func _p5248_attached_library_constructors(editor: CodeEdit) -> bool:
 	var source := """package test.project
