@@ -10,6 +10,36 @@ internal fun debugContinuationLine(line: Int, source: String) {
     ScriptBreaks.line(line, source)
 }
 
+internal fun debugContinuationActive(): Boolean = ScriptBreaks.on
+
+/** The IR hook supplies reads of initialized scalar locals, without invoking their getters. */
+internal fun debugContinuationWithLocals(
+    line: Int,
+    source: String,
+    function: String,
+    declarationLine: Int,
+    vararg values: Any?,
+) {
+    val frame = ScriptDebugStack.frameAt(0)
+    if (frame == null || frame.source != source || frame.function != function || frame.method.line != declarationLine) {
+        ScriptBreaks.line(line, source)
+        return
+    }
+
+    // Update only names present in the statement snapshot. The override is visible
+    // while this continuation stops, and never changes the snapshot at later sites.
+    val previous = frame.bodyLocals
+    val refreshed = (values.indices step 2).associate { (values[it] as String) to values[it + 1] }
+    frame.bodyLocals = previous.map { (name, value) ->
+        name to (refreshed[name] ?: value)
+    }
+    try {
+        ScriptBreaks.line(line, source)
+    } finally {
+        frame.bodyLocals = previous
+    }
+}
+
 /**
  * P5-25 — breaks in Godot's own debugger (the terminal debugger under `-d`, the editor's debugger panel through the
  * remote debugger), initiated by this language through the bound `EngineDebugger` API.
@@ -29,8 +59,8 @@ internal fun debugContinuationLine(line: Int, source: String) {
  * compiled copy (line numbers unchanged), so a breakpoint on a body line stops there, the frame reports that line, and
  * step/next count lines exactly as GDScript's OPCODE_LINE does, with method entries still counting depth. Some
  * conditions also hook at a typed literal's evaluation site. The IR pass adds resolved expression continuations
- * after type checking. A short-circuited expression has no stop. These hooks retain the last statement's local
- * snapshot until the next statement hook.
+ * after type checking. A short-circuited expression has no stop. Continuation stops refresh supported initialized
+ * scalar locals and use the last statement snapshot for other locals.
  */
 internal object ScriptBreaks {
     private var checked = false

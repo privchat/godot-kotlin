@@ -4948,6 +4948,23 @@ def verify_debugger_break(log_name="debugger-break"):
                               (return_constructor, return_constructor + 1, labeled_constructor, labeled_constructor + 1),
                               (return_constructor, labeled_constructor), ["s", "s"])
 
+    live_local_site = next(i + 1 for i, line in enumerate(source)
+                           if line.strip() == "continuationLiveLocal(subtotal),")
+    live_local_log = LOGS / f"{log_name}-live-locals.log"
+    live_local_run = subprocess.run(
+        [str(ENGINE), "--headless", "-d", "-b", f"res://scripts/break_store.kt:{live_local_site}",
+         "--path", str(PROJECT), "res://scene/break_probe.tscn"],
+        cwd=ROOT, input="lv\nc\n", text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    live_local_output = live_local_run.stdout
+    live_local_log.write_text("\n".join(line.rstrip() for line in live_local_output.splitlines()) + "\n")
+    if (live_local_run.returncode or
+            re.findall(r"^\*Frame 0 - (.*)$", live_local_output, re.M) != [
+                f"res://scripts/break_store.kt:{live_local_site} in function 'kotlin_continuation_live_locals'"] or
+            "debug> n: 3\nsubtotal: 7\nfixed: 10\n" not in live_local_output or
+            "BREAK_CONTINUATION_LIVE_LOCALS 24" not in live_local_output or
+            "BREAK_RESULT failures=0" not in live_local_output or re.search(r"ERROR:|BREAK_FAIL", live_local_output)):
+        raise RuntimeError(f"{log_name}: continuation locals did not refresh; see {live_local_log}")
+
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

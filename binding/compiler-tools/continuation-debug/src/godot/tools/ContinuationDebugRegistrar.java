@@ -3,6 +3,7 @@ package godot.tools;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +48,7 @@ import org.jetbrains.kotlin.ir.expressions.IrThrow;
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator;
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall;
 import org.jetbrains.kotlin.ir.expressions.IrVararg;
+import org.jetbrains.kotlin.ir.expressions.IrVarargElement;
 import org.jetbrains.kotlin.ir.expressions.IrWhen;
 import org.jetbrains.kotlin.ir.expressions.impl.BuildersKt;
 import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl;
@@ -76,19 +78,24 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }).toList();
             if (files.isEmpty()) return;
 
-            var hook = context.referenceFunctions(new CallableId(
-                new FqName("godot.binding"), Name.identifier("debugContinuationLine")
-            )).stream().findFirst().orElseThrow();
+            var hook = debugHook(context, "debugContinuationLine");
+            var localsHook = debugHook(context, "debugContinuationWithLocals");
+            var activeHook = debugHook(context, "debugContinuationActive");
             for (IrFile file : files) {
                 var path = Path.of(file.getFileEntry().getName());
                 try {
-                    file.transform(new Continuations(context, hook, file.getFileEntry(),
+                    file.transform(new Continuations(context, hook, localsHook, activeHook, file.getFileEntry(),
                         Files.readAllLines(path), "res://scripts/" + path.getFileName()), null);
                 } catch (IOException e) {
                     throw new IllegalStateException("Cannot map debugger lines in " + path, e);
                 }
             }
         }
+    }
+
+    private static IrSimpleFunctionSymbol debugHook(IrPluginContext context, String name) {
+        return context.referenceFunctions(new CallableId(new FqName("godot.binding"), Name.identifier(name)))
+            .stream().findFirst().orElseThrow();
     }
 
     private record Site(int offset, int line, String prefix) {}
@@ -148,16 +155,21 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         );
         private final IrPluginContext context;
         private final IrSimpleFunctionSymbol hook;
+        private final IrSimpleFunctionSymbol localsHook;
+        private final IrSimpleFunctionSymbol activeHook;
         private final IrFileEntry entry;
         private final List<String> lines;
         private final String source;
         private final SplitOperators splitOperators;
         private Scope scope;
+        private List<IrVariable> liveScalars = List.of();
 
-        Continuations(IrPluginContext context, IrSimpleFunctionSymbol hook, IrFileEntry entry, List<String> lines,
-                      String source) {
+        Continuations(IrPluginContext context, IrSimpleFunctionSymbol hook, IrSimpleFunctionSymbol localsHook,
+                      IrSimpleFunctionSymbol activeHook, IrFileEntry entry, List<String> lines, String source) {
             this.context = context;
             this.hook = hook;
+            this.localsHook = localsHook;
+            this.activeHook = activeHook;
             this.entry = entry;
             this.lines = lines;
             this.source = source;
@@ -168,14 +180,41 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var body = function.getBody();
             if (body != null) {
                 Scope enclosing = scope;
+                var enclosingScalars = liveScalars;
                 scope = new Scope(function.getSymbol());
+                liveScalars = List.of();
                 try {
-                    body.transformChildren(this, null);
+                    if (body instanceof IrBlockBody block && !function.getName().isSpecial()) {
+                        var initialized = new ArrayList<IrVariable>();
+                        liveScalars = initialized;
+                        var statements = block.getStatements();
+                        for (int index = 0; index < statements.size(); index++) {
+                            var statement = statements.get(index);
+                            statements.set(index, (IrStatement) statement.transform(this, null));
+                            if (statement instanceof IrVariable variable && refreshableScalar(variable)) {
+                                initialized.add(variable);
+                            }
+                        }
+                    } else {
+                        body.transformChildren(this, null);
+                    }
                 } finally {
+                    liveScalars = enclosingScalars;
                     scope = enclosing;
                 }
             }
             return function;
+        }
+
+        // Only direct, already initialized function-body variables can be refreshed. Nested
+        // blocks, delegated getters and compiler temporaries keep the existing snapshot.
+        private boolean refreshableScalar(IrVariable variable) {
+            if (!variable.isVar() || variable.getInitializer() == null || variable.getName().isSpecial() ||
+                variable.getOrigin() != IrDeclarationOrigin.Companion.getDEFINED()) return false;
+            var types = context.getIrBuiltIns();
+            var type = variable.getType();
+            return type.equals(types.getLongType()) || type.equals(types.getIntType()) ||
+                type.equals(types.getDoubleType()) || type.equals(types.getBooleanType());
         }
 
         @Override public IrExpression visitFunctionAccess(IrFunctionAccessExpression expression) {
@@ -258,7 +297,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         @Override public IrExpression visitBlock(IrBlock expression) {
-            super.visitBlock(expression);
+            var enclosingScalars = liveScalars;
+            liveScalars = List.of();
+            try {
+                super.visitBlock(expression);
+            } finally {
+                liveScalars = enclosingScalars;
+            }
             var origin = expression.getOrigin();
             if (scope == null || origin == null) return expression;
             if (origin == IrStatementOrigin.Companion.getFOR_LOOP()) {
@@ -623,17 +668,52 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private IrExpression instrument(IrExpression value, Site site) {
             return BuildersKt.IrBlockImpl(site.offset(), value.getEndOffset(), value.getType(), null,
-                List.of(lineCall(site), value));
+                List.of(continuationCall(site), value));
+        }
+
+        private IrExpression continuationCall(Site site) {
+            if (liveScalars.isEmpty()) return lineCall(site);
+            var function = (IrFunction) scope.getScopeOwnerSymbol().getOwner();
+            var declaration = site(function.getStartOffset());
+            if (declaration == null) return lineCall(site);
+
+            int offset = site.offset();
+            var types = context.getIrBuiltIns();
+            var call = BuildersKt.IrCallImpl(offset, offset, types.getUnitType(), localsHook, 0, null, null);
+            setLineArguments(call, site);
+            call.getArguments().set(2, IrConstImpl.Companion.string(offset, offset, types.getStringType(),
+                function.getName().asString()));
+            call.getArguments().set(3, BuildersKt.IrConstImpl(offset, offset, types.getIntType(), IrConstKind.Int.INSTANCE,
+                declaration.line() + 1));
+            var pairs = new ArrayList<IrVarargElement>();
+            for (var variable : liveScalars) {
+                pairs.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(),
+                    variable.getName().asString()));
+                var read = BuildersKt.IrGetValueImpl(offset, offset, variable.getType(), variable.getSymbol(), null);
+                pairs.add(BuildersKt.IrTypeOperatorCallImpl(offset, offset, types.getAnyNType(),
+                    IrTypeOperator.IMPLICIT_CAST, types.getAnyNType(), read));
+            }
+            var arrayType = localsHook.getOwner().getParameters().get(4).getType();
+            call.getArguments().set(4, BuildersKt.IrVarargImpl(offset, offset, arrayType, types.getAnyNType(), pairs));
+            var active = BuildersKt.IrCallImpl(offset, offset, types.getBooleanType(), activeHook, 0, null, null);
+            return BuildersKt.IrWhenImpl(offset, offset, types.getUnitType(), IrStatementOrigin.Companion.getIF(),
+                List.of(BuildersKt.IrBranchImpl(offset, offset, active, call)));
         }
 
         private IrCall lineCall(Site site) {
             int offset = site.offset();
             var types = context.getIrBuiltIns();
             var call = BuildersKt.IrCallImpl(offset, offset, types.getUnitType(), hook, 0, null, null);
+            setLineArguments(call, site);
+            return call;
+        }
+
+        private void setLineArguments(IrCall call, Site site) {
+            int offset = site.offset();
+            var types = context.getIrBuiltIns();
             call.getArguments().set(0, BuildersKt.IrConstImpl(offset, offset, types.getIntType(), IrConstKind.Int.INSTANCE,
                 site.line() + 1));
             call.getArguments().set(1, IrConstImpl.Companion.string(offset, offset, types.getStringType(), source));
-            return call;
         }
     }
 }

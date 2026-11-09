@@ -705,6 +705,18 @@ class BreakStore : GodotScript() {
         }
     }
 
+    private fun continuationLiveLocal(value: Long): Long = value
+
+    fun kotlin_continuation_live_locals(n: Long): Long {
+        var subtotal = n
+        val fixed = 10L
+        val result = listOf(
+            run { subtotal += 4L; subtotal },
+            continuationLiveLocal(subtotal),
+        ).sum()
+        return result + fixed
+    }
+
 }
 
 private class ContinuationIterable(private val count: Long, private val effect: (String) -> Unit) {
