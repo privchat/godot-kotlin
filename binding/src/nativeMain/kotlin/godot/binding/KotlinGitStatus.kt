@@ -856,7 +856,8 @@ private const val gitHost = "[A-Za-z0-9][A-Za-z0-9.-]*"
 private const val gitIpv6Host = "\\[[0-9A-Fa-f:.]{2,45}\\]"
 private const val gitNetworkHost = "(?:$gitHost|$gitIpv6Host)"
 private const val gitPortAndPath = "(?::[0-9]{1,5})?/[A-Za-z0-9._~/-]+"
-private val httpsUrl = Regex("https://$gitNetworkHost$gitPortAndPath")
+private val scopedIpv6 = Regex("([fF][eE][89aAbB][0-9A-Fa-f]:[0-9A-Fa-f:]{1,39})%25([A-Za-z][A-Za-z0-9_.-]{0,14})")
+private val httpsUrl = Regex("https://(?:$gitNetworkHost|\\[${scopedIpv6.pattern}\\])$gitPortAndPath")
 private const val gitUser = "[A-Za-z0-9_][A-Za-z0-9._-]*"
 private val gitSshUser = Regex(gitUser)
 private val sshUrl = Regex("ssh://$gitUser@$gitNetworkHost$gitPortAndPath")
@@ -870,7 +871,9 @@ private fun allowedNetworkRemote(variable: String, shape: Regex): String? {
     val authority = addressAndPath.substringBefore('/').substringAfter('@')
     if (authority.startsWith('[')) {
         val literal = authority.substring(1, authority.indexOf(']'))
-        if (!isNumericIpv6(literal)) return null
+        val scoped = scopedIpv6.matchEntire(literal)
+        val numeric = if (scoped == null) literal else "${scoped.groupValues[1]}%${scoped.groupValues[2]}"
+        if (!isNumericIpv6(numeric)) return null
     }
     return url.takeIf {
         addressAndPath.substringAfter('/').split('/').all { part ->
@@ -954,6 +957,8 @@ private fun trustedSocksSocket(path: String): Boolean = memScoped {
 
 private fun httpsOptions(url: String): List<String>? {
     val proxy = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY")?.toKString()
+    // A direct HTTPS connection can preserve the granted interface; a proxy may resolve its own zone.
+    if (proxy != null && "%25" in url.substringAfter("https://").substringBefore('/')) return null
     val tlsProxy = proxy?.let(httpsTlsProxy::matchEntire)
     val socketPath = proxy?.let(httpsUnixSocksProxy::matchEntire)?.groupValues?.get(1)
     if (socketPath != null) {

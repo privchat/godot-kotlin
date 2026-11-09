@@ -172,7 +172,7 @@ def tls_server_identity(scratch, host, san):
 
 
 @contextmanager
-def https_backend(scratch, token, host):
+def https_backend(scratch, token, host, *, zone=None):
     cert, key = tls_server_identity(scratch, host, f"IP:{host},DNS:godot-origin.invalid")
     backend = Path(subprocess.check_output(["/usr/bin/git", "--exec-path"], text=True).strip()) / "git-http-backend"
     requests = []
@@ -233,14 +233,16 @@ def https_backend(scratch, token, host):
     class LoopbackServer(ThreadingHTTPServer):
         address_family = socket.AF_INET6 if ":" in host else socket.AF_INET
 
-    server = LoopbackServer((host, 0), Handler)
+    address = (host, 0, 0, socket.if_nametoindex(zone)) if zone else (host, 0)
+    server = LoopbackServer(address, Handler)
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls.load_cert_chain(cert, key)
     server.socket = tls.wrap_socket(server.socket, server_side=True)
     thread = Thread(target=server.serve_forever)
     thread.start()
     try:
-        authority = f"[{host}]" if ":" in host else host
+        literal = f"{host}%25{zone}" if zone else host
+        authority = f"[{literal}]" if ":" in host else host
         yield f"https://{authority}:{server.server_port}", cert, requests
     finally:
         server.shutdown()
@@ -732,6 +734,59 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
     return cases
 
 
+def check_scoped_https(engine, scratch, extension):
+    scratch.mkdir()
+    (scratch / "home").mkdir()
+    project = scratch / "scoped-client"
+    bare = scratch / "authorized.git"
+    branch = "refs/heads/parity-main"
+    tracking = "refs/remotes/transfer/parity-main"
+    git(scratch, "init", "--bare", "-q", str(bare))
+    prepare(project, extension, True)
+    (project / "addons/probe/probe.gd").write_text(TRANSPORT_PROBE)
+    git(project, "reset", "--hard", "-q")
+    original = git(project, "rev-parse", branch).strip()
+    git(project, "push", "-q", str(bare), f"{branch}:{branch}")
+    index = (project / ".git/index").read_bytes()
+    token = secrets.token_hex(20)
+    helper = scratch / "credential-helper"
+    helper.write_text(f'#!/bin/sh\nif [ "$1" = get ]; then printf "username=parity\\npassword={token}\\n"; fi\n')
+    helper.chmod(0o700)
+    cases = {}
+    with https_backend(scratch, token, "fe80::1", zone="lo0") as (origin, ca, requests):
+        url = f"{origin}/authorized.git"
+        git(project, "config", "remote.transfer.url", url)
+        url_option = "GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL"
+        ca_option = "GODOT_KOTLIN_VCS_HTTPS_CA_FILE"
+        options = {url_option: url, ca_option: str(ca),
+                   "GODOT_KOTLIN_VCS_HTTPS_HELPER": str(helper)}
+
+        def action(case, label, expected, overrides=None):
+            (project / "transport_action").write_text(label)
+            result = run(engine, project, "--editor", write=True, launch_options=options if overrides is None else overrides)
+            assert token not in result["output"]
+            cases[case] = witness(result, f"VCS_TRANSPORT action={label} invoked=true", expected)
+            assert (project / ".git/index").read_bytes() == index
+            assert (project / "shared.txt").read_text() == "baseline"
+
+        action("different-spelling-refused", "Fetch", "refused fetch:",
+               {**options, url_option: url.replace("fe80::1", "fe80:0:0:0:0:0:0:1")})
+        for case, invalid in (("raw-zone-refused", url.replace("%25", "%")),
+                              ("unknown-interface-refused", url.replace("lo0", "gknotaniface"))):
+            git(project, "config", "remote.transfer.url", invalid)
+            action(case, "Fetch", "refused fetch:", {**options, url_option: invalid})
+        git(project, "config", "remote.transfer.url", url)
+        action("proxy-refused", "Fetch", "refused fetch:",
+               {**options, "GODOT_KOTLIN_VCS_HTTPS_PROXY": "http://127.0.0.1:1"})
+        action("unknown-ca-refused", "Fetch", "refused fetch:",
+               {key: value for key, value in options.items() if key != ca_option})
+        assert not requests
+        action("fetch", "Fetch", "fetched authorized HTTPS branch")
+        assert git(project, "rev-parse", tracking).strip() == original
+        assert ("authenticated", "POST") in requests
+    return cases
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, required=True)
@@ -748,9 +803,10 @@ def main():
                 "library_sha256": hashlib.sha256((extension / "bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest(),
                 "checkout": check_checkout(engine, scratch, extension),
                 "https": check_https(engine, scratch, extension),
-                "https_ipv6": check_https(engine, scratch / "ipv6", extension, host="::1")}
+                "https_ipv6": check_https(engine, scratch / "ipv6", extension, host="::1"),
+                "https_scoped_ipv6": check_scoped_https(engine, scratch / "scoped-ipv6", extension)}
     args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-    print(f"VCS_ADVANCED_RESULT checkout={len(data['checkout'])} https={len(data['https'])} https_ipv6={len(data['https_ipv6'])} failures=0")
+    print(f"VCS_ADVANCED_RESULT checkout={len(data['checkout'])} https={len(data['https'])} https_ipv6={len(data['https_ipv6'])} https_scoped_ipv6={len(data['https_scoped_ipv6'])} failures=0")
 
 
 if __name__ == "__main__":
