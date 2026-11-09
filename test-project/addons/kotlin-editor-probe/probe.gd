@@ -4834,6 +4834,9 @@ class DebugStore : GodotScript() {
 		_check(vararg_context, "K2 did not apply ordinary vararg elements to contextual arguments")
 		var packed_vararg := await _p5254_packed_vararg_context_extensions(editor)
 		_check(packed_vararg, "K2 did not preserve array shapes in contextual varargs")
+		var non_tail_vararg := await _p5258_non_tail_vararg_context_extensions(editor)
+		_check(non_tail_vararg, "K2 did not map named parameters after a contextual vararg")
+
 
 
 
@@ -5914,7 +5917,7 @@ class P5252Box<T>(val value: T)
 fun String.p5252Ordinary() = 1
 context(ticket: P5252Ticket<T>)
 fun <T> String.p5252Vararg(vararg payload: P5252Box<T>): T = ticket.value
-context(first: P5252Ticket<String>, second: P5252Ticket<Int>)
+context(ctxText: P5252Ticket<String>, ctxNumber: P5252Ticket<Int>)
 fun eligible(first: P5252Box<String>, second: P5252Box<String>) = "".length
 context(ticket: P5252Ticket<String>)
 fun conflict(first: P5252Box<String>, second: P5252Box<Int>) = "".length
@@ -5966,6 +5969,37 @@ fun incompatible(array: Array<in P5254Box<String>>) = "".length
 	print("KOTLIN_COMPILER_PACKED_VARARG_CONTEXT_EXTENSIONS spread_out=", checks[0],
 		" named_array=", checks[1], " contravariant_refusal=", checks[2])
 	return checks == [true, true, true]
+
+func _p5258_non_tail_vararg_context_extensions(editor: CodeEdit) -> bool:
+	var source := """package test.project
+class P5258Ticket<T>(val value: T)
+class P5258Box<T>(val value: T)
+fun String.p5258Ordinary() = 1
+context(ticket: P5258Ticket<T>)
+fun <T> String.p5258Vararg(vararg payload: P5258Box<T>, suffix: String, flag: Boolean = true): T = ticket.value
+context(ctxText: P5258Ticket<String>, ctxNumber: P5258Ticket<Int>)
+fun eligible(first: P5258Box<String>, second: P5258Box<String>) = "".length
+context(ctxText: P5258Ticket<String>, duplicate: P5258Ticket<String>, ctxNumber: P5258Ticket<Int>)
+fun ambiguous(box: P5258Box<String>) = "".length
+"""
+	var eligible := 'fun eligible(first: P5258Box<String>, second: P5258Box<String>) = "".length'
+	var eligible_row := source.left(source.find(eligible)).count("\n")
+	var partial := source.replace(eligible, eligible.replace(".length", '.p5258(first, second, suffix = "ok")'))
+	var inferred := await _await_compiler_options(editor, partial, eligible_row, "p5258", ["p5258Ordinary", "p5258Vararg"])
+	var ambiguous := 'fun ambiguous(box: P5258Box<String>) = "".length'
+	var ambiguous_row := source.left(source.find(ambiguous)).count("\n")
+	partial = source.replace(ambiguous, ambiguous.replace(".length", '.p5258(box, suffix = "ok")'))
+	var refused := await _await_compiler_options(editor, partial, ambiguous_row, "p5258", ["p5258Ordinary"])
+	var invocation := eligible.replace(".length", '.p5258Vararg(first, second, suffix = "ok")')
+	editor.text = source.replace(eligible, invocation)
+	editor.set_caret_line(0)
+	editor.symbol_lookup.emit("p5258Vararg", eligible_row, invocation.find("p5258Vararg") + 1)
+	var lookup := await _until_ms(func():
+		return editor.get_line(editor.get_caret_line()).contains("fun <T> String.p5258Vararg(")
+	, 25000)
+	print("KOTLIN_COMPILER_NON_TAIL_VARARG_CONTEXT_EXTENSIONS named_tail=", inferred,
+		" ambiguous_refusal=", refused, " exact_lookup=", lookup)
+	return inferred and refused and lookup
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:
 	editor.cancel_code_completion()

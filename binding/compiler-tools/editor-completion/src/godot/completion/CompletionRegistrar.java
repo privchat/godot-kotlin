@@ -490,8 +490,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private static List<MappedArgument> mapCallArguments(
             FirNamedFunctionSymbol function, List<FirExpression> arguments, List<ArgumentSyntax> argumentSyntax) {
         var parameters = function.getValueParameterSymbols();
-        if (parameters.size() > 8 || parameters.stream().limit(Math.max(0, parameters.size() - 1))
-                .anyMatch(FirValueParameterSymbol::isVararg)) return null;
+        if (parameters.size() > 8 || parameters.stream().filter(FirValueParameterSymbol::isVararg).count() > 1) return null;
         var mapped = new ArrayList<MappedArgument>();
         var assigned = new HashSet<FirValueParameterSymbol>();
         int nextPosition = 0;
@@ -518,6 +517,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             } else {
                 if (reordered || nextPosition >= parameters.size()) return null;
                 parameter = parameters.get(nextPosition);
+                // Positional elements keep filling this vararg. A named array can advance past it.
                 if (!parameter.isVararg()) nextPosition++;
             }
             if (syntax.spread() && !parameter.isVararg()) return List.of();
