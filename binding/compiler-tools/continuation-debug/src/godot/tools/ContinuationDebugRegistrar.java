@@ -61,6 +61,7 @@ import org.jetbrains.kotlin.ir.expressions.impl.BuildersKt;
 import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl;
 import org.jetbrains.kotlin.ir.symbols.IrClassSymbol;
 import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol;
+import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol;
 import org.jetbrains.kotlin.ir.types.IrSimpleType;
 import org.jetbrains.kotlin.ir.types.IrType;
 import org.jetbrains.kotlin.ir.util.IrUtilsKt;
@@ -343,7 +344,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 IrUtilsKt.isSuspend(lambda.getFunction().getSymbol())) return null;
             var block = parameters.get(parameters.size() - 1);
             if (block.getKind() != IrParameterKind.Regular || block.isNoinline() || block.isCrossinline() ||
-                !(knownScopeFunction(callee) || invokesScriptBlockOnce(callee, block))) return null;
+                !(knownScopeFunction(callee) || invokesScriptBlockOnce(call, block))) return null;
             var start = site(lambda.getStartOffset());
             if (start == null) return null;
             var tail = lines.get(start.line()).substring(entry.getColumnNumber(start.offset()));
@@ -366,7 +367,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             };
         }
 
-        private boolean invokesScriptBlockOnce(IrSimpleFunction callee, IrValueParameter block) {
+        private boolean invokesScriptBlockOnce(IrCall call, IrValueParameter block) {
+            var callee = call.getSymbol().getOwner();
             var file = IrUtilsKt.getFileOrNull(callee);
             if (file == null || !scriptFiles.contains(file)) return false;
             int offset = callee.getStartOffset();
@@ -383,10 +385,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             } else {
                 return false;
             }
-            return invokesBlockOnEveryPath(result, callee, block);
+            return invokesBlockOnEveryPath(result, call, block);
         }
 
-        private boolean invokesBlockOnEveryPath(IrExpression result, IrSimpleFunction callee, IrValueParameter block) {
+        private boolean invokesBlockOnEveryPath(IrExpression result, IrCall call, IrValueParameter block) {
+            var callee = call.getSymbol().getOwner();
             if (result instanceof IrBlock lowered && lowered.getOrigin() == IrStatementOrigin.Companion.getWHEN()) {
                 var statements = lowered.getStatements();
                 if (statements.size() != 2 || !(statements.get(0) instanceof IrVariable subject) ||
@@ -399,17 +402,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var types = context.getIrBuiltIns();
                 if (!isPrimitiveSubjectType(type) && !type.equals(types.getAnyType()) &&
                     !type.equals(types.getAnyNType())) return false;
-                return invokesBlockInBranches(conditional, callee, block, subject);
+                return invokesBlockInBranches(conditional, call, block, subject);
             }
             if (!(result instanceof IrWhen conditional)) return isDirectBlockInvoke(result, callee, block);
             var origin = conditional.getOrigin();
             if (origin != IrStatementOrigin.Companion.getIF() && origin != IrStatementOrigin.Companion.getWHEN())
                 return false;
-            return invokesBlockInBranches(conditional, callee, block, null);
+            return invokesBlockInBranches(conditional, call, block, null);
         }
 
-        private boolean invokesBlockInBranches(IrWhen conditional, IrSimpleFunction callee, IrValueParameter block,
+        private boolean invokesBlockInBranches(IrWhen conditional, IrCall call, IrValueParameter block,
                                                IrVariable subject) {
+            var callee = call.getSymbol().getOwner();
             var branches = conditional.getBranches();
             if (branches.isEmpty() || !(branches.get(branches.size() - 1) instanceof IrElseBranch)) return false;
             // Every path must reach one invoke. Guards may only use operations
@@ -417,15 +421,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             for (var branch : branches) {
                 if (!(branch instanceof IrElseBranch)) {
                     var guard = branch.getCondition();
-                    if (subject == null ? !isPureBooleanGuard(guard, callee) : !isSubjectCase(guard, subject, callee))
+                    if (subject == null ? !isPureBooleanGuard(guard, callee) : !isSubjectCase(guard, subject, call))
                         return false;
                 }
-                if (!invokesBlockOnEveryPath(branch.getResult(), callee, block)) return false;
+                if (!invokesBlockOnEveryPath(branch.getResult(), call, block)) return false;
             }
             return true;
         }
 
-        private boolean isSubjectCase(IrExpression guard, IrVariable subject, IrSimpleFunction callee) {
+        private boolean isSubjectCase(IrExpression guard, IrVariable subject, IrCall call) {
             if (guard instanceof IrWhen grouped &&
                 (grouped.getOrigin() == IrStatementOrigin.Companion.getOROR() ||
                  grouped.getOrigin() == IrStatementOrigin.Companion.getWHEN_COMMA())) {
@@ -434,21 +438,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // alternative must independently prove a safe subject test.
                 return branches.size() == 2 && branches.get(1) instanceof IrElseBranch &&
                     branches.get(0).getResult() instanceof IrConst matched && Boolean.TRUE.equals(matched.getValue()) &&
-                    isSubjectCase(branches.get(0).getCondition(), subject, callee) &&
-                    isSubjectCase(branches.get(1).getResult(), subject, callee);
+                    isSubjectCase(branches.get(0).getCondition(), subject, call) &&
+                    isSubjectCase(branches.get(1).getResult(), subject, call);
             }
             if (guard instanceof IrTypeOperatorCall test &&
                 (test.getOperator() == IrTypeOperator.INSTANCEOF || test.getOperator() == IrTypeOperator.NOT_INSTANCEOF)) {
-                // Concrete class checks, including nullable class types, inspect the
-                // original subject without running user code or re-evaluating it.
                 return test.getArgument() instanceof IrGetValue read && read.getSymbol() == subject.getSymbol() &&
-                    test.getTypeOperand() instanceof IrSimpleType target &&
-                    target.getClassifier() instanceof IrClassSymbol && target.getArguments().isEmpty();
+                    isConcreteTypeTest(test.getTypeOperand(), call);
             }
             if (!(guard instanceof IrCall equal)) return false;
             var types = context.getIrBuiltIns();
             if (equal.getSymbol() != types.getEqeqSymbol())
-                return isPrimitiveRangeSubjectCase(equal, subject, callee);
+                return isPrimitiveRangeSubjectCase(equal, subject, call.getSymbol().getOwner());
             if (!isPrimitiveSubjectType(subject.getType()) || equal.getArguments().size() != 2) return false;
             var left = primitiveEqualityOperand(equal.getArguments().get(0));
             var right = primitiveEqualityOperand(equal.getArguments().get(1));
@@ -456,6 +457,22 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 right instanceof IrConst constant && right.getType().equals(subject.getType()) &&
                 (constant.getValue() instanceof Long || constant.getValue() instanceof Integer ||
                  constant.getValue() instanceof Character);
+        }
+
+        private static boolean isConcreteTypeTest(IrType type, IrCall call) {
+            if (!(type instanceof IrSimpleType target) || !target.getArguments().isEmpty()) return false;
+            if (target.getClassifier() instanceof IrClassSymbol) return true;
+            if (!(target.getClassifier() instanceof IrTypeParameterSymbol parameter) ||
+                !parameter.getOwner().isReified()) return false;
+            // A reified test is only a concrete class check when this call supplies
+            // an exact class type, including its nullability. Generic substitutions
+            // and still-unresolved type parameters keep the statement snapshot.
+            var typeParameters = call.getSymbol().getOwner().getTypeParameters();
+            int index = typeParameters.indexOf(parameter.getOwner());
+            var typeArguments = call.getTypeArguments();
+            return index >= 0 && typeArguments.size() == typeParameters.size() &&
+                typeArguments.get(index) instanceof IrSimpleType actual &&
+                actual.getClassifier() instanceof IrClassSymbol && actual.getArguments().isEmpty();
         }
 
         private boolean isPrimitiveSubjectType(IrType type) {

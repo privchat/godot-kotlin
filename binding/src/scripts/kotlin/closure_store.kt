@@ -162,3 +162,11 @@ internal inline fun continuationModuleComputedRange(selector: Long, lower: Long,
         !in (split + 1L)..<(upper + 1L) -> body(second)
         else -> body(other)
     }
+
+internal inline fun <reified T> continuationModuleReifiedSubject(selector: Any?, first: Long, second: Long,
+                                                                other: Long, body: (Long) -> Long): Long =
+    when (selector) {
+        is T -> body(first)
+        !is Long? -> body(second)
+        else -> body(other)
+    }
