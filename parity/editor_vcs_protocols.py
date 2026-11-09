@@ -1066,9 +1066,10 @@ def check_merge_panel(engine, scratch, extension):
 
 def check_crisscross_merge(engine, scratch, extension):
     results = {}
-    for shape in ("clean", "conflict", "nonregular", "sixteen-bases", "thirty-two-bases", "thirty-two-conflict", "too-many-bases"):
-        base_count = {"sixteen-bases": 16, "thirty-two-bases": 32, "thirty-two-conflict": 32}.get(shape)
-        conflicting = shape in ("conflict", "thirty-two-conflict")
+    large_shapes = {"sixteen-bases": 16, "sixty-four-bases": 64, "sixty-four-conflict": 64, "sixty-four-nonregular": 64}
+    for shape in ("clean", "conflict", "nonregular", *large_shapes, "too-many-bases"):
+        base_count = large_shapes.get(shape)
+        conflicting = shape in ("conflict", "sixty-four-conflict")
         project = initialize(scratch, extension, f"crisscross-{shape}")
         bare, peer = scratch / f"crisscross-{shape}.git", scratch / f"crisscross-peer-{shape}"
         git(project, "config", "user.name", "Parity Probe")
@@ -1080,7 +1081,7 @@ def check_crisscross_merge(engine, scratch, extension):
 
         if shape == "too-many-bases":
             bases = [git(project, "commit-tree", base_tree, "-p", base, "-m", f"Independent {i}").strip()
-                     for i in range(33)]
+                     for i in range(65)]
             merged_tree = base_tree
         elif base_count is not None:
             bases = []
@@ -1089,7 +1090,12 @@ def check_crisscross_merge(engine, scratch, extension):
                 name = f"from-base-{index}.txt"
                 (project / name).write_text(f"merge base {index}\n")
                 git(project, "add", name)
+                if shape == "sixty-four-nonregular" and index == base_count - 1:
+                    (project / "nonregular").symlink_to(name)
+                    git(project, "add", "nonregular")
                 bases.append(commit(project, "-m", f"Independent {index}"))
+            if shape == "sixty-four-nonregular":
+                git(project, "rm", "nonregular")
             for index in range(base_count):
                 (project / f"from-base-{index}.txt").write_text(f"merge base {index}\n")
             git(project, "add", *[f"from-base-{index}.txt" for index in range(base_count)])
@@ -1149,13 +1155,15 @@ def check_crisscross_merge(engine, scratch, extension):
             if case != "apply":
                 assert git(project, "rev-parse", "HEAD").strip() == local
                 assert (project / ".git/index").read_bytes() == index
+                assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
             return result
 
         merge_plugin = (WORKTREE_PULL.replace("pull_worktree_branch", "merge_worktree_branch")
                         .replace("VCS_WORKTREE_PULL", "VCS_WORKTREE_MERGE"))
-        if shape in ("nonregular", "too-many-bases"):
+        if shape in ("nonregular", "sixty-four-nonregular", "too-many-bases"):
             action("refused", merge_plugin, "VCS_WORKTREE_MERGE result=false")
             assert not (project / "remote-tip.txt").exists()
+            assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
             continue
         if conflicting:
             preview = action("preview", RESOLUTION_PROBE, '"applied":false', {})
