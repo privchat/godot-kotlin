@@ -30,6 +30,11 @@ class KotlinResourceLifecycle : Resource() {
         0L to (ImageFormatLoader.LoaderFlags.FORCE_LINEAR or ImageFormatLoader.LoaderFlags.CONVERT_COLORS),
     )
     @Export var nullableIndexedErrors: Map<Long, GodotError?> = mapOf()
+    @Export var nullableNamedFlags: Map<String, ImageFormatLoader.LoaderFlags?> = mapOf(
+        "unset" to null,
+        "ready" to (ImageFormatLoader.LoaderFlags.FORCE_LINEAR or ImageFormatLoader.LoaderFlags.CONVERT_COLORS),
+    )
+    @Export var nullableNamedErrors: Map<String, GodotError?> = mapOf()
 
     fun kotlin_optional_errors(errors: List<GodotError>? = null): List<GodotError>? = errors
 

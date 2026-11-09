@@ -340,6 +340,7 @@ internal class DictionaryValue(
     val entries: Map<String, PropValue>,
     val valueBuiltin: Long = 0,
     val valueClass: String = "",
+    val typedStringKeys: Boolean = false,
 ) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     /** [ArrayValue.writeInto]'s two-step, over `CValue.Entries`. */
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean {
@@ -349,7 +350,7 @@ internal class DictionaryValue(
         }
         val duplicate = Gd.variantDuplicate ?: return false
         return memScoped {
-            val value = CValue.Entries(pairs, valueBuiltin, valueClass).build(this) ?: return@memScoped false
+            val value = CValue.Entries(pairs, valueBuiltin, valueClass, typedStringKeys).build(this) ?: return@memScoped false
             duplicate.invoke(value.pointer, slot, 0u.toUByte())
             value.destroy()
             true
@@ -358,6 +359,16 @@ internal class DictionaryValue(
 
     /** The values as `Long`s, or null for the first entry that is not one. */
     fun longMap(): Map<String, Long>? = every { (it as? IntValue)?.value }
+
+    fun nullableLongMap(): Map<String, Long?>? {
+        return entries.mapValues { (_, item) ->
+            when (item) {
+                is IntValue -> item.value
+                is ObjectValue -> if (item.instanceId == 0L) null else return null
+                else -> return null
+            }
+        }
+    }
 
     /** The values as `Double`s. */
     fun doubleMap(): Map<String, Double>? = every { (it as? FloatValue)?.value }
@@ -380,6 +391,10 @@ internal class DictionaryValue(
         return out
     }
 }
+
+/** String keys remain typed even though INT and NIL require Variant values. */
+internal fun nullableStringEnumDictionaryValue(entries: Map<String, Long?>): DictionaryValue =
+    DictionaryValue(entries.mapValues { (_, item) -> item?.let(::IntValue) ?: ObjectValue(0L) }, typedStringKeys = true)
 
 /** Storage-only integer-keyed engine enum values, with a typed dictionary on each read or revert. */
 internal class IntKeyEnumDictionaryValue(
@@ -546,6 +561,9 @@ private fun readDictionaryProperty(
             ?.let { DictionaryValue(it, property.elementBuiltin, "") }
     }
     val pairs = readDictionary(slot) ?: return null
+    if (property.elementNullable && property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_INT.toLong()) {
+        return ContainerRules.nullableLongMap(pairs)?.let(::nullableStringEnumDictionaryValue)
+    }
     val values = when (property.elementBuiltin) {
         GDEXTENSION_VARIANT_TYPE_INT.toLong() -> ContainerRules.longMap(pairs)?.mapValues { IntValue(it.value) }
         GDEXTENSION_VARIANT_TYPE_FLOAT.toLong() -> ContainerRules.doubleMap(pairs)?.mapValues { FloatValue(it.value) }

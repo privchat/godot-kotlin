@@ -524,8 +524,50 @@ func _int_key_enum_exports() -> void:
 	_check(nullable_defaults and nullable_detached and nullable_rejected and nullable_method and released and nullable_persisted and cleaned,
 		"integer-keyed nullable enum export lost a NIL entry, strict writes or persistence")
 
+func _string_key_nullable_enum_export() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var combined := ImageFormatLoader.FLAG_FORCE_LINEAR | ImageFormatLoader.FLAG_CONVERT_COLORS
+	var expected: Dictionary[String, Variant] = {"unset": null, "ready": combined}
+	var seeded: Dictionary = resource.get("nullableNamedFlags")
+	var empty: Dictionary = resource.get("nullableNamedErrors")
+	var revert: Dictionary = resource.property_get_revert("nullableNamedFlags")
+	var defaults := seeded == expected and seeded.has("unset") and empty.is_empty() and revert == expected
+	for item in [seeded, empty, revert, resource.property_get_revert("nullableNamedErrors")]:
+		defaults = defaults and item.get_typed_key_builtin() == TYPE_STRING and not item.is_typed_value()
+	seeded.erase("unset")
+	revert.clear()
+	var detached: bool = resource.get("nullableNamedFlags") == expected \
+		and resource.property_get_revert("nullableNamedFlags") == expected
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var named_override: Dictionary[String, Variant] = {"unset": null, "low": low, "high": high}
+	var errors: Dictionary[String, Variant] = {"busy": ERR_BUSY, "unset": null}
+	resource.set("nullableNamedFlags", named_override)
+	resource.set("nullableNamedErrors", errors)
+	var target := Resource.new()
+	var target_id := target.get_instance_id()
+	resource.set("nullableNamedFlags", {"unset": null, 1: low})
+	resource.set("nullableNamedFlags", {"unset": null, "wrong": target})
+	resource.set("nullableNamedErrors", {"unset": null, "wrong": 1.5})
+	var rejected: bool = resource.get("nullableNamedFlags") == named_override and resource.get("nullableNamedErrors") == errors
+	var method: bool = resource.call("kotlin_echo_nullable_flag_map", resource.get("nullableNamedFlags")) == named_override
+	target = null
+	var released := not is_instance_id_valid(target_id)
+	var path := "user://p5-248-string-key-enum-runtime-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = restored != null and restored.get("nullableNamedFlags") == named_override \
+		and restored.get("nullableNamedErrors") == errors and restored.property_get_revert("nullableNamedFlags") == expected
+	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_STRING_KEY_NULLABLE_ENUM_EXPORT defaults=", defaults, " detached=", detached,
+		" rejected=", rejected, " method=", method, " released=", released, " persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and detached and rejected and method and released and persisted and cleaned,
+		"string-keyed nullable enum export lost NIL presence, atomic writes or persistence")
+
 func _enum_resource() -> void:
 	_int_key_enum_exports()
+	_string_key_nullable_enum_export()
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var negative := -(1 << 44) | 3

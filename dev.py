@@ -1093,6 +1093,11 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "    @Export var flags: Map<Long, godot.api.ImageFormatLoader.LoaderFlags?> = mapOf(0L to godot.api.Key.A)\n"
      "}\n",
      "must name a constant as"),
+    ("engine-enum-collection-export-nullable-string-key-wrong-owner",
+     "class TmpEngineEnumCollectionExportNullableStringKeyWrongOwner : GodotScript() {\n"
+     "    @Export var flags: Map<String, godot.api.ImageFormatLoader.LoaderFlags?> = mapOf(\"unset\" to null, \"wrong\" to godot.api.Key.A)\n"
+     "}\n",
+     "must name a constant as"),
     ("engine-bitfield-export-or-wrong-owner",
      "class TmpEngineBitfieldExportOrWrongOwner : GodotScript() {\n"
      "    @Export var flags: godot.api.ImageFormatLoader.LoaderFlags = "

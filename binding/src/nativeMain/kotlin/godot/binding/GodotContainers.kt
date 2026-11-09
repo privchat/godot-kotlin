@@ -132,6 +132,7 @@ internal sealed class CValue {
         val entries: List<Pair<String, CValue>>,
         val valueBuiltin: Long = 0,
         val valueClass: String = "",
+        val typedStringKeys: Boolean = false,
     ) : CValue()
 }
 
@@ -256,7 +257,7 @@ internal fun CValue.build(mem: MemScope): VariantSlot? = when (this) {
         slot
     }
     is CValue.Entries -> {
-        val slot = if (valueBuiltin == 0L) {
+        val slot = if (valueBuiltin == 0L && !typedStringKeys) {
             constructBasic(mem, GDEXTENSION_VARIANT_TYPE_DICTIONARY)
         } else {
             typedDictionarySlot(mem, valueBuiltin, valueClass)
@@ -446,6 +447,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                         },
                         default.valueBuiltin,
                         default.valueClass,
+                        default.typedStringKeys,
                     )
                 }
                 property.name to value
