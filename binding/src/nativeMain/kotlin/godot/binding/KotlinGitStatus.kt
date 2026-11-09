@@ -857,11 +857,12 @@ private const val gitIpv6Host = "\\[[0-9A-Fa-f:.]{2,45}\\]"
 private const val gitNetworkHost = "(?:$gitHost|$gitIpv6Host)"
 private const val gitPortAndPath = "(?::[0-9]{1,5})?/[A-Za-z0-9._~/-]+"
 private val scopedIpv6 = Regex("([fF][eE][89aAbB][0-9A-Fa-f]:[0-9A-Fa-f:]{1,39})%25([A-Za-z][A-Za-z0-9_.-]{0,14})")
-private val httpsUrl = Regex("https://(?:$gitNetworkHost|\\[${scopedIpv6.pattern}\\])$gitPortAndPath")
+private val gitScopedNetworkHost = "(?:$gitNetworkHost|\\[${scopedIpv6.pattern}\\])"
+private val httpsUrl = Regex("https://$gitScopedNetworkHost$gitPortAndPath")
 private const val gitUser = "[A-Za-z0-9_][A-Za-z0-9._-]*"
 private val gitSshUser = Regex(gitUser)
-private val sshUrl = Regex("ssh://$gitUser@$gitNetworkHost$gitPortAndPath")
-private val daemonUrl = Regex("git://$gitNetworkHost$gitPortAndPath")
+private val sshUrl = Regex("ssh://$gitUser@$gitScopedNetworkHost$gitPortAndPath")
+private val daemonUrl = Regex("git://$gitScopedNetworkHost$gitPortAndPath")
 private val helperPath = Regex("/[A-Za-z0-9._/-]+")
 
 private fun allowedNetworkRemote(variable: String, shape: Regex): String? {

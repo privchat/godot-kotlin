@@ -41,8 +41,10 @@ func _run() -> void:
 
 def free_port(host="127.0.0.1"):
     family = socket.AF_INET6 if ":" in host else socket.AF_INET
+    address, _, zone = host.partition("%")
+    endpoint = (address, 0, 0, socket.if_nametoindex(zone)) if zone else (host, 0)
     with socket.socket(family) as listener:
-        listener.bind((host, 0))
+        listener.bind(endpoint)
         return listener.getsockname()[1]
 
 
@@ -106,7 +108,7 @@ def ssh_remote(scratch, bare, address):
         "PermitTTY no\nDisableForwarding yes\n"
     )
     with serve(["/usr/sbin/sshd", "-D", "-e", "-f", config], port, root / "sshd.log", address):
-        authority = f"[{address}]" if ":" in address else address
+        authority = f"[{address.replace('%', '%25')}]" if ":" in address else address
         url = f"ssh://{username}@{authority}:{port}{bare}"
         yield url, known, wrong, identity, host
 
@@ -150,9 +152,17 @@ def check_ssh_and_pull(engine, scratch, extension, *, address="127.0.0.1"):
             ssh[name] = transport_action(engine, project, "Push", "refused push:", options)
             assert git(bare, "for-each-ref", "--format=%(refname)") == ""
         if ":" in address:
-            alternate = {**valid, url_key: url.replace("[::1]", "[0:0:0:0:0:0:0:1]")}
+            alternate_address = url.replace("fe80::1", "fe80:0:0:0:0:0:0:1") if "%" in address else url.replace("[::1]", "[0:0:0:0:0:0:0:1]")
+            alternate = {**valid, url_key: alternate_address}
             ssh["alternate-address-refused"] = transport_action(engine, project, "Push", "refused push:", alternate)
             assert git(bare, "for-each-ref").strip() == ""
+        if "%" in address:
+            for case, invalid in (("raw-zone-refused", url.replace("%25", "%")),
+                                  ("unknown-interface-refused", url.replace("lo0", "gknotaniface"))):
+                git(project, "config", "remote.transfer.url", invalid)
+                ssh[case] = transport_action(engine, project, "Push", "refused push:", {**valid, url_key: invalid})
+                assert git(bare, "for-each-ref").strip() == ""
+            git(project, "config", "remote.transfer.url", url)
         ssh["push"] = transport_action(engine, project, "Push", "pushed authorized SSH branch", valid)
         assert git(bare, "rev-parse", branch).strip() == original
         ssh["fetch"] = transport_action(engine, project, "Fetch", "fetched authorized SSH branch", valid)
@@ -1224,7 +1234,7 @@ def check_git_daemon(engine, scratch, extension, *, host="127.0.0.1"):
     git(project, "push", "-q", str(bare), f"{branch}:{branch}")
     original = git(project, "rev-parse", branch).strip()
     port = free_port(host)
-    authority = f"[{host}]" if ":" in host else host
+    authority = f"[{host.replace('%', '%25')}]" if ":" in host else host
     url = f"git://{authority}:{port}/daemon.git"
     git(project, "config", "remote.transfer.url", url)
     valid = {"GODOT_KOTLIN_VCS_GIT_REMOTE_URL": url}
@@ -1235,9 +1245,18 @@ def check_git_daemon(engine, scratch, extension, *, host="127.0.0.1"):
     with serve(cmd, port, scratch / "git-daemon.log", host):
         result["missing-grant"] = transport_action(engine, project, "Fetch", "refused fetch:", {})
         if ":" in host:
-            git(project, "config", "remote.transfer.url", url.replace("[::1]", "[0:0:0:0:0:0:0:1]"))
+            alternate = url.replace("fe80::1", "fe80:0:0:0:0:0:0:1") if "%" in host else url.replace("[::1]", "[0:0:0:0:0:0:0:1]")
+            git(project, "config", "remote.transfer.url", alternate)
             result["alternate-address-refused"] = transport_action(engine, project, "Fetch", "refused fetch:", valid)
             assert git(project, "for-each-ref", "refs/remotes/transfer").strip() == ""
+            git(project, "config", "remote.transfer.url", url)
+        if "%" in host:
+            for case, invalid in (("raw-zone-refused", url.replace("%25", "%")),
+                                  ("unknown-interface-refused", url.replace("lo0", "gknotaniface"))):
+                git(project, "config", "remote.transfer.url", invalid)
+                result[case] = transport_action(engine, project, "Fetch", "refused fetch:",
+                                                {"GODOT_KOTLIN_VCS_GIT_REMOTE_URL": invalid})
+                assert git(project, "for-each-ref", "refs/remotes/transfer").strip() == ""
             git(project, "config", "remote.transfer.url", url)
         git(project, "config", "core.gitProxy", "/usr/bin/false")
         result["project-proxy-refused"] = transport_action(engine, project, "Fetch", "refused fetch:", valid)
@@ -1281,6 +1300,8 @@ def main():
         daemon = check_git_daemon(engine, scratch, extension)
         daemon.update({f"ipv6-{key}": value for key, value in
                        check_git_daemon(engine, scratch / "ipv6", extension, host="::1").items()})
+        ssh_scoped_ipv6, _ = check_ssh_and_pull(engine, scratch / "scoped-ipv6-ssh", extension, address="fe80::1%lo0")
+        daemon_scoped_ipv6 = check_git_daemon(engine, scratch / "scoped-ipv6-git", extension, host="fe80::1%lo0")
         merge = check_divergent_merge(engine, scratch, extension)
         resolution = check_conflict_resolution(engine, scratch, extension)
         structural = check_rename_and_directory(engine, scratch, extension)
@@ -1292,8 +1313,10 @@ def main():
             "library_sha256": hashlib.sha256((extension / "bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest(),
             "ssh": ssh,
             "ssh_ipv6": ssh_ipv6,
+            "ssh_scoped_ipv6": ssh_scoped_ipv6,
             "worktree_pull": pull,
             "git_daemon": daemon,
+            "git_daemon_scoped_ipv6": daemon_scoped_ipv6,
             "divergent_merge": merge,
             "conflict_resolution": resolution,
             "structural_conflicts": structural,
@@ -1302,7 +1325,7 @@ def main():
             "crisscross": crisscross,
         }
     args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-    print(f"VCS_PROTOCOLS_RESULT ssh={len(ssh)} ssh_ipv6={len(ssh_ipv6)} worktree_pull={len(pull)} git_daemon={len(daemon)} divergent_merge={len(merge)} conflict_resolution={len(resolution)} structural_conflicts={len(structural)} overlapping_conflicts={len(overlaps)} merge_panel=1 crisscross={len(crisscross)} failures=0")
+    print(f"VCS_PROTOCOLS_RESULT ssh={len(ssh)} ssh_ipv6={len(ssh_ipv6)} ssh_scoped_ipv6={len(ssh_scoped_ipv6)} git_daemon_scoped_ipv6={len(daemon_scoped_ipv6)} worktree_pull={len(pull)} git_daemon={len(daemon)} divergent_merge={len(merge)} conflict_resolution={len(resolution)} structural_conflicts={len(structural)} overlapping_conflicts={len(overlaps)} merge_panel=1 crisscross={len(crisscross)} failures=0")
 
 
 if __name__ == "__main__":
