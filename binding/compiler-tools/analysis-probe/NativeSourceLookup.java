@@ -1,14 +1,20 @@
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import org.jetbrains.kotlin.KtNodeTypes;
 import org.jetbrains.kotlin.analysis.api.AnalyzeKt;
+import org.jetbrains.kotlin.analysis.api.KaSession;
+import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall;
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol;
 import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil;
 import org.jetbrains.kotlin.psi.KtCallExpression;
+import org.jetbrains.kotlin.psi.KtConstantExpression;
+import org.jetbrains.kotlin.psi.KtExpression;
 import org.jetbrains.kotlin.psi.KtFile;
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression;
 import org.jetbrains.kotlin.psi.KtNamedFunction;
 import org.jetbrains.kotlin.psi.KtQualifiedExpression;
+import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
 
 public final class NativeSourceLookup {
     public static void main(String[] args) {
@@ -34,22 +40,28 @@ public final class NativeSourceLookup {
                 || leaf.getTextRange().getEndOffset() != end
                 || !(reference.getParent() instanceof KtCallExpression call)
                 || call.getCalleeExpression() != reference
-                || call.getValueArgumentList() == null || !call.getValueArguments().isEmpty()
+                || call.getValueArgumentList() == null || call.getValueArguments().size() > 1
                 || !call.getLambdaArguments().isEmpty() || !call.getTypeArguments().isEmpty()
                 || call.getParent() instanceof KtQualifiedExpression qualified && qualified.getSelectorExpression() == call
                 || PsiTreeUtil.hasErrorElements(file)) return "";
+        var argument = call.getValueArguments().isEmpty() ? null : call.getValueArguments().get(0);
+        var literal = argument == null ? null : argument.getArgumentExpression();
+        if (argument != null && (argument.isNamed() || argument.getSpreadElement() != null
+                || !(literal instanceof KtConstantExpression constant && constant.getNode().getElementType() == KtNodeTypes.INTEGER_CONSTANT
+                || literal instanceof KtStringTemplateExpression string && !string.hasInterpolation()))) return "";
         return AnalyzeKt.analyze(file, session -> {
             var resolved = session.resolveCall(call);
             if (resolved == null || !(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol symbol)
                     || symbol.isSuspend() || symbol.getReceiverParameter() != null
-                    || !symbol.getTypeParameters().isEmpty() || !symbol.getValueParameters().isEmpty()
+                    || !symbol.getTypeParameters().isEmpty() || symbol.getValueParameters().size() != (literal == null ? 0 : 1)
+                    || literal != null && !matchesLiteral(session, resolved, literal)
                     || !symbol.getContextParameters().isEmpty()
                     || !(symbol.getPsi() instanceof KtNamedFunction declaration)
                     || !(declaration.getContainingFile() instanceof KtFile target)
                     || declaration.getNameIdentifier() == null) return "";
             String fileName;
             if (target == file) {
-                if (!declaration.isLocal()) return "";
+                if (literal != null || !declaration.isLocal()) return "";
                 fileName = "buffer.kt";
             } else {
                 if (declaration.getParent() != target || target.getVirtualFile() == null || !files.contains(target)
@@ -67,5 +79,17 @@ public final class NativeSourceLookup {
             long line = 1 + target.getText().substring(0, name.getTextOffset()).chars().filter(c -> c == '\n').count();
             return "LOOKUP false false\n1 " + name.getText() + " " + fileName + " " + line;
         });
+    }
+
+    private static boolean matchesLiteral(KaSession session, KaFunctionCall<?> call, KtExpression literal) {
+        var parameter = call.getValueArgumentMapping().get(literal);
+        if (parameter == null || parameter.getSymbol().isVararg()) return false;
+        var actual = session.getExpressionType(literal);
+        if (actual == null) return false;
+        var expected = parameter.getReturnType();
+        if (session.isNullable(actual) || session.isNullable(expected)) return false;
+        return literal instanceof KtStringTemplateExpression
+                ? session.isStringType(actual) && session.isStringType(expected)
+                : session.isIntType(actual) && session.isIntType(expected);
     }
 }

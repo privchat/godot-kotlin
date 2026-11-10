@@ -30,6 +30,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscrosslookup":
 		call_deferred("_kotlin_analysis_cross_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisargumentlookup":
+		call_deferred("_kotlin_analysis_cross_lookup", true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativehighlight":
 		call_deferred("_kotlin_native_highlighter")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kmixederrors":
@@ -4997,7 +4999,7 @@ func _kotlin_completion() -> void:
 	print("KOTLIN_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
-func _kotlin_analysis_cross_lookup() -> void:
+func _kotlin_analysis_cross_lookup(argument_overloads := false) -> void:
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var scripts := get_editor_interface().get_script_editor()
@@ -5015,10 +5017,14 @@ func _kotlin_analysis_cross_lookup() -> void:
 	var overlay_original := overlay.text
 	var overlay_disk := FileAccess.get_file_as_string(overlay_path)
 	var active_disk := FileAccess.get_file_as_string(active_path)
-	var declaration := "fun standaloneAcross(): Int = 17"
-	var source := "package test.project\nimport analysis.support.standaloneAcross\nfun inspect() = standaloneAcross()\n"
+	var declaration := "fun standaloneAcross(value: Int): Int = value" if argument_overloads else "fun standaloneAcross(): Int = 17"
+	var overlay_prefix := "package analysis.support\n" \
+		+ ("fun standaloneAcross(value: String): String = value\n" if argument_overloads else "\n")
+	var source := "package test.project\nimport analysis.support.standaloneAcross\nfun inspect() = standaloneAcross(" \
+		+ ("7" if argument_overloads else "") + ")\n"
+	var deadline := 31000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
 	overlay.tag_saved_version()
-	overlay.text = "package analysis.support\n\n" + declaration + "\n"
+	overlay.text = overlay_prefix + declaration + "\n"
 	get_editor_interface().edit_script(load(active_path), 1, 0, false)
 	await _frames(10)
 	tab = scripts.get_current_editor()
@@ -5037,7 +5043,7 @@ func _kotlin_analysis_cross_lookup() -> void:
 
 	overlay.set_caret_line(0)
 	overlay.set_v_scroll(0)
-	overlay.text = "package analysis.support\n\n// Declaration moved while the disk source stayed unchanged.\n\n" + declaration + "\n"
+	overlay.text = overlay_prefix + "// Declaration moved while the disk source stayed unchanged.\n\n" + declaration + "\n"
 	get_editor_interface().edit_script(load(active_path), 1, 0, false)
 	await _frames(10)
 	_analysis_cross_click(active, "standaloneAcross")
@@ -5048,7 +5054,9 @@ func _kotlin_analysis_cross_lookup() -> void:
 
 	get_editor_interface().edit_script(load(active_path), 1, 0, false)
 	await _frames(10)
-	var indexed_source := "package analysis.support\n\n// Indexed source.\nfun standaloneIndexed(): Int = 23\n"
+	var indexed_declaration := "fun standaloneIndexed(value: String): String = value" if argument_overloads else "fun standaloneIndexed(): Int = 23"
+	var indexed_decoy := "fun standaloneIndexed(value: Int): Int = value" if argument_overloads else "// Indexed source."
+	var indexed_source := "package analysis.support\n\n" + indexed_decoy + "\n" + indexed_declaration + "\n"
 	_check(not FileAccess.file_exists(indexed_path), "temporary indexed fixture already exists")
 	var file := FileAccess.open(indexed_path, FileAccess.WRITE) if not FileAccess.file_exists(indexed_path) else null
 	var indexed_jump := false
@@ -5060,6 +5068,8 @@ func _kotlin_analysis_cross_lookup() -> void:
 		active.set_caret_line(0)
 		active.set_v_scroll(0)
 		active.text = source.replace("standaloneAcross", "standaloneIndexed")
+		if argument_overloads:
+			active.text = active.text.replace("(7)", '("text")')
 		_analysis_cross_click(active, "standaloneIndexed")
 		var base := get_editor_interface().get_base_control()
 		indexed_jump = await _until_ms(func():
@@ -5068,30 +5078,41 @@ func _kotlin_analysis_cross_lookup() -> void:
 				return false
 			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
 			return (code != null and not code.editable and code.get_caret_line() == 3
-				and code.get_line(3) == "fun standaloneIndexed(): Int = 23")
+				and code.get_line(3) == indexed_declaration)
 		, 18000)
 		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if dialog != null:
 			dialog.hide()
 		file = FileAccess.open(indexed_path, FileAccess.WRITE)
 		if file != null:
-			file.store_string(indexed_source.replace("// Indexed source.", "// Updated after the lookup.\n\n"))
+			file.store_string(indexed_source.replace("package analysis.support\n", "package analysis.support\n// Updated after the lookup.\n\n"))
 			file.close()
 			_analysis_cross_click(active, "standaloneIndexed")
 			stale_refused = not await _until_ms(func(): return dialog != null and dialog.visible, 1000)
 
 		file = FileAccess.open(indexed_path, FileAccess.WRITE)
 		if file != null:
-			file.store_string("package analysis.support\nfun standaloneAcross(): Int = 59\n")
+			file.store_string("package analysis.support\n" + declaration.get_slice(" = ", 0) + " = 59\n")
 			file.close()
 			# Change the request text to avoid reusing the preceding overlay result.
 			active.text = source + "// Two different source snapshots now declare the imported callable.\n"
 			_analysis_cross_click(active, "standaloneAcross")
-			var deadline := 31000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
 			ambiguous_refused = not await _until_ms(func():
 				return scripts.get_current_script().resource_path != active_path or (dialog != null and dialog.visible)
 			, deadline)
 		_check(DirAccess.remove_absolute(ProjectSettings.globalize_path(indexed_path)) == OK, "temporary indexed fixture cleanup failed")
+	if argument_overloads:
+		overlay.set_caret_line(0)
+		overlay.set_v_scroll(0)
+		overlay.text = "package analysis.support\n" + declaration + "\n"
+		active.text = source.replace("(7)", '("wrong")')
+		_analysis_cross_click(active, "standaloneAcross")
+		var wrong_refused := not await _until_ms(func():
+			return scripts.get_current_script().resource_path != active_path
+		, deadline)
+		_check(wrong_refused, "wrong literal type selected an overload")
+		print("KOTLIN_ANALYSIS_ARGUMENT_LOOKUP int_overlay=", overlay_jump, " string_indexed=", indexed_jump,
+			" wrong_refused=", wrong_refused)
 	var disk_unchanged := FileAccess.get_file_as_string(active_path) == active_disk and FileAccess.get_file_as_string(overlay_path) == overlay_disk
 	_check(overlay_jump and revised_overlay and indexed_jump, "cross-file Analysis API lookup missed an exact source line")
 	_check(stale_refused and ambiguous_refused and disk_unchanged, "cross-file Analysis API lookup accepted stale or ambiguous source")

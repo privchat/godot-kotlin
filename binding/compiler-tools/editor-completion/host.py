@@ -377,7 +377,11 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
         after = encoded[end * 2:].decode("utf-16-le")
     except (OSError, UnicodeError):
         return ""
-    if not IDENTIFIER.fullmatch(symbol) or before.rstrip().endswith(".") or not re.match(r"\s*\(\s*\)", after):
+    call = re.match(r'\s*\(\s*([)"0-9])', after)
+    if not IDENTIFIER.fullmatch(symbol) or before.rstrip().endswith(".") or not call:
+        return ""
+    has_argument = call[1] != ")"
+    if has_argument and (not cross_file_scope or len(sources) <= 1):
         return ""
     trace = env.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE") == "1"
     result = ""
@@ -391,6 +395,8 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
                 and all(re.fullmatch(r"(?:overlay-[0-7]|indexed-[0-9]{1,3})\.kt", path.name) for path in sources[1:])
                 and sum(path.stat().st_size for path in sources) <= 384 * 1024):
             candidates.update({path.name: path for path in sources[1:]})
+        if has_argument and len(candidates) <= 1:
+            return ""
         # Keep the existing compiler deadline, including fallback.
         budget = min(deadline, time.monotonic() + 3.5)
         code, answer = run_cancellable([sys.executable, "-B", runner, source, work, configured, env["JAVA_HOME"],
