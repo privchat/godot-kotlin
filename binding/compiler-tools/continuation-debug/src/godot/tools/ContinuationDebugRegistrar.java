@@ -543,11 +543,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var left = operation.getArguments().get(0);
                 var right = operation.getArguments().get(1);
                 var intType = context.getIrBuiltIns().getIntType();
-                if (left != null && left.getType().equals(intType) && isBasicIntegerArithmetic(operation, "kotlin.Int")) {
+                if (left != null && left.getType().equals(intType) &&
+                    isSafeMixedIntegerArithmetic(operation, "kotlin.Int", owner)) {
                     return isRangeEndpoint(left, intType, "kotlin.Int", parameters) &&
                         isRangeEndpoint(right, type, owner, parameters);
                 }
-                if (right != null && right.getType().equals(intType) && isBasicIntegerArithmetic(operation, owner)) {
+                if (right != null && right.getType().equals(intType) &&
+                    isSafeMixedIntegerArithmetic(operation, owner, "kotlin.Int")) {
                     return isRangeEndpoint(left, type, owner, parameters) &&
                         isRangeEndpoint(right, intType, "kotlin.Int", parameters);
                 }
@@ -560,7 +562,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     isRangeEndpoint(operation.getArguments().get(1), context.getIrBuiltIns().getIntType(),
                                     "kotlin.Int", parameters);
             }
-            if (isNamedCall(operation, owner + ".div", 2) || isNamedCall(operation, owner + ".rem", 2)) {
+            if (isIntegerDivision(operation, owner)) {
                 // A literal nonzero divisor proves there is no divide-by-zero path.
                 // Keep the resolved operation so Kotlin also owns signed overflow.
                 if (!isNonzeroRangeDivisor(operation.getArguments().get(1), owner)) return false;
@@ -578,6 +580,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private static boolean isBasicIntegerArithmetic(IrCall call, String owner) {
             return isNamedCall(call, owner + ".plus", 2) || isNamedCall(call, owner + ".minus", 2) ||
                 isNamedCall(call, owner + ".times", 2);
+        }
+
+        private static boolean isIntegerDivision(IrCall call, String owner) {
+            return isNamedCall(call, owner + ".div", 2) || isNamedCall(call, owner + ".rem", 2);
+        }
+
+        private static boolean isSafeMixedIntegerArithmetic(IrCall call, String receiverOwner, String divisorOwner) {
+            return isBasicIntegerArithmetic(call, receiverOwner) || isIntegerDivision(call, receiverOwner) &&
+                isNonzeroRangeDivisor(call.getArguments().get(1), divisorOwner);
         }
 
         private static boolean isNonzeroRangeDivisor(IrExpression divisor, String owner) {

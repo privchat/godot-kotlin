@@ -389,3 +389,26 @@ internal inline fun continuationModuleOpaqueMixedRange(selector: Long, start: Lo
         in (start + offset())..end -> block(hit)
         else -> block(miss)
     }
+
+internal inline fun continuationModuleLongIntQuotientRange(selector: Long, start: Long, end: Long,
+                                                           hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (selector) {
+        in (start / -1)..<(end % 4) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleIntLongQuotientRange(selector: Long, start: Int, end: Int,
+                                                           hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (selector) {
+        in (start / 3L)..(end % -5L) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueQuotientRange(selector: Long, start: Long, end: Long,
+                                                          hit: Long, miss: Long, divisor: () -> Int,
+                                                          block: (Long) -> Long): Long =
+    when (selector) {
+        3L -> block(miss)
+        in (start / divisor())..end -> block(hit)
+        else -> block(miss)
+    }
