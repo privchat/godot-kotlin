@@ -276,3 +276,15 @@ internal inline fun continuationModuleOpaqueRelation(selector: Long, end: Long,
                                                       hit: Long, miss: Long, flag: () -> Boolean,
                                                       block: (Long) -> Long): Long =
     if (selector <= end && flag()) block(hit) else block(miss)
+
+internal inline fun continuationModuleIntEquality(selector: Int, start: Int, end: Int,
+                                                   hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (selector == start + 1 || selector == end) block(hit) else block(miss)
+
+internal inline fun continuationModuleLongEquality(selector: Long, start: Long, end: Long,
+                                                    hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (selector != start && selector != end - 1L) block(hit) else block(miss)
+
+internal inline fun continuationModuleOpaqueEquality(selector: Long, end: Long, subject: Any, target: Any,
+                                                      hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (selector != end && subject == target) block(hit) else block(miss)

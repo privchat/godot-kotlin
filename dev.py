@@ -5382,6 +5382,23 @@ def verify_debugger_break(log_name="debugger-break"):
         "relation-guard-locals", "kotlin_continuation_relation_guard_locals", relation_guard_sites * 7,
         relation_guard_snapshots, "BREAK_CONTINUATION_RELATION_GUARD_LOCALS [136, 133, 131, 134, 139, 141, 157]")
 
+    equality_guard_sites = tuple(next(i + 1 for i, line in enumerate(source)
+                                       if line.strip() == f"continuation{kind}EqualityScalar(count + calls + delta),")
+                                  for kind in ("Int", "Long", "Opaque"))
+    equality_guard_snapshots = []
+    for n, int_count, long_count in [(-5, 13, 19), (-4, 13, 17), (-2, 11, 17), (1, 13, 17), (2, 11, 17),
+                                     (4, 13, 19), (5, 13, 17)]:
+        first, second = 2 * int_count + 8, 2 * long_count + 9
+        reads, opaque_count = (1, 23) if n != 5 else (0, 29)
+        equality_guard_snapshots.extend([
+            f"n: {n}\ncalls: 1\ncount: {int_count}\ndelta: 7",
+            f"n: {n}\ncalls: 2\nfirst: {first}\ncount: {long_count}\ndelta: 7",
+            f"n: {n}\ncalls: 2\nfirst: {first}\nsecond: {second}\nreads: {reads}\ncount: {opaque_count}\ndelta: 2",
+        ])
+    verify_continuation_locals(
+        "equality-guard-locals", "kotlin_continuation_equality_guard_locals", equality_guard_sites * 7,
+        equality_guard_snapshots, "BREAK_CONTINUATION_EQUALITY_GUARD_LOCALS [136, 133, 131, 138, 135, 145, 153]")
+
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

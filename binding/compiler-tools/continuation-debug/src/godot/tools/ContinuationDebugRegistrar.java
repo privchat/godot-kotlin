@@ -577,7 +577,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var receiver = call.getDispatchReceiver();
                 if (isNamedCall(call, "kotlin.Boolean.not", 1) && receiver != null)
                     return isPureBooleanGuard(receiver, callee);
-                return isPrimitiveRelationGuard(call, callee);
+                return isPrimitiveComparisonGuard(call, callee);
             }
             if (!(guard instanceof IrWhen shortCircuit)) return false;
             var origin = shortCircuit.getOrigin();
@@ -592,26 +592,29 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 isPureBooleanGuard(evaluated, callee);
         }
 
-        private boolean isPrimitiveRelationGuard(IrCall call, IrSimpleFunction callee) {
+        private boolean isPrimitiveComparisonGuard(IrCall call, IrSimpleFunction callee) {
             var arguments = call.getArguments();
-            if (call.getSuperQualifierSymbol() != null || arguments.size() != 2 ||
-                arguments.get(0) == null || !(arguments.get(0).getType() instanceof IrSimpleType type)) return false;
+            if (call.getSuperQualifierSymbol() != null || arguments.size() != 2) return false;
             var types = context.getIrBuiltIns();
+            var symbol = call.getSymbol();
+            boolean equality = symbol == types.getEqeqSymbol();
+            var left = equality ? primitiveEqualityOperand(arguments.get(0)) : arguments.get(0);
+            var right = equality ? primitiveEqualityOperand(arguments.get(1)) : arguments.get(1);
+            if (left == null || !(left.getType() instanceof IrSimpleType type)) return false;
             String owner;
             if (type.equals(types.getIntType())) owner = "kotlin.Int";
             else if (type.equals(types.getLongType())) owner = "kotlin.Long";
             else return false;
 
-            // The compiler's primitive intrinsic is safe only when both operands
-            // can also be evaluated without user dispatch or control transfer.
+            // Even structural equality is pure only after proving both operands
+            // are same-width primitives evaluated without user dispatch.
             var classifier = type.getClassifier();
-            var symbol = call.getSymbol();
-            if (symbol != types.getLessFunByOperandType().get(classifier) &&
+            if (!equality && symbol != types.getLessFunByOperandType().get(classifier) &&
                 symbol != types.getLessOrEqualFunByOperandType().get(classifier) &&
                 symbol != types.getGreaterFunByOperandType().get(classifier) &&
                 symbol != types.getGreaterOrEqualFunByOperandType().get(classifier)) return false;
             var parameters = callee.getParameters();
-            return arguments.stream().allMatch(operand -> isRangeEndpoint(operand, type, owner, parameters));
+            return isRangeEndpoint(left, type, owner, parameters) && isRangeEndpoint(right, type, owner, parameters);
         }
 
         private static boolean isDirectBlockInvoke(IrExpression result, IrSimpleFunction callee, IrValueParameter block) {

@@ -1294,6 +1294,52 @@ class BreakStore : GodotScript() {
         return first + second + third + calls + reads + count
     }
 
+    private fun continuationIntEqualityScalar(value: Long): Long = value
+    private fun continuationLongEqualityScalar(value: Long): Long = value
+    private fun continuationOpaqueEqualityScalar(value: Long): Long = value
+
+    fun kotlin_continuation_equality_guard_locals(n: Long): Long {
+        var count = n
+        var calls = 0L
+        val first = continuationModuleIntEquality(n.toInt(), -3, 2, 11L, 13L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationIntEqualityScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleLongEquality(n, -5L, 5L, 17L, 19L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationLongEqualityScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueEquality(
+            n, 5L, ContinuationEqualitySubject(42) { reads += 1L }, ContinuationEqualitySubject(42) {}, 23L, 29L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueEqualityScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + calls + reads + count
+    }
+
+}
+
+private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {
+    override fun equals(other: Any?): Boolean {
+        onRead()
+        return other is ContinuationEqualitySubject && value == other.value
+    }
+
+    override fun hashCode(): Int = value
 }
 
 private class ContinuationIterable(private val count: Long, private val effect: (String) -> Unit) {

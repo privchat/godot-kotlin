@@ -363,6 +363,18 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_relation_guard_locals answered %s" % str(relation_guard_locals))
 
+	var equality_guard_locals = [store.call("kotlin_continuation_equality_guard_locals", -5),
+		store.call("kotlin_continuation_equality_guard_locals", -4),
+		store.call("kotlin_continuation_equality_guard_locals", -2),
+		store.call("kotlin_continuation_equality_guard_locals", 1),
+		store.call("kotlin_continuation_equality_guard_locals", 2),
+		store.call("kotlin_continuation_equality_guard_locals", 4),
+		store.call("kotlin_continuation_equality_guard_locals", 5)]
+	print("BREAK_CONTINUATION_EQUALITY_GUARD_LOCALS ", equality_guard_locals)
+	if equality_guard_locals != [136, 133, 131, 138, 135, 145, 153]:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_equality_guard_locals answered %s" % str(equality_guard_locals))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)
