@@ -2,6 +2,7 @@
 extends EditorInspectorPlugin
 
 const INT64_LIST_HINT := "godot_kotlin:nullable_int64_list"
+const INT64_STRING_MAP_HINT := "godot_kotlin:nullable_int64_string_map"
 
 func _can_handle(object: Object) -> bool:
 	var script: Variant = object.get_script()
@@ -10,19 +11,47 @@ func _can_handle(object: Object) -> bool:
 func _parse_begin(object: Object) -> void:
 	for info in object.get_property_list():
 		var usage: int = info.usage
-		if (info.type == TYPE_ARRAY and info.hint_string == INT64_LIST_HINT
-				and (usage & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR | PROPERTY_USAGE_READ_ONLY)) == PROPERTY_USAGE_STORAGE):
-			add_property_editor(info.name, ExactIntegerList.new(), false, str(info.name).capitalize())
+		if (usage & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR | PROPERTY_USAGE_READ_ONLY)) != PROPERTY_USAGE_STORAGE:
+			continue
+		var label := str(info.name).capitalize()
+		if info.type == TYPE_ARRAY and info.hint_string == INT64_LIST_HINT:
+			add_property_editor(info.name, ExactIntegerList.new(), false, label)
+		elif info.type == TYPE_DICTIONARY and info.hint_string == INT64_STRING_MAP_HINT:
+			add_property_editor(info.name, ExactIntegerMap.new(), false, label)
 
-class ExactIntegerList extends EditorProperty:
+class ExactIntegerProperty extends EditorProperty:
 	const MAX_ROWS := 256
 	const MAX_TEXT := 8192
 	const MIN_MAGNITUDE := "9223372036854775808"
 	const MAX_MAGNITUDE := "9223372036854775807"
 
-	var _field := LineEdit.new()
 	var _status := Label.new()
 	var _bounded := true
+
+	func _report(message: String) -> void:
+		_status.text = message
+		_status.visible = not message.is_empty()
+
+	func _int64(token: String) -> Variant:
+		var negative := token.begins_with("-")
+		var digits := token.substr(1) if negative else token
+		if digits.is_empty():
+			return null
+		for index in range(digits.length()):
+			var code := digits.unicode_at(index)
+			if code < 48 or code > 57:
+				return null
+		digits = digits.lstrip("0")
+		if digits.is_empty():
+			return 0
+		var limit := MIN_MAGNITUDE if negative else MAX_MAGNITUDE
+		if digits.length() > limit.length() or (digits.length() == limit.length() and digits > limit):
+			return null
+		return ("-" + digits if negative else digits).to_int()
+
+
+class ExactIntegerList extends ExactIntegerProperty:
+	var _field := LineEdit.new()
 
 	func _init() -> void:
 		var rows := VBoxContainer.new()
@@ -80,23 +109,100 @@ class ExactIntegerList extends EditorProperty:
 		_report("")
 		emit_changed(get_edited_property(), values)
 
-	func _report(message: String) -> void:
-		_status.text = message
-		_status.visible = not message.is_empty()
 
-	func _int64(token: String) -> Variant:
-		var negative := token.begins_with("-")
-		var digits := token.substr(1) if negative else token
-		if digits.is_empty():
-			return null
-		for index in range(digits.length()):
-			var code := digits.unicode_at(index)
-			if code < 48 or code > 57:
-				return null
-		digits = digits.lstrip("0")
-		if digits.is_empty():
-			return 0
-		var limit := MIN_MAGNITUDE if negative else MAX_MAGNITUDE
-		if digits.length() > limit.length() or (digits.length() == limit.length() and digits > limit):
-			return null
-		return ("-" + digits if negative else digits).to_int()
+class ExactIntegerMap extends ExactIntegerProperty:
+	var _field := TextEdit.new()
+	var _apply := Button.new()
+
+	func _init() -> void:
+		var rows := VBoxContainer.new()
+		_field.name = "KotlinExactInt64StringMap"
+		_field.custom_minimum_size.y = 96
+		_field.placeholder_text = '"name": 0\n"unset": null'
+		_field.tooltip_text = "Enter one quoted string key and a signed 64-bit integer or null per line."
+		_apply.name = "KotlinApplyExactInt64StringMap"
+		_apply.text = "Apply"
+		rows.add_child(_field)
+		rows.add_child(_apply)
+		rows.add_child(_status)
+		_status.hide()
+		add_child(rows)
+		set_bottom_editor(rows)
+		add_focusable(_field)
+		add_focusable(_apply)
+		_apply.pressed.connect(_submit)
+
+	func _update_property() -> void:
+		var values: Variant = get_edited_object().get(get_edited_property())
+		_bounded = values is Dictionary and values.size() <= MAX_ROWS
+		var lines := PackedStringArray()
+		var length := 0
+		if _bounded:
+			for key in values:
+				var value: Variant = values[key]
+				var row := "%s: %s" % [JSON.stringify(key), "null" if value == null else str(value)]
+				length += row.length() + (0 if lines.is_empty() else 1)
+				if length > MAX_TEXT:
+					_bounded = false
+					break
+				lines.append(row)
+		_field.text = "\n".join(lines) if _bounded else ""
+		_set_read_only(is_read_only())
+		_report("" if _bounded else "This field can edit at most %d entries and %d characters." % [MAX_ROWS, MAX_TEXT])
+
+	func _set_read_only(read_only: bool) -> void:
+		_field.editable = _bounded and not read_only
+		_apply.disabled = not _field.editable
+
+	func _submit() -> void:
+		if not _bounded or is_read_only():
+			return
+		var text := _field.text
+		if text.length() > MAX_TEXT:
+			_report("The map exceeds %d characters." % MAX_TEXT)
+			return
+		var values: Dictionary[String, Variant] = {}
+		var trimmed := text.strip_edges()
+		if not trimmed.is_empty():
+			var lines := trimmed.split("\n", true, MAX_ROWS)
+			if lines.size() > MAX_ROWS:
+				_report("This field can edit at most %d entries." % MAX_ROWS)
+				return
+			var json := JSON.new()
+			for index in range(lines.size()):
+				var line := lines[index].strip_edges()
+				var closing := _closing_quote(line)
+				var tail := line.substr(closing + 1).strip_edges()
+				if closing < 0 or not tail.begins_with(":") or json.parse(line.substr(0, closing + 1)) != OK:
+					_report("Line %d must use a quoted string key followed by a colon." % (index + 1))
+					return
+				var key: String = json.data
+				if values.has(key):
+					_report("Line %d repeats a key." % (index + 1))
+					return
+				var token := tail.substr(1).strip_edges()
+				var number: Variant = _int64(token) if token != "null" else null
+				if number == null and token != "null":
+					_report("Line %d must use a signed 64-bit integer or null." % (index + 1))
+					return
+				values[key] = number
+		_report("")
+		emit_changed(get_edited_property(), values)
+
+	func _closing_quote(text: String) -> int:
+		if not text.begins_with('"'):
+			return -1
+		var escaped := false
+		for index in range(1, text.length()):
+			var character := text[index]
+			if text.unicode_at(index) < 32:
+				return -1
+			if escaped:
+				if character == "u" and text.substr(index + 1, 4) == "0000":
+					return -1
+				escaped = false
+			elif character == "\\":
+				escaped = true
+			elif character == '"':
+				return index
+		return -1

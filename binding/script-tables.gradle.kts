@@ -5973,8 +5973,8 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
         it == listOf("exactInt64Inspector", "=", "true") || it == listOf("exactInt64Inspector", "=", "false")
     }
     val exactInt64Inspector = exactInt64Option && arguments[2].text == "true"
-    if (exactInt64Inspector && (!writable || declared != "List<Long?>")) {
-        c.failAt(nameToken, "exactInt64Inspector requires a writable List<Long?> export")
+    if (exactInt64Inspector && (!writable || (declared != "List<Long?>" && declared != "Map<String, Long?>"))) {
+        c.failAt(nameToken, "exactInt64Inspector requires a writable List<Long?> or Map<String, Long?> export")
         return null
     }
     val range = if (exactInt64Option) "" else readExportRange(c, export)
@@ -7967,7 +7967,8 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
             line("            hint = PROPERTY_HINT_RANGE,")
             line("            hintString = \"${property.range}\",")
         } else if (property.exactInt64Inspector) {
-            line("            hintString = \"godot_kotlin:nullable_int64_list\",")
+            val kind = if (property.type == "List<Long?>") "list" else "string_map"
+            line("            hintString = \"godot_kotlin:nullable_int64_$kind\",")
         } else if (shape.hint.isNotEmpty()) {
             line("            hint = ${shape.hint},")
             line("            hintString = \"${shape.hintString}\",")

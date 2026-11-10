@@ -1447,6 +1447,63 @@ func _verify_exact_int64_inspector() -> void:
 	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
 		"exact Int64 Inspector edit, refusal, undo/redo, persistence or cleanup failed")
 
+func _verify_exact_int64_map_inspector() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var initial := {"wide": 9007199254740992, "unset": null}
+	var special := "行🎮:,\"\\\nsecond"
+	var expected := {"wide": 9007199254740993, special: -9223372036854775807 - 1, "": null, "max": 9223372036854775807}
+	var name := &"exactIntegerMap"
+	var inspector := EditorInterface.get_inspector()
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return inspector.find_child("KotlinExactInt64StringMap", true, false) != null)
+	var field := inspector.find_child("KotlinExactInt64StringMap", true, false) as TextEdit
+	var apply := inspector.find_child("KotlinApplyExactInt64StringMap", true, false) as Button
+	var mounted: bool = (field != null and apply != null and field.text == "\"wide\": 9007199254740992\n\"unset\": null"
+		and resource.get(name) == initial)
+	if not mounted:
+		_check(false, "exact Int64 map Inspector field did not mount with its quoted keys and signed decimals")
+		return
+	var field_id := field.get_instance_id()
+	var stock_hidden := not _property_rows(inspector).has("optionalNamedLongs")
+	var too_many := PackedStringArray()
+	for index in range(257):
+		too_many.append('"%d": 0' % index)
+	var refused := true
+	for invalid in ['"wide": 9223372036854775808', '"wide": -9223372036854775809', '"wide": 1e3',
+			'"wide": 1\n"\\u0077ide": 2', '"unterminated: 1', '"wide": 1\nmissing: null',
+			'"invalid\\x": 1', '"zero\\u0000": 1', "\n".join(too_many), "x".repeat(8193)]:
+		field.text = invalid
+		apply.pressed.emit()
+		refused = refused and resource.get(name) == initial
+	var exact_text := '"wide": 9007199254740993\n%s: -9223372036854775808\n"": null\n"max": 9223372036854775807' % JSON.stringify(special)
+	field.text = exact_text
+	apply.pressed.emit()
+	var edited: Variant = resource.get(name)
+	var exact: bool = (edited is Dictionary and edited == expected and edited.get_typed_key_builtin() == TYPE_STRING
+		and edited.get_typed_value_builtin() == TYPE_NIL and typeof(edited[special]) == TYPE_INT)
+	var manager := get_undo_redo()
+	var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+	var undo := false
+	var redo := false
+	if history != null and history.has_undo():
+		history.undo()
+		undo = resource.get(name) == initial
+		history.redo()
+		redo = resource.get(name) == expected
+	var path := "user://p5-279-exact-int64-map-inspector-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = loaded != null and loaded.get(name) == expected
+	var deleted := saved and DirAccess.remove_absolute(path) == OK
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := deleted and not is_instance_id_valid(field_id)
+	print("EDITOR_EXACT_INT64_STRING_MAP mounted=", mounted, " stock_hidden=", stock_hidden, " exact=", exact,
+		" refused=", refused, " undo=", undo, " redo=", redo, " persisted=", persisted, " cleaned=", cleaned)
+	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
+		"exact Int64 map Inspector edit, refusal, undo/redo, persistence or cleanup failed")
+
 func _verify() -> void:
 	# P5-159 — as in _verify_tool: wait for the edited scene, bounded, rather than a fixed 10 frames.
 	await _frames(10)
@@ -1497,6 +1554,7 @@ func _verify() -> void:
 			_check(false, "editor scene reload failed")
 		await _verify_engine_enum_exports()
 		await _verify_exact_int64_inspector()
+		await _verify_exact_int64_map_inspector()
 		_verify_container_literal_defaults()
 		var probe = KotlinScript.new()
 		var state: String = probe.probe_state()

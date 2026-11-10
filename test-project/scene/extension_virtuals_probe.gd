@@ -671,6 +671,24 @@ func _exact_int64_export_runtime() -> void:
 	print("EXTENSION_EXACT_INT64_LIST storage_only=", storage, " defaults=", default_ok, " exact=", exact)
 	_check(storage and default_ok and exact, "opt-in Inspector field changed the runtime Int64 storage contract")
 
+func _exact_int64_map_export_runtime() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var name := &"exactIntegerMap"
+	var storage := false
+	for info in resource.get_property_list():
+		if info.name == name:
+			storage = (info.hint_string == "godot_kotlin:nullable_int64_string_map"
+				and (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE)
+	var values := {"wide": 9007199254740993, "行🎮:,\"\\\nsecond": -9223372036854775807 - 1, "": null, "max": 9223372036854775807}
+	var default_ok: bool = resource.get(name) == {"wide": 9007199254740992, "unset": null}
+	resource.set(name, values)
+	var edited: Variant = resource.get(name)
+	var exact: bool = (edited is Dictionary and edited == values and edited.get_typed_key_builtin() == TYPE_STRING
+		and edited.get_typed_value_builtin() == TYPE_NIL)
+	print("EXTENSION_EXACT_INT64_STRING_MAP storage_only=", storage, " defaults=", default_ok, " exact=", exact)
+	_check(storage and default_ok and exact, "opt-in Inspector field changed the runtime Int64 map storage contract")
+
 func _nullable_integer_collections() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -2257,6 +2275,7 @@ func _enum_resource() -> void:
 	_nullable_enum_list_export()
 	_nullable_integer_collections()
 	_exact_int64_export_runtime()
+	_exact_int64_map_export_runtime()
 	_nullable_double_collections()
 	_int_key_nullable_double_collections()
 	_nullable_boolean_collections()
