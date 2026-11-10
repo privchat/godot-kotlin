@@ -5261,19 +5261,29 @@ fun inspect(model: P5247BinaryModel, text: String?) {
 func _p5248_attached_library_constructors(editor: CodeEdit) -> bool:
 	var source := """package test.project
 import p5233.external.P5248ConstructorModel as ModelAlias
+import p5233.external.P5265PrimaryData
+import p5233.external.P5265OpenPrimary as OpenAlias
 
 fun inspect() {
     val numeric = ModelAlias(7)
     val textual = ModelAlias(value = "seven")
+    val data = P5265PrimaryData(text = "data")
+    val opened = OpenAlias(count = 7)
 }
 """
 	var base := get_editor_interface().get_base_control()
 	var results := []
 	editor.text = source
-	for row in [4, 5]:
-		var expected := "constructor(value: Int)" if row == 4 else "constructor(value: String)"
-		var column := source.split("\n")[row].find("ModelAlias") + 1
-		editor.symbol_lookup.emit("ModelAlias", row, column)
+	var symbols := ["ModelAlias", "ModelAlias", "P5265PrimaryData", "OpenAlias"]
+	var anchors := ["constructor(value: Int)", "constructor(value: String)",
+		"data class P5265PrimaryData(val text: String)", "constructor(val count: Int)"]
+	var first_call := source.left(source.find("    val numeric")).count("\n")
+	for index in range(symbols.size()):
+		var row := first_call + index
+		var symbol: String = symbols[index]
+		var expected: String = anchors[index]
+		var column := source.split("\n")[row].find(symbol) + 1
+		editor.symbol_lookup.emit(symbol, row, column)
 		results.append(await _until_ms(func():
 			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 			if dialog == null or not dialog.visible or dialog.title != "library/external/attached/p5233/External.kt":
@@ -5284,8 +5294,9 @@ fun inspect() {
 		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if dialog != null:
 			dialog.hide()
-	print("KOTLIN_COMPILER_BINARY_CONSTRUCTOR_SOURCE positional_int=", results[0], " named_string_alias=", results[1])
-	return results == [true, true]
+	print("KOTLIN_COMPILER_BINARY_CONSTRUCTOR_SOURCE positional_int=", results[0], " named_string_alias=", results[1],
+		" data_primary=", results[2], " open_explicit_primary_alias=", results[3])
+	return results == [true, true, true, true]
 
 func _p5234_gradle_lookup(editor: CodeEdit) -> bool:
 	var source := """package test.project

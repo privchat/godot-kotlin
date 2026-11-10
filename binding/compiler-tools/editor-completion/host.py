@@ -28,6 +28,7 @@ HIDDEN_TEXT = re.compile(r"""(?s)/\*.*?(?:\*/|\Z)|//[^\r\n]*|"{3}.*?(?:"{3}|\Z)|
 IDENTIFIER = re.compile(r"[^\W\d]\w*")
 DECLARATION = re.compile(r"\b(?:class|interface|object|typealias|val|var)\s+([^\W\d]\w*)|"
                          r"\bfun\s+[^(){}=;\n]*?\b([^\W\d]\w*)\s*\(|([{}])")
+CLASS_MODIFIERS = r"(?:(?:public|internal|protected|private|final|open|abstract|sealed|data|value|inner|enum|annotation|expect|actual|external)\s+)*"
 SOURCE_HEADER_BYTES = 16_384
 GRADLE_ROOTS = ".godot/kotlin-source-roots.txt"
 KOTLIN_VERSION = re.compile(r'kotlin\("multiplatform"\) version "([^"]+)"')
@@ -253,7 +254,7 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
         if not 0 <= owner_start < start:
             return ""
         owner = HIDDEN_TEXT.sub(" ", source[owner_start * 2:start * 2].decode("utf-16-le")[:16_384])
-        if not re.match(r"class\s+" + re.escape(name) + r"\b", owner):
+        if not re.match(CLASS_MODIFIERS + r"class\s+" + re.escape(name) + r"\b", owner):
             return ""
         if not re.match(r"constructor\s*\(", declaration) and (
                 not declaration.startswith("(") or start - owner_start > 16_384 or re.search(r"[{=;]", owner)):
