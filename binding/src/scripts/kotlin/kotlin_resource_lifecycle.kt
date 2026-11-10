@@ -72,6 +72,7 @@ class KotlinResourceLifecycle : Resource() {
     @Export var longRowStorage: List<List<Long>> = listOf(listOf(-17L, 9223372036854775807L), listOf())
     @Export var nullableLongRowStorage: List<List<Long?>> = listOf(listOf(-17L, null, 9223372036854775807L), listOf())
     @Export var namedLongRowStorage: Map<String, List<Long>> = mapOf("行🎮" to listOf(-17L, 9223372036854775807L), "" to listOf())
+    @Export var namedNullableLongRowStorage: Map<String, List<Long?>> = mapOf("行🎮" to listOf(-17L, null, 9223372036854775807L), "" to listOf())
     @Export var indexedLongRowStorage: Map<Long, List<Long>> = mapOf(-17L to listOf(-17L, 9223372036854775807L), 0L to listOf())
     @Export var optionalNamedStringNames: Map<String, StringName?> = mapOf("unset" to null, "empty" to StringName(""))
     @Export var optionalIndexedStringNames: Map<Long, StringName?> = mapOf()
@@ -166,6 +167,12 @@ class KotlinResourceLifecycle : Resource() {
         rows.mapValues { (_, row) -> row.asReversed() }
 
     fun kotlin_oversized_long_row_map(): Map<String, List<Long>> = (0..256).associate { it.toString() to emptyList() }
+
+    fun kotlin_nullable_long_row_map(rows: Map<String, List<Long?>>): Map<String, List<Long?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_oversized_nullable_long_row_map(): Map<String, List<Long?>> =
+        (0..256).associate { it.toString() to listOf(null) }
 
     fun kotlin_int_key_long_row_map(rows: Map<Long, List<Long>>): Map<Long, List<Long>> =
         rows.mapValues { (_, row) -> row.asReversed() }

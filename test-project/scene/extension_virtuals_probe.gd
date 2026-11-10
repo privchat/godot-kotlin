@@ -1225,6 +1225,92 @@ func _bounded_nullable_long_rows() -> void:
 	_check(exact and detached and limits and refused,
 		"nested nullable Long rows lost shape, isolation, limits or refusal")
 
+func _bounded_nullable_long_row_map() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var name := &"namedNullableLongRowStorage"
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var shared := [low, null, high]
+	var rows: Dictionary[String, Array] = {"": [], "行🎮": shared, "alias": shared}
+	var returned: Variant = resource.call("kotlin_nullable_long_row_map", rows)
+	var empty: Variant = resource.call("kotlin_nullable_long_row_map", {})
+	var exact: bool = (returned is Dictionary and empty is Dictionary
+		and returned == {"": [], "行🎮": [high, null, low], "alias": [high, null, low]}
+		and empty.is_empty() and empty.get_typed_key_builtin() == TYPE_STRING
+		and empty.get_typed_value_builtin() == TYPE_ARRAY and _nullable_long_row_map_shape(returned))
+	var detached := false
+	if exact:
+		returned["行🎮"][1] = 99
+		detached = shared[1] == null and returned["alias"][1] == null
+	var bounded_row := []
+	bounded_row.resize(256)
+	bounded_row[255] = high
+	var bounded_rows := {}
+	for i in range(256):
+		bounded_rows[str(i)] = []
+	bounded_rows["0"] = bounded_row
+	var at_limit: Variant = resource.call("kotlin_nullable_long_row_map", bounded_rows)
+	var limits: bool = (at_limit is Dictionary and at_limit.size() == 256 and at_limit["0"][0] == high
+		and resource.call("kotlin_oversized_nullable_long_row_map") == null)
+	resource.set(name, bounded_rows)
+	var storage_limits: bool = resource.get(name) == bounded_rows
+	bounded_rows["0"] = []
+	bounded_rows["256"] = []
+	bounded_row.append(low)
+	var cycle := []
+	cycle.append(cycle)
+	var bad_rows: Array = [{&"name": [null]}, {0: [null]}, {"name": null}, {"name": PackedInt64Array([0])},
+		{"name": [1.0]}, {"name": [true]}, {"name": cycle}, {"name": bounded_row}, bounded_rows]
+	var before := _invalid_argument_count()
+	var refused := true
+	for bad in bad_rows:
+		refused = resource.callv("kotlin_nullable_long_row_map", [bad]) == null and refused
+	refused = refused and _invalid_argument_count() == before + bad_rows.size()
+	print("EXTENSION_BOUNDED_NULLABLE_LONG_ROW_MAP exact=", exact, " detached=", detached,
+		" limits=", limits, " refused=", refused)
+	_check(exact and detached and limits and refused, "nested nullable Long row map lost types, isolation, limits or refusal")
+
+	var expected := {"行🎮": [-17, null, high], "": []}
+	var revert: Variant = resource.property_get_revert(name)
+	var defaults: bool = (resource.property_can_revert(name) and revert == expected
+		and _nullable_long_row_map_shape(revert))
+	if defaults:
+		revert["行🎮"][1] = 99
+		defaults = resource.property_get_revert(name) == expected
+	resource.set(name, rows)
+	shared[1] = 99
+	var stored: Variant = resource.get(name)
+	var stored_exact := {"": [], "行🎮": [low, null, high], "alias": [low, null, high]}
+	var storage_detached := false
+	if stored == stored_exact:
+		stored["行🎮"][1] = 42
+		storage_detached = stored["alias"][1] == null and resource.get(name) == stored_exact
+	var storage_refused := true
+	for bad in bad_rows:
+		resource.set(name, bad)
+		storage_refused = storage_refused and resource.get(name) == stored_exact
+	cycle.clear()
+	var path := "user://p5-270-bounded-nullable-long-row-map-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var from_disk: Variant = loaded.get(name) if loaded != null else null
+	var persisted: bool = (from_disk == stored_exact and _nullable_long_row_map_shape(from_disk)
+		and typeof(from_disk["行🎮"][0]) == TYPE_INT and typeof(from_disk["行🎮"][1]) == TYPE_NIL)
+	var cleaned := saved and DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_BOUNDED_NULLABLE_LONG_ROW_MAP_STORAGE defaults=", defaults, " detached=", storage_detached,
+		" limits=", storage_limits, " refused=", storage_refused, " persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and storage_detached and storage_limits and storage_refused and persisted and cleaned,
+		"storage-only nullable Long row map lost default, isolation, limits, refusal or persistence")
+
+func _nullable_long_row_map_shape(value: Dictionary) -> bool:
+	if value.get_typed_key_builtin() != TYPE_STRING or value.get_typed_value_builtin() != TYPE_ARRAY:
+		return false
+	for row in value.values():
+		if row.get_typed_builtin() != TYPE_NIL:
+			return false
+	return true
+
 func _bounded_long_row_map() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -1650,6 +1736,7 @@ func _enum_resource() -> void:
 	_bounded_long_rows()
 	_bounded_nullable_long_rows()
 	_bounded_long_row_map()
+	_bounded_nullable_long_row_map()
 	_bounded_int_key_long_row_map()
 	_bounded_long_row_storage()
 	_bounded_nullable_long_row_storage()

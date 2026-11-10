@@ -1167,6 +1167,14 @@ internal class ScriptCallFrame(
         return rows
     }
 
+    fun nullableLongRowMapArg(index: Int): Map<String, List<Long?>>? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val rows = readNullableLongRowMap(arguments[index.toLong()]) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return rows
+    }
+
     fun intKeyLongRowMapArg(index: Int): Map<Long, List<Long>>? {
         val arguments = args ?: return null
         if (index < 0 || index.toLong() >= argumentCount) return null
@@ -1873,6 +1881,8 @@ internal class ScriptCallFrame(
     fun returnNullableLongRows(value: List<List<Long?>>) = returnContainer { buildNullableLongRows(this, value) }
 
     fun returnLongRowMap(value: Map<String, List<Long>>) = returnContainer { buildLongRowMap(this, value) }
+
+    fun returnNullableLongRowMap(value: Map<String, List<Long?>>) = returnContainer { buildNullableLongRowMap(this, value) }
 
     fun returnIntKeyLongRowMap(value: Map<Long, List<Long>>) = returnContainer { buildIntKeyLongRowMap(this, value) }
 
