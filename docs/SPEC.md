@@ -20,6 +20,8 @@
 
 可选引擎补丁按各自的版本、构建和证据单独记录。遇到缺口时先区分绑定实现、Kotlin/Native 工具链限制和 Godot 扩展接口不可达。引擎改动需要最小复现、具体不可达接口与已尝试的绕过。优先采用窄范围补丁，正式引擎分叉另行评估维护成本与实测收益。
 
+可写的直接 `List<Long?>` 属性可用 `@Export(exactInt64Inspector = true)` 启用无损十进制编辑。Godot 元数据仍仅用于存储。启用 Kotlin 编辑器插件时，Inspector 以逗号分隔的十进制整数或 `null` 编辑最多 256 项，支持撤销、重做和保存。插件关闭时该属性仅存储。
+
 ## Godot 内置 Kotlin 编辑器
 
 内置编辑器采用 **Kotlin Compiler PSI + Kotlin Analysis API（K2）** 作为目标架构。分析工具在独立进程运行，通过 Godot 的 `ScriptLanguageExtension` 补全和符号跳转入口提供结果。游戏运行与导出不加载编辑器工具，导出包保持原生运行且无 JVM 依赖。

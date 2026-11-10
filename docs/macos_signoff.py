@@ -139,6 +139,15 @@ for row, evidence in {
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap
 
+for row, evidence in {
+    '3.4': 'P5-278 实测可写 List<Long?> 无损 Inspector 编辑、撤销重做及保存，见 p5-278-int64-inspector.log。',
+    '3.9': 'P5-278 实测含制表符的 Git 冲突预览、面板显示及应用，见 p5-278-vcs.json。',
+    '5.1': 'P5-278 实测 Char 转换用于范围端点和分支的 21 个停点。',
+    '5.4': 'P5-278 验证 Char 转换条件中十四次局部值刷新和七次语句快照，见 p5-278-debugger-char-conversion-locals.log。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
 titles={}
 for line in open('docs/CSHARP_PARITY_MATRIX.md',encoding='utf-8'):
     m=re.match(r'\| (\d+\.\d+) ([^|]*)\|', line)

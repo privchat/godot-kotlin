@@ -1,0 +1,2 @@
+KOTLIN_BINARY_ANNOTATION_CONTROL backend=baseline malformed_group_accepted=true
+KOTLIN_BINARY_ANNOTATION_CONTROL backend=current malformed_group_accepted=false

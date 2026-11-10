@@ -30,7 +30,7 @@ HTTPS 传输也要求工作仓库写授权，并通过启动变量 `GODOT_KOTLIN
 
 分叉合并通过 `KotlinGitStatus.merge_worktree_branch(remote)` 调用。除仓库写入、异树切换及远端授权外，启动时还需将 `GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT` 设为同一个规范仓库根，并在仓库本地配置提交者身份。适配器要求当前分支和同名远端分支双方各自前进，并具有一至一百二十八个合并基。启动时可将 `GODOT_KOTLIN_VCS_WIDE_MERGE_BASES_ROOT` 设为同一规范仓库根，把合并及冲突预览、应用的合并基上限提高到二百五十六。也可将 `GODOT_KOTLIN_VCS_DEEP_MERGE_BASES_ROOT` 设为同一规范仓库根，提高到五百一十二。三个档位都要求这些提交至多对应六十四棵不同的祖先树，任一超限都会拒绝。见 [P5-274 验收](p5-274-vcs.json)。交叉历史由 Git 计算虚拟祖先，适配器解析每个实际合并基的树，并从每棵不同的树核对两端变化。启用稀疏检出、改变子模块引用或改变符号链接的合并会被拒绝。Git 先用内置驱动计算合并树；文本冲突不会进入索引，也不会创建待完成的合并。无冲突时生成有两个父节点的提交，再通过 Git 非强制更新工作树并扫描资源。远端跟踪引用在取回成功后可先前进。快进仍走独立的 Pull 入口。调用方释放自己构造的适配器。
 
-有冲突时，使用同样授权调用 `KotlinGitStatus.resolve_worktree_merge(remote, {})` 预览。成功响应含 `ok`、`local`、`incoming` 和 `conflicts`，每个冲突含路径、两端 blob ID 和 `can_edit`。空 blob ID 表示该端删除文件。随后用同一远端和提交对提交完整的选择。下面的例子保留一个本地文件，并用手工解决后的 UTF-8 文本替换另一个文件。
+有冲突时，使用同样授权调用 `KotlinGitStatus.resolve_worktree_merge(remote, {})` 预览。成功响应含 `ok`、`local`、`incoming` 和 `conflicts`，每个冲突含路径、两端 blob ID 和 `can_edit`。空 blob ID 表示该端删除文件。冲突路径支持制表符。API 保留原始路径作为选择键，审查面板用转义文本显示。换行和其他控制字符仍拒绝。锁定的官方引擎扫描含换行的文件名时会触发文件系统缓存错误，见 [扫描对照](p5-278-vcs-newline-scanner.log)。见 [P5-278 冲突路径验收](p5-278-vcs.json)。随后用同一远端和提交对提交完整的选择。下面的例子保留一个本地文件，并用手工解决后的 UTF-8 文本替换另一个文件。
 
 ```gdscript
 var preview := adapter.resolve_worktree_merge("origin", {})
