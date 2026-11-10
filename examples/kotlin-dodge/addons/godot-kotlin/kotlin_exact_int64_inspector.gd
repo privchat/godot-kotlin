@@ -3,6 +3,7 @@ extends EditorInspectorPlugin
 
 const INT64_LIST_HINT := "godot_kotlin:nullable_int64_list"
 const INT64_STRING_MAP_HINT := "godot_kotlin:nullable_int64_string_map"
+const INT64_KEY_MAP_HINT := "godot_kotlin:nullable_int64_key_map"
 
 func _can_handle(object: Object) -> bool:
 	var script: Variant = object.get_script()
@@ -17,7 +18,9 @@ func _parse_begin(object: Object) -> void:
 		if info.type == TYPE_ARRAY and info.hint_string == INT64_LIST_HINT:
 			add_property_editor(info.name, ExactIntegerList.new(), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string == INT64_STRING_MAP_HINT:
-			add_property_editor(info.name, ExactIntegerMap.new(), false, label)
+			add_property_editor(info.name, ExactIntegerMap.new(false), false, label)
+		elif info.type == TYPE_DICTIONARY and info.hint_string == INT64_KEY_MAP_HINT:
+			add_property_editor(info.name, ExactIntegerMap.new(true), false, label)
 
 class ExactIntegerProperty extends EditorProperty:
 	const MAX_ROWS := 256
@@ -113,14 +116,18 @@ class ExactIntegerList extends ExactIntegerProperty:
 class ExactIntegerMap extends ExactIntegerProperty:
 	var _field := TextEdit.new()
 	var _apply := Button.new()
+	var _integer_keys: bool
 
-	func _init() -> void:
+	func _init(integer_keys: bool) -> void:
+		_integer_keys = integer_keys
 		var rows := VBoxContainer.new()
-		_field.name = "KotlinExactInt64StringMap"
+		var kind := "KeyMap" if integer_keys else "StringMap"
+		_field.name = "KotlinExactInt64" + kind
 		_field.custom_minimum_size.y = 96
-		_field.placeholder_text = '"name": 0\n"unset": null'
-		_field.tooltip_text = "Enter one quoted string key and a signed 64-bit integer or null per line."
-		_apply.name = "KotlinApplyExactInt64StringMap"
+		_field.placeholder_text = "1: 0\n2: null" if integer_keys else '"name": 0\n"unset": null'
+		_field.tooltip_text = ("Enter one signed 64-bit integer key and a signed 64-bit integer or null per line."
+			if integer_keys else "Enter one quoted string key and a signed 64-bit integer or null per line.")
+		_apply.name = "KotlinApplyExactInt64" + kind
 		_apply.text = "Apply"
 		rows.add_child(_field)
 		rows.add_child(_apply)
@@ -140,7 +147,8 @@ class ExactIntegerMap extends ExactIntegerProperty:
 		if _bounded:
 			for key in values:
 				var value: Variant = values[key]
-				var row := "%s: %s" % [JSON.stringify(key), "null" if value == null else str(value)]
+				var key_text := str(key) if _integer_keys else JSON.stringify(key)
+				var row := "%s: %s" % [key_text, "null" if value == null else str(value)]
 				length += row.length() + (0 if lines.is_empty() else 1)
 				if length > MAX_TEXT:
 					_bounded = false
@@ -161,7 +169,9 @@ class ExactIntegerMap extends ExactIntegerProperty:
 		if text.length() > MAX_TEXT:
 			_report("The map exceeds %d characters." % MAX_TEXT)
 			return
-		var values: Dictionary[String, Variant] = {}
+		var int_values: Dictionary[int, Variant] = {}
+		var string_values: Dictionary[String, Variant] = {}
+		var values: Dictionary = int_values if _integer_keys else string_values
 		var trimmed := text.strip_edges()
 		if not trimmed.is_empty():
 			var lines := trimmed.split("\n", true, MAX_ROWS)
@@ -171,16 +181,26 @@ class ExactIntegerMap extends ExactIntegerProperty:
 			var json := JSON.new()
 			for index in range(lines.size()):
 				var line := lines[index].strip_edges()
-				var closing := _closing_quote(line)
-				var tail := line.substr(closing + 1).strip_edges()
-				if closing < 0 or not tail.begins_with(":") or json.parse(line.substr(0, closing + 1)) != OK:
-					_report("Line %d must use a quoted string key followed by a colon." % (index + 1))
-					return
-				var key: String = json.data
+				var key: Variant
+				var token: String
+				if _integer_keys:
+					var colon := line.find(":")
+					key = _int64(line.substr(0, colon).strip_edges()) if colon >= 0 else null
+					if key == null:
+						_report("Line %d must use a signed 64-bit integer key followed by a colon." % (index + 1))
+						return
+					token = line.substr(colon + 1).strip_edges()
+				else:
+					var closing := _closing_quote(line)
+					var tail := line.substr(closing + 1).strip_edges()
+					if closing < 0 or not tail.begins_with(":") or json.parse(line.substr(0, closing + 1)) != OK:
+						_report("Line %d must use a quoted string key followed by a colon." % (index + 1))
+						return
+					key = json.data
+					token = tail.substr(1).strip_edges()
 				if values.has(key):
 					_report("Line %d repeats a key." % (index + 1))
 					return
-				var token := tail.substr(1).strip_edges()
 				var number: Variant = _int64(token) if token != "null" else null
 				if number == null and token != "null":
 					_report("Line %d must use a signed 64-bit integer or null." % (index + 1))

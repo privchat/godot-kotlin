@@ -1504,6 +1504,66 @@ func _verify_exact_int64_map_inspector() -> void:
 	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
 		"exact Int64 map Inspector edit, refusal, undo/redo, persistence or cleanup failed")
 
+func _verify_exact_int64_key_map_inspector() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var adjacent := 9007199254740992
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var initial := {adjacent: adjacent + 1, 0: null}
+	var expected := {adjacent: high, adjacent + 1: low, low: null, high: adjacent + 1}
+	var name := &"exactIntegerKeyMap"
+	var inspector := EditorInterface.get_inspector()
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return inspector.find_child("KotlinExactInt64KeyMap", true, false) != null)
+	var field := inspector.find_child("KotlinExactInt64KeyMap", true, false) as TextEdit
+	var apply := inspector.find_child("KotlinApplyExactInt64KeyMap", true, false) as Button
+	var mounted: bool = (field != null and apply != null and field.text == "9007199254740992: 9007199254740993\n0: null"
+		and resource.get(name) == initial)
+	if not mounted:
+		_check(false, "exact Int64 map Inspector field did not mount with exact signed integer keys and values")
+		return
+	var field_id := field.get_instance_id()
+	var stock_hidden := not _property_rows(inspector).has("optionalIndexedLongs")
+	var too_many := PackedStringArray()
+	for index in range(257):
+		too_many.append('%d: 0' % index)
+	var refused := true
+	for invalid in ["9223372036854775808: null", "-9223372036854775809: 0", "1e3: 0", "null: 0",
+			'"1": 0', "0: 1\n-0: 2", "01: null\n1: 0", "1: 9223372036854775808", "1: -9223372036854775809",
+			"1: false", "1", "\n".join(too_many), "x".repeat(8193)]:
+		field.text = invalid
+		apply.pressed.emit()
+		refused = refused and resource.get(name) == initial
+	var exact_text := "9007199254740992: 9223372036854775807\n9007199254740993: -9223372036854775808\n"
+	exact_text += "-9223372036854775808: null\n9223372036854775807: 9007199254740993"
+	field.text = exact_text
+	apply.pressed.emit()
+	var edited: Variant = resource.get(name)
+	var exact: bool = (edited is Dictionary and edited == expected and edited.get_typed_key_builtin() == TYPE_INT
+		and edited.get_typed_value_builtin() == TYPE_NIL and typeof(edited[adjacent]) == TYPE_INT and edited.has(adjacent + 1) and edited.has(low))
+	var manager := get_undo_redo()
+	var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+	var undo := false
+	var redo := false
+	if history != null and history.has_undo():
+		history.undo()
+		undo = resource.get(name) == initial
+		history.redo()
+		redo = resource.get(name) == expected
+	var path := "user://p5-280-exact-int64-key-map-inspector-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = loaded != null and loaded.get(name) == expected
+	var deleted := saved and DirAccess.remove_absolute(path) == OK
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := deleted and not is_instance_id_valid(field_id)
+	print("EDITOR_EXACT_INT64_KEY_MAP mounted=", mounted, " stock_hidden=", stock_hidden, " exact=", exact,
+		" refused=", refused, " undo=", undo, " redo=", redo, " persisted=", persisted, " cleaned=", cleaned)
+	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
+		"exact Int64 map Inspector edit, refusal, undo/redo, persistence or cleanup failed")
+
 func _verify() -> void:
 	# P5-159 — as in _verify_tool: wait for the edited scene, bounded, rather than a fixed 10 frames.
 	await _frames(10)
@@ -1555,6 +1615,7 @@ func _verify() -> void:
 		await _verify_engine_enum_exports()
 		await _verify_exact_int64_inspector()
 		await _verify_exact_int64_map_inspector()
+		await _verify_exact_int64_key_map_inspector()
 		_verify_container_literal_defaults()
 		var probe = KotlinScript.new()
 		var state: String = probe.probe_state()

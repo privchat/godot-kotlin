@@ -13,7 +13,7 @@ import kotlin.reflect.KFunction4
  */
 
 /**
- * Marks an exported property. [exactInt64Inspector] opts a writable List<Long?> or Map<String, Long?> into exact decimal Inspector editing.
+ * Marks an exported property. [exactInt64Inspector] opts a writable List<Long?>, Map<String, Long?>, or Map<Long, Long?> into exact decimal Inspector editing.
  */
 @Target(AnnotationTarget.PROPERTY)
 annotation class Export(val range: String = "", val exactInt64Inspector: Boolean = false)

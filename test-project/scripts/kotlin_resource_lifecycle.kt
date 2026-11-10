@@ -48,6 +48,8 @@ class KotlinResourceLifecycle : Resource() {
     @Export(exactInt64Inspector = true) var exactIntegerList: List<Long?> = listOf(9007199254740992L, null)
     @Export(exactInt64Inspector = true) var exactIntegerMap: Map<String, Long?> =
         mapOf("wide" to 9007199254740992L, "unset" to null)
+    @Export(exactInt64Inspector = true) var exactIntegerKeyMap: Map<Long, Long?> =
+        mapOf(9007199254740992L to 9007199254740993L, 0L to null)
     @Export var optionalLongs: List<Long?> = listOf(null, -13L, 0L)
     @Export var optionalNamedLongs: Map<String, Long?> = mapOf("missing" to null, "value" to -13L)
     @Export var optionalIndexedLongs: Map<Long, Long?> = mapOf()
