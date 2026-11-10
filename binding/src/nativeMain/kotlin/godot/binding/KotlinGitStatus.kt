@@ -19,6 +19,7 @@ import platform.posix.AI_NUMERICHOST
 import platform.posix.PATH_MAX
 import platform.posix.S_IFDIR
 import platform.posix.S_IFMT
+import platform.posix.S_IFREG
 import platform.posix.S_IFSOCK
 import platform.posix.S_IRWXG
 import platform.posix.S_IRWXO
@@ -238,7 +239,9 @@ private fun gitStatusFiles(instance: GDExtensionClassInstancePtr?, args: CPointe
         report("KotlinGitStatus refused status: Git filters can execute a program")
         return
     }
-    val status = gitRead(instance, "status", "--porcelain=v1", "--untracked-files=no", "--no-renames", "--ignore-submodules=all")
+    val showUntracked = hasUntrackedPreviewGrant(project)
+    val untracked = if (showUntracked) "--untracked-files=normal" else "--untracked-files=no"
+    val status = gitRead(instance, "status", "--porcelain=v1", untracked, "--no-renames", "--ignore-submodules=all")
         ?: return
     val rows = mutableListOf<CValue>()
     for (line in status.lineSequence().filter { it.isNotEmpty() }) {
@@ -255,6 +258,8 @@ private fun gitStatusFiles(instance: GDExtensionClassInstancePtr?, args: CPointe
         val workTree = line[1]
         if ("$index$workTree" in unmergedCodes) {
             rows.add(statusFile(path, 5L, 2L))
+        } else if (index == '?' && workTree == '?') {
+            if (showUntracked && previewableUntrackedFile(project, path)) rows.add(statusFile(path, 0L, 2L))
         } else {
             statusType(index)?.let { rows.add(statusFile(path, it, 1L)) }
             statusType(workTree)?.let { rows.add(statusFile(path, it, 2L)) }
@@ -491,12 +496,47 @@ private fun gitFileDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<G
     val project = runCatching { instance.gitState()?.activeProject() }.getOrNull() ?: return
     if (!permitsStatus(project)) return
     val patch = gitRead(instance, *query.toTypedArray()) ?: return
-    val files = gitPatch(patch)
+    val files = if (area == 2L && patch.isEmpty() && hasUntrackedPreviewGrant(project))
+        untrackedFileDiff(project, id) else gitPatch(patch)
     if (files == null) {
         report("KotlinGitStatus refused malformed patch")
         return
     }
     fillVirtualArray(result, files)
+}
+
+private const val maxUntrackedPreviewBytes = 256_000
+
+private fun hasUntrackedPreviewGrant(project: String): Boolean =
+    getenv("GODOT_KOTLIN_VCS_SHOW_UNTRACKED_ROOT")?.toKString() == project
+
+private fun previewableUntrackedFile(project: String, path: String): Boolean = memScoped {
+    if (!isProjectPath(path)) return false
+    val absolute = "$project/$path"
+    val info = alloc<stat>()
+    isCanonical(absolute) && lstat(absolute, info.ptr) == 0 &&
+        info.st_mode.toInt() and S_IFMT == S_IFREG && info.st_size in 0L..maxUntrackedPreviewBytes.toLong()
+}
+
+private fun untrackedFileDiff(project: String, path: String): List<CValue> {
+    if (!previewableUntrackedFile(project, path)) return emptyList()
+    val untracked = runGit(project, "ls-files", "--others", "--exclude-standard", "--", path)
+        ?.removeSuffix("\n")?.takeIf { '\n' !in it }?.let(::decodeGitPath)
+    if (untracked != path) return emptyList()
+    val file = fopen("$project/$path", "rb") ?: return emptyList()
+    val text = try {
+        val bytes = ByteArray(maxUntrackedPreviewBytes + 1)
+        val size = bytes.usePinned { fread(it.addressOf(0), 1u, bytes.size.convert(), file).toInt() }
+        if (size > maxUntrackedPreviewBytes || ferror(file) != 0) return emptyList()
+        runCatching { bytes.decodeToString(endIndex = size, throwOnInvalidSequence = true) }.getOrNull()
+            ?: return emptyList()
+    } finally {
+        fclose(file)
+    }
+    val hunks = gitBufferDiff("", text) ?: return emptyList()
+    return listOf(CValue.Entries(listOf(
+        "old_file" to CValue.Text("/dev/null"), "new_file" to CValue.Text(path), "diff_hunks" to vcsRows(hunks),
+    )))
 }
 
 private fun gitLineDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
