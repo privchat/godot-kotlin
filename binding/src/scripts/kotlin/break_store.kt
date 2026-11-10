@@ -1448,6 +1448,41 @@ class BreakStore : GodotScript() {
         return first + second + third + calls + reads + count
     }
 
+    private fun continuationIntComputedLabelScalar(value: Long): Long = value
+    private fun continuationLongComputedLabelScalar(value: Long): Long = value
+    private fun continuationOpaqueComputedLabelScalar(value: Long): Long = value
+
+    fun kotlin_continuation_computed_label_locals(n: Long): Long {
+        var count = n
+        var calls = 0L
+        val first = continuationModuleIntComputedLabel(n.toInt(), -3, 1, 11L, 13L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationIntComputedLabelScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleLongComputedLabel(n, -1, 2, 17L, 21L, 19L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationLongComputedLabelScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueLabel(n, 3L, 23L, 29L, { reads += 1L; 0L }) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueComputedLabelScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + calls + reads + count
+    }
+
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {

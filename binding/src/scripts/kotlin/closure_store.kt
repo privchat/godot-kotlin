@@ -334,3 +334,27 @@ internal inline fun continuationModuleOpaqueSubject(enabled: Boolean, hit: Long,
         2L -> block(hit)
         else -> block(miss)
     }
+
+internal inline fun continuationModuleIntComputedLabel(selector: Int, first: Int, second: Int,
+                                                       hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (selector) {
+        first + 1, second * 2 -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleLongComputedLabel(selector: Long, first: Int, second: Int,
+                                                        hit: Long, alternate: Long, miss: Long,
+                                                        block: (Long) -> Long): Long =
+    when (selector) {
+        first.toLong() -> block(hit)
+        (second - 1).toLong() -> block(alternate)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueLabel(selector: Long, staticLabel: Long, hit: Long, miss: Long,
+                                                   dynamicLabel: () -> Long, block: (Long) -> Long): Long =
+    when (selector) {
+        staticLabel -> block(hit)
+        dynamicLabel() -> block(hit)
+        else -> block(miss)
+    }

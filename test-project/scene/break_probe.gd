@@ -403,6 +403,14 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_computed_subject_locals answered %s" % str(computed_subject_locals))
 
+	var computed_label_locals: Array = []
+	for n in range(-3, 4):
+		computed_label_locals.append(store.call("kotlin_continuation_computed_label_locals", n))
+	print("BREAK_CONTINUATION_COMPUTED_LABEL_LOCALS ", computed_label_locals)
+	if computed_label_locals != [150, 147, 148, 141, 158, 151, 143]:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_computed_label_locals answered %s" % str(computed_label_locals))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

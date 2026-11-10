@@ -460,13 +460,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var types = context.getIrBuiltIns();
             if (equal.getSymbol() != types.getEqeqSymbol())
                 return isPrimitiveRangeSubjectCase(equal, subject, call.getSymbol().getOwner());
-            if (!isPrimitiveSubjectType(subject.getType()) || equal.getArguments().size() != 2) return false;
+            if (equal.getArguments().size() != 2) return false;
             var left = primitiveEqualityOperand(equal.getArguments().get(0));
+            if (!(left instanceof IrGetValue read) || read.getSymbol() != subject.getSymbol()) return false;
             var right = primitiveEqualityOperand(equal.getArguments().get(1));
-            return left instanceof IrGetValue read && read.getSymbol() == subject.getSymbol() &&
-                right instanceof IrConst constant && right.getType().equals(subject.getType()) &&
-                (constant.getValue() instanceof Long || constant.getValue() instanceof Integer ||
-                 constant.getValue() instanceof Character);
+            var type = subject.getType();
+            var parameters = call.getSymbol().getOwner().getParameters();
+            // Keep the case test in its original branch and prove its label
+            // cannot invoke user code before the block.
+            if (type.equals(types.getIntType())) return isRangeEndpoint(right, type, "kotlin.Int", parameters);
+            if (type.equals(types.getLongType())) return isRangeEndpoint(right, type, "kotlin.Long", parameters);
+            return type.equals(types.getCharType()) && right instanceof IrConst constant &&
+                right.getType().equals(type) && constant.getValue() instanceof Character;
         }
 
         private static boolean isConcreteTypeTest(IrType type, IrCall call) {
@@ -483,11 +488,6 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return index >= 0 && typeArguments.size() == typeParameters.size() &&
                 typeArguments.get(index) instanceof IrSimpleType actual &&
                 actual.getClassifier() instanceof IrClassSymbol && actual.getArguments().isEmpty();
-        }
-
-        private boolean isPrimitiveSubjectType(IrType type) {
-            var types = context.getIrBuiltIns();
-            return type.equals(types.getLongType()) || type.equals(types.getIntType()) || type.equals(types.getCharType());
         }
 
         private boolean isPrimitiveRangeSubjectCase(IrCall guard, IrVariable subject, IrSimpleFunction callee) {
