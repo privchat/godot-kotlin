@@ -270,7 +270,8 @@ private fun gitStatusFiles(instance: GDExtensionClassInstancePtr?, args: CPointe
             if (showUntracked && previewableUntrackedFile(project, path)) rows.add(statusFile(path, 1L, 2L))
         } else {
             statusType(index)?.let { rows.add(statusFile(path, it, 1L)) }
-            statusType(workTree)?.let { rows.add(statusFile(path, it, 2L)) }
+            // Intent-to-add is an unstaged A. Route its discard through the adapter too.
+            statusType(if (workTree == 'A') 'M' else workTree)?.let { rows.add(statusFile(path, it, 2L)) }
         }
     }
     if (fillDictionaryArray(result, rows) != rows.size) report("KotlinGitStatus could not return the status rows")

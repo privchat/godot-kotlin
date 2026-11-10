@@ -462,6 +462,28 @@ def verify_untracked_preview(engine, scratch, extension_dir):
         results[name] = {"exit": result["exit"], "witness": [marker]}
         if name in ("stage", "stage-raw"):
             results[name]["witness"].append(witness)
+    # Git's intent-to-add entry appears as an unstaged A even without a preview grant.
+    git(project, "add", "--intent-to-add", "--", preview.name)
+    assert git(project, "status", "--porcelain=v1", "--untracked-files=no", "--", preview.name).startswith(" A ")
+    intent_index = (project / ".git/index").read_bytes()
+    for name, mode, write in (("intent-readonly-discard", "discard", False), ("intent-write-discard", "discard", True),
+                              ("intent-stage", "stage", True), ("intent-unstage", "unstage", True)):
+        (project / "preview_case").write_text(mode)
+        result = run(engine, project, "--editor", write=write)
+        marker = (f"VCS_UNTRACKED_PREVIEW mode={mode} visible=true diff={str(mode != 'unstage').lower()} "
+                  "filtered=true preserved=true ok=true")
+        assert marker in result["output"] and "ERROR:" not in result["output"]
+        if mode == "discard":
+            assert "KotlinGitStatus refused operation:" in result["output"]
+            assert (project / ".git/index").read_bytes() == intent_index
+        elif mode == "stage":
+            assert git(project, "diff", "--cached", "--name-only", "-z") == preview.name + "\0"
+            assert git(project, "rev-parse", ":" + preview.name) == git(project, "hash-object", "--", preview.name)
+        else:
+            assert git(project, "diff", "--cached", "--name-only") == ""
+        assert git(project, "rev-parse", "HEAD") == head
+        assert preview.read_bytes() == expected_text and preview.stat().st_mode & 0o777 == 0o755
+        results[name] = {"exit": result["exit"], "witness": [marker]}
     return results
 
 
