@@ -7,17 +7,23 @@
 | 能力 | 已实测范围 | 证据 |
 | --- | --- | --- |
 | 原生脚本运行 | 官方 GDExtension 加载，节点和资源挂载真实 `.kt`，按路径派发多个脚本，处理生命周期、回调异常、销毁和过期引用。双精度 ABI 不兼容时明确拒绝注册，单精度正对照正常运行。 | [脚本 ABI](M2_SCRIPT_LANGUAGE_ABI.md)、[精度探针](../logs/development/abi-precision.json) |
-| 绑定与属性 | 类型化节点、资源、数学类型、枚举、位标志和已覆盖的容器签名。导出属性可通过引擎读写、回退和保存重载。已测标量及列表、字典的位标志默认值可用同类型命名常量组合。生成清单为 1,058 类、8,844 方法和 3,797 属性，实际行为按矩阵逐项验收。 | [API 清单](API_SURFACE.md)、[最新运行时探针](../logs/development/p5-272-bounded-nullable-string-row-storage-runtime.log) |
+| 绑定与属性 | 类型化节点、资源、数学类型、枚举、位标志和已覆盖的容器签名。导出属性可通过引擎读写、回退和保存重载。已测标量及列表、字典的位标志默认值可用同类型命名常量组合。生成清单为 1,058 类、8,844 方法和 3,797 属性，实际行为按矩阵逐项验收。 | [API 清单](API_SURFACE.md)、[最新运行时探针](../logs/development/p5-273-bounded-nullable-boolean-row-storage-runtime.log) |
 | 编辑器与构建 | Inspector 占位、撤销与恢复、工具脚本、信号及已覆盖的菜单、导入和导出扩展。编辑器可保留现场重建，真实失败路径验证部署回滚。CPU 资源预览覆盖工作线程、空闲调度、脚本换代与清理。 | [macOS 核销表](MACOS_SIGNOFF.md)、[资源预览](KOTLIN_RESOURCE_PREVIEW.md) |
-| Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-272-k2.log) |
-| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-272-debugger-computed-char-range-locals.log) |
-| Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[156 个协议用例](../logs/development/p5-272-vcs.json)、[HTTPS 验收](../logs/development/p5-272-vcs-advanced.json) |
-| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-272 验收](../logs/development/p5-272-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
+| Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-273-k2.log) |
+| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-273-debugger-computed-char-cases-locals.log) |
+| Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[156 个协议用例](../logs/development/p5-273-vcs.json)、[HTTPS 验收](../logs/development/p5-273-vcs-advanced.json) |
+| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-273 验收](../logs/development/p5-273-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
 | C# 对照 | 锁定的官方 .NET 版本执行四个共享探针，27 条行为输出一致。矩阵当前为 71 完整、12 部分、0 阻塞、5 范围外。 | [C# 参照](../logs/development/csharp-reference.json)、[对等矩阵](CSHARP_PARITY_MATRIX.md) |
 
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
+
+- [x] **P5-273 统一无头验收**。功能提交 `ea0f4116` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。412 个 Git 用例及 191 个生成器拒绝用例通过。见 [验收索引](../logs/development/p5-273-signoff.json)和[七步记录](../logs/development/p5-273-ci.json)。
+- [x] **P5-273 Analysis API 跨文件跳转**。可选后端在有界项目中解析显式导入的无参顶层调用。CodeEdit 实测跳到另一未保存标签页，声明移动后跳到新行，索引源码则打开摘要匹配的只读预览。过期和歧义拒绝，依赖校验失败或超预算时回退到 FIR。见 [启用对照](../logs/development/p5-273-analysis-codeedit-enabled.log)和[超预算对照](../logs/development/p5-273-analysis-codeedit-overbudget.log)。
+- [x] **P5-273 Char 计算型 when 主体及标签**。实测 Char 加减 Int、UTF-16 回绕和标签求值顺序。十四个续行停点刷新局部值，另七个带副作用的标签使用语句快照。见 [调试日志](../logs/development/p5-273-debugger-computed-char-cases-locals.log)。
+- [x] **P5-273 有界可空 Boolean 二维列表**。`List<List<Boolean?>>` 支持方法参数、返回及仅存储导出。验证布尔值与 NIL 的区别、分离副本、默认值回退、保存回读、错型及超限拒绝。见 [编辑器](../logs/development/p5-273-bounded-nullable-boolean-row-storage-editor.log)和[运行时](../logs/development/p5-273-bounded-nullable-boolean-row-storage-runtime.log)。
+- [x] **P5-273 原生 Git 面板预览多个精确选择文件**。同一根目录授权下可指定最多 16 条路径记录，重复路径只显示一次。实测两个折叠目录中的文件、超限和无根授权拒绝。预览不改索引或工作区，写操作沿用独立授权。见 [修复前](../logs/development/p5-273-vcs-multiple-red.log)和[原生面板验收](../logs/development/p5-273-vcs-file-remotes.json)。
 
 - [x] **P5-272 统一无头验收**。功能提交 `de0a8b0f` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。408 个 Git 用例及 188 个生成器拒绝用例通过。见 [验收索引](../logs/development/p5-272-signoff.json)和[七步记录](../logs/development/p5-272-ci.json)。
 - [x] **P5-272 CodeEdit 可选 Analysis API 局部跳转**。显式选择固定摘要的工具依赖后，当前未保存缓冲区中可解析的无参局部函数可跳到声明。非局部与歧义仍按现有流程处理。依赖校验失败或超时回退到现有后端，取消时进程退出且无响应，磁盘源码保持原样。默认仍使用现有后端。见 [启用对照](../logs/development/p5-272-analysis-codeedit-enabled.log)、[默认对照](../logs/development/p5-272-analysis-codeedit-default.log)和[取消与超时](../logs/development/p5-272-analysis-cancel-timeout.log)。

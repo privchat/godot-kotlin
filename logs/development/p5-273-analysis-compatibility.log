@@ -1,0 +1,11 @@
+KOTLIN_ANALYSIS_DEPENDENCIES verified=10
+openjdk version "17.0.21.0.3" 2026-10-24
+OpenJDK Runtime Environment Homebrew (build 17.0.21.0.3+0)
+OpenJDK 64-Bit Server VM Homebrew (build 17.0.21.0.3+0, mixed mode, sharing)
+KOTLIN_ANALYSIS_NATIVE mode=binding saved=maxOf(Int),Vector2.length:Double@source=unavailable unsaved=maxOf(Double),Vector2.length:Double@source=unavailable disk_unchanged=true
+KOTLIN_ANALYSIS_TIMING setup_ms=560.6 cold_saved_ms=1256.3 warm_unsaved_ms=51.6
+KOTLIN_ANALYSIS_PROCESS mode=binding exit=0 elapsed_ms=2380.5
+KOTLIN_ANALYSIS_NATIVE mode=without-binding saved=maxOf(Int),Vector2.length:unresolved unsaved=maxOf(Double),Vector2.length:unresolved disk_unchanged=true
+KOTLIN_ANALYSIS_TIMING setup_ms=617.2 cold_saved_ms=876.4 warm_unsaved_ms=40.3
+KOTLIN_ANALYSIS_PROCESS mode=without-binding exit=0 elapsed_ms=2043.8
+[exit 0]
