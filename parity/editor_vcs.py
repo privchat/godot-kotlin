@@ -650,6 +650,33 @@ def verify_selected_untracked_directory(engine, scratch, extension_dir):
     for i in range(128):
         (directory / f"ignored-folder-{i:03}").mkdir()
     check("too-many-entries", False, options)
+    for i in range(128):
+        (directory / f"ignored-folder-{i:03}").rmdir()
+    (directory / "nested/hidden.txt").unlink()
+    deeper = directory / "nested/deeper"
+    deeper.mkdir()
+    for name in (path, other):
+        (project / name).rename(deeper / Path(name).name)
+    path = "approved-dir/nested/deeper/first.txt"
+    other = "approved-dir/nested/deeper/second.txt"
+    (project / "preview_path").write_text(path)
+    (project / "preview_other").write_text(other)
+    (directory / "nested/linked-directory").symlink_to(deeper, target_is_directory=True)
+    repository = directory / "nested/embedded"
+    repository.mkdir()
+    git(repository, "init", "-q")
+    (repository / "secret.txt").write_text("nested repository file")
+    below = deeper / "beyond"
+    below.mkdir()
+    (below / "hidden.txt").write_text("below requested depth")
+    depth_key = "GODOT_KOTLIN_VCS_SHOW_UNTRACKED_DIR_DEPTH"
+    check("nested-default-hidden", False, options)
+    check("nested-invalid-depth", False, {**options, depth_key: "5"})
+    check("nested-too-shallow", False, {**options, depth_key: "2"})
+    check("nested-selected", True, {**options, depth_key: "3"})
+    for i in range(128):
+        (deeper / f"ignored-folder-{i:03}").mkdir()
+    check("nested-entry-budget", False, {**options, depth_key: "3"})
     return outcomes
 
 

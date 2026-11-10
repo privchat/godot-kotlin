@@ -548,37 +548,49 @@ private fun selectedUntrackedFiles(project: String): MutableSet<String> {
     }
     selected.removeAll { '/' !in it || !previewableUntrackedFile(project, it) }
     getenv("GODOT_KOTLIN_VCS_SHOW_UNTRACKED_DIR")?.toKString()?.let { path ->
-        val candidates = untrackedDirectoryCandidates(project, path)
-        val directoryFiles = untrackedPaths(project, candidates)
-        if ((selected + directoryFiles).size <= maxSelectedUntrackedFiles) selected.addAll(directoryFiles)
+        val setting = getenv("GODOT_KOTLIN_VCS_SHOW_UNTRACKED_DIR_DEPTH")?.toKString()
+        val depth = if (setting == null) 1 else setting.toIntOrNull()?.takeIf { it in 1..4 }
+        if (depth != null) {
+            val candidates = untrackedDirectoryCandidates(project, path, depth)
+            val directoryFiles = untrackedPaths(project, candidates)
+            if ((selected + directoryFiles).size <= maxSelectedUntrackedFiles) selected.addAll(directoryFiles)
+        }
     }
     return selected
 }
 
-/** Enumerate only immediate children of an explicitly selected directory. */
-private fun untrackedDirectoryCandidates(project: String, path: String): Set<String> {
+/** A directory grant has one shared entry budget, including directories and refused leaves. */
+private fun untrackedDirectoryCandidates(project: String, path: String, depth: Int): Set<String> = memScoped {
     if (!isProjectPath(path)) return emptySet()
-    val absolute = "$project/$path"
-    if (!isCanonical(absolute)) return emptySet()
-    val descriptor = open(absolute, O_RDONLY or O_DIRECTORY or O_NOFOLLOW or O_NONBLOCK)
-    if (descriptor < 0) return emptySet()
-    val directory = fdopendir(descriptor) ?: run {
-        close(descriptor)
-        return emptySet()
-    }
-    try {
-        val candidates = linkedSetOf<String>()
-        var count = 0
-        while (true) {
-            val name = readdir(directory)?.pointed?.d_name?.toKString() ?: return candidates
-            if (name == "." || name == "..") continue
-            if (++count > maxSelectedDirectoryEntries) return emptySet()
-            val child = "$path/$name"
-            if (previewableUntrackedFile(project, child)) candidates.add(child)
+    val candidates = linkedSetOf<String>()
+    val info = alloc<stat>()
+    var count = 0
+    fun scan(relative: String, levels: Int): Boolean {
+        val absolute = "$project/$relative"
+        if (!isCanonical(absolute) || lstat("$absolute/.git", info.ptr) == 0) return true
+        val descriptor = open(absolute, O_RDONLY or O_DIRECTORY or O_NOFOLLOW or O_NONBLOCK)
+        if (descriptor < 0) return false
+        val directory = fdopendir(descriptor) ?: run {
+            close(descriptor)
+            return false
         }
-    } finally {
-        closedir(directory)
+        try {
+            while (true) {
+                val name = readdir(directory)?.pointed?.d_name?.toKString() ?: return true
+                if (name == "." || name == "..") continue
+                if (++count > maxSelectedDirectoryEntries) return false
+                val child = "$relative/$name"
+                if (!isProjectPath(child)) continue
+                if (previewableUntrackedFile(project, child)) {
+                    candidates.add(child)
+                } else if (levels > 1 && lstat("$project/$child", info.ptr) == 0 &&
+                    info.st_mode.toInt() and S_IFMT == S_IFDIR && !scan(child, levels - 1)) return false
+            }
+        } finally {
+            closedir(directory)
+        }
     }
+    if (scan(path, depth)) candidates else emptySet()
 }
 
 private fun untrackedPaths(project: String, selected: Set<String>): List<String> {
