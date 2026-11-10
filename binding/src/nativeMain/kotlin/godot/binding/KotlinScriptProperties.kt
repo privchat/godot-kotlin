@@ -579,6 +579,11 @@ internal class NullableLongRowsValue(val value: List<List<Long?>>) : PropValue(G
         writePropertyContainer(slot) { buildNullableLongRows(this, value) }
 }
 
+internal class NullableStringRowsValue(val value: List<List<String?>>) : PropValue(GDEXTENSION_VARIANT_TYPE_ARRAY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNullableStringRows(this, value) }
+}
+
 /** Bounded storage snapshot for STRING keys and typed Int64 rows. */
 internal class LongRowMapValue(val value: Map<String, List<Long>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
@@ -705,8 +710,11 @@ private fun readArrayProperty(
 ): PropValue? {
     if (actual != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
     if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()) {
-        return if (property.default is NullableLongRowsValue) readNullableLongRows(slot)?.let(::NullableLongRowsValue)
-        else readLongRows(slot)?.let(::LongRowsValue)
+        return when (property.default) {
+            is NullableLongRowsValue -> readNullableLongRows(slot)?.let(::NullableLongRowsValue)
+            is NullableStringRowsValue -> readNullableStringRows(slot)?.let(::NullableStringRowsValue)
+            else -> readLongRows(slot)?.let(::LongRowsValue)
+        }
     }
     // P5-96 — Callable/Signal elements: read from the live element Variants, which the CValue walk cannot carry.
     if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_CALLABLE.toLong()) {

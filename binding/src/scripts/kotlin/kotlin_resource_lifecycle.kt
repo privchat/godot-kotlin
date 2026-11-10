@@ -71,6 +71,7 @@ class KotlinResourceLifecycle : Resource() {
     @Export var optionalIndexedVector2is: Map<Long, Vector2i?> = mapOf()
     @Export var longRowStorage: List<List<Long>> = listOf(listOf(-17L, 9223372036854775807L), listOf())
     @Export var nullableLongRowStorage: List<List<Long?>> = listOf(listOf(-17L, null, 9223372036854775807L), listOf())
+    @Export var nullableStringRowStorage: List<List<String?>> = listOf(listOf("行🎮", null, ""), listOf())
     @Export var namedLongRowStorage: Map<String, List<Long>> = mapOf("行🎮" to listOf(-17L, 9223372036854775807L), "" to listOf())
     @Export var namedNullableLongRowStorage: Map<String, List<Long?>> = mapOf("行🎮" to listOf(-17L, null, 9223372036854775807L), "" to listOf())
     @Export var indexedLongRowStorage: Map<Long, List<Long>> = mapOf(-17L to listOf(-17L, 9223372036854775807L), 0L to listOf())
@@ -163,6 +164,10 @@ class KotlinResourceLifecycle : Resource() {
     fun kotlin_nullable_long_rows(rows: List<List<Long?>>): List<List<Long?>> = rows.asReversed()
 
     fun kotlin_oversized_nullable_long_rows(): List<List<Long?>> = List(257) { listOf(null) }
+
+    fun kotlin_nullable_string_rows(rows: List<List<String?>>): List<List<String?>> = rows.asReversed()
+
+    fun kotlin_oversized_nullable_string_rows(): List<List<String?>> = List(257) { listOf(null) }
 
     fun kotlin_long_row_map(rows: Map<String, List<Long>>): Map<String, List<Long>> =
         rows.mapValues { (_, row) -> row.asReversed() }
