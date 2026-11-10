@@ -130,8 +130,8 @@ func _run() -> void:
 	result = result and (mode != "write" or (reload_ok and local_actions_ok))
 	print("VCS_EDITOR positive=", positive, " native=", native, " discoverable=", discoverable,
 		" constructed=", constructed, " rows=", JSON.stringify(trees), " branch=", branch_ok,
-		" history=", history_ok, " diff=", diff_ok, " history_rename=", rename_ok, " mode=", mode, " reload=", reload_ok,
-		" mutation_requested=", mutation_requested, " local_actions=", local_actions_ok, " ok=", result)
+		" history=", history_ok, " diff=", diff_ok, " mode=", mode, " reload=", reload_ok,
+		" mutation_requested=", mutation_requested, " local_actions=", local_actions_ok, " history_rename=", rename_ok, " ok=", result)
 	get_tree().quit(int(not result))
 
 func _indexed_buffer_probe(adapter: KotlinGitStatus, positive: bool) -> bool:
