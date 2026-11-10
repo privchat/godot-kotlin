@@ -190,6 +190,15 @@ for row, evidence in {
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap
 
+for row, evidence in {
+    '3.4': 'P5-283 实测字符串键的可空枚举和位标志字典无损编辑，见 p5-283-enum-inspector.log。',
+    '3.9': 'P5-283 实测 Git 历史面板的二进制、纯模式及空文件记录，见 p5-283-vcs-file-remotes.json。',
+    '5.1': 'P5-283 实测 Float 和 Double 转 Int 或 Long 的 21 个停点。',
+    '5.4': 'P5-283 验证十四次转换后的局部值刷新及七次语句快照，见 p5-283-debugger-floating-integer-locals.log。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
 titles={}
 for line in open('docs/CSHARP_PARITY_MATRIX.md',encoding='utf-8'):
     m=re.match(r'\| (\d+\.\d+) ([^|]*)\|', line)
