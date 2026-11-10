@@ -574,6 +574,11 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
             action("http-digest-pull", "Pull", "pulled authorized same-tree fast-forward", digest_options)
             assert git(project, "rev-parse", branch).strip() == latest
             same = latest
+            contacts, before = len(tunnels), len(requests)
+            action("http-digest-untrusted-origin-refused", "Fetch", "refused fetch:",
+                   {key: value for key, value in digest_options.items() if key != ca_option})
+            assert len(tunnels) > contacts and len(requests) == before
+            assert git(project, "rev-parse", tracking).strip() == latest
         named_url = f"https://godot-origin.invalid:{urlsplit(origin).port}/authorized.git"
         git(project, "config", "remote.transfer.url", named_url)
         with socks_proxy(origin) as (proxy, tunnels, connections):
