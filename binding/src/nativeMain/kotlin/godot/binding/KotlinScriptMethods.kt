@@ -1864,15 +1864,7 @@ internal class ScriptCallFrame(
 
     fun returnLongRowMap(value: Map<String, List<Long>>) = returnContainer { buildLongRowMap(this, value) }
 
-    fun returnIntKeyLongRowMap(value: Map<Long, List<Long>>) = returnContainer {
-        if (!boundedLongRows(value.values)) return@returnContainer null
-        buildDictionaryEntries(
-            this,
-            value.entries.map { (key, row) -> CValue.Number(key) to longRowValue(row) },
-            keyBuiltin = GDEXTENSION_VARIANT_TYPE_INT.toLong(),
-            valueBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong(),
-        )
-    }
+    fun returnIntKeyLongRowMap(value: Map<Long, List<Long>>) = returnContainer { buildIntKeyLongRowMap(this, value) }
 
     /** P5-187 — a declared `List<List<String>>` return: a typed `Array[PackedStringArray]`, the engine's own shape. */
     fun returnPackedStringRows(value: List<List<String>>) = returnContainer(

@@ -71,6 +71,7 @@ class KotlinResourceLifecycle : Resource() {
     @Export var optionalIndexedVector2is: Map<Long, Vector2i?> = mapOf()
     @Export var longRowStorage: List<List<Long>> = listOf(listOf(-17L, 9223372036854775807L), listOf())
     @Export var namedLongRowStorage: Map<String, List<Long>> = mapOf("行🎮" to listOf(-17L, 9223372036854775807L), "" to listOf())
+    @Export var indexedLongRowStorage: Map<Long, List<Long>> = mapOf(-17L to listOf(-17L, 9223372036854775807L), 0L to listOf())
     @Export var optionalNamedStringNames: Map<String, StringName?> = mapOf("unset" to null, "empty" to StringName(""))
     @Export var optionalIndexedStringNames: Map<Long, StringName?> = mapOf()
     @Export var optionalInts: List<Int?> = listOf(null, -2147483648, 2147483647)

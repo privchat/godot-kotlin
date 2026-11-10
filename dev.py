@@ -1497,11 +1497,27 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "    fun kotlin_rows(grid: Map<Double, List<Long>>): Long = 1L\n"
      "}\n",
      "parameter `grid: Map<Double, List<Long>>` of `kotlin_rows` needs a supported type"),
-    ("nested-int-key-long-row-map-export",
-     "class TmpNestedIntKeyLongRowMapExport : GodotScript() {\n"
-     "    @Export var rows: Map<Long, List<Long>> = mapOf()\n"
+    ("nested-int-key-long-row-map-export-computed-key",
+     "class TmpNestedIntKeyLongRowMapExportComputedKey : GodotScript() {\n"
+     "    private val key = 1L\n"
+     "    @Export var rows: Map<Long, List<Long>> = mapOf(key to listOf(0L))\n"
      "}\n",
-     "has no Inspector widget on this boundary yet"),
+     "must be an integer literal"),
+    ("nested-int-key-long-row-map-export-wrong-key",
+     "class TmpNestedIntKeyLongRowMapExportWrongKey : GodotScript() {\n"
+     "    @Export var rows: Map<Long, List<Long>> = mapOf(\"1\" to listOf(0L))\n"
+     "}\n",
+     "must be an integer literal"),
+    ("nested-int-key-long-row-map-export-too-many-rows",
+     "class TmpNestedIntKeyLongRowMapExportTooManyRows : GodotScript() {\n"
+     "    @Export var rows: Map<Long, List<Long>> = mapOf(" + ", ".join(f'{index}L to listOf(0L)' for index in range(257)) + ")\n"
+     "}\n",
+     "exceeds 256 entries in the outer collection or an integer row"),
+    ("nested-int-key-long-row-map-export-too-many-cells",
+     "class TmpNestedIntKeyLongRowMapExportTooManyCells : GodotScript() {\n"
+     "    @Export var rows: Map<Long, List<Long>> = mapOf(1L to listOf(" + ", ".join(["0L"] * 257) + "))\n"
+     "}\n",
+     "exceeds 256 entries in the outer collection or an integer row"),
     ("nested-long-row-map-export-computed-key",
      "class TmpNestedLongRowMapExportComputedKey : GodotScript() {\n"
      "    private val key = \"name\"\n"

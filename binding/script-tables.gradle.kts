@@ -352,7 +352,7 @@ val engineTypes = mapOf(
     "List<List<String>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "packedStringRowsArg", "returnPackedStringRows", false),
     "List<List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", "LongRowsValue", "longRowsArg", "returnLongRows", true),
     "Map<String, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "LongRowMapValue", "longRowMapArg", "returnLongRowMap", true),
-    "Map<Long, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "intKeyLongRowMapArg", "returnIntKeyLongRowMap", false),
+    "Map<Long, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyLongRowMapValue", "intKeyLongRowMapArg", "returnIntKeyLongRowMap", true),
     // An editor highlighter returns the engine's integer-column Dictionary of color records. Return only.
     "SyntaxHighlighting" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnSyntaxHighlighting", false),
     // P5-193 — `EditorSceneFormatImporter._import_scene`'s option Dictionary, as a read-only deep copy
@@ -1413,8 +1413,10 @@ fun exportShape(type: String): ExportShape? = when {
         "${if (hasIntegerDictionaryKeys(type)) "int" else "String"};Variant", "",
         if (hasIntegerDictionaryKeys(type)) "" else "GDEXTENSION_VARIANT_TYPE_INT.toLong()", "")
     type == "List<List<Long>>" -> ExportShape("", "", "", "GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()", "")
-    type == "Map<String, List<Long>>" -> ExportShape(
-        "PROPERTY_HINT_DICTIONARY_TYPE", "String;Array", "", "GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()", "")
+    type == "Map<String, List<Long>>" || type == "Map<Long, List<Long>>" -> ExportShape(
+        "PROPERTY_HINT_DICTIONARY_TYPE",
+        "${if (hasIntegerDictionaryKeys(type)) "int" else "String"};Array", "", "GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()", "",
+    )
     isNullableIntegerList(type) -> ExportShape("", "", "", "GDEXTENSION_VARIANT_TYPE_INT.toLong()", "")
     nullableScalarElement(type) != null -> {
         val builtin = when (containerElementType(type)) {
@@ -6391,10 +6393,11 @@ fun readExportValue(c: Cursor, type: String, name: String, inMapPair: Boolean = 
             c.pos++
             spelled
         }
-        (type == "List<List<Long>>" || type == "Map<String, List<Long>>") && !negative -> {
+        (type == "List<List<Long>>" || type == "Map<String, List<Long>>" || type == "Map<Long, List<Long>>") && !negative -> {
             // Match MAX_LONG_ROW_SIZE in the runtime bridge for nested method and storage snapshots.
             return readExportCollectionLiteral(
-                c, "List<Long>", name, list = type.startsWith("List<"), intKeys = false, maxEntries = 256,
+                c, "List<Long>", name, list = type.startsWith("List<"), intKeys = hasIntegerDictionaryKeys(type),
+                maxEntries = 256,
             )
         }
         type.startsWith("List<") || type.startsWith("Map<") -> {

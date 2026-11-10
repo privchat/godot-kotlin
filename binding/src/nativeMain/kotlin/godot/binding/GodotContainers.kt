@@ -437,7 +437,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                      * scene would lose the element rule. A nested container has no element rule to carry, so it
                      * refuses the whole entry — the generator never produces one.
                      */
-                    is LongRowsValue, is LongRowMapValue -> CValue.Prop(default)
+                    is LongRowsValue, is LongRowMapValue, is IntKeyLongRowMapValue -> CValue.Prop(default)
                     is ArrayValue -> CValue.Items(
                         default.items.map { it.toContainerElement() ?: return@mapNotNull null },
                         default.elementBuiltin,
@@ -1106,6 +1106,16 @@ internal fun buildLongRowMap(mem: MemScope, rows: Map<String, List<Long>>): Vari
         rows.entries.map { (key, row) -> key to longRowValue(row) },
         valueBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong(),
     ).build(mem)
+}
+
+internal fun buildIntKeyLongRowMap(mem: MemScope, rows: Map<Long, List<Long>>): VariantSlot? {
+    if (!boundedLongRows(rows.values)) return null
+    return buildDictionaryEntries(
+        mem,
+        rows.entries.map { (key, row) -> CValue.Number(key) to longRowValue(row) },
+        keyBuiltin = GDEXTENSION_VARIANT_TYPE_INT.toLong(),
+        valueBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong(),
+    )
 }
 
 /** Copy an Array of Array rows with exact INT cells, bounded in both dimensions. */

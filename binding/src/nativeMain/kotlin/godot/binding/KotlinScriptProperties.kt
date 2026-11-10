@@ -580,6 +580,12 @@ internal class LongRowMapValue(val value: Map<String, List<Long>>) : PropValue(G
         writePropertyContainer(slot) { buildLongRowMap(this, value) }
 }
 
+/** Bounded storage snapshot for exact INT keys and typed Int64 rows. */
+internal class IntKeyLongRowMapValue(val value: Map<Long, List<Long>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildIntKeyLongRowMap(this, value) }
+}
+
 private fun writePropertyContainer(slot: GDExtensionVariantPtr?, build: MemScope.() -> VariantSlot?): Boolean {
     if (slot == null) return false
     val duplicate = Gd.variantDuplicate ?: return false
@@ -750,8 +756,9 @@ private fun readDictionaryProperty(
     property: ScriptProperty,
 ): PropValue? {
     if (actual != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
-    if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_ARRAY.toLong() && !property.intDictionaryKeys) {
-        return readLongRowMap(slot)?.let(::LongRowMapValue)
+    if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()) {
+        return if (property.intDictionaryKeys) readIntKeyLongRowMap(slot)?.let(::IntKeyLongRowMapValue)
+        else readLongRowMap(slot)?.let(::LongRowMapValue)
     }
     if (property.intDictionaryKeys) {
         val pairs = readDictionary(slot, allowValueKeys = true) ?: return null
