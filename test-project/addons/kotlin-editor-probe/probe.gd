@@ -6785,7 +6785,15 @@ class DebugStore : P5238Base {
 		var selected: String = item[0]
 		var row := source.left(source.find(selected)).count("\n")
 		var partial := source.replace(selected, selected.trim_suffix("length") + "p5238Scope")
-		checks.append(await _await_compiler_options(editor, partial, row, "p5238Scope", item[1], 10000))
+		# The large-index compiler request has a 23-second deadline.
+		var started := Time.get_ticks_msec()
+		var completed := await _await_compiler_options(editor, partial, row, "p5238Scope", item[1], 28000)
+		checks.append(completed)
+		var actual: Array[String] = []
+		for option in editor.get_code_completion_options():
+			actual.append(str(option.get("insert_text", "")))
+		print("KOTLIN_COMPILER_ACCESSOR_REQUEST case=", selected, " elapsed_ms=",
+			Time.get_ticks_msec() - started, " options=", actual, " ok=", completed)
 
 	var lookups := []
 	for item in [
