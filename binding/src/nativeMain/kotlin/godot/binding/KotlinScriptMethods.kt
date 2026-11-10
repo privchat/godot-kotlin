@@ -1862,13 +1862,7 @@ internal class ScriptCallFrame(
 
     fun returnLongRows(value: List<List<Long>>) = returnContainer { buildLongRows(this, value) }
 
-    fun returnLongRowMap(value: Map<String, List<Long>>) = returnContainer {
-        if (!boundedLongRows(value.values)) return@returnContainer null
-        CValue.Entries(
-            value.entries.map { (key, row) -> key to longRowValue(row) },
-            valueBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong(),
-        ).build(this)
-    }
+    fun returnLongRowMap(value: Map<String, List<Long>>) = returnContainer { buildLongRowMap(this, value) }
 
     fun returnIntKeyLongRowMap(value: Map<Long, List<Long>>) = returnContainer {
         if (!boundedLongRows(value.values)) return@returnContainer null

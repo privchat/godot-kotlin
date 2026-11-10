@@ -601,6 +601,7 @@ func _verify_engine_enum_exports() -> void:
 	_verify_nullable_vector2_collections(script, resource, rows)
 	_verify_nullable_vector2i_collections(script, resource, rows)
 	_verify_bounded_long_row_storage(script, resource, rows)
+	_verify_bounded_named_long_row_storage(script, resource, rows)
 	_verify_nullable_narrow_int_collections(script, resource, rows)
 	_verify_nullable_narrow_integer_collections(script, resource, rows, "Short", -32768, 32767)
 	_verify_nullable_narrow_integer_collections(script, resource, rows, "Byte", -128, 127)
@@ -1049,6 +1050,39 @@ func _verify_bounded_long_row_storage(script: Script, resource: Resource, rows: 
 	print("EDITOR_BOUNDED_LONG_ROW_STORAGE defaults=", defaults, " storage_only=", storage,
 		" persisted=", persisted, " cleaned=", cleaned)
 	_check(defaults and storage and persisted and cleaned, "editor lost Long row types or storage-only semantics")
+
+func _verify_bounded_named_long_row_storage(script: Script, resource: Resource, rows: PackedStringArray) -> void:
+	var first: Dictionary = script.get_property_default_value("namedLongRowStorage")
+	var expected := {"行🎮": [-17, 9223372036854775807], "": []}
+	var defaults: bool = (first == expected and first.get_typed_key_builtin() == TYPE_STRING
+		and first.get_typed_value_builtin() == TYPE_ARRAY and first["行🎮"].get_typed_builtin() == TYPE_INT
+		and first[""].get_typed_builtin() == TYPE_INT)
+	first["行🎮"][0] = 99
+	defaults = defaults and script.get_property_default_value("namedLongRowStorage") == expected
+	var storage := false
+	for meta in resource.get_property_list():
+		if meta.name == &"namedLongRowStorage":
+			storage = (meta.type == TYPE_DICTIONARY and meta.hint == PROPERTY_HINT_DICTIONARY_TYPE
+				and meta.hint_string == "String;Array"
+				and (int(meta.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE
+				and not rows.has("namedLongRowStorage"))
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var row: Array[int] = [low, high]
+	var empty_row: Array[int] = []
+	var values: Dictionary[String, Array] = {"行🎮": row, "": empty_row}
+	resource.set("namedLongRowStorage", values)
+	var path := "user://p5-266-bounded-named-long-row-editor-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var from_disk: Variant = loaded.get("namedLongRowStorage") if loaded != null else null
+	var persisted: bool = (from_disk == values and from_disk.get_typed_key_builtin() == TYPE_STRING
+		and from_disk.get_typed_value_builtin() == TYPE_ARRAY and from_disk["行🎮"].get_typed_builtin() == TYPE_INT
+		and from_disk[""].get_typed_builtin() == TYPE_INT)
+	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("EDITOR_BOUNDED_NAMED_LONG_ROW_STORAGE defaults=", defaults, " storage_only=", storage,
+		" persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and storage and persisted and cleaned, "editor lost String-keyed row types or storage-only semantics")
 
 func _verify_nullable_narrow_int_collections(script: Script, resource: Resource, rows: PackedStringArray) -> void:
 	var low := -2147483648

@@ -1502,11 +1502,22 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "    @Export var rows: Map<Long, List<Long>> = mapOf()\n"
      "}\n",
      "has no Inspector widget on this boundary yet"),
-    ("nested-long-row-map-export",
-     "class TmpNestedLongRowMapExport : GodotScript() {\n"
-     "    @Export var rows: Map<String, List<Long>> = mapOf()\n"
+    ("nested-long-row-map-export-computed-key",
+     "class TmpNestedLongRowMapExportComputedKey : GodotScript() {\n"
+     "    private val key = \"name\"\n"
+     "    @Export var rows: Map<String, List<Long>> = mapOf(key to listOf(0L))\n"
      "}\n",
-     "has no Inspector widget on this boundary yet"),
+     "needs a plain string key"),
+    ("nested-long-row-map-export-too-many-rows",
+     "class TmpNestedLongRowMapExportTooManyRows : GodotScript() {\n"
+     "    @Export var rows: Map<String, List<Long>> = mapOf(" + ", ".join(f'"{index}" to listOf(0L)' for index in range(257)) + ")\n"
+     "}\n",
+     "exceeds 256 entries in the outer collection or an integer row"),
+    ("nested-long-row-map-export-too-many-cells",
+     "class TmpNestedLongRowMapExportTooManyCells : GodotScript() {\n"
+     "    @Export var rows: Map<String, List<Long>> = mapOf(\"row\" to listOf(" + ", ".join(["0L"] * 257) + "))\n"
+     "}\n",
+     "exceeds 256 entries in the outer collection or an integer row"),
     ("nested-long-rows-export-computed-cell",
      "class TmpNestedLongRowsExportComputedCell : GodotScript() {\n"
      "    private val value = 1L\n"
@@ -1517,12 +1528,12 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "class TmpNestedLongRowsExportTooManyRows : GodotScript() {\n"
      "    @Export var rows: List<List<Long>> = listOf(" + ", ".join(["listOf(0L)"] * 257) + ")\n"
      "}\n",
-     "exceeds 256 entries in the outer list or an integer row"),
+     "exceeds 256 entries in the outer collection or an integer row"),
     ("nested-long-rows-export-too-many-cells",
      "class TmpNestedLongRowsExportTooManyCells : GodotScript() {\n"
      "    @Export var rows: List<List<Long>> = listOf(listOf(" + ", ".join(["0L"] * 257) + "))\n"
      "}\n",
-     "exceeds 256 entries in the outer list or an integer row"),
+     "exceeds 256 entries in the outer collection or an integer row"),
     # P5-30/matrix 2.6 — `Int`/`Float`/`Short`/`Byte` cross (range-checked, narrowed); a default that does not fit
     # the declared width is refused at the declaration rather than left to the compiler.
     ("byte-default-out-of-range",
