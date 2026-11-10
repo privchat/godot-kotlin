@@ -519,6 +519,61 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
             assert len(tunnels) > 1 and all(value == urlsplit(origin).netloc for value in tunnels)
             assert any(kind == "authenticated" for kind, _ in requests[before:])
             assert git(project, "rev-parse", tracking).strip() == same
+        verify_digest, digest_challenge = digest_proxy_auth("proxy-test", proxy_token, secrets.token_hex(16))
+        proxy_auth_key = "GODOT_KOTLIN_VCS_HTTPS_PROXY_AUTH_METHOD"
+        digest_helper = scratch / "loopback-digest-helper"
+        digest_calls = scratch / "loopback-digest-helper-calls"
+        auth_headers = []
+
+        def authenticate_digest(header, destination):
+            auth_headers.append(header)
+            return verify_digest(header, destination)
+
+        with https_connect_proxy(origin, authenticate=authenticate_digest, challenge=digest_challenge) as (proxy, tunnels):
+            authority = urlsplit(proxy).netloc
+
+            def write_digest_helper(password):
+                digest_helper.write_text(
+                    '#!/bin/sh\n'
+                    '[ "$1" = get ] || exit 0\n'
+                    'request=$(cat)\n'
+                    f'printf "%s\n" "$request" >> "{digest_calls}"\n'
+                    'printf "%s\n" "$request" | /usr/bin/grep -Fx "protocol=http" >/dev/null || exit 0\n'
+                    f'printf "%s\n" "$request" | /usr/bin/grep -Fx "host={authority}" >/dev/null || exit 0\n'
+                    'printf "%s\n" "$request" | /usr/bin/grep -Fx "username=proxy-test" >/dev/null || exit 0\n'
+                    f'printf "username=proxy-test\npassword={password}\n"\n'
+                )
+                digest_helper.chmod(0o700)
+
+            credentials = {**valid, proxy_key: proxy,
+                           "GODOT_KOTLIN_VCS_HTTPS_PROXY_USER": "proxy-test",
+                           "GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER": str(digest_helper)}
+            digest_options = {**credentials, proxy_auth_key: "digest"}
+            write_digest_helper("wrong-password")
+            before = len(requests)
+            action("http-digest-implicit-method-refused", "Fetch", "refused fetch:", credentials)
+            action("http-digest-basic-refused", "Fetch", "refused fetch:", {**credentials, proxy_auth_key: "basic"})
+            assert not tunnels and not digest_calls.exists()
+            action("http-digest-wrong-password-refused", "Fetch", "refused fetch:", digest_options)
+            wrong_called = digest_calls.is_file()
+            assert len(requests) == before
+            write_digest_helper(proxy_token)
+            latest = commit(peer, "--allow-empty", "-m", "Same tree through loopback HTTP Digest")
+            git(peer, "push", "-q", "origin", "parity-main")
+            action("http-digest-fetch", "Fetch", "fetched authorized HTTPS branch", digest_options)
+            assert wrong_called and any(header.startswith("Digest ") for header in auth_headers)
+            assert all(not header or header.startswith("Digest ") for header in auth_headers)
+            assert all(proxy_token not in header for header in auth_headers)
+            observed = digest_calls.read_text().splitlines()
+            for key, expected in (("protocol", "http"), ("host", authority), ("username", "proxy-test")):
+                assert {line for line in observed if line.startswith(key + "=")} == {key + "=" + expected}
+            assert set(tunnels) == {urlsplit(origin).netloc}
+            assert any(kind == "authenticated" for kind, _ in requests[before:])
+            assert git(project, "rev-parse", tracking).strip() == latest
+            assert git(project, "rev-parse", branch).strip() == same
+            action("http-digest-pull", "Pull", "pulled authorized same-tree fast-forward", digest_options)
+            assert git(project, "rev-parse", branch).strip() == latest
+            same = latest
         named_url = f"https://godot-origin.invalid:{urlsplit(origin).port}/authorized.git"
         git(project, "config", "remote.transfer.url", named_url)
         with socks_proxy(origin) as (proxy, tunnels, connections):

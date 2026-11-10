@@ -1172,11 +1172,14 @@ private fun httpsOptions(url: String): List<String>? {
     }
     val proxyUser = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_USER")?.toKString()
     val proxyHelper = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER")?.toKString()
+    val proxyMethod = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_AUTH_METHOD")?.toKString()
+    // Plain HTTP may carry Digest responses, but never Basic credentials, on an exact loopback endpoint.
+    val loopbackDigest = loopbackProxy != null && loopbackProxy.groups["socks"] == null && proxyMethod == "digest"
     // SOCKS username/password travels in cleartext. A scoped address may use credentials only on macOS loopback.
     val scopedLoopbackSocks = scopedSocks?.groups?.get("host")?.value?.endsWith("%25lo0]") == true
     val socksProxy = socketPath != null || loopbackProxy?.groups?.get("socks") != null || scopedLoopbackSocks
     val authenticatedProxy = if (proxyUser == null && proxyHelper == null) null else {
-        if ((tlsProxy == null && !socksProxy) || proxy == null || proxyUser == null || proxyHelper == null ||
+        if ((tlsProxy == null && !socksProxy && !loopbackDigest) || proxy == null || proxyUser == null || proxyHelper == null ||
             !gitSshUser.matches(proxyUser) || !validHttpsHelper(proxyHelper)) return null
         val scheme = proxy.substringBefore("://")
         val authorityAndPath = proxy.substringAfter("://")
@@ -1185,8 +1188,7 @@ private fun httpsOptions(url: String): List<String>? {
             authorityAndPath.removeSuffix(":443").equals(originAuthority.removeSuffix(":443"), ignoreCase = true)) return null
         "$scheme://$proxyUser@$authorityAndPath"
     }
-    val proxyMethod = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_AUTH_METHOD")?.toKString()
-    if (proxyMethod != null && (tlsProxy == null || authenticatedProxy == null ||
+    if (proxyMethod != null && ((tlsProxy == null && !loopbackDigest) || authenticatedProxy == null ||
             (proxyMethod != "basic" && proxyMethod != "digest"))) return null
     val config = mutableListOf(
         "-c", "http.followRedirects=false", "-c", "http.sslVerify=true",
@@ -1203,7 +1205,7 @@ private fun httpsOptions(url: String): List<String>? {
         config += listOf("-c", "http.sslCAInfo=$ca")
     }
     if (authenticatedProxy != null) {
-        if (tlsProxy != null) config += listOf("-c", "http.proxyAuthMethod=${proxyMethod ?: "basic"}")
+        if (tlsProxy != null || loopbackDigest) config += listOf("-c", "http.proxyAuthMethod=${proxyMethod ?: "basic"}")
         config += listOf("-c", "credential.$authenticatedProxy.helper=$proxyHelper")
     }
     getenv("GODOT_KOTLIN_VCS_HTTPS_HELPER")?.toKString()?.let { helper ->
