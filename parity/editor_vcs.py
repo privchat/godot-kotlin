@@ -259,8 +259,7 @@ func _run() -> void:
                     other_matches += 1
                 if name in ["preview-symlink.txt", "preview-ignored.txt", "preview-large.txt", "preview-folder/"] \
                     or (name == "preview-folder/sibling.txt" and mode != "unstage") \
-                    or name in ["approved-dir/ignored.txt", "approved-dir/link.txt",
-                        "approved-dir/large.txt", "approved-dir/nested/hidden.txt"]:
+                    or (name.begins_with("approved-dir/") and name != path and name != other):
                     refused = false
         elif node is Button and node.accessibility_name == "Unstage all changes":
             unstage_button = node
