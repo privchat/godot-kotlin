@@ -359,7 +359,8 @@ def run_cancellable(command, env, source, deadline):
                 return -1, ""
 
 
-def analysis_lookup(source, scratch, compiler, build, env, deadline):
+def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file_scope):
+    source = sources[0]
     configured = env.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR", "")
     offsets = env.get("GODOT_KOTLIN_COMPLETION_LOOKUP", "")
     if not Path(configured).is_absolute() or not LOOKUP.fullmatch(offsets):
@@ -385,17 +386,26 @@ def analysis_lookup(source, scratch, compiler, build, env, deadline):
         work = scratch / "analysis"
         work.mkdir()
         runner = ROOT / "binding/compiler-tools/analysis-probe/lookup.py"
+        candidates = {source.name: source}
+        if (cross_file_scope and len(sources) <= 64
+                and all(re.fullmatch(r"(?:overlay-[0-7]|indexed-[0-9]{1,3})\.kt", path.name) for path in sources[1:])
+                and sum(path.stat().st_size for path in sources) <= 384 * 1024):
+            candidates.update({path.name: path for path in sources[1:]})
         # Keep the existing compiler deadline, including fallback.
         budget = min(deadline, time.monotonic() + 3.5)
         code, answer = run_cancellable([sys.executable, "-B", runner, source, work, configured, env["JAVA_HOME"],
-                                        compiler.resolve().parents[1], build, str(start), str(end)], env, source, budget)
+                                        compiler.resolve().parents[1], build, str(start), str(end),
+                                        *(path for path in candidates.values() if path != source)], env, source, budget)
         if code == 0:
-            match = re.fullmatch(r"LOOKUP false false\n1 ([^\s]+) buffer\.kt ([1-9][0-9]{0,5})", answer)
-            if match and match[1] == symbol and int(match[2]) <= before.count("\n") + after.count("\n") + 1:
-                result = answer
-                status = "selected"
-            else:
-                status = "declined"
+            match = re.fullmatch(r"LOOKUP false false\n1 ([^\s]+) ([^\s]+) ([1-9][0-9]{0,5})", answer)
+            status = "declined"
+            if match and match[1] == symbol and match[2] in candidates:
+                target = candidates[match[2]]
+                lines = (before.count("\n") + after.count("\n") + 1 if target == source
+                         else target.read_bytes().count(b"\n") + 1)
+                if int(match[3]) <= lines:
+                    result = answer
+                    status = "selected" if target == source else "selected " + match[2].split("-", 1)[0]
     except (OSError, KeyError, UnicodeError):
         pass
     if trace:
@@ -403,7 +413,7 @@ def analysis_lookup(source, scratch, compiler, build, env, deadline):
     return result
 
 
-def infer(sources, output, env, overlay_count, project):
+def infer(sources, output, env, overlay_count, project, complete_scope):
     source = sources[0]
     build = Path(env.get("GODOT_KOTLIN_COMPLETION_BUILD_DIR", ROOT / "binding/build")).resolve()
     pin = KOTLIN_VERSION.search((ROOT / "binding/build.gradle.kts").read_text()).group(1)
@@ -435,7 +445,8 @@ def infer(sources, output, env, overlay_count, project):
     # editor buffers only, and accept the IR coordinates if FIR selects the same signature.
     deadline = time.monotonic() + (23 if env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 15)
 
-    answer = analysis_lookup(source, output.parent, compiler, build, env, deadline) if pin == "2.4.21" else ""
+    answer = analysis_lookup(sources, output.parent, compiler, build, env, deadline,
+                             complete_scope and not attachments) if pin == "2.4.21" else ""
     if answer or not source.is_file():
         return answer
 
@@ -690,23 +701,35 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     entries = 0
     deadline = time.monotonic() + 4
     covered_roots = set()
-    roots = [(root, "res://") for root in source_roots(project, configured)]
+    project_roots = source_roots(project, configured)
+    # The standalone slice models the ordinary single Native scripts module.
+    complete = project_roots == [project / "scripts"] and not external_roots
+
+    def incomplete(_error):
+        nonlocal complete
+        complete = False
+
+    roots = [(root, "res://") for root in project_roots]
     for root, namespace in [*roots, *external_roots]:
         external = namespace != "res://"
         if entries > 32_768 or time.monotonic() >= deadline:
+            complete = False
             break
-        for directory, folders, files, directory_fd in os.fwalk(root, follow_symlinks=False):
+        for directory, folders, files, directory_fd in os.fwalk(root, follow_symlinks=False, onerror=incomplete):
             entries += len(folders) + len(files)
             if entries > 32_768 or time.monotonic() >= deadline or not overlays[0].is_file():
+                complete = False
                 break
             base = Path(directory)
             folders[:] = sorted(folder for folder in folders if not folder.startswith(".")
                                 and base / folder not in covered_roots
                                 and not (base / folder / ".gdignore").exists())
-            if len(base.relative_to(root).parts) >= 16:
+            if len(base.relative_to(root).parts) >= 16 and folders:
+                complete = False
                 folders.clear()
             for name in sorted(files):
                 if time.monotonic() >= deadline:
+                    complete = False
                     break
                 candidate = base / name
                 relative = candidate.relative_to(root if external else project).as_posix()
@@ -718,19 +741,25 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
                 seen_paths.add(candidate)
                 try:
                     metadata = os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
-                    if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > 2 * 1024 * 1024:
+                    if not stat.S_ISREG(metadata.st_mode):
+                        continue
+                    if metadata.st_size > 2 * 1024 * 1024:
+                        complete = False
                         continue
                     fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory_fd)
                     with os.fdopen(fd, "rb") as stream:
                         actual = os.fstat(stream.fileno())
                         if (not stat.S_ISREG(actual.st_mode) or not os.path.samestat(metadata, actual)
                                 or metadata.st_size != actual.st_size):
+                            complete = False
                             continue
                         if resource in excluded:
                             # An open buffer supersedes the disk file and its byte-identical mirrors.
                             content = stream.read(2 * 1024 * 1024 + 1)
                             if len(content) == metadata.st_size:
                                 seen_content.add(hashlib.sha256(content).hexdigest())
+                            else:
+                                complete = False
                             continue
                         content = stream.read(SOURCE_HEADER_BYTES + 1)
                     digest = None
@@ -742,6 +771,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
                         seen_small.add(digest)
                     indexed.append(IndexedSource(candidate, resource, source_header(content), metadata, digest))
                 except OSError:
+                    complete = False
                     continue
         covered_roots.add(root)
 
@@ -749,11 +779,15 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     selected = {}
     file_limit, byte_limit, depth_limit = (768, 12 if extra_bytes else 6, 64) if large else (256, 2, 8)
     remaining = byte_limit * 1024 * 1024
-    for source in prioritize_sources(indexed, headers, prefix, file_limit, depth_limit):
+    prioritized = prioritize_sources(indexed, headers, prefix, file_limit, depth_limit)
+    complete = complete and len(prioritized) == len(indexed)
+    for source in prioritized:
         candidate, resource, metadata = source.path, source.resource, source.metadata
         if len(selected) == file_limit:
+            complete = False
             break
         if metadata.st_size > remaining:
+            complete = False
             continue
         try:
             if not resource.startswith("res://") and candidate.resolve(strict=True) != candidate:
@@ -762,21 +796,27 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
             with os.fdopen(fd, "rb") as stream:
                 actual = os.fstat(stream.fileno())
                 if not stat.S_ISREG(actual.st_mode) or not os.path.samestat(metadata, actual):
+                    complete = False
                     continue
                 content = stream.read(remaining + 1)
         except OSError:
+            complete = False
             continue
         if len(content) > remaining:
+            complete = False
             continue
         digest = hashlib.sha256(content).hexdigest()
-        if digest in seen_content or (source.digest is not None and source.digest != digest):
+        if source.digest is not None and source.digest != digest:
+            complete = False
+            continue
+        if digest in seen_content:
             continue
         seen_content.add(digest)
         remaining -= len(content)
         target = scratch / f"indexed-{len(selected)}.kt"
         target.write_bytes(content)
         selected[target] = (resource, digest)
-    return selected
+    return selected, complete
 
 
 def indexed_answer(result, indexed, lookup):
@@ -834,17 +874,19 @@ def main():
                     env["GODOT_KOTLIN_COMPLETION_LOOKUP"] = lookup
                 large = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1"
                 extra_bytes = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB") == "12"
+                indexed, complete = {}, False
                 try:
                     external = external_source_roots(
                         project, env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT", ""),
                         env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS", ""),
                         env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_GRADLE_BASES", ""),
                     )
-                    indexed = project_sources(project, paths, scratch, sources, configured, prefix, large, external,
-                                              extra_bytes=extra_bytes) if project is not None else {}
+                    if project is not None:
+                        indexed, complete = project_sources(project, paths, scratch, sources, configured, prefix, large,
+                                                            external, extra_bytes=extra_bytes)
                 except OSError:
-                    indexed = {}
-                result = infer([*sources, *indexed], scratch / "probe", env, len(sources), project)
+                    pass
+                result = infer([*sources, *indexed], scratch / "probe", env, len(sources), project, complete)
                 if result:
                     result = indexed_answer(result, indexed, bool(env.get("GODOT_KOTLIN_COMPLETION_LOOKUP")))
     except (OSError, AttributeError, UnicodeError, ValueError):

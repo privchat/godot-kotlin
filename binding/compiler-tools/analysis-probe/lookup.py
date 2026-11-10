@@ -20,7 +20,7 @@ def main():
                    check=True)
     java = jdk / "bin/java"
     os.execv(java, [java, "-Djava.awt.headless=true", "-cp", os.pathsep.join([*classpath, str(scratch)]),
-                    "NativeSourceLookup", source, konan, build, start, end])
+                    "NativeSourceLookup", source, konan, build, start, end, *sys.argv[9:]])
 
 
 if __name__ == "__main__":

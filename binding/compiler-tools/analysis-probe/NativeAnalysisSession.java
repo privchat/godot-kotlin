@@ -13,8 +13,13 @@ import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer;
 import org.jetbrains.kotlin.platform.konan.NativePlatforms;
 import org.jetbrains.kotlin.psi.KtFile;
 
-record NativeAnalysisSession(Disposable disposable, KtFile file) implements AutoCloseable {
+record NativeAnalysisSession(Disposable disposable, KtFile file, List<KtFile> files) implements AutoCloseable {
     static NativeAnalysisSession open(Path source, Path konanHome, Path bindingBuild, boolean withBinding) throws Exception {
+        return open(source, List.of(), konanHome, bindingBuild, withBinding);
+    }
+
+    static NativeAnalysisSession open(Path source, List<Path> additionalSources, Path konanHome, Path bindingBuild,
+                                      boolean withBinding) throws Exception {
         Path konan = konanHome.resolve("klib");
         Path nativeBuild = bindingBuild.resolve("classes/kotlin/macosArm64/main");
         var availableLibraries = List.of(
@@ -56,6 +61,7 @@ record NativeAnalysisSession(Disposable disposable, KtFile file) implements Auto
                                 module.setPlatform(platform);
                                 module.setModuleName("probe");
                                 module.addSourceRoot(source);
+                                module.addSourceRoots(additionalSources);
                                 binary.forEach(module::addRegularDependency);
                                 return Unit.INSTANCE;
                             }));
@@ -63,10 +69,12 @@ record NativeAnalysisSession(Disposable disposable, KtFile file) implements Auto
                         });
                         return Unit.INSTANCE;
                     });
-            var file = (KtFile) standalone.getModulesWithFiles().entrySet().stream()
+            var files = standalone.getModulesWithFiles().entrySet().stream()
                     .filter(entry -> entry.getKey() instanceof KaSourceModule)
-                    .findFirst().orElseThrow().getValue().get(0);
-            return new NativeAnalysisSession(disposable, file);
+                    .flatMap(entry -> entry.getValue().stream()).map(KtFile.class::cast).toList();
+            var file = files.stream().filter(psi -> psi.getVirtualFile() != null
+                    && Path.of(psi.getVirtualFile().getPath()).equals(source)).findFirst().orElseThrow();
+            return new NativeAnalysisSession(disposable, file, files);
         } catch (Throwable failure) {
             Disposer.dispose(disposable);
             throw failure;
