@@ -581,3 +581,19 @@ internal inline fun continuationModuleOpaqueDoubleLabel(value: Double, zero: Dou
         zero, label() -> block(hit)
         else -> block(miss)
     }
+
+internal inline fun continuationModuleFloatArithmetic(value: Float, offset: Float, scale: Float, divisor: Float,
+                                                      hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if ((value + offset) * scale / divisor > 0.0f) block(hit) else block(miss)
+
+internal inline fun continuationModuleDoubleArithmetic(value: Double, offset: Double, divisor: Double, one: Double,
+                                                       hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when ((value - offset) % divisor) {
+        0.0, -one -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueDoubleArithmetic(enabled: Boolean, offset: Double, divisor: Double,
+                                                             hit: Long, miss: Long, value: () -> Double,
+                                                             block: (Long) -> Long): Long =
+    if (enabled && (value() - offset) / divisor <= 0.0) block(hit) else block(miss)
