@@ -686,7 +686,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             String owner;
             if (type.equals(types.getIntType())) owner = "kotlin.Int";
             else if (type.equals(types.getLongType())) owner = "kotlin.Long";
-            else if (equality && type.equals(types.getCharType())) owner = "kotlin.Char";
+            else if (type.equals(types.getCharType())) owner = "kotlin.Char";
             else return false;
 
             // Even structural equality is pure only after proving both operands

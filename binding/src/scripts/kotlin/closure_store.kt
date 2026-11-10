@@ -513,3 +513,18 @@ internal inline fun continuationModuleOpaqueBooleanOps(enabled: Boolean, hit: Lo
                                                        left: () -> Boolean, right: () -> Boolean,
                                                        block: (Long) -> Long): Long =
     if (enabled and (left() xor right())) block(hit) else block(miss)
+
+internal inline fun continuationModuleCharInterval(value: Char, start: Char, end: Char, offset: Int,
+                                                   hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (value >= start + offset && value < end - offset) block(hit) else block(miss)
+
+internal inline fun continuationModuleWrappedCharRelation(value: Char, lower: Char, upper: Char, offset: Int,
+                                                          hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when {
+        value <= lower + offset || value > upper - offset -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueCharRelation(enabled: Boolean, end: Char, hit: Long, miss: Long,
+                                                         value: () -> Char, block: (Long) -> Long): Long =
+    if (enabled && value() < end) block(hit) else block(miss)

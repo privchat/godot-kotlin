@@ -1801,6 +1801,45 @@ class BreakStore : GodotScript() {
         return first + second + third + calls + reads + count
     }
 
+    private fun continuationCharIntervalScalar(value: Long): Long = value
+    private fun continuationWrappedCharRelationScalar(value: Long): Long = value
+    private fun continuationOpaqueCharRelationScalar(value: Long): Long = value
+
+    fun kotlin_continuation_char_relation_guard_locals(n: Long): Long {
+        var count = n
+        var calls = 0L
+        val first = continuationModuleCharInterval(continuationCharRangeSelector(n), 'a', 'e', 1, 11L, 13L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationCharIntervalScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleWrappedCharRelation(
+            continuationCharRangeSelector(n), '\uffff', 'c', 1, 17L, 19L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationWrappedCharRelationScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueCharRelation(
+            n != 6L, 'c', 23L, 29L, { reads += 1L; continuationCharRangeSelector(n) },
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueCharRelationScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + calls + reads + count
+    }
+
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {

@@ -5775,6 +5775,25 @@ def verify_debugger_break(log_name="debugger-break"):
         "eager-boolean-guard-locals", "kotlin_continuation_eager_boolean_guard_locals", eager_boolean_guard_sites * 7,
         eager_boolean_guard_snapshots, "BREAK_CONTINUATION_EAGER_BOOLEAN_GUARD_LOCALS [148, 165, 162, 159, 148, 165, 166]")
 
+    char_relation_guard_sites = tuple(next(i + 1 for i, line in enumerate(source)
+                                            if line.strip() == f"continuation{kind}Scalar(count + calls + delta),")
+                                       for kind in ("CharInterval", "WrappedCharRelation", "OpaqueCharRelation"))
+    char_relation_guard_snapshots = []
+    for n in range(7):
+        interval_count = 11 if n in (2, 3) else 13
+        wrapped_count = 19 if n in (1, 2) else 17
+        first, second = 2 * interval_count + 8, 2 * wrapped_count + 9
+        reads = int(n != 6)
+        opaque_count = 23 if n <= 2 else 29
+        char_relation_guard_snapshots.extend([
+            f"n: {n}\ncalls: 1\ncount: {interval_count}\ndelta: 7",
+            f"n: {n}\ncalls: 2\nfirst: {first}\ncount: {wrapped_count}\ndelta: 7",
+            f"n: {n}\ncalls: 2\nfirst: {first}\nsecond: {second}\nreads: {reads}\ncount: {opaque_count}\ndelta: 2",
+        ])
+    verify_continuation_locals(
+        "char-relation-guard-locals", "kotlin_continuation_char_relation_guard_locals", char_relation_guard_sites * 7,
+        char_relation_guard_snapshots, "BREAK_CONTINUATION_CHAR_RELATION_GUARD_LOCALS [137, 142, 139, 148, 153, 154, 154]")
+
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.
