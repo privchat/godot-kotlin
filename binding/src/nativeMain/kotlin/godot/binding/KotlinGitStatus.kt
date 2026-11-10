@@ -266,7 +266,8 @@ private fun gitStatusFiles(instance: GDExtensionClassInstancePtr?, args: CPointe
         if ("$index$workTree" in unmergedCodes) {
             rows.add(statusFile(path, 5L, 2L))
         } else if (index == '?' && workTree == '?') {
-            if (showUntracked && previewableUntrackedFile(project, path)) rows.add(statusFile(path, 0L, 2L))
+            // Stock Godot deletes "New" files itself, bypassing the adapter's discard virtual.
+            if (showUntracked && previewableUntrackedFile(project, path)) rows.add(statusFile(path, 1L, 2L))
         } else {
             statusType(index)?.let { rows.add(statusFile(path, it, 1L)) }
             statusType(workTree)?.let { rows.add(statusFile(path, it, 2L)) }
@@ -525,11 +526,13 @@ private fun previewableUntrackedFile(project: String, path: String): Boolean = m
         info.st_mode.toInt() and S_IFMT == S_IFREG && info.st_size in 0L..maxUntrackedPreviewBytes.toLong()
 }
 
+private fun isUntrackedFile(project: String, path: String): Boolean =
+    runGit(project, "ls-files", "--others", "--exclude-standard", "--", path)
+        ?.removeSuffix("\n")?.takeIf { '\n' !in it }?.let(::decodeGitPath) == path
+
 private fun untrackedFileDiff(project: String, path: String): List<CValue> = memScoped {
     if (!previewableUntrackedFile(project, path)) return emptyList()
-    val untracked = runGit(project, "ls-files", "--others", "--exclude-standard", "--", path)
-        ?.removeSuffix("\n")?.takeIf { '\n' !in it }?.let(::decodeGitPath)
-    if (untracked != path) return emptyList()
+    if (!isUntrackedFile(project, path)) return emptyList()
     val absolute = "$project/$path"
     val descriptor = open(absolute, O_RDONLY or O_NOFOLLOW or O_NONBLOCK)
     if (descriptor < 0) return emptyList()
@@ -671,8 +674,32 @@ private fun gitOperationIdle(project: String): Boolean =
 private fun gitStage(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
     val path = stringFromSlot(args?.get(0)) ?: return
     gitWrite(instance, "stage") { project ->
-        isProjectPath(path) && isBlob(project, ":0:$path") &&
-            runGit(project, "add", "--update", "--", path) != null
+        if (!isProjectPath(path)) return@gitWrite false
+        if (isBlob(project, ":0:$path")) runGit(project, "add", "--update", "--", path) != null
+        else stageUntrackedFile(project, path)
+    }
+}
+
+private fun stageUntrackedFile(project: String, path: String): Boolean = memScoped {
+    if (getenv("GODOT_KOTLIN_VCS_STAGE_UNTRACKED_ROOT")?.toKString() != project ||
+        !previewableUntrackedFile(project, path) || !isUntrackedFile(project, path)) return false
+    val directory = mkdtemp("$project/.git/kotlin-stage-XXXXXX".cstr.getPointer(this))?.toKString() ?: return false
+    val patch = "$directory/new-file.patch"
+    try {
+        // A creation patch lets Git reject a path already staged by another writer while holding its index lock.
+        val generated = runGitResult(project, "diff", "--no-index", "--binary", *patchFlags.toTypedArray(),
+            "--", "/dev/null", path, captureFile = patch)
+        if (generated?.code != 1L) return false
+        val summary = runGit(project, "apply", "--summary", "--", patch)?.trimEnd('\n') ?: return false
+        if ('\n' in summary || !(summary.startsWith(" create mode 100644 ") ||
+                summary.startsWith(" create mode 100755 "))) return false
+        val stats = runGit(project, "apply", "--numstat", "--", patch)?.trimEnd('\n') ?: return false
+        if ('\n' in stats || decodeGitPath(stats.split('\t', limit = 3).getOrNull(2) ?: return false) != path ||
+            !previewableUntrackedFile(project, path) || !isUntrackedFile(project, path)) return false
+        return runGit(project, "apply", "--cached", "--whitespace=nowarn", "--", patch) != null
+    } finally {
+        unlink(patch)
+        rmdir(directory)
     }
 }
 

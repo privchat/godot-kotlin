@@ -232,27 +232,28 @@ func _enter_tree() -> void:
 func _run() -> void:
     await get_tree().process_frame
     await get_tree().process_frame
-    var expected := FileAccess.get_file_as_string("res://preview_case") == "show"
+    var mode := FileAccess.get_file_as_string("res://preview_case")
+    var expected := mode != "hide" and mode != "unstage"
     var visible := false
     var refused := true
     var diff_ok := false
     var file_tree: Tree
     var file_item: TreeItem
-    var stage_button: Button
+    var unstage_button: Button
     var path := '待预览 "new".txt'
     for node in _descendants(get_editor_interface().get_base_control()):
         if node is Tree and node.get_root() != null:
             for item in node.get_root().get_children():
                 var name: String = item.get_meta(&"file_path", "")
                 if name == path:
-                    visible = item.get_meta(&"change_type") == 0
+                    visible = true
                     file_tree = node
                     file_item = item
                 if name in ["preview-symlink.txt", "preview-ignored.txt", "preview-large.txt", "preview-folder/"]:
                     refused = false
-        elif node is Button and node.accessibility_name == "Stage all changes":
-            stage_button = node
-    if visible:
+        elif node is Button and node.accessibility_name == "Unstage all changes":
+            unstage_button = node
+    if visible and expected:
         file_item.select(0)
         file_tree.item_selected.emit()
         for node in _descendants(get_editor_interface().get_base_control()):
@@ -260,10 +261,17 @@ func _run() -> void:
                 var text: String = node.get_parsed_text()
                 if path in text and "preview line one" in text and "preview line two" in text:
                     diff_ok = true
-        if stage_button != null:
-            stage_button.pressed.emit()
-    var ok := visible == expected and diff_ok == expected and refused and stage_button != null
-    print("VCS_UNTRACKED_PREVIEW visible=", visible, " diff=", diff_ok, " filtered=", refused, " ok=", ok)
+        if mode == "discard":
+            file_tree.button_clicked.emit(file_item, 0, 1, MOUSE_BUTTON_LEFT)
+        else:
+            file_tree.item_activated.emit()
+    elif mode == "unstage" and unstage_button != null:
+        unstage_button.pressed.emit()
+    var preserved := FileAccess.file_exists("res://" + path)
+    var visibility_ok := visible if mode == "unstage" else visible == expected
+    var ok := visibility_ok and diff_ok == expected and refused and unstage_button != null and preserved
+    print("VCS_UNTRACKED_PREVIEW mode=", mode, " visible=", visible, " diff=", diff_ok,
+        " filtered=", refused, " preserved=", preserved, " ok=", ok)
     get_tree().quit(int(not ok))
 
 func _descendants(root: Node) -> Array[Node]:
@@ -392,19 +400,45 @@ def verify_untracked_preview(engine, scratch, extension_dir):
     before = (project / ".git/index").read_bytes()
     head = git(project, "rev-parse", "HEAD")
     results = {}
-    for name, root in (("default-hidden", None), ("wrong-root", scratch), ("granted", project.resolve())):
-        shown = root == project.resolve()
-        (project / "preview_case").write_text("show" if shown else "hide")
-        options = {} if root is None else {"GODOT_KOTLIN_VCS_SHOW_UNTRACKED_ROOT": str(root)}
+    stage_grant = "GODOT_KOTLIN_VCS_STAGE_UNTRACKED_ROOT"
+    preview_grant = "GODOT_KOTLIN_VCS_SHOW_UNTRACKED_ROOT"
+    index_lock = project / ".git/index.lock"
+    for name, mode, options in (
+        ("default-hidden", "hide", {}),
+        ("wrong-root", "hide", {preview_grant: str(scratch)}),
+        ("granted", "discard", {preview_grant: str(project)}),
+        ("stage-no-grant", "stage", {preview_grant: str(project)}),
+        ("stage-wrong-root", "stage", {preview_grant: str(project), stage_grant: str(scratch)}),
+        ("stage-index-lock", "stage", {preview_grant: str(project), stage_grant: str(project)}),
+        ("stage", "stage", {preview_grant: str(project), stage_grant: str(project)}),
+        ("unstage", "unstage", {preview_grant: str(project), stage_grant: str(project)}),
+    ):
+        (project / "preview_case").write_text(mode)
+        if name == "stage-index-lock":
+            index_lock.write_bytes(b"existing lock")
         result = run(engine, project, "--editor", write=True, launch_options=options)
-        expected = str(shown).lower()
-        marker = f"VCS_UNTRACKED_PREVIEW visible={expected} diff={expected} filtered=true ok=true"
+        visible = str(mode != "hide").lower()
+        diff = str(mode not in ("hide", "unstage")).lower()
+        marker = (f"VCS_UNTRACKED_PREVIEW mode={mode} visible={visible} diff={diff} "
+                  "filtered=true preserved=true ok=true")
         assert marker in result["output"] and "ERROR:" not in result["output"]
-        if shown:
+        if name == "granted":
+            assert "KotlinGitStatus refused operation:" in result["output"]
+        if name in ("stage-no-grant", "stage-wrong-root", "stage-index-lock"):
             assert "KotlinGitStatus refused stage:" in result["output"]
-        assert (project / ".git/index").read_bytes() == before
+        if name == "stage-index-lock":
+            assert index_lock.read_bytes() == b"existing lock"
+            index_lock.unlink()
+        if name == "stage":
+            assert git(project, "diff", "--cached", "--name-only", "-z") == preview.name + "\0"
+            assert git(project, "show", ":" + preview.name).encode() == expected_text
+        elif name == "unstage":
+            assert git(project, "diff", "--cached", "--name-only") == ""
+        else:
+            assert (project / ".git/index").read_bytes() == before
         assert git(project, "rev-parse", "HEAD") == head
         assert preview.read_bytes() == expected_text
+        assert not list((project / ".git").glob("kotlin-stage-*"))
         results[name] = {"exit": result["exit"], "witness": [marker]}
     return results
 
