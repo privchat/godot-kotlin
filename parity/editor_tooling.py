@@ -48,6 +48,7 @@ fun String.
 class P5247BinaryModel {
     val p5247BinaryMember: Int get() = 7
     var p5249BinaryMember: Int = 0
+    @kotlin.Suppress(names = ["unused"])
     var p5256Compound: Int = 0
         set(value) { field = value }
     val p5256Accumulator = P5256Accumulator()
@@ -168,8 +169,13 @@ data class P5266AnnotatedData(val label: String)
     refuse_source("wrong-direct-setter.zip", text.replace("set(value) { field = value }", "get(value) { field = value }"),
                   "import p5233.external.P5247BinaryModel\n"
                   f"fun inspect(model: P5247BinaryModel) {{ model.{name} = 7 }}\n", name, 4)
+    name = "p5256CompoundExtension"
+    commented = text.replace("    set(value) { check(value >= 1) }", "  /*set(value) { check(value >= 1)*/")
+    refuse_source("commented-setter.zip", commented,
+                  f"import p5233.external.{name}\nfun inspect(text: String) {{ text.{name} = 7 }}\n", name, 4)
     print("KOTLIN_COMPILER_ATTACHMENT_REFUSALS binary_digest=true source_digest=true coordinates=true comment_only=true "
-          "constructor_owner=true property_mutability=true compound_setter=true direct_setter=true modified_constructor_owner=true annotated_constructor_owner=true")
+          "constructor_owner=true property_mutability=true compound_setter=true direct_setter=true modified_constructor_owner=true "
+          "annotated_constructor_owner=true commented_setter=true")
     return manifest
 
 

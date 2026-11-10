@@ -31,7 +31,11 @@ DECLARATION = re.compile(r"\b(?:class|interface|object|typealias|val|var)\s+([^\
 CLASS_MODIFIERS = re.compile(
     r"(?:(?:public|internal|protected|private|final|open|abstract|sealed|data|value|inner|enum|annotation|expect|actual|external)\s+)*"
 )
-CLASS_ANNOTATION = re.compile(r"@[^\W\d]\w*(?:\.[^\W\d]\w*)*")
+PROPERTY_MODIFIERS = re.compile(
+    r"(?:(?:public|internal|protected|private|final|open|abstract|override|lateinit|const|inline|expect|actual|external)\s+)*"
+)
+DECLARATION_ANNOTATION = re.compile(r"@[^\W\d]\w*(?:\.[^\W\d]\w*)*")
+BLOCK_COMMENT_DELIMITER = re.compile(r"/\*|\*/")
 SOURCE_HEADER_BYTES = 16_384
 GRADLE_ROOTS = ".godot/kotlin-source-roots.txt"
 KOTLIN_VERSION = re.compile(r'kotlin\("multiplatform"\) version "([^"]+)"')
@@ -182,19 +186,19 @@ def stdlib_archive(compiler, pin):
     return pinned_file(str(root / "sources/kotlin-stdlib-native-sources.zip"), 4 * 1024 * 1024, source_digest)
 
 
-def constructor_owner_header(owner):
+def declaration_header(source, modifiers):
     # The input is already masked and bounded. Consume only ordinary annotation
-    # prefixes, then let the caller verify the exact class token and name.
+    # prefixes, then let the caller verify the exact declaration token and name.
     annotations = 0
     while True:
-        owner = owner[CLASS_MODIFIERS.match(owner).end():]
-        annotation = CLASS_ANNOTATION.match(owner)
+        source = source[modifiers.match(source).end():]
+        annotation = DECLARATION_ANNOTATION.match(source)
         if annotation is None:
-            return owner
+            return source
         annotations += 1
         if annotations > 8:
             return ""
-        tail = owner[annotation.end():]
+        tail = source[annotation.end():]
         arguments = tail.lstrip()
         if arguments.startswith("("):
             closing = []
@@ -215,7 +219,30 @@ def constructor_owner_header(owner):
             tail = arguments[offset + 1:]
         if not tail or not tail[0].isspace():
             return ""
-        owner = tail.lstrip()
+        source = tail.lstrip()
+
+
+def visible_setter(source, offset):
+    cursor = 0
+    while hidden := HIDDEN_TEXT.search(source, cursor):
+        if hidden.start() > offset:
+            break
+        if hidden.end() > offset:
+            return False
+        cursor = hidden.end()
+        if hidden.group().startswith("/*"):
+            # Kotlin block comments can nest. The first closing delimiter does
+            # not establish that a later setter token is outside the comment.
+            depth = 1
+            for delimiter in BLOCK_COMMENT_DELIMITER.finditer(source, hidden.start() + 2, offset):
+                depth += 1 if delimiter.group() == "/*" else -1
+                if depth == 0:
+                    cursor = delimiter.end()
+                    break
+            if depth:
+                return False
+    setter = HIDDEN_TEXT.sub(" ", source[offset:offset + SOURCE_HEADER_BYTES])
+    return bool(re.match(r"set\s*\(", setter))
 
 
 def binary_source(compiler, pin, record, attachments, property_read=False):
@@ -281,7 +308,10 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
     before = source[:start * 2].decode("utf-16-le")
     # The callable header can cross lines. Mask comments and literals before matching
     # its name, and bound the lexical check independently of the body size.
-    declaration = HIDDEN_TEXT.sub(" ", source[start * 2:end * 2].decode("utf-16-le")[:16_384])
+    declaration_text = source[start * 2:end * 2].decode("utf-16-le")
+    declaration = HIDDEN_TEXT.sub(" ", declaration_text[:SOURCE_HEADER_BYTES])
+    if property_read:
+        declaration = declaration_header(declaration, PROPERTY_MODIFIERS)
     explicit_setter = qualifier.startswith(("setter:", "compound:"))
     keyword = ("var" if qualifier == "write" or explicit_setter else "(?:val|var)") if property_read else "fun"
     header = keyword + r"\s+[^=;{]*?\b"
@@ -293,7 +323,7 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
         if not 0 <= owner_start < start:
             return ""
         owner = HIDDEN_TEXT.sub(" ", source[owner_start * 2:start * 2].decode("utf-16-le")[:16_384])
-        owner = constructor_owner_header(owner)
+        owner = declaration_header(owner, CLASS_MODIFIERS)
         if not re.match(r"class\s+" + re.escape(name) + r"\b", owner):
             return ""
         if not re.match(r"constructor\s*\(", declaration) and (
@@ -305,8 +335,10 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
         setter_start = int(qualifier.partition(":")[2])
         if not start < setter_start < end:
             return ""
-        setter = HIDDEN_TEXT.sub(" ", source[setter_start * 2:end * 2].decode("utf-16-le")[:16_384])
-        if not re.match(r"set\s*\(", setter):
+        # Mask the whole property before testing the setter offset. Slicing at
+        # the offset first loses an earlier comment or literal opening token.
+        setter_offset = len(source[start * 2:setter_start * 2].decode("utf-16-le"))
+        if not visible_setter(declaration_text, setter_offset):
             return ""
         line = source[:setter_start * 2].decode("utf-16-le").count("\n") + 1
     return f"LIB\t{title}/{entry}\t{line}\t{base64.b64encode(content).decode('ascii')}"
