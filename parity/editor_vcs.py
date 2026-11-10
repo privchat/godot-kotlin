@@ -402,16 +402,17 @@ def verify_untracked_preview(engine, scratch, extension_dir):
     results = {}
     stage_grant = "GODOT_KOTLIN_VCS_STAGE_UNTRACKED_ROOT"
     preview_grant = "GODOT_KOTLIN_VCS_SHOW_UNTRACKED_ROOT"
+    canonical_project = str(project.resolve())
     index_lock = project / ".git/index.lock"
     for name, mode, options in (
         ("default-hidden", "hide", {}),
         ("wrong-root", "hide", {preview_grant: str(scratch)}),
-        ("granted", "discard", {preview_grant: str(project)}),
-        ("stage-no-grant", "stage", {preview_grant: str(project)}),
-        ("stage-wrong-root", "stage", {preview_grant: str(project), stage_grant: str(scratch)}),
-        ("stage-index-lock", "stage", {preview_grant: str(project), stage_grant: str(project)}),
-        ("stage", "stage", {preview_grant: str(project), stage_grant: str(project)}),
-        ("unstage", "unstage", {preview_grant: str(project), stage_grant: str(project)}),
+        ("granted", "discard", {preview_grant: canonical_project}),
+        ("stage-no-grant", "stage", {preview_grant: canonical_project}),
+        ("stage-wrong-root", "stage", {preview_grant: canonical_project, stage_grant: str(scratch)}),
+        ("stage-index-lock", "stage", {preview_grant: canonical_project, stage_grant: canonical_project}),
+        ("stage", "stage", {preview_grant: canonical_project, stage_grant: canonical_project}),
+        ("unstage", "unstage", {preview_grant: canonical_project, stage_grant: canonical_project}),
     ):
         (project / "preview_case").write_text(mode)
         if name == "stage-index-lock":
