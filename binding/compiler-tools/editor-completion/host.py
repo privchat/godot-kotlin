@@ -202,18 +202,25 @@ def constructor_owner_header(owner):
         arguments = tail.lstrip()
         if arguments.startswith("("):
             closing = []
+            previous = ""
             for offset, token in enumerate(arguments):
                 if token in "([":
-                    closing.append(")" if token == "(" else "]")
+                    # A parenthesized value after a named argument's equals
+                    # sign is grouping. Kotlin permits commas in arrays and calls.
+                    closing.append((")" if token == "(" else "]", token == "(" and previous == "="))
                     if len(closing) > 8:
                         return ""
                 elif token in ")]":
-                    if token != closing.pop():
+                    if token != closing.pop()[0]:
                         return ""
                     if not closing:
                         break
                 elif token in "{};\"'`":
                     return ""
+                elif token == "," and closing[-1][1]:
+                    return ""
+                if not token.isspace():
+                    previous = token
             else:
                 return ""
             tail = arguments[offset + 1:]
@@ -322,7 +329,8 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
             return ""
         owner = HIDDEN_TEXT.sub(" ", source[owner_start * 2:start * 2].decode("utf-16-le")[:16_384])
         owner = constructor_owner_header(owner)
-        if not re.match(r"class\s+" + re.escape(name) + r"\b", owner):
+        class_name = re.escape(name)
+        if not re.match(r"class\s+(?:" + class_name + r"\b|`" + class_name + r"`)", owner):
             return ""
         if not re.match(r"constructor\s*\(", declaration) and (
                 not declaration.startswith("(") or start - owner_start > 16_384 or re.search(r"[{=;]", owner)):

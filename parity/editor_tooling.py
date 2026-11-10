@@ -80,6 +80,10 @@ annotation class P5266Tag
 @P5266Tag
 @kotlin.Suppress(names = ["unused", "UNUSED_PARAMETER"])
 data class P5266AnnotatedData(val label: String)
+
+@P5266Tag
+@kotlin.Suppress(names = ["unused"])
+data class `when`(val label: String)
 """)
     library = scratch / "external.klib"
     subprocess.run([compiler, "-produce", "library", "-module-name", "p5233_external",
@@ -154,9 +158,12 @@ data class P5266AnnotatedData(val label: String)
     refuse_source("wrong-modified-constructor-owner.zip", text.replace(f"data class {name}", "data class X5265PrimaryData"),
                   f"import p5233.external.{name}\nfun inspect() = {name}(\"value\")\n", name, 1)
     name = "P5266AnnotatedData"
-    malformed = text.replace('names = ["unused", "UNUSED_PARAMETER"]', 'names = ("unused", "UNUSED_PARAMETER"]')
+    malformed = text.replace('names = ["unused", "UNUSED_PARAMETER"]', 'names = ("unused", "UNUSED_PARAMETER")')
     refuse_source("malformed-constructor-annotation.zip", malformed,
                   f"import p5233.external.{name}\nfun inspect() = {name}(\"value\")\n", name, 1)
+    escaped_call = 'import p5233.external.`when` as AnnotatedAlias\nfun inspect() = AnnotatedAlias("value")\n'
+    refuse_source("wrong-escaped-constructor-owner.zip", text.replace("class `when`", "class `whom`"),
+                  escaped_call, "AnnotatedAlias", 1)
     name = "p5249BinaryMember"
     refuse_source("wrong-property-mutability.zip", text.replace(f"var {name}", f"val {name}"),
                   "import p5233.external.P5247BinaryModel\n"
@@ -174,7 +181,7 @@ data class P5266AnnotatedData(val label: String)
                   f"import p5233.external.{name}\nfun inspect(text: String) {{ text.{name} = 7 }}\n", name, 4)
     print("KOTLIN_COMPILER_ATTACHMENT_REFUSALS binary_digest=true source_digest=true coordinates=true comment_only=true "
           "constructor_owner=true property_mutability=true compound_setter=true direct_setter=true modified_constructor_owner=true "
-          "annotated_constructor_owner=true commented_setter=true")
+          "annotated_constructor_owner=true escaped_constructor_owner=true commented_setter=true")
     return manifest
 
 

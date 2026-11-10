@@ -5767,7 +5767,7 @@ func _p5248_attached_library_constructors(editor: CodeEdit) -> bool:
 import p5233.external.P5248ConstructorModel as ModelAlias
 import p5233.external.P5265PrimaryData
 import p5233.external.P5265OpenPrimary as OpenAlias
-import p5233.external.P5266AnnotatedData as AnnotatedAlias
+import p5233.external.`when` as AnnotatedAlias
 
 fun inspect() {
     val numeric = ModelAlias(7)
@@ -5783,7 +5783,7 @@ fun inspect() {
 	var symbols := ["ModelAlias", "ModelAlias", "P5265PrimaryData", "OpenAlias", "AnnotatedAlias"]
 	var anchors := ["constructor(value: Int)", "constructor(value: String)",
 		"data class P5265PrimaryData(val text: String)", "constructor(val count: Int)",
-		"data class P5266AnnotatedData(val label: String)"]
+		"data class `when`(val label: String)"]
 	var first_call := source.left(source.find("    val numeric")).count("\n")
 	for index in range(symbols.size()):
 		var row := first_call + index
@@ -5803,7 +5803,7 @@ fun inspect() {
 			dialog.hide()
 	print("KOTLIN_COMPILER_BINARY_CONSTRUCTOR_SOURCE positional_int=", results[0], " named_string_alias=", results[1],
 		" data_primary=", results[2], " open_explicit_primary_alias=", results[3],
-		" annotated_primary_alias=", results[4])
+		" annotated_primary_alias=", results[4], " escaped_primary_alias=", results[4])
 	return results == [true, true, true, true, true]
 
 func _p5234_gradle_lookup(editor: CodeEdit) -> bool:
