@@ -542,8 +542,6 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit):
     packages = defaultdict(list)
     declarations = defaultdict(list)
     for index, source in enumerate(indexed):
-        if source.digest is not None:
-            continue  # The open buffer supplies the declarations for this disk file.
         packages[source.header.package].append(index)
         for name in source.header.names:
             declarations[source.header.package, name].append(index)
@@ -612,7 +610,7 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit):
     # when lexical discovery cannot see a declaration.
     preferred = range(len(indexed)) if len(indexed) <= 256 else (
         index for index, source in enumerate(indexed)
-        if index in priorities or source.header.package in known_packages or source.digest is not None
+        if index in priorities or source.header.package in known_packages
     )
     return [indexed[index] for index in sorted(preferred, key=lambda index: priorities.get(index, 3 * depth_limit))]
 
@@ -622,6 +620,8 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     excluded = set(paths)
     headers = [source_header(overlay.read_bytes(), complete_references=True) for overlay in overlays]
     indexed = []
+    seen_small = set()
+    seen_content = set()
     seen_paths = set()
     entries = 0
     deadline = time.monotonic() + 4
@@ -658,28 +658,38 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
                         continue
                     fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory_fd)
                     with os.fdopen(fd, "rb") as stream:
-                        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                        actual = os.fstat(stream.fileno())
+                        if (not stat.S_ISREG(actual.st_mode) or not os.path.samestat(metadata, actual)
+                                or metadata.st_size != actual.st_size):
                             continue
-                        header = source_header(stream.read(SOURCE_HEADER_BYTES))
                         if resource in excluded:
-                            stream.seek(0)
-                            digest = hashlib.sha256(stream.read(2 * 1024 * 1024 + 1)).hexdigest()
-                        else:
-                            digest = None
-                    indexed.append(IndexedSource(candidate, resource, header, metadata, digest))
+                            # An open buffer supersedes the disk file and its byte-identical mirrors.
+                            content = stream.read(2 * 1024 * 1024 + 1)
+                            if len(content) == metadata.st_size:
+                                seen_content.add(hashlib.sha256(content).hexdigest())
+                            continue
+                        content = stream.read(SOURCE_HEADER_BYTES + 1)
+                    digest = None
+                    # A complete small snapshot can be deduplicated before it consumes a graph slot.
+                    if len(content) == metadata.st_size and len(content) <= SOURCE_HEADER_BYTES:
+                        digest = hashlib.sha256(content).hexdigest()
+                        if digest in seen_small:
+                            continue
+                        seen_small.add(digest)
+                    indexed.append(IndexedSource(candidate, resource, source_header(content), metadata, digest))
                 except OSError:
                     continue
         covered_roots.add(root)
 
+    indexed = [source for source in indexed if source.digest not in seen_content]
     selected = {}
-    seen_content = {source.digest for source in indexed if source.digest is not None}
     file_limit, byte_limit, depth_limit = (768, 12 if extra_bytes else 6, 64) if large else (256, 2, 8)
     remaining = byte_limit * 1024 * 1024
     for source in prioritize_sources(indexed, headers, prefix, file_limit, depth_limit):
-        candidate, resource, metadata, digest = source.path, source.resource, source.metadata, source.digest
+        candidate, resource, metadata = source.path, source.resource, source.metadata
         if len(selected) == file_limit:
             break
-        if digest is not None or metadata.st_size > remaining:
+        if metadata.st_size > remaining:
             continue
         try:
             if not resource.startswith("res://") and candidate.resolve(strict=True) != candidate:
@@ -695,7 +705,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
         if len(content) > remaining:
             continue
         digest = hashlib.sha256(content).hexdigest()
-        if digest in seen_content:
+        if digest in seen_content or (source.digest is not None and source.digest != digest):
             continue
         seen_content.add(digest)
         remaining -= len(content)

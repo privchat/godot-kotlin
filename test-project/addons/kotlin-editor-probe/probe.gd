@@ -5085,6 +5085,8 @@ class DebugStore : GodotScript() {
 		_check(projected_arguments, "K2 did not validate projected arguments after exact contextual bindings")
 		var nested_projection := await _p5263_nested_projection_arguments(editor)
 		_check(nested_projection, "K2 did not fix an invariant type inside a projected argument")
+		var mirror_budget := await _p5268_mirror_dependency_budget(editor)
+		_check(mirror_budget, "byte-identical closed mirrors hid the selected overload's dependency")
 
 
 
@@ -6398,6 +6400,25 @@ fun use(mixed: P5263Envelope<out String, P5263Anchor<String>, in Any>, star: P52
 	print("KOTLIN_COMPILER_NESTED_PROJECTION_ARGUMENTS nested_invariant=", positive,
 		" star_refusal=", refused_star, " wrong_consumer_refusal=", refused_wrong, " exact_lookup=", lookup)
 	return positive and refused_star and refused_wrong and lookup
+
+func _p5268_mirror_dependency_budget(editor: CodeEdit) -> bool:
+	var hidden := ProjectSettings.globalize_path("res://.p5268-index-mirrors")
+	var exposed := ProjectSettings.globalize_path("res://scripts/p5268-index-mirrors")
+	if DirAccess.rename_absolute(hidden, exposed) != OK:
+		print("KOTLIN_COMPILER_MIRROR_DEPENDENCY_BUDGET fixture unavailable")
+		return false
+	var source := """package p5268.entry
+import p5268.layer.makeP5268Receiver
+fun inspect() {
+    val chosen = makeP5268Receiver("chosen")
+    chosen.p5268Pick
+}
+"""
+	var selected := await _await_compiler_options(editor, source, 4, "p5268Pick", ["p5268PickExact"], 28000)
+	var restored := DirAccess.rename_absolute(exposed, hidden) == OK
+	print("KOTLIN_COMPILER_MIRROR_DEPENDENCY_BUDGET string_overload=", selected,
+		" fixture_restored=", restored, " mirrors=800 file_budget=768")
+	return selected and restored
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:
 	editor.cancel_code_completion()

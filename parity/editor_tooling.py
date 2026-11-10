@@ -368,6 +368,21 @@ fun libraryLabel() = "library source"
                 (budget / "ZZIndexReceiver.kt").write_text(
                     "package p5234.budget\nfun createP5260Subject() = P5260Subject()\n"
                     "class P5260Subject { fun p5260PickExact() = 260 }\n")
+                # Hidden until the dedicated probe so this workload does not inflate earlier requests.
+                mirrors = project / ".p5268-index-mirrors"
+                mirrors.mkdir()
+                integer_factory = (
+                    "package p5268.layer\nfun makeP5268Receiver(value: Int) = P5268Ignored(value)\n"
+                    "class P5268Ignored(val value: Int) { fun p5268PickWrong() = value }\n"
+                )
+                for index in range(800):
+                    (mirrors / f"Mirror{index:03}.kt").write_text(integer_factory)
+                (mirrors / "ZZFactory.kt").write_text(
+                    "package p5268.layer\nimport p5268.target.buildP5268Receiver\n"
+                    "fun makeP5268Receiver(value: String) = buildP5268Receiver(value)\n")
+                (mirrors / "Target.kt").write_text(
+                    "package p5268.target\nfun buildP5268Receiver(value: String) = P5268Receiver(value)\n"
+                    "class P5268Receiver(val value: String) { fun p5268PickExact() = value }\n")
                 noise = discovered / "aa-unrelated"
                 noise.mkdir()
                 for index in range(320):
