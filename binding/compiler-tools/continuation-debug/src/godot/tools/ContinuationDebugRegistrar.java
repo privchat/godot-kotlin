@@ -547,6 +547,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (endpoint instanceof IrGetValue read) return parameters.contains(read.getSymbol().getOwner());
             if (!(endpoint instanceof IrCall operation)) return false;
             if (owner.equals("kotlin.Float") || owner.equals("kotlin.Double")) {
+                if (operation.getArguments().size() == 1) {
+                    var operand = operation.getArguments().get(0);
+                    var types = context.getIrBuiltIns();
+                    String integerOwner = null;
+                    if (operand != null && operand.getType().equals(types.getIntType())) integerOwner = "kotlin.Int";
+                    else if (operand != null && operand.getType().equals(types.getLongType())) integerOwner = "kotlin.Long";
+                    var conversion = owner.equals("kotlin.Float") ? ".toFloat" : ".toDouble";
+                    // Prove the input at its original integer width. The resolved
+                    // conversion retains Kotlin's floating-point rounding.
+                    if (integerOwner != null && isNamedCall(operation, integerOwner + conversion, 1))
+                        return isRangeEndpoint(operand, operand.getType(), integerOwner, parameters);
+                }
                 // Keep the resolved width conversion. Mixed-width comparisons
                 // also use Float.toDouble before the Double comparison.
                 var types = context.getIrBuiltIns();

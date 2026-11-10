@@ -635,3 +635,20 @@ internal inline fun continuationModuleFloatingLongSubject(value: Double, low: Fl
 internal inline fun continuationModuleOpaqueFloatingInt(enabled: Boolean, hit: Long, miss: Long,
                                                         value: () -> Double, block: (Long) -> Long): Long =
     if (enabled && value().toInt() == 0) block(hit) else block(miss)
+
+internal inline fun continuationModuleIntegerFloatSubject(value: Int, lower: Long, upper: Long,
+                                                          hit: Long, zero: Long, miss: Long,
+                                                          block: (Long) -> Long): Long =
+    when (value.toFloat()) {
+        lower.toFloat(), upper.toFloat() -> block(hit)
+        0.0f -> block(zero)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleIntegerDoubleGuard(value: Long, rounded: Double, anchor: Int,
+                                                         hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (value.toDouble() == rounded || value.toDouble() == anchor.toDouble()) block(hit) else block(miss)
+
+internal inline fun continuationModuleOpaqueIntegerFloat(enabled: Boolean, hit: Long, miss: Long,
+                                                         value: () -> Long, block: (Long) -> Long): Long =
+    if (enabled && value().toDouble() == 0.0) block(hit) else block(miss)
