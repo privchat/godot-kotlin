@@ -389,9 +389,13 @@ def verify_untracked_preview(engine, scratch, extension_dir):
     git(project, "reset", "--hard", "-q")
     (project / "addons/probe/probe.gd").write_text(UNTRACKED_PROBE)
     (project / ".git/info/exclude").write_text("preview_case\npreview-ignored.txt\n")
-    expected_text = b"preview line one\npreview line two\n"
+    attributes = project / ".git/info/attributes"
+    attributes.write_text("*.txt text eol=crlf\n")
+    expected_text = b"preview line one\r\npreview line two\r\n"
     preview = project / '待预览 "new".txt'
     preview.write_bytes(expected_text)
+    preview.chmod(0o755)
+    git(project, "config", "core.filemode", "true")
     (project / "preview-symlink.txt").symlink_to(preview.name)
     (project / "preview-ignored.txt").write_text("ignored")
     (project / "preview-large.txt").write_bytes(b"x" * 256001)
@@ -413,7 +417,12 @@ def verify_untracked_preview(engine, scratch, extension_dir):
         ("stage-index-lock", "stage", {preview_grant: canonical_project, stage_grant: canonical_project}),
         ("stage", "stage", {preview_grant: canonical_project, stage_grant: canonical_project}),
         ("unstage", "unstage", {preview_grant: canonical_project, stage_grant: canonical_project}),
+        ("stage-raw", "stage", {preview_grant: canonical_project, stage_grant: canonical_project}),
+        ("unstage-raw", "unstage", {preview_grant: canonical_project, stage_grant: canonical_project}),
     ):
+        if name == "stage-raw":
+            attributes.write_text("*.txt -text\n")
+            git(project, "config", "core.filemode", "false")
         (project / "preview_case").write_text(mode)
         if name == "stage-index-lock":
             index_lock.write_bytes(b"existing lock")
@@ -430,17 +439,29 @@ def verify_untracked_preview(engine, scratch, extension_dir):
         if name == "stage-index-lock":
             assert index_lock.read_bytes() == b"existing lock"
             index_lock.unlink()
-        if name == "stage":
+        if name in ("stage", "stage-raw"):
             assert git(project, "diff", "--cached", "--name-only", "-z") == preview.name + "\0"
-            assert git(project, "show", ":" + preview.name).encode() == expected_text
-        elif name == "unstage":
+            raw_oid = git(project, "hash-object", "--no-filters", "--", preview.name).strip()
+            expected_oid = git(project, "hash-object", "--path=" + preview.name, "--", preview.name).strip()
+            actual_oid = git(project, "rev-parse", ":" + preview.name).strip()
+            normalized = expected_oid != raw_oid
+            identical = actual_oid == expected_oid
+            actual_mode = git(project, "ls-files", "--stage", "--", preview.name).split(" ", 1)[0]
+            witness = (f"VCS_UNTRACKED_STAGE normalized={str(normalized).lower()} "
+                       f"identical={str(identical).lower()} index_mode={actual_mode}")
+            print(witness)
+            assert normalized == (name == "stage") and identical, witness
+            assert actual_mode == ("100755" if name == "stage" else "100644"), witness
+        elif mode == "unstage":
             assert git(project, "diff", "--cached", "--name-only") == ""
         else:
             assert (project / ".git/index").read_bytes() == before
         assert git(project, "rev-parse", "HEAD") == head
-        assert preview.read_bytes() == expected_text
+        assert preview.read_bytes() == expected_text and preview.stat().st_mode & 0o777 == 0o755
         assert not list((project / ".git").glob("kotlin-stage-*"))
         results[name] = {"exit": result["exit"], "witness": [marker]}
+        if name in ("stage", "stage-raw"):
+            results[name]["witness"].append(witness)
     return results
 
 

@@ -684,12 +684,18 @@ private fun stageUntrackedFile(project: String, path: String): Boolean = memScop
     if (getenv("GODOT_KOTLIN_VCS_STAGE_UNTRACKED_ROOT")?.toKString() != project ||
         !previewableUntrackedFile(project, path) || !isUntrackedFile(project, path)) return false
     val directory = mkdtemp("$project/.git/kotlin-stage-XXXXXX".cstr.getPointer(this))?.toKString() ?: return false
+    val index = "$directory/index"
     val patch = "$directory/new-file.patch"
     try {
-        // A creation patch lets Git reject a path already staged by another writer while holding its index lock.
-        val generated = runGitResult(project, "diff", "--no-index", "--binary", *patchFlags.toTypedArray(),
-            "--", "/dev/null", path, captureFile = patch)
-        if (generated?.code != 1L) return false
+        // Let Git apply its built-in attribute conversions in an isolated, initially empty index.
+        // update-index processes the exact path without recursing into a replacement directory.
+        if (runGit(project, "update-index", "--add", "--", path, temporaryIndex = index) == null) return false
+        val emptyTree = runGit(project, "hash-object", "-t", "tree", "--", "/dev/null")
+            ?.trim()?.takeIf(gitOid::matches) ?: return false
+        // Applying a creation patch lets Git reject a path staged by another writer under the real index lock.
+        val generated = runGitResult(project, "diff", "--cached", "--binary", "--full-index", *patchFlags.toTypedArray(),
+            emptyTree, "--", path, temporaryIndex = index, captureFile = patch)
+        if (generated?.code != 0L) return false
         val summary = runGit(project, "apply", "--summary", "--", patch)?.trimEnd('\n') ?: return false
         if ('\n' in summary || !(summary.startsWith(" create mode 100644 ") ||
                 summary.startsWith(" create mode 100755 "))) return false
@@ -699,6 +705,8 @@ private fun stageUntrackedFile(project: String, path: String): Boolean = memScop
         return runGit(project, "apply", "--cached", "--whitespace=nowarn", "--", patch) != null
     } finally {
         unlink(patch)
+        unlink(index)
+        unlink("$index.lock")
         rmdir(directory)
     }
 }
