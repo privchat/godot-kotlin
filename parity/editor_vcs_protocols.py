@@ -961,11 +961,13 @@ func _run() -> void:
 		and FileAccess.get_file_as_string("res://side\tchoice.txt") == "local side\tchoice.txt\n"
 	)
 	var rows := conflicts.get_children()
-	var staged := rows.size() == 5 and apply.disabled
+	var staged := rows.size() == 6 and apply.disabled
 	var markers := false
 	var refused_markers := false
 	var budget := false
-	var crlf_side_only := false
+	var crlf_editor := false
+	var crlf_budget := false
+	var mixed_side_only := false
 	var tab_display := false
 	var structural_layout := false
 	var overlapping_layout := false
@@ -978,7 +980,17 @@ func _run() -> void:
 			if row.get_child(0).text == "side\\tchoice.txt":
 				tab_display = true
 			if row.get_child(0).text == "crlf.txt":
-				crlf_side_only = choose.item_count == 3
+				var text := row.get_node("MergedText") as TextEdit
+				crlf_editor = (
+					choose.item_count == 4 and not text.text.contains("\r")
+					and text.text.contains("local crlf.txt\n") and text.text.contains("remote crlf.txt\n")
+				)
+				if crlf_editor:
+					choose.select(3)
+					choose.item_selected.emit(3)
+					continue
+			if row.get_child(0).text == "mixed.txt":
+				mixed_side_only = choose.item_count == 3
 			if row.get_child(0).text == "Rename / rename: renamed.txt":
 				structural_layout = (
 					choose.item_count == 3 and choose.get_item_text(2) == "Use incoming layout"
@@ -1009,6 +1021,15 @@ func _run() -> void:
 		budget = apply.disabled
 		text.text = "resolved by editor"
 		text.text_changed.emit()
+	for row in rows:
+		if row.get_child(0).text == "crlf.txt" and crlf_editor:
+			var text := row.get_node("MergedText") as TextEdit
+			crlf_editor = apply.disabled
+			text.text = "x\n".repeat(90_000)
+			text.text_changed.emit()
+			crlf_budget = apply.disabled
+			text.text = "CRLF resolution\nsecond row\n"
+			text.text_changed.emit()
 	var ready := not apply.disabled
 	apply.pressed.emit()
 	var applied := status.text == "Merge committed." and apply.disabled and conflicts.get_child_count() == 0
@@ -1023,10 +1044,10 @@ func _run() -> void:
 	repeated = repeated and _panel() == null and _menu_action().is_empty()
 	var ok := (
 		DisplayServer.get_name() == "headless" and visible and unchanged and staged and markers
-		and refused_markers and budget and crlf_side_only and tab_display and structural_layout and overlapping_layout and ready and applied and removed and repeated and native_selected
+		and refused_markers and budget and crlf_editor and crlf_budget and mixed_side_only and tab_display and structural_layout and overlapping_layout and ready and applied and removed and repeated and native_selected
 	)
 	print("VCS_MERGE_PANEL native_selected=", native_selected, " visible=", visible, " unchanged=", unchanged, " staged=", staged,
-		" markers=", markers, " refused_markers=", refused_markers, " budget=", budget, " crlf_side_only=", crlf_side_only,
+		" markers=", markers, " refused_markers=", refused_markers, " budget=", budget, " crlf_editor=", crlf_editor, " crlf_budget=", crlf_budget, " mixed_side_only=", mixed_side_only,
 		" tab_display=", tab_display, " structural_layout=", structural_layout, " overlapping_layout=", overlapping_layout, " ready=", ready, " applied=", applied, " removed=", removed, " repeated=", repeated, " ok=", ok)
 	get_tree().quit(int(not ok))
 '''
@@ -1036,9 +1057,9 @@ def check_merge_panel(engine, scratch, extension):
     addon = "kotlin-merge-review"
     project = initialize(scratch, extension, "merge-panel")
     bare, peer = scratch / "merge-panel.git", scratch / "merge-panel-peer"
-    names = ("manual.txt", "side\tchoice.txt", "crlf.txt")
+    names = ("manual.txt", "side\tchoice.txt", "crlf.txt", "mixed.txt")
     for name in names:
-        (project / name).write_bytes(b"base\r\n" if name == "crlf.txt" else b"base\n")
+        (project / name).write_bytes(b"base\r\n" if name in ("crlf.txt", "mixed.txt") else b"base\n")
     (project / ".gitattributes").write_text("manual.txt conflict-marker-size=2\n")
     (project / "renamed.txt").write_text("choose exactly one layout")
     (project / "panel-overlap-original.txt").write_text("choose the overlapping layout as one group")
@@ -1053,7 +1074,7 @@ def check_merge_panel(engine, scratch, extension):
     shutil.copytree(ROOT / "editor-addons" / addon, project / "addons" / addon)
     (project / "addons/probe/probe.gd").write_text(MERGE_PANEL_PROBE)
     for name in names:
-        ending = "\r\n" if name == "crlf.txt" else "\n"
+        ending = "\r\nunchanged\n" if name == "mixed.txt" else "\r\n" if name == "crlf.txt" else "\n"
         (project / name).write_bytes(f"local {name}{ending}".encode())
         (peer / name).write_bytes(f"remote {name}{ending}".encode())
     git(project, "mv", "renamed.txt", "panel-local.txt")
@@ -1072,11 +1093,12 @@ def check_merge_panel(engine, scratch, extension):
     }
     result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
     marker = ("VCS_MERGE_PANEL native_selected=true visible=true unchanged=true staged=true markers=true refused_markers=true "
-              "budget=true crlf_side_only=true tab_display=true structural_layout=true overlapping_layout=true ready=true applied=true removed=true repeated=true ok=true")
+              "budget=true crlf_editor=true crlf_budget=true mixed_side_only=true tab_display=true structural_layout=true overlapping_layout=true ready=true applied=true removed=true repeated=true ok=true")
     assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
     assert (project / "manual.txt").read_bytes() == b"resolved by editor"
     assert (project / "side\tchoice.txt").read_text() == "remote side\tchoice.txt\n"
-    assert (project / "crlf.txt").read_bytes() == b"remote crlf.txt\r\n"
+    assert (project / "crlf.txt").read_bytes() == b"CRLF resolution\r\nsecond row\r\n"
+    assert (project / "mixed.txt").read_bytes() == b"remote mixed.txt\r\nunchanged\n"
     assert (project / "panel-incoming.txt").read_text() == "choose exactly one layout"
     assert not (project / "panel-local.txt").exists()
     assert (project / "panel-overlap-incoming.txt").read_text() == "choose the overlapping layout as one group"

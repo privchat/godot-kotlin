@@ -203,6 +203,8 @@ func _add_conflict(conflict: Dictionary) -> void:
 	text.custom_minimum_size.y = 120
 	text.visible = false
 	var suggested: String = conflict.get("merge_text", "")
+	var crlf := suggested.contains("\r\n")
+	suggested = suggested.replace("\r\n", "\n")
 	var markers := _merge_markers(suggested)
 	if markers != null:
 		choose.add_item("Edit merge text")
@@ -210,7 +212,7 @@ func _add_conflict(conflict: Dictionary) -> void:
 	row.add_child(text)
 	text.text_changed.connect(func():
 		if choose.selected == 3:
-			_set_edited_text(path, text.text, suggested, markers)
+			_set_edited_text(path, text.text, suggested, markers, crlf)
 			_update_apply())
 	choose.item_selected.connect(func(index: int):
 		text.visible = index == 3
@@ -220,7 +222,7 @@ func _add_conflict(conflict: Dictionary) -> void:
 			2:
 				_choices[path] = "theirs"
 			3:
-				_set_edited_text(path, text.text, suggested, markers)
+				_set_edited_text(path, text.text, suggested, markers, crlf)
 			_:
 				_choices.erase(path)
 		_update_apply())
@@ -237,12 +239,13 @@ func _merge_markers(suggested: String) -> RegEx:
 		"} |={" + width + "}$|[|]{" + width + "} )")
 
 
-func _set_edited_text(path: String, text: String, suggested: String, markers: RegEx) -> void:
-	if markers == null or text == suggested or text.to_utf8_buffer().size() > MAX_FILE_BYTES \
-			or markers.search(text) != null:
+func _set_edited_text(path: String, text: String, suggested: String, markers: RegEx, crlf: bool) -> void:
+	var payload := text.replace("\n", "\r\n") if crlf else text
+	if markers == null or text == suggested or text.contains("\r") \
+			or payload.to_utf8_buffer().size() > MAX_FILE_BYTES or markers.search(text) != null:
 		_choices.erase(path)
 	else:
-		_choices[path] = {"text": text}
+		_choices[path] = {"text": payload}
 
 
 func _update_apply() -> void:

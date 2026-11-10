@@ -1942,7 +1942,10 @@ private fun mergePreviewText(project: String, tree: String, path: String, limit:
     val size = runGit(project, "cat-file", "-s", oid)?.trim()?.toIntOrNull()?.takeIf { it in 0..limit }
         ?: return null
     val text = runGit(project, "cat-file", "blob", oid) ?: return null
-    return text.takeIf { it.encodeToByteArray().size == size && '\u0000' !in it && '\ufffd' !in it && '\r' !in it }
+    if (text.encodeToByteArray().size != size || '\u0000' in text || '\ufffd' in text) return null
+    // The panel can round-trip one line-ending style. Leave mixed or bare carriage returns to side selection.
+    if ('\r' in text && text.replace("\r\n", "").any { it == '\r' || it == '\n' }) return null
+    return text
 }
 
 private fun gitMergeResolutionCall(
