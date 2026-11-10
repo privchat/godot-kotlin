@@ -1879,6 +1879,54 @@ class BreakStore : GodotScript() {
         return first + second + third + calls + reads + count
     }
 
+    private fun continuationFloatGuardScalar(value: Long): Long = value
+    private fun continuationDoubleGuardScalar(value: Long): Long = value
+    private fun continuationOpaqueFloatGuardScalar(value: Long): Long = value
+
+    fun kotlin_continuation_floating_guard_locals(n: Long): Long {
+        val value = when (n) {
+            0L -> Double.NEGATIVE_INFINITY
+            1L -> -1.0
+            2L -> -0.0
+            3L -> 0.0
+            4L -> 1.0
+            5L -> Double.POSITIVE_INFINITY
+            else -> Double.NaN
+        }
+        var count = n
+        var calls = 0L
+        val first = continuationModuleFloatGuard(value.toFloat(), -1.0f, 1.0f, 11L, 13L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationFloatGuardScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleDoubleGuard(
+            value, 0.0, 1.0, 17L, 19L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationDoubleGuardScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueFloatGuard(
+            n != 6L, 0.0f, 23L, 29L, { reads += 1L; value.toFloat() },
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueFloatGuardScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + calls + reads + count
+    }
+
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {

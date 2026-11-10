@@ -543,3 +543,18 @@ internal inline fun continuationModuleCharCodeGuard(value: Char, lower: Int, upp
 internal inline fun continuationModuleOpaqueCharCodeGuard(enabled: Boolean, end: Int, hit: Long, miss: Long,
                                                          value: () -> Char, block: (Long) -> Long): Long =
     if (enabled && value().code <= end) block(hit) else block(miss)
+
+internal inline fun continuationModuleFloatGuard(value: Float, lower: Float, upper: Float,
+                                                 hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if ((value >= lower && value < upper) || value == upper) block(hit) else block(miss)
+
+internal inline fun continuationModuleDoubleGuard(value: Double, zero: Double, upper: Double,
+                                                  hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when {
+        value != value || value == -zero || value > upper -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueFloatGuard(enabled: Boolean, end: Float, hit: Long, miss: Long,
+                                                       value: () -> Float, block: (Long) -> Long): Long =
+    if (enabled && value() <= end) block(hit) else block(miss)

@@ -532,6 +532,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (endpoint instanceof IrConst) return true;
             if (endpoint instanceof IrGetValue read) return parameters.contains(read.getSymbol().getOwner());
             if (!(endpoint instanceof IrCall operation)) return false;
+            if (owner.equals("kotlin.Float") || owner.equals("kotlin.Double")) {
+                return isNamedCall(operation, owner + ".unaryMinus", 1) &&
+                    isRangeEndpoint(operation.getArguments().get(0), type, owner, parameters);
+            }
             if (owner.equals("kotlin.Char")) {
                 if (isNamedCall(operation, "kotlin.Int.toChar", 1)) {
                     return isRangeEndpoint(operation.getArguments().get(0), context.getIrBuiltIns().getIntType(),
@@ -695,12 +699,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (type.equals(types.getIntType())) owner = "kotlin.Int";
             else if (type.equals(types.getLongType())) owner = "kotlin.Long";
             else if (equality && type.equals(types.getCharType())) owner = "kotlin.Char";
+            else if (!equality && type.equals(types.getFloatType())) owner = "kotlin.Float";
+            else if (!equality && type.equals(types.getDoubleType())) owner = "kotlin.Double";
             else return false;
 
             // Even structural equality is pure only after proving both operands
-            // are same-width primitives evaluated without user dispatch.
+            // are same-width primitives evaluated without user dispatch. For
+            // floating point use only Kotlin's IEEE equality and order intrinsics.
             var classifier = type.getClassifier();
-            if (!equality && symbol != types.getLessFunByOperandType().get(classifier) &&
+            if (!equality && symbol != types.getIeee754equalsFunByOperandType().get(classifier) &&
+                symbol != types.getLessFunByOperandType().get(classifier) &&
                 symbol != types.getLessOrEqualFunByOperandType().get(classifier) &&
                 symbol != types.getGreaterFunByOperandType().get(classifier) &&
                 symbol != types.getGreaterOrEqualFunByOperandType().get(classifier)) return false;
