@@ -64,6 +64,7 @@ import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol;
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol;
 import org.jetbrains.kotlin.ir.types.IrSimpleType;
 import org.jetbrains.kotlin.ir.types.IrType;
+import org.jetbrains.kotlin.ir.types.IrTypesKt;
 import org.jetbrains.kotlin.ir.util.IrUtilsKt;
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid;
 import org.jetbrains.kotlin.lexer.KotlinLexer;
@@ -598,8 +599,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var types = context.getIrBuiltIns();
             var symbol = call.getSymbol();
             boolean equality = symbol == types.getEqeqSymbol();
-            var left = equality ? primitiveEqualityOperand(arguments.get(0)) : arguments.get(0);
-            var right = equality ? primitiveEqualityOperand(arguments.get(1)) : arguments.get(1);
+            boolean nullComparable = equality || symbol == types.getEqeqeqSymbol();
+            var left = nullComparable ? primitiveEqualityOperand(arguments.get(0)) : arguments.get(0);
+            var right = nullComparable ? primitiveEqualityOperand(arguments.get(1)) : arguments.get(1);
+            if (nullComparable && (isPrimitiveNullCheck(left, right, callee) ||
+                                   isPrimitiveNullCheck(right, left, callee))) return true;
             if (left == null || !(left.getType() instanceof IrSimpleType type)) return false;
             if (equality && type.equals(types.getBooleanType())) {
                 return right != null && isPureBooleanGuard(left, callee) && isPureBooleanGuard(right, callee);
@@ -619,6 +623,21 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 symbol != types.getGreaterOrEqualFunByOperandType().get(classifier)) return false;
             var parameters = callee.getParameters();
             return isRangeEndpoint(left, type, owner, parameters) && isRangeEndpoint(right, type, owner, parameters);
+        }
+
+        private boolean isPrimitiveNullCheck(IrExpression value, IrExpression nullOperand, IrSimpleFunction callee) {
+            if (!(nullOperand instanceof IrConst constant) || constant.getValue() != null ||
+                !(value instanceof IrGetValue read) || !callee.getParameters().contains(read.getSymbol().getOwner()))
+                return false;
+
+            // Literal null and a nullable built-in parameter read cannot dispatch
+            // user equality or evaluate a user-supplied getter.
+            var type = read.getType();
+            var types = context.getIrBuiltIns();
+            return type.equals(IrTypesKt.makeNullable(types.getIntType())) ||
+                type.equals(IrTypesKt.makeNullable(types.getLongType())) ||
+                type.equals(IrTypesKt.makeNullable(types.getBooleanType())) ||
+                type.equals(IrTypesKt.makeNullable(types.getCharType()));
         }
 
         private static boolean isDirectBlockInvoke(IrExpression result, IrSimpleFunction callee, IrValueParameter block) {

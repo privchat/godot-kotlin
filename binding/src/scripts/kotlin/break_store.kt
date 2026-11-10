@@ -1374,6 +1374,45 @@ class BreakStore : GodotScript() {
         return first + second + third + calls + reads + count
     }
 
+    private fun continuationNumericNullScalar(value: Long): Long = value
+    private fun continuationBooleanCharNullScalar(value: Long): Long = value
+    private fun continuationOpaqueNullScalar(value: Long): Long = value
+
+    fun kotlin_continuation_primitive_null_guard_locals(n: Long): Long {
+        var count = n
+        var calls = 0L
+        val first = continuationModuleNumericNull(
+            if (n % 2L == 0L) null else n.toInt(), if (n % 3L == 0L) null else n, 11L, 13L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationNumericNullScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleBooleanCharNull(
+            if (n % 2L == 0L) null else n % 3L != 0L, if (n % 3L == 0L) null else '\u0000', 17L, 19L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationBooleanCharNullScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueNull(n != 6L, 23L, 29L, { reads += 1L; null }) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueNullScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + calls + reads + count
+    }
+
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {

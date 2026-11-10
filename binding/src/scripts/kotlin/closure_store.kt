@@ -301,3 +301,15 @@ internal inline fun continuationModuleOpaqueBooleanEquality(enabled: Boolean, ex
                                                              hit: Long, miss: Long, flag: () -> Boolean,
                                                              block: (Long) -> Long): Long =
     if (enabled && flag() != excluded) block(hit) else block(miss)
+
+internal inline fun continuationModuleNumericNull(first: Int?, second: Long?,
+                                                   hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (first == null || null != second) block(hit) else block(miss)
+
+internal inline fun continuationModuleBooleanCharNull(first: Boolean?, second: Char?,
+                                                       hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (first != null && null == second) block(hit) else block(miss)
+
+internal inline fun continuationModuleOpaqueNull(enabled: Boolean, hit: Long, miss: Long,
+                                                  value: () -> Long?, block: (Long) -> Long): Long =
+    if (enabled && value() == null) block(hit) else block(miss)
