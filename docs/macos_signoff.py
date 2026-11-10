@@ -110,6 +110,15 @@ for row, evidence in {
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap
 
+for row, evidence in {
+    '1.15': 'P5-275 实测 glTF 解析节点扩展 JSON、实际生成节点的变换、拒绝和注销，见 p5-275-gltf-parse-runtime.log。',
+    '3.9': 'P5-275 实测 macOS 回环接口 SOCKS5 和 SOCKS5h 的独立用户名密码助手、TLS 核验及拒绝边界，见 p5-275-vcs-advanced.json。',
+    '5.1': 'P5-275 实测无主体分支类型测试的 21 个停点。',
+    '5.4': 'P5-275 验证十四次局部值刷新和七次不透明操作数的语句快照，见 p5-275-debugger-subjectless-type-guard-locals.log。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
 titles={}
 for line in open('docs/CSHARP_PARITY_MATRIX.md',encoding='utf-8'):
     m=re.match(r'\| (\d+\.\d+) ([^|]*)\|', line)
