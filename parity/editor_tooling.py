@@ -53,6 +53,15 @@ fun String.
         value: String,
     ): String = "text:" + value
 
+fun String.`café`(value: Int): String = "composed:" + value
+fun String.`cafe\u0301`(value: Int): String = "decomposed:" + value
+
+// 🧪 The decomposed-name overload has a UTF-16 source coordinate.
+fun String.
+    `cafe\u0301`(
+        value: String,
+    ): String = "text:" + value
+
 class P5247BinaryModel {
     val p5247BinaryMember: Int get() = 7
     var p5249BinaryMember: Int = 0
@@ -67,6 +76,7 @@ class P5256Accumulator {
 
 val String.`in`: Int get() = length
 val String.`item count`: Int get() = length
+val String.`me\u0301trica`: Int get() = length
 
 var String.p5249BinaryExtension: Int
     get() = length
@@ -176,6 +186,12 @@ data class `when`(val label: String)
     spaced_property_call = property_call.replace("`in` as", "`item count` as")
     refuse_source("wrong-spaced-property.zip", text.replace("String.`item count`:", "String.`item mount`:"),
                   spaced_property_call, "p5247BinaryAlias", 4)
+    accented_function_call = content.replace("`object` as", "`cafe\u0301` as")
+    refuse_source("normalized-function-name.zip", text.replace("`cafe\u0301`(", "`café` ("),
+                  accented_function_call, "p5233Format", 1)
+    accented_property_call = property_call.replace("`in` as", "`me\u0301trica` as")
+    refuse_source("normalized-property-name.zip", text.replace("String.`me\u0301trica`:", "String.`métrica` :"),
+                  accented_property_call, "p5247BinaryAlias", 4)
     name = "P5248ConstructorModel"
     refuse_source("wrong-constructor-owner.zip", text.replace(f"class {name}", "class X5248ConstructorModel"),
                   f"import p5233.external.{name}\nfun inspect() = {name}(7)\n", name, 1)
@@ -208,7 +224,7 @@ data class `when`(val label: String)
           "constructor_owner=true property_mutability=true compound_setter=true direct_setter=true modified_constructor_owner=true "
           "annotated_constructor_owner=true escaped_constructor_owner=true commented_setter=true "
           "escaped_function_name=true escaped_property_name=true bare_keywords=true "
-          "spaced_function_name=true spaced_property_name=true")
+          "spaced_function_name=true spaced_property_name=true unicode_spelling=true")
     return manifest
 
 

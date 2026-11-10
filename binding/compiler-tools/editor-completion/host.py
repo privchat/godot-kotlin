@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 import zipfile
 from collections import defaultdict, deque
 from dataclasses import dataclass
@@ -50,7 +51,7 @@ ATTACHMENT_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 BINARY = re.compile(r"^GODOT_K2_BINARY ([a-z][a-z0-9_-]{0,31}) ([A-Za-z0-9_-]+) ([^\s]+) ([0-9]+) ([0-9]+) ([0-9]+)(?: ([0-9]+|write|(?:setter|compound):[0-9]+))?$", re.MULTILINE)
 BINARY_ENCODED_NAME = re.compile(r"[A-Za-z0-9_-]{1,512}")
-BINARY_SPACED_NAME = re.compile(r"[^\W\d]\w*(?: \w+)+")
+BINARY_NAME_WORDS = re.compile(r"[^\W\d]\w*(?: \w+)*")
 STDLIB_ARCHIVES = {"2.4.21": (
     "10b80809a548bc0e8def867889c10428ff5cb03779b18d0d79593873d38d3efa",
     "3c378d554692ececce8c489d6bdca154a2758e7f355b760c16d9abc20aa93bd4",
@@ -259,10 +260,26 @@ def visible_setter(source, offset):
     return bool(re.match(r"set\s*\(", setter))
 
 
+def encoded_source_name_allowed(name):
+    if len(name) > 128:
+        return False
+    # Validate the unmarked spelling without changing the exact token used for
+    # the source comparison. Marks need a preceding word character.
+    base = []
+    for character in name:
+        if unicodedata.category(character).startswith("M"):
+            if not base or base[-1] == " ":
+                return False
+        else:
+            base.append(character)
+    unmarked = "".join(base)
+    return (unmarked != name or " " in name) and BINARY_NAME_WORDS.fullmatch(unmarked) is not None
+
+
 def source_identifier_pattern(name):
     escaped = re.escape(name)
     quoted = r"`" + escaped + r"`"
-    return quoted if " " in name or name in KOTLIN_HARD_KEYWORDS else r"(?:\b" + escaped + r"\b|" + quoted + r")"
+    return quoted if not IDENTIFIER.fullmatch(name) or name in KOTLIN_HARD_KEYWORDS else r"(?:\b" + escaped + r"\b|" + quoted + r")"
 
 
 def binary_source(compiler, pin, record, attachments, property_read=False):
@@ -276,7 +293,7 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
             name = name_bytes.decode("utf-8")
         except ValueError:
             return ""
-        if (len(name) > 128 or not BINARY_SPACED_NAME.fullmatch(name)
+        if (not encoded_source_name_allowed(name)
                 or base64.urlsafe_b64encode(name_bytes).decode("ascii").rstrip("=") != encoded):
             return ""
     elif not IDENTIFIER.fullmatch(name):
