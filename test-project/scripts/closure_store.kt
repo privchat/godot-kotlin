@@ -497,3 +497,19 @@ internal inline fun <reified T> continuationModuleReifiedTypeGuard(value: Any?, 
 internal inline fun continuationModuleOpaqueTypeGuard(enabled: Boolean, hit: Long, miss: Long,
                                                      value: () -> Any?, block: (Long) -> Long): Long =
     if (enabled && value() is String) block(hit) else block(miss)
+
+internal inline fun continuationModuleBooleanAndXor(left: Boolean, right: Boolean, invert: Boolean,
+                                                    hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if ((!left and right) xor invert) block(hit) else block(miss)
+
+internal inline fun continuationModuleBooleanOrAnd(left: Boolean, right: Boolean, exclude: Boolean,
+                                                   hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when {
+        (left or right) and !exclude -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueBooleanOps(enabled: Boolean, hit: Long, miss: Long,
+                                                       left: () -> Boolean, right: () -> Boolean,
+                                                       block: (Long) -> Long): Long =
+    if (enabled and (left() xor right())) block(hit) else block(miss)

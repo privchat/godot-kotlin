@@ -467,6 +467,14 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_subjectless_type_guard_locals answered %s" % str(subjectless_type_guard_locals))
 
+	var eager_boolean_guard_locals: Array = []
+	for n in range(7):
+		eager_boolean_guard_locals.append(store.call("kotlin_continuation_eager_boolean_guard_locals", n))
+	print("BREAK_CONTINUATION_EAGER_BOOLEAN_GUARD_LOCALS ", eager_boolean_guard_locals)
+	if eager_boolean_guard_locals != [148, 165, 162, 159, 148, 165, 166]:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_eager_boolean_guard_locals answered %s" % str(eager_boolean_guard_locals))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

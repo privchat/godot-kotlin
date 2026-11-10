@@ -640,8 +640,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
             if (guard instanceof IrCall call) {
                 var receiver = call.getDispatchReceiver();
-                if (isNamedCall(call, "kotlin.Boolean.not", 1) && receiver != null)
-                    return isPureBooleanGuard(receiver, enclosingCall);
+                if (receiver != null) {
+                    if (isNamedCall(call, "kotlin.Boolean.not", 1))
+                        return isPureBooleanGuard(receiver, enclosingCall);
+                    if (isNamedCall(call, "kotlin.Boolean.and", 2) || isNamedCall(call, "kotlin.Boolean.or", 2) ||
+                        isNamedCall(call, "kotlin.Boolean.xor", 2)) {
+                        // These members evaluate both operands. Keep the call in
+                        // place and prove each operand independently.
+                        var right = call.getArguments().get(1);
+                        return right != null && isPureBooleanGuard(receiver, enclosingCall) &&
+                            isPureBooleanGuard(right, enclosingCall);
+                    }
+                }
                 return isPrimitiveComparisonGuard(call, enclosingCall);
             }
             if (!(guard instanceof IrWhen shortCircuit)) return false;
