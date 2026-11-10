@@ -48,7 +48,6 @@ fun String.
 class P5247BinaryModel {
     val p5247BinaryMember: Int get() = 7
     var p5249BinaryMember: Int = 0
-    @kotlin.Suppress(names = ["unused"])
     var p5256Compound: Int = 0
         set(value) { field = value }
     val p5256Accumulator = P5256Accumulator()

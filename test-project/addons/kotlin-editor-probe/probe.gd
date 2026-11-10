@@ -5287,7 +5287,7 @@ fun inspect(model: P5247BinaryModel, text: String?) {
 		if dialog != null:
 			dialog.hide()
 	print("KOTLIN_COMPILER_BINARY_DIRECT_SETTER_ANCHORS default_declaration=", results[0],
-		" explicit_alias_setter=", results[1], " annotated_member_setter=", results[2])
+		" explicit_alias_setter=", results[1], " explicit_member_setter=", results[2])
 	return results == [true, true, true]
 
 func _p5256_attached_compound_writes(editor: CodeEdit) -> bool:

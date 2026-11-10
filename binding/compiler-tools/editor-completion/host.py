@@ -31,10 +31,7 @@ DECLARATION = re.compile(r"\b(?:class|interface|object|typealias|val|var)\s+([^\
 CLASS_MODIFIERS = re.compile(
     r"(?:(?:public|internal|protected|private|final|open|abstract|sealed|data|value|inner|enum|annotation|expect|actual|external)\s+)*"
 )
-PROPERTY_MODIFIERS = re.compile(
-    r"(?:(?:public|internal|protected|private|final|open|abstract|override|lateinit|const|inline|expect|actual|external)\s+)*"
-)
-DECLARATION_ANNOTATION = re.compile(r"@[^\W\d]\w*(?:\.[^\W\d]\w*)*")
+CLASS_ANNOTATION = re.compile(r"@[^\W\d]\w*(?:\.[^\W\d]\w*)*")
 BLOCK_COMMENT_DELIMITER = re.compile(r"/\*|\*/")
 SOURCE_HEADER_BYTES = 16_384
 GRADLE_ROOTS = ".godot/kotlin-source-roots.txt"
@@ -186,19 +183,19 @@ def stdlib_archive(compiler, pin):
     return pinned_file(str(root / "sources/kotlin-stdlib-native-sources.zip"), 4 * 1024 * 1024, source_digest)
 
 
-def declaration_header(source, modifiers):
+def constructor_owner_header(owner):
     # The input is already masked and bounded. Consume only ordinary annotation
-    # prefixes, then let the caller verify the exact declaration token and name.
+    # prefixes, then let the caller verify the exact class token and name.
     annotations = 0
     while True:
-        source = source[modifiers.match(source).end():]
-        annotation = DECLARATION_ANNOTATION.match(source)
+        owner = owner[CLASS_MODIFIERS.match(owner).end():]
+        annotation = CLASS_ANNOTATION.match(owner)
         if annotation is None:
-            return source
+            return owner
         annotations += 1
         if annotations > 8:
             return ""
-        tail = source[annotation.end():]
+        tail = owner[annotation.end():]
         arguments = tail.lstrip()
         if arguments.startswith("("):
             closing = []
@@ -219,7 +216,7 @@ def declaration_header(source, modifiers):
             tail = arguments[offset + 1:]
         if not tail or not tail[0].isspace():
             return ""
-        source = tail.lstrip()
+        owner = tail.lstrip()
 
 
 def visible_setter(source, offset):
@@ -310,8 +307,6 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
     # its name, and bound the lexical check independently of the body size.
     declaration_text = source[start * 2:end * 2].decode("utf-16-le")
     declaration = HIDDEN_TEXT.sub(" ", declaration_text[:SOURCE_HEADER_BYTES])
-    if property_read:
-        declaration = declaration_header(declaration, PROPERTY_MODIFIERS)
     explicit_setter = qualifier.startswith(("setter:", "compound:"))
     keyword = ("var" if qualifier == "write" or explicit_setter else "(?:val|var)") if property_read else "fun"
     header = keyword + r"\s+[^=;{]*?\b"
@@ -323,7 +318,7 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
         if not 0 <= owner_start < start:
             return ""
         owner = HIDDEN_TEXT.sub(" ", source[owner_start * 2:start * 2].decode("utf-16-le")[:16_384])
-        owner = declaration_header(owner, CLASS_MODIFIERS)
+        owner = constructor_owner_header(owner)
         if not re.match(r"class\s+" + re.escape(name) + r"\b", owner):
             return ""
         if not re.match(r"constructor\s*\(", declaration) and (
