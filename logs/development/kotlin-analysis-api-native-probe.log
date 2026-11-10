@@ -1,0 +1,13 @@
+Probe commit 86f21c70, macOS arm64, Kotlin 2.4.21
+Binding built at 688a2b68189a880481498c16662b1453c94901bb
+KOTLIN_ANALYSIS_DEPENDENCIES verified=10
+openjdk version "17.0.21.0.3" 2026-10-24
+OpenJDK Runtime Environment Homebrew (build 17.0.21.0.3+0)
+OpenJDK 64-Bit Server VM Homebrew (build 17.0.21.0.3+0, mixed mode, sharing)
+KOTLIN_ANALYSIS_NATIVE mode=binding saved=maxOf(Int),Vector2.length:Double@source=unavailable unsaved=maxOf(Double),Vector2.length:Double@source=unavailable disk_unchanged=true
+KOTLIN_ANALYSIS_TIMING setup_ms=340.2 cold_saved_ms=530.6 warm_unsaved_ms=27.0
+KOTLIN_ANALYSIS_PROCESS mode=binding exit=0 elapsed_ms=1425.0
+KOTLIN_ANALYSIS_NATIVE mode=without-binding saved=maxOf(Int),Vector2.length:unresolved unsaved=maxOf(Double),Vector2.length:unresolved disk_unchanged=true
+KOTLIN_ANALYSIS_TIMING setup_ms=335.3 cold_saved_ms=584.9 warm_unsaved_ms=30.3
+KOTLIN_ANALYSIS_PROCESS mode=without-binding exit=0 elapsed_ms=1500.1
+Dependency integrity control: SHA-256 mismatch for caffeine-2.9.3.jar, exit 1 before Java launch

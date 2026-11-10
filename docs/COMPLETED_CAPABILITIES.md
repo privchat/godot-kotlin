@@ -19,7 +19,9 @@
 
 ## 近期交付批次
 
-- [x] **P5-271 统一无头验收**。功能提交 `688a2b68` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。399 个 Git 用例及 185 个生成器拒绝用例通过。见 [验收索引](../logs/development/p5-271-signoff.json)和[七步记录](../logs/development/p5-271-ci.json)。
+- [x] **独立 Kotlin Analysis API 原型**。固定版本 2.4.21 实测以 PSI 读取未保存缓冲区，保存版和未保存版分别解析到 `maxOf(Int)` 与 `maxOf(Double)`。Native 绑定 KLIB 可解析 `Vector2.length()` 为 `Double`。移除绑定 KLIB 后该调用无法解析。磁盘源码保持原样，篡改依赖按摘要拒绝。当前探针不提供二进制声明的源码坐标，CodeEdit 后端切换仍待验证。见 [探针](../binding/compiler-tools/analysis-probe/README.md)和[运行日志](../logs/development/kotlin-analysis-api-native-probe.log)。
+
+- [x] **P5-271 统一无头验收**。功能提交 `688a2b68` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。399 个 Git 用例及 185 个生成器拒绝用例通过。示例导入零重试。见 [验收索引](../logs/development/p5-271-signoff.json)和[七步记录](../logs/development/p5-271-ci.json)。
 - [x] **P5-271 从可空容器形参的实参绑定泛型**。无头 CodeEdit 实测可空或非空的已知类型实参可确定上下文扩展的类型参数，保持空值和投影校验，合法调用仍可精确跳转。直接 Kotlin 编译器对照一致。见 [修复前](../logs/development/p5-271-k2-nullable-argument-red.log)和[修复后](../logs/development/p5-271-k2-nullable-argument-green.log)。
 - [x] **P5-271 混合整数除法和取余范围端点**。实测非零字面除数、两种 Int 和 Long 操作数顺序、负余数和 Long 溢出回绕。十四个续行停点刷新局部值，七个动态除数使用语句快照。副作用按原顺序求值一次或跳过。见 [调试日志](../logs/development/p5-271-debugger-mixed-quotient-range-locals.log)。
 - [x] **P5-271 可空 Int64 行的 Int64 键字典**。`Map<Long, List<Long?>>` 支持有界方法参数、返回及仅存储导出。验证 Int64 极值、超过双精度范围的相邻键、NIL、默认值回退、分离副本、保存回读、错型及超限拒绝。见 [编辑器](../logs/development/p5-271-bounded-int-key-nullable-long-row-map-storage-editor.log)和[运行时](../logs/development/p5-271-bounded-int-key-nullable-long-row-map-storage-runtime.log)。
