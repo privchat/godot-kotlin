@@ -313,3 +313,24 @@ internal inline fun continuationModuleBooleanCharNull(first: Boolean?, second: C
 internal inline fun continuationModuleOpaqueNull(enabled: Boolean, hit: Long, miss: Long,
                                                   value: () -> Long?, block: (Long) -> Long): Long =
     if (enabled && value() == null) block(hit) else block(miss)
+
+internal inline fun continuationModuleIntComputedSubject(selector: Int, hit: Long, miss: Long,
+                                                         block: (Long) -> Long): Long =
+    when (selector + 1) {
+        -1, 2 -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleLongComputedSubject(selector: Int, lower: Long, upper: Long,
+                                                          hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (val subject = selector.toLong() * 2L) {
+        in lower..upper -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueSubject(enabled: Boolean, hit: Long, miss: Long,
+                                                     value: () -> Long, block: (Long) -> Long): Long =
+    when (if (enabled) value() else 0L) {
+        2L -> block(hit)
+        else -> block(miss)
+    }

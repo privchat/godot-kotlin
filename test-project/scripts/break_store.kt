@@ -1413,6 +1413,41 @@ class BreakStore : GodotScript() {
         return first + second + third + calls + reads + count
     }
 
+    private fun continuationIntComputedSubjectScalar(value: Long): Long = value
+    private fun continuationLongComputedSubjectScalar(value: Long): Long = value
+    private fun continuationOpaqueComputedSubjectScalar(value: Long): Long = value
+
+    fun kotlin_continuation_computed_subject_locals(n: Long): Long {
+        var count = n
+        var calls = 0L
+        val first = continuationModuleIntComputedSubject(n.toInt(), 11L, 13L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationIntComputedSubjectScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleLongComputedSubject(n.toInt(), -4L, 4L, 17L, 19L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationLongComputedSubjectScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueSubject(n != 3L, 23L, 29L, { reads += 1L; 2L }) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueComputedSubjectScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + calls + reads + count
+    }
+
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {

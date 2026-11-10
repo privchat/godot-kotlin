@@ -394,15 +394,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (result instanceof IrBlock lowered && lowered.getOrigin() == IrStatementOrigin.Companion.getWHEN()) {
                 var statements = lowered.getStatements();
                 if (statements.size() != 2 || !(statements.get(0) instanceof IrVariable subject) ||
-                    subject.isVar() || !(subject.getInitializer() instanceof IrGetValue read) ||
-                    !read.getType().equals(subject.getType()) ||
-                    !callee.getParameters().contains(read.getSymbol().getOwner()) ||
+                    subject.isVar() || !isPureWhenSubject(subject, callee) ||
                     !(statements.get(1) instanceof IrWhen conditional) ||
                     conditional.getOrigin() != IrStatementOrigin.Companion.getWHEN()) return false;
-                var type = subject.getType();
-                var types = context.getIrBuiltIns();
-                if (!isPrimitiveSubjectType(type) && !type.equals(types.getAnyType()) &&
-                    !type.equals(types.getAnyNType())) return false;
                 return invokesBlockInBranches(conditional, call, block, subject);
             }
             if (!(result instanceof IrWhen conditional)) return isDirectBlockInvoke(result, callee, block);
@@ -410,6 +404,21 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (origin != IrStatementOrigin.Companion.getIF() && origin != IrStatementOrigin.Companion.getWHEN())
                 return false;
             return invokesBlockInBranches(conditional, call, block, null);
+        }
+
+        private boolean isPureWhenSubject(IrVariable subject, IrSimpleFunction callee) {
+            var type = subject.getType();
+            var initializer = subject.getInitializer();
+            if (initializer == null || !initializer.getType().equals(type)) return false;
+            var types = context.getIrBuiltIns();
+            var parameters = callee.getParameters();
+
+            // Reuse the integer proof for a computed subject without moving its
+            // evaluation. Char and Any subjects keep the direct-read boundary.
+            if (type.equals(types.getIntType())) return isRangeEndpoint(initializer, type, "kotlin.Int", parameters);
+            if (type.equals(types.getLongType())) return isRangeEndpoint(initializer, type, "kotlin.Long", parameters);
+            return (type.equals(types.getCharType()) || type.equals(types.getAnyType()) || type.equals(types.getAnyNType())) &&
+                initializer instanceof IrGetValue read && parameters.contains(read.getSymbol().getOwner());
         }
 
         private boolean invokesBlockInBranches(IrWhen conditional, IrCall call, IrValueParameter block,
