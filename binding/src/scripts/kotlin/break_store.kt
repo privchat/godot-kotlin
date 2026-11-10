@@ -1331,6 +1331,49 @@ class BreakStore : GodotScript() {
         return first + second + third + calls + reads + count
     }
 
+    private fun continuationBooleanEqualityScalar(value: Long): Long = value
+    private fun continuationCharEqualityScalar(value: Long): Long = value
+    private fun continuationOpaqueBooleanEqualityScalar(value: Long): Long = value
+
+    fun kotlin_continuation_boolean_char_guard_locals(n: Long): Long {
+        var count = n
+        var calls = 0L
+        val first = continuationModuleBooleanEquality(n > 0L, n % 2L == 0L, true, 11L, 13L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationBooleanEqualityScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleCharEquality(
+            when (n) {
+                -2L, 3L -> 'a'
+                -1L, 1L, 4L -> 'β'
+                0L -> '\u0000'
+                else -> '\uffff'
+            },
+            'a', 'β', 17L, 19L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationCharEqualityScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueBooleanEquality(n != 4L, false, 23L, 29L, { reads += 1L; true }) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueBooleanEqualityScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + calls + reads + count
+    }
+
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {

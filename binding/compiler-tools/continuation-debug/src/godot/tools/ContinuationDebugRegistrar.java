@@ -601,9 +601,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var left = equality ? primitiveEqualityOperand(arguments.get(0)) : arguments.get(0);
             var right = equality ? primitiveEqualityOperand(arguments.get(1)) : arguments.get(1);
             if (left == null || !(left.getType() instanceof IrSimpleType type)) return false;
+            if (equality && type.equals(types.getBooleanType())) {
+                return right != null && isPureBooleanGuard(left, callee) && isPureBooleanGuard(right, callee);
+            }
             String owner;
             if (type.equals(types.getIntType())) owner = "kotlin.Int";
             else if (type.equals(types.getLongType())) owner = "kotlin.Long";
+            else if (equality && type.equals(types.getCharType())) owner = "kotlin.Char";
             else return false;
 
             // Even structural equality is pure only after proving both operands

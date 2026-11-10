@@ -288,3 +288,16 @@ internal inline fun continuationModuleLongEquality(selector: Long, start: Long, 
 internal inline fun continuationModuleOpaqueEquality(selector: Long, end: Long, subject: Any, target: Any,
                                                       hit: Long, miss: Long, block: (Long) -> Long): Long =
     if (selector != end && subject == target) block(hit) else block(miss)
+
+internal inline fun continuationModuleBooleanEquality(first: Boolean, second: Boolean, required: Boolean,
+                                                       hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if ((!first && second) == required) block(hit) else block(miss)
+
+internal inline fun continuationModuleCharEquality(selector: Char, excluded: Char, required: Char,
+                                                    hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (selector != excluded && selector == required) block(hit) else block(miss)
+
+internal inline fun continuationModuleOpaqueBooleanEquality(enabled: Boolean, excluded: Boolean,
+                                                             hit: Long, miss: Long, flag: () -> Boolean,
+                                                             block: (Long) -> Long): Long =
+    if (enabled && flag() != excluded) block(hit) else block(miss)

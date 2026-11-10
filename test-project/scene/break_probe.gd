@@ -375,6 +375,18 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_equality_guard_locals answered %s" % str(equality_guard_locals))
 
+	var boolean_char_guard_locals = [store.call("kotlin_continuation_boolean_char_guard_locals", -2),
+		store.call("kotlin_continuation_boolean_char_guard_locals", -1),
+		store.call("kotlin_continuation_boolean_char_guard_locals", 0),
+		store.call("kotlin_continuation_boolean_char_guard_locals", 1),
+		store.call("kotlin_continuation_boolean_char_guard_locals", 2),
+		store.call("kotlin_continuation_boolean_char_guard_locals", 3),
+		store.call("kotlin_continuation_boolean_char_guard_locals", 4)]
+	print("BREAK_CONTINUATION_BOOLEAN_CHAR_GUARD_LOCALS ", boolean_char_guard_locals)
+	if boolean_char_guard_locals != [135, 136, 137, 138, 143, 144, 152]:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_boolean_char_guard_locals answered %s" % str(boolean_char_guard_locals))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)
