@@ -1,0 +1,4 @@
+/Users/brian/.codex/visualizations/2026/10/31/01a1912c-69f2-7702-8aa9-9df3531a32d0/godot-p5271/semantic-focus/k2-wrong.kt:10:147: error: argument type mismatch: actual type is 'P5262Box<Int>', but 'P5262Box<in String>' was expected.
+fun use(anchor: P5262Box<String>, producer: P5262Box<String>, consumer: P5262Box<Any>, wrong: P5262Box<Int>) = "".p5262Nullable(producer, anchor, wrong)
+                                                                                                                                                  ^^^^^
+[exit 1]
