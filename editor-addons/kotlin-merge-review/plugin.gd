@@ -168,7 +168,7 @@ func _preview() -> void:
 
 
 func _display_conflict_path(path: String) -> String:
-	return path.replace("\\", "\\\\").replace("\t", "\\t").replace("\n", "\\n")
+	return path.replace("\\", "\\\\").replace("\t", "\\t")
 
 
 func _add_conflict(conflict: Dictionary) -> void:

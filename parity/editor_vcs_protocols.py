@@ -400,9 +400,13 @@ def check_conflict_resolution(engine, scratch, extension, *, refused_control=Fal
     prefix = "resolution-control" if refused_control else "resolution"
     project = initialize(scratch, extension, f"{prefix}-client")
     bare, peer = scratch / f"{prefix}.git", scratch / f"{prefix}-peer"
-    names = ("ours\tchoice.txt", "theirs\nchoice.txt", '含引号 "manual".txt', "deleted.txt")
+    names = ("ours\tchoice.txt", "theirs\tchoice.txt", '含引号 "manual".txt', "deleted.txt")
     if refused_control:
-        names = ("carriage\rreturn.txt", *names[1:])
+        ignored = project / "nonresources"
+        ignored.mkdir()
+        (ignored / ".gdignore").touch()
+        git(project, "add", "--", "nonresources/.gdignore")
+        names = ("nonresources/carriage\rreturn.txt", *names[1:])
     for name in names:
         (project / name).write_text("base\n")
     git(project, "add", "--", *names)
@@ -954,7 +958,7 @@ func _run() -> void:
 	preview.pressed.emit()
 	var unchanged := (
 		FileAccess.get_file_as_string("res://manual.txt") == "local manual.txt\n"
-		and FileAccess.get_file_as_string("res://side\nchoice.txt") == "local side\nchoice.txt\n"
+		and FileAccess.get_file_as_string("res://side\tchoice.txt") == "local side\tchoice.txt\n"
 	)
 	var rows := conflicts.get_children()
 	var staged := rows.size() == 5 and apply.disabled
@@ -962,7 +966,7 @@ func _run() -> void:
 	var refused_markers := false
 	var budget := false
 	var crlf_side_only := false
-	var newline_display := false
+	var tab_display := false
 	var structural_layout := false
 	var overlapping_layout := false
 	var manual: VBoxContainer
@@ -971,8 +975,8 @@ func _run() -> void:
 			manual = row as VBoxContainer
 		else:
 			var choose := row.get_node("Choice") as OptionButton
-			if row.get_child(0).text == "side\\nchoice.txt":
-				newline_display = true
+			if row.get_child(0).text == "side\\tchoice.txt":
+				tab_display = true
 			if row.get_child(0).text == "crlf.txt":
 				crlf_side_only = choose.item_count == 3
 			if row.get_child(0).text == "Rename / rename: renamed.txt":
@@ -1019,11 +1023,11 @@ func _run() -> void:
 	repeated = repeated and _panel() == null and _menu_action().is_empty()
 	var ok := (
 		DisplayServer.get_name() == "headless" and visible and unchanged and staged and markers
-		and refused_markers and budget and crlf_side_only and newline_display and structural_layout and overlapping_layout and ready and applied and removed and repeated and native_selected
+		and refused_markers and budget and crlf_side_only and tab_display and structural_layout and overlapping_layout and ready and applied and removed and repeated and native_selected
 	)
 	print("VCS_MERGE_PANEL native_selected=", native_selected, " visible=", visible, " unchanged=", unchanged, " staged=", staged,
 		" markers=", markers, " refused_markers=", refused_markers, " budget=", budget, " crlf_side_only=", crlf_side_only,
-		" newline_display=", newline_display, " structural_layout=", structural_layout, " overlapping_layout=", overlapping_layout, " ready=", ready, " applied=", applied, " removed=", removed, " repeated=", repeated, " ok=", ok)
+		" tab_display=", tab_display, " structural_layout=", structural_layout, " overlapping_layout=", overlapping_layout, " ready=", ready, " applied=", applied, " removed=", removed, " repeated=", repeated, " ok=", ok)
 	get_tree().quit(int(not ok))
 '''
 
@@ -1032,7 +1036,7 @@ def check_merge_panel(engine, scratch, extension):
     addon = "kotlin-merge-review"
     project = initialize(scratch, extension, "merge-panel")
     bare, peer = scratch / "merge-panel.git", scratch / "merge-panel-peer"
-    names = ("manual.txt", "side\nchoice.txt", "crlf.txt")
+    names = ("manual.txt", "side\tchoice.txt", "crlf.txt")
     for name in names:
         (project / name).write_bytes(b"base\r\n" if name == "crlf.txt" else b"base\n")
     (project / ".gitattributes").write_text("manual.txt conflict-marker-size=2\n")
@@ -1068,10 +1072,10 @@ def check_merge_panel(engine, scratch, extension):
     }
     result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
     marker = ("VCS_MERGE_PANEL native_selected=true visible=true unchanged=true staged=true markers=true refused_markers=true "
-              "budget=true crlf_side_only=true newline_display=true structural_layout=true overlapping_layout=true ready=true applied=true removed=true repeated=true ok=true")
+              "budget=true crlf_side_only=true tab_display=true structural_layout=true overlapping_layout=true ready=true applied=true removed=true repeated=true ok=true")
     assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
     assert (project / "manual.txt").read_bytes() == b"resolved by editor"
-    assert (project / "side\nchoice.txt").read_text() == "remote side\nchoice.txt\n"
+    assert (project / "side\tchoice.txt").read_text() == "remote side\tchoice.txt\n"
     assert (project / "crlf.txt").read_bytes() == b"remote crlf.txt\r\n"
     assert (project / "panel-incoming.txt").read_text() == "choose exactly one layout"
     assert not (project / "panel-local.txt").exists()

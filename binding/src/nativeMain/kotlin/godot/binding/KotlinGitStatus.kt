@@ -1624,7 +1624,7 @@ private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, L
 }
 
 private fun isMergePath(path: String): Boolean =
-    isProjectPath(path) && path.none { it.isISOControl() && it != '\t' && it != '\n' }
+    isProjectPath(path) && path.none { it.isISOControl() && it != '\t' }
 private fun withinMergePath(path: String, root: String): Boolean = path == root || path.startsWith("$root/")
 private fun regularBlob(mode: String, oid: String): MergeBlob? =
     if ((mode == "100644" || mode == "100755") && objectIdPattern.matches(oid)) MergeBlob(mode, oid) else null
