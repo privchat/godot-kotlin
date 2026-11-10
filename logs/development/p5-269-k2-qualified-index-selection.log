@@ -1,0 +1,4 @@
+KOTLIN_QUALIFIED_INDEX shape=closed variant=old chosen_target=False hidden_decoy=False
+KOTLIN_QUALIFIED_INDEX shape=closed variant=new chosen_target=True hidden_decoy=False
+KOTLIN_QUALIFIED_INDEX shape=active variant=old chosen_target=False hidden_decoy=False
+KOTLIN_QUALIFIED_INDEX shape=active variant=new chosen_target=True hidden_decoy=False
