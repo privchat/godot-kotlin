@@ -396,10 +396,13 @@ func _run() -> void:
 '''
 
 
-def check_conflict_resolution(engine, scratch, extension):
-    project = initialize(scratch, extension, "resolution-client")
-    bare, peer = scratch / "resolution.git", scratch / "resolution-peer"
-    names = ("ours.txt", "theirs.txt", '含引号 "manual".txt', "deleted.txt")
+def check_conflict_resolution(engine, scratch, extension, *, refused_control=False):
+    prefix = "resolution-control" if refused_control else "resolution"
+    project = initialize(scratch, extension, f"{prefix}-client")
+    bare, peer = scratch / f"{prefix}.git", scratch / f"{prefix}-peer"
+    names = ("ours\tchoice.txt", "theirs\nchoice.txt", '含引号 "manual".txt', "deleted.txt")
+    if refused_control:
+        names = ("carriage\rreturn.txt", *names[1:])
     for name in names:
         (project / name).write_text("base\n")
     git(project, "add", "--", *names)
@@ -458,6 +461,9 @@ def check_conflict_resolution(engine, scratch, extension):
             assert files() == file_bytes
         return response
 
+    if refused_control:
+        action("carriage-return-path-refused", {})
+        return results
     action("preview-without-write-grant", {}, write=False)
     preview = action("typed-preview", {}, ok=True)
     assert preview["local"] == local and preview["incoming"] == incoming
@@ -948,7 +954,7 @@ func _run() -> void:
 	preview.pressed.emit()
 	var unchanged := (
 		FileAccess.get_file_as_string("res://manual.txt") == "local manual.txt\n"
-		and FileAccess.get_file_as_string("res://side.txt") == "local side.txt\n"
+		and FileAccess.get_file_as_string("res://side\nchoice.txt") == "local side\nchoice.txt\n"
 	)
 	var rows := conflicts.get_children()
 	var staged := rows.size() == 5 and apply.disabled
@@ -956,6 +962,7 @@ func _run() -> void:
 	var refused_markers := false
 	var budget := false
 	var crlf_side_only := false
+	var newline_display := false
 	var structural_layout := false
 	var overlapping_layout := false
 	var manual: VBoxContainer
@@ -964,6 +971,8 @@ func _run() -> void:
 			manual = row as VBoxContainer
 		else:
 			var choose := row.get_node("Choice") as OptionButton
+			if row.get_child(0).text == "side\\nchoice.txt":
+				newline_display = true
 			if row.get_child(0).text == "crlf.txt":
 				crlf_side_only = choose.item_count == 3
 			if row.get_child(0).text == "Rename / rename: renamed.txt":
@@ -1010,11 +1019,11 @@ func _run() -> void:
 	repeated = repeated and _panel() == null and _menu_action().is_empty()
 	var ok := (
 		DisplayServer.get_name() == "headless" and visible and unchanged and staged and markers
-		and refused_markers and budget and crlf_side_only and structural_layout and overlapping_layout and ready and applied and removed and repeated and native_selected
+		and refused_markers and budget and crlf_side_only and newline_display and structural_layout and overlapping_layout and ready and applied and removed and repeated and native_selected
 	)
 	print("VCS_MERGE_PANEL native_selected=", native_selected, " visible=", visible, " unchanged=", unchanged, " staged=", staged,
 		" markers=", markers, " refused_markers=", refused_markers, " budget=", budget, " crlf_side_only=", crlf_side_only,
-		" structural_layout=", structural_layout, " overlapping_layout=", overlapping_layout, " ready=", ready, " applied=", applied, " removed=", removed, " repeated=", repeated, " ok=", ok)
+		" newline_display=", newline_display, " structural_layout=", structural_layout, " overlapping_layout=", overlapping_layout, " ready=", ready, " applied=", applied, " removed=", removed, " repeated=", repeated, " ok=", ok)
 	get_tree().quit(int(not ok))
 '''
 
@@ -1023,7 +1032,7 @@ def check_merge_panel(engine, scratch, extension):
     addon = "kotlin-merge-review"
     project = initialize(scratch, extension, "merge-panel")
     bare, peer = scratch / "merge-panel.git", scratch / "merge-panel-peer"
-    names = ("manual.txt", "side.txt", "crlf.txt")
+    names = ("manual.txt", "side\nchoice.txt", "crlf.txt")
     for name in names:
         (project / name).write_bytes(b"base\r\n" if name == "crlf.txt" else b"base\n")
     (project / ".gitattributes").write_text("manual.txt conflict-marker-size=2\n")
@@ -1059,10 +1068,10 @@ def check_merge_panel(engine, scratch, extension):
     }
     result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
     marker = ("VCS_MERGE_PANEL native_selected=true visible=true unchanged=true staged=true markers=true refused_markers=true "
-              "budget=true crlf_side_only=true structural_layout=true overlapping_layout=true ready=true applied=true removed=true repeated=true ok=true")
+              "budget=true crlf_side_only=true newline_display=true structural_layout=true overlapping_layout=true ready=true applied=true removed=true repeated=true ok=true")
     assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
     assert (project / "manual.txt").read_bytes() == b"resolved by editor"
-    assert (project / "side.txt").read_text() == "remote side.txt\n"
+    assert (project / "side\nchoice.txt").read_text() == "remote side\nchoice.txt\n"
     assert (project / "crlf.txt").read_bytes() == b"remote crlf.txt\r\n"
     assert (project / "panel-incoming.txt").read_text() == "choose exactly one layout"
     assert not (project / "panel-local.txt").exists()
@@ -1327,6 +1336,7 @@ def main():
         daemon_scoped_ipv6 = check_git_daemon(engine, scratch / "scoped-ipv6-git", extension, host="fe80::1%lo0")
         merge = check_divergent_merge(engine, scratch, extension)
         resolution = check_conflict_resolution(engine, scratch, extension)
+        resolution.update(check_conflict_resolution(engine, scratch, extension, refused_control=True))
         structural = check_rename_and_directory(engine, scratch, extension)
         overlaps = check_overlapping_structure(engine, scratch, extension)
         panel = check_merge_panel(engine, scratch, extension)

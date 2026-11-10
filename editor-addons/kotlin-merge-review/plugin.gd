@@ -167,21 +167,26 @@ func _preview() -> void:
 		_add_conflict(conflict)
 
 
+func _display_conflict_path(path: String) -> String:
+	return path.replace("\\", "\\\\").replace("\t", "\\t").replace("\n", "\\n")
+
+
 func _add_conflict(conflict: Dictionary) -> void:
 	var row := VBoxContainer.new()
 	_rows.add_child(row)
 	var path: String = conflict["path"]
 	var title := Label.new()
 	var structure: String = conflict.get("structure", "")
-	title.text = path if structure.is_empty() else "%s: %s" % [structure, path]
+	var display_path := _display_conflict_path(path)
+	title.text = display_path if structure.is_empty() else "%s: %s" % [structure, display_path]
 	row.add_child(title)
 	if not structure.is_empty():
 		var layouts := Label.new()
 		var ours := PackedStringArray(conflict["ours_paths"])
 		var theirs := PackedStringArray(conflict["theirs_paths"])
 		layouts.text = "Local: %s\nIncoming: %s" % [
-			"(delete)" if ours.is_empty() else ", ".join(ours),
-			"(delete)" if theirs.is_empty() else ", ".join(theirs)]
+			"(delete)" if ours.is_empty() else _display_conflict_path(", ".join(ours)),
+			"(delete)" if theirs.is_empty() else _display_conflict_path(", ".join(theirs))]
 		row.add_child(layouts)
 	var choose := OptionButton.new()
 	choose.name = &"Choice"
