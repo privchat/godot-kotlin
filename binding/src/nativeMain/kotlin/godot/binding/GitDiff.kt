@@ -18,19 +18,28 @@ private fun gitLine(old: Int, new: Int, text: String, status: Char) = CValue.Ent
 
 private val header = Regex("^@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@.*$")
 
-internal fun gitPatch(patch: String): List<CValue>? {
+internal fun gitPatch(patch: String, includeMetadataOnly: Boolean): List<CValue>? {
     val files = ArrayList<CValue>()
     var oldFile: String? = null
     var newFile: String? = null
     var renameFrom: String? = null
     var renameTo: String? = null
+    var fileHeader = ""
+    var added = false
+    var deleted = false
+    var metadataChanged = false
     val hunks = ArrayList<CValue>()
     fun finishFile(): Boolean {
         if ((renameFrom == null) != (renameTo == null)) return false
         if (renameFrom != null && oldFile != null && renameFrom != oldFile) return false
         if (renameTo != null && newFile != null && renameTo != newFile) return false
-        val from = oldFile ?: renameFrom
-        val to = newFile ?: renameTo
+        var from = oldFile ?: renameFrom
+        var to = newFile ?: renameTo
+        if (includeMetadataOnly && from == null && to == null && metadataChanged) {
+            val path = samePatchPath(fileHeader) ?: return false
+            from = if (added) "/dev/null" else path
+            to = if (deleted) "/dev/null" else path
+        }
         if (from != null && to != null) {
             files.add(CValue.Entries(listOf(
                 "old_file" to CValue.Text(from), "new_file" to CValue.Text(to),
@@ -42,6 +51,9 @@ internal fun gitPatch(patch: String): List<CValue>? {
         newFile = null
         renameFrom = null
         renameTo = null
+        added = false
+        deleted = false
+        metadataChanged = false
         return true
     }
 
@@ -50,7 +62,20 @@ internal fun gitPatch(patch: String): List<CValue>? {
     while (index < lines.size) {
         val line = lines[index++]
         when {
-            line.startsWith("diff --git ") -> if (!finishFile()) return null
+            line.startsWith("diff --git ") -> {
+                if (!finishFile()) return null
+                fileHeader = line.removePrefix("diff --git ")
+            }
+            line.startsWith("new file mode ") -> {
+                added = true
+                metadataChanged = true
+            }
+            line.startsWith("deleted file mode ") -> {
+                deleted = true
+                metadataChanged = true
+            }
+            line.startsWith("new mode ") ||
+                (line.startsWith("Binary files ") && line.endsWith(" differ")) -> metadataChanged = true
             line.startsWith("rename from ") -> renameFrom = decodeGitPath(line.removePrefix("rename from ")) ?: return null
             line.startsWith("rename to ") -> renameTo = decodeGitPath(line.removePrefix("rename to ")) ?: return null
             line.startsWith("--- ") -> oldFile = patchPath(line.substring(4), "a/") ?: return null
@@ -80,6 +105,16 @@ internal fun gitPatch(patch: String): List<CValue>? {
     }
     if (!finishFile()) return null
     return files
+}
+
+private fun samePatchPath(header: String): String? {
+    // With fixed a/ and b/ prefixes, the two encodings of a single path have equal
+    // length, including quotes. Spaces inside either name cannot be the separator.
+    val middle = header.length / 2
+    if (header.length % 2 != 1 || header[middle] != ' ') return null
+    val before = patchPath(header.substring(0, middle), "a/") ?: return null
+    val after = patchPath(header.substring(middle + 1), "b/") ?: return null
+    return before.takeIf { it == after && it != "/dev/null" }
 }
 
 private fun patchPath(raw: String, prefix: String): String? {
