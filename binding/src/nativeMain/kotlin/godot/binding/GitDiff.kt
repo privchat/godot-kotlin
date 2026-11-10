@@ -22,10 +22,15 @@ internal fun gitPatch(patch: String): List<CValue>? {
     val files = ArrayList<CValue>()
     var oldFile: String? = null
     var newFile: String? = null
+    var renameFrom: String? = null
+    var renameTo: String? = null
     val hunks = ArrayList<CValue>()
-    fun finishFile() {
-        val from = oldFile
-        val to = newFile
+    fun finishFile(): Boolean {
+        if ((renameFrom == null) != (renameTo == null)) return false
+        if (renameFrom != null && oldFile != null && renameFrom != oldFile) return false
+        if (renameTo != null && newFile != null && renameTo != newFile) return false
+        val from = oldFile ?: renameFrom
+        val to = newFile ?: renameTo
         if (from != null && to != null) {
             files.add(CValue.Entries(listOf(
                 "old_file" to CValue.Text(from), "new_file" to CValue.Text(to),
@@ -35,6 +40,9 @@ internal fun gitPatch(patch: String): List<CValue>? {
         hunks.clear()
         oldFile = null
         newFile = null
+        renameFrom = null
+        renameTo = null
+        return true
     }
 
     val lines = patch.removeSuffix("\n").split('\n')
@@ -42,7 +50,9 @@ internal fun gitPatch(patch: String): List<CValue>? {
     while (index < lines.size) {
         val line = lines[index++]
         when {
-            line.startsWith("diff --git ") -> finishFile()
+            line.startsWith("diff --git ") -> if (!finishFile()) return null
+            line.startsWith("rename from ") -> renameFrom = decodeGitPath(line.removePrefix("rename from ")) ?: return null
+            line.startsWith("rename to ") -> renameTo = decodeGitPath(line.removePrefix("rename to ")) ?: return null
             line.startsWith("--- ") -> oldFile = patchPath(line.substring(4), "a/") ?: return null
             line.startsWith("+++ ") -> newFile = patchPath(line.substring(4), "b/") ?: return null
             line.startsWith("@@ ") -> {
@@ -68,7 +78,7 @@ internal fun gitPatch(patch: String): List<CValue>? {
             }
         }
     }
-    finishFile()
+    if (!finishFile()) return null
     return files
 }
 

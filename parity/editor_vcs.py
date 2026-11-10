@@ -51,6 +51,8 @@ func _run() -> void:
 	var file_tree: Tree
 	var file_item: TreeItem
 	var history_ok := false
+	var rename_tree: Tree
+	var rename_item: TreeItem
 	var branch_ok := false
 	for node in _descendants(get_editor_interface().get_base_control()):
 		if node is Tree and node.get_root() != null:
@@ -62,6 +64,9 @@ func _run() -> void:
 						file_tree = node
 						file_item = item
 				var history = item.get_metadata(0)
+				if history is Dictionary and history.get(&"commit_title") == "Rename committed files":
+					rename_tree = node
+					rename_item = item
 				if history is Dictionary and history.get(&"commit_title") == "Isolated baseline":
 					history_ok = history.get(&"commit_author") == "Parity Probe"
 					history_ok = history_ok and history.get(&"commit_subtitle") == "Parity commit body"
@@ -91,6 +96,17 @@ func _run() -> void:
 				var text: String = node.get_parsed_text()
 				if "File: shared.txt" in text and "unstaged too" in text and "staged" in text:
 					diff_ok = true
+	var rename_ok := false
+	if positive and rename_item != null:
+		rename_item.select(0)
+		rename_tree.item_selected.emit()
+		for node in _descendants(get_editor_interface().get_base_control()):
+			if node is RichTextLabel:
+				var history_diff: String = node.get_parsed_text()
+				if 'File: moved "純".txt' in history_diff and 'File: moved edit.txt' in history_diff:
+					rename_ok = "File: /dev/null" not in history_diff and "@@" in history_diff
+					rename_ok = rename_ok and "original content" in history_diff and "updated content" in history_diff
+					rename_ok = rename_ok and "unchanged outside hunk" not in history_diff and "pure payload" not in history_diff
 	var mode := FileAccess.get_file_as_string("res://mutation_mode") if FileAccess.file_exists("res://mutation_mode") else ""
 	var reload_ok := false
 	var local_actions_ok := false
@@ -110,11 +126,11 @@ func _run() -> void:
 			stage_button.pressed.emit()
 			mutation_requested = true
 	var result := DisplayServer.get_name() == "headless" and native and discoverable and constructed and buffer_diff_ok
-	result = result and (rows_ok and branch_ok and history_ok and diff_ok and mutation_requested if positive else trees.is_empty())
+	result = result and (rows_ok and branch_ok and history_ok and diff_ok and rename_ok and mutation_requested if positive else trees.is_empty())
 	result = result and (mode != "write" or (reload_ok and local_actions_ok))
 	print("VCS_EDITOR positive=", positive, " native=", native, " discoverable=", discoverable,
 		" constructed=", constructed, " rows=", JSON.stringify(trees), " branch=", branch_ok,
-		" history=", history_ok, " diff=", diff_ok, " mode=", mode, " reload=", reload_ok,
+		" history=", history_ok, " diff=", diff_ok, " history_rename=", rename_ok, " mode=", mode, " reload=", reload_ok,
 		" mutation_requested=", mutation_requested, " local_actions=", local_actions_ok, " ok=", result)
 	get_tree().quit(int(not result))
 
@@ -363,9 +379,21 @@ def prepare(project: Path, extension_dir: Path, positive: bool) -> None:
     quoted = project / '含引号 "quoted".txt'
     quoted.write_text("baseline")
     (project / "binary.bin").write_bytes(b"before\0after")
-    git(project, "add", "--", "shared.txt", quoted.name, "binary.bin")
+    pure = project / "pure.txt"
+    pure.write_text("pure payload\n")
+    edited = project / "before edit.txt"
+    initial = "unchanged outside hunk\n" + "".join(f"preserved line {i}\n" for i in range(24))
+    edited.write_text(initial + "original content\n")
+    git(project, "add", "--", "shared.txt", quoted.name, "binary.bin", pure.name, edited.name)
     git(project, "-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid",
         "commit", "-qm", "Isolated baseline", "-m", "Parity commit body")
+    pure.rename(project / 'moved "純".txt')
+    moved = project / "moved edit.txt"
+    edited.rename(moved)
+    moved.write_text(initial + "updated content\n")
+    git(project, "add", "-A", "--", pure.name, 'moved "純".txt', edited.name, moved.name)
+    git(project, "-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid",
+        "commit", "-qm", "Rename committed files")
     (project / "shared.txt").write_text("staged")
     (project / "new.txt").write_text("new staged file")
     git(project, "add", "--", "shared.txt", "new.txt")
@@ -1007,6 +1035,7 @@ def main() -> int:
         "explicit_same_tree_checkout_verified": True,
         "file_remote_metadata_roundtrip_verified": True,
         "public_indexed_buffer_diff_verified": True,
+        "commit_panel_exact_and_edited_rename_verified": True,
         "untracked_preview": untracked_preview,
         "selected_untracked": selected_untracked,
         "selected_untracked_directory": selected_untracked_directory,
