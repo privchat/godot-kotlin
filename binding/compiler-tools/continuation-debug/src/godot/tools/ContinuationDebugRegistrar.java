@@ -686,7 +686,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             String owner;
             if (type.equals(types.getIntType())) owner = "kotlin.Int";
             else if (type.equals(types.getLongType())) owner = "kotlin.Long";
-            else if (type.equals(types.getCharType())) owner = "kotlin.Char";
+            else if (equality && type.equals(types.getCharType())) owner = "kotlin.Char";
             else return false;
 
             // Even structural equality is pure only after proving both operands
@@ -697,6 +697,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 symbol != types.getGreaterFunByOperandType().get(classifier) &&
                 symbol != types.getGreaterOrEqualFunByOperandType().get(classifier)) return false;
             var parameters = callee.getParameters();
+            // K2 lowers Char relations to an Int comparison of Char.compareTo against zero.
+            if (!equality && type.equals(types.getIntType()) && left instanceof IrCall comparison &&
+                isNamedCall(comparison, "kotlin.Char.compareTo", 2) &&
+                right instanceof IrConst zero && Integer.valueOf(0).equals(zero.getValue())) {
+                return comparison.getArguments().stream()
+                    .allMatch(operand -> isRangeEndpoint(operand, types.getCharType(), "kotlin.Char", parameters));
+            }
             return isRangeEndpoint(left, type, owner, parameters) && isRangeEndpoint(right, type, owner, parameters);
         }
 
