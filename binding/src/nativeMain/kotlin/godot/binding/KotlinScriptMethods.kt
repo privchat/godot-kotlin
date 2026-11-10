@@ -1048,6 +1048,14 @@ internal class ScriptCallFrame(
 
     fun nullableStringListArg(index: Int): List<String?>? = arrayElements(index)?.let(ContainerRules::nullableStrings)
 
+    fun gltfNodeJsonArg(index: Int): godot.scripting.GltfNodeJson? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val json = readGltfNodeJson(arguments[index.toLong()]) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return json
+    }
+
     /** P5-193 — a declared `SceneImportOptions` parameter: a read-only deep copy of the option Dictionary ([readSceneImportOptions]). */
     fun sceneImportOptionsArg(index: Int): godot.scripting.SceneImportOptions? {
         val arguments = args ?: return null

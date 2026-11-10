@@ -367,6 +367,7 @@ val engineTypes = mapOf(
     // (godot.scripting.SceneImportOptions). A parameter type only: it is a copy of an engine argument, not a value a
     // script hands back, so a return or an @Export of it is refused below.
     "SceneImportOptions" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "sceneImportOptionsArg", "returnSceneImportOptions", false),
+    "GltfNodeJson" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfNodeJsonArg", "", false),
     "FileSystemMenuContext" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "fileSystemMenuContextArg", "", false),
     "Map<String, Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "longMapArg", "returnLongMap", true),
     "Map<String, Long?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "nullableLongMapArg", "returnNullableLongMap", true),
@@ -710,7 +711,7 @@ fun varargElementSpelling(type: String): String = when {
 /** P5-98 — whether [type] may be a `vararg` element: a primitive spelling, an object type, or any other non-null boundary type. */
 fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
-        (!type.endsWith("?") && type != "Any" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
+        (!type.endsWith("?") && type != "Any" && type != "GltfNodeJson" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
             !isUnsignedInteger(type) && boundaryType(type) != null)
 
 val supportedVarargTypes = "any non-null boundary type except unsigned integers, generated enum value classes, and `Any`"
@@ -5740,6 +5741,11 @@ fun parseFunction(c: Cursor): MethodShape? {
             rejected = true
             null
         }
+        declaredReturn.removeSuffix("?") == "GltfNodeJson" -> {
+            c.fail("`$name` returns `$declaredReturn` — GltfNodeJson is a glTF callback argument only")
+            rejected = true
+            null
+        }
         declaredReturn.removeSuffix("?") == "FileSystemMenuContext" -> {
             c.fail("`$name` returns `$declaredReturn` — FileSystemMenuContext is an editor callback argument only")
             rejected = true
@@ -6654,6 +6660,16 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                 ) {
                     body.failAt(parsed.nameToken, "SyntaxHighlighting requires @Tool EditorSyntaxHighlighter." +
                         "_get_line_syntax_highlighting(line: Long)")
+                    return null
+                }
+                if (method.arguments.any { it.type == "GltfNodeJson" } &&
+                    (chain.baseType != "GLTFDocumentExtension" || method.name != "_import_node" || signaled ||
+                        rpcAnnotation != null || method.returnType != "GodotError" ||
+                        method.arguments.map { it.type } != listOf("GLTFState", "GLTFNode", "GltfNodeJson", "Node") ||
+                        method.arguments.any { it.vararg || it.default != null })
+                ) {
+                    body.failAt(parsed.nameToken, "GltfNodeJson requires GLTFDocumentExtension._import_node" +
+                        "(state: GLTFState, gltfNode: GLTFNode, json: GltfNodeJson, node: Node): GodotError")
                     return null
                 }
                 if (method.arguments.any { it.type == "FileSystemMenuContext" } &&

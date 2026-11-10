@@ -1140,6 +1140,60 @@ func _nullable_vector2i_collections() -> void:
 	_check(defaults and detached and methods and rejected and released and persisted and cleaned,
 		"nullable Vector2i collections lost element types, zero/NIL, atomic writes or persistence")
 
+func _gltf_import_node() -> void:
+	var extension := GLTFDocumentExtension.new()
+	extension.set_script(load("res://scripts/kotlin_gltf_extension.kt"))
+	var extras := {"marker": "GltfHook", "payload": [true, null, {"score": 2.5}]}
+	var input := {
+		"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}],
+		"extensionsUsed": ["EXT_kotlin_probe"], "nodes": [{"name": "PlainNode", "extras": extras}]
+	}
+	GLTFDocument.register_gltf_document_extension(extension, true)
+	var exact := _generate_gltf_marker(input, "GltfHook")
+	input["extensionsUsed"] = []
+	var gated := _generate_gltf_marker(input, "PlainNode")
+	GLTFDocument.unregister_gltf_document_extension(extension)
+	input["extensionsUsed"] = ["EXT_kotlin_probe"]
+	var unregistered := _generate_gltf_marker(input, "PlainNode")
+
+	var state := GLTFState.new()
+	var gltf_node := GLTFNode.new()
+	var node := Node.new()
+	var id := node.get_instance_id()
+	var direct: Variant = extension.call("_import_node", state, gltf_node, {"extras": extras}, node)
+	extras["marker"] = "Changed"
+	extras["payload"][2]["score"] = -1.0
+	var detached: bool = direct == OK and node.name == &"GltfHook" and extension.call("kotlin_snapshot_marker") == "GltfHook"
+	var cycle := []
+	cycle.append(cycle)
+	var too_many := []
+	too_many.resize(4096)
+	var before := _invalid_argument_count()
+	var refused := true
+	for bad in [{&"bad": null}, {"bad": NAN}, {"bad": cycle}, {"bad": too_many}, {"bad": node}]:
+		refused = extension.callv("_import_node", [state, gltf_node, bad, node]) == null and refused
+	cycle.clear()
+	refused = refused and _invalid_argument_count() == before + 5 and node.name == &"GltfHook"
+	node.free()
+	var cleaned := not is_instance_id_valid(id)
+	print("EXTENSION_GLTF_IMPORT_NODE exact=", exact, " gated=", gated, " unregistered=", unregistered,
+		" detached=", detached, " refused=", refused, " cleaned=", cleaned)
+	_check(exact and gated and unregistered and detached and refused and cleaned,
+		"glTF node virtual lost JSON, registration, detached values, refusal or cleanup")
+
+func _generate_gltf_marker(input: Dictionary, expected: String) -> bool:
+	var state := GLTFState.new()
+	var document := GLTFDocument.new()
+	if document.append_from_buffer(JSON.stringify(input).to_utf8_buffer(), "res://fixture.gltf", state) != OK:
+		return false
+	var node := document.generate_scene(state)
+	if node == null:
+		return false
+	var matched := node.name == expected or node.has_node(expected)
+	var id := node.get_instance_id()
+	node.free()
+	return matched and not is_instance_id_valid(id)
+
 func _bounded_long_rows() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -2023,6 +2077,7 @@ func _enum_resource() -> void:
 	_nullable_node_path_collections()
 	_nullable_vector2_collections()
 	_nullable_vector2i_collections()
+	_gltf_import_node()
 	_bounded_long_rows()
 	_bounded_nullable_long_rows()
 	_bounded_nullable_string_rows()

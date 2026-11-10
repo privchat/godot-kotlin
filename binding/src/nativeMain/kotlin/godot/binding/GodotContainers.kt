@@ -2,6 +2,8 @@
 
 package godot.binding
 
+import godot.scripting.GltfNodeJson
+import godot.scripting.GltfNodeJson.Value as GltfJsonValue
 import godot.gdext.*
 import godot.scripting.NodePath
 import godot.scripting.Vector2
@@ -1325,6 +1327,58 @@ private fun sceneOptionsFrom(entries: List<Pair<String, CValue>>): godot.scripti
         }
     }
     return godot.scripting.SceneImportOptions(out)
+}
+
+/** Read glTF node JSON with an eight-level limit and at most 4096 values across the snapshot. */
+internal fun readGltfNodeJson(source: GDExtensionConstVariantPtr?): GltfNodeJson? {
+    if (source == null || variantTypeOf(source) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+    val value = GltfJsonReader().read(source, 0)
+    if (value is GltfJsonValue.Object) return value.value
+    KotlinScriptType.count("container_fail")
+    return null
+}
+
+private class GltfJsonReader {
+    private var remaining = 4096
+
+    fun read(source: GDExtensionConstVariantPtr, depth: Int): GltfJsonValue? {
+        if (depth > MAX_CONTAINER_NESTING || remaining == 0) return null
+        remaining--
+        return when (variantTypeOf(source)) {
+            GDEXTENSION_VARIANT_TYPE_NIL -> GltfJsonValue.Nil
+            GDEXTENSION_VARIANT_TYPE_STRING -> variantText(source)?.let { GltfJsonValue.Text(it) }
+            GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(source)?.let { GltfJsonValue.Integer(it) }
+            GDEXTENSION_VARIANT_TYPE_FLOAT -> readNumber(source)?.let { GltfJsonValue.Number(it) }
+            GDEXTENSION_VARIANT_TYPE_BOOL -> variantReadBoolean(source)?.let { GltfJsonValue.Flag(it) }
+            GDEXTENSION_VARIANT_TYPE_ARRAY -> walkIndexedWith(source) { read(it, depth + 1) }
+                ?.let { GltfJsonValue.Array(it) }
+            GDEXTENSION_VARIANT_TYPE_DICTIONARY -> readObject(source, depth)
+            else -> null
+        }
+    }
+
+    private fun readNumber(source: GDExtensionConstVariantPtr): Double? = memScoped {
+        val fromVariant = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_FLOAT) ?: return null
+        val out = alloc<DoubleVar>()
+        fromVariant.invoke(out.ptr, source)
+        out.value.takeIf { it.isFinite() }
+    }
+
+    private fun readObject(source: GDExtensionConstVariantPtr, depth: Int): GltfJsonValue.Object? {
+        val size = memScoped {
+            val value = callNoArgs(this, source, "size") ?: return@memScoped null
+            try {
+                variantReadInt(value.pointer)
+            } finally {
+                value.destroy()
+            }
+        } ?: return null
+        if (size !in 0L..remaining.toLong()) return null
+        val fields = readDictionaryValues(source, GDEXTENSION_VARIANT_TYPE_STRING, { (it as? CValue.Text)?.value }) {
+            read(it, depth + 1)
+        } ?: return null
+        return GltfJsonValue.Object(GltfNodeJson(fields))
+    }
 }
 
 /** The FileSystem dock's modern menu contract, kept separate from generic dictionary arguments. */
