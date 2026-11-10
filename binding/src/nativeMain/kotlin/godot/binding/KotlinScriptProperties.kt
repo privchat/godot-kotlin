@@ -596,6 +596,11 @@ internal class IntKeyLongRowMapValue(val value: Map<Long, List<Long>>) : PropVal
         writePropertyContainer(slot) { buildIntKeyLongRowMap(this, value) }
 }
 
+internal class IntKeyNullableLongRowMapValue(val value: Map<Long, List<Long?>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildIntKeyNullableLongRowMap(this, value) }
+}
+
 private fun writePropertyContainer(slot: GDExtensionVariantPtr?, build: MemScope.() -> VariantSlot?): Boolean {
     if (slot == null) return false
     val duplicate = Gd.variantDuplicate ?: return false
@@ -769,6 +774,8 @@ private fun readDictionaryProperty(
     if (actual != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
     if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()) {
         return when {
+            property.default is IntKeyNullableLongRowMapValue ->
+                readIntKeyNullableLongRowMap(slot)?.let(::IntKeyNullableLongRowMapValue)
             property.intDictionaryKeys -> readIntKeyLongRowMap(slot)?.let(::IntKeyLongRowMapValue)
             property.default is NullableLongRowMapValue -> readNullableLongRowMap(slot)?.let(::NullableLongRowMapValue)
             else -> readLongRowMap(slot)?.let(::LongRowMapValue)

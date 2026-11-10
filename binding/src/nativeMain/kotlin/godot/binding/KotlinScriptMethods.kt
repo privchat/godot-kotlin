@@ -1183,6 +1183,14 @@ internal class ScriptCallFrame(
         return rows
     }
 
+    fun intKeyNullableLongRowMapArg(index: Int): Map<Long, List<Long?>>? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val rows = readIntKeyNullableLongRowMap(arguments[index.toLong()]) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return rows
+    }
+
     /** P5-187 — a declared `List<List<String>>` parameter: a typed `Array[PackedStringArray]` only ([readPackedStringRows]). */
     fun packedStringRowsArg(index: Int): List<List<String>>? {
         val arguments = args ?: return null
@@ -1885,6 +1893,9 @@ internal class ScriptCallFrame(
     fun returnNullableLongRowMap(value: Map<String, List<Long?>>) = returnContainer { buildNullableLongRowMap(this, value) }
 
     fun returnIntKeyLongRowMap(value: Map<Long, List<Long>>) = returnContainer { buildIntKeyLongRowMap(this, value) }
+
+    fun returnIntKeyNullableLongRowMap(value: Map<Long, List<Long?>>) =
+        returnContainer { buildIntKeyNullableLongRowMap(this, value) }
 
     /** P5-187 — a declared `List<List<String>>` return: a typed `Array[PackedStringArray]`, the engine's own shape. */
     fun returnPackedStringRows(value: List<List<String>>) = returnContainer(

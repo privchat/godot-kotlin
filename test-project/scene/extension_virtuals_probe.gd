@@ -1303,8 +1303,87 @@ func _bounded_nullable_long_row_map() -> void:
 	_check(defaults and storage_detached and storage_limits and storage_refused and persisted and cleaned,
 		"storage-only nullable Long row map lost default, isolation, limits, refusal or persistence")
 
-func _nullable_long_row_map_shape(value: Dictionary) -> bool:
-	if value.get_typed_key_builtin() != TYPE_STRING or value.get_typed_value_builtin() != TYPE_ARRAY:
+func _bounded_int_key_nullable_long_row_map() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var name := &"indexedNullableLongRowStorage"
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var shared := [low, null, high]
+	var adjacent := 9007199254740992
+	var rows: Dictionary[int, Array] = {low: [], high: [0], adjacent: shared, adjacent + 1: shared}
+	var returned: Variant = resource.call("kotlin_int_key_nullable_long_row_map", rows)
+	var empty: Variant = resource.call("kotlin_int_key_nullable_long_row_map", {})
+	var exact: bool = (returned is Dictionary and empty is Dictionary
+		and returned == {low: [], high: [0], adjacent: [high, null, low], adjacent + 1: [high, null, low]}
+		and empty.is_empty() and empty.get_typed_key_builtin() == TYPE_INT
+		and empty.get_typed_value_builtin() == TYPE_ARRAY and _nullable_long_row_map_shape(returned, TYPE_INT))
+	var detached := false
+	if exact:
+		returned[adjacent][1] = 99
+		detached = shared[1] == null and returned[adjacent + 1][1] == null
+	var bounded_row := []
+	bounded_row.resize(256)
+	bounded_row[255] = high
+	var bounded_rows := {}
+	for i in range(256):
+		bounded_rows[i] = []
+	bounded_rows[0] = bounded_row
+	var at_limit: Variant = resource.call("kotlin_int_key_nullable_long_row_map", bounded_rows)
+	var limits: bool = (at_limit is Dictionary and at_limit.size() == 256 and at_limit[0][0] == high
+		and resource.call("kotlin_oversized_int_key_nullable_long_row_map") == null)
+	resource.set(name, bounded_rows)
+	var storage_limits: bool = resource.get(name) == bounded_rows
+	bounded_rows[0] = []
+	bounded_rows[256] = []
+	bounded_row.append(low)
+	var cycle := []
+	cycle.append(cycle)
+	var bad_rows: Array = [{"0": [null]}, {1.0: [null]}, {0: null}, {0: PackedInt64Array([0])},
+		{0: [1.0]}, {0: [true]}, {0: cycle}, {0: bounded_row}, bounded_rows]
+	var before := _invalid_argument_count()
+	var refused := true
+	for bad in bad_rows:
+		refused = resource.callv("kotlin_int_key_nullable_long_row_map", [bad]) == null and refused
+	refused = refused and _invalid_argument_count() == before + bad_rows.size()
+	print("EXTENSION_BOUNDED_INT_KEY_NULLABLE_LONG_ROW_MAP exact=", exact, " detached=", detached,
+		" limits=", limits, " refused=", refused)
+	_check(exact and detached and limits and refused, "nested nullable Long row map lost types, isolation, limits or refusal")
+
+	var expected := {-17: [-17, null, high], 0: []}
+	var revert: Variant = resource.property_get_revert(name)
+	var defaults: bool = (resource.property_can_revert(name) and revert == expected
+		and _nullable_long_row_map_shape(revert, TYPE_INT))
+	if defaults:
+		revert[-17][1] = 99
+		defaults = resource.property_get_revert(name) == expected
+	resource.set(name, rows)
+	shared[1] = 99
+	var stored: Variant = resource.get(name)
+	var stored_exact := {low: [], high: [0], adjacent: [low, null, high], adjacent + 1: [low, null, high]}
+	var storage_detached := false
+	if stored == stored_exact:
+		stored[adjacent][1] = 42
+		storage_detached = stored[adjacent + 1][1] == null and resource.get(name) == stored_exact
+	var storage_refused := true
+	for bad in bad_rows:
+		resource.set(name, bad)
+		storage_refused = storage_refused and resource.get(name) == stored_exact
+	cycle.clear()
+	var path := "user://p5-271-bounded-int-key-nullable-long-row-map-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var from_disk: Variant = loaded.get(name) if loaded != null else null
+	var persisted: bool = (from_disk == stored_exact and _nullable_long_row_map_shape(from_disk, TYPE_INT)
+		and typeof(from_disk[adjacent][0]) == TYPE_INT and typeof(from_disk[adjacent][1]) == TYPE_NIL)
+	var cleaned := saved and DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_BOUNDED_INT_KEY_NULLABLE_LONG_ROW_MAP_STORAGE defaults=", defaults, " detached=", storage_detached,
+		" limits=", storage_limits, " refused=", storage_refused, " persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and storage_detached and storage_limits and storage_refused and persisted and cleaned,
+		"storage-only nullable Long row map lost default, isolation, limits, refusal or persistence")
+
+func _nullable_long_row_map_shape(value: Dictionary, key_type: int = TYPE_STRING) -> bool:
+	if value.get_typed_key_builtin() != key_type or value.get_typed_value_builtin() != TYPE_ARRAY:
 		return false
 	for row in value.values():
 		if row.get_typed_builtin() != TYPE_NIL:
@@ -1737,6 +1816,7 @@ func _enum_resource() -> void:
 	_bounded_nullable_long_rows()
 	_bounded_long_row_map()
 	_bounded_nullable_long_row_map()
+	_bounded_int_key_nullable_long_row_map()
 	_bounded_int_key_long_row_map()
 	_bounded_long_row_storage()
 	_bounded_nullable_long_row_storage()

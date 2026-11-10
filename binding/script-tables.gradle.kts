@@ -355,6 +355,8 @@ val engineTypes = mapOf(
     "Map<String, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "LongRowMapValue", "longRowMapArg", "returnLongRowMap", true),
     "Map<String, List<Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "NullableLongRowMapValue", "nullableLongRowMapArg", "returnNullableLongRowMap", true),
     "Map<Long, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyLongRowMapValue", "intKeyLongRowMapArg", "returnIntKeyLongRowMap", true),
+    "Map<Long, List<Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyNullableLongRowMapValue",
+        "intKeyNullableLongRowMapArg", "returnIntKeyNullableLongRowMap", true),
     // An editor highlighter returns the engine's integer-column Dictionary of color records. Return only.
     "SyntaxHighlighting" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnSyntaxHighlighting", false),
     // P5-193 — `EditorSceneFormatImporter._import_scene`'s option Dictionary, as a read-only deep copy
@@ -1415,7 +1417,8 @@ fun exportShape(type: String): ExportShape? = when {
         "${if (hasIntegerDictionaryKeys(type)) "int" else "String"};Variant", "",
         if (hasIntegerDictionaryKeys(type)) "" else "GDEXTENSION_VARIANT_TYPE_INT.toLong()", "")
     (type == "List<List<Long>>" || type == "List<List<Long?>>") -> ExportShape("", "", "", "GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()", "")
-    type == "Map<String, List<Long>>" || type == "Map<String, List<Long?>>" || type == "Map<Long, List<Long>>" -> ExportShape(
+    type == "Map<String, List<Long>>" || type == "Map<String, List<Long?>>" ||
+        type == "Map<Long, List<Long>>" || type == "Map<Long, List<Long?>>" -> ExportShape(
         "PROPERTY_HINT_DICTIONARY_TYPE",
         "${if (hasIntegerDictionaryKeys(type)) "int" else "String"};Array", "", "GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()", "",
     )
@@ -6398,7 +6401,8 @@ fun readExportValue(c: Cursor, type: String, name: String, inMapPair: Boolean = 
             spelled
         }
         !negative && (type == "List<List<Long>>" || type == "List<List<Long?>>" ||
-            type == "Map<String, List<Long>>" || type == "Map<String, List<Long?>>" || type == "Map<Long, List<Long>>") -> {
+            type == "Map<String, List<Long>>" || type == "Map<String, List<Long?>>" ||
+            type == "Map<Long, List<Long>>" || type == "Map<Long, List<Long?>>") -> {
             // Match MAX_LONG_ROW_SIZE in the runtime bridge for nested method and storage snapshots.
             return readExportCollectionLiteral(
                 c, containerElementType(type), name, list = type.startsWith("List<"), intKeys = hasIntegerDictionaryKeys(type),

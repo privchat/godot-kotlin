@@ -437,7 +437,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                      * scene would lose the element rule. Bounded nested exports write through their own value codec.
                      */
                     is LongRowsValue, is NullableLongRowsValue, is LongRowMapValue,
-                    is NullableLongRowMapValue, is IntKeyLongRowMapValue -> CValue.Prop(default)
+                    is NullableLongRowMapValue, is IntKeyLongRowMapValue, is IntKeyNullableLongRowMapValue -> CValue.Prop(default)
                     is ArrayValue -> CValue.Items(
                         default.items.map { it.toContainerElement() ?: return@mapNotNull null },
                         default.elementBuiltin,
@@ -1127,11 +1127,21 @@ private fun <T> buildStringKeyRowMap(
     ).build(mem)
 }
 
-internal fun buildIntKeyLongRowMap(mem: MemScope, rows: Map<Long, List<Long>>): VariantSlot? {
+internal fun buildIntKeyLongRowMap(mem: MemScope, rows: Map<Long, List<Long>>): VariantSlot? =
+    buildIntKeyRowMap(mem, rows, ::longRowValue)
+
+internal fun buildIntKeyNullableLongRowMap(mem: MemScope, rows: Map<Long, List<Long?>>): VariantSlot? =
+    buildIntKeyRowMap(mem, rows, ::nullableLongRowValue)
+
+private fun <T> buildIntKeyRowMap(
+    mem: MemScope,
+    rows: Map<Long, List<T>>,
+    encodeRow: (List<T>) -> CValue.Items,
+): VariantSlot? {
     if (!boundedLongRows(rows.values)) return null
     return buildDictionaryEntries(
         mem,
-        rows.entries.map { (key, row) -> CValue.Number(key) to longRowValue(row) },
+        rows.entries.map { (key, row) -> CValue.Number(key) to encodeRow(row) },
         keyBuiltin = GDEXTENSION_VARIANT_TYPE_INT.toLong(),
         valueBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong(),
     )
@@ -1172,9 +1182,18 @@ private fun <T> readStringKeyRowMap(
 }
 
 /** Read the engine INT key directly, without a text or floating-point conversion. */
-internal fun readIntKeyLongRowMap(self: GDExtensionConstVariantPtr?): Map<Long, List<Long>>? {
+internal fun readIntKeyLongRowMap(self: GDExtensionConstVariantPtr?): Map<Long, List<Long>>? =
+    readIntKeyRowMap(self, ::readLongRow)
+
+internal fun readIntKeyNullableLongRowMap(self: GDExtensionConstVariantPtr?): Map<Long, List<Long?>>? =
+    readIntKeyRowMap(self, ::readNullableLongRow)
+
+private fun <T> readIntKeyRowMap(
+    self: GDExtensionConstVariantPtr?,
+    read: (GDExtensionConstVariantPtr) -> List<T>?,
+): Map<Long, List<T>>? {
     if (!boundedLongRowMap(self)) return null
-    return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_INT, { (it as? CValue.Number)?.value }, ::readLongRow)
+    return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_INT, { (it as? CValue.Number)?.value }, read)
 }
 
 private fun boundedLongRowMap(self: GDExtensionConstVariantPtr?): Boolean {
