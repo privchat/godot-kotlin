@@ -7,17 +7,23 @@
 | 能力 | 已实测范围 | 证据 |
 | --- | --- | --- |
 | 原生脚本运行 | 官方 GDExtension 加载，节点和资源挂载真实 `.kt`，按路径派发多个脚本，处理生命周期、回调异常、销毁和过期引用。双精度 ABI 不兼容时明确拒绝注册，单精度正对照正常运行。 | [脚本 ABI](M2_SCRIPT_LANGUAGE_ABI.md)、[精度探针](../logs/development/abi-precision.json) |
-| 绑定与属性 | 类型化节点、资源、数学类型、枚举、位标志和已覆盖的容器签名。导出属性可通过引擎读写、回退和保存重载。已测标量及列表、字典的位标志默认值可用同类型命名常量组合。生成清单为 1,058 类、8,844 方法和 3,797 属性，实际行为按矩阵逐项验收。 | [API 清单](API_SURFACE.md)、[最新运行时探针](../logs/development/p5-266-bounded-named-long-row-storage-runtime.log) |
+| 绑定与属性 | 类型化节点、资源、数学类型、枚举、位标志和已覆盖的容器签名。导出属性可通过引擎读写、回退和保存重载。已测标量及列表、字典的位标志默认值可用同类型命名常量组合。生成清单为 1,058 类、8,844 方法和 3,797 属性，实际行为按矩阵逐项验收。 | [API 清单](API_SURFACE.md)、[最新运行时探针](../logs/development/p5-267-bounded-int-key-long-row-storage-runtime.log) |
 | 编辑器与构建 | Inspector 占位、撤销与恢复、工具脚本、信号及已覆盖的菜单、导入和导出扩展。编辑器可保留现场重建，真实失败路径验证部署回滚。CPU 资源预览覆盖工作线程、空闲调度、脚本换代与清理。 | [macOS 核销表](MACOS_SIGNOFF.md)、[资源预览](KOTLIN_RESOURCE_PREVIEW.md) |
-| Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-266-k2.log) |
-| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-266-debugger-primitive-null-guard-locals.log) |
-| Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[156 个协议用例](../logs/development/p5-266-vcs.json)、[HTTPS 验收](../logs/development/p5-266-vcs-advanced.json) |
-| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-266 验收](../logs/development/p5-266-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
+| Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-267-k2.log) |
+| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-267-debugger-computed-subject-locals.log) |
+| Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[156 个协议用例](../logs/development/p5-267-vcs.json)、[HTTPS 验收](../logs/development/p5-267-vcs-advanced.json) |
+| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-267 验收](../logs/development/p5-267-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
 | C# 对照 | 锁定的官方 .NET 版本执行四个共享探针，27 条行为输出一致。矩阵当前为 71 完整、12 部分、0 阻塞、5 范围外。 | [C# 参照](../logs/development/csharp-reference.json)、[对等矩阵](CSHARP_PARITY_MATRIX.md) |
 
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
+
+- [x] **P5-267 统一无头验收**。功能提交 `5d9e92f6` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。349 个 Git 用例及 175 个生成器拒绝用例通过。示例导入后的已知引擎退出崩溃重试一次后通过。见 [验收索引](../logs/development/p5-267-signoff.json)和[七步记录](../logs/development/p5-267-ci.json)。
+- [x] **P5-267 Native KLIB setter 源码锚点校验**。CodeEdit 对照使用同一份已编译 KLIB 和正确摘要的源码附件，复现旧版跳到注释中的同坐标 setter。新版拒绝伪造位置，合法 setter 仍能跳转。见 [修复前](../logs/development/p5-267-k2-commented-setter-red.log)和[修复后](../logs/development/p5-267-k2-commented-setter-green.log)。
+- [x] **P5-267 计算型 when 主体的续行断点**。可证明纯净的 Int 算术和 Long 扩宽及乘法支持分组标签和范围。十四个停点刷新局部值，另七个未知主体使用语句快照，实测副作用调用一次或跳过。见 [调试日志](../logs/development/p5-267-debugger-computed-subject-locals.log)。
+- [x] **P5-267 有界 Int64 键行字典存储**。`Map<Long, List<Long>>` 的仅存储导出保留 Int64 键和元素，含极值和超过双精度精确范围的相邻键。实测字面默认值、回退、独立副本、保存回读、错型和超限拒绝及清理。见 [编辑器](../logs/development/p5-267-bounded-int-key-long-row-storage-editor.log)和[运行时](../logs/development/p5-267-bounded-int-key-long-row-storage-runtime.log)。
+- [x] **P5-267 新文件暂存遵循 Git 文件模式**。旧版在关闭可执行位跟踪时仍暂存为 100755。新版暂存为 100644，启用跟踪时保留 100755，原文件模式保持 0755。另验证 CRLF 转换和 `-text` 保留原字节，撤回不改工作区。见 [修复前复现](../logs/development/p5-267-vcs-untracked-mode-red.log)和[原生面板验收](../logs/development/p5-267-vcs-file-remotes.json)。
 
 - [x] **P5-266 统一无头验收**。功能提交 `2c2c86be` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。347 个 Git 用例及 172 个生成器拒绝用例通过。示例导入后的已知引擎退出崩溃重试一次后通过。见 [验收索引](../logs/development/p5-266-signoff.json)和[七步记录](../logs/development/p5-266-ci.json)。
 - [x] **P5-266 带注解的 Native KLIB 主构造器跳转**。CodeEdit 实测经别名调用的显式主构造器。源码校验接受最多八个带名字的注解前缀，支持限定名和有界平衡参数。伪造或超限的前缀拒绝。见 [CodeEdit](../logs/development/p5-266-k2.log)和[附件对照](../logs/development/p5-266-k2-constructor-attachment.log)。
