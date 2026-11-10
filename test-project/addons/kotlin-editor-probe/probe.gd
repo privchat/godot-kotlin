@@ -601,6 +601,7 @@ func _verify_engine_enum_exports() -> void:
 	_verify_nullable_vector2_collections(script, resource, rows)
 	_verify_nullable_vector2i_collections(script, resource, rows)
 	_verify_bounded_long_row_storage(script, resource, rows)
+	_verify_bounded_nullable_long_row_storage(script, resource, rows)
 	_verify_bounded_named_long_row_storage(script, resource, rows)
 	_verify_bounded_int_key_long_row_storage(script, resource, rows)
 	_verify_nullable_narrow_int_collections(script, resource, rows)
@@ -1051,6 +1052,37 @@ func _verify_bounded_long_row_storage(script: Script, resource: Resource, rows: 
 	print("EDITOR_BOUNDED_LONG_ROW_STORAGE defaults=", defaults, " storage_only=", storage,
 		" persisted=", persisted, " cleaned=", cleaned)
 	_check(defaults and storage and persisted and cleaned, "editor lost Long row types or storage-only semantics")
+
+func _verify_bounded_nullable_long_row_storage(script: Script, resource: Resource, rows: PackedStringArray) -> void:
+	var name := &"nullableLongRowStorage"
+	var first: Variant = script.get_property_default_value(name)
+	var expected := [[-17, null, 9223372036854775807], []]
+	var defaults: bool = (first is Array and first == expected and first.get_typed_builtin() == TYPE_ARRAY
+		and first[0].get_typed_builtin() == TYPE_NIL and first[1].get_typed_builtin() == TYPE_NIL)
+	if defaults:
+		first[0][1] = 99
+		defaults = script.get_property_default_value(name) == expected
+	var storage := false
+	for meta in resource.get_property_list():
+		if meta.name == name:
+			storage = (meta.type == TYPE_ARRAY and meta.hint == PROPERTY_HINT_NONE
+				and (int(meta.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE
+				and not rows.has(name))
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var values: Array[Array] = [[low, null, high], []]
+	resource.set(name, values)
+	var path := "user://p5-269-bounded-nullable-long-row-editor-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var from_disk: Variant = loaded.get(name) if loaded != null else null
+	var persisted: bool = (from_disk is Array and from_disk == values and from_disk.get_typed_builtin() == TYPE_ARRAY
+		and from_disk[0].get_typed_builtin() == TYPE_NIL and from_disk[1].get_typed_builtin() == TYPE_NIL
+		and typeof(from_disk[0][0]) == TYPE_INT and typeof(from_disk[0][1]) == TYPE_NIL)
+	var cleaned := saved and DirAccess.remove_absolute(path) == OK
+	print("EDITOR_BOUNDED_NULLABLE_LONG_ROW_STORAGE defaults=", defaults, " storage_only=", storage,
+		" persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and storage and persisted and cleaned, "editor lost nullable Long row types or storage-only semantics")
 
 func _verify_bounded_named_long_row_storage(script: Script, resource: Resource, rows: PackedStringArray) -> void:
 	var first: Dictionary = script.get_property_default_value("namedLongRowStorage")

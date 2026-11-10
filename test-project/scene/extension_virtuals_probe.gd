@@ -1353,6 +1353,65 @@ func _bounded_long_row_storage() -> void:
 		" persisted=", persisted, " cleaned=", cleaned)
 	_check(defaults and detached and refused and persisted and cleaned, "storage-only Long rows lost type, isolation, refusal or persistence")
 
+func _bounded_nullable_long_row_storage() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var name := &"nullableLongRowStorage"
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var expected := [[-17, null, high], []]
+	var initial: Variant = resource.get(name)
+	var revert: Variant = resource.property_get_revert(name)
+	var defaults: bool = (initial is Array and revert is Array and initial == expected and revert == expected
+		and initial.get_typed_builtin() == TYPE_ARRAY and initial[0].get_typed_builtin() == TYPE_NIL
+		and initial[1].get_typed_builtin() == TYPE_NIL and resource.property_can_revert(name))
+	var detached := false
+	if defaults:
+		initial[0][1] = 99
+		revert[0].clear()
+		detached = resource.get(name) == expected and resource.property_get_revert(name) == expected
+	var bounded_row := []
+	bounded_row.resize(256)
+	bounded_row[255] = high
+	var bounded_rows := []
+	bounded_rows.resize(256)
+	bounded_rows.fill([])
+	bounded_rows[0] = bounded_row
+	resource.set(name, bounded_rows)
+	var limits: bool = resource.get(name) == bounded_rows
+	bounded_rows[0] = []
+	bounded_rows.append([])
+	bounded_row.append(low)
+	var shared := [low, null, high]
+	resource.set(name, [shared, [], shared])
+	shared[1] = 99
+	var stored: Variant = resource.get(name)
+	var exact := [[low, null, high], [], [low, null, high]]
+	if stored == exact:
+		stored[0][1] = 42
+		detached = detached and resource.get(name) == exact and stored[2] == [low, null, high]
+	else:
+		detached = false
+	var cycle := []
+	cycle.append(cycle)
+	var refused := true
+	for bad in [null, [null], [PackedInt64Array([0])], [[1.0]], [[true]], cycle, [bounded_row], bounded_rows]:
+		resource.set(name, bad)
+		refused = refused and resource.get(name) == exact
+	cycle.clear()
+	var path := "user://p5-269-bounded-nullable-long-row-storage-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var from_disk: Variant = loaded.get(name) if loaded != null else null
+	var persisted: bool = (from_disk is Array and from_disk == exact and from_disk.get_typed_builtin() == TYPE_ARRAY
+		and from_disk[0].get_typed_builtin() == TYPE_NIL and from_disk[1].get_typed_builtin() == TYPE_NIL
+		and typeof(from_disk[0][0]) == TYPE_INT and typeof(from_disk[0][1]) == TYPE_NIL)
+	var cleaned := saved and DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_BOUNDED_NULLABLE_LONG_ROW_STORAGE defaults=", defaults, " detached=", detached, " limits=", limits,
+		" refused=", refused, " persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and detached and limits and refused and persisted and cleaned,
+		"storage-only nullable Long rows lost type, isolation, limits, refusal or persistence")
+
 func _bounded_named_long_row_storage() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -1593,6 +1652,7 @@ func _enum_resource() -> void:
 	_bounded_long_row_map()
 	_bounded_int_key_long_row_map()
 	_bounded_long_row_storage()
+	_bounded_nullable_long_row_storage()
 	_bounded_named_long_row_storage()
 	_bounded_int_key_long_row_storage()
 	_nullable_narrow_int_collections()

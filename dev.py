@@ -1535,11 +1535,22 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "    @Export var rows: Map<String, List<Long>> = mapOf(\"row\" to listOf(" + ", ".join(["0L"] * 257) + "))\n"
      "}\n",
      "exceeds 256 entries in the outer collection or an integer row"),
-    ("nested-nullable-long-rows-export",
-     "class TmpNestedNullableLongRowsExport : GodotScript() {\n"
-     "    @Export var rows: List<List<Long?>> = listOf(listOf(null))\n"
+    ("nested-nullable-long-rows-export-computed-cell",
+     "class TmpNestedNullableLongRowsExportComputedCell : GodotScript() {\n"
+     "    private val value = 1L\n"
+     "    @Export var rows: List<List<Long?>> = listOf(listOf(null, value))\n"
      "}\n",
-     "has no Inspector widget on this boundary yet"),
+     "must be an integer literal"),
+    ("nested-nullable-long-rows-export-too-many-rows",
+     "class TmpNestedNullableLongRowsExportTooManyRows : GodotScript() {\n"
+     "    @Export var rows: List<List<Long?>> = listOf(" + ", ".join(["listOf(null)"] * 257) + ")\n"
+     "}\n",
+     "exceeds 256 entries in the outer collection or an integer row"),
+    ("nested-nullable-long-rows-export-too-many-cells",
+     "class TmpNestedNullableLongRowsExportTooManyCells : GodotScript() {\n"
+     "    @Export var rows: List<List<Long?>> = listOf(listOf(" + ", ".join(["null"] * 257) + "))\n"
+     "}\n",
+     "exceeds 256 entries in the outer collection or an integer row"),
     ("nested-long-rows-export-computed-cell",
      "class TmpNestedLongRowsExportComputedCell : GodotScript() {\n"
      "    private val value = 1L\n"

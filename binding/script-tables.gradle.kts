@@ -351,7 +351,7 @@ val engineTypes = mapOf(
     // Method-channel snapshots for bounded integer rows and the engine translation parser’s packed text rows.
     "List<List<String>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "packedStringRowsArg", "returnPackedStringRows", false),
     "List<List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", "LongRowsValue", "longRowsArg", "returnLongRows", true),
-    "List<List<Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "nullableLongRowsArg", "returnNullableLongRows", false),
+    "List<List<Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", "NullableLongRowsValue", "nullableLongRowsArg", "returnNullableLongRows", true),
     "Map<String, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "LongRowMapValue", "longRowMapArg", "returnLongRowMap", true),
     "Map<Long, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyLongRowMapValue", "intKeyLongRowMapArg", "returnIntKeyLongRowMap", true),
     // An editor highlighter returns the engine's integer-column Dictionary of color records. Return only.
@@ -1413,7 +1413,7 @@ fun exportShape(type: String): ExportShape? = when {
         "PROPERTY_HINT_DICTIONARY_TYPE",
         "${if (hasIntegerDictionaryKeys(type)) "int" else "String"};Variant", "",
         if (hasIntegerDictionaryKeys(type)) "" else "GDEXTENSION_VARIANT_TYPE_INT.toLong()", "")
-    type == "List<List<Long>>" -> ExportShape("", "", "", "GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()", "")
+    (type == "List<List<Long>>" || type == "List<List<Long?>>") -> ExportShape("", "", "", "GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()", "")
     type == "Map<String, List<Long>>" || type == "Map<Long, List<Long>>" -> ExportShape(
         "PROPERTY_HINT_DICTIONARY_TYPE",
         "${if (hasIntegerDictionaryKeys(type)) "int" else "String"};Array", "", "GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()", "",
@@ -6267,8 +6267,10 @@ fun readExportCollectionLiteral(
             c.slice(token)
         }
         val value = when {
-            element == "List<Long>" && maxEntries != null ->
-                readExportCollectionLiteral(c, "Long", name, list = true, intKeys = false, maxEntries = maxEntries) ?: return null
+            (element == "List<Long>" || element == "List<Long?>") && maxEntries != null ->
+                readExportCollectionLiteral(
+                    c, containerElementType(element), name, list = true, intKeys = false, maxEntries = maxEntries,
+                ) ?: return null
             element.endsWith("?") && c.eatWord("null") -> "null"
             else -> readExportValue(c, element.removeSuffix("?"), name, inMapPair = key != null) ?: return null
         }
@@ -6394,10 +6396,11 @@ fun readExportValue(c: Cursor, type: String, name: String, inMapPair: Boolean = 
             c.pos++
             spelled
         }
-        (type == "List<List<Long>>" || type == "Map<String, List<Long>>" || type == "Map<Long, List<Long>>") && !negative -> {
+        !negative && (type == "List<List<Long>>" || type == "List<List<Long?>>" ||
+            type == "Map<String, List<Long>>" || type == "Map<Long, List<Long>>") -> {
             // Match MAX_LONG_ROW_SIZE in the runtime bridge for nested method and storage snapshots.
             return readExportCollectionLiteral(
-                c, "List<Long>", name, list = type.startsWith("List<"), intKeys = hasIntegerDictionaryKeys(type),
+                c, containerElementType(type), name, list = type.startsWith("List<"), intKeys = hasIntegerDictionaryKeys(type),
                 maxEntries = 256,
             )
         }
@@ -7918,7 +7921,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         val intDictionaryKeys = hasIntegerDictionaryKeys(property.type)
         val baseUsage = if (bitfield || intDictionaryKeys || isNullableIntegerDictionary(property.type) ||
             isNullableIntegerList(property.type) || nullableScalarElement(property.type) != null ||
-            property.type == "List<List<Long>>" || property.type == "Map<String, List<Long>>")
+            property.type == "List<List<Long>>" || property.type == "List<List<Long?>>" || property.type == "Map<String, List<Long>>")
             "PROPERTY_USAGE_STORAGE" else "PROPERTY_USAGE_DEFAULT"
         val enumUsage = when {
             engineEnum?.second == true -> " or PROPERTY_USAGE_CLASS_IS_BITFIELD"

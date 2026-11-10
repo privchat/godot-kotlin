@@ -434,10 +434,9 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                      * A container keeps its own element typing rather than being re-derived here: the placeholder
                      * shows the Inspector the *shape* of the property, and an empty `Array[float]` default has to
                      * arrive as a typed empty array or the Inspector would offer the untyped widget and the saved
-                     * scene would lose the element rule. A nested container has no element rule to carry, so it
-                     * refuses the whole entry — the generator never produces one.
+                     * scene would lose the element rule. Bounded nested exports write through their own value codec.
                      */
-                    is LongRowsValue, is LongRowMapValue, is IntKeyLongRowMapValue -> CValue.Prop(default)
+                    is LongRowsValue, is NullableLongRowsValue, is LongRowMapValue, is IntKeyLongRowMapValue -> CValue.Prop(default)
                     is ArrayValue -> CValue.Items(
                         default.items.map { it.toContainerElement() ?: return@mapNotNull null },
                         default.elementBuiltin,
