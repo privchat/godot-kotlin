@@ -1535,6 +1535,11 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "    @Export(exactInt64Inspector = true) var rows: Map<String, GodotError> = mapOf()\n"
      "}\n",
      "exactInt64Inspector requires a writable nullable Int64 list"),
+    ("exact-int64-inspector-nonnullable-key-enum-map",
+     "class TmpExactInt64NonnullableKeyEnumMap : GodotScript() {\n"
+     "    @Export(exactInt64Inspector = true) var rows: Map<Long, GodotError> = mapOf()\n"
+     "}\n",
+     "exactInt64Inspector requires a writable nullable Int64 list"),
     ("audio-stream-parameters-wrong-callback",
      "class TmpAudioStreamWrongCallback : GodotScript() {\n"
      "    fun kotlin_parameters(): AudioStreamParameters = error(\"unreachable\")\n"

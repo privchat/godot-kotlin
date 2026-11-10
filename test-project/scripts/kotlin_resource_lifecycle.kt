@@ -52,6 +52,11 @@ class KotlinResourceLifecycle : Resource() {
     @Export(exactInt64Inspector = true) var exactFlagMap: Map<String, ImageFormatLoader.LoaderFlags?> =
         mapOf("known" to (ImageFormatLoader.LoaderFlags.CONVERT_COLORS or ImageFormatLoader.LoaderFlags.FORCE_LINEAR),
             "unset" to null)
+    @Export(exactInt64Inspector = true) var exactEnumKeyMap: Map<Long, GodotError?> =
+        mapOf(0L to GodotError.ERR_BUSY, 9007199254740992L to null)
+    @Export(exactInt64Inspector = true) var exactFlagKeyMap: Map<Long, ImageFormatLoader.LoaderFlags?> =
+        mapOf(0L to (ImageFormatLoader.LoaderFlags.CONVERT_COLORS or ImageFormatLoader.LoaderFlags.FORCE_LINEAR),
+            9007199254740992L to null)
     @Export var nullableErrorList: List<GodotError?> = listOf()
     @Export(exactInt64Inspector = true) var exactIntegerList: List<Long?> = listOf(9007199254740992L, null)
     @Export(exactInt64Inspector = true) var exactIntegerMap: Map<String, Long?> =
@@ -218,6 +223,10 @@ class KotlinResourceLifecycle : Resource() {
     fun kotlin_exact_enum_maps(key: String): String =
         "${exactEnumMap["known"]?.value},${exactEnumMap[key]?.value};" +
             "${exactFlagMap["known"]?.value},${exactFlagMap[key]?.value}"
+
+    fun kotlin_exact_enum_key_maps(key: Long): String =
+        "${exactEnumKeyMap[0L]?.value},${exactEnumKeyMap[key]?.value};" +
+            "${exactFlagKeyMap[0L]?.value},${exactFlagKeyMap[key]?.value}"
 
     fun kotlin_nullable_strings(values: List<String?>): List<String?> = values.reversed()
 

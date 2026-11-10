@@ -780,6 +780,34 @@ func _exact_int64_enum_map_export_runtime() -> void:
 		" typed=", typed, " refused=", refused)
 	_check(storage and defaults and exact and typed and refused, "opt-in Inspector changed generated enum map type or exact storage")
 
+func _exact_int64_enum_key_map_export_runtime() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var mask := ImageFormatLoader.FLAG_CONVERT_COLORS | ImageFormatLoader.FLAG_FORCE_LINEAR
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var adjacent := 9007199254740992
+	var marked := 0
+	for info in resource.get_property_list():
+		if info.name in [&"exactEnumKeyMap", &"exactFlagKeyMap"] and info.hint_string == "godot_kotlin:nullable_int64_key_map" \
+				and (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE:
+			marked += 1
+	var storage := marked == 2
+	var defaults: bool = (resource.get("exactEnumKeyMap") == {0: ERR_BUSY, adjacent: null}
+		and resource.get("exactFlagKeyMap") == {0: mask, adjacent: null})
+	var errors := {0: ERR_UNAVAILABLE, adjacent: high, adjacent + 1: low, low: null, high: adjacent + 1}
+	var flags := {0: mask, adjacent: low, adjacent + 1: high, low: null, high: adjacent}
+	resource.set("exactEnumKeyMap", errors)
+	resource.set("exactFlagKeyMap", flags)
+	var typed: bool = resource.call("kotlin_exact_enum_key_maps", adjacent) == "%d,%d;%d,%d" % [ERR_UNAVAILABLE, high, mask, low]
+	var exact: bool = resource.get("exactEnumKeyMap") == errors and resource.get("exactFlagKeyMap") == flags
+	resource.set("exactEnumKeyMap", {0: ERR_UNAVAILABLE, "bad": high})
+	resource.set("exactFlagKeyMap", {0: mask, adjacent: false})
+	var refused: bool = resource.get("exactEnumKeyMap") == errors and resource.get("exactFlagKeyMap") == flags
+	print("EXTENSION_EXACT_INT64_ENUM_KEY_MAPS storage_only=", storage, " defaults=", defaults, " exact=", exact,
+		" typed=", typed, " refused=", refused)
+	_check(storage and defaults and exact and typed and refused, "opt-in Inspector changed generated enum key map type or exact storage")
+
 func _nullable_integer_collections() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -2371,6 +2399,7 @@ func _enum_resource() -> void:
 	_exact_int64_rows_export_runtime()
 	_exact_int64_enum_export_runtime()
 	_exact_int64_enum_map_export_runtime()
+	_exact_int64_enum_key_map_export_runtime()
 	_nullable_double_collections()
 	_int_key_nullable_double_collections()
 	_nullable_boolean_collections()
