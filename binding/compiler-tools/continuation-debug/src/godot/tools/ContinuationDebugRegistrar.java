@@ -547,6 +547,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (endpoint instanceof IrGetValue read) return parameters.contains(read.getSymbol().getOwner());
             if (!(endpoint instanceof IrCall operation)) return false;
             if (owner.equals("kotlin.Float") || owner.equals("kotlin.Double")) {
+                // Keep the resolved width conversion. Mixed-width comparisons
+                // also use Float.toDouble before the Double comparison.
+                var types = context.getIrBuiltIns();
+                if (owner.equals("kotlin.Float") && isNamedCall(operation, "kotlin.Double.toFloat", 1)) {
+                    return isRangeEndpoint(operation.getArguments().get(0), types.getDoubleType(),
+                                           "kotlin.Double", parameters);
+                }
+                if (owner.equals("kotlin.Double") && isNamedCall(operation, "kotlin.Float.toDouble", 1)) {
+                    return isRangeEndpoint(operation.getArguments().get(0), types.getFloatType(),
+                                           "kotlin.Float", parameters);
+                }
                 // Unlike the integer operators, division and remainder by a
                 // floating-point zero cannot throw. Kotlin still evaluates the
                 // resolved operation, including NaN, infinities and signed zero.

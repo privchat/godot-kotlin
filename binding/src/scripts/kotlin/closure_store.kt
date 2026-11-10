@@ -597,3 +597,19 @@ internal inline fun continuationModuleOpaqueDoubleArithmetic(enabled: Boolean, o
                                                              hit: Long, miss: Long, value: () -> Double,
                                                              block: (Long) -> Long): Long =
     if (enabled && (value() - offset) / divisor <= 0.0) block(hit) else block(miss)
+
+internal inline fun continuationModuleNarrowFloatingSubject(value: Double, zero: Float, one: Float,
+                                                            hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (value.toFloat()) {
+        zero, one -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleMixedFloatingGuard(value: Double, lower: Float, upper: Float,
+                                                         hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (lower <= value && value <= upper) block(hit) else block(miss)
+
+internal inline fun continuationModuleOpaqueFloatingConversion(enabled: Boolean, target: Float,
+                                                               hit: Long, miss: Long, value: () -> Double,
+                                                               block: (Long) -> Long): Long =
+    if (enabled && value().toFloat() == target) block(hit) else block(miss)

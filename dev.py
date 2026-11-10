@@ -5905,6 +5905,25 @@ def verify_debugger_break(log_name="debugger-break"):
         "floating-arithmetic-locals", "kotlin_continuation_floating_arithmetic_locals", floating_arithmetic_sites * 7,
         floating_arithmetic_snapshots, "BREAK_CONTINUATION_FLOATING_ARITHMETIC_LOCALS [137, 138, 139, 136, 157, 154, 158]")
 
+    floating_conversion_sites = tuple(next(i + 1 for i, line in enumerate(source)
+                                            if line.strip() == f"continuation{kind}Scalar(count + calls + delta),")
+                                       for kind in ("NarrowFloatingSubject", "MixedFloatingGuard", "OpaqueFloatingConversion"))
+    floating_conversion_snapshots = []
+    for n, value in enumerate(("-inf", "-1.0", "0.0", "0.0", "1.00000002", "inf", "nan")):
+        float_count = 11 if 2 <= n <= 4 else 13
+        double_count = 17 if 1 <= n <= 3 else 19
+        first, second = 2 * float_count + 8, 2 * double_count + 9
+        reads = int(n != 6)
+        opaque_count = 23 if n in (2, 3) else 29
+        floating_conversion_snapshots.extend([
+            f"n: {n}\nvalue: {value}\ncalls: 1\ncount: {float_count}\ndelta: 7",
+            f"n: {n}\nvalue: {value}\ncalls: 2\nfirst: {first}\ncount: {double_count}\ndelta: 7",
+            f"n: {n}\nvalue: {value}\ncalls: 2\nfirst: {first}\nsecond: {second}\nreads: {reads}\ncount: {opaque_count}\ndelta: 2",
+        ])
+    verify_continuation_locals(
+        "floating-conversion-locals", "kotlin_continuation_floating_conversion_locals", floating_conversion_sites * 7,
+        floating_conversion_snapshots, "BREAK_CONTINUATION_FLOATING_CONVERSION_LOCALS [153, 150, 135, 136, 153, 158, 158]")
+
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.
