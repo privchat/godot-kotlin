@@ -75,6 +75,11 @@ class P5248ConstructorModel {
 
 data class P5265PrimaryData(val text: String)
 open class P5265OpenPrimary public constructor(val count: Int)
+
+annotation class P5266Tag
+@P5266Tag
+@kotlin.Suppress(names = ["unused", "UNUSED_PARAMETER"])
+data class P5266AnnotatedData(val label: String)
 """)
     library = scratch / "external.klib"
     subprocess.run([compiler, "-produce", "library", "-module-name", "p5233_external",
@@ -148,6 +153,10 @@ open class P5265OpenPrimary public constructor(val count: Int)
     name = "P5265PrimaryData"
     refuse_source("wrong-modified-constructor-owner.zip", text.replace(f"data class {name}", "data class X5265PrimaryData"),
                   f"import p5233.external.{name}\nfun inspect() = {name}(\"value\")\n", name, 1)
+    name = "P5266AnnotatedData"
+    malformed = text.replace('names = ["unused", "UNUSED_PARAMETER"]', 'names = ("unused", "UNUSED_PARAMETER"]')
+    refuse_source("malformed-constructor-annotation.zip", malformed,
+                  f"import p5233.external.{name}\nfun inspect() = {name}(\"value\")\n", name, 1)
     name = "p5249BinaryMember"
     refuse_source("wrong-property-mutability.zip", text.replace(f"var {name}", f"val {name}"),
                   "import p5233.external.P5247BinaryModel\n"
@@ -160,7 +169,7 @@ open class P5265OpenPrimary public constructor(val count: Int)
                   "import p5233.external.P5247BinaryModel\n"
                   f"fun inspect(model: P5247BinaryModel) {{ model.{name} = 7 }}\n", name, 4)
     print("KOTLIN_COMPILER_ATTACHMENT_REFUSALS binary_digest=true source_digest=true coordinates=true comment_only=true "
-          "constructor_owner=true property_mutability=true compound_setter=true direct_setter=true modified_constructor_owner=true")
+          "constructor_owner=true property_mutability=true compound_setter=true direct_setter=true modified_constructor_owner=true annotated_constructor_owner=true")
     return manifest
 
 

@@ -28,7 +28,10 @@ HIDDEN_TEXT = re.compile(r"""(?s)/\*.*?(?:\*/|\Z)|//[^\r\n]*|"{3}.*?(?:"{3}|\Z)|
 IDENTIFIER = re.compile(r"[^\W\d]\w*")
 DECLARATION = re.compile(r"\b(?:class|interface|object|typealias|val|var)\s+([^\W\d]\w*)|"
                          r"\bfun\s+[^(){}=;\n]*?\b([^\W\d]\w*)\s*\(|([{}])")
-CLASS_MODIFIERS = r"(?:(?:public|internal|protected|private|final|open|abstract|sealed|data|value|inner|enum|annotation|expect|actual|external)\s+)*"
+CLASS_MODIFIERS = re.compile(
+    r"(?:(?:public|internal|protected|private|final|open|abstract|sealed|data|value|inner|enum|annotation|expect|actual|external)\s+)*"
+)
+CLASS_ANNOTATION = re.compile(r"@[^\W\d]\w*(?:\.[^\W\d]\w*)*")
 SOURCE_HEADER_BYTES = 16_384
 GRADLE_ROOTS = ".godot/kotlin-source-roots.txt"
 KOTLIN_VERSION = re.compile(r'kotlin\("multiplatform"\) version "([^"]+)"')
@@ -179,6 +182,42 @@ def stdlib_archive(compiler, pin):
     return pinned_file(str(root / "sources/kotlin-stdlib-native-sources.zip"), 4 * 1024 * 1024, source_digest)
 
 
+def constructor_owner_header(owner):
+    # The input is already masked and bounded. Consume only ordinary annotation
+    # prefixes, then let the caller verify the exact class token and name.
+    annotations = 0
+    while True:
+        owner = owner[CLASS_MODIFIERS.match(owner).end():]
+        annotation = CLASS_ANNOTATION.match(owner)
+        if annotation is None:
+            return owner
+        annotations += 1
+        if annotations > 8:
+            return ""
+        tail = owner[annotation.end():]
+        arguments = tail.lstrip()
+        if arguments.startswith("("):
+            closing = []
+            for offset, token in enumerate(arguments):
+                if token in "([":
+                    closing.append(")" if token == "(" else "]")
+                    if len(closing) > 8:
+                        return ""
+                elif token in ")]":
+                    if token != closing.pop():
+                        return ""
+                    if not closing:
+                        break
+                elif token in "{};\"'`":
+                    return ""
+            else:
+                return ""
+            tail = arguments[offset + 1:]
+        if not tail or not tail[0].isspace():
+            return ""
+        owner = tail.lstrip()
+
+
 def binary_source(compiler, pin, record, attachments, property_read=False):
     identifier, encoded_path, name, start, end, line, qualifier = record
     ir_path = base64.urlsafe_b64decode(encoded_path + "=" * (-len(encoded_path) % 4)).decode("utf-8")
@@ -254,7 +293,8 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
         if not 0 <= owner_start < start:
             return ""
         owner = HIDDEN_TEXT.sub(" ", source[owner_start * 2:start * 2].decode("utf-16-le")[:16_384])
-        if not re.match(CLASS_MODIFIERS + r"class\s+" + re.escape(name) + r"\b", owner):
+        owner = constructor_owner_header(owner)
+        if not re.match(r"class\s+" + re.escape(name) + r"\b", owner):
             return ""
         if not re.match(r"constructor\s*\(", declaration) and (
                 not declaration.startswith("(") or start - owner_start > 16_384 or re.search(r"[{=;]", owner)):
