@@ -17,6 +17,9 @@ import kotlinx.cinterop.*
 import platform.posix.AF_INET6
 import platform.posix.AI_NUMERICHOST
 import platform.posix.PATH_MAX
+import platform.posix.O_NOFOLLOW
+import platform.posix.O_NONBLOCK
+import platform.posix.O_RDONLY
 import platform.posix.S_IFDIR
 import platform.posix.S_IFMT
 import platform.posix.S_IFREG
@@ -29,17 +32,21 @@ import platform.posix.S_IWOTH
 import platform.posix.X_OK
 import platform.posix.access
 import platform.posix.addrinfo
+import platform.posix.close
 import platform.posix.fclose
 import platform.posix.feof
 import platform.posix.ferror
 import platform.posix.fopen
 import platform.posix.fread
+import platform.posix.fstat
+import platform.posix.fdopen
 import platform.posix.freeaddrinfo
 import platform.posix.getaddrinfo
 import platform.posix.getenv
 import platform.posix.getuid
 import platform.posix.lstat
 import platform.posix.mkdtemp
+import platform.posix.open
 import platform.posix.realpath
 import platform.posix.rmdir
 import platform.posix.stat
@@ -518,13 +525,24 @@ private fun previewableUntrackedFile(project: String, path: String): Boolean = m
         info.st_mode.toInt() and S_IFMT == S_IFREG && info.st_size in 0L..maxUntrackedPreviewBytes.toLong()
 }
 
-private fun untrackedFileDiff(project: String, path: String): List<CValue> {
+private fun untrackedFileDiff(project: String, path: String): List<CValue> = memScoped {
     if (!previewableUntrackedFile(project, path)) return emptyList()
     val untracked = runGit(project, "ls-files", "--others", "--exclude-standard", "--", path)
         ?.removeSuffix("\n")?.takeIf { '\n' !in it }?.let(::decodeGitPath)
     if (untracked != path) return emptyList()
-    val file = fopen("$project/$path", "rb") ?: return emptyList()
+    val absolute = "$project/$path"
+    val descriptor = open(absolute, O_RDONLY or O_NOFOLLOW or O_NONBLOCK)
+    if (descriptor < 0) return emptyList()
+    val file = fdopen(descriptor, "rb") ?: run {
+        close(descriptor)
+        return emptyList()
+    }
     val text = try {
+        val opened = alloc<stat>()
+        val current = alloc<stat>()
+        if (fstat(descriptor, opened.ptr) != 0 || opened.st_mode.toInt() and S_IFMT != S_IFREG ||
+            lstat(absolute, current.ptr) != 0 || opened.st_dev != current.st_dev || opened.st_ino != current.st_ino ||
+            !isCanonical(absolute)) return emptyList()
         val bytes = ByteArray(maxUntrackedPreviewBytes + 1)
         val size = bytes.usePinned { fread(it.addressOf(0), 1u, bytes.size.convert(), file).toInt() }
         if (size > maxUntrackedPreviewBytes || ferror(file) != 0) return emptyList()
