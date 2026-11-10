@@ -250,6 +250,10 @@ private fun gitStatusFiles(instance: GDExtensionClassInstancePtr?, args: CPointe
     val untracked = if (showUntracked) "--untracked-files=normal" else "--untracked-files=no"
     val status = gitRead(instance, "status", "--porcelain=v1", untracked, "--no-renames", "--ignore-submodules=all")
         ?: return
+    // Normal status keeps untracked directories collapsed. An exact leaf may be revealed
+    // without scanning or adding its siblings.
+    var selected = if (showUntracked) getenv("GODOT_KOTLIN_VCS_SHOW_UNTRACKED_FILE")?.toKString()
+        ?.takeIf { '/' in it && previewableUntrackedFile(project, it) } else null
     val rows = mutableListOf<CValue>()
     for (line in status.lineSequence().filter { it.isNotEmpty() }) {
         if (line.length < 4 || line[2] != ' ') {
@@ -261,6 +265,7 @@ private fun gitStatusFiles(instance: GDExtensionClassInstancePtr?, args: CPointe
             report("KotlinGitStatus refused an invalid Git path")
             return
         }
+        if (path == selected) selected = null
         val index = line[0]
         val workTree = line[1]
         if ("$index$workTree" in unmergedCodes) {
@@ -274,6 +279,7 @@ private fun gitStatusFiles(instance: GDExtensionClassInstancePtr?, args: CPointe
             statusType(if (workTree == 'A') 'M' else workTree)?.let { rows.add(statusFile(path, it, 2L)) }
         }
     }
+    selected?.takeIf { isUntrackedFile(project, it) }?.let { rows.add(statusFile(it, 1L, 2L)) }
     if (fillDictionaryArray(result, rows) != rows.size) report("KotlinGitStatus could not return the status rows")
 }
 

@@ -240,7 +240,7 @@ func _run() -> void:
     var file_tree: Tree
     var file_item: TreeItem
     var unstage_button: Button
-    var path := '待预览 "new".txt'
+    var path := FileAccess.get_file_as_string("res://preview_path")
     for node in _descendants(get_editor_interface().get_base_control()):
         if node is Tree and node.get_root() != null:
             for item in node.get_root().get_children():
@@ -249,7 +249,8 @@ func _run() -> void:
                     visible = true
                     file_tree = node
                     file_item = item
-                if name in ["preview-symlink.txt", "preview-ignored.txt", "preview-large.txt", "preview-folder/"]:
+                if name in ["preview-symlink.txt", "preview-ignored.txt", "preview-large.txt", "preview-folder/"] \
+                    or (name == "preview-folder/sibling.txt" and mode != "unstage"):
                     refused = false
         elif node is Button and node.accessibility_name == "Unstage all changes":
             unstage_button = node
@@ -388,11 +389,12 @@ def verify_untracked_preview(engine, scratch, extension_dir):
     prepare(project, extension_dir, True)
     git(project, "reset", "--hard", "-q")
     (project / "addons/probe/probe.gd").write_text(UNTRACKED_PROBE)
-    (project / ".git/info/exclude").write_text("preview_case\npreview-ignored.txt\n")
+    (project / ".git/info/exclude").write_text("preview_case\npreview_path\npreview-ignored.txt\n")
     attributes = project / ".git/info/attributes"
     attributes.write_text("*.txt text eol=crlf\n")
     expected_text = b"preview line one\r\npreview line two\r\n"
     preview = project / '待预览 "new".txt'
+    (project / "preview_path").write_text(preview.name)
     preview.write_bytes(expected_text)
     preview.chmod(0o755)
     git(project, "config", "core.filemode", "true")
@@ -485,6 +487,67 @@ def verify_untracked_preview(engine, scratch, extension_dir):
         assert preview.read_bytes() == expected_text and preview.stat().st_mode & 0o777 == 0o755
         results[name] = {"exit": result["exit"], "witness": [marker]}
     return results
+
+
+def verify_selected_untracked_file(engine, scratch, extension_dir):
+    project = scratch / "selected-untracked"
+    prepare(project, extension_dir, True)
+    git(project, "reset", "--hard", "-q")
+    (project / "addons/probe/probe.gd").write_text(UNTRACKED_PROBE)
+    (project / ".git/info/exclude").write_text("preview_case\npreview_path\nignored.txt\n")
+    directory = project / "preview-folder"
+    directory.mkdir()
+    nested = directory / '路径 "quoted".txt'
+    contents = b"preview line one\npreview line two\n"
+    nested.write_bytes(contents)
+    (directory / "sibling.txt").write_text("not selected")
+    (directory / "ignored.txt").write_text("ignored")
+    (directory / "link.txt").symlink_to(nested.name)
+    assert "?? preview-folder/\n" in git(project, "status", "--porcelain=v1", "--untracked-files=normal")
+    path = nested.relative_to(project).as_posix()
+    root = str(project.resolve())
+    preview_grant = {"GODOT_KOTLIN_VCS_SHOW_UNTRACKED_ROOT": root}
+    file_grant = "GODOT_KOTLIN_VCS_SHOW_UNTRACKED_FILE"
+    selected = {**preview_grant, file_grant: path}
+    writable = {**selected, "GODOT_KOTLIN_VCS_STAGE_UNTRACKED_ROOT": root}
+    head = git(project, "rev-parse", "HEAD")
+    before = (project / ".git/index").read_bytes()
+    outcomes = {}
+    for name, mode, expected_path, options in (
+        ("collapsed", "hide", path, preview_grant),
+        ("no-preview-grant", "hide", path, {file_grant: path}),
+        ("ignored", "hide", "preview-folder/ignored.txt", {**preview_grant, file_grant: "preview-folder/ignored.txt"}),
+        ("symlink", "hide", "preview-folder/link.txt", {**preview_grant, file_grant: "preview-folder/link.txt"}),
+        ("traversal", "hide", path, {**preview_grant, file_grant: "preview-folder/../" + path}),
+        ("discard-refused", "discard", path, selected),
+        ("stage-refused", "stage", path, selected),
+        ("stage", "stage", path, writable),
+        ("unstage", "unstage", path, writable),
+    ):
+        (project / "preview_path").write_text(expected_path)
+        (project / "preview_case").write_text(mode)
+        print("VCS_SELECTED_UNTRACKED case=" + name, flush=True)
+        result = run(engine, project, "--editor", write=True, launch_options=options)
+        marker = (f"VCS_UNTRACKED_PREVIEW mode={mode} visible={str(mode != 'hide').lower()} "
+                  f"diff={str(mode in ('discard', 'stage')).lower()} filtered=true preserved=true ok=true")
+        output = result["output"]
+        assert marker in output and "ERROR:" not in output
+        if name == "discard-refused":
+            assert "KotlinGitStatus refused operation:" in output
+        if name == "stage-refused":
+            assert "KotlinGitStatus refused stage:" in output
+        if name == "stage":
+            assert git(project, "diff", "--cached", "--name-only", "-z") == path + "\0"
+            assert git(project, "rev-parse", ":" + path) == git(project, "hash-object", "--", path)
+        elif name == "unstage":
+            assert git(project, "diff", "--cached", "--name-only") == ""
+        else:
+            assert (project / ".git/index").read_bytes() == before
+        assert git(project, "rev-parse", "HEAD") == head and nested.read_bytes() == contents
+        assert (directory / "sibling.txt").read_text() == "not selected"
+        assert not list((project / ".git").glob("kotlin-stage-*"))
+        outcomes[name] = {"exit": result["exit"], "witness": [marker]}
+    return outcomes
 
 
 def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git"):
@@ -750,6 +813,7 @@ def main() -> int:
                                              bare_name="transport\nline.git")
         assert not list(scratch.rglob(FILE_SHELL_MARKER)), "file URL triggered shell substitution"
         untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
+        selected_untracked = verify_selected_untracked_file(engine, scratch, args.extension_dir)
     positive_buffer = "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true"
     negative_buffer = positive_buffer.replace("positive=true", "positive=false")
     refusal_markers = ("VCS_EDITOR positive=false", negative_buffer, "KotlinGitStatus refused initialization",
@@ -795,6 +859,7 @@ def main() -> int:
         "file_remote_metadata_roundtrip_verified": True,
         "public_indexed_buffer_diff_verified": True,
         "untracked_preview": untracked_preview,
+        "selected_untracked": selected_untracked,
         "file_remote_transport": transport,
         "file_remote_encoded_space_transport": encoded_transport,
         "file_remote_encoded_reserved_transport": reserved_transport,
