@@ -1220,6 +1220,48 @@ func _bounded_long_row_map() -> void:
 	print("EXTENSION_BOUNDED_LONG_ROW_MAP exact=", exact, " detached=", detached, " limits=", limits, " refused=", refused)
 	_check(exact and detached and limits and refused, "nested Long row map lost shape, isolation, limits or refusal")
 
+func _bounded_int_key_long_row_map() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var adjacent := 9007199254740992
+	var shared: Array[int] = [low, high]
+	var rows: Dictionary[int, Array] = {low: [], high: [adjacent], adjacent: shared, adjacent + 1: shared}
+	var returned: Variant = resource.call("kotlin_int_key_long_row_map", rows)
+	var empty: Variant = resource.call("kotlin_int_key_long_row_map", {})
+	var exact: bool = (returned == {low: [], high: [adjacent], adjacent: [high, low], adjacent + 1: [high, low]}
+		and returned.get_typed_key_builtin() == TYPE_INT and returned.get_typed_value_builtin() == TYPE_ARRAY
+		and empty.is_empty() and empty.get_typed_key_builtin() == TYPE_INT and empty.get_typed_value_builtin() == TYPE_ARRAY)
+	for row in returned.values():
+		exact = exact and row.get_typed_builtin() == TYPE_INT
+	returned[adjacent][0] = 99
+	var detached: bool = shared == [low, high] and returned[adjacent + 1] == [high, low]
+	var bounded_row := []
+	bounded_row.resize(256)
+	bounded_row.fill(high)
+	var bounded_rows := {}
+	for i in range(256):
+		bounded_rows[i] = []
+	bounded_rows[0] = bounded_row
+	var at_limit: Variant = resource.call("kotlin_int_key_long_row_map", bounded_rows)
+	var limits: bool = (at_limit.size() == 256 and at_limit[0] == bounded_row
+		and resource.call("kotlin_oversized_int_key_long_row_map") == null)
+	bounded_rows[0] = []
+	bounded_rows[256] = []
+	bounded_row.append(low)
+	var cycle := []
+	cycle.append(cycle)
+	var before := _invalid_argument_count()
+	var refused := true
+	for bad in [{"0": []}, {1.0: []}, {true: []}, {0: null}, {0: PackedInt64Array([0])},
+		{0: [1.0]}, {0: cycle}, {0: bounded_row}, bounded_rows]:
+		refused = resource.callv("kotlin_int_key_long_row_map", [bad]) == null and refused
+	cycle.clear()
+	refused = refused and _invalid_argument_count() == before + 9
+	print("EXTENSION_BOUNDED_INT_KEY_LONG_ROW_MAP exact=", exact, " detached=", detached, " limits=", limits, " refused=", refused)
+	_check(exact and detached and limits and refused, "nested Long row map lost Int64 keys, isolation, limits or refusal")
+
 func _nullable_narrow_int_collections() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -1358,6 +1400,7 @@ func _enum_resource() -> void:
 	_nullable_vector2i_collections()
 	_bounded_long_rows()
 	_bounded_long_row_map()
+	_bounded_int_key_long_row_map()
 	_nullable_narrow_int_collections()
 	_nullable_narrow_integer_collections("Short", -32768, 32767)
 	_nullable_narrow_integer_collections("Byte", -128, 127)

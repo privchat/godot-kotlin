@@ -159,6 +159,11 @@ class KotlinResourceLifecycle : Resource() {
 
     fun kotlin_oversized_long_row_map(): Map<String, List<Long>> = (0..256).associate { it.toString() to emptyList() }
 
+    fun kotlin_int_key_long_row_map(rows: Map<Long, List<Long>>): Map<Long, List<Long>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_oversized_int_key_long_row_map(): Map<Long, List<Long>> = (0L..256L).associateWith { emptyList() }
+
     fun kotlin_nullable_strings(values: List<String?>): List<String?> = values.reversed()
 
     fun kotlin_nullable_string_names(values: Map<String, String?>): Map<String, String?> = values

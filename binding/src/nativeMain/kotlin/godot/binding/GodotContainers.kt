@@ -1096,18 +1096,27 @@ internal fun readLongRows(self: GDExtensionConstVariantPtr?): List<List<Long>>? 
 
 /** Snapshot a Dictionary with real STRING keys and the same bounded Int64 rows as an Array of rows. */
 internal fun readLongRowMap(self: GDExtensionConstVariantPtr?): Map<String, List<Long>>? {
-    if (self == null || variantTypeOf(self) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+    if (!boundedLongRowMap(self)) return null
+    return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING, { (it as? CValue.Text)?.value }, ::readLongRow)
+}
+
+/** Read the engine INT key directly, without a text or floating-point conversion. */
+internal fun readIntKeyLongRowMap(self: GDExtensionConstVariantPtr?): Map<Long, List<Long>>? {
+    if (!boundedLongRowMap(self)) return null
+    return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_INT, { (it as? CValue.Number)?.value }, ::readLongRow)
+}
+
+private fun boundedLongRowMap(self: GDExtensionConstVariantPtr?): Boolean {
+    if (self == null || variantTypeOf(self) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return false
     val count = memScoped {
         val size = callNoArgs(this, self, "size") ?: return@memScoped null
         val found = variantReadInt(size.pointer)
         size.destroy()
         found
-    } ?: return null
-    if (count !in 0L..MAX_LONG_ROW_SIZE.toLong()) {
-        KotlinScriptType.count("container_fail")
-        return null
-    }
-    return readDictionaryValues(self, exactStringKeys = true, read = ::readLongRow)
+    } ?: return false
+    val bounded = count in 0L..MAX_LONG_ROW_SIZE.toLong()
+    if (!bounded) KotlinScriptType.count("container_fail")
+    return bounded
 }
 
 private fun readLongRow(row: GDExtensionConstVariantPtr): List<Long>? {
@@ -1253,31 +1262,37 @@ internal fun <T> walkIndexedWith(self: GDExtensionConstVariantPtr?, read: (GDExt
 
 /** P5-95 — [readDictionary] with the same per-value reader as [walkIndexedWith]; keys are text, as for every map. */
 internal fun <T> readDictionaryWith(self: GDExtensionConstVariantPtr?, read: (GDExtensionConstVariantPtr) -> T?): Map<String, T>? =
-    readDictionaryValues(self, exactStringKeys = false, read = read)
+    readDictionaryValues(self, null, { (it as? CValue.Text)?.value }, read)
 
-private fun <T> readDictionaryValues(
+private fun <K : Any, T> readDictionaryValues(
     self: GDExtensionConstVariantPtr?,
-    exactStringKeys: Boolean,
+    exactKeyType: GDExtensionVariantType?,
+    decodeKey: (CValue) -> K?,
     read: (GDExtensionConstVariantPtr) -> T?,
-): Map<String, T>? = memScoped {
+): Map<K, T>? = memScoped {
     val getKeyed = Gd.variantGetKeyed ?: return null
     val keys = callNoArgs(this, self, "keys") ?: return null
-    val walked = if (exactStringKeys) {
-        walkIndexedWith(keys.pointer) { key ->
-            if (variantTypeOf(key) != GDEXTENSION_VARIANT_TYPE_STRING) null else variantText(key)?.let { CValue.Text(it) }
-        }
-    } else {
+    val walked = if (exactKeyType == null) {
         walkIndexed(this, keys.pointer)
+    } else {
+        walkIndexedWith(keys.pointer) { key ->
+            if (variantTypeOf(key) != exactKeyType) null
+            else when (exactKeyType) {
+                GDEXTENSION_VARIANT_TYPE_STRING -> variantText(key)?.let { CValue.Text(it) }
+                GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(key)?.let { CValue.Number(it) }
+                else -> null
+            }
+        }
     }
     keys.destroy()
     if (walked == null) return null
     val value = VariantSlot.raw(this)
     val valid = alloc<UByteVar>()
-    val out = LinkedHashMap<String, T>()
+    val out = LinkedHashMap<K, T>()
     for (key in walked) {
-        val name = key as? CValue.Text
-        val keySlot = name?.build(this)
-        if (name == null || keySlot == null) {
+        val decoded = decodeKey(key)
+        val keySlot = if (decoded != null) key.build(this) else null
+        if (decoded == null || keySlot == null) {
             KotlinScriptType.count("container_fail")
             return null
         }
@@ -1291,7 +1306,7 @@ private fun <T> readDictionaryValues(
             KotlinScriptType.count("container_fail")
             return null
         }
-        out[name.value] = held
+        out[decoded] = held
     }
     out
 }

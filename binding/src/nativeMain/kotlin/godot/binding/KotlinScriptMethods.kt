@@ -1159,6 +1159,14 @@ internal class ScriptCallFrame(
         return rows
     }
 
+    fun intKeyLongRowMapArg(index: Int): Map<Long, List<Long>>? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val rows = readIntKeyLongRowMap(arguments[index.toLong()]) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return rows
+    }
+
     /** P5-187 — a declared `List<List<String>>` parameter: a typed `Array[PackedStringArray]` only ([readPackedStringRows]). */
     fun packedStringRowsArg(index: Int): List<List<String>>? {
         val arguments = args ?: return null
@@ -1872,6 +1880,16 @@ internal class ScriptCallFrame(
             value.entries.map { (key, row) -> key to longRowValue(row) },
             valueBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong(),
         ).build(this)
+    }
+
+    fun returnIntKeyLongRowMap(value: Map<Long, List<Long>>) = returnContainer {
+        if (!boundedLongRows(value.values)) return@returnContainer null
+        buildDictionaryEntries(
+            this,
+            value.entries.map { (key, row) -> CValue.Number(key) to longRowValue(row) },
+            keyBuiltin = GDEXTENSION_VARIANT_TYPE_INT.toLong(),
+            valueBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong(),
+        )
     }
 
     /** P5-187 — a declared `List<List<String>>` return: a typed `Array[PackedStringArray]`, the engine's own shape. */
