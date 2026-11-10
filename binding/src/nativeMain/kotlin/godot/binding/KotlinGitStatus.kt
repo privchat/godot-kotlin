@@ -959,15 +959,19 @@ private fun checkoutPreflightRefused(reason: String): Boolean {
 
 private val remoteName = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 
+private fun requiresFileRemoteEncoding(character: Char): Boolean =
+    character == '\t' || character == '\n' || character == '\u2028' || character == '\u2029' ||
+        (character != ' ' && character.category == CharCategory.SPACE_SEPARATOR)
+
 private fun allowedFileRemote(url: String): String? {
     val path = getenv("GODOT_KOTLIN_VCS_FILE_REMOTE_ROOT")?.toKString() ?: return null
     if (!path.startsWith('/') ||
-        path.any { it != '\t' && it != '\n' &&
-            (it.isISOControl() || (it.isWhitespace() && it.category != CharCategory.SPACE_SEPARATOR)) }) return null
+        path.any { !requiresFileRemoteEncoding(it) &&
+            (it.isISOControl() || (it != ' ' && it.isWhitespace())) }) return null
     val canonicalUrl = "file://${encodeFileRemoteBytes(path, escapeAscii = true)}"
     if (url != canonicalUrl) {
-        // Tabs, line feeds, and Unicode spaces only use the canonical byte spelling.
-        if (path.any { it == '\t' || it == '\n' || (it != ' ' && it.category == CharCategory.SPACE_SEPARATOR) }) return null
+        // Non-ASCII spaces and line separators only use the canonical byte spelling.
+        if (path.any(::requiresFileRemoteEncoding)) return null
         val legacyUrl = buildString {
             append("file://")
             for (character in path) {

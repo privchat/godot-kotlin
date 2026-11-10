@@ -612,6 +612,7 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
     unicode_space = "\u00a0" in bare_name
     tab_path = "\t" in bare_name
     newline_path = "\n" in bare_name
+    unicode_lines = "\u2028" in bare_name or "\u2029" in bare_name
 
     def action(case, label, expected, *, grant=True, remote=bare):
         (project / "transport_action").write_text(label)
@@ -667,7 +668,7 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
             git(project, "config", "remote.transfer.url", url)
             action(case, "Push", "refused push:")
         for case, unsafe in (("control-path-refused", "return\rremote.git"),
-                             ("line-separator-path-refused", "line\u2028remote.git")):
+                             ("next-line-control-path-refused", "line\u0085remote.git")):
             rejected = scratch / unsafe
             git(scratch, "init", "--bare", "-q", str(rejected))
             git(project, "config", "remote.transfer.url", rejected.resolve().as_uri())
@@ -702,6 +703,19 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
             git(project, "config", "remote.transfer.url", url)
             action(case, "Push", "refused push:")
         git(project, "config", "remote.transfer.url", approved)
+    if unicode_lines:
+        approved = bare.resolve().as_uri()
+        assert "%E2%80%A8" in approved and "%E2%80%A9" in approved
+        for case, url in (
+            ("literal-line-separator-refused", approved.replace("%E2%80%A8", "\u2028")),
+            ("literal-paragraph-separator-refused", approved.replace("%E2%80%A9", "\u2029")),
+            ("lowercase-line-separator-refused", approved.replace("%E2%80%A8", "%e2%80%a8")),
+            ("double-encoded-paragraph-separator-refused", approved.replace("%E2%80%A9", "%25E2%2580%25A9")),
+            ("encoded-separator-refused", approved.replace("/transport", "%2Ftransport", 1)),
+        ):
+            git(project, "config", "remote.transfer.url", url)
+            action(case, "Push", "refused push:")
+        git(project, "config", "remote.transfer.url", approved)
     git(project, "config", f"url.{other.resolve().as_uri()}.insteadOf", bare.resolve().as_uri())
     action("url-rewrite", "Push", "refused push:")
     git(project, "config", "--remove-section", f"url.{other.resolve().as_uri()}")
@@ -721,7 +735,7 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
     assert git(bare, "rev-parse", branch).strip() == original
     action("fetch", "Fetch", "fetched authorized local branch")
     assert git(project, "rev-parse", tracking).strip() == original
-    if not unicode_space and (not bare_name.isascii() or FILE_SHELL_MARKER in bare_name):
+    if not (unicode_space or unicode_lines) and (not bare_name.isascii() or FILE_SHELL_MARKER in bare_name):
         raw = str(bare.resolve()).replace(" ", "%20")
         git(project, "config", "remote.transfer.url", f"file://{raw}")
         case = "literal-punctuation-fetch" if FILE_SHELL_MARKER in bare_name else "literal-unicode-fetch"
@@ -852,6 +866,10 @@ def main() -> int:
         (newline_scratch / "home").mkdir(parents=True)
         newline_transport = verify_transport(engine, newline_scratch, args.extension_dir,
                                              bare_name="transport\nline.git")
+        unicode_lines_scratch = scratch / "unicode-line-file-remote"
+        (unicode_lines_scratch / "home").mkdir(parents=True)
+        unicode_lines_transport = verify_transport(engine, unicode_lines_scratch, args.extension_dir,
+                                                  bare_name="transport\u2028line\u2029paragraph.git")
         assert not list(scratch.rglob(FILE_SHELL_MARKER)), "file URL triggered shell substitution"
         untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
         selected_untracked = verify_selected_untracked_file(engine, scratch, args.extension_dir)
@@ -909,6 +927,7 @@ def main() -> int:
         "file_remote_encoded_unicode_space_transport": unicode_space_transport,
         "file_remote_encoded_tab_transport": tab_transport,
         "file_remote_encoded_newline_transport": newline_transport,
+        "file_remote_encoded_unicode_lines_transport": unicode_lines_transport,
         "runs": {
             name: {"exit": result["exit"], "witness": [
                 line for line in result["output"].splitlines() if line.startswith(("VCS_", "[godot-kotlin] KotlinGitStatus", "ERROR:"))
