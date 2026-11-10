@@ -548,6 +548,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_long_rows': Cannot convert argument 1 from Array to Array",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_long_rows': Cannot convert argument 1 from Array to Array",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_string_rows': Cannot convert argument 1 from Array to Array",
+            r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_boolean_rows': Cannot convert argument 1 from Array to Array",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_int_key_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary",
@@ -1605,6 +1606,22 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
     ("nested-nullable-string-rows-export-too-many-cells",
      "class TmpNestedNullableStringRowsExportTooManyCells : GodotScript() {\n"
      "    @Export var rows: List<List<String?>> = listOf(listOf(" + ", ".join(["null"] * 257) + "))\n"
+     "}\n",
+     "exceeds 256 entries in the outer collection or a row"),
+    ("nested-nullable-boolean-rows-export-computed-cell",
+     "class TmpNestedNullableBooleanRowsExportComputedCell : GodotScript() {\n"
+     "    private val value = true\n"
+     "    @Export var rows: List<List<Boolean?>> = listOf(listOf(null, value))\n"
+     "}\n",
+     "must be a literal of type Boolean"),
+    ("nested-nullable-boolean-rows-export-too-many-rows",
+     "class TmpNestedNullableBooleanRowsExportTooManyRows : GodotScript() {\n"
+     "    @Export var rows: List<List<Boolean?>> = listOf(" + ", ".join(["listOf(null)"] * 257) + ")\n"
+     "}\n",
+     "exceeds 256 entries in the outer collection or a row"),
+    ("nested-nullable-boolean-rows-export-too-many-cells",
+     "class TmpNestedNullableBooleanRowsExportTooManyCells : GodotScript() {\n"
+     "    @Export var rows: List<List<Boolean?>> = listOf(listOf(" + ", ".join(["null"] * 257) + "))\n"
      "}\n",
      "exceeds 256 entries in the outer collection or a row"),
     ("nested-long-rows-export-computed-cell",
@@ -6854,7 +6871,7 @@ RELEASE_ERROR_LINES = {
     # P5-144: plus X9's two refused typed-array element conversions (ERR_FAIL in core/variant/array.cpp, not debug-gated).
     "api_probe": 4,
     # Both templates report the deliberately corrupt image in addition to the six callv refusals.
-    "extension_virtuals_probe": 115,
+    "extension_virtuals_probe": 122,
     "syntax_probe": 0,
     "chain_probe": 0,
     "arity_probe": 1,
@@ -8282,7 +8299,7 @@ def main():
         run_scene("physics_virtuals_probe", "physics-virtuals-probe", expected="PHYSICS_VIRTUALS_RESULT failures=0")
         # P5-160 (matrix 1.15): StyleBox drawing, RichTextEffect per glyph, cursor shape, SubViewportContainer gating,
         # an AnimationRootNode processed by an AnimationTree — each through its engine caller.
-        run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=115)
+        run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=122)
         run_scene("signal_probe", "signal-probe", expected="SIGNAL_RESULT failures=0")
         run_scene("signal_args_probe", "signal-args-probe", expected="ARGS_RESULT failures=0")
         run_scene("stress_probe", "stress-probe", expected="STRESS_RESULT failures=0")

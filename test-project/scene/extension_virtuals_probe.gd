@@ -1271,6 +1271,53 @@ func _bounded_nullable_string_rows() -> void:
 	_check(exact and detached and limits and refused,
 		"nested nullable String rows lost shape, isolation, limits or refusal")
 
+func _bounded_nullable_boolean_rows() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var left := false
+	var right := true
+	var shared := [left, null, right]
+	var strict: Array[bool] = [true]
+	var rows: Array[Array] = [shared, [], strict, shared]
+	var returned: Variant = resource.call("kotlin_nullable_boolean_rows", rows)
+	var empty: Variant = resource.call("kotlin_nullable_boolean_rows", [])
+	var exact: bool = (returned is Array and empty is Array
+		and returned == [[left, null, right], [true], [], [left, null, right]]
+		and typeof(returned[0][0]) == TYPE_BOOL and typeof(returned[0][1]) == TYPE_NIL
+		and returned.get_typed_builtin() == TYPE_ARRAY and empty.is_empty()
+		and empty.get_typed_builtin() == TYPE_ARRAY)
+	var detached := false
+	if exact:
+		for row in returned:
+			exact = exact and row.get_typed_builtin() == TYPE_NIL
+		returned[0][1] = false
+		detached = shared[1] == null and returned[3][1] == null
+	var bounded_row := []
+	bounded_row.resize(256)
+	bounded_row[255] = right
+	var bounded_rows := []
+	bounded_rows.resize(256)
+	bounded_rows.fill([])
+	bounded_rows[0] = bounded_row
+	var at_limit: Variant = resource.call("kotlin_nullable_boolean_rows", bounded_rows)
+	var limits: bool = (at_limit is Array and at_limit.size() == 256 and at_limit.back() == bounded_row
+		and resource.call("kotlin_oversized_nullable_boolean_rows") == null)
+	bounded_rows[0] = []
+	bounded_rows.append([])
+	bounded_row.append(left)
+	var cycle := []
+	cycle.append(cycle)
+	var before := _invalid_argument_count()
+	var refused := true
+	for bad in [[null], [PackedByteArray([0])], [["false"]], [[0]], cycle, [bounded_row], bounded_rows]:
+		refused = resource.callv("kotlin_nullable_boolean_rows", [bad]) == null and refused
+	cycle.clear()
+	refused = refused and _invalid_argument_count() == before + 7
+	print("EXTENSION_BOUNDED_NULLABLE_BOOLEAN_ROWS exact=", exact, " detached=", detached,
+		" limits=", limits, " refused=", refused)
+	_check(exact and detached and limits and refused,
+		"nested nullable Boolean rows lost shape, isolation, limits or refusal")
+
 func _bounded_nullable_long_row_map() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -1682,6 +1729,65 @@ func _bounded_nullable_string_row_storage() -> void:
 	_check(defaults and detached and limits and refused and persisted and cleaned,
 		"storage-only nullable String rows lost type, isolation, limits, refusal or persistence")
 
+func _bounded_nullable_boolean_row_storage() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var name := &"nullableBooleanRowStorage"
+	var left := false
+	var right := true
+	var expected := [[true, null, false], []]
+	var initial: Variant = resource.get(name)
+	var revert: Variant = resource.property_get_revert(name)
+	var defaults: bool = (initial is Array and revert is Array and initial == expected and revert == expected
+		and initial.get_typed_builtin() == TYPE_ARRAY and initial[0].get_typed_builtin() == TYPE_NIL
+		and initial[1].get_typed_builtin() == TYPE_NIL and resource.property_can_revert(name))
+	var detached := false
+	if defaults:
+		initial[0][1] = false
+		revert[0].clear()
+		detached = resource.get(name) == expected and resource.property_get_revert(name) == expected
+	var bounded_row := []
+	bounded_row.resize(256)
+	bounded_row[255] = right
+	var bounded_rows := []
+	bounded_rows.resize(256)
+	bounded_rows.fill([])
+	bounded_rows[0] = bounded_row
+	resource.set(name, bounded_rows)
+	var limits: bool = resource.get(name) == bounded_rows
+	bounded_rows[0] = []
+	bounded_rows.append([])
+	bounded_row.append(left)
+	var shared := [left, null, right]
+	resource.set(name, [shared, [], shared])
+	shared[1] = false
+	var stored: Variant = resource.get(name)
+	var exact := [[left, null, right], [], [left, null, right]]
+	if stored == exact:
+		stored[0][1] = true
+		detached = detached and resource.get(name) == exact and stored[2] == [left, null, right]
+	else:
+		detached = false
+	var cycle := []
+	cycle.append(cycle)
+	var refused := true
+	for bad in [null, [null], [PackedByteArray([0])], [["false"]], [[0]], cycle, [bounded_row], bounded_rows]:
+		resource.set(name, bad)
+		refused = refused and resource.get(name) == exact
+	cycle.clear()
+	var path := "user://p5-273-bounded-nullable-boolean-row-storage-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var from_disk: Variant = loaded.get(name) if loaded != null else null
+	var persisted: bool = (from_disk is Array and from_disk == exact and from_disk.get_typed_builtin() == TYPE_ARRAY
+		and from_disk[0].get_typed_builtin() == TYPE_NIL and from_disk[1].get_typed_builtin() == TYPE_NIL
+		and typeof(from_disk[0][0]) == TYPE_BOOL and typeof(from_disk[0][1]) == TYPE_NIL)
+	var cleaned := saved and DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_BOUNDED_NULLABLE_BOOLEAN_ROW_STORAGE defaults=", defaults, " detached=", detached, " limits=", limits,
+		" refused=", refused, " persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and detached and limits and refused and persisted and cleaned,
+		"storage-only nullable Boolean rows lost type, isolation, limits, refusal or persistence")
+
 func _bounded_named_long_row_storage() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -1920,6 +2026,7 @@ func _enum_resource() -> void:
 	_bounded_long_rows()
 	_bounded_nullable_long_rows()
 	_bounded_nullable_string_rows()
+	_bounded_nullable_boolean_rows()
 	_bounded_long_row_map()
 	_bounded_nullable_long_row_map()
 	_bounded_int_key_nullable_long_row_map()
@@ -1927,6 +2034,7 @@ func _enum_resource() -> void:
 	_bounded_long_row_storage()
 	_bounded_nullable_long_row_storage()
 	_bounded_nullable_string_row_storage()
+	_bounded_nullable_boolean_row_storage()
 	_bounded_named_long_row_storage()
 	_bounded_int_key_long_row_storage()
 	_nullable_narrow_int_collections()

@@ -436,7 +436,8 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                      * arrive as a typed empty array or the Inspector would offer the untyped widget and the saved
                      * scene would lose the element rule. Bounded nested exports write through their own value codec.
                      */
-                    is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is LongRowMapValue,
+                    is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
+                    is LongRowMapValue,
                     is NullableLongRowMapValue, is IntKeyLongRowMapValue, is IntKeyNullableLongRowMapValue -> CValue.Prop(default)
                     is ArrayValue -> CValue.Items(
                         default.items.map { it.toContainerElement() ?: return@mapNotNull null },
@@ -977,14 +978,7 @@ internal fun containerElement(slot: VariantSlot): CValue? = when (variantTypeOf(
             CValue.Decimal(out.value)
         }
     }
-    GDEXTENSION_VARIANT_TYPE_BOOL -> {
-        val fromVariant = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_BOOL) ?: return null
-        memScoped {
-            val out = alloc<UByteVar>()
-            fromVariant.invoke(out.ptr, slot.pointer)
-            CValue.Flag(out.value.toInt() != 0)
-        }
-    }
+    GDEXTENSION_VARIANT_TYPE_BOOL -> variantReadBoolean(slot.pointer)?.let { CValue.Flag(it) }
     GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_STRING_NAME ->
         variantText(slot.pointer)?.let { CValue.Text(it) }
     // P5-23 — an empty slot (a NIL, or an OBJECT Variant holding no object) reads as [CValue.Nil]. Every existing
@@ -1117,6 +1111,14 @@ internal fun buildNullableStringRows(mem: MemScope, rows: List<List<String?>>): 
     return CValue.Items(values, elementBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()).build(mem)
 }
 
+internal fun buildNullableBooleanRows(mem: MemScope, rows: List<List<Boolean?>>): VariantSlot? {
+    if (!boundedValueRows(rows)) return null
+    val values = rows.map { row ->
+        CValue.Items(row.map { cell -> cell?.let { CValue.Flag(it) } ?: CValue.Nil })
+    }
+    return CValue.Items(values, elementBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()).build(mem)
+}
+
 internal fun buildLongRowMap(mem: MemScope, rows: Map<String, List<Long>>): VariantSlot? =
     buildStringKeyRowMap(mem, rows, ::longRowValue)
 
@@ -1186,6 +1188,20 @@ private fun readNullableStringRow(row: GDExtensionConstVariantPtr): List<String?
         }
     } ?: return null
     return ContainerRules.nullableStrings(cells)
+}
+
+internal fun readNullableBooleanRows(self: GDExtensionConstVariantPtr?): List<List<Boolean?>>? =
+    readBoundedRowArray(self, ::readNullableBooleanRow)
+
+private fun readNullableBooleanRow(row: GDExtensionConstVariantPtr): List<Boolean?>? {
+    val cells = readBoundedRowArray(row) { cell ->
+        when (variantTypeOf(cell)) {
+            GDEXTENSION_VARIANT_TYPE_BOOL -> variantReadBoolean(cell)?.let { CValue.Flag(it) }
+            GDEXTENSION_VARIANT_TYPE_NIL -> CValue.Nil
+            else -> null
+        }
+    } ?: return null
+    return ContainerRules.nullableBooleans(cells)
 }
 
 /** Snapshot a Dictionary with real STRING keys and the same bounded Int64 rows as an Array of rows. */

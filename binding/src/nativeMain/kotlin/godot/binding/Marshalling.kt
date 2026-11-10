@@ -561,6 +561,17 @@ internal fun stringNameText(name: GDExtensionConstStringNamePtr?): String? {
     }
 }
 
+@OptIn(ExperimentalForeignApi::class)
+internal fun variantReadBoolean(value: GDExtensionConstVariantPtr?): Boolean? {
+    if (value == null || variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_BOOL) return null
+    val fromVariant = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_BOOL) ?: return null
+    return memScoped {
+        val out = alloc<UByteVar>()
+        fromVariant.invoke(out.ptr, value)
+        out.value.toInt() != 0
+    }
+}
+
 /**
  * Renders any Variant into text. Same slot discipline as [stringNameText]'s second half: `variant_stringify`
  * **places** a `String` into the slot it is handed, so the destination is our own zeroed storage and the only

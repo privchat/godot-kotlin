@@ -755,14 +755,9 @@ internal class ScriptCallFrame(
         val arguments = args ?: return null
         if (index < 0 || index.toLong() >= argumentCount) return null
         val value = arguments[index.toLong()] ?: return null
-        if (variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_BOOL) return null
-        val fromVariant = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_BOOL) ?: return null
-        return memScoped {
-            val out = alloc<UByteVar>()
-            fromVariant.invoke(out.ptr, value)
-            KotlinScriptType.count("arg_reads")
-            out.value.toInt() != 0
-        }
+        val result = variantReadBoolean(value) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return result
     }
 
     /**
@@ -1163,6 +1158,14 @@ internal class ScriptCallFrame(
         val arguments = args ?: return null
         if (index < 0 || index.toLong() >= argumentCount) return null
         val rows = readNullableStringRows(arguments[index.toLong()]) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return rows
+    }
+
+    fun nullableBooleanRowsArg(index: Int): List<List<Boolean?>>? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val rows = readNullableBooleanRows(arguments[index.toLong()]) ?: return null
         KotlinScriptType.count("arg_reads")
         return rows
     }
@@ -1897,6 +1900,8 @@ internal class ScriptCallFrame(
     fun returnNullableLongRows(value: List<List<Long?>>) = returnContainer { buildNullableLongRows(this, value) }
 
     fun returnNullableStringRows(value: List<List<String?>>) = returnContainer { buildNullableStringRows(this, value) }
+
+    fun returnNullableBooleanRows(value: List<List<Boolean?>>) = returnContainer { buildNullableBooleanRows(this, value) }
 
     fun returnLongRowMap(value: Map<String, List<Long>>) = returnContainer { buildLongRowMap(this, value) }
 

@@ -584,6 +584,11 @@ internal class NullableStringRowsValue(val value: List<List<String?>>) : PropVal
         writePropertyContainer(slot) { buildNullableStringRows(this, value) }
 }
 
+internal class NullableBooleanRowsValue(val value: List<List<Boolean?>>) : PropValue(GDEXTENSION_VARIANT_TYPE_ARRAY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNullableBooleanRows(this, value) }
+}
+
 /** Bounded storage snapshot for STRING keys and typed Int64 rows. */
 internal class LongRowMapValue(val value: Map<String, List<Long>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
@@ -713,6 +718,7 @@ private fun readArrayProperty(
         return when (property.default) {
             is NullableLongRowsValue -> readNullableLongRows(slot)?.let(::NullableLongRowsValue)
             is NullableStringRowsValue -> readNullableStringRows(slot)?.let(::NullableStringRowsValue)
+            is NullableBooleanRowsValue -> readNullableBooleanRows(slot)?.let(::NullableBooleanRowsValue)
             else -> readLongRows(slot)?.let(::LongRowsValue)
         }
     }

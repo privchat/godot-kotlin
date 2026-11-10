@@ -354,6 +354,8 @@ val engineTypes = mapOf(
     "List<List<Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", "NullableLongRowsValue", "nullableLongRowsArg", "returnNullableLongRows", true),
     "List<List<String?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", "NullableStringRowsValue",
         "nullableStringRowsArg", "returnNullableStringRows", true),
+    "List<List<Boolean?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", "NullableBooleanRowsValue",
+        "nullableBooleanRowsArg", "returnNullableBooleanRows", true),
     "Map<String, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "LongRowMapValue", "longRowMapArg", "returnLongRowMap", true),
     "Map<String, List<Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "NullableLongRowMapValue", "nullableLongRowMapArg", "returnNullableLongRowMap", true),
     "Map<Long, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyLongRowMapValue", "intKeyLongRowMapArg", "returnIntKeyLongRowMap", true),
@@ -1418,7 +1420,8 @@ fun exportShape(type: String): ExportShape? = when {
         "PROPERTY_HINT_DICTIONARY_TYPE",
         "${if (hasIntegerDictionaryKeys(type)) "int" else "String"};Variant", "",
         if (hasIntegerDictionaryKeys(type)) "" else "GDEXTENSION_VARIANT_TYPE_INT.toLong()", "")
-    type == "List<List<Long>>" || type == "List<List<Long?>>" || type == "List<List<String?>>" -> ExportShape("", "", "", "GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()", "")
+    type == "List<List<Long>>" || type == "List<List<Long?>>" || type == "List<List<String?>>" ||
+        type == "List<List<Boolean?>>" -> ExportShape("", "", "", "GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()", "")
     type == "Map<String, List<Long>>" || type == "Map<String, List<Long?>>" ||
         type == "Map<Long, List<Long>>" || type == "Map<Long, List<Long?>>" -> ExportShape(
         "PROPERTY_HINT_DICTIONARY_TYPE",
@@ -6273,7 +6276,8 @@ fun readExportCollectionLiteral(
             c.slice(token)
         }
         val value = when {
-            (element == "List<Long>" || element == "List<Long?>" || element == "List<String?>") && maxEntries != null ->
+            (element == "List<Long>" || element == "List<Long?>" || element == "List<String?>" || element == "List<Boolean?>") &&
+                maxEntries != null ->
                 readExportCollectionLiteral(
                     c, containerElementType(element), name, list = true, intKeys = false, maxEntries = maxEntries,
                 ) ?: return null
@@ -6403,7 +6407,7 @@ fun readExportValue(c: Cursor, type: String, name: String, inMapPair: Boolean = 
             spelled
         }
         !negative && (type == "List<List<Long>>" || type == "List<List<Long?>>" || type == "List<List<String?>>" ||
-            type == "Map<String, List<Long>>" || type == "Map<String, List<Long?>>" ||
+            type == "List<List<Boolean?>>" || type == "Map<String, List<Long>>" || type == "Map<String, List<Long?>>" ||
             type == "Map<Long, List<Long>>" || type == "Map<Long, List<Long?>>") -> {
             // Match MAX_VALUE_ROW_SIZE in the runtime bridge for nested method and storage snapshots.
             return readExportCollectionLiteral(
@@ -7929,7 +7933,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         val baseUsage = if (bitfield || intDictionaryKeys || isNullableIntegerDictionary(property.type) ||
             isNullableIntegerList(property.type) || nullableScalarElement(property.type) != null ||
             property.type == "List<List<Long>>" || property.type == "List<List<Long?>>" || property.type == "List<List<String?>>" ||
-            property.type == "Map<String, List<Long>>" || property.type == "Map<String, List<Long?>>")
+            property.type == "List<List<Boolean?>>" || property.type == "Map<String, List<Long>>" || property.type == "Map<String, List<Long?>>")
             "PROPERTY_USAGE_STORAGE" else "PROPERTY_USAGE_DEFAULT"
         val enumUsage = when {
             engineEnum?.second == true -> " or PROPERTY_USAGE_CLASS_IS_BITFIELD"
