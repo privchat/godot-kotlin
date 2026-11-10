@@ -580,7 +580,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                     "kotlin.Int", parameters);
             }
             // Prove the original primitive conversion's input at its own width.
-            // Leave narrowing and sign extension to the resolved Kotlin operation.
+            // Kotlin owns rounding, saturation and NaN conversion.
+            if (operation.getArguments().size() == 1) {
+                var operand = operation.getArguments().get(0);
+                var floatingOwner = operand == null ? null : floatingPointOwner(operand.getType());
+                if (floatingOwner != null &&
+                    (owner.equals("kotlin.Int") && isNamedCall(operation, floatingOwner + ".toInt", 1) ||
+                     owner.equals("kotlin.Long") && isNamedCall(operation, floatingOwner + ".toLong", 1))) {
+                    return isRangeEndpoint(operand, operand.getType(), floatingOwner, parameters);
+                }
+            }
             if (owner.equals("kotlin.Int") && isNamedCall(operation, "kotlin.<get-code>", 1)) {
                 return isRangeEndpoint(operation.getArguments().get(0), context.getIrBuiltIns().getCharType(),
                                        "kotlin.Char", parameters);

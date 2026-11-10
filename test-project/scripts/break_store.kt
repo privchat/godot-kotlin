@@ -2077,6 +2077,56 @@ class BreakStore : GodotScript() {
         return first + second + third + calls + reads + count
     }
 
+    private fun continuationFloatingIntSubjectScalar(value: Long): Long = value
+    private fun continuationFloatingLongSubjectScalar(value: Long): Long = value
+    private fun continuationOpaqueFloatingIntScalar(value: Long): Long = value
+
+    fun kotlin_continuation_floating_integer_locals(n: Long): Long {
+        val value = when (n) {
+            0L -> Double.NEGATIVE_INFINITY
+            1L -> -2147483649.0
+            2L -> -1.75
+            3L -> 0.0
+            4L -> 1.75
+            5L -> Double.POSITIVE_INFINITY
+            else -> Double.NaN
+        }
+        var count = n
+        var calls = 0L
+        val first = continuationModuleFloatingIntSubject(
+            value, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, 11L, 15L, 13L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationFloatingIntSubjectScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleFloatingLongSubject(
+            value, Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY, 17L, 21L, 19L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationFloatingLongSubjectScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueFloatingInt(
+            n != 6L, 23L, 29L, { reads += 1L; value },
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueFloatingIntScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + calls + reads + count
+    }
+
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {

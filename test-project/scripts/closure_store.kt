@@ -613,3 +613,25 @@ internal inline fun continuationModuleOpaqueFloatingConversion(enabled: Boolean,
                                                                hit: Long, miss: Long, value: () -> Double,
                                                                block: (Long) -> Long): Long =
     if (enabled && value().toFloat() == target) block(hit) else block(miss)
+
+internal inline fun continuationModuleFloatingIntSubject(value: Double, low: Double, high: Double,
+                                                         hit: Long, zero: Long, miss: Long,
+                                                         block: (Long) -> Long): Long =
+    when (value.toFloat().toInt()) {
+        low.toInt(), high.toInt() -> block(hit)
+        0 -> block(zero)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleFloatingLongSubject(value: Double, low: Float, high: Float,
+                                                          hit: Long, truncated: Long, miss: Long,
+                                                          block: (Long) -> Long): Long =
+    when (value.toLong()) {
+        low.toLong(), high.toLong() -> block(hit)
+        -1L, 1L -> block(truncated)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueFloatingInt(enabled: Boolean, hit: Long, miss: Long,
+                                                        value: () -> Double, block: (Long) -> Long): Long =
+    if (enabled && value().toInt() == 0) block(hit) else block(miss)
