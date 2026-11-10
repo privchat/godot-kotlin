@@ -731,6 +731,27 @@ func _exact_int64_rows_export_runtime() -> void:
 	print("EXTENSION_EXACT_INT64_ROWS storage_only=", storage, " defaults=", default_ok, " exact=", exact)
 	_check(storage and default_ok and exact, "opt-in Inspector field changed runtime Int64 row storage")
 
+func _exact_int64_enum_export_runtime() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var mask := ImageFormatLoader.FLAG_CONVERT_COLORS | ImageFormatLoader.FLAG_FORCE_LINEAR
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var marked := 0
+	for info in resource.get_property_list():
+		if info.name in [&"exactEnumList", &"exactFlagList"] and info.hint_string == "godot_kotlin:nullable_int64_list" \
+				and (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE:
+			marked += 1
+	var storage := marked == 2
+	var defaults: bool = resource.get("exactEnumList") == [null, ERR_BUSY] and resource.get("exactFlagList") == [mask, null]
+	resource.set("exactEnumList", [ERR_UNAVAILABLE, null, high])
+	resource.set("exactFlagList", [low, null, mask])
+	var typed: bool = resource.call("kotlin_exact_enum_lists") == "%d,null,%d;%d,null,%d" % [ERR_UNAVAILABLE, high, low, mask]
+	var exact: bool = resource.get("exactEnumList") == [ERR_UNAVAILABLE, null, high] \
+		and resource.get("exactFlagList") == [low, null, mask]
+	print("EXTENSION_EXACT_INT64_ENUM_LISTS storage_only=", storage, " defaults=", defaults, " exact=", exact, " typed=", typed)
+	_check(storage and defaults and exact and typed, "opt-in Inspector changed generated enum list type or exact storage")
+
 func _nullable_integer_collections() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -2320,6 +2341,7 @@ func _enum_resource() -> void:
 	_exact_int64_map_export_runtime()
 	_exact_int64_key_map_export_runtime()
 	_exact_int64_rows_export_runtime()
+	_exact_int64_enum_export_runtime()
 	_nullable_double_collections()
 	_int_key_nullable_double_collections()
 	_nullable_boolean_collections()

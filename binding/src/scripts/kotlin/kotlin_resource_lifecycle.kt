@@ -44,6 +44,9 @@ class KotlinResourceLifecycle : Resource() {
         ImageFormatLoader.LoaderFlags.FORCE_LINEAR or ImageFormatLoader.LoaderFlags.CONVERT_COLORS,
         null,
     )
+    @Export(exactInt64Inspector = true) var exactEnumList: List<GodotError?> = listOf(null, GodotError.ERR_BUSY)
+    @Export(exactInt64Inspector = true) var exactFlagList: List<ImageFormatLoader.LoaderFlags?> =
+        listOf(ImageFormatLoader.LoaderFlags.CONVERT_COLORS or ImageFormatLoader.LoaderFlags.FORCE_LINEAR, null)
     @Export var nullableErrorList: List<GodotError?> = listOf()
     @Export(exactInt64Inspector = true) var exactIntegerList: List<Long?> = listOf(9007199254740992L, null)
     @Export(exactInt64Inspector = true) var exactIntegerMap: Map<String, Long?> =
@@ -202,6 +205,10 @@ class KotlinResourceLifecycle : Resource() {
 
     fun kotlin_oversized_int_key_nullable_long_row_map(): Map<Long, List<Long?>> =
         (0L..256L).associateWith { listOf(null) }
+
+    fun kotlin_exact_enum_lists(): String =
+        exactEnumList.joinToString(",") { it?.value.toString() } + ";" +
+            exactFlagList.joinToString(",") { it?.value.toString() }
 
     fun kotlin_nullable_strings(values: List<String?>): List<String?> = values.reversed()
 

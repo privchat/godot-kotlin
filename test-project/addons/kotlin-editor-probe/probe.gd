@@ -1410,8 +1410,9 @@ func _verify_exact_int64_inspector() -> void:
 	var name := &"exactIntegerList"
 	var inspector := EditorInterface.get_inspector()
 	EditorInterface.inspect_object(resource)
-	await _until(func(): return inspector.find_child("KotlinExactInt64List", true, false) != null)
-	var field := inspector.find_child("KotlinExactInt64List", true, false) as LineEdit
+	await _until(func(): return _inspector_property("exactIntegerList") != null)
+	var property := _inspector_property("exactIntegerList")
+	var field := property.find_child("KotlinExactInt64List", true, false) as LineEdit if property != null else null
 	var mounted: bool = field != null and field.text == "9007199254740992, null" and resource.get(name) == initial
 	if not mounted:
 		_check(false, "exact Int64 Inspector field did not mount with its signed decimal values")
@@ -1641,6 +1642,64 @@ func _verify_exact_int64_rows_inspector() -> void:
 	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and empty_exact and bounded and cleaned,
 		"exact Int64 rows Inspector edit, refusal, undo/redo, persistence or cleanup failed")
 
+func _verify_exact_int64_enum_inspector() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var mask := ImageFormatLoader.FLAG_CONVERT_COLORS | ImageFormatLoader.FLAG_FORCE_LINEAR
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var initials := {"exactEnumList": [null, ERR_BUSY], "exactFlagList": [mask, null]}
+	var values := {"exactEnumList": [ERR_UNAVAILABLE, null, high], "exactFlagList": [low, null, mask]}
+	var inspector := EditorInterface.get_inspector()
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return _inspector_property("exactEnumList") != null and _inspector_property("exactFlagList") != null)
+	var rows := _property_rows(inspector)
+	var stock_hidden := not rows.has("nullableErrorList") and not rows.has("nullableFlagList")
+	var mounted := true
+	var exact := true
+	var refused := true
+	var undo := true
+	var redo := true
+	var control_ids: Array[int] = []
+	var manager := get_undo_redo()
+	for name in initials:
+		var property := _inspector_property(name)
+		var field := property.find_child("KotlinExactInt64List", true, false) as LineEdit if property != null else null
+		var initial_text := "null, %d" % ERR_BUSY if name == "exactEnumList" else "%d, null" % mask
+		mounted = mounted and field != null and field.text == initial_text and resource.get(name) == initials[name]
+		if field == null:
+			continue
+		control_ids.append(field.get_instance_id())
+		for invalid in ["9223372036854775808", "-9223372036854775809", "1e3", "0,,1"]:
+			field.text_submitted.emit(invalid)
+			refused = refused and resource.get(name) == initials[name]
+		var text := "%d, null, 9223372036854775807" % ERR_UNAVAILABLE if name == "exactEnumList" else "-9223372036854775808, null, %d" % mask
+		field.text_submitted.emit(text)
+		var edited: Variant = resource.get(name)
+		exact = exact and edited is Array and edited == values[name] and not edited.is_typed() and typeof(edited[0]) == TYPE_INT
+		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+		if history != null and history.has_undo():
+			history.undo()
+			undo = undo and resource.get(name) == initials[name]
+			history.redo()
+			redo = redo and resource.get(name) == values[name]
+		else:
+			undo = false
+			redo = false
+	var path := "user://p5-282-exact-int64-enum-inspector-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = loaded != null and loaded.get("exactEnumList") == values["exactEnumList"] \
+		and loaded.get("exactFlagList") == values["exactFlagList"]
+	var deleted := saved and DirAccess.remove_absolute(path) == OK
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := deleted and control_ids.size() == 2 and control_ids.all(func(id): return not is_instance_id_valid(id))
+	print("EDITOR_EXACT_INT64_ENUM_LISTS mounted=", mounted, " stock_hidden=", stock_hidden, " exact=", exact, " refused=", refused,
+		" undo=", undo, " redo=", redo, " persisted=", persisted, " cleaned=", cleaned)
+	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
+		"exact generated enum and bitfield list edit, refusal, undo/redo, persistence or cleanup failed")
+
 func _verify() -> void:
 	# P5-159 — as in _verify_tool: wait for the edited scene, bounded, rather than a fixed 10 frames.
 	await _frames(10)
@@ -1694,6 +1753,7 @@ func _verify() -> void:
 		await _verify_exact_int64_map_inspector()
 		await _verify_exact_int64_key_map_inspector()
 		await _verify_exact_int64_rows_inspector()
+		await _verify_exact_int64_enum_inspector()
 		_verify_container_literal_defaults()
 		var probe = KotlinScript.new()
 		var state: String = probe.probe_state()
