@@ -1,0 +1,2005 @@
+{
+  "syntax-highlighting-outside-virtual": {
+    "file": "tmp_syntax_highlighting_outside_virtual.kt",
+    "line": 10,
+    "phrase": "SyntaxHighlighting requires @Tool EditorSyntaxHighlighter._get_line_syntax_highlighting(line: Long)",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_syntax_highlighting_outside_virtual.kt"
+    ]
+  },
+  "syntax-highlighting-argument": {
+    "file": "tmp_syntax_highlighting_argument.kt",
+    "line": 10,
+    "phrase": "SyntaxHighlighting is only a return type of an editor syntax highlighter",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_syntax_highlighting_argument.kt"
+    ]
+  },
+  "default-not-trailing": {
+    "file": "tmp_default_not_trailing.kt",
+    "line": 8,
+    "phrase": "is required after a defaulted one",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_default_not_trailing.kt"
+    ]
+  },
+  "default-object-type": {
+    "file": "tmp_default_object_type.kt",
+    "line": 8,
+    "phrase": "names an object",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_default_object_type.kt"
+    ]
+  },
+  "default-container-type": {
+    "file": "tmp_default_container_type.kt",
+    "line": 8,
+    "phrase": "names a container",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_default_container_type.kt"
+    ]
+  },
+  "default-stringname-type": {
+    "file": "tmp_default_stringname_type.kt",
+    "line": 8,
+    "phrase": "has no literal form at all",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_default_stringname_type.kt"
+    ]
+  },
+  "default-expression": {
+    "file": "tmp_default_expression.kt",
+    "line": 8,
+    "phrase": "is only part of an expression",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_default_expression.kt"
+    ]
+  },
+  "engine-enum-default-wrong-owner": {
+    "file": "tmp_engine_enum_default_wrong_owner.kt",
+    "line": 8,
+    "phrase": "must name a constant as",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_engine_enum_default_wrong_owner.kt"
+    ]
+  },
+  "export-collection-default-computed-element": {
+    "file": "tmp_export_collection_default_computed_element.kt",
+    "line": 8,
+    "phrase": "must separate literal values with commas",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_collection_default_computed_element.kt"
+    ]
+  },
+  "export-collection-default-unsigned-overflow": {
+    "file": "tmp_export_collection_default_unsigned_overflow.kt",
+    "line": 8,
+    "phrase": "at most Long.MAX_VALUE",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_collection_default_unsigned_overflow.kt"
+    ]
+  },
+  "export-collection-default-unsigned-long-suffix": {
+    "file": "tmp_export_collection_default_unsigned_long_suffix.kt",
+    "line": 8,
+    "phrase": "must be UInt literal in range",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_collection_default_unsigned_long_suffix.kt"
+    ]
+  },
+  "export-collection-default-name-interpolation": {
+    "file": "tmp_export_collection_default_name_interpolation.kt",
+    "line": 8,
+    "phrase": "with a plain string literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_collection_default_name_interpolation.kt"
+    ]
+  },
+  "export-collection-default-narrow-overflow": {
+    "file": "tmp_export_collection_default_narrow_overflow.kt",
+    "line": 8,
+    "phrase": "must be Byte literal in range",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_collection_default_narrow_overflow.kt"
+    ]
+  },
+  "engine-enum-collection-default-wrong-owner": {
+    "file": "tmp_engine_enum_collection_default_wrong_owner.kt",
+    "line": 8,
+    "phrase": "must name a constant as",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_engine_enum_collection_default_wrong_owner.kt"
+    ]
+  },
+  "engine-enum-collection-default-computed-key": {
+    "file": "tmp_engine_enum_collection_default_computed_key.kt",
+    "line": 8,
+    "phrase": "needs a plain string key followed by",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_engine_enum_collection_default_computed_key.kt"
+    ]
+  },
+  "primitive-collection-export-nullable-element": {
+    "file": "tmp_primitive_collection_export_nullable_element.kt",
+    "line": 8,
+    "phrase": "only a container of a Node or Resource class may declare nullable elements",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_primitive_collection_export_nullable_element.kt"
+    ]
+  },
+  "nullable-int-collection-default-overflow": {
+    "file": "tmp_nullable_int_collection_default_overflow.kt",
+    "line": 8,
+    "phrase": "must be Int literal in range",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_int_collection_default_overflow.kt"
+    ]
+  },
+  "nullable-short-collection-default-overflow": {
+    "file": "tmp_nullable_short_collection_default_overflow.kt",
+    "line": 8,
+    "phrase": "must be Short literal in range",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_short_collection_default_overflow.kt"
+    ]
+  },
+  "nullable-byte-collection-default-underflow": {
+    "file": "tmp_nullable_byte_collection_default_underflow.kt",
+    "line": 8,
+    "phrase": "must be Byte literal in range",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_byte_collection_default_underflow.kt"
+    ]
+  },
+  "nullable-ubyte-collection-default-signed": {
+    "file": "tmp_nullable_ubyte_collection_default_signed.kt",
+    "line": 8,
+    "phrase": "must be UByte literal in range",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_ubyte_collection_default_signed.kt"
+    ]
+  },
+  "nullable-ushort-collection-default-overflow": {
+    "file": "tmp_nullable_ushort_collection_default_overflow.kt",
+    "line": 8,
+    "phrase": "must be UShort literal in range",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_ushort_collection_default_overflow.kt"
+    ]
+  },
+  "nullable-uint-collection-default-overflow": {
+    "file": "tmp_nullable_uint_collection_default_overflow.kt",
+    "line": 8,
+    "phrase": "must be UInt literal in range",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_uint_collection_default_overflow.kt"
+    ]
+  },
+  "nullable-string-collection-default-interpolated": {
+    "file": "tmp_nullable_string_collection_default_interpolated.kt",
+    "line": 9,
+    "phrase": "must be a plain string literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_string_collection_default_interpolated.kt"
+    ]
+  },
+  "nullable-string-name-collection-default-interpolated": {
+    "file": "tmp_nullable_string_name_collection_default_interpolated.kt",
+    "line": 9,
+    "phrase": "with a plain string literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_string_name_collection_default_interpolated.kt"
+    ]
+  },
+  "nullable-node-path-collection-default-interpolated": {
+    "file": "tmp_nullable_node_path_collection_default_interpolated.kt",
+    "line": 9,
+    "phrase": "with a plain string literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_node_path_collection_default_interpolated.kt"
+    ]
+  },
+  "nullable-vector2-collection-default-computed": {
+    "file": "tmp_nullable_vector2_collection_default_computed.kt",
+    "line": 9,
+    "phrase": "decimal literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_vector2_collection_default_computed.kt"
+    ]
+  },
+  "nullable-vector2i-collection-default-computed": {
+    "file": "tmp_nullable_vector2i_collection_default_computed.kt",
+    "line": 9,
+    "phrase": "integer literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_vector2i_collection_default_computed.kt"
+    ]
+  },
+  "nullable-boolean-collection-default-integer": {
+    "file": "tmp_nullable_boolean_collection_default_integer.kt",
+    "line": 8,
+    "phrase": "must be a literal of type Boolean",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_boolean_collection_default_integer.kt"
+    ]
+  },
+  "nullable-double-collection-default-integer": {
+    "file": "tmp_nullable_double_collection_default_integer.kt",
+    "line": 8,
+    "phrase": "must be a decimal literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_double_collection_default_integer.kt"
+    ]
+  },
+  "nullable-double-int-key-collection-default-integer": {
+    "file": "tmp_nullable_double_int_key_collection_default_integer.kt",
+    "line": 8,
+    "phrase": "must be a decimal literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_double_int_key_collection_default_integer.kt"
+    ]
+  },
+  "nullable-long-collection-default-expression": {
+    "file": "tmp_nullable_long_collection_default_expression.kt",
+    "line": 8,
+    "phrase": "must separate literal values with commas",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_long_collection_default_expression.kt"
+    ]
+  },
+  "engine-enum-collection-export-nullable-list-wrong-owner": {
+    "file": "tmp_engine_enum_collection_export_nullable_list_wrong_owner.kt",
+    "line": 8,
+    "phrase": "must name a constant as",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_engine_enum_collection_export_nullable_list_wrong_owner.kt"
+    ]
+  },
+  "engine-enum-collection-export-int-key-text": {
+    "file": "tmp_engine_enum_collection_export_int_key_text.kt",
+    "line": 8,
+    "phrase": "must be an integer literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_engine_enum_collection_export_int_key_text.kt"
+    ]
+  },
+  "engine-enum-collection-export-nullable-int-key-wrong-owner": {
+    "file": "tmp_engine_enum_collection_export_nullable_int_key_wrong_owner.kt",
+    "line": 8,
+    "phrase": "must name a constant as",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_engine_enum_collection_export_nullable_int_key_wrong_owner.kt"
+    ]
+  },
+  "engine-enum-collection-export-nullable-string-key-wrong-owner": {
+    "file": "tmp_engine_enum_collection_export_nullable_string_key_wrong_owner.kt",
+    "line": 8,
+    "phrase": "must name a constant as",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_engine_enum_collection_export_nullable_string_key_wrong_owner.kt"
+    ]
+  },
+  "engine-bitfield-export-or-wrong-owner": {
+    "file": "tmp_engine_bitfield_export_or_wrong_owner.kt",
+    "line": 8,
+    "phrase": "must name a constant as",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_engine_bitfield_export_or_wrong_owner.kt"
+    ]
+  },
+  "engine-bitfield-export-or-expression": {
+    "file": "tmp_engine_bitfield_export_or_expression.kt",
+    "line": 8,
+    "phrase": "supports only named bitfield constants joined by",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_engine_bitfield_export_or_expression.kt"
+    ]
+  },
+  "engine-bitfield-default-expression": {
+    "file": "tmp_engine_bitfield_default_expression.kt",
+    "line": 8,
+    "phrase": "supports only named bitfield constants joined by",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_engine_bitfield_default_expression.kt"
+    ]
+  },
+  "engine-bitfield-default-wrong-owner": {
+    "file": "tmp_engine_bitfield_default_wrong_owner.kt",
+    "line": 8,
+    "phrase": "must name a constant as",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_engine_bitfield_default_wrong_owner.kt"
+    ]
+  },
+  "engine-bitfield-collection-default-wrong-owner": {
+    "file": "tmp_engine_bitfield_collection_default_wrong_owner.kt",
+    "line": 8,
+    "phrase": "must name a constant as",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_engine_bitfield_collection_default_wrong_owner.kt"
+    ]
+  },
+  "engine-bitfield-collection-default-expression": {
+    "file": "tmp_engine_bitfield_collection_default_expression.kt",
+    "line": 8,
+    "phrase": "must close the named bitfield value",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_engine_bitfield_collection_default_expression.kt"
+    ]
+  },
+  "engine-bitfield-collection-default-ungrouped-pair": {
+    "file": "tmp_engine_bitfield_collection_default_ungrouped_pair.kt",
+    "line": 8,
+    "phrase": "must parenthesize a bitfield combination",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_engine_bitfield_collection_default_ungrouped_pair.kt"
+    ]
+  },
+  "default-interpolated": {
+    "file": "tmp_default_interpolated.kt",
+    "line": 8,
+    "phrase": "is interpolated text",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_default_interpolated.kt"
+    ]
+  },
+  "default-wrong-literal": {
+    "file": "tmp_default_wrong_literal.kt",
+    "line": 8,
+    "phrase": "must be `true` or `false`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_default_wrong_literal.kt"
+    ]
+  },
+  "default-int-as-double": {
+    "file": "tmp_default_int_as_double.kt",
+    "line": 8,
+    "phrase": "must be a decimal literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_default_int_as_double.kt"
+    ]
+  },
+  "default-on-signal": {
+    "file": "tmp_default_on_signal.kt",
+    "line": 8,
+    "phrase": "signal `kotlin_pinged` declares a default argument",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_default_on_signal.kt"
+    ]
+  },
+  "overload-windows-overlap": {
+    "file": "tmp_overload_windows_overlap.kt",
+    "line": 9,
+    "phrase": "`kotlin_win` is declared twice in",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_overload_windows_overlap.kt"
+    ]
+  },
+  "overload-same-arity": {
+    "file": "tmp_overload_same_arity.kt",
+    "line": 9,
+    "phrase": "a call with 1 argument(s) reaches both",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_overload_same_arity.kt"
+    ]
+  },
+  "overload-identical-signature": {
+    "file": "tmp_overload_identical_signature.kt",
+    "line": 9,
+    "phrase": "the two signatures are the same, which Kotlin itself refuses",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_overload_identical_signature.kt"
+    ]
+  },
+  "chain-overload-windows-overlap": {
+    "file": "tmp_chain_overload_windows_overlap.kt",
+    "line": 8,
+    "phrase": "a call with 1 argument(s) reaches both",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_chain_overload_windows_overlap.kt",
+      "tmp_chain_overlap_root.kt"
+    ]
+  },
+  "override-restates-default": {
+    "file": "tmp_override_restates_default.kt",
+    "line": 8,
+    "phrase": "declares a default argument on top of",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_override_restates_default.kt",
+      "tmp_override_default_root.kt"
+    ]
+  },
+  "class-name-collision": {
+    "file": "tmp_class_name_collision.kt",
+    "line": 7,
+    "phrase": "is declared here and in",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_class_name_collision.kt",
+      "tmp_class_name_collision_b.kt"
+    ]
+  },
+  "primary-constructor": {
+    "file": "tmp_primary_constructor.kt",
+    "line": 7,
+    "phrase": "a script class takes no constructor parameters",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_primary_constructor.kt"
+    ]
+  },
+  "annotation-typo": {
+    "file": "tmp_annotation_typo.kt",
+    "line": 8,
+    "phrase": "`@Exportt` is not one of the annotations this generator reads",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_annotation_typo.kt"
+    ]
+  },
+  "unknown-annotation-on-script-class": {
+    "file": "tmp_unknown_annotation_on_script_class.kt",
+    "line": 7,
+    "phrase": "`@Tagged` is not one of the annotations this generator reads",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_unknown_annotation_on_script_class.kt"
+    ]
+  },
+  "unknown-annotation": {
+    "file": "tmp_unknown_annotation.kt",
+    "line": 8,
+    "phrase": "`@Throws` is not one of the annotations this generator reads",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_unknown_annotation.kt"
+    ]
+  },
+  "second-script-class": {
+    "file": "tmp_second_script_class.kt",
+    "line": 11,
+    "phrase": "a second script class in one file is outside the subset",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_second_script_class.kt"
+    ]
+  },
+  "chain-missing-base": {
+    "file": "tmp_chain_missing_base.kt",
+    "line": 7,
+    "phrase": "which is neither an engine base (GodotScript or a wrapped engine class) nor a script class in",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_chain_missing_base.kt"
+    ]
+  },
+  "chain-final-base": {
+    "file": "tmp_chain_final_base.kt",
+    "line": 7,
+    "phrase": "which is not `open`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_chain_final_base.kt",
+      "tmp_chain_final_root.kt"
+    ]
+  },
+  "chain-cycle": {
+    "file": "tmp_chain_cycle_b.kt",
+    "line": 7,
+    "phrase": "which leads back to a class already in this chain",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_chain_cycle.kt",
+      "tmp_chain_cycle_b.kt"
+    ]
+  },
+  "chain-shadow-no-override": {
+    "file": "tmp_chain_shadow_no_override.kt",
+    "line": 8,
+    "phrase": "re-declares `TmpChainShadowRoot.kotlin_shared`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_chain_shadow_no_override.kt",
+      "tmp_chain_shadow_root.kt"
+    ]
+  },
+  "chain-override-final": {
+    "file": "tmp_chain_override_final.kt",
+    "line": 8,
+    "phrase": "is marked `override` but `TmpChainFinalMember.kotlin_locked`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_chain_override_final.kt",
+      "tmp_chain_final_member.kt"
+    ]
+  },
+  "chain-override-final-implicit": {
+    "file": "tmp_chain_override_final_implicit.kt",
+    "line": 8,
+    "phrase": "is marked `final override`, which closes the chain",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_chain_override_final_implicit.kt",
+      "tmp_chain_implicit_middle.kt",
+      "tmp_chain_implicit_root.kt"
+    ]
+  },
+  "chain-export-shape-clash": {
+    "file": "tmp_chain_export_shape_clash.kt",
+    "line": 8,
+    "phrase": "share a name with different shapes",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_chain_export_shape_clash.kt",
+      "tmp_chain_export_shape_root.kt"
+    ]
+  },
+  "chain-export-no-override": {
+    "file": "tmp_chain_export_no_override.kt",
+    "line": 8,
+    "phrase": "re-declares the exported property",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_chain_export_no_override.kt",
+      "tmp_chain_export_dup_root.kt"
+    ]
+  },
+  "chain-export-override-final": {
+    "file": "tmp_chain_export_override_final.kt",
+    "line": 8,
+    "phrase": "is marked `override` but `TmpChainExportFinalRoot.seed`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_chain_export_override_final.kt",
+      "tmp_chain_export_final_root.kt"
+    ]
+  },
+  "chain-export-final-implicit": {
+    "file": "tmp_chain_export_final_implicit.kt",
+    "line": 8,
+    "phrase": "is marked `final override`, which closes the chain",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_chain_export_final_implicit.kt",
+      "tmp_chain_export_implicit_middle.kt",
+      "tmp_chain_export_implicit_root.kt"
+    ]
+  },
+  "abstract-script-class": {
+    "file": "tmp_abstract_script_class.kt",
+    "line": 7,
+    "phrase": "cannot be mounted",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_abstract_script_class.kt"
+    ]
+  },
+  "nested-container": {
+    "file": "tmp_nested_container.kt",
+    "line": 8,
+    "phrase": "parameter `grid: Map<Double, List<Long>>` of `kotlin_rows` needs a supported type",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nested_container.kt"
+    ]
+  },
+  "nested-int-key-long-row-map-export-computed-key": {
+    "file": "tmp_nested_int_key_long_row_map_export_computed_key.kt",
+    "line": 9,
+    "phrase": "must be an integer literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nested_int_key_long_row_map_export_computed_key.kt"
+    ]
+  },
+  "nested-int-key-long-row-map-export-wrong-key": {
+    "file": "tmp_nested_int_key_long_row_map_export_wrong_key.kt",
+    "line": 8,
+    "phrase": "must be an integer literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nested_int_key_long_row_map_export_wrong_key.kt"
+    ]
+  },
+  "nested-int-key-long-row-map-export-too-many-rows": {
+    "file": "tmp_nested_int_key_long_row_map_export_too_many_rows.kt",
+    "line": 8,
+    "phrase": "exceeds 256 entries in the outer collection or an integer row",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nested_int_key_long_row_map_export_too_many_rows.kt"
+    ]
+  },
+  "nested-int-key-long-row-map-export-too-many-cells": {
+    "file": "tmp_nested_int_key_long_row_map_export_too_many_cells.kt",
+    "line": 8,
+    "phrase": "exceeds 256 entries in the outer collection or an integer row",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nested_int_key_long_row_map_export_too_many_cells.kt"
+    ]
+  },
+  "nested-long-row-map-export-computed-key": {
+    "file": "tmp_nested_long_row_map_export_computed_key.kt",
+    "line": 9,
+    "phrase": "needs a plain string key",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nested_long_row_map_export_computed_key.kt"
+    ]
+  },
+  "nested-long-row-map-export-too-many-rows": {
+    "file": "tmp_nested_long_row_map_export_too_many_rows.kt",
+    "line": 8,
+    "phrase": "exceeds 256 entries in the outer collection or an integer row",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nested_long_row_map_export_too_many_rows.kt"
+    ]
+  },
+  "nested-long-row-map-export-too-many-cells": {
+    "file": "tmp_nested_long_row_map_export_too_many_cells.kt",
+    "line": 8,
+    "phrase": "exceeds 256 entries in the outer collection or an integer row",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nested_long_row_map_export_too_many_cells.kt"
+    ]
+  },
+  "nested-nullable-long-rows-export": {
+    "file": "tmp_nested_nullable_long_rows_export.kt",
+    "line": 8,
+    "phrase": "has no Inspector widget on this boundary yet",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nested_nullable_long_rows_export.kt"
+    ]
+  },
+  "nested-long-rows-export-computed-cell": {
+    "file": "tmp_nested_long_rows_export_computed_cell.kt",
+    "line": 9,
+    "phrase": "must be an integer literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nested_long_rows_export_computed_cell.kt"
+    ]
+  },
+  "nested-long-rows-export-too-many-rows": {
+    "file": "tmp_nested_long_rows_export_too_many_rows.kt",
+    "line": 8,
+    "phrase": "exceeds 256 entries in the outer collection or an integer row",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nested_long_rows_export_too_many_rows.kt"
+    ]
+  },
+  "nested-long-rows-export-too-many-cells": {
+    "file": "tmp_nested_long_rows_export_too_many_cells.kt",
+    "line": 8,
+    "phrase": "exceeds 256 entries in the outer collection or an integer row",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nested_long_rows_export_too_many_cells.kt"
+    ]
+  },
+  "byte-default-out-of-range": {
+    "file": "tmp_byte_default_out_of_range.kt",
+    "line": 8,
+    "phrase": "exported default `300` for `flags` must be Byte literal in range",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_byte_default_out_of_range.kt"
+    ]
+  },
+  "unsigned-default-without-suffix": {
+    "file": "tmp_unsigned_default_without_suffix.kt",
+    "line": 8,
+    "phrase": "must be UInt literal in range",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_unsigned_default_without_suffix.kt"
+    ]
+  },
+  "callable-export-not-nullable": {
+    "file": "tmp_callable_export_not_nullable.kt",
+    "line": 8,
+    "phrase": "must be declared `Callable?` with `null` as its default",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_callable_export_not_nullable.kt"
+    ]
+  },
+  "signal-export-non-null-default": {
+    "file": "tmp_signal_export_non_null_default.kt",
+    "line": 8,
+    "phrase": "exported default for `relay` must be `null`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_signal_export_non_null_default.kt"
+    ]
+  },
+  "nullable-value-default": {
+    "file": "tmp_nullable_value_default.kt",
+    "line": 8,
+    "phrase": "on a nullable value parameter must be `null`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_value_default.kt"
+    ]
+  },
+  "short-parameter-default-out-of-range": {
+    "file": "tmp_short_parameter_default_out_of_range.kt",
+    "line": 8,
+    "phrase": "must be Short literal in range",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_short_parameter_default_out_of_range.kt"
+    ]
+  },
+  "vararg-nullable-element": {
+    "file": "tmp_vararg_nullable_element.kt",
+    "line": 8,
+    "phrase": "`vararg values: Long?` of `kotlin_maybe` collects an element type the boundary cannot",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_vararg_nullable_element.kt"
+    ]
+  },
+  "vararg-unsigned-element": {
+    "file": "tmp_vararg_unsigned_element.kt",
+    "line": 8,
+    "phrase": "`vararg masks: UInt` of `kotlin_masks` collects an element type the boundary cannot",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_vararg_unsigned_element.kt"
+    ]
+  },
+  "vararg-not-last": {
+    "file": "tmp_vararg_not_last.kt",
+    "line": 8,
+    "phrase": "parameter after `vararg values` in `kotlin_tail`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_vararg_not_last.kt"
+    ]
+  },
+  "vararg-overlaps-fixed": {
+    "file": "tmp_vararg_overlaps_fixed.kt",
+    "line": 9,
+    "phrase": "`kotlin_win` is declared twice in",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_vararg_overlaps_fixed.kt"
+    ]
+  },
+  "vararg-overlaps-vararg": {
+    "file": "tmp_vararg_overlaps_vararg.kt",
+    "line": 9,
+    "phrase": "`kotlin_many` is declared twice in",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_vararg_overlaps_vararg.kt"
+    ]
+  },
+  "nullable-object-container-parameter": {
+    "file": "tmp_nullable_object_container_parameter.kt",
+    "line": 9,
+    "phrase": "parameter `hosts: List<Node>?` of `kotlin_hosts` is a nullable type the boundary has no absent value for",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_object_container_parameter.kt"
+    ]
+  },
+  "nullable-callable-return": {
+    "file": "tmp_nullable_callable_return.kt",
+    "line": 8,
+    "phrase": "`kotlin_cb` returns `Callable?` \u2014 only an object or value return",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_callable_return.kt"
+    ]
+  },
+  "nullable-object-default": {
+    "file": "tmp_nullable_object_default.kt",
+    "line": 8,
+    "phrase": "only `null` may default a nullable object parameter",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nullable_object_default.kt"
+    ]
+  },
+  "accessor-private-set": {
+    "file": "tmp_accessor_private_set.kt",
+    "line": 9,
+    "phrase": "has a `private set` \u2014 the generated table writes the property from outside the class",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_accessor_private_set.kt"
+    ]
+  },
+  "accessor-set-on-val": {
+    "file": "tmp_accessor_set_on_val.kt",
+    "line": 9,
+    "phrase": "`hp` is a `val`, so it has no setter to declare",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_accessor_set_on_val.kt"
+    ]
+  },
+  "accessor-on-refcounted-return": {
+    "file": "tmp_accessor_on_refcounted_return.kt",
+    "line": 8,
+    "phrase": "holds a RefCounted reference and has a `return` inside its setter",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_accessor_on_refcounted_return.kt"
+    ]
+  },
+  "accessor-on-refcounted-expression": {
+    "file": "tmp_accessor_on_refcounted_expression.kt",
+    "line": 8,
+    "phrase": "holds a RefCounted reference and has an expression-bodied setter",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_accessor_on_refcounted_expression.kt"
+    ]
+  },
+  "accessor-on-refcounted-container": {
+    "file": "tmp_accessor_on_refcounted_container.kt",
+    "line": 8,
+    "phrase": "holds a RefCounted reference and is a container of references",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_accessor_on_refcounted_container.kt"
+    ]
+  },
+  "globalclass-on-member": {
+    "file": "tmp_globalclass_on_member.kt",
+    "line": 8,
+    "phrase": "@GlobalClass annotates a script class, not one of its members",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_globalclass_on_member.kt"
+    ]
+  },
+  "globalclass-with-args": {
+    "file": "tmp_globalclass_with_args.kt",
+    "line": 7,
+    "phrase": "@GlobalClass takes no arguments",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_globalclass_with_args.kt"
+    ]
+  },
+  "globalclass-hides-engine": {
+    "file": "tmp_globalclass_hides_engine.kt",
+    "line": 8,
+    "phrase": "@GlobalClass `Sprite2D` would hide the engine class of the same name",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_globalclass_hides_engine.kt"
+    ]
+  },
+  "tool-with-args": {
+    "file": "tmp_tool_with_args.kt",
+    "line": 7,
+    "phrase": "@Tool takes no arguments",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_tool_with_args.kt"
+    ]
+  },
+  "tool-on-member": {
+    "file": "tmp_tool_on_member.kt",
+    "line": 8,
+    "phrase": "@Tool annotates a script class, not one of its members",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_tool_on_member.kt"
+    ]
+  },
+  "base-singleton": {
+    "file": "tmp_base_singleton.kt",
+    "line": 8,
+    "phrase": "derives from the engine class `Engine`, which has no Kotlin wrapper class in this binding",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_base_singleton.kt"
+    ]
+  },
+  "base-unwrapped": {
+    "file": "tmp_base_unwrapped.kt",
+    "line": 8,
+    "phrase": "derives from the engine class `JavaClass`, which has no Kotlin wrapper class in this binding",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_base_unwrapped.kt"
+    ]
+  },
+  "export-wrapped-object": {
+    "file": "tmp_export_wrapped_object.kt",
+    "line": 9,
+    "phrase": "may be nullable",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_wrapped_object.kt"
+    ]
+  },
+  "export-script-not-global": {
+    "file": "tmp_export_script_not_global.kt",
+    "line": 9,
+    "phrase": "names the script class `HeroBody`, which is not a `@GlobalClass`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_script_not_global.kt"
+    ]
+  },
+  "export-script-object-base": {
+    "file": "tmp_export_script_object_base.kt",
+    "line": 8,
+    "phrase": "names the script class `SyntaxStore`, which derives from Object, which has no Inspector picker",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_script_object_base.kt"
+    ]
+  },
+  "export-wrapped-not-null": {
+    "file": "tmp_export_wrapped_not_null.kt",
+    "line": 9,
+    "phrase": "object export `icon` must be declared `Texture2D?` with `null` as its default",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_wrapped_not_null.kt"
+    ]
+  },
+  "export-wrapped-node-on-object": {
+    "file": "tmp_export_wrapped_node_on_object.kt",
+    "line": 9,
+    "phrase": "needs a `Node`-derived script class, and this one derives from Object",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_wrapped_node_on_object.kt"
+    ]
+  },
+  "export-object-wrapper-container": {
+    "file": "tmp_export_object_wrapper_container.kt",
+    "line": 9,
+    "phrase": "a container of a wrapper class is exportable only when the class is a Node or a",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_object_wrapper_container.kt"
+    ]
+  },
+  "export-script-container-not-global": {
+    "file": "tmp_export_script_container_not_global.kt",
+    "line": 8,
+    "phrase": "a container of the script class `TmpPlainItem` is exportable only when",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_script_container_not_global.kt",
+      "tmp_plain_item.kt"
+    ]
+  },
+  "export-value-container-nullable": {
+    "file": "tmp_export_value_container_nullable.kt",
+    "line": 8,
+    "phrase": "only a container of a Node or Resource class may declare nullable elements",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_value_container_nullable.kt"
+    ]
+  },
+  "export-node-container-on-object": {
+    "file": "tmp_export_node_container_on_object.kt",
+    "line": 9,
+    "phrase": "needs a `Node`-derived script class, and this one derives from Object",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_export_node_container_on_object.kt"
+    ]
+  },
+  "enum-export-bare-entry": {
+    "file": "tmp_enum_export_bare_entry.kt",
+    "line": 9,
+    "phrase": "must name one entry of `TmpBareMode` as `TmpBareMode.<ENTRY>` (one of SLOW, FAST)",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_enum_export_bare_entry.kt"
+    ]
+  },
+  "enum-nested-too-deep": {
+    "file": "tmp_enum_nested_too_deep.kt",
+    "line": 13,
+    "phrase": "parameter `mode: TmpDeepMode` of `kotlin_take` needs a supported type",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_enum_nested_too_deep.kt"
+    ]
+  },
+  "tool-button-not-tool": {
+    "file": "tmp_tool_button_not_tool.kt",
+    "line": 9,
+    "phrase": "needs a `@Tool` script class",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_tool_button_not_tool.kt"
+    ]
+  },
+  "wrapped-singleton-parameter": {
+    "file": "tmp_wrapped_singleton_parameter.kt",
+    "line": 9,
+    "phrase": "parameter `engine: Engine` of `kotlin_take` needs a supported type",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_wrapped_singleton_parameter.kt"
+    ]
+  },
+  "node-export-on-resource": {
+    "file": "tmp_node_export_on_resource.kt",
+    "line": 10,
+    "phrase": "needs a `Node`-derived script class, and this one derives from Resource",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_node_export_on_resource.kt"
+    ]
+  },
+  "rpc-positional": {
+    "file": "tmp_rpc_positional.kt",
+    "line": 8,
+    "phrase": "@Rpc on `kotlin_sync`: arguments are named",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_rpc_positional.kt"
+    ]
+  },
+  "rpc-unknown-argument": {
+    "file": "tmp_rpc_unknown_argument.kt",
+    "line": 8,
+    "phrase": "`sync` is not one of mode/callLocal/transferMode/channel",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_rpc_unknown_argument.kt"
+    ]
+  },
+  "rpc-bad-mode": {
+    "file": "tmp_rpc_bad_mode.kt",
+    "line": 8,
+    "phrase": "`mode` is `RpcMode.ANY_PEER` or `RpcMode.AUTHORITY`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_rpc_bad_mode.kt"
+    ]
+  },
+  "rpc-on-property": {
+    "file": "tmp_rpc_on_property.kt",
+    "line": 8,
+    "phrase": "@Rpc annotates a method, not a property",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_rpc_on_property.kt"
+    ]
+  },
+  "rpc-on-private": {
+    "file": "tmp_rpc_on_private.kt",
+    "line": 8,
+    "phrase": "@Rpc on a `private` method",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_rpc_on_private.kt"
+    ]
+  },
+  "rpc-on-signal": {
+    "file": "tmp_rpc_on_signal.kt",
+    "line": 8,
+    "phrase": "@Rpc and @Signal on one declaration",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_rpc_on_signal.kt"
+    ]
+  },
+  "generic-supertype-script": {
+    "file": "tmp_generic_supertype_script.kt",
+    "line": 7,
+    "phrase": "a generic supertype is outside the script subset",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_generic_supertype_script.kt"
+    ]
+  },
+  "where-clause-script": {
+    "file": "tmp_where_clause_script.kt",
+    "line": 7,
+    "phrase": "`TmpWhereClauseScript` has type parameters",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_where_clause_script.kt"
+    ]
+  },
+  "math-default-arity": {
+    "file": "tmp_math_default_arity.kt",
+    "line": 8,
+    "phrase": "must be `Vector2(\u2026)` with 2 decimal literal(s) \u2014 1 given",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_math_default_arity.kt"
+    ]
+  },
+  "math-default-int-component": {
+    "file": "tmp_math_default_int_component.kt",
+    "line": 8,
+    "phrase": "`1` is not a decimal literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_math_default_int_component.kt"
+    ]
+  },
+  "math-default-wrong-type": {
+    "file": "tmp_math_default_wrong_type.kt",
+    "line": 8,
+    "phrase": "`Vector3(\u2026)` is not the declared type",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_math_default_wrong_type.kt"
+    ]
+  },
+  "math-default-computed": {
+    "file": "tmp_math_default_computed.kt",
+    "line": 8,
+    "phrase": "the arguments are literals separated by commas",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_math_default_computed.kt"
+    ]
+  },
+  "math-default-basis-arity": {
+    "file": "tmp_math_default_basis_arity.kt",
+    "line": 8,
+    "phrase": "must be `Basis(\u2026)` with 9 decimal literal(s) \u2014 6 given",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_math_default_basis_arity.kt"
+    ]
+  },
+  "math-default-int-kind-decimal": {
+    "file": "tmp_math_default_int_kind_decimal.kt",
+    "line": 8,
+    "phrase": "`1.0` is not a plain integer literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_math_default_int_kind_decimal.kt"
+    ]
+  },
+  "nodepath-default-computed": {
+    "file": "tmp_nodepath_default_computed.kt",
+    "line": 8,
+    "phrase": "must be `NodePath(\"\u2026\")` with a plain string literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_nodepath_default_computed.kt"
+    ]
+  },
+  "vector-list-export": {
+    "file": "tmp_vector_list_export.kt",
+    "line": 8,
+    "phrase": "List<RID>",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_vector_list_export.kt"
+    ]
+  },
+  "rid-export": {
+    "file": "tmp_rid_export.kt",
+    "line": 8,
+    "phrase": "`@Export \u2026: RID` has no Inspector widget on this boundary yet",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_rid_export.kt"
+    ]
+  },
+  "math-parameter-default": {
+    "file": "tmp_math_parameter_default.kt",
+    "line": 8,
+    "phrase": "default for `by` of `kotlin_move` must be `Vector2(\u2026)`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_math_parameter_default.kt"
+    ]
+  },
+  "icon-not-res-path": {
+    "file": "tmp_icon_not_res_path.kt",
+    "line": 7,
+    "phrase": "must be a `res://` path",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_icon_not_res_path.kt"
+    ]
+  },
+  "icon-computed": {
+    "file": "tmp_icon_computed.kt",
+    "line": 7,
+    "phrase": "@Icon takes exactly one plain string literal",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_icon_computed.kt"
+    ]
+  },
+  "vararg-on-signal": {
+    "file": "tmp_vararg_on_signal.kt",
+    "line": 8,
+    "phrase": "signal `kotlin_burst` declares a vararg",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_vararg_on_signal.kt"
+    ]
+  },
+  "vararg-default": {
+    "file": "tmp_vararg_default.kt",
+    "line": 8,
+    "phrase": "`vararg values` of `kotlin_pad` declares a default",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_vararg_default.kt"
+    ]
+  },
+  "init-block": {
+    "file": "tmp_init_block.kt",
+    "line": 8,
+    "phrase": "an `init` block is outside the script subset",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_init_block.kt"
+    ]
+  },
+  "companion-object": {
+    "file": "tmp_companion_object.kt",
+    "line": 8,
+    "phrase": "a nested `object` inside a script class is outside the subset",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_companion_object.kt"
+    ]
+  },
+  "unclosed-comment": {
+    "file": "tmp_unclosed_comment.kt",
+    "line": 8,
+    "phrase": "a block comment is never closed",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_unclosed_comment.kt"
+    ]
+  },
+  "interpolated-export-default": {
+    "file": "tmp_interpolated_export_default.kt",
+    "line": 10,
+    "phrase": "must be a plain string literal, not interpolated text",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_interpolated_export_default.kt"
+    ]
+  },
+  "generic-class": {
+    "file": "tmp_generic_class.kt",
+    "line": 7,
+    "phrase": "`TmpGenericClass` has type parameters",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_generic_class.kt"
+    ]
+  },
+  "generic-method": {
+    "file": "tmp_generic_method.kt",
+    "line": 8,
+    "phrase": "a generic method is outside the script subset",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_generic_method.kt"
+    ]
+  },
+  "refused-factory-callable-reference": {
+    "file": "tmp_refused_factory_callable_reference.kt",
+    "line": 9,
+    "phrase": "is a reference to a container factory",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_refused_factory_callable_reference.kt"
+    ]
+  },
+  "refused-mutable-factory-extension": {
+    "file": "tmp_refused_mutable_factory_extension.kt",
+    "line": 9,
+    "phrase": "builds a mutable container of `RefCounted`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_refused_mutable_factory_extension.kt"
+    ]
+  },
+  "refused-mutable-factory-constructor": {
+    "file": "tmp_refused_mutable_factory_constructor.kt",
+    "line": 9,
+    "phrase": "builds a mutable container of `RefCounted`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_refused_mutable_factory_constructor.kt"
+    ]
+  },
+  "refused-raw-list-constructor": {
+    "file": "tmp_refused_raw_list_constructor.kt",
+    "line": 9,
+    "phrase": "builds a mutable container of `RefCounted`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_refused_raw_list_constructor.kt"
+    ]
+  },
+  "refused-raw-resource-list-constructor": {
+    "file": "tmp_refused_raw_resource_list_constructor.kt",
+    "line": 9,
+    "phrase": "builds a mutable container of `Texture2D`",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_refused_raw_resource_list_constructor.kt"
+    ]
+  },
+  "refused-concrete-declared-head": {
+    "file": "tmp_refused_concrete_declared_head.kt",
+    "line": 9,
+    "phrase": "the owning replacement answers",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_refused_concrete_declared_head.kt"
+    ]
+  },
+  "refused-widened-factory": {
+    "file": "tmp_refused_widened_factory.kt",
+    "line": 9,
+    "phrase": "which does not name a container at all",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_refused_widened_factory.kt"
+    ]
+  },
+  "refused-external-mutable-return": {
+    "file": "tmp_refused_external_mutable_return.kt",
+    "line": 7,
+    "phrase": "the return type `tmpExternal: MutableList<RefCounted>` is a mutable container of",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_refused_external_mutable_return.kt"
+    ]
+  },
+  "refused-same-named-factory": {
+    "file": "tmp_refused_same_named_factory.kt",
+    "line": 13,
+    "phrase": "is both a stdlib container builder and a function this source set declares",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_same_named_factory.kt"
+    ]
+  },
+  "refused-view-of-alias": {
+    "file": "tmp_refused_view_of_alias.kt",
+    "line": 12,
+    "phrase": "is a call on a receiver this pass did not create",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_refused_view_of_alias.kt"
+    ]
+  },
+  "refused-name-with-raw-route": {
+    "file": "tmp_refused_name_with_raw_route.kt",
+    "line": 16,
+    "phrase": "is a name whose value this pass cannot trace to a container it made owning",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_name_with_raw_route.kt"
+    ]
+  },
+  "refused-cast-to-mutable-references": {
+    "file": "tmp_refused_cast_to_mutable_references.kt",
+    "line": 11,
+    "phrase": "casts to or tests",
+    "exit": 1,
+    "own_refusal_lines": null,
+    "files": [
+      "tmp_refused_cast_to_mutable_references.kt"
+    ]
+  },
+  "refused-qualified-own-listof": {
+    "file": "tmp_refused_qualified_own_listof.kt",
+    "line": 21,
+    "phrase": "could not prove every value its body answers is an owning container",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_qualified_own_listof.kt"
+    ]
+  },
+  "refused-qualified-own-mapof": {
+    "file": "tmp_refused_qualified_own_mapof.kt",
+    "line": 17,
+    "phrase": "could not prove every value its body answers is an owning container",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_qualified_own_mapof.kt"
+    ]
+  },
+  "refused-readonly-return-wrapper": {
+    "file": "tmp_refused_readonly_return_wrapper.kt",
+    "line": 15,
+    "phrase": "declared answer `List<RefCounted>` says nothing about the object behind it",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_readonly_return_wrapper.kt"
+    ]
+  },
+  "refused-generic-helper-answer": {
+    "file": "tmp_refused_generic_helper_answer.kt",
+    "line": 13,
+    "phrase": "could not prove every value its body answers is an owning container",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_generic_helper_answer.kt"
+    ]
+  },
+  "refused-member-shadow-factory": {
+    "file": "tmp_refused_member_shadow_factory.kt",
+    "line": 10,
+    "phrase": "is both a stdlib container builder and a function this source set declares",
+    "exit": 1,
+    "own_refusal_lines": 2,
+    "files": [
+      "tmp_refused_member_shadow_factory.kt"
+    ]
+  },
+  "refused-expression-tail-plus": {
+    "file": "tmp_refused_expression_tail_plus.kt",
+    "line": 20,
+    "phrase": "is not the expression it starts with",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_expression_tail_plus.kt"
+    ]
+  },
+  "refused-expression-tail-minus": {
+    "file": "tmp_refused_expression_tail_minus.kt",
+    "line": 15,
+    "phrase": "is not the expression it starts with",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_expression_tail_minus.kt"
+    ]
+  },
+  "refused-expression-tail-newline": {
+    "file": "tmp_refused_expression_tail_newline.kt",
+    "line": 13,
+    "phrase": "is not the expression it starts with",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_expression_tail_newline.kt"
+    ]
+  },
+  "refused-expression-tail-infix": {
+    "file": "tmp_refused_expression_tail_infix.kt",
+    "line": 22,
+    "phrase": "is not the expression it starts with",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_expression_tail_infix.kt"
+    ]
+  },
+  "refused-expression-tail-local": {
+    "file": "tmp_refused_expression_tail_local.kt",
+    "line": 16,
+    "phrase": "is a name whose value this pass cannot trace to a container it made owning",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_expression_tail_local.kt"
+    ]
+  },
+  "refused-expression-tail-helper": {
+    "file": "tmp_refused_expression_tail_helper.kt",
+    "line": 17,
+    "phrase": "declared answer `List<RefCounted>` says nothing about the object behind it",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_expression_tail_helper.kt"
+    ]
+  },
+  "refused-nonlocal-return-also": {
+    "file": "tmp_refused_nonlocal_return_also.kt",
+    "line": 19,
+    "phrase": "could not prove every value its body answers is an owning container",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_nonlocal_return_also.kt"
+    ]
+  },
+  "refused-nonlocal-return-apply": {
+    "file": "tmp_refused_nonlocal_return_apply.kt",
+    "line": 19,
+    "phrase": "could not prove every value its body answers is an owning container",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_nonlocal_return_apply.kt"
+    ]
+  },
+  "refused-nonlocal-return-label": {
+    "file": "tmp_refused_nonlocal_return_label.kt",
+    "line": 19,
+    "phrase": "could not prove every value its body answers is an owning container",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_nonlocal_return_label.kt"
+    ]
+  },
+  "refused-nonlocal-return-outer-label": {
+    "file": "tmp_refused_nonlocal_return_outer_label.kt",
+    "line": 21,
+    "phrase": "could not prove every value its body answers is an owning container",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_nonlocal_return_outer_label.kt"
+    ]
+  },
+  "refused-nonlocal-return-at-write": {
+    "file": "tmp_refused_nonlocal_return_at_write.kt",
+    "line": 13,
+    "phrase": "answers its receiver only when its lambda runs to the end",
+    "exit": 1,
+    "own_refusal_lines": 1,
+    "files": [
+      "tmp_refused_nonlocal_return_at_write.kt"
+    ]
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-18": {
+    "marker": "@Export var pack",
+    "compiled": "@Export var pack: List<RefCounted> = godot.binding.OwnedContainers.listOf(); get() = godot.binding.ExportedRefs.settle(this, \"pack\", field); set(value) { val leases = godot.binding.ExportedRefs.take(this, \"pack\", value) ?: return; godot.binding.ExportedRefs.reattach(this, \"pack\", field, value); field = value; godot.binding.ExportedRefs.install(this, \"pack\", leases) }"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-22": {
+    "marker": "private var alias =",
+    "compiled": "private var alias = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-24": {
+    "marker": "private var tableAlias",
+    "compiled": "private var tableAlias: MutableMap<String, RefCounted> = godot.binding.OwnedContainers.mapOf()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-27": {
+    "marker": "pack = kotlin.collections.mutableListOf",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(27, \"res://scripts/tmp_accepted_ownership_rewrite.kt\"); pack = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-28": {
+    "marker": "styles = kotlin.collections.mutableMapOf",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(28, \"res://scripts/tmp_accepted_ownership_rewrite.kt\"); styles = godot.binding.OwnedContainers.mapOf<String, RefCounted>()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-33": {
+    "marker": "pack = makeList",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(33, \"res://scripts/tmp_accepted_ownership_rewrite.kt\"); pack = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-39": {
+    "marker": "pack = alias",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(39, \"res://scripts/tmp_accepted_ownership_rewrite.kt\"); pack = alias"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-44": {
+    "marker": "pack = tmpReadOnly()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(44, \"res://scripts/tmp_accepted_ownership_rewrite.kt\"); pack = tmpReadOnly()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-45": {
+    "marker": "val maker = ::tmpReadOnly",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(45, \"res://scripts/tmp_accepted_ownership_rewrite.kt\"); val maker = ::tmpReadOnly"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-13": {
+    "marker": "fun tmpNumbers(): ArrayList<Long> = arrayListOf()",
+    "compiled": "fun tmpNumbers(): ArrayList<Long> = arrayListOf()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-15": {
+    "marker": "fun tmpTable(): HashMap<String, Long> = HashMap(4)",
+    "compiled": "fun tmpTable(): HashMap<String, Long> = HashMap(4)"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-50": {
+    "marker": "val numbers: ArrayList<Long> = arrayListOf()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(50, \"res://scripts/tmp_accepted_ownership_rewrite.kt\"); val numbers: ArrayList<Long> = arrayListOf()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-51": {
+    "marker": "val names = ArrayList<String>(4)",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(51, \"res://scripts/tmp_accepted_ownership_rewrite.kt\", arrayOf<Any?>(\"numbers\", numbers)); val names = ArrayList<String>(4)"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-52": {
+    "marker": "val counts: HashMap<String, Long> = HashMap(4)",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(52, \"res://scripts/tmp_accepted_ownership_rewrite.kt\", arrayOf<Any?>(\"numbers\", numbers, \"names\", names)); val counts: HashMap<String, Long> = HashMap(4)"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-53": {
+    "marker": "val more: MutableList<Long> = mutableListOf()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(53, \"res://scripts/tmp_accepted_ownership_rewrite.kt\", arrayOf<Any?>(\"numbers\", numbers, \"names\", names, \"counts\", counts)); val more: MutableList<Long> = mutableListOf()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-54": {
+    "marker": "val text = listOf(1L).toMutableList()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(54, \"res://scripts/tmp_accepted_ownership_rewrite.kt\", arrayOf<Any?>(\"numbers\", numbers, \"names\", names, \"counts\", counts, \"more\", more)); val text = listOf(1L).toMutableList()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-55": {
+    "marker": "val cells: MutableMap<String, Long> = mutableMapOf()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(55, \"res://scripts/tmp_accepted_ownership_rewrite.kt\", arrayOf<Any?>(\"numbers\", numbers, \"names\", names, \"counts\", counts, \"more\", more, \"text\", text)); val cells: MutableMap<String, Long> = mutableMapOf()"
+  },
+  "rewrite-tmp_accepted_ownership_rewrite.kt-11": {
+    "marker": "fun tmpReadOnly(): List<RefCounted> = listOf()",
+    "compiled": "fun tmpReadOnly(): List<RefCounted> = godot.binding.OwnedContainers.listOf()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-9": {
+    "marker": "private fun <T> tmpAppendRaw(xs: List<T>, value: T)",
+    "compiled": "private fun <T> tmpAppendRaw(xs: List<T>, value: T) {"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-10": {
+    "marker": "(xs as MutableList<T>).add(value)",
+    "compiled": "(xs as MutableList<T>).add(value)"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-13": {
+    "marker": "private fun <T> tmpRawFactory(): MutableList<T>",
+    "compiled": "private fun <T> tmpRawFactory(): MutableList<T> = mutableListOf<T>()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-45": {
+    "marker": "fun kotlin_raw_helper(): Long = tmpRawFactory<RefCounted>()",
+    "compiled": "fun kotlin_raw_helper(): Long = tmpRawFactory<RefCounted>().size.toLong()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-16": {
+    "marker": "fun listOf(): List<RefCounted> = kotlin.collections.listOf",
+    "compiled": "fun listOf(): List<RefCounted> = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-18": {
+    "marker": "fun mapOf(): Map<String, RefCounted> = kotlin.collections.mapOf",
+    "compiled": "fun mapOf(): Map<String, RefCounted> = godot.binding.OwnedContainers.mapOf<String, RefCounted>()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-21": {
+    "marker": "val tmpTopLevel: List<RefCounted> = listOf()",
+    "compiled": "val tmpTopLevel: List<RefCounted> = godot.binding.OwnedContainers.listOf()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-29": {
+    "marker": "pack = mutableListOf<RefCounted>()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(29, \"res://scripts/tmp_accepted_generic_helper_ownership.kt\"); pack = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-35": {
+    "marker": "pack = TmpOwnedFake.listOf()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(35, \"res://scripts/tmp_accepted_generic_helper_ownership.kt\"); pack = TmpOwnedFake.listOf()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-36": {
+    "marker": "styles = TmpOwnedFake.mapOf()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(36, \"res://scripts/tmp_accepted_generic_helper_ownership.kt\"); styles = TmpOwnedFake.mapOf()"
+  },
+  "rewrite-tmp_accepted_generic_helper_ownership.kt-41": {
+    "marker": "pack = tmpTopLevel",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(41, \"res://scripts/tmp_accepted_generic_helper_ownership.kt\"); pack = tmpTopLevel"
+  },
+  "rewrite-tmp_accepted_shadow_scope.kt-17": {
+    "marker": "@Export var pack: List<RefCounted> = listOf()",
+    "compiled": "@Export var pack: List<RefCounted> = godot.binding.OwnedContainers.listOf(); get() = godot.binding.ExportedRefs.settle(this, \"pack\", field); set(value) { val leases = godot.binding.ExportedRefs.take(this, \"pack\", value) ?: return; godot.binding.ExportedRefs.reattach(this, \"pack\", field, value); field = value; godot.binding.ExportedRefs.install(this, \"pack\", leases) }"
+  },
+  "rewrite-tmp_accepted_shadow_scope.kt-20": {
+    "marker": "pack = stdListOf()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(20, \"res://scripts/tmp_accepted_shadow_scope.kt\"); pack = godot.binding.OwnedContainers.listOf()"
+  },
+  "rewrite-tmp_accepted_shadow_scope.kt-13": {
+    "marker": "fun listOf(): List<RefCounted> = tmpRawShadow<RefCounted>()",
+    "compiled": "fun listOf(): List<RefCounted> = tmpRawShadow<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_shadow_scope.kt-10": {
+    "marker": "private fun <T> tmpRawShadow(): MutableList<T>",
+    "compiled": "private fun <T> tmpRawShadow(): MutableList<T> = mutableListOf<T>()"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-24": {
+    "marker": "pack = mutableListOf<RefCounted>().also { tmpAppendTail(it,",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(24, \"res://scripts/tmp_accepted_expression_tail.kt\"); pack = godot.binding.OwnedContainers.listOf<RefCounted>().also { tmpAppendTail(it, Godot.instantiateRef(\"Gradient\", this)) }"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-29": {
+    "marker": "pack = arrayListOf<RefCounted>()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(29, \"res://scripts/tmp_accepted_expression_tail.kt\"); pack = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-35": {
+    "marker": "pack = kotlin.collections.mutableListOf<RefCounted>()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(35, \"res://scripts/tmp_accepted_expression_tail.kt\"); pack = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-17": {
+    "marker": "private fun tmpTailedRemedy(host: GodotScript): List<RefCounted> =",
+    "compiled": "private fun tmpTailedRemedy(host: GodotScript): List<RefCounted> ="
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-18": {
+    "marker": "    mutableListOf<RefCounted>().also { tmpAppendTail(it, Godot.instantiateRef(\"Gradient\", host)) }",
+    "compiled": "godot.binding.OwnedContainers.listOf<RefCounted>().also { tmpAppendTail(it, Godot.instantiateRef(\"Gradient\", host)) }"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-46": {
+    "marker": "val staged = mutableListOf<RefCounted>().also { tmpAppendTail(it,",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(46, \"res://scripts/tmp_accepted_expression_tail.kt\"); val staged = godot.binding.OwnedContainers.listOf<RefCounted>().also { tmpAppendTail(it, Godot.instantiateRef(\"Gradient\", this)) }"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-47": {
+    "marker": "pack = staged",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(47, \"res://scripts/tmp_accepted_expression_tail.kt\", arrayOf<Any?>(\"staged\", staged)); pack = staged"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-41": {
+    "marker": "pack = tmpTailedRemedy(this)",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(41, \"res://scripts/tmp_accepted_expression_tail.kt\"); pack = tmpTailedRemedy(this)"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-12": {
+    "marker": "(xs as MutableList<T>).add(value)",
+    "compiled": "(xs as MutableList<T>).add(value)"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-15": {
+    "marker": "private infix fun <T> MutableList<T>.tmpMergedWith(other: List<T>)",
+    "compiled": "private infix fun <T> MutableList<T>.tmpMergedWith(other: List<T>): MutableList<T> = mutableListOf<T>()"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-52": {
+    "marker": "val numbers = listOf(1L) + listOf(2L)",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(52, \"res://scripts/tmp_accepted_expression_tail.kt\"); val numbers = listOf(1L) + listOf(2L)"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-53": {
+    "marker": "val text = listOf(1L).toMutableList()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(53, \"res://scripts/tmp_accepted_expression_tail.kt\", arrayOf<Any?>(\"numbers\", numbers)); val text = listOf(1L).toMutableList()"
+  },
+  "rewrite-tmp_accepted_expression_tail.kt-54": {
+    "marker": "val merged = mutableListOf(1L) tmpMergedWith listOf(2L)",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(54, \"res://scripts/tmp_accepted_expression_tail.kt\", arrayOf<Any?>(\"numbers\", numbers, \"text\", text)); val merged = mutableListOf(1L) tmpMergedWith listOf(2L)"
+  },
+  "rewrite-tmp_accepted_nonlocal_return_local.kt-18": {
+    "marker": "@Export var pack: List<RefCounted> = listOf()",
+    "compiled": "@Export var pack: List<RefCounted> = godot.binding.OwnedContainers.listOf(); get() = godot.binding.ExportedRefs.settle(this, \"pack\", field); set(value) { val leases = godot.binding.ExportedRefs.take(this, \"pack\", value) ?: return; godot.binding.ExportedRefs.reattach(this, \"pack\", field, value); field = value; godot.binding.ExportedRefs.install(this, \"pack\", leases) }"
+  },
+  "rewrite-tmp_accepted_nonlocal_return_local.kt-21": {
+    "marker": "pack = mutableListOf<RefCounted>().also { if (pack.isEmpty()) return@also }",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(21, \"res://scripts/tmp_accepted_nonlocal_return_local.kt\"); pack = godot.binding.OwnedContainers.listOf<RefCounted>().also { if (pack.isEmpty()) return@also }"
+  },
+  "rewrite-tmp_accepted_nonlocal_return_local.kt-26": {
+    "marker": "pack = mutableListOf<RefCounted>().also { xs ->",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(26, \"res://scripts/tmp_accepted_nonlocal_return_local.kt\"); pack = godot.binding.OwnedContainers.listOf<RefCounted>().also { xs ->"
+  },
+  "rewrite-tmp_accepted_nonlocal_return_local.kt-34": {
+    "marker": "pack = arrayListOf<RefCounted>().also {",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(34, \"res://scripts/tmp_accepted_nonlocal_return_local.kt\"); pack = godot.binding.OwnedContainers.listOf<RefCounted>().also {"
+  },
+  "rewrite-tmp_accepted_nonlocal_return_local.kt-43": {
+    "marker": "val staged = mutableListOf<RefCounted>()",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(43, \"res://scripts/tmp_accepted_nonlocal_return_local.kt\"); val staged = godot.binding.OwnedContainers.listOf<RefCounted>()"
+  },
+  "rewrite-tmp_accepted_nonlocal_return_local.kt-45": {
+    "marker": "pack = staged",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(45, \"res://scripts/tmp_accepted_nonlocal_return_local.kt\", arrayOf<Any?>(\"staged\", staged)); pack = staged"
+  },
+  "rewrite-tmp_accepted_nonlocal_return_local.kt-11": {
+    "marker": "private fun <T> tmpFillLocal(xs: MutableList<T>, value: T): Int {",
+    "compiled": "private fun <T> tmpFillLocal(xs: MutableList<T>, value: T): Int {"
+  },
+  "rewrite-tmp_accepted_nonlocal_return_local.kt-12": {
+    "marker": "xs.forEach { return 0 }",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(12, \"res://scripts/tmp_accepted_nonlocal_return_local.kt\"); xs.forEach { return 0 }"
+  },
+  "rewrite-tmp_accepted_nonlocal_return_local.kt-27": {
+    "marker": "listOf(1, 2).forEach { if (it == 1) return@forEach }",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(27, \"res://scripts/tmp_accepted_nonlocal_return_local.kt\", arrayOf<Any?>(\"xs\", xs)); listOf(1, 2).forEach { if (it == 1) return@forEach }"
+  },
+  "rewrite-tmp_accepted_nonlocal_return_local.kt-35": {
+    "marker": "fun counted(): Int { return 1 }",
+    "compiled": "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(35, \"res://scripts/tmp_accepted_nonlocal_return_local.kt\", arrayOf<Any?>(\"it\", it)); fun counted(): Int { return 1 }"
+  },
+  "full-build-syntax-highlighting-outside-virtual": {
+    "exit": 1,
+    "phrase": "SyntaxHighlighting requires @Tool EditorSyntaxHighlighter._get_line_syntax_highlighting(line: Long)"
+  }
+}

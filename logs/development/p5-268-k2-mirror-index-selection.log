@@ -1,0 +1,4 @@
+KOTLIN_MIRROR_INDEX variant=old chosen_target=False canonical_mirrors=1 selected=2
+KOTLIN_MIRROR_INDEX variant=new chosen_target=True canonical_mirrors=1 selected=3
+KOTLIN_MIRROR_INDEX dirty_overlay_suppressed_disk_aliases=true
+KOTLIN_MIRROR_INDEX same_header_distinct_bodies_retained=true
