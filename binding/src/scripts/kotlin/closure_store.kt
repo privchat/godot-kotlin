@@ -528,3 +528,18 @@ internal inline fun continuationModuleWrappedCharRelation(value: Char, lower: Ch
 internal inline fun continuationModuleOpaqueCharRelation(enabled: Boolean, end: Char, hit: Long, miss: Long,
                                                          value: () -> Char, block: (Long) -> Long): Long =
     if (enabled && value() < end) block(hit) else block(miss)
+
+internal inline fun continuationModuleCharConversionRange(value: Char, base: Char, ceiling: Int, offset: Int,
+                                                          hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (value) {
+        in (base.code + offset).toChar()..(ceiling - offset).toChar() -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleCharCodeGuard(value: Char, lower: Int, upper: Int,
+                                                   hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (value.code >= lower && value.code < upper) block(hit) else block(miss)
+
+internal inline fun continuationModuleOpaqueCharCodeGuard(enabled: Boolean, end: Int, hit: Long, miss: Long,
+                                                         value: () -> Char, block: (Long) -> Long): Long =
+    if (enabled && value().code <= end) block(hit) else block(miss)

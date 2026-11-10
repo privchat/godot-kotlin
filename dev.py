@@ -5804,6 +5804,25 @@ def verify_debugger_break(log_name="debugger-break"):
         "char-relation-guard-locals", "kotlin_continuation_char_relation_guard_locals", char_relation_guard_sites * 7,
         char_relation_guard_snapshots, "BREAK_CONTINUATION_CHAR_RELATION_GUARD_LOCALS [137, 142, 139, 148, 153, 154, 154]")
 
+    char_conversion_sites = tuple(next(i + 1 for i, line in enumerate(source)
+                                            if line.strip() == f"continuation{kind}Scalar(count + calls + delta),")
+                                       for kind in ("CharConversionRange", "CharCodeGuard", "OpaqueCharCodeGuard"))
+    char_conversion_snapshots = []
+    for n in range(7):
+        range_count = 11 if n <= 3 else 13
+        code_count = 17 if 2 <= n <= 4 else 19
+        first, second = 2 * range_count + 8, 2 * code_count + 9
+        reads = int(n != 6)
+        opaque_count = 23 if n <= 2 else 29
+        char_conversion_snapshots.extend([
+            f"n: {n}\ncalls: 1\ncount: {range_count}\ndelta: 7",
+            f"n: {n}\ncalls: 2\nfirst: {first}\ncount: {code_count}\ndelta: 7",
+            f"n: {n}\ncalls: 2\nfirst: {first}\nsecond: {second}\nreads: {reads}\ncount: {opaque_count}\ndelta: 2",
+        ])
+    verify_continuation_locals(
+        "char-conversion-locals", "kotlin_continuation_char_conversion_locals", char_conversion_sites * 7,
+        char_conversion_snapshots, "BREAK_CONTINUATION_CHAR_CONVERSION_LOCALS [137, 138, 135, 148, 153, 158, 158]")
+
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.
