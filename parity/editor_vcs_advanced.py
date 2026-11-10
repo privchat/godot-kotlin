@@ -572,14 +572,17 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
         tcp_calls = scratch / "tcp-socks-helper-calls"
         proxy_user = "GODOT_KOTLIN_VCS_HTTPS_PROXY_USER"
         proxy_helper_option = "GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER"
-        for resolve_at_proxy in (True, False):
+        auth_proxies = [(None, None, True), (None, None, False)]
+        if host == "127.0.0.1":
+            auth_proxies += [("fe80::1", "lo0", True), ("fe80::1", "lo0", False)]
+        for bind_host, zone, resolve_at_proxy in auth_proxies:
             destination = named_url if resolve_at_proxy else url
             git(project, "config", "remote.transfer.url", destination)
-            with socks_proxy(origin, resolve_at_proxy=resolve_at_proxy,
+            with socks_proxy(origin, resolve_at_proxy=resolve_at_proxy, bind_host=bind_host, zone=zone,
                              credentials=(b"proxy-test", proxy_token.encode())) as (proxy, tunnels, connections):
                 parts = urlsplit(proxy)
-                scheme, authority = parts.scheme, parts.netloc
-                case = f"tcp-{scheme}-auth"
+                scheme, authority = parts.scheme, parts.netloc.replace("%25", "%")
+                case = f"{'scoped' if zone else 'tcp'}-{scheme}-auth"
                 options = {**valid, url_option: destination, proxy_key: proxy}
                 granted = {**options, proxy_user: "proxy-test", proxy_helper_option: str(tcp_helper)}
 
@@ -600,8 +603,14 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
                 tcp_calls.unlink(missing_ok=True)
                 write_tcp_helper("incorrect")
                 if resolve_at_proxy:
-                    action("tcp-http-auth-refused", "Fetch", "refused fetch:",
-                           {**granted, proxy_key: f"http://{authority}"})
+                    if zone:
+                        action(f"{case}-http-method-refused", "Fetch", "refused fetch:",
+                               {**granted, "GODOT_KOTLIN_VCS_HTTPS_PROXY_AUTH_METHOD": "basic"})
+                        action(f"{case}-raw-zone-refused", "Fetch", "refused fetch:",
+                               {**granted, proxy_key: proxy.replace("%25", "%")})
+                    else:
+                        action("tcp-http-auth-refused", "Fetch", "refused fetch:",
+                               {**granted, proxy_key: f"http://{authority}"})
                     action(f"{case}-missing-helper-refused", "Fetch", "refused fetch:",
                            {**options, proxy_user: "proxy-test"})
                     assert not connections and not tcp_calls.exists()
@@ -806,8 +815,6 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
                             "raw-zone": {proxy_key: proxy.replace("%25", "%")},
                             "unknown-interface": {proxy_key: proxy.replace("lo0", "gknotaniface")},
                             "inline-user": {proxy_key: proxy.replace("://", "://proxy-test@")},
-                            "auth-helper": {"GODOT_KOTLIN_VCS_HTTPS_PROXY_USER": "proxy-test",
-                                            "GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER": str(scoped_helper)},
                         }
                         for case, override in refused.items():
                             action(f"scoped-socks-{case}-refused", "Fetch", "refused fetch:", {**options, **override})

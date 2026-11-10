@@ -1132,7 +1132,9 @@ private fun httpsOptions(url: String): List<String>? {
     }
     val proxyUser = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_USER")?.toKString()
     val proxyHelper = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER")?.toKString()
-    val socksProxy = socketPath != null || loopbackProxy?.groups?.get("socks") != null
+    // SOCKS username/password travels in cleartext. A scoped address may use credentials only on macOS loopback.
+    val scopedLoopbackSocks = scopedSocks?.groups?.get("host")?.value?.endsWith("%25lo0]") == true
+    val socksProxy = socketPath != null || loopbackProxy?.groups?.get("socks") != null || scopedLoopbackSocks
     val authenticatedProxy = if (proxyUser == null && proxyHelper == null) null else {
         if ((tlsProxy == null && !socksProxy) || proxy == null || proxyUser == null || proxyHelper == null ||
             !gitSshUser.matches(proxyUser) || !validHttpsHelper(proxyHelper)) return null
